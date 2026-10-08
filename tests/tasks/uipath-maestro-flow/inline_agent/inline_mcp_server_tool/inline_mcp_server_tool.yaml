@@ -77,6 +77,17 @@ success_criteria:
     weight: 1.0
     pass_threshold: 0.0
 
+  # Outcome gate: the agent tool's own contract for the inline agent's
+  # directory (schema version, definition, bindings_v2.json drift). Builder-SDK
+  # output passes it since UiPath/builder-sdk#962 (SDK 6.16.16).
+  - type: run_command
+    description: "uip agent validate --inline-in-flow passes on every inline agent"
+    command: "python3 $REFERENCE_DIR/inline_agent/_shared/validate_inline_agent.py DevToolsFlowSol/DevToolsFlow/DevToolsFlow.flow"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
   - type: run_command
     description: "The MCP tool is live, not just drawn: an inline agent's tool handle reaches a uipath.agent.resource.mcp.* node, and the agent project carries an enabled $resourceType=mcp resource.json for GitHubMcp"
     command: "python3 $REFERENCE_DIR/inline_agent/inline_mcp_server_tool/check_inline_mcp_server_tool.py wiring"
