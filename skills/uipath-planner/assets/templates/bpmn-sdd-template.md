@@ -173,9 +173,37 @@ flowchart LR
 
 <!-- Every decision names the step the process continues at. A decision that leaves the work waiting names what ends the wait and the step it resumes at. Empty: `None. No person takes part in a run.` -->
 
-| Node Key | Who Acts | Decisions → Next Node | Shown / Entered |
-|---|---|---|---|
-| `<NODE_KEY>` | <ROLE> | <DECISION_1> → `<NODE_KEY>`; <DECISION_2> → `<NODE_KEY>` | <DATA_SHOWN> / <DATA_ENTERED> |
+<!-- Capture: for a step with a decision capture spec from the PDD, a link to its Decision Capture subsection below; otherwise a dash. -->
+
+| Node Key | Who Acts | Decisions → Next Node | Shown / Entered | Capture |
+|---|---|---|---|---|
+| `<NODE_KEY>` | <ROLE> | <DECISION_1> → `<NODE_KEY>`; <DECISION_2> → `<NODE_KEY>` | <DATA_SHOWN> / <DATA_ENTERED> | <[Decision Capture: NODE_KEY](#decision-capture-node_key) or —> |
+
+<!-- One subsection per step with a decision capture spec; delete when none. Items word for word from the PDD's Task metadata capture, Task reasoning capture and Action app schema. The Action app is the step's task app: it opens from the step, never a row of Solution / Project Breakdown or an app of its own. -->
+
+#### Decision Capture: `<NODE_KEY>`
+
+**Task metadata capture**
+- **What happens:** Performed by <TEXT> · Takes <TEXT> · Needs <TEXT> · Leaves behind <TEXT> · Done in <TEXT> · Accountable <TEXT>
+- **If nobody acts:** <PDD_TEXT> · **Notification channel:** <PDD_TEXT> · **BR ids:** <IDS>
+
+**Task reasoning capture**
+- **Goal:** <GOAL> · **Baseline:** <BASELINE>
+- **Advanced:** reason weights <on / off> · why a reason is not relevant <on / off> · own reasons <on / off> · next-time rule <on / off>
+- **Rule it improves:** <RULE>
+
+| Outcome | Recommended when | Reason required |
+|---|---|---|
+| <OUTCOME> | <CONDITION> | <always / on departure from the recommendation / never> |
+
+**Reasons:** per outcome <SHORT_LIST ending in Other>
+
+**Action app schema**
+- **Context fields:** <FIELDS>
+- **Per line item:** Proposal <VALUES> · Reasons <LIST> · Decision <VALUES>
+- **For the whole task:** <FIELDS>
+- **Actions:** <ACTIONS>
+- **Mock data:** <ONE_CASE_FROM_THE_PDD_SCENARIO>, shown when the step is opened before the build
 
 ---
 

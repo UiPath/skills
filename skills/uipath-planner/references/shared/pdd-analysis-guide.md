@@ -170,6 +170,22 @@ Watch for:
 - PDDs often have a "catch-all" row: "for any other exception, send email to X". Preserve this as the default handler.
 - Some exceptions are actually business rules in disguise (e.g., "amount over threshold" is both an exception and a rule). Cross-reference with extracted business rules.
 
+### HITL Decision Capture
+
+A HITL form whose PDD §9.3 carries a Task metadata capture, a Task reasoning capture and an Action app schema is a human decision step. The three parts are its decision capture spec. Extract every item word for word, per step:
+
+| Part | Items |
+|---|---|
+| Task metadata capture | What happens (Performed by, Takes, Needs, Leaves behind, Done in, Accountable) · Human task: if nobody acts · Notification channel · BR ids |
+| Task reasoning capture | Goal with its baseline · Always on: confirm the agent's recommendation · Advanced, each on or off: reason weights, why a reason is not relevant, own reasons, next-time rule · Rule it improves |
+| Action app schema | Context fields · Per line item: Proposal (Approve or Deny), Reasons, Decision (Approve or Deny) · For the whole task: its fields, such as Call held · Actions: Complete, Call not held |
+
+Watch for:
+- Names, values and outcomes stay in the PDD's words. Never collapse Approve, Deny, Call held or Call not held into other terms.
+- Never summarise the spec, merge the three parts or invent an item; the build reads it item by item.
+- An advanced control is on or off as the PDD says; absent means not stated, never on.
+- No Task reasoning capture or Action app schema → step stays a plain HITL touchpoint.
+
 ### System Errors
 
 Extract into a table with the same structure as business exceptions, plus:

@@ -116,7 +116,14 @@
 2. **{Step name}** (input: {data in}; output: {data out}):
    a. {Substep with specific field/data detail}
    b. {Conditional: if {condition}, then {action}; otherwise {action}}
-3. **Output**: {What the automation produces}
+<!-- Human decision step: only when the SDD holds a Decision Capture block for it; carry the block whole, drop the step otherwise. -->
+3. **{Human decision step}** (input: {data shown}; output: {the decision and its reasons}):
+   a. {The person decides; the run waits for the outcome}
+   **Decision Capture:**
+   - Task metadata capture: What happens {Performed by, Takes, Needs, Leaves behind, Done in, Accountable} · If nobody acts {text} · Notification channel {text} · BR ids {ids}
+   - Task reasoning capture: Goal {goal} with baseline {baseline} · Always on {confirm the agent's recommendation} · Advanced: reason weights {on / off}, why a reason is not relevant {on / off}, own reasons {on / off}, next-time rule {on / off} · Rule it improves {rule}
+   - Action app schema: Context fields {fields} · Per line item: Proposal {values}, Reasons {list}, Decision {values} · For the whole task {fields} · Actions {actions}
+4. **Output**: {What the automation produces}
 
 ## Business Rules
 

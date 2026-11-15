@@ -276,11 +276,11 @@ flowchart LR
 
 ### HITL Touchpoints
 
-<!-- One row per HITL node. Business intent only: who acts, every decision they can take and the node the flow continues at after each, what they are shown and what they enter. A decision that stops the work names where it stops. A decision that leaves the work waiting names what ends the wait and the node it resumes at. The form, its fields and how each decision is wired are uipath-human-in-the-loop's. A step that needs a purpose-built app instead of a form names that app, which is then a row of Coded Apps Referenced. -->
+<!-- One row per HITL node. Business intent only: who acts, every decision they can take and the node the flow continues at after each, what they are shown and what they enter. A decision that stops the work names where it stops. A decision that leaves the work waiting names what ends the wait and the node it resumes at. The form, its fields and how each decision is wired are uipath-human-in-the-loop's. A step that needs a purpose-built app instead of a form names that app, which is then a row of Coded Apps Referenced. Capture: for a step with a decision capture spec from the PDD, a link to its `#### Decision Capture: <NODE_KEY>` subsection (same shape as the BPMN SDD template's), written after this table; otherwise a dash. That step's task app is built from its Action app schema and opens from the step: its Custom App is `none` and it is never a row of Coded Apps Referenced. -->
 
-| Node Key | Who Acts | Decisions → Next Node | Shown / Entered | Custom App |
-|---|---|---|---|---|
-| `<NODE_KEY>` | <ROLE> | <DECISION_1> → `<NODE_KEY>`; <DECISION_2> → `<NODE_KEY>` | <DATA_SHOWN> / <DATA_ENTERED> | <`APP_NAME` \| none> |
+| Node Key | Who Acts | Decisions → Next Node | Shown / Entered | Custom App | Capture |
+|---|---|---|---|---|---|
+| `<NODE_KEY>` | <ROLE> | <DECISION_1> → `<NODE_KEY>`; <DECISION_2> → `<NODE_KEY>` | <DATA_SHOWN> / <DATA_ENTERED> | <`APP_NAME` \| none> | <DECISION_CAPTURE_LINK or —> |
 
 ### Coded Apps Referenced
 
