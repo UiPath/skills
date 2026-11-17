@@ -49,7 +49,9 @@ Typical use: seed rows only into an empty table (`MARK_RAN` + `SELECT COUNT(*) â
 
 ## Changes
 
-Supported: `createTable`, `addColumn`, `dropColumn`, `modifyDataType`, `createIndex`, `dropIndex`, `addForeignKeyConstraint`, `dropForeignKeyConstraint`, `insert`, `update`, `delete`. `setColumnRemarks` is accepted and ignored. Everything else is refused, including `sql`, `dropTable`, `renameTable`, `renameColumn`, `addPrimaryKey`, `addUniqueConstraint`, `addNotNullConstraint`, `addDefaultValue`, `createView`, `loadData` (write rows as `insert`).
+Supported: `createTable`, `addColumn`, `dropColumn`, `modifyDataType`, `addNotNullConstraint`, `dropNotNullConstraint`, `addPrimaryKey`, `dropPrimaryKey`, `addUniqueConstraint`, `dropUniqueConstraint`, `addDefaultValue`, `dropDefaultValue`, `createIndex`, `dropIndex`, `addForeignKeyConstraint`, `dropForeignKeyConstraint`, `insert`, `update`, `delete`. `setColumnRemarks` is accepted and ignored. Everything else is refused, including `sql`, `dropTable`, `renameTable`, `renameColumn`, `createView`, `loadData` (write rows as `insert`).
+
+Each change does what Liquibase does on SQL Server, nothing more: when a constraint is in the way of a change, SQL Server refuses it, and the changeset must drop the constraint first and add it back after ([Changing a constrained column](#changing-a-constrained-column)).
 
 Every change except `createTable` must name a table that exists by then: one this schema created (in an earlier changeset, or earlier in the same changeset), or one of a Schema resource installed before it with the same scope and folder ([order](schema-resource-guide.md#several-schema-resources)).
 
@@ -57,8 +59,16 @@ Every change except `createTable` must name a table that exists by then: one thi
 |---|---|---|
 | `createTable` | **`tableName`**, **`columns`**, `remarks` | Columns per [Columns](#columns). Several `primaryKey` columns form one composite key, in column order. A table may have no primary key. `schemaName`, `catalogName`, `tablespace`, `ifNotExists` are refused. |
 | `addColumn` | **`tableName`**, **`columns`** | No `primaryKey` column. A `nullable: false` column needs a non-null default. |
-| `dropColumn` | **`tableName`**, **`columnName`** | One column. Its own default and unique constraints are dropped with it. Refused while a foreign key uses it. |
-| `modifyDataType` | **`tableName`**, **`columnName`**, **`newDataType`** | Keeps the column's nullability, default, unique constraint, and the primary key. Other indexes on the column are not dropped: drop and recreate them around the change. Refused while a foreign key uses it. |
+| `dropColumn` | **`tableName`**, **`columnName`** | One column. Its default is dropped with it; a unique constraint, primary key or index on it is not, and fails the drop: drop those first. Refused while a foreign key uses it. |
+| `modifyDataType` | **`tableName`**, **`columnName`**, **`newDataType`** | The column becomes **nullable**, as in Liquibase: a `NOT NULL` column needs `addNotNullConstraint` after it in the same changeset, or the changeset is refused. A default, unique constraint, primary key or index on the column fails the change: drop it first and add it back after. Refused while a foreign key uses it. |
+| `addNotNullConstraint` | **`tableName`**, **`columnName`**, **`columnDataType`** | `columnDataType` is the column's current type (SQL Server restates it). Fails if a row has `NULL` there: `update` those rows first. No `defaultNullValue`. |
+| `dropNotNullConstraint` | **`tableName`**, **`columnName`**, **`columnDataType`** | Makes the column nullable. |
+| `addPrimaryKey` | **`tableName`**, **`columnNames`**, `constraintName`, `clustered` | `columnNames`: comma-separated, at most 16, all `NOT NULL`. Without `constraintName` the key is named `PK`. |
+| `dropPrimaryKey` | **`tableName`**, `constraintName` | Without `constraintName`, drops the table's primary key whatever its name. |
+| `addUniqueConstraint` | **`tableName`**, **`columnNames`**, **`constraintName`** | `constraintName` is required (Liquibase makes it optional): `dropUniqueConstraint` needs it. |
+| `dropUniqueConstraint` | **`tableName`**, **`constraintName`** | A `unique: true` column without `uniqueConstraintName` has the constraint `UQ_<column>`. |
+| `addDefaultValue` | **`tableName`**, **`columnName`**, exactly one of `defaultValue`, `defaultValueNumeric`, `defaultValueBoolean`, `defaultValueDate`, `defaultValueConstraintName`, `columnDataType` | Without `defaultValueConstraintName` the default is named `DF_<column>`. `columnDataType` is accepted and not needed. |
+| `dropDefaultValue` | **`tableName`**, **`columnName`**, `columnDataType` | Drops the column's default whatever its name. |
 | `createIndex` | **`tableName`**, **`indexName`**, **`columns`**, `unique` (default false) | `columns`: `[{ "column": { "name": "C" } }]`, at most 16, no repeats. No `descending`, `clustered`, `where`. An index on a `(MAX)` column fails at deploy. |
 | `dropIndex` | **`tableName`**, **`indexName`** | `tableName` is required. |
 | `addForeignKeyConstraint` | **`baseTableName`**, **`baseColumnNames`**, **`constraintName`**, **`referencedTableName`**, **`referencedColumnNames`**, `onDelete`, `onUpdate`, `validate` (default true) | See [Foreign keys](#foreign-keys). |
@@ -75,12 +85,14 @@ Used by `createTable` and `addColumn`. Always wrapped: `{ "column": { ... } }`.
 |---|---|
 | `name` | Required. See [Names](#names-and-limits). |
 | `type` | Required. See [Column types](#column-types). |
-| `constraints` | Optional object: `primaryKey`, `nullable`, `unique`, `foreignKeyName`, `referencedTableName`, `referencedColumnNames`, `deleteCascade`. Nothing else (`primaryKeyName`, `checkConstraint`, `references` are refused). |
+| `constraints` | Optional object: `primaryKey`, `primaryKeyName`, `nullable`, `unique`, `uniqueConstraintName`, `foreignKeyName`, `referencedTableName`, `referencedColumnNames`, `deleteCascade`. Nothing else (`checkConstraint`, `references` are refused). |
 | `defaultValue`, `defaultValueNumeric`, `defaultValueBoolean`, `defaultValueDate` | At most one. JSON `null` means `DEFAULT NULL`. |
+| `defaultValueConstraintName` | Optional name for the default. |
 | `remarks` | Ignored. |
 
 - `nullable` defaults to true, except for a `primaryKey` column, which is never nullable.
 - A `primaryKey` or `unique` column cannot have a `(MAX)` type (or `TEXT`, `CLOB`, `BLOB`, â€¦).
+- Constraint names (`primaryKeyName`, `uniqueConstraintName`, `defaultValueConstraintName`) are optional. Without them the constraints are named `PK`, `UQ_<column>` and `DF_<column>`; those are the names to use in `dropPrimaryKey`, `dropUniqueConstraint` and later changes. Name the constraints you may drop later, so the changelog means the same in plain Liquibase. Several `primaryKey` columns give one name, or none.
 - A column foreign key needs all three of `foreignKeyName`, `referencedTableName`, `referencedColumnNames`, references exactly one column, and may add `"deleteCascade": true`. Use `addForeignKeyConstraint` for several columns, `onUpdate`, or `validate`.
 - Not supported: `autoIncrement` / identity, `startWith`, `incrementBy`, `defaultValueComputed`, `defaultValueSequenceNext`, computed columns, `afterColumn`/`position`. For generated keys, use `UNIQUEIDENTIFIER` keys the app supplies, or a key the app computes.
 
@@ -134,22 +146,50 @@ At most 4000 characters, 32 levels of parentheses, 200 operators. Validated, the
 - A key named `x` cannot be on a table named `FK_x`.
 - SQL Server refuses some combinations at deploy, such as two cascade paths to one table.
 
-**Retyping or dropping a key column.** `dropColumn` and `modifyDataType` are refused while a foreign key uses the column, on either side. Both sides of a key must keep one type, so write one changeset:
+**Retyping or dropping a key column.** `dropColumn` and `modifyDataType` are refused while a foreign key uses the column, on either side. Both sides of a key must keep one type, and the referenced key column is in the primary key, so write one changeset:
 
 ```json
 { "changeset": 7, "changes": [
   { "dropForeignKeyConstraint": { "baseTableName": "SalesOrder", "constraintName": "SalesOrder_Customer" } },
+  { "dropPrimaryKey": { "tableName": "Customer" } },
   { "modifyDataType": { "tableName": "Customer", "columnName": "Id", "newDataType": "BIGINT" } },
+  { "addNotNullConstraint": { "tableName": "Customer", "columnName": "Id", "columnDataType": "BIGINT" } },
+  { "addPrimaryKey": { "tableName": "Customer", "columnNames": "Id" } },
   { "modifyDataType": { "tableName": "SalesOrder", "columnName": "CustomerId", "newDataType": "BIGINT" } },
+  { "addNotNullConstraint": { "tableName": "SalesOrder", "columnName": "CustomerId", "columnDataType": "BIGINT" } },
   { "addForeignKeyConstraint": { "baseTableName": "SalesOrder", "baseColumnNames": "CustomerId", "constraintName": "SalesOrder_Customer",
     "referencedTableName": "Customer", "referencedColumnNames": "Id" } }
 ] }
 ```
 
+## Changing a constrained column
+
+SQL Server refuses to retype or drop a column while a constraint depends on it, and install does not work around that, as Liquibase does not. Write the steps in one changeset:
+
+| Column | `modifyDataType` needs | `dropColumn` needs |
+|---|---|---|
+| `NOT NULL` | `addNotNullConstraint` after it (else refused: it would silently become nullable) | nothing |
+| In the primary key | `dropPrimaryKey` before, `addNotNullConstraint` and `addPrimaryKey` after | `dropPrimaryKey` before |
+| With a default | `dropDefaultValue` before, `addDefaultValue` after | nothing (dropped with the column) |
+| Unique | `dropUniqueConstraint` before, `addUniqueConstraint` after | `dropUniqueConstraint` before |
+| In an index | `dropIndex` before, `createIndex` after | `dropIndex` before |
+| Used by a foreign key | see above | `dropForeignKeyConstraint` before |
+
+```json
+{ "changeset": 8, "changes": [
+  { "dropDefaultValue": { "tableName": "Product", "columnName": "Stock" } },
+  { "modifyDataType": { "tableName": "Product", "columnName": "Stock", "newDataType": "BIGINT" } },
+  { "addNotNullConstraint": { "tableName": "Product", "columnName": "Stock", "columnDataType": "BIGINT" } },
+  { "addDefaultValue": { "tableName": "Product", "columnName": "Stock", "defaultValueNumeric": 0 } },
+  { "dropUniqueConstraint": { "tableName": "Product", "constraintName": "UQ_LegacyCode" } },
+  { "dropColumn": { "tableName": "Product", "columnName": "LegacyCode" } }
+] }
+```
+
 ## Names and limits
 
-- Table, column, index, and key names: letters, digits, and underscores, starting with a letter or underscore. Maximum length: table 95, column 92, foreign key 92, index 128.
-- A table cannot be named `PK` or start with `DF_` or `UQ_`.
+- Table, column, index, and key names: letters, digits, and underscores, starting with a letter or underscore. Maximum length: table 95, column 92, foreign key 92, primary key, unique and default constraint 95, index 128.
+- A table cannot be named `PK` or start with `DF_` or `UQ_`, and a constraint cannot have its table's name.
 - Names keep their case, but two tables or two columns differing only in case are the same name.
 - Table names are unique per folder (folder scope) or per tenant (tenant scope) across all Schema resources: two resources cannot create the same table in the same place.
 - At most 16 columns in an index or foreign key; numeric literals at most 38 digits; changeset numbers up to 999999999.

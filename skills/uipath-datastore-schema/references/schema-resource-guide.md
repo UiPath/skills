@@ -97,7 +97,7 @@ For each Schema resource, in the order above and in one transaction with the res
 3. For each: evaluates its preconditions, then runs its changes as SQL Server statements, then records it as installed (with a checksum and the SQL that ran).
 4. Any failure rolls back the whole deploy: nothing is half-applied.
 
-Tables are created in the tenant's data database as `dbo.<Table>_<id>`; apps never see that name, they use the logical name. Constraints are named by install (`PK_…`, `DF_…`, `UQ_…`, `FK_<name>_…`).
+Tables are created in the tenant's data database as `dbo.<Table>_<id>`; apps never see that name, they use the logical name. Constraints get the table's id appended to their name (`<name>_<id>`, `FK_<name>_<id>`); unnamed ones are `PK`, `UQ_<column>` and `DF_<column>`.
 
 - **Rollback and downgrade**: a package whose highest changeset is below what is installed, or a rollback deploy, changes no tables.
 - **Uninstall**: leaves the tables and their data in place.
@@ -110,8 +110,9 @@ Tables are created in the tenant's data database as `dbo.<Table>_<id>`; apps nev
 | Fix a mistake in an installed changeset | New changeset that corrects it; leave the old one unchanged |
 | Rename a column or table | Not supported, and `update` cannot copy one column into another (values are literals only). Choose names carefully; to move data, add the new column or table and have the app copy it through QueryExecutor |
 | Remove a table | Not supported (no `dropTable`). Stop using it; it stays in place |
-| Change a column's type | `modifyDataType` in a new changeset; drop and recreate indexes on it, and foreign keys that use it |
-| Make a column required | Not supported directly (no `addNotNullConstraint`): add a new `nullable: false` column with a default |
+| Change a column's type | `modifyDataType` in a new changeset, with the steps its constraints need ([table](changes-reference.md#changing-a-constrained-column)): `addNotNullConstraint` after it for a `NOT NULL` column, and drop/re-add its primary key, default, unique constraint, indexes and foreign keys |
+| Make a column required | `update` its `NULL` rows, then `addNotNullConstraint` |
+| Add or remove a primary key, unique constraint, or default | `addPrimaryKey` / `dropPrimaryKey`, `addUniqueConstraint` / `dropUniqueConstraint`, `addDefaultValue` / `dropDefaultValue` |
 | Seed rows once | `insert` in a changeset with a `MARK_RAN` precondition that checks the table is empty |
 
 Editing an installed changeset changes nothing on tenants that installed it, while new tenants run the edited version: the two drift apart. Treat installed changesets as frozen.
@@ -134,6 +135,9 @@ Messages name the Schema (`'SalesSchema'`) and the path in the file (`changesets
 | `Schema order must be a number from 0 to 999999999 with up to 4 decimal places` | `spec.order` is negative, has more than 4 decimal places, is too large, or is not a number. |
 | `creates table '{t}', which another schema already has in this folder/tenant` | Another Schema resource owns that name there, or this resource's key changed (deleted and re-added). Rename the table, or restore the original key. |
 | `creates table '{t}', which its schema already has` | A `createTable` for a table an earlier changeset created. |
+| `modifyDataType makes column '{c}' of table '{t}' nullable, and it is NOT NULL` / `which is NOT NULL, and modifyDataType makes it nullable` | Add `addNotNullConstraint` for the column after `modifyDataType`, in the same changeset. |
+| `is dependent on column` (in `failed at statement {k}`) | A primary key, default, unique constraint or index is in the way of `modifyDataType` or `dropColumn`. Drop it first and add it back after ([table](changes-reference.md#changing-a-constrained-column)). |
+| `'constraintName' is required` | `addUniqueConstraint` and `dropUniqueConstraint` need the constraint's name. |
 | `drops column … which a foreign key uses` / `changes the type of column … which a foreign key uses` | Drop the foreign key first, in the same changeset ([example](changes-reference.md#foreign-keys)). |
 | `stopped: its sqlCheck returned '{a}', not '{e}'` | A `HALT` precondition did not hold. Use `MARK_RAN` to skip instead, or fix the check. |
 | `was installed folder-scoped; a later version cannot make it tenant-scoped` | Scope changed. Put it back. |

@@ -1,6 +1,6 @@
 ---
 name: uipath-datastore-schema
-description: "UiPath Data Store Schema resource (`kind: schema`, `resources/solution_folder/schema/*.json`): SQL tables a solution installs in Data Service through Liquibase-style JSON changesets. Create a Schema resource, pick Folder or Tenant scope, write changesets (createTable, addColumn, dropColumn, modifyDataType, createIndex, dropIndex, add/dropForeignKeyConstraint, insert, update, delete, sqlCheck preconditions), evolve it safely across upgrades, fix deploy errors, and write the SQL a coded app or agent sends to POST api/v3/QueryExecutor. For pack/publish/deploy→uipath-solution; Data Fabric entities and records→uipath-platform; coded app code→uipath-coded-apps."
+description: "UiPath Data Store Schema resource (`kind: schema`, `resources/solution_folder/schema/*.json`): SQL tables a solution installs in Data Service through Liquibase-style JSON changesets. Create a Schema resource, pick Folder or Tenant scope, write changesets (createTable, addColumn, dropColumn, modifyDataType, add/dropNotNullConstraint, add/dropPrimaryKey, add/dropUniqueConstraint, add/dropDefaultValue, createIndex, dropIndex, add/dropForeignKeyConstraint, insert, update, delete, sqlCheck preconditions), evolve it safely across upgrades, fix deploy errors, and write the SQL a coded app or agent sends to POST api/v3/QueryExecutor. For pack/publish/deploy→uipath-solution; Data Fabric entities and records→uipath-platform; coded app code→uipath-coded-apps."
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
 ---
 
@@ -26,7 +26,8 @@ A Schema resource is a solution resource that installs real SQL tables in the te
 7. **Use only the supported changes, columns, and types** in [changes-reference.md](references/changes-reference.md). There is no `dropTable`, `renameTable`, `renameColumn`, `sql`, `autoIncrement`/identity, or `valueComputed`.
 8. **Write decimal numbers as strings.** `"valueNumeric": "12.5"`, never `12.5`; a JSON number with a fraction or exponent is refused. Whole numbers may be JSON integers.
 9. **A changeset may touch its own schema's tables and those of Schema resources installed before it.** A deploy installs its Schema resources by `spec.order` (lowest first, those without one last), then by `spec.name`. A resource may add columns, indexes, foreign keys, and rows to, or `sqlCheck`, the tables of a resource earlier in that order with the same scope and folder. Anything else is refused: a later resource's tables, another solution's, or the other scope's. Give the resource that creates a table a lower `order` than every resource that changes it.
-10. **Rollback, downgrade, and uninstall change no tables.** Plan forward-only changes: to undo, write a new changeset that does the reverse.
+10. **Changes behave as in Liquibase on SQL Server; write the extra steps.** `modifyDataType` makes a column nullable: follow it with `addNotNullConstraint` for a `NOT NULL` column (else refused). A primary key, default, unique constraint or index on a column blocks retyping or dropping it: drop it first and add it back after, in the same changeset ([table](references/changes-reference.md#changing-a-constrained-column)).
+11. **Rollback, downgrade, and uninstall change no tables.** Plan forward-only changes: to undo, write a new changeset that does the reverse.
 
 ## Workflow
 

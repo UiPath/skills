@@ -19,11 +19,12 @@ import zipfile
 
 CHANGESET_PROPERTIES = {"changeset", "changes", "preconditions"}
 CHANGES = {
-    "createtable", "addcolumn", "dropcolumn", "modifydatatype", "createindex", "dropindex",
-    "addforeignkeyconstraint", "dropforeignkeyconstraint", "insert", "update", "delete", "setcolumnremarks",
+    "createtable", "addcolumn", "dropcolumn", "modifydatatype", "addnotnullconstraint", "dropnotnullconstraint",
+    "addprimarykey", "dropprimarykey", "adduniqueconstraint", "dropuniqueconstraint", "adddefaultvalue", "dropdefaultvalue",
+    "createindex", "dropindex", "addforeignkeyconstraint", "dropforeignkeyconstraint", "insert", "update", "delete", "setcolumnremarks",
 }
 COLUMN_PROPERTIES = {
-    "name", "type", "constraints", "remarks",
+    "name", "type", "constraints", "remarks", "defaultvalueconstraintname",
     "defaultvalue", "defaultvaluenumeric", "defaultvalueboolean", "defaultvaluedate",
     "value", "valuenumeric", "valueboolean", "valuedate",
 }
