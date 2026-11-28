@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // Check a rule's citations against the digitizer's output and write them into the .dmn as uipdm elements.
 // Quotes are the agent's; finding them on the page is this script's.
+// Without --dom it checks and writes the inputs only (source, meaning, allowed values) and the warnings: every rule
+// declares its inputs' values, cited or not, so an extraction step reading the .dmn can return them exactly.
 //
 // Stop-gap: this script stands in until the attribution CLI resolves citations; the Cite steps then move to it.
 //
-// Usage: node cite.mjs --dmn <RULES.dmn> --cites <cites.json> --dom <dom.json> [--write]
+// Usage: node cite.mjs --dmn <RULES.dmn> --cites <cites.json> [--dom <dom.json>] [--write]
 //
 // cites.json:
 //   { "rules":    { "<rule id>": [ { "page": 2, "quote": "verbatim words from the page" } ] | { "none": "<why>" } },
@@ -17,7 +19,8 @@
 // { "none": "<why>" } is for what the document does not state: a catch-all row, a "system" input, an outcome the caller's
 // profile adds (out of scope, missing information). It needs a reason.
 //
-// Checks: every rule, input and outcome value of the .dmn is cited; every cited id exists; every quote is found on its
+// Checks: every string literal a table cell tests on an input is one of that input's "values", and an input whose cells
+// test string literals has "values". With --dom also: every rule, input and outcome value of the .dmn is cited; every cited id exists; every quote is found on its
 // page in dom.json, once; every rule row has a unique id. Input and outcome citations are checked only: uipdm has no
 // place for their boxes. --write puts into the .dmn:
 //   rule/extensionElements        <uipdm:sourceRefs><uipdm:sourceRef page box/></uipdm:sourceRefs>, one per resolved quote
@@ -38,13 +41,14 @@ const args = process.argv.slice(2)
 const flag = n => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : undefined }
 const usage = m => { console.log(JSON.stringify({ status: 'error', error: m })); process.exit(2) }
 const dmnPath = flag('--dmn'), citesPath = flag('--cites'), domPath = flag('--dom')
-if (!dmnPath || !citesPath || !domPath) usage('usage: cite.mjs --dmn <RULES.dmn> --cites <cites.json> --dom <dom.json> [--write]. Citations need the digitizer output (dom.json); without it, do not cite.')
+if (!dmnPath || !citesPath) usage('usage: cite.mjs --dmn <RULES.dmn> --cites <cites.json> [--dom <dom.json>] [--write]. Without dom.json only the inputs and warnings are checked and written.')
+const citing = Boolean(domPath)
 
 let dmn, cites, pages
 try {
   dmn = readFileSync(dmnPath, 'utf8')
   cites = JSON.parse(readFileSync(citesPath, 'utf8'))
-  pages = domPages(JSON.parse(readFileSync(domPath, 'utf8')))
+  pages = citing ? domPages(JSON.parse(readFileSync(domPath, 'utf8'))) : []
 } catch (e) { usage(`cannot read input: ${e.message}`) }
 if (!cites || typeof cites !== 'object' || Array.isArray(cites)) usage('cites.json must be an object with "rules", "inputs", "outcomes", "warnings"')
 if (!/<(?:\w+:)?definitions\b/.test(dmn)) usage('the .dmn has no <definitions> element')
@@ -70,6 +74,23 @@ for (const m of elements('inputData')) {
   if (name !== undefined) inputTypes[unesc(name)] = (/<(?:\w+:)?variable\b[^>]*\btypeRef="([^"]+)"/.exec(m[3] ?? '') ?? [])[1]
 }
 const inputNames = Object.keys(inputTypes)
+// The string literals each input's column tests, over every decision table (cells only; an expression column is not
+// an input). A literal inside a function call or a comparison (`starts with("A")`, `not("A")`) counts the same.
+const tested = {}
+for (const t of elements('decisionTable')) {
+  const body = t[3] ?? ''
+  const cols = [...body.matchAll(/<((?:\w+:)?input)\b[^>]*>([\s\S]*?)<\/\1>/g)]
+    .map(m => unesc((/<(?:\w+:)?text>([\s\S]*?)<\/(?:\w+:)?text>/.exec(m[2]) ?? [, ''])[1]).trim())
+  for (const r of body.matchAll(/<((?:\w+:)?rule)\b[^>]*>([\s\S]*?)<\/\1>/g)) {
+    const cells = [...r[2].matchAll(/<((?:\w+:)?inputEntry)\b[^>]*>([\s\S]*?)<\/\1>/g)]
+      .map(m => unesc((/<(?:\w+:)?text>([\s\S]*?)<\/(?:\w+:)?text>/.exec(m[2]) ?? [, ''])[1]))
+    cells.forEach((cell, i) => {
+      const col = cols[i]
+      if (!col || !(col in inputTypes)) return
+      for (const s of cell.matchAll(/"((?:[^"\\]|\\.)*)"/g)) (tested[col] ??= new Set()).add(s[1])
+    })
+  }
+}
 const outcomeValues = new Set()
 for (const m of dmn.matchAll(/<(?:\w+:)?outputEntry\b[^>]*>\s*<(?:\w+:)?text>([\s\S]*?)<\/(?:\w+:)?text>/g)) {
   // Every string literal an output entry can return: a plain "value", or the branches of an if/then/else expression.
@@ -115,21 +136,30 @@ function resolveList(kind, id, list, noneAllowed) {
   }
 }
 
-const declared = { rules: ruleIds, inputs: inputNames, outcomes: [...outcomeValues] }
+const declared = citing ? { rules: ruleIds, inputs: inputNames, outcomes: [...outcomeValues] } : { inputs: inputNames }
 for (const [kind, ids] of Object.entries(declared)) {
   const given = cites[kind] ?? {}
   for (const id of Object.keys(given)) if (!ids.includes(id)) report.problems.push({ kind, id, problem: `not a ${kind.slice(0, -1)} in the .dmn` })
   let cited = 0
   for (const id of ids) {
-    if (!(id in given)) { report.problems.push({ kind, id, problem: 'not cited' }); continue }
+    if (!(id in given)) { report.problems.push({ kind, id, problem: citing ? 'not cited' : 'not described' }); continue }
     cited++
     if (kind === 'inputs') {
       const inp = given[id]
       if (!inp || Array.isArray(inp) || typeof inp !== 'object') { report.problems.push({ kind, id, problem: 'needs { "sourceType", "cites", ... }' }); continue }
       if (!['document', 'system'].includes(inp.sourceType)) report.problems.push({ kind, id, problem: 'sourceType must be "document" or "system"' })
-      if (inp.values !== undefined && !(Array.isArray(inp.values) && inp.values.every(v => typeof v === 'string' || typeof v === 'number')))
-        report.problems.push({ kind, id, problem: '"values" must be a list of strings or numbers' })
-      resolveList(kind, id, inp.cites, inp.sourceType === 'system')
+      const okValues = inp.values === undefined || (Array.isArray(inp.values) && inp.values.every(v => typeof v === 'string' || typeof v === 'number'))
+      if (!okValues) report.problems.push({ kind, id, problem: '"values" must be a list of strings or numbers' })
+      const literals = [...(tested[id] ?? [])]
+      if (literals.length && inputTypes[id] === 'string') {
+        if (!Array.isArray(inp.values) || inp.values.length === 0)
+          report.problems.push({ kind, id, problem: `its cells test ${literals.map(v => JSON.stringify(v)).join(', ')} but it declares no "values"; list every value the input can take` })
+        else if (okValues) {
+          const off = literals.filter(v => !inp.values.map(String).includes(v))
+          if (off.length) report.problems.push({ kind, id, problem: `its cells test ${off.map(v => JSON.stringify(v)).join(', ')}, which "values" does not list` })
+        }
+      }
+      if (citing) resolveList(kind, id, inp.cites, inp.sourceType === 'system')
     } else resolveList(kind, id, given[id], true)
   }
   report.coverage[kind] = `${cited}/${ids.length}`

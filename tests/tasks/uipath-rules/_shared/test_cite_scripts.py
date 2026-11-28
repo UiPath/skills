@@ -176,9 +176,54 @@ def test_malformed_cites_are_a_usage_error_not_a_crash():
     assert done.returncode == 2 and json.loads(done.stdout)["status"] == "error"
 
 
-def test_citations_need_dom_json():
-    done = subprocess.run(["node", str(CITE), "--dmn", "x.dmn", "--cites", "c.json"], capture_output=True, text=True)
-    assert done.returncode == 2 and "dom.json" in done.stdout
+def test_dmn_and_cites_are_required():
+    done = subprocess.run(["node", str(CITE), "--dmn", "x.dmn"], capture_output=True, text=True)
+    assert done.returncode == 2 and json.loads(done.stdout)["status"] == "error"
+
+
+# ---- without dom.json: the inputs and their values only ------------------------------------------------------------
+
+TIER_INPUT = '  <inputData id="i2" name="tier"><variable id="v2" name="tier" typeRef="string" /></inputData>\n'
+
+
+def tier_dmn(cell='"Gold"'):
+    """A table whose one column tests the string input `tier`."""
+    return dmn(rules=[rule("deny_tier", cell, "Deny"), rule("refer_missing", "-", "Refer")], inputs=[TIER_INPUT]).replace(
+        'typeRef="number"><text>serviceDays</text>', 'typeRef="string"><text>tier</text>')
+
+
+def run_no_dom(text, cites):
+    with tempfile.TemporaryDirectory() as tmp:
+        path, cpath = Path(tmp) / "rules.dmn", Path(tmp) / "cites.json"
+        path.write_text(text, encoding="utf-8")
+        cpath.write_text(json.dumps(cites), encoding="utf-8")
+        done = subprocess.run(["node", str(CITE), "--dmn", str(path), "--cites", str(cpath), "--write"], capture_output=True, text=True)
+        return done.returncode, json.loads(done.stdout), path.read_text(encoding="utf-8")
+
+
+def test_without_dom_the_inputs_values_are_written_and_rules_need_no_citations():
+    cites = {"inputs": {"tier": {"sourceType": "document", "meaning": "Plan tier", "values": ["Gold", "Silver", "other"]}}}
+    code, report, text = run_no_dom(tier_dmn(), cites)
+    assert code == 0, report
+    assert "<uipdm:constraint>Silver</uipdm:constraint>" in text and 'dataType="categorical"' in text
+    assert "sourceRef" not in text and set(report["coverage"]) == {"inputs"}
+
+
+def test_without_dom_an_input_not_described_is_reported():
+    code, report, _ = run_no_dom(tier_dmn(), {"inputs": {}})
+    assert code == 1 and "not described" in problems(report)
+
+
+def test_a_string_input_whose_cells_test_values_must_declare_them():
+    cites = {"inputs": {"tier": {"sourceType": "document", "meaning": "Plan tier"}}}
+    code, report, _ = run_no_dom(tier_dmn(), cites)
+    assert code == 1 and any('declares no "values"' in p for p in problems(report))
+
+
+def test_a_cell_value_the_values_do_not_list_is_reported():
+    cites = {"inputs": {"tier": {"sourceType": "document", "meaning": "Plan tier", "values": ["Gold", "Silver"]}}}
+    code, report, _ = run_no_dom(tier_dmn('"Gold","Platinum"'), cites)
+    assert code == 1 and any('"Platinum"' in p and "does not list" in p for p in problems(report))
 
 
 # ---- where --write puts things -----------------------------------------------------------------------------------

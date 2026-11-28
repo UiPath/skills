@@ -58,6 +58,10 @@ both ways: a criterion no row names is missing, a row that names none is invente
 - **Units and periods are part of the input.** Put the unit in the name or the description (`dose_mg`,
   `headache_days_per_month`, `months_since_last_injection`), and test the threshold in the document's own unit. A
   number in a criterion is a number input tested in the cell, never a "meets the threshold" boolean the caller decides.
+- **Declare a categorical input's values.** An input tested against named values (`"secundum_asd"`, `"high"`) lists
+  every value it can take, including `other` where the list is open, in the inputs file (see Declare the inputs). An
+  extraction step reading the `.dmn` returns only values it is given; without them it writes free text that no cell
+  matches. With a catalog, the values are the catalog's allowed values, exactly.
 - **Describe every input.** Give each `<inputData>` a `<description>`: what the caller supplies, in the policy's words,
   with its unit and the page it comes from. It is the only record of the input's meaning when the rule is not cited.
 - **Names**: snake_case; never a FEEL reserved word (`date`, `time`, `list`, `function`, `context`, `and`, `or`, `not`,
@@ -97,6 +101,11 @@ does match null, so test `false` or the listed values instead. Lay the table out
 4. **The last row has no tests and returns the missing-information outcome.** A request reaches it only when some
    input was null or matched no row above.
 
+**Test an input only in the rows its criterion belongs to**; leave its cell blank (`-`) in every other row. An input
+that one alternative needs (a sub-type flag, an input added for a catalog gap) is never a condition of the other
+alternatives' rows: there it is usually null, so `false` in those cells sends every other request to the
+missing-information row.
+
 **Write each connective as the document words it.** A condition shared by several alternatives stays outside the OR;
 "X (or Y when Z)" changes X's threshold when Z holds and is not a second route. An "any of" criterion (step therapy:
 one agent of a class, at its dose, for its duration) is one criterion: give it one input column whose input expression
@@ -126,7 +135,9 @@ comes from the document, never from reading your own table.
 - `checks` is the clause the case tests, copied verbatim from the page; `page` counts from 1. `rule` is the id of the
   row the case expects to fire. Every field is required.
 
-Write cases in this order, and do not stop before the first four are complete:
+Write cases in this order, and do not stop before the first four are complete. Write kinds 5 and 6 only for the
+criteria that have an exception or a threshold. Stop at 40 cases; when the document needs more, keep the first four
+kinds and list in the summary the cases you did not write.
 
 1. **One per outcome.**
 2. **Criterion flips**: for each criterion, fail it alone from `base`. Each flip must give the outcome the document
@@ -135,6 +146,9 @@ Write cases in this order, and do not stop before the first four are complete:
 4. **Missing input**: one per required input, with that input omitted; it must not approve.
 5. **Exceptions both ways**: for every "unless" / "except", one case with the exception holding and one without.
 6. **Boundaries**: each threshold and date at, just below and just above, inclusive or exclusive as the document says.
+
+Once the table is authored, the suite is fixed: do not add cases after it passes. Suggest further cases in the summary
+instead.
 
 **Cases the user supplies are authoritative.** Translate each into the table's inputs and add it. Where one disagrees
 with your reading, re-read the document, follow the case, and record the change. Fix the rule the case exposes; never
@@ -150,11 +164,26 @@ uip rules debug <PROJECT_DIR> --inputs @<CASE_FILE> --output json
 
 `actual` is the decision's value in `Data.result.decisions[].outputs` (SKILL.md, Verify). Write `test-results.json` next
 to `tests.json`: a JSON list with one object per case, each with `name`, `expected`, `actual` and `pass`. A case that
-was not run is not a pass. Fix the table and run all cases again; after 3 rounds with failures left, stop and list the
-failing cases (SKILL.md rule 7).
+was not run is not a pass. Between fixes, re-run the cases you need; run every case once before you report. After 3
+rounds of fixes with failures left, stop and list the failing cases (SKILL.md rule 7).
 <!--skill-flavor:extraction-run-cases:end-->
 
 Report how many cases ran, how many failed at first, how many still fail, and which of the six kinds you did not write.
+
+## Declare the inputs (always)
+
+Every rule records, for each input, where its value comes from, what it means and, for a categorical input, its values.
+Write the `inputs` part of `cites.json` next to the project (the same file the Cite step completes; its shape is under
+Cite, step 1), then, without `dom.json`:
+
+```bash
+node "<SKILL_DIR>/scripts/cite.mjs" --dmn "<RULES_DMN>" --cites cites.json --write
+```
+
+It writes each input's `inputVariable` with its values into the `.dmn`, and the `warnings`. It reports an input not
+described, and a string input whose cells test a value its `values` does not list, or that has no `values` at all.
+Fix those and run it again until it exits 0. With `dom.json`, the Cite step below runs the same script with `--dom`
+and covers this.
 
 ## Cite (only with the digitizer's output)
 
