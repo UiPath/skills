@@ -32,6 +32,17 @@ The production worker does at cold start what pack deliberately did not do: it e
 
 Failure mode when any of these is violated (known sharp edge — install failures have no error surface yet): all functions in the package hang for up to 15 minutes with no logs — exception: a stale lockfile (item 3) surfaces as `errorCode 4801` instead. A healthy deploy may also 500 once on the first call while cold start runs — retry before diagnosing.
 
+## Community Maestro Nodes — Dependency Allow List
+
+The cold start rules above describe the runtime, and the runtime installs any public npm package. A community Maestro node adds a second limit at submit time. A project with `uipath-extensions.json` at its root and a package name `uipath-extensions.<publisher>.<name>` is checked by the `dependency-policy` gate, which reads `dependencies`, `optionalDependencies` and `peerDependencies` and fails every name that is not on the allow list. A library that passes every cold start rule can still be blocked here. For example, a node that wraps `pdfkit` fails with `dependency "pdfkit" is not on the allow list`.
+
+- **The list lives in two places.** The index repo `UiPath/uipath-extensions` holds `policy/allowed-dependencies.yaml`, and the index CI uses it. The SDK gate library holds a copy (`DEFAULT_POLICY`), and `uipath-extensions validate` uses that copy, so the two can differ.
+- **Today the list holds one package**, `@uipath/coded-functions-js-sdk`. Any other `@uipath/` package needs a trusted publisher, and none is trusted by default.
+- **Read the live list before you pick a library**, for example `gh api repos/UiPath/uipath-extensions/contents/policy/allowed-dependencies.yaml -H "Accept: application/vnd.github.raw"`. The repo is internal, so the call needs access. If it fails, treat the list as the one package above and say so to the user.
+- **Warn first.** When the task needs a library that is not on the list, tell the user before you write code that imports it. Offer to write the logic without the library, or to ask for the package.
+- **Asking for a package is the owners' decision.** The author opens a pull request against `UiPath/uipath-extensions` that adds the name to `policy/allowed-dependencies.yaml`, and the description says which node needs it and why. Do not open that pull request or edit the list unless the user asks. The SDK copy follows the index file in a later release.
+- **Allowed does not mean accepted.** The `dependency-tree` and `license-cve` gates also check every package in the lockfile, and the index CI runs them.
+
 ## Publish
 
 ```bash

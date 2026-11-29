@@ -75,6 +75,7 @@ Job-startable functions are invoked from Maestro BPMN/Flow (Service Task), coded
 11. **No `Buffer`.** Use `Uint8Array`, `TextEncoder`, `TextDecoder`.
 12. **After `uip function publish`, manually update the Function Release** in Orchestrator (Automations → Processes) — triggers only sync to the new version once the release is updated.
 13. **`uip function run` is a one-shot job execution, not an HTTP call.** To exercise the HTTP surface locally, curl/fetch against the `serve` server — no CLI subcommand invokes a route for you.
+14. **Community Maestro node: warn before you add a runtime dependency that is not on the submit allow list.** A project with `uipath-extensions.json` at its root (package name `uipath-extensions.<publisher>.<name>`) goes to the community node index, and its `dependency-policy` gate fails any `dependencies`, `optionalDependencies` or `peerDependencies` name that is not on the allow list. Today the list holds only `@uipath/coded-functions-js-sdk`, so `pdfkit`, `axios` or `lodash` are blocked at submit even though the Functions runtime installs any public npm package. Before you write code that imports a library, tell the user it cannot ship and offer two ways out: write the logic without the library, or ask the index owners to allow the package. Do not move the package to `devDependencies` (production skips it, so the function breaks at run time), and do not edit the allow list yourself. Details and how to read the live list: [deployment-guide](references/js/deployment-guide.md#community-maestro-nodes--dependency-allow-list).
 
 ## Quick Start
 
@@ -185,3 +186,4 @@ uip function runtime-install         # JS/TS — one-time runtime pre-install (o
 9. **`console.log` for production diagnostics** — never reaches job logs — JS Rule 10.
 10. **Building the invoke URL from the trigger's own Id** — 404 errorCode 1623; the URL takes the folder Key GUID + package id + slug.
 11. **Expecting a caller to recover a result after 25 s** — keep HTTP functions under 20 s, move longer work to a run-as-job function — JS Rule 6.
+12. **Writing a community node around a library the submit allow list blocks** — the code works locally and fails at submit; warn the user first — JS Rule 14.
