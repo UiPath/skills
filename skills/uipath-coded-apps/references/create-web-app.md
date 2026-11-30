@@ -164,7 +164,7 @@ The SDK is now installed, so the version-exact scope reference is on disk.
 - **The request said to create one:** say which org and host it will be created in, wait for a yes, make the check below, then go to *Create a new one*.
 - **Otherwise,** ask one structured choice (Critical Rule 18), with no option marked recommended, and wait for the reply before Step 5:
   - **Create a new one in `<org>` on `<environment>`** — this needs admin rights on the org.
-  - **Paste a client ID**
+  - **Paste a client ID or name**
   - **Pick from the org's External Applications**
 
   With no user to ask, do not create or pick a client: fill `scope`, leave `clientId` blank, and report that the app cannot sign in until one is set.
@@ -175,7 +175,7 @@ The SDK is now installed, so the version-exact scope reference is on disk.
 uip admin external-apps list --output json --output-filter "sort_by([?!IsConfidential], &Name)[].{Id:Id,Name:Name}"
 ```
 
-Show them as a numbered list, each with its name and the first eight characters of its `Id`, and let the user pick a number or type a client ID. The command needs the admin tool ([oauth-client-setup.md](oauth-client-setup.md) § Prerequisites). A `403` means the user cannot create a client either: ask for a client ID, or say an org admin has to create one.
+Show them as a numbered list, each with its name and the first eight characters of its `Id`, and let the user pick a number, or type a client ID or name. The command needs the admin tool ([oauth-client-setup.md](oauth-client-setup.md) § Prerequisites). A `403` means the user cannot create a client either: ask for a client ID, or say an org admin has to create one.
 
 **Before you create or use a client,** check that `uip login status --output json` still shows the org and host from Step 1: a client works only in the org it was created in. If it doesn't, stop. Don't create anything, don't change the org or host to match the session, and don't switch the login yourself. Tell the user both, wait, then read the status again, take the org, tenant and host from it, and state them.
 
@@ -191,12 +191,13 @@ uip admin external-apps create "<app name>" \
 
 `id` in the response is the client ID. On a `403` or an authentication failure, do not retry: follow [When the CLI can't be used](oauth-client-setup.md#when-the-cli-cant-be-used).
 
-**Existing application** (picked, pasted, or given in the request): after the check above, read it with `uip admin external-apps get <CLIENT_ID> --output json`.
+**Existing application** (picked, pasted, or given in the request): after the check above, verify it.
 
-- It must exist in this org with `Data.IsConfidential` false. If not, say so and ask the 4.2 question again.
-- If `get` is refused, keep the ID, say that you could not check it, and tell the user it needs both localhost redirect URIs and `<scopes>`.
-- Otherwise compare `Data.RedirectUri` (comma-separated: compare each entry) and the scope names under `Data.Resources` with `http://localhost:5173`, `http://localhost:5173/` and `<scopes>`.
-- If something is missing, tell the user exactly what you would add and wait for a yes: the application may be shared with other apps. `update` ([oauth-client-setup.md](oauth-client-setup.md)) replaces each list, so send every existing redirect URI and scope plus the additions, then `get` again to check that nothing was dropped. On a no, ask the 4.2 question again.
+- **A name:** run the list command above and look for that name (any case). One match: confirm it with the user. Several: show those and let the user pick. None: say so and ask the 4.2 question again.
+- **Read it:** `uip admin external-apps get <CLIENT_ID> --output json`. It must exist in this org and not be confidential (`Data.IsConfidential` false); if not, say so and ask the 4.2 question again.
+- **Compare** its redirect URIs (`Data.RedirectUri`, comma-separated) and scope names (under `Data.Resources`) with what the app needs: `http://localhost:5173`, `http://localhost:5173/` and `<scopes>`.
+- **Something missing:** tell the user what, and offer to add it; the application may be shared with other apps. On a yes, update the application ([oauth-client-setup.md](oauth-client-setup.md)). `update` replaces each list, so send every existing redirect URI and scope plus the new ones, then `get` again to check that nothing was dropped. On a no, ask the 4.2 question again.
+- **Not an admin** (`get` or `update` returns `403`): tell the user what the app needs (both localhost redirect URIs and `<scopes>`), and suggest they ask an org admin to add it or choose a different client. If they want to keep this one, keep its ID.
 
 A scope missing on the application makes the token request fail outright; a scope missing from `uipath.json` makes the first call fail silently with `401`/`403`.
 
