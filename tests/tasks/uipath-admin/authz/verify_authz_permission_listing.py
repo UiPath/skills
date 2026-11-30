@@ -8,12 +8,16 @@
                          e.g. `DOCUMENTUNDERSTANDING` for a service-filtered read
                          (optional; AUTHZ is always allowed — its permissions are
                          returned by every filter)
+  AUTHZ_ALSO_ALLOW_SCOPE comma-separated extra ScopeTypes tolerated alongside
+                         AUTHZ_EXPECT_SCOPE (optional; e.g. FOLDER for a
+                         service-filtered read)
   AUTHZ_MIN_ROWS         minimum rows the catalog must yield (default 15)
 
 Scope is graded by its effect on the data, not by the flag the agent typed: a
 scoped read returns rows of the requested ScopeType plus the scope-agnostic `ANY`
-rows the service includes in every filter. A row of any other ScopeType means the
-listing was not scoped as asked.
+rows the service includes in every filter. A row of any ScopeType not listed in
+AUTHZ_EXPECT_SCOPE / AUTHZ_ALSO_ALLOW_SCOPE means the listing was not scoped as
+asked.
 
 The row floor is what makes the check un-fabricable: dozens of real
 NAMESPACE.RESOURCE.ACTION names with consistent scope typing cannot be invented.
@@ -49,6 +53,7 @@ def main():
     path = (os.environ.get("AUTHZ_PERM_FILE") or "").strip()
     expect_scope = (os.environ.get("AUTHZ_EXPECT_SCOPE") or "").strip().upper()
     namespaces = {n.strip().upper() for n in (os.environ.get("AUTHZ_EXPECT_NAMESPACE") or "").split(",") if n.strip()}
+    also_allowed = {n.strip().upper() for n in (os.environ.get("AUTHZ_ALSO_ALLOW_SCOPE") or "").split(",") if n.strip()}
     min_rows = int(os.environ.get("AUTHZ_MIN_ROWS") or 15)
 
     if not path or not expect_scope:
@@ -75,7 +80,7 @@ def main():
     if not dotted:
         fail("no NAMESPACE.RESOURCE.ACTION style permission names — not a real catalog")
 
-    off_scope = sorted({str(r.get("ScopeType")).upper() for r in rows} - {expect_scope, ALWAYS_ALLOWED_SCOPE})
+    off_scope = sorted({str(r.get("ScopeType")).upper() for r in rows} - ({expect_scope, ALWAYS_ALLOWED_SCOPE} | also_allowed))
     if off_scope:
         fail(f"listing is not limited to {expect_scope} — it also returned {off_scope} rows")
     if not any(str(r.get("ScopeType")).upper() == expect_scope for r in rows):
@@ -88,6 +93,7 @@ def main():
             fail(f"listing is not limited to {sorted(namespaces)} — it also returned {off_ns} permissions")
 
     ok(f"{len(rows)} permissions retrieved, all {expect_scope}-scoped"
+       + (f" ({', '.join(sorted(also_allowed))} also allowed)" if also_allowed else "")
        + (f" within {sorted(namespaces)}" if namespaces else ""))
 
 
