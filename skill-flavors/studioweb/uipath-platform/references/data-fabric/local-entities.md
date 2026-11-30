@@ -25,10 +25,21 @@ it unchanged.
 <!--skill-flavor:local-broken-pair-files:start-->
 An authored entity is two halves that have to agree: a `<Name>.entity` stub in
 the Entity project and the entity's `entity/native` solution resource. A bad
-merge or a half-finished rename can leave them disagreeing. `list` and
-`validate` find them. Studio Web has no `delete --force`: delete the stub file
-and ask the user to remove the resource in the Resources panel, then `create`
-the entity again and `validate`. Never edit the resource's contents.
+merge or a half-finished rename can leave them disagreeing. `list` shows a stub
+with no resource as a row with a `Problem`; `validate` reports every broken
+pair as a `PairProblem`. The ordinary `delete` refuses them. `--force` is the
+way out, with `--project-name` when the entity has a stub in more than one
+project:
+
+```bash
+uip df entities delete Product --local --yes --force
+```
+
+It removes whichever half exists without reading it, stub first, and reports
+`Forced: true`. It keeps the resource, and says so, when another project's stub
+still names the entity or the resource is a platform entity the solution only
+references. Use it only on an entity `list` or `validate` flagged, then
+`create` the entity again. Never edit the resource's contents.
 <!--skill-flavor:local-broken-pair-files:end-->
 <!--skill-flavor:local-shipping:start-->
 The entity ships when the user deploys the solution from Studio Web; there is

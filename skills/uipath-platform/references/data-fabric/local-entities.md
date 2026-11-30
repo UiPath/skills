@@ -178,7 +178,6 @@ An authored entity is two files that have to agree: a `<Name>.entity` stub in
 the project and the definition resource under
 `resources/solution_folder/entity/native/<Name>.json`. Hand-editing, a bad
 merge or a half-finished rename can leave them disagreeing.
-<!--skill-flavor:local-broken-pair-files:end-->
 
 `entities list --local` reports each of those rows with a `Problem` (the pair
 does not verify) or a `ProjectProblem` (the project directory itself cannot be
@@ -192,6 +191,7 @@ uip df entities delete Product --local --yes --force
 
 It removes whichever half is on disk without reading it, and reports
 `Forced: true`. Use it only on a row `list` flagged.
+<!--skill-flavor:local-broken-pair-files:end-->
 
 ---
 
