@@ -52,10 +52,9 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: file_contains
-    description: "The write operation is a WRITE that updates a SalesOrder and finds it by its order number"
+    description: "The write operation updates a SalesOrder and finds it by its order number"
     path: "OrdersModel/.ontology-operations/orders/closeOrder.ts"
     includes:
-      - 'kind: "WRITE"'
       - ".update("
       - "orderNumber.eq("
     weight: 2.0

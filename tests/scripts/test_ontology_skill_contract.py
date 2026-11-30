@@ -718,6 +718,7 @@ def test_operations_availability_is_probed_when_the_ask_is_classified():
     paragraph = t[probe - 200:t.index("In Files mode", probe)]
     assert "unknown command 'operations'" in paragraph and "update `uip`" in paragraph
     assert "write no operation source" in paragraph
+    assert "`.ontology-operations/` folder" in paragraph
 
 
 def test_update_flow_runs_operations_then_validate_then_pack():
@@ -725,6 +726,8 @@ def test_update_flow_runs_operations_then_validate_then_pack():
     step = next(l for l in up.splitlines() if l.startswith("4. "))
     assert step.index("Stage 7b") < step.index("Stage 7)") < step.index("Stage 8")
     assert "key annotations" in step
+    # validate-then-pack is its own clause, not tied only to the key annotations
+    assert "After any change, validate (Stage 7), then pack (Stage 8)" in step
 
 
 def test_authoring_commands_run_locally_and_deployed_reads_use_a_folder_path():
@@ -771,6 +774,17 @@ def test_operations_guide_states_what_the_platform_refuses():
 def test_operations_guide_explains_choice_set_numbers():
     t = operations_guide()
     assert "`NumberId`" in t and "multi-choice" in t and "`isNull` and `isNotNull`" in t
+    # a deployed choice set keeps its numbers; the agent reads them from the tenant, never assumes the declared order
+    assert "next free number at deploy" in t and "uip df choice-sets list-values <choice-set-id> --output json" in t
+    assert "--folder-key <key>" in t and "ask the user when they cannot be read" in t.replace("Ask", "ask")
+    assert "In a choice set this build creates" in t and "0, 1, 2" in t
+
+
+def test_external_operations_are_listed_and_exempt_from_the_current_check():
+    g = operations_guide()
+    assert "`unchecked`, `external`" in g and "leave it alone" in g
+    step6 = next(l for l in section(wf(), "Stage 7b").splitlines() if l.startswith("6. "))
+    assert "every operation `current`" in step6 and "except an `external` one" in step6 and "leave it alone" in step6
 
 
 def test_operations_guide_imports_only_define_operation():

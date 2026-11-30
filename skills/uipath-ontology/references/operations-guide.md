@@ -38,7 +38,7 @@ All take `--ontology <name> --local --solution-folder "<SOLUTION_DIR>" --output 
 |---|---|
 | `uip ont operations create <name> [--kind read\|write] [--description "<text>"]` | Scaffolds `<name>.ts` (`read` by default) against the first usable class, checks and compiles every source, attaches the result to the zip |
 | `uip ont operations update <name>` | After an edit or an artifact change: regenerates the types, rechecks, recompiles and replaces the zip's operations |
-| `uip ont operations list` | The operations with kind and state: `current` (compiled and up to date), `stale`, `not-compiled`, `invalid`, `no-source`, `unchecked`. Takes `--limit` and `--offset` |
+| `uip ont operations list` | The operations with kind and state: `current` (compiled and up to date), `stale`, `not-compiled`, `invalid`, `no-source`, `unchecked`, `external` (a `.ttl` operation in the zip that the CLI does not author; leave it alone). Takes `--limit` and `--offset` |
 | `uip ont operations get <name>` | Declaration, parameters, source path, compiled entry, state and problems |
 | `uip ont operations run <name> --input '<json>'` | A mock run in memory over `sample-records.json`; prints each statement and the result |
 | `uip ont operations delete <name> --yes` | Removes the source and the compiled entry; without `--yes` it fails `ConfirmationRequired` |
@@ -52,7 +52,7 @@ A name is a letter, then up to 99 letters, digits, `-` or `_`, unique ignoring c
 3. `uip ont operations update <name>`.
 4. `uip ont operations run <name> --local --input '<json>'`. Check the statement's SQL and the result against what the user asked for.
 5. On `OperationCheckFailed` or `OperationCompileFailed`, read `Data.problems` (`file`, `line`, `reason`), fix those lines, and go back to step 3.
-6. `uip ont operations list` shows every operation `current`; then pack.
+6. `uip ont operations list` shows every operation `current`, except an `external` one, which is left as it is; then pack.
 
 ## Anatomy
 
@@ -84,7 +84,7 @@ export default defineOperation({
 ```
 
 - `kind` is `"READ"` (queries only) or `"WRITE"` (may also change records). Choose `WRITE` only when the operation changes data.
-- `parameters` declare the inputs. Types are `string`, `number`, `boolean`, `date` and `datetime`; a `?` suffix makes one optional. A choice-set field takes a `number`: the choice's `NumberId` in Data Fabric. The generated `.d.ts` shows only that the field is a choice and its value names in the comment, not the numbers. Data Fabric assigns the numbers when the solution deploys, so a choice set this build creates has none yet: they will be 0, 1, 2… in the declared order, and sample records use those same numbers. For an existing choice set, read them with `uip df choice-sets list-values <choice-set-id> --output json` (add `--folder-key <key>` for a folder-scoped one; for a choice set authored in the solution use its name with `--local`, which shows a `NumberId` only for values that already have one). Ask the user when the numbers cannot be read. A choice field compares with `eq`, `ne`, `in`, `notIn`, `isNull` and `isNotNull`, and a multi-choice field (`choiceSet`) supports only `isNull` and `isNotNull`. `ctx.params` is typed from them, and the runtime refuses a missing or mistyped input with `DF.INPUT.INVALID`.
+- `parameters` declare the inputs. Types are `string`, `number`, `boolean`, `date` and `datetime`; a `?` suffix makes one optional. A choice-set field takes a `number`: the choice's `NumberId` in Data Fabric. The generated `.d.ts` shows only that the field is a choice and its value names in the comment, not the numbers. Data Fabric assigns the numbers when the solution deploys, never the local file. In a choice set this build creates, the values get 0, 1, 2… in the declared order. In a choice set already deployed (including one edited locally after earlier deploys), a deployed value keeps its number and a value with no `NumberId` locally gets the next free number at deploy, so the declared order says nothing. For such a choice set, after login, read the numbers from the tenant with `uip df choice-sets list-values <choice-set-id> --output json` (add `--folder-key <key>` for a folder-scoped one), and ask the user when they cannot be read. `list-values <name> --local` shows a `NumberId` only for values that already have one. Sample records use the same numbers. A choice field compares with `eq`, `ne`, `in`, `notIn`, `isNull` and `isNotNull`, and a multi-choice field (`choiceSet`) supports only `isNull` and `isNotNull`. `ctx.params` is typed from them, and the runtime refuses a missing or mistyped input with `DF.INPUT.INVALID`.
 - `ctx.objects` holds one entry per class, named as in the schema; `Class.fields` holds its typed fields.
 - The generated `.datafabric/<Ontology>.d.ts` comments say what each field allows (filters, sorting, aggregates, write limits). Read it before guessing a method.
 

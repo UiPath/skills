@@ -27,7 +27,7 @@ Builds an ontology as a **local UiPath solution**: one ontology resource plus th
 | Operations | The user asks for named queries or updates over the ontology, in a new build or an existing solution (never unprompted) | A new ontology: Stages 1–7, then Stage 7b, then Stages 8–9. A built one: [Updating an existing solution](#updating-an-existing-solution) (its steps 2–3 are skipped when only operations are added), with Stage 7b, then Stage 7, before its pack. Details in [operations-guide.md](references/operations-guide.md) |
 | Artifacts only | The user wants the artifact files, no solution. The input may be a document, a description or files; a document is confirmed table by table as in Document mode | Stages 1, 2 and 5. The artifacts are written from the confirmed entity definitions; no solution and no entities (Stages 3–4 are skipped). Stops after Stage 5 |
 
-When the ask includes operations, run `uip ont operations --help` right after Stage 1's `uip ont --help`, before anything is built. When it fails with `unknown command 'operations'`, the installed `uip` predates this feature: stop, tell the user to update `uip` and re-run, and write no operation source (Critical Rule 18).
+When the ask mentions operations, or the solution already has a `.ontology-operations/` folder, run `uip ont operations --help` right after Stage 1's `uip ont --help`, before anything is built. When it fails with `unknown command 'operations'`, the installed `uip` predates this feature: stop, tell the user to update `uip` and re-run, and write no operation source (Critical Rule 18).
 
 In Files mode, copy only artifact files (`.ofn`, `.ttl`, `.yarrrml.yml`, `.json`), never symlinks or subfolders. When cloning, rename `{oldName}` to `{name}` in file names, IRIs and `PREFIX ont:` lines, and remove every Data Fabric id from the mapping (keep `table: <Entity>`).
 
@@ -241,7 +241,7 @@ Skip this stage unless the user asked for named queries or updates. After the on
 3. Edit `<SOLUTION_DIR>/.ontology-operations/<Name>/<name>.ts` to do what was asked, then `uip ont operations update <name> --local ...`.
 4. `uip ont operations run <name> --local --input '<json>' ...` against `sample-records.json`; check the SQL and the result.
 5. On `OperationCheckFailed` or `OperationCompileFailed`, fix the lines in `Data.problems` and update again. Stop after 5 rounds on the same operation and show the problems.
-6. `uip ont operations list --local ...` must show every operation `current`.
+6. `uip ont operations list --local ...` must show every operation `current`, except an `external` one (a `.ttl` operation in the zip that the CLI does not author): leave it alone, do not try to fix it.
 
 Rules: a name is a letter, then letters, digits, `-` or `_`; `READ` queries only, `WRITE` changes records; a write's `where()` names the record key; no imports besides `defineOperation`. After any later change to the schema, mapping or entities, run `operations update <name>` for each operation. Then continue to Stage 8.
 
@@ -284,7 +284,7 @@ The saved model is the record of what was built. When `<WORKDIR>/input/model.md`
    uip ont files add <Name> <FILES…> --local --solution-folder "<SOLUTION_DIR>" --output json
    uip ont files remove <Name> <FILE> --local --solution-folder "<SOLUTION_DIR>" --output json
    ```
-4. Operations (Stage 7b): re-run `uip ont operations update <name>` for each after a schema, mapping or entity change, and author new ones when the user asks. Stage 7b can add key annotations to the schema, so then validate (Stage 7) and pack (Stage 8) with a version above the deployed one: `uip solution pack "<SOLUTION_DIR>" "<SOLUTION_DIR>/out" --version <NEXT_VERSION> --output json`. Without `--version` the pack is `1.0.0` again, which the feed already holds.
+4. Operations (Stage 7b): re-run `uip ont operations update <name>` for each after a schema, mapping or entity change, and author new ones when the user asks. Stage 7b can add key annotations to the schema. After any change, validate (Stage 7), then pack (Stage 8) with a version above the deployed one: `uip solution pack "<SOLUTION_DIR>" "<SOLUTION_DIR>/out" --version <NEXT_VERSION> --output json`. Without `--version` the pack is `1.0.0` again, which the feed already holds.
 5. Hand off to `uipath-solution` to publish the new version and upgrade the existing deployment in place (its *deploy upgrade* flow, by deployment name and `<NEXT_VERSION>`). The upgrade keeps the deployment's folder, its entity data and its resource links (a linked connection stays linked). A new `deploy run` would create a second folder instead.
 6. A solution whose entity has a `FILE` field is rejected on every upgrade with `TypeIncompatible`. Tell `uipath-solution` when handing off; its local-entity `FILE`-field scenario finishes the upgrade.
 
