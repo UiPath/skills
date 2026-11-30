@@ -4,7 +4,7 @@
 <!--skill-flavor:host-scope:end-->
 
 <!--skill-flavor:preflight-session:start-->
-**Environment, org and tenant** — use what the request names. The host signs you in and reports no session here (Critical Rule 2 in [SKILL.md](../SKILL.md)). For an app that calls UiPath services, ask for whatever is missing first, then go on with Step 2 (or straight to building when Step 2 is skipped):
+**Environment, org and tenant** — use what the request names. The host signs you in and reports no session here (Critical Rule 2 in [SKILL.md](../SKILL.md)). For an app that calls UiPath services, ask for whatever is missing before you start building:
 
 - **Environment** — `cloud` (`cloud.uipath.com`), or the user's portal URL for another host (Automation Suite, dedicated). Store it as `<environment>`.
 - **Org name** — the organization slug, as in `cloud.uipath.com/<orgName>`. It has to be the org this Studio Web session is open in: Step 4.2 creates the OAuth client there. Say so when you ask for it.

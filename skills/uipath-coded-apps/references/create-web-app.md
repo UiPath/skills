@@ -8,7 +8,7 @@ Order matters: the project is scaffolded and the SDK **installed before scopes a
 
 ## Pre-flight: Work Out the Setup Values
 
-Do not ask setup questions. Work the values out, say what you chose, and start building. The one question here is the OAuth client in Step 2, and only for an app that calls UiPath services. (Critical Rule 1 in [SKILL.md](../SKILL.md) covers the only other one: the app type, when the request does not settle it.)
+Do not ask setup questions. Work the values out, say what you chose, and start building. The one question is the OAuth client, and only for an app that calls UiPath services: Step 4.2 asks it once the app's scopes are known. (Critical Rule 1 in [SKILL.md](../SKILL.md) covers the only other one: the app type, when the request does not settle it.)
 
 ### Step 1 — Work out the setup values
 
@@ -33,25 +33,7 @@ Never write a guessed org, tenant or host.
 
 **Styling (Q6)** — do not ask. Use `default styling = yes`: UiPath's Apollo Vertex design system (`@uipath/apollo-wind` components, semantic tokens, and a light/dark theme toggle on top of Tailwind). Use `default styling = no` (Tailwind only) when the request names another component library, asks for plain Tailwind or no design system, or brings its own styles. A "simple" or "minimal" app is about scope, not look: it still gets `yes`.
 
-### Step 2 — Ask for the OAuth client, only when the app needs one
-
-Skip this step when the app calls no UiPath service, or when the request already gives a client ID.
-
-An app that calls UiPath services signs in through an OAuth External Application. Offer the ones the org already has before asking the user to type anything:
-
-1. List the candidates: non-confidential External Applications whose name contains the app's name.
-
-   ```bash
-   uip admin external-apps list --output json --output-filter "[?!IsConfidential && (contains(Name, '<word>') || contains(Name, '<Word>'))].{Id:Id,Name:Name}"
-   ```
-
-   `<word>` is the most distinctive word of the app name in lower case and `<Word>` the same word capitalised: the match is case-sensitive. Prefer candidates whose name contains the whole app name. The command needs the admin tool ([oauth-client-setup.md](oauth-client-setup.md) § Prerequisites). If it is refused (`403`), the user cannot create a client either: do not offer **Create**, and ask for a client ID or say an org admin has to create one. If it fails otherwise, or returns nothing, go on with no candidates.
-2. Ask one structured choice (Critical Rule 18):
-   - **Create a new one in `<org>` on `<environment>`** — the recommended option. Step 4.2 creates it with the scopes the app needs, which takes admin rights on the org.
-   - Up to three candidates from the list, each labelled with its name and the first eight characters of its `Id`. With no candidates, offer **Use an existing application** instead: the user types its client ID or part of its name.
-   - The user can also type a client ID, or part of a name to search for. Keep only letters, digits, spaces and hyphens from typed search text before you search again.
-
-**Wait for the reply before writing any files.** If the request already says to create a new client, do not ask the question: say which org and host it will be created in, and wait for a yes. With no user to ask, do not create or pick a client. If no client can be had now, build the app with `scope` filled and `clientId` blank, and report that it cannot sign in until one is set.
+**OAuth client** — only an app that calls UiPath services needs one. Take a client ID the request gives; otherwise Step 4.2 asks for one once the app's scopes are known. Do not ask about it now.
 
 **Then say what you settled and start building.** In one or two lines, tell the user the app type, the name, the org and tenant when you read them, the styling, and whether the app signs in. For example: "I'll build `todo-app` as a Coded Web App styled with UiPath's Apollo design system. It calls no UiPath service, so the app itself has no sign-in screen." Do not wait for a reply.
 
@@ -177,7 +159,51 @@ The SDK is now installed, so the version-exact scope reference is on disk.
 4. If the app embeds a `@uipath/ui-widgets-*` component, add the widget scopes from [oauth-scopes.md](oauth-scopes.md) § Widgets.
 5. Compose the full deduplicated space-separated scopes string. Store as `<scopes>` — Step 5 writes it into `uipath.json`.
 
-### 4.2 — Create or verify the External Application
+### 4.2 — Choose the External Application
+
+If the request gave a client ID, go to *existing application* below. If it said to create a new client, say which org and host it will be created in, wait for a yes, and go to *create a new one*. Otherwise:
+
+1. **Ask one structured choice** (Critical Rule 18), with neither option marked recommended:
+   - **Use an existing application**
+   - **Create a new one in `<org>` on `<environment>`** — it takes admin rights on the org.
+
+   The user can also type a client ID. Wait for the reply before Step 5. With no user to ask, do not create or pick a client: build the app with `scope` filled and `clientId` blank, and report that it cannot sign in until one is set.
+2. **If the user chose an existing application, list the ones that already have every scope in `<scopes>`.** This reads each non-confidential External Application's scopes and redirect URIs (about 20 seconds for 150 applications):
+
+   ```bash
+   node -e '
+   const { execFile } = require("node:child_process");
+   const need = process.argv[1].split(/\s+/).filter(Boolean);
+   const uris = ["http://localhost:5173", "http://localhost:5173/"];
+   const call = (args) => new Promise((done) => execFile("uip", [...args, "--output", "json"],
+     { shell: process.platform === "win32", maxBuffer: 1 << 26 },
+     (err, out) => { let r; try { r = JSON.parse(out); } catch { r = {}; } done(err ? { error: r.Message || String(err.message) } : r.Data); }));
+   const uip = async (args) => {
+     for (let tries = 0; ; tries++) {
+       const r = await call(args), wait = /429/.test(r?.error || "") && /in (\d+) seconds?/.exec(r.error);
+       if (!wait || tries === 3) return r;
+       await new Promise((ok) => setTimeout(ok, (Math.min(+wait[1], 60) + 1) * 1000));
+     }
+   };
+   (async () => {
+     const all = await uip(["admin", "external-apps", "list"]);
+     if (!Array.isArray(all)) return console.log(JSON.stringify({ listFailed: all.error }));
+     const ids = all.filter((c) => !c.IsConfidential).map((c) => c.Id), rows = [];
+     for (let i = 0; i < ids.length; i += 4)
+       for (const d of await Promise.all(ids.slice(i, i + 4).map((id) => uip(["admin", "external-apps", "get", id])))) {
+         if (!d || d.error) continue;
+         const have = new Set((d.Resources || []).flatMap((r) => (r.Scopes || []).map((s) => s.Name)));
+         const redirects = (d.RedirectUri || "").split(",").map((u) => u.trim());
+         if (need.every((s) => have.has(s)))
+           rows.push({ id: d.Id, name: d.Name, extraScopes: have.size - need.length, missingRedirects: uris.filter((u) => !redirects.includes(u)) });
+       }
+     rows.sort((a, b) => a.missingRedirects.length - b.missingRedirects.length || a.extraScopes - b.extraScopes);
+     console.log(JSON.stringify({ checked: ids.length, withAllScopes: rows.length, best: rows.slice(0, 10) }));
+   })();
+   ' "<scopes>"
+   ```
+
+   It prints one JSON line: `checked`, `withAllScopes`, and up to ten `best` matches, those that already have both localhost redirect URIs first, then those with the fewest extra scopes. Show `best` as a numbered list, each with its name, the first eight characters of its `id`, and "ready" or "needs the localhost redirect URIs added", and let the user pick a number or type a client ID. With no matches, say that no application in the org has these scopes, and ask for a client ID or offer to create a new one. The command needs the admin tool ([oauth-client-setup.md](oauth-client-setup.md) § Prerequisites) and full Node.js; if it is refused or cannot run, ask for a client ID.
 
 **If the user chose to create a new one:** create it with the `uip admin external-apps` CLI — read [oauth-client-setup.md](oauth-client-setup.md) for prerequisites and full flags. Confirm `uip` is authenticated, and still logged in to the org and portal host from Step 1 (`uip login status --output json`): the client is created in the org the CLI is logged in to, and one from another org cannot sign this app in. If either differs, stop: do not create the client, do not change the org or host to match the session, and do not switch the login yourself. Tell the user both and wait, then read the status again, take all three values from it and state them. Otherwise tell the user the scopes and the two redirect URIs you are registering, then:
 
@@ -191,7 +217,7 @@ uip admin external-apps create "<app name>" \
 
 Parse `id` from the response — that is the Client ID. If the CLI returns `403` (no admin permission) or can't authenticate, do not retry `create` — follow [When the CLI can't be used](oauth-client-setup.md#when-the-cli-cant-be-used).
 
-**If the user chose an existing application or gave a client ID:** make the same org and host check, then read it with `uip admin external-apps get <CLIENT_ID> --output json`. It has to exist in this org with `Data.IsConfidential` false: if not, say so and ask again as in Step 2. If `get` is refused, keep the ID, say that you could not check it, and tell the user what it must have: both localhost redirect URIs and `<scopes>`. Otherwise compare `Data.RedirectUri` (comma-separated: compare entry by entry) and the scopes under `Data.Resources` with what this app needs: `http://localhost:5173`, `http://localhost:5173/` and `<scopes>`. If something is missing, tell the user exactly what you would add and wait for a yes before the `update` in [oauth-client-setup.md](oauth-client-setup.md): the application may be shared with other apps. `update` replaces each list, so pass every existing redirect URI and scope from `get` plus the additions, then `get` again and check that nothing was dropped. On a no, ask again as in Step 2. A missing scope at the External Application means the token request is rejected entirely; a scope granted to the app but missing from `uipath.json` causes silent `401`/`403` on first call.
+**If the user chose an existing application or gave a client ID:** make the same org and host check. An application picked from `best` already has the scopes; one the user typed may not. Read it with `uip admin external-apps get <CLIENT_ID> --output json`. It has to exist in this org with `Data.IsConfidential` false: if not, say so and ask again as in step 1 above. If `get` is refused, keep the ID, say that you could not check it, and tell the user what it must have: both localhost redirect URIs and `<scopes>`. Otherwise compare `Data.RedirectUri` (comma-separated: compare entry by entry) and the scopes under `Data.Resources` with what this app needs: `http://localhost:5173`, `http://localhost:5173/` and `<scopes>`. If something is missing, tell the user exactly what you would add and wait for a yes before the `update` in [oauth-client-setup.md](oauth-client-setup.md): the application may be shared with other apps. `update` replaces each list, so pass every existing redirect URI and scope from `get` plus the additions, then `get` again and check that nothing was dropped. On a no, ask again as in step 1 above. A missing scope at the External Application means the token request is rejected entirely; a scope granted to the app but missing from `uipath.json` causes silent `401`/`403` on first call.
 
 ---
 
@@ -305,8 +331,8 @@ When implementing specific SDK services, read the corresponding reference:
 
 An app built without sign-in gets it when a later request needs a UiPath service:
 
-1. Settle the environment, org and tenant as Step 1 says. If `uipath.json` already names another org, tenant or host, stop and tell the user both; go on only when they match, because the user switched the login or told you to use the session's values. Then ask for the OAuth client as Step 2 says.
-2. Determine the scopes and create or verify the client, as Step 4 says.
+1. Settle the environment, org and tenant as Step 1 says. If `uipath.json` already names another org, tenant or host, stop and tell the user both; go on only when they match, because the user switched the login or told you to use the session's values.
+2. Determine the scopes and choose the client, as Step 4 says.
 3. Set `clientId` and `scope` in `uipath.json`, and set `orgName`, `tenantName` and `baseUrl` from step 1.
 4. In `src/App.tsx`, wrap the app in `AuthProvider` and add the sign-in screen from [the template](../assets/templates/web-app-template.md), keeping the existing content as the signed-in view.
 5. Check the build as Step 5.3 says.
