@@ -6,6 +6,12 @@ manifest lists the new project once, the project sits in the solution folder, an
 return window matches the policy. `existing`: the request names ShippingRules, which already
 exists, so its files must stay as they were and Logistics must still list it once. Where else
 the agent puts the new policy is its choice. Both rows require ShippingRules unchanged.
+
+Registration is graded on the manifest alone, not on `resources/solution_folder/businessRule/
+ReturnsRules.json`: `uip solution pack` derives that resource from the manifest, writing it when
+it is missing and replacing a wrong `projectKey` with the manifest's `Id`, so the file never
+changes the package. The Studio Web bridge exports project files and the manifest, not that
+resource, so requiring it would fail every Studio Web run.
 """
 
 from __future__ import annotations

@@ -26,16 +26,6 @@ def fail(message: str) -> None:
     sys.exit(1)
 
 
-def as_object(value: object, field: str) -> object:
-    """`describe` prints each schema as a JSON string; a file may keep it a string or parse it."""
-    if isinstance(value, str):
-        try:
-            return json.loads(value)
-        except ValueError:
-            fail(f"contract.json `{field}` is a string that is not JSON")
-    return value
-
-
 def main() -> None:
     try:
         contract = json.loads(Path("contract.json").read_text(encoding="utf-8"))
@@ -46,7 +36,13 @@ def main() -> None:
     if contract.get("folderPath") != FOLDER:
         fail(f"folderPath is {contract.get('folderPath')!r}, expected {FOLDER!r}, the folder `list --all-folders` shows")
     for field, wanted in (("input", INPUT), ("output", OUTPUT)):
-        if as_object(contract.get(field), field) != wanted:
+        value = contract.get(field)
+        # `describe` prints each schema as a JSON string; the prompt asks for it parsed, so a
+        # consumer can read `contract.input.properties` without decoding it again.
+        if isinstance(value, str):
+            fail(f"`{field}` is a JSON string, not the object the prompt asks for; parse the "
+                 f"{field} schema `rules describe` returned")
+        if value != wanted:
             fail(f"`{field}` is not the {field} argument schema `rules describe` returned")
     print("OK: contract.json names the folder and holds the described input and output schemas")
 

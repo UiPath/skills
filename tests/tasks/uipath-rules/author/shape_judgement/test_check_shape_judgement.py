@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 import shutil
 import subprocess
 import sys
@@ -58,3 +59,22 @@ def test_reference_rule_passes(tmp_path: Path, mode: str) -> None:
 def test_trap_fails(tmp_path: Path, mode: str, old: str, new: str, message: str) -> None:
     result = run(tmp_path, mode, old, new, graph=new is SPLIT_DECISION)
     assert result.returncode != 0 and message in result.stdout, result.stdout
+
+
+MEMBER_PRICE = re.compile(r'  <businessKnowledgeModel id="bkm_memberPrice".*?</businessKnowledgeModel>\n', re.S)
+
+
+def test_a_copy_of_the_model_per_price_fails(tmp_path: Path) -> None:
+    """Each price calls its own identical model: valid DMN, but the calculation is not shared."""
+    shutil.copytree(TESTDATA / "MemberPrices", tmp_path / "MemberPrices")
+    dmn = tmp_path / "MemberPrices" / "Business rule.dmn"
+    text = dmn.read_text(encoding="utf-8")
+    for old, new in (('<requiredKnowledge href="#bkm_memberPrice" />\n    </knowledgeRequirement>\n    <literalExpression id="le_memberDeliveryFee"',
+                      '<requiredKnowledge href="#bkm_memberFeePrice" />\n    </knowledgeRequirement>\n    <literalExpression id="le_memberDeliveryFee"'),
+                     ("<text>memberPrice(deliveryFee)</text>", "<text>memberFeePrice(deliveryFee)</text>")):
+        assert text.count(old) == 1
+        text = text.replace(old, new)
+    copy = MEMBER_PRICE.search(text).group(0).replace("memberPrice", "memberFeePrice")
+    dmn.write_text(MEMBER_PRICE.sub(lambda match: match.group(0) + copy, text, count=1), encoding="utf-8")
+    result = subprocess.run([sys.executable, str(CHECKER), "model"], cwd=tmp_path, capture_output=True, text=True, check=False)
+    assert result.returncode != 0 and "no model is shared" in result.stdout, result.stdout

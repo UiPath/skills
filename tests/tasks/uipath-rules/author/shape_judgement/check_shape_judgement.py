@@ -66,20 +66,27 @@ def grade_model() -> None:
     models = [m.get("name") or "" for m in knowledge_models(root)]
     if not models:
         fail("no knowledge model holds the member price calculation, which runs on two different arguments")
-    arguments = []
+    # Calls are kept per model: merged across models, two copies of the calculation, each called
+    # by one price, passed although no model was shared.
+    calls: dict[str, dict[str, list[str]]] = {}
     for output in ("memberItemPrice", "memberDeliveryFee"):
         decision = decision_for_output(root, output)
         if "0.9" in executable_text(decision):
             fail(f"the decision answering {output} computes the discount itself instead of calling the model")
-        calls = [call.strip() for model in models for call in model_calls(decision, model)]
-        if not calls:
+        by_model = {model: [call.strip() for call in model_calls(decision, model)] for model in models}
+        calls[output] = {model: found for model, found in by_model.items() if found}
+        if not calls[output]:
             fail(f"the decision answering {output} calls none of {models}")
-        arguments.append(calls)
     if decision_for_output(root, "memberItemPrice") is decision_for_output(root, "memberDeliveryFee"):
         fail("one decision answers both prices; the caller reads them as two values")
-    if arguments[0] == arguments[1]:
-        fail(f"both prices call the model with {arguments[0]}; each passes its own price")
-    print(f"OK: {models} holds the calculation, and each price calls it with its own argument")
+    item, fee = calls["memberItemPrice"], calls["memberDeliveryFee"]
+    shared = sorted(set(item) & set(fee))
+    if not shared:
+        fail(f"memberItemPrice calls {sorted(item)} and memberDeliveryFee calls {sorted(fee)}: no model is "
+             f"shared, so the calculation is written twice instead of once")
+    if all(item[model] == fee[model] for model in shared):
+        fail(f"both prices call {shared} with {item[shared[0]]}; each passes its own price")
+    print(f"OK: {shared} holds the calculation, and each price calls it with its own argument")
 
 
 if __name__ == "__main__":

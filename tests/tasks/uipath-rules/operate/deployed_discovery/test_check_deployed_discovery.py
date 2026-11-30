@@ -23,14 +23,16 @@ def run(tmp_path: Path, contract: object) -> subprocess.CompletedProcess[str]:
     return subprocess.run([sys.executable, str(CHECKER)], cwd=tmp_path, capture_output=True, text=True, check=False)
 
 
-@pytest.mark.parametrize("contract", [RIGHT, {**RIGHT, "input": json.dumps(INPUT), "output": json.dumps(OUTPUT)}])
-def test_described_contract_passes(tmp_path: Path, contract: dict) -> None:
-    result = run(tmp_path, contract)
+def test_described_contract_passes(tmp_path: Path) -> None:
+    result = run(tmp_path, RIGHT)
     assert result.returncode == 0, result.stdout
 
 
 @pytest.mark.parametrize("contract, message", [
     (None, "contract.json is missing"),
+    # The schemas exactly as `describe` prints them: right values, but not parsed as asked.
+    ({**RIGHT, "input": json.dumps(INPUT), "output": json.dumps(OUTPUT)}, "`input` is a JSON string"),
+    ({**RIGHT, "output": json.dumps(OUTPUT)}, "`output` is a JSON string"),
     ({**RIGHT, "folderPath": "Shared"}, "folderPath is 'Shared'"),
     # Written from the prompt's wording, not read from describe.
     ({**RIGHT, "output": {"type": "object", "properties": {"rate": {"type": "number"}}}}, "`output` is not"),
