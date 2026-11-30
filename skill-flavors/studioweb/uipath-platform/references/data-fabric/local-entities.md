@@ -25,10 +25,10 @@ it unchanged.
 <!--skill-flavor:local-broken-pair-files:start-->
 An authored entity is two halves that have to agree: a `<Name>.entity` stub in
 the Entity project and the entity's `entity/native` solution resource. A bad
-merge or a half-finished rename can leave them disagreeing. Fix them only with
-the `--local` commands — `list` finds them, `delete --force` clears them,
-`create` rebuilds, `validate` confirms — never by editing the resource or the
-stub.
+merge or a half-finished rename can leave them disagreeing. `list` and
+`validate` find them. Studio Web has no `delete --force`: delete the stub file
+and ask the user to remove the resource in the Resources panel, then `create`
+the entity again and `validate`. Never edit the resource's contents.
 <!--skill-flavor:local-broken-pair-files:end-->
 <!--skill-flavor:local-shipping:start-->
 The entity ships when the user deploys the solution from Studio Web; there is
@@ -37,9 +37,9 @@ Verify with `uip df entities list --folder-key <new-folder> --output json`.
 <!--skill-flavor:local-shipping:end-->
 <!--skill-flavor:local-validate-loop:start-->
 `entities validate --local` runs the stub↔resource pairing and schema checks on
-the open solution. It exits non-zero on findings, and without `--project-name`
-it checks the whole solution, failing on the first project it cannot read or
-validate.
+the open solution. Without `--project-name` it checks every entity in the
+solution and reports a problem per entity, including one whose definition
+cannot be read; it fails when any entity has a problem.
 
 Run it after every edit. It is the only check between an authored entity and a
 deploy; `flow validate` does not look at entities.
