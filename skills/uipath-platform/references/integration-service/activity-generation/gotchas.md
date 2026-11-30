@@ -29,6 +29,14 @@
   for a vendor that failed with a 2xx) with `ok: false`, as the caller saw it in v3.
   Do not `throw` for a vendor failure: it becomes `script_runtime` (422) with the
   status lost. Throw only for a script bug.
+- **A vendor failure's `message` says what failed for THIS activity, not a code.** Name the
+  object the activity works on (a user lookup never talks about a channel) in the form
+  `<problem> (<vendor code>). <fix>.`, mapped from the vendor's documented codes for the
+  methods the script calls plus the global ones (auth, missing scope, rate limit, vendor down).
+  An unknown code reads `<Vendor> returned an error (<code>).`; no code, `<Vendor> did not
+  answer as expected when asked to <action> (HTTP <status>).`. The raw body goes in
+  `providerMessage`, never in `message`. A script cannot import, so keep the table small and
+  per script ([runtime.md](runtime.md#a-vendor-failures-message-says-what-failed-for-the-activity)).
 - **Replace vs append**: confirm in step 2. If the write replaces,
   read-merge-write — both halves inside the one action (step 4), never a
   separate "read" action stitched together afterwards.

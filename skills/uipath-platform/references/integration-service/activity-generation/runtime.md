@@ -176,13 +176,14 @@ if (res.ok && res.body?.ok === false) {
 }
 
 // 2. Answer the shape the v3 hook gave its caller, when migrating a connector:
-//    status 400, body { message, providerMessage }.
+//    status 400, body { message, providerMessage }. `message` is a sentence about this
+//    activity, not the vendor's code ([below](#a-vendor-failures-message-says-what-failed-for-the-activity)).
 if (res.ok && res.body?.ok === false) {
   return {
     ok: false,
     status: 400,
     headers: { 'content-type': 'application/json' },
-    body: { message: res.body.error, providerMessage: JSON.stringify(res.body) },
+    body: { message: failureMessage(res), providerMessage: JSON.stringify(res.body) },
   };
 }
 ```
@@ -191,7 +192,8 @@ if (res.ok && res.body?.ok === false) {
   turned `ok: false` into a 400 whose body is `{ message, providerMessage }`; set the same
   status. A failure answer is never cached.
 - **Pick one per vendor** and use it in every script of the connector. Option 1 keeps the
-  vendor's own body; option 2 matches a migrated v3 connector's body.
+  vendor's own body; option 2 matches a migrated v3 connector's body, with a `message` written
+  per activity (next section).
 - **Keep warnings successful.** Slack's `ok: true` with a `warning` or
   `response_metadata.warnings` is a success: test the flag that says failure, not the presence
   of extra fields.
@@ -205,6 +207,54 @@ an `intsvc.http` result, a bare `return;`, a primitive or an array, or an `execu
 can end without returning). CACHE-010 (`answer-ok-unknown`, warn) flags a return the checker
 cannot classify, such as a helper's call result; make sure it carries `ok`, or return the
 object inline.
+
+### A vendor failure's message says what failed for the activity
+
+`body.message` of a returned failure is a sentence for the person reading it, not the vendor's
+code or its raw body.
+
+- **Name the object this activity works on** (user, channel, user group, file, message), never
+  another: a user lookup must not talk about a channel.
+- **Form: `<problem> (<vendor code>). <fix>.`** For example
+  `Slack could not find a user with the email address 'x@y' (users_not_found). Check the email address.`
+- **Map the vendor's documented error codes for the methods this script calls.** Global codes
+  read the same in every script: a token that is invalid, revoked or expired means
+  re-authenticate the connection; a missing scope names the scope the vendor's body gives
+  (Slack `needed`); a rate limit says to wait for `retry-after`; a vendor internal or
+  unavailable error says to try again.
+- **An unknown code:** `<Vendor> returned an error (<code>).` **No code:**
+  `<Vendor> did not answer as expected when asked to <action> (HTTP <status>).`
+- **Never put a raw JSON body in `message`**; it goes in `providerMessage`. When the vendor
+  sends its own human text (Slack `response_metadata.messages`), append it: ` Slack said: …`.
+- **Keep the table per script small.** A script cannot `import`, so the helper is copied into
+  each one: list only the codes its own vendor calls can return, plus the global ones.
+- Throw only for a script bug. A non-JSON or transport failure may still throw, with a readable
+  message.
+
+```js
+const slackRows = [   // [codes, problem, fix]
+  [['users_not_found'], 'Slack could not find a user with that email address', 'Check the email address'],
+  [['token_revoked', 'token_expired'], 'The Slack token for this connection is no longer valid', 'Re-authenticate the connection'],
+  [['ratelimited'], 'Slack is rate limiting this connection', 'Wait {retry} and try again'],
+];
+
+const slackFailure = (res) => {
+  const code = typeof res.body?.error === 'string' ? res.body.error : '';
+  const retry = res.headers?.['retry-after'];
+  const row = slackRows.find(([codes]) => codes.includes(code));
+  const fill = (s) => s.replace('{retry}', retry ? `${retry} seconds` : 'a moment');
+  let message = !code
+    ? `Slack did not answer as expected when asked to look up the user (HTTP ${res.status}).`
+    : row ? `${fill(row[1])} (${code}). ${fill(row[2])}.` : `Slack returned an error (${code}).`;
+  const said = res.body?.response_metadata?.messages;
+  if (code && Array.isArray(said)) message += ` Slack said: ${said.join(' ')}`;
+  return { ok: false, status: res.status >= 400 ? res.status : 400, headers: { 'content-type': 'application/json' },
+           body: { message, providerMessage: JSON.stringify(res.body) } };
+};
+```
+
+The full version, with the `missing_scope` branch, is in `example-action.js.txt` and
+`example-list-action.js.txt`.
 
 ### A built answer carries the vendor's content type
 
@@ -271,7 +321,8 @@ if (search.status >= 400) {
 >
 > The check that decides failure also decides the answer's `ok`: the guard returns the
 > failed result with `ok: false` and a failure status ([above](#a-vendor-that-fails-with-a-2xx));
-> past it, the answer is a success. Throw only for a script bug.
+> past it, the answer is a success. Throw only for a script bug. Say what failed in
+> `body.message` ([a failure's message](#a-vendor-failures-message-says-what-failed-for-the-activity)).
 
 ## Failure map
 

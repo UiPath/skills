@@ -3,6 +3,43 @@
 //
 // ONE invocation = ONE page — the page the vendor answers with. The runtime
 // carries no page token; never walk the cursor here.
+
+// A vendor failure is returned, not thrown. `message` says what failed for THIS activity (the user groups,
+// never another object) as `<problem> (<code>). <fix>.`; the raw body goes in `providerMessage`.
+// A script cannot import: keep only the codes its own calls can return, plus the global ones.
+const slackRows = [
+  [['paid_teams_only'], 'User groups are only available on paid Slack plans', 'Use a workspace on a paid plan'],
+  [['token_revoked', 'token_expired'], 'The Slack token for this connection is no longer valid', 'Re-authenticate the connection'],
+  [['ratelimited'], 'Slack is rate limiting this connection', 'Wait {retry} and try again'],
+  [['internal_error', 'service_unavailable'], 'Slack had a temporary problem', 'Try again in a moment'],
+];
+
+const slackFailure = (res) => {
+  const code = typeof res.body?.error === 'string' ? res.body.error : '';
+  const retry = res.headers?.['retry-after'];
+  const fill = (s) => s.replace('{retry}', retry ? `${retry} seconds` : 'a moment');
+  const row = slackRows.find(([codes]) => codes.includes(code));
+  let message;
+  if (!code) {
+    message = `Slack did not answer as expected when asked to list the user groups (HTTP ${res.status}).`;
+  } else if (code === 'missing_scope') {
+    const scope = res.body.needed ? `the Slack scope "${res.body.needed}"` : 'a Slack scope this action needs';
+    message = `The Slack token for this connection lacks ${scope} (missing_scope). Create a new connection that includes it and try again.`;
+  } else if (row) {
+    message = `${fill(row[1])} (${code}). ${fill(row[2])}.`;
+  } else {
+    message = `Slack returned an error (${code}).`;
+  }
+  const said = res.body?.response_metadata?.messages;
+  if (code && Array.isArray(said)) message += ` Slack said: ${said.join(' ')}`;
+  return {
+    ok: false,
+    status: res.status >= 400 ? res.status : 400,
+    headers: { 'content-type': 'application/json' },
+    body: { message, providerMessage: JSON.stringify(res.body) },
+  };
+};
+
 async function execute(context) {
   const { include_disabled, team_id } = context.request.body ?? {};
   const query = { include_disabled, team_id };
@@ -15,17 +52,13 @@ async function execute(context) {
 
   // FAILURE CHECK — vendor-specific, and this one is SLACK's: it fails in-band
   // with HTTP 200 + { ok: false }, which a status check would miss. `intsvc.http`
-  // never throws on a vendor 4xx/5xx either. RETURN the failure (status and body,
-  // ok:false), as v3 did; throw only for a script bug.
+  // never throws on a vendor 4xx/5xx either. RETURN the failure (ok:false, a failure
+  // status, { message, providerMessage }), as v3 did; throw only for a script bug.
   //
   // DO NOT copy this line for another vendor — against an API with no `ok` field
   // it fails every SUCCESSFUL call. Use `resp.status >= 400` for a
   // REST-conventional vendor, `resp?.body?.error` for Graph-style, or both.
-  if (listed.body?.ok !== true) {
-    listed.ok = false;
-    if (listed.status < 400) listed.status = 400;
-    return listed;
-  }
+  if (listed.body?.ok !== true) return slackFailure(listed);
 
   // A LIST action returns the RELEVANT RECORDS ARRAY, so the vendor's envelope
   // (`{ ok, usergroups: [] }`) is unwrapped here; the consumer gets the array and

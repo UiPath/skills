@@ -65,11 +65,7 @@ async function execute(context) {
     url: '/usergroups.list',
     query: { include_disabled, team_id },
   });
-  if (listed.body?.ok !== true) {                      // Slack fails with HTTP 200
-    listed.ok = false;
-    if (listed.status < 400) listed.status = 400;
-    return listed;                                     // return the failure, do not throw
-  }
+  if (listed.body?.ok !== true) return slackFailure(listed);   // Slack fails with HTTP 200; return it, do not throw
   // Swap the body on the vendor response and return it — Slack's content-type
   // header stays on the response, so the caller receives parsed JSON, not a string.
   listed.body = listed.body.usergroups ?? [];
@@ -92,25 +88,23 @@ async function execute(context) {
     query: { usergroup, team_id },                     // serialized for you
     headers: context.request.headers,
   });
-  if (listed.body?.ok !== true) {                      // Slack fails with HTTP 200
-    listed.ok = false;
-    if (listed.status < 400) listed.status = 400;
-    return listed;
-  }
+  if (listed.body?.ok !== true) return slackFailure(listed);   // Slack fails with HTTP 200
 
   const current = listed.body.users ?? [];
   const merged = Array.from(new Set([...current, ...toAdd]));
 
-  return await intsvc.http({                           // UNTOUCHED ⇒ relayed verbatim, `ok` included
+  const updated = await intsvc.http({
     method: 'POST',
     url: '/usergroups.users.update',
     body: { usergroup, users: merged, include_count, team_id },
     headers: context.request.headers,
   });
+  if (updated.body?.ok !== true) return slackFailure(updated);
+  return updated;                                      // UNTOUCHED ⇒ relayed verbatim, `ok` included
 }
 ```
-The full action scripts are `example-list-action.js.txt` and
-`example-action.js.txt`.
+`slackFailure` builds the failure's `message` and is defined at the top of each script. The
+full action scripts, with it, are `example-list-action.js.txt` and `example-action.js.txt`.
 
 ## 6. Run
 Lookup first (a read — safe to run automatically): run the list action, filter
@@ -150,5 +144,16 @@ returns the `intsvc.http` result untouched.
   `res.status = 400; res.ok = false; return res;` (v3's global hook made it a 400, and the
   caller read a vendor failure; a throw would reach it as a script failure). Throw only
   for a script bug. A `warning` on `ok: true` is a success and must stay one.
+- **Say what failed for the activity.** Slack's `error` is a code (`no_such_subteam`), so the
+  returned failure's `message` turns it into `<problem> (<code>). <fix>.` about the user
+  group, not about a channel or a user: `Slack could not find that user group (no_such_subteam).
+  Check the user group ID.` Map the codes of the methods the script calls
+  (`usergroups.users.list` / `.update`: `no_such_subteam`, `invalid_users`,
+  `subteam_max_users_exceeded`, `paid_teams_only`) plus the global ones: `token_revoked` /
+  `token_expired` (re-authenticate the connection), `missing_scope` (name `needed` from the
+  body), `ratelimited` (wait `retry-after`), `internal_error` / `service_unavailable` (try
+  again). Append Slack's own text, `response_metadata.messages`, as ` Slack said: …`. The
+  helper is in both example scripts
+  ([runtime.md](runtime.md#a-vendor-failures-message-says-what-failed-for-the-activity)).
 - `usergroups.users.update` REPLACES members — the action reads current members
   and writes the union `[...existing, ...new]`.

@@ -2,6 +2,44 @@
 //
 // usergroups.users.update REPLACES the whole member list, so this is a
 // read-merge-write and both halves belong in this ONE script.
+// A vendor failure is returned, not thrown. `message` says what failed for THIS activity (the user group,
+// never another object) as `<problem> (<code>). <fix>.`; the raw body goes in `providerMessage`.
+// A script cannot import: keep only the codes its own calls can return, plus the global ones.
+const slackRows = [
+  [['no_such_subteam'], 'Slack could not find that user group', 'Check the user group ID'],
+  [['invalid_users', 'no_users_provided'], 'Slack rejected the list of users', 'Check that every user ID belongs to this workspace'],
+  [['subteam_max_users_exceeded'], 'That user group would have more users than Slack allows', 'Remove some users'],
+  [['token_revoked', 'token_expired'], 'The Slack token for this connection is no longer valid', 'Re-authenticate the connection'],
+  [['ratelimited'], 'Slack is rate limiting this connection', 'Wait {retry} and try again'],
+  [['internal_error', 'service_unavailable'], 'Slack had a temporary problem', 'Try again in a moment'],
+];
+
+const slackFailure = (res) => {
+  const code = typeof res.body?.error === 'string' ? res.body.error : '';
+  const retry = res.headers?.['retry-after'];
+  const fill = (s) => s.replace('{retry}', retry ? `${retry} seconds` : 'a moment');
+  const row = slackRows.find(([codes]) => codes.includes(code));
+  let message;
+  if (!code) {
+    message = `Slack did not answer as expected when asked to add users to the user group (HTTP ${res.status}).`;
+  } else if (code === 'missing_scope') {
+    const scope = res.body.needed ? `the Slack scope "${res.body.needed}"` : 'a Slack scope this action needs';
+    message = `The Slack token for this connection lacks ${scope} (missing_scope). Create a new connection that includes it and try again.`;
+  } else if (row) {
+    message = `${fill(row[1])} (${code}). ${fill(row[2])}.`;
+  } else {
+    message = `Slack returned an error (${code}).`;
+  }
+  const said = res.body?.response_metadata?.messages;
+  if (code && Array.isArray(said)) message += ` Slack said: ${said.join(' ')}`;
+  return {
+    ok: false,
+    status: res.status >= 400 ? res.status : 400,
+    headers: { 'content-type': 'application/json' },
+    body: { message, providerMessage: JSON.stringify(res.body) },
+  };
+};
+
 async function execute(context) {
   const { usergroup, users, include_count, team_id } = context.request.body;
   const toAdd = users ?? [];
@@ -21,33 +59,28 @@ async function execute(context) {
   // miss it. `intsvc.http` does NOT throw on a vendor 4xx/5xx either — it returns
   // that status — so an unguarded script treats failure as success.
   //
-  // RETURN the failure, do not throw: the caller reads a vendor failure (status
-  // and body, ok:false), as it did in v3. A throw is for script bugs only.
+  // RETURN the failure (ok:false, a failure status, { message, providerMessage }),
+  // as the caller read it in v3; throw only for a script bug.
   //
   // DO NOT copy this line for another vendor. An API with no `ok` field (Jira,
   // most REST APIs) would fail here on every SUCCESSFUL call. Use that vendor's
   // own signal instead: `if (resp.status >= 400)` for REST-conventional,
   // `if (resp?.body?.error)` for Graph-style. Checking both is always safe.
-  if (listed.body?.ok !== true) {
-    listed.ok = false;
-    if (listed.status < 400) listed.status = 400;
-    return listed;
-  }
+  if (listed.body?.ok !== true) return slackFailure(listed);
 
   // 2. Merge with new members.
   const current = listed.body.users ?? [];
   const merged = Array.from(new Set([...current, ...toAdd]));
 
-  // 3. Write back the full list. Returning the `intsvc.http` result UNTOUCHED
-  //    relays the vendor's bytes verbatim — status, ordered
-  //    headers, body. Building a new object instead re-encodes it, and
-  //    must set `ok` itself: true only when the vendor really succeeded.
-  //    The untouched result's `ok` is the 2xx flag, so the guard above
-  //    (return the failure with `ok: false`) is what keeps it honest for Slack.
-  return await intsvc.http({
+  // 3. Write back the full list. A failed write is returned the same way. Returning
+  //    the `intsvc.http` result UNTOUCHED relays the vendor's bytes verbatim —
+  //    status, ordered headers, body — and keeps its `ok`.
+  const updated = await intsvc.http({
     method: 'POST',
     url: '/usergroups.users.update',
     body: { usergroup, users: merged, include_count, team_id },
     headers: context.request.headers,
   });
+  if (updated.body?.ok !== true) return slackFailure(updated);
+  return updated;
 }
