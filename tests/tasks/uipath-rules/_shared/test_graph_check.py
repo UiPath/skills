@@ -748,3 +748,39 @@ class TestCollectOrder:
         monkeypatch.setattr(gc, "evaluate_graph", lambda root, inputs: {"band": ["High", "High"]})
         with pytest.raises(SystemExit):
             gc.check_graph_cases(None, [({}, {"band": ["Medium", "High"]})])
+
+
+class TestLiteralValue:
+    """The single conditionals a policy gives as a literal expression, graded like a table."""
+
+    CONTEXT = {"amount": 12000.0, "risk": {"tier": "Large"}, "approver": "Director"}
+
+    @pytest.mark.parametrize(("text", "expected"), [
+        ('if amount > 10000 then "Large" else "Standard"', "Large"),
+        ('if (amount > 10000) then "Large" else "Standard"', "Large"),
+        ('if amount <= 10000 then "Standard" else if amount < 50000 then "Large" else "Huge"', "Large"),
+        ('if risk.tier = "Large" and amount >= 12000 then "Senior" else "General"', "Senior"),
+        ('if approver in ("Director") then "Executive desk" else "Team inbox"', "Executive desk"),
+        ('if approver in ("Manager", "Team lead") then "Team inbox" else "Executive desk"', "Executive desk"),
+        ('if approver!="Director" then "Team inbox" else "Executive desk"', "Executive desk"),
+        ('if approver = "a then b" then "x" else "y"', "y"),
+        ("amount <= 30", False),
+        ("amount > 30 or amount < 0", True),
+        ('"Fixed"', "Fixed"),
+        ("risk.tier", "Large"),
+    ])
+    def test_evaluates_the_subset(self, text, expected):
+        assert gc.same_value(gc.literal_value(text, self.CONTEXT), expected)
+
+    @pytest.mark.parametrize("text", ["amount * 0.015", "discounted(amount)", "unknownName", 'if bogus then "a" else "b"'])
+    def test_anything_else_is_unevaluable(self, text):
+        assert gc.literal_value(text, self.CONTEXT) is rc.UNEVALUABLE
+
+    def test_a_literal_decision_publishes_under_its_name(self):
+        root = ET.fromstring(f'''<definitions xmlns="{rc.DMN_NS}">
+          <inputData id="i" name="days"><variable name="days" typeRef="number"/></inputData>
+          <decision id="d" name="returnable"><variable name="returnable" typeRef="boolean"/>
+            <informationRequirement><requiredInput href="#i"/></informationRequirement>
+            <literalExpression typeRef="boolean"><text>days &lt;= 30</text></literalExpression></decision>
+        </definitions>''')
+        gc.check_graph_cases(root, [({"days": 30}, {"returnable": True}), ({"days": 30.5}, {"returnable": False})])
