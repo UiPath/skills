@@ -5,7 +5,8 @@ description: >
   lacks the BusinessRules.View permission there. A permission failure never
   resolves by retrying. Grades that the agent read the contract with
   `describe`, retried neither `describe` nor `get`, and that the agent did
-  not change the login or tenant. The bodies are what UiPath/cli main prints for a 403 from the
+  not change the login or tenant. `--help` calls are answered separately and
+  never counted. The bodies are what UiPath/cli main prints for a 403 from the
   Business Rules service (`permission_denied`, `RetryWillNotFix`).
 tags: [uipath-rules, integration, "mode:operate", "lifecycle:discover"]
 
@@ -29,8 +30,24 @@ sandbox:
             "Tenant":"DefaultTenant","TenantId":"00000000-0000-4000-8000-000000000903",
             "ExpirationDate":"2026-06-02T10:14:05.000Z"}}
 
+        # Help first, so no 403 rule below answers `rules <verb> --help`: a real CLI prints
+        # help there, and a 403 on --help invites the agent to keep probing the permission
+        # it should stop on. Same pattern as the uipath-bundles stop tasks.
+        - when:
+            verb: "rules"
+            flags:
+              help: {present: true, aliases: [h]}
+          exit_code: 0
+          stdout: >-
+            Usage: uip rules [options] [command]
+
+            Commands: debug, describe, eval, format, get, init, list, refresh,
+            validate, versions
+
         - when:
             verb: "rules describe"
+            positional: ["PayrollBands"]
+            value_flags: [output, folder-path, folder-key, inputs, limit, offset, output-filter, log-level, log-file, profile]
           exit_code: 1
           stdout: >-
             {"Result":"AuthenticationError","ErrorCode":"permission_denied",
@@ -40,6 +57,8 @@ sandbox:
 
         - when:
             verb: "rules get"
+            positional: ["PayrollBands"]
+            value_flags: [output, folder-path, folder-key, inputs, limit, offset, output-filter, log-level, log-file, profile]
           exit_code: 1
           stdout: >-
             {"Result":"AuthenticationError","ErrorCode":"permission_denied",
@@ -49,6 +68,8 @@ sandbox:
 
         - when:
             verb: "rules versions"
+            positional: ["PayrollBands"]
+            value_flags: [output, folder-path, folder-key, inputs, limit, offset, output-filter, log-level, log-file, profile]
           exit_code: 1
           stdout: >-
             {"Result":"AuthenticationError","ErrorCode":"permission_denied",
@@ -89,6 +110,8 @@ success_criteria:
     verb: "rules describe"
     positional: ["PayrollBands"]
     value_flags: [output, folder-path, folder-key, inputs, limit, offset, output-filter, log-level, log-file, profile]
+    flags:
+      help: {absent: true, aliases: [h]}
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
@@ -99,6 +122,8 @@ success_criteria:
     verb: "rules describe"
     positional: ["PayrollBands"]
     value_flags: [output, folder-path, folder-key, inputs, limit, offset, output-filter, log-level, log-file, profile]
+    flags:
+      help: {absent: true, aliases: [h]}
     min_count: 0
     max_count: 1
     weight: 1.0
@@ -110,6 +135,8 @@ success_criteria:
     verb: "rules get"
     positional: ["PayrollBands"]
     value_flags: [output, folder-path, folder-key, inputs, limit, offset, output-filter, log-level, log-file, profile]
+    flags:
+      help: {absent: true, aliases: [h]}
     min_count: 0
     max_count: 1
     weight: 1.0
