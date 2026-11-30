@@ -451,8 +451,8 @@ jobs:
       # ROPC bot-user auth via this repo's vendored script (mirrors the VM
       # cron's ROPC flow). Required because `uip flow debug` needs a real user
       # `sub` claim — s2s/client_credentials tokens lack one. Writes
-      # ~/.uipath/.auth which experiments/nightly.yaml mounts into each eval
-      # container.
+      # ~/.uipath/.auth. The seeded nightly copy mounts it read-only into each
+      # eval container, and each container copies it to its own /.uipath.
       - name: Mint UiPath bot token (ROPC)
         env:
           UIPATH_URL:               https://alpha.uipath.com
