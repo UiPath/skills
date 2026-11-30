@@ -46,7 +46,7 @@ Discovery-only requests (discover types or save registry evidence, no authoring)
    Ask this for a draft and for a plain build alike; an edit of an existing `.bpmn` runs no `init` and skips the scan.
    - When the scan finds nothing, or only a solution this run created, run `init` without asking.
    - When the request names the solution to use (an existing one, or a new one by name), use it without asking.
-   - When the request names no solution and nobody will answer (rule 8), do not ask: put the project in a new solution, never an existing one, and say so in the draft gate sentence or build final report `Assumed:` line.
+   - When the request names no solution and nobody will answer (Critical Rule 8), do not ask: put the project in a new solution, never an existing one, and say so in the draft gate sentence or build final report `Assumed:` line.
    - Otherwise stop and ask the user which to use, as a pick list if the host has one: one option per found solution (folder name) plus "Create a new solution".
      Do not run `init` until the user answers, and never silently adopt an existing solution: `init` registers the project in a solution above it without asking.
      Unless upload is forbidden, say in the question that adopting a solution means a later upload overwrites its cloud copy.
