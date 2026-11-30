@@ -12,21 +12,23 @@
 - **A relative `url` resolves UNDER the connection's `base.url`, its path
   included.** With Slack's `https://slack.com/api`, `/users.list` hits
   `https://slack.com/api/users.list` — never repeat the base's own path in `url`.
-- **Vendor errors do NOT throw — check them, with the RIGHT check.**
+- **Vendor errors do NOT throw — check them, with the RIGHT check, and RETURN the failure.**
   `intsvc.http` returns the vendor's status verbatim, so a 404 is
   `resp.status === 404` and nothing is raised; an unguarded script treats failure
   as success. But the guard is **vendor-specific**, and the wrong one fails in
   both directions:
   - `resp.status >= 400` — REST-conventional (Jira, most APIs). Misses a
     Slack-family `{ ok: false }` returned with HTTP 200.
-  - `!resp?.body?.ok` — Slack-family. Throws on **every successful call** against
+  - `!resp?.body?.ok` — Slack-family. Fails **every successful call** against
     any API that has no `ok` field, which is most of them.
   - `resp?.body?.error` — Graph-style error objects.
 
   Take the convention from the vendor's docs, not from an example written for a
-  different vendor. Checking both status and payload is always safe. A `throw`
-  from your script becomes `script_runtime` (422) carrying your message, which is
-  the right signal for the caller.
+  different vendor. Checking both status and payload is always safe. When the check
+  fires, return the failed result (the vendor's status and body, or `status = 400`
+  for a vendor that failed with a 2xx) with `ok: false`, as the caller saw it in v3.
+  Do not `throw` for a vendor failure: it becomes `script_runtime` (422) with the
+  status lost. Throw only for a script bug.
 - **Replace vs append**: confirm in step 2. If the write replaces,
   read-merge-write — both halves inside the one action (step 4), never a
   separate "read" action stitched together afterwards.
@@ -67,8 +69,8 @@
 - **Every answer carries a boolean `ok`, and it follows the vendor's outcome, not the HTTP
   status.** An untouched `intsvc.http` result has `ok: true` for any 2xx, including Slack's
   `200 { ok: false }`. A vendor that reports an error in a 2xx body (Slack `ok`, GraphQL
-  `errors`, a `success` flag) must throw, or set `ok` from the body and return the result
-  (`res.ok = res.body?.ok === true; return res;`). An answer you build sets it from the same check.
+  `errors`, a `success` flag) must return the failure: `res.status = 400; res.ok = false; return res;`.
+  An answer you build sets `ok` from the same check.
   A `warning` alongside `ok: true` stays a success
   ([runtime.md](runtime.md#the-answer-carries-ok)).
 - **An answer you build has no content type unless you set one.** Its object or array

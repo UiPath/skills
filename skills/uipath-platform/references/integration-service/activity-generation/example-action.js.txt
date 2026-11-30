@@ -21,12 +21,17 @@ async function execute(context) {
   // miss it. `intsvc.http` does NOT throw on a vendor 4xx/5xx either — it returns
   // that status — so an unguarded script treats failure as success.
   //
+  // RETURN the failure, do not throw: the caller reads a vendor failure (status
+  // and body, ok:false), as it did in v3. A throw is for script bugs only.
+  //
   // DO NOT copy this line for another vendor. An API with no `ok` field (Jira,
-  // most REST APIs) would throw here on every SUCCESSFUL call. Use that vendor's
+  // most REST APIs) would fail here on every SUCCESSFUL call. Use that vendor's
   // own signal instead: `if (resp.status >= 400)` for REST-conventional,
   // `if (resp?.body?.error)` for Graph-style. Checking both is always safe.
-  if (!listed?.body?.ok) {
-    throw new Error('Failed to retrieve users list' + JSON.stringify(listed?.body ?? listed?.raw));
+  if (listed.body?.ok !== true) {
+    listed.ok = false;
+    if (listed.status < 400) listed.status = 400;
+    return listed;
   }
 
   // 2. Merge with new members.
@@ -38,7 +43,7 @@ async function execute(context) {
   //    headers, body. Building a new object instead re-encodes it, and
   //    must set `ok` itself: true only when the vendor really succeeded.
   //    The untouched result's `ok` is the 2xx flag, so the guard above
-  //    (throw on `!body.ok`) is what keeps it honest for Slack.
+  //    (return the failure with `ok: false`) is what keeps it honest for Slack.
   return await intsvc.http({
     method: 'POST',
     url: '/usergroups.users.update',

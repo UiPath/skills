@@ -65,8 +65,10 @@ async function execute(context) {
     url: '/usergroups.list',
     query: { include_disabled, team_id },
   });
-  if (!listed?.body?.ok) {
-    throw new Error('Failed to retrieve user groups' + JSON.stringify(listed?.body ?? listed?.raw));
+  if (listed.body?.ok !== true) {                      // Slack fails with HTTP 200
+    listed.ok = false;
+    if (listed.status < 400) listed.status = 400;
+    return listed;                                     // return the failure, do not throw
   }
   // Swap the body on the vendor response and return it — Slack's content-type
   // header stays on the response, so the caller receives parsed JSON, not a string.
@@ -90,8 +92,10 @@ async function execute(context) {
     query: { usergroup, team_id },                     // serialized for you
     headers: context.request.headers,
   });
-  if (!listed?.body?.ok) {                             // Slack fails with HTTP 200
-    throw new Error('Failed to retrieve users list' + JSON.stringify(listed?.body ?? listed?.raw));
+  if (listed.body?.ok !== true) {                      // Slack fails with HTTP 200
+    listed.ok = false;
+    if (listed.status < 400) listed.status = 400;
+    return listed;
   }
 
   const current = listed.body.users ?? [];
@@ -142,9 +146,9 @@ returns the `intsvc.http` result untouched.
   as a 200 and an unguarded script treats failure as success.)
   The guard is also what keeps the answer's `ok` honest: an untouched Slack result
   carries `ok: true` for the 200, so a script that returns it without checking
-  `body.ok` answers `ok: true` for a failure. Throw on `!body.ok`, as the examples do
-  (v3's global hook made it a 400 with Slack's `error`), or set
-  `res.ok = res.body?.ok === true` before `return res`. A `warning` on `ok: true`
-  is a success and must stay one.
+  `body.ok` answers `ok: true` for a failure. Return the failure, as the examples do:
+  `res.status = 400; res.ok = false; return res;` (v3's global hook made it a 400, and the
+  caller read a vendor failure; a throw would reach it as a script failure). Throw only
+  for a script bug. A `warning` on `ok: true` is a success and must stay one.
 - `usergroups.users.update` REPLACES members — the action reads current members
   and writes the union `[...existing, ...new]`.

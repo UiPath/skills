@@ -71,9 +71,11 @@ The procedure, per lookup field:
      if (cursor) query.cursor = cursor;   // the vendor's own paging param, passed through
 
      const listed = await intsvc.http({ method: 'GET', url: '/users.list', query });
-     // Slack's failure signal. Use YOUR vendor's — see the gotchas.
-     if (!listed?.body?.ok) {
-       throw new Error('Failed to list users' + JSON.stringify(listed?.body ?? listed?.raw));
+     // Slack's failure signal. Use YOUR vendor's — see the gotchas. Return the failure.
+     if (listed.body?.ok !== true) {
+       listed.ok = false;
+       if (listed.status < 400) listed.status = 400;
+       return listed;
      }
 
      // A LIST action returns the RELEVANT RECORDS ARRAY — the vendor envelope

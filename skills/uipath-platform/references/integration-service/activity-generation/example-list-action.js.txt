@@ -15,13 +15,16 @@ async function execute(context) {
 
   // FAILURE CHECK — vendor-specific, and this one is SLACK's: it fails in-band
   // with HTTP 200 + { ok: false }, which a status check would miss. `intsvc.http`
-  // never throws on a vendor 4xx/5xx either.
+  // never throws on a vendor 4xx/5xx either. RETURN the failure (status and body,
+  // ok:false), as v3 did; throw only for a script bug.
   //
   // DO NOT copy this line for another vendor — against an API with no `ok` field
-  // it throws on every SUCCESSFUL call. Use `resp.status >= 400` for a
+  // it fails every SUCCESSFUL call. Use `resp.status >= 400` for a
   // REST-conventional vendor, `resp?.body?.error` for Graph-style, or both.
-  if (!listed?.body?.ok) {
-    throw new Error('Failed to retrieve user groups' + JSON.stringify(listed?.body ?? listed?.raw));
+  if (listed.body?.ok !== true) {
+    listed.ok = false;
+    if (listed.status < 400) listed.status = 400;
+    return listed;
   }
 
   // A LIST action returns the RELEVANT RECORDS ARRAY, so the vendor's envelope
@@ -34,7 +37,7 @@ async function execute(context) {
   // `/execute` sees `content-type: application/json` and hands the caller `body`
   // as parsed JSON; a fabricated object carries no content-type and the caller
   // gets the array as a JSON string instead. The swapped result keeps its `ok`,
-  // which is only true here because the guard above threw on a Slack `ok:false`.
+  // which is only true here because the guard above returned the Slack `ok:false` failure.
   listed.body = listed.body.usergroups ?? [];
   return listed;
 }
