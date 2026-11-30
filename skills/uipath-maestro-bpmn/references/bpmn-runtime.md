@@ -395,8 +395,10 @@ make from syntax alone. Exact signatures remain in the generated API.
   audit "who") from a field the user types. When the user names a deployed Action App, write the
   task as `.humanTask(id, { app, folder })` (the app-task rule above) and map the completer out
   of its `hitlTask` result: `outputs: { decision: '=Action', completedBy: '=hitlTask.CompletedByUser.EmailAddress' }`,
-  then read `vars.completedBy` (empty in local runs). Never read `vars.<id>_processResponse`: that
-  row has no `source`, so the engine never fills it.
+  then read `vars.completedBy` (empty in local runs). That mapping works on every SDK version, so
+  do not read the completer from `vars.<id>_processResponse`: before SDK 6.124.7 that row has no
+  `source` and the engine never fills it; from 6.124.7 it holds the whole result, so the completer
+  sits at `.hitlTask.CompletedByUser`, not `.CompletedByUser`.
   Otherwise build the routing, and tell the user the identity check needs a deployed Action App
   to name, or task assignment (assignee groups) in Action Center.
 
