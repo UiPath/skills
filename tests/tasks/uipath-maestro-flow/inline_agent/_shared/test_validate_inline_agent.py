@@ -90,3 +90,12 @@ def test_fails_when_uip_prints_no_envelope(tmp_path):
     # The fake prints a JSON string, not an object: reported, not a traceback.
     assert result.returncode == 1
     assert "printed no JSON envelope" in result.stderr
+
+
+def test_falls_back_to_studio_web_new_flow(tmp_path):
+    # Studio Web writes the main file as new.flow; the task names <Name>.flow.
+    flow = make_project(tmp_path, [AGENT_A])
+    flow.rename(flow.with_name("new.flow"))
+    result = run(tmp_path, flow, {AGENT_A: SUCCESS})
+    assert result.returncode == 0, result.stderr
+    assert "OK:" in result.stdout

@@ -4,6 +4,8 @@
 Usage (from a task's run_command, cwd = sandbox root):
     python3 $REFERENCE_DIR/inline_agent/_shared/validate_inline_agent.py <Sol>/<Project>/<Project>.flow
 
+When only Studio Web's `<Sol>/<Project>/new.flow` exists, that file is validated instead.
+
 This is the agent tool's own contract for an inline agent's directory — "would
 Studio Web accept this directory as-is". It checks, in order:
 
@@ -32,6 +34,9 @@ import json
 import subprocess
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from inline_wiring import main_flow_path  # noqa: E402
 
 AUTONOMOUS_NODE_TYPE = "uipath.agent.autonomous"
 
@@ -99,7 +104,8 @@ def _validate(agent_dir: Path) -> int:
 def main(argv: list[str]) -> int:
     if len(argv) != 1:
         return _fail("usage: validate_inline_agent.py <path/to/Name.flow>")
-    flow_path = Path(argv[0])
+    # A task names the Node CLI's `<Name>.flow`; Studio Web writes `new.flow` in the same project.
+    flow_path = main_flow_path(Path(argv[0]))
     if not flow_path.is_file():
         return _fail(f"flow file not found: {flow_path}")
     dirs = _agent_dirs(flow_path)
