@@ -33,6 +33,7 @@ A Business Rules project holds one `.dmn` rule of one or more decisions. DMN and
 12. **Branch on the error's `Retry` field; never retry by habit.** `RetryWillNotFix`: stop and show the user the error. The same command with another flag, folder spelling, or login is a retry too. `RetryAfter<N>Second(s)` or `RetryLater`: wait, run the same command once more, and if it fails again, stop and report the error. Then read the error's row in the [Failure Modes Guide](references/failure-modes-guide.md).
 13. **A term two answers read, or a value stated in terms of another answer, is its own decision.** "A claim is Large when it is above 10000", read by both `approved` and `queue`, is one decision both require. "Requests the Director approves go to the Executive desk" is a decision that requires the approval decision. Never fold either into another table's rows or output columns. A term only one answer reads stays a condition in that answer's table: "parcels heavier than 30 kg are oversized and go by Freight" is one `carrier` decision. Choose the rest of the shape from the table in Quick Start step 2.
 14. **Name each output column exactly as the caller reads it** — `documents`, not `document`. The caller reads it under that name, nested under its decision's name.
+15. **Ask when the request leaves a decision open; never fill it in yourself.** A value, range, or combination of inputs that no stated rule covers is open: "below 80 is Red, 90 or more is Green" leaves 80 up to 90 open, and folding it into Amber or a neighbouring value is a guess. Ask every open point in one question before authoring. When the request says no one will answer, use the most defensible value and list it in the final response under Open questions as **[REQUIRED]**. A request not to ask for confirmation does not answer an open decision.
 
 ## Quick Start
 
@@ -69,9 +70,9 @@ Then choose each table's hit policy from how its rows relate:
 | Overlap on purpose — a catch-all `-` row, or a narrow row before a broad one; the first match wins | `FIRST` |
 | Every matching row answers, and the caller reads the list | `COLLECT` |
 
-A catch-all `-` row overlaps every other row: use `FIRST` with it last, or write the remaining case as its own entry (`not("Director")`) and keep `UNIQUE`. Prefer `UNIQUE` otherwise; the engine then fails an input that matches two rows instead of silently taking the first.
+A `-` entry matches every value in its column, so it overlaps any row that names a value there: `true, "Stable"` and `true, -` both match a stable customer. Before choosing `UNIQUE`, check each pair of rows. If one input can match both, use `FIRST` with the more specific row first, or write the `-` as the cases left over (`not("Stable")`) and keep `UNIQUE`. Prefer `UNIQUE` when no pair overlaps; the engine then fails an input that matches two rows instead of silently taking the first.
 
-Show the table as Markdown before authoring and after each change — one table per decision when the rule is a graph, upstream first, each naming the decision it belongs to. Ask only what the request leaves open, in one question; ask nothing when told not to pause.
+Show the table as Markdown before authoring and after each change — one table per decision when the rule is a graph, upstream first, each naming the decision it belongs to. Ask what the request leaves open first (Critical Rule 15).
 
 ```markdown
 **Hit policy:** FIRST
