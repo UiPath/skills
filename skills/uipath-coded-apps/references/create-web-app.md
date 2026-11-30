@@ -175,35 +175,29 @@ If the request gave a client ID, go to *existing application* below. If it said 
    const { execFile } = require("node:child_process");
    const need = process.argv[1].split(/\s+/).filter(Boolean);
    const uris = ["http://localhost:5173", "http://localhost:5173/"];
-   const call = (args) => new Promise((done) => execFile("uip", [...args, "--output", "json"],
+   const uip = (args) => new Promise((done) => execFile("uip", [...args, "--output", "json"],
      { shell: process.platform === "win32", maxBuffer: 1 << 26 },
      (err, out) => { let r; try { r = JSON.parse(out); } catch { r = {}; } done(err ? { error: r.Message || String(err.message) } : r.Data); }));
-   const uip = async (args) => {
-     for (let tries = 0; ; tries++) {
-       const r = await call(args), wait = /429/.test(r?.error || "") && /in (\d+) seconds?/.exec(r.error);
-       if (!wait || tries === 3) return r;
-       await new Promise((ok) => setTimeout(ok, (Math.min(+wait[1], 60) + 1) * 1000));
-     }
-   };
    (async () => {
      const all = await uip(["admin", "external-apps", "list"]);
      if (!Array.isArray(all)) return console.log(JSON.stringify({ listFailed: all.error }));
      const ids = all.filter((c) => !c.IsConfidential).map((c) => c.Id), rows = [];
-     for (let i = 0; i < ids.length; i += 4)
-       for (const d of await Promise.all(ids.slice(i, i + 4).map((id) => uip(["admin", "external-apps", "get", id])))) {
-         if (!d || d.error) continue;
+     let unreadable = 0;
+     for (let i = 0; i < ids.length; i += 8)
+       for (const d of await Promise.all(ids.slice(i, i + 8).map((id) => uip(["admin", "external-apps", "get", id])))) {
+         if (!d || d.error) { unreadable++; continue; }
          const have = new Set((d.Resources || []).flatMap((r) => (r.Scopes || []).map((s) => s.Name)));
          const redirects = (d.RedirectUri || "").split(",").map((u) => u.trim());
          if (need.every((s) => have.has(s)))
            rows.push({ id: d.Id, name: d.Name, extraScopes: have.size - need.length, missingRedirects: uris.filter((u) => !redirects.includes(u)) });
        }
      rows.sort((a, b) => a.missingRedirects.length - b.missingRedirects.length || a.extraScopes - b.extraScopes);
-     console.log(JSON.stringify({ checked: ids.length, withAllScopes: rows.length, best: rows.slice(0, 10) }));
+     console.log(JSON.stringify({ checked: ids.length, unreadable, withAllScopes: rows.length, best: rows.slice(0, 10) }));
    })();
    ' "<scopes>"
    ```
 
-   It prints one JSON line: `checked`, `withAllScopes`, and up to ten `best` matches, those that already have both localhost redirect URIs first, then those with the fewest extra scopes. Show `best` as a numbered list, each with its name, the first eight characters of its `id`, and "ready" or "needs the localhost redirect URIs added", and let the user pick a number or type a client ID. With no matches, say that no application in the org has these scopes, and ask for a client ID or offer to create a new one. The command needs the admin tool ([oauth-client-setup.md](oauth-client-setup.md) § Prerequisites) and full Node.js; if it is refused or cannot run, ask for a client ID.
+   It prints one JSON line: `checked`, `unreadable`, `withAllScopes`, and up to ten `best` matches, those that already have both localhost redirect URIs first, then those with the fewest extra scopes. Show `best` as a numbered list, each with its name, the first eight characters of its `id`, and "ready" or "needs the localhost redirect URIs added", and let the user pick a number or type a client ID. If `unreadable` is not 0, say that many applications could not be read, so the list may be incomplete. With no matches, say that no application in the org has these scopes, and ask for a client ID or offer to create a new one. The command needs the admin tool ([oauth-client-setup.md](oauth-client-setup.md) § Prerequisites) and full Node.js; if it is refused or cannot run, ask for a client ID.
 
 **If the user chose to create a new one:** create it with the `uip admin external-apps` CLI — read [oauth-client-setup.md](oauth-client-setup.md) for prerequisites and full flags. Confirm `uip` is authenticated, and still logged in to the org and portal host from Step 1 (`uip login status --output json`): the client is created in the org the CLI is logged in to, and one from another org cannot sign this app in. If either differs, stop: do not create the client, do not change the org or host to match the session, and do not switch the login yourself. Tell the user both and wait, then read the status again, take all three values from it and state them. Otherwise tell the user the scopes and the two redirect URIs you are registering, then:
 
