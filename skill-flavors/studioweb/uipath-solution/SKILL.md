@@ -16,6 +16,7 @@
 | Agent | `uip agent init "<Name>"` |
 | RPA | `uip rpa init <Name>`, which the host serves; its workflows are authored in the Studio Web designer or Studio Desktop |
 | API Workflow, BusinessRules, coded app (AppV2) | The `CreateProjects` tool: read its live schema and use exactly the fields and enum values it declares. Never run `uip rules init` here; its folder never becomes a Studio Web project. |
+| Entity | `uip df entities create <Name> --local`, which creates an Entity project named after the entity; `--project-name <project>` adds it to an existing one (`/uipath:uipath-platform`, local entities) |
 | Function | Cannot be created in Studio Web |
 
 > **No `pack`, `restore`, `login`, or `upload` steps in Studio Web.** The packager is Node-only and excluded from the browser bundle, authentication is injected by the host, and `/solution` already IS the open project so there is nothing to upload. `publish` and `deploy` both work here.

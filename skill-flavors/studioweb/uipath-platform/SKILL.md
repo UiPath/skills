@@ -4,6 +4,10 @@
 <!--skill-flavor:freeze-bootstrap:start-->
 <!--skill-flavor:freeze-bootstrap:end-->
 
+<!--skill-flavor:df-local-entities-surface:start-->
+  - **Local entities** — `uip df entities <verb> --local` authors an entity into the open solution instead of on the tenant; it becomes a real entity at deploy. In Studio Web it is the default for entity work in a solution that has an Entity project, or one the user is building; the tenant stays right for an entity the user explicitly wants there. Same field types as tenant entities minus choice sets and relationships. See [`local-entities.md`](references/data-fabric/local-entities.md).
+<!--skill-flavor:df-local-entities-surface:end-->
+
 <!--skill-flavor:freeze-step0-install:start-->
 If the command is missing, do not install one: in Studio Web the host bundles the CLI. Report the error to the user and stop.
 <!--skill-flavor:freeze-step0-install:end-->

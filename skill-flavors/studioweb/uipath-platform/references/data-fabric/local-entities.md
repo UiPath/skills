@@ -1,10 +1,30 @@
+<!--skill-flavor:local-intro-target:start-->
+`uip df entities <verb> --local` authors a Data Fabric entity **into the
+solution open in Studio Web**. Nothing exists on the platform until the
+solution deploys, so these commands touch no tenant.
+<!--skill-flavor:local-intro-target:end-->
+<!--skill-flavor:local-intro-example:start-->
+uip df entities create Product --local            → part of the open solution; an entity at deploy
+<!--skill-flavor:local-intro-example:end-->
 <!--skill-flavor:local-scope-default:start-->
 In Studio Web, when the open solution has an Entity project, or the user is
-building one, entity schema work for that solution uses `--local` — including
-"create an entity" and "add a field to X". Do not create, update or delete
-tenant entities for it. Tenant stays right for an entity the user explicitly
-wants on the tenant, or one a project only references. Otherwise:
+building one, entity schema work for that solution uses `--local`. Do not
+create, update or delete tenant entities for it. Tenant stays right for an
+entity the user explicitly wants on the tenant, or one a project only
+references.
 <!--skill-flavor:local-scope-default:end-->
+<!--skill-flavor:local-route-unscoped-row:start-->
+| "create an entity", "add a field to X", and the open solution has an Entity project | **`--local`**, this file |
+<!--skill-flavor:local-route-unscoped-row:end-->
+<!--skill-flavor:local-route-ambiguous-row:start-->
+| "create an entity" or "my flow needs a table", and the open solution has no Entity project | ambiguous — ask |
+<!--skill-flavor:local-route-ambiguous-row:end-->
+<!--skill-flavor:local-route-ask:start-->
+Ask only when the solution has no Entity project and nothing says where the
+entity lives: a tenant entity the user wanted in the solution is an orphan the
+solution will not manage, and a local entity the user wanted on the tenant does
+not exist until a deploy.
+<!--skill-flavor:local-route-ask:end-->
 <!--skill-flavor:local-commands-context:start-->
 They run against the solution open in Studio Web — there is no `.uipx` or
 solution directory to find. Projects are found by name in that solution.
@@ -28,8 +48,9 @@ the Entity project and the entity's `entity/native` solution resource. A bad
 merge or a half-finished rename can leave them disagreeing. `list` shows a stub
 with no resource as a row with a `Problem`; `validate` reports every broken
 pair as a `PairProblem`. The ordinary `delete` refuses them. `--force` is the
-way out, with `--project-name` when the entity has a stub in more than one
-project:
+way out. Entity names are unique across the solution, so a stub for the same
+entity in two projects is itself a broken state; name the project to delete
+from with `--project-name` then:
 
 ```bash
 uip df entities delete Product --local --yes --force

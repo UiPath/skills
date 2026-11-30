@@ -1,15 +1,19 @@
 # Local Entities — authoring a schema into a solution
 
+<!--skill-flavor:local-intro-target:start-->
 `uip df entities <verb> --local` authors a Data Fabric entity **into a solution
 on disk**. Nothing exists on the platform until the solution deploys, so these
 commands need no login and touch no tenant.
+<!--skill-flavor:local-intro-target:end-->
 
 The same verbs without `--local` are the other half: they operate on live
 entities over the API. One noun, two targets — the flag is what says which.
 
 ```
 uip df entities create Product                    → a live entity, now, on the tenant
+<!--skill-flavor:local-intro-example:start-->
 uip df entities create Product --local            → files on disk; an entity at deploy
+<!--skill-flavor:local-intro-example:end-->
 ```
 
 Everything else changes with it. Without `--local`, `get` / `update` / `delete`
@@ -28,14 +32,20 @@ solution.
 
 | The user says | Use |
 |---|---|
+<!--skill-flavor:local-route-unscoped-row:start-->
 | "create an entity", "add a field to X" | tenant — [`entity-schema.md`](entity-schema.md) |
+<!--skill-flavor:local-route-unscoped-row:end-->
 | "add an entity to this solution", "the entity should ship with the solution" | **`--local`**, this file |
+<!--skill-flavor:local-route-ambiguous-row:start-->
 | "my flow needs a table", or a solution is open but nothing says where the entity lives | ambiguous — ask |
+<!--skill-flavor:local-route-ambiguous-row:end-->
 | "the flow reads Orders" and Orders is already in Data Fabric | tenant entity, referenced — see [Referenced entities](#referenced-entities-are-not-yours-to-edit) |
 
+<!--skill-flavor:local-route-ask:start-->
 Ask rather than guess either way: a tenant entity the user wanted in the
 solution is an orphan the solution will not manage, and a local entity the user
 wanted on the tenant does not exist until a deploy.
+<!--skill-flavor:local-route-ask:end-->
 
 ---
 
