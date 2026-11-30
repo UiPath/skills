@@ -1,6 +1,6 @@
 # Coded App CLI Command Reference
 
-Complete reference for all `uip codedapp` subcommands.
+Reference for the `uip codedapp` app lifecycle subcommands. The `resources add|list|sync` subcommands, which declare solution resources, are in [solution-resources-guide.md](solution-resources-guide.md).
 
 <!--skill-flavor:host-scope:start-->
 <!--skill-flavor:host-scope:end-->

@@ -70,6 +70,8 @@ Run the steps from the solution root (folder holding the `.uipx`) or pass `--sol
 <!--skill-flavor:add-idempotency:end-->
 3. List again and confirm every declared resource except tenant-scoped entities is present. On no match or several matches, fix `--name` / `--folder-path` (or pass `--cloud-key`) and retry once; still failing, stop and name the missing resource to the user.
 
+**At deploy**, each tenant resource the solution lists is installed as a new copy in the deployment folder unless the deploy config links it to the existing one. When the app must use the resource the user named (the existing asset value, the bucket's files), link it before deploying: the uipath-solution skill covers it under Link to an Existing Orchestrator Resource. The handle resolves either way, since the overrides point it at the deployment folder.
+
 ## 3. Reach resources only through their handles
 
 | Kind | Lookup |
