@@ -21,6 +21,7 @@ async function execute(context) {
 5. A path value (`/contacts/{id}`) is declared as a query parameter. Read it from `query` and send it the way the vendor accepts it — here, in the path.
 6. Check failure with the vendor's own signal, and return the failed result.
 7. For a list, return the records array and page.
+8. Make sure every return carries `ok` ([Rules](#rules)).
 
 ## Lookups
 
@@ -32,6 +33,7 @@ A lookup fills a dropdown for an input that is a vendor ID (`ownerId`, `channel`
   - `lookupValue` — the record key stored as the value (`id`)
   - `lookupNames` — the record keys shown to the user (`name`)
 - One list script can serve many fields, and can also be a list method's script.
+- A lookup whose choices come from the connection, not the vendor (which tokens it holds), makes no vendor call. It reads `intsvc.connectionConfig.get` and builds its answer: `{ ok: true, status: 200, headers: { 'content-type': 'application/json' }, body: records }`. Derive it from a non-secret key, never from a token.
 
 ## What is in scope
 
@@ -46,11 +48,14 @@ Use only what is listed here. Nothing else is available.
 | `context.request.headers` | inbound headers, lower-cased names. Credentials are removed |
 | `context.attachments` | uploaded files, by part name: `{ name, size, contentType }`. `{}` when none |
 
+Connection settings are not on `context`: there is no `context.connectionConfiguration`. Read them with `intsvc.connectionConfig.get`.
+
 **`intsvc` — what a script can call**
 
 | call | use |
 |---|---|
-| `intsvc.http({ method, url, query?, headers?, body? })` | one vendor call, credential injected. Returns `{ status, headers, body }` |
+| `intsvc.http({ method, url, query?, headers?, body? })` | one vendor call, credential injected. Returns `{ ok, status, headers, body }` |
+| `intsvc.connectionConfig.get(key)` | a connection setting. A non-secret key (`base.url`) gives its value; a secret key gives an opaque reference you can send in a call but not read. Costs no call |
 | `intsvc.decodePageToken(text)` | reads the `nextPage` token → `{ next, pageSize }`, or `null` |
 | `intsvc.setPaginationHeaders(result, { current, next, pageSize, hasMore })` | writes the paging headers onto `result` |
 
@@ -61,6 +66,7 @@ Use only what is listed here. Nothing else is available.
 | `url` | relative → resolved under the connection's base URL. Use the vendor's own path |
 | `query` | `{ k: v }`. Never hand-encode it into `url` |
 | `body` | object → JSON, string → text, an attachment → that file |
+| `ok` (response) | `true` for a 2xx status |
 | `status` | the vendor's status. **A 4xx/5xx is returned, not thrown** |
 | `headers` (response) | object, lower-cased names |
 | `body` (response) | object for JSON, string for text, a download handle for a file |
@@ -78,16 +84,31 @@ Await every call. A run allows 4.
    | error object (Graph) | `res.body?.error` |
 
    On failure, `return res;` before any reshaping. The caller then gets the vendor's status and body.
-   When the vendor's status is 200, set one first: `res.status = 400; return res;`.
+   When the vendor's status is 200, set a status and `ok` first: `res.status = 400; res.ok = false; return res;`.
    Never `throw` for a vendor failure: it becomes a 422 with the status lost and the message cut at 4 KiB.
-2. **Return the `intsvc.http` result.** To reshape, change `result.body` and return `result`.
-3. **A path value is a query input.** `id` arrives in `context.request.query`. Send it the way the vendor accepts it:
+2. **Return the `intsvc.http` result.** To reshape, change `result.body` and return `result`. It keeps the vendor's `ok` and headers.
+3. **Every answer carries a boolean `ok`.**
+
+   | the script returns | `ok` |
+   |---|---|
+   | the `intsvc.http` result, as is or with `body` changed | already set |
+   | an object it builds | set it: `ok: true` |
+   | a failure it reports on purpose | `ok: false` |
+
+   This is the answer's `ok`, not a field of the vendor's body.
+4. **An answer you build needs a `content-type`.** Without one, an object or array body reaches the caller as a JSON string. Copy the vendor's, in a plain `headers` object keyed by the lower-cased name:
+   ```javascript
+   const type = res.headers?.['content-type'];
+   return { ok: true, status: 200, ...(type ? { headers: { 'content-type': type } } : {}), body: records };
+   ```
+   Use `application/json` when you build JSON from a non-JSON response or make no vendor call. Never copy `content-encoding` (the body is then sent as base64) or `content-length`.
+5. **A path value is a query input.** `id` arrives in `context.request.query`. Send it the way the vendor accepts it:
 
    | vendor takes | send |
    |---|---|
    | `/contacts/{id}` | in `url`: `` `/contacts/${encodeURIComponent(id)}` `` |
    | `/contacts.info?id=…` | in `query`: `{ id }` |
-4. **Map names in the script.** Read our names, send the vendor's.
+6. **Map names in the script.** Read our names, send the vendor's.
 
 ## Patterns
 
@@ -167,7 +188,7 @@ async function execute(context) {
 
 ## Not available
 
-`fetch`, `setTimeout`, `require`, `import`, `console`, `Buffer`, `btoa`/`atob`, `TextEncoder`.
+`fetch`, `setTimeout`, `require`, `import`, `console`, `Buffer`, `btoa`/`atob`, `TextEncoder`, `context.connectionConfiguration`.
 Standard JavaScript is: `JSON`, `Map`, `Set`, `Promise`, `async`/`await`, `encodeURIComponent`.
 
 ## See also

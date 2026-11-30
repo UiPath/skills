@@ -62,7 +62,7 @@ Then import and publish as in SKILL.md.
 3. **Parameters are `query` or `multipart`.** A path value (`{id}`) is a `query` input; the script sends it the way the vendor accepts it (for `/contacts/{id}`, in the URL). Headers, body shaping and constants go in the script.
 4. **`--has-ceql` adds a `where` query input.** The script must apply it.
 5. **Hooks attach only to system resources** (`auth system create`). No hook on an activity, no `--global` hook.
-6. **`validate` does not check `v4/` files yet.** Use `inspect` (the `V4` block) and `activity script get <SCRIPT_NAME>` to confirm every script is linked.
+6. **`validate` checks a script's answers, not its links.** It fails a return without `ok` (CACHE-009, error), warns on a return whose `ok` it cannot tell (CACHE-010) and on a built answer with no `content-type` (ANS-001) ([scripts.md §Rules](scripts.md#rules)). An older `uip` build skips these. Use `inspect` (the `V4` block) and `activity script get <SCRIPT_NAME>` to confirm every script is linked.
 
 ## Options that do nothing here
 
@@ -93,4 +93,4 @@ Scripts are hand-written. Copy a script before removing its method or activity i
 2. Writing a hook for an activity. Put the logic in its script.
 3. Expecting `--root-key` or `--pagination-type` to shape a list. The script returns the array and pages.
 4. Passing `--reference-object`/`--reference-path` for a lookup.
-5. Reporting done on `validate` alone. It does not read `v4/`.
+5. Reporting done on `validate` alone. It does not check that every method's script is linked.
