@@ -92,13 +92,13 @@ Then confirm the scaffold, following the line that matches `Data.Files`:
 
 Init comes first, into a folder that does not exist yet: it refuses one that is not empty. If `<app-name>` already exists, use another name, as Step 1 says, rather than passing `--force` to write into it.
 
-Then `cd` into `<app-name>/source` and name the package after the app (`create-vite` names it after its folder, `source`; init's starter already carries the app's name, so there this changes nothing):
+Then `cd` into `<app-name>/source` and name the package after the app (`create-vite` names it after its folder, `source`; init's starter already carries the app's name, so there this changes nothing). `<npm-name>` is `<app-name>` in lowercase: npm package names hold no capitals, and `npm pkg set` does not check.
 
 ```bash
-npm pkg set name=<app-name>
+npm pkg set name=<npm-name>
 ```
 
-Every subsequent step runs from `<app-name>/source/`: Step 5.1 writes `uipath.json` and the sources there, and the Step 5.3 build lands in `source/dist`, where `bundlePath` points. Deploy the app with the solution (`uip solution pack`, then `publish` and `deploy`, per [/uipath:uipath-solution](/uipath:uipath-solution)), not with § Deploy below.
+Every subsequent step runs from `<app-name>/source/`: Step 5.1 writes `uipath.json` and the sources there, and the Step 5.3 build lands in `source/dist`, where `bundlePath` points. Deploy the app with the solution (`uip solution pack`, then `publish` and `deploy`, per [/uipath:uipath-solution](/uipath:uipath-solution)), not with § Deploy below, once Step 4.3 has set its routing name and External Application.
 
 ### 3.3 — Install dependencies
 
@@ -213,6 +213,24 @@ uip admin external-apps create "<app name>" \
 - **Not an admin** (`get` or `update` returns `403`): tell the user what the app needs (both localhost redirect URIs and `<scopes>`), and suggest they ask an org admin to add it or choose a different client. If they want to keep this one, keep its ID.
 
 A scope missing on the application makes the token request fail outright; a scope missing from `uipath.json` makes the first call fail silently with `401`/`403`.
+
+### 4.3 — Solution app: routing name and External Application
+
+Skip for a standalone app, whose deploy sets both. A solution web app deploys at `https://<org>.uipath.host/<ROUTING_NAME>` (`<org>`: organization name in lowercase; on `<env>.uipath.com`, such as alpha or staging: `https://<org>.<env>.uipath.host/<ROUTING_NAME>`). Report that URL after the deploy. The deploy registers it as a redirect URI on the External Application, so register only the localhost ones yourself.
+
+<!--skill-flavor:solution-app-resource:start-->
+`uip codedapp init` leaves the app's solution resource with `routingName: "default-app"` and no `externalClientId`. Deploy refuses a missing `externalClientId` and a routing name another coded app in the organization holds; Studio Web debug reads the External Application from this resource, not from the deploy config. Set both on the resource before the first pack or upload:
+
+1. Pick `<ROUTING_NAME>`: 4–32 lowercase letters, digits or hyphens. Check it is free with `uip codedapp validate --path-name <ROUTING_NAME> --output json`; on `Data.Available: false`, pick another.
+2. Read the key of the entry whose `Name` is `<app-name>`: `uip solution resources list --kind App --source local --solution-folder <SOLUTION_DIR> --output json`.
+3. Set both:
+
+   ```bash
+   uip solution resources edit <APP_RESOURCE_KEY> --patch '{"routingName":"<ROUTING_NAME>","externalClientId":"<CLIENT_ID>"}' --solution-folder <SOLUTION_DIR> --output json
+   ```
+
+   `Data.Spec` must show both values. `uip solution deploy config get` then defaults to them, so the deploy config needs no `config set` for either.
+<!--skill-flavor:solution-app-resource:end-->
 
 ---
 
@@ -381,4 +399,4 @@ If the app uses a client-side router (React Router, Vue Router), see the **Optio
 
 ## Deploy
 
-When ready, follow [pack-publish-deploy.md](pack-publish-deploy.md) for the full deployment pipeline. `uip codedapp deploy` registers the production redirect URIs on the External Application automatically — no manual step is required.
+When ready, follow [pack-publish-deploy.md](pack-publish-deploy.md) for the full deployment pipeline. `uip codedapp deploy` (and a solution deploy) registers the production redirect URIs on the External Application automatically — no manual step is required.

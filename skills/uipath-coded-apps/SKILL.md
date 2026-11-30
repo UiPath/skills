@@ -274,7 +274,7 @@ When you finish a task, report only what's applicable to the work actually done:
    - `dist/` — if `npm run build` was run
    - `.uipath/<name>.<version>.nupkg` — if `pack` was run
    - `.uipath/app.config.json` with `deploymentId` — if `publish` was run
-   - Live deployment URL (`appUrl` from `app.config.json`) — if `deploy` was run
+   - Live deployment URL (`appUrl` from `app.config.json`; solution web app: the URL in [create-web-app.md](references/create-web-app.md) Step 4.3) — if `deploy` was run
    - External Application client ID — if one was created this session
 <!--skill-flavor:completion-next-steps:start-->
 4. **Next steps**, depending on where the task stopped. In a solution, run the app from `<app-name>/source`, and pack, publish and deploy it with `uip solution pack` / `publish` / `deploy run`, never `uip codedapp`:

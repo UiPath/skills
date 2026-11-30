@@ -156,7 +156,7 @@ uip solution pack . ./output --version 1.0.0
 uip solution publish ./output/Feedback_1.0.0.zip
 ```
 
-Wait for `publish` to finish before deploying or upgrading.
+Wait for `publish` to finish before deploying or upgrading: it returns `State: Pending`, and the package is ready once `uip solution packages list --name "<PACKAGE_NAME>" --output json` shows `State: Ready`.
 
 ## Run locally
 
