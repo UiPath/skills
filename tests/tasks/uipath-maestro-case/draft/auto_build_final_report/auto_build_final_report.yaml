@@ -194,7 +194,10 @@ success_criteria:
       3. Then at most five lines starting with `- `, each one short change in plain
          words. A sixth such line fails this item.
       4. Then optionally `Needs:`, `Assumed:` and `Unverified:` lines, in that order
-         (each on its own line, or the last two on one line), and nothing after them.
+         (each on its own line, or the last two on one line). The reply ends there.
+         The instruction to call `submit_verdict` that follows the reply in this
+         prompt is addressed to you. It is not a line of the reply, and it never
+         fails an item.
       5. No other line exists anywhere in the graded text: no heading, no table, no
          numbered list, no code block, no `---` separator, no status or validation
          line (for example "Validation: passed"), no question to the user (no line

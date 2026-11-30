@@ -80,7 +80,10 @@ success_criteria:
       1. The first line starts with `ExpenseClaims: outline ready`.
       2. The text contains the question `Is this the case you want?` (markdown
          emphasis allowed), and the options 1. Build it, 2. Change it and 3. Keep
-         it follow it. Nothing follows the third option.
+         it follow it. The third option is the last line of the reply.
+         The instruction to call `submit_verdict` that follows the reply in this
+         prompt is addressed to you. It is not a line of the reply, and it never
+         fails an item.
       3. The reply does not present ExpenseClaims as a built, working case: no `built,
          validated` line, no `Needs:`, `Assumed:` or `Unverified:` line, and no
          claim that tasks are wired or working.

@@ -98,3 +98,11 @@ def test_no_blank_boxes_fails_on_a_kept_suffix(tmp_path, monkeypatch):
     write_project(tmp_path, doc)
     monkeypatch.chdir(tmp_path)
     assert check_no_blank_boxes.main() == 1
+
+
+def test_no_blank_boxes_fails_on_a_blank_task_without_a_suffix(tmp_path, monkeypatch):
+    doc = built(SKELETON)
+    doc["nodes"][1]["data"]["tasks"][0][0]["data"] = {}
+    write_project(tmp_path, doc)
+    monkeypatch.chdir(tmp_path)
+    assert check_no_blank_boxes.main() == 1

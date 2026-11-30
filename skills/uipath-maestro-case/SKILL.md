@@ -17,7 +17,7 @@ A draft, or the shape before the build, goes to [Draft first](#draft-first).
 <!--skill-flavor:host-setup:end-->
 ## Workflow
 
-**Stop rule, before any step:** when the request says design-only, Phase 1 only, review first, not to build, not to create the case plan, or to stop before tenant work, run no `solution init`, `case init`, `decompile` or `compile`, and create no solution, project or plan file through any host tool. Write no `<Name>.case.ts`, `caseplan.case` or `caseplan.json`, and no `tasks/tasks.md` or other restatement of the SDD unless the request asks for one. Write no genome (`*-genome.md`) or readiness file (`*-readiness.md`) unless the request names that file. The `## Planner Handoff` header of an approved `sdd.md` is not such a request: on the header alone, run no `uipath-planner` or `uipath-genome` verb on it. When the request says Phase 1 only, review first, or not to build, or asks for registry or resource lookups, run step 0 for an approved `sdd.md` plus any lookup the request asks for, then stop. Otherwise (design-only, no case plan, stop before tenant work) run no registry or other tenant command. Report the deferred build work in the reply.
+**Stop rule, before any step:** when the request says design-only, Phase 1 only, review first, not to build, not to create the case plan, or to stop before tenant work, run no `solution init`, `case init`, `decompile` or `compile`, and create no solution, project or plan file through any host tool. Write no `<Name>.case.ts`, `caseplan.case` or `caseplan.json`, and no `tasks/tasks.md` or other restatement of the SDD unless the request asks for one. Write no genome (`*-genome.md`) or readiness file (`*-readiness.md`) unless the request names that file. The `## Planner Handoff` header of an approved `sdd.md` is not such a request: on the header alone, run no `uipath-planner` or `uipath-genome` verb on it. When the request says Phase 1 only, review first, or not to build, or asks for registry or resource lookups, run step 0 for an approved `sdd.md` plus any lookup the request asks for, then stop. Otherwise (design-only, no case plan, stop before tenant work) run no registry or other tenant command. Report the deferred build work in the reply. A request for a draft, an outline or the shape first is not this rule, even when it says *before you build it* or forbids upload, publish or run: it goes to [Draft first](#draft-first).
 
 **Design first:** when the request is to build or create a case and no `sdd.md` exists, invoke `uipath-planner`'s `design` verb (Case Management) in this conversation (the Skill tool, never a subagent) before any other step. The lane owns the design, its one review, and the `sdd.md` write; then continue at step 0 with that `sdd.md`. Never overwrite an existing `sdd.md`. If the planner is unavailable, say so once, ask for an `sdd.md` or an approved design, and stop. A targeted edit of an existing plan or `<Name>.case.ts` needs no SDD. An `sdd.md` from an earlier session is approved when its `## Planner Handoff` table reads `Template validation` `passed`; otherwise send it back through the planner. A [draft](#draft-first) skips this step.
 
@@ -36,11 +36,12 @@ A draft, or the shape before the build, goes to [Draft first](#draft-first).
 7. Compile into the scaffolded Case project, then validate. Compile syncs existing sidecars; refresh added bindings and remove orphaned resources before refreshing.
 8. Run live debug only when requested and tenant resources are available.
 <!--skill-flavor:workflow-build:end-->
+9. End the turn of every build or edit with the [final report](references/final-report-template.md). Read it in full once `validate` passes: it is the one source for the report's shape.
 
 ## Draft first
 
 A request for a draft or the shape first (*outline it*, *sketch it*, *show me the shape*, or host plan mode) gets a skeleton of real stages and blank `unresolved` tasks and stops at an approval gate: read **[`references/draft-skeleton.md`](references/draft-skeleton.md)**.
-It gates even when the request describes the whole case. Leaning words (*a rough version*) gate unless the request says to build the whole case. A task named "draft" is not draft mode. The [Stop rule](#workflow) wins over a draft. Else build.
+It gates even when the request describes the whole case. Leaning words (*a rough version*) gate unless the request says to build the whole case. A task named "draft" is not draft mode, and neither is an SDD draft (`sdd.draft.md`). The [Stop rule](#workflow) applies only when the request also forbids the case plan. Else build.
 The validated plan file is the deliverable, never a diagram in chat.
 <!--skill-flavor:draft-upload-summary:start-->
 Unless the request forbids upload, a skeleton in a solution this run created is uploaded to Studio Web, and the gate reply carries its link.
@@ -158,8 +159,6 @@ Without an SDD, run `--strict` alone. A default-profile `Valid` whose
 `Instructions` names. Fix each finding in the TypeScript source and recompile.
 If a finding persists after a source fix and recompile, stop and report its
 code as unfinished; never patch emitted JSON.
-
-End every build with the report in [`final-report-template.md`](references/final-report-template.md). It is the one source for the report's shape.
 
 `check` also reads the connector library, the same one `compile` resolves
 against: `$FLOW_SDK_LIBRARY_JSON`, else the `uip maestro registry pull`

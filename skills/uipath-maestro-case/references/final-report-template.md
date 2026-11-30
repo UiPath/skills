@@ -55,7 +55,7 @@ Report each finding as one clause in the user's words that names its stage or ta
 <!--skill-flavor:final-path-rule:start-->
 The path line belongs to this final message.
 A Studio Web link shown earlier in the turn, before a tool call, does not count: write it again here, on its own line.
-When the path line is the local path, write the plain path, such as ClaimIntake/ClaimIntake/caseplan.case, not a Markdown link and not in backticks.
+When the path line is the local path, write the plain path, such as ClaimIntake/ClaimIntake/caseplan.case, not a Markdown link and not in backticks. Write it from the folder the session started in, solution folder included.
 The path line, link or path, is flush-left: no space or indent before it.
 <!--skill-flavor:final-path-rule:end-->
 

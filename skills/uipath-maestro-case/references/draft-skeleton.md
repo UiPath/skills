@@ -8,7 +8,9 @@ Judge intent, not the word: a task or value named "draft" inside the case (*draf
 A request for a draft, an outline or a sketch always gates, even when it describes the whole case. When nobody can answer (CI, headless), still stop at the gate: the outline is the result.
 Wording that only leans toward a draft (*a rough version*, *a first pass*, *a quick mock-up*) gates unless the request also says outright to build the whole case.
 A request with none of these cues is a build. So is an edit of a plan that already has stages, and so is a "draft project" that asks for source files to hand off later, with no upload or run.
-The [Stop rule](../SKILL.md#workflow) wins over a draft: a request that says design-only, Phase 1 only, review first, not to build, or not to create the case plan gets no skeleton.
+A draft request is not a [Stop rule](../SKILL.md#workflow) request. *Before you build it*, *don't build it yet* and *don't upload, publish or run anything* ask for the skeleton file and forbid only what they name.
+The Stop rule applies when the request says design-only or Phase 1 only, or forbids the case plan or the project itself. Then write no skeleton, and say so in the reply.
+An `sdd.draft.md`, or a request to draft or finalize an SDD, is the planner's design work, not draft mode.
 Never ask the user whether to draft or build. Default to build.
 Plan mode is the host's state: never enter it yourself to satisfy "show me first".
 

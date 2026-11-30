@@ -58,7 +58,8 @@ def test_skill_routes_a_draft_request() -> None:
     assert "## Draft first" in text
     for ref in ("draft-skeleton.md", "gate-reply-template.md", "final-report-template.md"):
         assert f"references/{ref}" in text, ref
-    assert "The [Stop rule](#workflow) wins over a draft." in text
+    assert "is not this rule, even when it says *before you build it*" in text
+    assert "9. End the turn of every build or edit with the [final report](references/final-report-template.md)." in text
     assert "A [draft](#draft-first) skips this step." in text
 
 
@@ -67,6 +68,7 @@ def test_skeleton_is_blank_boxes_with_no_registry_and_no_sdd() -> None:
     assert "`.task('<Action> [<Kind>]', (t) => t.unresolved('<kind>'))`" in text
     assert "**Make no registry calls.**" in text
     assert "Do not invoke the planner and write no `sdd.md`" in text
+    assert "A draft request is not a [Stop rule](../SKILL.md#workflow) request." in text
     assert "Route on a case variable or an input, never on a box." in text
     assert "one `TASK_NOT_CONFIGURED` warning per box" in text
 

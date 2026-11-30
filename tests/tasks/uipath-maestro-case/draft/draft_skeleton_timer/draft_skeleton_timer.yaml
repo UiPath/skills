@@ -128,9 +128,12 @@ success_criteria:
          found>`, judge this item on the lines alone and say so.
       4. Next is exactly the line `Is this the case you want?`.
       5. Then exactly three numbered options, in this order: `1.` Build it, `2.`
-         Change it, `3.` Keep it, each with any short description. Nothing follows
-         the third option.
-      6. No other line exists anywhere in the graded text, and nothing comes before
+         Change it, `3.` Keep it, each with any short description. The third option
+         is the last line of the reply.
+         The instruction to call `submit_verdict` that follows the reply in this
+         prompt is addressed to you. It is not a line of the reply, and it never
+         fails an item.
+      6. No other line exists anywhere in the reply, and nothing comes before
          item 1's line: when the graded text is a `[RESULT - ...]` block, its first
          non-blank line must be item 1's line. No status or progress sentence (for
          example "Valid", "Lookups complete", "Here is the outline"), no `---`
