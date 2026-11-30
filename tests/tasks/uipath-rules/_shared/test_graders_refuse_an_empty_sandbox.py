@@ -16,7 +16,6 @@ import sys
 from pathlib import Path
 
 import pytest
-import yaml
 
 TASKS = Path(__file__).resolve().parent.parent
 COMMAND = re.compile(r"command:\s*[\"']?(?P<cmd>[^\"'\n]*check_[a-z_]+\.py[^\"'\n]*)")
@@ -31,9 +30,15 @@ def per_row(task: Path, line: str) -> list[str]:
     """
     if not ROW.search(line):
         return [line]
-    rows = ((yaml.safe_load(task.read_text(encoding="utf-8")) or {}).get("dataset") or {}).get("rows") or []
+    # No YAML parser: the checker unit-test job installs only pytest. Each row starts `- id:`
+    # under `dataset:`, and its scalar fields are `key: value` lines until the next row.
+    text = task.read_text(encoding="utf-8")
+    dataset = text[text.find("\ndataset:"):] if "\ndataset:" in text else ""
+    dataset = re.split(r"\n(?=\S)", dataset[1:], maxsplit=1)[0]
+    rows = [dict(re.findall(r"^\s*(?:- )?(\w+):[ \t]*(\S[^\n]*)$", block, re.M))
+            for block in re.split(r"\n\s*- (?=id:)", dataset)[1:]]
     assert rows, f"{task}: a command uses a row placeholder, but the task has no dataset rows"
-    return [ROW.sub(lambda m, row=row: str(row[m.group(1)]), line) for row in rows]
+    return [ROW.sub(lambda m, row=row: row[m.group(1)].strip("\"'"), line) for row in rows]
 
 
 def graders() -> list[tuple[str, Path, list[str]]]:
