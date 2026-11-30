@@ -53,7 +53,7 @@ export default bpmn('invoice-batch')
   .build();
 ```
 
-`loop: { collection, itemVar }` on sub-process options is the multi-instance marker. `sequential: true` runs one at a time so each append sees the preceding list (see [Getting results to `aggregate`](#getting-results-to-aggregate)). Name the loop the way Studio Web does: `itemVar: 'iterator[0]'`, `iterator[1]` for nested loops; every connected loop, including ancestor, descendant, or sibling, has its own index. Expressions (`set`, conditions, and `outputs`) read the item as `iterator[0].item` and its 1-based position as `iterator[0].loopCounter`.
+`loop: { collection, itemVar }` on sub-process options is the multi-instance marker. `sequential: true` runs one at a time so each append sees the preceding list (see [Getting results to `aggregate`](#getting-results-to-aggregate)). Name the loop the way Studio Web does: `itemVar: 'iterator[0]'`, `iterator[1]` for the first loop nested inside it, and the next unused index for each further connected loop: every connected loop, ancestor, descendant or sibling, has its own index. Expressions (`set`, conditions, and `outputs`) read the item as `iterator[0].item` and its 1-based position as `iterator[0].loopCounter`.
 
 Preserve `itemVar: 'iterator[N]'` and its reads for Studio Web-created or `decompile`-seeded looped sub-processes. A looped task outside a looped sub-process has no `inputElement` on the canvas and reads `iterator.item`; `decompile` seeds `itemVar: 'item'`, recompiling to `inputElement="item"` and moving the item to `iterator["item"]["item"]`, so rewrite its reads to that form. For another `itemVar`, such as `'invoice'`, the outer key is that value and the inner key stays `item`: `iterator["invoice"]["item"]`; `iterator[0]` and `iterator["invoice"]["invoice"]` read `null`.
 
@@ -101,7 +101,7 @@ Keep `aggregate` as a `.scriptTask()` that totals records from `vars.<queryId>_r
 ## What to bind
 
 - **`fetchBatch`**: bind a database query, file, API list, or queue; batch size and filters belong to this node.
-- **Per-item work** inside `processEach`: bind a UiPath agent, RPA job, Document Understanding, or API call. Place and bind the node; it runs at runtime, not while authoring.
+- **Per-item work** inside `processEach`: bind a UiPath agent, RPA job, Document Understanding, or API call; it runs when the process runs, not while authoring.
 - **`aggregate`**: a `.scriptTask()` that counts `itemResults` (Parallel: query records), applies policy, and sets `policySatisfied` through `outputs`. Best-effort is always true; all-or-nothing is true only with zero failures; quorum is true above its threshold. Evaluate it in a node, not the loop's `completion` condition: completion stops the block early and cannot see the results needed for post-run policy.
 - **`sendReport`**: bind email, chat, dashboard, or audit store.
 

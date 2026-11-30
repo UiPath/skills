@@ -37,7 +37,7 @@ Use the incident category, message, and **faulting BPMN element id**. For severa
 
 ## Step 3 — inspect runtime variables
 
-Run, redacting private payloads:
+Inspect the variables, redacting private payloads. Start with the unfiltered read; add `--parent-element-id` when investigating a known parent scope:
 
 ```bash
 uip maestro bpmn instance variables <INSTANCE_ID> -f <FOLDER_KEY> --output json
@@ -83,8 +83,6 @@ Run only when incidents, variables, the deployed asset, and package files do not
 ```bash
 uip maestro bpmn job traces <JOB_KEY> --output json
 ```
-
-Traces contain the whole timeline and rarely add more.
 
 ## Debug runs
 

@@ -134,4 +134,4 @@ After authoring, list the evaluator and eval set and read generated JSON. Confir
 
 ## Evidence boundary
 
-A score is evidence about this process's output on these inputs under these evaluators, not proof of correctness. An `llm-judge-output` score includes model variance; movement of one or two points is noise. Compare runs rather than one result, and name the eval set and evaluator behind every reported number.
+A score is evidence about this process's output on these inputs under these evaluators, not proof of correctness. An `llm-judge-output` score includes model variance; one run moving a point or two is noise; check that a change repeats before dismissing it. Compare runs rather than one result, and name the eval set and evaluator behind every reported number.

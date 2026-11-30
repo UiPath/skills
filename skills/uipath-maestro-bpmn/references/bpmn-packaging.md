@@ -1,7 +1,5 @@
 # BPMN packaging and contract metadata
 
-Package metadata, layout, and validation layers for a compiled `.bpmn`.
-
 ## Contract metadata
 
 <!-- RULE:bpmn.metadata.case-management -->

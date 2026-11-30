@@ -1,7 +1,5 @@
 # BPMN registry extension types
 
-Registry discovery and `.activity()` for types without a typed method.
-
 ## Registry extension types
 
 <!-- RULE:bpmn.activity.escape-hatch -->
