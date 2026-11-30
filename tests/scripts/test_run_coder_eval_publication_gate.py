@@ -114,3 +114,10 @@ def test_the_partition_resolves_result_ids_with_the_dataset_expander():
     # a failure inside process substitution is invisible to `||`: capture first, then split
     assert 'IDS_OUT="$(python3' in text and "mapfile -t LIDS <<<" in text
     assert "mapfile -t LIDS < <(" not in text and "id*" not in text
+
+
+def test_the_workflow_never_runs_skipped_tasks():
+    # expected-task-ids.py leaves `skip: true` tasks out of the ids the scrub
+    # expects, because coder-eval skips them unless --include-skipped is passed.
+    # Passing it here would make every such run fail the scrub's coverage check.
+    assert "include-skipped" not in WORKFLOW.read_text(encoding="utf-8")
