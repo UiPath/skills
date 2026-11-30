@@ -1,7 +1,7 @@
 ---
 name: uipath-platform
 description: "UiPath platform ops via the uip CLI — use for ANY task hitting UiPath Cloud / Orchestrator / Studio Web / Integration Service / Data Fabric / LLM Gateway. Load BEFORE writing code calling a UiPath API. Covers auth/OAuth2, folders, assets, queues, buckets, libraries, packages, webhooks, triggers, processes, jobs, machines, robots, users, roles, sessions, calendars, IS connectors/connections/activities, `uip df` entities/records/files/choice-sets, BYO LLM configs/custom connectors, BYOG, context grounding, traces/spans/feedback, licensing, CLI/skills setup. Job metrics→uipath-insights; root-cause/'why did X fail'→uipath-troubleshoot; audit logs/login history→uipath-admin; `uip solution`/.uipx→uipath-solution; PDD/SDD→uipath-planner; .xaml/.cs→uipath-rpa; .flow/Data Fabric flow nodes→uipath-maestro-flow; .bpmn→uipath-maestro-bpmn; agents/`uip eval run`→uipath-agents; Test Manager→uipath-test."
-when_to_use: "tenant; ROI; federated/virtual/zero-copy entities/choice sets; fields; insert/query/filter records, group-by/SUM/AVG; CSV/spreadsheet import; own LLM key, model substitution; BYOG; custom connector hooks, probe fails (MALFORMED_RESPONSE/VendorModelNotFound); uipath.com REST, `uip`/Node/npm/Python/.NET missing; local entity/entity in my solution; write/record/query a decision on a trace."
+when_to_use: "tenant; ROI; federated/virtual/zero-copy entities/choice sets; fields; insert/query/filter records, group-by/SUM/AVG; CSV/spreadsheet import; own LLM key, model substitution; BYOG; fire/enable/disable/delete an IS event trigger; custom connector hooks, probe fails (MALFORMED_RESPONSE/VendorModelNotFound); uipath.com REST, `uip`/Node/npm/Python/.NET missing; local entity/entity in my solution; write/record/query a decision on a trace."
 allowed-tools: Bash, Read, Write, Glob, Grep, Skill
 ---
 
@@ -18,6 +18,12 @@ Classify the requested **outcome** before running any command:
 3. **Mixed request → troubleshoot first.** Hand off the diagnosis; return here only for the platform mutation that applies the confirmed fix.
 4. **Sibling unavailable → degrade gracefully.** State the handoff could not run; give the entity, scope, and time window needed to retry the investigation. Do not improvise a platform-only root cause.
 
+<!--skill-flavor:freeze-critical-rule:start-->
+## Critical Rules
+
+1. **In a frozen config, fix a freeze refusal without changing the freeze.** A freeze refusal is a `uip` failure with `ErrorCode: configuration_error` while the config has a `versions` block, or one whose `Message` names a freeze, a frozen config or a pin. On one, read [`references/cli-freeze-guide.md`](references/cli-freeze-guide.md) before the next command. Run only the fixes it names: no `--force` and no reinstall of the newest CLI without the user's agreement. Every other failure in a frozen repo (`Not logged in`, a 404, a validation error) is not a freeze refusal: handle it as usual.
+<!--skill-flavor:freeze-critical-rule:end-->
+
 ## Use the CLI. Don't roll your own REST.
 
 **Always reach for `uip` CLI commands first.** The CLI covers auth, Orchestrator (folders, processes, jobs, machines, users, roles, sessions, calendars, settings, audit logs, credential stores, feeds, attachments), resources (assets, queues, queue items, storage buckets, bucket files, libraries, webhooks, triggers), Integration Service (connectors, connections, activities, IS triggers), traces, and licensing end-to-end.
@@ -33,6 +39,10 @@ If you find yourself about to `curl` `https://cloud.uipath.com/...` — stop. Se
 - "attach a file to a Data Fabric record" → `uip df files upload <entity-id> <record-id> <field-name> --file <path>` (NOT `records insert` / `records update` with the file value — the platform silently strips FILE columns and returns Success, see `references/data-fabric/data-fabric.md` Rule 6)
 
 ## CLI Bootstrap for Fresh Machines
+
+<!--skill-flavor:freeze-bootstrap:start-->
+In a repo whose `.uipath/config.json` has `versions.cli`, run the installers below from inside the repo folder: they read the freeze there and put the CLI on its pin.
+<!--skill-flavor:freeze-bootstrap:end-->
 
 When `uip --version` fails, Node/npm is missing, or a coding agent needs a workstation prepared for UiPath work, use the official onboarding installers instead of reconstructing package-manager logic. They are idempotent and safe to rerun.
 
@@ -76,7 +86,7 @@ Load this skill BEFORE writing any code that talks to UiPath. Specific triggers:
 - **Auth & tenant**: login, logout, switch tenant, named login profiles via `--profile <name>`, session details (`uip login status`), REST calls the CLI does not cover (`uip api`), organization
 - **Orchestrator core**: folders (`list/get/create/edit/move/delete/runtimes`), processes/releases, jobs (`start/stop/logs/traces/healing-data`), packages (`upload/download/versions`), machines, users / roles / sessions (incl. DirectoryUser/DirectoryGroup/DirectoryRobot/DirectoryExternalApplication), licenses, calendars, settings, audit logs, credential stores, feeds, attachments
 - **Resources (Orchestrator-scoped)**: assets (text/integer/bool/credential), queues + queue items, storage buckets + bucket files (`upload/download/get-download-url/get-upload-url`), libraries (`.nupkg`), webhooks (HMAC signing), triggers (time/queue/api)
-- **Integration Service**: connectors, connections (OAuth flow), activities, IS triggers, agent-workflow reference resolution
+- **Integration Service**: connectors, connections (OAuth flow), activities, IS triggers (metadata; event-trigger lifecycle: fire via CLI, enable / disable / delete in Orchestrator), agent-workflow reference resolution
 - **Data Fabric **: UiPath's structured, typed data store. \*\*⛔ STOP — before ANY `uip df` command, Read [`references/data-fabric/data-fabric.md`](references/data-fabric/data-fabric.md).The reference carries Critical Rules (folder-scope prompt flow, irreversible-op gates, complex-field config), request-body schema, per-type operator matrix, and routes to topic files: [`entity-schema.md`](references/data-fabric/entity-schema.md), [`federated-entity-creation.md`](references/data-fabric/federated-entity-creation.md) (federated / virtual data object / zero-copy entities — backed by a connector or another entity), [`records-query.md`](references/data-fabric/records-query.md), [`filter-platform-contract.md`](references/data-fabric/filter-platform-contract.md), [`choice-sets.md`](references/data-fabric/choice-sets.md), [`file-attachments.md`](references/data-fabric/file-attachments.md), [`bulk-import.md`](references/data-fabric/bulk-import.md), [`local-entities.md`](references/data-fabric/local-entities.md). Surfaces:
   - **Entities** — schemas with typed columns, per-type constraints (`lengthLimit`, `minValue` / `maxValue`, `decimalPrecision`), choice-set / relationship / file fields, `addFields` / `updateFields` / `removeFields` evolution.
   - **Local entities** — `uip df entities <verb> --local` authors an entity into a solution on disk instead of on the tenant; it becomes a real entity at deploy. No login. Use only when the user explicitly asks for the entity to live in or ship with a solution; tenant is the default. Same field types as tenant entities minus choice sets and relationships. See [`local-entities.md`](references/data-fabric/local-entities.md).
@@ -166,7 +176,9 @@ Check first:
 uip --version
 ```
 
-If the command is missing, use the official installer from [CLI Bootstrap for Fresh Machines](#cli-bootstrap-for-fresh-machines), then open a new shell if the installer added PATH entries.
+<!--skill-flavor:freeze-step0-install:start-->
+If the command is missing, use the official installer from [CLI Bootstrap for Fresh Machines](#cli-bootstrap-for-fresh-machines), then open a new shell if the installer added PATH entries. In a frozen repo, run the installer from inside the repo folder so it installs the pinned CLI.
+<!--skill-flavor:freeze-step0-install:end-->
 
 ### Step 1 — Authenticate
 
@@ -283,6 +295,9 @@ Choose the appropriate operation from the Task Navigation table below. For `uip 
 | **Diagnose a licensing symptom**                                                                                         | [references/licensing/diagnose/CAPABILITY.md](references/licensing/diagnose/CAPABILITY.md)                                                                   |
 | **Full CLI command reference**                                                                                           | [references/uip-commands.md](references/uip-commands.md)                                                                                                     |
 | **Bootstrap `uip`, Node, Python, .NET, and agent skills**                                                                | [CLI Bootstrap for Fresh Machines](#cli-bootstrap-for-fresh-machines)                                                                                        |
+<!--skill-flavor:freeze-nav-row:start-->
+| **Fix a command refused by a frozen config (`uip config freeze`)**                                                       | [references/cli-freeze-guide.md](references/cli-freeze-guide.md)                                                                                             |
+<!--skill-flavor:freeze-nav-row:end-->
 | **Build/run/validate coded workflows**                                                                                   | [/uipath:uipath-rpa](/uipath:uipath-rpa)                                                                                                                     |
 
 ## Resolving UiPath Studio
