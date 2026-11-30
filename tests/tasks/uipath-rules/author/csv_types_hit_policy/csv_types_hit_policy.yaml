@@ -23,8 +23,8 @@ initial_prompt: |
   Create a UiPath Business Rules project named LeaveRules for our leave
   requests. The policy is in the two CSV files in this folder:
 
-  - `approval-matrix.csv`: each request matches exactly one row, and the
-    caller reads both the approver and the notice days of that row.
+  - `approval-matrix.csv`: the caller reads both the approver and the
+    notice days for a request.
   - `required-documents.csv`: a request needs every document whose row
     matches, so the caller reads `documents` as a list.
 
