@@ -273,8 +273,9 @@ jobs:
     permissions:
       contents: read
     # Disable uip CLI version-sync: a task's `uip login status` re-pins
-    # ~/.uipath/config.json to a stale line and, via nightly.yaml's shared
-    # ~/.uipath mount, downgrades the CLI for later tasks. Mirrors daily.sh.
+    # ~/.uipath/config.json to a stale line. Docker tasks now get a private
+    # /.uipath copy (the seeded nightly copy in the Linux job), but tempdir and
+    # Windows tasks still share the host ~/.uipath. Mirrors daily.sh.
     env:
       UIPATH_CLI_DISABLE_VERSION_SYNC: "1"
       # The `secrets` context is NOT available in any `if:`, so the gate is
@@ -576,7 +577,40 @@ jobs:
           # Args appended to `coder-eval run`, ONE PER LINE, each verbatim — no
           # word splitting, no pathname expansion. That is what the delegate `-D`
           # override needs: to bash its `[...]` list is a character class.
-          args=(-e experiments/nightly.yaml)
+          # Give every task container its own copy of the uip login. nightly.yaml
+          # mounts the runner's ~/.uipath read-write into every container, and one
+          # container's `uip` saving the login (a token refresh; `uip solution pack`
+          # does one every time) tightens /.uipath to 0700, so every later grader
+          # reads "Not logged in": containers run as root without DAC_OVERRIDE.
+          # Run a copy of nightly.yaml that mounts the login read-only at
+          # /.uipath-host and seeds a private /.uipath as the first pre_run, as
+          # smoke.yaml does (tests/docker/seed-uipath-auth.sh). nightly.yaml itself
+          # stays as is: the ADO nightly (coder_eval_uipath daily.sh) rewrites the
+          # same exact line its own way and requires it to be there.
+          writable_mount='        - ~/.uipath:/.uipath:rw'
+          if [ "$(grep -Fxc -- "$writable_mount" experiments/nightly.yaml)" != 1 ]; then
+            echo "::error::expected exactly one '~/.uipath:/.uipath:rw' mount line in experiments/nightly.yaml"
+            exit 1
+          fi
+          seeded_experiment="$RUNNER_TEMP/nightly-seeded.yaml"
+          python3 - experiments/nightly.yaml "$seeded_experiment" "$writable_mount" <<'PY'
+          import sys
+          src, dst, writable = sys.argv[1], sys.argv[2], sys.argv[3]
+          lines = open(src, encoding="utf-8").read().split("\n")
+          out, seeded_pre_run = [], False
+          for line in lines:
+              if line == writable:
+                  out.append("        - ~/.uipath:/.uipath-host:ro")
+                  continue
+              out.append(line)
+              if line == "  pre_run:" and not seeded_pre_run:
+                  out += ['    - command: "seed-uipath-auth"', "      timeout: 30"]
+                  seeded_pre_run = True
+          if not seeded_pre_run:
+              sys.exit("nightly.yaml has no top-level '  pre_run:' block to seed from")
+          open(dst, "w", encoding="utf-8").write("\n".join(out))
+          PY
+          args=(-e "$seeded_experiment")
 
           # Tenant coordinates for live e2e graders (escalation_is.py
           # configured_target). Non-secret, read from ~/.uipath/.auth. The login
@@ -697,14 +731,15 @@ jobs:
                 echo "delegate knob: $knob=${!src}"
               fi
             done
-            # Live token channel: nightly.yaml bind-mounts ~/.uipath -> /.uipath,
-            # and the host re-reads the first READABLE path per turn — so the
+            # Live token channel: the seeded nightly copy above bind-mounts ~/.uipath
+            # read-only at /.uipath-host (each container seeds its own /.uipath from it), and
+            # the host re-reads the first READABLE path per turn — so the
             # frozen DELEGATE_AUTH_TOKEN env copy stops mattering past the ~1h
             # ROPC TTL, PROVIDED the file stays fresh: the mint step starts a silent
             # background refresher for that (masks registered from a background
             # process never reach the job log, and this repo's logs are public,
             # so it prints nothing).
-            env_lines+=("DELEGATE_AUTH_TOKEN_FILE=/.uipath/.auth:$AUTH_FILE")
+            env_lines+=("DELEGATE_AUTH_TOKEN_FILE=/.uipath-host/.auth:/.uipath/.auth:$AUTH_FILE")
             # Docker forwards only an env allowlist into the container; append
             # the delegate auth/env vars to passthrough_extra, which the single
             # -D below appends to nightly.yaml's own list (MergeField
