@@ -118,6 +118,9 @@ def test_the_partition_resolves_result_ids_with_the_dataset_expander():
 
 def test_the_workflow_never_runs_skipped_tasks():
     # expected-task-ids.py leaves `skip: true` tasks out of the ids the scrub
-    # expects, because coder-eval skips them unless --include-skipped is passed.
-    # Passing it here would make every such run fail the scrub's coverage check.
-    assert "include-skipped" not in WORKFLOW.read_text(encoding="utf-8")
+    # expects, because coder-eval skips them unless --include-skipped is passed
+    # (a CLI flag only; the experiment YAML cannot set it). Check the code that
+    # assembles the Linux `coder-eval run` arguments, not comments.
+    step = next(s for s in _linux_steps() if "args=(-e experiments/nightly.yaml)" in s.get("run", ""))
+    code = [line for line in step["run"].splitlines() if not line.lstrip().startswith("#")]
+    assert not [line for line in code if "include-skipped" in line or "include_skipped" in line]

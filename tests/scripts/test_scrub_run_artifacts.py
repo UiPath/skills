@@ -347,11 +347,41 @@ def _expected(tmp_path, yaml_text, *files):
     return out.stdout.split()
 
 
+def _expected_raw(tmp_path, *tasks):
+    import subprocess
+    import sys
+
+    paths = []
+    for i, text in enumerate(tasks):
+        path = tmp_path / f"t{i}.yaml"
+        path.write_text(text, encoding="utf-8")
+        paths.append(str(path))
+    return subprocess.run([sys.executable, str(EXPECTED), *paths], capture_output=True, text=True)
+
+
 def test_expected_ids_leave_out_a_skipped_task(tmp_path):
     # coder-eval skips `skip: true` tasks (run-coder-eval.yml never passes --include-skipped),
     # so they produce no result; expecting one made the scrub withhold every such run.
-    assert _expected(tmp_path, "task_id: parked\nskip: true\n") == []
-    assert _expected(tmp_path, "task_id: live\nskip: false\n") == ["live"]
+    out = _expected_raw(tmp_path, "task_id: parked\nskip: true\n", "task_id: live\nskip: false\n")
+    assert out.returncode == 0, out.stderr
+    assert out.stdout == "live\n"
+    only_parked = _expected_raw(tmp_path, "task_id: parked\nskip: true\n")
+    assert only_parked.stdout == ""  # no blank line for mapfile to keep
+
+
+def test_expected_ids_read_skip_like_coder_evals_boolean_field(tmp_path):
+    # coder-eval's `skip: bool` is a lax Pydantic field: quoted "false" runs the task.
+    for value, runs in [('"false"', True), ('"no"', True), ("0", True), ('"True"', False), ('"yes"', False), ("1", False)]:
+        out = _expected_raw(tmp_path, f"task_id: t\nskip: {value}\n")
+        assert out.returncode == 0, (value, out.stderr)
+        assert out.stdout == ("t\n" if runs else ""), value
+
+
+def test_expected_ids_reject_a_skip_value_coder_eval_would_refuse(tmp_path):
+    for value in ['"maybe"', "2", "''", "null"]:
+        out = _expected_raw(tmp_path, f"task_id: t\nskip: {value}\n")
+        assert out.returncode != 0, value
+        assert "is not a boolean coder-eval accepts" in out.stderr, value
 
 
 def test_expected_ids_expand_every_dataset_row(tmp_path):
