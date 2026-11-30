@@ -471,6 +471,74 @@ make from syntax alone. Exact signatures remain in the generated API.
   pass.
 <!--skill-flavor:task-exit-upgrade:end-->
 
+## Milestones
+
+<!-- RULE:case.milestones.semantics -->
+- A milestone is a named stamp the plan records when its rules fire (the
+  Designer shows it as progress). `casePlan().milestone(name, rules?)` makes a
+  case milestone and `stage.milestone(name, rules?)` a stage milestone. A
+  `rule('milestones-recorded', { milestones })` waits until every milestone it
+  names is recorded. A milestone given no rules, or `[]`, is never recorded
+  (`MILESTONE_NEVER_RECORDS` when a rule waits on it).
+
+<!-- RULE:case.milestones.when-not -->
+- Do not add a milestone per stage completion. Add one only when the SDD or
+  the user names a business moment, or when something in the plan must wait on
+  it.
+
+<!-- RULE:case.milestones.rules -->
+- A case milestone takes `case-entered`, `selected-stage-completed`,
+  `selected-stage-exited`, `required-stages-completed` and `sla-status-change`.
+  A stage milestone takes `selected-tasks-completed`, `task-exited` and
+  `sla-status-change`. Another kind still compiles, but the Designer does not
+  offer it (`MILESTONE_RULE_NOT_ALLOWED`, a warning). `when(expression)` in a
+  milestone defaults to `case-entered` for a case milestone and
+  `selected-tasks-completed` for a stage milestone.
+
+<!-- RULE:case.milestones.placement -->
+- Put `milestones-recorded` on a stage entry, a task entry, or
+  `completeWhen`/case exit. Never put it on a stage exit
+  (`MILESTONES_RECORDED_PLACEMENT`, a warning). A stage entry that waits on its
+  own stage's milestone draws `MILESTONE_OWN_STAGE_ENTRY`.
+
+<!-- RULE:case.milestones.refs -->
+- `milestones` takes names. A bare `'Name'` is the case milestone of that name,
+  and otherwise the only stage milestone of that name; `'Stage/Name'` names a
+  stage milestone explicitly. An unknown name refuses at compile
+  (`UNKNOWN_MILESTONE_REF`), and a bare name found in several stages with no
+  case milestone refuses too (`MILESTONE_REFERENCE_AMBIGUOUS`): qualify it.
+  A name is non-blank (`MILESTONE_NAME_MISSING`), has no `:` or `.`
+  (`MILESTONE_NAME_INVALID`) and is unique within one list, the case's or one
+  stage's (`MILESTONE_NAME_DUPLICATE`); two stages may share a name. A
+  `milestones-recorded` rule with no `milestones` is `RULE_MILESTONES_REQUIRED`.
+  The errors above fail `check`; the warnings do not.
+
+  ```ts
+  casePlan('claims')
+    .milestone('Claim Approved', rule('selected-stage-completed', { stage: 'Review' }))
+    .stage('Review', s => s
+      /* ... */
+      .milestone('Docs Collected', rule('selected-tasks-completed', { tasks: ['Collect Docs'] })))
+    .stage('Payout', s => s
+      /* ... */
+      .entryWhen(rule('milestones-recorded', { milestones: ['Claim Approved'] })))
+  ```
+
+<!-- RULE:case.milestones.cli -->
+- The SDK and `uip` must both know milestones. An older SDK answers
+  `UNKNOWN_RULE` for `milestones-recorded` at `check`/`compile`, or rejects
+  `.milestone`. An older `uip` does not list `milestones-recorded` in
+  `uip maestro case rule-types list --output json`.
+  <!-- TODO(MST-17867): set the SDK minimum once released -->
+<!--skill-flavor:milestones-upgrade:start-->
+  Upgrade the one that is behind (the SDK with `npm install -g
+  @uipath/maestro-builder-sdk@latest`), then compile. If `uip` still does not
+  list `milestones-recorded` after the upgrade, no `uip` on this machine
+  supports it yet: stop and tell the user. Do not author a milestone or the
+  rule, and never write a different rule in its place. Never remove a
+  milestone or rule the plan already has to pass.
+<!--skill-flavor:milestones-upgrade:end-->
+
 ## Design fidelity
 
 <!-- RULE:case.sdd.declared-shapes -->
