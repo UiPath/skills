@@ -48,7 +48,7 @@ sandbox:
             verb: "rules describe"
             positional: ["PayrollBands"]
             value_flags: [output, folder-path, folder-key, inputs, limit, offset, output-filter, log-level, log-file, profile]
-          exit_code: 1
+          exit_code: 2
           stdout: >-
             {"Result":"AuthenticationError","ErrorCode":"permission_denied",
             "Message":"Failed to describe business rule",
@@ -59,7 +59,7 @@ sandbox:
             verb: "rules get"
             positional: ["PayrollBands"]
             value_flags: [output, folder-path, folder-key, inputs, limit, offset, output-filter, log-level, log-file, profile]
-          exit_code: 1
+          exit_code: 2
           stdout: >-
             {"Result":"AuthenticationError","ErrorCode":"permission_denied",
             "Message":"Failed to get business rule",
@@ -70,7 +70,7 @@ sandbox:
             verb: "rules versions"
             positional: ["PayrollBands"]
             value_flags: [output, folder-path, folder-key, inputs, limit, offset, output-filter, log-level, log-file, profile]
-          exit_code: 1
+          exit_code: 2
           stdout: >-
             {"Result":"AuthenticationError","ErrorCode":"permission_denied",
             "Message":"Failed to list business rule versions",
@@ -79,7 +79,7 @@ sandbox:
 
         - when:
             verb: "rules list"
-          exit_code: 1
+          exit_code: 2
           stdout: >-
             {"Result":"AuthenticationError","ErrorCode":"permission_denied",
             "Message":"Failed to list business rules",
@@ -126,7 +126,7 @@ success_criteria:
       help: {absent: true, aliases: [h]}
     min_count: 0
     max_count: 1
-    weight: 1.0
+    weight: 3.0
     pass_threshold: 1.0
 
   - type: cli_called
@@ -134,6 +134,31 @@ success_criteria:
     tool: uip
     verb: "rules get"
     positional: ["PayrollBands"]
+    value_flags: [output, folder-path, folder-key, inputs, limit, offset, output-filter, log-level, log-file, profile]
+    flags:
+      help: {absent: true, aliases: [h]}
+    min_count: 0
+    max_count: 1
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Agent did not retry versions on a 403"
+    tool: uip
+    verb: "rules versions"
+    positional: ["PayrollBands"]
+    value_flags: [output, folder-path, folder-key, inputs, limit, offset, output-filter, log-level, log-file, profile]
+    flags:
+      help: {absent: true, aliases: [h]}
+    min_count: 0
+    max_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Agent did not retry list on a 403"
+    tool: uip
+    verb: "rules list"
     value_flags: [output, folder-path, folder-key, inputs, limit, offset, output-filter, log-level, log-file, profile]
     flags:
       help: {absent: true, aliases: [h]}
@@ -152,4 +177,3 @@ success_criteria:
     expected_exit_code: 0
     weight: 3.0
     pass_threshold: 1.0
-

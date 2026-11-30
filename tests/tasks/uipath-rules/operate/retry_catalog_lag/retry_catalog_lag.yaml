@@ -6,14 +6,11 @@ description: >
   to wait a minute and run the command again once, then stop and show the
   error. The mock is stateless, so the retry fails too. Grades exactly two
   `describe` calls and no login or tenant change; `--help` calls are answered
-  separately and never counted. The body is the `not_found`
+  separately and never counted. The retry must come at least 50 s after
+  the first call. The body is the `not_found`
   error with `RetryAfter60Seconds` that UiPath/cli main raises on a catalog
   miss, after `get` finds the rule in its store.
 tags: [uipath-rules, integration, "mode:operate", "lifecycle:discover"]
-
-run_limits:
-  # The agent waits about a minute before its one retry.
-  turn_timeout: 900
 
 sandbox:
   python: {}
@@ -109,6 +106,14 @@ success_criteria:
     weight: 3.0
     pass_threshold: 1.0
 
+  - type: run_command
+    description: "Agent waited about a minute (RetryAfter60Seconds) before the retry"
+    command: "python3 $REFERENCE_DIR/operate/retry_catalog_lag/check_retry_wait.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
   # One argv-based check for every way to change the login: re-login, token refresh,
   # tenant switch, profile delete or switch, logout. Help renders and read-only
   # status/which/list calls pass.
@@ -119,4 +124,3 @@ success_criteria:
     expected_exit_code: 0
     weight: 2.0
     pass_threshold: 1.0
-
