@@ -43,7 +43,7 @@ def make_project(tmp: Path, agents: list[str]) -> Path:
     return flow
 
 
-def run(tmp: Path, flow: Path, answers: dict) -> subprocess.CompletedProcess:
+def run(tmp: Path, flow: Path | None, answers: dict) -> subprocess.CompletedProcess:
     bin_dir = tmp / "bin"
     bin_dir.mkdir(exist_ok=True)
     uip = bin_dir / "uip"
@@ -51,7 +51,8 @@ def run(tmp: Path, flow: Path, answers: dict) -> subprocess.CompletedProcess:
     uip.chmod(0o755)
     env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
            "FAKE_UIP_ANSWERS": json.dumps(answers)}
-    return subprocess.run([sys.executable, str(SCRIPT), str(flow)], capture_output=True, text=True, env=env)
+    args = [str(flow)] if flow is not None else []
+    return subprocess.run([sys.executable, str(SCRIPT), *args], capture_output=True, text=True, env=env, cwd=tmp)
 
 
 def test_passes_when_every_agent_validates(tmp_path):
@@ -97,5 +98,14 @@ def test_falls_back_to_studio_web_new_flow(tmp_path):
     flow = make_project(tmp_path, [AGENT_A])
     flow.rename(flow.with_name("new.flow"))
     result = run(tmp_path, flow, {AGENT_A: SUCCESS})
+    assert result.returncode == 0, result.stderr
+    assert "OK:" in result.stdout
+
+
+def test_finds_the_flow_by_layout_when_no_path_is_given(tmp_path):
+    # A task whose prompt does not fix the solution folder name calls the script with no path.
+    flow = make_project(tmp_path, [AGENT_A])
+    (flow.parent / "project.uiproj").write_text(json.dumps({"ProjectType": "Flow", "Name": "Flow"}))
+    result = run(tmp_path, None, {AGENT_A: SUCCESS})
     assert result.returncode == 0, result.stderr
     assert "OK:" in result.stdout
