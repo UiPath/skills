@@ -4,7 +4,10 @@
 // Without --dom it checks and writes the inputs only (source, meaning, allowed values) and the warnings: every rule
 // declares its inputs' values, cited or not, so an extraction step reading the .dmn can return them exactly.
 //
-// Stop-gap: this script stands in until the attribution CLI resolves citations; the Cite steps then move to it.
+// Stop-gap, added for benchmarking: this script stands in until the CLI resolves citations.
+// TODO: move to `uip rules cite` in rules-tool, reading and writing the .dmn with @uipath/dmn-editor-utils instead of
+// the regexes here; its resolver switches to the citation API when there is one. The Cite steps then call the command,
+// and this script, quotes.mjs, check-uipdm.mjs and uipdm.xsd leave the skill.
 //
 // Usage: node cite.mjs --dmn <RULES.dmn> --cites <cites.json> [--dom <dom.json>] [--write]
 //
