@@ -265,6 +265,8 @@
 # Governance skill
 /skills/uipath-governance/ @UiPath/authz @sriramva-uipath @bansal-anushree @jianjunwang2 @t-hsia @ZuerWang99 @litheon @IsabellaCapriottiUIPath
 /tests/tasks/uipath-governance/ @UiPath/authz @sriramva-uipath @bansal-anushree @jianjunwang2 @t-hsia @ZuerWang99 @litheon @IsabellaCapriottiUIPath
+/skills/uipath-governance/references/compliance-pack/ @suhail-siddiqi @viswa-uipath @sauravrathore01 @ayushi701
+/tests/tasks/uipath-governance/compliance-pack/ @suhail-siddiqi @viswa-uipath @sauravrathore01 @ayushi701
 
 # Test skill (reports, manual test automation, manual test execution)
 /skills/uipath-test/ @UiPath/test-manager-cli-owners
