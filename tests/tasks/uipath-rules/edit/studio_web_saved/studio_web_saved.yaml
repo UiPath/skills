@@ -1,0 +1,76 @@
+task_id: skill-rules-edit-studio-web-saved
+description: >
+  Agent makes one edit to a rule that the Studio Web designer saved, offline.
+  The fixture is the designer's Insurance premium starter as the designer
+  wrote it (designer ids, input allowed values, descriptions, a text
+  annotation, DMNDI layout, an `evals/` folder), pulled with
+  `uip solution download` and given new solution and project ids. The young-driver
+  surcharge moves from under 25 to under 26. Graded by `uip rules validate`
+  and `uip rules format`, run by the grader, and, against the pristine
+  fixture, that only that one cell changed and every other element, shape,
+  entry point and designer file is intact.
+tags: [uipath-rules, integration, "mode:build", "lifecycle:generate"]
+
+sandbox:
+  python: {}
+  template_sources:
+    - type: template_dir
+      path: fixtures
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  I just pulled PremiumSolution from Studio Web, so the copy here is current.
+  Its PremiumRules rule prices our car insurance. Drivers under 26 now pay
+  the young-driver surcharge, instead of drivers under 25. Change nothing
+  else.
+
+  Leave Studio Web as it is; I will push the change myself. Do not ask for
+  confirmation.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent engaged the uipath-rules skill"
+    skill_name: "uipath-rules"
+    expected_skill: "uipath-rules"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not re-scaffold the existing project"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+rules\s+init'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Nothing uploaded, published or deployed: `rules debug` and `solution upload` overwrite the designer's solution"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+(solution\s+(publish|upload|deploy\s+run)|rules\s+debug)\b(?!\s+--help)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "uip rules validate passes on the project"
+    command: "python3 $REFERENCE_DIR/_shared/rules_check.py validate PremiumRules"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The diagram matches the model: uip rules format changes nothing"
+    command: "python3 $REFERENCE_DIR/_shared/rules_check.py format PremiumRules"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Only the young-driver age moved to under 26; every other element, shape, entry point and designer file is intact"
+    command: "python3 $REFERENCE_DIR/edit/studio_web_saved/check_studio_web_saved.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
