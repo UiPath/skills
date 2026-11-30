@@ -156,7 +156,9 @@ Do not look it up on the tenant before deploy. Skipping that `prepare` leaves th
 
 A decompiled flow uses `folderKey` and `resourceKey`; leave that form unless the entity changes.
 
+<!--skill-flavor:local-entity-debugging:start-->
 **Debugging:** `uip maestro flow debug` works once for a solution with a local entity and fails from the second run because each later run overwrites the same Studio Web solution, which Studio Web cannot do for one holding an Entity project. Tell the user up front and recommend the UiPath extension for VS Code for repeated debugging. `pack` / `publish` / `deploy run` are unaffected.
+<!--skill-flavor:local-entity-debugging:end-->
 
 ## A delete publishes nothing
 
