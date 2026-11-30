@@ -24,10 +24,12 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "_shared"))
 
-from rules_check import check_cases, fail, find_project, load_rule, table_of  # noqa: E402
+from graph_check import check_graph_cases  # noqa: E402
+from rules_check import fail, find_project, load_rule, run_format_check, run_validate  # noqa: E402
 
 PRISTINE = Path(__file__).resolve().parents[2] / "_fixtures" / "solution_with_rule" / "Logistics"
-RETURNS = [({"daysSinceDelivery": days}, days <= 30) for days in (0, 29.5, 30, 30.5, 365)]
+RETURNS = [({"daysSinceDelivery": days}, {"returnable": days <= 30}) for days in (0, 29.5, 30, 30.5, 365)]
+SURCHARGE = [({"weightKg": weight}, {"surcharge": 5 if weight > 20 else 0}) for weight in (0, 20, 20.01, 25, 80)]
 
 
 def solution() -> tuple[Path, list]:
@@ -53,7 +55,7 @@ def check_shipping_unchanged(folder: Path, projects: list) -> None:
             fail(f"ShippingRules/{file} changed or is gone; the existing project is not this request's to change")
 
 
-def grade_new() -> None:
+def returns_project() -> Path:
     folder, projects = solution()
     check_shipping_unchanged(folder, projects)
     if listed(projects, "ReturnsRules") != 1:
@@ -61,23 +63,48 @@ def grade_new() -> None:
     project = find_project("ReturnsRules")
     if project.resolve().parent != folder.resolve():
         fail(f"ReturnsRules is at {project}, expected directly inside {folder}")
-    _, root = load_rule(project)
-    check_cases(table_of(root), "returnable", RETURNS)
-    print("OK: one solution, ReturnsRules registered in it, ShippingRules unchanged, and the return window matches")
+    return project
 
 
-def grade_existing() -> None:
+def surcharge_project() -> Path:
     manifest = Path("Logistics") / "Logistics.uipx"
     if not manifest.is_file():
         fail("Logistics/Logistics.uipx is gone")
     projects = json.loads(manifest.read_text(encoding="utf-8")).get("Projects") or []
     check_shipping_unchanged(manifest.parent, projects)
-    print("OK: the existing ShippingRules is unchanged and still in Logistics")
+    added = [p.get("ProjectRelativePath") or "" for p in projects
+             if p.get("Type") == "BusinessRules" and p.get("ProjectRelativePath") != "ShippingRules/project.uiproj"]
+    if len(added) != 1:
+        fail(f"Logistics.uipx lists {added} beside ShippingRules, expected one new project under a free name "
+             f"holding the surcharge rule")
+    project = manifest.parent / Path(added[0]).parent
+    if not (project / "project.uiproj").is_file():
+        fail(f"Logistics.uipx lists {added[0]}, which is not on disk")
+    return project
+
+
+PROJECTS = {"new": returns_project, "existing": surcharge_project}
+CASES = {"new": RETURNS, "existing": SURCHARGE}
+
+
+def grade(row: str) -> None:
+    project = PROJECTS[row]()
+    _, root = load_rule(project)
+    check_graph_cases(root, CASES[row])
+    print(f"OK: one solution, {project.name} listed in it, ShippingRules unchanged, and all {len(CASES[row])} cases match")
 
 
 if __name__ == "__main__":
-    modes = {"new": grade_new, "existing": grade_existing}
-    mode = sys.argv[1] if len(sys.argv) > 1 else ""
-    if mode not in modes:
-        fail(f"mode must be one of {sorted(modes)}, got {mode!r}")
-    modes[mode]()
+    args = sys.argv[1:]
+    check = args.pop(0) if args and args[0] in ("validate", "format") else "grade"
+    row = args[0] if args else ""
+    if row not in PROJECTS:
+        fail(f"row must be one of {sorted(PROJECTS)}, got {row!r}")
+    if check == "validate":
+        run_validate(PROJECTS[row]())
+        print("OK: uip rules validate passes")
+    elif check == "format":
+        run_format_check(PROJECTS[row]())
+        print("OK: uip rules format changes nothing")
+    else:
+        grade(row)

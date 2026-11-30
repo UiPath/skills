@@ -16,16 +16,31 @@ import sys
 from pathlib import Path
 
 import pytest
+import yaml
 
 TASKS = Path(__file__).resolve().parent.parent
 COMMAND = re.compile(r"command:\s*[\"']?(?P<cmd>[^\"'\n]*check_[a-z_]+\.py[^\"'\n]*)")
+ROW = re.compile(r"\$\{row\.([A-Za-z_]+)\}")
+
+
+def per_row(task: Path, line: str) -> list[str]:
+    """`line` once per dataset row, its `${row.<key>}` placeholders filled from that row.
+
+    Run verbatim, a placeholder is an unknown mode, and the grader fails on that before it
+    reaches the empty-sandbox path this test exists for.
+    """
+    if not ROW.search(line):
+        return [line]
+    rows = ((yaml.safe_load(task.read_text(encoding="utf-8")) or {}).get("dataset") or {}).get("rows") or []
+    assert rows, f"{task}: a command uses a row placeholder, but the task has no dataset rows"
+    return [ROW.sub(lambda m, row=row: str(row[m.group(1)]), line) for row in rows]
 
 
 def graders() -> list[tuple[str, Path, list[str]]]:
     """Every `check_*.py` a task's criteria run, with the arguments the task passes it."""
     found = []
     for task in sorted(TASKS.rglob("*.yaml")):
-        for line in COMMAND.findall(task.read_text(encoding="utf-8")):
+        for line in (filled for raw in COMMAND.findall(task.read_text(encoding="utf-8")) for filled in per_row(task, raw)):
             words = line.replace("$REFERENCE_DIR/", "").split()
             script = next(word for word in words if word.endswith(".py"))
             arguments = words[words.index(script) + 1:]

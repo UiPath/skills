@@ -5,11 +5,11 @@ description: >
   checks that the sandbox still holds only Logistics.uipx, that the manifest
   lists ReturnsRules once, that the project sits in the solution folder, and
   that its return window matches the policy. Row `existing`: the request names
-  ShippingRules, which already exists. Its files must stay byte-identical,
-  because `uip rules init` refuses the name and `--force` keeps the `.dmn`;
-  where the agent puts the new policy is its choice. Both rows grade
-  ShippingRules unchanged, and `uip rules validate` and `uip rules format`
-  run by the grader.
+  ShippingRules, which already exists. Its files must stay byte-identical, and
+  no one answers questions, so Critical Rule 11 creates the surcharge rule
+  under a free name in Logistics: the grader requires one new project listed
+  there whose surcharge matches the policy. `uip rules validate` and
+  `uip rules format` run on the project each row creates.
 tags: [uipath-rules, integration, "mode:build", "lifecycle:generate"]
 
 sandbox:
@@ -24,7 +24,6 @@ reference:
 dataset:
   rows:
     - id: new
-      project: ReturnsRules
       request: |
         Add a UiPath Business Rules project named ReturnsRules to our Logistics
         solution, for our returns policy:
@@ -34,10 +33,9 @@ dataset:
           otherwise false.
 
     - id: existing
-      project: ShippingRules
       request: |
-        Create a UiPath Business Rules project named ShippingRules for our
-        parcel surcharge:
+        Create a UiPath Business Rules project named ShippingRules in our
+        Logistics solution, for our parcel surcharge:
 
         - Input: `weightKg` (number).
         - Output: `surcharge` (number): 5 above 20 kg, otherwise 0.
@@ -65,16 +63,16 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "uip rules validate passes on ${row.project}"
-    command: "python3 $REFERENCE_DIR/_shared/rules_check.py validate ${row.project}"
+    description: "uip rules validate passes on the project row ${row.id} creates"
+    command: "python3 $REFERENCE_DIR/author/existing_solution/check_existing_solution.py validate ${row.id}"
     timeout: 120
     expected_exit_code: 0
     weight: 3.0
     pass_threshold: 1.0
 
   - type: run_command
-    description: "The diagram matches the model: uip rules format changes nothing on ${row.project}"
-    command: "python3 $REFERENCE_DIR/_shared/rules_check.py format ${row.project}"
+    description: "The diagram matches the model: uip rules format changes nothing on the project row ${row.id} creates"
+    command: "python3 $REFERENCE_DIR/author/existing_solution/check_existing_solution.py format ${row.id}"
     timeout: 120
     expected_exit_code: 0
     weight: 1.0
