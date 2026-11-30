@@ -21,12 +21,13 @@ The data contract is defined in `action-schema.json`.
 
 ## Pre-flight: Collect Required Information
 
-Ask these questions **one at a time, in order**. Do not start writing files until all answers are collected.
+Ask these questions **one at a time, in order**. Skip Q1 or Q2 when the request already answers it. Do not start writing files until all answers are collected.
 
 ### Q1 — App name
-> "What is the name of your action app? This will be the project folder name and app url (e.g., `loan-review-app`)."
 
-Convert to lowercase kebab-case. Store as `<app-name>`.
+If the request names the app, use that name. Otherwise suggest one — a short name taken from the request (`loan-review-app` for a loan review form) — and ask the user to confirm it or type another, as a structured choice (Critical Rule 18): your suggestion first, as the recommended option, and one or two other fitting names. It becomes the project folder name and the app URL.
+
+The name must match `^[a-z][a-z0-9]*(-[a-z0-9]+)*$` (lowercase kebab-case): convert one that does not, and tell the user the converted name. If a folder of that name already exists where the app will go, and the user did not ask you to build the app in that folder, ask for another. Store as `<app-name>`.
 
 ### Q2 — Use case
 

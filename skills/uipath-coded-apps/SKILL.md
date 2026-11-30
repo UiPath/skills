@@ -45,9 +45,9 @@ For the app's **JS/TS function backend** — authoring the `defineFunction` endp
 
 ## Critical Rules
 
-1. **Identify the app type before doing anything else.** Ask as a structured choice (Rule 18): **Coded Web App** — custom frontend deployed to UiPath Cloud · **Coded Action App** — form for Action Center human task reviews. The two paths diverge on scaffolding, redirect URI, and publish flag — do not guess.
+1. **Identify the app type before doing anything else: infer it from the request, and ask only when the request fits both.** **Coded Web App** — custom frontend deployed to UiPath Cloud; the default for an app a person opens by its URL. **Coded Action App** — form for Action Center human task reviews; pick it when a person opens the form from a task (Action Center, a human step in a Maestro process or an agent) and sends a decision or data back to the waiting automation. Say which type you picked in your first reply. When the request could be either, ask as a structured choice (Rule 18). The two paths diverge on scaffolding, redirect URI, and publish flag, so do not guess past a real doubt.
 <!--skill-flavor:login-rule:start-->
-2. **Always check login status first.** Run `uip login status --output json` before any cloud command. If not logged in, run `uip login`.
+2. **Always check login status first.** Run `uip login status --output json` before any cloud command. If not logged in, ask the user to run `uip login` in their own terminal (`uip login --authority "<AUTHORITY_URL>"` for a non-default host), then check again. Do not run the interactive login from your own shell.
 <!--skill-flavor:login-rule:end-->
 <!--skill-flavor:build-step-rule:start-->
 3. **Never skip the build step.** Run `npm run build` after scaffolding (to verify the scaffold compiles) and again before `pack` or `push` (to produce the deployable `dist/`). Verify `dist/` exists each time. In a solution, build in `<app-name>/source/`, which writes `source/dist`. There, the `source/dist/index.html` that `uip codedapp init` writes is a placeholder, not a build: while `source/package.json` has no `build` script, the app has not been scaffolded yet.
@@ -218,7 +218,7 @@ To change any of these values, edit `uipath.json`.
 
 **Standalone apps only.** An app in a solution is packed, published and deployed with the solution, not with this pipeline.
 
-1. **Auth** — `uip login status --output json`. If not logged in, ask the user for their environment and run `uip login`. With **client credentials** (headless/CI), use `--scope "OR.Default Apps.Read Apps.Write"` — all three names are required: `OR.Default` for Orchestrator, `Apps.Read` and `Apps.Write` for the Apps-service registration in `uip codedapp publish`. The External Application itself needs only `Apps.Read` and `Apps.Write`; `OR.Default` is auto-granted and not portal-selectable, so name it in `--scope`. If publish or deploy then fails, see [debug.md](references/debug.md#publish--deploy-fails-under-a-client-credentials-login).
+1. **Auth** — `uip login status --output json`. If not logged in, have the user log in (Critical Rule 2). With **client credentials** (headless/CI), use `--scope "OR.Default Apps.Read Apps.Write"` — all three names are required: `OR.Default` for Orchestrator, `Apps.Read` and `Apps.Write` for the Apps-service registration in `uip codedapp publish`. The External Application itself needs only `Apps.Read` and `Apps.Write`; `OR.Default` is auto-granted and not portal-selectable, so name it in `--scope`. If publish or deploy then fails, see [debug.md](references/debug.md#publish--deploy-fails-under-a-client-credentials-login).
 2. **Build** — `npm run build`. Verify `ls dist/`.
 3. **Pack** — `uip codedapp pack dist -n <name> --version <version>`. Produces `.uipath/<name>.<version>.nupkg`. Bump version if previously published.
 4. **Publish** — `uip codedapp publish` (add `-t Action` for action apps). Verify `cat .uipath/app.config.json`.
@@ -244,7 +244,7 @@ See [references/debug.md](references/debug.md) for detailed diagnosis steps.
 
 | Error | Cause | Fix |
 |-------|-------|-----|
-| `Not authenticated` | No valid session | Run `uip login` |
+| `Not authenticated` | No valid session | Have the user run `uip login` (Critical Rule 2) |
 | `dist/ not found` | App not built | Run `npm run build` |
 | `Published app with package name '<name>' and version '<version>' already exists` | Same name+version already published (registration rejects duplicates) | Bump `--version` and re-publish |
 | `Folder key required` / deploy hangs on prompt | No folder named on the deploy call | Re-run with `uip codedapp deploy --folder-path "<FOLDER_PATH>" ...` (or `--folder-key <GUID>` when you hold the key). See [pack-publish-deploy.md](references/pack-publish-deploy.md#folder). |
