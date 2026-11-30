@@ -635,8 +635,8 @@ class TestRedundantParentheses:
 
 class TestHitPolicyIsRespected:
     def test_a_collect_table_is_not_graded_on_one_row(self):
-        # COLLECT answers with every matching row, so the first is only part of the answer.
-        # `rules_check.evaluate` already refuses these policies; this path has to agree.
+        # COLLECT answers with every matching row, so the first is only part of the answer, and
+        # this path returns one answering cell.
         model = 'xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/"'
         decision = ET.fromstring(f'''<decision {model} name="freight">
           <decisionTable hitPolicy="COLLECT">
@@ -735,3 +735,16 @@ class TestTheEngineModeReadsTheFileFirst:
             gc.grade_engine()
 
         assert called == []
+
+
+class TestCollectOrder:
+    """A COLLECT list compares as a multiset here too, as `rules_check.check_cases` does."""
+
+    def test_reordered_collect_list_passes(self, monkeypatch):
+        monkeypatch.setattr(gc, "evaluate_graph", lambda root, inputs: {"band": ["High", "Medium"]})
+        gc.check_graph_cases(None, [({}, {"band": ["Medium", "High"]})])
+
+    def test_different_collect_list_fails(self, monkeypatch):
+        monkeypatch.setattr(gc, "evaluate_graph", lambda root, inputs: {"band": ["High", "High"]})
+        with pytest.raises(SystemExit):
+            gc.check_graph_cases(None, [({}, {"band": ["Medium", "High"]})])
