@@ -21,6 +21,8 @@ OPERATIONS = ["ordersByStatus:READ", "closeOrder:WRITE"]
 
 STUB = """#!{python}
 import json, os, sys
+with open(os.environ["STUB_ARGV"], "a") as log:
+    log.write(json.dumps(sys.argv[1:]) + "\\n")
 print(open(os.environ["STUB_OUT"]).read())
 """
 
@@ -31,7 +33,12 @@ def stub(tmp_path: Path, response: dict) -> dict:
     script = tmp_path / "uip-stub"
     script.write_text(STUB.format(python=sys.executable))
     script.chmod(script.stat().st_mode | stat.S_IEXEC)
-    return {"UIP_CLI": str(script), "STUB_OUT": str(out), "PATH": "/usr/bin:/bin"}
+    return {"UIP_CLI": str(script), "STUB_OUT": str(out), "STUB_ARGV": str(tmp_path / "stub-argv.jsonl"),
+            "PATH": "/usr/bin:/bin"}
+
+
+def calls(tmp_path: Path) -> list[list[str]]:
+    return [json.loads(line) for line in (tmp_path / "stub-argv.jsonl").read_text().splitlines()]
 
 
 def solution(tmp_path: Path, schema: str, source: str = SOURCE) -> Path:
@@ -146,3 +153,27 @@ def test_oprun_runs_over_a_copy_with_the_grader_records(tmp_path):
     marker = tmp_path / "OrdersModel/.ontology-operations/orders/sample-records.json"
     run_oprun(tmp_path, read_run(MATCHING, FILTERED))
     assert not marker.exists()
+
+
+def test_oprun_issues_one_local_mock_run_with_the_expected_arguments(tmp_path):
+    run_oprun(tmp_path, read_run(MATCHING, FILTERED))
+    (argv,) = calls(tmp_path)
+    copy = argv[argv.index("--solution-folder") + 1]
+    assert copy != str(tmp_path / "OrdersModel") and copy.endswith("/OrdersModel")
+    assert argv == ["ont", "operations", "run", "ordersByStatus", "--ontology", "orders", "--local",
+                    "--solution-folder", copy, "--input", '{"status": 0}', "--output", "json"]
+    assert "--yes" not in argv and "-y" not in argv  # a local mock run never needs confirmation
+
+
+def test_oprun_without_enough_arguments_prints_the_usage(tmp_path):
+    result = subprocess.run([sys.executable, "-I", str(GRADER), "oprun", "OrdersModel", "orders"],
+                            text=True, capture_output=True, env=stub(tmp_path, {}))
+    assert result.returncode == 1
+    assert "check_ontology.py oprun" in result.stdout
+
+
+def test_operations_listing_is_read_locally_from_the_solution(tmp_path):
+    root = solution(tmp_path, golden_with(KEYS))
+    run_operations(tmp_path, root, listing())
+    (argv,) = calls(tmp_path)
+    assert argv[:3] == ["ont", "operations", "list"] and "--local" in argv

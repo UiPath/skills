@@ -702,14 +702,29 @@ def test_operations_stage_sits_between_validate_and_pack():
     assert "OperationCheckFailed" in s and "OperationCompileFailed" in s and "Data.problems" in s
     assert "OperationTypesFailed" in s and "key" in s and "Skip this stage unless the user asked" in s
     assert "uip solution pack" not in s  # numbered stages and pack stay where they were
-    # step 1 probes the command first, stops on an old `uip`, keys every declared class and returns to validate
+    # step 1 keys every declared class and returns to validate; the availability probe is not repeated here
     step1 = next(l for l in s.splitlines() if l.startswith("1. "))
-    assert step1.index("uip ont operations --help") < step1.index("OperationTypesFailed")
-    assert "unknown command 'operations'" in step1 and "update `uip`" in step1
+    assert "operations --help" not in step1 and "OperationTypesFailed" in step1
     assert "every class it declares" in step1 and "not only the classes an operation uses" in step1
     assert "return to Stage 7 (validate) before Stage 8" in step1
     for n in range(1, 10):
         assert f"### Stage {n} " in t, n
+
+
+def test_operations_availability_is_probed_when_the_ask_is_classified():
+    t = skill_md()
+    probe = t.index("uip ont operations --help")
+    assert t.index("| Operations |") < probe < t.index("### Stage 1 ")
+    paragraph = t[probe - 200:t.index("In Files mode", probe)]
+    assert "unknown command 'operations'" in paragraph and "update `uip`" in paragraph
+    assert "write no operation source" in paragraph
+
+
+def test_update_flow_runs_operations_then_validate_then_pack():
+    up = section(skill_md(), "Updating an existing solution")
+    step = next(l for l in up.splitlines() if l.startswith("4. "))
+    assert step.index("Stage 7b") < step.index("Stage 7)") < step.index("Stage 8")
+    assert "key annotations" in step
 
 
 def test_authoring_commands_run_locally_and_deployed_reads_use_a_folder_path():
@@ -765,7 +780,9 @@ def test_operations_guide_imports_only_define_operation():
 
 def test_operations_guide_has_no_invented_or_unsafe_surface():
     t = operations_guide()
-    assert not re.search(r"npm (install|i)\b|require\(|--folder-key|uip solution (publish|deploy)", t)
+    # `--folder-key` belongs to the Data Fabric choice-set command; the operations commands take `--folder-path`
+    ops_only = "\n".join(l for l in t.splitlines() if "uip df " not in l)
+    assert not re.search(r"npm (install|i)\b|require\(|--folder-key|uip solution (publish|deploy)", ops_only)
     assert "uip ont operations" in t and "--folder-path" in t
 
 
@@ -811,18 +828,56 @@ def test_studioweb_flavor_needs_no_operations_override():
 
 
 def test_operations_eval_is_wired():
-    y = yaml.safe_load(read(ROOT / "tests/tasks/uipath-ontology/smoke_operations/smoke_operations.yaml"))
+    y = yaml.safe_load(read(ROOT / "tests/tasks/uipath-ontology/e2e_operations/e2e_operations.yaml"))
     triggered = [c["skill_name"] for c in y["success_criteria"] if c["type"] == "skill_triggered"]
     assert triggered == ["uipath-ontology"]
     assert not any(t.startswith("feature:") for t in y["tags"])
-    assert "uip ont operations" in y["description"] and "cli#" in y["description"]
+    assert "`uip ont operations` is unreleased" in y["description"] and "e2e tier" in y["description"]
+    assert "e2e" in y["tags"] and "smoke" not in y["tags"]
     weights = {c["description"]: c["weight"] for c in y["success_criteria"]}
     assert max(weights.values()) <= 3.0
     runs = [c["command"] for c in y["success_criteria"] if c["type"] == "run_command"]
     assert any("check_ontology.py oprun" in c and "ordersByStatus" in c for c in runs)
     inputs = y["initial_prompt"]
     assert all(name in inputs for name in ('"status"', '"orderNumber"'))
-    not_run = next(c for c in y["success_criteria"] if c["type"] == "command_not_executed")
-    assert "unzip" not in not_run["command_pattern"]
     rows = [json.loads(l) for l in read(ROOT / "tests/tasks/activation/uipath-ontology.jsonl").splitlines() if l.strip()]
     assert any(re.search(r"operation", r["prompt"], re.I) for r in rows)
+
+
+def not_executed_pattern() -> re.Pattern:
+    y = yaml.safe_load(read(ROOT / "tests/tasks/uipath-ontology/e2e_operations/e2e_operations.yaml"))
+    not_run = next(c for c in y["success_criteria"] if c["type"] == "command_not_executed")
+    return re.compile(not_run["command_pattern"], re.DOTALL)
+
+
+def test_not_executed_pattern_ignores_reading_the_compiled_output():
+    pattern = not_executed_pattern()
+    for command in ("unzip -p ontology/orders.zip operations/x.js",
+                    "unzip -l ontology/orders.zip",
+                    "unzip -o ontology/orders.zip -d /tmp/out",
+                    "cat operations/x.js",
+                    "cp operations/x.js /tmp/x.js",
+                    "cp a b\ncat operations/x.js",
+                    "unzip -p orders.zip operations/x.js > /tmp/x.js",
+                    "cp x.js operations/a.json",
+                    "cat > OrdersModel/.ontology-operations/orders/closeOrder.ts <<EOF",
+                    "uip ont operations update closeOrder --ontology orders --local",
+                    "uip solution pack OrdersModel out"):
+        assert not pattern.search(command), command
+
+
+def test_not_executed_pattern_catches_writes_to_the_compiled_output_and_publishing():
+    pattern = not_executed_pattern()
+    for command in ("cp x.js operations/a.js",
+                    "mv -f x.js OrdersModel/operations/a.js",
+                    "echo x > operations/a.js",
+                    "echo x >> operations/a.js",
+                    "echo x | tee operations/a.js",
+                    "echo x | tee -a operations/a.js",
+                    "cp x.zip OrdersModel/resources/files/ontology/orders.zip",
+                    "echo x > ontology/orders.zip",
+                    "zip ontology/orders.zip operations/a.js",
+                    "cd ontology && zip -r orders.zip .",
+                    "uip solution publish out",
+                    "$UIP solution deploy run"):
+        assert pattern.search(command), command

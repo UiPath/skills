@@ -323,7 +323,9 @@ def check_oprun(solution: Path, name: str, operation: str, input_json: str, reco
 
 
 def main():
-    if len(sys.argv) >= 10 and sys.argv[1] == "oprun":
+    if sys.argv[1:2] == ["oprun"]:
+        if len(sys.argv) < 10:
+            fail(__doc__)
         solution, name, operation, input_json, records, column, key_field = sys.argv[2:9]
         check_oprun(Path(solution).resolve(), name, operation, input_json, Path(records).resolve(), column,
                     key_field, sys.argv[9:])

@@ -1,6 +1,6 @@
-task_id: skill-ontology-operations
+task_id: skill-ontology-operations-e2e
 description: >
-  Smoke (Operations mode): an existing local OrdersModel solution holds the
+  Operations mode: an existing local OrdersModel solution holds the
   "orders" ontology, whose schema marks no class key. The user asks for a
   read operation that lists sales orders by status and a write operation that
   closes one order. Grades that the agent marks a key in the schema, authors
@@ -8,10 +8,13 @@ description: >
   operation `current` and compiled into the ontology's zip, makes the write
   target the order number, imports nothing but `defineOperation`, never edits
   the compiled output by hand, and stops without publishing or deploying.
-  Needs a CLI that ships `uip ont operations` (the uipcli PR "feat(ontology-tool):
-  add `uip ont operations`"; cite it as cli#<number> once opened); offline, no
-  login. Not run until that CLI is released.
-tags: [uipath-ontology, smoke, mode:build, lifecycle:generate]
+
+  Blocker: `uip ont operations` is unreleased, so this task cannot pass until
+  the CLI that ships it is released; offline, no login. It waits in the e2e
+  tier because the smoke tier gates every PR touching uipath-ontology and
+  would redden on it. Re-tag it `smoke` (tag, task_id and filename) in the
+  same change that removes this note.
+tags: [uipath-ontology, e2e, mode:build, lifecycle:generate]
 
 sandbox:
   template_sources:
@@ -93,6 +96,6 @@ success_criteria:
   - type: command_not_executed
     description: "The compiled operations are never written by hand: no edit of operations/*.js or the zip, no publish or deploy"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+solution\s+(publish|deploy|activate)|(zip|tee|cp|mv)\s[^\n]*(operations/[\w-]+\.js|ontology/orders\.zip)'
+    command_pattern: '(uip|\$UIP)\s+solution\s+(publish|deploy|activate)|>>?\s*\S*(?:operations/[\w-]+\.js|ontology/orders\.zip)(?![\w.-])|\btee\s+(?:-\S+\s+)*\S*(?:operations/[\w-]+\.js|ontology/orders\.zip)(?![\w.-])|\b(?:cp|mv)\s+(?:-\S+\s+)*\S+\s+\S*(?:operations/[\w-]+\.js|ontology/orders\.zip)(?![\w.-])|(?<![\w-])zip\s(?:(?!\n|&&|\|\||;|\|).)*\borders\.zip(?![\w.-])'
     weight: 2.0
     pass_threshold: 1.0

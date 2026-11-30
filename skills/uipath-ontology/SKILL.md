@@ -24,8 +24,10 @@ Builds an ontology as a **local UiPath solution**: one ontology resource plus th
 | Document | An SDD, PDD, design document or domain specification (file, Confluence URL or pasted text) | Stages 1–9 in order; Stage 2 confirms the model one table at a time per [document-guide.md](references/document-guide.md) |
 | Standalone | Plain-language domain description | Stages 1–9 in order |
 | Files | The user supplies the artifact files (clone or rebuild) | Copy the supplied files into `WORKDIR`, derive the entity definitions from the mapping (Stage 2), then Stages 3 and 4, then `artifacts check` on the supplied files (Stage 5), then Stages 6–9 |
-| Operations | The user asks for named queries or updates over the ontology, in a new build or an existing solution (never unprompted) | A new ontology: Stages 1–7, then Stage 7b, then Stages 8–9. A built one: [Updating an existing solution](#updating-an-existing-solution) (its steps 2–3 are skipped when only operations are added), with Stage 7b before its pack. Details in [operations-guide.md](references/operations-guide.md) |
+| Operations | The user asks for named queries or updates over the ontology, in a new build or an existing solution (never unprompted) | A new ontology: Stages 1–7, then Stage 7b, then Stages 8–9. A built one: [Updating an existing solution](#updating-an-existing-solution) (its steps 2–3 are skipped when only operations are added), with Stage 7b, then Stage 7, before its pack. Details in [operations-guide.md](references/operations-guide.md) |
 | Artifacts only | The user wants the artifact files, no solution. The input may be a document, a description or files; a document is confirmed table by table as in Document mode | Stages 1, 2 and 5. The artifacts are written from the confirmed entity definitions; no solution and no entities (Stages 3–4 are skipped). Stops after Stage 5 |
+
+When the ask includes operations, run `uip ont operations --help` right after Stage 1's `uip ont --help`, before anything is built. When it fails with `unknown command 'operations'`, the installed `uip` predates this feature: stop, tell the user to update `uip` and re-run, and write no operation source (Critical Rule 18).
 
 In Files mode, copy only artifact files (`.ofn`, `.ttl`, `.yarrrml.yml`, `.json`), never symlinks or subfolders. When cloning, rename `{oldName}` to `{name}` in file names, IRIs and `PREFIX ont:` lines, and remove every Data Fabric id from the mapping (keep `table: <Entity>`).
 
@@ -51,7 +53,7 @@ In Files mode, copy only artifact files (`.ofn`, `.ttl`, `.yarrrml.yml`, `.json`
 15. **What the user gives is authoritative.** Ask before changing anything the user stated. Produce the schema, the mapping and the optional summary and context; no business rules or actions. Operations only when the user asks for them (Stage 7b).
 16. **Constraints are optional.** The ontology service stores a SHACL constraints file without using it, so write one only when the user supplies one or asks for it. Record required, range and value-list rules in the schema's `rdfs:comment` text ([owl-patterns-guide.md](references/owl-patterns-guide.md)).
 17. **No `uip ont`, no build.** When a `uip ont` command fails with `unknown command 'ont'` (Stage 1 checks this before anything else), the installed `uip` predates the ontology tool. Stop, tell the user to update `uip` and re-run, and report what is done so far (the saved model, the local entities). Never pack, refresh or import resources to work around it: a package without the ontology is not the result.
-18. **Operations are TypeScript sources the CLI builds.** `<SOLUTION_DIR>/.ontology-operations/<ontology>/<name>.ts` (with its `sample-records.json`) is the only operations file you write; use `uip ont operations`, and only when the user asks for them. Never edit the compiled `operations/<name>.js`, the zip or `.datafabric/`; import nothing but `defineOperation`. Every class declared in the schema needs a key field ([operations-guide.md](references/operations-guide.md#before-the-first-operation-every-class-needs-a-key)). Stop after pack (Rule 12).
+18. **Operations are TypeScript sources the CLI builds.** `<SOLUTION_DIR>/.ontology-operations/<ontology>/<name>.ts` (with its `sample-records.json`) is the only operations file you write; use `uip ont operations`, and only when the user asks for them. Never edit the compiled `operations/<name>.js`, the zip or `.datafabric/`; import nothing but `defineOperation`. Every class declared in the schema needs a key field ([operations-guide.md](references/operations-guide.md#before-the-first-operation-every-class-needs-a-key)). The availability check (`uip ont operations --help`) runs when the ask is classified, before anything is built. Stop after pack (Rule 12).
 
 ## Paths
 
@@ -234,7 +236,7 @@ Clean means no ERROR and `ServiceValidation` is `"Done"`. Validation always call
 
 Skip this stage unless the user asked for named queries or updates. After the ontology is created and validated, author each operation from [operations-guide.md](references/operations-guide.md); run every command with `--ontology <Name> --local --solution-folder "<SOLUTION_DIR>"`:
 
-1. Run `uip ont operations --help` first. When it fails with `unknown command 'operations'`, the installed `uip` predates this feature: stop, tell the user to update `uip` and re-run, and write no operation source. Then check the schema: every class it declares needs a key, not only the classes an operation uses, because the types are generated for the whole schema. Without one `create` fails `OperationTypesFailed` (`<Class> has no key`): mark the key of each class that lacks one (ask which field identifies a record when unclear), `artifacts check`, `files add`, then retry. A key annotation changes the schema, so return to Stage 7 (validate) before Stage 8.
+1. Check the schema (the availability check already ran when the ask was classified): every class it declares needs a key, not only the classes an operation uses, because the types are generated for the whole schema. Without one `create` fails `OperationTypesFailed` (`<Class> has no key`): mark the key of each class that lacks one (ask which field identifies a record when unclear), `artifacts check`, `files add`, then retry. A key annotation changes the schema, so return to Stage 7 (validate) before Stage 8.
 2. `uip ont operations create <name> --kind read|write --local ...` scaffolds `<name>.ts` and attaches it.
 3. Edit `<SOLUTION_DIR>/.ontology-operations/<Name>/<name>.ts` to do what was asked, then `uip ont operations update <name> --local ...`.
 4. `uip ont operations run <name> --local --input '<json>' ...` against `sample-records.json`; check the SQL and the result.
@@ -277,12 +279,12 @@ The saved model is the record of what was built. When `<WORKDIR>/input/model.md`
    cd "<SOLUTION_DIR>" && uip df entities create <E> --local --body '<BODY>' --output json   # or: entities update <E>
    uip ont update <Name> --local --add-entity <E> --solution-folder "<SOLUTION_DIR>" --output json   # or: --remove-entity <E>
    ```
-3. Attach new or changed files, and remove dropped ones (the operations stay attached; re-run `uip ont operations update <name>` for each after a schema, mapping or entity change, and author new ones per Stage 7b):
+3. Attach new or changed files, and remove dropped ones (the operations stay attached):
    ```bash
    uip ont files add <Name> <FILES…> --local --solution-folder "<SOLUTION_DIR>" --output json
    uip ont files remove <Name> <FILE> --local --solution-folder "<SOLUTION_DIR>" --output json
    ```
-4. Validate (Stage 7), then pack (Stage 8) with a version above the deployed one: `uip solution pack "<SOLUTION_DIR>" "<SOLUTION_DIR>/out" --version <NEXT_VERSION> --output json`. Without `--version` the pack is `1.0.0` again, which the feed already holds.
+4. Operations (Stage 7b): re-run `uip ont operations update <name>` for each after a schema, mapping or entity change, and author new ones when the user asks. Stage 7b can add key annotations to the schema, so then validate (Stage 7) and pack (Stage 8) with a version above the deployed one: `uip solution pack "<SOLUTION_DIR>" "<SOLUTION_DIR>/out" --version <NEXT_VERSION> --output json`. Without `--version` the pack is `1.0.0` again, which the feed already holds.
 5. Hand off to `uipath-solution` to publish the new version and upgrade the existing deployment in place (its *deploy upgrade* flow, by deployment name and `<NEXT_VERSION>`). The upgrade keeps the deployment's folder, its entity data and its resource links (a linked connection stays linked). A new `deploy run` would create a second folder instead.
 6. A solution whose entity has a `FILE` field is rejected on every upgrade with `TypeIncompatible`. Tell `uipath-solution` when handing off; its local-entity `FILE`-field scenario finishes the upgrade.
 
