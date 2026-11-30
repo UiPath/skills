@@ -23,6 +23,8 @@ TASKS = {
     "switch": ("SeasonLookup", "season"),
     "terminate": ("TerminateParallel", None),
     "subprocess": ("SubflowDemo", "reversed"),
+    "timer": ("TimerWait", None),
+    "http_weather": ("OpenMeteoWeatherHttp", "temperature"),
 }
 
 
@@ -110,6 +112,7 @@ WRONG_OUTPUTS = {
     "script_task_group_by": lambda run: {"Ops": 1, "Sales": 1},
     "switch": lambda run: "Winter",
     "subprocess": lambda run: run["inputs"]["text"],
+    "http_weather": lambda run: 12.3,
 }
 
 
@@ -177,6 +180,47 @@ def test_subprocess_fails_when_script_runs_outside(tmp_path, monkeypatch):
     _replay(monkeypatch, "subprocess", runs)
     with pytest.raises(CheckFailure, match="inside the subProcess"):
         CHECKERS["subprocess"].main()
+
+
+def test_timer_fails_when_it_completes_early(tmp_path, monkeypatch):
+    runs = copy.deepcopy(_runs("timer"))
+    for item in runs[0]["debug"]["ElementExecutions"]:
+        if item["ElementType"] == "IntermediateCatchEvent":
+            item["CompletedAt"] = item["StartedAt"]
+    _workspace(tmp_path, "timer", "nested")
+    monkeypatch.chdir(tmp_path)
+    _replay(monkeypatch, "timer", runs)
+    with pytest.raises(CheckFailure, match="shorter than"):
+        CHECKERS["timer"].main()
+
+
+@pytest.mark.parametrize("duration", ["PT15M", "PT5S", "=js:vars.wait"])
+def test_timer_fails_on_another_duration(duration, tmp_path, monkeypatch):
+    project = _workspace(tmp_path, "timer", "nested")
+    bpmn = project / "TimerWait.bpmn"
+    bpmn.write_text(bpmn.read_text().replace(">PT20S<", f">{duration}<"))
+    monkeypatch.chdir(tmp_path)
+    calls = _replay(monkeypatch, "timer", _runs("timer"))
+    with pytest.raises(CheckFailure, match="asks for 20 seconds"):
+        CHECKERS["timer"].main()
+    assert calls == []
+
+
+@pytest.mark.parametrize("text,seconds", [("PT20S", 20), ("PT0H0M20S", 20), ("PT1M", 60), ("P1DT1S", 86401), ("PT", None), ("P1W", None)])
+def test_timer_duration_parsing(text, seconds):
+    assert CHECKERS["timer"].duration_seconds(text) == seconds
+
+
+def test_http_temperature_must_come_from_the_response(tmp_path, monkeypatch):
+    runs = copy.deepcopy(_runs("http_weather"))
+    for element in runs[0]["variables"]["Variables"][0]["Elements"]:
+        if element["ElementId"] == "weather":
+            element["Outputs"]["Response"]["Body"]["Current"]["Temperature2m"] = -3.5
+    _workspace(tmp_path, "http_weather", "nested")
+    monkeypatch.chdir(tmp_path)
+    _replay(monkeypatch, "http_weather", runs)
+    with pytest.raises(CheckFailure, match="not a value the HTTP task returned"):
+        CHECKERS["http_weather"].main()
 
 
 def test_bare_bpmn_without_project_fails(tmp_path, monkeypatch):

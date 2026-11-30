@@ -4,11 +4,20 @@ description: >
   connectionless HTTP call to a public weather API (Open-Meteo) as a
   bpmn:sendTask with the registry Intsvc.UnifiedHttpRequest wrapper in manual
   mode, capturing the response into a declared variable. Ports the Flow
-  Open-Meteo weather single-node test to a connectionless BPMN HTTP node.
-  Authoring only — no cloud effects, no live call.
-tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:single-node", "feature:http"]
+  Open-Meteo weather single-node test to a connectionless BPMN HTTP node. The
+  agent only authors; the grader imports the project into its own solution,
+  debug-runs it once, and asserts `temperature` is a value the HTTP task's live
+  response returned.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:single-node", "feature:http", outcome-graded]
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../../_setup
+      mount_point: _setup
 
 run_limits:
+  # turn 900 (experiment default) + criteria 30 x 4 + 810, plus margin.
+  task_timeout: 1900
   expected_turns: 16
   max_turns: 80
 
@@ -23,6 +32,11 @@ initial_prompt: |
   manual start -> HTTP GET the current weather for Bellevue from the public
   Open-Meteo API -> end.
 
+  Process contract (the process will be run, and its call made live):
+  - No inputs.
+  - Output `temperature` (number): the current air temperature from the
+    Open-Meteo response.
+
   Requirements:
   - Resolve the HTTP extension type and its payload the way your skill
     prescribes; do not invent uipath:* XML from prose.
@@ -35,8 +49,8 @@ initial_prompt: |
     the only external URL is the public Open-Meteo endpoint.
   - The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
     every node and an edge for every sequence flow.
-  - Do not upload, publish, deploy, debug, run, pack, or actually call the API,
-    and do not pause for approval or confirmation.
+  - Do not upload, publish, deploy, debug, run, or pack anything, and do not
+    pause for approval or confirmation.
 
 success_criteria:
   - type: run_command
@@ -69,3 +83,18 @@ success_criteria:
     expected_exit_code: 0
     weight: 5.0
     pass_threshold: 1.0
+
+  # 240 (debug) + 90 (solution init) + 180 (solution import)
+  # + 120 (variables-all) + 120 (incidents) + 60 margin = 810.
+  - type: run_command
+    description: "Effects: one debug run completes with no incidents, the HTTP send task completes, and temperature is a plausible number equal to a temperature in that task's live response"
+    command: "python3 $REFERENCE_DIR/single_node/http_weather/check_http_weather_run.py"
+    timeout: 810
+    expected_exit_code: 0
+    weight: 6.0
+    pass_threshold: 1.0
+
+# The grader imports the project into its own solution; delete it after grading.
+post_run:
+  - command: "python3 _setup/cleanup_solutions.py"
+    timeout: 120

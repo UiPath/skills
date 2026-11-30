@@ -1,0 +1,167 @@
+[
+ {
+  "inputs": {},
+  "debug": {
+   "JobKey": "a34a5a4f-f36e-4e37-b512-79b92a364a37",
+   "InstanceId": "a34a5a4f-f36e-4e37-b512-79b92a364a37",
+   "FinalStatus": "Completed",
+   "ElementExecutions": [
+    {
+     "ElementId": "start",
+     "ElementType": "StartEvent",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T23:11:10.798Z",
+     "CompletedAt": "2026-11-30T23:11:11.040Z"
+    },
+    {
+     "ElementId": "weather",
+     "ElementType": "SendTask",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T23:11:11.329Z",
+     "CompletedAt": "2026-11-30T23:11:11.687Z"
+    },
+    {
+     "ElementId": "done",
+     "ElementType": "EndEvent",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T23:11:11.838Z",
+     "CompletedAt": "2026-11-30T23:11:12.103Z"
+    }
+   ]
+  },
+  "variables": {
+   "Variables": [
+    {
+     "Elements": [
+      {
+       "ElementId": "start",
+       "ElementRunId": "07644428-0d3b-4f30-8c1d-082f830d31ae",
+       "IsMarker": false,
+       "Inputs": {},
+       "InputDefinitions": {},
+       "Outputs": {}
+      },
+      {
+       "ElementId": "done",
+       "ElementRunId": "2881feef-f871-416b-87dd-48137fd404d1",
+       "IsMarker": false,
+       "Inputs": {},
+       "InputDefinitions": {},
+       "Outputs": {
+        "Temperature": 10.8
+       }
+      },
+      {
+       "ElementId": "weather",
+       "ElementRunId": "7ed657c6-2ecb-4eae-ae5d-98354ea7b564",
+       "IsMarker": false,
+       "Inputs": {
+        "QueryParameters": {},
+        "PathParameters": {},
+        "Body": {
+         "Authentication": "manual",
+         "Method": "GET",
+         "Url": "https://api.open-meteo.com/v1/forecast?latitude=47.6101&longitude=-122.2015&current=temperature_2m"
+        }
+       },
+       "InputDefinitions": {},
+       "Outputs": {
+        "Response": {
+         "Code": 200,
+         "Headers": {
+          "Date": "Mon, 30 Nov 2026 23:11:11 GMT",
+          "TransferEncoding": "chunked",
+          "Connection": "keep-alive",
+          "XRateLimitCost": "1.0",
+          "XRateLimitLimit": "600.0",
+          "XRateLimitRemaining": "599.0",
+          "XRateLimitReset": "1796080331",
+          "XRateLimitWindow": "60"
+         },
+         "Body": {
+          "Latitude": 47.616787,
+          "Longitude": -122.210236,
+          "GenerationtimeMs": 0.019073486328125,
+          "UtcOffsetSeconds": 0,
+          "Timezone": "GMT",
+          "TimezoneAbbreviation": "GMT",
+          "Elevation": 27,
+          "CurrentUnits": {
+           "Time": "iso8601",
+           "Interval": "seconds",
+           "Temperature2m": "°C"
+          },
+          "Current": {
+           "Time": "2026-11-30T23:00",
+           "Interval": 900,
+           "Temperature2m": 10.8
+          }
+         }
+        }
+       }
+      }
+     ],
+     "Globals": {
+      "WeatherCode": 200,
+      "WeatherHeaders": {
+       "Date": "Mon, 30 Nov 2026 23:11:11 GMT",
+       "TransferEncoding": "chunked",
+       "Connection": "keep-alive",
+       "XRateLimitCost": "1.0",
+       "XRateLimitLimit": "600.0",
+       "XRateLimitRemaining": "599.0",
+       "XRateLimitReset": "1796080331",
+       "XRateLimitWindow": "60"
+      },
+      "Temperature": 10.8,
+      "WeatherResponse": {
+       "Latitude": 47.616787,
+       "Longitude": -122.210236,
+       "GenerationtimeMs": 0.019073486328125,
+       "UtcOffsetSeconds": 0,
+       "Timezone": "GMT",
+       "TimezoneAbbreviation": "GMT",
+       "Elevation": 27,
+       "CurrentUnits": {
+        "Time": "iso8601",
+        "Interval": "seconds",
+        "Temperature2m": "°C"
+       },
+       "Current": {
+        "Time": "2026-11-30T23:00",
+        "Interval": 900,
+        "Temperature2m": 10.8
+       }
+      },
+      "WeatherError": null
+     },
+     "InstanceId": "a34a5a4f-f36e-4e37-b512-79b92a364a37",
+     "WorkflowId": "a34a5a4f-f36e-4e37-b512-79b92a364a37/BpmnGenericWorkflow",
+     "ParentElementId": null,
+     "GlobalDefinitions": {
+      "WeatherCode": {
+       "Name": "code",
+       "Type": "number"
+      },
+      "WeatherHeaders": {
+       "Name": "headers",
+       "Type": "json"
+      },
+      "Temperature": {
+       "Name": "temperature",
+       "Type": "number"
+      },
+      "WeatherResponse": {
+       "Name": "body",
+       "Type": "json"
+      },
+      "WeatherError": {
+       "Name": "Error",
+       "Type": "jsonSchema"
+      }
+     }
+    }
+   ]
+  }
+ }
+]
