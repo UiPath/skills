@@ -21,7 +21,7 @@ The data contract is defined in `action-schema.json`.
 
 ## Pre-flight: Collect Required Information
 
-Ask these questions **one at a time, in order**. Q1 is not a question, and skip Q2 when the request already answers it. Do not start writing files until all answers are collected.
+Ask these questions **one at a time, in order**. Q1 is worked out, not asked, and skip Q2 when the request already answers it. Do not start writing files until all answers are collected.
 
 ### Q1 — App name
 

@@ -35,7 +35,9 @@ Never write a guessed org, tenant or host.
 
 **OAuth client** — only an app that calls UiPath services needs one. Take a client ID the request gives; otherwise Step 4.2 asks for one once the app's scopes are known. Do not ask about it now.
 
-**Then say what you settled and start building.** In one or two lines, tell the user the app type, the name, the org and tenant when you read them, the styling, and whether the app signs in. For example: "I'll build `todo-app` as a Coded Web App styled with UiPath's Apollo design system. It calls no UiPath service, so the app itself has no sign-in screen." Do not wait for a reply.
+### Step 2 — Say what you settled and start building
+
+In one or two lines, tell the user the app type, the name, the org and tenant when you read them, the styling, and whether the app signs in. For example: "I'll build `todo-app` as a Coded Web App styled with UiPath's Apollo design system. It calls no UiPath service, so the app itself has no sign-in screen." Do not wait for a reply.
 
 ---
 
@@ -161,7 +163,7 @@ The SDK is now installed, so the version-exact scope reference is on disk.
 
 ### 4.2 — Choose the External Application
 
-If the request gave a client ID, go to *existing application* below. If it said to create a new client, say which org and host it will be created in, wait for a yes, and go to *create a new one*. Otherwise:
+If the request gave a client ID, go to *a picked or pasted application* below. If it said to create a new client, say which org and host it will be created in, wait for a yes, and go to *create a new one*. Otherwise:
 
 1. **Ask one structured choice** (Critical Rule 18), with no option marked recommended:
    - **Create a new one in `<org>` on `<environment>`** — it takes admin rights on the org.
@@ -189,7 +191,7 @@ uip admin external-apps create "<app name>" \
 
 Parse `id` from the response — that is the Client ID. If the CLI returns `403` (no admin permission) or can't authenticate, do not retry `create` — follow [When the CLI can't be used](oauth-client-setup.md#when-the-cli-cant-be-used).
 
-**If the user chose an existing application or gave a client ID:** make the same org and host check, then read it with `uip admin external-apps get <CLIENT_ID> --output json`. It has to exist in this org with `Data.IsConfidential` false: if not, say so and ask again as in step 1 above. If `get` is refused, keep the ID, say that you could not check it, and tell the user what it must have: both localhost redirect URIs and `<scopes>`. Otherwise compare `Data.RedirectUri` (comma-separated: compare entry by entry) and the scopes under `Data.Resources` with what this app needs: `http://localhost:5173`, `http://localhost:5173/` and `<scopes>`. If something is missing, tell the user exactly what you would add and wait for a yes before the `update` in [oauth-client-setup.md](oauth-client-setup.md): the application may be shared with other apps. `update` replaces each list, so pass every existing redirect URI and scope from `get` plus the additions, then `get` again and check that nothing was dropped. On a no, ask again as in step 1 above. A missing scope at the External Application means the token request is rejected entirely; a scope granted to the app but missing from `uipath.json` causes silent `401`/`403` on first call.
+**If the user picked or pasted an application, or the request gave a client ID:** make the same org and host check, then read it with `uip admin external-apps get <CLIENT_ID> --output json`. It has to exist in this org with `Data.IsConfidential` false: if not, say so and ask the 4.2 question again. If `get` is refused, keep the ID, say that you could not check it, and tell the user what it must have: both localhost redirect URIs and `<scopes>`. Otherwise compare `Data.RedirectUri` (comma-separated: compare entry by entry) and the scopes under `Data.Resources` with what this app needs: `http://localhost:5173`, `http://localhost:5173/` and `<scopes>`. If something is missing, tell the user exactly what you would add and wait for a yes before the `update` in [oauth-client-setup.md](oauth-client-setup.md): the application may be shared with other apps. `update` replaces each list, so pass every existing redirect URI and scope from `get` plus the additions, then `get` again and check that nothing was dropped. On a no, ask the 4.2 question again. A missing scope at the External Application means the token request is rejected entirely; a scope granted to the app but missing from `uipath.json` causes silent `401`/`403` on first call.
 
 ---
 

@@ -20,7 +20,7 @@ Each step depends on the previous one:
 - **Publish** needs the `.nupkg` file (from pack)
 - **Deploy** needs the app registration (from publish)
 
-Before each publish, and each deploy that summary did not cover, show the user the summary in Critical Rule 26 of [SKILL.md](../SKILL.md) and wait for a yes.
+Before publishing or deploying, show the user the summary in Critical Rule 26 of [SKILL.md](../SKILL.md) and wait for a yes. One summary covers a publish and the deploy that follows it.
 
 ## Pack
 
