@@ -64,9 +64,13 @@
 - **No Node globals in the sandbox**: `Buffer`, `btoa`/`atob`,
   `TextEncoder`/`TextDecoder` are absent (`JSON` and `Uint8Array` are present).
   Anything needing base64 cannot be written in a script.
-- **Every answer carries a boolean `ok`.** An untouched `intsvc.http` result has it; an
-  answer you build must set it, and a vendor that reports an error in a 200 body must
-  throw or set `ok` from the body ([runtime.md](runtime.md#the-answer-carries-ok)).
+- **Every answer carries a boolean `ok`, and it follows the vendor's outcome, not the HTTP
+  status.** An untouched `intsvc.http` result has `ok: true` for any 2xx, including Slack's
+  `200 { ok: false }`. A vendor that reports an error in a 2xx body (Slack `ok`, GraphQL
+  `errors`, a `success` flag) must throw, or set `ok` from the body and return the result
+  (`res.ok = res.body?.ok === true; return res;`). An answer you build sets it from the same check.
+  A `warning` alongside `ok: true` stays a success
+  ([runtime.md](runtime.md#the-answer-carries-ok)).
 - **An answer you build has no content type unless you set one.** Its object or array
   body then reaches the caller as a JSON string. Copy the vendor's `content-type` onto it,
   never `content-encoding` or `content-length` ([runtime.md](runtime.md#a-built-answer-carries-the-vendors-content-type)).

@@ -36,7 +36,9 @@ async function execute(context) {
   // 3. Write back the full list. Returning the `intsvc.http` result UNTOUCHED
   //    relays the vendor's bytes verbatim — status, ordered
   //    headers, body. Building a new object instead re-encodes it, and
-  //    must set `ok` itself (true for a 2xx).
+  //    must set `ok` itself: true only when the vendor really succeeded.
+  //    The untouched result's `ok` is the 2xx flag, so the guard above
+  //    (throw on `!body.ok`) is what keeps it honest for Slack.
   return await intsvc.http({
     method: 'POST',
     url: '/usergroups.users.update',

@@ -133,17 +133,63 @@ onto it instead ([below](#a-built-answer-carries-the-vendors-content-type)).
 
 ### The answer carries `ok`
 
-Every script's `execute()` answer carries a boolean `ok`.
+Every script's `execute()` answer carries a boolean `ok`, and it must say whether the
+vendor really succeeded, not what the HTTP status was. A result's `ok` is the 2xx flag, so a
+vendor that fails with a 200 (Slack's `{ "ok": false, "error": "…" }`) hands the script
+`ok: true` for a failure. Returned as is, that answer is wrong as a contract, and any cache
+that keys on it would store the failure.
 
 | the script returns | `ok` |
 |---|---|
-| an `intsvc.http` result untouched (`return res`), or with its body swapped (`{ ...res, body }`, `res.body = …; return res`) | already set: true for a 2xx status |
-| an answer it builds | set it: `{ ok: true, status: 200, body }`, and the vendor's content type ([below](#a-built-answer-carries-the-vendors-content-type)) |
-| a vendor that reports an error in the body of a 200 (Slack's `{ "ok": false }`) | throw, or set it from the body: `ok: res.body?.ok === true` |
+| an `intsvc.http` result untouched (`return res`), or with its body swapped (`{ ...res, body }`, `res.body = …; return res`) | already set: true for a 2xx status. Right only when the vendor reports failure through the status; otherwise see the next rows |
+| a result from a vendor that reports an error in the body of a 2xx | derive it from the body before returning: throw, or `res.ok = res.body?.ok === true; return res;` ([below](#a-vendor-that-fails-with-a-2xx)) |
+| an answer it builds | set it from the outcome: `{ ok: true, status: 200, body }` after the failure check, and the vendor's content type ([below](#a-built-answer-carries-the-vendors-content-type)) |
 | a failure it answers on purpose | `ok: false`; assigning `res.ok = false` on a result is honoured |
 
 This is the answer's `ok`, not the vendor body's: Jira has no body `ok`, and its answers
 still carry one. `ok` never reaches the caller's envelope.
+
+#### A vendor that fails with a 2xx
+
+Take the convention from the vendor's docs and derive `ok` from it. Known cases:
+
+| vendor | the failure in a 2xx body | `ok` is true when |
+|---|---|---|
+| Slack | `{ "ok": false, "error": "channel_not_found" }` | `body.ok === true` |
+| GraphQL APIs | an `errors` array, with or without `data` (the spec answers 2xx even for partial success) | `!body.errors?.length` (decide per call whether `data` plus `errors` is a failure) |
+| Google Maps geocoding | `status: "ZERO_RESULTS"`, `"OVER_QUERY_LIMIT"`, `"REQUEST_DENIED"` | `body.status === 'OK'` |
+| a `success` flag (exchangerates) | `{ "success": false, "error": { "code", "info" } }` | `body.success !== false` |
+| SOAP/XML (Marketing Cloud) | an `OverallStatus` other than `OK`; a fault element when the server answers it with 200 | `OverallStatus` starts with `OK` and there is no fault |
+| SAP BAPI-style (typical) | a `RETURN` message of type `E` or `A` | no `E`/`A` message |
+| batch endpoints | per-item errors beside an overall 200 | no item failed, or the call's contract says partial success counts |
+
+Two ways to act on it. Pick one per vendor and use it in every script of the connector:
+
+```js
+// 1. Throw: the run fails, the caller gets a 422 with the vendor's answer quoted, nothing is cached.
+if (!res.body?.ok) {
+  throw new Error('Failed to list users: ' + JSON.stringify(res.body ?? res.raw));
+}
+return res;
+
+// 2. Keep the vendor's answer for the caller and only correct `ok`:
+//    the caller still gets the vendor's original status, headers and body, byte for byte.
+res.ok = res.body?.ok === true;
+return res;
+```
+
+- **Throw** when the caller should see an error, as the vendor's v3 hooks usually did. Slack's v3
+  global postRequest hook turned `ok: false` into a 400 carrying Slack's `error`, so the throw is the
+  closest v4 match.
+- **`res.ok = …; return res`** when the caller should still get the vendor's own body, and the
+  vendor's status is its normal signal. A built answer sets `ok` the same way:
+  `{ ok: res.body?.ok === true, status: 200, body }`.
+- **Keep warnings successful.** Slack's `ok: true` with a `warning` or
+  `response_metadata.warnings` is a success: test the flag that says failure, not the presence
+  of extra fields.
+- A non-JSON or missing body is not proof of success: `res.body?.ok === true` is false for it,
+  which is what you want for Slack; for a vendor with no in-body flag, keep `ok` as the status
+  gives it.
 
 `uip is connectors builder validate` checks it: CACHE-009 (`answer-ok-missing`, error) fails
 a script whose return provably lacks `ok` (an object literal with no `ok` and no spread of
@@ -192,6 +238,7 @@ vendor's own success signal**, which differs by API:
 | status codes (the REST norm) | `if (resp.status >= 400)` | Jira, most REST APIs |
 | in-band flag on HTTP 200 | `if (!resp?.body?.ok)` | Slack, Twitter-family |
 | error object on the body | `if (resp?.body?.error)` | MS Graph (with a 4xx) |
+| error list beside a 2xx | `if (resp?.body?.errors?.length)` | GraphQL APIs |
 
 ```js
 // Slack-family — fails with HTTP 200 + { ok: false }, so a status check MISSES it
@@ -211,6 +258,10 @@ if (search.status >= 400) {
 > `{ ok: false }` as success. Read the vendor's docs for how it reports failure,
 > then write the matching check. When unsure, check **both** — a status guard
 > plus an `ok`/`error` guard is always safe.
+>
+> The check that decides failure also decides the answer's `ok`: after a guard that
+> throws, the answer that is returned is a success; a script that returns the failed
+> result instead sets `ok` from the same check ([above](#a-vendor-that-fails-with-a-2xx)).
 
 ## Failure map
 

@@ -95,7 +95,7 @@ Await every call. A run allows 4.
    | an object it builds | set it: `ok: true` |
    | a failure it reports on purpose | `ok: false` |
 
-   This is the answer's `ok`, not a field of the vendor's body.
+   This is the answer's `ok`, not a field of the vendor's body. It must follow the vendor's real outcome: an untouched result carries `ok: true` for any 2xx, so for a vendor that fails with a 2xx (Slack's `{ok:false}` on 200) set `res.ok = false` as in rule 1, never leave it true. A success with warnings stays `ok: true`.
 4. **An answer you build needs a `content-type`.** Without one, an object or array body reaches the caller as a JSON string. Copy the vendor's, in a plain `headers` object keyed by the lower-cased name:
    ```javascript
    const type = res.headers?.['content-type'];

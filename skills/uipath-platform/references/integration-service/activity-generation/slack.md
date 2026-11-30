@@ -140,5 +140,11 @@ returns the `intsvc.http` result untouched.
   400 with the body in `providerMessage`, so the action never saw it. Execution
   relays the vendor verbatim now — the 200 arrives
   as a 200 and an unguarded script treats failure as success.)
+  The guard is also what keeps the answer's `ok` honest: an untouched Slack result
+  carries `ok: true` for the 200, so a script that returns it without checking
+  `body.ok` answers `ok: true` for a failure. Throw on `!body.ok`, as the examples do
+  (v3's global hook made it a 400 with Slack's `error`), or set
+  `res.ok = res.body?.ok === true` before `return res`. A `warning` on `ok: true`
+  is a success and must stay one.
 - `usergroups.users.update` REPLACES members — the action reads current members
   and writes the union `[...existing, ...new]`.
