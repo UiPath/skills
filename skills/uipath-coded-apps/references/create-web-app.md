@@ -163,41 +163,19 @@ The SDK is now installed, so the version-exact scope reference is on disk.
 
 If the request gave a client ID, go to *existing application* below. If it said to create a new client, say which org and host it will be created in, wait for a yes, and go to *create a new one*. Otherwise:
 
-1. **Ask one structured choice** (Critical Rule 18), with neither option marked recommended:
-   - **Use an existing application**
+1. **Ask one structured choice** (Critical Rule 18), with no option marked recommended:
    - **Create a new one in `<org>` on `<environment>`** — it takes admin rights on the org.
+   - **Paste a client ID**
+   - **Pick from the org's External Applications**
 
-   The user can also type a client ID. Wait for the reply before Step 5. With no user to ask, do not create or pick a client: build the app with `scope` filled and `clientId` blank, and report that it cannot sign in until one is set.
-2. **If the user chose an existing application, list the ones that already have every scope in `<scopes>`.** This reads each non-confidential External Application's scopes and redirect URIs (about 20 seconds for 150 applications):
+   Wait for the reply before Step 5. With no user to ask, do not create or pick a client: build the app with `scope` filled and `clientId` blank, and report that it cannot sign in until one is set.
+2. **If the user chose to pick from the list,** list the org's non-confidential External Applications in one call:
 
    ```bash
-   node -e '
-   const { execFile } = require("node:child_process");
-   const need = process.argv[1].split(/\s+/).filter(Boolean);
-   const uris = ["http://localhost:5173", "http://localhost:5173/"];
-   const uip = (args) => new Promise((done) => execFile("uip", [...args, "--output", "json"],
-     { shell: process.platform === "win32", maxBuffer: 1 << 26 },
-     (err, out) => { let r; try { r = JSON.parse(out); } catch { r = {}; } done(err ? { error: r.Message || String(err.message) } : r.Data); }));
-   (async () => {
-     const all = await uip(["admin", "external-apps", "list"]);
-     if (!Array.isArray(all)) return console.log(JSON.stringify({ listFailed: all.error }));
-     const ids = all.filter((c) => !c.IsConfidential).map((c) => c.Id), rows = [];
-     let unreadable = 0;
-     for (let i = 0; i < ids.length; i += 8)
-       for (const d of await Promise.all(ids.slice(i, i + 8).map((id) => uip(["admin", "external-apps", "get", id])))) {
-         if (!d || d.error) { unreadable++; continue; }
-         const have = new Set((d.Resources || []).flatMap((r) => (r.Scopes || []).map((s) => s.Name)));
-         const redirects = (d.RedirectUri || "").split(",").map((u) => u.trim());
-         if (need.every((s) => have.has(s)))
-           rows.push({ id: d.Id, name: d.Name, extraScopes: have.size - need.length, missingRedirects: uris.filter((u) => !redirects.includes(u)) });
-       }
-     rows.sort((a, b) => a.missingRedirects.length - b.missingRedirects.length || a.extraScopes - b.extraScopes);
-     console.log(JSON.stringify({ checked: ids.length, unreadable, withAllScopes: rows.length, best: rows.slice(0, 10) }));
-   })();
-   ' "<scopes>"
+   uip admin external-apps list --output json --output-filter "sort_by([?!IsConfidential], &Name)[].{Id:Id,Name:Name}"
    ```
 
-   It prints one JSON line: `checked`, `unreadable`, `withAllScopes`, and up to ten `best` matches, those that already have both localhost redirect URIs first, then those with the fewest extra scopes. Show `best` as a numbered list, each with its name, the first eight characters of its `id`, and "ready" or "needs the localhost redirect URIs added", and let the user pick a number or type a client ID. If `unreadable` is not 0, say that many applications could not be read, so the list may be incomplete. With no matches, say that no application in the org has these scopes, and ask for a client ID or offer to create a new one. The command needs the admin tool ([oauth-client-setup.md](oauth-client-setup.md) § Prerequisites) and full Node.js; if it is refused or cannot run, ask for a client ID.
+   Show them as a numbered list, each with its name and the first eight characters of its `Id`, and let the user pick a number or type a client ID. The command needs the admin tool ([oauth-client-setup.md](oauth-client-setup.md) § Prerequisites). If it is refused (`403`), the user cannot create a client either: ask for a client ID, or say an org admin has to create one.
 
 **If the user chose to create a new one:** create it with the `uip admin external-apps` CLI — read [oauth-client-setup.md](oauth-client-setup.md) for prerequisites and full flags. Confirm `uip` is authenticated, and still logged in to the org and portal host from Step 1 (`uip login status --output json`): the client is created in the org the CLI is logged in to, and one from another org cannot sign this app in. If either differs, stop: do not create the client, do not change the org or host to match the session, and do not switch the login yourself. Tell the user both and wait, then read the status again, take all three values from it and state them. Otherwise tell the user the scopes and the two redirect URIs you are registering, then:
 
@@ -211,7 +189,7 @@ uip admin external-apps create "<app name>" \
 
 Parse `id` from the response — that is the Client ID. If the CLI returns `403` (no admin permission) or can't authenticate, do not retry `create` — follow [When the CLI can't be used](oauth-client-setup.md#when-the-cli-cant-be-used).
 
-**If the user chose an existing application or gave a client ID:** make the same org and host check. An application picked from `best` already has the scopes; one the user typed may not. Read it with `uip admin external-apps get <CLIENT_ID> --output json`. It has to exist in this org with `Data.IsConfidential` false: if not, say so and ask again as in step 1 above. If `get` is refused, keep the ID, say that you could not check it, and tell the user what it must have: both localhost redirect URIs and `<scopes>`. Otherwise compare `Data.RedirectUri` (comma-separated: compare entry by entry) and the scopes under `Data.Resources` with what this app needs: `http://localhost:5173`, `http://localhost:5173/` and `<scopes>`. If something is missing, tell the user exactly what you would add and wait for a yes before the `update` in [oauth-client-setup.md](oauth-client-setup.md): the application may be shared with other apps. `update` replaces each list, so pass every existing redirect URI and scope from `get` plus the additions, then `get` again and check that nothing was dropped. On a no, ask again as in step 1 above. A missing scope at the External Application means the token request is rejected entirely; a scope granted to the app but missing from `uipath.json` causes silent `401`/`403` on first call.
+**If the user chose an existing application or gave a client ID:** make the same org and host check, then read it with `uip admin external-apps get <CLIENT_ID> --output json`. It has to exist in this org with `Data.IsConfidential` false: if not, say so and ask again as in step 1 above. If `get` is refused, keep the ID, say that you could not check it, and tell the user what it must have: both localhost redirect URIs and `<scopes>`. Otherwise compare `Data.RedirectUri` (comma-separated: compare entry by entry) and the scopes under `Data.Resources` with what this app needs: `http://localhost:5173`, `http://localhost:5173/` and `<scopes>`. If something is missing, tell the user exactly what you would add and wait for a yes before the `update` in [oauth-client-setup.md](oauth-client-setup.md): the application may be shared with other apps. `update` replaces each list, so pass every existing redirect URI and scope from `get` plus the additions, then `get` again and check that nothing was dropped. On a no, ask again as in step 1 above. A missing scope at the External Application means the token request is rejected entirely; a scope granted to the app but missing from `uipath.json` causes silent `401`/`403` on first call.
 
 ---
 
