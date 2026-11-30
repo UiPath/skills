@@ -21,3 +21,7 @@ Studio Web has no task tools, so create no tasks: the host derives the task list
 <!--skill-flavor:sdd-check-commands:start-->
 SDD — the check scripts do not run in Studio Web (Critical Rule 10): check each SDD file written or changed by reading it against its template.
 <!--skill-flavor:sdd-check-commands:end-->
+
+<!--skill-flavor:genome-check-unavailable:start-->
+In Studio Web this check does not run: the shell's `node` cannot open this skill's `scripts/` files. Never call it — `check`, `author`, `extract` and `edit` say the check did not run.
+<!--skill-flavor:genome-check-unavailable:end-->

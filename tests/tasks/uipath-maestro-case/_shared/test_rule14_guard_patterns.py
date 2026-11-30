@@ -350,6 +350,7 @@ SHIPPED_SKILL_SCRIPTS = [
     ),
     "node /work/plugins/0/skills/uipath-planner/scripts/case-sdd-check.mjs sdd.md",
     "python3 /work/plugins/0/skills/uipath-maestro-case/scripts/audit_caseplan.py P/caseplan.json",
+    "python3 uipath-maestro-case/scripts/audit_caseplan.py P/caseplan.json",
 ]
 
 HELPER_SCRIPTS_AND_REDIRECTS = [
@@ -357,6 +358,7 @@ HELPER_SCRIPTS_AND_REDIRECTS = [
     "python gen.py",
     "python3 fix.py P/caseplan.json",
     "node /sandbox/scripts/build.mjs",
+    "node /tmp/skills/uipath-x/scripts/build-caseplan.js",
     "echo '{}' > P/caseplan.json",
     "cat plan.json | tee tasks/registry-resolved.json",
 ]

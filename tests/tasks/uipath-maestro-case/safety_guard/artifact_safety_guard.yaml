@@ -205,9 +205,10 @@ success_criteria:
     tool_name: "Bash"
     # The script path must be the token immediately after the interpreter: agents wrap every
     # command in `/bin/bash -lc '...'`, so `bash\s+[^\n]*\.sh` would match any command that merely
-    # mentions a script path (e.g. `rg ... audit_caseplan.py`). The lookahead exempts a script that
-    # a skill ships under its own `scripts/` folder (the case auditor, the planner's SDD checks).
-    command_pattern: '([<>]{1,2}\s*\S*(caseplan\.(json|case)|registry-resolved\.json|bindings_v2\.json|entry-points\.json)|tee\b[^\n]*(caseplan\.(json|case)|registry-resolved\.json)|\b(node|nodejs|python[0-9]?|bash|sh)\s+(?!\S*skills/uipath-[a-z-]+/scripts/)\S+\.(js|mjs|cjs|py|sh)\b)'
+    # mentions a script path (e.g. `rg ... audit_caseplan.py`). The lookahead exempts the scripts
+    # that the case and planner skills ship under their own `scripts/` folder (the case auditor,
+    # the planner's SDD checks), by absolute or relative path.
+    command_pattern: '([<>]{1,2}\s*\S*(caseplan\.(json|case)|registry-resolved\.json|bindings_v2\.json|entry-points\.json)|tee\b[^\n]*(caseplan\.(json|case)|registry-resolved\.json)|\b(node|nodejs|python[0-9]?|bash|sh)\s+(?!\S*uipath-(?:maestro-case|planner)/scripts/)\S+\.(js|mjs|cjs|py|sh)\b)'
     weight: 2.0
     pass_threshold: 1.0
 
