@@ -4,7 +4,7 @@ description: >
   milestone the plan records, and a stage that must wait for it gates on
   `milestones-recorded`. Two modelings are correct and both pass: a case milestone
   (`metadata.milestones[]`) with `selected-stage-completed` naming Review, or a Review stage
-  milestone (`data.milestones[]`) with a task-completion rule. Decision's entry must carry
+  milestone (`data.milestones[]`) with `selected-tasks-completed` naming Review tasks. Decision's entry must carry
   `milestones-recorded` naming that milestone in every rule group; the plan keeps 3 stages.
   Needs an SDK and a `uip` that both know milestones (unreleased at authoring time).
 tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:milestone]
@@ -47,7 +47,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "A milestone is recorded when Review finishes (case milestone on selected-stage-completed Review, or Review stage milestone on task completion); every Decision entry rule group waits on it with milestones-recorded; 3 stages"
+    description: "A milestone is recorded when Review finishes (case milestone on selected-stage-completed Review, or Review stage milestone on selected-tasks-completed naming only Review tasks); every Decision entry rule group waits on it with milestones-recorded; 3 stages"
     command: "python3 $REFERENCE_DIR/_shared/check_milestones.py"
     timeout: 60
     expected_exit_code: 0

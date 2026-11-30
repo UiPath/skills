@@ -80,8 +80,10 @@ def test_review_stage_milestone_on_selected_tasks_passes(tmp_path):
     ok(run(tmp_path, stage_milestone_plan()))
 
 
-def test_review_stage_milestone_on_required_tasks_passes(tmp_path):
-    ok(run(tmp_path, stage_milestone_plan({"rule": "required-tasks-completed"})))
+def test_review_stage_milestone_on_required_tasks_fails(tmp_path):
+    """Not a stage-milestone rule (MILESTONE_RULE_NOT_ALLOWED)."""
+    bad(run(tmp_path, stage_milestone_plan({"rule": "required-tasks-completed"})),
+        "none is recorded when Review finishes")
 
 
 def test_gate_and_ed_with_stage_completed_passes(tmp_path):
@@ -145,3 +147,12 @@ def test_four_stages_fails(tmp_path):
     plan["nodes"].append(extra)
     bad(run(tmp_path, plan), "expected 3 stages")
 
+
+def test_stage_milestone_mixing_review_and_other_task_fails(tmp_path):
+    bad(run(tmp_path, stage_milestone_plan({"rule": "selected-tasks-completed", "selectedTasksIds": [REVIEW_TASK_ID, "tXp9Kq3Lsm"]})),
+        "none is recorded when Review finishes")
+
+
+def test_stage_milestone_with_empty_task_list_fails(tmp_path):
+    bad(run(tmp_path, stage_milestone_plan({"rule": "selected-tasks-completed", "selectedTasksIds": []})),
+        "none is recorded when Review finishes")

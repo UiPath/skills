@@ -8,7 +8,9 @@ Two modelings are correct, and both pass:
 - a case milestone (``metadata.milestones[]``) with a ``selected-stage-completed``
   rule naming Review's stage id;
 - a Review stage milestone (``nodes[Review].data.milestones[]``) with a
-  ``selected-tasks-completed`` rule naming Review tasks, or ``required-tasks-completed``.
+  ``selected-tasks-completed`` rule whose non-empty ``selectedTasksIds`` are all Review
+  tasks. ``required-tasks-completed`` is not a stage-milestone rule
+  (``MILESTONE_RULE_NOT_ALLOWED``), so it does not count.
 
 Decision gates on it: every rule group of every Decision entry condition carries a
 ``milestones-recorded`` rule whose ``selectedMilestoneIds`` names such a milestone.
@@ -29,7 +31,6 @@ from _shared.sla_response_check import (  # noqa: E402
 )
 
 MILESTONES_RECORDED = "milestones-recorded"
-REVIEW_TASK_RULES = ("selected-tasks-completed", "required-tasks-completed")
 
 
 def iter_rules(rules: object):
@@ -59,13 +60,10 @@ def ties_case_milestone_to_review(rule: dict, review_id: str) -> bool:
 
 
 def ties_stage_milestone_to_review(rule: dict, task_ids: set[str]) -> bool:
-    kind = rule.get("rule")
-    if kind == "required-tasks-completed":
-        return True
-    if kind == "selected-tasks-completed":
-        ids = rule.get("selectedTasksIds")
-        return isinstance(ids, list) and bool(ids) and set(ids) <= task_ids
-    return False
+    if rule.get("rule") != "selected-tasks-completed":
+        return False
+    ids = rule.get("selectedTasksIds")
+    return isinstance(ids, list) and bool(ids) and set(ids) <= task_ids
 
 
 def approval_milestones(plan: dict, review: dict) -> dict[str, str]:
@@ -105,7 +103,7 @@ def main() -> None:
         fail(
             f"milestones {present} exist, but none is recorded when Review finishes: need a case milestone "
             f"with selected-stage-completed naming {review.get('id')!r}, or a Review stage milestone with "
-            f"selected-tasks-completed (Review tasks) or required-tasks-completed"
+            f"selected-tasks-completed naming only Review tasks"
         )
 
     conditions = (decision.get("data") or {}).get("entryConditions") or []
