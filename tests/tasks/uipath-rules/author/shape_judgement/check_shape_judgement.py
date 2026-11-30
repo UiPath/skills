@@ -2,9 +2,9 @@
 """Grades the shape the agent chose for a policy whose prompt names no shape.
 
 `single`: ShippingRules answers one value, so it stays one decision, though the policy
-walks through an "oversized" step first. `shared`: ClaimsRules decides a claim tier once
-and two answers read it, so the tier is its own decision required by both, not a
-knowledge model. `model`: MemberPrices runs one price calculation on two different
+walks through an "oversized" step first. `shared`: ClaimsRules' approval and routing have
+separate owners and share one definition of the claim tier, so each answer is its own
+decision and the tier is a third both require, not a knowledge model. `model`: MemberPrices runs one price calculation on two different
 arguments, so the calculation is a knowledge model each answer calls. A call is FEEL the
 offline evaluator does not run, so `model` grades structure only.
 """

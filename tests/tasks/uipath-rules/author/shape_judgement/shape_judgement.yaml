@@ -3,8 +3,10 @@ description: >
   Agent authors a Business Rules project from a policy whose prompt names no
   DMN construct, offline, so the shape is the agent's own judgement against
   the shape table in SKILL.md step 2. Row `single`: one answer reached through
-  an intermediate step stays one decision. Row `shared`: a value decided once
-  and read by two answers is its own decision, not a knowledge model. Row
+  an intermediate step stays one decision. Row `shared`: two answers with
+  separate owners read one tier the policy defines in one place, so the tier
+  is its own decision both require, not a knowledge model or a condition
+  repeated in one flat table. Row
   `model`: one calculation run on two different arguments is a knowledge
   model each answer calls. Grades skill activation, `uip rules validate` and
   `uip rules format` run by the grader, the shape, and the values where the
@@ -33,9 +35,12 @@ dataset:
         A claim is "Large" when `claimAmount` is above 10000, otherwise
         "Standard". Standard claims are always approved. Large claims are
         approved only when `customerYears` is 5 or more. Large claims go to the
-        "Senior" queue and Standard claims to the "General" queue. The caller
-        sends `claimAmount` and `customerYears` (both numbers) and reads
-        `approved` (boolean) and `queue` (string).
+        "Senior" queue and Standard claims to the "General" queue. The claims
+        team owns the approval rule and the operations team owns the queue
+        routing, and each changes its own on its own schedule. Both use the
+        same meaning of Large, so a change to the 10000 threshold is one edit
+        in one place. The caller sends `claimAmount` and `customerYears` (both
+        numbers) and reads `approved` (boolean) and `queue` (string).
 
     - id: model
       project: MemberPrices
