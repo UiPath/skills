@@ -74,7 +74,7 @@ intsvc.http({ method, url, query?, headers?, body?, read?, cache? })   // → { 
 |---|---|
 | `ok` | `true` for a 2xx status. The script's answer must carry a boolean `ok`; an untouched or body-swapped result already does ([caching.md](caching.md#the-answer-carries-ok)) |
 | `status` | the VENDOR's status, verbatim — **a 4xx/5xx is a NORMAL RETURN, not a throw** |
-| `headers` | `[{ name, value }]` — index with `.find(h => h.name.toLowerCase() === "x")` |
+| `headers` | an object keyed by the lower-cased name; a repeated name is an array of values (`{ "content-type": "…", "set-cookie": ["a", "b"] }`) — read one with `r.headers['content-type']` |
 | `body` | the VENDOR's own body, envelope and all — nothing is unwrapped for you |
 
 **The vendor payload is `resp.body`, not `resp`.**
