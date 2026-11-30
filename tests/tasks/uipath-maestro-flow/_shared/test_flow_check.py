@@ -923,6 +923,20 @@ _OVERWRITE_400_20001 = _OVERWRITE_400_1001.replace('1001', '20001').replace(
 )
 
 
+# The CLI's Studio Web upload guard, as coder_eval run adhoc-2026-11-25_23-06-11 recorded it.
+_UPLOAD_GUARD = (
+    '{\n  "Result": "Failure",\n  "ErrorCode": "confirmation_required",\n'
+    '  "Message": "Debug did not start and nothing was uploaded: the Studio Web copy of solution '
+    'd3e5e23a-683f-47f7-058e-08df4b434398 changed at 2026-11-25T23:11:16.5445003Z, after this machine '
+    'last uploaded it at 2026-11-25T23:11:16.2703609Z. Uploading would replace those edits.",\n'
+    '  "Instructions": "To discard them, re-run with --force.",\n'
+    '  "Retry": "RetryWillNotFix",\n'
+    '  "Context": {"Stage": "upload-solution"}\n}'
+)
+# The same code from another stage is some other confirmation, never forced.
+_OTHER_CONFIRMATION = _UPLOAD_GUARD.replace("upload-solution", "delete-solution")
+
+
 def _cp(returncode, stdout="", stderr=""):
     return subprocess.CompletedProcess(
         args=["uip", "maestro", "flow", "debug"], returncode=returncode, stdout=stdout, stderr=stderr
@@ -1356,6 +1370,43 @@ def test_run_debug_overwrite_1001_without_a_uipx_fails_plainly(monkeypatch, tmp_
     with pytest.raises(SystemExit):
         run_debug(retries=1)
     assert calls["n"] == 1
+
+
+def test_run_debug_retries_the_upload_guard_once_with_force(monkeypatch, capsys):
+    calls = _stub_debug(monkeypatch, [_cp(1, _UPLOAD_GUARD), _cp(0, _COMPLETED)])
+    payload = run_debug(retries=1)
+    assert calls["n"] == 2
+    assert "--force" in calls["cmd"]
+    assert flow_check.collect_outputs(payload) == ["Sev1"]
+    assert "retrying once with --force" in capsys.readouterr().err
+
+
+def test_run_debug_does_not_force_before_the_guard_fires(monkeypatch):
+    calls = _stub_debug(monkeypatch, [_cp(0, _COMPLETED)])
+    run_debug(retries=1)
+    assert "--force" not in calls["cmd"]
+
+
+def test_run_debug_forces_the_upload_only_once(monkeypatch):
+    calls = _stub_debug(monkeypatch, [_cp(1, _UPLOAD_GUARD), _cp(1, _UPLOAD_GUARD), _cp(0, _COMPLETED)])
+    with pytest.raises(SystemExit) as exc:
+        run_debug(retries=1)
+    assert calls["n"] == 2
+    assert "confirmation_required" in str(exc.value)
+
+
+@pytest.mark.parametrize(
+    "cp,expected",
+    [
+        (_cp(1, _UPLOAD_GUARD), True),
+        (_cp(0, _UPLOAD_GUARD), False),
+        (_cp(1, _OTHER_CONFIRMATION), False),
+        (_cp(1, _UPLOAD_STAGED_400_1001), False),
+        (_cp(1, _TRANSIENT_504), False),
+    ],
+)
+def test_is_upload_guard(cp, expected):
+    assert flow_check._is_upload_guard(cp) is expected
 
 
 @pytest.mark.parametrize(

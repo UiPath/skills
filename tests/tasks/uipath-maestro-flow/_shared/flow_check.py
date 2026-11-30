@@ -229,6 +229,32 @@ def _is_overwrite_stuck(result: subprocess.CompletedProcess) -> bool:
     return http == 400 and "invalid value" in blob
 
 
+# The CLI refuses an upload when the Studio Web copy of the solution changed
+# after this machine last uploaded it (`confirmation_required` at stage
+# `upload-solution`). A check that debugs a project the agent already debugged
+# is that second upload, and Studio Web stamps its copy a fraction of a second
+# after the CLI records the first one (0.04-0.27 s in coder_eval runs
+# adhoc-2026-11-25_23-06-11 and adhoc-2026-11-30_06-43-52), so the guard fires
+# with no edit to protect. The check grades the local project, and nobody edits
+# the Studio Web copy in a run, so the debug is retried ONCE with `--force`.
+_UPLOAD_GUARD_CODE = "confirmation_required"
+_UPLOAD_GUARD_STAGE = "upload-solution"
+_UPLOAD_GUARD_FLAG = "--force"
+
+
+def _is_upload_guard(result: subprocess.CompletedProcess) -> bool:
+    """True iff ``flow debug`` stopped on the CLI's Studio Web upload guard, and
+    on nothing else that asks for a confirmation."""
+    if result.returncode == 0:
+        return False
+    data = _parse_json(result.stdout)
+    if str(_get_ci(data or {}, "ErrorCode")) != _UPLOAD_GUARD_CODE:
+        return False
+    context = _get_ci(data or {}, "Context", default={})
+    stage = _get_ci(context if isinstance(context, dict) else {}, "Stage")
+    return isinstance(stage, str) and stage.lower() == _UPLOAD_GUARD_STAGE
+
+
 def _rotate_solution_id(project_dir: str) -> tuple[str, str] | None:
     """Give the project's solution a fresh bundled ``SolutionId`` so the next
     ``flow debug`` imports it as a NEW Studio Web solution instead of overwriting.
@@ -539,6 +565,17 @@ def run_debug(
                 f"existing solution since 2026-09-02): rotated the bundled SolutionId "
                 f"{rotated[0]} → {rotated[1]}; retrying as a new import. The solution "
                 f"{rotated[0]} is recorded in {ROTATED_SOLUTION_IDS_SIDECAR} for cleanup.",
+                file=sys.stderr,
+                flush=True,
+            )
+            max_attempts = max(max_attempts, attempt + 2)
+        elif _is_upload_guard(r) and _UPLOAD_GUARD_FLAG not in cmd:
+            # Its own single allowance; the deadline below still bounds it.
+            cmd.append(_UPLOAD_GUARD_FLAG)
+            print(
+                "flow debug stopped on the CLI's Studio Web upload guard "
+                f"({_UPLOAD_GUARD_CODE} at {_UPLOAD_GUARD_STAGE}); retrying once with "
+                f"{_UPLOAD_GUARD_FLAG}: the check grades the local project.",
                 file=sys.stderr,
                 flush=True,
             )
