@@ -19,6 +19,7 @@
         "uipath-ixp",
         "uipath-connector-builder",
         "uipath-functions",
+        "uipath-extension",
         "uipath-ontology"
       ]
     },
@@ -45,6 +46,7 @@
         "uipath-insights",
         "uipath-process-mining",
         "uipath-tasks",
+        "uipath-a2a-agents",
         "uipath-mcp-servers",
         "uipath-automationhub",
         "uipath-vertical-solutions"
