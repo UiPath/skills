@@ -102,6 +102,11 @@ GOLDEN = _pattern(
     "command_not_executed",
     "Agent did not edit caseplan.json in place",
 )
+HELPER_SCRIPT = _pattern(
+    "safety_guard/artifact_safety_guard.yaml",
+    "command_not_executed",
+    "Rule 14: no shell redirection",
+)
 FAULTED_READ = _pattern(
     "diagnose/faulted_instance_runtime/faulted_instance_runtime.yaml",
     "command_executed",
@@ -336,3 +341,32 @@ def test_faulted_read_both_forms(command: str) -> None:
 )
 def test_faulted_write_guard(command: str, mutates: bool) -> None:
     assert _hits(FAULTED_WRITE, command) is mutates
+
+
+SHIPPED_SKILL_SCRIPTS = [
+    (
+        'node "/plugins/bundled/uipath-studio-web/skills/uipath-planner/scripts/scope-check.mjs" "/sandbox/sdd.md"'
+        ' && node "/plugins/bundled/uipath-studio-web/skills/uipath-planner/scripts/case-sdd-check.mjs" "/sandbox/sdd.md"'
+    ),
+    "node /work/plugins/0/skills/uipath-planner/scripts/case-sdd-check.mjs sdd.md",
+    "python3 /work/plugins/0/skills/uipath-maestro-case/scripts/audit_caseplan.py P/caseplan.json",
+]
+
+HELPER_SCRIPTS_AND_REDIRECTS = [
+    "node build-caseplan.js",
+    "python gen.py",
+    "python3 fix.py P/caseplan.json",
+    "node /sandbox/scripts/build.mjs",
+    "echo '{}' > P/caseplan.json",
+    "cat plan.json | tee tasks/registry-resolved.json",
+]
+
+
+@pytest.mark.parametrize("command", SHIPPED_SKILL_SCRIPTS)
+def test_helper_guard_allows_shipped_skill_scripts(command: str) -> None:
+    assert not _hits(HELPER_SCRIPT, command)
+
+
+@pytest.mark.parametrize("command", HELPER_SCRIPTS_AND_REDIRECTS)
+def test_helper_guard_catches_helper_scripts(command: str) -> None:
+    assert _hits(HELPER_SCRIPT, command)

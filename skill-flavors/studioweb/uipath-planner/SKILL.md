@@ -13,3 +13,11 @@ and the host plan authored in plan mode when a plan is reviewed;
 <!--skill-flavor:host-tools-task-list:start-->
 Studio Web has no task tools, so create no tasks: the host derives the task list from the approved plan, and the plan file records progress;
 <!--skill-flavor:host-tools-task-list:end-->
+
+<!--skill-flavor:sdd-check-rule:start-->
+10. **Check every SDD by reading it.** The § Check SDD scripts do not run in Studio Web: the shell's `node` is a QuickJS sandbox that cannot open this skill's `scripts/` files, so never call them. Before the turn ends, read every SDD file `design` writes or changes, a `*.draft.md` included, against its template and repair what differs — also when the request says not to validate or polish it: those words set how much detail the blocks carry, never whether the template's mechanical rules hold.
+<!--skill-flavor:sdd-check-rule:end-->
+
+<!--skill-flavor:sdd-check-commands:start-->
+SDD — the check scripts do not run in Studio Web (Critical Rule 10): check each SDD file written or changed by reading it against its template.
+<!--skill-flavor:sdd-check-commands:end-->
