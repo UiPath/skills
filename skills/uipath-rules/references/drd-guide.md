@@ -6,17 +6,7 @@ Read this when a request needs more than one answer, or when one answer feeds an
 
 ## When to split
 
-Split when the rule has to answer more than one question, or when one answer is an input to the next.
-
-| Shape | One decision or several |
-|---|---|
-| The caller reads one value from one set of inputs | One decision |
-| The caller reads two values the business decides separately — a risk band *and* an interest rate | One decision each |
-| A value is decided once from the rule's own inputs and read by two later decisions | Its own decision, required by both |
-| The same calculation run over *different* arguments in different places | Not a decision at all — a [knowledge model](#knowledge-models), called by each |
-| One decision with a column the caller never reads, carried only to reach the next row | Still one decision; a column is not a decision |
-
-Do not split a single answer across tables to make each table smaller. Each decision becomes an entry point a consumer can bind to, so every split is part of the rule's public shape.
+Split when the rule has to answer more than one question, or when one answer is an input to the next. The shape table in [SKILL.md step 2](../SKILL.md#2-design-and-review) decides which: one decision, one each, a decision several answers require, or a knowledge model. Each decision becomes an entry point a consumer can bind to, so every split is part of the rule's public shape.
 
 ## Skeleton
 
