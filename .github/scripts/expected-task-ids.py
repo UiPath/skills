@@ -4,6 +4,8 @@
 A plain task yields its `task_id`; a dataset task yields `<task_id>/<row id>` for every row (what
 coder-eval's expand_dataset names them). A dataset that samples rows yields `<task_id>!sampled`:
 which rows run is not knowable here, so the publication scrub treats it as inconclusive.
+A task with a truthy `skip` yields nothing: coder-eval skips it unless the run passes
+`--include-skipped`, which run-coder-eval.yml never does, so it produces no result to expect.
 """
 
 from __future__ import annotations
@@ -18,6 +20,8 @@ import yaml
 def ids_for(path: pathlib.Path) -> list[str]:
     task = yaml.safe_load(path.read_text(encoding="utf-8"))
     task_id = str(task["task_id"])
+    if task.get("skip"):
+        return []
     dataset = task.get("dataset")
     if dataset is None:
         return [task_id]
@@ -36,4 +40,6 @@ def ids_for(path: pathlib.Path) -> list[str]:
 
 if __name__ == "__main__":
     for arg in sys.argv[1:]:
-        print("\n".join(ids_for(pathlib.Path(arg))))
+        ids = ids_for(pathlib.Path(arg))
+        if ids:
+            print("\n".join(ids))

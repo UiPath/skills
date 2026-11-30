@@ -347,6 +347,13 @@ def _expected(tmp_path, yaml_text, *files):
     return out.stdout.split()
 
 
+def test_expected_ids_leave_out_a_skipped_task(tmp_path):
+    # coder-eval skips `skip: true` tasks (run-coder-eval.yml never passes --include-skipped),
+    # so they produce no result; expecting one made the scrub withhold every such run.
+    assert _expected(tmp_path, "task_id: parked\nskip: true\n") == []
+    assert _expected(tmp_path, "task_id: live\nskip: false\n") == ["live"]
+
+
 def test_expected_ids_expand_every_dataset_row(tmp_path):
     assert _expected(tmp_path, "task_id: plain\n") == ["plain"]
     rows = '{"id": "r1"}\n{"id": "r2"}\n\n{"id": "r3"}\n'
