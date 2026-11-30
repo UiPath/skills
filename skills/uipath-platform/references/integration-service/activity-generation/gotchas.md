@@ -67,3 +67,6 @@
 - **Cache reads, never writes, and only an answer with `ok: true` is stored.** Throw on
   a vendor failure (a 2xx `ok: false` too), and set `ok` on an answer you build. Layers,
   inline scripts and `--refresh` are in [caching.md](caching.md).
+- **An answer you build has no content type unless you set one.** Its object or array
+  body then reaches the caller as a JSON string. Copy the vendor's `content-type` onto it,
+  never `content-encoding` or `content-length` ([caching.md](caching.md#a-built-answer-carries-the-vendors-content-type)).

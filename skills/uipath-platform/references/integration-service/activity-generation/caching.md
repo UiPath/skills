@@ -29,8 +29,14 @@ async function execute(context) {
   const listed = await intsvc.http({ method: "GET", url: "/conversations.list", query });
   if (listed.status !== 200 || !listed.body?.ok) throw new Error(`conversations.list failed: ${listed.status} ${listed.body?.error ?? ""}`);
 
-  // A fresh result, so no vendor header is stored with the cached answer.
-  return { ok: true, status: 200, body: (listed.body.channels ?? []).map((c) => ({ id: c.id, name: c.name, is_private: c.is_private })) };
+  // A fresh result keeps no vendor header, so carry the content type over by hand.
+  const contentType = listed.headers?.["content-type"];
+  return {
+    ok: true,
+    status: 200,
+    ...(contentType ? { headers: { "content-type": contentType } } : {}),
+    body: (listed.body.channels ?? []).map((c) => ({ id: c.id, name: c.name, is_private: c.is_private })),
+  };
 }
 ```
 
@@ -103,12 +109,36 @@ envelope.
 | the script returns | `ok` |
 |---|---|
 | an `intsvc.http` result untouched (`return res`), or with its body swapped (`{ ...res, body }`, `res.body = …; return res`) | already set: true for a 2xx status |
-| an answer it builds | set it: `{ ok: true, status: 200, body }` |
+| an answer it builds | set it: `{ ok: true, status: 200, body }`, and the vendor's content type ([below](#a-built-answer-carries-the-vendors-content-type)) |
 | a vendor that reports an error in the body of a 200 (Slack's `{ "ok": false }`) | throw, or set it from the body: `ok: res.body?.ok === true` |
 | a failure it answers on purpose | `ok: false`; assigning `res.ok = false` on a result is honoured |
 
 This is the answer's `ok`, not the vendor body's: Jira has no body `ok`, and its answers
 still carry one.
+
+## A built answer carries the vendor's content type
+
+An answer you build has none of the vendor's headers, and the caller parses `body` only when
+the answer's `content-type` is `application/json` or `*+json` (parameters ignored). With no
+content type an object or array body reaches the caller as a JSON string. So when the script
+builds its own answer around a vendor body, copy the vendor's `content-type` onto it, keyed
+by the lower-cased name in a plain `headers` object (`intsvc.setPaginationHeaders` adds its
+paging headers to that same object):
+
+```js
+const contentType = listed.headers?.['content-type'];
+const result = { ok: true, status: 200, ...(contentType ? { headers: { 'content-type': contentType } } : {}), body: listed.body.channels ?? [] };
+intsvc.setPaginationHeaders(result, { current: cursor, next, pageSize, hasMore: next !== '' });
+return result;
+```
+
+- Copy it only when the vendor sent one and the body is the same kind (JSON from JSON). If
+  you build JSON out of a non-JSON vendor response, set `content-type: application/json`
+  yourself.
+- Never copy `content-encoding` (the proxy then sends the body as base64) or
+  `content-length`. Other vendor headers, such as `set-cookie`, stay out of a built answer.
+- Not needed when you return the `intsvc.http` result or swap its body: the vendor's headers
+  are already on it.
 
 ## What the key holds
 
@@ -143,7 +173,7 @@ malformed declaration; both change once the script is published.
 
 ## Checked before you publish
 
-Cache declarations are checked before a connector ships. The runtime cannot tell whether a vendor read is shared across scripts, so the connector rule engine's `script-cache` rules (CACHE-001 to CACHE-010) run on the scripts themselves. CACHE-009 and CACHE-010 check every v4 script, cached or not.
+Cache declarations are checked before a connector ships. The runtime cannot tell whether a vendor read is shared across scripts, so the connector rule engine's `script-cache` rules (CACHE-001 to CACHE-010) run on the scripts themselves. CACHE-009 and CACHE-010 check every v4 script, cached or not, as does ANS-001 from the `script-answer` rules.
 
 **Errors** fail the check:
 
@@ -168,6 +198,7 @@ Where the checker cannot see a value it assumes the worst. A call whose `method`
 | CACHE-007 (`cache-ttl-capped`) | the ttl is above 48 h, the runtime's default cap |
 | CACHE-008 (`script-skipped`, info) | a `.ts` script is not parsed, so its cache declarations are not checked |
 | CACHE-010 (`answer-ok-unknown`) | a return the checker cannot classify, such as a helper's call result; make sure it carries `ok`, or return the object inline |
+| ANS-001 (`answer-no-content-type`, `answer-content-encoding`) | a built answer literal whose body is provably an object or array and whose headers carry no `content-type`; or a built answer whose literal `headers` set `content-encoding`. A relayed result, unknown headers, a spread and a string body are not flagged | Copy the vendor's `content-type` ([above](#a-built-answer-carries-the-vendors-content-type)); remove `content-encoding` |
 
 **How it is enforced**
 
@@ -179,7 +210,7 @@ Where the checker cannot see a value it assumes the worst. A call whose `method`
 Slack's v4 connector caches its three lookup lists the way v3 did: **ListUsers**,
 **ListChannels** and **ListPublicChannels** each declare `export const cache = { ttl: 172800 }`
 (48 h, v3's lifetime). Each list is made by one script only, so none of their `intsvc.http` calls carries
-`cache`, and each page is its own entry. Each builds its answer with `ok: true`, after
+`cache`, and each page is its own entry. Each builds its answer with `ok: true` and Slack's `content-type`, after
 throwing on Slack's `ok: false`.
 
 **Send a message to a user by email** is a write, so it has no `export const cache`. Its

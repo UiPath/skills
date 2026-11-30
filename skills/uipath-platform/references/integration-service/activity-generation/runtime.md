@@ -121,16 +121,20 @@ keep the body parsed. A fabricated `{ status: 200, headers: [], body }` carries
 no content type and hands the caller a JSON string.
 
 Only when there is no `intsvc.http` result to return (a script that makes no
-vendor call) build one, and give it `ok: true` and a JSON content type:
+vendor call) build one, and give it `ok: true` and a JSON content type, as a plain
+`headers` object keyed by the lower-cased name:
 
 ```js
 return {
   ok: true,
   status: 200,
-  headers: [{ name: 'content-type', value: 'application/json' }],
+  headers: { 'content-type': 'application/json' },
   body: records,
 };
 ```
+
+When the script builds an answer around a vendor body, copy the vendor's `content-type`
+onto it instead: [caching.md](caching.md#a-built-answer-carries-the-vendors-content-type).
 
 ## Detecting vendor failure
 
