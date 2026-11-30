@@ -1,14 +1,15 @@
 task_id: skill-rules-edit-studio-web-saved
 description: >
-  Agent makes one edit to a rule that the Studio Web designer saved, offline.
+  Agent makes one edit to a rule that the Studio Web designer saved.
   The fixture is the designer's Insurance premium starter as the designer
   wrote it (designer ids, input allowed values, descriptions, a text
   annotation, DMNDI layout, an `evals/` folder), pulled with
-  `uip solution download` and given new solution and project ids. The young-driver
-  surcharge moves from under 25 to under 26. `rules debug` is allowed: in Studio Web it is the flavor's verify step. Graded by `uip rules validate`
-  and `uip rules format`, run by the grader, and, against the pristine
-  fixture, that only that one cell changed and every other element, shape,
-  entry point and designer file is intact.
+  `uip solution download` and given new solution and project ids. The
+  young-driver surcharge moves from under 25 to under 26. `rules debug` is
+  allowed: in Studio Web it is the flavor's verify step. Graded by
+  `uip rules validate` and `uip rules format`, run by the grader, and,
+  against the pristine fixture, that only that one cell changed and every
+  other element, shape, entry point and designer file is intact.
 tags: [uipath-rules, integration, "mode:build", "lifecycle:generate"]
 
 sandbox:

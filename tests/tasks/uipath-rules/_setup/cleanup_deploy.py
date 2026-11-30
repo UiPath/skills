@@ -27,7 +27,11 @@ def uip(*args: str) -> dict:
         return {}
 
 
-def rows(envelope: dict) -> list[dict]:
+def rows(envelope: dict, what: str, left: list[str]) -> list[dict]:
+    """The listing's rows; a listing that failed is reported, never read as "nothing to delete"."""
+    if envelope.get("Result") != "Success":
+        left.append(f"could not list {what}: {envelope.get('Message') or envelope.get('Instructions') or 'no answer'}")
+        return []
     data = envelope.get("Data")
     return data if isinstance(data, list) else []
 
@@ -40,18 +44,18 @@ def main() -> None:
         return
     left = []
     # Newest first by default, so this run's deployment is on the first page.
-    for deployment in rows(uip("solution", "deploy", "list", "--limit", "200")):
+    for deployment in rows(uip("solution", "deploy", "list", "--limit", "200"), "deployments", left):
         name = deployment.get("Name") or ""
         if uuid8 not in name and uuid8 not in (deployment.get("PackageName") or ""):
             continue
         if uip("solution", "deploy", "delete", name, "--yes").get("Result") != "Success" \
                 and uip("solution", "deploy", "uninstall", name, "--yes").get("Result") != "Success":
             left.append(f"deployment {name}")
-    for package in rows(uip("solution", "packages", "list", "--name", uuid8)):
+    for package in rows(uip("solution", "packages", "list", "--name", uuid8), "packages", left):
         name, version = package.get("Name") or "", package.get("LatestVersion") or ""
         if uuid8 in name and version and uip("solution", "packages", "delete", name, version, "--yes").get("Result") != "Success":
             left.append(f"package {name} {version}")
-    print(f"FAILED to delete, still on the tenant: {left}" if left else f"deleted everything named with {uuid8}")
+    print(f"FAILED, may still be on the tenant: {left}" if left else f"deleted everything named with {uuid8}")
 
 
 if __name__ == "__main__":
