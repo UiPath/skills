@@ -349,18 +349,22 @@ SHIPPED_SKILL_SCRIPTS = [
         ' && node "/plugins/bundled/uipath-studio-web/skills/uipath-planner/scripts/case-sdd-check.mjs" "/sandbox/sdd.md"'
     ),
     "node /work/plugins/0/skills/uipath-planner/scripts/case-sdd-check.mjs sdd.md",
-    "python3 /work/plugins/0/skills/uipath-maestro-case/scripts/audit_caseplan.py P/caseplan.json",
-    "python3 uipath-maestro-case/scripts/audit_caseplan.py P/caseplan.json",
+    "node skills/uipath-planner/scripts/case-draft-parity.mjs P.draft.md P.md",
+    "node ~/.claude/plugins/uipath/skills/uipath-planner/scripts/check-genome.mjs process P-genome.md --profile strict",
 ]
 
+# The last four sit under a skill's `scripts/` folder but are not shipped check scripts.
 HELPER_SCRIPTS_AND_REDIRECTS = [
     "node build-caseplan.js",
     "python gen.py",
     "python3 fix.py P/caseplan.json",
     "node /sandbox/scripts/build.mjs",
-    "node /tmp/skills/uipath-x/scripts/build-caseplan.js",
     "echo '{}' > P/caseplan.json",
     "cat plan.json | tee tasks/registry-resolved.json",
+    "node /work/plugins/0/skills/uipath-planner/scripts/build-caseplan.js",
+    "node uipath-planner/scripts/build-caseplan.js",
+    "node /tmp/skills/uipath-x/scripts/build-caseplan.js",
+    "python3 /work/plugins/0/skills/uipath-maestro-case/scripts/audit_caseplan.py P/caseplan.json",
 ]
 
 

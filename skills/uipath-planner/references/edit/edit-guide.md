@@ -24,7 +24,9 @@ On a genome with a `Designed in:` line, a change to what the SDD holds — produ
 
 | Request | Update |
 |---|---|
+<!--skill-flavor:sdd-revised-row:start-->
 | "The SDD was revised: update the genome" (after a `design` revise, or from the user) | Read the SDD the `Designed in:` line links whole and redo [genome-from-sdd-guide.md](../author/genome-from-sdd-guide.md) items 3–6 against it: every section whose SDD content changed is rewritten, nothing else is. Then take the fingerprint again with `node "<SKILL_DIR>/scripts/sdd-fingerprint.mjs" "<SDD_PATH>"` (never `sha256sum`: the fingerprint leaves out the `Genome` row and covers every child SDD a solution lists), rewrite the `Designed in:` line ([genome-format-guide.md § Design Links](../shared/genome-format-guide.md)), and run `node "<SKILL_DIR>/scripts/check-genome.mjs" <component|process> "<GENOME_MD>" --profile strict` until it prints `OK` — the edit is not done before. A run that follows a `design` revise, or an unattended request, applies the edit without offering it; the closing summary names the sections changed |
+<!--skill-flavor:sdd-revised-row:end-->
 | "Findings from `uipath-genome`" (from the build's completion report, or the user forwarding it) | Apply each finding where it points: a genome deviation → the step the source contradicts, written as the build followed it unless the user rules otherwise; a retired skill name → the Build With row, from [skill-mapping-guide.md](../shared/skill-mapping-guide.md); a `Not covered` object to build → [extract-guide.md § Partial Re-extraction](../extract/extract-guide.md) |
 | "Write the SDD" (a genome with no SDD beside it, or one whose SDD the user wants written again) | The SDD from the genome ([sdd-from-genome-guide.md](../shared/sdd-from-genome-guide.md)); nothing in the genome changes |
 | "Apply the answers" (the user filled in the SDD's Action Required or the readiness file, answered in a reply or an interview ([interview-guide.md](../interview/interview-guide.md)), or `uipath-genome` sent them back) | [§ Applying the Answers](#applying-the-answers) |
@@ -83,7 +85,11 @@ On a genome with a `Designed in:` line, an item taken from the SDD's own design 
 
 After every edit, review what changed, and every component genome a process genome links that the edit touched, against [genome-format-guide.md § Writing Rules](../shared/genome-format-guide.md) before answering. An extracted genome also takes the Source Map checks [extract-guide.md](../extract/extract-guide.md) Step 6b runs against its source. Fix what breaks a rule.
 
-Then write the SDD beside the genome again, when there is one ([sdd-from-genome-guide.md](../shared/sdd-from-genome-guide.md) item 5; for a genome with a `Designed in:` line, its Action Required section, item 6). Then run the strict check on the edited genome ([SKILL.md](../../SKILL.md) § Check) — `node "<SKILL_DIR>/scripts/check-genome.mjs" <component|process> "<GENOME_MD>" --profile strict`, adding `--processes` and `--recordsets` when a partial re-extraction wrote the inventory files. The check also checks an SDD's fingerprint. Fix every `FAIL` and run it again, at most three rounds; a fix to the genome writes again the SDD sections it changes, then the fingerprint. When answering, name every `FAIL` left, and how many questions are still open — the SDD's Action Required, or the genome's open entries when it has no SDD — and how many are needed before the build.
+Then write the SDD beside the genome again, when there is one ([sdd-from-genome-guide.md](../shared/sdd-from-genome-guide.md) item 5; for a genome with a `Designed in:` line, its Action Required section, item 6).
+<!--skill-flavor:genome-strict-check:start-->
+Then run the strict check on the edited genome ([SKILL.md](../../SKILL.md) § Check) — `node "<SKILL_DIR>/scripts/check-genome.mjs" <component|process> "<GENOME_MD>" --profile strict`, adding `--processes` and `--recordsets` when a partial re-extraction wrote the inventory files. The check also checks an SDD's fingerprint. Fix every `FAIL` and run it again, at most three rounds; a fix to the genome writes again the SDD sections it changes, then the fingerprint.
+<!--skill-flavor:genome-strict-check:end-->
+When answering, name every `FAIL` left, and how many questions are still open — the SDD's Action Required, or the genome's open entries when it has no SDD — and how many are needed before the build.
 
 ## Back to the Build
 

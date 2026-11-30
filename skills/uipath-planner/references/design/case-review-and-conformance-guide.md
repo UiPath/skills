@@ -38,13 +38,20 @@ When a design was handed over by `uipath-maestro-case` ([sdd-writing-guide.md](s
 
 A case draft resumed by [sdd-writing-guide.md](sdd-writing-guide.md) Step 2 item 6 keeps every business element; these repairs are the only changes it makes on the way to the final SDD, beside the template's § Validation footer.
 
-Start the final as a copy of the draft (`cp <NAME>.draft.md <NAME>.md`, the draft kept), then upgrade it in place, block by block, with file edits. Never rebuild it by writing ranges of draft lines in chunks: a chunk boundary inside a table silently drops the rows after it. After every scripted rewrite, and before the checklist walk, run
+Start the final as a copy of the draft (`cp <NAME>.draft.md <NAME>.md`, the draft kept), then upgrade it in place, block by block, with file edits. Never rebuild it by writing ranges of draft lines in chunks: a chunk boundary inside a table silently drops the rows after it.
+<!--skill-flavor:draft-parity-check:start-->
+After every scripted rewrite, and before the checklist walk, run
 
 ```bash
 node "<SKILL_DIR>/scripts/case-draft-parity.mjs" "<NAME>.draft.md" "<NAME>.md"
 ```
 
-(`<SKILL_DIR>` is the folder holding planner's `SKILL.md`). It compares the stages in order with their kinds, the tasks under each stage, the Case Variables rows and every `=js:` expression, finds every comparator + amount policy (repair 3) without its `=js:` cell, and checks each Tasks table row's cell count and each `Role:` Recipient against its task's Persona; each `FAIL:` line is a defect your edits introduced — repair it in place from the draft and run it again until it prints `OK`. Then run `node "<SKILL_DIR>/scripts/case-sdd-check.mjs" "<NAME>.md"` the same way: it finds the template markers a stage or task block lost (`**Design Rationale:**`, `**Activation Mode:**`, `**Entry Condition:**`, `**Task envelope**`), a `**Type:**` outside the task types, an SLA Response Map row that breaks the template's cell rules, a Personas row off the template's six cells or permission keys, an action task's `**HITL Implementation:**` that is not `Action App: <title>` or names another task, and a Tasks-table Activation Mode that differs from its task block's. Repairs:
+(`<SKILL_DIR>` is the folder holding planner's `SKILL.md`). It compares the stages in order with their kinds, the tasks under each stage, the Case Variables rows and every `=js:` expression, finds every comparator + amount policy (repair 3) without its `=js:` cell, and checks each Tasks table row's cell count and each `Role:` Recipient against its task's Persona; each `FAIL:` line is a defect your edits introduced — repair it in place from the draft and run it again until it prints `OK`.
+<!--skill-flavor:draft-parity-check:end-->
+<!--skill-flavor:case-sdd-check-after-parity:start-->
+Then run `node "<SKILL_DIR>/scripts/case-sdd-check.mjs" "<NAME>.md"` the same way: it finds
+<!--skill-flavor:case-sdd-check-after-parity:end-->
+the template markers a stage or task block lost (`**Design Rationale:**`, `**Activation Mode:**`, `**Entry Condition:**`, `**Task envelope**`), a `**Type:**` outside the task types, an SLA Response Map row that breaks the template's cell rules, a Personas row off the template's six cells or permission keys, an action task's `**HITL Implementation:**` that is not `Action App: <title>` or names another task, and a Tasks-table Activation Mode that differs from its task block's. Repairs:
 
 1. `user-selected-stage` repair per [case-product-guide.md](case-product-guide.md) § Repairing a `user-selected-stage` lane; wording such as "any active case" means every primary stage.
 2. Every `=js:` expression in the draft appears verbatim in the output, inside the same owning task or stage block, with its field names, variable references, and output mapping intact — an equivalent-looking shorthand that drops an input, predicate, or intermediate field is a failure, not a simplification.
@@ -159,8 +166,10 @@ names only what to LOOK AT.
      row (Marks `Yes`, IF set) — the exit always wins and the stage never completes.
  29. The Case-Level SLA and every stage SLA expressed in minutes lie within 15–1000, and no stage SLA
      exceeds the case-level SLA.
+<!--skill-flavor:mechanical-gates:start-->
  Mechanical gate — the template markers, the task types and the SLA Response Map rows PASS only after `case-sdd-check.mjs` prints `OK`; quote that line
  Draft parity (finalizing a draft only) — items 20, 30, 31 and 32 PASS only after `case-draft-parity.mjs` prints `OK`; quote that line
+<!--skill-flavor:mechanical-gates:end-->
  30. The ordered stage and task inventory equals the draft's — names verbatim, only letter prefixes renumbered —
      and every Case Variables row of the draft is in the final with its name and type; count the rows in both.
      Every stage keeps its draft kind: a draft primary stage (`### Stage <N>:`) stays `**Stage Kind:** primary`

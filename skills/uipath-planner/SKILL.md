@@ -94,19 +94,18 @@ node "<SKILL_DIR>/scripts/case-sdd-check.mjs" --draft "<NAME>.draft.md"   # Case
 ```
 <!--skill-flavor:sdd-check-commands:end-->
 
+<!--skill-flavor:genome-check-commands:start-->
 Genome:
 
 ```bash
 node "<SKILL_DIR>/scripts/check-genome.mjs" <component|process> "<GENOME_MD>" --profile strict
 ```
 
-`<SKILL_DIR>` is the folder holding this `SKILL.md`; the level argument is the one the genome's first-line marker names. A process genome's check covers every component genome its Components table links. An extracted genome checked against its source export adds `--processes "<INVENTORY_JSON>" --recordsets "<RECORDSETS_JSON>"` (both together; the two files the framework migration pack's `data` command writes). Exit 0 passes; exit 1 prints one `FAIL:` line per finding; exit 2 is a usage error — fix the command, never the genome. A hand-run check whose level argument is not the marker's level reports the marker as missing: run it again with the marker's level — that `FAIL` is not a genome finding.
-<!--skill-flavor:genome-check-unavailable:start-->
-`node` missing → say the check did not run.
-<!--skill-flavor:genome-check-unavailable:end-->
+`<SKILL_DIR>` is the folder holding this `SKILL.md`; the level argument is the one the genome's first-line marker names. A process genome's check covers every component genome its Components table links. An extracted genome checked against its source export adds `--processes "<INVENTORY_JSON>" --recordsets "<RECORDSETS_JSON>"` (both together; the two files the framework migration pack's `data` command writes). Exit 0 passes; exit 1 prints one `FAIL:` line per finding; exit 2 is a usage error — fix the command, never the genome. A hand-run check whose level argument is not the marker's level reports the marker as missing: run it again with the marker's level — that `FAIL` is not a genome finding. `node` missing → say the check did not run.
 
 - **`check`** runs it and reports each `FAIL` with the section it names; it changes nothing. A fix the user then asks for is an `edit`.
 - **`author`, `extract` and `edit`** run it on every genome they wrote or changed, fix every `FAIL` and run it again — at most three rounds; a `FAIL` left after the third is named in the closing summary.
+<!--skill-flavor:genome-check-commands:end-->
 
 ## Reference Navigation
 

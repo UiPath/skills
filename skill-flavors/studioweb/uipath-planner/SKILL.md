@@ -15,13 +15,22 @@ Studio Web has no task tools, so create no tasks: the host derives the task list
 <!--skill-flavor:host-tools-task-list:end-->
 
 <!--skill-flavor:sdd-check-rule:start-->
-10. **Check every SDD by reading it.** The § Check SDD scripts do not run in Studio Web: the shell's `node` is a QuickJS sandbox that cannot open this skill's `scripts/` files, so never call them. Before the turn ends, read every SDD file `design` writes or changes, a `*.draft.md` included, against its template and repair what differs — also when the request says not to validate or polish it: those words set how much detail the blocks carry, never whether the template's mechanical rules hold.
+10. **No turn ends on an SDD that § Check has not covered.** Every SDD file `design` writes or changes, a `*.draft.md` included, gets its § Check before the turn ends — also when the request says not to validate or polish it: those words set how much detail the blocks carry, never whether the template's mechanical rules hold.
 <!--skill-flavor:sdd-check-rule:end-->
 
 <!--skill-flavor:sdd-check-commands:start-->
-SDD — the check scripts do not run in Studio Web (Critical Rule 10): check each SDD file written or changed by reading it against its template.
+SDD — the check scripts (`scope-check.mjs`, `case-sdd-check.mjs`, `case-draft-parity.mjs`) do not run in Studio Web: the shell's `node` cannot open this skill's `scripts/` files, so never call them. Do each check that applies by reading every SDD file written or changed, and repair what differs:
+
+- **Scope check** (every SDD) — the `## Recommended Scope` block carries its `Blocked by platform:` line, which names Maestro on Automation Suite older than 2.2510.2, and its `Need profile:` line; an RPA SDD's §11 carries its `### Project Mode Decision` table.
+- **Case SDD check** (a Case Management SDD or `*.draft.md`) — the file has every heading and marker that [case-sdd-template.md](assets/templates/case-sdd-template.md) gives its stage and task blocks, and every `**Type:**` is `Stage` or one of the template's task types.
+- **Draft parity check** (a finalized Case draft) — the final keeps the draft's stages in order with their kinds, the tasks under each stage, the Case Variables rows and every `=js:` expression.
+
+Where a guide waits for a check to print `OK`, this reading is the check; where it asks to quote that line, write `checked by reading`.
 <!--skill-flavor:sdd-check-commands:end-->
 
-<!--skill-flavor:genome-check-unavailable:start-->
-In Studio Web this check does not run: the shell's `node` cannot open this skill's `scripts/` files. Never call it — `check`, `author`, `extract` and `edit` say the check did not run.
-<!--skill-flavor:genome-check-unavailable:end-->
+<!--skill-flavor:genome-check-commands:start-->
+Genome — the strict check (`check-genome.mjs`) does not run in Studio Web, for the same reason: never call it.
+
+- **`check`** says that the strict check does not run in Studio Web; it changes nothing.
+- **`author`, `extract` and `edit`** review every genome they wrote or changed against [genome-format-guide.md § Writing Rules](references/shared/genome-format-guide.md), fix what breaks a rule, and say in the closing summary that the strict check did not run.
+<!--skill-flavor:genome-check-commands:end-->

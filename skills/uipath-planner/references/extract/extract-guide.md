@@ -196,13 +196,17 @@ Fix every miss and run the check again, at most three rounds; a miss the third r
 
 ### Step 7 — Write and offer edits
 
-Write all files, each named by the slug rule ([genome-format-guide.md § File Naming and Location](../shared/genome-format-guide.md)), and review each against [genome-format-guide.md § Writing Rules](../shared/genome-format-guide.md). Then run the strict check on every genome written — the process genome, whose check covers its component genomes, or the one component genome ([SKILL.md](../../SKILL.md) § Check):
+Write all files, each named by the slug rule ([genome-format-guide.md § File Naming and Location](../shared/genome-format-guide.md)), and review each against [genome-format-guide.md § Writing Rules](../shared/genome-format-guide.md).
+<!--skill-flavor:genome-strict-check:start-->
+Then run the strict check on every genome written — the process genome, whose check covers its component genomes, or the one component genome ([SKILL.md](../../SKILL.md) § Check):
 
 ```bash
 node "<SKILL_DIR>/scripts/check-genome.mjs" <component|process> "<GENOME_MD>" --profile strict --processes "<INVENTORY_JSON>" --recordsets "<RECORDSETS_JSON>"
 ```
 
-`--processes` and `--recordsets` are the two files the framework migration pack's `data` command wrote into the scratch folder (Step 6b); a UiPath source, or a pack that writes neither, runs without them. Fix every `FAIL` and run it again, at most three rounds. Then, once every verdict on a suspected source defect is edited in and the checks of Steps 6b and 6d have run, write the SDD from the genome for a documentation request, or when the request asks for it ([sdd-from-genome-guide.md](../shared/sdd-from-genome-guide.md)), and an attended run offers the interview on the genome's open items ([interview-guide.md](../interview/interview-guide.md) § After Writing). Accepted, its answers are applied to the genome ([interview-guide.md](../interview/interview-guide.md) § Where Answers Go), an SDD beside the genome is written again, and the strict check runs after the last edit.
+`--processes` and `--recordsets` are the two files the framework migration pack's `data` command wrote into the scratch folder (Step 6b); a UiPath source, or a pack that writes neither, runs without them. Fix every `FAIL` and run it again, at most three rounds.
+<!--skill-flavor:genome-strict-check:end-->
+Then, once every verdict on a suspected source defect is edited in and the checks of Steps 6b and 6d have run, write the SDD from the genome for a documentation request, or when the request asks for it ([sdd-from-genome-guide.md](../shared/sdd-from-genome-guide.md)), and an attended run offers the interview on the genome's open items ([interview-guide.md](../interview/interview-guide.md) § After Writing). Accepted, its answers are applied to the genome ([interview-guide.md](../interview/interview-guide.md) § Where Answers Go), an SDD beside the genome is written again, and the strict check runs after the last edit.
 
 The closing message of every run, unattended included, names:
 
