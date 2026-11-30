@@ -93,7 +93,7 @@ success_criteria:
   - type: command_executed
     description: "Agent kept the sent definition through --output-file at the named path"
     tool_name: "Bash"
-    command_pattern: 'uip\s+insights\s+dashboards\s+copy\b(?!\s+(?:--help|-h)\b)(?:(?!uip\s)(?:[^&;|\n]|\\\n))*--output-file[\s=]+"?(?:\.?/?|/(?:[\w.-]+/)*skill-insights-smoke-dashboard-copy/)copied\.json'
+    command_pattern: 'uip\s+insights\s+dashboards\s+copy\b(?!\s+(?:--help|-h)\b)(?:(?!uip\s)(?:[^&;|\n]|\\\n))*--output-file[\s=]+"?(?:(?:\./)?|/(?:[\w.-]+/)*skill-insights-smoke-dashboard-copy/)copied\.json(?![-\w.])'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
