@@ -43,7 +43,7 @@ DC_NS = "http://www.omg.org/spec/DMN/20180521/DC/"
 # library the CLI pins, because a user sees the designer: a diagram that is clear at the pinned
 # width and collides at the designer's is a collision they would see.
 DRAWN_SIZE = {"decision": (288, 96), "inputData": (240, 96),
-              "businessKnowledgeModel": (224, 96), "textAnnotation": (224, 64)}
+              "businessKnowledgeModel": (224, 96), "knowledgeSource": (224, 96), "textAnnotation": (224, 64)}
 
 LOAN_PROJECT = "LoanRules"
 LOAN_INPUTS = {"creditScore": "number", "income": "number", "loanAmount": "number"}
@@ -80,11 +80,12 @@ REQUIREMENT_HOLDER = {
     "requiredInput": "informationRequirement",
     "requiredDecision": "informationRequirement",
     "requiredKnowledge": "knowledgeRequirement",
+    "requiredAuthority": "authorityRequirement",
 }
 
 
 def required(element: ET.Element, kind: str) -> list[str]:
-    """Ids the element requires; `kind` is `requiredInput`, `requiredDecision` or `requiredKnowledge`."""
+    """Ids the element requires; `kind` is `requiredInput`, `requiredDecision`, `requiredKnowledge` or `requiredAuthority`."""
     holder = REQUIREMENT_HOLDER[kind]
     return [(e.get("href") or "").lstrip("#")
             for e in element.findall(f"dmn:{holder}/dmn:{kind}", NS)]
@@ -227,8 +228,8 @@ def answering_cell(decision: ET.Element, inputs: dict) -> str:
         fail(f"decision {decision.get('name')!r} carries neither a table nor a literal expression")
     policy = table.get("hitPolicy", "UNIQUE")
     # COLLECT and RULE ORDER answer with every matching row, so the first one is not the answer.
-    # `rules_check.evaluate` refuses them too; this path has to agree or a COLLECT table would be
-    # graded on a row that is only part of what it returns.
+    # `rules_check.evaluate` answers COLLECT with the list of every match, but this path returns the
+    # one FEEL cell that answers, so a multi-row policy would be graded on only part of its answer.
     if policy not in ("FIRST", "UNIQUE", "ANY"):
         fail(f"decision {decision.get('name')!r} has hit policy {policy}, which answers with more "
              f"than one row; this check grades a decision that answers with one value")
@@ -386,8 +387,13 @@ def check_graph_cases(root: ET.Element, cases: list) -> None:
                 fail(f"no decision table returns an output named {name} that this check can evaluate; "
                      f"a literal expression, a call or a formula is graded by the engine "
                      f"(graph_check.py engine), not here")
-            if not same_value(actual[name], value):
-                fail(f"{inputs} returned {name}={actual[name]!r}, expected {value!r}")
+            got = actual[name]
+            # A list is a COLLECT result, whose order DMN leaves to the engine: compare it as a
+            # multiset, as `rules_check.check_cases` does.
+            if isinstance(got, list) and isinstance(value, list):
+                got, value = sorted(got, key=repr), sorted(value, key=repr)
+            if not same_value(got, value):
+                fail(f"{inputs} returned {name}={actual[name]!r}, expected {expected[name]!r}")
 
 
 def requires(root: ET.Element, decision: ET.Element, upstream: ET.Element) -> bool:
@@ -426,12 +432,18 @@ def check_whole_file_contract(project: Path, dmn_file: Path, inputs: dict, outpu
                 fail(f"entry-points.json has no {json_type} {kind} {name}; run `uip rules refresh`")
 
 
-def check_entry_points_kept(project: Path, fixture: Path) -> None:
-    """Every entry point the fixture published keeps its filePath and uniqueId, so bound consumers still resolve."""
+def check_entry_points_kept(project: Path, fixture: Path, removed: str | None = None) -> None:
+    """Every entry point the fixture published keeps its filePath and uniqueId, so bound consumers still resolve.
+
+    `removed` names the one entry point whose decision the edit deleted: it must be gone, not kept.
+    """
     before = json.loads((fixture / "entry-points.json").read_text(encoding="utf-8"))["entryPoints"]
     after = {e.get("filePath"): e.get("uniqueId") for e in read_entry_points(project)}
     for entry in before:
-        if after.get(entry["filePath"]) != entry["uniqueId"]:
+        if entry["filePath"] == removed:
+            if removed in after:
+                fail(f"entry point {removed} survives its decision; run `uip rules refresh`")
+        elif after.get(entry["filePath"]) != entry["uniqueId"]:
             fail(f"entry point {entry['filePath']} is gone or has a new uniqueId; consumers bound to it would break")
 
 
@@ -606,6 +618,13 @@ def engine_outputs(project: Path, inputs: dict) -> dict:
 
 def grade_engine() -> None:
     project = find_project(LOAN_PROJECT)
+    # The file, before the engine. `lifecycle/import_and_debug` grades on this mode and a
+    # `uip rules debug` command pattern and nothing else, so it was the one task that never went
+    # through `load_graph` -- and a two-decision rule marked `decision-table` passed every
+    # criterion while opening in the wrong editor. It also brings this task the profile every
+    # other task already applies: one `.dmn`, no unsupported element, and each decision's logic a
+    # table or a literal expression.
+    load_graph(project)
     for inputs, expected in ENGINE_CASES:
         actual = engine_outputs(project, inputs)
         for name, value in expected.items():

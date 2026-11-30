@@ -27,7 +27,8 @@
 //           rows the transactional shape allows, split options named by letter with only their Requires and Changes cells,
 //           complete for every unit and alternative unit, a decided flow's too, a `Decided:` project chain on option B only and naming two
 //           or more projects, retry and consecutive-failure stop; step table cells
-//           holding references only; Open Decisions entries open, decided or withdrawn and numbered without a gap,
+//           holding references only; Open Decisions entries open, decided or withdrawn, each leading with its own
+//           question, and numbered without a gap,
 //           every `*[Inferred]*` mark naming an open entry or a Configuration Question that exists (`*[Inferred: D3]*`,
 //           `process D3`, `CQ2`), a withdrawn configuration question kept in place, an entry withdrawn as Configuration Question <n> with a line marked
 //           `*[Inferred: CQ<n>]*`; Platform Dependencies' tables
@@ -38,7 +39,9 @@
 //           row in the Source Map of a process or standalone component genome; a `Designed in:` line carrying its
 //           `sdd-sha256` fingerprint, linking an SDD that can be read (a solution root with every child SDD it
 //           lists) and still has that fingerprint, and a component genome carrying its SDD's Action Required items; an SDD written from the genome (`<slug>-sdd.md`, a process
-//           genome's `<slug>-solution-sdd.md`) whose `Genome` row carries the genome's current genome-sha256.
+//           genome's `<slug>-solution-sdd.md`) whose `Genome` row carries the genome's current genome-sha256; a component
+//           genome's SDD, designed or written from it, whose Action Required asks each open entry (a reading may be
+//           left out) and each Configuration Question under the genome's id.
 //
 // Export check (--processes and --recordsets, both required together):
 //   --processes   a list of {"id", "name", "recordset" (name or null), "calls": [{"calleeId", "recordset"}]}
@@ -73,7 +76,7 @@ export const OPERATE_SKILLS = new Set([ // allowed in Platform Dependencies / De
   "uipath-platform", "uipath-tasks", "uipath-test", "uipath-admin", "uipath-insights",
   "uipath-troubleshoot", "uipath-governance", "uipath-review", "uipath-planner", "uipath-aops",
   "uipath-automationhub", "uipath-feedback",
-  "uipath-activity-migrator", "uipath-bundles", "uipath-vertical-solutions",
+  "uipath-activity-migrator", "uipath-bundles", "uipath-extension", "uipath-vertical-solutions",
 ]);
 const RETIRED_SKILLS = ["uipath-rpa-workflows", "uipath-coded-workflows", "uipath-coded-agents"];
 // the skill a genome's preamble routes its build to
@@ -101,6 +104,7 @@ export const DECISION_TIERS = ["business outcome", "run behaviour", "reading", "
 const OPEN_ENTRY = new RegExp(`\\((?:${DECISION_TIERS.join("|")}); answered by: `);
 const DECIDED_ENTRY = /\(decided \d{4}-\d{2}-\d{2}: /;
 const WITHDRAWN_ENTRY = /\(withdrawn: /;
+const ENTRY_STATE = new RegExp(`${OPEN_ENTRY.source}|${DECIDED_ENTRY.source}|${WITHDRAWN_ENTRY.source}`);
 const NO_DECISIONS = "No open decisions";
 // `*[Inferred]*`, `*[Inferred: D3]*`, `*[Inferred: process D3]*`, `*[Inferred: CQ2]*`
 const INFERRED_MARK = /\*\[Inferred(?::\s*([^\]]*))?\]\*/g;
@@ -413,6 +417,10 @@ function checkOpenDecisions(text, r, processEntries = null, namedElsewhere = new
   for (const [num, status] of entries) {
     if (status === "malformed") r.strict(`Open Decisions entry ${num} is none of '({tier}; answered by: …', '(decided YYYY-MM-DD: …' or '(withdrawn: …' — tiers: ${DECISION_TIERS.join(", ")}`);
   }
+  for (const [, num, entry] of section.matchAll(/^(\d+)\. (.*)$/gm)) {
+    const state = entry.search(ENTRY_STATE);
+    if (state >= 0 && !/[A-Za-z]/.test(entry.slice(0, state))) r.strict(`Open Decisions entry ${num} has no question before its parenthesis: an entry keeps its own question and number when decided or withdrawn, one entry per point — '${num}. {Question}? (decided YYYY-MM-DD: {the answer})'`);
+  }
   const questions = new Set([...sectionBody(text, "Configuration Questions").matchAll(/^(\d+)\. /gm)].map((m) => Number(m[1])));
   const unnamed = [];
   for (const [mark, target] of text.matchAll(INFERRED_MARK)) {
@@ -457,6 +465,56 @@ function checkDesignedIn(path, text, level, r) {
   if (hasItems && !/\(SDD \[(?:SME REVIEW|DEFAULT)\]/.test(text) && !openDecisions(text).size) {
     r.strict(`${m[1]} has Action Required items and the genome carries none: write each as an Open Decisions entry and its marked line, *[Inferred: D<n>]* (SDD [SME REVIEW]: <note>); an operator setting as a Configuration Question, its entry 'withdrawn: asked as Configuration Question <n>' and its line marked *[Inferred: CQ<n>]*`);
   }
+  checkActionRequiredIds(sdd, text, r);
+}
+
+// an Action Required item asks a genome question when the two share at least half the words of the longer
+const SAME_QUESTION = 0.5;
+const STOP_WORDS = new Set(["the", "and", "for", "which", "what", "does", "how", "are", "its", "with", "that", "this",
+  "from", "when", "into", "per", "can", "any", "has", "was", "who", "why", "where", "should", "there", "their"]);
+const ITEM_HEADING = /^\*\*((?:D|CQ)\d+)(?:[.:]|\s+[—–-])(?:\*\*)?\s+(.*)$/gm;
+const ITEM_TAIL = new RegExp(`\\s+\\((?:setting|constant|${DECISION_TIERS.join("|")})\\b.*$`);
+const OPEN_QUESTION = new RegExp(`^(\\d+)\\. (.*?) \\((${DECISION_TIERS.join("|")}); answered by: `, "gm");
+const CONFIGURATION_QUESTION = /^(\d+)\. (.*?) \((?:setting|constant); default: /gm;
+
+function contentWords(text) {
+  return new Set(text.toLowerCase().replace(/[^a-z0-9]+/g, " ").split(" ")
+    .filter((w) => w.length > 2 && !STOP_WORDS.has(w)).map((w) => (w.length > 3 ? w.replace(/s$/, "") : w)));
+}
+
+function asksSame(a, b) {
+  const [x, y] = [contentWords(a), contentWords(b)];
+  const shared = [...x].filter((w) => y.has(w)).length;
+  return shared / (Math.max(x.size, y.size) || 1) >= SAME_QUESTION;
+}
+
+/** The genome's open entries and Configuration Questions that an SDD's Action Required asks under another id or
+ * not at all, as { id, question, asked: the item headings under that id }. A reading may sit in the build's
+ * application checklist instead of an item, so it is not required; an Action Required holding no `**D<n>.` or
+ * `**CQ<n>.` item (a Case Management SDD's review table) is not checked. */
+export function misplacedItems(sddText, genomeText) {
+  const items = new Map();
+  for (const [, id, heading] of sectionBody(sddText, "Action Required").matchAll(ITEM_HEADING)) {
+    items.set(id, [...(items.get(id) ?? []), heading.replace(/\*\*/g, "").replace(ITEM_TAIL, "").trim()]);
+  }
+  if (!items.size) return [];
+  const wanted = [];
+  for (const [, n, question, tier] of sectionBody(genomeText, "Open Decisions").matchAll(OPEN_QUESTION)) {
+    if (tier !== "reading") wanted.push([`D${n}`, question]);
+  }
+  for (const [, n, question] of sectionBody(genomeText, "Configuration Questions").matchAll(CONFIGURATION_QUESTION)) wanted.push([`CQ${n}`, question]);
+  return wanted.filter(([id, question]) => !(items.get(id) ?? []).some((h) => asksSame(question, h)))
+    .map(([id, question]) => ({ id, question, asked: items.get(id) ?? [] }));
+}
+
+/** strict: a component genome's SDD, designed or written from it, asks each open entry and Configuration Question
+ * under the genome's id in its Action Required, so an answer written beside an id lands on that entry. */
+function checkActionRequiredIds(sdd, text, r) {
+  let misplaced;
+  try { misplaced = misplacedItems(read(sdd), text); } catch { return; }
+  if (!misplaced.length) return;
+  const each = misplaced.map(({ id, question, asked }) => `${id} "${question}" ${asked.length ? `is asked as "${asked.join('" / "')}"` : "has no item"}`);
+  r.strict(`${baseName(sdd)}: Action Required asks ${misplaced.length} of the genome's open entries and Configuration Questions under another id or not at all; write it again from the genome, each under the genome's id: ${each.join("; ")}`);
 }
 
 const GENOME_ROW = /^\|\s*\*\*Genome\*\*\s*\|[^\n]*?\bgenome-sha256\s+([0-9a-f]{64})\b/m;
@@ -468,6 +526,7 @@ function checkWrittenSdd(path, text, level, r) {
   const slug = baseName(path).replace(/-genome\.md$/i, "");
   const sdd = join(dirname(path), `${slug}${level === "process" ? "-solution" : ""}-sdd.md`);
   if (!existsSync(sdd)) return;
+  if (level === "component") checkActionRequiredIds(sdd, text, r);
   const row = read(sdd).match(GENOME_ROW);
   if (!row) { r.strict(`${baseName(sdd)} beside the genome has no 'Genome' handoff row carrying its genome-sha256 fingerprint`); return; }
   let current;
