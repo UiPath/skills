@@ -1,0 +1,50 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "orders",
+    "kind": "ontology",
+    "apiVersion": "ontology.uipath.com/v1",
+    "dependencies": [
+      {
+        "kind": "Entity",
+        "name": "Customer"
+      },
+      {
+        "kind": "Entity",
+        "name": "SalesOrder"
+      }
+    ],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "name": "orders",
+      "displayName": "orders",
+      "entities": [
+        {
+          "name": "Customer",
+          "key": "13644237-7e4e-49f1-b5d6-23f74464a440"
+        },
+        {
+          "name": "SalesOrder",
+          "key": "f2186ed6-392e-4a08-8a86-b660b4d2b4da"
+        }
+      ],
+      "fileReference": "ontology.orders.zip",
+      "fileName": "orders.zip",
+      "ontologyManifest": "{\n  \"formatVersion\": 1,\n  \"name\": \"orders\",\n  \"displayName\": \"orders\",\n  \"artifacts\": [\n    {\n      \"fileName\": \"orders-context.json\",\n      \"type\": \"context\",\n      \"mediaType\": \"application/json\",\n      \"sizeBytes\": 471,\n      \"checksum\": \"1ac37de5f22c2f38d85029b7185646cc3778d2bed960a8e0974ad786d688c710\"\n    },\n    {\n      \"fileName\": \"orders-mapping.yarrrml.yml\",\n      \"type\": \"mapping\",\n      \"mediaType\": \"application/yaml\",\n      \"sizeBytes\": 1399,\n      \"checksum\": \"27f40658b21b2149591e2f306d68136db164f93c44638e19ea6f5d8c4187c3f2\"\n    },\n    {\n      \"fileName\": \"orders-summary.json\",\n      \"type\": \"summary\",\n      \"mediaType\": \"application/json\",\n      \"sizeBytes\": 325,\n      \"checksum\": \"faa428315095dfbd6837ff937d9c4ffa741cd704d523b2f3c56334fc8016e36f\"\n    },\n    {\n      \"fileName\": \"orders.ofn\",\n      \"type\": \"schema\",\n      \"mediaType\": \"text/owl-functional\",\n      \"sizeBytes\": 2168,\n      \"checksum\": \"8f5456b0116da214d9d27e64f18afd535caab4f60d5ce6c4224bb7e8e870e8a4\"\n    }\n  ]\n}\n"
+    },
+    "locks": [],
+    "key": "498faba7-3598-4392-921e-2b5939e778d0",
+    "files": [
+      {
+        "key": "ontology.orders.zip",
+        "name": "orders.zip",
+        "kind": "ontology"
+      }
+    ]
+  }
+}

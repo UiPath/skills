@@ -20,6 +20,11 @@
     check_ontology.py fieldtype <SOLUTION_DIR> <ENTITY> <FIELD:TYPE…>
                                                        offline: each FIELD of the built entity has display type TYPE
                                                        (File, ChoiceSetSingle, Relationship, Basic…)
+    check_ontology.py operations <SOLUTION_DIR> <NAME> <OPERATION:KIND…>
+                                                       offline: `uip ont operations list` shows each OPERATION with
+                                                       KIND (READ, WRITE) and state current, the ontology's zip holds
+                                                       operations/<OPERATION>.js, every source imports only
+                                                       defineOperation, and the schema marks a class key
 
 Exit 0 on pass; exit 1 prints the reason. UIP_CLI overrides the `uip` binary (a JS entry point runs with node).
 """
@@ -29,6 +34,7 @@ import os
 import re
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 GUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
@@ -229,7 +235,37 @@ def check_choiceset(solution: Path, choice_set: str, expected: list[str]):
     print(f"OK: {choice_set} holds {', '.join(expected)}")
 
 
+def check_operations(solution: Path, name: str, wanted: list[str]):
+    listed = uip("ont", "operations", "list", "--ontology", name, "--local", "--solution-folder", str(solution))
+    rows = {field(r, "name"): r for r in listed.get("Data") or [] if isinstance(r, dict)}
+    if listed.get("Result") != "Success":
+        fail(f"operations list: {json.dumps(listed)[:2000]}")
+    zips = sorted((solution / "resources/files/ontology").glob(f"{name}*.zip"))
+    if len(zips) != 1:
+        fail(f"expected one {name} zip under resources/files/ontology, found {[z.name for z in zips]}")
+    with zipfile.ZipFile(zips[0]) as z:
+        entries = set(z.namelist())
+        schema = next((z.read(n).decode() for n in sorted(entries) if n.endswith(".ofn")), "")
+    for item in wanted:
+        operation, _, kind = item.partition(":")
+        row = rows.get(operation)
+        if row is None or field(row, "kind") != kind or field(row, "state") != "current":
+            fail(f"{operation}: expected {kind} and state current, got {row}")
+        if f"operations/{operation}.js" not in entries:
+            fail(f"{zips[0].name} has no operations/{operation}.js: {sorted(entries)}")
+    for source in sorted((solution / ".ontology-operations" / name).glob("*.ts")):
+        for line in re.findall(r"^import .*$", source.read_text(), re.M):
+            if not re.fullmatch(r"""import \{ defineOperation \} from ["']@uipath/ontology-operations["'];?""", line.strip()):
+                fail(f"{source.name} imports more than defineOperation: {line}")
+    if not re.search(r'AnnotationAssertion\(:datatype\s+\S+\s+"key"\)|HasKey\(', schema):
+        fail("the schema in the zip marks no class key")
+    print(f"OK: {', '.join(wanted)} are current and compiled into {zips[0].name}")
+
+
 def main():
+    if len(sys.argv) >= 5 and sys.argv[1] == "operations":
+        check_operations(Path(sys.argv[2]).resolve(), sys.argv[3], sys.argv[4:])
+        return
     if len(sys.argv) >= 4 and sys.argv[1] == "classes":
         folder, name, rest = Path(sys.argv[2]).resolve(), sys.argv[3], sys.argv[4:]
         count = None
