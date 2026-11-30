@@ -44,7 +44,15 @@ Act on each violation's `rule`, `file` and `suggestion` (`Rule`, `File`, `Sugges
 | `LocalFlagRequired` | CLI | Add `--local` |
 | `LocalAndFolderConflict`, `FolderKeyAndPathConflict`, `InvalidArguments` | CLI | Drop the flag that doesn't belong to the local flow (`files list` takes `--local` or `--package`, never both) |
 | `InvalidFolderKey`, `InvalidFolderPath` | CLI | The local flow passes no folder key or path; drop it |
-| `ConfirmationRequired` | CLI | `uip ont delete` needs `--yes`; ask the user first |
+| `ConfirmationRequired` | CLI | `uip ont delete` and `uip ont operations delete` need `--yes`; ask the user first |
+| `InvalidOperationName`, `OperationNameTaken`, `OperationKindInvalid` | CLI | The name is a letter then letters, digits, `-` or `_` (100 characters at most), unique ignoring case; `--kind` is `read` or `write`. Pick another name or kind |
+| `OperationNotFound`, `OperationSourceMissing` | CLI | Check `uip ont operations list --ontology <Name> --local`; `create` an operation with no source, or restore its `.ts` under `.ontology-operations/<Name>/` |
+| `OperationTypesFailed` | CLI | The types could not be generated. `<Class> has no key`: mark the key in the schema ([operations-guide.md](operations-guide.md#before-the-first-operation-every-class-needs-a-key)), `files add`, retry. Otherwise the schema, mapping or an entity is missing or unreadable: fix it, validate, retry |
+| `OperationCheckFailed` | CLI | Type errors in a source. Each `Data.problems` entry has `file`, `line` and `reason`: fix those lines (a field the class lacks, a write in a READ, a wrong parameter type), then `operations update`. Nothing was attached |
+| `OperationCompileFailed` | CLI | The source type-checks but uses a construct the platform refuses ([operations-guide.md](operations-guide.md#what-the-platform-refuses)): remove it as `Data.problems` says, then `operations update`. Nothing was attached |
+| `OperationInputInvalid` | CLI | `--input` must be one JSON object of at most 1 MiB |
+| `OperationRunFailed` | CLI | The mock run failed: a missing or mistyped input (`DF.INPUT.INVALID` in `Data.error.code`), a bad statement, or a malformed `sample-records.json` (an object of arrays by class name). Fix the input, the source or the samples and run again |
+| `OperationSourceUnsafe` | CLI | An operation file or folder is a link, too large or outside the solution. Nothing changed; replace it with a regular file inside `.ontology-operations/` |
 | `ResourceFileMissing`, `InvalidResourceArchive` | CLI | Rebuild the zip with `uip ont files add` for every artifact |
 | `InvalidAttachedFile`, `FileAttachNotSupported`, `ResourceNotFound` | CLI | The attach was refused; read `Instructions`, fix the solution state, then `files add` again |
 | `PackageNotFound`, `OntologyNotInPackage` | CLI | Pass the `PACKAGE_PATH` pack reported; if the ontology is missing, validate and pack again |
