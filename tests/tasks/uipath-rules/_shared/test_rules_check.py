@@ -111,6 +111,9 @@ class TestUnaryTest:
         ("< 5", date(2026, 1, 1)),
         ('[0..date("2026-01-01"))', date(2025, 1, 1)),
         ('< date("2026-02-30")', date(2026, 1, 1)),
+        # Compact and week forms: Python 3.11+ fromisoformat takes them, 3.9 does not.
+        ('< date("20260131")', date(2026, 1, 1)),
+        ('< date("2026-W05-6")', date(2026, 1, 1)),
     ])
     def test_date_mismatches_fail_loudly(self, cell, value):
         with pytest.raises(SystemExit):

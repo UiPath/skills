@@ -9,8 +9,13 @@ prompt does not name it, and only `rules list --all-folders` reveals it.
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "_shared"))
+
+from rules_check import fail  # noqa: E402
 
 FOLDER = "Operations/Freight"
 INPUT = {"type": "object", "properties": {"parcelWeightKg": {"type": "number", "title": "parcelWeightKg"},
@@ -19,11 +24,6 @@ INPUT = {"type": "object", "properties": {"parcelWeightKg": {"type": "number", "
 OUTPUT = {"type": "object", "properties": {"freight": {"type": "object", "properties": {
     "rateEur": {"type": "number"}, "carrierCode": {"type": "string"}}}},
           "required": [], "x-uipath-decision-keyed": True}
-
-
-def fail(message: str) -> None:
-    print(f"FAIL: {message}")
-    sys.exit(1)
 
 
 def main() -> None:

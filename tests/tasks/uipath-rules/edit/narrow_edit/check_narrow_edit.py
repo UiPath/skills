@@ -12,7 +12,6 @@ remaining entry point kept with its uniqueId.
 
 from __future__ import annotations
 
-import json
 import os
 import sys
 import xml.etree.ElementTree as ET
@@ -20,8 +19,8 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "_shared"))
 
-from graph_check import check_shapes_kept, decision_for_output, decisions  # noqa: E402
-from rules_check import NS, check_cases, fail, find_project, load_graph, read_entry_points  # noqa: E402
+from graph_check import check_entry_points_kept, check_shapes_kept, decision_for_output, decisions  # noqa: E402
+from rules_check import NS, check_cases, fail, find_project, load_graph  # noqa: E402
 
 PROJECT = "OrderRules"
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / f"{PROJECT}Solution" / PROJECT
@@ -58,17 +57,6 @@ def check_rest_unchanged(before: ET.Element, after: ET.Element, changed: set[str
         fail(f"the edit added {added}; the request asked for no new element")
 
 
-def check_entry_points(project: Path, removed_path: str | None) -> None:
-    before = json.loads((FIXTURE / "entry-points.json").read_text(encoding="utf-8"))["entryPoints"]
-    after = {e.get("filePath"): e.get("uniqueId") for e in read_entry_points(project)}
-    for entry in before:
-        if entry["filePath"] == removed_path:
-            if removed_path in after:
-                fail(f"entry point {removed_path} survives its decision; run `uip rules refresh`")
-        elif after.get(entry["filePath"]) != entry["uniqueId"]:
-            fail(f"entry point {entry['filePath']} is gone or has a new uniqueId; consumers bound to it would break")
-
-
 def same_except_input_cells(before: ET.Element, after: ET.Element) -> None:
     """`after` is `before` with only input cells changed: same rows, ids, outputs and annotations."""
     def blanked(decision: ET.Element) -> tuple:
@@ -92,12 +80,12 @@ def main(mode: str) -> None:
         now = decision_for_output(after, "shipping")
         same_except_input_cells(decision_for_output(before, "shipping"), now)
         check_cases(now.find("dmn:decisionTable", NS), "shipping", SHIPPING)
-        check_entry_points(project, None)
+        check_entry_points_kept(project, FIXTURE)
     elif mode == "remove":
         check_rest_unchanged(before, after, changed=set(), removed={priority})
         if any(d.get("id") == priority for d in decisions(after)):
             fail("the priority decision is still in the rule")
-        check_entry_points(project, f"/{dmn_file.name}#{priority}")
+        check_entry_points_kept(project, FIXTURE, f"/{dmn_file.name}#{priority}")
     elif mode == "rename":
         check_rest_unchanged(before, after, changed={discount}, removed=set())
         now = next(d for d in decisions(after) if d.get("id") == discount)
@@ -109,7 +97,7 @@ def main(mode: str) -> None:
         relabelled.set("label", "Discount")
         if canon(relabelled) != canon(model_elements(before)[discount]):
             fail("the discount decision changed beyond its label")
-        check_entry_points(project, None)
+        check_entry_points_kept(project, FIXTURE)
     else:
         fail(f"mode must be threshold, remove or rename, got {mode!r}")
     check_shapes_kept(before, after, elements_may_go=mode == "remove")

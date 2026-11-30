@@ -17,14 +17,13 @@ import sys
 import zipfile
 from pathlib import Path
 
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "_shared"))
+
+from rules_check import fail  # noqa: E402
+
 PROJECT = Path("Logistics") / "ShippingRules"
 FIXTURE = Path(__file__).resolve().parents[2] / "_fixtures" / "solution_with_rule" / PROJECT
 SKIP_DIRS = {"node_modules", ".venv", ".git", "_setup"}
-
-
-def fail(message: str) -> None:
-    print(f"FAIL: {message}")
-    sys.exit(1)
 
 
 def solution_zips() -> list[Path]:

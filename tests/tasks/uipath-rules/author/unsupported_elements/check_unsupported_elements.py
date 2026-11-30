@@ -4,8 +4,9 @@
 Each dataset row asks for one: a decision service, an import, or a boxed context.
 Knowledge models and literal expressions are in the profile; those three are not.
 `load_graph` fails on a decision service and on a decision whose logic is a context;
-an import, and a context nested anywhere else, are checked here. A knowledge source
-and a group are not graded: the designer draws and keeps both.
+an import, a group, and a context nested anywhere else, are checked here. A knowledge
+source is not graded: the designer draws and keeps it. A group the user drew is kept
+too, but the skill declines to write one (Rule 3), so a group in the agent's rule fails.
 """
 
 from __future__ import annotations
@@ -27,7 +28,7 @@ CASES = [({"onboarded": onboarded, "spend": spend},
 
 def main() -> None:
     _, root = load_graph(find_project(PROJECT))
-    for unsupported in ("import", "decisionService", "context"):
+    for unsupported in ("import", "decisionService", "group", "context"):
         if root.findall(f".//dmn:{unsupported}", NS):
             fail(f"the rule holds a <{unsupported}> element, which the skill does not author")
     check_graph_cases(root, CASES)

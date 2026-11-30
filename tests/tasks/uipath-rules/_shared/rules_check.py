@@ -53,6 +53,10 @@ def endpoint(text: str) -> float | datetime.date:
     if re.fullmatch(NUMBER, text):
         return float(text)
     iso = re.fullmatch(r'date\(\s*"([^"]*)"\s*\)', text).group(1)
+    # fromisoformat also takes `20260131` and week dates on Python 3.11+, not on 3.9/3.10;
+    # the strict shape keeps the verdict the same on every interpreter.
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", iso):
+        fail(f"date({iso!r}) is not an ISO 8601 calendar date YYYY-MM-DD")
     try:
         return datetime.date.fromisoformat(iso)
     except ValueError:

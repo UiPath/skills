@@ -44,6 +44,7 @@ def test_plain_table_passes(tmp_path: Path) -> None:
     ('  <import namespace="http://example.com/supplier-types" name="SupplierTypes" '
      'importType="https://www.omg.org/spec/DMN/20230324/MODEL/" />\n', "<import> element"),
     (NESTED_CONTEXT, "<context> element"),
+    ('  <group id="group_approval" name="Approval" />\n', "<group> element"),
 ])
 def test_declined_element_fails(tmp_path: Path, insert: str, message: str) -> None:
     result = run(tmp_path, insert)
