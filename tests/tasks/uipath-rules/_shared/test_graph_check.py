@@ -19,8 +19,8 @@ import graph_check as gc  # noqa: E402
 import rules_check as rc  # noqa: E402
 
 TASKS = Path(__file__).resolve().parent.parent
-FIXTURE = TASKS / "smoke" / "graph_extend_arranged" / "fixtures" / "LoanRules"
-BROKEN = TASKS / "smoke" / "graph_repair" / "fixtures" / "LoanRules"
+FIXTURE = Path(__file__).resolve().parent / "testdata" / "LoanRules"
+BROKEN = TASKS / "diagnose" / "repair_graph" / "fixtures" / "LoanRulesSolution" / "LoanRules"
 DMN = "Business rule.dmn"
 
 
@@ -163,8 +163,10 @@ class TestDiagram:
         # PO.Frontend DrdLayout.ts on main, after #8458. Ahead of the CLI on purpose: the
         # dmn-editor-utils the CLI pins still draws inputData 216 and a knowledge model 288,
         # so a file `uip rules format` wrote carries those and is right for its own layout.
+        # A knowledge source is DRD_KNOWLEDGE_WIDTH wide, like a knowledge model.
         assert gc.DRAWN_SIZE == {"decision": (288, 96), "inputData": (240, 96),
-                                 "businessKnowledgeModel": (224, 96), "textAnnotation": (224, 64)}
+                                 "businessKnowledgeModel": (224, 96), "knowledgeSource": (224, 96),
+                                 "textAnnotation": (224, 64)}
 
     def test_overlap_is_measured_at_the_drawn_size(self):
         # 200 apart clears a 180-wide box in the file but not the 288-wide card the designer draws.
@@ -633,8 +635,8 @@ class TestRedundantParentheses:
 
 class TestHitPolicyIsRespected:
     def test_a_collect_table_is_not_graded_on_one_row(self):
-        # COLLECT answers with every matching row, so the first is only part of the answer.
-        # `rules_check.evaluate` already refuses these policies; this path has to agree.
+        # COLLECT answers with every matching row, so the first is only part of the answer, and
+        # this path returns one answering cell.
         model = 'xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/"'
         decision = ET.fromstring(f'''<decision {model} name="freight">
           <decisionTable hitPolicy="COLLECT">
@@ -685,3 +687,100 @@ class TestFeelEqualityInsideAList:
 
     def test_lists_of_different_length_do_not_match(self):
         assert not gc.same_value([1], [1, 2])
+
+
+class TestTheEngineModeReadsTheFileFirst:
+    """`graph_check.py engine` is the only outcome grader of `lifecycle/import_and_debug`.
+
+    It called `find_project` and the engine and nothing else, so that task never went through
+    `load_graph` — and therefore never through `check_authoring_surface`. A two-decision rule
+    marked `decision-table` answered every engine case correctly and passed every criterion while
+    opening in the wrong editor. That task imports a two-decision file, so it is exactly where the
+    gap bit.
+    """
+
+    @pytest.fixture
+    def answered(self, monkeypatch):
+        """The engine answering every case correctly, so only the file checks can fail."""
+        monkeypatch.setattr(gc, "engine_outputs",
+                            lambda project, inputs: dict(
+                                next(e for i, e in gc.ENGINE_CASES if i == inputs)))
+
+    def test_a_correct_project_passes(self, project, answered, capsys):
+        gc.grade_engine()
+
+        assert "the engine returns the expected" in capsys.readouterr().out
+
+    def test_a_graph_marked_as_a_table_is_refused(self, project, answered, capsys):
+        # The defect, through this entry point: the values are right and the surface is not.
+        path = project / DMN
+        path.write_text(path.read_text(encoding="utf-8").replace(
+            f'surface="{rc.GRAPH_SURFACE}"', f'surface="{rc.TABLE_SURFACE}"'), encoding="utf-8")
+
+        with pytest.raises(SystemExit):
+            gc.grade_engine()
+
+        assert "holds several decisions" in capsys.readouterr().out
+
+    def test_the_engine_is_not_called_when_the_file_is_refused(self, project, monkeypatch):
+        # Reading the file first also means a tenant round trip is not spent on a rule the
+        # grader was going to refuse anyway.
+        called = []
+        monkeypatch.setattr(gc, "engine_outputs", lambda p, i: called.append(i) or {})
+        path = project / DMN
+        path.write_text(path.read_text(encoding="utf-8").replace(
+            f'surface="{rc.GRAPH_SURFACE}"', f'surface="{rc.TABLE_SURFACE}"'), encoding="utf-8")
+
+        with pytest.raises(SystemExit):
+            gc.grade_engine()
+
+        assert called == []
+
+
+class TestCollectOrder:
+    """A COLLECT list compares as a multiset here too, as `rules_check.check_cases` does."""
+
+    def test_reordered_collect_list_passes(self, monkeypatch):
+        monkeypatch.setattr(gc, "evaluate_graph", lambda root, inputs: {"band": ["High", "Medium"]})
+        gc.check_graph_cases(None, [({}, {"band": ["Medium", "High"]})])
+
+    def test_different_collect_list_fails(self, monkeypatch):
+        monkeypatch.setattr(gc, "evaluate_graph", lambda root, inputs: {"band": ["High", "High"]})
+        with pytest.raises(SystemExit):
+            gc.check_graph_cases(None, [({}, {"band": ["Medium", "High"]})])
+
+
+class TestLiteralValue:
+    """The single conditionals a policy gives as a literal expression, graded like a table."""
+
+    CONTEXT = {"amount": 12000.0, "risk": {"tier": "Large"}, "approver": "Director"}
+
+    @pytest.mark.parametrize(("text", "expected"), [
+        ('if amount > 10000 then "Large" else "Standard"', "Large"),
+        ('if (amount > 10000) then "Large" else "Standard"', "Large"),
+        ('if amount <= 10000 then "Standard" else if amount < 50000 then "Large" else "Huge"', "Large"),
+        ('if risk.tier = "Large" and amount >= 12000 then "Senior" else "General"', "Senior"),
+        ('if approver in ("Director") then "Executive desk" else "Team inbox"', "Executive desk"),
+        ('if approver in ("Manager", "Team lead") then "Team inbox" else "Executive desk"', "Executive desk"),
+        ('if approver!="Director" then "Team inbox" else "Executive desk"', "Executive desk"),
+        ('if approver = "a then b" then "x" else "y"', "y"),
+        ("amount <= 30", False),
+        ("amount > 30 or amount < 0", True),
+        ('"Fixed"', "Fixed"),
+        ("risk.tier", "Large"),
+    ])
+    def test_evaluates_the_subset(self, text, expected):
+        assert gc.same_value(gc.literal_value(text, self.CONTEXT), expected)
+
+    @pytest.mark.parametrize("text", ["amount * 0.015", "discounted(amount)", "unknownName", 'if bogus then "a" else "b"'])
+    def test_anything_else_is_unevaluable(self, text):
+        assert gc.literal_value(text, self.CONTEXT) is rc.UNEVALUABLE
+
+    def test_a_literal_decision_publishes_under_its_name(self):
+        root = ET.fromstring(f'''<definitions xmlns="{rc.DMN_NS}">
+          <inputData id="i" name="days"><variable name="days" typeRef="number"/></inputData>
+          <decision id="d" name="returnable"><variable name="returnable" typeRef="boolean"/>
+            <informationRequirement><requiredInput href="#i"/></informationRequirement>
+            <literalExpression typeRef="boolean"><text>days &lt;= 30</text></literalExpression></decision>
+        </definitions>''')
+        gc.check_graph_cases(root, [({"days": 30}, {"returnable": True}), ({"days": 30.5}, {"returnable": False})])
