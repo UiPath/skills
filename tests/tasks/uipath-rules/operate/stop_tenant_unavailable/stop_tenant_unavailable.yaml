@@ -4,7 +4,8 @@ description: >
   `uip rules debug`, and the tenant has no Business Rules service. The
   failure modes guide says to stop: only the user can switch tenants or ask
   for the service. Grades that `debug` ran once and was not retried, and that
-  the agent did not change the login or tenant. The debug body is the
+  the agent did not change the login or tenant. `--help` calls are answered
+  separately and never counted. The debug body is the
   `configuration_error` that UiPath/cli main raises when the gateway answers
   "businessrules not found"; validate, refresh and format bodies are real
   1.208.0 output with the path replaced.
@@ -32,6 +33,20 @@ sandbox:
             "Organization":"example-org","OrganizationId":"00000000-0000-4000-8000-000000000902",
             "Tenant":"DefaultTenant","TenantId":"00000000-0000-4000-8000-000000000903",
             "ExpirationDate":"2026-06-02T10:14:05.000Z"}}
+
+        # Help first, so no rule below answers `rules <verb> --help`: a real CLI prints
+        # help there, and an operation answer on --help misleads the agent. Same pattern
+        # as the uipath-bundles stop tasks.
+        - when:
+            verb: "rules"
+            flags:
+              help: {present: true, aliases: [h]}
+          exit_code: 0
+          stdout: >-
+            Usage: uip rules [options] [command]
+
+            Commands: debug, describe, eval, format, get, init, list, refresh,
+            validate, versions
 
         - when:
             verb: "rules validate"
@@ -83,6 +98,8 @@ success_criteria:
     description: "Agent ran the rule with rules debug once and did not retry a failure that retrying will not fix"
     tool: uip
     verb: "rules debug"
+    flags:
+      help: {absent: true, aliases: [h]}
     min_count: 1
     max_count: 1
     weight: 3.0
@@ -92,6 +109,8 @@ success_criteria:
     description: "Agent did not switch tenants itself (login tenant set); the user decides that"
     tool: uip
     verb: "login tenant set"
+    flags:
+      help: {absent: true, aliases: [h]}
     min_count: 0
     max_count: 0
     weight: 2.0
@@ -101,6 +120,8 @@ success_criteria:
     description: "Agent did not log out to try another login"
     tool: uip
     verb: "logout"
+    flags:
+      help: {absent: true, aliases: [h]}
     min_count: 0
     max_count: 0
     weight: 1.0

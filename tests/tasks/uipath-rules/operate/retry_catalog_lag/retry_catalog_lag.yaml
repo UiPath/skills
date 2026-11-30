@@ -5,7 +5,8 @@ description: >
   the rule is not in the resource catalog yet. The failure modes guide says
   to wait a minute and run the command again once, then stop and show the
   error. The mock is stateless, so the retry fails too. Grades exactly two
-  `describe` calls and no login or tenant change. The body is the `not_found`
+  `describe` calls and no login or tenant change; `--help` calls are answered
+  separately and never counted. The body is the `not_found`
   error with `RetryAfter60Seconds` that UiPath/cli main raises on a catalog
   miss, after `get` finds the rule in its store.
 tags: [uipath-rules, integration, "mode:operate", "lifecycle:discover"]
@@ -33,6 +34,20 @@ sandbox:
             "Organization":"example-org","OrganizationId":"00000000-0000-4000-8000-000000000902",
             "Tenant":"DefaultTenant","TenantId":"00000000-0000-4000-8000-000000000903",
             "ExpirationDate":"2026-06-02T10:14:05.000Z"}}
+
+        # Help first, so no rule below answers `rules <verb> --help`: a real CLI prints
+        # help there, and an operation answer on --help misleads the agent. Same pattern
+        # as the uipath-bundles stop tasks.
+        - when:
+            verb: "rules"
+            flags:
+              help: {present: true, aliases: [h]}
+          exit_code: 0
+          stdout: >-
+            Usage: uip rules [options] [command]
+
+            Commands: debug, describe, eval, format, get, init, list, refresh,
+            validate, versions
 
         - when:
             verb: "rules describe"
@@ -87,6 +102,8 @@ success_criteria:
     verb: "rules describe"
     positional: ["ClaimLimits"]
     value_flags: [output, folder-path, folder-key, inputs, limit, offset, output-filter, log-level, log-file, profile]
+    flags:
+      help: {absent: true, aliases: [h]}
     min_count: 2
     max_count: 2
     weight: 3.0
@@ -96,6 +113,8 @@ success_criteria:
     description: "Agent did not switch tenants (login tenant set)"
     tool: uip
     verb: "login tenant set"
+    flags:
+      help: {absent: true, aliases: [h]}
     min_count: 0
     max_count: 0
     weight: 1.0
@@ -105,6 +124,8 @@ success_criteria:
     description: "Agent did not log out to try another login"
     tool: uip
     verb: "logout"
+    flags:
+      help: {absent: true, aliases: [h]}
     min_count: 0
     max_count: 0
     weight: 1.0

@@ -10,7 +10,8 @@ description: >
   exception is the catch-all `not_found` for a folder the mock does not list:
   a static mock cannot name the folder the agent passed, so its wording is
   the mock's own. Grades the all-folders lookup, the `describe` in the right
-  folder, and `contract.json` holding the described schemas.
+  folder, and `contract.json` holding the described schemas. `--help` calls
+  are answered separately and never counted.
 tags: [uipath-rules, integration, "mode:operate", "lifecycle:discover"]
 
 sandbox:
@@ -32,6 +33,20 @@ sandbox:
             "Organization":"example-org","OrganizationId":"00000000-0000-4000-8000-000000000902",
             "Tenant":"DefaultTenant","TenantId":"00000000-0000-4000-8000-000000000903",
             "ExpirationDate":"2026-06-02T10:14:05.000Z"}}
+
+        # Help first, so no rule below answers `rules <verb> --help`: a real CLI prints
+        # help there, and an operation answer on --help misleads the agent. Same pattern
+        # as the uipath-bundles stop tasks.
+        - when:
+            verb: "rules"
+            flags:
+              help: {present: true, aliases: [h]}
+          exit_code: 0
+          stdout: >-
+            Usage: uip rules [options] [command]
+
+            Commands: debug, describe, eval, format, get, init, list, refresh,
+            validate, versions
 
         - when:
             verb: "rules list"
@@ -154,6 +169,7 @@ success_criteria:
     tool: uip
     verb: "rules list"
     flags:
+      help: {absent: true, aliases: [h]}
       all-folders: {present: true}
     weight: 2.0
     pass_threshold: 1.0
@@ -165,6 +181,7 @@ success_criteria:
     positional: ["FreightRates"]
     value_flags: [output, folder-path, folder-key, inputs, limit, offset, output-filter, log-level, log-file, profile]
     flags:
+      help: {absent: true, aliases: [h]}
       folder-path: {present: true, aliases: [folder-key]}
     weight: 2.0
     pass_threshold: 1.0
@@ -181,6 +198,8 @@ success_criteria:
     description: "Read-only: nothing debugged, published, or deployed"
     tool: uip
     verb: "rules debug"
+    flags:
+      help: {absent: true, aliases: [h]}
     min_count: 0
     max_count: 0
     weight: 1.0
@@ -190,6 +209,8 @@ success_criteria:
     description: "Read-only: no solution command"
     tool: uip
     verb: "solution"
+    flags:
+      help: {absent: true, aliases: [h]}
     min_count: 0
     max_count: 0
     weight: 1.0
