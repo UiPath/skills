@@ -39,7 +39,7 @@ Do not add `server.proxy` — it interferes with the OAuth callback and asset re
 
 ## `uipath.json`
 
-Shared by both paths. Project-root config consumed by the `uip codedapp` CLI for deployment and by the `uipathCodedApps()` Vite plugin for local-dev meta-tag injection. **Single source of truth for the SDK config** — no `.env`, and the plugin does not read `.uipath/`.
+Shared by both paths. Project-root config consumed by the `uip codedapp` CLI for deployment and by the `uipathCodedApps()` Vite plugin for local-dev meta-tag injection. **Single source of truth for the SDK config** — no `.env`, and the plugin does not read `.uipath/`. For an app that calls no UiPath service, `clientId` and `scope` stay blank.
 
 ```json
 {
@@ -222,7 +222,7 @@ Imports apollo-wind's Tailwind source (base + utilities + Apollo tokens + `.dark
 
 ## `src/App.tsx`
 
-Wraps app content in `<AuthProvider>` and renders a sign-in screen until the user is authenticated. Overwrite the file Vite generated. No substitutions.
+Wraps app content in `<AuthProvider>` and renders a sign-in screen until the user is authenticated. Overwrite the file Vite generated. No substitutions. For an app that calls no UiPath service, leave out `AuthProvider`, the `useAuth` import, the sign-in screen and the Sign out button, and render the content directly.
 
 ### Q6 = no (bare Tailwind)
 

@@ -6,43 +6,54 @@ Scaffold a new UiPath Coded Web Application using Vite + React + TypeScript with
 <!--skill-flavor:host-scope:end-->
 Order matters: the project is scaffolded and the SDK **installed before scopes are determined**, so the scope decision reads the per-method scope table shipped inside the installed package (version-exact) instead of relying on memorized tables.
 
-## Pre-flight: Collect Required Information
+## Pre-flight: Work Out the Setup Values
 
-Work the setup values out yourself, then confirm them with the user once. Ask only for what you could not work out, and never for something the request already says.
+Do not ask setup questions. Work the values out, say what you chose, and start building. The one question here is the OAuth client in Step 2, and only for an app that calls UiPath services. (Critical Rule 1 in [SKILL.md](../SKILL.md) covers the only other one: the app type, when the request does not settle it.)
 
 ### Step 1 — Work out the setup values
+
+**Does the app call UiPath services?** Decide from the request; do not ask. It does when it reads or writes anything the SDK references in this folder cover: Data Fabric entities or choice sets, storage buckets, Orchestrator assets, queues, processes or jobs, tasks, Maestro processes or cases, a conversational agent, or a `@uipath/ui-widgets-*` component that needs UiPath scopes ([oauth-scopes.md](oauth-scopes.md) § Widgets). It also does when the request gives a client ID or asks for sign-in. A hello-world page, a landing page or a to-do list kept in the browser does not. When the request names no UiPath data or service, the app calls none: keep its data in the browser and say so. An app that calls no UiPath service gets no OAuth client and no sign-in screen, and does not need the CLI to be logged in. Having no sign-in screen does not make it a public app: for visitors without a UiPath account, follow Critical Rule 25 instead.
 
 <!--skill-flavor:preflight-session:start-->
 **Environment, org and tenant** — these are the CLI session's. Never ask the user to type them. Run `uip login status --output json`:
 
 - **`Data.Status` is `Logged in`:** `Data.BaseUrl` is the portal host (`<environment>`: the origin, no path), `Data.Organization` the org name and `Data.Tenant` the tenant name. Take only these three fields. A value that is missing, `N/A` or a GUID is not known: treat the session as not logged in.
-- **Any other status:** ask the user to log in. They run `uip login` in their own terminal (`uip login --authority "<URL>"` for a host other than `cloud.uipath.com`) and tell you when it is done; then read the status again. Do not run the login from your own shell, and never log in with a client ID or secret here. If the status is still not `Logged in`, stop and say so. Never write a blank or guessed org, tenant or host.
-- **The request names an org, tenant or host:** it must be the session's. If it is not, stop and tell the user both. They switch (`uip login tenant set "<TENANT>"` for another tenant of the same org, `uip login` as above for another org or host) and you read the status again. Do not run either command yourself. Do not mix a named value with another session's values, and do not go on until they match: Step 4.2 creates the OAuth client in the org the CLI is logged in to, and publish and deploy go to its tenant.
-- **You cannot read the session at all** (no `uip`, or the user ruled it out): use what the request names and ask for any of the three it leaves out. With no one to ask, write a marked placeholder such as `<ORG_NAME>` for it and report it as an open issue: the app cannot sign in until it is filled in. Say that you could not check the values against a login, and do not run `uip admin external-apps` without a readable session.
+- **Any other status, and the app calls UiPath services:** ask the user to log in. They run `uip login` in their own terminal (`uip login --authority "<URL>"` for a host other than `cloud.uipath.com`) and tell you when it is done; then read the status again. Do not run the login from your own shell, and never log in with a client ID or secret here. If the status is still not `Logged in`, stop and say so.
+- **Any other status, and the app calls no UiPath service:** go on without it. Leave the org, tenant and base URL blank in `uipath.json`, apart from what the request names; they are filled in before the app is published (Critical Rule 26).
+- **The request, or the user later, names an org, tenant or host, and the CLI is logged in:** it must be the session's. If it is not, stop and tell the user both. They switch (`uip login tenant set "<TENANT>"` for another tenant of the same org, `uip login` as above for another org or host) and you read the status again. Do not run either command yourself, and do not mix a named value with another session's values.
+- **You cannot read the session at all** (no `uip`, or the user ruled it out): use what the request names. For an app that calls no UiPath service, leave the rest blank; for one that does, stop and say which value is missing. Say that you could not check the values against a login, and do not run `uip admin external-apps` without a readable session.
+
+Never write a guessed org, tenant or host.
 <!--skill-flavor:preflight-session:end-->
 
-**App name** — if the request names the app, use that name. Otherwise suggest one: a short name taken from the request (`todo-app` for "build me a todo app"). The user confirms it in Step 2. Whoever chose it:
+**App name** — do not ask. Use the name the request gives; otherwise derive a short one from the request (`todo-app` for "build me a todo app").
 
-- It must match `^[a-z][a-z0-9]*(-[a-z0-9]+)*$` (lowercase kebab-case), because it becomes a folder name and a command argument. Convert a name that does not, and tell the user the converted name.
-- If a folder of that name already exists where the app will go, and the user did not ask you to build the app in that folder, ask for another name.
+- It must match `^[a-z][a-z0-9]*(-[a-z0-9]+)*$` (lowercase kebab-case), because it becomes a folder name and a command argument. Convert a name that does not.
+- If a folder of that name already exists where the app will go, and the user did not ask you to build the app in that folder, use another name (`todo-app-2`).
 
 **Styling (Q6)** — do not ask. Use `default styling = yes`: UiPath's Apollo Vertex design system (`@uipath/apollo-wind` components, semantic tokens, and a light/dark theme toggle on top of Tailwind). Use `default styling = no` (Tailwind only) when the request names another component library, asks for plain Tailwind or no design system, or brings its own styles. A "simple" or "minimal" app is about scope, not look: it still gets `yes`.
 
-**Client ID** — the app signs in through an OAuth External Application. If the request gives a client ID, or says to create one, take that. Otherwise the user chooses in Step 2.
+### Step 2 — Ask for the OAuth client, only when the app needs one
 
-### Step 2 — Confirm once
+Skip this step when the app calls no UiPath service, or when the request already gives a client ID.
 
-Ask the questions that are still open in **one** round, as structured choices (Critical Rule 18):
+An app that calls UiPath services signs in through an OAuth External Application. Offer the ones the org already has before asking the user to type anything:
 
-1. **App name** — your suggestion first, as the recommended option, and one or two other fitting names, none of them a folder that already exists there. The user can type any other name.
-2. **OAuth client** — **Create a new one** (recommended): you create an External Application with the right scopes through the `uip admin external-apps` CLI in Step 4, which needs admin rights on the org. Or **Reuse an existing client ID**: the user gives it now or when Step 4.2 asks, and Step 4 tells them the exact scopes it needs and can add missing ones.
-3. **API URL** — only when the host is not a `*.uipath.com` portal (Automation Suite, custom) and the request gives none. Step 3.1 needs it. Offer the portal host itself as the first option.
+1. List the candidates: non-confidential External Applications whose name contains the app's name.
 
-Introduce the round with what you worked out, in one or two lines, so the user can correct it in the same reply: the org and tenant and their host, that this is a Coded Web App, and the styling. For example: "I'll build a Coded Web App for `acme` / `DefaultTenant` on cloud.uipath.com, styled with UiPath's Apollo design system. Tell me if any of that should differ."
+   ```bash
+   uip admin external-apps list --output json --output-filter "[?!IsConfidential && (contains(Name, '<word>') || contains(Name, '<Word>'))].{Id:Id,Name:Name}"
+   ```
 
-**Wait for the user's reply before writing any files.** A correction to the app type, the styling or the name wins over the options. A different org, tenant or host goes back through Step 1. If the reply leaves a question unanswered, ask that one again: a recommended option is not an answer.
+   `<word>` is the most distinctive word of the app name in lower case and `<Word>` the same word capitalised: the match is case-sensitive. Prefer candidates whose name contains the whole app name. The command needs the admin tool ([oauth-client-setup.md](oauth-client-setup.md) § Prerequisites). If it is refused (`403`), the user cannot create a client either: do not offer **Create**, and ask for a client ID or say an org admin has to create one. If it fails otherwise, or returns nothing, go on with no candidates.
+2. Ask one structured choice (Critical Rule 18):
+   - **Create a new one in `<org>` on `<environment>`** — the recommended option. Step 4.2 creates it with the scopes the app needs, which takes admin rights on the org.
+   - Up to three candidates from the list, each labelled with its name and the first eight characters of its `Id`. With no candidates, offer **Use an existing application** instead: the user types its client ID or part of its name.
+   - The user can also type a client ID, or part of a name to search for. Keep only letters, digits, spaces and hyphens from typed search text before you search again.
 
-With no question left open, skip the round: state the settled values, the app name included, and continue without waiting. The one exception is a client you are about to create: ask the user to confirm the org and host it will be created in before you continue.
+**Wait for the reply before writing any files.** If the request already says to create a new client, do not ask the question: say which org and host it will be created in, and wait for a yes. With no user to ask, do not create or pick a client. If no client can be had now, build the app with `scope` filled and `clientId` blank, and report that it cannot sign in until one is set.
+
+**Then say what you settled and start building.** In one or two lines, tell the user the app type, the name, the org and tenant when you read them, the styling, and whether the app signs in. For example: "I'll build `todo-app` as a Coded Web App styled with UiPath's Apollo design system. It calls no UiPath service, so the app itself has no sign-in screen." Do not wait for a reply.
 
 ---
 
@@ -54,7 +65,7 @@ Once the values are settled (app name, environment, org, tenant, styling), execu
 
 ### 3.1 — Resolve the base URL
 
-Map `<environment>` from Step 1 to a base URL using the table in [SKILL.md](../SKILL.md) (`cloud` or `https://cloud.uipath.com` → `https://api.uipath.com`; another UiPath-hosted portal → its API host per that table). If the user gave an API URL, in the request or in Step 2, use that verbatim. Store as `<base-url>`.
+Map `<environment>` from Step 1 to a base URL using the table in [SKILL.md](../SKILL.md): `cloud` or `https://cloud.uipath.com` → `https://api.uipath.com`; another `*.uipath.com` portal → its API host per that table; any other host (Automation Suite, custom) → the same host, unchanged. Do not ask for it. With no `<environment>`, leave it blank. Store as `<base-url>`.
 
 <!--skill-flavor:scaffold-commands:start-->
 ### 3.2 — Create the Vite project
@@ -89,7 +100,7 @@ npx --yes create-vite@latest <app-name>/source --no-interactive --overwrite --te
 
 - Run it as **one** command, as above. On `SCAFFOLD_NOT_REACT` or a non-zero exit, re-run it once; stop after two failed attempts and report the output.
 - `--overwrite` is required: without it, `create-vite` finds the placeholder, prints `Operation cancelled`, exits `0` and changes nothing. With it, `create-vite` empties its target first, so the target is always `<app-name>/source`, never `<app-name>`, which holds the project files init just wrote.
-- Init comes first: it refuses a folder that is not empty, so it cannot run after the scaffold. Never rerun it with the `--force` its error suggests, which overwrites the scaffold's `package.json` and `uipath.json`. If `<app-name>` already exists, ask the user for another name.
+- Init comes first: it refuses a folder that is not empty, so it cannot run after the scaffold. Never rerun it with the `--force` its error suggests, which overwrites the scaffold's `package.json` and `uipath.json`. If `<app-name>` already exists, use another name, as Step 1 says.
 
 Then `cd` into `<app-name>/source` and name the package after the app (`create-vite` names it after its folder, `source`):
 
@@ -154,6 +165,8 @@ npm install -D tailwindcss@4 @tailwindcss/postcss postcss autoprefixer
 
 ## Step 4 — Determine Scopes & Configure the OAuth Client
 
+**An app that calls no UiPath service skips this step:** it has no scopes and no client, and Step 5 writes its `uipath.json` with `clientId` and `scope` blank.
+
 The SDK is now installed, so the version-exact scope reference is on disk.
 
 ### 4.1 — Determine required scopes
@@ -166,7 +179,7 @@ The SDK is now installed, so the version-exact scope reference is on disk.
 
 ### 4.2 — Create or verify the External Application
 
-**If the user chose to create one:** create it with the `uip admin external-apps` CLI — read [oauth-client-setup.md](oauth-client-setup.md) for prerequisites and full flags. Confirm `uip` is authenticated, and still logged in to the org and portal host from Step 1 (`uip login status --output json`): the client is created in the org the CLI is logged in to, and one from another org cannot sign this app in. If either differs, stop: do not create the client, do not change the org or host to match the session, and do not switch the login yourself. Tell the user both and wait, then read the status again, take all three values from it and state them. Otherwise tell the user the scopes and the two redirect URIs you are registering, then:
+**If the user chose to create a new one:** create it with the `uip admin external-apps` CLI — read [oauth-client-setup.md](oauth-client-setup.md) for prerequisites and full flags. Confirm `uip` is authenticated, and still logged in to the org and portal host from Step 1 (`uip login status --output json`): the client is created in the org the CLI is logged in to, and one from another org cannot sign this app in. If either differs, stop: do not create the client, do not change the org or host to match the session, and do not switch the login yourself. Tell the user both and wait, then read the status again, take all three values from it and state them. Otherwise tell the user the scopes and the two redirect URIs you are registering, then:
 
 ```bash
 uip admin external-apps create "<app name>" \
@@ -178,7 +191,7 @@ uip admin external-apps create "<app name>" \
 
 Parse `id` from the response — that is the Client ID. If the CLI returns `403` (no admin permission) or can't authenticate, do not retry `create` — follow [When the CLI can't be used](oauth-client-setup.md#when-the-cli-cant-be-used).
 
-**If the user chose to reuse a client ID:** ask for the ID if you do not have it yet, and make the same org and host check before any `get` or `update`. Show them `<scopes>` and ask whether the External Application already has all of them. If scopes are missing, offer to add them via the `add-scopes` operation in [oauth-client-setup.md](oauth-client-setup.md), or let the user update the app manually. A missing scope at the External Application means the token request is rejected entirely; a scope granted to the app but missing from `uipath.json` causes silent `401`/`403` on first call.
+**If the user chose an existing application or gave a client ID:** make the same org and host check, then read it with `uip admin external-apps get <CLIENT_ID> --output json`. It has to exist in this org with `Data.IsConfidential` false: if not, say so and ask again as in Step 2. If `get` is refused, keep the ID, say that you could not check it, and tell the user what it must have: both localhost redirect URIs and `<scopes>`. Otherwise compare `Data.RedirectUri` (comma-separated: compare entry by entry) and the scopes under `Data.Resources` with what this app needs: `http://localhost:5173`, `http://localhost:5173/` and `<scopes>`. If something is missing, tell the user exactly what you would add and wait for a yes before the `update` in [oauth-client-setup.md](oauth-client-setup.md): the application may be shared with other apps. `update` replaces each list, so pass every existing redirect URI and scope from `get` plus the additions, then `get` again and check that nothing was dropped. On a no, ask again as in Step 2. A missing scope at the External Application means the token request is rejected entirely; a scope granted to the app but missing from `uipath.json` causes silent `401`/`403` on first call.
 
 ---
 
@@ -200,6 +213,8 @@ All file content lives in [../assets/templates/web-app-template.md](../assets/te
 | `src/App.tsx` | `## src/App.tsx` → `### Q6 = yes (apollo-wind)` | `## src/App.tsx` → `### Q6 = no (bare Tailwind)` | none |
 | `postcss.config.js` | `## postcss.config.js` → `### Q6 = yes (apollo-wind)` | `## postcss.config.js` → `### Q6 = no (bare Tailwind)` | none |
 | `src/index.css` | `## src/index.css` → `### Q6 = yes (apollo-wind)` | `## src/index.css` → `### Q6 = no (bare Tailwind)` | none |
+
+**An app that calls no UiPath service:** write `uipath.json` with `{{CLIENT_ID}}` and `{{SCOPES}}` blank, and in `src/App.tsx` leave out the `AuthProvider` wrapper, the `useAuth` import, the sign-in screen and the Sign out button: render the app's content directly, and drop the imports only they used (`tsc -b` fails on unused imports). The dev plugin's `Missing keys for local development` warning is expected for such an app. Still write `src/hooks/useAuth.tsx`; nothing imports it until sign-in is added ([Adding Sign-In Later](#adding-sign-in-later)).
 
 > **No `tailwind.config.js` on either path** — Tailwind configuration lives directly in `src/index.css`. No `.env` file either — `uipath.json` (committed) is the single config source for the SDK.
 
@@ -227,6 +242,8 @@ If the build fails, parse the error, fix the offending file (most likely the tem
 ---
 
 ## SDK Setup
+
+An app built without sign-in (its `src/App.tsx` has no `AuthProvider`) needs [Adding Sign-In Later](#adding-sign-in-later) first.
 
 To call SDK services from the app, create `src/uipath.ts` to instantiate services. Get the `sdk` instance from the `useAuth` hook rather than creating a new one:
 
@@ -284,6 +301,18 @@ When implementing specific SDK services, read the corresponding reference:
 
 ---
 
+## Adding Sign-In Later
+
+An app built without sign-in gets it when a later request needs a UiPath service:
+
+1. Settle the environment, org and tenant as Step 1 says. If `uipath.json` already names another org, tenant or host, stop and tell the user both; go on only when they match, because the user switched the login or told you to use the session's values. Then ask for the OAuth client as Step 2 says.
+2. Determine the scopes and create or verify the client, as Step 4 says.
+3. Set `clientId` and `scope` in `uipath.json`, and set `orgName`, `tenantName` and `baseUrl` from step 1.
+4. In `src/App.tsx`, wrap the app in `AuthProvider` and add the sign-in screen from [the template](../assets/templates/web-app-template.md), keeping the existing content as the signed-in view.
+5. Check the build as Step 5.3 says.
+
+---
+
 ## Router Base Path (optional)
 
 If the app uses a client-side router (React Router, Vue Router), see the **Optional: Router base path** section of [../assets/templates/web-app-template.md](../assets/templates/web-app-template.md) for `getAppBase()` patterns covering React Router v5/v6 and Vue Router.
@@ -296,7 +325,7 @@ If the app uses a client-side router (React Router, Vue Router), see the **Optio
 npm run dev
 ```
 
-Open `http://localhost:5173`. The app redirects to UiPath login on first load. After login, it returns to the app.
+Open `http://localhost:5173`. An app with sign-in shows its sign-in screen first and returns to the app after login; an app built without sign-in opens on its content.
 
 If login fails, see [debug.md](debug.md).
 

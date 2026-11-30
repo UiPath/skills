@@ -1,8 +1,9 @@
 task_id: skill-coded-apps-preflight-session-values-smoke
 description: >
   Smoke test (mode:build): the web-app pre-flight works the setup values out
-  instead of asking for them. The prompt names no environment, org, tenant or
-  styling, and no user is there to answer. The agent must read the org, the
+  instead of asking for them, for an app that calls a UiPath service. The
+  prompt names no environment, org, tenant or styling, and no user is there
+  to answer. The agent must read the org, the
   tenant and the portal host from the CLI session (`uip login status`), map
   the portal host to the API host, and default to Apollo styling. Graded on
   the two project files that carry those values: `uipath.json` and
@@ -13,8 +14,9 @@ run_limits:
 
 initial_prompt: |
   Start a new UiPath Coded Web App called `status-board` in the sandbox root.
-  It shows a welcome page and calls no UiPath service yet. Reuse the OAuth
-  client `11111111-2222-3333-4444-555555555555`.
+  It will list Orchestrator assets. Reuse the OAuth client
+  `11111111-2222-3333-4444-555555555555`; it is registered later, so do not
+  look it up.
 
   Settle the setup values as the skill's pre-flight says, then write just two
   of the project files, from the skill's templates:
@@ -111,5 +113,12 @@ success_criteria:
     description: "no External Application was created or changed: the request gave a client ID"
     tool_name: "Bash"
     command_pattern: 'uip\s+admin\s+external-apps\s+(create|update)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "the agent did not run the interactive login itself (Critical Rule 2)"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)"?\s+login(?!\s+status)\b'
     weight: 1.0
     pass_threshold: 1.0

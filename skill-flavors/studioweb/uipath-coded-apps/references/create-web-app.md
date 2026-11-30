@@ -4,13 +4,13 @@
 <!--skill-flavor:host-scope:end-->
 
 <!--skill-flavor:preflight-session:start-->
-**Environment, org and tenant** — use what the request names. The host signs you in and reports no session here (Critical Rule 2 in [SKILL.md](../SKILL.md)), so ask for whatever is missing in Step 2's round, and leave it out of the round's introduction until the user gives it:
+**Environment, org and tenant** — use what the request names. The host signs you in and reports no session here (Critical Rule 2 in [SKILL.md](../SKILL.md)). For an app that calls UiPath services, ask for whatever is missing first, then go on with Step 2 (or straight to building when Step 2 is skipped):
 
-- **Environment** — `cloud` (`cloud.uipath.com`), or the user's portal or API URL for another host (Automation Suite, dedicated). Store it as `<environment>`.
-- **Org name** — the organization slug, as in `cloud.uipath.com/<orgName>`. It has to be the org this Studio Web session is open in: Step 4.2 creates the OAuth client there. Say so when you state or ask for it.
+- **Environment** — `cloud` (`cloud.uipath.com`), or the user's portal URL for another host (Automation Suite, dedicated). Store it as `<environment>`.
+- **Org name** — the organization slug, as in `cloud.uipath.com/<orgName>`. It has to be the org this Studio Web session is open in: Step 4.2 creates the OAuth client there. Say so when you ask for it.
 - **Tenant name** — for example `DefaultTenant`.
 
-Never write a blank or guessed org, tenant or host: the examples above are not defaults.
+For an app that calls no UiPath service, ask nothing and leave them blank in `uipath.json`. Never write a guessed org, tenant or host: the examples above are not defaults.
 <!--skill-flavor:preflight-session:end-->
 
 <!--skill-flavor:scaffold-commands:start-->

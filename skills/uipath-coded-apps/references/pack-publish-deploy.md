@@ -20,6 +20,8 @@ Each step depends on the previous one:
 - **Publish** needs the `.nupkg` file (from pack)
 - **Deploy** needs the app registration (from publish)
 
+Before each publish, and each deploy that summary did not cover, show the user the summary in Critical Rule 26 of [SKILL.md](../SKILL.md) and wait for a yes.
+
 ## Pack
 
 Package the app build output into a `.nupkg` file with UiPath metadata.
@@ -71,6 +73,8 @@ The `.nupkg` includes auto-generated UiPath metadata files:
 ### OAuth Client ID
 
 `pack` **copies `uipath.json` verbatim** into the package — it does **not** create, mint, or modify the OAuth client ID. The `clientId` is set once at **scaffold time** (from the External Application) and carried through unchanged by every pack. `uipath.json` is the single source of truth — ensure its `clientId` is correct before packing.
+
+An app that calls no UiPath service has a blank `clientId`. It packs and publishes as it is, and `deploy` prints `No OAuth client could be resolved for this app`, which is expected for it. If deploy is refused with `clientId not found`, the org requires a client: ask for one as [create-web-app.md](create-web-app.md) Step 2 says and set it in `uipath.json`, then build, pack with a bumped `--version`, publish and deploy. Creating a client needs at least one scope: for an app that calls no UiPath service, tell the user and ask which scope to grant.
 
 ### Dry Run
 
