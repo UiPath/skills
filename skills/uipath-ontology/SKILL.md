@@ -24,7 +24,7 @@ Builds an ontology as a **local UiPath solution**: one ontology resource plus th
 | Document | An SDD, PDD, design document or domain specification (file, Confluence URL or pasted text) | Stages 1–9 in order; Stage 2 confirms the model one table at a time per [document-guide.md](references/document-guide.md) |
 | Standalone | Plain-language domain description | Stages 1–9 in order |
 | Files | The user supplies the artifact files (clone or rebuild) | Copy the supplied files into `WORKDIR`, derive the entity definitions from the mapping (Stage 2), then Stages 3 and 4, then `artifacts check` on the supplied files (Stage 5), then Stages 6–9 |
-| Operations | The user asks for named queries or updates over the ontology, in a new build or an existing solution (never unprompted) | A new ontology: Stages 1–7, then Stage 7b, then Stages 8–9. A built one: [Updating an existing solution](#updating-an-existing-solution), with Stage 7b before its pack. Details in [operations-guide.md](references/operations-guide.md) |
+| Operations | The user asks for named queries or updates over the ontology, in a new build or an existing solution (never unprompted) | A new ontology: Stages 1–7, then Stage 7b, then Stages 8–9. A built one: [Updating an existing solution](#updating-an-existing-solution) (its steps 2–3 are skipped when only operations are added), with Stage 7b before its pack. Details in [operations-guide.md](references/operations-guide.md) |
 | Artifacts only | The user wants the artifact files, no solution. The input may be a document, a description or files; a document is confirmed table by table as in Document mode | Stages 1, 2 and 5. The artifacts are written from the confirmed entity definitions; no solution and no entities (Stages 3–4 are skipped). Stops after Stage 5 |
 
 In Files mode, copy only artifact files (`.ofn`, `.ttl`, `.yarrrml.yml`, `.json`), never symlinks or subfolders. When cloning, rename `{oldName}` to `{name}` in file names, IRIs and `PREFIX ont:` lines, and remove every Data Fabric id from the mapping (keep `table: <Entity>`).
@@ -51,7 +51,7 @@ In Files mode, copy only artifact files (`.ofn`, `.ttl`, `.yarrrml.yml`, `.json`
 15. **What the user gives is authoritative.** Ask before changing anything the user stated. Produce the schema, the mapping and the optional summary and context; no business rules or actions. Operations only when the user asks for them (Stage 7b).
 16. **Constraints are optional.** The ontology service stores a SHACL constraints file without using it, so write one only when the user supplies one or asks for it. Record required, range and value-list rules in the schema's `rdfs:comment` text ([owl-patterns-guide.md](references/owl-patterns-guide.md)).
 17. **No `uip ont`, no build.** When a `uip ont` command fails with `unknown command 'ont'` (Stage 1 checks this before anything else), the installed `uip` predates the ontology tool. Stop, tell the user to update `uip` and re-run, and report what is done so far (the saved model, the local entities). Never pack, refresh or import resources to work around it: a package without the ontology is not the result.
-18. **Operations are TypeScript sources the CLI builds.** Write only `<SOLUTION_DIR>/.ontology-operations/<ontology>/<name>.ts` (and its `sample-records.json`), through `uip ont operations`, and only when the user asks for them. Never edit the compiled `operations/<name>.js`, the zip or `.datafabric/`; import nothing but `defineOperation`. Each class needs a key field in the schema ([operations-guide.md](references/operations-guide.md#before-the-first-operation-every-class-needs-a-key)). Stop after pack (Rule 12).
+18. **Operations are TypeScript sources the CLI builds.** `<SOLUTION_DIR>/.ontology-operations/<ontology>/<name>.ts` (with its `sample-records.json`) is the only operations file you write; use `uip ont operations`, and only when the user asks for them. Never edit the compiled `operations/<name>.js`, the zip or `.datafabric/`; import nothing but `defineOperation`. Every class declared in the schema needs a key field ([operations-guide.md](references/operations-guide.md#before-the-first-operation-every-class-needs-a-key)). Stop after pack (Rule 12).
 
 ## Paths
 
@@ -234,7 +234,7 @@ Clean means no ERROR and `ServiceValidation` is `"Done"`. Validation always call
 
 Skip this stage unless the user asked for named queries or updates. After the ontology is created and validated, author each operation from [operations-guide.md](references/operations-guide.md); run every command with `--ontology <Name> --local --solution-folder "<SOLUTION_DIR>"`:
 
-1. Each class an operation uses needs a key in the schema. Without one `create` fails `OperationTypesFailed` (`<Class> has no key`): mark the key (ask which field identifies a record when unclear), `artifacts check`, `files add`, then retry.
+1. Run `uip ont operations --help` first. When it fails with `unknown command 'operations'`, the installed `uip` predates this feature: stop, tell the user to update `uip` and re-run, and write no operation source. Then check the schema: every class it declares needs a key, not only the classes an operation uses, because the types are generated for the whole schema. Without one `create` fails `OperationTypesFailed` (`<Class> has no key`): mark the key of each class that lacks one (ask which field identifies a record when unclear), `artifacts check`, `files add`, then retry. A key annotation changes the schema, so return to Stage 7 (validate) before Stage 8.
 2. `uip ont operations create <name> --kind read|write --local ...` scaffolds `<name>.ts` and attaches it.
 3. Edit `<SOLUTION_DIR>/.ontology-operations/<Name>/<name>.ts` to do what was asked, then `uip ont operations update <name> --local ...`.
 4. `uip ont operations run <name> --local --input '<json>' ...` against `sample-records.json`; check the SQL and the result.
@@ -303,6 +303,7 @@ Act on each violation's `rule`, `file` and `suggestion` (`Rule`, `File`, `Sugges
 | `OperationTypesFailed` (`<Class> has no key`) | Mark the class's key field in the schema, `files add`, retry ([operations-guide.md](references/operations-guide.md#before-the-first-operation-every-class-needs-a-key)) |
 | `OperationCheckFailed`, `OperationCompileFailed` | Fix each line in `Data.problems` (`file`, `line`, `reason`) in the `.ts`, then `operations update` |
 | `LocalFlagRequired`, `ConfirmationRequired` | Add `--local` (or `--yes` to `operations delete`) |
+| `unknown command 'operations'` | The installed `uip` has no `uip ont operations`: stop and ask the user to update `uip` (same as Rule 17); write no operation source |
 | `unknown command 'ont'` | The installed `uip` has no ontology tool: stop and ask the user to update `uip` (Critical Rule 17); never pack without the ontology |
 
 ## Inspecting a deployed ontology

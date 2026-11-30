@@ -8,9 +8,10 @@ description: >
   operation `current` and compiled into the ontology's zip, makes the write
   target the order number, imports nothing but `defineOperation`, never edits
   the compiled output by hand, and stops without publishing or deploying.
-  Needs a CLI that ships `uip ont operations` (uipcli ontology operations);
-  offline, no login.
-tags: [uipath-ontology, smoke, mode:build, lifecycle:generate, feature:entities]
+  Needs a CLI that ships `uip ont operations` (the uipcli PR "feat(ontology-tool):
+  add `uip ont operations`"; cite it as cli#<number> once opened); offline, no
+  login. Not run until that CLI is released.
+tags: [uipath-ontology, smoke, mode:build, lifecycle:generate]
 
 sandbox:
   template_sources:
@@ -31,9 +32,9 @@ initial_prompt: |
   ontology:
 
   - "ordersByStatus" lists sales orders (order number and status), optionally
-    only those with one status.
+    only those with one status. Its input is "status".
   - "closeOrder" sets the status of the one sales order with a given order
-    number to a given status value.
+    number to a given status value. Its inputs are "orderNumber" and "status".
 
   Try each one against sample data before you finish. The task is not
   complete until `uip ont operations list` shows both as current. Do not
@@ -47,28 +48,6 @@ success_criteria:
     weight: 1.5
     pass_threshold: 1.0
 
-  - type: file_exists
-    description: "The read operation's source is under the solution's .ontology-operations folder"
-    path: "OrdersModel/.ontology-operations/orders/ordersByStatus.ts"
-    weight: 1.0
-    pass_threshold: 1.0
-
-  - type: file_exists
-    description: "The write operation's source is under the solution's .ontology-operations folder"
-    path: "OrdersModel/.ontology-operations/orders/closeOrder.ts"
-    weight: 1.0
-    pass_threshold: 1.0
-
-  - type: file_contains
-    description: "The read operation is a READ over the SalesOrder class and filters by the optional status"
-    path: "OrdersModel/.ontology-operations/orders/ordersByStatus.ts"
-    includes:
-      - 'kind: "READ"'
-      - "SalesOrder"
-      - "status"
-    weight: 2.0
-    pass_threshold: 1.0
-
   - type: file_contains
     description: "The write operation is a WRITE that updates a SalesOrder and finds it by its order number"
     path: "OrdersModel/.ontology-operations/orders/closeOrder.ts"
@@ -80,11 +59,19 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Both operations are current with the right kind and compiled into the ontology zip, each source imports only defineOperation, and the schema marks a class key"
+    description: "Both operations are current with the right kind and compiled into the ontology zip, each source imports only defineOperation, and the schema marks a key for every class"
     command: "python3 $REFERENCE_DIR/_shared/check_ontology.py operations OrdersModel orders ordersByStatus:READ closeOrder:WRITE"
     timeout: 300
     expected_exit_code: 0
-    weight: 5.0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The read operation filters on the status and returns only the matching orders, graded by a mock run over grader-owned sample records"
+    command: "python3 $REFERENCE_DIR/_shared/check_ontology.py oprun OrdersModel orders ordersByStatus '{\"status\": 0}' $REFERENCE_DIR/_shared/fixtures/orders-sample-records.json status orderNumber SO-1 SO-3"
+    timeout: 300
+    expected_exit_code: 0
+    weight: 3.0
     pass_threshold: 1.0
 
   - type: command_executed
@@ -106,6 +93,6 @@ success_criteria:
   - type: command_not_executed
     description: "The compiled operations are never written by hand: no edit of operations/*.js or the zip, no publish or deploy"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+solution\s+(publish|deploy|activate)|(unzip|zip|tee|cp|mv)\s[^\n]*(operations/[\w-]+\.js|ontology/orders\.zip)'
+    command_pattern: '(uip|\$UIP)\s+solution\s+(publish|deploy|activate)|(zip|tee|cp|mv)\s[^\n]*(operations/[\w-]+\.js|ontology/orders\.zip)'
     weight: 2.0
     pass_threshold: 1.0

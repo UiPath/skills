@@ -683,8 +683,10 @@ def test_operations_mode_is_asked_for_never_assumed():
     assert "Operations only when the user asks for them" in next(
         l for l in section(t, "Critical Rules").splitlines() if l.startswith("15."))
     rule = next(l for l in section(t, "Critical Rules").splitlines() if l.startswith("18."))
-    for needle in ("only when the user asks", "defineOperation", "`operations/<name>.js`", "key field", "Stop after pack"):
+    for needle in ("only when the user asks", "defineOperation", "`operations/<name>.js`", "key field", "Stop after pack",
+                   "the only operations file you write", "Every class declared in the schema"):
         assert needle in rule, needle
+    assert "steps 2–3" in row and "only operations are added" in row
 
 
 def test_operations_stage_sits_between_validate_and_pack():
@@ -700,6 +702,12 @@ def test_operations_stage_sits_between_validate_and_pack():
     assert "OperationCheckFailed" in s and "OperationCompileFailed" in s and "Data.problems" in s
     assert "OperationTypesFailed" in s and "key" in s and "Skip this stage unless the user asked" in s
     assert "uip solution pack" not in s  # numbered stages and pack stay where they were
+    # step 1 probes the command first, stops on an old `uip`, keys every declared class and returns to validate
+    step1 = next(l for l in s.splitlines() if l.startswith("1. "))
+    assert step1.index("uip ont operations --help") < step1.index("OperationTypesFailed")
+    assert "unknown command 'operations'" in step1 and "update `uip`" in step1
+    assert "every class it declares" in step1 and "not only the classes an operation uses" in step1
+    assert "return to Stage 7 (validate) before Stage 8" in step1
     for n in range(1, 10):
         assert f"### Stage {n} " in t, n
 
@@ -731,6 +739,23 @@ def test_operations_guide_write_rules():
     w = section(operations_guide(), "Writing")
     assert "Target the record key" in w and "one record" in w
     assert "AND" in w and "no `or`" in w
+    for form in ("`eq`", "`ne`", "`gt`", "`gte`", "`lt`", "`lte`", "`in`", "`notIn`", "`isNull`", "`isNotNull`",
+                 "no `not`", "`between`", "`contains`", "`startsWith`", "`endsWith`"):
+        assert form in w, form
+
+
+def test_operations_guide_states_what_the_platform_refuses():
+    t = operations_guide()
+    refuses = section(t, "What the platform refuses")
+    assert "`description`" in refuses and "`kind`" in refuses and "`label`" in refuses
+    assert "`allRecords()`" in refuses and "type-checks" in refuses and "refuses it" in refuses
+    before = section(t, "Before the first operation: every class needs a key")
+    assert "per declared class" in before and "no operation uses" in before and "validate it again" in before
+
+
+def test_operations_guide_explains_choice_set_numbers():
+    t = operations_guide()
+    assert "`NumberId`" in t and "multi-choice" in t and "`isNull` and `isNotNull`" in t
 
 
 def test_operations_guide_imports_only_define_operation():
@@ -766,6 +791,10 @@ def test_recovery_rows_for_operations_are_actionable():
     assert "operations update" in row("OperationCheckFailed") and "Data.problems" in row("OperationCheckFailed")
     assert "operations update" in row("OperationCompileFailed")
     assert "has no key" in row("OperationTypesFailed") and "files add" in row("OperationTypesFailed")
+    assert "`Message`" in row("OperationTypesFailed") and "`Data.problems`" in row("OperationTypesFailed")
+    assert "update `uip`" in row("unknown command 'operations'")
+    skill_row = next(l for l in section(skill_md(), "Errors").splitlines() if l.startswith("| `unknown command 'operations'`"))
+    assert "update `uip`" in skill_row
     assert "DF.INPUT.INVALID" in row("OperationRunFailed")
     assert "operations delete" in row("ConfirmationRequired")
 
@@ -785,5 +814,15 @@ def test_operations_eval_is_wired():
     y = yaml.safe_load(read(ROOT / "tests/tasks/uipath-ontology/smoke_operations/smoke_operations.yaml"))
     triggered = [c["skill_name"] for c in y["success_criteria"] if c["type"] == "skill_triggered"]
     assert triggered == ["uipath-ontology"]
+    assert not any(t.startswith("feature:") for t in y["tags"])
+    assert "uip ont operations" in y["description"] and "cli#" in y["description"]
+    weights = {c["description"]: c["weight"] for c in y["success_criteria"]}
+    assert max(weights.values()) <= 3.0
+    runs = [c["command"] for c in y["success_criteria"] if c["type"] == "run_command"]
+    assert any("check_ontology.py oprun" in c and "ordersByStatus" in c for c in runs)
+    inputs = y["initial_prompt"]
+    assert all(name in inputs for name in ('"status"', '"orderNumber"'))
+    not_run = next(c for c in y["success_criteria"] if c["type"] == "command_not_executed")
+    assert "unzip" not in not_run["command_pattern"]
     rows = [json.loads(l) for l in read(ROOT / "tests/tasks/activation/uipath-ontology.jsonl").splitlines() if l.strip()]
     assert any(re.search(r"operation", r["prompt"], re.I) for r in rows)

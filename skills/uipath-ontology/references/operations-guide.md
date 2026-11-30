@@ -18,7 +18,7 @@ Write operations only when the user asks for named queries or updates over the o
 
 ## Before the first operation: every class needs a key
 
-The types need one key field per class, the field that identifies a record. A schema with none stops `operations create` with `OperationTypesFailed` and a message like `SalesOrder has no key`. `Id` is a system field and is never in the schema, so the key is a domain field: the business number or code, one the entity marks required and unique.
+The types are generated for the whole schema and need one key field per declared class, the field that identifies a record, including a class no operation uses. A schema with a class that has none stops `operations create` with `OperationTypesFailed` and a message like `SalesOrder has no key` (the first such class). `Id` is a system field and is never in the schema, so the key is a domain field: the business number or code, one the entity marks required and unique.
 
 Declare the key in the schema in `WORKDIR`, once per class, next to the other annotations:
 
@@ -28,7 +28,7 @@ AnnotationAssertion(:datatype :SalesOrder.orderNumber "key")
 AnnotationAssertion(:datatype :Customer.customerName "key")
 ```
 
-Then `uip ont artifacts check "<WORKDIR>/<name>.ofn"`, `uip ont files add <name> "<WORKDIR>/<name>.ofn" --local ...` (it reports `Replaced`) and retry the operation. A field named `id` or `<class>Id` is taken as the key without an annotation. Ask the user which field identifies a record when the choice is not obvious.
+Then `uip ont artifacts check "<WORKDIR>/<name>.ofn"`, `uip ont files add <name> "<WORKDIR>/<name>.ofn" --local ...` (it reports `Replaced`) and retry the operation. The schema has changed, so validate it again (`uip ont validate --local`) before packing. A field named `id` or `<class>Id` is taken as the key without an annotation. Ask the user which field identifies a record when the choice is not obvious.
 
 ## Commands
 
@@ -84,7 +84,7 @@ export default defineOperation({
 ```
 
 - `kind` is `"READ"` (queries only) or `"WRITE"` (may also change records). Choose `WRITE` only when the operation changes data.
-- `parameters` declare the inputs. Types are `string`, `number`, `boolean`, `date` and `datetime`; a `?` suffix makes one optional. A choice-set field takes a `number`. `ctx.params` is typed from them, and the runtime refuses a missing or mistyped input with `DF.INPUT.INVALID`.
+- `parameters` declare the inputs. Types are `string`, `number`, `boolean`, `date` and `datetime`; a `?` suffix makes one optional. A choice-set field takes a `number`: the choice set's numeric value for the choice (its `NumberId` in Data Fabric, counted from 0 in creation order and never changed). The generated `.d.ts` shows only that the field is a choice and its value names in the comment, not the numbers, so take them from the choice set. A choice field compares with `eq`, `ne`, `in`, `notIn`, `isNull` and `isNotNull`, and a multi-choice field (`choiceSet`) supports only `isNull` and `isNotNull`. `ctx.params` is typed from them, and the runtime refuses a missing or mistyped input with `DF.INPUT.INVALID`.
 - `ctx.objects` holds one entry per class, named as in the schema; `Class.fields` holds its typed fields.
 - The generated `.datafabric/<Ontology>.d.ts` comments say what each field allows (filters, sorting, aggregates, write limits). Read it before guessing a method.
 
@@ -96,9 +96,12 @@ A query is one SELECT built from steps, in any order: `where`, `select`, `orderB
 - Field methods depend on the field: `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `between`, `in`, `notIn`, `isNull`, `isNotNull`, `contains`, `startsWith`, `endsWith`, `asc`, `desc`, and the aggregates `count`, `sum`, `avg`, `min`, `max`.
 - A query with no `select()` returns every field, which the query service accepts only with a `where()` or a `limit()`. Use `limit()` of at most 200.
 - A field the generated comment marks `required in every query` needs an `eq()` in `where()` on every query that touches its class.
-- Group and count:
+- Group and count (a handler body over the orders example):
 
 ```ts
+const { SalesOrder } = ctx.objects;
+const f = SalesOrder.fields;
+
 return SalesOrder
     .groupBy(f.status)
     .select({ status: f.status, orders: f.orderNumber.count() })
@@ -106,10 +109,14 @@ return SalesOrder
     .run();
 ```
 
-- Join two classes on their matching fields, as in SQL (a query never follows a relationship on its own):
+- Join two classes on their matching fields, as in SQL (a query never follows a relationship on its own). A handler body over a schema with `Invoice` and `Supplier` classes:
 
 ```ts
-await Invoice
+const { Invoice, Supplier } = ctx.objects;
+const i = Invoice.fields;
+const s = Supplier.fields;
+
+return Invoice
     .leftJoin(Supplier, s.supplierId.eq(i.supplierId))
     .select({ invoice: i.invoiceId, supplier: s.name })
     .run();
@@ -120,6 +127,8 @@ await Invoice
 Only a `WRITE` operation has `insert`, `update` and `delete`. Each is one statement on one class, and `run()` returns `{ rowsAffected }`.
 
 ```ts
+import { defineOperation } from "@uipath/ontology-operations";
+
 export default defineOperation({
     kind: "WRITE",
     label: "closeOrder",
@@ -142,7 +151,7 @@ export default defineOperation({
 ```
 
 - Target the record key. An `update` or `delete` names its records with `where()`, filtering the key field with `eq()` (and other fields only to narrow it), so one call changes one record. Never widen a write to every record.
-- A write's `where()` takes only conditions that compare a field of the class with a value, joined by AND. It takes no `undefined` condition, no `or`, no comparison between two fields.
+- A write's `where()` takes only conditions that compare a field of the class with a value, joined by AND: `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in`, `notIn`, `isNull` and `isNotNull`. It takes no `undefined` condition (so no optional input), no `or`, no `not`, no `between`, `contains`, `startsWith` or `endsWith`, and no comparison between two fields.
 - The key is never updated, and a field the system fills itself is never written. `insert` needs every field that always has a value, unless it has a default.
 - Values are checked before sending: the longest text, the range of numbers, no empty text where a value is required.
 
@@ -150,10 +159,10 @@ export default defineOperation({
 
 `create` and `update` stop with `OperationCompileFailed` and the file and line when an operation uses a construct the platform cannot run:
 
-- `label`, `kind` or `parameters` that are not literals in place (no variables, spreads or computed values);
+- `label`, `kind`, `description` or `parameters` (each parameter's type and its `description`) that are not literals in place (no variables, spreads or computed values);
 - an import other than `defineOperation`, so no npm packages and no helper files;
 - using `ctx` as a whole (passing it on or spreading it); read `ctx.params` and `ctx.objects` by name;
-- an `update` or `delete` without `where()`, `allRecords()`, or a `where()` that is not AND-ed field-versus-value conditions;
+- an `update` or `delete` without `where()`, or with `allRecords()` (it type-checks, so `check` passes, but the platform refuses it), or a `where()` that is not AND-ed field-versus-value conditions (the forms listed under Writing);
 - a `limit()` above 200, or a join with no condition;
 - a query read as a table with `as()`, or a sort by a computed value the query does not return.
 
@@ -161,7 +170,7 @@ A type error, such as a field the class does not have or a write in a READ, stop
 
 ## Mock run
 
-`run --local` runs the operation in memory against `.ontology-operations/<ontology>/sample-records.json`: rows by class name, written once with one row per class. Edit it to hold rows that exercise the filters (a choice field holds its numeric value). The run needs no login, writes nothing, and prints `Statements` (the SQL, its parameters, rows read or `RowsAffected`) and `Result`. It proves the operation's logic and the SQL it produces, not the tenant's data. Row keys in the output are capitalised by the envelope (`OrderNumber`).
+`run --local` runs the operation in memory against `.ontology-operations/<ontology>/sample-records.json`: rows by class name, written once with one row per class. Edit it to hold rows that exercise the filters (a choice field holds its choice set's numeric value, e.g. `0`). The run needs no login, writes nothing, and prints `Statements` (the SQL, its parameters, rows read or `RowsAffected`) and `Result`. It proves the operation's logic and the SQL it produces, not the tenant's data. Row keys in the output are capitalised by the envelope (`OrderNumber`).
 
 ## After deploy
 
