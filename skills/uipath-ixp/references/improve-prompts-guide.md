@@ -63,13 +63,15 @@ Every change to model inputs — labellings, instructions, document upload/delet
 
 **Bounded wait. Poll on a fixed interval; never poll indefinitely:**
 
-1. Record `ModelVersion` from the last metrics read BEFORE the change.
+1. Record `ModelVersion` from the last metrics read BEFORE the change, and note the time you make the change.
 2. Wait 2 minutes, then read `uip ixp projects get-metrics <project-name> --output json`.
 3. `ModelVersion` **greater than** the recorded value → retrain is done, proceed. Any increment counts. Do NOT wait for a specific number: queued input changes can bump the version by more than one, so waiting for exactly *N*+1 polls until the budget dies when the version jumps straight to *N*+2.
 4. Otherwise repeat step 2 — **2 minutes between checks, 5 checks in total** (10 minutes). Do NOT use a single long sleep, and do NOT escalate or shorten the interval between checks. Issue one `uip` call per command, never a loop, never a chain — bundled checks hit the command timeout and get killed.
 5. Still unchanged after the 5th check → **stop polling** and report that the retrain did not complete. Metrics you carry forward predate the change: label them as such, never present them as the post-change measurement, and never roll back instructions on a comparison against them.
 
 A read that fails counts against the budget like any other attempt, and never restarts it.
+
+**No confirmed labellings yet** (a new project, before its first labelling): `get-metrics` returns `{ Metrics: null }` with no `ModelVersion`, even after training finishes, so it cannot show completion. Run the same checks with `uip ixp projects list-models <project-name> --output json` instead: training is done once `Models[]` has a model whose `TrainedTime` is later than the time of your change, whatever its `Version` number (even `0`).
 
 ## Step 1 — Setup (once, before the loop)
 
