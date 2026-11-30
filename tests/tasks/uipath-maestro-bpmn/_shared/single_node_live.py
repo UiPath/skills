@@ -18,10 +18,14 @@ from typing import Any
 
 try:
     from _shared import bpmn_check
-    from _shared.bpmn_live import BPMN_NS, CheckFailure, get_ci, import_exact, named_values, q
+    from _shared.bpmn_live import (
+        BPMN_NS, UIPATH_NS, CheckFailure, declarations, get_ci, import_exact, named_values, q, root_scope,
+    )
 except ImportError:  # imported with _shared itself on sys.path (unit tests)
     import bpmn_check
-    from bpmn_live import BPMN_NS, CheckFailure, get_ci, import_exact, named_values, q
+    from bpmn_live import (
+        BPMN_NS, UIPATH_NS, CheckFailure, declarations, get_ci, import_exact, named_values, q, root_scope,
+    )
 
 PROJECT_FILE = "project.uiproj"
 
@@ -81,8 +85,27 @@ def output_values(process: ET.Element, variables_data: Any, name: str) -> list[A
     """Every non-null runtime value of the process output `name`."""
     values = [loose_json(v) for v in named_values(process, variables_data, name)]
     if not values:
-        raise CheckFailure(f"the run left the process output {name!r} empty")
+        raise CheckFailure(f"the run left the process output {name!r} empty; {explain(process, variables_data)}")
     return values
+
+
+def explain(process: ET.Element, variables_data: Any) -> str:
+    """What the process declares and maps at its end events, and what the run set:
+    the CI artifact scrub drops the workspace, so this is all a failure leaves."""
+    declared = [
+        f"{d.tag.rsplit('}', 1)[-1]} {d.attrib.get('name') or d.attrib.get('id')}:{d.attrib.get('type')}"
+        for d in declarations(process)
+    ]
+    ends = [
+        f"{event.attrib.get('id')}: {row.attrib.get('name')} <- {row.attrib.get('source')}"
+        for event in process.iter(q(BPMN_NS, "endEvent"))
+        for row in event.iter(q(UIPATH_NS, "output"))
+    ]
+    try:
+        set_vars = sorted(k for k, v in (get_ci(root_scope(variables_data), "Globals", {}) or {}).items() if v is not None)
+    except CheckFailure:
+        set_vars = []
+    return f"declared {declared}; end-event mappings {ends or 'none'}; variables set by the run {set_vars}"[:1500]
 
 
 def executions(debug_data: Any, status: str = "completed") -> list[tuple[str, str]]:
