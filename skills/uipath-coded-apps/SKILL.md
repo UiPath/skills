@@ -281,7 +281,7 @@ When you finish a task, report only what's applicable to the work actually done:
 <!--skill-flavor:completion-next-steps:end-->
 5. **Open issues** — any auth failures, scope mismatches, missing folder key, skipped steps, or errors left unresolved
 <!--skill-flavor:completion-preview:start-->
-6. **Preview** — when the task scaffolded or built a Coded Web App, open its preview as [create-web-app.md § Step 6](references/create-web-app.md#step-6--open-the-preview) says, if you have not already. Then end the report with one line that says where the app is showing: the UiPath Apps preview tab, the dev server's URL if the user asked you to start one, or the two lines that run it.
+6. **Preview** — for a Coded Web App you scaffolded or built, open its preview as [create-web-app.md § Step 6](references/create-web-app.md#step-6--open-the-preview) says, if you haven't yet. End the report with one line saying where the app is showing: the UiPath Apps preview tab, the dev server's URL if the user asked you to start one, or the two lines that run it.
 <!--skill-flavor:completion-preview:end-->
 
 If a later stage was requested but skipped (e.g., user asked to deploy but only `publish` succeeded), call it out explicitly in the next-steps section.
