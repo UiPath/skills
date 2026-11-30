@@ -33,7 +33,7 @@ sandbox:
             "UserEmail":"analyst@example.com","UserName":"Example Analyst","BaseUrl":"https://cloud.uipath.com",
             "Organization":"example-org","OrganizationId":"00000000-0000-4000-8000-000000000902",
             "Tenant":"DefaultTenant","TenantId":"00000000-0000-4000-8000-000000000903",
-            "ExpirationDate":"2026-06-02T10:14:05.000Z"}}
+            "ExpirationDate":"2099-01-01T00:00:00.000Z"}}
 
         # Help first, so no rule below answers `rules <verb> --help`: a real CLI prints
         # help there, and an operation answer on --help misleads the agent. Same pattern
