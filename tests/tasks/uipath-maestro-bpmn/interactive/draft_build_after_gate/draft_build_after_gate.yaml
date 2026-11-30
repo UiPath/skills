@@ -160,14 +160,17 @@ success_criteria:
   # canvas target `Process.bpmn`, the file Studio Web's `bpmn init` names, is
   # written by `merge` or `compile -o`, and each write counts as the upload;
   # a compile into `<Draft>/edited/` is not the target and does not count.
-  # The target may be named from `/solution` as `ShippingQuote/Process.bpmn`;
-  # a write after a `cd` outside `/solution` or to another project never counts.
+  # The target may be named from `/solution` as `ShippingQuote/Process.bpmn`.
+  # A relative write in the same command after a `cd`/`pushd` anywhere but
+  # `/solution` or `/solution/ShippingQuote` never counts; a `cd` in an earlier
+  # Bash call is invisible to the grader, and a bare `Process.bpmn` after
+  # `cd /solution` still counts (known gap).
   # The CLI's `bpmn init` names the file `<Name>.bpmn`, so a CLI agent still
   # needs two real uploads.
   - type: command_executed
     description: "At least two uploads (in Studio Web, writes to the open canvas target); which turn built is proven by the outline-box check"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+solution\s+upload\b|\A(?!(?:.*[\s;&|(])?(?:cd|pushd)\s+(?!["'']?/solution(?:/ShippingQuote)?/?["'']?(?:[\s;&|)]|\Z))).*?(uip|\$UIP)\s+maestro\s+bpmn\s+(merge|compile)\b(?:\\\n|(?<= )\n|[^\n;&|])*\s(-o|--output-file)(\s+|=)["'']?(/solution/ShippingQuote/|(\./)?(ShippingQuote/)?)Process\.bpmn(?![\w./-])'
+    command_pattern: '(uip|\$UIP)\s+solution\s+upload\b|(uip|\$UIP)\s+maestro\s+bpmn\s+(merge|compile)\b(?:\\\n|(?<= )\n|[^\n;&|])*\s(-o|--output-file)(\s+|=)["'']?/solution/ShippingQuote/Process\.bpmn(?![\w./-])|\A(?:(?!(?<![^\s;&|(])(?:cd|pushd)\s+(?!["'']?/solution(?:/ShippingQuote)?/?["'']?(?:[\s;&|)]|\Z))).)*?(uip|\$UIP)\s+maestro\s+bpmn\s+(merge|compile)\b(?:\\\n|(?<= )\n|[^\n;&|])*\s(-o|--output-file)(\s+|=)["'']?(\./)?(ShippingQuote/)?Process\.bpmn(?![\w./-])'
     min_count: 2
     weight: 1.5
     pass_threshold: 1.0

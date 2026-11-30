@@ -913,6 +913,11 @@ SHOWN_ON_STUDIO_WEB = [
     "-o ShippingQuote/Process.bpmn",
     "cd /solution && uip maestro bpmn compile s.bpmn.ts -o ShippingQuote/Process.bpmn",
     "cd /solution/ShippingQuote && uip maestro bpmn compile s.bpmn.ts -o Process.bpmn",
+    # A `cd` elsewhere does not veto an absolute target, nor one after the write.
+    "cd /tmp/bpmn-draft/ShippingQuote && uip maestro bpmn compile s.bpmn.ts -o edited/Process.bpmn && "
+    "uip maestro bpmn merge edited/Process.bpmn --original o.bpmn --baseline baseline/Process.bpmn "
+    "-o /solution/ShippingQuote/Process.bpmn",
+    "cd /solution/ShippingQuote && uip maestro bpmn compile s.bpmn.ts -o Process.bpmn && cd /tmp",
 ]
 
 NOT_SHOWN = [
