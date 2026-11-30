@@ -8,6 +8,11 @@
 // changed uipdm.xsd changes what is accepted. It implements the part of XML Schema that uipdm.xsd uses
 // (named types, sequences, attributes, enumerations, patterns, simple content) and stops with exit 2
 // on anything else, so an unsupported schema can never pass silently.
+//
+// TODO: retire this script once `uip rules validate` checks uipdm. The schema and its checks belong in
+// @uipath/dmn-editor-utils, next to the uipdm reading that `uip rules inputs extract` does
+// (rules-tool dmn-input-schema.ts carries the matching TODO), so the extraction service that writes uipdm
+// and the CLI and Studio Web that read it share one versioned definition.
 import { readFileSync } from 'node:fs'
 
 const UIPDM = 'http://uipath.com/schema/1.0/dmn-ext/decision-model'
