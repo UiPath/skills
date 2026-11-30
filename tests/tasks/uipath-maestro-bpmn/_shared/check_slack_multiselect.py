@@ -38,6 +38,8 @@ Assertion map (Flow -> BPMN):
       name in the array fails                                                -> is_user_id()
   T   the count is of distinct ids, so one id repeated does not pass         -> len(set(users))
   T   shared by both tasks' --ids / --connection criteria                    -> require_ids(), require_connection()
+  T   multiselect's connection is the one in a folder, read from the tenant
+      at grade time: its id differs on each tenant                           -> require_folder_connection()
   DROPPED  require_no_private_connector_values, require_sequence_integrity,
            require_di_for_visible_elements (not in Flow; `bpmn validate`
            criterion covers structure)
@@ -52,12 +54,14 @@ import ast
 import json
 import os
 import re
+import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from _shared import bpmn_live  # noqa: E402
 from _shared.bpmn_check import (  # noqa: E402
     NS,
     BodyShapeError,
@@ -74,6 +78,7 @@ ACTIVITY_TYPE = "Intsvc.ActivityExecution"
 
 CONNECTION_RESOURCE = "Connection"
 CONNECTION_ID_ATTRIBUTE = "ConnectionId"
+CONNECTION_LIST_TIMEOUT = 60
 
 _USERS_KEY_RE = re.compile(r"users(\[.*\])?")
 _SLACK_USER_ID_RE = re.compile(r"[UW][A-Z0-9]+")
@@ -181,6 +186,37 @@ def require_connection(name_hint: str | None, connection_id: str) -> None:
     if bound != {connection_id}:
         fail(f"Slack task bound to {sorted(bound)}, expected {connection_id}")
     print(f"OK: {path} Slack task bound to {connection_id}")
+
+
+def folder_connection_ids(folder_name: str) -> set[str]:
+    """Ids of the Enabled Slack connections in the folder named ``folder_name``."""
+    try:
+        listed = bpmn_live.run_cli(
+            ["uip", "is", "connections", "list", SLACK_KEY, "--all-folders", "--refresh"],
+            timeout=CONNECTION_LIST_TIMEOUT,
+        )
+        _payload, rows = bpmn_live.payload_data(listed, "list Slack connections")
+    except (bpmn_live.CheckFailure, OSError, subprocess.TimeoutExpired) as exc:
+        fail(f"could not list the Slack connections: {exc}")
+    if not isinstance(rows, list):
+        fail("the Slack connection listing returned no list")
+    return {
+        str(bpmn_live.get_ci(row, "Id"))
+        for row in rows
+        if isinstance(row, dict)
+        and bpmn_live.get_ci(row, "ConnectorKey") == SLACK_KEY
+        and str(bpmn_live.get_ci(row, "State") or "").casefold() == "enabled"
+        and bpmn_live.get_ci(row, "Folder") == folder_name
+        and bpmn_live.get_ci(row, "Id")
+    }
+
+
+def require_folder_connection(name_hint: str | None, folder_name: str) -> None:
+    """The Slack task is bound to the one Enabled Slack connection of the folder."""
+    in_folder = folder_connection_ids(folder_name)
+    if len(in_folder) != 1:
+        fail(f"expected one Enabled Slack connection in folder {folder_name!r}, found {sorted(in_folder)}")
+    require_connection(name_hint, next(iter(in_folder)))
 
 
 def require_ids(name_hint: str | None, ids: tuple[str, ...]) -> None:

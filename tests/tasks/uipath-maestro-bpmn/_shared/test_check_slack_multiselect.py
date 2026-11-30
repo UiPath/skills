@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 import xml.etree.ElementTree as ET
 
@@ -126,6 +127,51 @@ def test_require_connection(tmp_path, monkeypatch) -> None:
     grader.require_connection(None, CONNECTION_ID)
     with pytest.raises(SystemExit):
         grader.require_connection(None, OTHER_CONNECTION_ID)
+
+
+def _listing(monkeypatch, rows, returncode: int = 0) -> None:
+    payload = json.dumps({"Result": "Success" if returncode == 0 else "Failure", "Data": rows})
+    completed = subprocess.CompletedProcess(args=[], returncode=returncode, stdout=payload, stderr="")
+    monkeypatch.setattr(grader.bpmn_live, "run_cli", lambda *_args, **_kwargs: completed)
+
+
+def _row(connection_id: str, folder: str = "uipath-maestro-flow", state: str = "Enabled") -> dict:
+    return {"Id": connection_id, "ConnectorKey": grader.SLACK_KEY, "State": state, "Folder": folder}
+
+
+def test_require_folder_connection_reads_the_id_from_the_tenant(tmp_path, monkeypatch) -> None:
+    (tmp_path / "P.bpmn").write_text(_process([]), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    _listing(
+        monkeypatch,
+        [_row(CONNECTION_ID), _row(OTHER_CONNECTION_ID, folder="Shared"), _row("disabled", state="Failed")],
+    )
+    grader.require_folder_connection(None, "uipath-maestro-flow")
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        [_row(OTHER_CONNECTION_ID)],
+        [_row(CONNECTION_ID, folder="Shared")],
+        [_row(CONNECTION_ID), _row(OTHER_CONNECTION_ID)],
+    ],
+    ids=["bound-to-another", "none-in-folder", "two-in-folder"],
+)
+def test_require_folder_connection_rejects(tmp_path, monkeypatch, rows) -> None:
+    (tmp_path / "P.bpmn").write_text(_process([]), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    _listing(monkeypatch, rows)
+    with pytest.raises(SystemExit):
+        grader.require_folder_connection(None, "uipath-maestro-flow")
+
+
+def test_require_folder_connection_fails_when_the_listing_fails(tmp_path, monkeypatch) -> None:
+    (tmp_path / "P.bpmn").write_text(_process([]), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    _listing(monkeypatch, [], returncode=1)
+    with pytest.raises(SystemExit, match="could not list the Slack connections"):
+        grader.require_folder_connection(None, "uipath-maestro-flow")
 
 
 def test_require_ids(tmp_path, monkeypatch) -> None:

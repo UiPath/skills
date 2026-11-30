@@ -290,6 +290,8 @@ Do not crawl Integration Service after lookup failure: the message names the con
 
 `check` reports unresolved lookups as `LOOKUP_UNRESOLVED`, warns on literal ids, and warns runtime expressions as `LOOKUP_RUNTIME_VALUE` with the sent id (for example `reporter.accountId`); it errors when an e-mail expression feeds a lookup that neither sends nor searches by e-mail. Resolve a required lookup field you have no value for with its helper, never from a look-alike input. Run `check` before compile so the one expensive prepare call is last.
 
+A lookup over a fixed vocabulary can be empty on a connection: Slack's `available_tokens` holds no record on a bot-token connection. When prepare reports that collection exhausted with 0 records, write the vocabulary value as a plain string (`send_as: 'bot'`) and keep the field; `check` then warns about the literal and the flow compiles. Do not drop a required field, and do not do this for a collection that holds records.
+
 <!--skill-flavor:connection-user:start-->
 **When the task names nobody for a person-shaped required field** (`reporter`, `requester`, `owner`), use the connection's own user: take the account from `uip login status` and resolve by **display name**. Search only names declared by the field's "matches on" list; do not query raw collections. Jira user search hides e-mail addresses, so `emailAddress=` returns nothing while `displayName=` finds the user; the spec (`matches on displayName | accountId`) excludes e-mail.
 <!--skill-flavor:connection-user:end-->
