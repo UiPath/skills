@@ -1,0 +1,211 @@
+[
+ {
+  "inputs": {
+   "orders": [
+    {
+     "id": "a",
+     "amount": 100
+    },
+    {
+     "id": "b",
+     "amount": 99.5
+    },
+    {
+     "id": "c",
+     "amount": 250
+    }
+   ]
+  },
+  "debug": {
+   "JobKey": "0931bdab-0b50-406a-b285-c8280f3cb569",
+   "InstanceId": "0931bdab-0b50-406a-b285-c8280f3cb569",
+   "FinalStatus": "Completed",
+   "ElementExecutions": [
+    {
+     "ElementId": "start",
+     "ElementType": "StartEvent",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T22:30:08.100Z",
+     "CompletedAt": "2026-11-30T22:30:08.509Z"
+    },
+    {
+     "ElementId": "keep",
+     "ElementType": "ScriptTask",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T22:30:08.875Z",
+     "CompletedAt": "2026-11-30T22:30:09.126Z"
+    },
+    {
+     "ElementId": "done",
+     "ElementType": "EndEvent",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T22:30:09.275Z",
+     "CompletedAt": "2026-11-30T22:30:09.706Z"
+    }
+   ]
+  },
+  "variables": {
+   "Variables": [
+    {
+     "Elements": [
+      {
+       "ElementId": "keep",
+       "ElementRunId": "7a622b08-41be-4074-85e2-5b29255c7590",
+       "IsMarker": false,
+       "Inputs": {
+        "Args": {
+         "Vars": {
+          "Orders": [
+           {
+            "Id": "a",
+            "Amount": 100
+           },
+           {
+            "Id": "b",
+            "Amount": 99.5
+           },
+           {
+            "Id": "c",
+            "Amount": 250
+           }
+          ],
+          "Kept": null,
+          "OrdersIn": [
+           {
+            "Id": "a",
+            "Amount": 100
+           },
+           {
+            "Id": "b",
+            "Amount": 99.5
+           },
+           {
+            "Id": "c",
+            "Amount": 250
+           }
+          ],
+          "LargeOrders": null
+         },
+         "Metadata": {
+          "FolderKey": "00000000-0000-0000-0000-000000000000",
+          "InstanceId": "0931bdab-0b50-406a-b285-c8280f3cb569",
+          "ExternalId": "00000000",
+          "ProcessKey": null
+         }
+        }
+       },
+       "InputDefinitions": {},
+       "Outputs": {
+        "Response": [
+         {
+          "Id": "a",
+          "Amount": 100
+         },
+         {
+          "Id": "c",
+          "Amount": 250
+         }
+        ]
+       }
+      },
+      {
+       "ElementId": "start",
+       "ElementRunId": "d0cc5864-e62b-4c16-9f00-e0718d1e0aca",
+       "IsMarker": false,
+       "Inputs": {},
+       "InputDefinitions": {},
+       "Outputs": {
+        "OrdersIn": [
+         {
+          "Id": "a",
+          "Amount": 100
+         },
+         {
+          "Id": "b",
+          "Amount": 99.5
+         },
+         {
+          "Id": "c",
+          "Amount": 250
+         }
+        ]
+       }
+      },
+      {
+       "ElementId": "done",
+       "ElementRunId": "d80db409-bcfb-4bfb-88d1-65bf43be787c",
+       "IsMarker": false,
+       "Inputs": {},
+       "InputDefinitions": {},
+       "Outputs": {
+        "LargeOrders": [
+         {
+          "Id": "a",
+          "Amount": 100
+         },
+         {
+          "Id": "c",
+          "Amount": 250
+         }
+        ]
+       }
+      }
+     ],
+     "Globals": {
+      "LargeOrders": [
+       {
+        "Id": "a",
+        "Amount": 100
+       },
+       {
+        "Id": "c",
+        "Amount": 250
+       }
+      ],
+      "OrdersIn": [
+       {
+        "Id": "a",
+        "Amount": 100
+       },
+       {
+        "Id": "b",
+        "Amount": 99.5
+       },
+       {
+        "Id": "c",
+        "Amount": 250
+       }
+      ],
+      "Kept": [
+       {
+        "Id": "a",
+        "Amount": 100
+       },
+       {
+        "Id": "c",
+        "Amount": 250
+       }
+      ]
+     },
+     "InstanceId": "0931bdab-0b50-406a-b285-c8280f3cb569",
+     "WorkflowId": "0931bdab-0b50-406a-b285-c8280f3cb569/BpmnGenericWorkflow",
+     "ParentElementId": null,
+     "GlobalDefinitions": {
+      "LargeOrders": {
+       "Name": "largeOrders",
+       "Type": "json"
+      },
+      "OrdersIn": {
+       "Name": "ordersIn",
+       "Type": "json"
+      },
+      "Kept": {
+       "Name": "kept",
+       "Type": "json"
+      }
+     }
+    }
+   ]
+  }
+ }
+]

@@ -1,0 +1,208 @@
+"""The single_node live checkers, replayed on real debug runs.
+
+Fixtures are reference projects built with the skill's SDK and debug-run on the
+codereval tenant (2026-11-30): `<task>/fixtures/<Name>.bpmn` plus `runs.json`,
+each run's inputs, `bpmn debug` Data and `variables-all` Data.
+"""
+
+from __future__ import annotations
+
+import copy
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+
+HERE = Path(__file__).resolve().parent
+
+TASKS = {
+    "script_task_map": ("ScriptTaskMapDemo", "upperPeople"),
+    "script_task_filter": ("ScriptTaskFilterDemo", "largeOrders"),
+    "script_task_group_by": ("ScriptTaskGroupByDemo", "departmentCounts"),
+    "switch": ("SeasonLookup", "season"),
+    "terminate": ("TerminateParallel", None),
+    "subprocess": ("SubflowDemo", "reversed"),
+}
+
+
+def _load(task: str):
+    path = HERE / task / f"check_{task}_run.py"
+    spec = importlib.util.spec_from_file_location(f"check_{task}_run", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+CHECKERS = {task: _load(task) for task in TASKS}
+from _shared import single_node_live  # noqa: E402  (importable once a checker set sys.path)
+from _shared.bpmn_live import CheckFailure, DebugEvidence  # noqa: E402
+
+
+def _runs(task: str) -> list[dict]:
+    return json.loads((HERE / task / "fixtures" / "runs.json").read_text())
+
+
+def _workspace(root: Path, task: str, layout: str) -> Path:
+    name = TASKS[task][0]
+    project = root if layout == "root" else root / f"{name}Solution" / name
+    project.mkdir(parents=True, exist_ok=True)
+    (project / "project.uiproj").write_text(json.dumps({"Name": name, "ProjectType": "ProcessOrchestration"}))
+    (project / f"{name}.bpmn").write_text((HERE / task / "fixtures" / f"{name}.bpmn").read_text())
+    return project
+
+
+def _replay(monkeypatch, task: str, runs: list[dict]) -> list[dict]:
+    checker = CHECKERS[task]
+    by_input = {json.dumps(r["inputs"], sort_keys=True): r for r in runs}
+    by_instance = {r["debug"]["InstanceId"]: r for r in runs}
+    calls: list[dict] = []
+
+    def run_debug(project, inputs, log_file, **_kwargs):
+        calls.append({"project": Path(project), "inputs": inputs})
+        run = by_input[json.dumps(inputs, sort_keys=True)]
+        return run["debug"], run["debug"]["InstanceId"]
+
+    monkeypatch.setattr(single_node_live, "import_exact", lambda bpmn, project, solution: project)
+    monkeypatch.setattr(checker, "run_debug", run_debug)
+    monkeypatch.setattr(
+        checker, "debug_evidence", lambda iid: DebugEvidence(by_instance[iid]["variables"], "", [], [])
+    )
+    if hasattr(checker, "pick_inputs"):
+        monkeypatch.setattr(checker, "pick_inputs", lambda rng: runs[0]["inputs"])
+    return calls
+
+
+def _set_output(variables: dict, name: str, value) -> None:
+    for scope in variables["Variables"]:
+        for key in list(scope.get("Globals", {})):
+            if key.casefold() == name.casefold():
+                scope["Globals"][key] = value
+        for element in scope.get("Elements", []):
+            for key in list(element.get("Outputs", {})):
+                if key.casefold() == name.casefold():
+                    element["Outputs"][key] = value
+
+
+@pytest.mark.parametrize("layout", ["root", "nested"])
+@pytest.mark.parametrize("task", list(TASKS))
+def test_reference_run_passes(task, layout, tmp_path, monkeypatch):
+    _workspace(tmp_path, task, layout)
+    monkeypatch.chdir(tmp_path)
+    calls = _replay(monkeypatch, task, _runs(task))
+    CHECKERS[task].main()
+    staged = calls[0]["project"].resolve()
+    assert staged.is_relative_to((tmp_path / CHECKERS[task].LIVE_RUN_DIR).resolve())
+    assert sorted(p.name for p in staged.iterdir()) == sorted(["project.uiproj", f"{TASKS[task][0]}.bpmn"])
+
+
+def test_switch_runs_every_quarter(tmp_path, monkeypatch):
+    _workspace(tmp_path, "switch", "root")
+    monkeypatch.chdir(tmp_path)
+    calls = _replay(monkeypatch, "switch", _runs("switch"))
+    CHECKERS["switch"].main()
+    assert [c["inputs"] for c in calls] == [{"quarter": q} for q in (1, 2, 3, 4)]
+
+
+WRONG_OUTPUTS = {
+    "script_task_map": lambda run: [{"Name": "ZED"}, {"Name": "amy q."}, {"Name": "BO"}],
+    "script_task_filter": lambda run: [{"Id": "c", "Amount": 250}],
+    "script_task_group_by": lambda run: {"Ops": 1, "Sales": 1},
+    "switch": lambda run: "Winter",
+    "subprocess": lambda run: run["inputs"]["text"],
+}
+
+
+@pytest.mark.parametrize("task", list(WRONG_OUTPUTS))
+def test_wrong_output_fails(task, tmp_path, monkeypatch):
+    runs = copy.deepcopy(_runs(task))
+    _set_output(runs[0]["variables"], TASKS[task][1], WRONG_OUTPUTS[task](runs[0]))
+    _workspace(tmp_path, task, "nested")
+    monkeypatch.chdir(tmp_path)
+    _replay(monkeypatch, task, runs)
+    with pytest.raises(CheckFailure, match=TASKS[task][1]):
+        CHECKERS[task].main()
+
+
+def test_empty_output_fails(tmp_path, monkeypatch):
+    runs = copy.deepcopy(_runs("script_task_map"))
+    _set_output(runs[0]["variables"], "upperPeople", None)
+    _workspace(tmp_path, "script_task_map", "nested")
+    monkeypatch.chdir(tmp_path)
+    _replay(monkeypatch, "script_task_map", runs)
+    with pytest.raises(CheckFailure, match="empty"):
+        CHECKERS["script_task_map"].main()
+
+
+def test_group_by_compares_recased_keys(tmp_path, monkeypatch):
+    runs = _runs("script_task_group_by")
+    assert set(runs[0]["variables"]["Variables"][0]["Globals"]["DepartmentCounts"]) == {"Ops", "Sales"}
+    _workspace(tmp_path, "script_task_group_by", "nested")
+    monkeypatch.chdir(tmp_path)
+    _replay(monkeypatch, "script_task_group_by", runs)
+    CHECKERS["script_task_group_by"].main()
+
+
+def test_switch_fails_when_two_quarters_share_an_end(tmp_path, monkeypatch):
+    runs = copy.deepcopy(_runs("switch"))
+    for item in runs[1]["debug"]["ElementExecutions"]:
+        if item["ElementType"] == "EndEvent":
+            item["ElementId"] = "spring"
+    _workspace(tmp_path, "switch", "nested")
+    monkeypatch.chdir(tmp_path)
+    _replay(monkeypatch, "switch", runs)
+    with pytest.raises(CheckFailure, match="own end event"):
+        CHECKERS["switch"].main()
+
+
+def test_terminate_fails_when_branch_b_finishes(tmp_path, monkeypatch):
+    runs = copy.deepcopy(_runs("terminate"))
+    runs[0]["debug"]["ElementExecutions"].append(
+        {"ElementId": "doneB", "ElementType": "EndEvent", "Status": "Completed"}
+    )
+    _workspace(tmp_path, "terminate", "nested")
+    monkeypatch.chdir(tmp_path)
+    _replay(monkeypatch, "terminate", runs)
+    with pytest.raises(CheckFailure, match="plain end event"):
+        CHECKERS["terminate"].main()
+
+
+def test_subprocess_fails_when_script_runs_outside(tmp_path, monkeypatch):
+    runs = copy.deepcopy(_runs("subprocess"))
+    runs[0]["debug"]["ElementExecutions"] = [
+        item for item in runs[0]["debug"]["ElementExecutions"] if item["ElementId"] != "rev"
+    ]
+    _workspace(tmp_path, "subprocess", "nested")
+    monkeypatch.chdir(tmp_path)
+    _replay(monkeypatch, "subprocess", runs)
+    with pytest.raises(CheckFailure, match="inside the subProcess"):
+        CHECKERS["subprocess"].main()
+
+
+def test_bare_bpmn_without_project_fails(tmp_path, monkeypatch):
+    (tmp_path / "ScriptTaskMapDemo.bpmn").write_text(
+        (HERE / "script_task_map" / "fixtures" / "ScriptTaskMapDemo.bpmn").read_text()
+    )
+    monkeypatch.chdir(tmp_path)
+    _replay(monkeypatch, "script_task_map", _runs("script_task_map"))
+    with pytest.raises(CheckFailure, match="project.uiproj"):
+        CHECKERS["script_task_map"].main()
+
+
+def test_staging_skips_subdirectories_and_dotfiles(tmp_path, monkeypatch):
+    _workspace(tmp_path, "terminate", "root")
+    (tmp_path / ".codex").mkdir()
+    (tmp_path / "node_modules").mkdir()
+    (tmp_path / ".hidden").write_text("x")
+    monkeypatch.chdir(tmp_path)
+    calls = _replay(monkeypatch, "terminate", _runs("terminate"))
+    CHECKERS["terminate"].main()
+    assert sorted(p.name for p in calls[0]["project"].iterdir()) == ["TerminateParallel.bpmn", "project.uiproj"]
+
+
+@pytest.mark.parametrize("task", ["script_task_map", "script_task_filter", "script_task_group_by", "subprocess"])
+def test_picked_inputs_vary(task):
+    import random
+
+    picks = {json.dumps(CHECKERS[task].pick_inputs(random.Random(seed))) for seed in range(5)}
+    assert len(picks) == 5

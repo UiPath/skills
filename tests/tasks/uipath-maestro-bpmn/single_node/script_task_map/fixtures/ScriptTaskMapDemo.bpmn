@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="ScriptTaskMapDemo" name="ScriptTaskMapDemo" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="people" name="people" type="json" elementId="start" />
+        <uipath:inputOutput id="peopleIn" name="peopleIn" type="json" elementId="start" />
+        <uipath:inputOutput id="upperValue" name="upperValue" type="json" elementId="upper" />
+        <uipath:output id="upperPeople" name="upperPeople" type="json" elementId="done" />
+      </uipath:variables>
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="start">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="72c47a35-1a13-dd56-9eb7-608579783abf" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="people" type="array" source="=vars.people" var="peopleIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_start_upper</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:scriptTask id="upper" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="upperValue" type="json" source="=result.response" var="upperValue" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_start_upper</bpmn:incoming>
+      <bpmn:outgoing>Flow_upper_done</bpmn:outgoing>
+      <bpmn:script>return vars.peopleIn.map(function (p) { return { name: String(p.name).toUpperCase() }; });</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:endEvent id="done">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="upperPeople" type="array" source="=js:vars.upperValue" var="upperPeople" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_upper_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_start_upper" sourceRef="start" targetRef="upper" />
+    <bpmn:sequenceFlow id="Flow_upper_done" sourceRef="upper" targetRef="done" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="ScriptTaskMapDemo">
+      <bpmndi:BPMNShape id="S_done" bpmnElement="done"><dc:Bounds x="488" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_start" bpmnElement="start"><dc:Bounds x="252" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_upper" bpmnElement="upper"><dc:Bounds x="338" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_start_upper" bpmnElement="Flow_start_upper"><di:waypoint x="288" y="232" /><di:waypoint x="338" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_upper_done" bpmnElement="Flow_upper_done"><di:waypoint x="438" y="232" /><di:waypoint x="488" y="232" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -3,12 +3,21 @@ description: >
   Skill-guided evaluation: agent uses the uipath-maestro-bpmn skill to author a
   Jint-safe script task that runs a filter operation (keeping rows whose
   amount meets a threshold). Script tasks are how BPMN processes reshape data.
-  Authoring only — no cloud effects.
-tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:single-node", "node:script"]
+  The agent only authors; the grader imports the project into its own
+  solution, debug-runs it with an `orders` list it picks, and asserts
+  `largeOrders`.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:single-node", "node:script", outcome-graded]
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../../_setup
+      mount_point: _setup
 
 run_limits:
   expected_turns: 20
   max_turns: 55
+  # turn 900 (experiment default) + criteria 30 + 30 + 30 + 810, plus margin.
+  task_timeout: 1900
 
 reference:
   directory: ../..
@@ -16,18 +25,24 @@ reference:
 initial_prompt: |
   Load and follow the uipath-maestro-bpmn skill.
 
-  Author a single Maestro BPMN file `ScriptTaskFilterDemo.bpmn` in the working
-  directory with the shape: start -> scriptTask -> end. The script task filters a
-  small static collection, keeping only rows whose `amount` is at least 100.
+  Create a Maestro BPMN project in the working directory whose process file is
+  `ScriptTaskFilterDemo.bpmn`, with the shape: start -> scriptTask -> end. The
+  script task filters a list of orders, keeping only rows whose `amount` is at
+  least 100.
+
+  Process contract (the process will be run with other lists):
+  - Input `orders` (array), rows like `{"id": "ord-1", "amount": 250}`.
+  - Output `largeOrders` (array): the input rows whose `amount` is at least
+    100, unchanged and in input order.
 
   Requirements:
   - The scriptTask sets scriptFormat="JavaScript" and uipath:scriptVersion v3,
     and its Jint-safe JavaScript uses a filter operation (e.g.
     Array.prototype.filter) with an `amount >= 100` comparison. No
     Node.js/browser/network/filesystem APIs.
-  - Map a declared input (the collection) into the script and map the filtered
-    result to a declared output variable, per the skill's BPMN.ScriptTask
-    contract; do not invent uipath:* XML from prose.
+  - Map the `orders` input into the script and map the filtered result to the
+    `largeOrders` output, per the skill's BPMN.ScriptTask contract; do not
+    invent uipath:* XML from prose.
   - The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
     every node and an edge for every sequence flow.
   - Validate the file locally before finishing by running
@@ -65,3 +80,18 @@ success_criteria:
     expected_exit_code: 0
     weight: 5.0
     pass_threshold: 1.0
+
+  # 240 (debug) + 90 (solution init) + 180 (solution import)
+  # + 120 (variables-all) + 120 (incidents) + 60 margin = 810.
+  - type: run_command
+    description: "Effects: one debug run with grader-picked orders (including amount 100 and 99.5) completes with no incidents, a script task completes, and largeOrders holds exactly the rows with amount >= 100 in order"
+    command: "python3 $REFERENCE_DIR/single_node/script_task_filter/check_script_task_filter_run.py"
+    timeout: 810
+    expected_exit_code: 0
+    weight: 6.0
+    pass_threshold: 1.0
+
+# The grader imports the project into its own solution; delete it after grading.
+post_run:
+  - command: "python3 _setup/cleanup_solutions.py"
+    timeout: 120

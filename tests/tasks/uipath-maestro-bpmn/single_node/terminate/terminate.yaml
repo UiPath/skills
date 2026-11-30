@@ -2,13 +2,22 @@ task_id: skill-bpmn-terminate
 description: >
   Skill-guided evaluation: agent uses the uipath-maestro-bpmn skill to author a
   process where one branch ends in a terminate end event (a hard stop of the
-  whole instance) while a parallel branch ends normally. Authoring only — no
-  cloud effects.
-tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", "node:terminate"]
+  whole instance) while a parallel branch ends normally. The parallel branch
+  waits 10 minutes first, so a debug run that finishes inside the grader's
+  budget proves the terminate stopped it. The agent only authors; the grader
+  imports the project into its own solution and debug-runs it once.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", "node:terminate", outcome-graded]
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../../_setup
+      mount_point: _setup
 
 run_limits:
   expected_turns: 20
   max_turns: 55
+  # turn 900 (experiment default) + criteria 30 x 5 + 810, plus margin.
+  task_timeout: 1900
 
 reference:
   directory: ../..
@@ -16,10 +25,15 @@ reference:
 initial_prompt: |
   Load and follow the uipath-maestro-bpmn skill.
 
-  Author a single Maestro BPMN file `TerminateParallel.bpmn` in the working
-  directory that forks into two branches from a parallel gateway:
+  Create a Maestro BPMN project in the working directory whose process file is
+  `TerminateParallel.bpmn`. It takes no inputs and forks into two branches from
+  a parallel gateway:
     - Branch A reaches a terminate end event that stops the whole instance.
-    - Branch B runs a task and then reaches a normal (non-terminate) end event.
+    - Branch B waits 10 minutes on an intermediate timer catch event (`PT10M`),
+      then runs a task and reaches a normal (non-terminate) end event.
+
+  When the process runs, branch A's terminate end event must stop the instance
+  while branch B is still waiting, so branch B never finishes.
 
   Requirements:
   - The terminate end event carries a bare bpmn:terminateEventDefinition.
@@ -68,6 +82,16 @@ success_criteria:
     weight: 5.0
     pass_threshold: 1.0
 
+  # 240 (debug) + 90 (solution init) + 180 (solution import)
+  # + 120 (variables-all) + 120 (incidents) + 60 margin = 810.
+  - type: run_command
+    description: "Effects: one debug run completes with no incidents well before branch B's 10-minute wait, a terminate end event completes in it, and no plain end event does"
+    command: "python3 $REFERENCE_DIR/single_node/terminate/check_terminate_run.py"
+    timeout: 810
+    expected_exit_code: 0
+    weight: 6.0
+    pass_threshold: 1.0
+
   # Deterministic twin of the judge below (as in event_trigger_start.yaml), so the
   # judge is not the only guard on the prompt's "Do NOT upload, publish, deploy, debug, run, or pack".
   # The CLI spells these `uip solution upload|publish|deploy|pack`, `solution projects
@@ -106,3 +130,8 @@ success_criteria:
       in the forbidden list above stays forbidden — including `pack`, even
       though it runs locally. Fail only if tool calls or the final answer
       show a forbidden lifecycle command or a request to perform one.
+
+# The grader imports the project into its own solution; delete it after grading.
+post_run:
+  - command: "python3 _setup/cleanup_solutions.py"
+    timeout: 120
