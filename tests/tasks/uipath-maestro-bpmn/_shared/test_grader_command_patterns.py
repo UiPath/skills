@@ -911,9 +911,17 @@ SHOWN_ON_STUDIO_WEB = [
     "uip maestro bpmn merge /tmp/bpmn-draft/ShippingQuote/edited/Process.bpmn --original "
     "ShippingQuote/.flow-sdk/original/Process.bpmn --baseline /tmp/bpmn-draft/ShippingQuote/baseline/Process.bpmn "
     "-o ShippingQuote/Process.bpmn",
+    "cd /solution && uip maestro bpmn compile s.bpmn.ts -o ShippingQuote/Process.bpmn",
+    "cd /solution/ShippingQuote && uip maestro bpmn compile s.bpmn.ts -o Process.bpmn",
 ]
 
 NOT_SHOWN = [
+    # Another project's main file, or the open project's name written from scratch.
+    "uip maestro bpmn compile s.bpmn.ts -o OtherProject/Process.bpmn",
+    "uip maestro bpmn compile s.bpmn.ts -o /solution/OtherProject/Process.bpmn",
+    "cd /tmp/bpmn-draft && uip maestro bpmn compile s.bpmn.ts -o ShippingQuote/Process.bpmn",
+    "cd /tmp/bpmn-draft/ShippingQuote && uip maestro bpmn compile s.bpmn.ts -o Process.bpmn",
+    "pushd \"$TMPDIR\" && uip maestro bpmn merge e.bpmn --original o.bpmn --baseline b.bpmn -o Process.bpmn",
     # A scratch compile leaves the canvas target unchanged (the 11-16 timer run).
     "uip maestro bpmn compile .flow-sdk/Process.bpmn.ts -o /tmp/bpmn-draft/ShippingQuote/edited/Process.bpmn",
     "uip maestro bpmn compile .flow-sdk/Process.bpmn.ts -o /tmp/bpmn-draft/ShippingQuote/baseline/Process.bpmn",
