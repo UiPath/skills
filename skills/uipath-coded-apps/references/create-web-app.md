@@ -8,36 +8,33 @@ Order matters: the project is scaffolded and the SDK **installed before scopes a
 
 ## Pre-flight: Work Out the Setup Values
 
-Do not ask setup questions. Work the values out, say what you chose, and start building. The one question is the OAuth client, and only for an app that calls UiPath services: Step 4.2 asks it once the app's scopes are known. (Critical Rule 1 in [SKILL.md](../SKILL.md) covers the only other one: the app type, when the request does not settle it.)
+Don't ask setup questions: work the values out, say what you chose, and start building. The only questions are the app type when the request fits both (Critical Rule 1 in [SKILL.md](../SKILL.md)), and the OAuth client in Step 4.2 for an app that calls UiPath services.
 
 ### Step 1 — Work out the setup values
 
-**Does the app call UiPath services?** Decide from the request; do not ask. It does when it reads or writes anything the SDK references in this folder cover: Data Fabric entities or choice sets, storage buckets, Orchestrator assets, queues, processes or jobs, tasks, Maestro processes or cases, a conversational agent, or a `@uipath/ui-widgets-*` component that needs UiPath scopes ([oauth-scopes.md](oauth-scopes.md) § Widgets). It also does when the request gives a client ID or asks for sign-in. A hello-world page, a landing page or a to-do list kept in the browser does not. When the request names no UiPath data or service, the app calls none: keep its data in the browser and say so. An app that calls no UiPath service gets no OAuth client and no sign-in screen, and does not need the CLI to be logged in. Having no sign-in screen does not make it a public app: for visitors without a UiPath account, follow Critical Rule 25 instead.
+**Does the app call UiPath services?** Decide from the request. It does if it reads or writes data the SDK references in this folder cover (Data Fabric, storage buckets, Orchestrator assets, queues, processes, jobs or tasks, Maestro, a conversational agent), uses a `@uipath/ui-widgets-*` component that needs scopes ([oauth-scopes.md](oauth-scopes.md) § Widgets), gives a client ID, or asks for sign-in. Otherwise it doesn't: it keeps its data in the browser, and you say so. Examples are a hello-world page, a landing page and a to-do list. Such an app gets no OAuth client and no sign-in screen, and needs no login. That doesn't make it public: for visitors without a UiPath account, follow Critical Rule 25.
 
 <!--skill-flavor:preflight-session:start-->
-**Environment, org and tenant** — these are the CLI session's. Never ask the user to type them. Run `uip login status --output json`:
+**Environment, org and tenant** — take them from `uip login status --output json`; never ask the user to type them.
 
-- **`Data.Status` is `Logged in`:** `Data.BaseUrl` is the portal host (`<environment>`: the origin, no path), `Data.Organization` the org name and `Data.Tenant` the tenant name. Take only these three fields. A value that is missing, `N/A` or a GUID is not known: treat the session as not logged in.
-- **Any other status, and the app calls UiPath services:** ask the user to log in. They run `uip login` in their own terminal (`uip login --authority "<URL>"` for a host other than `cloud.uipath.com`) and tell you when it is done; then read the status again. Do not run the login from your own shell, and never log in with a client ID or secret here. If the status is still not `Logged in`, stop and say so.
-- **Any other status, and the app calls no UiPath service:** go on without it. Leave the org, tenant and base URL blank in `uipath.json`, apart from what the request names; they are filled in before the app is published (Critical Rule 26).
-- **The request, or the user later, names an org, tenant or host, and the CLI is logged in:** it must be the session's. If it is not, stop and tell the user both. They switch (`uip login tenant set "<TENANT>"` for another tenant of the same org, `uip login` as above for another org or host) and you read the status again. Do not run either command yourself, and do not mix a named value with another session's values.
-- **You cannot read the session at all** (no `uip`, or the user ruled it out): use what the request names. For an app that calls no UiPath service, leave the rest blank; for one that does, stop and say which value is missing. Say that you could not check the values against a login, and do not run `uip admin external-apps` without a readable session.
+- **Logged in** (`Data.Status` is `Logged in`): use `Data.BaseUrl` (the portal origin, no path, as `<environment>`), `Data.Organization` and `Data.Tenant`, and nothing else from the output. A value that is missing, `N/A` or a GUID counts as not logged in.
+- **Any other status, and the app calls UiPath services:** ask the user to run `uip login` in their own terminal (`uip login --authority "<URL>"` for a host other than `cloud.uipath.com`) and to tell you when it is done. Then read the status again; if it is still not `Logged in`, stop and say so. Never run the login yourself, and never log in with a client ID or secret.
+- **Any other status, and the app calls none:** go on. Leave the org, tenant and base URL blank in `uipath.json`, apart from any the request names; they are filled in before publishing (Critical Rule 26).
+- **The CLI is logged in, and the request (or the user later) names a different org, tenant or host:** stop and tell the user both. They switch (`uip login tenant set "<TENANT>"` for another tenant of the same org; `uip login` as above for another org or host), and you read the status again. Don't run these yourself, and never mix a named value with the session's.
+- **You cannot read the session at all** (no `uip`, or the user ruled it out): use what the request names. For an app that calls none, leave the rest blank; for one that calls UiPath services, stop and say which value is missing. Say that you could not check the values against a login, and run no `uip admin external-apps` command.
 
 Never write a guessed org, tenant or host.
 <!--skill-flavor:preflight-session:end-->
 
-**App name** — do not ask. Use the name the request gives; otherwise derive a short one from the request (`todo-app` for "build me a todo app").
+**App name** — don't ask. Use the name in the request, or derive a short one from it (`todo-app` for "build me a todo app"). It becomes a folder name and a command argument, so it must match `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`: convert it if it doesn't. If a folder of that name already exists where the app will go, and the user didn't ask you to build in it, use another name (`todo-app-2`).
 
-- It must match `^[a-z][a-z0-9]*(-[a-z0-9]+)*$` (lowercase kebab-case), because it becomes a folder name and a command argument. Convert a name that does not.
-- If a folder of that name already exists where the app will go, and the user did not ask you to build the app in that folder, use another name (`todo-app-2`).
+**Styling (Q6)** — don't ask. Use `default styling = yes`: UiPath's Apollo Vertex design system (`@uipath/apollo-wind` components, semantic tokens and a light/dark theme toggle, on top of Tailwind). Use `default styling = no` (Tailwind only) when the request names another component library, asks for plain Tailwind or no design system, or brings its own styles. "Simple" or "minimal" is about scope, not look: it still gets `yes`.
 
-**Styling (Q6)** — do not ask. Use `default styling = yes`: UiPath's Apollo Vertex design system (`@uipath/apollo-wind` components, semantic tokens, and a light/dark theme toggle on top of Tailwind). Use `default styling = no` (Tailwind only) when the request names another component library, asks for plain Tailwind or no design system, or brings its own styles. A "simple" or "minimal" app is about scope, not look: it still gets `yes`.
-
-**OAuth client** — only an app that calls UiPath services needs one. Take a client ID the request gives; otherwise Step 4.2 asks for one once the app's scopes are known. Do not ask about it now.
+**OAuth client** — only for an app that calls UiPath services. Use a client ID the request gives; otherwise Step 4.2 asks for one once the scopes are known.
 
 ### Step 2 — Say what you settled and start building
 
-In one or two lines, tell the user the app type, the name, the org and tenant when you read them, the styling, and whether the app signs in. For example: "I'll build `todo-app` as a Coded Web App styled with UiPath's Apollo design system. It calls no UiPath service, so the app itself has no sign-in screen." Do not wait for a reply.
+Tell the user in one or two lines: the app type, the name, the org and tenant if you read them, the styling, and whether the app signs in. For example: "I'll build `todo-app` as a Coded Web App with UiPath's Apollo design system. It calls no UiPath service, so the app itself has no sign-in screen." Don't wait for a reply.
 
 ---
 
@@ -163,23 +160,26 @@ The SDK is now installed, so the version-exact scope reference is on disk.
 
 ### 4.2 — Choose the External Application
 
-If the request gave a client ID, go to *a picked or pasted application* below. If it said to create a new client, say which org and host it will be created in, wait for a yes, and go to *create a new one*. Otherwise:
+- **The request gave a client ID:** make the check below, then go to *Existing application*.
+- **The request said to create one:** say which org and host it will be created in, wait for a yes, make the check below, then go to *Create a new one*.
+- **Otherwise,** ask one structured choice (Critical Rule 18), with no option marked recommended, and wait for the reply before Step 5:
+  - **Create a new one in `<org>` on `<environment>`** — this needs admin rights on the org.
+  - **Paste a client ID**
+  - **Pick from the org's External Applications**
 
-1. **Ask one structured choice** (Critical Rule 18), with no option marked recommended:
-   - **Create a new one in `<org>` on `<environment>`** — it takes admin rights on the org.
-   - **Paste a client ID**
-   - **Pick from the org's External Applications**
+  With no user to ask, do not create or pick a client: fill `scope`, leave `clientId` blank, and report that the app cannot sign in until one is set.
 
-   Wait for the reply before Step 5. With no user to ask, do not create or pick a client: build the app with `scope` filled and `clientId` blank, and report that it cannot sign in until one is set.
-2. **If the user chose to pick from the list,** list the org's non-confidential External Applications in one call:
+**If the user picks from the list,** list the org's non-confidential External Applications in one call:
 
-   ```bash
-   uip admin external-apps list --output json --output-filter "sort_by([?!IsConfidential], &Name)[].{Id:Id,Name:Name}"
-   ```
+```bash
+uip admin external-apps list --output json --output-filter "sort_by([?!IsConfidential], &Name)[].{Id:Id,Name:Name}"
+```
 
-   Show them as a numbered list, each with its name and the first eight characters of its `Id`, and let the user pick a number or type a client ID. The command needs the admin tool ([oauth-client-setup.md](oauth-client-setup.md) § Prerequisites). If it is refused (`403`), the user cannot create a client either: ask for a client ID, or say an org admin has to create one.
+Show them as a numbered list, each with its name and the first eight characters of its `Id`, and let the user pick a number or type a client ID. The command needs the admin tool ([oauth-client-setup.md](oauth-client-setup.md) § Prerequisites). A `403` means the user cannot create a client either: ask for a client ID, or say an org admin has to create one.
 
-**If the user chose to create a new one:** create it with the `uip admin external-apps` CLI — read [oauth-client-setup.md](oauth-client-setup.md) for prerequisites and full flags. Confirm `uip` is authenticated, and still logged in to the org and portal host from Step 1 (`uip login status --output json`): the client is created in the org the CLI is logged in to, and one from another org cannot sign this app in. If either differs, stop: do not create the client, do not change the org or host to match the session, and do not switch the login yourself. Tell the user both and wait, then read the status again, take all three values from it and state them. Otherwise tell the user the scopes and the two redirect URIs you are registering, then:
+**Before you create or use a client,** check that `uip login status --output json` still shows the org and host from Step 1: a client works only in the org it was created in. If it doesn't, stop. Don't create anything, don't change the org or host to match the session, and don't switch the login yourself. Tell the user both, wait, then read the status again, take the org, tenant and host from it, and state them.
+
+**Create a new one:** after the check above, tell the user the scopes and the two redirect URIs you are registering, then create it (read [oauth-client-setup.md](oauth-client-setup.md) for the prerequisites and flags):
 
 ```bash
 uip admin external-apps create "<app name>" \
@@ -189,9 +189,16 @@ uip admin external-apps create "<app name>" \
   --output json
 ```
 
-Parse `id` from the response — that is the Client ID. If the CLI returns `403` (no admin permission) or can't authenticate, do not retry `create` — follow [When the CLI can't be used](oauth-client-setup.md#when-the-cli-cant-be-used).
+`id` in the response is the client ID. On a `403` or an authentication failure, do not retry: follow [When the CLI can't be used](oauth-client-setup.md#when-the-cli-cant-be-used).
 
-**If the user picked or pasted an application, or the request gave a client ID:** make the same org and host check, then read it with `uip admin external-apps get <CLIENT_ID> --output json`. It has to exist in this org with `Data.IsConfidential` false: if not, say so and ask the 4.2 question again. If `get` is refused, keep the ID, say that you could not check it, and tell the user what it must have: both localhost redirect URIs and `<scopes>`. Otherwise compare `Data.RedirectUri` (comma-separated: compare entry by entry) and the scopes under `Data.Resources` with what this app needs: `http://localhost:5173`, `http://localhost:5173/` and `<scopes>`. If something is missing, tell the user exactly what you would add and wait for a yes before the `update` in [oauth-client-setup.md](oauth-client-setup.md): the application may be shared with other apps. `update` replaces each list, so pass every existing redirect URI and scope from `get` plus the additions, then `get` again and check that nothing was dropped. On a no, ask the 4.2 question again. A missing scope at the External Application means the token request is rejected entirely; a scope granted to the app but missing from `uipath.json` causes silent `401`/`403` on first call.
+**Existing application** (picked, pasted, or given in the request): after the check above, read it with `uip admin external-apps get <CLIENT_ID> --output json`.
+
+- It must exist in this org with `Data.IsConfidential` false. If not, say so and ask the 4.2 question again.
+- If `get` is refused, keep the ID, say that you could not check it, and tell the user it needs both localhost redirect URIs and `<scopes>`.
+- Otherwise compare `Data.RedirectUri` (comma-separated: compare each entry) and the scope names under `Data.Resources` with `http://localhost:5173`, `http://localhost:5173/` and `<scopes>`.
+- If something is missing, tell the user exactly what you would add and wait for a yes: the application may be shared with other apps. `update` ([oauth-client-setup.md](oauth-client-setup.md)) replaces each list, so send every existing redirect URI and scope plus the additions, then `get` again to check that nothing was dropped. On a no, ask the 4.2 question again.
+
+A scope missing on the application makes the token request fail outright; a scope missing from `uipath.json` makes the first call fail silently with `401`/`403`.
 
 ---
 
