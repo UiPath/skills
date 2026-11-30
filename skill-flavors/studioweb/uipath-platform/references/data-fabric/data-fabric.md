@@ -1,3 +1,7 @@
+<!--skill-flavor:df-local-default-extra:start-->
+
+**In Studio Web, solution entities are local.** When the open solution has, or the user is building, an Entity project, author its entities with `--local` per [`local-entities.md`](local-entities.md); do not create, update or delete tenant entities for it.
+<!--skill-flavor:df-local-default-extra:end-->
 <!--skill-flavor:df-tool-install:start-->
 1. **The tool comes with the host.** In Studio Web the host bundles the CLI and its tools, so there is nothing to install. If `uip df` returns `unknown command 'df'`, report the error to the user and stop.
 <!--skill-flavor:df-tool-install:end-->

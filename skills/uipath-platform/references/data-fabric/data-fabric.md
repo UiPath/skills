@@ -21,6 +21,8 @@ part of a solution — it lives in the solution's files and ships with it. Use
 `--local` only when the user explicitly asks for the entity to live in, or ship
 with, a solution. An open `.uipx` or a flow that needs data is not that ask on
 its own; when the request is ambiguous, ask which one they want.
+<!--skill-flavor:df-local-default-extra:start-->
+<!--skill-flavor:df-local-default-extra:end-->
 
 ---
 

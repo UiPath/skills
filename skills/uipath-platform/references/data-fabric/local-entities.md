@@ -20,9 +20,11 @@ nothing has an id until deploy.
 
 ## Which one does the request want?
 
+<!--skill-flavor:local-scope-default:start-->
 A local entity is part of a solution. Tenant is the default; use `--local` only
 when the user explicitly asks for the entity to live in, or ship with, a
 solution.
+<!--skill-flavor:local-scope-default:end-->
 
 | The user says | Use |
 |---|---|
@@ -39,7 +41,9 @@ wanted on the tenant does not exist until a deploy.
 
 ## Commands
 
+<!--skill-flavor:local-commands-context:start-->
 All are filesystem-only. Run them from the solution directory.
+<!--skill-flavor:local-commands-context:end-->
 
 ```bash
 uip df entities create   <Name> --local [--project-name <project>]
@@ -65,10 +69,12 @@ not need to name it:
 | `get` / `update` / `delete` | the owning project is found by entity name — entity names are solution-wide unique, so one name resolves to one project |
 | `list` / `validate` | the whole solution |
 
+<!--skill-flavor:local-project-name-scope:start-->
 Pass it when you mean something narrower: adding a **second** entity to an
 existing project, or scoping `list` / `validate` to one project. An existing
 `--project-name` must be a project of type Entity — `pack` only ships entities
 from those.
+<!--skill-flavor:local-project-name-scope:end-->
 
 ```bash
 # One entity, one project of the same name — the common case.
@@ -109,6 +115,8 @@ uip df entities update Product --local --body '{
 
 `defaultValue` is **text for every field type** — a `DECIMAL` default is
 `"0"`, not `0`.
+<!--skill-flavor:local-body-input:start-->
+<!--skill-flavor:local-body-input:end-->
 
 ### Response envelopes still say "inline"
 
@@ -165,10 +173,12 @@ To change a referenced entity: `uip df entities update <id>` or Data Fabric.
 
 ## Broken pairs
 
+<!--skill-flavor:local-broken-pair-files:start-->
 An authored entity is two files that have to agree: a `<Name>.entity` stub in
 the project and the definition resource under
 `resources/solution_folder/entity/native/<Name>.json`. Hand-editing, a bad
 merge or a half-finished rename can leave them disagreeing.
+<!--skill-flavor:local-broken-pair-files:end-->
 
 `entities list --local` reports each of those rows with a `Problem` (the pair
 does not verify) or a `ProjectProblem` (the project directory itself cannot be
@@ -250,6 +260,7 @@ resource to bind to.
 
 ## Shipping
 
+<!--skill-flavor:local-shipping:start-->
 ```bash
 uip solution pack <solution> --dry-run     # validates entity projects, emits no package
 uip solution pack <solution> ./out
@@ -295,11 +306,13 @@ Two consequences worth knowing before you reach for `upload`:
   that already holds an Entity project is refused up front rather than sent
   to fail with a bare `20039`. `uip solution upload <solution-dir>` is the
   form that omits and reports.
+<!--skill-flavor:local-shipping:end-->
 
 ---
 
 ## Validate is the loop
 
+<!--skill-flavor:local-validate-loop:start-->
 `entities validate --local` runs the same stub↔resource pairing and schema
 checks `solution pack` runs, without packing — so a clean result means the
 project will not fail pack on its entities. It exits non-zero on findings, and
@@ -309,6 +322,7 @@ project it cannot read or validate.
 Run it after every edit. It is the only check between an authored document and
 a deploy; `flow validate` does not look at entities, and the CLI's other
 commands cannot see a schema problem until pack.
+<!--skill-flavor:local-validate-loop:end-->
 
 Diagnostics it raises: `ENTITY_NAME_INVALID`, `ENTITY_NAME_NOT_UNIQUE`,
 `FIELD_NAME_INVALID`, `DUPLICATE_FIELD_NAME`, `FIELD_TYPE_NOT_ALLOWED`,
@@ -337,6 +351,8 @@ service carries extra per-field metadata that is **not** an edit. Do not
 5. **Removing a local field is not destructive** — no rows exist yet. The
    tenant's `removeFields` gate does not apply.
 6. **No `--folder-key`.** A locally authored entity has no folder until deploy.
+<!--skill-flavor:local-explicit-ask-rule:start-->
 7. **Only on an explicit ask.** A local entity is part of a solution; create
    one only when the user asks for the entity to live in, or ship with, the
    solution. Otherwise the tenant path is the default.
+<!--skill-flavor:local-explicit-ask-rule:end-->

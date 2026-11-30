@@ -1,2 +1,54 @@
+<!--skill-flavor:local-scope-default:start-->
+In Studio Web, when the open solution has an Entity project, or the user is
+building one, entity schema work for that solution uses `--local` — including
+"create an entity" and "add a field to X". Do not create, update or delete
+tenant entities for it. Tenant stays right for an entity the user explicitly
+wants on the tenant, or one a project only references. Otherwise:
+<!--skill-flavor:local-scope-default:end-->
+<!--skill-flavor:local-commands-context:start-->
+They run against the solution open in Studio Web — there is no `.uipx` or
+solution directory to find. Projects are found by name in that solution.
+<!--skill-flavor:local-commands-context:end-->
+<!--skill-flavor:local-project-name-scope:start-->
+Pass it when you mean something narrower: adding a **second** entity to an
+existing project, or scoping `list` / `validate` to one project. An existing
+`--project-name` must name a project of type Entity in the open solution —
+only those ship entities.
+<!--skill-flavor:local-project-name-scope:end-->
+<!--skill-flavor:local-body-input:start-->
+
+Pass the body with `--body '<json>'` or `--file <path>` (`-f`). `--file -`
+(stdin) is not served in Studio Web. Unknown options, a missing option value
+or an extra name return the CLI's usage error — fix the command, do not retry
+it unchanged.
+<!--skill-flavor:local-body-input:end-->
+<!--skill-flavor:local-broken-pair-files:start-->
+An authored entity is two halves that have to agree: a `<Name>.entity` stub in
+the Entity project and the entity's `entity/native` solution resource. A bad
+merge or a half-finished rename can leave them disagreeing. Fix them only with
+the `--local` commands — `list` finds them, `delete --force` clears them,
+`create` rebuilds, `validate` confirms — never by editing the resource or the
+stub.
+<!--skill-flavor:local-broken-pair-files:end-->
+<!--skill-flavor:local-shipping:start-->
+The entity ships when the user deploys the solution from Studio Web; there is
+no pack step. It becomes a real table at deploy, in the deployment's folder.
+Verify with `uip df entities list --folder-key <new-folder> --output json`.
+<!--skill-flavor:local-shipping:end-->
+<!--skill-flavor:local-validate-loop:start-->
+`entities validate --local` runs the stub↔resource pairing and schema checks on
+the open solution. It exits non-zero on findings, and without `--project-name`
+it checks the whole solution, failing on the first project it cannot read or
+validate.
+
+Run it after every edit. It is the only check between an authored entity and a
+deploy; `flow validate` does not look at entities.
+<!--skill-flavor:local-validate-loop:end-->
+<!--skill-flavor:local-explicit-ask-rule:start-->
+7. **Solution entities stay local.** When the open solution has, or the user
+   is building, an Entity project, author its entities with `--local`. Use the
+   tenant only for an entity the user explicitly wants there, or one a project
+   only references.
+<!--skill-flavor:local-explicit-ask-rule:end-->
 <!--skill-flavor:flow-sdk-json-entity-node:start-->
 <!--skill-flavor:flow-sdk-json-entity-node:end-->
