@@ -238,12 +238,17 @@ def check_named_rules(table: ET.Element | None) -> None:
 
 def check_input_data(root: ET.Element, inputs: dict[str, str]) -> None:
     declared = {e.get("name"): e.find("dmn:variable", NS) for e in root.findall("dmn:inputData", NS)}
-    columns = input_columns(table_of(root))
+    table = table_of(root)
+    # A literal expression has no columns; it reads what its decision requires.
+    ids = {e.get("id"): e.get("name") for e in root.findall("dmn:inputData", NS)}
+    reads = input_columns(table) if table is not None else [
+        ids.get((r.get("href") or "").lstrip("#"))
+        for r in decision_of(root).findall("dmn:informationRequirement/dmn:requiredInput", NS)]
     for name, type_ref in inputs.items():
         variable = declared.get(name)
         if variable is None or variable.get("typeRef") != type_ref:
             fail(f"input argument {name} is missing or not typed {type_ref}")
-        if name not in columns:
+        if name not in reads:
             fail(f"no input column reads {name}")
 
 
@@ -425,7 +430,9 @@ def evaluate(table: ET.Element, inputs: dict, names: dict | None = None) -> dict
     return hits[0] if hits else None
 
 
-def check_cases(table: ET.Element, output: str, cases: list) -> None:
+def check_cases(table: ET.Element | None, output: str, cases: list) -> None:
+    if table is None:
+        fail(f"the decision answering {output} is not a decision table; this check grades a table")
     for inputs, expected in cases:
         actual = (evaluate(table, inputs) or {}).get(output)
         if actual is UNEVALUABLE:
