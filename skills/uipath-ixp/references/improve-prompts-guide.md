@@ -1,6 +1,6 @@
 # Improve Prompts Guide
 
-Iteratively improve extraction quality on an existing IXP project for up to the requested iterations (default 3), retraining and rolling back regressions.
+Iteratively improve extraction quality on an existing IXP project for up to the requested iterations (default 3), rolling back changes whose scores regress (each change triggers a retrain).
 
 ## What Prompts CAN and CANNOT Fix
 
@@ -8,7 +8,7 @@ Prompts can fix wrong values (precision), missed values (recall, with location h
 
 ## How prompt updates work
 
-Run `uip ixp projects update-prompt <project> --prompt "<text>"` to overwrite the full project **Overall extraction instructions** seen for every field; always submit the full text. Run `uip ixp groups update-prompts <project> --updates-file <path>` for label_def/group instructions, matching by label_def name. Run `uip ixp fields update-prompts <project> --updates-file <path>` for field instructions, matching by field group name + field name and failing if either is absent. Group and field updates change only supplied entries and preserve the rest; run commands back-to-back for multiple levels. Store the full project prompt used in each iteration for rollback.
+Run `uip ixp projects update-prompt <project> --prompt "<text>"` to overwrite the full project **Overall extraction instructions** seen for every field; always submit the full text. Run `uip ixp groups update-prompts <project> --updates-file <path>` for label_def/group instructions, matching by label_def name. Run `uip ixp fields update-prompts <project> --updates-file <path>` for field instructions, matching by field group name + field name and failing if either is absent. Group and field updates change only supplied entries and preserve the rest; run commands back-to-back for multiple levels.
 
 ## Before Starting
 
@@ -42,8 +42,6 @@ Every model-input change—labellings, instructions, document upload/delete, or 
 5. If unchanged after check 5, stop polling and report incomplete retraining. Carried metrics predate the change: label them as pre-change, never present them as post-change, and never roll back against them.
 
 A failed read consumes a check and does not restart the budget.
-
-**No confirmed labellings yet** (a new project, before its first labelling): `get-metrics` stays `{ Metrics: null }` even after training finishes, so it cannot show completion. Run the same checks with `uip ixp projects list-models <project-name> --output json` instead: training is done once `Models[]` has a model whose `TrainedTime` is later than your change, whatever its `Version` number (even `0`).
 
 ## Step 1 — Setup (once, before the loop)
 
