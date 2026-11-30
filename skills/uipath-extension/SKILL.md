@@ -43,7 +43,7 @@ Ask the user where the node goes with `AskUserQuestion`, then follow that row.
 |---|---|---|
 | Personal workspace, for a quick try | `uip extension upload --run --input '<INPUT_JSON>' --output json` | Uploads `<PACKAGE_VERSION>-dev.<TIMESTAMP>` to your personal workspace feed and runs a job. No gates run. The job output prints each key with a leading capital, so the declared `markdown` appears as `Markdown`. |
 | A tenant folder | `uip extension upload --release --folder-path "<FOLDER_PATH>" --yes --output json` | Runs the gates, then uploads the package version. |
-| The community index | `uip extension submit --security-contact "<SECURITY_CONTACT_EMAIL>" --dry-run --output json` | Needs `gh` signed in with push access to the index repository. Drop `--dry-run` only after the user approves the pull request. |
+| The community index | `uip extension submit --security-contact "<SECURITY_CONTACT_EMAIL>" --dry-run --output json` | Needs `gh` signed in with push access to the index repository. Drop `--dry-run` only after the user approves the pull request. Add `--bump patch`, `--bump minor` or `--bump major` to send the next version after the newest one in the index. `--bump` takes a level (Workflow step 5). |
 
 Every command takes `--path <PROJECT_DIR>`. The default is the current folder.
 
@@ -92,17 +92,33 @@ Every command takes `--path <PROJECT_DIR>`. The default is the current folder.
 
    Add one file to `fixtures/` for each case, as the index does in `nodes/rliuup/slugify/fixtures`. A success case holds `operation`, `input` and `output`. A fault case is named `<CASE>.fault.json` and holds `operation`, `input` and `error`, the message the function throws. Adopt writes `fixtures/example.json` with `operation` only. The local `validate` does not run the fixtures, so the `fixtures` gate counts as skipped there, and the index CI runs it.
 
+   Local mode also skips every gate that needs the index, a GitHub release, a registry or a scanner. For a Node function these are `dependency-tree`, `schema-diff`, `attestation`, `release`, `identity-match`, `package-id` and `license-cve`. Together with `fixtures` they make the 8 that `Data.Gates.Skipped` counts, and the result does not name them. A skipped gate is not a pass, so a node can pass `validate` and still fail in the index CI. For example, a `license` outside the allowed OSI list passes locally, and `license-cve` flags it in the index.
+
 5. Run the command from the destination table. For the index, check first.
 
    ```bash
    uip extension submit --security-contact "<SECURITY_CONTACT_EMAIL>" --dry-run --output json
    ```
 
-   For the first registration of a node, ask for the maintainers in the same `AskUserQuestion` call that asks for the security contact. A maintainer is a GitHub username of someone who may submit new versions of the node.
+   For the first registration of a node, ask only for the security contact. Tell the user that `submit` writes the signed-in GitHub account as the only maintainer of the node. Only a listed maintainer, or someone with write access to the index, may submit new versions. When `Data` of the dry run holds a `MaintainersNote`, tell the user why no maintainer was written.
 
    Run `submit` again without `--dry-run` after the user approves the pull request.
 
-6. Add the maintainers to the pull request. `submit` has no option for them, so show the user these lines for `nodes/<PUBLISHER>/<NAME>/registration.yaml` on the pull request branch.
+   `submit` sends the version in `package.json`. To send the next one after the newest version in the index, add `--bump <level>`, where `<level>` is `patch`, `minor` or `major`.
+
+   ```bash
+   uip extension submit --bump patch --security-contact "<SECURITY_CONTACT_EMAIL>" --dry-run --output json
+   ```
+
+   - `--bump` takes a value, so a bare `--bump` reads the next argument as its level. `--bump --dry-run` fails with `error: option '--bump <level>' argument '--dry-run' is invalid. Allowed choices are patch, minor, major.` and runs no dry run. Put the level right after `--bump`.
+   - `patch` and `minor` count from the newest version on the major line of `package.json`. `major` counts from the newest version in the whole index.
+   - A node that is not in the index yet keeps its `package.json` version. So does a rerun for a pull request that is still open, because the index does not hold the bumped version until the merge.
+   - A dry run, or a `submit` that does not succeed, puts `package.json` back, so run the same command again without `--dry-run` after the user approves.
+   - `--bump` needs the node id from `[id]`, from `--id`, or from an adopted package name. Without one it stops with `InputRequired`.
+
+   When the version would go down, `submit` stops with `InputRequired`, with or without `--bump`. `Instructions` says which version is too low, for example `<VERSION> is lower than <NEWEST>, the newest <MAJOR>.x version in the index, so it would be a downgrade.` Pass `--bump patch` to send the next patch of that major line, or set a higher version in `package.json`. A version that starts a major line below the newest major in the index gets the same stop, and the fix is `--bump` or a higher version. Do not lower the version to get past it.
+
+6. Add more maintainers later, by hand. `submit` has no option for them. A person who is already a maintainer adds each new one in a pull request to the index. Show the user this entry to add to the `maintainers:` list in `nodes/<PUBLISHER>/<NAME>/registration.yaml`.
 
    ```yaml
    maintainers:
@@ -110,9 +126,9 @@ Every command takes `--path <PROJECT_DIR>`. The default is the current folder.
        id: <GITHUB_USER_ID>
    ```
 
-   Get each id with `gh api users/<GITHUB_LOGIN> --jq .id`. Write each login in lowercase, and list at most 20 people. Edit the file only after the user agrees. Once the list is on `main`, the index refuses a pull request for the node from anyone who is not on it, unless that person can write to the index repository. Adding a person later takes a pull request from an existing maintainer.
+   Get each id with `gh api users/<GITHUB_LOGIN> --jq .id`. Write each login in lowercase, and list at most 20 people. Edit the file only after the user agrees. Once the list is on `main`, the index refuses a pull request for the node from anyone who is not on it, unless that person can write to the index repository.
 
-   Every `submit` rebuilds `registration.yaml` from the default branch of the index and drops this list, including a `submit` that follows a change a reviewer asked for. After the last `submit` and before the merge, check that the pull request branch still holds the `maintainers:` block, and add it again when it does not.
+   A `submit` for a later version keeps the list of the default branch as it is. A first registration that is not merged yet has no list there, so every `submit` that updates its pull request writes the list again from the signed-in account. Add people only after that pull request is merged.
 
 ## Outcome Codes
 
@@ -122,7 +138,7 @@ A success prints an envelope with the code `ExtensionInit`, `ExtensionValidate`,
 |---|---|---|
 | `GatesFailed` | A gate failed. `Data` holds the gate results and the findings. Read the keys by name, because their casing can differ between a failure and a success. | Fix each finding, then run `validate` again. After 3 failing runs, show the user the report and ask how to proceed. |
 | `ConfirmationRequired` | The command needs `--yes`. For `init`, `upload` and `submit` it lists the planned adopt writes. | Show the user what it will do, then repeat with `--yes`. A Ctrl+C at an `init` prompt on a terminal returns the same code with empty `Data`, so ask the user before you repeat. |
-| `InputRequired` | An input is missing or two inputs conflict. | Read `Instructions` and pass the missing input, for example `--id`. For `submit`, keep `--dry-run` until the user approves the pull request. |
+| `InputRequired` | An input is missing or two inputs conflict. | Read `Instructions` and pass the missing input, for example `--id`. For `submit`, keep `--dry-run` until the user approves the pull request. A `submit` that would lower the version, or a `--bump` with no node id, also stops here (Workflow step 5). |
 | `Failed` | The project or a tool it needs has a problem. `validate` also returns it, with the instruction to run `init`, on a project that adopt would change. | Read `Message` and `Instructions`. A missing `gh` says how to install it. |
 
 ## What NOT to Do

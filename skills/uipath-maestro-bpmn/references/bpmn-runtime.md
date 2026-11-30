@@ -276,12 +276,37 @@ Operation choice and the author → check → prepare → check → compile loop
 <!--skill-flavor:brownfield-merge-form:start-->
   ```bash
   uip maestro bpmn decompile <Project>/<Name>.bpmn -o <Name>.bpmn.ts --style nested
-  # edit <Name>.bpmn.ts, then run check --source until it is clean
+  # edit <Name>.bpmn.ts, then run check --source --baseline <Project>/<Name>.bpmn until no (edited) error is left
+  # (bpmn.brownfield.check-baseline)
   uip maestro bpmn merge <Name>.bpmn.ts --original <Project>/<Name>.bpmn
   ```
   `merge` overwrites `--original`; pass no `-o`. Preserve line 1 stamp `// @decompiled-from … sha256:…`; pass no decompile options to merge. To fix source after a merge, edit the same `.bpmn.ts` and merge again, even after `format`. On `MERGE_ORIGINAL_CHANGED`, `MERGE_SOURCE_NOT_STAMPED`, or `MERGE_SOURCE_STAMP_UNREADABLE`, it writes nothing: decompile again and reapply. On `MERGE_OPTION_CONFLICT`, omit the merge decompile option. Needs `@uipath/maestro-builder-sdk` 6.95.0 or later; on an older SDK run the install command the ConfigError prints and merge again.
 <!--skill-flavor:brownfield-merge-form:end-->
 - Then `refresh` and `validate`; `format` only as `bpmn.brownfield.format` allows.
+
+<!-- RULE:bpmn.brownfield.check-baseline -->
+- Check only what you changed: pass the original `.bpmn` to `check` as `--baseline`.
+  Without it, `check` judges the whole process, so a defect the original already has on an element you did not touch fails every edit.
+  For instance, an import whose connector tasks name no connection gets one `INTSVC_CONNECTION_MISSING` error per task, and a one-word fix in a script task can never get a clean check.
+  With `--baseline`, `check` decompiles the original, checks it the same way, and marks each finding:
+
+  ```text
+  $ uip maestro bpmn check <Name>.bpmn.ts --source --baseline <Project>/<Name>.bpmn
+    ✗ [EXPR_UNDECLARED_REF] in scriptTask "Task_A" input: Expression references `vars.ghost`, ... (edited)
+    ⚠ [INTSVC_CONNECTION_MISSING] "Activity_x" (Intsvc.ActivityExecution) names no connection ... (pre-existing, not counted)
+  check: 1 error(s) in edited elements, 0 pre-existing SDK defect(s), 1 pre-existing warning(s).
+  ```
+
+  - **`(edited)`** (with `--output json`, `Origin: "edited"` under `Data.Diagnostics`; each finding's `NodeId` names its element): fix it. It is on an element you changed or added, or on an untouched element your edit broke (the original does not have it). A renamed element is a new element: its findings count. The exit code is 1 only while one is left.
+  - **`(pre-existing, not counted)`**: the original already has it, on an element you did not change. It is a warning. Leave it unless the user asked you to fix it.
+  - **`(pre-existing)` worded as a probable SDK defect** (`Class: "lowering"`): `compile` cannot write that element, so `merge` refuses too and the edit cannot be finished. Stop, do not edit the element to get around it, name the element, and tell the user it is a probable SDK defect to report at <https://github.com/UiPath/builder-sdk/issues>.
+  - **`CHECK_INCOMPLETE`**: check stopped at a refusal about the whole process (two elements with one id), so the rest was not judged. Fix that refusal first, even if the original has it, then check again.
+
+  "Unchanged" means the element builds the same from your source as from a fresh decompile of the original, payload included; wiring is not part of it. So keep line 1 of the `.bpmn.ts` (the decompile stamp): `check` decompiles the original with the options it records.
+  Pass the original, not a compiled baseline. On the first `check` of an unedited decompile, every finding is pre-existing, so run that one without `--baseline` when you need to see the original's own problems.
+<!--skill-flavor:sdk-check-baseline:start-->
+  Needs `@uipath/maestro-builder-sdk` 6.98.0 or later and a `uip` that declares `--baseline` on `bpmn check` (the release with UiPath/cli#6080). `error: unknown option '--baseline'` comes from `uip` itself: an older `uip` rejects the flag before it loads any SDK, so upgrade `uip`, not the SDK. Until then, run `check --source` without `--baseline` and fix only the errors on elements you changed. A `uip` that has it refuses an older SDK with a ConfigError naming `--baseline on bpmn check`: run the install command the ConfigError prints, then check again.
+<!--skill-flavor:sdk-check-baseline:end-->
 
 <!-- RULE:bpmn.brownfield.nested-style -->
 - `bpmn decompile --style nested` lifts boundaries, gateways, and event subprocesses, uses `flowMode('sequence')`, and verifies the lifted graph before writing. It keeps original flow ids, pinning each with `.flowIds([{ source, target, id }])` once at the top; merge requires this: it keys every process child by id (a renamed flow leaves an untouched gateway's `default` naming a missing id: `MISSING_CONDITION_EXPRESSION` at validate). `--keep-flow-ids` limits lifting to already matching derived ids, for source with no pin table. A non-`Flow_<source>_<target>` id remains flat without changing graph or ids.
@@ -298,6 +323,50 @@ Operation choice and the author → check → prepare → check → compile loop
   Needs `@uipath/maestro-builder-sdk` 6.88.1 or later; an older SDK refuses every element above with "has no builder equivalent", so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest` and decompile again.
 <!--skill-flavor:sdk-palette-elements:end-->
 - Decompile refuses a complex gateway with `activationCondition` or bare call with `calledElement`; removing either from the source `.bpmn` changes nothing at run time, so tell the user, remove it, and decompile again. The bare call still fails `validate` (`CALL_ACTIVITY_NO_PAYLOAD`) until given the type and binding above.
+
+<!-- RULE:bpmn.brownfield.typed-element -->
+- A typed node whose task element differs from the registry's decompiles with `element`, e.g.
+  `.activity(id, 'Orchestrator.StartFlowProcess', { ..., element: 'bpmn:serviceTask' })`:
+  Studio Web writes that type as a `bpmn:serviceTask`, the registry as a `bpmn:callActivity`.
+  Keep `element` when you edit the node: without it, compile writes the registry's element
+  and the node changes kind in the merged file.
+
+<!--skill-flavor:sdk-typed-element:start-->
+  Needs `@uipath/maestro-builder-sdk` 6.122.9 or later; an older `decompile` writes no
+  `element`, so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest` and
+  decompile again.
+<!--skill-flavor:sdk-typed-element:end-->
+
+<!-- RULE:bpmn.brownfield.variable-updates -->
+- A node whose canvas "update variables" rows assign variables after it runs (a second
+  `uipath:mapping` after its payload) decompiles with `updateRows`, e.g.
+  `.scriptTask('sum', { script, updateRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:vars.sum.output.total', custom: true }] })`.
+  Keep the rows when you edit the node; change a row only when the user asked to change that
+  assignment. A header comment that starts `// VARIABLE UPDATES LEFT TO THE ORIGINAL` names
+  a node whose extra mapping the source cannot state; keep it, and merge the edit
+  (`bpmn.brownfield.merge`), which keeps that mapping from the original.
+
+<!--skill-flavor:sdk-variable-updates:start-->
+  Needs `@uipath/maestro-builder-sdk` 6.122.9 or later; an older `decompile` writes no
+  `updateRows` and no header note, so upgrade with
+  `npm install -g @uipath/maestro-builder-sdk@latest` and decompile again.
+<!--skill-flavor:sdk-variable-updates:end-->
+
+<!-- RULE:bpmn.brownfield.no-message -->
+- A message event with no message chosen (a bare `<bpmn:messageEventDefinition />`, as
+  Studio Web saves it on events that host a connector wait or call) decompiles as
+  `message: NO_MESSAGE`, imported from the SDK beside `bpmn`. Keep it: it compiles back
+  to the bare definition. Do not replace it with `message: ''`: a blank name is refused
+  with `BPMN_MESSAGE_NAME_EMPTY`, because it would declare a `bpmn:message` with no name,
+  which `validate` rejects (`EVENT_OBJECT_EMPTY_REQUIRED_FIELD`). To make the event wait
+  for or throw a named message, give it the name: `message: 'OrderPlaced'`.
+
+<!--skill-flavor:sdk-no-message:start-->
+  Needs `@uipath/maestro-builder-sdk` 6.122.5 or later; an older SDK decompiles the event
+  as `message: ''` and compiles that to one nameless `Message_1` shared by every such
+  event, which `validate` rejects. Upgrade with
+  `npm install -g @uipath/maestro-builder-sdk@latest` and decompile again.
+<!--skill-flavor:sdk-no-message:end-->
 
 <!-- RULE:bpmn.brownfield.format -->
 - Do not relayout a merged process. Merge keeps original shapes, edges, pools, lanes, colors, placement (growing a lane, pool or expanded sub-process that lacks room and shifting shapes below, rerouting edges the edit rewired) and draws only additions. `format --relayout` lays out the whole diagram, keeping pools, lanes, colors but moving every placed shape; plain `format` on a CLI whose help lacks `--relayout` also relayouts, dropping pools, lanes, colors, placement. Run plain `format` only when `refresh`/`validate` reports `BPMN_PARSE_ERROR` with `No diagrams found`, `MISSING_DI_SHAPE`, or `MISSING_DI_EDGE`; then `refresh` and `validate`; on a CLI without `--relayout`, when the original had a diagram (`MISSING_DI_SHAPE`/`MISSING_DI_EDGE`), tell the user the canvas layout was reset. For a one-start/at-most-one-end template or user-chosen replacement, run `format --relayout` (plain `format` without the flag), then `refresh` and `validate`.

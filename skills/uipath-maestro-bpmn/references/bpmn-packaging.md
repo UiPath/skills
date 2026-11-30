@@ -13,7 +13,7 @@
   ```sh
   uip maestro bpmn refresh <project-dir> --output json   # needs its project.uiproj
   ```
-  `Data.WrittenFiles` identifies stale files. Do not use deprecated `update-metadata`; it omits `Intsvc.*` connection bindings, so its package passes `validate` and faults at run time.
+  `Data.WrittenFiles` identifies stale files.
 
   For `Demo.bpmn` with root start event `start`, `init` plus `refresh` write these
   values (other fields omitted):
