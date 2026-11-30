@@ -78,10 +78,6 @@ on:
       # plugin agent. Linux only: windows-tagged tasks are the desktop-RPA suite,
       # which that surface cannot run, so they are dropped with a warning. Its
       # backend picks the model, so the run is labelled `studio-web-default`.
-      #
-      # codex is the DEFAULT: on the cheap tier it measures at pass-rate parity with
-      # claude-sonnet-5 for a fraction of the cost. The scheduled harness runs are
-      # defined in UiPath/coder_eval_uipath .azure-pipelines/coder-eval-daily.yml.
       agent:
         description: 'Agent to run.'
         type: choice
