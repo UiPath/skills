@@ -128,6 +128,15 @@ def test_milestone_not_tied_to_review_fails(tmp_path):
     bad(run(tmp_path, plan), "none is recorded when Review finishes")
 
 
+def test_case_milestone_on_stage_exited_fails(tmp_path):
+    """"When Review finishes" means completed: a selected-stage-exited case milestone does not count."""
+    plan = case_milestone_plan()
+    plan["metadata"]["milestones"][0]["rules"] = [
+        [{"rule": "selected-stage-exited", "id": "r4", "selectedStageIds": [REVIEW_ID]}]
+    ]
+    bad(run(tmp_path, plan), "none is recorded when Review finishes")
+
+
 def test_milestone_with_no_rules_fails(tmp_path):
     plan = case_milestone_plan()
     plan["metadata"]["milestones"][0]["rules"] = []

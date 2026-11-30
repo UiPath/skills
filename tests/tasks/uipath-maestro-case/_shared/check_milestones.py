@@ -6,7 +6,8 @@ Review finishes, and Decision must not start until that milestone is recorded.
 Two modelings are correct, and both pass:
 
 - a case milestone (``metadata.milestones[]``) with a ``selected-stage-completed``
-  rule naming Review's stage id;
+  rule naming Review's stage id. ``selected-stage-exited`` does not count: "when
+  Review finishes" means Review completed, and an exited stage may not have;
 - a Review stage milestone (``nodes[Review].data.milestones[]``) with a
   ``selected-tasks-completed`` rule whose non-empty ``selectedTasksIds`` are all Review
   tasks. ``required-tasks-completed`` is not a stage-milestone rule
