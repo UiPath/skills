@@ -272,10 +272,10 @@ jobs:
     # silently strip the Windows job's token. `contents: read` is for checkout.
     permissions:
       contents: read
-    # Disable uip CLI version-sync: a task's `uip login status` re-pins
-    # ~/.uipath/config.json to a stale line. Docker tasks now get a private
-    # /.uipath copy (the seeded nightly copy in the Linux job), but tempdir and
-    # Windows tasks still share the host ~/.uipath. Mirrors daily.sh.
+    # Disable uip CLI version-sync. A task's `uip login status` re-pins
+    # ~/.uipath/config.json to a stale line. In the Linux job, each Docker task
+    # gets its own /.uipath copy. Tempdir and Windows tasks still share the
+    # host ~/.uipath, so keep this setting. Mirrors daily.sh.
     env:
       UIPATH_CLI_DISABLE_VERSION_SYNC: "1"
       # The `secrets` context is NOT available in any `if:`, so the gate is
@@ -577,16 +577,19 @@ jobs:
           # Args appended to `coder-eval run`, ONE PER LINE, each verbatim — no
           # word splitting, no pathname expansion. That is what the delegate `-D`
           # override needs: to bash its `[...]` list is a character class.
-          # Give every task container its own copy of the uip login. nightly.yaml
-          # mounts the runner's ~/.uipath read-write into every container, and one
-          # container's `uip` saving the login (a token refresh; `uip solution pack`
-          # does one every time) tightens /.uipath to 0700, so every later grader
-          # reads "Not logged in": containers run as root without DAC_OVERRIDE.
-          # Run a copy of nightly.yaml that mounts the login read-only at
-          # /.uipath-host and seeds a private /.uipath as the first pre_run, as
-          # smoke.yaml does (tests/docker/seed-uipath-auth.sh). nightly.yaml itself
-          # stays as is: the ADO nightly (coder_eval_uipath daily.sh) rewrites the
-          # same exact line its own way and requires it to be there.
+          # Give every task container its own copy of the uip login.
+          # nightly.yaml mounts the runner's ~/.uipath read-write into every
+          # container. When `uip` in one container saves the login, it sets
+          # /.uipath to 0700. A token refresh is a save, and `uip solution pack`
+          # refreshes every time. Containers run as root without DAC_OVERRIDE,
+          # so every later grader reads "Not logged in".
+          # This job runs a copy of nightly.yaml instead. The copy mounts the
+          # login read-only at /.uipath-host, and its first pre_run seeds a
+          # private /.uipath. smoke.yaml does the same; see
+          # tests/docker/seed-uipath-auth.sh.
+          # Do not change nightly.yaml itself. The Azure DevOps nightly
+          # (coder_eval_uipath daily.sh) rewrites this same mount line, and it
+          # exits unless it finds exactly one.
           writable_mount='        - ~/.uipath:/.uipath:rw'
           if [ "$(grep -Fxc -- "$writable_mount" experiments/nightly.yaml)" != 1 ]; then
             echo "::error::expected exactly one '~/.uipath:/.uipath:rw' mount line in experiments/nightly.yaml"
@@ -731,9 +734,12 @@ jobs:
                 echo "delegate knob: $knob=${!src}"
               fi
             done
-            # Live token channel: the seeded nightly copy above bind-mounts ~/.uipath
-            # read-only at /.uipath-host (each container seeds its own /.uipath from it), and
-            # the host re-reads the first READABLE path per turn — so the
+            # Live token channel. The nightly copy above mounts ~/.uipath
+            # read-only at /.uipath-host, and each container seeds its own
+            # /.uipath from it. /.uipath-host/.auth comes first because the
+            # host refresher keeps it current. /.uipath/.auth is a copy made
+            # when the container starts.
+            # The host re-reads the first READABLE path per turn — so the
             # frozen DELEGATE_AUTH_TOKEN env copy stops mattering past the ~1h
             # ROPC TTL, PROVIDED the file stays fresh: the mint step starts a silent
             # background refresher for that (masks registered from a background
