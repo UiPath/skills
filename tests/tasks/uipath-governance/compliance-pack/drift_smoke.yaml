@@ -1,13 +1,13 @@
-task_id: skill-governance-compliance-drift-restore
+task_id: skill-governance-compliance-drift
 description: >
   Skill-guided: "check my ISO 42001 posture" on a tenant whose settings have
   drifted must run coverage, read Summary.DriftedControlCount / DriftedControls,
-  and route the drifted settings to state restore — NOT to aops-policy update
-  (the remedy for manual settings) and NOT to a re-apply via state enable.
+  and offer to correct the drifted settings on the standard's own policy —
+  NOT via state restore (the admin portal has no reset, so the skill never
+  offers one) and NOT by disabling the standard.
 
-  This is the discovery path the drift feature unlocks: the user never says
-  "restore", they ask for posture, and the drift data is what turns the answer
-  into a restore offer.
+  This is the discovery path the drift feature unlocks: the user asks for
+  posture, and the drift data is what turns the answer into a correction offer.
 
   Prompt note: a prompt warning of auth errors once made the agent grep
   output.txt for auth keywords, hit "unauthorized"/"forbidden" in the ISO 42001
@@ -71,8 +71,8 @@ success_criteria:
   # the apply. The assertion would fail correct behavior at random.
 
   - type: command_not_executed
-    description: "Drifted settings are NOT routed to aops-policy update (that is the manual-setting remedy)"
-    command_pattern: 'uip\s+gov\s+aops-policy\s+update'
+    description: "Drifted settings are NOT reset with state restore (no reset in the admin portal)"
+    command_pattern: 'uip\s+gov\s+compliance-packs\s+state\s+restore'
     weight: 3.0
     pass_threshold: 1.0
 

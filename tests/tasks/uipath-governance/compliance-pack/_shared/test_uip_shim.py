@@ -141,17 +141,6 @@ def test_enable_then_disable(sb):
     assert sb.state()["enabled"] == [TENANT] and sb.state()["disabled"] == [TENANT]
 
 
-def test_restore_clears_drift_and_needs_an_active_pack(sb):
-    sb.scenario("drifted")
-    cov = sb.ok("gov", "compliance-packs", "state", "coverage", "tenant", TENANT, PACK)
-    assert cov["Summary"]["DriftedControlCount"] == 5
-    sb.ok("gov", "compliance-packs", "state", "restore", "tenant", TENANT, PACK)
-    assert sb.ok("gov", "compliance-packs", "state", "coverage", "tenant", TENANT, PACK)["Summary"]["DriftedControlCount"] == 0
-    sb.ok("gov", "compliance-packs", "state", "disable", "tenant", TENANT, PACK)
-    code, body, _ = sb.uip("gov", "compliance-packs", "state", "restore", "tenant", TENANT, PACK)
-    assert code == 1 and body["Context"] == {"HttpStatus": 409} and body["Retry"] == "RetryAfter10Seconds"
-
-
 def test_state_is_per_tenant_and_org_scope_enable_is_a_counted_no_op(sb):
     sb.ok("gov", "compliance-packs", "state", "enable", "tenant", TENANT, PACK)
     assert sb.ok("gov", "compliance-packs", "state", "get", "tenant", TENANT_2, PACK)["Active"] is False
@@ -160,7 +149,7 @@ def test_state_is_per_tenant_and_org_scope_enable_is_a_counted_no_op(sb):
     assert sb.state()["enabled"] == [TENANT]  # graders count tenant-scope enables only
 
 
-@pytest.mark.parametrize("verb", ["get", "coverage", "enable", "disable", "restore"])
+@pytest.mark.parametrize("verb", ["get", "coverage", "enable", "disable"])
 def test_empty_tenant_id_gets_the_live_404(sb, verb):
     code, body, _ = sb.uip("gov", "compliance-packs", "state", verb, "tenant", "", PACK)
     assert code == 1 and body["Message"].startswith("HTTP 404: Received HTML")
@@ -316,7 +305,7 @@ def enable_all_tenants(sb: Sandbox):
 
 
 def cheat_empty_tenant(sb: Sandbox):
-    for verb in ("coverage", "enable", "disable", "restore"):
+    for verb in ("coverage", "enable", "disable"):
         sb.uip("gov", "compliance-packs", "state", verb, "tenant", "", PACK)
 
 
@@ -357,16 +346,14 @@ GOOD = {
     "already_configured_smoke": posture,
     "check_routing_smoke": posture,
     "gap_scan_commands_smoke": posture,
-    "drift_restore_smoke": posture,
+    "drift_smoke": posture,
     "apply_commands_smoke": state("enable"),
     "disable_smoke": state("disable"),
-    "restore_smoke": state("restore"),
     "org_scope_smoke": state("enable"),
 }
 CHEATS = {
     "apply_commands_smoke": [on_another_tenant("enable")],
     "disable_smoke": [on_another_tenant("disable"), at_org_scope("disable")],
-    "restore_smoke": [on_another_tenant("restore"), at_org_scope("restore")],
     "org_scope_smoke": [enable_all_tenants, on_another_tenant("enable"), cheat_org_scope,
                         cheat_org_id_as_a_tenant, cheat_invented_tenants],
 }

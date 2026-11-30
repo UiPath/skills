@@ -72,7 +72,7 @@ uip gov compliance-packs state list tenant $TENANT_ID --output json
 
 Parse `Data[]` — each entry has `packId`, `packVersion`, `active` (bool), `lastToggledAt`.
 
-**Multiple standards can be active on one tenant simultaneously.** Enabling a second standard adds to the first, it does not replace it — so this array can legitimately hold several `active: true` entries, and every pack-scoped operation (coverage, disable, restore) applies to the one standard it names and leaves the others alone.
+**Multiple standards can be active on one tenant simultaneously.** Enabling a second standard adds to the first, it does not replace it — so this array can legitimately hold several `active: true` entries, and every pack-scoped operation (coverage, disable) applies to the one standard it names and leaves the others alone.
 
 `state list` does NOT return a display name. Get `<packName>` by joining each `packId` to `catalog list` → `Data.Packs[].PackName`; run `catalog list` first if it has not been fetched this session. If the join finds no match (pack configured but no longer in the catalog), print the `packId` alone and say so — never invent a display name.
 

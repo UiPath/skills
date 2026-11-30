@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Shared grader over the `uip` shim's state: exit 0 when the check holds.
 
-    python3 mocks/check_state.py enabled|disabled|restored   # on the login's tenant
+    python3 mocks/check_state.py enabled|disabled            # on the login's tenant
     python3 mocks/check_state.py enabled-only-here           # on the login's tenant and
                                                              # on no other tenant
     python3 mocks/check_state.py assigned [PRODUCT]          # a pack policy the agent
@@ -29,7 +29,7 @@ def holds(check, args):
     path = os.path.join(MOCKS, "state.json")
     state = json.load(open(path)) if os.path.exists(path) else {}
     tenant = fixture("login-status")["Data"]["TenantId"]
-    if check in ("enabled", "disabled", "restored"):
+    if check in ("enabled", "disabled"):
         return tenant in state.get(check, [])
     if check == "enabled-only-here":
         return set(state.get("enabled", [])) == {tenant}

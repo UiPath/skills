@@ -186,7 +186,7 @@ All halts write a deploy record (Apply) or patch record (Diagnose).
 uip gov compliance-packs catalog list --output json
 uip gov compliance-packs catalog get <packId> --output json
 
-# State (tenant-scoped; Policy:Read for coverage/get/list; Policy:Write for enable/disable/restore)
+# State (tenant-scoped; Policy:Read for coverage/get/list; Policy:Write for enable/disable)
 TENANT_ID=$(uip login status --output json | sed -n 's/.*"TenantId": *"\([^"]*\)".*/\1/p')
 ORG_ID=$(uip login status --output json | sed -n 's/.*"OrganizationId": *"\([^"]*\)".*/\1/p')
 
@@ -194,7 +194,6 @@ ORG_ID=$(uip login status --output json | sed -n 's/.*"OrganizationId": *"\([^"]
 uip gov compliance-packs state coverage tenant $TENANT_ID <packId> --output json
 uip gov compliance-packs state enable  tenant $TENANT_ID <packId> --output json
 uip gov compliance-packs state disable tenant $TENANT_ID <packId> --output json
-uip gov compliance-packs state restore tenant $TENANT_ID <packId> --output json  # overwrites live policies — confirm with user first (restore/impl.md)
 uip gov compliance-packs state get    tenant $TENANT_ID <packId> --output json
 uip gov compliance-packs state list   tenant $TENANT_ID          --output json
 

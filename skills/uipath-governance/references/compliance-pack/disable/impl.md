@@ -27,17 +27,18 @@ uip gov compliance-packs state settings --output json
 
 ## Modes on: Disable all
 
-With modes on, standards are turned off together: `state disable` on an active standard answers `disable_all_required`. Say so plainly — the user asked to turn off one standard, and this turns off **every** active one on the tenant.
+With modes on, standards are turned off together: `state disable` on an active standard answers `disable_all_required`, so disabling always turns off **every** active standard on the tenant.
 
 ```bash
 uip gov compliance-packs state disable-all $TENANT_ID --dry-run --output json
 ```
 
-The `--dry-run` preview writes nothing. Show it:
+The `--dry-run` preview writes nothing. `<N>` = the number of `Data.PackIds[]` entries; it picks the wording and the choice below. Show it:
 
 ```
-Turning off <packName> turns off every active standard on <tenantName>:
-  <catalog name of each Data.PackIds[] entry>
+<N == 1:>  Disabling turns off every active standard on <tenantName>. <packName> is the only one active, so only it is turned off.
+<N > 1:>   Disabling turns off every active standard on <tenantName>, not only <packName>. These <N> are active:
+             <catalog name of each Data.PackIds[] entry>
 
 Policies leaving your tenant:
   "<PolicyName>"  <ProductDisplayName> · <license type>  →  back to your policy "<RestoredPolicyName>"
@@ -48,13 +49,14 @@ The standards' policies stay in Policy Library, so applying a standard later reu
 
 ```
 
-Ask with a selectable prompt ([SKILL.md Critical Rule 13](../../../SKILL.md#critical-rules)): question `Turn off all <N> standards on <tenantName>?`, options `Yes, turn off all <N>` / `Cancel`. Without the tool: `Turn off all <N> standards? (y/n)`.
+Ask with a selectable prompt ([SKILL.md Critical Rule 13](../../../SKILL.md#critical-rules)):
+- **N == 1:** question `Disable <packName> on <tenantName>?`, options `Disable <packName>` / `Do nothing`. Never mention "disable all" in the options: there is nothing else to turn off. Without the tool: `Disable <packName>? (y/n)`.
+- **N > 1:** question `Disable all <N> compliance standards on <tenantName>?`, options `Disable all compliance standards` / `Do nothing`. There is no option to turn off only <packName>: with modes on it can't be done. Without the tool: `Disable all <N> compliance standards? (y/n)`.
 
 - `RestoredPolicyId` null → `no policy`. A missing `PolicyName` / `RestoredPolicyName` → `a standard's policy` / `your earlier policy`; never print an id.
 - `Data.PackIds` empty → nothing is active: say so and stop.
-- If the user wants only <packName> off, they can't with modes on; offer to keep everything as it is.
 
-Require `Yes, turn off all <N>` (or `y`). Halt on anything else. Then:
+Require `Disable <packName>` / `Disable all compliance standards` (or `y`). On `Do nothing` or anything else, change nothing and say so. Then:
 
 ```bash
 uip gov compliance-packs state disable-all $TENANT_ID --output json

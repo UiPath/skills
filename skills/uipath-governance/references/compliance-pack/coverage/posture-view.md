@@ -131,6 +131,8 @@ The same for every view: this template, the [Observe view](./views.md#observe-vi
 
 When the user accepts `'Configure the manual <packName> settings'` (offered ONLY in the already-applied / partial state), hand off to this skill's AOps policy mechanic to update the EXISTING deployed policy. Do NOT re-enable the pack (`state enable`) and do NOT create a new policy — the pack already deployed one policy per product; a `manual` setting is just an org-specific formData key on that policy that automation could not fill. This mutation happens on the **AOps branch** (Critical Rule 3: one branch per mutation).
 
+The same steps correct ⟳ changed settings when the admin accepts `'Correct the changed <packName> settings'` outside case 3a′ ([impl.md](./impl.md#posture-plan-presentation) case 3a). A ⟳ setting is an `UnmetSettings[]` entry on its product's `DriftedControls[]`: the standard's value is known, so in step 2 confirm it instead of asking for one, and update only the policies whose `DriftedControls[]` list it.
+
 Each ⚙ setting is a `Data.Clauses[].ManualConfigChecks[]` entry: `{ ProductIdentifier, Key, Expected, Actual }`. Group them by `ProductIdentifier`. A product can have several live policies, one per license-type group (`DeploymentPolicies[].Policies[]`): update each of them, once.
 
 Per product:

@@ -65,7 +65,7 @@ Rules:
 
 ## Enforced view
 
-The admin portal's Compliance Standards page for a standard in Enforce: four coverage counts, the standard's policies grouped by state, then the checks recorded as evidence. [full-apply § Report](../full-apply/impl.md#report) prints it after an Enforce apply, from `catalog-checker.json` (the checker view of the catalog, which has the evidence rules `catalog.json` lacks) and the coverage read again in Verify.
+The admin portal's Compliance Standards page for a standard in Enforce: four coverage counts, the standard's policies grouped by state, then the checks recorded as evidence. [full-apply § Report](../full-apply/impl.md#report) prints it after an Enforce apply, and the posture check ([impl.md case 0](./impl.md#posture-plan-presentation)) prints it for a standard already in Enforce, from `catalog-checker.json` (the checker view of the catalog, which has the evidence rules `catalog.json` lacks) and the coverage read again in Verify.
 
 **Requirements** — every `catalog-checker.json` `Data.Clauses[]` entry; `T` = its `CheckerSummary.ClauseCount`, else (older server, default view) the number of `Data.Clauses[]`. A requirement's settings are its `EditorialPolicies[].Controls[]`, each under its `ProductIdentifier`.
 
@@ -75,9 +75,9 @@ The admin portal's Compliance Standards page for a standard in Enforce: four cov
 3. **Needs configuration** — the coverage clause with the same `ClauseId` has a `Controls[]` entry for it (same match) whose `StatusAfterApply`, else `Status`, is `"manual"`.
 4. **Enforced** — otherwise.
 
-**Counts**, one per requirement from its settings' statuses: **Drifted** (`D`) when any setting is Drifted; else **Needs manual setup** (`M`) when any is Needs configuration; else **Fully enforced** (`F`) unless one is Not applied. A requirement with no product setting (checker rules only) counts as Fully enforced. A requirement with a Not applied setting and no other state counts in none, so `F + D + M` can be less than `T`. **Requirements coverage** = `round(F / T × 100)`%, `0%` when `T == 0`.
+**Counts.** `F` and `D` count requirements, from their settings' statuses: **Drifted** (`D`) when any setting is Drifted; else **Fully enforced** (`F`) when none is Needs configuration or Not applied. A requirement with no product setting (checker rules only) counts as Fully enforced. **Needs manual setup** (`M`) counts **settings**, not requirements, as the admin portal does: the number of distinct settings (by `ProductIdentifier` + `ControlId`, else `ControlDisplayName`) whose status is Needs configuration, each counted once however many requirements list it and however many license-type policies its product has. A requirement with Needs configuration settings (and none Drifted) counts in neither `F` nor `D`, so `F + D` can be less than `T`; never check `F + D + M` against `T`. **Requirements coverage** = `round(F / T × 100)`%, `0%` when `T == 0`.
 
-**Policies** — one card per `catalog-checker.json` `Data.DeploymentPolicies[]` entry: title `PolicyName`, subtitle `<ProductDisplayName> policy`, plus `· <n> setting needs setup` / `· <n> settings need setup` when it has Needs configuration settings and `· <n> setting differs from the standard` / `· <n> settings differ from the standard` when it has Drifted ones. The card lists every requirement with a setting of that product, in catalog order, with `Covers` naming exactly those `ClauseId`s. Each card's group: **Unverifiable** when its product is `unverifiable`; else **Drifted** when it has a Drifted setting; else **Needs configuration** when it has one; else **Stable**. Print the groups in that order, each with its heading, and leave out an empty group.
+**Policies** — as in the portal, one card per deployed policy: each coverage `Data.DeploymentPolicies[].Policies[]` entry (one per license-type group), title its live `PolicyName` (with any suffix such as "(28)") then ` · <LicenseTypes[].DisplayName joined by ", ">` (`No License` when it has none). A product with no live policy (Unverifiable) gets one card titled with the `catalog-checker.json` `Data.DeploymentPolicies[]` `PolicyName` (join by `ProductIdentifier`) and no license type. Each card's settings, counts and group come from its product. Subtitle `<ProductDisplayName> policy`, plus `· <n> setting needs setup` / `· <n> settings need setup` when it has Needs configuration settings and `· <n> setting differs from the standard` / `· <n> settings differ from the standard` when it has Drifted ones. The card lists every requirement with a setting of that product, in catalog order, with `Covers` naming exactly those `ClauseId`s. Each card's group: **Unverifiable** when its product is `unverifiable`; else **Drifted** when it has a Drifted setting; else **Needs configuration** when it has one; else **Stable**. Print the groups in that order, each with its heading, and leave out an empty group.
 
 **Evidence** — every `catalog-checker.json` `Rules[]` entry with no `ControlId`, across all requirements (none in the default view an older server returns). They are recorded in Observe and Enforce alike; nothing blocks on them.
 
@@ -104,7 +104,7 @@ POLICIES
 
 <group heading: ⟳ Drifted | ? Unverifiable | 🔧 Needs configuration | ✓ Stable>
 ┌─────────────────────────────────────────────────────────────────────────────┐
-│ <PolicyName>                                                                │
+│ <PolicyName>[ · <license types>]                                            │
 │ <ProductDisplayName> policy[ · <n> settings need setup][ · <n> settings     │
 │ differ from the standard]                                                   │
 │ Covers  [<ClauseId>] [<ClauseId>] …                                         │
@@ -132,7 +132,7 @@ ALSO RECORDED AS EVIDENCE
 Rules:
 - Print every card in full: the portal collapses cards, a terminal can't, so nothing is hidden or summarized. A card with one setting says `SETTING`.
 - Drifted settings are not setting rows: they go in the card's DRIFTED FROM THE STANDARD panel, with their conflict's `Lines[]` per the [line rules](./impl.md#line-rules). After the block, offer `'Correct the changed <packName> settings'` (case 3a′).
-- A Needs configuration row carries its `ConfigLocation` from `catalog-checker.json` on the next line. After the block, offer `'Configure the manual <packName> settings'` for them; an Unverifiable card gets the restore offer (case 3a).
+- A Needs configuration row carries its `ConfigLocation` from `catalog-checker.json` on the next line. After the block, offer `'Configure the manual <packName> settings'` for them; an Unverifiable card gets the turn-off-and-apply-again offer (case 3a).
 - Status words are only **Enforced**, **Needs configuration** and **Not applied** on rows. No Impact column and no ✗/⟳/⚙ markers inside the cards.
 - The offers above are asked after the block as one pick list, as in [Next action](./posture-view.md#next-action), with `Show full details` and `Done for now` last.
 - Leave out ALSO RECORDED AS EVIDENCE when there are no evidence checks; write `1 check is recorded as evidence, not as a policy.` for one.
