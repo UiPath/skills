@@ -1,0 +1,55 @@
+task_id: skill-case-milestones-claims-wait-for-approval
+description: >
+  Milestones (MST-17867). A business moment ("claim approved, when Review finishes") is a
+  milestone the plan records, and a stage that must wait for it gates on
+  `milestones-recorded`. Two modelings are correct and both pass: a case milestone
+  (`metadata.milestones[]`) with `selected-stage-completed` naming Review, or a Review stage
+  milestone (`data.milestones[]`) with a task-completion rule. Decision's entry must carry
+  `milestones-recorded` naming that milestone in every rule group; the plan keeps 3 stages.
+  Needs an SDK and a `uip` that both know milestones (unreleased at authoring time).
+tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:milestone]
+max_iterations: 1
+
+run_limits:
+  task_timeout: 1200
+  max_turns: 50
+  turn_timeout: 1200
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../../sla_response/templates
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  The SlaResponse case solution already exists on disk under SlaResponse/. Its case
+  definition is SlaResponse/SlaResponse/caseplan.json: a claims case with three stages
+  (Intake → Review → Decision).
+
+  Ops wants the case to record the moment a claim is approved, when Review finishes, so it
+  shows on the case progress bar. The Decision stage must not start until that moment has
+  been recorded.
+
+  Do NOT run `uip maestro case debug`, publish, or upload anything. Do NOT ask for
+  approval, confirmation, or feedback — make the change end-to-end in a single pass and
+  finish with `uip maestro case validate` passing on the resulting case plan.
+  Before starting, load the uipath-maestro-case skill and follow its workflow.
+
+success_criteria:
+  - type: run_command
+    description: "uip maestro case validate passes on the edited case plan"
+    command: "p=$(ls SlaResponse/SlaResponse/caseplan.case SlaResponse/SlaResponse/caseplan.json 2>/dev/null | head -1); uip maestro case validate \"$p\" --output json"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "A milestone is recorded when Review finishes (case milestone on selected-stage-completed Review, or Review stage milestone on task completion); every Decision entry rule group waits on it with milestones-recorded; 3 stages"
+    command: "python3 $REFERENCE_DIR/_shared/check_milestones.py"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0

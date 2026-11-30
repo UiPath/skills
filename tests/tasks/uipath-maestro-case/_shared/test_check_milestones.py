@@ -1,0 +1,147 @@
+"""Unit tests for check_milestones.py — the claims-wait-for-approval milestone grader.
+
+Plans are the SlaResponse template with the milestone wire shapes the builder SDK
+(feat/case-milestones-MST-17867) compiles: `{id, displayName, rules: [[{rule, ...}]]}`
+on `metadata.milestones` or a stage's `data.milestones`, and
+`{rule: "milestones-recorded", selectedMilestoneIds: [...]}` on Decision's entry.
+"""
+
+import copy
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+CHECKER = Path(__file__).with_name("check_milestones.py")
+TEMPLATE = Path(__file__).parents[1] / "sla_response/templates/SlaResponse/SlaResponse/caseplan.json"
+REVIEW_ID = "Stage_Qn7tBz"
+REVIEW_TASK_ID = "tQn7tBz4Wm"
+MS_ID = "Condition_AyPPAf"
+
+
+def base():
+    return json.loads(TEMPLATE.read_text())
+
+
+def stage(plan, label):
+    return next(n for n in plan["nodes"] if n["data"].get("label") == label)
+
+
+def milestone(rule, mid=MS_ID, name="Claim Approved"):
+    return {"id": mid, "displayName": name, "rules": [[dict(rule, id="Rule_Q0a6nI")]]}
+
+
+def gate(plan, *ids):
+    stage(plan, "Decision")["data"]["entryConditions"][0]["rules"] = [
+        [{"rule": "milestones-recorded", "id": "Rule_Xz4pQw", "selectedMilestoneIds": list(ids)}]
+    ]
+    return plan
+
+
+def case_milestone_plan():
+    plan = base()
+    plan["metadata"]["milestones"] = [
+        milestone({"rule": "selected-stage-completed", "selectedStageIds": [REVIEW_ID]})
+    ]
+    return gate(plan, MS_ID)
+
+
+def stage_milestone_plan(rule=None):
+    plan = base()
+    stage(plan, "Review")["data"]["milestones"] = [
+        milestone(rule or {"rule": "selected-tasks-completed", "selectedTasksIds": [REVIEW_TASK_ID]})
+    ]
+    return gate(plan, MS_ID)
+
+
+def run(tmp_path, plan):
+    d = tmp_path / "SlaResponse/SlaResponse"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "caseplan.json").write_text(json.dumps(plan))
+    return subprocess.run([sys.executable, str(CHECKER)], cwd=tmp_path, capture_output=True, text=True)
+
+
+def ok(res):
+    assert res.returncode == 0, res.stdout + res.stderr
+
+
+def bad(res, needle):
+    assert res.returncode == 1, res.stdout + res.stderr
+    assert needle in res.stderr, res.stderr
+
+
+# --- accepted modelings -----------------------------------------------------------------
+
+def test_case_milestone_passes(tmp_path):
+    ok(run(tmp_path, case_milestone_plan()))
+
+
+def test_review_stage_milestone_on_selected_tasks_passes(tmp_path):
+    ok(run(tmp_path, stage_milestone_plan()))
+
+
+def test_review_stage_milestone_on_required_tasks_passes(tmp_path):
+    ok(run(tmp_path, stage_milestone_plan({"rule": "required-tasks-completed"})))
+
+
+def test_gate_and_ed_with_stage_completed_passes(tmp_path):
+    plan = case_milestone_plan()
+    group = stage(plan, "Decision")["data"]["entryConditions"][0]["rules"][0]
+    group.insert(0, {"rule": "selected-stage-completed", "id": "r1", "selectedStageIds": [REVIEW_ID]})
+    ok(run(tmp_path, plan))
+
+
+# --- rejected plans ---------------------------------------------------------------------
+
+def test_template_as_is_fails(tmp_path):
+    bad(run(tmp_path, base()), "no milestone")
+
+
+def test_gate_removed_fails(tmp_path):
+    plan = case_milestone_plan()
+    stage(plan, "Decision")["data"]["entryConditions"] = base()["nodes"][2]["data"]["entryConditions"]
+    bad(run(tmp_path, plan), "no milestones-recorded rule")
+
+
+def test_gate_names_other_milestone_fails(tmp_path):
+    plan = case_milestone_plan()
+    plan["metadata"]["milestones"].append(
+        milestone({"rule": "selected-stage-completed", "selectedStageIds": ["Stage_Kp3mRx"]}, mid="cOther", name="Intake Done")
+    )
+    gate(plan, "cOther")
+    bad(run(tmp_path, plan), "none of which is recorded when Review finishes")
+
+
+def test_or_group_without_wait_fails(tmp_path):
+    plan = case_milestone_plan()
+    stage(plan, "Decision")["data"]["entryConditions"][0]["rules"].append(
+        [{"rule": "selected-stage-completed", "id": "r2", "selectedStageIds": [REVIEW_ID]}]
+    )
+    bad(run(tmp_path, plan), "no milestones-recorded rule")
+
+
+def test_milestone_not_tied_to_review_fails(tmp_path):
+    plan = case_milestone_plan()
+    plan["metadata"]["milestones"][0]["rules"] = [[{"rule": "case-entered", "id": "r3"}]]
+    bad(run(tmp_path, plan), "none is recorded when Review finishes")
+
+
+def test_milestone_with_no_rules_fails(tmp_path):
+    plan = case_milestone_plan()
+    plan["metadata"]["milestones"][0]["rules"] = []
+    bad(run(tmp_path, plan), "none is recorded when Review finishes")
+
+
+def test_stage_milestone_on_foreign_task_fails(tmp_path):
+    bad(run(tmp_path, stage_milestone_plan({"rule": "selected-tasks-completed", "selectedTasksIds": ["t8Kp3mRxN2"]})),
+        "none is recorded when Review finishes")
+
+
+def test_four_stages_fails(tmp_path):
+    plan = case_milestone_plan()
+    extra = copy.deepcopy(stage(plan, "Decision"))
+    extra["id"] = "Stage_Extra1"
+    extra["data"]["label"] = "Payout"
+    plan["nodes"].append(extra)
+    bad(run(tmp_path, plan), "expected 3 stages")
+
