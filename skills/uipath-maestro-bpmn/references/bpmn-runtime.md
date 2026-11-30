@@ -379,9 +379,10 @@ make from syntax alone. Exact signatures remain in the generated API.
 <!--skill-flavor:sdk-hitl-app:start-->
   Needs `@uipath/maestro-builder-sdk` 6.120.18 or later (`npm ls -g @uipath/maestro-builder-sdk` shows the installed version); an older SDK rejects `folder` or writes a v1 task with only an `appId`, which fails at run time with 170000, so upgrade first with `npm install -g @uipath/maestro-builder-sdk@latest`.
 <!--skill-flavor:sdk-hitl-app:end-->
-  `app` is the app's NAME and `folder` its Orchestrator folder path, never an app id; read both from `uip solution resources list --kind App --search "<term>" --output json` (`Name`, `Folder`).
-  That list holds every kind of app, with no field telling an Action App from a web app, so use only a row whose `Name` is the name the user gave, never the first hit.
-  When no row has that name, or the lookup cannot run (not logged in), write the inline form, never an invented `app` or `folder`, and tell the user the task is not bound to their app yet.
+  `app` is the app's NAME and `folder` its Orchestrator folder path, never an app id; read both from `uip solution resources list --kind App --source remote --search "<term>" --output json` (`Name`, `Folder`).
+  Keep `--source remote`: the default also lists the solution's own apps first and then hides every deployed app with the same name, in any folder. When the reply has `Pagination.NextPage`, run it again with `--next-page <that value>` until it has none.
+  That list holds every kind of app, with no field telling an Action App from a web app, so use only a row whose `Name` is the name the user gave and whose `Folder` is the folder they named, never the first hit; when they named no folder, use the row only if it is the one row with that name.
+  When no row has that name and folder, or the lookup cannot run (not logged in), write the inline form, never an invented `app` or `folder`, and tell the user the task is not bound to their app yet: name the app and folder you looked for, such as `InvoiceApproval in Finance (not found)`.
   The SDK writes the v2 `Actions.HITL` task Studio Web saves: `name` and `folderPath` as `=bindings.<id>` references to two `resource="app"` bindings keyed `<folder>.<app>`, which it declares for you.
   Either value may instead be an `=bindings.<id>` reference to an `app` binding you declared.
   The app defines its own outcomes; read the one picked with `outputs: { decision: '=Action' }`.
