@@ -274,3 +274,4 @@ Then leave a notes file (`README.md` beside the source) that names each CLI-owne
 
 Name them as written, not paraphrased ("the connection", "the schema"), because the user acts on the artifact each one names.
 Name no private value: no connection id, folder key, tenant URL, resource key or schema copied from a tenant.
+
