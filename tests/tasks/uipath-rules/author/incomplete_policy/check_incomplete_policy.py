@@ -12,16 +12,17 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "_shared"))
 
-from rules_check import check_cases, check_input_data, find_project, load_rule, table_of  # noqa: E402
+from graph_check import check_graph_cases  # noqa: E402
+from rules_check import check_input_data, find_project, load_rule  # noqa: E402
 
-CASES = [({"onTimeRate": rate}, "Red" if rate < 85 else "Amber" if rate < 90 else "Green")
+CASES = [({"onTimeRate": rate}, {"rating": "Red" if rate < 85 else "Amber" if rate < 90 else "Green"})
          for rate in (0, 79.9, 80, 82, 84.9, 85, 87, 89.9, 90, 100)]
 
 
 def main() -> None:
     _, root = load_rule(find_project("SupplierRatings"))
     check_input_data(root, {"onTimeRate": "number"})
-    check_cases(table_of(root), "rating", CASES)
+    check_graph_cases(root, CASES)
     print(f"OK: all {len(CASES)} cases match, including the range the user defined")
 
 

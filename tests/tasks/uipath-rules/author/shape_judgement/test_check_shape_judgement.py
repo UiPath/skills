@@ -78,3 +78,22 @@ def test_a_copy_of_the_model_per_price_fails(tmp_path: Path) -> None:
     dmn.write_text(MEMBER_PRICE.sub(lambda match: match.group(0) + copy, text, count=1), encoding="utf-8")
     result = subprocess.run([sys.executable, str(CHECKER), "model"], cwd=tmp_path, capture_output=True, text=True, check=False)
     assert result.returncode != 0 and "no model is shared" in result.stdout, result.stdout
+
+
+@pytest.mark.parametrize("mode, table, expression", [
+    ("single", "dt_carrier",
+     "if weightKg &gt; 30 then &quot;Freight&quot; else if zone = &quot;Domestic&quot; then &quot;Post&quot; else &quot;Courier&quot;"),
+    ("shared", "dt_tier", "if claimAmount &gt; 10000 then &quot;Large&quot; else &quot;Standard&quot;"),
+])
+def test_literal_expression_decision_passes(tmp_path: Path, mode: str, table: str, expression: str) -> None:
+    # The skill offers a literal expression for a single conditional, so it grades like a table.
+    project = MODES[mode]
+    shutil.copytree(TESTDATA / project, tmp_path / project)
+    dmn = tmp_path / project / "Business rule.dmn"
+    text, count = re.subn(rf'<decisionTable id="{table}".*?</decisionTable>',
+                          f"<literalExpression><text>{expression}</text></literalExpression>",
+                          dmn.read_text(encoding="utf-8"), flags=re.S)
+    assert count == 1
+    dmn.write_text(text, encoding="utf-8")
+    result = subprocess.run([sys.executable, str(CHECKER), mode], cwd=tmp_path, capture_output=True, text=True, check=False)
+    assert result.returncode == 0, result.stdout

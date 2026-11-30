@@ -5,21 +5,20 @@
 it reads the `date` input `startDate`, and it answers with two columns. `required-documents.csv`
 answers with every matching row, so its hit policy is COLLECT. The channel reads the approver
 as `<approval decision>.approver`, the form Critical Rule 3 gives for a decision with several
-outputs, either in a table or in one `if ... then ... else` literal expression: the skill lists
-a single conditional as a literal expression, and the prompt names no editor. The whole-file
+outputs, either in a table or in a literal expression the shared evaluator reads: the skill
+lists a single conditional as a literal expression, and the prompt names no editor. The whole-file
 entry point must type each argument as `uip rules refresh` does.
 """
 
 from __future__ import annotations
 
 import os
-import re
 import sys
 from datetime import date
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "_shared"))
 
-from graph_check import decision_for_output, evaluate_graph, reference_name, required, same_value, unwrapped  # noqa: E402
+from graph_check import decision_for_output, evaluate_graph, executable_text, reference_name, required, same_value  # noqa: E402
 from rules_check import (  # noqa: E402
     NS,
     fail,
@@ -60,28 +59,6 @@ def table(decision):
     return found
 
 
-CONDITIONAL = re.compile(r'if\s+(?P<a>\S+)\s*(?P<op>!?=)\s*(?P<b>\S+)\s+then\s+"(?P<then>[^"]*)"\s+else\s+"(?P<else>[^"]*)"', re.S)
-
-
-def conditional(routing, read: str) -> tuple[str, str, str]:
-    """A literal-expression channel as (the approver it tests, its answer for that approver, its answer otherwise).
-
-    The shared evaluator grades tables only, so this reads the one conditional the prompt's
-    Director/otherwise rule needs. Any other expression fails: its value cannot be graded here.
-    """
-    text = unwrapped(routing.findtext("dmn:literalExpression/dmn:text", default="", namespaces=NS) or "")
-    match = CONDITIONAL.fullmatch(text)
-    sides = (match["a"], match["b"]) if match else ()
-    tested = next((side for side in sides if re.fullmatch(r'"[^"]*"', side)), None)
-    if tested is None or read not in sides:
-        fail(f"the channel decision is neither a table reading {read!r} nor one "
-             f"`if {read} = \"...\" then \"...\" else \"...\"` literal expression: {text!r}")
-    when_equal, otherwise = match["then"], match["else"]
-    if match["op"] == "!=":
-        when_equal, otherwise = otherwise, when_equal
-    return tested.strip('"'), when_equal, otherwise
-
-
 def check_shape(root) -> None:
     approval = decision_for_output(root, "approver")
     if decision_for_output(root, "noticeDays") is not approval:
@@ -104,7 +81,8 @@ def check_shape(root) -> None:
         fail("the channel decision does not require the approval decision")
     read = f"{reference_name(approval)}.approver"
     if routing.find("dmn:decisionTable", NS) is None:
-        conditional(routing, read)
+        if read not in executable_text(routing):
+            fail(f"the channel expression does not read {read!r}: approval has two outputs")
     elif read not in input_columns(table(routing)):
         fail(f"the channel table reads {input_columns(table(routing))}, expected {read!r}: approval has two outputs")
 
@@ -123,15 +101,8 @@ def check_contract(project, dmn_file) -> None:
 
 
 def check_values(root) -> None:
-    routing = decision_for_output(root, "channel")
-    literal = None
-    if routing.find("dmn:decisionTable", NS) is None:
-        literal = conditional(routing, f"{reference_name(decision_for_output(root, 'approver'))}.approver")
     for inputs, want in CASES:
         actual = evaluate_graph(root, inputs)
-        if literal is not None and "approver" in actual:
-            tested, when_equal, otherwise = literal
-            actual["channel"] = when_equal if actual["approver"] == tested else otherwise
         for name, value in want.items():
             got = actual.get(name)
             # COLLECT order is the engine's, so a list compares as a multiset.

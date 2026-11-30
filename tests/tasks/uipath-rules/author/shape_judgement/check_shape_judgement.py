@@ -25,9 +25,10 @@ from graph_check import (  # noqa: E402
     model_calls,
     required,
 )
-from rules_check import check_cases, fail, find_project, load_graph, load_rule, table_of  # noqa: E402
+from rules_check import fail, find_project, load_graph, load_rule  # noqa: E402
 
-SHIPPING = [({"weightKg": weight, "zone": zone}, "Freight" if weight > 30 else {"Domestic": "Post", "International": "Courier"}[zone])
+SHIPPING = [({"weightKg": weight, "zone": zone},
+             {"carrier": "Freight" if weight > 30 else {"Domestic": "Post", "International": "Courier"}[zone]})
             for weight in (0, 12.5, 30, 30.01, 80) for zone in ("Domestic", "International")]
 CLAIMS = [({"claimAmount": amount, "customerYears": years},
            {"approved": amount <= 10000 or years >= 5, "queue": "Senior" if amount > 10000 else "General"})
@@ -43,7 +44,7 @@ def no_models(root) -> None:
 def grade_single() -> None:
     _, root = load_rule(find_project("ShippingRules"))
     no_models(root)
-    check_cases(table_of(root), "carrier", SHIPPING)
+    check_graph_cases(root, SHIPPING)
     print(f"OK: one decision, and all {len(SHIPPING)} cases return the carrier")
 
 
@@ -64,8 +65,6 @@ def grade_model() -> None:
     _, root = load_graph(find_project("MemberPrices"))
     check_knowledge_models(root)
     models = [m.get("name") or "" for m in knowledge_models(root)]
-    if not models:
-        fail("no knowledge model holds the member price calculation, which runs on two different arguments")
     # Calls are kept per model: merged across models, two copies of the calculation, each called
     # by one price, passed although no model was shared.
     calls: dict[str, dict[str, list[str]]] = {}

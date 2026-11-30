@@ -2,7 +2,7 @@ task_id: skill-rules-author-shape-judgement
 description: >
   Agent authors a Business Rules project from a policy whose prompt names no
   DMN construct, offline, so the shape is the agent's own judgement against
-  the skill's "When to split" table. Row `single`: one answer reached through
+  the shape table in SKILL.md step 2. Row `single`: one answer reached through
   an intermediate step stays one decision. Row `shared`: a value decided once
   and read by two answers is its own decision, not a knowledge model. Row
   `model`: one calculation run on two different arguments is a knowledge

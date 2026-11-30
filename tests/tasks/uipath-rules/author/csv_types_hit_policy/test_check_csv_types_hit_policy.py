@@ -51,7 +51,11 @@ IF_DIRECTOR = "if approval.approver = &quot;Director&quot; then &quot;Executive 
     (IF_DIRECTOR, "if approval.approver != &quot;Director&quot; then &quot;Team inbox&quot; else &quot;Executive desk&quot;"),
     (IF_DIRECTOR, "if &quot;Director&quot; = approval.approver then &quot;Executive desk&quot; else &quot;Team inbox&quot;"),
     (IF_DIRECTOR, f"({IF_DIRECTOR})"),
-], ids=["equals", "not-equals", "operands-swapped", "parenthesized"])
+    (IF_DIRECTOR, "if (approval.approver = &quot;Director&quot;) then &quot;Executive desk&quot; else &quot;Team inbox&quot;"),
+    (IF_DIRECTOR, "if approval.approver in (&quot;Director&quot;) then &quot;Executive desk&quot; else &quot;Team inbox&quot;"),
+    (IF_DIRECTOR, "if approval.approver!=&quot;Director&quot; then &quot;Team inbox&quot; else &quot;Executive desk&quot;"),
+], ids=["equals", "not-equals", "operands-swapped", "parenthesized", "parenthesized-condition", "in-list",
+        "not-equals-unspaced"])
 def test_conditional_channel_passes(tmp_path: Path, old: str, new: str) -> None:
     result = run(tmp_path, old, new, reference=CONDITIONAL)
     assert result.returncode == 0, result.stdout
@@ -60,12 +64,12 @@ def test_conditional_channel_passes(tmp_path: Path, old: str, new: str) -> None:
 @pytest.mark.parametrize("new, message", [
     # A bare column name is not the name.column read a two-output decision needs.
     ("if approver = &quot;Director&quot; then &quot;Executive desk&quot; else &quot;Team inbox&quot;",
-     "neither a table reading 'approval.approver'"),
+     "does not read 'approval.approver'"),
     ("if approval.approver = &quot;Director&quot; then &quot;Team inbox&quot; else &quot;Executive desk&quot;",
      "returned channel='Executive desk', expected 'Team inbox'"),
     ("if approval.approver = &quot;Manager&quot; then &quot;Executive desk&quot; else &quot;Team inbox&quot;",
      "returned channel='Executive desk', expected 'Team inbox'"),
-    ("&quot;Team inbox&quot;", "neither a table reading 'approval.approver'"),
+    ("&quot;Team inbox&quot;", "does not read 'approval.approver'"),
 ], ids=["bare-column", "branches-swapped", "wrong-approver", "constant"])
 def test_conditional_channel_fault_fails(tmp_path: Path, new: str, message: str) -> None:
     result = run(tmp_path, IF_DIRECTOR, new, reference=CONDITIONAL)
