@@ -235,7 +235,7 @@ Run that as one command — `SCAFFOLD_OK` is the scaffold gate (Critical Rule 20
 cd <app-name> && npm install @uipath/coded-action-app --@uipath:registry=https://registry.npmjs.org
 ```
 
-If SDK services are needed (solution app: run `npm install @uipath/uipath-typescript@preview --@uipath:registry=https://registry.npmjs.org` instead, for resource handles — [solution-resources-guide.md](solution-resources-guide.md)):
+If SDK services are needed (solution app: also declare resources and reach them by handle per [solution-resources-guide.md](solution-resources-guide.md)):
 ```bash
 npm install @uipath/uipath-typescript --@uipath:registry=https://registry.npmjs.org
 ```

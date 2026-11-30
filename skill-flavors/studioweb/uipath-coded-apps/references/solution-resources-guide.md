@@ -1,5 +1,5 @@
 <!--skill-flavor:sdk-install:start-->
-Resource handles need `@uipath/uipath-typescript` `1.9.0-preview.0` or newer (`/resources` subpath). Studio Web cannot install packages: when `package.json` pins an older SDK, set `"@uipath/uipath-typescript": "1.9.0-preview.0"` there and tell the user to run `npm install` and the build on their machine.
+Resource handles need `@uipath/uipath-typescript` `1.8.5` or newer (`/resources` subpath). The Studio Web base files pin `^1.8.5`; when `package.json` allows an older release, set `"@uipath/uipath-typescript": "^1.8.5"`.
 <!--skill-flavor:sdk-install:end-->
 
 <!--skill-flavor:declare-shortcut:start-->

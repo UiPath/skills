@@ -1,19 +1,19 @@
 # Solution Resources — Declare, Add to Solution, Reach by Handle
 
-Applies to every coded app inside a solution: `project.uiproj` beside the app with a `.uipx` in a parent folder, or any app opened in Studio Web (cloud or local workspace). Standalone apps may use the same pattern; it is mandatory only in a solution (Critical Rule 28).
+Applies to every coded app inside a solution: `project.uiproj` beside the app with a `.uipx` in a parent folder, or any app opened in Studio Web (cloud or local workspace). Standalone apps may use the same pattern; it is mandatory only in a solution (Critical Rule 28). Public (no sign-in) apps follow [public-coded-app.md](public-coded-app.md) instead (Critical Rule 25).
 
 **Why.** Solutions maps each binding to the right tenant resource per environment, and admins change it on the post-deployment screen; both reach the app as runtime overrides. The SDK applies overrides inside by-name and handle lookups. By-id calls and `getAll()` + name match bypass them, and ids differ per environment. A literal name or folder repeats the declaration and drifts from it. A resource the app never declares has no binding, so it stays unresolved at deploy and cannot be remapped.
 
 ## Prerequisites
 
 <!--skill-flavor:sdk-install:start-->
-Install the SDK line that ships resource handles (`/resources` subpath, `1.9.0-preview.0` or newer; `uip codedapp init` pins `^1.8.4`, which lacks it):
+1. **SDK `1.8.5` or newer** ships resource handles (`/resources` subpath). When `node_modules/@uipath/uipath-typescript/dist/resources/index.d.ts` is missing, run:
 
-```bash
-npm install @uipath/uipath-typescript@preview --@uipath:registry=https://registry.npmjs.org
-```
+   ```bash
+   npm install @uipath/uipath-typescript@^1.8.5 --@uipath:registry=https://registry.npmjs.org
+   ```
 
-Verify `node_modules/@uipath/uipath-typescript/dist/resources/index.d.ts` exists. Pack and upload add declared resources to the solution and derive `bindings_v2.json` from `uip` `1.207.0-preview.340` on (`npm install -g @uipath/cli@preview --@uipath:registry=https://registry.npmjs.org`).
+2. **`uip` `1.207.0` or newer** (`uip --version`) has `uip codedapp resources`, and its `uip solution pack` / `upload` add declared resources to the solution and derive `bindings_v2.json`. On an older CLI, tell the user to update it; never write `bindings_v2.json` to compensate.
 <!--skill-flavor:sdk-install:end-->
 
 ## 1. Declare every resource in `uipath_resources.ts`
@@ -44,7 +44,7 @@ export class ProjectResources {
 A declaration alone is not solution membership: Solutions deploys and remaps only resources the solution lists (Studio Web shows them in the Resources panel).
 
 <!--skill-flavor:declare-shortcut:start-->
-On the CLI this is automatic: `uip solution pack` and `uip solution upload` look up each declared resource and add every one the solution does not list yet, so a solution uploaded to Studio Web arrives with them. When `uip resources --help` succeeds, `uip resources add <NAME> --kind <asset|bucket|queue|process|entity|connection> [--folder-path <FOLDER_PATH> | --skip-verify] --output json` declares and adds in one step; run it from the folder holding `package.json` or pass `--project-path <APP_SOURCE_DIR>`. Pass `--skip-verify` for a resource the solution creates (no tenant lookup) and `--type <CONNECTOR_KEY>` to narrow a connection lookup. `uip resources list --output json` shows what the file declares; `uip resources sync --all --output json` declares every solution resource the file lacks (`--all` is required without a terminal). After pack or upload, run step 1 to confirm; run steps 2–3 only for a resource still missing.
+On the CLI this is automatic: `uip solution pack` and `uip solution upload` look up each declared resource and add every one the solution does not list yet, so a solution uploaded to Studio Web arrives with them. `uip codedapp resources add <NAME> --kind <asset|bucket|queue|process|entity|connection> [--folder-path <FOLDER_PATH> | --skip-verify] --output json` declares and adds in one step, together with the resources the added one depends on; run it from the folder holding `package.json` or pass `--project-path <APP_SOURCE_DIR>`. Pass `--skip-verify` for a resource the solution creates (no tenant lookup) and `--type <CONNECTOR_KEY>` to narrow a connection lookup. `uip codedapp resources list --output json` shows what the file declares; `uip codedapp resources sync --all --output json` declares every solution resource the file lacks (`--all` is required without a terminal). After pack or upload, run step 1 to confirm; run steps 2–3 only for a resource still missing.
 <!--skill-flavor:declare-shortcut:end-->
 
 <!--skill-flavor:add-to-solution-scope:start-->

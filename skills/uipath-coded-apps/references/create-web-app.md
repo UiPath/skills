@@ -106,7 +106,7 @@ Run these as **separate commands** in order. The `--@uipath:registry` flag binds
 
 **Common (always run):** both Q6 paths use `new UiPath()` (no config) — the SDK reads `clientId`, `scope`, `orgName`, `tenantName`, `baseUrl`, and `redirectUri` from `<meta name="uipath:*">` tags injected by `@uipath/coded-apps-dev` (locally) or by the platform (in production). Tailwind is shared too.
 
-**Solution app** (Critical Rule 28): resource handles need the preview SDK — run `npm install @uipath/uipath-typescript@preview --@uipath:registry=https://registry.npmjs.org` in place of the SDK line below ([solution-resources-guide.md](solution-resources-guide.md)).
+**Solution app** (Critical Rule 28): the SDK line below installs resource handles (`1.8.5` or newer); declare resources and reach them by handle per [solution-resources-guide.md](solution-resources-guide.md).
 
 ```bash
 # UiPath SDK (registry flag forces public npm to bypass GitHub Packages auth)
