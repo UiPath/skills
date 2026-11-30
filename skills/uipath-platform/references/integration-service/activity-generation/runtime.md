@@ -52,13 +52,10 @@ place in a call but not read.
 
 There are no pagination helpers: the runtime carries no page token in or out.
 
-Caching is not a call of its own: it is `cache: { ttl }` on `intsvc.http` and an
-`export const cache = { ttl }` declaration on the script, both in [caching.md](caching.md).
-
 ### `intsvc.http` — request and response
 
 ```js
-intsvc.http({ method, url, query?, headers?, body?, read?, cache? })   // → { ok, status, headers, body }
+intsvc.http({ method, url, query?, headers?, body? })   // → { ok, status, headers, body }
 ```
 
 | field | rule |
@@ -67,12 +64,10 @@ intsvc.http({ method, url, query?, headers?, body?, read?, cache? })   // → { 
 | `query` | `{ k: v }` — serialized for you; prefer it over hand-encoding |
 | `headers` | `{ name: value }` or `[{ name, value }]` (ordered, duplicates preserved) |
 | `body` | an object is sent as JSON; a string is sent as its UTF-8 bytes |
-| `read` | `true` marks a POST as a read (a query API with no side effect), so it can be cached |
-| `cache` | `{ ttl }` (seconds) caches a read that other scripts of the connector also make; see [caching.md](caching.md) |
 
 | response field | rule |
 |---|---|
-| `ok` | `true` for a 2xx status. The script's answer must carry a boolean `ok`; an untouched or body-swapped result already does ([caching.md](caching.md#the-answer-carries-ok)) |
+| `ok` | `true` for a 2xx status. The script's answer must carry a boolean `ok`; an untouched or body-swapped result already does ([below](#the-answer-carries-ok)) |
 | `status` | the VENDOR's status, verbatim — **a 4xx/5xx is a NORMAL RETURN, not a throw** |
 | `headers` | an object keyed by the lower-cased name; a repeated name is an array of values (`{ "content-type": "…", "set-cookie": ["a", "b"] }`) — read one with `r.headers['content-type']` |
 | `body` | the VENDOR's own body, envelope and all — nothing is unwrapped for you |
@@ -134,7 +129,58 @@ return {
 ```
 
 When the script builds an answer around a vendor body, copy the vendor's `content-type`
-onto it instead: [caching.md](caching.md#a-built-answer-carries-the-vendors-content-type).
+onto it instead ([below](#a-built-answer-carries-the-vendors-content-type)).
+
+### The answer carries `ok`
+
+Every script's `execute()` answer carries a boolean `ok`.
+
+| the script returns | `ok` |
+|---|---|
+| an `intsvc.http` result untouched (`return res`), or with its body swapped (`{ ...res, body }`, `res.body = …; return res`) | already set: true for a 2xx status |
+| an answer it builds | set it: `{ ok: true, status: 200, body }`, and the vendor's content type ([below](#a-built-answer-carries-the-vendors-content-type)) |
+| a vendor that reports an error in the body of a 200 (Slack's `{ "ok": false }`) | throw, or set it from the body: `ok: res.body?.ok === true` |
+| a failure it answers on purpose | `ok: false`; assigning `res.ok = false` on a result is honoured |
+
+This is the answer's `ok`, not the vendor body's: Jira has no body `ok`, and its answers
+still carry one. `ok` never reaches the caller's envelope.
+
+`uip is connectors builder validate` checks it: CACHE-009 (`answer-ok-missing`, error) fails
+a script whose return provably lacks `ok` (an object literal with no `ok` and no spread of
+an `intsvc.http` result, a bare `return;`, a primitive or an array, or an `execute()` that
+can end without returning). CACHE-010 (`answer-ok-unknown`, warn) flags a return the checker
+cannot classify, such as a helper's call result; make sure it carries `ok`, or return the
+object inline.
+
+### A built answer carries the vendor's content type
+
+An answer you build has none of the vendor's headers, and the caller parses `body` only when
+the answer's `content-type` is `application/json` or `*+json` (parameters ignored). With no
+content type an object or array body reaches the caller as a JSON string. So when the script
+builds its own answer around a vendor body, copy the vendor's `content-type` onto it, keyed
+by the lower-cased name in a plain `headers` object (`intsvc.setPaginationHeaders` adds its
+paging headers to that same object):
+
+```js
+const contentType = listed.headers?.['content-type'];
+const result = { ok: true, status: 200, ...(contentType ? { headers: { 'content-type': contentType } } : {}), body: listed.body.channels ?? [] };
+intsvc.setPaginationHeaders(result, { current: cursor, next, pageSize, hasMore: next !== '' });
+return result;
+```
+
+- Copy it only when the vendor sent one and the body is the same kind (JSON from JSON). If
+  you build JSON out of a non-JSON vendor response, set `content-type: application/json`
+  yourself.
+- Never copy `content-encoding` (the proxy then sends the body as base64) or
+  `content-length`. Other vendor headers, such as `set-cookie`, stay out of a built answer.
+- Not needed when you return the `intsvc.http` result or swap its body: the vendor's headers
+  are already on it.
+
+`uip is connectors builder validate` checks it too: ANS-001 (warn, `answer-no-content-type`
+and `answer-content-encoding`) flags a built answer literal whose body is provably an object
+or array and whose headers carry no `content-type`, or whose literal `headers` set
+`content-encoding`. A relayed result, unknown headers, a spread and a string body are not
+flagged.
 
 ## Detecting vendor failure
 
@@ -187,8 +233,8 @@ naming the cause. What can go wrong, and whose fix it is:
 The generated file IS what the sandbox runs, so it obeys the sandbox's rules. It
 is not TypeScript and not a class:
 
-- **One top-level function literally named `execute`.** No other function is the
-  entrypoint (`export const cache` is the one other declaration the runtime reads). A class, a nested declaration, or `export { run as execute }` is refused
+- **One top-level function literally named `execute`.** Nothing else is looked
+  up. A class, a nested declaration, or `export { run as execute }` is refused
   by the runtime — *"script does not define an execute(context) entrypoint"*.
 - **No imports.** There is no module resolution in the sandbox.
 - **No TypeScript.** QuickJS rejects it outright: *"script failed to compile:

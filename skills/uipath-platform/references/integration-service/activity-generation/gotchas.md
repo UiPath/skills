@@ -64,9 +64,9 @@
 - **No Node globals in the sandbox**: `Buffer`, `btoa`/`atob`,
   `TextEncoder`/`TextDecoder` are absent (`JSON` and `Uint8Array` are present).
   Anything needing base64 cannot be written in a script.
-- **Cache reads, never writes, and only an answer with `ok: true` is stored.** Throw on
-  a vendor failure (a 2xx `ok: false` too), and set `ok` on an answer you build. Layers,
-  inline scripts and `--refresh` are in [caching.md](caching.md).
+- **Every answer carries a boolean `ok`.** An untouched `intsvc.http` result has it; an
+  answer you build must set it, and a vendor that reports an error in a 200 body must
+  throw or set `ok` from the body ([runtime.md](runtime.md#the-answer-carries-ok)).
 - **An answer you build has no content type unless you set one.** Its object or array
   body then reaches the caller as a JSON string. Copy the vendor's `content-type` onto it,
-  never `content-encoding` or `content-length` ([caching.md](caching.md#a-built-answer-carries-the-vendors-content-type)).
+  never `content-encoding` or `content-length` ([runtime.md](runtime.md#a-built-answer-carries-the-vendors-content-type)).
