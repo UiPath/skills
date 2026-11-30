@@ -11,7 +11,8 @@
   AUTHZ_ALSO_ALLOW_SCOPE comma-separated extra ScopeTypes tolerated alongside
                          AUTHZ_EXPECT_SCOPE (optional; e.g. FOLDER for a
                          service-filtered read)
-  AUTHZ_MIN_ROWS         minimum rows the catalog must yield (default 15)
+  AUTHZ_MIN_ROWS         minimum rows the catalog must yield (default 15); with
+                         AUTHZ_ALSO_ALLOW_SCOPE set, only AUTHZ_EXPECT_SCOPE rows count
 
 Scope is graded by its effect on the data, not by the flag the agent typed: a
 scoped read returns rows of the requested ScopeType plus the scope-agnostic `ANY`
@@ -82,9 +83,14 @@ def main():
 
     off_scope = sorted({str(r.get("ScopeType")).upper() for r in rows} - ({expect_scope, ALWAYS_ALLOWED_SCOPE} | also_allowed))
     if off_scope:
-        fail(f"listing is not limited to {expect_scope} — it also returned {off_scope} rows")
-    if not any(str(r.get("ScopeType")).upper() == expect_scope for r in rows):
+        limited_to = "/".join([expect_scope] + sorted(also_allowed))
+        fail(f"listing is not limited to {limited_to} — it also returned {off_scope} rows")
+    expect_rows = sum(str(r.get("ScopeType")).upper() == expect_scope for r in rows)
+    if not expect_rows:
         fail(f"no {expect_scope}-scoped rows at all — the scope filter returned the wrong slice")
+    if also_allowed and expect_rows < min_rows:
+        fail(f"only {expect_rows} {expect_scope}-scoped records in {os.path.basename(path)}; "
+             f"{'/'.join(sorted(also_allowed))} rows do not count toward the floor of {min_rows}")
 
     if namespaces:
         allowed = namespaces | {ALWAYS_ALLOWED_NAMESPACE}
@@ -92,8 +98,9 @@ def main():
         if off_ns:
             fail(f"listing is not limited to {sorted(namespaces)} — it also returned {off_ns} permissions")
 
-    ok(f"{len(rows)} permissions retrieved, all {expect_scope}-scoped"
-       + (f" ({', '.join(sorted(also_allowed))} also allowed)" if also_allowed else "")
+    ok(f"{len(rows)} permissions retrieved, "
+       + (f"{expect_rows} {expect_scope}-scoped (plus {'/'.join(sorted(also_allowed))})" if also_allowed
+          else f"all {expect_scope}-scoped")
        + (f" within {sorted(namespaces)}" if namespaces else ""))
 
 
