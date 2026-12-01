@@ -78,11 +78,6 @@ on:
       # plugin agent. Linux only: windows-tagged tasks are the desktop-RPA suite,
       # which that surface cannot run, so they are dropped with a warning. Its
       # backend picks the model, so the run is labelled `studio-web-default`.
-      #
-      # codex is the DEFAULT: it is the harness the nightly runs daily (claude runs
-      # twice a week), and codex on the cheap tier measures at pass-rate parity with
-      # claude-sonnet-5 for a fraction of the cost. An ad-hoc run should reproduce the
-      # daily driver by default, not the twice-weekly one.
       agent:
         description: 'Agent to run.'
         type: choice
