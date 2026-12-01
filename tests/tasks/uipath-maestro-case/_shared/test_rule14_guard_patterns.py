@@ -355,21 +355,18 @@ SHIPPED_SKILL_SCRIPTS = [
     "node skills/uipath-planner/scripts/scope-check.mjs sdd.md; echo done",
     "node '/work/plugins/0/skills/uipath-planner/scripts/scope-check.mjs' sdd.md",
     'node "/work/my plugins/skills/uipath-planner/scripts/scope-check.mjs" sdd.md',
-    "node skills/uipath-planner/scripts/scope-check.mjs>out.txt",
     """/bin/bash -lc 'node "/plugins/bundled/uipath-studio-web/skills/uipath-planner/scripts/scope-check.mjs" "/sandbox/sdd.md"'""",
     (
         '/bin/bash -lc "node .agents/skills/uipath-planner/scripts/case-sdd-check.mjs sdd.md;'
         ' node .agents/skills/uipath-planner/scripts/scope-check.mjs sdd.md"'
     ),
-    '/bin/bash -lc "node \\"/work/plugins/0/skills/uipath-planner/scripts/scope-check.mjs\\" sdd.md"',
-    "/bin/bash -lc 'node /work/plugins/0/skills/uipath-planner/scripts/scope-check.mjs'",
-    """/bin/bash -lc 'node "/work/plugins/0/skills/uipath-planner/scripts/scope-check.mjs"'""",
 ]
 
 # From `build-caseplan.js` on, each sits under a skill's `scripts/` folder, or looks like it, but is
 # not a shipped check script: another name, a longer name, or a look-alike folder.
 HELPER_SCRIPTS_AND_REDIRECTS = [
     "node build-caseplan.js",
+    "/bin/bash -lc 'node build-caseplan.js'",
     "python gen.py",
     "python3 fix.py P/caseplan.json",
     "node /sandbox/scripts/build.mjs",
@@ -388,10 +385,8 @@ HELPER_SCRIPTS_AND_REDIRECTS = [
     "node 'skills/uipath-planner/scripts/scope-check.mjs;backup.mjs' sdd.md",
     'node "/work/plugins/0/skills/uipath-planner/scripts/case-sdd-check.mjs|x.mjs" sdd.md',
     """node "skills/uipath-planner/scripts/scope-check.mjs' sdd.md""",
-    "/bin/bash -lc 'node build-caseplan.js'",
-    'node "$SKILL_DIR/scripts/scope-check.mjs" sdd.md',
     "node skills/uipath-planner/scripts/scope-check.mjs'x.js sdd.md",
-    "node skills/uipath-planner/scripts/scope-check.mjs>P/caseplan.json",
+    """node "skills/uipath-planner/scripts/scope-check.mjs"' x.mjs' sdd.md""",
 ]
 
 

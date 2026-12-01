@@ -17,11 +17,11 @@ Not available in Studio Web: the shell has no pandoc, and its `node` is a QuickJ
 <!--skill-flavor:client-word-document:end-->
 
 <!--skill-flavor:case-draft-check:start-->
-the Case SDD check of [SKILL.md](../../SKILL.md) § Check finds no difference
+the draft holds each of these
 <!--skill-flavor:case-draft-check:end-->
 
 <!--skill-flavor:case-draft-check-repair:start-->
-repair in place each one that differs.
+repair in place each one that is missing or differs.
 <!--skill-flavor:case-draft-check-repair:end-->
 
 <!--skill-flavor:scope-check-step:start-->
