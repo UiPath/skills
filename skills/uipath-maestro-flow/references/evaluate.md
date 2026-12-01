@@ -150,7 +150,7 @@ Upload writes nothing when any document is refused or in conflict:
 | `Action` / failure | Meaning | Do |
 |---|---|---|
 | `refused` | `output` breaks `schema.json` or holds no values (`Reason` names the field), or the document was saved in the full annotation editor, which upload can't update yet | Fix the file; for the editor case, leave that document unedited and tell the user |
-| `conflict` | Its ground truth changed in Studio Web since the download, or someone has an unsaved draft | Download into a new folder and re-apply the edits. Pass `--force` only when the user says to overwrite their work |
+| `conflict` | Its ground truth changed in Studio Web since the download, or someone has an unsaved draft | Download into a new folder and re-apply the edits. Run `eval sets upload --input ./dataset --force` only when the user says to overwrite their work |
 | `The project is locked in Studio Web` | The project is open in a designer tab | See below |
 | `Data.ManifestRefreshed: false` | Saved, but `manifest.json` was not updated | Do not upload from this folder again; download into a new one first |
 
