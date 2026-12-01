@@ -412,7 +412,18 @@
     }
   },
   "uipath-functions": {
-    "allow": [],
+    "allow": [
+      {
+        "file": "references/js/deployment-guide.md",
+        "command": "extension submit",
+        "reason": "The community Maestro node section names `uip extension submit` and `validate` to say which policy copy they check. A community node is submitted through the desktop CLI and `gh`, not from Studio Web."
+      },
+      {
+        "file": "references/js/deployment-guide.md",
+        "command": "extension validate",
+        "reason": "The community Maestro node section names `uip extension submit` and `validate` to say which policy copy they check. A community node is submitted through the desktop CLI and `gh`, not from Studio Web."
+      }
+    ],
     "ceiling": {
       "codedagent new": 1,
       "codedagent push": 1,
