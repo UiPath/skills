@@ -97,14 +97,14 @@ def _value(path, key):
     return next((line.partition("=")[2] for line in lines if line.startswith(key + "=")), None)
 
 
-def test_the_copy_has_no_refresh_token(tmp_path):
+def test_no_refresh_token(tmp_path):
     # Without one, `uip` in the container cannot mint a token the host's issued-tokens record lacks.
     _, dst = _seeded(tmp_path, "first")
     assert _value(dst / ".auth", "UIPATH_ACCESS_TOKEN") == "first"
     assert _value(dst / ".auth", "UIPATH_REFRESH_TOKEN") is None
 
 
-def test_a_sync_copies_only_the_rotated_access_token(tmp_path):
+def test_sync_access_token_only(tmp_path):
     src, dst = _seeded(tmp_path, "first")
     with (dst / ".auth").open("a", encoding="utf-8") as handle:
         handle.write("UIPATH_LOCAL_ONLY=kept\n")
@@ -116,7 +116,7 @@ def test_a_sync_copies_only_the_rotated_access_token(tmp_path):
     assert _mode(dst / ".auth") & 0o077 == 0
 
 
-def test_a_sync_leaves_another_tenant_or_a_logout_alone(tmp_path):
+def test_sync_skips_tenant_logout(tmp_path):
     src, dst = _seeded(tmp_path, "first")
     (src / ".auth").write_text(_login("second", tenant="t2"), encoding="utf-8")
     assert _run("--sync-once", src, dst).returncode == 0
@@ -127,7 +127,24 @@ def test_a_sync_leaves_another_tenant_or_a_logout_alone(tmp_path):
     assert _value(dst / ".auth", "UIPATH_ACCESS_TOKEN") is None
 
 
-def test_a_running_grader_sees_the_host_rotation(tmp_path):
+def test_sync_waits_for_cli_lock(tmp_path):
+    # `uip logout` holds .auth.lock while it removes .auth. A sync in that window must not
+    # restore the old login, neither while the lock is held nor after logout releases it.
+    src, dst = _seeded(tmp_path, "first")
+    (src / ".auth").write_text(_login("second"), encoding="utf-8")
+    lock = dst / ".auth.lock"
+    lock.write_text("cli-owner", encoding="utf-8")
+    assert _run("--sync-once", src, dst).returncode == 0
+    assert _value(dst / ".auth", "UIPATH_ACCESS_TOKEN") == "first"
+    assert lock.read_text(encoding="utf-8") == "cli-owner"
+
+    (dst / ".auth").unlink()
+    lock.unlink()
+    assert _run("--sync-once", src, dst).returncode == 0
+    assert not (dst / ".auth").exists() and not lock.exists()
+
+
+def test_grader_token_rotation(tmp_path):
     sys.path.insert(0, str(REPO / "tests/tasks/uipath-maestro-bpmn/_shared"))
     import uip_auth
 

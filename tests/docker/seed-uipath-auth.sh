@@ -28,17 +28,28 @@ src="${1:-/.uipath-host}"
 dst="${2:-/.uipath}"
 
 # Copy the host's access token into DST/.auth when it changed. Leave the copy
-# alone when it has no access token (`uip logout`) or another tenant (a task
-# that switched tenants owns that state).
-sync_once() {
+# alone when it has no access token or no file (`uip logout`) or another tenant
+# (a task that switched tenants owns that state).
+sync_locked() {
   [ -f "$src/.auth" ] && [ -f "$dst/.auth" ] || return 0
   host_token="$(grep '^UIPATH_ACCESS_TOKEN=' "$src/.auth" | head -n 1)"
   local_token="$(grep '^UIPATH_ACCESS_TOKEN=' "$dst/.auth" | head -n 1)"
   [ -n "$host_token" ] && [ -n "$local_token" ] && [ "$host_token" != "$local_token" ] || return 0
   [ "$(grep '^UIPATH_TENANT_ID=' "$src/.auth")" = "$(grep '^UIPATH_TENANT_ID=' "$dst/.auth")" ] || return 0
-  tmp="$(mktemp "$dst/.auth.sync.XXXXXX")"
-  awk -v t="$host_token" '/^UIPATH_ACCESS_TOKEN=/ { print t; next } { print }' "$dst/.auth" > "$tmp"
-  mv -f "$tmp" "$dst/.auth"
+  tmp="$(mktemp "$dst/.auth.sync.XXXXXX")" || return 0
+  awk -v t="$host_token" '/^UIPATH_ACCESS_TOKEN=/ { print t; next } { print }' "$dst/.auth" > "$tmp" &&
+    mv -f "$tmp" "$dst/.auth" || rm -f "$tmp"
+}
+
+# Take the CLI's own auth-file lock (`<file>.lock`, created exclusively; `uip`
+# holds it to refresh, save or log out), so a sync cannot undo a logout or a
+# tenant save that runs at the same time. Every read happens under the lock.
+# When `uip` holds it, skip this cycle; the next one retries.
+sync_once() {
+  lock="$dst/.auth.lock"
+  (set -C; echo "seed-uipath-auth $$" > "$lock") 2>/dev/null || return 0
+  sync_locked || true
+  rm -f "$lock"
 }
 
 if [ "$mode" = sync-once ]; then
