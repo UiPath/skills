@@ -353,6 +353,8 @@ SHIPPED_SKILL_SCRIPTS = [
     "node ~/.claude/plugins/uipath/skills/uipath-planner/scripts/check-genome.mjs process P-genome.md --profile strict",
     "node /work/plugins/0/skills/uipath-planner/scripts/scope-check.mjs",
     "node skills/uipath-planner/scripts/scope-check.mjs sdd.md; echo done",
+    "node '/work/plugins/0/skills/uipath-planner/scripts/scope-check.mjs' sdd.md",
+    'node "/work/my plugins/skills/uipath-planner/scripts/scope-check.mjs" sdd.md',
 ]
 
 # From `build-caseplan.js` on, each sits under a skill's `scripts/` folder, or looks like it, but is
@@ -373,6 +375,10 @@ HELPER_SCRIPTS_AND_REDIRECTS = [
     "node /work/plugins/0/skills/uipath-planner/scripts/scope-check.mjs-copy.js sdd.md",
     'node "/work/plugins/0/skills/uipath-planner/scripts/case-sdd-check.mjs.orig.mjs" sdd.md',
     "node /tmp/x-skills/uipath-planner/scripts/scope-check.mjs sdd.md",
+    'node "skills/uipath-planner/scripts/scope-check.mjs backup.mjs" sdd.md',
+    "node 'skills/uipath-planner/scripts/scope-check.mjs;backup.mjs' sdd.md",
+    'node "/work/plugins/0/skills/uipath-planner/scripts/case-sdd-check.mjs|x.mjs" sdd.md',
+    """node "skills/uipath-planner/scripts/scope-check.mjs' sdd.md""",
 ]
 
 
