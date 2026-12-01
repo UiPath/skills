@@ -1151,6 +1151,9 @@
     "pm transformations run",
     "pm transformations status",
     "pm transformations update",
+    "rules debug",
+    "rules describe",
+    "rules format",
     "rules get",
     "rules init",
     "rules list",
@@ -1405,6 +1408,7 @@
     "maestro bpmn pack": "pack builds the project's .nupkg with the Node-only packager",
     "maestro case debug": "debug runs the case against a live Orchestrator runtime through the Node-only debug service",
     "maestro case pack": "pack builds the project's .nupkg with the Node-only packager",
-    "maestro flow debug": "debug runs the flow against a live Orchestrator runtime through the Node-only debug service"
+    "maestro flow debug": "debug runs the flow against a live Orchestrator runtime through the Node-only debug service",
+    "rules debug": "debug packs and uploads the local project to Studio Web through the Node-only debug service"
   }
 }
