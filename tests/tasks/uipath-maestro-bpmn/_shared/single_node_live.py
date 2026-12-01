@@ -55,18 +55,18 @@ def _local(tag: str) -> str:
     return tag.rsplit("}", 1)[-1]
 
 
-def require_only(process: ET.Element, nodes: set[str], types: frozenset[str] = VARIABLES_ONLY) -> None:
-    """Refuse, before any tenant call, a process with a node, event definition or
+def require_only(definitions: ET.Element, nodes: set[str], types: frozenset[str] = VARIABLES_ONLY) -> None:
+    """Refuse, before any tenant call, a file with a node, event definition or
     extension type outside the task's shape: the grader runs the submission under
     its own login, so it runs only shapes with no side effects."""
 
-    used = {_local(e.tag) for e in process.iter() if e.tag.startswith(f"{{{BPMN_NS}}}")}
+    used = {_local(e.tag) for e in definitions.iter() if e.tag.startswith(f"{{{BPMN_NS}}}")}
     problems = []
     if extra := sorted((used & FLOW_NODES) - nodes):
         problems.append(f"nodes {extra} (this task runs only {sorted(nodes)})")
     if events := sorted(t for t in used if t.endswith("EventDefinition") and t not in EVENT_DEFINITIONS):
         problems.append(f"event definitions {events}")
-    if kinds := sorted({e.attrib.get("value", "") for e in process.iter(q(UIPATH_NS, "type"))} - types):
+    if kinds := sorted({e.attrib.get("value", "") for e in definitions.iter(q(UIPATH_NS, "type"))} - types):
         problems.append(f"extension types {kinds} (this task runs only {sorted(types)})")
     if problems:
         raise CheckFailure(f"not run: the process uses {'; '.join(problems)}")
@@ -122,10 +122,11 @@ def prepare(name: str, run_dir: Path, nodes: set[str], types: frozenset[str] = V
         root = ET.parse(bpmn_path).getroot()
     except ET.ParseError as exc:
         raise CheckFailure(f"{bpmn_path} is not well-formed XML: {exc}") from None
-    process = root.find(q(BPMN_NS, "process"))
-    if process is None:
-        raise CheckFailure(f"{bpmn_path} has no bpmn:process")
-    require_only(process, nodes, types)
+    processes = root.findall(q(BPMN_NS, "process"))
+    if len(processes) != 1:
+        raise CheckFailure(f"{bpmn_path} holds {len(processes)} bpmn:process elements, expected one")
+    process = processes[0]
+    require_only(root, nodes, types)
     staged = stage_project(bpmn_path, run_dir / "source")
     with tenant_calls():
         project = import_exact(staged, staged.parent, run_dir / f"{name}LiveEval")

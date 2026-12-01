@@ -283,6 +283,18 @@ def test_bare_bpmn_without_project_fails(tmp_path, monkeypatch):
         CHECKERS["script_task_map"].main()
 
 
+def test_second_process_is_not_run(tmp_path, monkeypatch):
+    project = _workspace(tmp_path, "script_task_map", "nested")
+    bpmn = project / "ScriptTaskMapDemo.bpmn"
+    second = '<bpmn:process id="Other" isExecutable="true"><bpmn:serviceTask id="call" /></bpmn:process>'
+    bpmn.write_text(bpmn.read_text().replace("</bpmn:definitions>", f"{second}</bpmn:definitions>"))
+    monkeypatch.chdir(tmp_path)
+    calls = _replay(monkeypatch, "script_task_map", _runs("script_task_map"))
+    with pytest.raises(CheckFailure, match="2 bpmn:process elements"):
+        CHECKERS["script_task_map"].main()
+    assert calls == []
+
+
 def test_staging_copies_only_scaffold_files(tmp_path, monkeypatch):
     _workspace(tmp_path, "terminate", "root")
     (tmp_path / ".codex").mkdir()
