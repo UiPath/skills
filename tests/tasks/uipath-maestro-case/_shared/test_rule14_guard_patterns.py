@@ -362,8 +362,8 @@ SHIPPED_SKILL_SCRIPTS = [
     ),
 ]
 
-# From `build-caseplan.js` on, each sits under a skill's `scripts/` folder, or looks like it, but is
-# not a shipped check script: another name, a longer name, or a look-alike folder.
+# From `…/uipath-planner/scripts/build-caseplan.js` on, each sits under a skill's `scripts/` folder, or
+# looks like it, but is not a shipped check script: another name, a longer name, or a look-alike folder.
 HELPER_SCRIPTS_AND_REDIRECTS = [
     "node build-caseplan.js",
     "/bin/bash -lc 'node build-caseplan.js'",
