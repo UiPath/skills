@@ -1,0 +1,75 @@
+"""check_business_rule_deployed_run.py on a builder-compiled BPMN and run variables shaped like a deployed instance's.
+
+The BPMN is the C1 reference (`_shared/testdata/business_rule_task`) bound to ClaimRules instead of
+ClaimRouting. The variables follow `instances variables-all` for a deployed run recorded on a
+tenant: the rule task's Outputs keyed by decision, the process variable `team` in Globals.
+No tenant is touched.
+"""
+
+from __future__ import annotations
+
+import copy
+import importlib.util
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+import pytest
+
+HERE = Path(__file__).resolve().parent
+BPMN = (HERE.parent.parent / "_shared" / "testdata" / "business_rule_task" / "ClaimIntake" / "ClaimIntake.bpmn").read_text()
+BPMN = BPMN.replace("ClaimRouting", "ClaimRules")
+
+
+def _load(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
+grader = _load("check_business_rule_deployed_run_under_test", HERE / "check_business_rule_deployed_run.py")
+VARIABLES = {"Variables": [{
+    "ParentElementId": None,
+    "Globals": {"team": "Fast track", "route_businessRuleResponse": {"severity": {"severity": "Medium"}, "team": {"team": "Fast track"}}},
+    "GlobalDefinitions": {},
+    "Elements": [{"ElementId": "route", "Outputs": {"severity": {"severity": "Medium"}, "team": {"team": "Fast track"}}}],
+}]}
+
+
+def check(bpmn: str = BPMN, variables: dict = VARIABLES, team: str = "Fast track") -> str:
+    return grader.assert_team(ET.fromstring(bpmn.encode("utf-8")), variables, team)
+
+
+def test_the_rule_answering_the_team_passes() -> None:
+    assert check() == "route"
+
+
+def test_a_team_the_rule_did_not_answer_fails() -> None:
+    variables = copy.deepcopy(VARIABLES)
+    variables["Variables"][0]["Elements"][0]["Outputs"] = {"team": {"team": "Standard"}}
+    with pytest.raises(grader.CheckFailure, match="did not answer 'Fast track'"):
+        check(variables=variables)
+
+
+def test_a_wrong_process_output_fails() -> None:
+    with pytest.raises(grader.CheckFailure, match="output `team` should be 'Specialist'"):
+        check(team="Specialist")
+
+
+@pytest.mark.parametrize("old, new, message", [
+    ('version="v3"', 'version="v2"', "not v3"),
+    ('default="ClaimRules"', 'default="OtherRules"', "not ClaimRules"),
+    ("bpmn:businessRuleTask", "bpmn:serviceTask", "expected one"),
+])
+def test_a_process_not_bound_to_the_rule_fails(old: str, new: str, message: str) -> None:
+    with pytest.raises(grader.CheckFailure, match=message):
+        check(BPMN.replace(old, new))
+
+
+def test_no_seed_fails(tmp_path: Path) -> None:
+    result = subprocess.run([sys.executable, str(HERE / "check_business_rule_deployed_run.py")], cwd=tmp_path,
+                            capture_output=True, text=True, check=False)
+    assert result.returncode != 0 and "seed.json is missing" in result.stdout + result.stderr
