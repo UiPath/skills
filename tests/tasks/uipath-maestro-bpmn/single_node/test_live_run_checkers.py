@@ -436,6 +436,21 @@ def test_planted_manifest_in_the_run_dir_is_wiped(tmp_path, monkeypatch):
     assert not planted.exists()
 
 
+def test_symlinked_run_dir_is_unlinked_not_followed(tmp_path, monkeypatch):
+    _workspace(tmp_path, "terminate", "nested")
+    foreign = tmp_path / "elsewhere"
+    foreign.mkdir()
+    (foreign / "Foreign.uipx").write_text(json.dumps({"SolutionId": "11111111-2222-4333-8444-555555555555"}))
+    run_dir = tmp_path / "terminate-parallel-live"
+    run_dir.symlink_to(foreign, target_is_directory=True)
+    monkeypatch.chdir(tmp_path)
+    calls = _replay(monkeypatch, "terminate", _runs("terminate"))
+    CHECKERS["terminate"].main()
+    assert run_dir.is_dir() and not run_dir.is_symlink()
+    assert sorted(p.name for p in foreign.iterdir()) == ["Foreign.uipx"]
+    assert calls[0]["project"].resolve().is_relative_to(run_dir.resolve())
+
+
 def test_process_failure_is_not_labelled_a_tenant_refusal(monkeypatch):
     monkeypatch.setattr(single_node_live, "fetch_variables", lambda iid: (_ for _ in ()).throw(CheckFailure("variables-all failed: instance not found")))
     with pytest.raises(CheckFailure) as error:

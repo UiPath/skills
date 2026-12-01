@@ -127,11 +127,15 @@ def prepare(
     """Locate `<name>.bpmn`, check its shape (and `check(process)`), stage and
     import it; return (bpmn, process, project).
 
-    `run_dir` is emptied first, so every `.uipx` under it afterwards is the
+    `run_dir` is removed first (a symlink there is unlinked, never followed, and
+    a failed removal raises), so every `.uipx` under it afterwards is the
     grader's own and `cleanup_solutions.py --under <run_dir>` deletes only that.
     """
 
-    shutil.rmtree(run_dir, ignore_errors=True)
+    if run_dir.is_symlink() or run_dir.is_file():
+        run_dir.unlink()
+    elif run_dir.exists():
+        shutil.rmtree(run_dir)
     bpmn_path = bpmn_check.locate_bpmn(f"{name}.bpmn", [run_dir])
     try:
         root = ET.parse(bpmn_path).getroot()
