@@ -25,6 +25,8 @@ flow('<id>')
 - `name` is the asset's Orchestrator name, which may contain any character.
   When omitted, it defaults to the alias. The alias must be an identifier
   (`ASSET_ALIAS_INVALID`), and each alias is declared once (`DUP_ASSET`).
+  Each Orchestrator asset gets one alias: a second alias on the same `name`
+  is refused (`DUP_ASSET_NAME`), so reuse the alias the message names.
 - `folderPath` pins the Orchestrator folder. When omitted, the solution fills it
   per environment at deploy, and a debug run uses the job's own folder.
 - A credential is read only through a property: `asset(alias, 'username')` or
@@ -45,6 +47,52 @@ flow('<id>')
   `updates`, because the engine resolves assets only in activity inputs. Studio
   Web flags these ("Use assets and credentials only in inputs that call a
   service"). `check` does not.
+
+## Secret and credential values stay with the user
+
+You work with an asset's name, kind and folder, never its value. For a
+`secret` or `credential` asset, never ask for the value, accept it, or write
+it anywhere: not in chat, not as a CLI argument (`uip or assets create`,
+`uip solution deploy config set … secretValue`), not in a file. If the user
+pastes one, don't use it or repeat it; ask them to create the asset themselves.
+
+## Before you compile, check the asset exists
+
+1. Run `uip or assets list --folder-path "<folder>"` (the job's folder when
+   `folderPath` is omitted). It lists names and types, never values.
+2. Found: carry on.
+3. Missing `secret` or `credential`: stop and ask the user to create it in
+   Orchestrator (**Assets → Add asset**) in `<folder>`, with the exact name and
+   type. Check again once they say it is done. Headless: list it under Open
+   questions as **[REQUIRED]**.
+4. Missing `string`, `integer` or `boolean`: confirm the value with the user,
+   then `uip or assets create "<name>" "<value>" --type Text|Integer|Bool
+   --folder-path "<folder>"`.
+
+## Debug
+
+A debug run reads each asset from its `folderPath`, or from the job's folder
+when it is omitted. If the run faults with `Asset '…' not found in the
+workflow's folder` although `folderPath` is set, the installed `uip` packs
+without the folder lookup: ask the user to update `uip`. Don't copy the asset
+into the job's folder to get past it.
+
+## Deploy
+
+A deploy creates the solution's own copy of each asset. Text, integer and
+boolean copies carry their values. A secret or credential copy has none,
+because Orchestrator never returns those values, so `deploy run` fails
+validation with `Value is mandatory for asset type Secret`. Link each one to
+the existing asset instead:
+
+```bash
+uip solution deploy config get <package> -d config.json
+uip solution deploy config link config.json "<name>" --name "<name>" --folder-path "<folder>"
+uip solution deploy run -n <deployment> --package-name <package> --package-version <version> \
+  --folder-name <folder-name> --config-file config.json
+```
+
+Link every `secret` and `credential` asset. Never fill `secretValue` instead.
 
 ## Editing a flow that already reads an asset
 
