@@ -2,10 +2,10 @@
 """OpenMeteoWeatherHttp: run the process once and assert `temperature` came
 from the live Open-Meteo call.
 
-Asserted before the run: the one HTTP send task is a manual GET to
-https://api.open-meteo.com/v1/forecast at Bellevue's coordinates, and the
-finishing end event's `temperature` mapping reads that task's output (directly
-or through variables computed from it). Asserted after: the run completed with
+Asserted before the project is imported: the one HTTP send task is a manual GET
+to https://api.open-meteo.com/v1/forecast at Bellevue's coordinates, and each end
+event's `temperature` mapping is a plain path into that task's response output
+(directly or through Assign copies). Asserted after the run: it completed with
 no incidents, the send task completed, and the end event returned a number equal
 to the current air temperature in the task's recorded response
 (`current.temperature_2m`, or `current_weather.temperature`; variables-all reads
@@ -27,7 +27,7 @@ from _shared.bpmn_live import (  # noqa: E402
     require_clean_run, run_debug,
 )
 from _shared.single_node_live import (  # noqa: E402
-    VARIABLES_ONLY, end_output, evidence, finished_end, lookup, prepare, report, require_completed_type,
+    VARIABLES_ONLY, end_output, evidence, lookup, prepare, report, require_completed_type,
     tenant_calls,
 )
 
@@ -74,44 +74,55 @@ def http_task(process):
     return task
 
 
-def written(element) -> set[str]:
-    return {o.attrib.get("var") or o.attrib.get("target") or "" for o in element.iter(q(UIPATH_NS, "output"))} - {""}
+MEMBER = r"(?:\s*\??\.\s*[A-Za-z_$][\w$]*|\s*(?:\?\.)?\[\s*(?:\d+|\"[^\"]*\"|'[^']*')\s*\])*"
+RESPONSE_PATH = re.compile(rf"=(?:js:)?\s*response{MEMBER}\s*")
+VARS_PATH = re.compile(rf"=(?:js:)?\s*vars\s*\.\s*(?P<var>[A-Za-z_$][\w$]*){MEMBER}\s*")
 
 
-def reads(text: str, names: set[str]) -> bool:
-    return any(re.search(rf"(?<!\w){re.escape(n)}(?!\w)", text) for n in names)
+def path_var(source: str) -> str | None:
+    """The variable a plain `vars.<name>.<member>...` path reads; None for a
+    literal, an operator, a call or anything else."""
+    match = VARS_PATH.fullmatch((source or "").strip())
+    return match.group("var") if match else None
 
 
-def code_of(element) -> str:
-    parts = [s.text or "" for s in element.iter(q(BPMN_NS, "script"))]
-    for row in element.iter():
-        if row.tag in (q(UIPATH_NS, "input"), q(UIPATH_NS, "output")):
-            parts += [row.attrib.get("value", ""), row.attrib.get("source", ""), row.text or ""]
-    return "\n".join(parts)
-
-
-def require_provenance(process, task, end_id: str) -> None:
-    """The end event's `temperature` mapping reads the HTTP task's output, directly
-    or through variables other elements compute from it."""
-    derived = written(task)
-    steps = [*process.iter(q(BPMN_NS, "scriptTask")), *process.iter(q(BPMN_NS, "task"))]
+def require_provenance(process, task) -> None:
+    """Every top-level end event that maps `temperature` maps it as a plain path
+    into a variable the HTTP task filled from `response`, or one an Assign step
+    copied from such a variable by a plain path. A literal, an expression or a
+    script in between fails: none of those can be shown to carry the response."""
+    outputs = list(task.iter(q(UIPATH_NS, "output")))
+    derived = {
+        o.attrib["var"] for o in outputs
+        if o.attrib.get("var") and RESPONSE_PATH.fullmatch((o.attrib.get("source") or "").strip())
+    }
+    copies = [o for step in process.iter(q(BPMN_NS, "task")) for o in step.iter(q(UIPATH_NS, "output"))]
     grew = True
     while grew:
         grew = False
-        for step in steps:
-            if written(step) - derived and reads(code_of(step), derived):
-                derived |= written(step)
+        for row in copies:
+            var = row.attrib.get("var")
+            if var and var not in derived and path_var(row.attrib.get("source", "")) in derived:
+                derived.add(var)
                 grew = True
-    end = next(e for e in process.iter(q(BPMN_NS, "endEvent")) if e.attrib.get("id") == end_id)
-    sources = [
-        row.attrib.get("source", "") for row in end.iter(q(UIPATH_NS, "output"))
+    rows = [
+        (event.attrib.get("id"), row.attrib.get("source", ""))
+        for event in process.findall(q(BPMN_NS, "endEvent"))
+        for row in event.iter(q(UIPATH_NS, "output"))
         if normalized_identifier(row.attrib.get("name", "")) == "temperature"
     ]
-    if not any(reads(source, derived) for source in sources):
-        raise CheckFailure(
-            f"end event {end_id!r} maps temperature from {sources or 'nothing'}, which does not read the HTTP "
-            f"task's output {sorted(written(task))}"
-        )
+    if not rows:
+        raise CheckFailure("not run: no top-level end event maps the temperature output")
+    for end_id, source in rows:
+        if path_var(source) not in derived:
+            raise CheckFailure(
+                f"not run: end event {end_id!r} maps temperature from {source!r}; map it as a plain path "
+                f"(vars.<name>.current.temperature_2m) into the HTTP task's response output {sorted(derived)}"
+            )
+
+
+def require_request(process) -> None:
+    require_provenance(process, http_task(process))
 
 
 def current_temperature(variables, http_ids) -> float:
@@ -131,8 +142,7 @@ def current_temperature(variables, http_ids) -> float:
 
 
 def main() -> None:
-    _bpmn, process, project = prepare(NAME, LIVE_RUN_DIR, NODES, TYPES)
-    task = http_task(process)
+    _bpmn, process, project = prepare(NAME, LIVE_RUN_DIR, NODES, TYPES, check=require_request)
     with tenant_calls():
         # A public GET, so a transient CLI failure may be retried.
         debug_data, instance_id = run_debug(
@@ -141,7 +151,6 @@ def main() -> None:
         found = evidence(instance_id)
     require_clean_run(debug_data, found)
     http_ids = require_completed_type(debug_data, "SendTask")
-    require_provenance(process, task, finished_end(process, debug_data))
 
     live = current_temperature(found.variables, http_ids)
     end, value = end_output(process, debug_data, found.variables, "temperature")

@@ -13,7 +13,7 @@ sandbox:
       mount_point: _setup
 
 run_limits:
-  # turn 900 (experiment default) + criteria 30 + 30 + 30 + 810, plus margin.
+  # turn 900 (experiment default) + criteria 30 + 30 + 30 + 840, plus margin.
   task_timeout: 1900
   expected_turns: 18
   max_turns: 50
@@ -81,16 +81,16 @@ success_criteria:
     pass_threshold: 1.0
 
   # 240 (debug) + 90 (solution init) + 180 (solution import)
-  # + 120 (variables-all) + 120 (incidents) + 60 margin = 810.
+  # + 120 (variables-all) + 120 (incidents) + 30 (evidence retries) + 60 margin = 840.
   - type: run_command
     description: "Effects: the timer is PT20S, and one debug run completes with no incidents after the timer catch event waited its 20 seconds (within a 1s clock tolerance)"
     command: "python3 $REFERENCE_DIR/single_node/timer/check_timer_run.py"
-    timeout: 810
+    timeout: 840
     expected_exit_code: 0
     weight: 6.0
     pass_threshold: 1.0
 
-# The grader imports the project into its own solution; delete it after grading.
+# The grader imports the project into its own solution under its run dir; delete only that.
 post_run:
-  - command: "python3 _setup/cleanup_solutions.py"
+  - command: "python3 _setup/cleanup_solutions.py --under timer-wait-live"
     timeout: 120

@@ -9,7 +9,6 @@ gap between the engine arming the timer and stamping the execution's StartedAt."
 from __future__ import annotations
 
 import os
-import re
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -17,24 +16,13 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from _shared.bpmn_live import BPMN_NS, CheckFailure, DebugRetry, get_ci, q, require_clean_run, run_debug  # noqa: E402
-from _shared.single_node_live import evidence, prepare, tenant_calls  # noqa: E402
+from _shared.single_node_live import duration_seconds, evidence, prepare, tenant_calls  # noqa: E402
 
 NAME = "TimerWait"
 LIVE_RUN_DIR = Path("timer-wait-live")
 NODES = {"startEvent", "intermediateCatchEvent", "endEvent"}
 EXPECTED_SECONDS = 20
 TOLERANCE_SECONDS = 1.0
-DURATION = re.compile(
-    r"^P(?:(?P<d>\d+(?:\.\d+)?)D)?(?:T(?:(?P<h>\d+(?:\.\d+)?)H)?(?:(?P<m>\d+(?:\.\d+)?)M)?(?:(?P<s>\d+(?:\.\d+)?)S)?)?$"
-)
-
-
-def duration_seconds(text: str) -> float | None:
-    match = DURATION.match(text.strip().lstrip("=@"))
-    if not match or not any(match.groupdict().values()):
-        return None
-    parts = {k: float(v) if v else 0.0 for k, v in match.groupdict().items()}
-    return parts["d"] * 86400 + parts["h"] * 3600 + parts["m"] * 60 + parts["s"]
 
 
 def timers(process) -> dict[str, str]:
@@ -58,15 +46,19 @@ def timestamp(execution: dict, key: str) -> datetime:
     return parsed
 
 
-def main() -> None:
-    _bpmn, process, project = prepare(NAME, LIVE_RUN_DIR, NODES)
+def require_timer(process) -> None:
     found = timers(process)
     if len(found) != 1:
         raise CheckFailure(f"expected one intermediate timer catch event with a timeDuration, found {found}")
-    timer_id, text = next(iter(found.items()))
-    seconds = duration_seconds(text)
-    if seconds != EXPECTED_SECONDS:
+    (timer_id, text), = found.items()
+    if duration_seconds(text) != EXPECTED_SECONDS:
         raise CheckFailure(f"timer {timer_id} waits {text!r}; the task asks for {EXPECTED_SECONDS} seconds (PT20S)")
+
+
+def main() -> None:
+    _bpmn, process, project = prepare(NAME, LIVE_RUN_DIR, NODES, check=require_timer)
+    (timer_id, text), = timers(process).items()
+    seconds = duration_seconds(text)
 
     with tenant_calls():
         # No side effects, so a transient CLI failure may be retried.

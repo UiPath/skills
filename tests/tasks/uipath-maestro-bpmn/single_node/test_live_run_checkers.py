@@ -353,10 +353,30 @@ def _http_workspace(tmp_path, monkeypatch, *edits: tuple[str, str]) -> list[dict
     return _replay(monkeypatch, "http_weather", _runs("http_weather"))
 
 
-def test_http_hardcoded_value_matching_the_response_fails(tmp_path, monkeypatch):
-    _http_workspace(tmp_path, monkeypatch, (HTTP_SOURCE, 'source="=js:10.8"'))
-    with pytest.raises(CheckFailure, match="does not read the HTTP task's output"):
+SCRIPT_STEP = (
+    '<bpmn:scriptTask id="pick" scriptFormat="JavaScript"><bpmn:extensionElements><uipath:mapping version="v1">'
+    '<uipath:type value="BPMN.Variables" version="v1" />'
+    '<uipath:output name="picked" type="number" source="=result.response" var="picked" />'
+    "</uipath:mapping></bpmn:extensionElements><bpmn:script>vars.weather_response; return 10.8;</bpmn:script></bpmn:scriptTask>"
+)
+
+
+@pytest.mark.parametrize(
+    "edits",
+    [
+        [(HTTP_SOURCE, 'source="=js:10.8"')],
+        [(HTTP_SOURCE, 'source="=js:(vars.weather_response, 10.8)"')],
+        [(HTTP_SOURCE, 'source="=js:vars.weather_response.current.temperature_2m * 0 + 10.8"')],
+        [('source="=response.body" var="weather_response"', 'source="=js:({current:{temperature_2m:10.8}})" var="weather_response"')],
+        [(HTTP_SOURCE, 'source="=js:vars.picked"'), ('<bpmn:endEvent id="done">', f'{SCRIPT_STEP}<bpmn:endEvent id="done">')],
+    ],
+    ids=["literal", "comma", "arithmetic", "constant-in-http-output", "through-a-script"],
+)
+def test_http_constant_is_not_run(edits, tmp_path, monkeypatch):
+    calls = _http_workspace(tmp_path, monkeypatch, *edits)
+    with pytest.raises(CheckFailure, match="map it as a plain path"):
         CHECKERS["http_weather"].main()
+    assert calls == []
 
 
 def test_http_value_read_through_an_intermediate_variable_passes(tmp_path, monkeypatch):
