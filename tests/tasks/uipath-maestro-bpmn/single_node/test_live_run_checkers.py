@@ -10,6 +10,7 @@ from __future__ import annotations
 import copy
 import importlib.util
 import json
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
@@ -38,7 +39,7 @@ def _load(task: str):
 
 CHECKERS = {task: _load(task) for task in TASKS}
 from _shared import single_node_live  # noqa: E402  (importable once a checker set sys.path)
-from _shared.bpmn_live import CheckFailure, DebugEvidence  # noqa: E402
+from _shared.bpmn_live import BPMN_NS, CheckFailure, DebugEvidence  # noqa: E402
 
 
 def _runs(task: str) -> list[dict]:
@@ -76,6 +77,8 @@ def _replay(monkeypatch, task: str, runs: list[dict]) -> list[dict]:
     )
     if hasattr(checker, "pick_inputs"):
         monkeypatch.setattr(checker, "pick_inputs", lambda rng: runs[0]["inputs"])
+    if hasattr(checker, "pick_location"):
+        monkeypatch.setattr(checker, "pick_location", lambda rng: runs[0]["location"])
     return calls
 
 
@@ -325,23 +328,34 @@ def _weather_body(run: dict) -> dict:
     return _end_outputs(run, "weather")["Response"]["Body"]
 
 
+LIVE = _weather_body(_runs("http_weather")[0])["Current"]["Temperature2m"]
+BELLEVUE_READING = 10.8
+
+
 def test_http_apparent_temperature_fails(tmp_path, monkeypatch):
     runs = copy.deepcopy(_runs("http_weather"))
-    _weather_body(runs[0])["Current"]["ApparentTemperature"] = 7.9
-    _end_outputs(runs[0], "done")["Temperature"] = 7.9
-    _fails("http_weather", runs, "current air temperature 10.8", tmp_path, monkeypatch)
+    _weather_body(runs[0])["Current"]["ApparentTemperature"] = LIVE - 3
+    _end_outputs(runs[0], "done")["Temperature"] = LIVE - 3
+    _fails("http_weather", runs, f"current air temperature {LIVE}", tmp_path, monkeypatch)
 
 
 def test_http_temperature_as_a_string_fails(tmp_path, monkeypatch):
     runs = copy.deepcopy(_runs("http_weather"))
-    _end_outputs(runs[0], "done")["Temperature"] = "10.8"
-    _fails("http_weather", runs, "current air temperature 10.8", tmp_path, monkeypatch)
+    _end_outputs(runs[0], "done")["Temperature"] = str(LIVE)
+    _fails("http_weather", runs, f"current air temperature {LIVE}", tmp_path, monkeypatch)
+
+
+def test_http_response_for_another_place_fails(tmp_path, monkeypatch):
+    runs = copy.deepcopy(_runs("http_weather"))
+    _weather_body(runs[0]).update(Latitude=47.616787, Longitude=-122.210236)
+    _fails("http_weather", runs, "not Singapore's", tmp_path, monkeypatch)
 
 
 HTTP_SOURCE = 'source="=js:vars.weather_response.current.temperature_2m"'
+END = '<bpmn:endEvent id="done">'
 
 
-def _http_workspace(tmp_path, monkeypatch, *edits: tuple[str, str]) -> list[dict]:
+def _http_workspace(tmp_path, monkeypatch, *edits: tuple[str, str], runs: list[dict] | None = None) -> list[dict]:
     project = _workspace(tmp_path, "http_weather", "nested")
     bpmn = project / "OpenMeteoWeatherHttp.bpmn"
     text = bpmn.read_text()
@@ -350,14 +364,58 @@ def _http_workspace(tmp_path, monkeypatch, *edits: tuple[str, str]) -> list[dict
         text = text.replace(old, new)
     bpmn.write_text(text)
     monkeypatch.chdir(tmp_path)
-    return _replay(monkeypatch, "http_weather", _runs("http_weather"))
+    return _replay(monkeypatch, "http_weather", runs or _runs("http_weather"))
+
+
+def test_http_request_moves_in_the_staged_copy_only(tmp_path, monkeypatch):
+    calls = _http_workspace(tmp_path, monkeypatch)
+    CHECKERS["http_weather"].main()
+    assert "latitude=1.29&longitude=103.85&" in (calls[0]["project"] / "OpenMeteoWeatherHttp.bpmn").read_text()
+    original = tmp_path / "OpenMeteoWeatherHttpSolution" / "OpenMeteoWeatherHttp" / "OpenMeteoWeatherHttp.bpmn"
+    assert "latitude=47.6101&longitude=-122.2015&" in original.read_text()
+
+
+URL_COORDINATES = ("latitude=47.6101&longitude=-122.2015&", "")
+EMPTY_QUERY = '<![CDATA[{}]]></uipath:input>\n          <uipath:input name="body"'
+V1_INPUTS = '<uipath:input name="latitude" type="number" value="47.61" /><uipath:input name="longitude" type="string" value=" -122.20 " />'
+
+
+@pytest.mark.parametrize(
+    "edits",
+    [
+        [],
+        [URL_COORDINATES, (EMPTY_QUERY, EMPTY_QUERY.replace("{}", '{"latitude": 47.61, "longitude": "-122.20"}'))],
+        [URL_COORDINATES, (EMPTY_QUERY, EMPTY_QUERY.replace("<![CDATA[{}]]>", "{&quot;latitude&quot;:47.61,&quot;longitude&quot;:-122.2}"))],
+        [URL_COORDINATES, ('<uipath:input name="activityConfigurationVersion"', V1_INPUTS + '<uipath:input name="activityConfigurationVersion"')],
+    ],
+    ids=["url-query", "query-parameters", "escaped-query-parameters", "context-inputs"],
+)
+def test_http_move_reaches_every_coordinate_form(edits):
+    checker = CHECKERS["http_weather"]
+    text = (HERE / "http_weather" / "fixtures" / "OpenMeteoWeatherHttp.bpmn").read_text()
+    for old, new in edits:
+        assert old in text
+        text = text.replace(old, new)
+    place = checker.ELSEWHERE[0]
+    task = next(ET.fromstring(text.encode()).iter(f"{{{BPMN_NS}}}sendTask"))
+    assert checker.http_task(ET.fromstring(text.encode()).find(f"{{{BPMN_NS}}}process")) is not None
+    moved = next(ET.fromstring(checker.move_request(text, place).encode()).iter(f"{{{BPMN_NS}}}sendTask"))
+    for name in checker.COORDINATES:
+        assert checker.coordinate_values(task, name)
+        assert [float(v) for v in checker.coordinate_values(moved, name)] == [place[name]] * len(checker.coordinate_values(task, name))
 
 
 SCRIPT_STEP = (
     '<bpmn:scriptTask id="pick" scriptFormat="JavaScript"><bpmn:extensionElements><uipath:mapping version="v1">'
     '<uipath:type value="BPMN.Variables" version="v1" />'
     '<uipath:output name="picked" type="number" source="=result.response" var="picked" />'
-    "</uipath:mapping></bpmn:extensionElements><bpmn:script>vars.weather_response; return 10.8;</bpmn:script></bpmn:scriptTask>"
+    "</uipath:mapping></bpmn:extensionElements><bpmn:script>{script}</bpmn:script></bpmn:scriptTask>"
+)
+COPY_STEP = (
+    '<bpmn:task id="copy"><bpmn:extensionElements><uipath:mapping version="v1">'
+    '<uipath:type value="BPMN.Variables" version="v1" />'
+    '<uipath:output name="{name}" type="object" source="{source}" var="{name}" />'
+    "</uipath:mapping></bpmn:extensionElements></bpmn:task>"
 )
 
 
@@ -368,29 +426,31 @@ SCRIPT_STEP = (
         [(HTTP_SOURCE, 'source="=js:(vars.weather_response, 10.8)"')],
         [(HTTP_SOURCE, 'source="=js:vars.weather_response.current.temperature_2m * 0 + 10.8"')],
         [('source="=response.body" var="weather_response"', 'source="=js:({current:{temperature_2m:10.8}})" var="weather_response"')],
-        [(HTTP_SOURCE, 'source="=js:vars.picked"'), ('<bpmn:endEvent id="done">', f'{SCRIPT_STEP}<bpmn:endEvent id="done">')],
+        [(END, COPY_STEP.format(name="weather_response", source="=js:({current:{temperature_2m:10.8}})") + END)],
+        [(HTTP_SOURCE, 'source="=js:vars.picked"'), (END, SCRIPT_STEP.format(script="vars.weather_response; return 10.8;") + END)],
     ],
-    ids=["literal", "comma", "arithmetic", "constant-in-http-output", "through-a-script"],
+    ids=["literal", "comma", "arithmetic", "constant-in-http-output", "overwritten-after-http", "through-a-script"],
 )
-def test_http_constant_is_not_run(edits, tmp_path, monkeypatch):
-    calls = _http_workspace(tmp_path, monkeypatch, *edits)
-    with pytest.raises(CheckFailure, match="map it as a plain path"):
+def test_http_constant_fails_once_the_request_moves(edits, tmp_path, monkeypatch):
+    runs = copy.deepcopy(_runs("http_weather"))
+    _end_outputs(runs[0], "done")["Temperature"] = BELLEVUE_READING
+    calls = _http_workspace(tmp_path, monkeypatch, *edits, runs=runs)
+    with pytest.raises(CheckFailure, match="moved the request to Singapore"):
         CHECKERS["http_weather"].main()
-    assert calls == []
+    assert [c["inputs"] for c in calls if "inputs" in c] == [{}]
 
 
-def test_http_value_read_through_an_intermediate_variable_passes(tmp_path, monkeypatch):
-    copy_task = (
-        '<bpmn:task id="copy"><bpmn:extensionElements><uipath:mapping version="v1">'
-        '<uipath:type value="BPMN.Variables" version="v1" />'
-        '<uipath:output name="w2" type="object" source="=js:vars.weather_response" var="w2" />'
-        "</uipath:mapping></bpmn:extensionElements></bpmn:task>"
-    )
-    _http_workspace(
-        tmp_path, monkeypatch,
-        (HTTP_SOURCE, 'source="=js:vars.w2.current.temperature_2m"'),
-        ('<bpmn:endEvent id="done">', f'{copy_task}<bpmn:endEvent id="done">'),
-    )
+@pytest.mark.parametrize(
+    "edits",
+    [
+        [(HTTP_SOURCE, 'source="=js:Number(vars.weather_response.current.temperature_2m)"')],
+        [(HTTP_SOURCE, 'source="=js:vars.w2.current.temperature_2m"'), (END, COPY_STEP.format(name="w2", source="=js:vars.weather_response") + END)],
+        [(HTTP_SOURCE, 'source="=js:vars.picked"'), (END, SCRIPT_STEP.format(script="return vars.weather_response.current.temperature_2m;") + END)],
+    ],
+    ids=["number-call", "assign-copy", "script"],
+)
+def test_http_value_derived_from_the_response_passes(edits, tmp_path, monkeypatch):
+    _http_workspace(tmp_path, monkeypatch, *edits)
     CHECKERS["http_weather"].main()
 
 

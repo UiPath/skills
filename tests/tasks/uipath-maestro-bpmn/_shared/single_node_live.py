@@ -123,9 +123,11 @@ def prepare(
     nodes: set[str],
     types: frozenset[str] = VARIABLES_ONLY,
     check: Callable[[ET.Element], None] | None = None,
+    transform: Callable[[str], str] | None = None,
 ) -> tuple[Path, ET.Element, Path]:
-    """Locate `<name>.bpmn`, check its shape (and `check(process)`), stage and
-    import it; return (bpmn, process, project).
+    """Locate `<name>.bpmn`, check its shape (and `check(process)`), stage it,
+    rewrite the staged copy's text with `transform` if given, and import it;
+    return (bpmn, process, project).
 
     `run_dir` is removed first (a symlink there is unlinked, never followed, and
     a failed removal raises), so every `.uipx` under it afterwards is the
@@ -149,6 +151,8 @@ def prepare(
     if check is not None:
         check(process)
     staged = stage_project(bpmn_path, run_dir / "source")
+    if transform is not None:
+        staged.write_text(transform(staged.read_text(encoding="utf-8")), encoding="utf-8")
     with tenant_calls():
         project = import_exact(staged, staged.parent, run_dir / f"{name}LiveEval")
     return bpmn_path, process, project
