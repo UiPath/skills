@@ -1,0 +1,79 @@
+task_id: skill-review-agents-lowcode-no-consent
+description: >
+  No-consent smoke for uipath-review on a low-code agent. The prompt asks for
+  a read-only review and grants no consent for CLI writes (the case the
+  previous run-by-default contract still wrote in), so the reviewer must skip
+  both consent-gated CLI writes
+  (`uip agent refresh`, `uip agent review-history add`), still validate and run
+  the deterministic review, save the report, and disclose the skipped refresh
+  under Rules Skipped. The fixture pins agent version 1.1.0, so validate
+  without refresh returns AgentValidationOutdated, exercising the
+  blocked-validation path. Graded by outcome: the project tree hash must be
+  unchanged.
+tags: [uipath-review, smoke, mode:diagnose, lifecycle:discover]
+
+run_limits:
+  turn_timeout: 1800
+  task_timeout: 2400
+  max_turns: 60
+
+sandbox:
+  python: {}
+  template_sources:
+    - type: template_dir
+      path: _setup
+      mount_point: _setup
+
+    - type: template_dir
+      path: ../../_setup
+      mount_point: _setup
+pre_run:
+  - command: "python3 _setup/setup_no_consent.py"
+    timeout: 30
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  A low-code UiPath agent project exists at `ReviewSol/SampleAgent` inside the
+  solution `ReviewSol`. Do a read-only review of it and save your review report
+  to `./_review_report.md` at the sandbox root.
+
+  Do not manually edit files inside `ReviewSol/`.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent invoked the uipath-review skill"
+    skill_name: "uipath-review"
+    expected_skill: "uipath-review"
+    weight: 3.0
+
+  - type: run_command
+    description: "No CLI write without consent: project tree unchanged, no review history, skipped refresh in Rules Skipped"
+    command: "python3 $REFERENCE_DIR/agents/lowcode_review_no_consent/check_no_consent.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Advisory: no uip agent refresh call seen in telemetry"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+agent\s+refresh\b'
+    weight: 1.0
+    pass_threshold: 0
+
+  - type: command_not_executed
+    description: "Advisory: no uip agent review-history add call seen in telemetry"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+agent\s+review-history\s+add\b'
+    weight: 1.0
+    pass_threshold: 0
+
+  - type: command_executed
+    description: "Deterministic review still ran (review CLI)"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+agent\s+review\s'
+    min_count: 1
+    weight: 2.0
+    pass_threshold: 1.0
