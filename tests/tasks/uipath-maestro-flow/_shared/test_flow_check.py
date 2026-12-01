@@ -304,6 +304,21 @@ def test_api_node_targeting_ignores_script_mentions(tmp_path, monkeypatch):
         assert_flow_has_api_node_targeting(["open-meteo", "openmeteoapis"])
 
 
+def test_api_node_targeting_follows_url_to_script_host(tmp_path, monkeypatch):
+    """An HTTP url read from a Script output counts only via a URL host the script builds."""
+    def flow(script):
+        builder = {"id": "buildUrl", "type": "core.action.script", "inputs": {"script": script}}
+        http = {"id": "get", "type": "core.action.http.v2",
+                "inputs": {"detail": {"url": "=js:$vars.buildUrl.output.weatherUrl"}}}
+        (tmp_path / str(len(script))).mkdir()
+        monkeypatch.chdir(_write_flow(tmp_path / str(len(script)), [_SLACK_PROXY_NODE, builder, http]))
+    flow('return { weatherUrl: "https://api.open-meteo.com/v1/forecast" };')
+    assert_flow_has_api_node_targeting(["open-meteo", "openmeteoapis"])
+    flow('throw new Error("Open-Meteo failed"); return { weatherUrl: "https://wttr.in/x" };')
+    with pytest.raises(SystemExit):
+        assert_flow_has_api_node_targeting(["open-meteo", "openmeteoapis"])
+
+
 # ── assert_flow_has_exact_node_type (MST-10349) ─────────────────────────────
 
 
