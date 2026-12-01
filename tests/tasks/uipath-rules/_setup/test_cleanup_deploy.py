@@ -169,3 +169,13 @@ def test_a_non_object_seed_deletes_nothing(workspace, monkeypatch, capsys):
     tenant = Tenant()
     out = run(monkeypatch, capsys, tenant)
     assert tenant.calls == [] and "deleting nothing" in out
+
+
+def test_a_folder_row_with_other_keys_is_reported_not_skipped(workspace, monkeypatch, capsys):
+    tenant = Tenant()
+    answer = tenant.answer
+    tenant.answer = lambda args: ({"Result": "Success", "Data": [{"DisplayName": f"claims-{UUID8}",
+                                                                   "FullyQualifiedName": f"Shared/claims-{UUID8}"}]}
+                                  if args[:3] == ["or", "folders", "list"] else answer(args))
+    out = run(monkeypatch, capsys, tenant)
+    assert "FAILED" in out and "folder listing row not readable, keys ['DisplayName', 'FullyQualifiedName']" in out, out

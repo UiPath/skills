@@ -113,9 +113,13 @@ def remove_packages(uuid8: str, left: list[str]) -> int:
 
 def remove_folders(uuid8: str, left: list[str]) -> int:
     """The run's folders under Shared, deepest first; one a deployment delete removed is not listed."""
-    listed = rows(uip("or", "folders", "list", "--all", "--path", "Shared", "--name", uuid8), "folders", left)
-    paths = sorted({row["Path"] for row in listed or [] if uuid8 in (row.get("Name") or "") and row.get("Path")},
-                   key=lambda path: path.count("/"), reverse=True)
+    listed = rows(uip("or", "folders", "list", "--all", "--path", "Shared", "--name", uuid8), "folders", left) or []
+    ours = [row for row in listed if uuid8 in (row.get("Name") or "") and row.get("Path")]
+    # The server already filtered on the name: a row this cannot read means its keys are not Name/Path.
+    for row in listed:
+        if row not in ours:
+            left.append(f"folder listing row not readable, keys {sorted(row)}")
+    paths = sorted({row["Path"] for row in ours}, key=lambda path: path.count("/"), reverse=True)
     removed = 0
     for path in paths:
         reason = refused("or", "folders", "delete", path, "--yes")
