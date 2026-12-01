@@ -54,11 +54,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--under",
         help="only read .uipx files under this directory: a grader's own run dir, so a "
-        "manifest elsewhere in the agent's workspace is never deleted",
+        "manifest elsewhere in the agent's workspace is never deleted. A symlinked root "
+        "reads nothing, and links below it are not followed",
     )
     args = parser.parse_args(argv)
     if args.under:
-        paths = glob.glob(os.path.join(glob.escape(args.under), "**", "*.uipx"), recursive=True)
+        if os.path.islink(args.under) or not os.path.isdir(args.under):
+            logger.info("%s is not a real directory; nothing to do.", args.under)
+            return 0
+        paths = [
+            os.path.join(folder, name)
+            for folder, _dirs, names in os.walk(args.under)
+            for name in names
+            if name.endswith(".uipx") and not os.path.islink(os.path.join(folder, name))
+        ]
     else:
         paths = glob.glob("**/*.uipx", recursive=True)
     if not paths:

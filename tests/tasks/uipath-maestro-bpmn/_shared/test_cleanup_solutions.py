@@ -49,3 +49,22 @@ def test_under_deletes_only_the_grader_dir(workspace):
 def test_under_a_missing_dir_deletes_nothing(workspace):
     assert cleanup_solutions.main(["--under", "absent-live"]) == 0
     assert _deleted(workspace) == set()
+
+
+def test_under_a_symlinked_dir_deletes_nothing(workspace, tmp_path):
+    foreign = tmp_path / "elsewhere"
+    foreign.mkdir()
+    (foreign / "Foreign.uipx").write_text(json.dumps({"SolutionId": AGENT}))
+    (tmp_path / "linked-live").symlink_to(foreign, target_is_directory=True)
+    assert cleanup_solutions.main(["--under", "linked-live"]) == 0
+    assert _deleted(workspace) == set()
+
+
+def test_under_does_not_follow_links_inside(workspace, tmp_path):
+    foreign = tmp_path / "elsewhere"
+    foreign.mkdir()
+    (foreign / "Foreign.uipx").write_text(json.dumps({"SolutionId": AGENT}))
+    (tmp_path / "map-live" / "dir-link").symlink_to(foreign, target_is_directory=True)
+    (tmp_path / "map-live" / "file-link.uipx").symlink_to(tmp_path / "Agent.uipx")
+    assert cleanup_solutions.main(["--under", "map-live"]) == 0
+    assert _deleted(workspace) == {GRADER}
