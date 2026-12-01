@@ -142,6 +142,9 @@ Do not edit files, refresh, validate, or respond to the user between
 `resources list` and this required `resources get` attempt. A missing catalog
 row is not a completed schema check and is never permission to skip the
 command.
+<!--skill-flavor:app-solution-reference:start-->
+
+<!--skill-flavor:app-solution-reference:end-->
 
 > `ToolInputs` / `ToolOutputs` carry the text payload only. For a guardrail with `detectionScope: "Files"` or `"Both"`, the reviewer does not receive file contents; the flagged file names are in the evaluation's `reason` (`Flagged files: …`), reachable through `AgentTrace`. See [files-guide.md](files-guide.md).
 
