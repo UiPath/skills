@@ -83,6 +83,8 @@ STUB = """#!/usr/bin/env python3
 import json, os, sys
 inputs = json.loads(sys.argv[sys.argv.index("--inputs") + 1])
 answers = json.loads(os.environ["ANSWERS"])
+if "AClaimRulesSolution" in sys.argv[3]:
+    sys.exit("graded the stray scaffold")
 key = f"{inputs['claimAmount']}|{inputs['policyTier']}"
 severity, team = answers[key]
 print(json.dumps({"Result": "Success", "Data": {"finalStatus": "Completed", "result": {"decisions": [
@@ -91,10 +93,17 @@ print(json.dumps({"Result": "Success", "Data": {"finalStatus": "Completed", "res
 """
 
 
-def run_rule_mode(tmp_path: Path, answers: dict) -> subprocess.CompletedProcess[str]:
+def run_rule_mode(tmp_path: Path, answers: dict, stray: bool = False) -> subprocess.CompletedProcess[str]:
     project = tmp_path / "ClaimsDesk" / "ClaimRules"
     project.mkdir(parents=True)
     (project / "project.uiproj").write_text('{"ProjectType": "BusinessRules", "Name": "ClaimRules"}')
+    (tmp_path / "ClaimsDesk" / "ClaimsDesk").mkdir()
+    (tmp_path / "ClaimsDesk" / "ClaimsDesk" / "caseplan.case").write_text(json.dumps(PLAN))
+    if stray:
+        # A scaffold left by `uip rules init` outside the solution; sorts before ClaimsDesk.
+        (tmp_path / "AClaimRulesSolution" / "ClaimRules").mkdir(parents=True)
+        (tmp_path / "AClaimRulesSolution" / "ClaimRules" / "project.uiproj").write_text(
+            '{"ProjectType": "BusinessRules", "Name": "ClaimRules"}')
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir()
     (bin_dir / "uip").write_text(STUB)
@@ -114,3 +123,8 @@ def test_a_rule_following_the_policy_passes(tmp_path: Path) -> None:
 def test_a_rule_that_always_answers_specialist_fails(tmp_path: Path) -> None:
     result = run_rule_mode(tmp_path, {"1000|Gold": ["High", "Specialist"], "999.99|Gold": ["High", "Specialist"]})
     assert result.returncode != 0 and "expected 'Medium'" in result.stdout, result.stdout
+
+
+def test_the_rule_in_the_cases_solution_is_graded_not_a_stray_scaffold(tmp_path: Path) -> None:
+    result = run_rule_mode(tmp_path, {"1000|Gold": ["Medium", "Fast track"], "999.99|Gold": ["Low", "Standard"]}, stray=True)
+    assert result.returncode == 0, result.stdout

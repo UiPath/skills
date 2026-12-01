@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from _shared.case_check import get_bindings, get_variables, iter_tasks, read_caseplan, run_debug  # noqa: E402
+from _shared.case_check import find_caseplan, get_bindings, get_variables, iter_tasks, read_caseplan, run_debug  # noqa: E402
 from _shared.case_run_evidence import (  # noqa: E402
     RunEvidence,
     assert_completed,
@@ -89,14 +89,20 @@ def check_run(plan: dict, payload: dict, evidence: RunEvidence) -> str:
 
 
 def rule_project() -> Path:
-    for uiproj in sorted(Path(".").rglob("project.uiproj")):
+    """The ClaimRules project in the case's own solution: the copy the case calls.
+
+    A stray `uip rules init` outside the solution leaves a second, scaffolded ClaimRules in
+    `ClaimRulesSolution/`; grading that one would judge a rule the case never runs.
+    """
+    solution = Path(find_caseplan()).resolve().parent.parent
+    for uiproj in sorted(solution.glob("*/project.uiproj")):
         try:
             manifest = json.loads(uiproj.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
         if manifest.get("ProjectType") == "BusinessRules" and manifest.get("Name") == RULE:
             return uiproj.parent
-    fail(f"no BusinessRules project named {RULE}")
+    fail(f"no BusinessRules project named {RULE} in the case's solution {solution}")
     raise AssertionError
 
 
