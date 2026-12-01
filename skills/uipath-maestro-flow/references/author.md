@@ -74,6 +74,7 @@ Inputs, outputs, and vars take one of the six types the Flow CLI and Workbench o
 - `float`, `double`, `date`, `datetime`, and `jsonSchema` are Case-only. The Flow builder rejects them with a TypeScript error and `DECLARATION_TYPE_NOT_FLOW` at build. Use `types.string` for dates, `types.number` for decimals, and `types.object` or `types.array` for `jsonSchema`, with shape in `{ schema }`, e.g. `{ type: types.object, schema: { type: 'object', properties: { id: { type: 'string' } } } }`. For an existing decompiled `.flow`, see [brownfield](brownfield.md#a-case-only-variable-type).
 - `types.integer` builds and packs as integer but is unavailable in Workbench; prefer `types.number`.
 - `types.any` is untyped; use only when no fixed type exists.
+- A `types.file` value is a file reference `{ ID, FullName, MimeType, Metadata }`, never the content. Its file name is `.FullName`, not `.name`: `$vars.<triggerNodeId>.output.<inputName>.FullName`.
 
 ## Anti-patterns
 
@@ -100,7 +101,7 @@ When authoring ends, report:
 5. **Connections** — for each connector, the `connection: <Name> (<id>)` line printed by `prepare` and its folder (candidate line or `uip is connections list <connector-key> --all-folders --output json`), or what is missing/still to prepare. A guessed connection ([bindings.md](bindings.md#where-both-values-come-from)) also goes under Open questions as **[REQUIRED]**.
 6. **Open questions** — every decision the request left open, marked **[REQUIRED]** or **[OPTIONAL]**.
 <!--skill-flavor:completion-next:start-->
-7. **What's next** — if not specified, ask by rule 9: upload to Studio Web, debug, deploy to Orchestrator, or "Something else". Each hands off to [`operate.md`](operate.md). If specified ("publish it", "debug it"), select and act on it.
+7. **What's next** — if not specified, ask by rule 9: upload to Studio Web, run and test it with `flow debug`, deploy to Orchestrator, or "Something else". `flow debug` runs the flow server-side. A flow has no local run, and Local workspace runs only RPA projects. Each hands off to [`operate.md`](operate.md). If specified ("publish it", "debug it"), select and act on it.
 <!--skill-flavor:completion-next:end-->
 
 ## Narration and progress
