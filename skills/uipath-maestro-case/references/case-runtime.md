@@ -25,6 +25,51 @@ make from syntax alone. Exact signatures remain in the generated API.
   connector, connection, object, event and filter. Say that the case cannot
   start on its own until they do.
 
+- A Data Fabric entity on a trigger, a `waitForConnector` task or a `_V3`
+  connector task (`get-entity-record-by-id-preview-`, …):
+  - **Scope fields** are plain values in the subscription `where` or the task
+    inputs: `{ entityScope: 'tenant', tenantEntityName: '<ENTITY_NAME>' }`, or
+    `{ entityScope: 'folder', folderEntityName: { name: '<ENTITY_NAME>',
+    folder: '<FOLDER_PATH>' } }`. `check` may warn `LOOKUP_LITERAL_ID` on them:
+    expected, keep them as text. Never write the other scope's field
+    (`EVENT_PARAMETER_CLEARED`). There is no `entity` option
+    (`CASE_UNKNOWN_OPTION`).
+  - **Resource pickers:** a field with a `<FIELD>_folderKey` input beside it in
+    `uip maestro registry describe` picks a solution resource, and takes
+    `{ name, folder }`. Compile writes the picker, its folder key and the
+    binding pair, so a deploy re-points it to the entity copy it provisions;
+    test records go into that copy. Never write the `_folderKey` input in source
+    (`RESOURCE_PICKER_COMPANION`). A resource in a field that picks none is
+    refused (`RESOURCE_PICKER_UNSUPPORTED`). Only entity pickers are written:
+    on another kind (an Orchestrator asset, queue or process field), `check`
+    refuses the object (`RESOURCE_PICKER_KIND_UNSUPPORTED`, or `CONNECTOR_INPUT`
+    where the definition does not mark the field). Write its value as text, or
+    tell the user to pick it in Studio Web.
+  - **Keys:** `RESOURCE_UNRESOLVED` prints the `uip maestro registry prepare
+    --entity <ENTITY_NAME> --folder-path <FOLDER_PATH>` that records them. Run
+    it, then `check` again.
+  - **Record fields** come from `uip maestro registry prepare
+    uipath-uipath-dataservice --action <OPERATION> -f
+    folderEntityName=<ENTITY_NAME>` (or `-f tenantEntityName=<ENTITY_NAME>`):
+    one scope's fields. When several folders hold the name, add `-f
+    folderEntityName_folderKey=<FOLDER_KEY>` on that command, the only place the
+    `_folderKey` is written. It takes the folder's key, not its path: `uip
+    solution resources list --source remote --kind Entity --search
+    <ENTITY_NAME>` prints each one's `FolderKey`.
+  - **Two-entity query** (`query-multiple-entity-records-preview-`): pickers
+    `primaryFolderEntityName` and `secondaryFolderEntityName` (tenant:
+    `primaryTenantEntityName`, `secondaryTenantEntityName`). Its
+    `queryExpression` names each field `<ENTITY>_<FIELD>`, with `=` or `!=`
+    joined by `AND`/`OR`, or the designer shows no conditions. After its
+    `prepare` it also requires `_joinType` (`INNER JOIN` or `LEFT JOIN`),
+    `_primaryEntityJoinField` and `_secondaryEntityJoinField`.
+<!--skill-flavor:df-entity-sdk:start-->
+  - **Version:** needs `@uipath/maestro-builder-sdk` 6.127.0 or later. An older
+    SDK cannot write the picker, so upgrade it (`npm install -g
+    @uipath/maestro-builder-sdk@latest`) and compile again. Tenant fields need
+    no upgrade.
+<!--skill-flavor:df-entity-sdk:end-->
+
 ## Human and on-demand work
 
 <!-- RULE:case.select-next-stage.live -->
