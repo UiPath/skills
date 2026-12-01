@@ -1,8 +1,38 @@
 # Orchestrator assets
 
-An Orchestrator asset (text, integer, boolean, secret, or credential) is read as
-`$assets.<alias>` inside a `js`/`tmpl` expression. No step reads an asset into a
+*Exact signatures: `asset` (function) and `asset` (`FlowBuilder` method) in the
+SDK's `dist/api-index.md`.*
+
+An Orchestrator asset (text, integer, boolean, secret, or credential) is
+declared once with `.asset(alias, { kind, name?, folderPath? })` and read with
+`asset(alias)`, which is `$assets.<alias>`. No step reads an asset into a
 variable or an output, and that is what keeps a secret out of the run trace.
+
+```ts
+import { asset, flow, http, js } from '@uipath/maestro-builder-sdk';
+
+flow('<id>')
+  .asset('apiToken', { kind: 'secret', name: 'GitHub API token', folderPath: 'Shared' })
+  .asset('svc', { kind: 'credential', name: 'Service Account' })
+  .step('callApi', http({ method: 'GET', url: apiUrl, managed: true,
+    headers: { Authorization: js`'Bearer ' + ${asset('apiToken')}` } }))
+  .step('callLegacy', http({ method: 'GET', url: legacyUrl, managed: true,
+    headers: { Authorization: js`'Basic ' + btoa(${asset('svc', 'username')} + ':' + ${asset('svc', 'password')})` } }))
+```
+
+- `kind` is `'string' | 'integer' | 'boolean' | 'secret' | 'credential'`.
+  Ask when the request does not say which one.
+- `name` is the asset's Orchestrator name, which may contain any character.
+  When omitted, it defaults to the alias. The alias must be an identifier
+  (`ASSET_ALIAS_INVALID`), and each alias is declared once (`DUP_ASSET`).
+- `folderPath` pins the Orchestrator folder. When omitted, the solution fills it
+  per environment at deploy, and a debug run uses the job's own folder.
+- A credential is read only through a property: `asset(alias, 'username')` or
+  `asset(alias, 'password')`.
+- `.asset()` writes the `asset_<alias>` and `asset_<alias>_folderPath` binding
+  rows and the `bindings_v2.json` entry. Never write those by hand.
+- A `$assets.<alias>` with no `.asset()` gets `EXPR_UNDECLARED_ASSET` from
+  `check`. Fix it: `validate` passes anyway and the run faults.
 
 ## Where `$assets` works
 
@@ -15,39 +45,31 @@ variable or an output, and that is what keeps a secret out of the run trace.
   `updates`, because the engine resolves assets only in activity inputs. Studio
   Web flags these ("Use assets and credentials only in inputs that call a
   service"). `check` does not.
-- A credential asset is read only through a property:
-  `$assets.<alias>.username` / `$assets.<alias>.password`.
 
-```ts
-.step('callApi', http({ method: 'GET', url: apiUrl, managed: true,
-  headers: { Authorization: js`'Bearer ' + $assets.apiToken` } }))
-```
+## Editing a flow that already reads an asset
 
-Write the reference with ``js`…` ``. A plain `"=js:… $assets.x"` string gets
-`LITERAL_LOOKS_LIKE_EXPR`.
+Decompile does not lift asset rows back into `.asset()`. An asset the canvas
+declared comes back as a bare `$assets.<alias>`, which `check` reports as
+`EXPR_UNDECLARED_ASSET` (pre-existing), and `merge` warns once per row:
+`the round trip drops the binding row for asset/<type> "<asset>" …; merge keeps
+the original's row`. The rows are kept, so the run still works.
 
-## Declaring an asset (Studio Web only, for now)
+When an edit touches a step that reads such an asset, declare it in the source
+from its rows in `uip maestro flow bindings list <Name>.flow --output json`:
+the alias is the `asset_<alias>` id, `name` is the row's `ResourceKey`, and
+`folderPath` is the `_folderPath` row's default. `merge` keeps a single pair. A
+new asset in a brownfield edit is a normal `.asset()` declaration, and `merge`
+adds its rows.
 
-`$assets.<alias>` resolves through two binding rows in the `.flow`:
-`asset_<alias>` (the asset name) and `asset_<alias>_folderPath` (its folder).
-The builder cannot emit these rows yet, and `uip maestro flow bindings create`
-does not accept `asset`. `check`, `compile` and `validate` all pass for an
-undeclared alias; the run faults.
+## Older SDKs
 
-Before you reference `$assets.<alias>`:
-
-1. Run `uip maestro flow bindings list <Name>.flow --output json` and look for
-   `"Id": "asset_<alias>"`.
-2. If it is there, edit through [the brownfield loop](brownfield.md). `merge`
-   prints `the round trip drops the binding row for asset/<type> "<asset>" …;
-   merge keeps the original's row` once per row. This is expected: the rows
-   are kept.
-3. If it is missing, do not reference it. Ask the user to open the flow in
-   Studio Web and choose **Variables panel → Assets → Add asset**. The alias
-   shown there is the name after `$assets.`. Then decompile again and continue.
-   Headless: list it under Open questions as **[REQUIRED]**.
-
-Never write the binding rows into the `.flow` by hand.
+If `asset` is not listed in `dist/api-index.md`, the builder cannot declare an
+asset, and `uip maestro flow bindings create` does not accept `asset`. Upgrade
+the SDK (see [the CLI loop](CLI-LOOP.md#installing-the-package)). If you can't
+upgrade, reference only assets whose `asset_<alias>` row `bindings list`
+already shows. For any other asset, ask the user to add it in Studio Web
+(**Variables panel → Assets → Add asset**), then decompile again. Headless:
+list it under Open questions as **[REQUIRED]**.
 
 ## Never
 

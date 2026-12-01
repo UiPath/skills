@@ -93,8 +93,8 @@ configured base URL. Supplying only one of `connection` or `folder` is an error.
 
 A secret the call needs, such as a header token or basic credentials, belongs in
 that connection or in an Orchestrator asset that `headers` reads
-(``js`'Bearer ' + $assets.apiToken` ``, declared as [assets.md](assets.md)
-describes). A token written straight into `headers` sits in the flow source as
+(``js`'Bearer ' + ${asset('apiToken')}` `` after `.asset('apiToken', …)`; see
+[assets.md](assets.md)). A token written straight into `headers` sits in the flow source as
 plain text.
 
 For an HTTP fallback authenticated by another connector, set its connector key
