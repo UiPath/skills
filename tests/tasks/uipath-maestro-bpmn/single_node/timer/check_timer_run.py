@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from _shared.bpmn_live import BPMN_NS, CheckFailure, DebugRetry, get_ci, q, require_clean_run, run_debug  # noqa: E402
-from _shared.single_node_live import duration_seconds, evidence, prepare, tenant_calls  # noqa: E402
+from _shared.single_node_live import duration_seconds, evidence, prepare, run, tenant_calls  # noqa: E402
 
 NAME = "TimerWait"
 LIVE_RUN_DIR = Path("timer-wait-live")
@@ -82,7 +82,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except CheckFailure as error:
-        raise SystemExit(f"FAIL: {error}") from error
+    run(main)

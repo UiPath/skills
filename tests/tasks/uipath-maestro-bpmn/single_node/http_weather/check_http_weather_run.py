@@ -29,7 +29,7 @@ from _shared.bpmn_live import (  # noqa: E402
     BPMN_NS, CheckFailure, DebugRetry, element_output_records, q, require_clean_run, run_debug,
 )
 from _shared.single_node_live import (  # noqa: E402
-    VARIABLES_ONLY, end_output, evidence, lookup, prepare, report, require_completed_type,
+    VARIABLES_ONLY, end_output, evidence, lookup, prepare, report, require_completed_type, run,
     tenant_calls,
 )
 
@@ -99,17 +99,22 @@ def http_task(process):
 
 
 def move_request(text: str, place: dict) -> str:
-    """`text` with the HTTP task's latitude and longitude literals (URL query
-    and query parameter inputs) set to `place`'s."""
+    """`text` with the HTTP task's latitude and longitude values (URL query and
+    query parameter inputs) set to `place`'s. Each value is replaced whole,
+    percent-encoded or quoted, and the result must read back as `place`."""
     span = SEND_TASK.search(text)
     if not span:
         raise CheckFailure("not run: the grader found no HTTP send task to move")
     task = span.group(0)
     for name in COORDINATES:
         value = place[name]
+        task = re.sub(rf"([?&;]{name}=)[^&#\"'\s<\]]*", lambda m: f"{m.group(1)}{value}", task)
         task = re.sub(
-            rf"(\b{name}(?:\"|&quot;|')?\s*[=:]\s*(?:\"|&quot;|')?)[-+]?\d+(?:\.\d+)?",
-            lambda m: f"{m.group(1)}{value}",
+            rf"((?:\"|&quot;){name}(?:\"|&quot;)\s*:\s*)(\"[^\"]*\"|&quot;.*?&quot;|[-+0-9.eE]+)",
+            lambda m: m.group(1) + (
+                f'"{value}"' if m.group(2).startswith('"')
+                else f"&quot;{value}&quot;" if m.group(2).startswith("&quot;") else f"{value}"
+            ),
             task,
         )
         task = INPUT_TAG.sub(
@@ -122,7 +127,11 @@ def move_request(text: str, place: dict) -> str:
     sent = next(process.iter(q(BPMN_NS, "sendTask")))
     for name in COORDINATES:
         values = coordinate_values(sent, name)
-        if not values or any(float(v) != place[name] for v in values):
+        try:
+            moved_all = bool(values) and all(float(v) == place[name] for v in values)
+        except ValueError:
+            moved_all = False
+        if not moved_all:
             raise CheckFailure(f"the grader could not move the request's {name} to {place['name']}; found {values}")
     return moved
 
@@ -189,7 +198,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except CheckFailure as error:
-        raise SystemExit(f"FAIL: {error}") from error
+    run(main)
