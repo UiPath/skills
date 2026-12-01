@@ -1,4 +1,4 @@
-# Local Entities — authoring a schema into a solution
+# Solution Entities — authoring an entity into a solution
 
 <!--skill-flavor:local-intro-target:start-->
 `uip df entities <verb> --local` authors a Data Fabric entity **into a solution
@@ -20,6 +20,10 @@ Everything else changes with it. Without `--local`, `get` / `update` / `delete`
 take an entity **id**; with `--local` they take the entity **name**, because
 nothing has an id until deploy.
 
+**Not a solution entity?** When the user wants the entity on the tenant, or it
+is one a project only references, leave this file: follow
+[`data-fabric.md`](data-fabric.md), Critical Rules first.
+
 ---
 
 ## Which one does the request want?
@@ -33,7 +37,7 @@ solution.
 | The user says | Use |
 |---|---|
 <!--skill-flavor:local-route-unscoped-row:start-->
-| "create an entity", "add a field to X" | tenant — [`entity-schema.md`](entity-schema.md) |
+| "create an entity", "add a field to X" | tenant — [`data-fabric.md`](data-fabric.md) |
 <!--skill-flavor:local-route-unscoped-row:end-->
 | "add an entity to this solution", "the entity should ship with the solution" | **`--local`**, this file |
 <!--skill-flavor:local-route-ambiguous-row:start-->
@@ -177,7 +181,8 @@ would land an unreviewed schema change on a shared object at deploy —
 bypassing the `--yes --reason` gate the tenant path requires for exactly that
 reason.
 
-To change a referenced entity: `uip df entities update <id>` or Data Fabric.
+To change a referenced entity, use the tenant path in
+[`data-fabric.md`](data-fabric.md) (`uip df entities update <id>`) or Data Fabric.
 
 ---
 

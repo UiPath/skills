@@ -15,7 +15,7 @@ entities over the API. The same verbs with `--local` author an entity into a
 solution on disk, where it becomes a real entity only at deploy — no login, no
 tenant, and `get` / `update` / `delete` take the entity **name** instead of an
 id. Everything in this file is the tenant path unless it says otherwise; the
-local path is [`local-entities.md`](local-entities.md).
+local path is [`solution-entities.md`](solution-entities.md).
 <!--skill-flavor:df-one-flag:end-->
 
 <!--skill-flavor:df-local-default:start-->
@@ -166,7 +166,7 @@ Entities and choice sets are either tenant-level or folder-scoped. Records and f
 | Choice sets — full CRUD (sets and values) | [`choice-sets.md`](choice-sets.md) |
 | Create / update / delete entity, add/remove/update fields | [`entity-schema.md`](entity-schema.md) |
 | Create / update a **federated** entity (from a connector or another entity) | [`federated-entity-creation.md`](federated-entity-creation.md) |
-| Author an entity **into a solution** (`entities … --local`) | [`local-entities.md`](local-entities.md) |
+| Author an entity **into a solution** (`entities … --local`) | [`solution-entities.md`](solution-entities.md) |
 | Read / filter / paginate / sort records | [`records-query.md`](records-query.md) + [`filter-platform-contract.md`](filter-platform-contract.md) |
 | Insert / update / delete records | [`records-query.md`](records-query.md) |
 | Aggregates / group-by | [`records-query.md` → Aggregates](records-query.md#aggregates-server-side) |
@@ -203,5 +203,5 @@ Any error not in this table → Rule 18. Topic-specific error tables live in the
 To ship a folder-scoped entity or choice set in a deployable solution, use [`uipath-solution`](/uipath:uipath-solution). Import via `uip solution resources add --source remote` after creating the resource here — **never hand-write `configuration.json` from `uip df entities get`**; the SDK read shape breaks upgrade with per-field `EntityConflict`. Full flow, `--source local` caveats, and drift recovery are in the `uipath-solution` skill (Data Fabric kinds).
 
 <!--skill-flavor:df-local-packaging:start-->
-If the entity is a **local entity** — the user explicitly asked for it to be authored inside the solution — skip the import: author it with `uip df entities <verb> --local` per [`local-entities.md`](local-entities.md). It never touches the tenant until the solution deploys.
+If the entity is a **local entity** — the user explicitly asked for it to be authored inside the solution — skip the import: author it with `uip df entities <verb> --local` per [`solution-entities.md`](solution-entities.md). It never touches the tenant until the solution deploys.
 <!--skill-flavor:df-local-packaging:end-->
