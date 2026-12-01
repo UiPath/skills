@@ -1,0 +1,116 @@
+"""check_rule_and_case_run.py against a recorded, completed ClaimsDesk run, and a stubbed rules engine.
+
+testdata/ holds a real run: `uip maestro case debug` and `instance variables-all` for a ClaimsDesk
+case calling an in-solution two-decision ClaimRules with the defaults 15000 and Gold, and the plan
+that run used. Folder keys and URLs are placeholders. No tenant is touched.
+"""
+
+from __future__ import annotations
+
+import copy
+import importlib.util
+import json
+import os
+import stat
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+HERE = Path(__file__).resolve().parent
+EVIDENCE = json.loads((HERE / "testdata" / "rule_and_case_run_evidence.json").read_text())
+PLAN = json.loads((HERE / "testdata" / "plan.json").read_text())
+RULE_TASK = "tHDtjgQMY"
+
+
+def _load(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
+grader = _load("check_rule_and_case_run_under_test", HERE / "check_rule_and_case_run.py")
+
+
+def run_check(plan: dict = PLAN, variables_all: dict | None = None) -> str:
+    evidence = grader.RunEvidence((variables_all or EVIDENCE["variables_all"])["Data"])
+    return grader.check_run(plan, EVIDENCE["debug"]["Data"], evidence)
+
+
+def _rule_task(plan: dict) -> dict:
+    return next(t for n in plan["nodes"] for lane in n["data"].get("tasks") or [] for t in lane if t["id"] == RULE_TASK)
+
+
+def test_the_recorded_run_passes() -> None:
+    assert run_check() == "Classify Claim"
+
+
+def test_a_literal_default_fails() -> None:
+    plan = copy.deepcopy(PLAN)
+    next(v for v in plan["variables"]["inputOutputs"] if v["name"] == "team")["default"] = "Specialist"
+    with pytest.raises(SystemExit, match="defaults to 'Specialist'"):
+        run_check(plan)
+
+
+def test_a_literal_output_source_fails() -> None:
+    plan = copy.deepcopy(PLAN)
+    next(o for o in _rule_task(plan)["data"]["outputs"] if o["var"] == "team")["source"] = '="Specialist"'
+    with pytest.raises(SystemExit, match="sets team from the rule's result"):
+        run_check(plan)
+
+
+def test_a_wrong_team_after_the_run_fails() -> None:
+    variables_all = copy.deepcopy(EVIDENCE["variables_all"])
+    next(b for b in variables_all["Data"]["Variables"] if b["ParentElementId"] is None)["Globals"]["team"] = "Standard"
+    with pytest.raises(SystemExit, match="team is 'Standard'"):
+        run_check(variables_all=variables_all)
+
+
+def test_the_wrong_inputs_fail() -> None:
+    variables_all = copy.deepcopy(EVIDENCE["variables_all"])
+    for block in variables_all["Data"]["Variables"]:
+        for element in block.get("Elements") or []:
+            if element["ElementId"] == RULE_TASK:
+                element["Inputs"]["BusinessRuleArguments"]["policyTier"] = "Silver"
+    with pytest.raises(SystemExit, match="policyTier"):
+        run_check(variables_all=variables_all)
+
+
+STUB = """#!/usr/bin/env python3
+import json, os, sys
+inputs = json.loads(sys.argv[sys.argv.index("--inputs") + 1])
+answers = json.loads(os.environ["ANSWERS"])
+key = f"{inputs['claimAmount']}|{inputs['policyTier']}"
+severity, team = answers[key]
+print(json.dumps({"Result": "Success", "Data": {"finalStatus": "Completed", "result": {"decisions": [
+    {"decisionName": "severity", "outputs": {"severity": severity}},
+    {"decisionName": "team", "outputs": {"team": team}}]}}}))
+"""
+
+
+def run_rule_mode(tmp_path: Path, answers: dict) -> subprocess.CompletedProcess[str]:
+    project = tmp_path / "ClaimsDesk" / "ClaimRules"
+    project.mkdir(parents=True)
+    (project / "project.uiproj").write_text('{"ProjectType": "BusinessRules", "Name": "ClaimRules"}')
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / "uip").write_text(STUB)
+    (bin_dir / "uip").chmod(stat.S_IRWXU)
+    env = dict(os.environ, PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}", ANSWERS=json.dumps(answers))
+    completed = subprocess.run([sys.executable, str(HERE / "check_rule_and_case_run.py"), "rule"], cwd=tmp_path,
+                               env=env, capture_output=True, text=True, check=False)
+    completed.stdout += completed.stderr
+    return completed
+
+
+def test_a_rule_following_the_policy_passes(tmp_path: Path) -> None:
+    result = run_rule_mode(tmp_path, {"1000|Gold": ["Medium", "Fast track"], "999.99|Gold": ["Low", "Standard"]})
+    assert result.returncode == 0, result.stdout
+
+
+def test_a_rule_that_always_answers_specialist_fails(tmp_path: Path) -> None:
+    result = run_rule_mode(tmp_path, {"1000|Gold": ["High", "Specialist"], "999.99|Gold": ["High", "Specialist"]})
+    assert result.returncode != 0 and "expected 'Medium'" in result.stdout, result.stdout
