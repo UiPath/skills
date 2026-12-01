@@ -198,7 +198,7 @@ If none exists, stop. State the tenant, reported reason, absence of a trained mo
 
 ## Unsupported Capabilities
 
-Annotating the node's test documents ("confirm these values", "annotate the documents") is supported: [evaluate.md](evaluate.md#annotating-an-extract-document-nodes-test-documents). These requests are outside the skill. Recognize them, give the standard response, and route the user. Do NOT enter discovery (`uip --help`, grep, source reading). For uncovered settings or resources, do not seek a CLI path or edit `.flow`, `.flow.ts`, or project files. Say it is unavailable here and link [Extract document documentation](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/introduction).
+The requests below are outside the skill. (Annotating the node's test documents, "confirm these values" or "annotate the documents", is supported: [evaluate.md](evaluate.md#annotating-an-extract-document-nodes-test-documents).) Recognize them, give the standard response, and route the user. Do NOT enter discovery (`uip --help`, grep, source reading). For uncovered settings or resources, do not seek a CLI path or edit `.flow`, `.flow.ts`, or project files. Say it is unavailable here and link [Extract document documentation](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/introduction).
 
 | User request | Standard response |
 |---|---|

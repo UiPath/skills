@@ -1,6 +1,6 @@
 # Evaluate — evaluators, eval sets, simulations, runs
 
-Manage evaluators, eval sets, data points, and simulations with `uip maestro flow eval`; defining an `inlineAgent(...)` node does not create them. Every `eval` command takes `--path <project-dir>`, the directory containing `project.uiproj`.
+Manage evaluators, eval sets, data points, and simulations with `uip maestro flow eval`; defining an `inlineAgent(...)` node does not create them. Every `eval` command except `eval sets download` / `upload` takes `--path <project-dir>`, the directory containing `project.uiproj`.
 
 <!--skill-flavor:eval-login:start-->
 **Local `add` / `list` / `remove` edit project files and need no login.** Starting a run does — run `uip login` first, and it needs a matching solution in Studio Web.
