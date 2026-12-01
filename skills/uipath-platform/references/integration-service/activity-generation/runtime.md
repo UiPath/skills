@@ -175,14 +175,16 @@ if (res.ok && res.body?.ok === false) {
   return res;
 }
 
-// 2. Answer the shape the v3 hook gave its caller, when migrating a connector:
-//    status 400, body { message, providerMessage }. `message` is a sentence about this
-//    activity, not the vendor's code ([below](#a-vendor-failures-message-says-what-failed-for-the-activity)).
-if (res.ok && res.body?.ok === false) {
+// 2. Answer the shape the v3 hook gave its caller, when migrating a connector: body
+//    { message, providerMessage }, `message` specific to this activity
+//    ([below](#a-vendor-failures-message-says-what-failed-for-the-activity)). A failure in a
+//    2xx body is a 400; a non-2xx keeps the vendor's status and its Retry-After.
+if (res.body?.ok !== true) {
+  const retry = res.headers?.['retry-after'];
   return {
     ok: false,
-    status: 400,
-    headers: { 'content-type': 'application/json' },
+    status: res.ok ? 400 : res.status || 502,
+    headers: { 'content-type': 'application/json', ...(retry ? { 'retry-after': String(retry) } : {}) },
     body: { message: failureMessage(res), providerMessage: JSON.stringify(res.body) },
   };
 }
@@ -191,6 +193,10 @@ if (res.ok && res.body?.ok === false) {
 - **Why 400.** Slack answers 200, so `status` alone says success. v3's global postRequest hook
   turned `ok: false` into a 400 whose body is `{ message, providerMessage }`; set the same
   status. A failure answer is never cached.
+- **A non-2xx keeps the vendor's status.** Return a `429`, `5xx` or `403` as that status, with
+  `Retry-After` copied when the vendor sent one, never thrown: a 429 must reach the caller as a
+  429 so its retry logic works, and a throw becomes a proxy 422. If the body may be file bytes
+  (a download), leave `providerMessage` out.
 - **Pick one per vendor** and use it in every script of the connector. Option 1 keeps the
   vendor's own body; option 2 matches a migrated v3 connector's body, with a `message` written
   per activity (next section).
@@ -210,14 +216,20 @@ object inline.
 
 ### A vendor failure's message says what failed for the activity
 
-`body.message` of a returned failure is a sentence for the person reading it, not the vendor's
-code or its raw body.
+`body.message` of a returned failure is specific and says how to fix it, for the person
+reading it; never the vendor's raw JSON body.
+
+- **Prefer the vendor's own message when it already says what went wrong and what to do**
+  (Microsoft Graph `error.message`, Salesforce `[{ message, errorCode }]`, Jira
+  `errorMessages`): use it, and keep the vendor's code in brackets, `(<code>)`.
+- **Write your own only when the vendor sends a bare code** (Slack's `error`) **or text that is
+  unclear or wrong for the activity**, as below, then append any human text it sends.
 
 - **Name the object this activity works on** (user, channel, user group, file, message), never
   another: a user lookup must not talk about a channel.
 - **Form: `<problem> (<vendor code>). <fix>.`** For example
   `Slack could not find a user with the email address 'x@y' (users_not_found). Check the email address.`
-- **Map the vendor's documented error codes for the methods this script calls.** Global codes
+- **For a bare-code vendor, map the documented error codes for the methods this script calls.** Global codes
   read the same in every script: a token that is invalid, revoked or expired means
   re-authenticate the connection; a missing scope names the scope the vendor's body gives
   (Slack `needed`); a rate limit says to wait for `retry-after`; a vendor internal or
@@ -227,7 +239,8 @@ code or its raw body.
 - **Never put a raw JSON body in `message`**; it goes in `providerMessage`. When the vendor
   sends its own human text (Slack `response_metadata.messages`), append it: ` Slack said: …`.
 - **Keep the table per script small.** A script cannot `import`, so the helper is copied into
-  each one: list only the codes its own vendor calls can return, plus the global ones.
+  each one: list only the codes its own vendor calls can return that need a fix sentence, plus
+  the global ones.
 - Throw only for a script bug. A non-JSON or transport failure may still throw, with a readable
   message.
 
@@ -248,13 +261,22 @@ const slackFailure = (res) => {
     : row ? `${fill(row[1])} (${code}). ${fill(row[2])}.` : `Slack returned an error (${code}).`;
   const said = res.body?.response_metadata?.messages;
   if (code && Array.isArray(said)) message += ` Slack said: ${said.join(' ')}`;
-  return { ok: false, status: res.status >= 400 ? res.status : 400, headers: { 'content-type': 'application/json' },
-           body: { message, providerMessage: JSON.stringify(res.body) } };
+  // A 2xx with { ok: false } is a 400, as v3 answered it; any other status keeps Slack's own
+  // (429 with its Retry-After, 5xx), so a caller can tell throttling and outages from a bad request.
+  return {
+    ok: false,
+    status: res.ok ? 400 : res.status || 502,
+    headers: { 'content-type': 'application/json', ...(retry ? { 'retry-after': String(retry) } : {}) },
+    body: { message, providerMessage: JSON.stringify(res.body ?? null) },
+  };
 };
+
+// The answer to return for a failed call, undefined when Slack said ok.
+const slackCheck = (res) => (res.body?.ok ? undefined : slackFailure(res));
 ```
 
-The full version, with the `missing_scope` branch, is in `example-action.js.txt` and
-`example-list-action.js.txt`.
+The status and headers are the ones the shipped Slack connector returns. The full version,
+with the `missing_scope` branch, is in `example-action.js.txt` and `example-list-action.js.txt`.
 
 ### A built answer carries the vendor's content type
 

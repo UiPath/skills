@@ -25,18 +25,22 @@
 
   Take the convention from the vendor's docs, not from an example written for a
   different vendor. Checking both status and payload is always safe. When the check
-  fires, return the failed result (the vendor's status and body, or `status = 400`
-  for a vendor that failed with a 2xx) with `ok: false`, as the caller saw it in v3.
+  fires, return the failed result with `ok: false`, as the caller saw it in v3: `status = 400`
+  for a vendor that failed inside a 2xx body, the vendor's own status for any non-2xx (`429`,
+  `5xx`, `403`), with `Retry-After` copied when present so a 429 still reads as a 429.
   Do not `throw` for a vendor failure: it becomes `script_runtime` (422) with the
   status lost. Throw only for a script bug.
-- **A vendor failure's `message` says what failed for THIS activity, not a code.** Name the
-  object the activity works on (a user lookup never talks about a channel) in the form
-  `<problem> (<vendor code>). <fix>.`, mapped from the vendor's documented codes for the
-  methods the script calls plus the global ones (auth, missing scope, rate limit, vendor down).
+- **A vendor failure's `message` says what failed for THIS activity and how to fix it.** Name
+  the object the activity works on (a user lookup never talks about a channel). Use the
+  vendor's own message when it already says that (Graph `error.message`, Salesforce
+  `message`, Jira `errorMessages`), with its code in brackets `(<code>)`. Write your own
+  `<problem> (<vendor code>). <fix>.` only for a bare code (Slack) or unclear text, mapped from
+  the vendor's documented codes for the methods the script calls plus the global ones (auth,
+  missing scope, rate limit, vendor down).
   An unknown code reads `<Vendor> returned an error (<code>).`; no code, `<Vendor> did not
   answer as expected when asked to <action> (HTTP <status>).`. The raw body goes in
   `providerMessage`, never in `message`. A script cannot import, so keep the table small and
-  per script ([runtime.md](runtime.md#a-vendor-failures-message-says-what-failed-for-the-activity)).
+  per script, with only the codes that need a fix sentence ([runtime.md](runtime.md#a-vendor-failures-message-says-what-failed-for-the-activity)).
 - **Replace vs append**: confirm in step 2. If the write replaces,
   read-merge-write — both halves inside the one action (step 4), never a
   separate "read" action stitched together afterwards.

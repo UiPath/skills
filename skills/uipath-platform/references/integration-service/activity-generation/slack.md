@@ -142,10 +142,11 @@ returns the `intsvc.http` result untouched.
   carries `ok: true` for the 200, so a script that returns it without checking
   `body.ok` answers `ok: true` for a failure. Return the failure, as the examples do:
   `res.status = 400; res.ok = false; return res;` (v3's global hook made it a 400, and the
-  caller read a vendor failure; a throw would reach it as a script failure). Throw only
-  for a script bug. A `warning` on `ok: true` is a success and must stay one.
-- **Say what failed for the activity.** Slack's `error` is a code (`no_such_subteam`), so the
-  returned failure's `message` turns it into `<problem> (<code>). <fix>.` about the user
+  caller read a vendor failure; a throw would reach it as a script failure). A non-2xx from
+  Slack (`429` with `Retry-After`, `5xx`) keeps its own status and `Retry-After`, so a caller
+  can tell throttling from a bad request. Throw only for a script bug. A `warning` on `ok: true` is a success and must stay one.
+- **Say what failed for the activity.** Slack's `error` is a bare code (`no_such_subteam`), so,
+  unlike a vendor whose own message already says what to fix, the returned failure's `message` turns it into `<problem> (<code>). <fix>.` about the user
   group, not about a channel or a user: `Slack could not find that user group (no_such_subteam).
   Check the user group ID.` Map the codes of the methods the script calls
   (`usergroups.users.list` / `.update`: `no_such_subteam`, `invalid_users`,

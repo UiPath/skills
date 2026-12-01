@@ -5,8 +5,10 @@
 // carries no page token; never walk the cursor here.
 
 // A vendor failure is returned, not thrown. `message` says what failed for THIS activity (the user groups,
-// never another object) as `<problem> (<code>). <fix>.`; the raw body goes in `providerMessage`.
-// A script cannot import: keep only the codes its own calls can return, plus the global ones.
+// never another object) as `<problem> (<code>). <fix>.`, since Slack sends a bare code; the raw body goes
+// in `providerMessage`. A 2xx with { ok: false } is a 400, as v3 answered it; any other status keeps
+// Slack's own, with its Retry-After.
+// A script cannot import: keep only the codes its own calls can return that need a fix sentence, plus the global ones.
 const slackRows = [
   [['paid_teams_only'], 'User groups are only available on paid Slack plans', 'Use a workspace on a paid plan'],
   [['token_revoked', 'token_expired'], 'The Slack token for this connection is no longer valid', 'Re-authenticate the connection'],
@@ -34,9 +36,9 @@ const slackFailure = (res) => {
   if (code && Array.isArray(said)) message += ` Slack said: ${said.join(' ')}`;
   return {
     ok: false,
-    status: res.status >= 400 ? res.status : 400,
-    headers: { 'content-type': 'application/json' },
-    body: { message, providerMessage: JSON.stringify(res.body) },
+    status: res.ok ? 400 : res.status || 502,
+    headers: { 'content-type': 'application/json', ...(retry ? { 'retry-after': String(retry) } : {}) },
+    body: { message, providerMessage: JSON.stringify(res.body ?? null) },
   };
 };
 

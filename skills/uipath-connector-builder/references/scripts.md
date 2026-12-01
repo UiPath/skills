@@ -85,14 +85,14 @@ Await every call. A run allows 4.
 
    On failure, `return res;` before any reshaping. The caller then gets the vendor's status and body.
    When the vendor's status is 200, set a status and `ok` first: `res.status = 400; res.ok = false; return res;`.
-   Never `throw` for a vendor failure: it becomes a 422 with the status lost and the message cut at 4 KiB.
-   To answer the v3 shape instead, return `{ ok: false, status: 400, headers: { 'content-type': 'application/json' }, body: { message, providerMessage: JSON.stringify(res.body) } }`. Write `message` for this activity, never the vendor's raw body or a code alone:
+   Never `throw` for a vendor failure: it becomes a proxy 422 with the status lost and the message cut at 4 KiB.
+   To answer the v3 shape instead, return `{ ok: false, status, headers: { 'content-type': 'application/json', ...(retry ? { 'retry-after': String(retry) } : {}) }, body: { message, providerMessage: JSON.stringify(res.body) } }`:
+   - **Status.** A failure inside a 2xx body (Slack's `200 { ok: false }`) is answered as v3 did, `400`. Any non-2xx keeps the vendor's own status (`429`, `5xx`, `403`) and copies `Retry-After` when it is there, so a caller's retry logic still sees a 429 as a 429. If the body may be file bytes (a download), leave `providerMessage` out.
+   - **`message` is specific and says how to fix it.** When the vendor's own message already says what went wrong and what to do (Microsoft Graph `error.message`, Salesforce `[{ message, errorCode }]`, Jira `errorMessages`), use it and keep the vendor's code in brackets, `(<code>)`. Write your own `<problem> (<vendor code>). <fix>.` only when the vendor sends a bare code (Slack's `error`) or text that is unclear or wrong for the activity, then append any human text it sends as ` <Vendor> said: …`. For example `Slack could not find a user with the email address 'x@y' (users_not_found). Check the email address.`
    - Name the object the activity works on (user, channel, user group, file, message), never another. A user lookup does not talk about a channel.
-   - Form: `<problem> (<vendor code>). <fix>.` For example `Slack could not find a user with the email address 'x@y' (users_not_found). Check the email address.`
-   - Map the vendor's documented codes for the methods the script calls, plus the global ones: token invalid, revoked or expired means re-authenticate the connection; missing scope names the scope the vendor's body gives; rate limited says to wait for `retry-after`; vendor internal or unavailable says to try again.
-   - Unknown code: `<Vendor> returned an error (<code>).` No code: `<Vendor> did not answer as expected when asked to <action> (HTTP <status>).`
-   - Append the vendor's own human text when it sends one, as ` <Vendor> said: …`. The raw body goes in `providerMessage`.
-   - A script cannot `import`, so copy a small helper (a table of `[codes, problem, fix]` rows and one function) into each script, with only the codes its calls can return. The `uipath-platform` skill's `activity-generation/runtime.md` has one.
+   - For a bare-code vendor, map the documented codes for the methods the script calls, plus the global ones: token invalid, revoked or expired means re-authenticate the connection; missing scope names the scope the vendor's body gives; rate limited says to wait for `retry-after`; vendor internal or unavailable says to try again. Unknown code: `<Vendor> returned an error (<code>).` No code: `<Vendor> did not answer as expected when asked to <action> (HTTP <status>).`
+   - Never put a raw JSON body in `message`; it goes in `providerMessage`.
+   - A script cannot `import`, so copy a small helper (a table of `[codes, problem, fix]` rows and one function) into each script. Keep the table to the codes its calls can return that need a fix sentence. The `uipath-platform` skill's `activity-generation/runtime.md` has one.
 2. **Return the `intsvc.http` result.** To reshape, change `result.body` and return `result`. It keeps the vendor's `ok` and headers.
 3. **Every answer carries a boolean `ok`.**
 
