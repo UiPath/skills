@@ -49,8 +49,8 @@ def solution_id(path: Path) -> str | None:
         return None
 
 
-def save(paths: dict[str, str | None], ids: set[str], rotated: set[str] = frozenset()) -> None:
-    STATE.write_text(json.dumps({"paths": paths, "ids": sorted(ids), "rotated": sorted(rotated)}), encoding="utf-8")
+def save(paths: dict[str, str | None], ids: set[str]) -> None:
+    STATE.write_text(json.dumps({"paths": paths, "ids": sorted(ids)}), encoding="utf-8")
 
 
 def record() -> None:
@@ -62,7 +62,7 @@ def record() -> None:
 
 def rotate() -> None:
     """Give each manifest on disk a fresh SolutionId; spare only the ids it had."""
-    kept, spared, fresh = {}, set(), set()
+    kept, spared = {}, set()
     for path in manifests():
         text = path.read_text(encoding="utf-8")
         match = SOLUTION_ID.search(text)
@@ -71,10 +71,9 @@ def rotate() -> None:
             continue
         spared.add(match.group(2))
         new = str(uuid.uuid4())
-        fresh.add(new)
         path.write_text(text[:match.start(2)] + new + text[match.end(2):], encoding="utf-8")
         print(f"rotated {path}: {match.group(2)} -> {new}")
-    save(kept, spared, fresh)
+    save(kept, spared)
 
 
 def delete() -> None:
@@ -85,8 +84,8 @@ def delete() -> None:
         print(f"no {STATE} written by `solution_cleanup.py record` or `rotate`; deleting nothing")
         return
     state = json.loads(STATE.read_text(encoding="utf-8"))
-    before, known_ids, rotated = state["paths"], set(state["ids"]), set(state.get("rotated", []))
-    deleted, failed, unused, skipped = [], [], [], []
+    before, known_ids = state["paths"], set(state["ids"])
+    deleted, failed, absent, skipped = [], [], [], []
     for path in manifests():
         found = solution_id(path)
         if not found:
@@ -95,15 +94,21 @@ def delete() -> None:
             skipped.append(f"{path} ({found})")
             continue
         completed = subprocess.run(["uip", "solution", "delete", found, "--yes", "--output", "json"],
-                                   timeout=120)
-        # A rotated id the agent never debugged was never uploaded, so its delete fails too; the
-        # CLI's error does not say which, so the report does not guess.
-        (deleted if completed.returncode == 0 else unused if found in rotated else failed).append(found)
+                                   capture_output=True, text=True, timeout=120)
+        # A manifest the run never uploaded (a rotated fixture no debug used, a local `rules init`)
+        # names no tenant solution: Studio Web answers 404, which is nothing left behind.
+        if completed.returncode == 0:
+            deleted.append(found)
+        elif "Delete failed (404)" in (completed.stdout or ""):
+            absent.append(found)
+        else:
+            failed.append(found)
+            print((completed.stdout or completed.stderr or "")[-600:])
     print(f"deleted {deleted or 'nothing'}")
     if failed:
         print(f"FAILED to delete, still on the tenant: {failed}")
-    if unused:
-        print(f"not deleted, never uploaded or still on the tenant: {unused}")
+    if absent:
+        print(f"not on the tenant, never uploaded: {absent}")
     if skipped:
         print(f"left alone, not this run's: {skipped}")
 

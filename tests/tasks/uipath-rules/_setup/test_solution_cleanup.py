@@ -23,8 +23,8 @@ def workspace(tmp_path, monkeypatch):
 
 
 class _Completed:
-    def __init__(self, returncode: int) -> None:
-        self.returncode = returncode
+    def __init__(self, returncode: int, stdout: str = "") -> None:
+        self.returncode, self.stdout, self.stderr = returncode, stdout, ""
 
 
 @pytest.fixture
@@ -168,7 +168,10 @@ def test_after_rotate_the_original_id_is_still_spared(workspace, deletes):
     assert deletes == []
 
 
-def test_a_rotated_id_that_was_never_uploaded_is_not_reported_as_a_failure(workspace, refused, capsys):
+def test_a_solution_studio_web_does_not_have_is_not_reported_as_a_failure(workspace, monkeypatch, capsys):
+    # A rotated fixture no debug used, or a local `rules init`, names no tenant solution.
+    monkeypatch.setattr(sc.subprocess, "run", lambda argv, **_: _Completed(
+        1, '{"Result": "Failure", "Message": "Delete failed (404): {\\"title\\":\\"Not Found\\"}"}'))
     manifest(workspace / "PremiumSolution", "PremiumSolution.uipx", "11111111-1111-4111-8111-111111111111")
     sc.rotate()
 
@@ -176,4 +179,4 @@ def test_a_rotated_id_that_was_never_uploaded_is_not_reported_as_a_failure(works
 
     printed = capsys.readouterr().out
     assert "FAILED" not in printed
-    assert "never uploaded or still on the tenant" in printed
+    assert "not on the tenant, never uploaded" in printed
