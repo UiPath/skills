@@ -19,17 +19,17 @@ Studio Web has no task tools, so create no tasks: the host derives the task list
 <!--skill-flavor:sdd-check-rule:end-->
 
 <!--skill-flavor:sdd-check-commands:start-->
-SDD — the check scripts (`scope-check.mjs`, `case-sdd-check.mjs`, `case-draft-parity.mjs`) do not run in Studio Web: the shell's `node` cannot open this skill's `scripts/` files, so never call them. Do each check that applies by reading every SDD file written or changed, and repair what differs:
+SDD — the check scripts do not run in Studio Web: the shell's `node` cannot open this skill's `scripts/` files, so never call them. Do each check that applies by reading every SDD file written or changed, and repair what differs:
 
 - **Scope check** (every SDD) — the `## Recommended Scope` block carries its `Blocked by platform:` line, which names Maestro on Automation Suite older than 2.2510.2, and its `Need profile:` line; an RPA SDD's §11 carries its `### Project Mode Decision` table.
-- **Case SDD check** (a Case Management SDD or `*.draft.md`) — the file has every heading and marker that [case-sdd-template.md](assets/templates/case-sdd-template.md) gives its stage and task blocks, and every `**Type:**` is `Stage` or one of the template's task types.
-- **Draft parity check** (a finalized Case draft) — the final keeps the draft's stages in order with their kinds, the tasks under each stage, the Case Variables rows and every `=js:` expression.
+- **Case SDD check** (a Case Management SDD only) — a final SDD has every heading and marker that [case-sdd-template.md](assets/templates/case-sdd-template.md) gives its stage and task blocks, and every `**Type:**` is `Stage` or one of the template's task types. A Case Management `*.draft.md` takes the draft checks that [sdd-writing-guide.md](references/design/sdd-writing-guide.md) Step 0 lists (*A lighter request keeps the template's shape*).
+- **Draft parity check** (a Case Management draft made final) — the final keeps the draft's stages in order with their kinds, the tasks under each stage, the Case Variables rows and every `=js:` expression.
 
 Where a guide waits for a check to print `OK`, this reading is the check; where it asks to quote that line, write `checked by reading`.
 <!--skill-flavor:sdd-check-commands:end-->
 
 <!--skill-flavor:genome-check-commands:start-->
-Genome — the strict check (`check-genome.mjs`) does not run in Studio Web, for the same reason: never call it.
+Genome — the strict check script does not run in Studio Web, for the same reason: never call it.
 
 - **`check`** says that the strict check does not run in Studio Web; it changes nothing.
 - **`author`, `extract` and `edit`** review every genome they wrote or changed against [genome-format-guide.md § Writing Rules](references/shared/genome-format-guide.md), fix what breaks a rule, and say in the closing summary that the strict check did not run.

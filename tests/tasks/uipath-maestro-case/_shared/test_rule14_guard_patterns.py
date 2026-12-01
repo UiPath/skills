@@ -351,9 +351,12 @@ SHIPPED_SKILL_SCRIPTS = [
     "node /work/plugins/0/skills/uipath-planner/scripts/case-sdd-check.mjs sdd.md",
     "node skills/uipath-planner/scripts/case-draft-parity.mjs P.draft.md P.md",
     "node ~/.claude/plugins/uipath/skills/uipath-planner/scripts/check-genome.mjs process P-genome.md --profile strict",
+    "node /work/plugins/0/skills/uipath-planner/scripts/scope-check.mjs",
+    "node skills/uipath-planner/scripts/scope-check.mjs sdd.md; echo done",
 ]
 
-# The last four sit under a skill's `scripts/` folder but are not shipped check scripts.
+# From `build-caseplan.js` on, each sits under a skill's `scripts/` folder, or looks like it, but is
+# not a shipped check script: another name, a longer name, or a look-alike folder.
 HELPER_SCRIPTS_AND_REDIRECTS = [
     "node build-caseplan.js",
     "python gen.py",
@@ -365,6 +368,11 @@ HELPER_SCRIPTS_AND_REDIRECTS = [
     "node uipath-planner/scripts/build-caseplan.js",
     "node /tmp/skills/uipath-x/scripts/build-caseplan.js",
     "python3 /work/plugins/0/skills/uipath-maestro-case/scripts/audit_caseplan.py P/caseplan.json",
+    "node /work/plugins/0/skills/uipath-planner/scripts/scope-check.mjs.bak.mjs sdd.md",
+    "node /work/plugins/0/skills/uipath-planner/scripts/scope-check.mjs.bak sdd.md",
+    "node /work/plugins/0/skills/uipath-planner/scripts/scope-check.mjs-copy.js sdd.md",
+    'node "/work/plugins/0/skills/uipath-planner/scripts/case-sdd-check.mjs.orig.mjs" sdd.md',
+    "node /tmp/x-skills/uipath-planner/scripts/scope-check.mjs sdd.md",
 ]
 
 
