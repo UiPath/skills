@@ -88,7 +88,7 @@ uip maestro registry search retrieve --connector <CONNECTOR_KEY> --limit 50 --ou
 
 Read each row's field reference; rerun with `--limit <TOTAL>` when `Data.Total` is higher. If none exists, each lookup is an open question: ask the user, or, when the request says nobody will answer, choose one of that lookup's listed values and put it on the final report's `Assumed:` line.
 
-A lookup over a fixed vocabulary can be empty on a connection: Slack's `available_tokens` holds no record on a bot-token connection. When `prepare` reports that collection exhausted with 0 records, write the vocabulary value the task names as a literal (`send_as: 'user'`, or `send_as: 'bot'` when it names none) and keep the field; `check` warns (`LOOKUP_LITERAL_ID`) and `compile` passes. Do not do this for a collection that holds records.
+A lookup over a fixed vocabulary can be empty on a connection: Slack's `available_tokens` holds no record on a bot-token connection. When `prepare` reports that collection exhausted with 0 records, write the vocabulary value the task names as a literal (`send_as: 'user'`, or `send_as: 'bot'` when it names none) and keep the field; `check` warns (`LOOKUP_LITERAL_ID`) and `compile` passes. The value is not absent, so do not re-run `prepare` on another connection for it. Do not do this for a collection that holds records.
 
 `--object`, `--resolve`, and `-f NAME=VALUE` compose in one invocation, for example:
 

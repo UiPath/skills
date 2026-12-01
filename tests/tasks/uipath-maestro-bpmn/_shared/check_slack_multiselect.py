@@ -188,8 +188,8 @@ def require_connection(name_hint: str | None, connection_id: str) -> None:
     print(f"OK: {path} Slack task bound to {connection_id}")
 
 
-def folder_connection_ids(folder_name: str) -> set[str]:
-    """Ids of the Enabled Slack connections in the folder named ``folder_name``."""
+def enabled_slack_rows() -> list[dict]:
+    """The Enabled Slack connections of the tenant, in every folder."""
     try:
         listed = bpmn_live.run_cli(
             ["uip", "is", "connections", "list", SLACK_KEY, "--all-folders", "--refresh"],
@@ -200,22 +200,27 @@ def folder_connection_ids(folder_name: str) -> set[str]:
         fail(f"could not list the Slack connections: {exc}")
     if not isinstance(rows, list):
         fail("the Slack connection listing returned no list")
-    return {
-        str(bpmn_live.get_ci(row, "Id"))
+    return [
+        row
         for row in rows
         if isinstance(row, dict)
         and bpmn_live.get_ci(row, "ConnectorKey") == SLACK_KEY
         and str(bpmn_live.get_ci(row, "State") or "").casefold() == "enabled"
-        and bpmn_live.get_ci(row, "Folder") == folder_name
         and bpmn_live.get_ci(row, "Id")
-    }
+    ]
 
 
 def require_folder_connection(name_hint: str | None, folder_name: str) -> None:
     """The Slack task is bound to the one Enabled Slack connection of the folder."""
-    in_folder = folder_connection_ids(folder_name)
+    parse_bpmn(name_hint)
+    rows = enabled_slack_rows()
+    in_folder = {str(bpmn_live.get_ci(row, "Id")) for row in rows if bpmn_live.get_ci(row, "Folder") == folder_name}
     if len(in_folder) != 1:
-        fail(f"expected one Enabled Slack connection in folder {folder_name!r}, found {sorted(in_folder)}")
+        folders = sorted({str(bpmn_live.get_ci(row, "Folder")) for row in rows})
+        fail(
+            f"expected one Enabled Slack connection in folder {folder_name!r}, found {sorted(in_folder)}; "
+            f"Enabled Slack connections are in folders {folders}"
+        )
     require_connection(name_hint, next(iter(in_folder)))
 
 

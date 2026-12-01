@@ -1387,6 +1387,12 @@ def test_run_debug_does_not_force_before_the_guard_fires(monkeypatch):
     assert "--force" not in calls["cmd"]
 
 
+def test_run_debug_guard_retry_does_not_use_the_transient_allowance(monkeypatch):
+    calls = _stub_debug(monkeypatch, [_cp(1, _UPLOAD_GUARD), _cp(1, _TRANSIENT_504), _cp(0, _COMPLETED)])
+    run_debug()
+    assert calls["n"] == 3
+
+
 def test_run_debug_forces_the_upload_only_once(monkeypatch):
     calls = _stub_debug(monkeypatch, [_cp(1, _UPLOAD_GUARD), _cp(1, _UPLOAD_GUARD), _cp(0, _COMPLETED)])
     with pytest.raises(SystemExit) as exc:

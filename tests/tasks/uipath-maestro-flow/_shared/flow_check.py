@@ -579,7 +579,7 @@ def run_debug(
                 file=sys.stderr,
                 flush=True,
             )
-            max_attempts = max(max_attempts, attempt + 2)
+            max_attempts += 1
         elif not _is_transient_debug_error(r, agent_fault):
             break
         elif _is_poll_timeout(r) and attempt + 1 >= _POLL_TIMEOUT_ATTEMPTS:

@@ -144,7 +144,12 @@ def test_require_folder_connection_reads_the_id_from_the_tenant(tmp_path, monkey
     monkeypatch.chdir(tmp_path)
     _listing(
         monkeypatch,
-        [_row(CONNECTION_ID), _row(OTHER_CONNECTION_ID, folder="Shared"), _row("disabled", state="Failed")],
+        [
+            _row(CONNECTION_ID),
+            _row(OTHER_CONNECTION_ID, folder="Shared"),
+            _row("disabled", state="Failed"),
+            {**_row("other-connector"), "ConnectorKey": "uipath-microsoft-teams"},
+        ],
     )
     grader.require_folder_connection(None, "uipath-maestro-flow")
 
@@ -171,6 +176,37 @@ def test_require_folder_connection_fails_when_the_listing_fails(tmp_path, monkey
     monkeypatch.chdir(tmp_path)
     _listing(monkeypatch, [], returncode=1)
     with pytest.raises(SystemExit, match="could not list the Slack connections"):
+        grader.require_folder_connection(None, "uipath-maestro-flow")
+
+
+def test_require_folder_connection_fails_when_the_listing_times_out(tmp_path, monkeypatch) -> None:
+    (tmp_path / "P.bpmn").write_text(_process([]), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+
+    def timed_out(*_args, **_kwargs):
+        raise subprocess.TimeoutExpired(cmd="uip", timeout=grader.CONNECTION_LIST_TIMEOUT)
+
+    monkeypatch.setattr(grader.bpmn_live, "run_cli", timed_out)
+    with pytest.raises(SystemExit, match="could not list the Slack connections"):
+        grader.require_folder_connection(None, "uipath-maestro-flow")
+
+
+def test_require_folder_connection_names_the_folders_it_found(tmp_path, monkeypatch) -> None:
+    (tmp_path / "P.bpmn").write_text(_process([]), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    _listing(monkeypatch, [_row(CONNECTION_ID, folder="Shared")])
+    with pytest.raises(SystemExit, match=r"found \[\]; Enabled Slack connections are in folders \['Shared'\]"):
+        grader.require_folder_connection(None, "uipath-maestro-flow")
+
+
+def test_require_folder_connection_reads_the_bpmn_before_the_tenant(tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    def not_called(*_args, **_kwargs):
+        raise AssertionError("the listing ran with no .bpmn to grade")
+
+    monkeypatch.setattr(grader.bpmn_live, "run_cli", not_called)
+    with pytest.raises(SystemExit):
         grader.require_folder_connection(None, "uipath-maestro-flow")
 
 
