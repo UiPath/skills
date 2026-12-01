@@ -590,29 +590,9 @@ jobs:
           # Do not change nightly.yaml itself. The Azure DevOps nightly
           # (coder_eval_uipath daily.sh) rewrites this same mount line, and it
           # exits unless it finds exactly one.
-          writable_mount='        - ~/.uipath:/.uipath:rw'
-          if [ "$(grep -Fxc -- "$writable_mount" experiments/nightly.yaml)" != 1 ]; then
-            echo "::error::expected exactly one '~/.uipath:/.uipath:rw' mount line in experiments/nightly.yaml"
-            exit 1
-          fi
           seeded_experiment="$RUNNER_TEMP/nightly-seeded.yaml"
-          python3 - experiments/nightly.yaml "$seeded_experiment" "$writable_mount" <<'PY'
-          import sys
-          src, dst, writable = sys.argv[1], sys.argv[2], sys.argv[3]
-          lines = open(src, encoding="utf-8").read().split("\n")
-          out, seeded_pre_run = [], False
-          for line in lines:
-              if line == writable:
-                  out.append("        - ~/.uipath:/.uipath-host:ro")
-                  continue
-              out.append(line)
-              if line == "  pre_run:" and not seeded_pre_run:
-                  out += ['    - command: "seed-uipath-auth"', "      timeout: 30"]
-                  seeded_pre_run = True
-          if not seeded_pre_run:
-              sys.exit("nightly.yaml has no top-level '  pre_run:' block to seed from")
-          open(dst, "w", encoding="utf-8").write("\n".join(out))
-          PY
+          python3 ../.github/scripts/seed-nightly-experiment.py \
+            experiments/nightly.yaml "$seeded_experiment" || exit 1
           args=(-e "$seeded_experiment")
 
           # Tenant coordinates for live e2e graders (escalation_is.py
@@ -737,8 +717,8 @@ jobs:
             # Live token channel. The nightly copy above mounts ~/.uipath
             # read-only at /.uipath-host, and each container seeds its own
             # /.uipath from it. /.uipath-host/.auth comes first because the
-            # host refresher keeps it current. /.uipath/.auth is a copy made
-            # when the container starts.
+            # host refresher keeps it current. /.uipath/.auth follows it
+            # within a minute (seed-uipath-auth's sync loop).
             # The host re-reads the first READABLE path per turn — so the
             # frozen DELEGATE_AUTH_TOKEN env copy stops mattering past the ~1h
             # ROPC TTL, PROVIDED the file stays fresh: the mint step starts a silent
