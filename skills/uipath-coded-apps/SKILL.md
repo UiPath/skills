@@ -32,14 +32,15 @@ For the app's **JS/TS function backend** — authoring the `defineFunction` endp
 |------|-------------|----------------|
 | **Coded Web App** | React/Vue/other frontend hosted on UiPath CDN | User-facing app accessed via a URL |
 | **Coded Action App** | React form wired to UiPath Action Center | Rendered inside human task reviews in Maestro/Agent workflows |
+| **Public Coded Web App** (preview) | Coded Web App that anyone with the link uses **without signing in** | In-solution only; runs as a confidential external app — see [public-coded-app.md](references/public-coded-app.md) |
 
 <!--skill-flavor:lifecycle-entry-points:start-->
 > **Two lifecycles, two scaffolding entry points.**
 >
 > - **Standalone coded app**: scaffold with `create-vite`, copying the exact command from [create-web-app.md](references/create-web-app.md) / [create-action-app.md](references/create-action-app.md) (Critical Rule 20). No `project.uiproj` / `webAppManifest.json` — those are solution-membership artefacts and standalone apps don't need them. Deploy via `uip codedapp pack` → `uip codedapp publish` (`-t Action` for action apps) → `uip codedapp deploy`. This is the classic single-app lifecycle covered by the rest of this skill.
-> - **In-solution coded app**: run `uip codedapp init` from **inside a `.uipx` solution**. Init writes `project.uiproj` (`ProjectType: "AppV2"`) + `webAppManifest.json`, nests runtime + build artefacts under `source/dist/`, auto-registers the project as `Type: "AppV2"` in the `.uipx`, and emits `resources/solution_folder/app/{Coded,CodedAction}/`. From then on the app is part of the solution — `uip solution pack` bundles its `.nupkg` and `uip solution deploy run` provisions it in the deployment folder. **Do not** run `uip codedapp pack` / `publish` / `deploy` on a coded app that's already registered in `.uipx` — that bypasses the solution's deploy config (external client ID, routing name, action schema) and double-registers the package. `uip solution projects add` / `uip solution projects import` register existing AppV2 folders too, reading `webAppManifest.config.isActionApp` to pick the `Coded` / `CodedAction` subType. For the solution-side lifecycle see [/uipath:uipath-solution](/uipath:uipath-solution).
+> - **In-solution coded app** (the working folder or a folder above it holds a `.uipx`): run `uip codedapp init` from **inside the solution** first, then scaffold the React app into the project's `source/` folder, as [create-web-app.md](references/create-web-app.md) Step 3.2 and [create-action-app.md](references/create-action-app.md) § Project Scaffolding describe under *In a solution*. Init registers the project: it writes `project.uiproj` (`ProjectType: "AppV2"`) + `webAppManifest.json` (`bundlePath: "source/dist"`), auto-registers the project as `Type: "AppV2"` in the `.uipx`, and emits `resources/solution_folder/app/{Coded,CodedAction}/`. From then on the app is part of the solution — `uip solution pack` bundles its `.nupkg` and `uip solution deploy run` provisions it in the deployment folder. **Do not** run `uip codedapp pack` / `publish` / `deploy` on a coded app that's already registered in `.uipx` — that bypasses the solution's deploy config (external client ID, routing name, action schema) and double-registers the package. `uip solution projects add` / `uip solution projects import` register existing AppV2 folders too, reading `webAppManifest.config.isActionApp` to pick the `Coded` / `CodedAction` subType. For the solution-side lifecycle see [/uipath:uipath-solution](/uipath:uipath-solution).
 >
-> **`uip codedapp init` does not scaffold a React project.** It writes a static `dist/index.html` plus three metadata files and no source project at all, so it is not the scaffolding entry point for a standalone coded app — use the `create-vite` command in [create-web-app.md](references/create-web-app.md) (Critical Rule 20) for that.
+> **`uip codedapp init` registers a project; it does not scaffold a React one.** It writes the project files plus a placeholder: a static `dist/index.html`, a `uipath.json` with blank values and a `package.json` with no scripts. A standalone coded app does not use it — scaffold that with the `create-vite` command in [create-web-app.md](references/create-web-app.md) (Critical Rule 20). In a solution, the `create-vite` scaffold replaces the placeholder in `source/`. Never edit the placeholder into the app.
 <!--skill-flavor:lifecycle-entry-points:end-->
 
 ## Critical Rules
@@ -49,7 +50,7 @@ For the app's **JS/TS function backend** — authoring the `defineFunction` endp
 2. **Always check login status first.** Run `uip login status --output json` before any cloud command. If not logged in, run `uip login`.
 <!--skill-flavor:login-rule:end-->
 <!--skill-flavor:build-step-rule:start-->
-3. **Never skip the build step.** Run `npm run build` after scaffolding (to verify the scaffold compiles) and again before `pack` or `push` (to produce the deployable `dist/`). Verify `dist/` exists each time.
+3. **Never skip the build step.** Run `npm run build` after scaffolding (to verify the scaffold compiles) and again before `pack` or `push` (to produce the deployable `dist/`). Verify `dist/` exists each time. In a solution, build in `<app-name>/source/`, which writes `source/dist`. There, the `source/dist/index.html` that `uip codedapp init` writes is a placeholder, not a build: while `source/package.json` has no `build` script, the app has not been scaffolded yet.
 <!--skill-flavor:build-step-rule:end-->
 4. **Pack → Publish → Deploy order is required.** Each step depends on the previous one producing its output.
 5. **Bump the version for re-publish.** If the same version already exists in Orchestrator, publish will fail.
@@ -70,7 +71,7 @@ For the app's **JS/TS function backend** — authoring the `defineFunction` endp
 19. **Never guess SDK method signatures — read the installed types.** The authoritative reference for method names, parameters, return types, and usage examples is `node_modules/@uipath/uipath-typescript/dist/<subpath>/index.d.ts` (full JSDoc; matches the installed SDK version exactly). Before calling a service you have not used in this session, Read its `.d.ts`. If `node_modules` is absent, run the install step first — the app cannot build without it. The `references/sdk/*.md` files deliberately do NOT list signatures; they cover only scopes, calling conventions, and traps the types cannot express. See [references/sdk/imports.md](references/sdk/imports.md) for the missing-capability protocol. **Boundary: read the `.d.ts`, never the compiled bundle.** `dist/*.mjs` / `*.js` is minified implementation, not API — reading it dead-ends. A grep with no output **confirms absence**; treat a genuine gap as unsupported (use the documented alternative) rather than escalating the search into the bundle.
 <!--skill-flavor:installed-types-rule:end-->
 <!--skill-flavor:scaffold-rule:start-->
-20. **A scaffold is not React until `src/main.tsx` exists — assert it before installing anything.** Scaffold both app types by copying the single `create-vite` command from [create-web-app.md](references/create-web-app.md) Step 3.2 or [create-action-app.md](references/create-action-app.md): it passes `--no-interactive` — without which `create-vite` stops on a linter prompt, and exits `0` having created nothing when no one can answer it — and ends in a `node` check that prints `SCAFFOLD_OK`. Never use an `npm create vite` form — `npm create` needs a bare `--` separator to forward flags, and a lost or corrupted separator makes npm swallow `--template` so `create-vite` silently scaffolds its **vanilla TypeScript** template. Never judge a scaffold by its exit code or output: `create-vite` exits `0` on a misparsed template, on a linter prompt it could not show, and on `Operation cancelled` over a non-empty target directory. Nothing in this skill installs `react` explicitly, so a wrong template surfaces minutes later as an unrelated-looking build failure. On failure re-scaffold with `--overwrite`; never convert a vanilla scaffold into a React one by hand.
+20. **A scaffold is not React until `src/main.tsx` exists — assert it before installing anything.** In a solution that is `<app-name>/source/src/main.tsx`, scaffolded after `uip codedapp init`. Scaffold both app types by copying the single `create-vite` command from [create-web-app.md](references/create-web-app.md) Step 3.2 or [create-action-app.md](references/create-action-app.md), standalone or *In a solution*: it passes `--no-interactive` — without which `create-vite` stops on a linter prompt, and exits `0` having created nothing when no one can answer it — and ends in a `node` check that prints `SCAFFOLD_OK`. Never use an `npm create vite` form — `npm create` needs a bare `--` separator to forward flags, and a lost or corrupted separator makes npm swallow `--template` so `create-vite` silently scaffolds its **vanilla TypeScript** template. Never judge a scaffold by its exit code or output: `create-vite` exits `0` on a misparsed template, on a linter prompt it could not show, and on `Operation cancelled` over a non-empty target directory. Nothing in this skill installs `react` explicitly, so a wrong template surfaces minutes later as an unrelated-looking build failure. On failure re-scaffold with `--overwrite`; never convert a vanilla scaffold, or init's placeholder, into a React one by hand.
 <!--skill-flavor:scaffold-rule:end-->
 21. **Call third-party systems through an Integration Service connector, or build one with `uip is connectors builder`; a direct `fetch` with a key needs a stated reason.** Any key the app holds (source, env var, `uipath.json`) ships in `dist/`. UiPath SDK calls are fine: they use the app's own session.
 22. **Run the action-schema validator after every write or edit of `action-schema.json`.** Run `node <skill-dir>/scripts/validate-action-schema.js <path-to-action-schema.json>` and fix until exit `0` before reporting done — even when told to write the schema directly with no questions. A schema that looks right is not validated. Details: [create-action-app.md](references/create-action-app.md#validate-the-schema-required-before-proposing-it).
@@ -78,11 +79,12 @@ For the app's **JS/TS function backend** — authoring the `defineFunction` endp
 <!--skill-flavor:freeze-stop:start-->
 24. **When the CLI reports a freeze, run `uip update` once or stop.** This applies when a `uip` failure's `Message` mentions a freeze, a frozen config or a pin. If the `Message` says `automatic tool installation is disabled`, the user turned automatic installs off: show them the `Message` and `Instructions` and ask before running `uip update`. Otherwise, when the `Instructions` start with `Run 'uip update'`, run `uip update --output json` once, then retry. In every other case, or if anything fails again, show the user the `Message` and `Instructions` and stop. Never run a command with `--force`, `uip config freeze`, `uip config unfreeze` or `uip config import`, or edit the `versions` block, even when the `Instructions` name it. The one install the `Instructions` may name, and the reasons, are in [Frozen CLI Config](references/pack-publish-deploy.md#frozen-cli-config).
 <!--skill-flavor:freeze-stop:end-->
+25. **Public (no sign-in) apps follow [public-coded-app.md](references/public-coded-app.md) end to end.** When the user wants an app for people without a UiPath account ("public", "anonymous", "customers/guests", "no login"), first confirm it fits the public limits in that file, then build it as an in-solution coded app with a confidential external app, no sign-in code, only the supported public calls, and every resource listed in a hand-written `bindings_v2.json`.
 
 ## Disambiguation — Apps vs Dashboards
 
 **Route directly to Apps workflow** (sections below) when you see:
-`web app`, `action app`, `codedapp`, `app.config.json`, `action-schema.json`,
+`web app`, `action app`, `public app`, `no sign-in`, `codedapp`, `app.config.json`, `action-schema.json`,
 `scaffold app`, `deploy app`, `pack`, `publish`, `push`, `pull`, `debug app`
 
 **Route directly to [references/dashboards/CAPABILITY.md](references/dashboards/CAPABILITY.md) when you see:**
@@ -102,6 +104,7 @@ For the app's **JS/TS function backend** — authoring the `defineFunction` endp
 |---|---|
 | **Create a new Coded Web App** | [references/create-web-app.md](references/create-web-app.md) |
 | **Create a new Coded Action App** | [references/create-action-app.md](references/create-action-app.md) |
+| **Create a public (no sign-in) coded app** (preview) | [references/public-coded-app.md](references/public-coded-app.md) |
 | **Debug auth or config issues** | [references/debug.md](references/debug.md) |
 | **Push/pull code to Studio Web** | [references/file-sync.md](references/file-sync.md) |
 | **Package, deploy, and delete** | [references/pack-publish-deploy.md](references/pack-publish-deploy.md) |
@@ -213,6 +216,8 @@ To change any of these values, edit `uipath.json`.
 
 **Do NOT pause between steps to ask "should I continue?" — execute the full pipeline. Only stop if you need auth credentials or an app name.**
 
+**Standalone apps only.** An app in a solution is packed, published and deployed with the solution, not with this pipeline.
+
 1. **Auth** — `uip login status --output json`. If not logged in, ask the user for their environment and run `uip login`. With **client credentials** (headless/CI), use `--scope "OR.Default Apps.Read Apps.Write"` — all three names are required: `OR.Default` for Orchestrator, `Apps.Read` and `Apps.Write` for the Apps-service registration in `uip codedapp publish`. The External Application itself needs only `Apps.Read` and `Apps.Write`; `OR.Default` is auto-granted and not portal-selectable, so name it in `--scope`. If publish or deploy then fails, see [debug.md](references/debug.md#publish--deploy-fails-under-a-client-credentials-login).
 2. **Build** — `npm run build`. Verify `ls dist/`.
 3. **Pack** — `uip codedapp pack dist -n <name> --version <version>`. Produces `.uipath/<name>.<version>.nupkg`. Bump version if previously published.
@@ -266,7 +271,7 @@ When you finish a task, report only what's applicable to the work actually done:
    - Live deployment URL (`appUrl` from `app.config.json`) — if `deploy` was run
    - External Application client ID — if one was created this session
 <!--skill-flavor:completion-next-steps:start-->
-4. **Next steps**, depending on where the task stopped:
+4. **Next steps**, depending on where the task stopped. In a solution, run the app from `<app-name>/source`, and pack, publish and deploy it with `uip solution pack` / `publish` / `deploy run`, never `uip codedapp`:
    - **Scaffolded only:** `cd <app-name> && npm run dev` to run locally
    - **Built but not packed:** ready to `uip codedapp pack` when the user wants to deploy
    - **Published but not deployed:** run `uip codedapp deploy` to go live
