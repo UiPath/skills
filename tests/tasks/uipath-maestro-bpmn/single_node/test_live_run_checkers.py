@@ -451,6 +451,24 @@ def test_bare_bpmn_without_project_fails(tmp_path, monkeypatch):
         CHECKERS["script_task_map"].main()
 
 
+ASSIGN_STEP = (
+    '<bpmn:task id="note"><bpmn:extensionElements><uipath:mapping version="v1">'
+    '<uipath:type value="BPMN.Variables" version="v1" />'
+    '<uipath:output name="note" type="string" source="=js:&quot;seen&quot;" var="note" custom="true" />'
+    "</uipath:mapping></bpmn:extensionElements></bpmn:task>"
+)
+
+
+@pytest.mark.parametrize("task", list(TASKS))
+def test_assign_step_is_allowed(task, tmp_path, monkeypatch):
+    project = _workspace(tmp_path, task, "nested")
+    bpmn = project / f"{TASKS[task][0]}.bpmn"
+    bpmn.write_text(bpmn.read_text().replace("</bpmn:process>", f"{ASSIGN_STEP}</bpmn:process>", 1))
+    monkeypatch.chdir(tmp_path)
+    _replay(monkeypatch, task, _runs(task))
+    CHECKERS[task].main()
+
+
 def test_second_process_is_not_run(tmp_path, monkeypatch):
     project = _workspace(tmp_path, "script_task_map", "nested")
     bpmn = project / "ScriptTaskMapDemo.bpmn"

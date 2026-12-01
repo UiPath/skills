@@ -21,7 +21,7 @@ from _shared.single_node_live import (  # noqa: E402
 
 NAME = "ScriptTaskFilterDemo"
 LIVE_RUN_DIR = Path("script-task-filter-live")
-NODES = {"startEvent", "scriptTask", "endEvent"}
+NODES = {"startEvent", "scriptTask", "task", "endEvent"}
 THRESHOLD = 100
 CUSTOMERS = ("acme", "globex", "initech", "umbrella", "hooli", "stark")
 

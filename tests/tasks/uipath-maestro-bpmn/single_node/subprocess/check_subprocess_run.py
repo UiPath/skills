@@ -22,7 +22,7 @@ from _shared.single_node_live import (  # noqa: E402
 
 NAME = "SubflowDemo"
 LIVE_RUN_DIR = Path("subflow-demo-live")
-NODES = {"startEvent", "subProcess", "scriptTask", "endEvent"}
+NODES = {"startEvent", "subProcess", "scriptTask", "task", "endEvent"}
 
 
 def pick_inputs(rng: random.Random) -> dict:

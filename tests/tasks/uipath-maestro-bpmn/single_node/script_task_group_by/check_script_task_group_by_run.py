@@ -22,7 +22,7 @@ from _shared.single_node_live import (  # noqa: E402
 
 NAME = "ScriptTaskGroupByDemo"
 LIVE_RUN_DIR = Path("script-task-group-by-live")
-NODES = {"startEvent", "scriptTask", "endEvent"}
+NODES = {"startEvent", "scriptTask", "task", "endEvent"}
 DEPARTMENTS = ("finance", "legal", "ops", "sales", "support", "research")
 PEOPLE = ("ana", "ben", "chen", "dara", "eli", "fay", "gus", "hana", "ivo")
 
