@@ -20,7 +20,7 @@ from _shared.single_node_live import (  # noqa: E402
 
 NAME = "ScriptTaskMapDemo"
 LIVE_RUN_DIR = Path("script-task-map-live")
-NODES = {"startEvent", "scriptTask", "endEvent"}
+NODES = {"startEvent", "scriptTask", "task", "endEvent"}
 
 
 def pick_inputs(rng: random.Random) -> dict:
