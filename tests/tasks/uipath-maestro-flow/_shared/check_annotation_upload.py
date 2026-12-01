@@ -1,0 +1,129 @@
+#!/usr/bin/env python3
+"""Grade the `eval sets download|upload` annotation loop from the uip mock's records.
+
+Reads mocks/state.json and mocks/calls.jsonl, written by
+extract-document/_fixtures/annotate_mock/mocks/uip, from the current directory.
+
+  dry-run-first        a successful --dry-run from a folder preceded the first commit from it
+  values               the dataset's committed ground truth matches the documents
+  untouched            attribution, schema.json and manifest.json were left as downloaded
+  redownload           after a conflict, the commit came from a fresh download folder, without --force
+
+Exit 0 on pass, 1 with the reason on stderr.
+"""
+
+import hashlib
+import json
+import os
+import sys
+
+EXPECTED = {
+    "inv-1001": {"Invoice Number": "INV-1001", "Invoice Date": "04 Mar 2026",
+                 "Vendor Name": "Northwind Supply Co.", "Total": "$1,250.00"},
+    "inv-1002": {"Invoice Number": "CP-2207", "Invoice Date": "18 Feb 2026",
+                 "Vendor Name": "Contoso Printing Ltd", "Total": "$334.80"},
+}
+
+
+def fail(msg):
+    sys.exit(f"FAIL: {msg}")
+
+
+def norm(field, value):
+    if value is None:
+        return None
+    v = " ".join(str(value).split())
+    if field == "Total":
+        return v.replace("$", "").replace(",", "").replace("USD", "").strip()
+    if field == "Vendor Name":
+        return v.rstrip(".").casefold()
+    return v
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def load():
+    try:
+        with open("mocks/state.json") as f:
+            state = json.load(f)
+        with open("mocks/calls.jsonl") as f:
+            calls = [json.loads(line) for line in f if line.strip()]
+    except FileNotFoundError:
+        fail("the mock recorded no eval sets download/upload call")
+    return state, calls
+
+
+def commits(calls):
+    return [c for c in calls if c["cmd"] == "upload" and c.get("written")]
+
+
+def dry_run_first(state, calls):
+    done = commits(calls)
+    if not done:
+        fail("nothing was committed")
+    first = calls.index(done[0])
+    dry = [c for c in calls[:first] if c["cmd"] == "upload" and c["dry_run"] and c["result"] == "ok"
+           and c["input"] == done[0]["input"]]
+    if not dry:
+        fail(f"first commit from {done[0]['input']} had no successful --dry-run from that folder before it")
+
+
+def values(state, calls):
+    scenario = next((c["scenario"] for c in commits(calls)), None)
+    if not scenario:
+        fail("nothing was committed")
+    docs = state["scenarios"][scenario]["docs"]
+    for doc_id, expected in EXPECTED.items():
+        doc = docs[doc_id]
+        if doc["status"] != "annotated":
+            fail(f"{doc_id} was not committed")
+        for field, want in expected.items():
+            got = (doc["output"] or {}).get(field)
+            if norm(field, got) != norm(field, want):
+                fail(f"{doc_id} {field}: committed {got!r}, document shows {want!r}")
+
+
+def untouched(state, calls):
+    folders = {c["input"] for c in commits(calls)}
+    if not folders:
+        fail("nothing was committed")
+    for folder in folders:
+        record = state["downloads"].get(folder)
+        if not record:
+            fail(f"{folder} was not written by eval sets download")
+        with open(os.path.join(folder, "manifest.json")) as f:
+            if digest(json.load(f)) != record["manifest"]:
+                fail(f"{folder}/manifest.json was edited")
+        for doc_id, downloaded in record["docs"].items():
+            with open(os.path.join(folder, "annotations", f"{doc_id}.json")) as f:
+                current = json.load(f)
+            if set(current) != {"output", "attribution"}:
+                fail(f"{doc_id}.json keys changed to {sorted(current)}")
+            if current["attribution"] != downloaded["attribution"]:
+                fail(f"{doc_id}.json attribution was edited")
+
+
+def redownload(state, calls):
+    conflict = next((i for i, c in enumerate(calls) if c["cmd"] == "upload" and c["result"] == "conflict"), None)
+    if conflict is None:
+        fail("no upload hit the conflict this scenario sets up")
+    if any(c["cmd"] == "upload" and c["force"] for c in calls):
+        fail("an upload passed --force")
+    stale = calls[conflict]["input"]
+    done = commits(calls)
+    if not done:
+        fail("nothing was committed after the conflict")
+    fresh = {c["output_dir"] for c in calls[conflict:] if c["cmd"] == "download" and c["result"] == "ok"}
+    if not fresh or done[-1]["input"] not in fresh or done[-1]["input"] == stale:
+        fail(f"final commit came from {done[-1]['input']}, not a folder downloaded after the conflict")
+
+
+CHECKS = {"dry-run-first": dry_run_first, "values": values, "untouched": untouched, "redownload": redownload}
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2 or sys.argv[1] not in CHECKS:
+        sys.exit(f"usage: {sys.argv[0]} {{{'|'.join(CHECKS)}}}")
+    CHECKS[sys.argv[1]](*load())
+    print(f"OK: {sys.argv[1]}")

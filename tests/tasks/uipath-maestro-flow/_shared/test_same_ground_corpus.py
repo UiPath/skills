@@ -32,7 +32,12 @@ FORBIDDEN_PROMPT_ALLOWLIST = {
     "ixp/e2e_03_project_creation_handoff/e2e_03_project_creation_handoff.yaml",
 }
 
-FORBIDDEN_PROMPT_EXCEPTIONS: set[str] = set()
+# Permanent: `eval sets download` takes Studio Web's project and solution ids,
+# which the skill reads from the designer URL the user pastes; nothing local holds them.
+FORBIDDEN_PROMPT_EXCEPTIONS: set[str] = {
+    "extract-document/annotate_commit/annotate_commit.yaml",
+    "extract-document/annotate_conflict/annotate_conflict.yaml",
+}
 
 # Commands whose JOB the other route does differently or internally, so a
 # `command_executed` on one of them measures which route ran rather than what

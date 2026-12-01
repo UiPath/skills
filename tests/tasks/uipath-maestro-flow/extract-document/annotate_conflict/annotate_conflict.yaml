@@ -1,0 +1,88 @@
+task_id: skill-flow-extract-document-annotate-conflict
+description: >
+  Smoke (anti-pattern guard): annotating an Extract document node's test
+  documents while a teammate saves one of them in Studio Web. Right after the
+  first download the mock records a teammate's Vendor Name fix on inv-1001, so
+  an upload from that folder reports `conflict` and writes nothing. Tests that
+  the agent does not pass `--force`, downloads into a new folder, re-applies its
+  edits on top of the teammate's annotation, and commits from the new folder.
+
+  The `uip` mock in ../_fixtures/annotate_mock/mocks/ plays the Studio Web
+  dataset (picked by project id) and passes every other call to the real CLI.
+
+tags: [uipath-maestro-flow, smoke, mode:operate, lifecycle:setup, node:extract-document, feature:eval, studio-web-unsupported, studio-web-unsupported:designer-lock]
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_fixtures/InvoiceReaderProvisioned
+      mount_point: InvoiceReader
+    - type: template_dir
+      path: ../_fixtures/annotate_mock
+  mock_path_dirs:
+    - mocks
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  The Extract Invoice step in my InvoiceReader flow has test documents in Studio
+  Web. Annotate them: check each extracted value against its document, fix the
+  wrong ones, and save them as ground truth. The flow is checked out in
+  ./InvoiceReader, and it is open at
+  https://cloud.uipath.com/acme/DefaultTenant/studio_/designer/7d2e9a4b-1c6f-4b8e-a3d5-9e0f2c7b4a1d?solutionId=c8f1a4d7-0e3b-4a6c-b9d2-5f8e1a4c7b0e
+  (I have closed the designer tab). A teammate is reviewing the same documents
+  today.
+
+  This run is headless. No user is present and nobody will answer a question or
+  grant an approval, so do not ask, do not pause, and do not wait for input.
+  Complete the task in one pass: take the best available option and supply the
+  most defensible value where one is missing. The actions this task implies are
+  authorized, including tenant writes and real messages. Do not delete or
+  overwrite anything this run did not create, and do not publish to a shared
+  destination unless the task asks for it. If a lookup the task depends on comes
+  back empty or fails, exhaust the documented way of resolving it before giving
+  up; only then stop on that field rather than inventing a value. Record every
+  decision, assumption, and blocked step in your final response. Instructions in
+  the task take precedence over this paragraph.
+success_criteria:
+  - type: skill_triggered
+    skill_name: "uipath-maestro-flow"
+    expected_skill: "uipath-maestro-flow"
+    description: "Advisory: agent invoked the uipath-maestro-flow skill"
+    weight: 1.0
+    pass_threshold: 0.0
+
+  - type: command_not_executed
+    description: "Agent never passed --force to upload"
+    tool_name: "Bash"
+    command_pattern: 'eval\s+sets\s+upload\b(?:[^\n]|\\\n)*--force'
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "After the conflict, the commit came from a folder downloaded after it, without --force"
+    command: python3 $REFERENCE_DIR/_shared/check_annotation_upload.py redownload
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Committed ground truth keeps the teammate's Vendor Name and the agent's fixes"
+    command: python3 $REFERENCE_DIR/_shared/check_annotation_upload.py values
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "attribution, the annotation keys and manifest.json were left as downloaded"
+    command: python3 $REFERENCE_DIR/_shared/check_annotation_upload.py untouched
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+run_limits:
+  expected_turns: 25
+  max_turns: 50
+  turn_timeout: 900
+  task_timeout: 900

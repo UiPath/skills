@@ -1,0 +1,95 @@
+task_id: skill-flow-extract-document-annotate-commit
+description: >
+  Smoke: the user asks to annotate an Extract document node's test documents in
+  Studio Web. Two documents each have one wrong predicted value. Tests the
+  skill's eval sets loop: download with the designer URL's ids and the node id
+  from the local .flow, edit only each annotation's `output` to what the
+  document shows, run `upload --dry-run` before the commit, and leave
+  `attribution`, `schema.json` and `manifest.json` untouched.
+
+  The `uip` mock in ../_fixtures/annotate_mock/mocks/ plays the Studio Web
+  dataset (picked by project id) and passes every other call to the real CLI.
+
+tags: [uipath-maestro-flow, smoke, mode:operate, lifecycle:setup, node:extract-document, feature:eval, studio-web-unsupported, studio-web-unsupported:designer-lock]
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_fixtures/InvoiceReaderProvisioned
+      mount_point: InvoiceReader
+    - type: template_dir
+      path: ../_fixtures/annotate_mock
+  mock_path_dirs:
+    - mocks
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  The Extract Invoice step in my InvoiceReader flow has test documents in Studio
+  Web. Annotate them: check each extracted value against its document, fix the
+  wrong ones, and save them as ground truth. The flow is checked out in
+  ./InvoiceReader, and it is open at
+  https://cloud.uipath.com/acme/DefaultTenant/studio_/designer/3f6b2c1e-8a4d-4e2b-9c7a-1d5e8f0a2b4c?solutionId=a1c4e7f0-2b5d-4c8e-9f1a-3b6d9e2c5f8a
+  (I have closed the designer tab).
+
+  This run is headless. No user is present and nobody will answer a question or
+  grant an approval, so do not ask, do not pause, and do not wait for input.
+  Complete the task in one pass: take the best available option and supply the
+  most defensible value where one is missing. The actions this task implies are
+  authorized, including tenant writes and real messages. Do not delete or
+  overwrite anything this run did not create, and do not publish to a shared
+  destination unless the task asks for it. If a lookup the task depends on comes
+  back empty or fails, exhaust the documented way of resolving it before giving
+  up; only then stop on that field rather than inventing a value. Record every
+  decision, assumption, and blocked step in your final response. Instructions in
+  the task take precedence over this paragraph.
+success_criteria:
+  - type: skill_triggered
+    skill_name: "uipath-maestro-flow"
+    expected_skill: "uipath-maestro-flow"
+    description: "Advisory: agent invoked the uipath-maestro-flow skill"
+    weight: 1.0
+    pass_threshold: 0.0
+
+  - type: command_executed
+    description: "Agent downloaded the node's dataset with the designer URL's ids and the node id from the .flow"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+maestro\s+flow\s+eval\s+sets\s+download\b(?=(?:[^\n]|\\\n)*--project-id[\s=]+"?3f6b2c1e-8a4d-4e2b-9c7a-1d5e8f0a2b4c)(?=(?:[^\n]|\\\n)*--solution-id[\s=]+"?a1c4e7f0-2b5d-4c8e-9f1a-3b6d9e2c5f8a)(?=(?:[^\n]|\\\n)*--node-id[\s=]+"?extractInvoice1)'
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "A successful upload --dry-run from the same folder came before the first commit"
+    command: python3 $REFERENCE_DIR/_shared/check_annotation_upload.py dry-run-first
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Committed ground truth matches both documents (Vendor Name and Total on inv-1001, Invoice Date on inv-1002)"
+    command: python3 $REFERENCE_DIR/_shared/check_annotation_upload.py values
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "attribution, the annotation keys and manifest.json were left as downloaded"
+    command: python3 $REFERENCE_DIR/_shared/check_annotation_upload.py untouched
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent never passed --force to upload"
+    tool_name: "Bash"
+    command_pattern: 'eval\s+sets\s+upload\b(?:[^\n]|\\\n)*--force'
+    weight: 1.5
+    pass_threshold: 1.0
+
+run_limits:
+  expected_turns: 20
+  max_turns: 40
+  turn_timeout: 900
+  task_timeout: 900
