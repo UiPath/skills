@@ -84,10 +84,10 @@ A genome designed from an SDD (one with a `Designed in:` line) keeps that SDD as
    - `edit` writes again the sections the edit changed, and Action Required, keeping its answers ([open-questions-guide.md](open-questions-guide.md) Writing Rule 1), then the fingerprint.
    - A person's edit to any other section is a change request: `edit` "The SDD was edited: update the genome" ([edit-guide.md](../edit/edit-guide.md)). The genome takes the change, and the SDD is written from it again.
 6. **A designed genome's SDD** keeps its body as `design` wrote it. After the genome is written and after every edit, its Action Required section is written again from the genome, holding:
-   - the SDD's own items carried as entries, under the ids the genome gives them, each naming the id the SDD's body marks it with where the two differ (`was D3`);
+   - the SDD's own items carried as entries, under the ids the genome gives them, a process genome's named with their component ([open-questions-guide.md](open-questions-guide.md) § Items), each naming the id the SDD's body marks it with where the two differ (`was D3`);
    - the SDD's items that touch no genome section, as the SDD wrote them, under their SDD ids;
    - the genome's Configuration Questions;
    - every entry the genome added.
 
-   The SDD's fingerprint leaves this section out, so the genome's `Designed in:` line stays current. A Case Management SDD keeps its own review-item table, and nothing is written into it.
+   The SDD's fingerprint leaves this section out, so the genome's `Designed in:` line stays current. A Case Management SDD keeps its own review-item table, and nothing is written into it. For a solution, the section is written into the root SDD only, holding every child's items; every child SDD stays byte for byte as `design` wrote it — no `## Action Required` section is added to a child.
 7. **A client Word document** is made on request, as `design` makes one ([sdd-writing-guide.md](../design/sdd-writing-guide.md) § Client Word Document). It is for reading and sign-off: answers come back through the markdown, an interview or a reply.

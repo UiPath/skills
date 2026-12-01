@@ -30,6 +30,18 @@
   Needs `@uipath/maestro-builder-sdk` 6.88.1 or later. Studio Web ships its own SDK: when `decompile` refuses one of these elements with "has no builder equivalent", tell the user that this Studio Web build cannot edit that element yet.
 <!--skill-flavor:sdk-palette-elements:end-->
 
+<!--skill-flavor:sdk-typed-element:start-->
+  Needs `@uipath/maestro-builder-sdk` 6.122.9 or later. Studio Web ships its own SDK: if a decompiled `Orchestrator.StartFlowProcess` `.activity()` has no `element`, tell the user that editing that node turns it into a call activity.
+<!--skill-flavor:sdk-typed-element:end-->
+
+<!--skill-flavor:sdk-variable-updates:start-->
+  Needs `@uipath/maestro-builder-sdk` 6.122.9 or later. Studio Web ships its own SDK, and an older one writes no `updateRows`: merge the edit (`bpmn.brownfield.merge`), which keeps the original's mapping on every node you did not edit, and do not compile the source bare.
+<!--skill-flavor:sdk-variable-updates:end-->
+
+<!--skill-flavor:sdk-no-message:start-->
+  Needs `@uipath/maestro-builder-sdk` 6.122.5 or later. Studio Web ships its own SDK: when a decompiled source carries `message: ''` instead of `message: NO_MESSAGE`, this Studio Web build compiles it to one nameless `Message_1` that `validate` rejects; tell the user that this Studio Web build cannot round-trip a message event with no message chosen yet. Do not invent a message name or drop `message` to get past it: either changes what the event waits for.
+<!--skill-flavor:sdk-no-message:end-->
+
 <!--skill-flavor:sdk-script-result:start-->
   Needs `@uipath/maestro-builder-sdk` 6.93.7 or later. Studio Web ships its own SDK, and an older `check` does not report it: read `=result.response` yourself.
 <!--skill-flavor:sdk-script-result:end-->
@@ -67,3 +79,7 @@
   Debug runs the open solution, so it starts the child project; before reporting that the pair
   works, read the child's returned values from the parent run (`debug-instances variables-all`).
 <!--skill-flavor:in-solution-debug:end-->
+
+<!--skill-flavor:sdk-check-baseline:start-->
+  Needs `@uipath/maestro-builder-sdk` 6.98.0 or later. Studio Web ships its own SDK and `uip`: when `check` refuses `--baseline` (a ConfigError naming `--baseline on bpmn check`, or `unknown option '--baseline'`), this Studio Web build does not have it yet. Run `check --source` without `--baseline` and fix only the errors on elements you changed. For a probable SDK defect, stop and tell the user, as above.
+<!--skill-flavor:sdk-check-baseline:end-->

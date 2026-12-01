@@ -135,6 +135,10 @@ make from syntax alone. Exact signatures remain in the generated API.
 
 ## Script tasks
 
+<!-- RULE:bpmn.script.compute-step -->
+- A new step whose job is computation (totalling or counting over a collection, filtering, combining several values, deciding) is a `.scriptTask()`, in any pattern or composition outside a draft skeleton (bare `.task()` only there).
+  `.task()` with `set` assigns or copies values (a per-item append, a status flag, one simple expression). The designer shows a `set` task as an Assign step, so a computation hidden in it is not visible as a Script step. Leave existing `.task()`/`set` steps in an imported file as they are.
+
 <!-- RULE:bpmn.script.result-response -->
 - A script task (`scriptVersion` v3, what `.scriptTask()` writes) returns its value and the runtime wraps it as `result.response`.
   Read it as `=result.response` for a scalar, or `=result.response.<field>` for one field of a returned object; never `=result.<field>`, which reads nothing.
@@ -302,8 +306,10 @@ make from syntax alone. Exact signatures remain in the generated API.
 - A job's output arguments are fields of `result`: map each one with `outputs` on the job node, as in `.executeApiWorkflow('greet', { process, folder, input, outputs: { message: '=result.message' } })`.
   The same `outputs` option reads an RPA process's (`.startProcess()`), an agent's (`.startAgent()`) and a waited-for agentic or case process's (`.startAgenticProcess()`, `.startCaseProcess()` without `async`) output arguments.
   These builders take no `outputRows`, and only `.startAgenticProcess()` / `.startCaseProcess()` take `async`: an older SDK drops either silently, a newer one refuses it (`BPMN_UNKNOWN_OPTION`).
-  `outputVar` (default `<id>_processResponse`) holds the job envelope, not the arguments; do not read an argument out of it with a `=js:` chain.
+  `outputVar` (default `<id>_processResponse`) holds the whole `result`, every output argument in one object; use it to pass them on together, and `outputs` for an argument a later node reads.
   The argument name is the workflow's own output argument, as the deployed process declares it; when no live run has shown it, say the mapping is unverified.
+  The source is an expression, not a key: a name that is not an identifier (`test-123`, a space, unicode) is read with brackets, `outputs: { test123: '=this["test-123"]' }`, which writes `source="=this[&quot;test-123&quot;]"`.
+  The expression holds the name exactly as declared, with no escaping (a TypeScript string literal still needs its own escapes); an empty name or one containing `"` or `]` cannot be mapped, so report it as unsupported. A bare `=result.test-123` is subtraction: it stores a wrong number (`27` when `result.test` is `150`) or leaves the variable empty, with no error.
 
 <!-- RULE:bpmn.http.manual -->
 - A plain HTTP call with no connection is `.http(id, { url, method, parameters, headers, body })` with no `connection`.
@@ -600,7 +606,8 @@ binding half, which is the same for every connector-backed node.
 
   ```bash
   uip maestro bpmn decompile <Project>/<Name>.bpmn -o <Name>.bpmn.ts --style nested
-  # edit <Name>.bpmn.ts, then run check --source until it is clean
+  # edit <Name>.bpmn.ts, then run check --source --baseline <Project>/<Name>.bpmn until no (edited) error is left
+  # (bpmn.brownfield.check-baseline)
   uip maestro bpmn merge <Name>.bpmn.ts --original <Project>/<Name>.bpmn
   ```
 
@@ -612,6 +619,30 @@ binding half, which is the same for every connector-backed node.
   Needs `@uipath/maestro-builder-sdk` 6.95.0 or later; on an older SDK `merge` stops with a ConfigError asking for an upgrade, so run the install command the ConfigError prints and merge again.
 <!--skill-flavor:brownfield-merge-form:end-->
   Then `refresh` and `validate` the target as in the validation loop; do not `format` it unless `refresh` or `validate` reports `BPMN_PARSE_ERROR` with `No diagrams found`, `MISSING_DI_SHAPE` or `MISSING_DI_EDGE`, or the target was a template or a process the user chose to replace (see `bpmn.brownfield.format`).
+
+<!-- RULE:bpmn.brownfield.check-baseline -->
+- Check only what you changed: pass the original `.bpmn` to `check` as `--baseline`.
+  Without it, `check` judges the whole process, so a defect the original already has on an element you did not touch fails every edit.
+  For instance, an import whose connector tasks name no connection gets one `INTSVC_CONNECTION_MISSING` error per task, and a one-word fix in a script task can never get a clean check.
+  With `--baseline`, `check` decompiles the original, checks it the same way, and marks each finding:
+
+  ```text
+  $ uip maestro bpmn check <Name>.bpmn.ts --source --baseline <Project>/<Name>.bpmn
+    ✗ [EXPR_UNDECLARED_REF] in scriptTask "Task_A" input: Expression references `vars.ghost`, ... (edited)
+    ⚠ [INTSVC_CONNECTION_MISSING] "Activity_x" (Intsvc.ActivityExecution) names no connection ... (pre-existing, not counted)
+  check: 1 error(s) in edited elements, 0 pre-existing SDK defect(s), 1 pre-existing warning(s).
+  ```
+
+  - **`(edited)`** (with `--output json`, `Origin: "edited"` under `Data.Diagnostics`; each finding's `NodeId` names its element): fix it. It is on an element you changed or added, or on an untouched element your edit broke (the original does not have it). A renamed element is a new element: its findings count. The exit code is 1 only while one is left.
+  - **`(pre-existing, not counted)`**: the original already has it, on an element you did not change. It is a warning. Leave it unless the user asked you to fix it.
+  - **`(pre-existing)` worded as a probable SDK defect** (`Class: "lowering"`): `compile` cannot write that element, so `merge` refuses too and the edit cannot be finished. Stop, do not edit the element to get around it, name the element, and tell the user it is a probable SDK defect to report at <https://github.com/UiPath/builder-sdk/issues>.
+  - **`CHECK_INCOMPLETE`**: check stopped at a refusal about the whole process (two elements with one id), so the rest was not judged. Fix that refusal first, even if the original has it, then check again.
+
+  "Unchanged" means the element builds the same from your source as from a fresh decompile of the original, payload included; wiring is not part of it. So keep line 1 of the `.bpmn.ts` (the decompile stamp): `check` decompiles the original with the options it records.
+  Pass the original, not a compiled baseline. On the first `check` of an unedited decompile, every finding is pre-existing, so run that one without `--baseline` when you need to see the original's own problems.
+<!--skill-flavor:sdk-check-baseline:start-->
+  Needs `@uipath/maestro-builder-sdk` 6.98.0 or later and a `uip` that declares `--baseline` on `bpmn check` (the release with UiPath/cli#6080). `error: unknown option '--baseline'` comes from `uip` itself: an older `uip` rejects the flag before it loads any SDK, so upgrade `uip`, not the SDK. Until then, run `check --source` without `--baseline` and fix only the errors on elements you changed. A `uip` that has it refuses an older SDK with a ConfigError naming `--baseline on bpmn check`: run the install command the ConfigError prints, then check again.
+<!--skill-flavor:sdk-check-baseline:end-->
 
 <!-- RULE:bpmn.brownfield.nested-style -->
 - `bpmn decompile --style nested` lifts an import's boundary events, gateways and event sub-processes into the nesting constructs, writes the top level in `flowMode('sequence')`, and prints why each region it left flat stayed flat; the lifted source is written only after it has been compiled and its graph verified identical to the flat form's. The flow ids the constructs imply are KEPT: each is pinned back with `.flowIds([{ source, target, id }])`, emitted once at the top of the chain, so the recompiled artifact carries the ids it arrived with. This is what makes the lift safe for brownfield editing — `uip maestro bpmn merge` keys every process child by id with no filter for kind, so renaming a flow made the merge treat it as new, delete the original along with its `BPMNEdge`, and leave an untouched gateway's `default` naming an id that no longer exists (`MISSING_CONDITION_EXPRESSION` at validate). Measured on a three-flow fixture, a no-edit round trip now merges back byte-identical. `--keep-flow-ids` confines the lift to regions whose ids already match the derived form, for source with no pin table.
@@ -662,6 +693,50 @@ binding half, which is the same for every connector-backed node.
   activity then decompiles to the round-trip form above and still fails `validate` with
   `CALL_ACTIVITY_NO_PAYLOAD`; to make it call a process, give it an
   `Orchestrator.Start*Process` type with a process binding.
+
+<!-- RULE:bpmn.brownfield.typed-element -->
+- A typed node whose task element differs from the registry's decompiles with `element`, e.g.
+  `.activity(id, 'Orchestrator.StartFlowProcess', { ..., element: 'bpmn:serviceTask' })`:
+  Studio Web writes that type as a `bpmn:serviceTask`, the registry as a `bpmn:callActivity`.
+  Keep `element` when you edit the node: without it, compile writes the registry's element
+  and the node changes kind in the merged file.
+
+<!--skill-flavor:sdk-typed-element:start-->
+  Needs `@uipath/maestro-builder-sdk` 6.122.9 or later; an older `decompile` writes no
+  `element`, so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest` and
+  decompile again.
+<!--skill-flavor:sdk-typed-element:end-->
+
+<!-- RULE:bpmn.brownfield.variable-updates -->
+- A node whose canvas "update variables" rows assign variables after it runs (a second
+  `uipath:mapping` after its payload) decompiles with `updateRows`, e.g.
+  `.scriptTask('sum', { script, updateRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:vars.sum.output.total', custom: true }] })`.
+  Keep the rows when you edit the node; change a row only when the user asked to change that
+  assignment. A header comment that starts `// VARIABLE UPDATES LEFT TO THE ORIGINAL` names
+  a node whose extra mapping the source cannot state; keep it, and merge the edit
+  (`bpmn.brownfield.merge`), which keeps that mapping from the original.
+
+<!--skill-flavor:sdk-variable-updates:start-->
+  Needs `@uipath/maestro-builder-sdk` 6.122.9 or later; an older `decompile` writes no
+  `updateRows` and no header note, so upgrade with
+  `npm install -g @uipath/maestro-builder-sdk@latest` and decompile again.
+<!--skill-flavor:sdk-variable-updates:end-->
+
+<!-- RULE:bpmn.brownfield.no-message -->
+- A message event with no message chosen (a bare `<bpmn:messageEventDefinition />`, as
+  Studio Web saves it on events that host a connector wait or call) decompiles as
+  `message: NO_MESSAGE`, imported from the SDK beside `bpmn`. Keep it: it compiles back
+  to the bare definition. Do not replace it with `message: ''`: a blank name is refused
+  with `BPMN_MESSAGE_NAME_EMPTY`, because it would declare a `bpmn:message` with no name,
+  which `validate` rejects (`EVENT_OBJECT_EMPTY_REQUIRED_FIELD`). To make the event wait
+  for or throw a named message, give it the name: `message: 'OrderPlaced'`.
+
+<!--skill-flavor:sdk-no-message:start-->
+  Needs `@uipath/maestro-builder-sdk` 6.122.5 or later; an older SDK decompiles the event
+  as `message: ''` and compiles that to one nameless `Message_1` shared by every such
+  event, which `validate` rejects. Upgrade with
+  `npm install -g @uipath/maestro-builder-sdk@latest` and decompile again.
+<!--skill-flavor:sdk-no-message:end-->
 
 <!-- RULE:bpmn.brownfield.format -->
 - Do not lay out a merged process again. `merge` keeps every shape and edge of the
@@ -717,9 +792,7 @@ binding half, which is the same for every connector-backed node.
   uip maestro bpmn refresh <project-dir> --output json   # `Demo/` here; needs its project.uiproj
   ```
 
-  `Data.WrittenFiles` names the files that were stale. Do not use the deprecated
-  `update-metadata`: it does not materialize `Intsvc.*` connection bindings, so a
-  package it wrote passes `validate` and faults at run time.
+  `Data.WrittenFiles` names the files that were stale.
 
   For `Demo.bpmn` with root start event `start`, `init` plus `refresh` write these
   values (other fields omitted):
