@@ -44,12 +44,20 @@ sync_locked() {
 # Take the CLI's own auth-file lock (`<file>.lock`, created exclusively; `uip`
 # holds it to refresh, save or log out), so a sync cannot undo a logout or a
 # tenant save that runs at the same time. Every read happens under the lock.
-# When `uip` holds it, skip this cycle; the next one retries.
+# When `uip` holds it, skip this cycle; the next one retries. Same rules as the
+# CLI (packages/filesystem/src/node.ts): a lock whose mtime is older than 15s
+# lost its holder (a live holder touches it every 5s) and is reclaimed, and a
+# lock is removed only by the owner whose id it holds.
+take_lock() { (set -C; echo "$owner" > "$lock") 2>/dev/null; }
 sync_once() {
   lock="$dst/.auth.lock"
-  (set -C; echo "seed-uipath-auth $$" > "$lock") 2>/dev/null || return 0
+  owner="seed-uipath-auth $$ $(date +%s)"
+  if ! take_lock; then
+    changed="$(date -r "$lock" +%s 2>/dev/null)" || return 0
+    [ $(( $(date +%s) - changed )) -gt 15 ] && rm -f "$lock" && take_lock || return 0
+  fi
   sync_locked || true
-  rm -f "$lock"
+  if [ "$(cat "$lock" 2>/dev/null)" = "$owner" ]; then rm -f "$lock"; fi
 }
 
 if [ "$mode" = sync-once ]; then

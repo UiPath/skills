@@ -144,6 +144,18 @@ def test_sync_waits_for_cli_lock(tmp_path):
     assert not (dst / ".auth").exists() and not lock.exists()
 
 
+def test_sync_reclaims_stale_lock(tmp_path):
+    # A `uip` killed while it held the lock stops touching it; after 15s it is abandoned.
+    src, dst = _seeded(tmp_path, "first")
+    (src / ".auth").write_text(_login("second"), encoding="utf-8")
+    lock = dst / ".auth.lock"
+    lock.write_text("dead-cli-owner", encoding="utf-8")
+    os.utime(lock, (time.time() - 16, time.time() - 16))
+    assert _run("--sync-once", src, dst).returncode == 0
+    assert _value(dst / ".auth", "UIPATH_ACCESS_TOKEN") == "second"
+    assert not lock.exists()
+
+
 def test_grader_token_rotation(tmp_path):
     sys.path.insert(0, str(REPO / "tests/tasks/uipath-maestro-bpmn/_shared"))
     import uip_auth
