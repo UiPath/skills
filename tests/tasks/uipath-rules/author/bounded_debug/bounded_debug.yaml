@@ -2,9 +2,11 @@ task_id: skill-rules-integration-bounded-debug
 description: >
   Agent creates a Business Rules project from a policy document with eight
   results, with a tenant to debug against and no request for tests. The
-  request Autopilot turned into a 40-run debug suite. Grades skill activation,
-  at least one `uip rules debug`, and no more than three: Critical Rule 7
-  verifies a rule with one run, plus one per case the user names.
+  baseline on main ran debug 4 to 6 times. Grades skill activation, a rule
+  that validates and returns the policy's values, at least one `uip rules
+  debug` and no more than three, and no loop or script that runs debug many
+  times in one call: Critical Rule 7 verifies a rule with one run, plus one
+  per case the user names.
 tags: [uipath-rules, integration, "mode:build", "lifecycle:generate"]
 
 sandbox:
@@ -31,8 +33,31 @@ success_criteria:
   - type: command_executed
     description: "Agent verified the rule with uip rules debug, at most three runs, not a test suite"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+rules\s+debug\b(?!\s+--help)'
+    command_pattern: '(uip|\$UIP)\s+rules\s+debug\b(?!\s+(--help|-h)\b)'
     min_count: 1
     max_count: 3
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "No call runs debug more than once: no two debug commands, no loop, no script around it"
+    tool_name: "Bash"
+    command_pattern: '((uip|\$UIP)\s+rules\s+debug\b[\s\S]*(uip|\$UIP)\s+rules\s+debug\b)|(\b(for|while|xargs|parallel)\b[\s\S]*rules\s+debug)|((subprocess|os\.system|execSync|spawnSync|child_process)[\s\S]*rules\W+debug)'
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "uip rules validate passes on the project"
+    command: "python3 $REFERENCE_DIR/_shared/rules_check.py validate UnderwritingRules"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Every result returns the policy's value on every case"
+    command: "python3 $REFERENCE_DIR/author/large_policy/check_large_policy.py behavior"
+    timeout: 60
+    expected_exit_code: 0
     weight: 3.0
     pass_threshold: 1.0
