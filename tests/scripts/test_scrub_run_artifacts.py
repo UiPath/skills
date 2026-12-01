@@ -366,19 +366,24 @@ def test_expected_ids_leave_out_a_skipped_task(tmp_path):
     assert out.returncode == 0, out.stderr
     assert out.stdout == "live\n"
     only_parked = _expected_raw(tmp_path, "task_id: parked\nskip: true\n")
+    assert only_parked.returncode == 0, only_parked.stderr  # a crash also prints nothing
     assert only_parked.stdout == ""  # no blank line for mapfile to keep
 
 
 def test_expected_ids_read_skip_like_coder_evals_boolean_field(tmp_path):
     # coder-eval's `skip: bool` is a lax Pydantic field: quoted "false" runs the task.
-    for value, runs in [('"false"', True), ('"no"', True), ("0", True), ('"True"', False), ('"yes"', False), ("1", False)]:
+    # `!!binary` loads as bytes, which Pydantic decodes as UTF-8 first: ZmFsc2U= is b"false", VFJVRQ== is b"TRUE".
+    cases = [('"false"', True), ('"no"', True), ("0", True), ('"True"', False), ('"yes"', False), ("1", False)]
+    cases += [("!!binary ZmFsc2U=", True), ("!!binary VFJVRQ==", False)]
+    for value, runs in cases:
         out = _expected_raw(tmp_path, f"task_id: t\nskip: {value}\n")
         assert out.returncode == 0, (value, out.stderr)
         assert out.stdout == ("t\n" if runs else ""), value
 
 
 def test_expected_ids_reject_a_skip_value_coder_eval_would_refuse(tmp_path):
-    for value in ['"maybe"', "2", "''", "null"]:
+    # !!binary /w== is b"\xff" (not UTF-8) and bm9wZQ== is b"nope": Pydantic refuses both.
+    for value in ['"maybe"', "2", "''", "null", "!!binary /w==", "!!binary bm9wZQ=="]:
         out = _expected_raw(tmp_path, f"task_id: t\nskip: {value}\n")
         assert out.returncode != 0, value
         assert "is not a boolean coder-eval accepts" in out.stderr, value

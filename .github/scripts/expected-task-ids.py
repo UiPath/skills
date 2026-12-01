@@ -29,6 +29,11 @@ def parse_skip(value: object, path: pathlib.Path) -> bool:
         return value
     if isinstance(value, (int, float)) and value in (0, 1):
         return bool(value)
+    if isinstance(value, bytes):  # YAML `!!binary`; Pydantic decodes it as UTF-8, then reads it as a str
+        try:
+            value = value.decode("utf-8")
+        except UnicodeDecodeError:
+            raise ValueError(f"{path}: `skip: {value!r}` is not a boolean coder-eval accepts") from None
     if isinstance(value, str) and value.lower() in _TRUE | _FALSE:
         return value.lower() in _TRUE
     raise ValueError(f"{path}: `skip: {value!r}` is not a boolean coder-eval accepts")

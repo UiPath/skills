@@ -121,6 +121,6 @@ def test_the_workflow_never_runs_skipped_tasks():
     # expects, because coder-eval skips them unless --include-skipped is passed
     # (a CLI flag only; the experiment YAML cannot set it). Check the code that
     # assembles the Linux `coder-eval run` arguments, not comments.
-    step = next(s for s in _linux_steps() if "args=(-e experiments/nightly.yaml)" in s.get("run", ""))
+    step = next(s for s in _linux_steps() if s.get("id") == "prep")
     code = [line for line in step["run"].splitlines() if not line.lstrip().startswith("#")]
     assert not [line for line in code if "include-skipped" in line or "include_skipped" in line]
