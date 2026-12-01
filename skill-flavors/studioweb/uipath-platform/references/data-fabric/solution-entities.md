@@ -1,5 +1,5 @@
 <!--skill-flavor:local-intro-target:start-->
-`uip df entities <verb> --local` authors a Data Fabric entity **into the
+`uip df entities <verb> --local` authors an entity **into the
 solution open in Studio Web**. Nothing exists on the platform until the
 solution deploys, so these commands touch no tenant.
 <!--skill-flavor:local-intro-target:end-->
@@ -9,9 +9,9 @@ uip df entities create Product --local            → part of the open solution;
 <!--skill-flavor:local-scope-default:start-->
 In Studio Web, when the open solution has an Entity project, or the user is
 building one, entity schema work for that solution uses `--local`. Do not
-create, update or delete tenant entities for it. Tenant stays right for an
-entity the user explicitly wants on the tenant, or one a project only
-references.
+create, update or delete Data Fabric entities for it. Data Fabric, at tenant
+level or in a folder, stays right for an entity the user explicitly wants
+there, or one a project only references.
 <!--skill-flavor:local-scope-default:end-->
 <!--skill-flavor:local-route-unscoped-row:start-->
 | "create an entity", "add a field to X", and the open solution has an Entity project | **`--local`**, this file |
@@ -21,9 +21,9 @@ references.
 <!--skill-flavor:local-route-ambiguous-row:end-->
 <!--skill-flavor:local-route-ask:start-->
 Ask only when the solution has no Entity project and nothing says where the
-entity lives: a tenant entity the user wanted in the solution is an orphan the
-solution will not manage, and a local entity the user wanted on the tenant does
-not exist until a deploy.
+entity lives: a Data Fabric entity the user wanted in the solution is an orphan
+the solution will not manage, and a solution entity the user wanted in Data
+Fabric does not exist until a deploy.
 <!--skill-flavor:local-route-ask:end-->
 <!--skill-flavor:local-commands-context:start-->
 They run against the solution open in Studio Web — there is no `.uipx` or
@@ -78,9 +78,9 @@ deploy; `flow validate` does not look at entities.
 <!--skill-flavor:local-validate-loop:end-->
 <!--skill-flavor:local-explicit-ask-rule:start-->
 7. **Solution entities stay local.** When the open solution has, or the user
-   is building, an Entity project, author its entities with `--local`. Use the
-   tenant only for an entity the user explicitly wants there, or one a project
-   only references.
+   is building, an Entity project, author its entities with `--local`. Use
+   Data Fabric only for an entity the user explicitly wants there, or one a
+   project only references.
 <!--skill-flavor:local-explicit-ask-rule:end-->
 <!--skill-flavor:flow-sdk-json-entity-node:start-->
 <!--skill-flavor:flow-sdk-json-entity-node:end-->

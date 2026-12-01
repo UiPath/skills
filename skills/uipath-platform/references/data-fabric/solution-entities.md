@@ -1,7 +1,7 @@
 # Solution Entities — authoring an entity into a solution
 
 <!--skill-flavor:local-intro-target:start-->
-`uip df entities <verb> --local` authors a Data Fabric entity **into a solution
+`uip df entities <verb> --local` authors an entity **into a solution
 on disk**. Nothing exists on the platform until the solution deploys, so these
 commands need no login and touch no tenant.
 <!--skill-flavor:local-intro-target:end-->
@@ -20,16 +20,23 @@ Everything else changes with it. Without `--local`, `get` / `update` / `delete`
 take an entity **id**; with `--local` they take the entity **name**, because
 nothing has an id until deploy.
 
-**Not a solution entity?** When the user wants the entity on the tenant, or it
+**Two kinds of entity.** A **solution entity** is authored with `--local` into
+an Entity project of a solution and exists only there until the solution
+deploys. A **Data Fabric entity** lives in Data Fabric, at tenant level or in
+a folder, and is worked on without `--local`. This file is about
+solution entities only.
+
+**Not a solution entity?** When the user wants the entity in Data Fabric, or it
 is one a project only references, leave this file: follow
-[`data-fabric.md`](data-fabric.md), Critical Rules first.
+[`data-fabric.md`](data-fabric.md), Critical Rules first. That file resolves
+tenant or folder scope.
 
 ---
 
 ## Which one does the request want?
 
 <!--skill-flavor:local-scope-default:start-->
-A local entity is part of a solution. Tenant is the default; use `--local` only
+A solution entity is part of a solution. Data Fabric is the default; use `--local` only
 when the user explicitly asks for the entity to live in, or ship with, a
 solution.
 <!--skill-flavor:local-scope-default:end-->
@@ -37,18 +44,18 @@ solution.
 | The user says | Use |
 |---|---|
 <!--skill-flavor:local-route-unscoped-row:start-->
-| "create an entity", "add a field to X" | tenant — [`data-fabric.md`](data-fabric.md) |
+| "create an entity", "add a field to X" | Data Fabric entity — [`data-fabric.md`](data-fabric.md) |
 <!--skill-flavor:local-route-unscoped-row:end-->
 | "add an entity to this solution", "the entity should ship with the solution" | **`--local`**, this file |
 <!--skill-flavor:local-route-ambiguous-row:start-->
 | "my flow needs a table", or a solution is open but nothing says where the entity lives | ambiguous — ask |
 <!--skill-flavor:local-route-ambiguous-row:end-->
-| "the flow reads Orders" and Orders is already in Data Fabric | tenant entity, referenced — see [Referenced entities](#referenced-entities-are-not-yours-to-edit) |
+| "the flow reads Orders" and Orders is already in Data Fabric | Data Fabric entity, referenced — see [Referenced entities](#referenced-entities-are-not-yours-to-edit) |
 
 <!--skill-flavor:local-route-ask:start-->
-Ask rather than guess either way: a tenant entity the user wanted in the
-solution is an orphan the solution will not manage, and a local entity the user
-wanted on the tenant does not exist until a deploy.
+Ask rather than guess either way: a Data Fabric entity the user wanted in the
+solution is an orphan the solution will not manage, and a solution entity the
+user wanted in Data Fabric does not exist until a deploy.
 <!--skill-flavor:local-route-ask:end-->
 
 ---
@@ -144,7 +151,7 @@ before the flag was `--local`. Filter on those, not on a `Local…` prefix.
 ## Authorable field types
 
 Field types, options, and the mapping from user words ("number", "text") to a
-type are shared with tenant entities — use
+type are shared with Data Fabric entities — use
 [`entity-schema.md` → Supported Field Types](entity-schema.md#supported-field-types)
 and its [UI-broken types](entity-schema.md#ui-broken-types--do-not-use) table.
 A local entity accepts that table with one difference:
@@ -178,10 +185,10 @@ FolderId: <any real GUID>                        → a live platform entity
 `entities list --local` reports this as `LocallyAuthored`. `update --local` and
 `delete --local` refuse a referenced entity, because editing its local copy
 would land an unreviewed schema change on a shared object at deploy —
-bypassing the `--yes --reason` gate the tenant path requires for exactly that
+bypassing the `--yes --reason` gate the Data Fabric path requires for exactly that
 reason.
 
-To change a referenced entity, use the tenant path in
+To change a referenced entity, use the Data Fabric path in
 [`data-fabric.md`](data-fabric.md) (`uip df entities update <id>`) or Data Fabric.
 
 ---
@@ -222,7 +229,7 @@ authored.
 **Builder SDK (`.flow.ts`, the Flow skill's default).** Name the entity, not its keys: `entity: { name: '<Name>' }` in the `dataFabric*` factory.
 `check` prints `uip maestro registry prepare --entity <Name>`; run it in the Flow project folder, where `check` and `compile` run and read `./.flow-sdk/resources.json`.
 It reads the solution as well as the tenant, records the entity's resource key and the placeholder folder key, and names the folder to pin with `folder:`.
-Do not look the entity up on the tenant yourself: it is not there until deploy.
+Do not look the entity up in Data Fabric yourself: it is not there until deploy.
 The `uipath-maestro-flow` skill covers this (Data Fabric, an entity the solution authors itself).
 
 <!--skill-flavor:flow-sdk-local-entity-keys:end-->
@@ -268,7 +275,7 @@ entity exists and the binding is missing. You should never reach it: `flow
 validate` reports the node as an error (`INLINE_ENTITY_UNBOUND`) naming the exact `node configure` to run — in a builder-SDK project, fix the `.flow.ts` instead, or the next `compile` reverts it —
 `flow pack` and `uip solution pack` run the same rule, and `flow debug` and `flow eval` raise the
 same message before packaging. Entities this solution only references, and
-tenant entities resolved at runtime, are not reported — they have no local
+Data Fabric entities resolved at runtime, are not reported — they have no local
 resource to bind to.
 
 ---
@@ -362,12 +369,12 @@ service carries extra per-field metadata that is **not** an edit. Do not
    lets `--project-name` be optional.
 3. **System fields cannot be removed or changed** — the commands refuse.
 4. **`delete --local` takes `--yes` but no `--reason`.** Nothing is deployed
-   and git is the audit trail; the tenant delete's reason has nowhere to go.
+   and git is the audit trail; the Data Fabric delete's reason has nowhere to go.
 5. **Removing a local field is not destructive** — no rows exist yet. The
-   tenant's `removeFields` gate does not apply.
+   Data Fabric `removeFields` gate does not apply.
 6. **No `--folder-key`.** A locally authored entity has no folder until deploy.
 <!--skill-flavor:local-explicit-ask-rule:start-->
 7. **Only on an explicit ask.** A local entity is part of a solution; create
    one only when the user asks for the entity to live in, or ship with, the
-   solution. Otherwise the tenant path is the default.
+   solution. Otherwise the Data Fabric path is the default.
 <!--skill-flavor:local-explicit-ask-rule:end-->
