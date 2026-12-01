@@ -9,7 +9,11 @@ description: >
   allowed: in Studio Web it is the flavor's verify step. Graded by
   `uip rules validate` and `uip rules format`, run by the grader, and,
   against the pristine fixture, that only that one cell changed and every
-  other element, shape, entry point and designer file is intact.
+  other element, the whole DMNDI diagram, every entry point and every file
+  of the pulled solution is intact. `edit/narrow_edit` makes the same kind
+  of one-cell edit on a CLI-scaffolded rule; this task adds what the
+  designer writes and an edit must keep: its ids, allowed values,
+  annotation, layout, `evals/`, `.project/` and solution files.
 tags: [uipath-rules, integration, "mode:build", "lifecycle:generate"]
 
 sandbox:
@@ -82,8 +86,9 @@ success_criteria:
     pass_threshold: 1.0
 
 pre_run:
-  # What is already on disk is not ours to delete; `solution_cleanup.py` says why.
-  - command: 'python3 _setup/solution_cleanup.py record'
+  # A fresh SolutionId, so a `rules debug` uploads this run's own solution, not the shared
+  # fixture's; `solution_cleanup.py` says why.
+  - command: 'python3 _setup/solution_cleanup.py rotate'
     timeout: 60
 
 # A `rules debug` uploads a Studio Web solution; delete the ones this run created.

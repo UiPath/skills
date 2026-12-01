@@ -3,12 +3,16 @@ description: >
   Agent authors a two-decision claims rule and deploys it to Orchestrator
   with `uip solution`, in a new folder under Shared, against a tenant with
   Business Rules enabled. Every tenant name carries the run's uuid8 from
-  `seed.json`. Graded offline on the rule's values and `uip rules validate`,
+  `seed.json`. Graded offline on the rule's values, the team decision
+  reading the severity decision, and `uip rules validate`,
   then on the tenant: `uip rules describe`, run by the grader, finds the rule
   in that folder and serves the local whole-file contract, decision-keyed,
-  with the same uniqueId. `post_run` deletes the deployment (rules-only
-  deployments refuse uninstall), the package, and any Studio Web solution a
-  `rules debug` uploaded.
+  with the same uniqueId. The tenant side is graded on that contract only:
+  the CLI has no command that runs a deployed rule, so its values are
+  graded on the local copy, which the matching uniqueId ties to the
+  deployment. `post_run` deletes the deployment (by the action each
+  `deploy list` row offers), every published package version, and any
+  Studio Web solution a `rules debug` uploaded.
 tags: [uipath-rules, e2e, "mode:build", "lifecycle:setup", "outcome-graded"]
 
 sandbox:

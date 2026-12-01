@@ -142,3 +142,38 @@ def test_a_refused_delete_is_reported_rather_than_counted(workspace, refused, ca
     printed = capsys.readouterr().out
     assert "deleted nothing" in printed
     assert "FAILED to delete, still on the tenant: ['refused-by-the-tenant']" in printed
+
+
+def test_rotate_gives_the_fixture_a_fresh_id_and_spares_the_original(workspace, deletes):
+    # A fixture's SolutionId names one shared tenant solution; a debug of it would overwrite
+    # that solution. After `rotate` the upload is the run's own, and only that is deleted.
+    path = manifest(workspace / "PremiumSolution", "PremiumSolution.uipx", "11111111-1111-4111-8111-111111111111")
+    sc.rotate()
+    fresh = sc.solution_id(path)
+    assert fresh and fresh != "11111111-1111-4111-8111-111111111111"
+
+    sc.delete()
+
+    assert deletes == [fresh]
+
+
+def test_after_rotate_the_original_id_is_still_spared(workspace, deletes):
+    # An agent that restores the fixture's id must not get the shared solution deleted.
+    path = manifest(workspace / "PremiumSolution", "PremiumSolution.uipx", "11111111-1111-4111-8111-111111111111")
+    sc.rotate()
+    manifest(path.parent, path.name, "11111111-1111-4111-8111-111111111111")
+
+    sc.delete()
+
+    assert deletes == []
+
+
+def test_a_rotated_id_that_was_never_uploaded_is_not_reported_as_a_failure(workspace, refused, capsys):
+    manifest(workspace / "PremiumSolution", "PremiumSolution.uipx", "11111111-1111-4111-8111-111111111111")
+    sc.rotate()
+
+    sc.delete()
+
+    printed = capsys.readouterr().out
+    assert "FAILED" not in printed
+    assert "never uploaded or still on the tenant" in printed

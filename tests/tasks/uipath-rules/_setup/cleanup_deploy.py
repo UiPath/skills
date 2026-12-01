@@ -3,9 +3,13 @@
 
 Never fails the run (exit 0): a leftover is reported, and tidied by hand.
 
-A rules-only deployment has no activation, so `deploy uninstall` refuses it (HTTP 400, 4007) and
-offers only `deploy delete`; delete is tried first, uninstall second. Deleting the deployment
-removes its folder. The package is deleted after; a run publishes one version of it.
+Each `deploy list` row names the one action its state allows in `Actions`
+(uipath-solution `activate-and-manage.md`, "Then Delete the Deployment Record"). `Uninstall`
+leaves an Uninstalled record, so it is followed by `deploy delete`; a rules-only deployment has no
+activation and offers `Delete` straight away. Deleting the deployment removes its folder.
+
+`packages list` reports only a package's `LatestVersion`, and an agent may publish more than one,
+so the newest version is deleted and the package listed again until none is left.
 """
 
 from __future__ import annotations
@@ -13,6 +17,9 @@ from __future__ import annotations
 import json
 import subprocess
 from pathlib import Path
+
+# A run publishes once or twice; more passes than this means the delete is not taking.
+VERSION_PASSES = 5
 
 
 def uip(*args: str) -> dict:
@@ -27,13 +34,40 @@ def uip(*args: str) -> dict:
         return {}
 
 
-def rows(envelope: dict, what: str, left: list[str]) -> list[dict]:
-    """The listing's rows; a listing that failed is reported, never read as "nothing to delete"."""
+def ok(*args: str) -> bool:
+    return uip(*args).get("Result") == "Success"
+
+
+def rows(envelope: dict, what: str, left: list[str]) -> list[dict] | None:
+    """The listing's rows; a listing that failed is reported (None), never read as "nothing to delete"."""
     if envelope.get("Result") != "Success":
         left.append(f"could not list {what}: {envelope.get('Message') or envelope.get('Instructions') or 'no answer'}")
-        return []
+        return None
     data = envelope.get("Data")
-    return data if isinstance(data, list) else []
+    return [row for row in data if isinstance(row, dict)] if isinstance(data, list) else []
+
+
+def remove_deployment(row: dict) -> bool:
+    name, actions = row.get("Name") or "", row.get("Actions") or []
+    if "Uninstall" in actions and not ok("solution", "deploy", "uninstall", name, "--yes"):
+        return False
+    if "Uninstall" in actions or "Delete" in actions:
+        return ok("solution", "deploy", "delete", name, "--yes")
+    return False
+
+
+def remove_packages(uuid8: str, left: list[str]) -> None:
+    for _ in range(VERSION_PASSES):
+        listed = rows(uip("solution", "packages", "list", "--name", uuid8), "packages", left)
+        ours = [p for p in listed or [] if uuid8 in (p.get("Name") or "") and p.get("LatestVersion")]
+        if not ours:
+            return
+        for package in ours:
+            name, version = package["Name"], package["LatestVersion"]
+            if not ok("solution", "packages", "delete", name, version, "--yes"):
+                left.append(f"package {name} {version}")
+                return
+    left.append(f"packages named with {uuid8} still listed after {VERSION_PASSES} passes")
 
 
 def main() -> None:
@@ -42,19 +76,13 @@ def main() -> None:
     except (OSError, ValueError, KeyError):
         print("no seed.json uuid8; deleting nothing")
         return
-    left = []
+    left: list[str] = []
     # Newest first by default, so this run's deployment is on the first page.
-    for deployment in rows(uip("solution", "deploy", "list", "--limit", "200"), "deployments", left):
-        name = deployment.get("Name") or ""
-        if uuid8 not in name and uuid8 not in (deployment.get("PackageName") or ""):
-            continue
-        if uip("solution", "deploy", "delete", name, "--yes").get("Result") != "Success" \
-                and uip("solution", "deploy", "uninstall", name, "--yes").get("Result") != "Success":
-            left.append(f"deployment {name}")
-    for package in rows(uip("solution", "packages", "list", "--name", uuid8), "packages", left):
-        name, version = package.get("Name") or "", package.get("LatestVersion") or ""
-        if uuid8 in name and version and uip("solution", "packages", "delete", name, version, "--yes").get("Result") != "Success":
-            left.append(f"package {name} {version}")
+    for row in rows(uip("solution", "deploy", "list", "--limit", "200"), "deployments", left) or []:
+        name = row.get("Name") or ""
+        if (uuid8 in name or uuid8 in (row.get("PackageName") or "")) and not remove_deployment(row):
+            left.append(f"deployment {name} (Actions {row.get('Actions')})")
+    remove_packages(uuid8, left)
     print(f"FAILED, may still be on the tenant: {left}" if left else f"deleted everything named with {uuid8}")
 
 
