@@ -1,0 +1,28 @@
+name: Required checks drift
+
+# Compares docs/REQUIRED-CHECKS.md § Current target set with the live `main` ruleset and fails on any difference
+# (docs/REQUIRED-CHECKS.md § Checking for drift). The contract guard only compares the table with the workflows, so
+# without this job the ruleset can fall behind the doc, or the doc behind a ruleset edited in the Rules UI, unnoticed.
+# Reading the ruleset needs only read access, so the job's own GITHUB_TOKEN is enough; applying it needs admin
+# (scripts/apply-required-checks.sh).
+on:
+  schedule:
+    - cron: '0 6 * * 1' # Mondays at 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    name: Required checks match the main ruleset
+    runs-on: uipath-ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Compare the documented set with the ruleset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./scripts/apply-required-checks.sh --check

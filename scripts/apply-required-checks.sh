@@ -85,10 +85,12 @@ fi
 
 COUNT=$(printf '%s\n' "$CONTEXTS" | wc -l | tr -d ' ')
 
-# Reading a ruleset needs admin on the repository. `--dry-run` is documented in
-# CLAUDE.md as the pre-PR preview, so it must still work for a contributor who
-# cannot read the live one — fall back to the skeleton below and say so. Every
-# path that actually PUTs requires the real thing.
+# Reading a ruleset needs read access to the repository; without admin, GitHub
+# leaves out `bypass_actors` (`--check` doesn't use it, and a PUT needs admin
+# anyway). `--dry-run` is documented in CLAUDE.md as the pre-PR preview, so it
+# must still work for a contributor who cannot read the live one — fall back to
+# the skeleton below and say so. Every path that actually PUTs requires the real
+# thing.
 if CURRENT=$(gh api "repos/$REPO/rulesets/$RULESET_ID" 2>/dev/null); then
   :
 elif [ "$DRY_RUN" -eq 1 ]; then

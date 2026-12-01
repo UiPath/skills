@@ -178,10 +178,15 @@ This table is machine-read. `scripts/parse-required-checks.py` is its only parse
 | `task/experiment gate unit tests` | `test-helpers.yml` |
 | `repo script checker unit tests` | `test-helpers.yml` |
 | `required-check contract guard` | `test-helpers.yml` |
-| `Skill activation gate` | `activation-gate.yml` (aggregator) |
 | `CLI verb gate` | `verb-gate.yml` (aggregator) |
+| `No new skill-lint errors` | `skill-lint.yml` |
 
-Deliberately **not** required: `Detect changed skills (CLI verb gate)` and `detect` in `activation-gate.yml`. Both are rolled up by their workflow's `!cancelled()` aggregator (Rule 3), so requiring them adds nothing.
+Deliberately **not** required:
+
+- `Detect changed skills (CLI verb gate)`. It is rolled up by `verb-gate.yml`'s `!cancelled()` aggregator (Rule 3), so requiring it adds nothing.
+- `Skill activation gate` (`activation-gate.yml`). It runs the activation eval on a model through Bedrock, so its result is model output (Rule 4) and depends on a paid API being up. The static checks above are the merge gate; the activation gate reports on the PR without blocking it. The two smoke tests are the only API-backed checks still required, and they are required today: dropping them is a separate decision.
+
+`No new skill-lint errors` fails only on errors and warnings the PR adds, compared with its merge base, so findings already on `main` never block a PR. It reads the internal linter with `PAT_LINTER`, a fine-grained token owned by @CarlesUIPath: renew it before it expires, or the check fails on every PR. The ruleset requires code-owner review, which covers a PR that edits `skill-lint.yml` to relax the check.
 
 ## Applying a change
 
@@ -211,20 +216,18 @@ Every test in `tests/scripts/test_required_checks_contract.py` reads this doc an
 - Delete a table row and its job in one PR: the contract guard stays green, the ruleset keeps waiting on a context that no longer reports, and **every PR blocks**.
 - Edit the ruleset in the Rules UI: the ruleset is right and this doc is fiction.
 
-Close the loop by hand, or from a scheduled job:
+`required-checks-drift.yml` closes the loop: every Monday it runs
 
 ```bash
 ./scripts/apply-required-checks.sh --check   # exits non-zero on any doc/ruleset difference
 ```
 
-Reading a ruleset needs admin on the repository, which the default `GITHUB_TOKEN` does not have — wiring `--check` to a `schedule:` trigger requires a PAT in a secret. Until that exists, run it after any change to the table above.
+and fails on any difference. Run it by hand too after any change to the table above. Reading the ruleset needs only read access to the repository (GitHub then leaves out `bypass_actors`, which `--check` doesn't use), so the workflow's own `GITHUB_TOKEN` is enough. Applying the ruleset still needs admin.
 
 ## Open items
 
 - **`release/*` has no required checks.** The ruleset condition is `["~DEFAULT_BRANCH"]`, so ~92 release-branch PRs per quarter (mostly cherry-picks — where a stale conflict resolution most easily breaks a checker) merge on review alone. Fix by extending the condition to `["~DEFAULT_BRANCH", "refs/heads/release/*"]`; `apply-required-checks.sh --with-release-branches` emits that payload.
 - **`strict_required_status_checks_policy` is `false`.** Branches may merge green against a stale base. Leave it off while `Run skill smoke tests` (p95 22 min) is required — forcing re-runs on base drift would serialize the merge queue.
 - **`Validate task schema (advisory)` is not requirable yet.** It is `continue-on-error` by design and validates the whole task tree, so pre-existing drift shows red on unrelated PRs. Clean the tree, then drop `continue-on-error` and the `(advisory)` suffix.
-- **`No new skill-lint errors` is not requirable yet.** It now fails on new errors and warnings (`--fail-on warning` in `skill-lint.yml`), and `Post the skill-lint result on the PR` only writes the PR comment. To promote it: once a week or two of PRs show no false alarms, add the context to § Current target set. Before requiring it, confirm the ruleset requires code-owner review, since a PR that edits the workflow can relax it. `PAT_LINTER`, the token that reads the internal linter, is a fine-grained token owned by @CarlesUIPath; renew it before it expires, or the check fails on every PR.
-- **`--check` is not scheduled.** See § Checking for drift — it needs an admin-scoped token to read the ruleset from CI.
 - **`validate-skill-flavors.yml` is the only required workflow on GitHub-hosted runners.** Every other one is `uipath-ubuntu-latest`. Dropping its `paths:` filter (Rule 1) puts a ~52s node build on billed minutes for every PR, doc-only ones included. Accepted on purpose: the build is what ships to consumers and the 28-entry path list it replaced went stale each time an input was added. Move it to the self-hosted pool once that pool is verified to carry `rg` and `sha512sum`.
 - **Three rulesets overlap.** `Merge rule` (`14273765`) and `Require PR` (`13681075`) duplicate the `main` ruleset's `pull_request` rule. `Merge rule` returns an empty ref filter from the API — confirm its scope in the Rules UI before folding it in.

@@ -6,8 +6,8 @@ name: skill-lint
 #
 # New errors and warnings fail the check (`--fail-on warning` below) and are annotated and listed; info and
 # report-only (shadow) findings never do. Findings already on the merge base never fail it, even in a file the PR
-# edits. A config error or a linter crash also fails it. The check is not required yet: see
-# docs/REQUIRED-CHECKS.md § Open items.
+# edits. A config error or a linter crash also fails it. It is a required check: see
+# docs/REQUIRED-CHECKS.md § Current target set.
 #
 # Access: PAT_LINTER, a fine-grained token with read-only Contents on UiPath/skill-linter and nothing else, reads
 # the internal linter. GitHub gives no secrets to fork PRs, so those are skipped, as in claude-pr-review.yml and
