@@ -113,6 +113,53 @@ Ask and offer either upload now with the user's acknowledgement, or pass `--solu
 
 After authoring, list the evaluator and eval set and read the generated JSON. Confirm the evaluator has the requested `evaluatorTypeId`, the set contains its generated file reference, and the entry point matches the flow.
 
+## Annotating an Extract document node's test documents
+
+When the user asks to annotate, label, or confirm the values of an Extract document node's test documents, write the ground truth its evaluations score against with `eval sets download`, edit, then `eval sets upload`. These read and write the node's dataset in Studio Web, not project files, so they take no `--path`. If `uip maestro flow eval sets --help --output json` lists no `download`, the installed CLI predates them: tell the user to update `uip`, and stop.
+
+```bash
+uip maestro flow eval sets download --project-id <project-id> --solution-id <solution-id> \
+  --node-id <node-id> --output-dir ./dataset --output json
+```
+
+<!--skill-flavor:eval-annotate-ids:start-->
+Run `uip login` first. Take `<project-id>` and `<solution-id>` from the Studio Web designer URL, `.../designer/<project-id>?solutionId=<solution-id>`; ask for it when they are not in the request. They are Studio Web's ids, not the local `.uipx` `SolutionId`. `<node-id>` is the Extract document step's id in the `.flow`.
+<!--skill-flavor:eval-annotate-ids:end-->
+
+`--output-dir` must not exist or be empty. The folder holds:
+
+| Path | What it is |
+|---|---|
+| `annotations/<documentId>.json` | `{output, attribution}`: edit `output`, the values the document should yield. A document not annotated yet starts from its last prediction. `attribution` (where each value sits in the document) is context only; upload ignores it |
+| `schema.json` | The node's schema; every `output` must follow it |
+| `documents/<documentId>.<ext>` | The document itself |
+| `digitization/<documentId>/` | `text.txt` and `dom.json` from its last extraction run, to read values from |
+| `manifest.json` | What was downloaded; upload compares against it. Do not edit it |
+
+`Data.Warnings` names each document missing a digitization (no extraction run yet) or a document file. Read the values from the document and its digitization. Change values only: keep every key and the shape the file came with, and format each value as the document shows it. Leave a document you did not check untouched; an unedited annotation uploads nothing.
+
+Always run `--dry-run` first and read `Data.Documents`: one row per document, with `Action` and, for a commit, the `Changed` JSON pointers. Then upload. That commits the edited documents as ground truth, the same as saving in the annotation editor. When the request was only to propose values, show the dry run and ask before uploading.
+
+```bash
+uip maestro flow eval sets upload --input ./dataset --dry-run --output json
+uip maestro flow eval sets upload --input ./dataset --output json
+```
+
+Upload writes nothing when any document is refused or in conflict:
+
+| `Action` / failure | Meaning | Do |
+|---|---|---|
+| `refused` | `output` breaks `schema.json` or holds no values (`Reason` names the field), or the document was saved in the full annotation editor, which upload can't update yet | Fix the file; for the editor case, leave that document unedited and tell the user |
+| `conflict` | Its ground truth changed in Studio Web since the download, or someone has an unsaved draft | Download into a new folder and re-apply the edits. Pass `--force` only when the user says to overwrite their work |
+| `The project is locked in Studio Web` | The project is open in a designer tab | See below |
+| `Data.ManifestRefreshed: false` | Saved, but `manifest.json` was not updated | Do not upload from this folder again; download into a new one first |
+
+<!--skill-flavor:eval-annotate-lock:start-->
+A designer tab holds the project's lock; ask the user to close it, then upload again. Never take the lock over.
+<!--skill-flavor:eval-annotate-lock:end-->
+
+After a write, tell the user to reload the dataset in any open Studio Web tab before editing it there.
+
 ## Evidence boundary
 
 A score is evidence about this flow's output on these inputs under these evaluators, not evidence that the flow is correct. An `llm-judge-output` score has model variance; one run moving a point or two is noise. Compare runs rather than reading one, and name the eval set and evaluator behind every reported number.
