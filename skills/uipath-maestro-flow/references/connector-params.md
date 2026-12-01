@@ -256,7 +256,7 @@ Lookup fields store ids, not display names. If marked LOOKUP, author its helper 
 channel: lookup(SendMessageToUser, 'channel').byRealName('Ada Lovelace')
 ```
 
-A lookup over a fixed vocabulary can be empty on a connection: Slack's `available_tokens` holds no record on a bot-token connection. When prepare reports that collection exhausted with 0 records, write the vocabulary value the task names as a plain string (`send_as: 'user'`, or `send_as: 'bot'` when it names none) and keep the field; `check` then warns about the literal and the flow compiles. Do not drop a required field, and do not do this for a collection that holds records.
+A lookup over a fixed vocabulary can be empty on a connection: Slack's `available_tokens` holds no record on a bot-token connection. When `prepare` reports that collection exhausted with 0 records, write the vocabulary value the task names as a literal (`send_as: 'user'`, or `send_as: 'bot'` when it names none) and keep the field; `check` warns (`LOOKUP_LITERAL_ID`) and `compile` passes. Do not drop a required field, and do not do this for a collection that holds records.
 
 Slack omits `profile.email` unless the connection's app may read emails, so `.byEmail(…)` can match no one; prefer `.byRealName(…)` or `.byId(…)`. When prepare says `none carries '<field>'` (an SDK with builder-sdk#2096), the value is not wrong: search by a field the message lists after `Search by`. A real name need not be unique; prepare takes the first exact match without warning, so use `.byId(…)` when two users may share it.
 
