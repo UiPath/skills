@@ -44,6 +44,9 @@ initial_prompt: |
   - The team is Specialist for High severity, Fast track for Medium severity
     on a Gold policy, and Standard otherwise.
 
+  Make severity and team separate decisions, with the team decided from the
+  severity, so callers can read each one.
+
   Name everything else you create on the tenant with the same prefix. Do not
   ask for confirmation.
 
