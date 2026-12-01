@@ -50,7 +50,7 @@ reference:
 #     --connection-id <SHARED_FLOW_SLACK_CONNECTION_ID> --output json
 # The ids assume the is-sandboxes workspace. The connection check reads the
 # Slack connection of Shared/uipath-maestro-flow from the tenant at grade time,
-# because its id differs on each tenant (849e85d8 is the alpha codereval id).
+# because its id differs on each tenant.
 initial_prompt: |
   Create a UiPath Maestro BPMN process to create a Slack group direct message
   between Coder Evals, IS-sandboxes@uipath.com and E2E-Testing.

@@ -490,8 +490,8 @@ def run_debug(
     overwrite_rotations = 0
     rotated_solution_ids: list[str] = []
     # `max_attempts` starts at the transient allowance and is extended by one
-    # for an unreadable-outputs retry (see _VARIABLES_UNREADABLE_ATTEMPTS): that
-    # retry has its own allowance, never the 5xx/RetryLater one. The deadline
+    # for an unreadable-outputs, overwrite-rotation or upload-guard retry: each
+    # has its own allowance, never the 5xx/RetryLater one. The deadline
     # below still bounds every attempt, so the criterion budget holds.
     max_attempts = attempts
     attempt = 0
