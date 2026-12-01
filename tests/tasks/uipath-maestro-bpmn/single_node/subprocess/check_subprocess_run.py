@@ -17,7 +17,7 @@ from _shared.bpmn_live import (  # noqa: E402
     BPMN_NS, CheckFailure, DebugRetry, element_output_records, q, require_clean_run, run_debug,
 )
 from _shared.single_node_live import (  # noqa: E402
-    end_output, evidence, executions, prepare, report, require_completed_type, tenant_calls,
+    end_output, evidence, executions, prepare, report, require_completed_type, run, tenant_calls,
 )
 
 NAME = "SubflowDemo"
@@ -82,7 +82,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except CheckFailure as error:
-        raise SystemExit(f"FAIL: {error}") from error
+    run(main)

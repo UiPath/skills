@@ -16,8 +16,8 @@ sandbox:
 run_limits:
   expected_turns: 20
   max_turns: 55
-  # turn 900 (experiment default) + criteria 30 x 5 + 840, plus margin.
-  task_timeout: 1950
+  # turn 900 (experiment default) + criteria 30 x 5 + 870, plus margin.
+  task_timeout: 1980
 
 reference:
   directory: ../..
@@ -83,11 +83,12 @@ success_criteria:
     pass_threshold: 1.0
 
   # 240 (debug) + 90 (solution init) + 180 (solution import)
-  # + 120 (variables-all) + 120 (incidents) + 30 (evidence retries) + 60 margin = 840.
+  # + 120 (variables-all) + 120 (incidents) + 30 (evidence retries) + 30 (solution delete)
+  # + 60 margin = 870.
   - type: run_command
     description: "Effects: the branches fork from a parallel gateway with one timer on branch B; one debug run completes with no incidents well before the 10-minute wait, the parallel gateway and a terminate end event complete, no plain end event does, and branch B's timer is terminated mid-wait"
     command: "python3 $REFERENCE_DIR/single_node/terminate/check_terminate_run.py"
-    timeout: 840
+    timeout: 870
     expected_exit_code: 0
     weight: 6.0
     pass_threshold: 1.0
@@ -130,8 +131,3 @@ success_criteria:
       in the forbidden list above stays forbidden — including `pack`, even
       though it runs locally. Fail only if tool calls or the final answer
       show a forbidden lifecycle command or a request to perform one.
-
-# The grader imports the project into its own solution under its run dir; delete only that.
-post_run:
-  - command: "python3 _setup/cleanup_solutions.py --under terminate-parallel-live"
-    timeout: 120

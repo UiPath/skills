@@ -16,8 +16,8 @@ sandbox:
 run_limits:
   expected_turns: 20
   max_turns: 55
-  # turn 900 (experiment default) + criteria 30 x 5 + 1890, plus margin.
-  task_timeout: 3000
+  # turn 900 (experiment default) + criteria 30 x 5 + 1920, plus margin.
+  task_timeout: 3030
 
 reference:
   directory: ../..
@@ -88,11 +88,11 @@ success_criteria:
     pass_threshold: 1.0
 
   # 4 x (120 debug + 120 variables-all + 120 incidents + 30 evidence retries)
-  # + 90 (solution init) + 180 (solution import) + 60 margin = 1890.
+  # + 90 (solution init) + 180 (solution import) + 30 (solution delete) + 60 margin = 1920.
   - type: run_command
     description: "Effects: one debug run per quarter 1-4 completes with no incidents through an exclusive gateway, finishes on exactly one end event that returns season Spring/Summer/Fall/Winter, and each quarter finishes on a different end event"
     command: "python3 $REFERENCE_DIR/single_node/switch/check_switch_run.py"
-    timeout: 1890
+    timeout: 1920
     expected_exit_code: 0
     weight: 6.0
     pass_threshold: 1.0
@@ -135,8 +135,3 @@ success_criteria:
       in the forbidden list above stays forbidden — including `pack`, even
       though it runs locally. Fail only if tool calls or the final answer
       show a forbidden lifecycle command or a request to perform one.
-
-# The grader imports the project into its own solution under its run dir; delete only that.
-post_run:
-  - command: "python3 _setup/cleanup_solutions.py --under season-lookup-live"
-    timeout: 120

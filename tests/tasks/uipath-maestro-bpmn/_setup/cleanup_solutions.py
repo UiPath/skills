@@ -2,9 +2,9 @@
 """Delete Studio Web solutions uploaded by ``uip maestro bpmn debug`` during a task.
 
 Wired in via ``post_run`` in BPMN e2e task YAMLs. Runs from the sandbox CWD
-after evaluation completes; finds every ``.uipx`` file under it (or under
-``--under <dir>``), reads ``SolutionId``, and best-effort deletes each via
-``uip solution delete``. ``.uipx`` files without a ``SolutionId`` are skipped.
+after evaluation completes; finds every ``.uipx`` file under it, reads
+``SolutionId``, and best-effort deletes each via ``uip solution delete``.
+``.uipx`` files without a ``SolutionId`` are skipped.
 
 Cleanup policy is controlled by the ``BPMN_E2E_CLEANUP`` env var:
 
@@ -23,7 +23,6 @@ informational only), so this script always exits 0.
 
 from __future__ import annotations
 
-import argparse
 import glob
 import json
 import logging
@@ -49,29 +48,10 @@ def _resolve_policy() -> str:
     return policy
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Delete Studio Web solutions a BPMN task uploaded.")
-    parser.add_argument(
-        "--under",
-        help="only read .uipx files under this directory: a grader's own run dir, so a "
-        "manifest elsewhere in the agent's workspace is never deleted. A symlinked root "
-        "reads nothing, and links below it are not followed",
-    )
-    args = parser.parse_args(argv)
-    if args.under:
-        if os.path.islink(args.under) or not os.path.isdir(args.under):
-            logger.info("%s is not a real directory; nothing to do.", args.under)
-            return 0
-        paths = [
-            os.path.join(folder, name)
-            for folder, _dirs, names in os.walk(args.under)
-            for name in names
-            if name.endswith(".uipx") and not os.path.islink(os.path.join(folder, name))
-        ]
-    else:
-        paths = glob.glob("**/*.uipx", recursive=True)
+def main() -> int:
+    paths = glob.glob("**/*.uipx", recursive=True)
     if not paths:
-        logger.info("no .uipx files under %s; nothing to do.", args.under or "cwd")
+        logger.info("no .uipx files under cwd; nothing to do.")
         return 0
 
     policy = _resolve_policy()
