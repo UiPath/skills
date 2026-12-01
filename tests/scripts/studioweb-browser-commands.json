@@ -407,7 +407,18 @@
     }
   },
   "uipath-functions": {
-    "allow": [],
+    "allow": [
+      {
+        "file": "references/js/deployment-guide.md",
+        "command": "extension submit",
+        "reason": "The community Maestro node section names `uip extension submit` and `validate` to say which policy copy they check. A community node is submitted through the desktop CLI and `gh`, not from Studio Web."
+      },
+      {
+        "file": "references/js/deployment-guide.md",
+        "command": "extension validate",
+        "reason": "The community Maestro node section names `uip extension submit` and `validate` to say which policy copy they check. A community node is submitted through the desktop CLI and `gh`, not from Studio Web."
+      }
+    ],
     "ceiling": {
       "codedagent new": 1,
       "codedagent push": 1,
@@ -451,8 +462,8 @@
       "gov access-policy get": 12,
       "gov access-policy list": 12,
       "gov access-policy update": 3,
-      "gov aops-policy": 14,
-      "gov aops-policy create": 6,
+      "gov aops-policy": 13,
+      "gov aops-policy create": 5,
       "gov aops-policy delete": 4,
       "gov aops-policy deployed-policy get": 8,
       "gov aops-policy deployed-policy list": 6,
@@ -461,8 +472,8 @@
       "gov aops-policy deployment group delete": 3,
       "gov aops-policy deployment group get": 5,
       "gov aops-policy deployment group list": 4,
-      "gov aops-policy deployment tenant configure": 4,
-      "gov aops-policy deployment tenant get": 10,
+      "gov aops-policy deployment tenant configure": 3,
+      "gov aops-policy deployment tenant get": 9,
       "gov aops-policy deployment tenant list": 6,
       "gov aops-policy deployment tenant remove": 3,
       "gov aops-policy deployment user configure": 3,
@@ -474,22 +485,22 @@
       "gov aops-policy list": 10,
       "gov aops-policy product get": 3,
       "gov aops-policy product list": 9,
-      "gov aops-policy template get": 9,
+      "gov aops-policy template get": 7,
       "gov aops-policy template list": 9,
       "gov aops-policy update": 4,
       "gov compliance-packs": 2,
-      "gov compliance-packs catalog get": 5,
-      "gov compliance-packs catalog list": 3,
+      "gov compliance-packs catalog get": 8,
+      "gov compliance-packs catalog list": 2,
+      "gov compliance-packs state": 6,
       "gov compliance-packs state coverage": 6,
       "gov compliance-packs state disable": 2,
       "gov compliance-packs state enable": 5,
-      "gov compliance-packs state get": 7,
+      "gov compliance-packs state get": 6,
       "gov compliance-packs state list": 3,
-      "gov compliance-packs state restore": 2,
-      "login": 51,
-      "login status": 49,
-      "login tenant list": 5,
-      "login tenant set": 3
+      "login": 50,
+      "login status": 50,
+      "login tenant list": 3,
+      "login tenant set": 4
     }
   },
   "uipath-human-in-the-loop": {
