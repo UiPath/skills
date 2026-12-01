@@ -508,7 +508,9 @@ make from syntax alone. Exact signatures remain in the generated API.
   map each row with
   `.outputs({ <parent variable>: '=<child variable>' })`. When the SDD says `No`
   and still lists rows, keep the `No` and tell the user those variables are
-  never set.
+  never set. A child case left unresolved (`.unresolved('case-management')`)
+  takes no `completion`: leave it out and tell the user which choice the SDD
+  asked for.
 
 <!-- RULE:case.task-completion.cli -->
 - `completion` needs an SDK and a `uip` that both know it: SDK X.Y.Z or later
