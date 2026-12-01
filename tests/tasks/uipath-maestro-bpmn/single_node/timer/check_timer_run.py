@@ -20,7 +20,7 @@ from _shared.single_node_live import duration_seconds, evidence, prepare, tenant
 
 NAME = "TimerWait"
 LIVE_RUN_DIR = Path("timer-wait-live")
-NODES = {"startEvent", "intermediateCatchEvent", "endEvent"}
+NODES = {"startEvent", "intermediateCatchEvent", "task", "endEvent"}
 EXPECTED_SECONDS = 20
 TOLERANCE_SECONDS = 1.0
 
