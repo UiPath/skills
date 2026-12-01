@@ -117,7 +117,7 @@ Every name a table reads needs a requirement edge to the element that declares i
 
 One element per edge, each with its own `id`. A name read without an edge is `DMN_MISSING_REQUIREMENT`; an edge to an element that is not there is `DMN_DANGLING_REQUIREMENT`. A knowledge model that calls another one carries a `knowledgeRequirement` of its own.
 
-The graph must be acyclic. Two decisions that each require the other cannot be evaluated, and neither can a longer loop.
+The graph must be acyclic. Two decisions that each require the other cannot be evaluated, and neither can a longer loop. `validate` reports each decision on a loop as `DMN_REQUIREMENT_CYCLE`.
 
 ## Ids, names and labels
 
@@ -221,7 +221,7 @@ And the decision that calls it:
 </decision>
 ```
 
-- **Always write the `<variable>`.** The engine rejects a knowledge model without one, and nothing in `validate` catches it — the rule fails at run time instead. Give it the model's own name, and the function's return type as `typeRef`. Without one, `validate` warns `DMN_FUNCTION_RESULT_TYPE_MISSING`.
+- **Always write the `<variable>`.** The engine rejects a knowledge model without one, and `validate` reports it as `DMN_KNOWLEDGE_MODEL_VARIABLE_MISSING`. Give it the model's own name, and the function's return type as `typeRef`. Without one, `validate` warns `DMN_FUNCTION_RESULT_TYPE_MISSING`.
 - The caller calls it by that name, and carries a `knowledgeRequirement` to it. A call with no edge is `DMN_MISSING_REQUIREMENT`.
 - One `formalParameter` per argument, each typed. Arguments are matched by position.
 - The body is `encapsulatedLogic` holding one `literalExpression` or one `decisionTable`. `kind="FEEL"` — Java and PMML are not supported.
@@ -322,6 +322,5 @@ Never write the unsupported element.
 <!--skill-flavor:graph-anti-debug:start-->
 - Reading only the last decision in the `debug` result
 <!--skill-flavor:graph-anti-debug:end-->
-- A knowledge model with no `<variable>`: `validate` passes and the engine rejects it at run time
 - A knowledge source wired with `informationRequirement` instead of `authorityRequirement`
 - A nested `if` in a literal expression where the logic is a set of cases a decision table would show
