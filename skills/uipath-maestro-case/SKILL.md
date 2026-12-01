@@ -41,7 +41,7 @@ A draft, or the shape before the build, goes to [Draft first](#draft-first).
 ## Draft first
 
 A request for a draft or the shape first (*outline it*, *sketch it*, *show me the shape*, or host plan mode) gets a skeleton of real stages and blank `unresolved` tasks and stops at an approval gate: read **[`references/draft-skeleton.md`](references/draft-skeleton.md)**.
-It gates even when the request describes the whole case. Leaning words (*a rough version*) gate unless the request says to build the whole case. A task named "draft" is not draft mode, and neither is an SDD draft (`sdd.draft.md`). The [Stop rule](#workflow) applies only when the request says design-only or Phase 1 only, or forbids the case plan or the project. Else build.
+It gates even when the request describes the whole case. Leaning words (*a rough version*) gate unless the request says to build the whole case. A task named "draft" is not draft mode, and neither is an SDD draft (`sdd.draft.md`). The [Stop rule](#workflow) applies only when the request says design-only or Phase 1 only, or forbids the case plan or the project. A request with none of these cues is a build.
 The validated plan file is the deliverable, never a diagram in chat.
 <!--skill-flavor:draft-upload-summary:start-->
 Unless the request forbids upload, a skeleton in a solution this run created is uploaded to Studio Web, and the gate reply carries its link.

@@ -2,7 +2,7 @@
 
 Every build ends its turn with this report: a plain request to build or edit a case (`auto mode`), and *Build it* after a [draft gate](draft-skeleton.md#after-the-answer).
 The skeleton's own gate reply is a different template ([gate reply](gate-reply-template.md)). A turn the [Stop rule](../SKILL.md#workflow) ends is not a build and sends no report.
-Read this file in full once `validate --strict` passes, or fails only because tenant resources are missing, before any upload or other closing tool call.
+Read this file in full once `validate --strict` passes, fails only because tenant resources are missing, or you stop on a finding you cannot fix, before any upload or other closing tool call.
 When the request already named the next step (*publish it*, *debug it*), do it first and report its result here.
 
 ## Upload the built case
@@ -41,7 +41,7 @@ Write `, uploaded` only when this turn's upload succeeded. Write `, run` only wh
 When the upload failed, or a run failed or timed out, say so in the first line's one sentence.
 <!--skill-flavor:final-status-rule:end-->
 
-When a tenant resource is missing (no connection, agent, process or app to bind), or a task is still `unresolved`, even when `validate` passes, the first line writes `not runnable yet` in place of `validated`.
+When `validate` still fails, a tenant resource is missing (no connection, agent, process or app to bind), or a task is still `unresolved` (the last two even when `validate` passes), the first line writes `not runnable yet` in place of `validated`.
 Drop `Needs:` when nothing is missing.
 
 The three closing lines carry everything else this skill tells you to report:

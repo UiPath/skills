@@ -135,5 +135,5 @@ With no session library (Automation Suite), `check` and `compile` fetch a missin
 <!--skill-flavor:library-pull:end-->
 
 <!--skill-flavor:draft-upload-summary:start-->
-The skeleton is on the canvas when the turn ends. Upload nothing.
+Upload nothing.
 <!--skill-flavor:draft-upload-summary:end-->

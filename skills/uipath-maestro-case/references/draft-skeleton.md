@@ -49,6 +49,9 @@ A skeleton is not a working case. Never report it as one.
    - End with `.completeWhen(rule('required-stages-completed'), { displayName: '<OUTCOME>' })`.
      When the last required stage also opens an optional stage, the case closes before that stage starts. Add a required closing stage after the alternatives.
      `validate` warns `CASE_MGMT_STAGE_ENTRY_CONDITION_MATCHES_CASE_EXIT_CONDITION` only when the entry rule names every required stage, so do not wait for the warning.
+   - Every stage holds at least one box: `validate` fails a stage with no task. So an outcome that ends the case with no more work (*otherwise the case is done*) gets no closing stage.
+     Add one `.completeWhen(rule('selected-stage-completed', { stage: '<STAGE>', expression: '<EXPR>' }), { displayName: '<OUTCOME>' })` for that ending, beside the `required-stages-completed` rule.
+     `validate` then gives the same warning for each stage that enters on `<STAGE>`: the check does not read the expressions. Keep that warning when the entry's expression excludes the ending's expression.
 5. **Name every condition with the outcome it carries**: `{ displayName: 'Approved' }` on the `entryWhen` or `exitWhen` call.
    Each name is unique in the case: `check` warns `DUP_RULE_NAME` on a repeat and `compile` renames it.
 6. **Route on a case variable or an input, never on a box.**
@@ -161,7 +164,7 @@ The header lines, the trigger and the last line are the ones the decompiled seed
    `validate` must report `Data.Status: "Valid"`.
 <!--skill-flavor:draft-steps:end-->
    `validate` lists one `TASK_NOT_CONFIGURED` warning per box. That is the skeleton, not a defect: do not fix it and do not report it.
-   Treat any other warning or error as real and fix it without adding a real task.
+   Treat any other warning or error as real and fix it without adding a real task. The one warning to keep is the completion warning of rule 4 in [What a skeleton is](#what-a-skeleton-is).
    Pass no `--sdd`, even when an `sdd.md` exists: its audit compares resources a skeleton does not have.
    Do not reply after `validate`. Steps 4 and 5 come first: the gate reply needs the lookups.
 <!--skill-flavor:draft-upload:start-->
@@ -218,7 +221,7 @@ When it returns, send the gate reply as your next and final message, starting wi
   It reads IXP projects and is not a registry call. Name the project; do not claim it is deployed.
 
 Run each lookup as written and add no flag: `uip` rejects `--output-filter` on `uip solution resources list` without `--limit`, and rejects `--limit` on `uip is connections list`.
-`--search` matches names only, and tenants hold thousands of processes, so never list a kind unfiltered, not even after a search came back empty.
+`--search` matches the name and the folder path only, and tenants hold thousands of processes, so never list a kind unfiltered, not even after a search came back empty.
 Put every search in the one lookup call: the user's own words for the resource, and one or two keywords from the box's label (`invoice`, `extract` for `Extract invoice data [RPA workflow]`).
 When a lookup fails, mark its boxes `not checked`, say why in the first line's one sentence, and do not retry.
 <!--skill-flavor:lookup-not-checked-rule:start-->

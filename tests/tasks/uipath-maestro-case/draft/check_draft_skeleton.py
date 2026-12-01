@@ -13,7 +13,8 @@ passes too. A skeleton passes when:
   - each box's kind and blank task type agree with the Box kinds table of
     draft-skeleton.md (a kind the table does not list is an app: a connector box);
   - `--routed`: a stage entry condition carries an expression and an outcome name;
-  - `uip maestro case validate --strict` reports Valid.
+  - `uip maestro case validate --strict` reports Valid, with no finding other than
+    the two a skeleton may keep (`SKELETON_WARNINGS`).
 """
 
 from __future__ import annotations
@@ -24,7 +25,8 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "_shared"))
 from draft_case import (  # noqa: E402
-    BOX_LABEL, fail, is_blank, kind_mismatch, label_of, load_plan, stage_label, stages, tasks, trigger_kinds, validate,
+    BOX_LABEL, SKELETON_WARNINGS, fail, is_blank, kind_mismatch, label_of, load_plan, stage_label, stages, tasks,
+    trigger_kinds, validate,
 )
 
 
@@ -88,7 +90,7 @@ def main(argv: list[str]) -> int:
     if found:
         return fail("; ".join(found))
     print(f"Skeleton OK: {len(tasks(doc))} blank boxes in {path}", flush=True)
-    return validate(path)
+    return validate(path, SKELETON_WARNINGS)
 
 
 if __name__ == "__main__":

@@ -90,8 +90,16 @@ def trigger_kinds(doc: dict) -> list[str]:
     return kinds
 
 
-def validate(path: str) -> int:
-    """`uip maestro case validate --strict` must report Valid; a skeleton's warnings are expected."""
+# The warnings a skeleton may keep: one per blank box, and the completion warning of an early ending.
+SKELETON_WARNINGS = ("TASK_NOT_CONFIGURED", "CASE_MGMT_STAGE_ENTRY_CONDITION_MATCHES_CASE_EXIT_CONDITION")
+
+
+def unexpected_codes(issues: list, allowed: tuple[str, ...]) -> list[str]:
+    return sorted({str(i.get("Code")) for i in issues if isinstance(i, dict) and i.get("Code") not in allowed})
+
+
+def validate(path: str, allowed: tuple[str, ...] | None = None) -> int:
+    """`uip maestro case validate --strict` must report Valid, with no finding outside `allowed` when given."""
     try:
         run = subprocess.run(
             ["uip", "maestro", "case", "validate", path, "--strict", "--output", "json"],
@@ -101,10 +109,15 @@ def validate(path: str) -> int:
         return fail(f"uip maestro case validate did not run: {err}")
     start = run.stdout.find("{")
     try:
-        status = (json.loads(run.stdout[start:]).get("Data") or {}).get("Status") if start >= 0 else None
+        data = (json.loads(run.stdout[start:]).get("Data") or {}) if start >= 0 else {}
     except json.JSONDecodeError:
-        status = None
+        data = {}
+    status = data.get("Status")
     if run.returncode != 0 or status != "Valid":
         return fail(f"validate --strict exit {run.returncode}, status {status!r}\n{run.stdout[-2000:]}\n{run.stderr[-1000:]}")
+    if allowed is not None:
+        extra = unexpected_codes(data.get("Issues") or [], allowed)
+        if extra:
+            return fail(f"{path} keeps validate findings a skeleton must fix: {extra}")
     print(f"OK: {path} validates (strict)")
     return 0

@@ -118,5 +118,13 @@ def test_app_kind_is_a_connector_box_whatever_its_case():
     doc = copy.deepcopy(SKELETON)
     draft_case.tasks(doc)[4][1]["displayName"] = "Create the item [monday.com]"
     assert check_draft_skeleton.problems(doc, trigger="manual", routed=True) == []
+    draft_case.tasks(doc)[4][1]["type"] = "wait-for-connector"
+    assert check_draft_skeleton.problems(doc, trigger="manual", routed=True) == []
     draft_case.tasks(doc)[4][1]["type"] = "process"
     assert any("Box kinds table" in p for p in check_draft_skeleton.problems(doc))
+
+
+def test_skeleton_may_keep_only_its_own_warnings():
+    issues = [{"Code": code} for code in (*draft_case.SKELETON_WARNINGS, "CASE_MGMT_STAGE_TASKS_MISSING")]
+    assert draft_case.unexpected_codes(issues, draft_case.SKELETON_WARNINGS) == ["CASE_MGMT_STAGE_TASKS_MISSING"]
+    assert draft_case.unexpected_codes(issues[:2], draft_case.SKELETON_WARNINGS) == []

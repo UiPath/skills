@@ -158,6 +158,9 @@ def test_skeleton_states_the_validated_cli_facts() -> None:
     assert "keeps its whole label, suffix included" in text
     assert "uip rules list --all-folders --limit 10000 --output-filter" in text
     assert "do not create a solution" not in text
+    assert "`validate` fails a stage with no task" in text
+    assert "the check does not read the expressions" in text
+    assert "matches the name and the folder path only" in text
 
 
 @pytest.mark.parametrize("name", DRAFT_TASKS)
