@@ -92,23 +92,45 @@ Await every call. A run allows 4.
    - Name the object the activity works on (user, channel, user group, file, message), never another. A user lookup does not talk about a channel.
    - For a bare-code vendor, map the documented codes for the methods the script calls, plus the global ones: token invalid, revoked or expired means re-authenticate the connection; missing scope names the scope the vendor's body gives; rate limited says to wait for `retry-after`; vendor internal or unavailable says to try again. Unknown code: `<Vendor> returned an error (<code>).` No code: `<Vendor> did not answer as expected when asked to <action> (HTTP <status>).`
    - Never put a raw JSON body in `message`; it goes in `providerMessage`.
-   - A script cannot `import`, so copy a small helper (a table of `[codes, problem, fix]` rows and one function) into each script. Keep the table to the codes its calls can return that need a fix sentence. The `uipath-platform` skill's `activity-generation/runtime.md` has one.
-2. **Return the `intsvc.http` result.** To reshape, change `result.body` and return `result`. It keeps the vendor's `ok` and headers.
+   - A script cannot `import`, so copy a small helper (a table of `[codes, problem, fix]` rows and one function) into each script. Keep the table to the codes its calls can return that need a fix sentence. For a bare-code vendor such as Slack:
+     ```javascript
+     const rows = [   // [codes, problem, fix]
+       [['users_not_found'], 'Slack could not find a user with that email address', 'Check the email address'],
+       [['token_revoked', 'token_expired'], 'The Slack token for this connection is no longer valid', 'Re-authenticate the connection'],
+       [['ratelimited'], 'Slack is rate limiting this connection', 'Wait {retry} and try again'],
+     ];
+     const failure = (res, doing) => {
+       const code = typeof res.body?.error === 'string' ? res.body.error : '';
+       const retry = res.headers?.['retry-after'];
+       const fill = (s) => s.replace('{retry}', retry ? `${retry} seconds` : 'a moment');
+       const row = rows.find(([codes]) => codes.includes(code));
+       const said = Array.isArray(res.body?.response_metadata?.messages) ? ` Slack said: ${res.body.response_metadata.messages.join(' ')}` : '';
+       const message = !code ? `Slack did not answer as expected when asked to ${doing} (HTTP ${res.status}).`
+         : row ? `${fill(row[1])} (${code}). ${fill(row[2])}.${said}` : `Slack returned an error (${code}).${said}`;
+       return {
+         ok: false,
+         status: res.ok ? 400 : res.status || 502,   // 2xx { ok: false } → 400; a 429 or 5xx keeps its own
+         headers: { 'content-type': 'application/json', ...(retry ? { 'retry-after': String(retry) } : {}) },
+         body: { message, providerMessage: JSON.stringify(res.body ?? null) },
+       };
+     };
+     // in execute: if (res.body?.ok !== true) return failure(res, 'look up the user');
+     ```
+2. **Return the `intsvc.http` result untouched, or build a fresh answer.** An untouched result keeps the vendor's status, headers and `ok`. To reshape, build `{ ok: true, status: 200, headers, body }` with fresh headers (rule 4); do not change `result.body` and return `result`, since its `content-length` and `content-encoding` describe the vendor's bytes.
 3. **Every answer carries a boolean `ok`.**
 
    | the script returns | `ok` |
    |---|---|
-   | the `intsvc.http` result, as is or with `body` changed | already set |
+   | the `intsvc.http` result, untouched | already set |
    | an object it builds | set it: `ok: true` |
    | a failure it reports on purpose | `ok: false` |
 
    This is the answer's `ok`, not a field of the vendor's body. It must follow the vendor's real outcome: an untouched result carries `ok: true` for any 2xx, so for a vendor that fails with a 2xx (Slack's `{ok:false}` on 200) set `res.ok = false` as in rule 1, never leave it true. A success with warnings stays `ok: true`.
-4. **An answer you build needs a `content-type`.** Without one, an object or array body reaches the caller as a JSON string. Copy the vendor's, in a plain `headers` object keyed by the lower-cased name:
+4. **An answer you build needs a `content-type`, and only fresh headers.** Without one, an object or array body reaches the caller as a JSON string. Copy the vendor's, falling back to JSON, in a plain `headers` object keyed by the lower-cased name:
    ```javascript
-   const type = res.headers?.['content-type'];
-   return { ok: true, status: 200, ...(type ? { headers: { 'content-type': type } } : {}), body: records };
+   return { ok: true, status: 200, headers: { 'content-type': res.headers?.['content-type'] ?? 'application/json' }, body: records };
    ```
-   Use `application/json` when you build JSON from a non-JSON response or make no vendor call. Never copy `content-encoding` (the body is then sent as base64) or `content-length`.
+   Use `application/json` when you build JSON from a non-JSON response or make no vendor call. Add paging headers (`intsvc.setPaginationHeaders`) or `retry-after` as needed, nothing else: never copy `content-encoding` (the body is then sent as base64) or `content-length`. `validate` warns on both (ANS-001).
 5. **A path value is a query input.** `id` arrives in `context.request.query`. Send it the way the vendor accepts it:
 
    | vendor takes | send |
@@ -151,13 +173,18 @@ async function execute(context) {
   if (res.status >= 400) return res;
 
   const next = res.body.next_cursor || '';
-  res.body = res.body.items ?? [];
-  intsvc.setPaginationHeaders(res, { current: page.next, next, pageSize, hasMore: next !== '' });
-  return res;
+  const result = {
+    ok: true,
+    status: 200,
+    headers: { 'content-type': res.headers?.['content-type'] ?? 'application/json' },
+    body: res.body.items ?? [],
+  };
+  intsvc.setPaginationHeaders(result, { current: page.next, next, pageSize, hasMore: next !== '' });
+  return result;
 }
 ```
 - The caller sends `pageSize` on the first call and `nextPage` after. Both arrive in the query.
-- Read `next` before replacing `res.body`. Never loop over pages.
+- The two helpers only carry the position in and out; the script makes one vendor call per page. Never loop over pages.
 - No paging on the vendor side: unwrap the array and return, without the two helpers.
 - A lookup script is this same list script ([Lookups](#lookups)).
 

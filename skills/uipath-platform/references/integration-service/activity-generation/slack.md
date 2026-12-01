@@ -66,13 +66,16 @@ async function execute(context) {
     query: { include_disabled, team_id },
   });
   if (listed.body?.ok !== true) return slackFailure(listed);   // Slack fails with HTTP 200; return it, do not throw
-  // Swap the body on the vendor response and return it — Slack's content-type
-  // header stays on the response, so the caller receives parsed JSON, not a string.
-  listed.body = listed.body.usergroups ?? [];
-  return listed;
+  // A fresh answer with fresh headers, so the caller receives parsed JSON, not a string.
+  return {
+    ok: true,
+    status: 200,
+    headers: { 'content-type': listed.headers?.['content-type'] ?? 'application/json' },
+    body: listed.body.usergroups ?? [],
+  };
 }
 ```
-This returns Slack's first page only; pagination is not handled. `usergroups.list`
+This returns Slack's first page only and sets no paging headers. `usergroups.list`
 returns the whole set for most workspaces, so that is enough for a lookup.
 The main action takes vendor-canonical IDs only. Its `usergroups.users.list`
 read is part of the OPERATION (read-merge-write), not a lookup, so it stays

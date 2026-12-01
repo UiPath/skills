@@ -50,8 +50,14 @@ The procedure, per lookup field:
    holds. Recognise these by the question they answer — "which of the things this
    connection is configured with?" rather than "which of the things the vendor
    has?" — and note the redaction rule: a secret key returns an opaque
-   reference, not its value, so derive from a non-secret key (a scope list, a
-   base URL), never from a token value. There is no `intsvc.http` result to
+   reference, not its value. Check each expected key with
+   `intsvc.connectionConfig.get(key)` and test only whether it is set: a non-empty
+   secret reads as a reference (truthy), an empty one as `""`, a key the connection
+   does not have as `undefined`. Never infer the token kind from another setting (a
+   bot-only Slack connection has the same base URL as one with both tokens), and
+   never read the token's value. Where the proxy could not load the connection's
+   details, `get` throws `connectionConfig is unavailable`: let it fail the lookup
+   rather than treating the key as missing. There is no `intsvc.http` result to
    return, so build the answer and set `ok: true` and `headers: { 'content-type': 'application/json' }`.
 2. **Else generate it** as `List<Entities>.js` (see [example-list-action.js.txt](example-list-action.js.txt)) —
    same naming style as a main action, since its base name is its `scriptRef`:
@@ -59,10 +65,13 @@ The procedure, per lookup field:
    and whose output is the **relevant records array**.
 
    **Pagination: ONE page per invocation — the script never walks the list.**
-   The runtime carries no page token. The script returns the page the vendor
-   answers with; if a caller needs another page, the vendor's own paging
-   parameter (`cursor`, `offset`, `page`) is an ordinary input passed through in
-   `query`.
+   The script returns the page the vendor answers with. To offer the next one,
+   read the caller's token with `intsvc.decodePageToken(context.request.query.nextPage)`
+   and write the next position onto the answer with `intsvc.setPaginationHeaders`
+   (both in [runtime.md](runtime.md#the-intsvc-surface)); they never fetch a page
+   themselves. The simplest lookup takes the vendor's own paging parameter
+   (`cursor`, `offset`, `page`) as an input and passes it through in `query`, as
+   below.
 
    ```js
    async function execute(context) {
@@ -71,10 +80,12 @@ The procedure, per lookup field:
      if (cursor) query.cursor = cursor;   // the vendor's own paging param, passed through
 
      const listed = await intsvc.http({ method: 'GET', url: '/users.list', query });
-     // Slack's failure signal. Use YOUR vendor's — see the gotchas. Return the failure.
+     // Slack's failure signal. Use YOUR vendor's — see the gotchas. A non-2xx keeps its
+     // status (429, 5xx); a 2xx counts only with body.ok === true.
+     if (!listed.ok) return listed;
      if (listed.body?.ok !== true) {
+       listed.status = 400;
        listed.ok = false;
-       if (listed.status < 400) listed.status = 400;
        return listed;
      }
 
@@ -83,12 +94,14 @@ The procedure, per lookup field:
      // from a dropdown (deactivated members, bots): they only crowd the one page.
      const members = (listed.body.members ?? []).filter(m => !m.deleted && !m.is_bot);
 
-     // Swap the body on the vendor response and return it, rather than a
-     // fabricated `{ status: 200, headers: [], body }`: Slack's content-type
-     // header stays on the response, so the caller receives parsed JSON, not a
-     // string.
-     listed.body = members;
-     return listed;
+     // A fresh answer with fresh headers: the content type keeps the array parsed
+     // JSON for the caller; the vendor's other headers describe its own bytes.
+     return {
+       ok: true,
+       status: 200,
+       headers: { 'content-type': listed.headers?.['content-type'] ?? 'application/json' },
+       body: members,
+     };
    }
    ```
 
@@ -97,11 +110,12 @@ The procedure, per lookup field:
    usable display name and crowd the single page a dropdown shows. Apply the
    same idea to other vendors' archived, disabled or system records.
 
-   **Return the vendor response with its body swapped, not a fabricated
-   object.** `/execute` decides how to hand back `body` from the response
-   headers: a JSON `content-type` yields parsed JSON, no `content-type` yields a
-   UTF-8 string. Fabricating `{ status: 200, headers: [], body }` loses the
-   vendor's header, so the caller gets the array as a string — see
+   **Build the answer with a JSON `content-type`.** `/execute` decides how to hand
+   back `body` from the response headers: a JSON `content-type` yields parsed JSON,
+   no `content-type` yields a UTF-8 string, so `{ status: 200, headers: [], body }`
+   gives the caller the array as a string. Do not swap the body on the vendor
+   response either: its `content-length` and `content-encoding` describe the
+   vendor's bytes — see
    [runtime.md — Reading the response](runtime.md#reading-the-response).
 
    **Do NOT loop inside the script.** An internal `do…while` over the cursor

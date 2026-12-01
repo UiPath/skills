@@ -49,8 +49,11 @@ place in a call but not read.
 |---|---|---|
 | `intsvc.http(request)` | brokered egress | one credential-injected, egress-guarded vendor call. Costs one of the 4 per-request calls |
 | `intsvc.connectionConfig.get(key)` | read | a connection setting: a value for a non-secret key, an opaque reference for a secret one. Costs no call |
+| `intsvc.decodePageToken(text)` | pure | reads the caller's page token (`context.request.query.nextPage`) back into `{ next, pageSize }`; `null` for a missing or garbled one. Costs no call |
+| `intsvc.setPaginationHeaders(result, { current, next, pageSize, hasMore })` | pure | writes `elements-has-more` and, when there is a next page, `elements-next-page-token` onto the **answer's** headers. Set `result.body` to the page first. Costs no call |
 
-There are no pagination helpers: the runtime carries no page token in or out.
+The two pagination helpers only carry the caller's position in and out of one run. They never
+fetch the next vendor page: the script makes one vendor call per page and returns that page.
 
 ### `intsvc.http` — request and response
 
@@ -67,7 +70,7 @@ intsvc.http({ method, url, query?, headers?, body? })   // → { ok, status, hea
 
 | response field | rule |
 |---|---|
-| `ok` | `true` for a 2xx status. The script's answer must carry a boolean `ok`; an untouched or body-swapped result already does ([below](#the-answer-carries-ok)) |
+| `ok` | `true` for a 2xx status. The script's answer must carry a boolean `ok`; an untouched result already does, and an answer the script builds sets it ([below](#the-answer-carries-ok)) |
 | `status` | the VENDOR's status, verbatim — **a 4xx/5xx is a NORMAL RETURN, not a throw** |
 | `headers` | an object keyed by the lower-cased name; a repeated name is an array of values (`{ "content-type": "…", "set-cookie": ["a", "b"] }`) — read one with `r.headers['content-type']` |
 | `body` | the VENDOR's own body, envelope and all — nothing is unwrapped for you |
@@ -77,10 +80,10 @@ intsvc.http({ method, url, query?, headers?, body? })   // → { ok, status, hea
 ### One page per invocation
 
 A list script returns **one page** — the page the vendor answers with for the
-query it was given. Pagination is not handled by the runtime: no token travels in
-or out, and nothing concatenates pages. If a caller needs a later page, the
-script has to accept the vendor's own paging parameter (`cursor`, `offset`,
-`page`) as an input and pass it through in `query`. A script that walks the
+query it was given. Nothing concatenates pages. The caller's position arrives as
+`context.request.query.nextPage`: decode it with `intsvc.decodePageToken`, send its
+`next` as the vendor's own paging parameter (`cursor`, `offset`, `page`), and write the
+next position onto the answer with `intsvc.setPaginationHeaders`. A script that walks the
 cursor itself in a loop exhausts the 4-call budget on a large tenant, so do not.
 
 ## Reading the response
@@ -110,26 +113,23 @@ bytes verbatim (status, ordered/duplicate headers, body). Anything else is
 re-encoded from `{ status, headers, body }`, and how the caller receives `body`
 depends on the `content-type` among those headers: a JSON content type arrives
 parsed, no content type arrives as a UTF-8 string. So for a list whose envelope
-is noise, swap `body` on the vendor's response and return that
-(`listed.body = listed.body.users ?? []; return listed;`) — the vendor's headers
-keep the body parsed. A fabricated `{ status: 200, headers: [], body }` carries
-no content type and hands the caller a JSON string.
-
-Only when there is no `intsvc.http` result to return (a script that makes no
-vendor call) build one, and give it `ok: true` and a JSON content type, as a plain
+is noise, **build a fresh answer** around the records, with fresh headers, as a plain
 `headers` object keyed by the lower-cased name:
 
 ```js
 return {
   ok: true,
   status: 200,
-  headers: { 'content-type': 'application/json' },
-  body: records,
+  headers: { 'content-type': listed.headers?.['content-type'] ?? 'application/json' },
+  body: listed.body.users ?? [],
 };
 ```
 
-When the script builds an answer around a vendor body, copy the vendor's `content-type`
-onto it instead ([below](#a-built-answer-carries-the-vendors-content-type)).
+Do not swap `body` on the vendor's response and return it: the vendor's headers
+(`content-length`, `content-encoding`) describe the vendor's bytes, not the new body.
+Pass the vendor's headers through only on an untouched response. With no vendor call,
+use `'content-type': 'application/json'`
+([below](#a-built-answer-carries-the-vendors-content-type)).
 
 ### The answer carries `ok`
 
@@ -141,7 +141,7 @@ that keys on it would store the failure.
 
 | the script returns | `ok` |
 |---|---|
-| an `intsvc.http` result untouched (`return res`), or with its body swapped (`{ ...res, body }`, `res.body = …; return res`) | already set: true for a 2xx status. Right only when the vendor reports failure through the status; otherwise see the next rows |
+| an `intsvc.http` result untouched (`return res`) | already set: true for a 2xx status. Right only when the vendor reports failure through the status; otherwise see the next rows |
 | a result from a vendor that reports an error in the body of a 2xx | return the failure: `res.status = 400; res.ok = false; return res;` ([below](#a-vendor-that-fails-with-a-2xx)) |
 | an answer it builds | set it from the outcome: `{ ok: true, status: 200, body }` after the failure check, and the vendor's content type ([below](#a-built-answer-carries-the-vendors-content-type)) |
 | a failure it answers on purpose | `ok: false` with the failure's status; assigning `res.ok = false` on a result is honoured |
@@ -157,9 +157,9 @@ Take the convention from the vendor's docs and derive the failure from it. Known
 |---|---|---|
 | Slack | `{ "ok": false, "error": "channel_not_found" }` | `body.ok === false` |
 | GraphQL APIs | an `errors` array, with or without `data` (the spec answers 2xx even for partial success) | `body.errors?.length` (decide per call whether `data` plus `errors` is a failure) |
-| Google Maps geocoding | `status: "ZERO_RESULTS"`, `"OVER_QUERY_LIMIT"`, `"REQUEST_DENIED"` | `body.status !== 'OK'` |
+| Google Maps geocoding | `status: "OVER_QUERY_LIMIT"`, `"REQUEST_DENIED"`, `"INVALID_REQUEST"`, `"UNKNOWN_ERROR"`. `"ZERO_RESULTS"` is a success with no matches: answer an empty result | `body.status` is neither `'OK'` nor `'ZERO_RESULTS'` |
 | a `success` flag (exchangerates) | `{ "success": false, "error": { "code", "info" } }` | `body.success === false` |
-| SOAP/XML (Marketing Cloud) | an `OverallStatus` other than `OK`; a fault element when the server answers it with 200 | `OverallStatus` does not start with `OK`, or a fault |
+| SOAP/XML (Marketing Cloud) | an `OverallStatus` other than `OK` or `MoreDataAvailable`; a fault element when the server answers it with 200. `MoreDataAvailable` is a success with more rows: return the records and the `RequestID` as the next position, so the caller can ask for the next page | `OverallStatus` is neither `OK` nor `MoreDataAvailable`, or a fault |
 | SAP BAPI-style (typical) | a `RETURN` message of type `E` or `A` | an `E`/`A` message |
 | batch endpoints | per-item errors beside an overall 200 | an item failed, unless the call's contract says partial success counts |
 
@@ -168,26 +168,21 @@ body, `ok: false`), as it did in v3. A throw reaches it as a script failure: a 4
 status lost. Throw only for a script bug (a missing input, a shape the script cannot read).
 
 ```js
-// 1. Keep the vendor's answer: the failure carries a 4xx status and ok:false.
-if (res.ok && res.body?.ok === false) {
+// 1. Keep the vendor's answer. A non-2xx first: the vendor's status, Retry-After and body
+//    travel untouched. Then a 2xx counts only with body.ok === true (a 200 `{}` is not).
+if (!res.ok) return res;
+if (res.body?.ok !== true) {
   res.status = 400;
   res.ok = false;
   return res;
 }
 
 // 2. Answer the shape the v3 hook gave its caller, when migrating a connector: body
-//    { message, providerMessage }, `message` specific to this activity
-//    ([below](#a-vendor-failures-message-says-what-failed-for-the-activity)). A failure in a
-//    2xx body is a 400; a non-2xx keeps the vendor's status and its Retry-After.
-if (res.body?.ok !== true) {
-  const retry = res.headers?.['retry-after'];
-  return {
-    ok: false,
-    status: res.ok ? 400 : res.status || 502,
-    headers: { 'content-type': 'application/json', ...(retry ? { 'retry-after': String(retry) } : {}) },
-    body: { message: failureMessage(res), providerMessage: JSON.stringify(res.body) },
-  };
-}
+//    { message, providerMessage }. slackCheck and slackFailure are defined below
+//    ([A vendor failure's message](#a-vendor-failures-message-says-what-failed-for-the-activity)):
+//    a non-2xx keeps the vendor's status and Retry-After, a 2xx without body.ok is a 400.
+const failed = slackCheck(res);
+if (failed) return failed;
 ```
 
 - **Why 400.** Slack answers 200, so `status` alone says success. v3's global postRequest hook
@@ -284,23 +279,27 @@ An answer you build has none of the vendor's headers, and the caller parses `bod
 the answer's `content-type` is `application/json` or `*+json` (parameters ignored). With no
 content type an object or array body reaches the caller as a JSON string. So when the script
 builds its own answer around a vendor body, copy the vendor's `content-type` onto it, keyed
-by the lower-cased name in a plain `headers` object (`intsvc.setPaginationHeaders` adds its
-paging headers to that same object):
+by the lower-cased name in a plain `headers` object, falling back to `application/json`
+(`intsvc.setPaginationHeaders` adds its paging headers to that same object):
 
 ```js
-const contentType = listed.headers?.['content-type'];
-const result = { ok: true, status: 200, ...(contentType ? { headers: { 'content-type': contentType } } : {}), body: listed.body.channels ?? [] };
+const result = {
+  ok: true,
+  status: 200,
+  headers: { 'content-type': listed.headers?.['content-type'] ?? 'application/json' },
+  body: listed.body.channels ?? [],
+};
 intsvc.setPaginationHeaders(result, { current: cursor, next, pageSize, hasMore: next !== '' });
 return result;
 ```
 
-- Copy it only when the vendor sent one and the body is the same kind (JSON from JSON). If
-  you build JSON out of a non-JSON vendor response, set `content-type: application/json`
-  yourself.
-- Never copy `content-encoding` (the proxy then sends the body as base64) or
-  `content-length`. Other vendor headers, such as `set-cookie`, stay out of a built answer.
-- Not needed when you return the `intsvc.http` result or swap its body: the vendor's headers
-  are already on it.
+- Copy it only when the body is the same kind (JSON from JSON). If you build JSON out of a
+  non-JSON vendor response, set `content-type: application/json` yourself.
+- A built answer gets **fresh headers**: the content type, plus paging headers
+  (`intsvc.setPaginationHeaders`) or `retry-after` on a failure as needed. Never copy
+  `content-encoding` (the proxy then sends the body as base64) or `content-length`; other
+  vendor headers, such as `set-cookie`, stay out too.
+- Pass the vendor's headers through only on an untouched response (`return res`).
 
 `uip is connectors builder validate` checks it too: ANS-001 (warn, `answer-no-content-type`
 and `answer-content-encoding`) flags a built answer literal whose body is provably an object
@@ -321,8 +320,10 @@ vendor's own success signal**, which differs by API:
 | error list beside a 2xx | `if (resp?.body?.errors?.length)` | GraphQL APIs |
 
 ```js
-// Slack-family — fails with HTTP 200 + { ok: false }, so a status check MISSES it
-if (listed?.ok && listed.body?.ok === false) {
+// Slack-family — fails with HTTP 200 + { ok: false }, so a status check MISSES it. A non-2xx
+// (429, 5xx) comes first and keeps its status; then a 2xx counts only with body.ok === true.
+if (!listed.ok) return listed;
+if (listed.body?.ok !== true) {
   listed.status = 400;
   listed.ok = false;
   return listed;

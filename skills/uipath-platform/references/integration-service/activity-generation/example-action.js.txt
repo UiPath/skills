@@ -56,18 +56,9 @@ async function execute(context) {
     headers: context.request.headers,
   });
 
-  // FAILURE CHECK — vendor-specific, and this one is SLACK's. Slack signals
-  // failure in-band with HTTP 200 + { ok: false }, so a status check alone would
-  // miss it. `intsvc.http` does NOT throw on a vendor 4xx/5xx either — it returns
-  // that status — so an unguarded script treats failure as success.
-  //
-  // RETURN the failure (ok:false, a failure status, { message, providerMessage }),
-  // as the caller read it in v3; throw only for a script bug.
-  //
-  // DO NOT copy this line for another vendor. An API with no `ok` field (Jira,
-  // most REST APIs) would fail here on every SUCCESSFUL call. Use that vendor's
-  // own signal instead: `if (resp.status >= 400)` for REST-conventional,
-  // `if (resp?.body?.error)` for Graph-style. Checking both is always safe.
+  // Slack's success condition: body.ok === true (a 429 or a 200 `{}` fails it). DO NOT copy
+  // it for a vendor with no `ok` field: use `resp.status >= 400` for REST-conventional,
+  // `resp?.body?.error` for Graph-style.
   if (listed.body?.ok !== true) return slackFailure(listed);
 
   // 2. Merge with new members.
