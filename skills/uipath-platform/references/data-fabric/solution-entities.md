@@ -26,11 +26,6 @@ deploys. A **Data Fabric entity** lives in Data Fabric, at tenant level or in
 a folder, and is worked on without `--local`. This file is about
 solution entities only.
 
-**Not a solution entity?** When the user wants the entity in Data Fabric, or it
-is one a project only references, leave this file: follow
-[`data-fabric.md`](data-fabric.md), Critical Rules first. That file resolves
-tenant or folder scope.
-
 ---
 
 ## Which one does the request want?
