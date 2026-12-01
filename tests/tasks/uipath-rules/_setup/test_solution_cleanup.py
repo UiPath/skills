@@ -145,8 +145,8 @@ def test_a_refused_delete_is_reported_rather_than_counted(workspace, refused, ca
 
 
 def test_rotate_gives_the_fixture_a_fresh_id_and_spares_the_original(workspace, deletes):
-    # A fixture's SolutionId names one shared tenant solution; a debug of it would overwrite
-    # that solution. After `rotate` the upload is the run's own, and only that is deleted.
+    # `record` would spare the fixture's path, which a debug repoints to its upload. After
+    # `rotate` no path is spared, so the id the `.uipx` names after the run is deleted.
     path = manifest(workspace / "PremiumSolution", "PremiumSolution.uipx", "11111111-1111-4111-8111-111111111111")
     sc.rotate()
     fresh = sc.solution_id(path)

@@ -19,6 +19,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent.parent / "_shared"))
+# The one cross-task import in this group: renaming or splitting `narrow_edit` breaks it.
 sys.path.insert(0, str(HERE.parent / "narrow_edit"))
 
 from check_narrow_edit import canon, check_rest_unchanged  # noqa: E402

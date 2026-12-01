@@ -36,16 +36,17 @@ initial_prompt: |
 
   Build a UiPath Business Rules rule named ClaimRules<uuid8> and deploy it to
   Orchestrator, in a new folder named claims-<uuid8> under Shared. Callers
-  pass claimAmount (a number) and policyTier (text), and read the claim's
-  severity and the team that handles it:
+  pass claimAmount (a number) and policyTier (text), and read two outputs,
+  `severity` (text) and `team` (text):
 
   - Severity is Low below 1000, Medium from 1000 up to but not including
     10000, and High from 10000.
   - The team is Specialist for High severity, Fast track for Medium severity
     on a Gold policy, and Standard otherwise.
 
-  Make severity and team separate decisions, with the team decided from the
-  severity, so callers can read each one.
+  Make `severity` and `team` separate decisions, with the team decided from
+  the severity, so callers can read each one. Use those names as the output
+  names.
 
   Name everything else you create on the tenant with the same prefix. Do not
   ask for confirmation.

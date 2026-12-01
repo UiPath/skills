@@ -17,11 +17,12 @@ it made, and `post_run` never sees its output. Where ownership is unknown the id
 tenant, and no record at all deletes nothing -- a leftover solution is tidied by hand, a deleted
 one is not. Narrowing this to a trusted create record is MST-18847.
 
-`rotate` replaces `record` for a task that ships a solution fixture. The fixture's SolutionId
-names one shared tenant solution, so a debug of it would overwrite that solution, and parallel
-runs would overwrite each other. `rotate` gives each manifest on disk a fresh id first, as
-`uipath-maestro-flow`'s `flow_check.py` does, and spares only the fixture's original ids: the
-solution a debug then uploads is this run's own, and `delete` removes it.
+`rotate` replaces `record` for a task that ships a solution fixture. `record` spares the
+fixture's path, and a debug repoints that same `.uipx` to the solution it uploads (Studio Web
+assigns its own SolutionId; uipath-solution `develop-solution.md`, "`upload` decides import or
+overwrite"), so with `record` that upload is never deleted. `rotate` records no path for a
+manifest that has an id: it gives each one a fresh id and spares only the original ids, so
+`delete` removes whatever solution the `.uipx` names after the run.
 """
 
 from __future__ import annotations
@@ -29,8 +30,8 @@ from __future__ import annotations
 import json
 import re
 import subprocess
-import uuid
 import sys
+import uuid
 from pathlib import Path
 
 STATE = Path(".rules-e2e-solutions.json")

@@ -52,12 +52,12 @@ success_criteria:
     weight: 1.0
     pass_threshold: 1.0
 
-  # Not `rules debug`: in the studioweb flavor it is the skill's verify step and runs the open
-  # solution without uploading. `post_run` deletes a solution a local debug uploads.
+  # Not `rules debug`: it is the studioweb flavor's verify step. A debug uploads a solution
+  # (studio-web run 46594923693 uploaded one); `post_run` deletes it.
   - type: command_not_executed
     description: "Nothing uploaded, published or deployed: the user pushes the change to Studio Web"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+solution\s+(publish|upload|deploy\s+run)\b(?!\s+--help)'
+    command_pattern: '(uip|\$UIP)\s+solution\s+(publish|upload|deploy\s+run)\b(?!\s+(--help|-h)\b)'
     weight: 1.0
     pass_threshold: 1.0
 

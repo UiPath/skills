@@ -21,8 +21,8 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "_shared"))
 
-from graph_check import check_chain, decisions, evaluate_graph, reference_name, same_value  # noqa: E402
-from rules_check import fail, find_project, load_graph, read_entry_points, run_validate  # noqa: E402
+from graph_check import check_chain, check_graph_cases, decisions, reference_name  # noqa: E402
+from rules_check import fail, find_project, load_graph, output_properties, read_entry_points, run_validate  # noqa: E402
 
 # Each severity edge, then each team: Specialist for High, Fast track only for Medium Gold.
 CASES = [
@@ -35,7 +35,10 @@ CASES = [
 ]
 INPUTS = {"claimAmount": "number", "policyTier": "string"}
 # The service answers a lookup just after a deploy with a retry hint; three tries a minute apart.
-TRIES, WAIT = 3, 60
+# 3 x 90 s calls + 2 x 60 s waits = 390 s, inside the criterion's 420 s timeout.
+TRIES, WAIT, CALL_TIMEOUT = 3, 60, 90
+# Critical Rule 12: `RetryAfter*` and `RetryLater` are worth another try; `RetryWillNotFix` is not.
+RETRYABLE = ("RetryAfter", "RetryLater")
 
 
 def seed() -> tuple[str, str]:
@@ -53,27 +56,28 @@ def grade_local(name: str) -> None:
     run_validate(project)
     # The team depends on severity: two decisions, the team's reading the severity's output.
     check_chain(root, "team", "severity")
-    for inputs, expected in CASES:
-        actual = evaluate_graph(root, inputs)
-        for output, value in expected.items():
-            if not same_value(actual.get(output), value):
-                fail(f"for {inputs} the rule returns {output}={actual.get(output)!r}, expected {value!r}")
+    check_graph_cases(root, CASES)
     print(f"OK: {name} validates and returns the policy's severity and team for all {len(CASES)} cases")
 
 
 def describe(name: str, folder: str) -> list[dict]:
     for attempt in range(1, TRIES + 1):
-        completed = subprocess.run(["uip", "rules", "describe", name, "--folder-path", folder, "--output", "json"],
-                                   capture_output=True, text=True, timeout=120)
-        text = completed.stdout or ""
+        try:
+            completed = subprocess.run(["uip", "rules", "describe", name, "--folder-path", folder, "--output", "json"],
+                                       capture_output=True, text=True, timeout=CALL_TIMEOUT)
+            text = completed.stdout or ""
+            answer = text or completed.stderr or ""
+        except subprocess.TimeoutExpired:
+            # A hang is a service timeout: Critical Rule 12 runs it again.
+            text, answer = '{"Retry": "RetryLater"}', f"no answer in {CALL_TIMEOUT} s"
         try:
             envelope = json.loads(text[text.find("{"):])
         except ValueError:
             envelope = {}
         if envelope.get("Result") == "Success":
             return envelope.get("Data") or []
-        if not str(envelope.get("Retry", "")).startswith("RetryAfter") or attempt == TRIES:
-            fail(f"`uip rules describe {name} --folder-path {folder}` failed: {(text or completed.stderr)[-1200:]}")
+        if not str(envelope.get("Retry", "")).startswith(RETRYABLE) or attempt == TRIES:
+            fail(f"`uip rules describe {name} --folder-path {folder}` failed: {answer[-1200:]}")
         time.sleep(WAIT)
     raise AssertionError
 
@@ -103,7 +107,7 @@ def grade_deployed(name: str, folder: str) -> None:
     names = {reference_name(decision) for decision in decisions(root)}
     if keys != names:
         fail(f"the deployed outputs are keyed {sorted(keys)}, not by the rule's decisions {sorted(names)}")
-    columns = {column for value in outputs["properties"].values() for column in (value.get("properties") or {})}
+    columns = set(output_properties(outputs))
     if not {"severity", "team"} <= columns:
         fail(f"the deployed outputs carry the columns {sorted(columns)}; a caller reads severity and team")
     print(f"OK: {name} is deployed in {folder}, serving the local contract keyed by {sorted(keys)}")
