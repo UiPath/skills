@@ -60,10 +60,11 @@ def test_paged(query: str, flows: list[tuple[str, str]], paged: bool) -> None:
     ("body", "query", "sorted_"),
     [
         ('{"_sortFieldName":"Id"}', PAGED_QUERY, True),
-        ("{}", '{"start":"=js:vars.pageStart","limit":1000,"sortBy":"Id"}', True),
+        ("{}", '{"start":"=js:vars.pageStart","limit":1000,"sortBy":"Id"}', False),
+        ('{"sortField":"Id"}', PAGED_QUERY, False),
         ("{}", PAGED_QUERY, False),
     ],
-    ids=["body-sort", "query-sort", "unsorted"],
+    ids=["body-sort", "query-sort-ignored", "invented-body-key", "unsorted"],
 )
 def test_sorted(body: str, query: str, sorted_: bool) -> None:
     task = checker.query_nodes(_process(query, LOOP, body))[0]

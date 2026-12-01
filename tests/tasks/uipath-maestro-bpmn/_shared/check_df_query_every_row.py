@@ -9,7 +9,8 @@ short. Passes when one Query Entity Records node on FlowCodeEvalEntity:
   2. takes its `start` from an `=`-expression (each run reads the next page), and
   3. has a literal `limit` from 1 to 1000, or an `=`-expression.
 
-`sorted` additionally requires that node to sort, or pages can repeat or skip records.
+`sorted` additionally requires that node to sort, or pages can repeat or skip records. The
+connector reads the sort field only from the body's `_sortFieldName`; a query parameter is ignored.
 """
 
 from __future__ import annotations
@@ -34,7 +35,7 @@ CONNECTOR_KEY = "uipath-uipath-dataservice"
 QUERY_OBJECTS = {"queryentityrecords", "queryentityrecordscurated", "queryentityrecords_v3"}
 ENTITY = "FlowCodeEvalEntity"
 PAGE_CAP = 1000
-SORT_KEYS = ("_sortFieldName", "sortBy", "sortField", "orderBy")
+SORT_KEY = "_sortFieldName"
 
 
 def query_nodes(root: ET.Element) -> list[ET.Element]:
@@ -92,11 +93,9 @@ def page_problem(root: ET.Element, task: ET.Element) -> str | None:
 
 def is_sorted(task: ET.Element) -> bool:
     try:
-        body = body_object(task)
+        return bool(body_object(task).get(SORT_KEY))
     except BodyShapeError:
-        body = {}
-    params = query_parameters(task)
-    return any(body.get(key) or params.get(key) for key in SORT_KEYS)
+        return False
 
 
 def paged_node(root: ET.Element) -> ET.Element:
