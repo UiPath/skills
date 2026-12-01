@@ -52,8 +52,8 @@ flow('<id>')
 
 You work with an asset's name, kind and folder, never its value. For a
 `secret` or `credential` asset, never ask for the value, accept it, or write
-it anywhere: not in chat, not as a CLI argument (`uip or assets create`,
-`uip solution deploy config set … secretValue`), not in a file. If the user
+it anywhere: not in chat, not as a CLI argument (`uip or assets create`, or a
+value set with `uip solution deploy config set`), not in a file. If the user
 pastes one, don't use it or repeat it; ask them to create the asset themselves.
 
 ## Before you compile, check the asset exists
