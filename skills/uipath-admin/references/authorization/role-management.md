@@ -16,7 +16,7 @@ The Authorization Service leaves the roles and role assignments of four services
 - `roles list --service <svc>` succeeds with an empty list.
 - `roles assignments list --service <svc>` fails with 403. Read the error `Message`:
   - If it says that `<svc>` manages its own role assignments, the 403 is not about the permissions of the caller. Do not check or change the roles of the caller because of it.
-  - Any other 403 can be a missing permission or token scope. Run `uip login status --detailed`, then `check-access`, as for any 403. An older CLI shows this generic 403 text for both causes. If these checks show no problem, the cause is most likely that the service manages its own role assignments.
+  - Any other 403 can be a missing permission or token scope. Check the token scopes as the `Message` says, then run `check-access`, as for any 403. An older CLI shows this generic 403 text for both causes. If these checks show no problem, the cause is most likely that the service manages its own role assignments.
 - `roles assignments list --scope-path "/tenant/<TENANT_ID>/<svc>"` without `--service` leaves out the assignments of the roles of the service. It can still show assignments of other roles at that path, such as `centralizedaccess` roles.
 - An empty list does not mean that no roles or assignments exist.
 
