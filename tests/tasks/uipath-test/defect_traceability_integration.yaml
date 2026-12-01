@@ -22,7 +22,7 @@ run_limits:
 pre_run:
   - command: |
       python3 - <<'PYEOF'
-      import datetime, json, secrets, subprocess, sys
+      import datetime, json, secrets, subprocess, sys, time
       PREFIX = "EVFX-DEFTRACE-"
       now = datetime.datetime.now(datetime.timezone.utc)
 
@@ -102,16 +102,26 @@ pre_run:
                   "--execution-id", eid, "--test-case-id", tc["Id"]).get("Data") or {}).get("Id")
       if not did:
           fail("could not raise the fixture defect")
-      call("defect.link", "tm", "defects", "update", "--project-key", P,
-           "--defect-id", did, "--external-reference", ISSUE, "--external-link",
-           f"https://example.atlassian.net/browse/{ISSUE}")
-      issue = call("defect.issue", "tm", "defects", "get-external-issue",
-                   "--project-key", P, "--defect-id", did).get("Data") or {}
+      # `defects update` can go unanswered (CLI gives up after 60 s) without
+      # landing, and a read right after it can answer HTTP 500 RetryLater
+      # (nightly 2026-12-01_04-25-30): read back, re-send once if not linked.
+      for attempt in range(2):
+          call("defect.link", "tm", "defects", "update", "--project-key", P,
+               "--defect-id", did, "--external-reference", ISSUE, "--external-link",
+               f"https://example.atlassian.net/browse/{ISSUE}")
+          issue = call("defect.issue", "tm", "defects", "get-external-issue",
+                       "--project-key", P, "--defect-id", did).get("Data") or {}
+          if issue.get("ExternalKey") != ISSUE and attempt:
+              time.sleep(20)
+              issue = call("defect.issue", "tm", "defects", "get-external-issue",
+                           "--project-key", P, "--defect-id", did).get("Data") or {}
+          if issue.get("ExternalKey") == ISSUE:
+              break
       if issue.get("ExternalKey") != ISSUE:
           fail(f"defect {did} is not linked to {ISSUE}: {issue}")
       print(f"FIXTURE: defect {did} on {eid} linked to {ISSUE} (project {P})", flush=True)
       PYEOF
-    timeout: 280
+    timeout: 300
 
 post_run:
   - command: |

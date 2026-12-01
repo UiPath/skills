@@ -103,6 +103,8 @@ uip tm testsets run --test-set-key <TEST_SET_KEY> --execution-type automated --o
 
 Capture the returned `ExecutionId`.
 
+Start the run without a robot or runtime pre-check: Test Manager queues it, and a missing robot shows in the run's status, not as a reason to stop. `uip or folders runtimes` reports `Serverless` / `ServerlessTestAutomation` with `Connected: 0` and `Available: 0` while idle — serverless robots start per job, so `Total` ≥ 1 is enough. Never pause to ask whether to run when the user asked for the run.
+
 ## Step 7 — Wait for terminal status (only when asked)
 
 A request to trigger or start a run is done once `ExecutionId` is returned: report it and stop. Wait only when the user asked for the run's result, and keep `--timeout <SECONDS>` below your shell's command time limit so the call returns:
