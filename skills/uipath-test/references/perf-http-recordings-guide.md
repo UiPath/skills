@@ -58,7 +58,7 @@ Pass `--har-file`, `--rules-file` as absolute paths. With both `--rules-file` an
 
 1. Probe the preview CLI (Critical Rule 1).
 2. Authenticate and resolve the project (SKILL.md Rule 1, Quick Start step 2).
-3. Run `http-recordings list --project-key <PROJECT_KEY> --output json`. A 404 means the tenant's Performance Service has HAR replay (`EnableHarReplay`) off: report it and stop. Existing rows show recordings the user may mean to reuse.
+3. Run `http-recordings list --project-key <PROJECT_KEY> --output json`. A 404 means the tenant's Performance Service has HAR replay (`EnableHarReplay`) off: report it and stop. Existing rows show recordings the user may mean to reuse. Empty list before a new upload is normal: go on to Step 1 (SKILL.md Rule 4 does not stop it). Stop only when the user asked to reuse a recording that is not there.
 
 ### Step 1 — Inputs
 
@@ -92,9 +92,10 @@ Empty JSON-path output with `encoding: base64`, or a non-JSON body → say so; d
 Find which later requests reuse a response value, printing only their indices:
 
 ```bash
-V="$(jq -r '.log.entries[<N>].response.content.text | fromjson | <JQ_PATH>' <HAR_PATH>)"
-jq -r --arg v "$V" 'select($v != "" and $v != "null") | .log.entries | to_entries[] | select((.value.request | tostring) | contains($v)) | .key' <HAR_PATH>
+jq -r '(.log.entries[<N>].response.content.text | fromjson | <JQ_PATH> | tostring) as $v | select($v != "" and $v != "null") | .log.entries | to_entries[] | select((.value.request | tostring) | contains($v)) | .key' <HAR_PATH>
 ```
+
+One `jq` process on purpose: never copy the value into a shell variable or a command argument (Critical Rule 2).
 
 `<JQ_PATH>` is a jq path such as `.token` or `.data.id`.
 
@@ -138,7 +139,7 @@ Verdict message, one line from `Data`:
 | `TimedOut` or `Failed` | `Validation did not finish (<Status>): <ErrorMessage>.` No table |
 | Any other `Status` | `Validation still running (<Status>).` No table |
 
-Status table: HAR status against replay status, only rows that differ, in HAR order. `Passed` → no `get-report`, no table; write `All <TotalRecorded> requests returned the recorded status.` Other verdicts → `get-report`, build rows from `Data.Report`:
+Status table: HAR status against replay status, only rows that differ, in HAR order. `Passed` → no `get-report`, no table; write `All <Matched> replayed requests returned the recorded status.` Other verdicts → `get-report`, build rows from `Data.Report`:
 
 | Row source | HAR # | Request | HAR status | Replay status | Result |
 |------------|-------|---------|------------|---------------|--------|
