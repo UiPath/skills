@@ -5,7 +5,7 @@ stopped the whole instance while branch B was still waiting.
 Branch B waits 10 minutes on a timer before its task, so the run reaches a
 terminal state inside this budget only if the terminate end event on branch A
 ended the instance. Asserted: the process forks from a parallel gateway with one
-timer on the other branch; the run completed with no incidents, the parallel
+PT10M timer on the other branch; the run completed with no incidents, the parallel
 gateway and a terminate end event completed, no plain end event did, and the
 timer was terminated mid-wait."""
 
@@ -18,11 +18,14 @@ from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from _shared.bpmn_live import BPMN_NS, CheckFailure, DebugRetry, q, require_clean_run, run_debug  # noqa: E402
-from _shared.single_node_live import evidence, executions, prepare, require_completed_type, tenant_calls  # noqa: E402
+from _shared.single_node_live import (  # noqa: E402
+    duration_seconds, evidence, executions, prepare, require_completed_type, tenant_calls,
+)
 
 NAME = "TerminateParallel"
 LIVE_RUN_DIR = Path("terminate-parallel-live")
 NODES = {"startEvent", "parallelGateway", "intermediateCatchEvent", "task", "scriptTask", "endEvent"}
+WAIT_SECONDS = 600
 
 
 def end_event_ids(process) -> tuple[set[str], set[str]]:
@@ -33,24 +36,34 @@ def end_event_ids(process) -> tuple[set[str], set[str]]:
     return terminating, plain
 
 
-def timer_ids(process) -> set[str]:
-    return {
-        event.attrib.get("id", "")
-        for event in process.iter(q(BPMN_NS, "intermediateCatchEvent"))
-        if event.find(q(BPMN_NS, "timerEventDefinition")) is not None
-    }
+def timer_durations(process) -> dict[str, str]:
+    """Intermediate timer catch event id -> its timeDuration text ('' if none)."""
+    found = {}
+    for event in process.iter(q(BPMN_NS, "intermediateCatchEvent")):
+        timer = event.find(q(BPMN_NS, "timerEventDefinition"))
+        if timer is not None:
+            duration = timer.find(q(BPMN_NS, "timeDuration"))
+            found[event.attrib.get("id", "")] = (duration.text or "").strip() if duration is not None else ""
+    return found
 
 
-def main() -> None:
-    _bpmn, process, project = prepare(NAME, LIVE_RUN_DIR, NODES)
-    terminating, plain = end_event_ids(process)
-    if not terminating:
+def require_shape(process) -> None:
+    if not end_event_ids(process)[0]:
         raise CheckFailure("the process has no end event with a terminateEventDefinition")
     if process.find(f".//{q(BPMN_NS, 'parallelGateway')}") is None:
         raise CheckFailure("the branches do not fork from a bpmn:parallelGateway")
-    timers = timer_ids(process)
-    if len(timers) != 1:
-        raise CheckFailure(f"expected one intermediate timer catch event on branch B, found {sorted(timers)}")
+    durations = timer_durations(process)
+    if len(durations) != 1:
+        raise CheckFailure(f"expected one intermediate timer catch event on branch B, found {sorted(durations)}")
+    (timer_id, text), = durations.items()
+    if duration_seconds(text) != WAIT_SECONDS:
+        raise CheckFailure(f"branch B's timer {timer_id} waits {text!r}; the task asks for 10 minutes (PT10M)")
+
+
+def main() -> None:
+    _bpmn, process, project = prepare(NAME, LIVE_RUN_DIR, NODES, check=require_shape)
+    terminating, plain = end_event_ids(process)
+    timers = set(timer_durations(process))
 
     with tenant_calls():
         # No side effects, so a transient CLI failure may be retried.

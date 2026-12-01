@@ -22,14 +22,16 @@ from typing import Any, Callable, Iterator
 try:
     from _shared import bpmn_check
     from _shared.bpmn_live import (
-        BPMN_NS, UIPATH_NS, CheckFailure, DebugEvidence, declarations, element_output_records,
-        fetch_incidents, fetch_variables, get_ci, import_exact, normalized_identifier, q, root_scope,
+        BPMN_NS, INCIDENTS_TIMEOUT, UIPATH_NS, VARIABLES_ALL_TIMEOUT, CheckFailure, DebugEvidence,
+        declarations, element_output_records, fetch_incidents, fetch_variables, get_ci, import_exact,
+        normalized_identifier, q, root_scope,
     )
 except ImportError:  # imported with _shared itself on sys.path (unit tests)
     import bpmn_check
     from bpmn_live import (
-        BPMN_NS, UIPATH_NS, CheckFailure, DebugEvidence, declarations, element_output_records,
-        fetch_incidents, fetch_variables, get_ci, import_exact, normalized_identifier, q, root_scope,
+        BPMN_NS, INCIDENTS_TIMEOUT, UIPATH_NS, VARIABLES_ALL_TIMEOUT, CheckFailure, DebugEvidence,
+        declarations, element_output_records, fetch_incidents, fetch_variables, get_ci, import_exact,
+        normalized_identifier, q, root_scope,
     )
 
 PROJECT_FILE = "project.uiproj"
@@ -49,6 +51,7 @@ TENANT_NOT_READY = "TENANT NOT READY"
 _TENANT_REFUSAL = re.compile(r"\b(401|403|5\d\d)\b[A-Za-z ]*\bon (GET|POST|PUT|PATCH|DELETE) /api/")
 EVIDENCE_ATTEMPTS = 3
 EVIDENCE_WAIT_SECONDS = 5
+EVIDENCE_SLACK_SECONDS = 30
 
 
 def _local(tag: str) -> str:
@@ -114,9 +117,21 @@ def tenant_calls() -> Iterator[None]:
         raise
 
 
-def prepare(name: str, run_dir: Path, nodes: set[str], types: frozenset[str] = VARIABLES_ONLY) -> tuple[Path, ET.Element, Path]:
-    """Locate `<name>.bpmn`, check its shape, stage and import it; return (bpmn, process, project)."""
+def prepare(
+    name: str,
+    run_dir: Path,
+    nodes: set[str],
+    types: frozenset[str] = VARIABLES_ONLY,
+    check: Callable[[ET.Element], None] | None = None,
+) -> tuple[Path, ET.Element, Path]:
+    """Locate `<name>.bpmn`, check its shape (and `check(process)`), stage and
+    import it; return (bpmn, process, project).
 
+    `run_dir` is emptied first, so every `.uipx` under it afterwards is the
+    grader's own and `cleanup_solutions.py --under <run_dir>` deletes only that.
+    """
+
+    shutil.rmtree(run_dir, ignore_errors=True)
     bpmn_path = bpmn_check.locate_bpmn(f"{name}.bpmn", [run_dir])
     try:
         root = ET.parse(bpmn_path).getroot()
@@ -127,29 +142,69 @@ def prepare(name: str, run_dir: Path, nodes: set[str], types: frozenset[str] = V
         raise CheckFailure(f"{bpmn_path} holds {len(processes)} bpmn:process elements, expected one")
     process = processes[0]
     require_only(root, nodes, types)
+    if check is not None:
+        check(process)
     staged = stage_project(bpmn_path, run_dir / "source")
     with tenant_calls():
         project = import_exact(staged, staged.parent, run_dir / f"{name}LiveEval")
     return bpmn_path, process, project
 
 
-def _with_retry(read: Callable[[], Any], sleep: Callable[[float], None]) -> Any:
+def _with_retry(
+    read: Callable[[], Any],
+    reserve: float,
+    deadline: float,
+    sleep: Callable[[float], None],
+    clock: Callable[[], float],
+) -> Any:
+    """`read()`, retried on a tenant refusal only while the wait, another full
+    attempt and `reserve` (the reads still to come) fit before `deadline`."""
     for attempt in range(EVIDENCE_ATTEMPTS):
         try:
             return read()
         except CheckFailure as error:
-            if attempt == EVIDENCE_ATTEMPTS - 1 or not _TENANT_REFUSAL.search(str(error)):
+            wait = EVIDENCE_WAIT_SECONDS * (attempt + 1)
+            if (
+                attempt == EVIDENCE_ATTEMPTS - 1
+                or not _TENANT_REFUSAL.search(str(error))
+                or clock() + wait + reserve > deadline
+            ):
                 raise
-            sleep(EVIDENCE_WAIT_SECONDS * (attempt + 1))
+            sleep(wait)
     raise AssertionError("unreachable")
 
 
-def evidence(instance_id: str, sleep: Callable[[float], None] = time.sleep) -> DebugEvidence:
-    """`debug_evidence`, each read retried on a tenant 401/403/5xx (15s of waits
-    at most, inside the criterion margin)."""
-    variables_data, variables_text = _with_retry(lambda: fetch_variables(instance_id), sleep)
-    incidents, incidents_data = _with_retry(lambda: fetch_incidents(instance_id), sleep)
+def evidence(
+    instance_id: str,
+    sleep: Callable[[float], None] = time.sleep,
+    clock: Callable[[], float] = time.monotonic,
+) -> DebugEvidence:
+    """`debug_evidence` within one deadline: the two reads' timeouts plus
+    EVIDENCE_SLACK_SECONDS, which each task budgets per evidence read. A tenant
+    401/403/5xx is retried while a full attempt still fits, so a fast refusal
+    is retried and a slow one is not."""
+    deadline = clock() + VARIABLES_ALL_TIMEOUT + INCIDENTS_TIMEOUT + EVIDENCE_SLACK_SECONDS
+    variables_data, variables_text = _with_retry(
+        lambda: fetch_variables(instance_id), VARIABLES_ALL_TIMEOUT + INCIDENTS_TIMEOUT, deadline, sleep, clock
+    )
+    incidents, incidents_data = _with_retry(
+        lambda: fetch_incidents(instance_id), INCIDENTS_TIMEOUT, deadline, sleep, clock
+    )
     return DebugEvidence(variables_data, variables_text, incidents, incidents_data)
+
+
+DURATION = re.compile(
+    r"^P(?:(?P<d>\d+(?:\.\d+)?)D)?(?:T(?:(?P<h>\d+(?:\.\d+)?)H)?(?:(?P<m>\d+(?:\.\d+)?)M)?(?:(?P<s>\d+(?:\.\d+)?)S)?)?$"
+)
+
+
+def duration_seconds(text: str) -> float | None:
+    """Seconds in an ISO-8601 duration literal (`PT20S`, `PT10M`), or None for anything else."""
+    match = DURATION.match(text.strip().lstrip("=@"))
+    if not match or not any(match.groupdict().values()):
+        return None
+    parts = {k: float(v) if v else 0.0 for k, v in match.groupdict().items()}
+    return parts["d"] * 86400 + parts["h"] * 3600 + parts["m"] * 60 + parts["s"]
 
 
 def executions(debug_data: Any, status: str = "completed") -> list[tuple[str, str]]:
