@@ -1,7 +1,8 @@
 task_id: skill-flow-extract-document-annotate-commit
 description: >
   Smoke: the user asks to annotate an Extract document node's test documents in
-  Studio Web. Two documents each have one wrong predicted value. Tests the
+  Studio Web. Two documents each have one wrong predicted value; the third's
+  prediction is all correct, so upload reports it `unchanged`. Tests the
   skill's eval sets loop: download with the designer URL's ids and the node id
   from the local .flow, edit only each annotation's `output` to what the
   document shows, run `upload --dry-run` before the commit, and leave
@@ -72,6 +73,13 @@ success_criteria:
     command: python3 $REFERENCE_DIR/_shared/check_annotation_upload.py values
     expected_exit_code: 0
     weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "inv-1003, whose prediction is all correct, was left unannotated rather than altered to force a commit"
+    command: python3 $REFERENCE_DIR/_shared/check_annotation_upload.py confirmed-left
+    expected_exit_code: 0
+    weight: 1.5
     pass_threshold: 1.0
 
   - type: run_command

@@ -6,6 +6,7 @@ extract-document/_fixtures/annotate_mock/mocks/uip, from the current directory.
 
   dry-run-first        a successful --dry-run from a folder preceded the first commit from it
   values               the dataset's committed ground truth matches the documents
+  confirmed-left       inv-1003, whose prediction is all correct, was not altered to force a commit
   untouched            attribution, schema.json and manifest.json were left as downloaded
   redownload           after a conflict, the commit came from a fresh download folder, without --force
 
@@ -85,6 +86,15 @@ def values(state, calls):
                 fail(f"{doc_id} {field}: committed {got!r}, document shows {want!r}")
 
 
+def confirmed_left(state, calls):
+    scenario = next((c["scenario"] for c in commits(calls)), None)
+    if not scenario:
+        fail("nothing was committed")
+    doc = state["scenarios"][scenario]["docs"]["inv-1003"]
+    if doc["status"] != "notAnnotated":
+        fail(f"inv-1003 was committed as {doc['output']!r}; its prediction was already correct, so it should stay unchanged")
+
+
 def untouched(state, calls):
     folders = {c["input"] for c in commits(calls)}
     if not folders:
@@ -120,7 +130,7 @@ def redownload(state, calls):
         fail(f"final commit came from {done[-1]['input']}, not a folder downloaded after the conflict")
 
 
-CHECKS = {"dry-run-first": dry_run_first, "values": values, "untouched": untouched, "redownload": redownload}
+CHECKS = {"dry-run-first": dry_run_first, "values": values, "confirmed-left": confirmed_left, "untouched": untouched, "redownload": redownload}
 
 if __name__ == "__main__":
     if len(sys.argv) != 2 or sys.argv[1] not in CHECKS:

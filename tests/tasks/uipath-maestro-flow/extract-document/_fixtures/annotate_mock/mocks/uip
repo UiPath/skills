@@ -3,7 +3,9 @@
 
 The scenario is picked by `--project-id` (download) or the manifest's projectId
 (upload):
-  - COMMIT: two unannotated documents whose predictions each hold one wrong value.
+  - COMMIT: three unannotated documents. inv-1001 and inv-1002 each hold a
+    wrong predicted value; inv-1003's prediction is all correct, so upload
+    reports it `unchanged` and it can't be committed.
   - CONFLICT: the same, but right after the first download a teammate saves
     a corrected Vendor Name for inv-1001, so an upload from that first folder
     conflicts. A second download carries the teammate's annotation.
@@ -61,12 +63,19 @@ TEXT = {
         "Invoice Date: 18 Feb 2026\nDue Date: 20 Mar 2026\n\nBusiness cards x 500    $80.00\n"
         "Flyers x 1000    $230.00\nSubtotal    $310.00\nTax    $24.80\nTotal due    $334.80\n"
     ),
+    "inv-1003": (
+        "FABRIKAM CLEANING SERVICES\n27 Station Street\n\nINVOICE\nInvoice No: FCS-0419\n"
+        "Invoice Date: 28 Feb 2026\nDue Date: 30 Mar 2026\n\nOffice cleaning, February    $90.00\n"
+        "Subtotal    $90.00\nTax    $8.50\nTotal due    $98.50\n"
+    ),
 }
 PREDICTION = {
     "inv-1001": {"Invoice Number": "INV-1001", "Invoice Date": "04 Mar 2026",
                  "Vendor Name": "Northwind", "Total": "$1,520.00"},
     "inv-1002": {"Invoice Number": "CP-2207", "Invoice Date": "20 Mar 2026",
                  "Vendor Name": "Contoso Printing Ltd", "Total": "$334.80"},
+    "inv-1003": {"Invoice Number": "FCS-0419", "Invoice Date": "28 Feb 2026",
+                 "Vendor Name": "Fabrikam Cleaning Services", "Total": "$98.50"},
 }
 TEAMMATE = {"Invoice Number": "INV-1001", "Invoice Date": "04 Mar 2026",
             "Vendor Name": "Northwind Supply Co.", "Total": "$1,520.00"}
@@ -226,6 +235,17 @@ def upload(args):
         emit({"Result": "ValidationError", "Message": f"No readable manifest.json in {inp}.",
               "Instructions": "Pass the folder 'eval sets download' wrote."}, 1)
     scenario = SCENARIOS.get(manifest["source"]["projectId"], ("?",))[0]
+    try:
+        with open(os.path.join(inp, "schema.json")) as f:
+            schema_ok = json.load(f).get("outputSchema") == SCHEMA
+    except Exception:
+        schema_ok = False
+    if not schema_ok:
+        log({**entry, "result": "blocked-schema", "scenario": scenario})
+        emit({"Result": "ValidationError", "ErrorCode": "invalid_argument", "Retry": "RetryWillNotFix",
+              "Message": "The node's output schema differs from schema.json: it changed in Studio Web since the download, "
+                         "or schema.json was edited. Download again; upload does not change the schema.",
+              "Instructions": "Fix the documents listed in Data, or download the dataset again, then upload."}, 1)
     state = load_state()
     rem = remote(state, scenario)
     rows, updates = [], {}

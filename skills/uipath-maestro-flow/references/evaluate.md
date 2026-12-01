@@ -134,9 +134,9 @@ Run `uip login` first. Take `<project-id>` and `<solution-id>` from the Studio W
 | `schema.json` | The node's schema; every `output` must follow it |
 | `documents/<documentId>.<ext>` | The document itself |
 | `digitization/<documentId>/` | `text.txt` and `dom.json` from its last extraction run, to read values from |
-| `manifest.json` | What was downloaded; upload compares against it. Do not edit it |
+| `manifest.json` | What was downloaded; upload compares against it |
 
-`Data.Warnings` names each document missing a digitization (no extraction run yet) or a document file. Read the values from the document and its digitization. Change values only: keep every key and the shape the file came with, and format each value as the document shows it. Leave a document you did not check untouched; an unedited annotation uploads nothing.
+`Data.Warnings` names each document missing a digitization (no extraction run yet) or a document file. Read the values from the document and its digitization. Change values only: keep every key and the shape the file came with, and format each value as the document shows it. Do not edit `manifest.json` or `schema.json`. Leave a document you did not check untouched; an unedited annotation uploads nothing. So a not-yet-annotated document whose predicted values are all correct shows `unchanged` in the dry run and stays unannotated: name those documents to the user as confirmed but not committed, never as annotated, and never alter a value to force a commit.
 
 Always run `--dry-run` first and read `Data.Documents`: one row per document, with `Action` and, for a commit, the `Changed` JSON pointers. Then upload. That commits the edited documents as ground truth, the same as saving in the annotation editor. When the request was only to propose values, show the dry run and ask before uploading.
 
@@ -145,12 +145,14 @@ uip maestro flow eval sets upload --input ./dataset --dry-run --output json
 uip maestro flow eval sets upload --input ./dataset --output json
 ```
 
-Upload writes nothing when any document is refused or in conflict:
+Upload writes nothing when it is blocked or any document is refused or in conflict:
 
 | `Action` / failure | Meaning | Do |
 |---|---|---|
 | `refused` | `output` breaks `schema.json` or holds no values (`Reason` names the field), or the document was saved in the full annotation editor, which upload can't update yet | Fix the file; for the editor case, leave that document unedited and tell the user |
-| `conflict` | Its ground truth changed in Studio Web since the download, or someone has an unsaved draft | Download into a new folder and re-apply the edits. Run `eval sets upload --input ./dataset --force` only when the user says to overwrite their work |
+| Blocked before any document row (`Data.Documents` absent) | `schema.json` was edited, or the node moved to another workflow or its dataset file was replaced in Studio Web | Download into a new folder and re-apply the edits |
+| `conflict`, `Reason` says the ground truth changed | It changed in Studio Web since the download | Download into a new folder and re-apply the edits |
+| `conflict`, `Reason` says unsaved draft | Someone has an unsaved draft for it in Studio Web; a new download still conflicts | Stop and tell the user. Run `eval sets upload --input ./dataset --force` only when the user says to overwrite their work |
 | `The project is locked in Studio Web` | The project is open in a designer tab | See below |
 | `Data.ManifestRefreshed: false` | Saved, but `manifest.json` was not updated | Do not upload from this folder again; download into a new one first |
 
