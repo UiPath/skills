@@ -90,7 +90,7 @@ success_criteria:
   # 4 x (120 debug + 120 variables-all + 120 incidents)
   # + 90 (solution init) + 180 (solution import) + 60 margin = 1770.
   - type: run_command
-    description: "Effects: one debug run per quarter 1-4 completes with no incidents through an exclusive gateway, season reads back Spring/Summer/Fall/Winter, and each quarter ends on its own end event"
+    description: "Effects: one debug run per quarter 1-4 completes with no incidents through an exclusive gateway, finishes on exactly one end event that returns season Spring/Summer/Fall/Winter, and each quarter finishes on a different end event"
     command: "python3 $REFERENCE_DIR/single_node/switch/check_switch_run.py"
     timeout: 1770
     expected_exit_code: 0

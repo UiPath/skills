@@ -66,7 +66,7 @@ def _replay(monkeypatch, task: str, runs: list[dict]) -> list[dict]:
     monkeypatch.setattr(single_node_live, "import_exact", lambda bpmn, project, solution: project)
     monkeypatch.setattr(checker, "run_debug", run_debug)
     monkeypatch.setattr(
-        checker, "debug_evidence", lambda iid: DebugEvidence(by_instance[iid]["variables"], "", [], [])
+        checker, "evidence", lambda iid: DebugEvidence(by_instance[iid]["variables"], "", [], [])
     )
     if hasattr(checker, "pick_inputs"):
         monkeypatch.setattr(checker, "pick_inputs", lambda rng: runs[0]["inputs"])
@@ -105,8 +105,8 @@ def test_switch_runs_every_quarter(tmp_path, monkeypatch):
 
 
 WRONG_OUTPUTS = {
-    "script_task_map": lambda run: [{"Name": "ZED"}, {"Name": "amy q."}, {"Name": "BO"}],
-    "script_task_filter": lambda run: [{"Id": "c", "Amount": 250}],
+    "script_task_map": lambda run: [{"Id": "emp-q41", "Name": "ZED"}, {"Id": "emp-b17", "Name": "amy q."}, {"Id": "emp-k90", "Name": "BO"}],
+    "script_task_filter": lambda run: [{"Id": "c", "Amount": 250, "Customer": "acme"}],
     "script_task_group_by": lambda run: {"Ops": 1, "Sales": 1},
     "switch": lambda run: "Winter",
     "subprocess": lambda run: run["inputs"]["text"],
@@ -130,8 +130,98 @@ def test_empty_output_fails(tmp_path, monkeypatch):
     _workspace(tmp_path, "script_task_map", "nested")
     monkeypatch.chdir(tmp_path)
     _replay(monkeypatch, "script_task_map", runs)
-    with pytest.raises(CheckFailure, match="empty"):
+    with pytest.raises(CheckFailure, match="returned no 'upperPeople'"):
         CHECKERS["script_task_map"].main()
+
+
+def _end_outputs(run: dict, end_id: str) -> dict:
+    return next(
+        element["Outputs"]
+        for scope in run["variables"]["Variables"] for element in scope["Elements"]
+        if element["ElementId"] == end_id
+    )
+
+
+def _fails(task: str, runs: list[dict], match: str, tmp_path, monkeypatch) -> list[dict]:
+    _workspace(tmp_path, task, "nested")
+    monkeypatch.chdir(tmp_path)
+    calls = _replay(monkeypatch, task, runs)
+    with pytest.raises(CheckFailure, match=match):
+        CHECKERS[task].main()
+    return calls
+
+
+def test_output_only_in_a_global_fails(tmp_path, monkeypatch):
+    runs = copy.deepcopy(_runs("script_task_map"))
+    _end_outputs(runs[0], "done").clear()
+    assert runs[0]["variables"]["Variables"][0]["Globals"]["UpperPeople"]
+    _fails("script_task_map", runs, "returned no 'upperPeople'", tmp_path, monkeypatch)
+
+
+def test_output_serialized_as_a_string_fails(tmp_path, monkeypatch):
+    runs = copy.deepcopy(_runs("script_task_map"))
+    outputs = _end_outputs(runs[0], "done")
+    outputs["UpperPeople"] = json.dumps(outputs["UpperPeople"])
+    _fails("script_task_map", runs, "upperPeople should be the rows", tmp_path, monkeypatch)
+
+
+def test_map_dropping_a_field_fails(tmp_path, monkeypatch):
+    runs = copy.deepcopy(_runs("script_task_map"))
+    outputs = _end_outputs(runs[0], "done")
+    outputs["UpperPeople"] = [{"Name": row["Name"]} for row in outputs["UpperPeople"]]
+    _fails("script_task_map", runs, "upperPeople should be the rows", tmp_path, monkeypatch)
+
+
+def test_group_by_keys_differing_only_by_case_fail(tmp_path, monkeypatch):
+    runs = copy.deepcopy(_runs("script_task_group_by"))
+    outputs = _end_outputs(runs[0], "done")
+    outputs["DepartmentCounts"] = {**outputs["DepartmentCounts"], "OPS": 2}
+    _fails("script_task_group_by", runs, "departmentCounts should be", tmp_path, monkeypatch)
+
+
+def test_switch_quarter_finishing_on_two_ends_fails(tmp_path, monkeypatch):
+    runs = copy.deepcopy(_runs("switch"))
+    runs[3]["debug"]["ElementExecutions"].append({"ElementId": "spring", "ElementType": "EndEvent", "Status": "Completed"})
+    _fails("switch", runs, "exactly one top-level end event", tmp_path, monkeypatch)
+
+
+def test_terminate_with_timer_not_interrupted_fails(tmp_path, monkeypatch):
+    runs = copy.deepcopy(_runs("terminate"))
+    for item in runs[0]["debug"]["ElementExecutions"]:
+        if item["ElementId"] == "waitB":
+            item["Status"] = "Completed"
+    _fails("terminate", runs, "not terminated mid-wait", tmp_path, monkeypatch)
+
+
+def test_subprocess_inner_script_passing_input_through_fails(tmp_path, monkeypatch):
+    runs = copy.deepcopy(_runs("subprocess"))
+    for scope in runs[0]["variables"]["Variables"]:
+        for element in scope["Elements"]:
+            if element["ElementId"] == "rev":
+                element["Outputs"] = {"Response": runs[0]["inputs"]["text"]}
+    _fails("subprocess", runs, "did not compute the reversed text", tmp_path, monkeypatch)
+
+
+@pytest.mark.parametrize(
+    ("task", "old", "new", "match"),
+    [
+        ("terminate", "bpmn:parallelGateway", "bpmn:exclusiveGateway", r"nodes \['exclusiveGateway'\]"),
+        ("script_task_map", "bpmn:scriptTask", "bpmn:serviceTask", r"nodes \['serviceTask'\]"),
+        ("script_task_map", 'value="BPMN.Variables"', 'value="Intsvc.UnifiedHttpRequest"', "extension types"),
+        ("switch", "<bpmn:startEvent id=\"start\">", "<bpmn:startEvent id=\"start\"><bpmn:messageEventDefinition />", "event definitions"),
+    ],
+)
+def test_shape_outside_the_task_is_not_run(task, old, new, match, tmp_path, monkeypatch):
+    project = _workspace(tmp_path, task, "nested")
+    bpmn = project / f"{TASKS[task][0]}.bpmn"
+    text = bpmn.read_text()
+    assert old in text
+    bpmn.write_text(text.replace(old, new))
+    monkeypatch.chdir(tmp_path)
+    calls = _replay(monkeypatch, task, _runs(task))
+    with pytest.raises(CheckFailure, match=match):
+        CHECKERS[task].main()
+    assert calls == []
 
 
 def test_group_by_compares_recased_keys(tmp_path, monkeypatch):
@@ -148,6 +238,10 @@ def test_switch_fails_when_two_quarters_share_an_end(tmp_path, monkeypatch):
     for item in runs[1]["debug"]["ElementExecutions"]:
         if item["ElementType"] == "EndEvent":
             item["ElementId"] = "spring"
+    for scope in runs[1]["variables"]["Variables"]:
+        for element in scope["Elements"]:
+            if element["ElementId"] == "summer":
+                element["ElementId"] = "spring"
     _workspace(tmp_path, "switch", "nested")
     monkeypatch.chdir(tmp_path)
     _replay(monkeypatch, "switch", runs)
@@ -189,15 +283,67 @@ def test_bare_bpmn_without_project_fails(tmp_path, monkeypatch):
         CHECKERS["script_task_map"].main()
 
 
-def test_staging_skips_subdirectories_and_dotfiles(tmp_path, monkeypatch):
+def test_staging_copies_only_scaffold_files(tmp_path, monkeypatch):
     _workspace(tmp_path, "terminate", "root")
     (tmp_path / ".codex").mkdir()
     (tmp_path / "node_modules").mkdir()
     (tmp_path / ".hidden").write_text("x")
+    (tmp_path / "notes.txt").write_text("x")
+    (tmp_path / "TerminateParallel.bpmn.ts").write_text("x")
+    (tmp_path / "entry-points.json").write_text("{}")
     monkeypatch.chdir(tmp_path)
     calls = _replay(monkeypatch, "terminate", _runs("terminate"))
     CHECKERS["terminate"].main()
-    assert sorted(p.name for p in calls[0]["project"].iterdir()) == ["TerminateParallel.bpmn", "project.uiproj"]
+    assert sorted(p.name for p in calls[0]["project"].iterdir()) == [
+        "TerminateParallel.bpmn", "entry-points.json", "project.uiproj",
+    ]
+
+
+def test_symlinked_project_file_is_not_staged(tmp_path, monkeypatch):
+    project = _workspace(tmp_path, "terminate", "root")
+    (tmp_path / "elsewhere.json").write_text("{}")
+    (project / "operate.json").symlink_to(tmp_path / "elsewhere.json")
+    monkeypatch.chdir(tmp_path)
+    calls = _replay(monkeypatch, "terminate", _runs("terminate"))
+    with pytest.raises(CheckFailure, match="symlink"):
+        CHECKERS["terminate"].main()
+    assert calls == []
+
+
+REFUSED = "incidents failed (exit 1): pims API request failed: 403 Forbidden on GET /api/v1/debug-instances/x/incidents"
+
+
+def test_evidence_read_retries_a_tenant_refusal(monkeypatch):
+    attempts, waits = [], []
+
+    def incidents(instance_id):
+        attempts.append(instance_id)
+        if len(attempts) == 1:
+            raise CheckFailure(REFUSED)
+        return [], []
+
+    monkeypatch.setattr(single_node_live, "fetch_variables", lambda iid: ({"Variables": []}, ""))
+    monkeypatch.setattr(single_node_live, "fetch_incidents", incidents)
+    found = single_node_live.evidence("x", sleep=waits.append)
+    assert found.incidents == [] and len(attempts) == 2 and waits == [5]
+
+
+def test_evidence_read_gives_up_and_labels_the_tenant(monkeypatch):
+    waits = []
+    monkeypatch.setattr(single_node_live, "fetch_variables", lambda iid: ({"Variables": []}, ""))
+    monkeypatch.setattr(single_node_live, "fetch_incidents", lambda iid: (_ for _ in ()).throw(CheckFailure(REFUSED)))
+    with pytest.raises(CheckFailure, match=f"^{single_node_live.TENANT_NOT_READY}: "):
+        with single_node_live.tenant_calls():
+            single_node_live.evidence("x", sleep=waits.append)
+    assert waits == [5, 10]
+
+
+def test_process_failure_is_not_labelled_a_tenant_refusal(monkeypatch):
+    monkeypatch.setattr(single_node_live, "fetch_variables", lambda iid: (_ for _ in ()).throw(CheckFailure("variables-all failed: instance not found")))
+    with pytest.raises(CheckFailure) as error:
+        with single_node_live.tenant_calls():
+            single_node_live.evidence("x", sleep=lambda s: None)
+    assert single_node_live.TENANT_NOT_READY not in str(error.value)
 
 
 @pytest.mark.parametrize("task", ["script_task_map", "script_task_filter", "script_task_group_by", "subprocess"])

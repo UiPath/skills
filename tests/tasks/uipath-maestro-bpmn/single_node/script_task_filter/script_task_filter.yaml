@@ -31,7 +31,8 @@ initial_prompt: |
   least 100.
 
   Process contract (the process will be run with other lists):
-  - Input `orders` (array), rows like `{"id": "ord-1", "amount": 250}`.
+  - Input `orders` (array), rows like
+    `{"id": "ord-1", "amount": 250, "customer": "acme"}`.
   - Output `largeOrders` (array): the input rows whose `amount` is at least
     100, unchanged and in input order.
 
@@ -81,10 +82,18 @@ success_criteria:
     weight: 5.0
     pass_threshold: 1.0
 
+  # Same guard and pattern as switch.yaml, pinned in _shared/test_grader_command_patterns.py.
+  - type: command_not_executed
+    description: "Agent did not run any cloud-side or packaging Maestro BPMN lifecycle command"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
   # 240 (debug) + 90 (solution init) + 180 (solution import)
   # + 120 (variables-all) + 120 (incidents) + 60 margin = 810.
   - type: run_command
-    description: "Effects: one debug run with grader-picked orders (including amount 100 and 99.5) completes with no incidents, a script task completes, and largeOrders holds exactly the rows with amount >= 100 in order"
+    description: "Effects: one debug run with grader-picked orders (including amount 100 and 99.5) completes with no incidents, a script task completes, and the end event returns largeOrders as exactly the rows with amount >= 100, unchanged and in order"
     command: "python3 $REFERENCE_DIR/single_node/script_task_filter/check_script_task_filter_run.py"
     timeout: 810
     expected_exit_code: 0

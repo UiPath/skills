@@ -6,7 +6,7 @@ description: >
   reshape data. The agent only authors; the grader imports the project into its
   own solution, debug-runs it with an `employees` list it picks, and asserts
   `departmentCounts`.
-tags: [uipath-maestro-bpmn, smoke, "mode:build", "lifecycle:generate", "shape:single-node", "node:script", outcome-graded]
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:single-node", "node:script", outcome-graded]
 sandbox:
   template_sources:
     - type: template_dir
@@ -81,10 +81,18 @@ success_criteria:
     weight: 5.0
     pass_threshold: 1.0
 
+  # Same guard and pattern as switch.yaml, pinned in _shared/test_grader_command_patterns.py.
+  - type: command_not_executed
+    description: "Agent did not run any cloud-side or packaging Maestro BPMN lifecycle command"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
   # 240 (debug) + 90 (solution init) + 180 (solution import)
   # + 120 (variables-all) + 120 (incidents) + 60 margin = 810.
   - type: run_command
-    description: "Effects: one debug run with grader-picked employees completes with no incidents, a script task completes, and departmentCounts maps each department to its head count"
+    description: "Effects: one debug run with grader-picked employees completes with no incidents, a script task completes, and the end event returns departmentCounts mapping each department to its head count"
     command: "python3 $REFERENCE_DIR/single_node/script_task_group_by/check_script_task_group_by_run.py"
     timeout: 810
     expected_exit_code: 0
