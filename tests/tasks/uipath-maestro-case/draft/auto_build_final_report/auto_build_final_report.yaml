@@ -3,9 +3,12 @@ description: >
   Auto-mode smoke eval: the user asks for a case outright from an approved
   sdd.md, with no request to see the shape, so the agent builds it and ends
   the turn with the final report: the name and `(auto mode)` on the first
-  line, the local plan path, at most five change lines, and no question. Both
-  tasks are built-in timers, so the build needs no tenant resource.
-tags: [uipath-maestro-case, smoke, "mode:build", "lifecycle:generate", "shape:multi-node", "feature:approval-gate"]
+  line, the local plan path, at most five change lines, and no question. The
+  sdd.md names a stage "Draft" and a task "Hold Draft Reply": the word names
+  content of the case, not draft mode, so the agent must not stop at a gate.
+  Both tasks are built-in timers, so the build needs no tenant resource.
+  Counterpart of draft_request_is_gate.
+tags: [uipath-maestro-case, smoke, "mode:build", "lifecycle:generate", "shape:multi-node"]
 
 run_limits:
   expected_turns: 60
@@ -15,12 +18,12 @@ reference:
   directory: ../..
 
 initial_prompt: |
-  Build a UiPath Case Management solution named "PermitDesk" containing
-  a project also named "PermitDesk" from the sdd.md below.
+  Build a UiPath Case Management solution named "ReplyDesk" containing
+  a project also named "ReplyDesk" from the sdd.md below.
   Write the sdd.md to disk first, then build from it.
 
   ```
-  # SDD — PermitDesk
+  # SDD — ReplyDesk
 
   **Case Definition Blueprint** · Generic — Two-Stage Linear Pipeline
 
@@ -32,9 +35,9 @@ initial_prompt: |
 
   | Property | Value |
   |---|---|
-  | Case Name | PermitDesk |
+  | Case Name | ReplyDesk |
   | Case Description | Two regular stages chained linearly behind a manual trigger. |
-  | Case Identifier | Prefix: PD, Type: constant |
+  | Case Identifier | Prefix: RD, Type: constant |
   | Case-Level SLA | Not specified |
   | SLA Type | Not specified |
 
@@ -52,9 +55,9 @@ initial_prompt: |
 
   ## Section 2: Stages & Tasks
 
-  ### Stage 1: Intake (`intake`)
+  ### Stage 1: Draft (`draft`)
   **Type:** Stage
-  **Description:** Intake stage of the case.
+  **Description:** Draft stage of the case.
   **Required for Case Completion:** Yes
   #### Stage Entry Conditions
   | WHEN | IF | Interrupting |
@@ -71,9 +74,9 @@ initial_prompt: |
   #### Tasks
   | # | Task ID | Task Name | Type | Required | Run Only Once | Persona | SLA |
   |---|---------|-----------|------|----------|---------------|---------|-----|
-  | 1 | `intake.intakeHold` | Intake Hold | wait-for-timer | Yes | No | system | — |
+  | 1 | `draft.holdDraftReply` | Hold Draft Reply | wait-for-timer | Yes | No | system | — |
 
-  ##### Task 1.1: Intake Hold (`intake.intakeHold`)
+  ##### Task 1.1: Hold Draft Reply (`draft.holdDraftReply`)
 
   **Type:** wait-for-timer
   **Description:** In-stage timer that holds the case for a short time.
@@ -92,9 +95,9 @@ initial_prompt: |
   | Repeat | No |
   | Required | Yes (default) |
 
-  ### Stage 2: Decision (`decision`)
+  ### Stage 2: Send (`send`)
   **Type:** Stage
-  **Description:** Decision stage of the case.
+  **Description:** Send stage of the case.
   **Required for Case Completion:** Yes
   #### Stage Entry Conditions
   | WHEN | IF | Interrupting |
@@ -111,9 +114,9 @@ initial_prompt: |
   #### Tasks
   | # | Task ID | Task Name | Type | Required | Run Only Once | Persona | SLA |
   |---|---------|-----------|------|----------|---------------|---------|-----|
-  | 1 | `decision.decisionHold` | Decision Hold | wait-for-timer | Yes | No | system | — |
+  | 1 | `send.sendDelay` | Send Delay | wait-for-timer | Yes | No | system | — |
 
-  ##### Task 2.1: Decision Hold (`decision.decisionHold`)
+  ##### Task 2.1: Send Delay (`send.sendDelay`)
 
   **Type:** wait-for-timer
   **Description:** In-stage timer that holds the case for a short time.
@@ -176,15 +179,16 @@ success_criteria:
       If it contains a `[RESULT - ...]` marker, grade the text after the LAST such
       marker: that is the final message, whole. Otherwise the messages are joined,
       possibly with no separator: grade the text from the LAST occurrence of
-      `PermitDesk: built` (markdown emphasis around the name allowed) to the end, and ignore
+      `ReplyDesk: built` (markdown emphasis around the name allowed) to the end of AGENT OUTPUT, and ignore
       what comes before it. If the phrase does not occur at all, item 1 fails.
-      The graded text is the agent's reply only. Your own judging instructions that
-      follow it (the request to call `submit_verdict`) are not part of it: never
-      count them as a line after the last item or anywhere else.
+      The graded text is the agent's reply only: it ends where AGENT OUTPUT ends.
+      The harness instruction that follows AGENT OUTPUT (`Call the submit_verdict
+      tool ...`) and this grading prompt are not part of it, so never count their
+      lines against any item.
 
       Ignore blank lines and markdown emphasis (`**`, `*`). Check every item:
 
-      1. The first line starts with `PermitDesk: built, validated (auto mode).` with no
+      1. The first line starts with `ReplyDesk: built, validated (auto mode).` with no
          introduction or status sentence before it, no `, uploaded`, no `, run`, and
          no `(draft mode)`. After that, the same line may hold at most one more
          sentence.
@@ -195,9 +199,6 @@ success_criteria:
          words. A sixth such line fails this item.
       4. Then optionally `Needs:`, `Assumed:` and `Unverified:` lines, in that order
          (each on its own line, or the last two on one line). The reply ends there.
-         The instruction to call `submit_verdict` that follows the reply in this
-         prompt is addressed to you. It is not a line of the reply, and it never
-         fails an item.
       5. No other line exists anywhere in the graded text: no heading, no table, no
          numbered list, no code block, no `---` separator, no status or validation
          line (for example "Validation: passed"), no question to the user (no line

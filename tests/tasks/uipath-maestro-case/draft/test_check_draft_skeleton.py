@@ -106,3 +106,17 @@ def test_no_blank_boxes_fails_on_a_blank_task_without_a_suffix(tmp_path, monkeyp
     write_project(tmp_path, doc)
     monkeypatch.chdir(tmp_path)
     assert check_no_blank_boxes.main() == 1
+
+
+def test_box_kind_must_match_its_blank_task_type():
+    doc = copy.deepcopy(SKELETON)
+    draft_case.tasks(doc)[2][1]["type"] = "process"  # `[Human task]` on a process box
+    assert any("Box kinds table" in p for p in check_draft_skeleton.problems(doc))
+
+
+def test_app_kind_is_a_connector_box_whatever_its_case():
+    doc = copy.deepcopy(SKELETON)
+    draft_case.tasks(doc)[4][1]["displayName"] = "Create the item [monday.com]"
+    assert check_draft_skeleton.problems(doc, trigger="manual", routed=True) == []
+    draft_case.tasks(doc)[4][1]["type"] = "process"
+    assert any("Box kinds table" in p for p in check_draft_skeleton.problems(doc))

@@ -9,7 +9,7 @@ A request for a draft, an outline or a sketch always gates, even when it describ
 Wording that only leans toward a draft (*a rough version*, *a first pass*, *a quick mock-up*) gates unless the request also says outright to build the whole case.
 A request with none of these cues is a build. So is an edit of a plan that already has stages, and so is a "draft project" that asks for source files to hand off later, with no upload or run.
 A draft request is not a [Stop rule](../SKILL.md#workflow) request. *Before you build it*, *don't build it yet* and *don't upload, publish or run anything* ask for the skeleton file and forbid only what they name.
-The Stop rule applies when the request says design-only or Phase 1 only, or forbids the case plan or the project itself. Then write no skeleton, and say so in the reply.
+The Stop rule applies only when the request says design-only or Phase 1 only, or forbids the case plan or the project. Then write no skeleton, and say so in the reply.
 An `sdd.draft.md`, or a request to draft or finalize an SDD, is the planner's design work, not draft mode.
 Never ask the user whether to draft or build. Default to build.
 Plan mode is the host's state: never enter it yourself to satisfy "show me first".
@@ -47,7 +47,8 @@ A skeleton is not a working case. Never report it as one.
    - A stage that follows several alternative stages takes one `entryWhen` call per stage it follows.
    - Order the tasks inside a stage with real rules: `current-stage-entered`, then `selected-tasks-completed` naming the task before it.
    - End with `.completeWhen(rule('required-stages-completed'), { displayName: '<OUTCOME>' })`.
-     When the last required stage also opens an optional stage, `validate` warns `CASE_MGMT_STAGE_ENTRY_CONDITION_MATCHES_CASE_EXIT_CONDITION`: the case closes before that stage starts. Add a required closing stage after the alternatives.
+     When the last required stage also opens an optional stage, the case closes before that stage starts. Add a required closing stage after the alternatives.
+     `validate` warns `CASE_MGMT_STAGE_ENTRY_CONDITION_MATCHES_CASE_EXIT_CONDITION` only when the entry rule names every required stage, so do not wait for the warning.
 5. **Name every condition with the outcome it carries**: `{ displayName: 'Approved' }` on the `entryWhen` or `exitWhen` call.
    Each name is unique in the case: `check` warns `DUP_RULE_NAME` on a repeat and `compile` renames it.
 6. **Route on a case variable or an input, never on a box.**
@@ -62,6 +63,7 @@ A skeleton is not a working case. Never report it as one.
 
 Write each kind exactly as this table shows.
 A connector box names its app as the user names it (`Slack`, `Outlook`, `Jira`). Write `Connector` only when the request names no app.
+A Data Fabric box is a connector box on the `UiPath Data Fabric` connector.
 
 | Task | Kind | `unresolved(...)` |
 |---|---|---|
@@ -171,10 +173,10 @@ The header lines, the trigger and the last line are the ones the decompiled seed
    ```
 
    `<SolutionDir>` is the solution `uip solution init` made. The gate reply carries the returned `Data.DesignerUrl`.
-   Studio Web may rename a new solution whose name is taken. When the returned name differs from `<Solution>`, say the returned name in the reply's one sentence.
+   Studio Web renames a new solution whose name is taken. When `Data.Response.Name` differs from `<Solution>`, say that name in the reply's one sentence.
    Do not ask first when this run created the solution: a draft request authorizes the upload that shows it. A skeleton names no assignee, so the [recipient list](case-runtime.md#action-recipients-and-the-go-live-trap) is empty.
    For any other solution, do not upload. The gate asks no other question, so its one sentence says the upload waits for the user's go-ahead.
-   When the request forbids upload, do not upload and do not create a solution to show a draft: the gate reply carries the local path.
+   When the request forbids upload, do not upload: the gate reply carries the local path.
    When the upload fails, do not retry: say so in the one sentence, and use the local path.
    Do not publish, debug or run anything. Those are separate decisions, and the user has not approved the shape yet.
 <!--skill-flavor:draft-upload:end-->
@@ -194,7 +196,7 @@ When it returns, send the gate reply as your next and final message, starting wi
 - **Processes and apps:** `uip solution resources list --kind <Process|App> --search "<TERM>" --output json`.
   It lists what the solution holds (`Source: Local`) and what the tenant has (`Source: Remote`).
   `--kind Process` returns every process type. Match the box's kind on `Type`, ignoring case: RPA workflow `process`, API workflow `api`, Agent `agent`, Function `function`, Maestro process `processOrchestration` or `flow`, Case `caseManagement`.
-  A Human task box needs an Action App: search `--kind App`. A Business rule box has no lookup: unless the user named the rule, mark it `none yet`.
+  A Human task box needs an Action App: search `--kind App`.
   Never match the Case project's own row.
 - **Connections:** run this once when any box is a connector box or a Data Fabric box, including when the user named no provider.
   Skip it when no box is either. The command has no `--limit`, so the `--output-filter` row filter keeps the output to the boxes' connectors:
@@ -210,12 +212,12 @@ When it returns, send the gate reply as your next and final message, starting wi
   Match each connector box on `Connector` only, since a connector's key can contain another service's name.
   Prefer `State: Enabled`; among those, the folder the task names, then `IsDefault: Yes`.
   An empty result for a box's service marks the box `none yet`. Never say the tenant has no such connection.
-- **Data Fabric entities:** `uip df entities list --include-folders --output-filter "[?contains(Name,'<KEYWORD>') || contains(Name,'<keyword>')].{Name:Name,FolderId:FolderId}" --output json`, matched on `Name` alone. The row carries a folder id, not a folder name, so name no folder on the box's line.
-  A tenant holds hundreds of entities, so never list them unfiltered. `contains` is case-sensitive: test each keyword from the box's label as written, capitalized and lowercase, and a plural by its stem (`Compan` for `companies`), all joined with `||`.
+- **Business rules:** `uip rules list --all-folders --limit 10000 --output-filter "[?contains(Name,'<KEYWORD>') || contains(Name,'<keyword>')].{Name:Name,FolderPath:FolderPath}" --output json`, matched on `Name` and `FolderPath`.
+  `contains` is case-sensitive: test each keyword from the box's label capitalized and lowercase, joined with `||`.
 - **Document extraction:** `uip ixp projects list -l 10000 --output-filter "Projects[?contains(Name,'<KEYWORD>') || contains(Name,'<keyword>') || contains(Title,'<KEYWORD>') || contains(Title,'<keyword>')].{Name:Name,Title:Title}" --output json`, matched on `Title`, else `Name`.
   It reads IXP projects and is not a registry call. Name the project; do not claim it is deployed.
 
-Run each lookup as written and add no flag: `uip` rejects `--output-filter` on `uip solution resources list` without `--limit`, and rejects `--limit` on every `uip is` and `uip df` list.
+Run each lookup as written and add no flag: `uip` rejects `--output-filter` on `uip solution resources list` without `--limit`, and rejects `--limit` on `uip is connections list`.
 `--search` matches names only, and tenants hold thousands of processes, so never list a kind unfiltered, not even after a search came back empty.
 Put every search in the one lookup call: the user's own words for the resource, and one or two keywords from the box's label (`invoice`, `extract` for `Extract invoice data [RPA workflow]`).
 When a lookup fails, mark its boxes `not checked`, say why in the first line's one sentence, and do not retry.
@@ -235,9 +237,7 @@ A row fits only when both hold: its kind is the box's kind, and its name and fol
 A name that merely shares a keyword does not fit: a process called `invoice-cleanup` in an unrelated folder is not the invoice-recording task.
 When you cannot tell that a row serves the task, treat the box as having none. Never bind to that row.
 Run the lookup again at every gate, so a resource the user created since the last gate shows up.
-<!--skill-flavor:gate-one-round:start-->
 This gate is the one round for structure and resource questions.
-<!--skill-flavor:gate-one-round:end-->
 
 ## Show the shape and stop
 
@@ -266,13 +266,13 @@ uip solution download "<SOLUTION_ID>" --extract -d "$(mktemp -d)" --output json
 <!--skill-flavor:draft-change-it:end-->
   Look the resources up again at every gate.
 - **Build it** asks nothing and overrides [Design first](../SKILL.md#workflow): invoke no planner and write no `sdd.md`. Replace each `unresolved('<kind>')` with the real builder its label names, as the rest of this skill describes.
-  Drop the ` [<Kind>]` suffix and any ` → <variable>` hint from each task name, and write the new name in every rule that names the task (`selected-tasks-completed`, `task-exited`). Where a label named a producer, write the `outputs` that set its variable.
+  Drop the ` [<Kind>]` suffix and any ` → <variable>` hint from the name of each task you build, and write the new name in every rule that names the task (`selected-tasks-completed`, `task-exited`). A decompiled source also holds the old label in the task's entry `displayName` (`<label> entry`): rename it too. Where a label named a producer, write the `outputs` that set its variable.
   Bind each box that needs a resource to the resource the gate named, by name and folder. Ask nothing more about structure or resources.
   With an approved `sdd.md`, run step 0 of the Workflow now, and answer step 5 of [Registry resolution](registry-resolution.md) from the gate without asking: a task whose box the gate named a resource for is that pick, and every other unresolved task is a placeholder.
   A value the request leaves open (a deadline, a threshold, a text) is not a question: pick a plausible value, build with it, and name it under `Assumed:`. Never invent an identifier, a URL or an assignee.
   A Human task with no assignee in the request takes its recipient from a case input, as [Action recipients](case-runtime.md#action-recipients-and-the-go-live-trap) says. Name the input under `Needs:`.
   An unanswered which-of-two takes the first resource named. Report it under `Assumed:`.
-  A box the gate marked `none yet` stays `unresolved('<kind>')` under its new name, and the final report lists it under `Needs:`. The first line says `not runnable yet`.
+  A box the gate marked `none yet` stays `unresolved('<kind>')` and keeps its whole label, suffix included: the label is the only place its kind shows. The final report lists it under `Needs:`, and its first line says `not runnable yet`.
   A `not checked` box is looked up now, with `uip maestro case registry pull` and its index files ([Registry resolution](registry-resolution.md#index-files-by-task-type)).
 <!--skill-flavor:draft-build-loop:start-->
   Finish with the [Validation loop](../SKILL.md#validation-loop): `check`, `compile` into the same `<project>/<plan>`, then `validate --strict`, with `--sdd` when an `sdd.md` exists.

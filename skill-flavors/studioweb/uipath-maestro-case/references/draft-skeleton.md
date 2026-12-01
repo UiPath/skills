@@ -1,5 +1,6 @@
 <!--skill-flavor:draft-steps:start-->
 1. Draft into the target that [Studio Web](../SKILL.md#studio-web) chooses: the plan of the open project when it has no stages yet, else the plan of a new project the user asks for (`uip maestro case init <Project>` from `/solution`). Never create a solution.
+   When the open plan already has stages and the user asked for no new project, do not overwrite it: ask for a new project in one sentence and stop.
 2. Run the seed of the [Validation loop](../SKILL.md#validation-loop) from `/solution/<Project>`: the undo copy, then the fresh decompile into `.flow-sdk/<Project>.case.ts`.
    Then rewrite the chain between `.trigger(...)` and `.build()` as the skeleton, in one write.
    Keep the first comment line, the case id, `.schemaVersion(...)`, `.name(...)`, `.identifier(...)`, the trigger and the trailing `preserveCaseJson(...)`.

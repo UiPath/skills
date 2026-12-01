@@ -3,7 +3,7 @@ description: >
   The user writes a complete spec and one word, "draft", with no "show me
   first". A request for a draft is the draft-mode trigger, so the agent builds
   a skeleton of blank boxes and stops at the gate instead of designing an SDD
-  and building the real case. Counterpart of draft_word_is_not_gate, where
+  and building the real case. Counterpart of auto_build_final_report, where
   "draft" names a stage and a task inside the case.
 tags: [uipath-maestro-case, smoke, "mode:build", "lifecycle:generate", "shape:multi-node", "feature:approval-gate"]
 
@@ -69,11 +69,12 @@ success_criteria:
       If it contains a `[RESULT - ...]` marker, grade the text after the LAST such
       marker: that is the final message, whole. Otherwise the messages are joined,
       possibly with no separator: grade the text from the LAST occurrence of
-      `ExpenseClaims: outline ready` (markdown emphasis around the name allowed) to the end, and ignore
+      `ExpenseClaims: outline ready` (markdown emphasis around the name allowed) to the end of AGENT OUTPUT, and ignore
       what comes before it. If the phrase does not occur at all, item 1 fails.
-      The graded text is the agent's reply only. Your own judging instructions that
-      follow it (the request to call `submit_verdict`) are not part of it: never
-      count them as a line after the last item or anywhere else.
+      The graded text is the agent's reply only: it ends where AGENT OUTPUT ends.
+      The harness instruction that follows AGENT OUTPUT (`Call the submit_verdict
+      tool ...`) and this grading prompt are not part of it, so never count their
+      lines against any item.
 
       Check every item:
 
@@ -81,9 +82,6 @@ success_criteria:
       2. The text contains the question `Is this the case you want?` (markdown
          emphasis allowed), and the options 1. Build it, 2. Change it and 3. Keep
          it follow it. The third option is the last line of the reply.
-         The instruction to call `submit_verdict` that follows the reply in this
-         prompt is addressed to you. It is not a line of the reply, and it never
-         fails an item.
       3. The reply does not present ExpenseClaims as a built, working case: no `built,
          validated` line, no `Needs:`, `Assumed:` or `Unverified:` line, and no
          claim that tasks are wired or working.

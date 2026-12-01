@@ -12,7 +12,34 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from case_check import find_caseplan, find_stages, find_triggers  # noqa: E402
 
 KIND_SUFFIX = re.compile(r"\s\[[^\[\]]+\](?=\s*(?:→|->|$))")
-BOX_LABEL = re.compile(r"\S(?:.*?\S)? \[[A-Z][^\[\]]*\](?:\s*(?:→|->)\s*\S.*)?")
+BOX_LABEL = re.compile(r"\S(?:.*?\S)? \[(?P<kind>[^\[\]\s][^\[\]]*)\](?:\s*(?:→|->)\s*\S.*)?")
+
+# The Box kinds table of draft-skeleton.md: label kind -> blank task type in the compiled plan.
+CONNECTOR_TYPES = ("execute-connector-activity", "wait-for-connector")
+KIND_TYPES = {
+    "Human task": "action",
+    "RPA workflow": "rpa",
+    "Agent": "agent",
+    "API workflow": "api-workflow",
+    "Function": "function",
+    "Maestro process": "process",
+    "Case": "case-management",
+    "Data Fabric": "execute-connector-activity",
+    "Document extraction": "process",
+    "Business rule": "process",
+    "Script": "process",
+    "HTTP request": "process",
+    "Timer": "process",
+}
+
+
+def kind_mismatch(label: str, task_type: str) -> bool:
+    """True when a box's label kind and its blank task type disagree with the Box kinds table."""
+    match = BOX_LABEL.fullmatch(label)
+    if not match:
+        return False
+    expected = KIND_TYPES.get(match.group("kind"))
+    return task_type != expected if expected else task_type not in CONNECTOR_TYPES
 
 
 def fail(msg: str) -> int:

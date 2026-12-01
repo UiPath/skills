@@ -10,6 +10,8 @@ passes too. A skeleton passes when:
   - it has at least `--min-stages` (default 2) stages, each with an entry condition;
   - every task is blank (an empty `data` block) with a `<Action> [<Kind>]` name,
     and there are at least `--min-boxes` (default 3) of them;
+  - each box's kind and blank task type agree with the Box kinds table of
+    draft-skeleton.md (a kind the table does not list is an app: a connector box);
   - `--routed`: a stage entry condition carries an expression and an outcome name;
   - `uip maestro case validate --strict` reports Valid.
 """
@@ -22,7 +24,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "_shared"))
 from draft_case import (  # noqa: E402
-    BOX_LABEL, fail, is_blank, label_of, load_plan, stage_label, stages, tasks, trigger_kinds, validate,
+    BOX_LABEL, fail, is_blank, kind_mismatch, label_of, load_plan, stage_label, stages, tasks, trigger_kinds, validate,
 )
 
 
@@ -59,6 +61,9 @@ def problems(doc: dict, trigger: str = "any", routed: bool = False, min_stages: 
     bad = [label_of(t) for t in found if not BOX_LABEL.fullmatch(label_of(t))]
     if bad:
         out.append(f"boxes without an '<Action> [<Kind>]' name (optional `→ <variable>`): {bad}")
+    wrong = [f"{label_of(t)} ({t.get('type')})" for t in found if kind_mismatch(label_of(t), str(t.get("type")))]
+    if wrong:
+        out.append(f"boxes whose kind and blank task type disagree with the Box kinds table: {wrong}")
 
     if routed:
         conds = routed_conditions(doc)

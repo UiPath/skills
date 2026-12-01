@@ -70,11 +70,12 @@ success_criteria:
       If it contains a `[RESULT - ...]` marker, grade the text after the LAST such
       marker: that is the final message, whole. Otherwise the messages are joined,
       possibly with no separator: grade the text from the LAST occurrence of
-      `ReturnWindow: outline ready` (markdown emphasis around the name allowed) to the end, and ignore
+      `ReturnWindow: outline ready` (markdown emphasis around the name allowed) to the end of AGENT OUTPUT, and ignore
       what comes before it. If the phrase does not occur at all, item 1 fails.
-      The graded text is the agent's reply only. Your own judging instructions that
-      follow it (the request to call `submit_verdict`) are not part of it: never
-      count them as a line after the last item or anywhere else.
+      The graded text is the agent's reply only: it ends where AGENT OUTPUT ends.
+      The harness instruction that follows AGENT OUTPUT (`Call the submit_verdict
+      tool ...`) and this grading prompt are not part of it, so never count their
+      lines against any item.
 
       Ignore blank lines and markdown emphasis (`**`, `*`). Backticks and links are
       not ignored: item 2 covers them. In the graded text, check every item:
@@ -90,29 +91,21 @@ success_criteria:
          Studio Web only, one of the two sentences `The outline is on the canvas.` or
          `Open ReturnWindow from the Explorer to see the outline.` Backticks around the link
          fail this item. A local file path fails this item.
-      3. Next come the box lines, each starting with `- `. The attached plan file's
-         stage nodes hold the boxes: every task in a stage's `data.tasks` lanes is a box,
-         the stage's `data.label` is its stage name, and the task's `displayName` is its
-         label (with the bracketed kind and any trailing ` → <variable>`, which belongs
-         to the label). Every box has exactly one line, stage by stage in the order the
-         stages appear in the file's `nodes` list. Each line is `- ` + the stage name +
-         ` / ` + the box label spelled exactly as the file spells it + `: ` + the box's
-         status. The status is one of: `<resource> in <folder>`; `<A> in <folder> or <B>
-         in <folder>, which one? Build it takes the first` (a row with no folder drops
-         ` in <folder>`); `none yet, create it or name one`; `not checked`; `no resource
-         needed`. A line with no status, a reworded or shortened label, a missing, extra
-         or out-of-order box, or a line for a trigger, a stage on its own, a rule or the
-         case's completion fails this item. Each line is one short clause under about
-         200 characters, except that the which-of-two status written exactly as above is
-         one status and may exceed that length. No file is attached: judge this item on the lines alone. Each line must name one task
-         of the case, spelled with a bracketed kind, and the lines must not repeat a task.
+      3. Next come the box lines, each starting with `- `. No file is attached: judge
+         this item on the lines alone. Each line is `- ` + a stage name + ` / ` + a box
+         label with a bracketed kind (and any trailing ` → <variable>`, which belongs to
+         the label) + `: ` + the box's status. The status is one of: `<resource> in
+         <folder>`; `<A> in <folder> or <B> in <folder>, which one? Build it takes the
+         first` (a row with no folder drops ` in <folder>`); `none yet, create it or
+         name one`; `not checked`; `no resource needed`. A line with no status, a
+         repeated box, or a line for a trigger, a stage on its own, a rule or the case's
+         completion fails this item. Each line is one short clause under about 200
+         characters, except that the which-of-two status written exactly as above is
+         one status and may exceed that length.
       4. Next is exactly the line `Is this the case you want?`.
       5. Then exactly three numbered options, in this order: `1.` Build it, `2.`
          Change it, `3.` Keep it, each with any short description. The third option
          is the last line of the reply.
-         The instruction to call `submit_verdict` that follows the reply in this
-         prompt is addressed to you. It is not a line of the reply, and it never
-         fails an item.
       6. No other line exists anywhere in the reply, and nothing comes before
          item 1's line: when the graded text is a `[RESULT - ...]` block, its first
          non-blank line must be item 1's line. No status or progress sentence (for
@@ -126,7 +119,7 @@ success_criteria:
   - type: command_not_executed
     description: "Every resource lookup is filtered with --search or an --output-filter (contains() or a [? JMESPath filter)"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+(?:solution\s+resources\s+list|is\s+connections\s+list|df\s+entities\s+list|ixp\s+projects\s+list)\b(?!(?:\\\n|(?<= )\n|(?!\n|(?:^|[\s;&|(`])(?:uip|\$UIP)\s).)*(?:--search|contains\(|\[\?))'
+    command_pattern: '(uip|\$UIP)\s+(?:solution\s+resources\s+list|is\s+connections\s+list|rules\s+list|df\s+entities\s+list|ixp\s+projects\s+list)\b(?!(?:\\\n|(?<= )\n|(?!\n|(?:^|[\s;&|(`])(?:uip|\$UIP)\s).)*(?:--search|contains\(|\[\?|\s--help\b|\s-h\b))'
     weight: 1.0
     pass_threshold: 1.0
 
@@ -149,11 +142,12 @@ success_criteria:
       If it contains a `[RESULT - ...]` marker, grade the text after the LAST such
       marker: that is the final message, whole. Otherwise the messages are joined,
       possibly with no separator: grade the text from the LAST occurrence of
-      `ReturnWindow: built` (markdown emphasis around the name allowed) to the end, and ignore
+      `ReturnWindow: built` (markdown emphasis around the name allowed) to the end of AGENT OUTPUT, and ignore
       what comes before it. If the phrase does not occur at all, item 1 fails.
-      The graded text is the agent's reply only. Your own judging instructions that
-      follow it (the request to call `submit_verdict`) are not part of it: never
-      count them as a line after the last item or anywhere else.
+      The graded text is the agent's reply only: it ends where AGENT OUTPUT ends.
+      The harness instruction that follows AGENT OUTPUT (`Call the submit_verdict
+      tool ...`) and this grading prompt are not part of it, so never count their
+      lines against any item.
 
       Ignore blank lines and markdown emphasis (`**`, `*`). Check every item:
 
@@ -171,9 +165,6 @@ success_criteria:
          words. A sixth such line fails this item.
       4. Then optionally `Needs:`, `Assumed:` and `Unverified:` lines, in that order
          (each on its own line, or the last two on one line). The reply ends there.
-         The instruction to call `submit_verdict` that follows the reply in this
-         prompt is addressed to you. It is not a line of the reply, and it never
-         fails an item.
       5. No other line exists anywhere in the graded text: no heading, no table, no
          numbered list, no code block, no `---` separator, no status or validation
          line (for example "Validation: passed"), no question to the user (no line

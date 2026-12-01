@@ -36,7 +36,7 @@ A progress note belongs in a message before your last tool call. The message aft
 ## The path line
 
 When the path line is the local path, write the plain path, such as ClaimIntake/ClaimIntake/caseplan.case. Never write a Markdown link, whatever its text, and never use backticks.
-Write the path from the folder the session started in, solution folder included, not from the folder you ran the loop in.
+Write the path relative to the folder the session started in, solution folder included: never an absolute path, and not relative to the folder you ran the loop in.
 
 ## The box lines
 

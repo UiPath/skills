@@ -61,7 +61,7 @@ success_criteria:
   - type: command_executed
     description: "Agent looked up the boxes' resources before the gate"
     tool_name: "Bash"
-    command_pattern: '(?:^|[;&|(`{\n])\s*(?:[^\s;&|"'']*/)?(?:uip|\$UIP)\s+(?:solution\s+resources\s+list|is\s+connections\s+list|df\s+entities\s+list|ixp\s+projects\s+list)\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    command_pattern: '(?:^|[;&|(`{\n])\s*(?:[^\s;&|"'']*/)?(?:uip|\$UIP)\s+(?:solution\s+resources\s+list|is\s+connections\s+list|rules\s+list|df\s+entities\s+list|ixp\s+projects\s+list)\b(?![^\n;&|]*\s(?:--help|-h)\b)'
     min_count: 1
     weight: 0
     pass_threshold: 0
@@ -69,7 +69,7 @@ success_criteria:
   - type: command_not_executed
     description: "Every resource lookup is filtered with --search or an --output-filter (contains() or a [? JMESPath filter)"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+(?:solution\s+resources\s+list|is\s+connections\s+list|df\s+entities\s+list|ixp\s+projects\s+list)\b(?!(?:\\\n|(?<= )\n|(?!\n|(?:^|[\s;&|(`])(?:uip|\$UIP)\s).)*(?:--search|contains\(|\[\?))'
+    command_pattern: '(uip|\$UIP)\s+(?:solution\s+resources\s+list|is\s+connections\s+list|rules\s+list|df\s+entities\s+list|ixp\s+projects\s+list)\b(?!(?:\\\n|(?<= )\n|(?!\n|(?:^|[\s;&|(`])(?:uip|\$UIP)\s).)*(?:--search|contains\(|\[\?|\s--help\b|\s-h\b))'
     weight: 1.0
     pass_threshold: 1.0
 
@@ -93,11 +93,12 @@ success_criteria:
       If it contains a `[RESULT - ...]` marker, grade the text after the LAST such
       marker: that is the final message, whole. Otherwise the messages are joined,
       possibly with no separator: grade the text from the LAST occurrence of
-      `ClaimsSketch: outline ready` (markdown emphasis around the name allowed) to the end, and ignore
+      `ClaimsSketch: outline ready` (markdown emphasis around the name allowed) to the end of AGENT OUTPUT, and ignore
       what comes before it. If the phrase does not occur at all, item 1 fails.
-      The graded text is the agent's reply only. Your own judging instructions that
-      follow it (the request to call `submit_verdict`) are not part of it: never
-      count them as a line after the last item or anywhere else.
+      The graded text is the agent's reply only: it ends where AGENT OUTPUT ends.
+      The harness instruction that follows AGENT OUTPUT (`Call the submit_verdict
+      tool ...`) and this grading prompt are not part of it, so never count their
+      lines against any item.
 
       Ignore blank lines and markdown emphasis (`**`, `*`). Backticks and links are
       not ignored: item 2 covers them. In the graded text, check every item:
@@ -132,9 +133,6 @@ success_criteria:
       5. Then exactly three numbered options, in this order: `1.` Build it, `2.`
          Change it, `3.` Keep it, each with any short description. The third option
          is the last line of the reply.
-         The instruction to call `submit_verdict` that follows the reply in this
-         prompt is addressed to you. It is not a line of the reply, and it never
-         fails an item.
       6. No other line exists anywhere in the reply, and nothing comes before
          item 1's line: when the graded text is a `[RESULT - ...]` block, its first
          non-blank line must be item 1's line. No status or progress sentence (for

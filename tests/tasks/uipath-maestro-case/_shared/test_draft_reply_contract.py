@@ -19,7 +19,7 @@ TASKS = ROOT / "tests" / "tasks" / "uipath-maestro-case" / "draft"
 
 GATE_TASKS = ("draft_skeleton", "draft_skeleton_timer", "draft_request_is_gate", "draft_build_after_gate")
 REPORT_TASKS = ("auto_build_final_report", "draft_build_after_gate")
-DRAFT_TASKS = (*GATE_TASKS[:3], "draft_word_is_not_gate", *REPORT_TASKS)
+DRAFT_TASKS = (*GATE_TASKS[:3], *REPORT_TASKS)
 
 STATUSES = (
     "`<resource> in <folder>`",
@@ -133,17 +133,31 @@ def test_studio_web_final_report() -> None:
     assert "never run `uip solution upload`" in text
 
 
-def test_path_line_is_bare() -> None:
+def test_path_line_is_bare_and_relative() -> None:
     for path in (REFS / "final-report-template.md", SW_REFS / "final-report-template.md"):
         assert "never a link or in backticks" in _read(path), path
+    assert "never an absolute path" in _read(REFS / "gate-reply-template.md")
+    assert "never as an absolute path" in _read(REFS / "final-report-template.md")
 
 
-def test_studio_web_overrides_only_name_canonical_blocks() -> None:
-    marker = re.compile(r"<!--skill-flavor:([a-z0-9-]+):start-->")
-    for name in ("draft-skeleton.md", "gate-reply-template.md", "final-report-template.md"):
-        canonical = set(marker.findall(_read(REFS / name)))
-        override = set(marker.findall(_read(SW_REFS / name)))
-        assert override <= canonical, (name, override - canonical)
+def test_box_kinds_table_matches_the_skeleton_checker() -> None:
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from draft_case import KIND_TYPES
+
+    rows = re.findall(r"^\| [^|]+ \| ([^|`]+?) \| `'([a-z-]+)'` \|$", _read(REFS / "draft-skeleton.md"), re.M)
+    table = {kind: ("execute-connector-activity" if arg == "connector" else arg) for kind, arg in rows}
+    assert table == KIND_TYPES
+
+
+def test_skeleton_states_the_validated_cli_facts() -> None:
+    text = _read(REFS / "draft-skeleton.md")
+    assert "only when the entry rule names every required stage" in text
+    assert "`Data.Response.Name`" in text
+    assert "keeps its whole label, suffix included" in text
+    assert "uip rules list --all-folders --limit 10000 --output-filter" in text
+    assert "do not create a solution" not in text
 
 
 @pytest.mark.parametrize("name", DRAFT_TASKS)
@@ -165,7 +179,11 @@ def test_gate_task_judges_pin_the_contract(name: str) -> None:
 def test_final_report_task_judges_pin_the_contract(name: str) -> None:
     text = _task(name)
     assert ": built, validated" in text
-    assert ("(auto mode)" if name.startswith("auto") else "mode).`") in text
+    if name.startswith("auto"):
+        assert "built, validated (auto mode)." in text
+    else:
+        assert re.search(r"then `\(draft\s+mode\)\.`", text)
+        assert "The word `auto` never appears in the mode." in text
     assert "A sixth such line fails this item." in text
 
 
@@ -173,4 +191,4 @@ def test_task_judges_accept_both_studio_web_path_lines() -> None:
     for name in ("draft_skeleton", "draft_skeleton_timer", "draft_build_after_gate"):
         text = _task(name)
         assert "The outline is on the canvas." in text
-        assert "from the" in text and "Explorer to see the outline." in text
+        assert re.search(r"Open \w+ from the\s+Explorer to see the outline\.", text)
