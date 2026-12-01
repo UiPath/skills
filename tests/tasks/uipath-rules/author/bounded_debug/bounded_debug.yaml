@@ -5,8 +5,8 @@ description: >
   baseline on main ran debug 4 to 6 times. Grades skill activation, a rule
   that validates and returns the policy's values, at least one `uip rules
   debug` and no more than three, and no loop or script that runs debug many
-  times in one call: Critical Rule 7 verifies a rule with one run, plus one
-  per case the user names.
+  times in one call: Critical Rule 7 matches proof to the request, one run
+  for every decision and at most one per behavior the request names.
 tags: [uipath-rules, integration, "mode:build", "lifecycle:generate"]
 
 sandbox:
