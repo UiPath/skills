@@ -161,6 +161,14 @@ Full table in the package README. Inside a coded app you usually only touch:
 
 The widget surfaces three flows. **Submit** and **save as draft** are owned end-to-end by the widget and hand the host `(request, result?)`; `result` is a `SaveValidatedDataResult` — `{ success: true }` or `{ success: false, error: string }` — and is present only when the widget did the write-back itself. **Report as exception** is forwarded as a request object with no API call, and in an action app cannot be persisted at all (see [Report as exception in an action app](#report-as-exception-in-an-action-app)). The widget renders no failure UI for any flow — handle it in the callback yourself (toast, retry, log).
 
+### Download document (opt-in)
+
+To add **Download document** to the viewer's ☰ menu (it saves the original file), set the option below. It is off by default and needs widget `1.3.0-rc.1`+ **and** `@uipath/du-validation-station-wc` `1.0.0-rc.6`+. Bump both together: the staged bundle comes from the app's own wc devDependency, so a widget-only bump keeps the old viewer and the entry never appears. This file documents 1.1; check the package README's upgrade notes before moving to 1.3.
+
+```tsx
+options={{ documentViewerOptions: { floatingButtonsOptions: { showDownloadButton: true } } }}
+```
+
 ## Getting the validated result
 
 Where the reviewer's corrections end up depends on one condition inside the widget:
