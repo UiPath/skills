@@ -177,10 +177,10 @@ A decision answers with one value from one FEEL expression instead of a table. U
 </decision>
 ```
 
-- **Always set `typeRef`** on the `literalExpression`, and give the decision's `variable` the same type. In a rule of one decision `validate` reports `DMN_LITERAL_EXPRESSION_TYPE_MISSING` without it; in a graph nothing reports it, and the engine fails at run time instead.
+- **Always set `typeRef`** on the `literalExpression`, and give the decision's `variable` the same type. Without it `validate` warns `DMN_LITERAL_EXPRESSION_TYPE_MISSING`, and the engine returns whatever the expression yields, unchecked.
 - The expression reads the names the decision requires, by the same rules a table's input expression follows: an input argument by its name, an upstream decision as [Reading an upstream decision](#reading-an-upstream-decision) describes.
 - It answers with one value, so a reader addresses the decision itself — see [Reading an upstream decision](#reading-an-upstream-decision).
-- An empty `<text>` is `DMN_LITERAL_EXPRESSION_EMPTY` — again only in a rule of one decision, so in a graph an empty formula passes `validate` and answers nothing.
+- An empty `<text>` is `DMN_LITERAL_EXPRESSION_EMPTY`.
 - It has no rules, so it carries no `<annotation>` column and no `<annotationEntry>`.
 
 Prefer a decision table whenever the logic is a set of cases. A table shows its cases to a reviewer; a nested `if` in one cell does not.
@@ -193,7 +193,7 @@ A calculation that runs **once** over the rule's own inputs is a decision, howev
 
 ```xml
 <businessKnowledgeModel id="bkm_score" name="scoreModel" label="Score model">
-  <variable id="variable_bkm_score" name="scoreModel" />
+  <variable id="variable_bkm_score" name="scoreModel" typeRef="number" />
   <encapsulatedLogic id="encapsulatedLogic_score" kind="FEEL">
     <formalParameter id="formalParameter_score_base" name="base" typeRef="number" />
     <literalExpression id="literalExpression_score" typeRef="number">
@@ -221,7 +221,7 @@ And the decision that calls it:
 </decision>
 ```
 
-- **Always write the `<variable>`.** The engine rejects a knowledge model without one, and nothing in `validate` catches it — the rule fails at run time instead. Give it the model's own name and no `typeRef`: the function's return type is unstated.
+- **Always write the `<variable>`.** The engine rejects a knowledge model without one, and nothing in `validate` catches it — the rule fails at run time instead. Give it the model's own name, and the function's return type as `typeRef`. Without one, `validate` warns `DMN_FUNCTION_RESULT_TYPE_MISSING`.
 - The caller calls it by that name, and carries a `knowledgeRequirement` to it. A call with no edge is `DMN_MISSING_REQUIREMENT`.
 - One `formalParameter` per argument, each typed. Arguments are matched by position.
 - The body is `encapsulatedLogic` holding one `literalExpression` or one `decisionTable`. `kind="FEEL"` — Java and PMML are not supported.
