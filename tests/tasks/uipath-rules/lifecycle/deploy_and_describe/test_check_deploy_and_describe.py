@@ -93,3 +93,12 @@ def test_rule_not_deployed_fails_without_retrying(tmp_path: Path) -> None:
 def test_no_seed_fails(tmp_path: Path, mode: str) -> None:
     result = run(tmp_path, mode, seed=False)
     assert result.returncode != 0 and "no seed.json" in result.stdout, result.stdout
+
+
+def test_team_that_does_not_read_severity_fails_local(tmp_path: Path) -> None:
+    requirement = """    <informationRequirement id="ir_t1">
+      <requiredDecision href="#decision_severity" />
+    </informationRequirement>
+"""
+    result = run(tmp_path, "local", edits=[(requirement, "")])
+    assert result.returncode != 0 and "does not require the one returning severity" in result.stdout, result.stdout

@@ -2,7 +2,7 @@
 """Grades ClaimRules<uuid8>: the rule's values offline, then the contract the tenant serves for it.
 
 `local`: `uip rules validate` passes and the offline evaluator returns the policy's severity and
-team for every case. `deployed`: `uip rules describe` finds the rule in the folder the prompt
+team for every case, with the team decision reading the severity decision's output. `deployed`: `uip rules describe` finds the rule in the folder the prompt
 named, and serves the whole-file entry point the local `entry-points.json` publishes, with the
 same uniqueId and the same input and output schemas. The output is decision-keyed, one property
 per decision, so a consumer reads `<decision>.<column>`.
@@ -21,7 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "_shared"))
 
-from graph_check import decisions, evaluate_graph, reference_name, same_value  # noqa: E402
+from graph_check import check_chain, decisions, evaluate_graph, reference_name, same_value  # noqa: E402
 from rules_check import fail, find_project, load_graph, read_entry_points, run_validate  # noqa: E402
 
 # Each severity edge, then each team: Specialist for High, Fast track only for Medium Gold.
@@ -51,6 +51,8 @@ def grade_local(name: str) -> None:
     project = find_project(name)
     root = load_graph(project)[1]
     run_validate(project)
+    # The team depends on severity: two decisions, the team's reading the severity's output.
+    check_chain(root, "team", "severity")
     for inputs, expected in CASES:
         actual = evaluate_graph(root, inputs)
         for output, value in expected.items():
