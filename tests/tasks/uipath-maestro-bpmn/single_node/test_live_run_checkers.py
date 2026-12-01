@@ -313,8 +313,108 @@ def test_http_temperature_must_come_from_the_response(tmp_path, monkeypatch):
     _workspace(tmp_path, "http_weather", "nested")
     monkeypatch.chdir(tmp_path)
     _replay(monkeypatch, "http_weather", runs)
-    with pytest.raises(CheckFailure, match="not a value the HTTP task returned"):
+    with pytest.raises(CheckFailure, match="current air temperature -3.5"):
         CHECKERS["http_weather"].main()
+
+
+def _weather_body(run: dict) -> dict:
+    return _end_outputs(run, "weather")["Response"]["Body"]
+
+
+def test_http_apparent_temperature_fails(tmp_path, monkeypatch):
+    runs = copy.deepcopy(_runs("http_weather"))
+    _weather_body(runs[0])["Current"]["ApparentTemperature"] = 7.9
+    _end_outputs(runs[0], "done")["Temperature"] = 7.9
+    _fails("http_weather", runs, "current air temperature 10.8", tmp_path, monkeypatch)
+
+
+def test_http_temperature_as_a_string_fails(tmp_path, monkeypatch):
+    runs = copy.deepcopy(_runs("http_weather"))
+    _end_outputs(runs[0], "done")["Temperature"] = "10.8"
+    _fails("http_weather", runs, "current air temperature 10.8", tmp_path, monkeypatch)
+
+
+HTTP_SOURCE = 'source="=js:vars.weather_response.current.temperature_2m"'
+
+
+def _http_workspace(tmp_path, monkeypatch, *edits: tuple[str, str]) -> list[dict]:
+    project = _workspace(tmp_path, "http_weather", "nested")
+    bpmn = project / "OpenMeteoWeatherHttp.bpmn"
+    text = bpmn.read_text()
+    for old, new in edits:
+        assert old in text
+        text = text.replace(old, new)
+    bpmn.write_text(text)
+    monkeypatch.chdir(tmp_path)
+    return _replay(monkeypatch, "http_weather", _runs("http_weather"))
+
+
+def test_http_hardcoded_value_matching_the_response_fails(tmp_path, monkeypatch):
+    _http_workspace(tmp_path, monkeypatch, (HTTP_SOURCE, 'source="=js:10.8"'))
+    with pytest.raises(CheckFailure, match="does not read the HTTP task's output"):
+        CHECKERS["http_weather"].main()
+
+
+def test_http_value_read_through_an_intermediate_variable_passes(tmp_path, monkeypatch):
+    copy_task = (
+        '<bpmn:task id="copy"><bpmn:extensionElements><uipath:mapping version="v1">'
+        '<uipath:type value="BPMN.Variables" version="v1" />'
+        '<uipath:output name="w2" type="object" source="=js:vars.weather_response" var="w2" />'
+        "</uipath:mapping></bpmn:extensionElements></bpmn:task>"
+    )
+    _http_workspace(
+        tmp_path, monkeypatch,
+        (HTTP_SOURCE, 'source="=js:vars.w2.current.temperature_2m"'),
+        ('<bpmn:endEvent id="done">', f'{copy_task}<bpmn:endEvent id="done">'),
+    )
+    CHECKERS["http_weather"].main()
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "match"),
+    [
+        ("https://api.open-meteo.com/v1/forecast", "https://example.com/v1/forecast", "manual GET to https://api.open-meteo.com"),
+        ('"method":"GET"', '"method":"POST"', "manual GET"),
+        ("latitude=47.6101", "latitude=40.7128", "latitude should be Bellevue"),
+    ],
+)
+def test_http_request_outside_the_task_is_not_run(old, new, match, tmp_path, monkeypatch):
+    calls = _http_workspace(tmp_path, monkeypatch, (old, new))
+    with pytest.raises(CheckFailure, match=match):
+        CHECKERS["http_weather"].main()
+    assert calls == []
+
+
+def _timer_runs(waited: float | None = None, started: str | None = None) -> list[dict]:
+    runs = copy.deepcopy(_runs("timer"))
+    for item in runs[0]["debug"]["ElementExecutions"]:
+        if item["ElementType"] == "IntermediateCatchEvent":
+            if waited is not None:
+                item["StartedAt"], item["CompletedAt"] = "2026-11-30T23:11:00.000Z", f"2026-11-30T23:11:{waited:06.3f}Z"
+            if started is not None:
+                item["StartedAt"] = started
+    return runs
+
+
+@pytest.mark.parametrize(("waited", "passes"), [(19.5, True), (18.9, False), (20.3, True)])
+def test_timer_allows_one_second_of_clock_tolerance(waited, passes, tmp_path, monkeypatch):
+    _workspace(tmp_path, "timer", "nested")
+    monkeypatch.chdir(tmp_path)
+    _replay(monkeypatch, "timer", _timer_runs(waited))
+    if passes:
+        CHECKERS["timer"].main()
+    else:
+        with pytest.raises(CheckFailure, match="shorter than"):
+            CHECKERS["timer"].main()
+
+
+@pytest.mark.parametrize("started", ["not a time", "2026-11-30T23:11:11"])
+def test_timer_bad_timestamp_is_a_check_failure(started, tmp_path, monkeypatch):
+    _workspace(tmp_path, "timer", "nested")
+    monkeypatch.chdir(tmp_path)
+    _replay(monkeypatch, "timer", _timer_runs(started=started))
+    with pytest.raises(CheckFailure, match="has no UTC StartedAt"):
+        CHECKERS["timer"].main()
 
 
 def test_bare_bpmn_without_project_fails(tmp_path, monkeypatch):

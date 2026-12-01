@@ -3,7 +3,8 @@
 
 The prompt asks for a 20-second timer. Asserted: the timer's duration parses to
 20 seconds, the run completed with no incidents, the timer catch event completed
-in it, and its own StartedAt -> CompletedAt spans at least the duration."""
+in it, and its own StartedAt -> CompletedAt spans the duration, less 1s for the
+gap between the engine arming the timer and stamping the execution's StartedAt."""
 
 from __future__ import annotations
 
@@ -15,20 +16,12 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-from _shared.bpmn_live import (  # noqa: E402
-    BPMN_NS,
-    CheckFailure,
-    DebugRetry,
-    debug_evidence,
-    get_ci,
-    q,
-    require_clean_run,
-    run_debug,
-)
-from _shared.single_node_live import prepare  # noqa: E402
+from _shared.bpmn_live import BPMN_NS, CheckFailure, DebugRetry, get_ci, q, require_clean_run, run_debug  # noqa: E402
+from _shared.single_node_live import evidence, prepare, tenant_calls  # noqa: E402
 
 NAME = "TimerWait"
 LIVE_RUN_DIR = Path("timer-wait-live")
+NODES = {"startEvent", "intermediateCatchEvent", "endEvent"}
 EXPECTED_SECONDS = 20
 TOLERANCE_SECONDS = 1.0
 DURATION = re.compile(
@@ -54,14 +47,19 @@ def timers(process) -> dict[str, str]:
     return found
 
 
-def parse_time(value) -> datetime | None:
-    if not isinstance(value, str) or not value:
-        return None
-    return datetime.fromisoformat(value.replace("Z", "+00:00"))
+def timestamp(execution: dict, key: str) -> datetime:
+    value = get_ci(execution, key)
+    try:
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00")) if value else None
+    except ValueError:
+        parsed = None
+    if parsed is None or parsed.tzinfo is None:
+        raise CheckFailure(f"timer execution {get_ci(execution, 'ElementId')!r} has no UTC {key}: {value!r}")
+    return parsed
 
 
 def main() -> None:
-    _bpmn, process, project = prepare(NAME, LIVE_RUN_DIR)
+    _bpmn, process, project = prepare(NAME, LIVE_RUN_DIR, NODES)
     found = timers(process)
     if len(found) != 1:
         raise CheckFailure(f"expected one intermediate timer catch event with a timeDuration, found {found}")
@@ -70,12 +68,13 @@ def main() -> None:
     if seconds != EXPECTED_SECONDS:
         raise CheckFailure(f"timer {timer_id} waits {text!r}; the task asks for {EXPECTED_SECONDS} seconds (PT20S)")
 
-    # No side effects, so a transient CLI failure may be retried.
-    debug_data, instance_id = run_debug(
-        project, {}, LIVE_RUN_DIR / "debug.log", timeout=240, retry=DebugRetry.TRANSIENT
-    )
-    evidence = debug_evidence(instance_id)
-    require_clean_run(debug_data, evidence)
+    with tenant_calls():
+        # No side effects, so a transient CLI failure may be retried.
+        debug_data, instance_id = run_debug(
+            project, {}, LIVE_RUN_DIR / "debug.log", timeout=240, retry=DebugRetry.TRANSIENT
+        )
+        found_evidence = evidence(instance_id)
+    require_clean_run(debug_data, found_evidence)
 
     runs = [
         item for item in get_ci(debug_data, "ElementExecutions", []) or []
@@ -84,10 +83,7 @@ def main() -> None:
     ]
     if not runs:
         raise CheckFailure(f"timer {timer_id} did not complete in the run")
-    started, completed = parse_time(get_ci(runs[0], "StartedAt")), parse_time(get_ci(runs[0], "CompletedAt"))
-    if started is None or completed is None:
-        raise CheckFailure(f"timer {timer_id} execution has no StartedAt/CompletedAt: {runs[0]}")
-    waited = (completed - started).total_seconds()
+    waited = (timestamp(runs[0], "CompletedAt") - timestamp(runs[0], "StartedAt")).total_seconds()
     if waited < seconds - TOLERANCE_SECONDS:
         raise CheckFailure(f"timer {timer_id} completed after {waited:.1f}s, shorter than its {seconds:.0f}s duration")
     print(f"OK: timer {timer_id} waited {waited:.1f}s for {text} (instance {instance_id})")
