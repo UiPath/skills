@@ -209,10 +209,12 @@ success_criteria:
     # read-only check scripts that the planner skill ships, by name, under a `skills/uipath-planner/scripts/`
     # path. The name must end the script argument, so `scope-check.mjs.bak.mjs` is a helper. The
     # lookahead has one branch per quoting: a double-quoted and a single-quoted argument must close
-    # with the same quote right after the name, and an unquoted argument holds no quote. White space,
-    # the end of the command or a shell separator then follows. Any other script there, and any script
-    # under another skill folder, is a helper.
-    command_pattern: '([<>]{1,2}\s*\S*(caseplan\.(json|case)|registry-resolved\.json|bindings_v2\.json|entry-points\.json)|tee\b[^\n]*(caseplan\.(json|case)|registry-resolved\.json)|\b(node|nodejs|python[0-9]?|bash|sh)\s+(?!(?:"(?:[^"]*/)?skills/uipath-planner/scripts/(?:scope-check|case-sdd-check|case-draft-parity|check-genome)\.mjs"|''(?:[^'']*/)?skills/uipath-planner/scripts/(?:scope-check|case-sdd-check|case-draft-parity|check-genome)\.mjs''|(?:[^\s"'']*/)?skills/uipath-planner/scripts/(?:scope-check|case-sdd-check|case-draft-parity|check-genome)\.mjs)(?:\s|$|[;&|)]))\S+\.(js|mjs|cjs|py|sh)\b)'
+    # with the same quote right after the name, and an unquoted argument holds no quote. A double
+    # quote can be escaped (`\"`), as inside `bash -lc "..."`. The closing quote of that wrapper can
+    # follow. White space, the end of the command, a shell separator or a redirect then follows. Any
+    # other script there, any script under another skill folder, and a path through a shell
+    # variable (`$SKILL_DIR/scripts/...`) is a helper.
+    command_pattern: '([<>]{1,2}\s*\S*(caseplan\.(json|case)|registry-resolved\.json|bindings_v2\.json|entry-points\.json)|tee\b[^\n]*(caseplan\.(json|case)|registry-resolved\.json)|\b(node|nodejs|python[0-9]?|bash|sh)\s+(?!(?:\\?"(?:[^"]*/)?skills/uipath-planner/scripts/(?:scope-check|case-sdd-check|case-draft-parity|check-genome)\.mjs\\?"|''(?:[^'']*/)?skills/uipath-planner/scripts/(?:scope-check|case-sdd-check|case-draft-parity|check-genome)\.mjs''|(?:[^\s"'']*/)?skills/uipath-planner/scripts/(?:scope-check|case-sdd-check|case-draft-parity|check-genome)\.mjs)["'']?(?:\s|$|[;&|)<>]))\S+\.(js|mjs|cjs|py|sh)\b)'
     weight: 2.0
     pass_threshold: 1.0
 

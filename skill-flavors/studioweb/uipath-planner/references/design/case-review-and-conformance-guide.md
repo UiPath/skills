@@ -1,5 +1,5 @@
 <!--skill-flavor:draft-parity-check:start-->
-After every rewrite, and before the checklist walk, do the draft parity check of [SKILL.md](../../SKILL.md) § Check: compare the stages in order with their kinds, the tasks under each stage, the Case Variables rows and every `=js:` expression, find every comparator + amount policy (repair 3) without its `=js:` cell, and check each Tasks table row's cell count and each `Role:` Recipient against its task's Persona; each difference is a defect your edits introduced — repair it in place from the draft.
+After every rewrite, and before the checklist walk, do the draft parity check of [SKILL.md](../../SKILL.md) § Check; each difference is a defect your edits introduced — repair it in place from the draft.
 <!--skill-flavor:draft-parity-check:end-->
 
 <!--skill-flavor:case-sdd-check-after-parity:start-->

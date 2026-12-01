@@ -25,7 +25,10 @@ Phase 3 of `design` writes the full SDD to disk incrementally, resolves the SME 
 <!--skill-flavor:case-draft-check:start-->
 `node "<SKILL_DIR>/scripts/case-sdd-check.mjs" --draft "<NAME>.draft.md"` prints `OK`
 <!--skill-flavor:case-draft-check:end-->
-— its first line `# SDD — <Case Name>` (never `# SDD Draft — …` or `# <Name> — Solution Design Draft`), `## Section 1: Case Definition` with its `### Case Variables`, `## Section 2: Stages & Tasks`, and a `### Stage <N>: <Name>` block for every primary stage the source names, a `### Secondary Stage: <Name>` block per lane; repair each `FAIL:` line in place and run it again.
+— its first line `# SDD — <Case Name>` (never `# SDD Draft — …` or `# <Name> — Solution Design Draft`), `## Section 1: Case Definition` with its `### Case Variables`, `## Section 2: Stages & Tasks`, and a `### Stage <N>: <Name>` block for every primary stage the source names, a `### Secondary Stage: <Name>` block per lane;
+<!--skill-flavor:case-draft-check-repair:start-->
+repair each `FAIL:` line in place and run it again.
+<!--skill-flavor:case-draft-check-repair:end-->
 
 **First, run the collision check — the skeleton write is the write that can clobber.** Before writing anything, apply the re-run handling in Step 2 item 6: if a target file already exists, resolve it with that structured question (keep / regenerate / resume / write as `-v2-`) and honour the answer here. "Keep the existing SDD and stop" ends `design` with no write at all; "Resume generation" patches the existing draft instead of overwriting it. Only "Regenerate" and the no-file-exists case write a fresh skeleton. Item 6 then has nothing left to ask. A caller's `existing-output: replace` is the answer "Regenerate": ask nothing ([caller-request-guide.md](caller-request-guide.md)).
 

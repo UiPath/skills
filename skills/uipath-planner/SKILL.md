@@ -34,7 +34,9 @@ the **task-list tool** creates, updates and lists tasks with blocked-by links �
 | `extract` | A UiPath project or solution with its deployed state, or another automation or test framework's export | `*-genome.md` with its Source Map; for a documentation request, or on request, the SDD written from it (`*-sdd.md`) beside it, every open question first | [extract-guide.md](references/extract/extract-guide.md) |
 | `edit` | A `*-genome.md` and a change: add, split, remove, re-extract what changed, apply the answers | The same genome, edited in place; its SDD, when it has one, written again | [edit-guide.md](references/edit/edit-guide.md) |
 | `interview` | An SDD or a `*-genome.md` with open questions, and a request to be asked them ("interview me", "walk me through the open questions"), optionally for one role | The genome edited: each answer applied as `edit` applies answers, its entry decided; an SDD beside the genome written again | [interview-guide.md](references/interview/interview-guide.md) |
+<!--skill-flavor:check-verb-row:start-->
 | `check` | A `*-genome.md` to check or validate | One `FAIL:` line per finding, reported; the genome unchanged | § Check |
+<!--skill-flavor:check-verb-row:end-->
 | *build* | A `*-genome.md` | Not this skill: hand the genome path to `uipath-genome` | — |
 
 ## Choosing the Verb
