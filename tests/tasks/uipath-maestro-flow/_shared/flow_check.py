@@ -236,6 +236,12 @@ def _is_overwrite_stuck(result: subprocess.CompletedProcess) -> bool:
 # ONCE as a new import, which replaces nothing.
 _UPLOAD_GUARD_CODE = "confirmation_required"
 _UPLOAD_GUARD_STAGE = "upload-solution"
+# Ids the upload guard protected, one per line, beside the `.uipx`. Cleanup
+# never deletes them: the copy can hold a real edit.
+GUARDED_SOLUTION_IDS_SIDECAR = ".guarded-solution-ids"
+# Ids a rotation created, one per line. This run owns those solutions, so a
+# guard on one of them still sends it to cleanup.
+ROTATION_CREATED_IDS_SIDECAR = ".rotation-created-solution-ids"
 
 
 def _is_upload_guard(result: subprocess.CompletedProcess) -> bool:
@@ -251,7 +257,15 @@ def _is_upload_guard(result: subprocess.CompletedProcess) -> bool:
     return isinstance(stage, str) and stage.lower() == _UPLOAD_GUARD_STAGE
 
 
-def _rotate_solution_id(project_dir: str) -> tuple[str, str] | None:
+def _sidecar_ids(path: str) -> set[str]:
+    try:
+        with open(path, encoding="utf-8") as handle:
+            return {line.strip() for line in handle if line.strip()}
+    except OSError:
+        return set()
+
+
+def _rotate_solution_id(project_dir: str, *, guarded: bool = False) -> tuple[str, str] | None:
     """Give the project's solution a fresh bundled ``SolutionId`` so the next
     ``flow debug`` imports it as a NEW Studio Web solution instead of overwriting.
 
@@ -260,7 +274,10 @@ def _rotate_solution_id(project_dir: str) -> tuple[str, str] | None:
     project directory). Returns ``(old, new)``, or ``None`` when no unambiguous
     ``.uipx`` is found — the caller then fails the plain way. The previous id is
     appended to :data:`ROTATED_SOLUTION_IDS_SIDECAR` next to the ``.uipx`` so
-    ``cleanup_solutions.py`` can delete the solution it still names on the tenant."""
+    ``cleanup_solutions.py`` can delete the solution it still names on the tenant.
+
+    With ``guarded``, the previous id goes to :data:`GUARDED_SOLUTION_IDS_SIDECAR`
+    instead, which cleanup does not read, unless an earlier rotation created it."""
     import uuid
 
     here = os.path.abspath(project_dir)
@@ -278,9 +295,13 @@ def _rotate_solution_id(project_dir: str) -> tuple[str, str] | None:
             new = str(uuid.uuid4())
             with open(uipx[0], "w", encoding="utf-8") as handle:
                 handle.write(text[: match.start(2)] + new + text[match.end(2):])
-            sidecar = os.path.join(here, ROTATED_SOLUTION_IDS_SIDECAR)
+            created = os.path.join(here, ROTATION_CREATED_IDS_SIDECAR)
+            keep = guarded and match.group(2) not in _sidecar_ids(created)
+            sidecar = os.path.join(here, GUARDED_SOLUTION_IDS_SIDECAR if keep else ROTATED_SOLUTION_IDS_SIDECAR)
             with open(sidecar, "a", encoding="utf-8") as handle:
                 handle.write(match.group(2) + "\n")
+            with open(created, "a", encoding="utf-8") as handle:
+                handle.write(new + "\n")
             return match.group(2), new
         parent = os.path.dirname(here)
         if parent == here:
@@ -568,7 +589,7 @@ def run_debug(
             max_attempts = max(max_attempts, attempt + 2)
         elif _is_upload_guard(r) and not guard_rotated_ids:
             # Its own single allowance; the deadline below still bounds it.
-            rotated = _rotate_solution_id(project_dir)
+            rotated = _rotate_solution_id(project_dir, guarded=True)
             if rotated is None:
                 break
             guard_rotated_ids.append(rotated[0])
@@ -576,8 +597,7 @@ def run_debug(
                 "flow debug stopped on the CLI's Studio Web upload guard "
                 f"({_UPLOAD_GUARD_CODE} at {_UPLOAD_GUARD_STAGE}); rotated the bundled "
                 f"SolutionId {rotated[0]} → {rotated[1]} and retrying once as a new import. "
-                f"The solution {rotated[0]} is recorded in {ROTATED_SOLUTION_IDS_SIDECAR} "
-                "for cleanup.",
+                f"Cleanup keeps the solution {rotated[0]}, unless a rotation of this run created it.",
                 file=sys.stderr,
                 flush=True,
             )

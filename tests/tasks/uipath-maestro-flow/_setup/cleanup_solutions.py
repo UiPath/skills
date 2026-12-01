@@ -6,7 +6,9 @@ after evaluation completes; finds every ``.uipx`` file under it, reads
 ``SolutionId``, and best-effort deletes each via ``uip solution delete``.
 ``.uipx`` files without a ``SolutionId`` are skipped. Ids that the INTERIM
 Overwrite rotation in ``flow_check.py`` moved away from are read from the
-``.rotated-solution-ids`` sidecar beside each ``.uipx`` and deleted too.
+``.rotated-solution-ids`` sidecar beside each ``.uipx`` and deleted too. Ids in
+the ``.guarded-solution-ids`` sidecar are never deleted: the CLI's upload guard
+protected those solutions, so their Studio Web copy can hold a real edit.
 
 Cleanup policy is controlled by the ``FLOW_E2E_CLEANUP`` env var:
 
@@ -31,6 +33,7 @@ logging.basicConfig(level=logging.INFO, format="cleanup_solutions: %(message)s")
 logger = logging.getLogger(__name__)
 
 ROTATED_SOLUTION_IDS_SIDECAR = ".rotated-solution-ids"  # written by flow_check.py
+GUARDED_SOLUTION_IDS_SIDECAR = ".guarded-solution-ids"  # written by flow_check.py
 
 
 def _solution_ids(uipx_path: str) -> list[tuple[str, str]]:
@@ -51,7 +54,15 @@ def _solution_ids(uipx_path: str) -> list[tuple[str, str]]:
                 rotated = line.strip()
                 if rotated and all(rotated != known for known, _ in ids):
                     ids.append((rotated, sidecar))
-    return ids
+    guarded_path = os.path.join(os.path.dirname(uipx_path), GUARDED_SOLUTION_IDS_SIDECAR)
+    guarded: set[str] = set()
+    if os.path.isfile(guarded_path):
+        with open(guarded_path, encoding="utf-8") as f:
+            guarded = {line.strip() for line in f if line.strip()}
+    for sid, _ in ids:
+        if sid in guarded:
+            logger.info("keeping %s: the upload guard protected its Studio Web copy", sid)
+    return [(sid, source) for sid, source in ids if sid not in guarded]
 
 
 def _resolve_policy() -> str:

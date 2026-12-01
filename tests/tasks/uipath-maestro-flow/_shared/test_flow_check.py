@@ -1380,7 +1380,8 @@ def _stub_guard_debug(monkeypatch, tmp_path, results):
     return sol, calls
 
 
-def test_run_debug_meets_the_upload_guard_with_a_new_import(monkeypatch, tmp_path, capsys):
+def test_guard_new_import(monkeypatch, tmp_path, capsys):
+    """Run debug meets the upload guard with a new import."""
     sol, calls = _stub_guard_debug(monkeypatch, tmp_path, [_cp(1, _UPLOAD_GUARD), _cp(0, _COMPLETED)])
     payload = run_debug(retries=1)
     assert calls["n"] == 2
@@ -1388,15 +1389,18 @@ def test_run_debug_meets_the_upload_guard_with_a_new_import(monkeypatch, tmp_pat
     text = (sol / "Sol.uipx").read_text(encoding="utf-8")
     assert "79cda3cb-5a10-4f37-e091-08df08c2afbe" not in text
     assert flow_check._SOLUTION_ID_RE.search(text) is not None
-    sidecar = sol / flow_check.ROTATED_SOLUTION_IDS_SIDECAR
-    assert sidecar.read_text(encoding="utf-8").splitlines() == ["79cda3cb-5a10-4f37-e091-08df08c2afbe"]
+    guarded = sol / flow_check.GUARDED_SOLUTION_IDS_SIDECAR
+    assert guarded.read_text(encoding="utf-8").splitlines() == ["79cda3cb-5a10-4f37-e091-08df08c2afbe"]
+    assert not (sol / flow_check.ROTATED_SOLUTION_IDS_SIDECAR).exists()
     err = capsys.readouterr().err
     assert "rotated the bundled SolutionId 79cda3cb-5a10-4f37-e091-08df08c2afbe" in err
+    assert "Cleanup keeps the solution 79cda3cb-5a10-4f37-e091-08df08c2afbe" in err
     assert "Upload guard: debug ran as a new import" in err
     assert "INTERIM" not in err
 
 
-def test_run_debug_never_forces_the_upload(monkeypatch, tmp_path):
+def test_guard_never_forces(monkeypatch, tmp_path):
+    """Run debug never forces the upload."""
     _, calls = _stub_guard_debug(
         monkeypatch, tmp_path, [_cp(1, _UPLOAD_GUARD), _cp(1, _TRANSIENT_504), _cp(0, _COMPLETED)]
     )
@@ -1406,7 +1410,8 @@ def test_run_debug_never_forces_the_upload(monkeypatch, tmp_path):
     assert calls["cmds"][0] == calls["cmds"][1] == calls["cmds"][2]
 
 
-def test_run_debug_guard_retry_adds_exactly_one_attempt(monkeypatch, tmp_path):
+def test_guard_one_extra_attempt(monkeypatch, tmp_path):
+    """Run debug guard retry adds exactly one attempt."""
     _, calls = _stub_guard_debug(
         monkeypatch,
         tmp_path,
@@ -1417,7 +1422,8 @@ def test_run_debug_guard_retry_adds_exactly_one_attempt(monkeypatch, tmp_path):
     assert calls["n"] == 3
 
 
-def test_run_debug_rotates_only_once_for_the_upload_guard(monkeypatch, tmp_path):
+def test_guard_rotates_once(monkeypatch, tmp_path):
+    """Run debug rotates only once for the upload guard."""
     sol, calls = _stub_guard_debug(
         monkeypatch, tmp_path, [_cp(1, _UPLOAD_GUARD), _cp(1, _UPLOAD_GUARD), _cp(0, _COMPLETED)]
     )
@@ -1425,11 +1431,85 @@ def test_run_debug_rotates_only_once_for_the_upload_guard(monkeypatch, tmp_path)
         run_debug(retries=1)
     assert calls["n"] == 2
     assert "confirmation_required" in str(exc.value)
-    sidecar = sol / flow_check.ROTATED_SOLUTION_IDS_SIDECAR
-    assert len(sidecar.read_text(encoding="utf-8").splitlines()) == 1
+    guarded = sol / flow_check.GUARDED_SOLUTION_IDS_SIDECAR
+    assert len(guarded.read_text(encoding="utf-8").splitlines()) == 1
 
 
-def test_run_debug_upload_guard_without_a_uipx_fails_plainly(monkeypatch, tmp_path):
+def _run_cleanup(monkeypatch, tmp_path) -> list[str]:
+    """Run `_setup/cleanup_solutions.py` in `tmp_path`; return the ids it deletes."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "cleanup_solutions",
+        os.path.join(os.path.dirname(flow_check.__file__), "..", "_setup", "cleanup_solutions.py"),
+    )
+    cleanup = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cleanup)
+    deleted: list[str] = []
+
+    def fake_run(cmd, **kwargs):
+        deleted.append(cmd[3])
+        return subprocess.CompletedProcess(cmd, 0, stdout="{}", stderr="")
+
+    monkeypatch.setattr(cleanup.subprocess, "run", fake_run)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("FLOW_E2E_CLEANUP", raising=False)
+    assert cleanup.main() == 0
+    return deleted
+
+
+def _current_id(sol) -> str:
+    return flow_check._SOLUTION_ID_RE.search((sol / "Sol.uipx").read_text(encoding="utf-8")).group(2)
+
+
+def test_guard_keeps_the_original(monkeypatch, tmp_path):
+    """Guard, retry, cleanup: the solution the guard protected is never deleted."""
+    original = "79cda3cb-5a10-4f37-e091-08df08c2afbe"
+    sol, _ = _stub_guard_debug(monkeypatch, tmp_path, [_cp(1, _UPLOAD_GUARD), _cp(0, _COMPLETED)])
+    run_debug(retries=1)
+    imported = _current_id(sol)
+
+    assert _run_cleanup(monkeypatch, tmp_path) == [imported]
+    assert imported != original
+
+
+def test_guard_cleans_own_import(monkeypatch, tmp_path):
+    """A guard on a solution that an earlier rotation created sends it to cleanup."""
+    original = "79cda3cb-5a10-4f37-e091-08df08c2afbe"
+    sol, _ = _stub_guard_debug(monkeypatch, tmp_path, [_cp(1, _UPLOAD_GUARD), _cp(0, _COMPLETED)] * 2)
+    run_debug(retries=1)
+    first_import = _current_id(sol)
+    run_debug(retries=1)
+    second_import = _current_id(sol)
+
+    deleted = _run_cleanup(monkeypatch, tmp_path)
+    assert sorted(deleted) == sorted([first_import, second_import])
+    assert original not in deleted
+
+
+def test_cleanup_skips_guarded(monkeypatch, tmp_path):
+    """A guarded id is kept even when another list also names it."""
+    sol, _ = _uipx_project(tmp_path, solution_id="11111111-1111-4111-8111-111111111111")
+    guarded = "22222222-2222-4222-8222-222222222222"
+    (sol / flow_check.ROTATED_SOLUTION_IDS_SIDECAR).write_text(guarded + "\n", encoding="utf-8")
+    (sol / flow_check.GUARDED_SOLUTION_IDS_SIDECAR).write_text(guarded + "\n", encoding="utf-8")
+
+    assert _run_cleanup(monkeypatch, tmp_path) == ["11111111-1111-4111-8111-111111111111"]
+
+
+def test_overwrite_still_cleaned(monkeypatch, tmp_path):
+    """The Overwrite rotation still sends the id it moved away from to cleanup."""
+    original = "79cda3cb-5a10-4f37-e091-08df08c2afbe"
+    sol, proj = _uipx_project(tmp_path)
+    _stub_debug(monkeypatch, [_cp(1, _OVERWRITE_400_1001), _cp(0, _COMPLETED)])
+    monkeypatch.setattr(flow_check, "_find_project", lambda pattern: str(proj))
+    run_debug(retries=1)
+
+    assert sorted(_run_cleanup(monkeypatch, tmp_path)) == sorted([original, _current_id(sol)])
+
+
+def test_guard_without_uipx(monkeypatch, tmp_path):
+    """Run debug upload guard without a uipx fails plainly."""
     proj = tmp_path / "Proj"
     proj.mkdir()
     calls = _stub_debug(monkeypatch, [_cp(1, _UPLOAD_GUARD)])
@@ -1440,7 +1520,8 @@ def test_run_debug_upload_guard_without_a_uipx_fails_plainly(monkeypatch, tmp_pa
     assert "confirmation_required" in str(exc.value)
 
 
-def test_run_debug_guard_retry_is_not_a_poll_timeout_attempt(monkeypatch, tmp_path):
+def test_guard_then_poll_timeout(monkeypatch, tmp_path):
+    """Run debug guard retry is not a poll timeout attempt."""
     _, calls = _stub_guard_debug(
         monkeypatch, tmp_path, [_cp(1, _UPLOAD_GUARD), _cp(1, _POLL_TIMEOUT), _cp(0, _COMPLETED)]
     )
@@ -1448,7 +1529,8 @@ def test_run_debug_guard_retry_is_not_a_poll_timeout_attempt(monkeypatch, tmp_pa
     assert calls["n"] == 3
 
 
-def test_run_debug_caps_poll_timeouts_after_a_guard_retry(monkeypatch, tmp_path):
+def test_guard_poll_cap(monkeypatch, tmp_path):
+    """Run debug caps poll timeouts after a guard retry."""
     _, calls = _stub_guard_debug(
         monkeypatch,
         tmp_path,
