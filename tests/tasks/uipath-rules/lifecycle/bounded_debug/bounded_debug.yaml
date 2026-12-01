@@ -1,14 +1,17 @@
 task_id: skill-rules-e2e-bounded-debug
 description: >
   Agent creates a Business Rules project from a policy document with eight
-  results, with a tenant to debug against and no request for tests. The
-  baseline on main ran debug 4 to 6 times. Grades skill activation, a rule
-  that validates and returns the policy's values, at least one `uip rules
-  debug` and no more than four (one run plus one after each of Critical
-  Rule 7's three fix rounds), and no loop or script that runs debug many
-  times in one call: Critical Rule 7 matches proof to the request, one run
-  for every decision and at most one per behavior the request names.
-tags: [uipath-rules, e2e, "mode:build", "lifecycle:generate", "outcome-graded"]
+  results, with a tenant to debug against and no request for tests. Grades
+  skill activation, a rule that validates and returns the policy's values,
+  at least one `uip rules debug` and no more than four (one run plus one
+  after each of Critical Rule 7's three fix rounds), no loop or script that
+  runs debug many times in one call, and no script file left in the sandbox
+  that runs debug. Scripted runs, even a single `subprocess.run([...])`, are
+  penalised on purpose: Critical Rule 7 bars wrapping debug in a script. The
+  baseline on main ran debug 4 to 6 times; the cap of 4 fails a run of 5 or
+  6, not a run of 4. An advisory criterion records the target path: one run
+  for every decision and at most one per case the request names.
+tags: [uipath-rules, e2e, "mode:build", "lifecycle:generate"]
 
 sandbox:
   python: {}
@@ -51,9 +54,26 @@ success_criteria:
   - type: command_not_executed
     description: "No call runs debug more than once: no two debug commands, no loop, no script around it"
     tool_name: "Bash"
-    command_pattern: '((uip|\$UIP)\s+rules\s+debug\b[\s\S]*(uip|\$UIP)\s+rules\s+debug\b)|(\b(for|while|xargs|parallel)\b[\s\S]*rules\s+debug)|((subprocess|os\.system|execSync|spawnSync|child_process)[\s\S]*rules\W+debug)'
+    command_pattern: '(uip|\$UIP)\s+rules\s+debug\b(?!\s+(--help|-h)\b)[\s\S]*(uip|\$UIP)\s+rules\s+debug\b(?!\s+(--help|-h)\b)|\b(for|while|until)\b[^\n]{0,200}?[;\n]\s*do\b(?!\s+not\b)[\s\S]*rules\s+debug|(?:^|[\n;&|({\x27"`])\s*(?:xargs|parallel)\b(?:[^\n<>]|\\\n){0,400}?rules\s+debug\b|(subprocess|os\.system|os\.popen|execSync|spawnSync|child_process)[\s\S]*rules\W+debug|-exec(dir)?\b[^\n;]*rules\s+debug\b'
     weight: 2.0
     pass_threshold: 1.0
+
+  - type: run_command
+    description: "No script left in the sandbox runs debug"
+    command: "! grep -rIlE --include='*.sh' --include='*.py' --include='*.js' --include='*.mjs' --include='*.ts' --exclude-dir=_setup --exclude-dir=node_modules 'rules[^[:alnum:]]+debug' ."
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Advisory: one debug run, at most one re-run after a fix"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+rules\s+debug\b(?!\s+(--help|-h)\b)'
+    min_count: 1
+    max_count: 2
+    weight: 1.0
+    pass_threshold: 0.0
 
   - type: run_command
     description: "uip rules validate passes on the project"
