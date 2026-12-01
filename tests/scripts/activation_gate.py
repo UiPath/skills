@@ -43,6 +43,8 @@ BASELINES_PCT: dict[str, int] = {
     "uipath-governance": 100,
     "uipath-ixp": 100,
     "uipath-mcp-servers": 100,
+    # Measured on #4624's gate runs, 2026-11-23/24: 34/34 on each of three.
+    "uipath-a2a-agents": 100,
     "uipath-tasks": 100,
     "uipath-human-in-the-loop": 100,
     "uipath-rpa": 90,
@@ -79,6 +81,9 @@ BASELINES_PCT: dict[str, int] = {
     "uipath-maestro-case": 95,
     "uipath-api-workflow": 100,
     "uipath-functions": 100,
+    # uipath-extension: measured 2026-11-22 on claude-opus-5-5 with this gate (max_turns: 1, full positive set), two
+    # runs that agree at 16/16: actions/runs/45051408714 (placeholder 0) and 45051763197 (this baseline).
+    "uipath-extension": 100,
     # uipath-genome: measured under this name on its 11 rows: 8/11 (actions/runs/42999979392) and 7/11
     # (43022865492). The gate lists plugin skills by name only at its context size; on the misses (002, 003,
     # 005, 008: "implement", "execute", "run the migration") the agent reads the genome first instead of
@@ -96,6 +101,15 @@ BASELINES_PCT: dict[str, int] = {
     # redirect in place. Its rows include 25 SDD/PDD/design-document prompts the planner also claims, so this gate is
     # what keeps them reaching it.
     "uipath-ontology": 100,
+    # Measured 2026-11-19 on claude-opus-5-5 with this gate (max_turns: 1, full positive set), two runs:
+    # actions/runs/44524900995 and 44524919210. Each run missed a different row (020, then 031).
+    "uipath-vertical-solutions": 95,  # 31/32 (96.9%) both runs, nearest 5% below
+    # Measured 2026-11-24 on claude-opus-5-5 with this gate (max_turns: 1, full positive set), two runs:
+    # actions/runs/45421298006 and 45421319192.
+    "uipath-automationhub": 100,  # 34/34
+    # Measured 2026-11-19 on claude-opus-5-5 with this gate (max_turns: 1, full positive set), two runs:
+    # actions/runs/44524900995 and 44524919210.
+    "uipath-aops": 100,  # 39/39
 }
 
 DROP_PP = 10
