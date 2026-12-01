@@ -22,7 +22,7 @@ run_limits:
 pre_run:
   - command: |
       python3 - <<'PYEOF'
-      import datetime, json, secrets, subprocess, sys
+      import datetime, json, secrets, subprocess, sys, time
       PREFIX = "EVFX-DEFTRACE-"
       now = datetime.datetime.now(datetime.timezone.utc)
 
@@ -105,13 +105,20 @@ pre_run:
       call("defect.link", "tm", "defects", "update", "--project-key", P,
            "--defect-id", did, "--external-reference", ISSUE, "--external-link",
            f"https://example.atlassian.net/browse/{ISSUE}")
-      issue = call("defect.issue", "tm", "defects", "get-external-issue",
-                   "--project-key", P, "--defect-id", did).get("Data") or {}
+      # A read right after a defect update can answer HTTP 500 RetryLater
+      # while Test Manager still applies it (defects-guide.md): retry it.
+      for attempt in range(3):
+          if attempt:
+              time.sleep(30)
+          issue = call("defect.issue", "tm", "defects", "get-external-issue",
+                       "--project-key", P, "--defect-id", did).get("Data") or {}
+          if issue.get("ExternalKey") == ISSUE:
+              break
       if issue.get("ExternalKey") != ISSUE:
           fail(f"defect {did} is not linked to {ISSUE}: {issue}")
       print(f"FIXTURE: defect {did} on {eid} linked to {ISSUE} (project {P})", flush=True)
       PYEOF
-    timeout: 280
+    timeout: 420
 
 post_run:
   - command: |
