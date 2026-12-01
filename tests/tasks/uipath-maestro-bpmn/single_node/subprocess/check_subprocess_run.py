@@ -46,11 +46,14 @@ def inner_script_ids(process) -> set[str]:
     }
 
 
-def main() -> None:
-    _bpmn, process, project = prepare(NAME, LIVE_RUN_DIR, NODES)
-    inner = inner_script_ids(process)
-    if not inner:
+def require_inner_script(process) -> None:
+    if not inner_script_ids(process):
         raise CheckFailure("no scriptTask sits inside an embedded bpmn:subProcess")
+
+
+def main() -> None:
+    _bpmn, process, project = prepare(NAME, LIVE_RUN_DIR, NODES, check=require_inner_script)
+    inner = inner_script_ids(process)
 
     inputs = pick_inputs(random.SystemRandom())
     with tenant_calls():

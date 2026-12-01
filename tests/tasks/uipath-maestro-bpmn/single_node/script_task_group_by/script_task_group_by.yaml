@@ -16,7 +16,7 @@ sandbox:
 run_limits:
   expected_turns: 20
   max_turns: 55
-  # turn 900 (experiment default) + criteria 30 + 30 + 30 + 810, plus margin.
+  # turn 900 (experiment default) + criteria 30 + 30 + 30 + 840, plus margin.
   task_timeout: 1900
 
 reference:
@@ -90,16 +90,16 @@ success_criteria:
     pass_threshold: 1.0
 
   # 240 (debug) + 90 (solution init) + 180 (solution import)
-  # + 120 (variables-all) + 120 (incidents) + 60 margin = 810.
+  # + 120 (variables-all) + 120 (incidents) + 30 (evidence retries) + 60 margin = 840.
   - type: run_command
     description: "Effects: one debug run with grader-picked employees completes with no incidents, a script task completes, and the end event returns departmentCounts mapping each department to its head count"
     command: "python3 $REFERENCE_DIR/single_node/script_task_group_by/check_script_task_group_by_run.py"
-    timeout: 810
+    timeout: 840
     expected_exit_code: 0
     weight: 6.0
     pass_threshold: 1.0
 
-# The grader imports the project into its own solution; delete it after grading.
+# The grader imports the project into its own solution under its run dir; delete only that.
 post_run:
-  - command: "python3 _setup/cleanup_solutions.py"
+  - command: "python3 _setup/cleanup_solutions.py --under script-task-group-by-live"
     timeout: 120

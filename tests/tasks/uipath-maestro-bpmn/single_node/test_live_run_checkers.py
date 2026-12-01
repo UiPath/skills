@@ -63,7 +63,11 @@ def _replay(monkeypatch, task: str, runs: list[dict]) -> list[dict]:
         run = by_input[json.dumps(inputs, sort_keys=True)]
         return run["debug"], run["debug"]["InstanceId"]
 
-    monkeypatch.setattr(single_node_live, "import_exact", lambda bpmn, project, solution: project)
+    def import_exact(bpmn, project, solution):
+        calls.append({"import": True, "project": Path(project)})
+        return project
+
+    monkeypatch.setattr(single_node_live, "import_exact", import_exact)
     monkeypatch.setattr(checker, "run_debug", run_debug)
     monkeypatch.setattr(
         checker, "evidence", lambda iid: DebugEvidence(by_instance[iid]["variables"], "", [], [])
@@ -101,7 +105,7 @@ def test_switch_runs_every_quarter(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     calls = _replay(monkeypatch, "switch", _runs("switch"))
     CHECKERS["switch"].main()
-    assert [c["inputs"] for c in calls] == [{"quarter": q} for q in (1, 2, 3, 4)]
+    assert [c["inputs"] for c in calls if "inputs" in c] == [{"quarter": q} for q in (1, 2, 3, 4)]
 
 
 WRONG_OUTPUTS = {
@@ -348,6 +352,70 @@ def test_evidence_read_gives_up_and_labels_the_tenant(monkeypatch):
         with single_node_live.tenant_calls():
             single_node_live.evidence("x", sleep=waits.append)
     assert waits == [5, 10]
+
+
+class Clock:
+    def __init__(self):
+        self.now = 0.0
+
+    def __call__(self):
+        return self.now
+
+
+def test_slow_refusal_is_not_retried(monkeypatch):
+    clock, waits = Clock(), []
+
+    def variables(instance_id):
+        clock.now += 120
+        raise CheckFailure("variables-all failed: 504 Gateway Timeout on GET /api/v1/debug-instances/x/variables-all")
+
+    monkeypatch.setattr(single_node_live, "fetch_variables", variables)
+    with pytest.raises(CheckFailure, match="504"):
+        single_node_live.evidence("x", sleep=waits.append, clock=clock)
+    assert waits == []
+
+
+def test_fast_refusal_after_slow_read_is_retried(monkeypatch):
+    clock, waits, attempts = Clock(), [], []
+
+    def variables(instance_id):
+        clock.now += 119
+        return {"Variables": []}, ""
+
+    def incidents(instance_id):
+        attempts.append(instance_id)
+        clock.now += 2
+        if len(attempts) == 1:
+            raise CheckFailure(REFUSED)
+        return [], []
+
+    monkeypatch.setattr(single_node_live, "fetch_variables", variables)
+    monkeypatch.setattr(single_node_live, "fetch_incidents", incidents)
+    single_node_live.evidence("x", sleep=lambda s: (waits.append(s), setattr(clock, "now", clock.now + s)), clock=clock)
+    assert len(attempts) == 2 and waits == [5]
+    assert clock.now <= single_node_live.VARIABLES_ALL_TIMEOUT + single_node_live.INCIDENTS_TIMEOUT + single_node_live.EVIDENCE_SLACK_SECONDS
+
+
+def test_terminate_timer_must_be_ten_minutes(tmp_path, monkeypatch):
+    project = _workspace(tmp_path, "terminate", "nested")
+    bpmn = project / "TerminateParallel.bpmn"
+    bpmn.write_text(bpmn.read_text().replace(">PT10M<", ">PT10S<"))
+    monkeypatch.chdir(tmp_path)
+    calls = _replay(monkeypatch, "terminate", _runs("terminate"))
+    with pytest.raises(CheckFailure, match="asks for 10 minutes"):
+        CHECKERS["terminate"].main()
+    assert calls == []
+
+
+def test_planted_manifest_in_the_run_dir_is_wiped(tmp_path, monkeypatch):
+    _workspace(tmp_path, "terminate", "nested")
+    planted = tmp_path / "terminate-parallel-live" / "TerminateParallelLiveEval" / "planted.uipx"
+    planted.parent.mkdir(parents=True)
+    planted.write_text(json.dumps({"SolutionId": "11111111-2222-4333-8444-555555555555"}))
+    monkeypatch.chdir(tmp_path)
+    _replay(monkeypatch, "terminate", _runs("terminate"))
+    CHECKERS["terminate"].main()
+    assert not planted.exists()
 
 
 def test_process_failure_is_not_labelled_a_tenant_refusal(monkeypatch):

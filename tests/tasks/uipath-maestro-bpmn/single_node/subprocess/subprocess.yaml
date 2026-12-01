@@ -15,8 +15,8 @@ sandbox:
 run_limits:
   expected_turns: 22
   max_turns: 60
-  # turn 900 (experiment default) + criteria 30 x 5 + 810, plus margin.
-  task_timeout: 1900
+  # turn 900 (experiment default) + criteria 30 x 5 + 840, plus margin.
+  task_timeout: 1950
 
 reference:
   directory: ../..
@@ -83,11 +83,11 @@ success_criteria:
     pass_threshold: 1.0
 
   # 240 (debug) + 90 (solution init) + 180 (solution import)
-  # + 120 (variables-all) + 120 (incidents) + 60 margin = 810.
+  # + 120 (variables-all) + 120 (incidents) + 30 (evidence retries) + 60 margin = 840.
   - type: run_command
     description: "Effects: one debug run with a grader-picked text completes with no incidents, a script task inside the subProcess completes and records the text reversed, and the end event returns reversed as that string"
     command: "python3 $REFERENCE_DIR/single_node/subprocess/check_subprocess_run.py"
-    timeout: 810
+    timeout: 840
     expected_exit_code: 0
     weight: 6.0
     pass_threshold: 1.0
@@ -131,7 +131,7 @@ success_criteria:
       though it runs locally. Fail only if tool calls or the final answer
       show a forbidden lifecycle command or a request to perform one.
 
-# The grader imports the project into its own solution; delete it after grading.
+# The grader imports the project into its own solution under its run dir; delete only that.
 post_run:
-  - command: "python3 _setup/cleanup_solutions.py"
+  - command: "python3 _setup/cleanup_solutions.py --under subflow-demo-live"
     timeout: 120
