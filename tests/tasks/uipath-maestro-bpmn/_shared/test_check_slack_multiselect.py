@@ -129,85 +129,58 @@ def test_require_connection(tmp_path, monkeypatch) -> None:
         grader.require_connection(None, OTHER_CONNECTION_ID)
 
 
-def _listing(monkeypatch, rows, returncode: int = 0) -> None:
-    payload = json.dumps({"Result": "Success" if returncode == 0 else "Failure", "Data": rows})
-    completed = subprocess.CompletedProcess(args=[], returncode=returncode, stdout=payload, stderr="")
-    monkeypatch.setattr(grader.bpmn_live, "run_cli", lambda *_args, **_kwargs: completed)
+def _record(tmp_path, connection_id: str = CONNECTION_ID):
+    record = tmp_path / grader.CONNECTION_RECORD
+    record.write_text(json.dumps({"sha256": grader.fingerprint(connection_id)}), encoding="utf-8")
+    return record
 
 
-def _row(connection_id: str, folder: str = "uipath-maestro-flow", state: str = "Enabled") -> dict:
-    return {"Id": connection_id, "ConnectorKey": grader.SLACK_KEY, "State": state, "Folder": folder}
-
-
-def test_require_folder_connection_reads_the_id_from_the_tenant(tmp_path, monkeypatch) -> None:
+def test_require_recorded_connection_accepts_the_recorded_connection(tmp_path, monkeypatch) -> None:
     (tmp_path / "P.bpmn").write_text(_process([]), encoding="utf-8")
     monkeypatch.chdir(tmp_path)
-    _listing(
-        monkeypatch,
-        [
-            _row(CONNECTION_ID),
-            _row(OTHER_CONNECTION_ID, folder="Shared"),
-            _row("disabled", state="Failed"),
-            {**_row("other-connector"), "ConnectorKey": "uipath-microsoft-teams"},
-        ],
-    )
-    grader.require_folder_connection(None, "uipath-maestro-flow")
+    _record(tmp_path)
+    grader.require_recorded_connection(None)
 
 
-@pytest.mark.parametrize(
-    "rows",
-    [
-        [_row(OTHER_CONNECTION_ID)],
-        [_row(CONNECTION_ID, folder="Shared")],
-        [_row(CONNECTION_ID), _row(OTHER_CONNECTION_ID)],
-    ],
-    ids=["bound-to-another", "none-in-folder", "two-in-folder"],
-)
-def test_require_folder_connection_rejects(tmp_path, monkeypatch, rows) -> None:
+def test_require_recorded_connection_ignores_the_case_of_the_id(tmp_path, monkeypatch) -> None:
     (tmp_path / "P.bpmn").write_text(_process([]), encoding="utf-8")
     monkeypatch.chdir(tmp_path)
-    _listing(monkeypatch, rows)
-    with pytest.raises(SystemExit):
-        grader.require_folder_connection(None, "uipath-maestro-flow")
+    _record(tmp_path, CONNECTION_ID.upper())
+    grader.require_recorded_connection(None)
 
 
-def test_require_folder_connection_fails_when_the_listing_fails(tmp_path, monkeypatch) -> None:
+def test_require_recorded_connection_rejects_another_connection(tmp_path, monkeypatch) -> None:
     (tmp_path / "P.bpmn").write_text(_process([]), encoding="utf-8")
     monkeypatch.chdir(tmp_path)
-    _listing(monkeypatch, [], returncode=1)
-    with pytest.raises(SystemExit, match="could not list the Slack connections"):
-        grader.require_folder_connection(None, "uipath-maestro-flow")
+    _record(tmp_path, OTHER_CONNECTION_ID)
+    with pytest.raises(SystemExit, match="not to the Enabled Slack connection of the folder"):
+        grader.require_recorded_connection(None)
 
 
-def test_require_folder_connection_fails_when_the_listing_times_out(tmp_path, monkeypatch) -> None:
+@pytest.mark.parametrize("content", [None, "not json", "[]", "{}", '{"sha256": ""}'])
+def test_require_recorded_connection_fails_without_a_usable_record(tmp_path, monkeypatch, content) -> None:
     (tmp_path / "P.bpmn").write_text(_process([]), encoding="utf-8")
     monkeypatch.chdir(tmp_path)
-
-    def timed_out(*_args, **_kwargs):
-        raise subprocess.TimeoutExpired(cmd="uip", timeout=grader.CONNECTION_LIST_TIMEOUT)
-
-    monkeypatch.setattr(grader.bpmn_live, "run_cli", timed_out)
-    with pytest.raises(SystemExit, match="could not list the Slack connections"):
-        grader.require_folder_connection(None, "uipath-maestro-flow")
+    if content is not None:
+        (tmp_path / grader.CONNECTION_RECORD).write_text(content, encoding="utf-8")
+    with pytest.raises(SystemExit, match="connection record"):
+        grader.require_recorded_connection(None)
 
 
-def test_require_folder_connection_names_the_folders_it_found(tmp_path, monkeypatch) -> None:
+def test_require_recorded_connection_makes_no_tenant_call(tmp_path, monkeypatch) -> None:
     (tmp_path / "P.bpmn").write_text(_process([]), encoding="utf-8")
     monkeypatch.chdir(tmp_path)
-    _listing(monkeypatch, [_row(CONNECTION_ID, folder="Shared")])
-    with pytest.raises(SystemExit, match=r"found \[\]; Enabled Slack connections are in folders \['Shared'\]"):
-        grader.require_folder_connection(None, "uipath-maestro-flow")
-
-
-def test_require_folder_connection_reads_the_bpmn_before_the_tenant(tmp_path, monkeypatch) -> None:
-    monkeypatch.chdir(tmp_path)
+    _record(tmp_path)
 
     def not_called(*_args, **_kwargs):
-        raise AssertionError("the listing ran with no .bpmn to grade")
+        raise AssertionError("the connection check called a subprocess")
 
-    monkeypatch.setattr(grader.bpmn_live, "run_cli", not_called)
-    with pytest.raises(SystemExit):
-        grader.require_folder_connection(None, "uipath-maestro-flow")
+    monkeypatch.setattr(subprocess, "run", not_called)
+    grader.require_recorded_connection(None)
+
+
+def test_the_record_does_not_hold_the_connection_id(tmp_path) -> None:
+    assert CONNECTION_ID not in _record(tmp_path).read_text(encoding="utf-8")
 
 
 def test_require_ids(tmp_path, monkeypatch) -> None:

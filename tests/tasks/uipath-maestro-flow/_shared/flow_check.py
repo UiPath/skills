@@ -229,17 +229,13 @@ def _is_overwrite_stuck(result: subprocess.CompletedProcess) -> bool:
     return http == 400 and "invalid value" in blob
 
 
-# The CLI refuses an upload when the Studio Web copy of the solution changed
-# after this machine last uploaded it (`confirmation_required` at stage
-# `upload-solution`). A check that debugs a project the agent already debugged
-# is that second upload, and Studio Web stamps its copy a fraction of a second
-# after the CLI records the first one (0.04-0.27 s in coder_eval runs
-# adhoc-2026-11-25_23-06-11 and adhoc-2026-11-30_06-43-52), so the guard fires
-# with no edit to protect. The check grades the local project, and nobody edits
-# the Studio Web copy in a run, so the debug is retried ONCE with `--force`.
+# The CLI refuses an upload when the Studio Web copy of the solution is newer
+# than this machine's last upload (`confirmation_required` at stage
+# `upload-solution`). The copy can hold a real edit, so the check never forces
+# the upload. It gives the solution a fresh bundled SolutionId and debugs it
+# ONCE as a new import, which replaces nothing.
 _UPLOAD_GUARD_CODE = "confirmation_required"
 _UPLOAD_GUARD_STAGE = "upload-solution"
-_UPLOAD_GUARD_FLAG = "--force"
 
 
 def _is_upload_guard(result: subprocess.CompletedProcess) -> bool:
@@ -489,6 +485,7 @@ def run_debug(
     timeout_stderr = ""
     overwrite_rotations = 0
     rotated_solution_ids: list[str] = []
+    guard_rotated_ids: list[str] = []
     # `max_attempts` starts at the transient allowance and is extended by one
     # for an unreadable-outputs, overwrite-rotation or upload-guard retry: each
     # has its own allowance, never the 5xx/RetryLater one. The deadline
@@ -569,20 +566,26 @@ def run_debug(
                 flush=True,
             )
             max_attempts = max(max_attempts, attempt + 2)
-        elif _is_upload_guard(r) and _UPLOAD_GUARD_FLAG not in cmd:
+        elif _is_upload_guard(r) and not guard_rotated_ids:
             # Its own single allowance; the deadline below still bounds it.
-            cmd.append(_UPLOAD_GUARD_FLAG)
+            rotated = _rotate_solution_id(project_dir)
+            if rotated is None:
+                break
+            guard_rotated_ids.append(rotated[0])
             print(
                 "flow debug stopped on the CLI's Studio Web upload guard "
-                f"({_UPLOAD_GUARD_CODE} at {_UPLOAD_GUARD_STAGE}); retrying once with "
-                f"{_UPLOAD_GUARD_FLAG}: the check grades the local project.",
+                f"({_UPLOAD_GUARD_CODE} at {_UPLOAD_GUARD_STAGE}); rotated the bundled "
+                f"SolutionId {rotated[0]} → {rotated[1]} and retrying once as a new import. "
+                f"The solution {rotated[0]} is recorded in {ROTATED_SOLUTION_IDS_SIDECAR} "
+                "for cleanup.",
                 file=sys.stderr,
                 flush=True,
             )
             max_attempts += 1
         elif not _is_transient_debug_error(r, agent_fault):
             break
-        elif _is_poll_timeout(r) and attempt + 1 >= _POLL_TIMEOUT_ATTEMPTS:
+        elif _is_poll_timeout(r) and attempt + 1 - len(guard_rotated_ids) >= _POLL_TIMEOUT_ATTEMPTS:
+            # The guard retry is not one of the poll-timeout attempts.
             break
         if attempt + 1 < max_attempts:
             left = deadline - time.monotonic() - backoff_seconds
@@ -613,6 +616,14 @@ def run_debug(
             f"INTERIM ({_OVERWRITE_STUCK_ISSUE}): debug ran as a new import; Studio Web "
             f"solution {_get_ci(payload, 'solutionId', 'SolutionId')} (previous: "
             f"{', '.join(rotated_solution_ids)}).",
+            file=sys.stderr,
+            flush=True,
+        )
+    if guard_rotated_ids:
+        print(
+            "Upload guard: debug ran as a new import; Studio Web solution "
+            f"{_get_ci(payload, 'solutionId', 'SolutionId')} (previous: "
+            f"{', '.join(guard_rotated_ids)}).",
             file=sys.stderr,
             flush=True,
         )

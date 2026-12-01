@@ -954,9 +954,9 @@ def _stub_debug(monkeypatch, results, attempt_seconds=0):
     test; monkeypatch restores them, but do not add real sleeps under them.
 
     A queued ``BaseException`` is raised, exercising ``TimeoutExpired``. Each
-    invocation's ``cmd`` / ``env`` / ``timeout`` is recorded; ``caps`` keeps the
-    per-attempt subprocess caps in order."""
-    calls = {"n": 0, "cmd": None, "env": None, "timeout": None, "caps": [], "clock": 0.0}
+    invocation's ``cmd`` / ``env`` / ``timeout`` is recorded; ``cmds`` and ``caps``
+    keep each attempt's command and subprocess cap in order."""
+    calls = {"n": 0, "cmd": None, "cmds": [], "env": None, "timeout": None, "caps": [], "clock": 0.0}
     queue = list(results)
     monkeypatch.setattr(flow_check, "_find_project", lambda pattern: "/tmp/proj")
 
@@ -966,6 +966,7 @@ def _stub_debug(monkeypatch, results, attempt_seconds=0):
     def fake_run(cmd, **kwargs):
         calls["n"] += 1
         calls["cmd"] = cmd
+        calls["cmds"].append(list(cmd))
         calls["env"] = kwargs.get("env")
         calls["timeout"] = kwargs.get("timeout")
         calls["caps"].append(kwargs.get("timeout"))
@@ -1372,30 +1373,43 @@ def test_run_debug_overwrite_1001_without_a_uipx_fails_plainly(monkeypatch, tmp_
     assert calls["n"] == 1
 
 
-def test_run_debug_retries_the_upload_guard_once_with_force(monkeypatch, capsys):
-    calls = _stub_debug(monkeypatch, [_cp(1, _UPLOAD_GUARD), _cp(0, _COMPLETED)])
+def _stub_guard_debug(monkeypatch, tmp_path, results):
+    sol, proj = _uipx_project(tmp_path)
+    calls = _stub_debug(monkeypatch, results)
+    monkeypatch.setattr(flow_check, "_find_project", lambda pattern: str(proj))
+    return sol, calls
+
+
+def test_run_debug_meets_the_upload_guard_with_a_new_import(monkeypatch, tmp_path, capsys):
+    sol, calls = _stub_guard_debug(monkeypatch, tmp_path, [_cp(1, _UPLOAD_GUARD), _cp(0, _COMPLETED)])
     payload = run_debug(retries=1)
     assert calls["n"] == 2
-    assert "--force" in calls["cmd"]
     assert flow_check.collect_outputs(payload) == ["Sev1"]
-    assert "retrying once with --force" in capsys.readouterr().err
+    text = (sol / "Sol.uipx").read_text(encoding="utf-8")
+    assert "79cda3cb-5a10-4f37-e091-08df08c2afbe" not in text
+    assert flow_check._SOLUTION_ID_RE.search(text) is not None
+    sidecar = sol / flow_check.ROTATED_SOLUTION_IDS_SIDECAR
+    assert sidecar.read_text(encoding="utf-8").splitlines() == ["79cda3cb-5a10-4f37-e091-08df08c2afbe"]
+    err = capsys.readouterr().err
+    assert "rotated the bundled SolutionId 79cda3cb-5a10-4f37-e091-08df08c2afbe" in err
+    assert "Upload guard: debug ran as a new import" in err
+    assert "INTERIM" not in err
 
 
-def test_run_debug_does_not_force_before_the_guard_fires(monkeypatch):
-    calls = _stub_debug(monkeypatch, [_cp(0, _COMPLETED)])
-    run_debug(retries=1)
-    assert "--force" not in calls["cmd"]
-
-
-def test_run_debug_guard_retry_does_not_use_the_transient_allowance(monkeypatch):
-    calls = _stub_debug(monkeypatch, [_cp(1, _UPLOAD_GUARD), _cp(1, _TRANSIENT_504), _cp(0, _COMPLETED)])
+def test_run_debug_never_forces_the_upload(monkeypatch, tmp_path):
+    _, calls = _stub_guard_debug(
+        monkeypatch, tmp_path, [_cp(1, _UPLOAD_GUARD), _cp(1, _TRANSIENT_504), _cp(0, _COMPLETED)]
+    )
     run_debug()
     assert calls["n"] == 3
+    assert all("--force" not in cmd for cmd in calls["cmds"])
+    assert calls["cmds"][0] == calls["cmds"][1] == calls["cmds"][2]
 
 
-def test_run_debug_guard_retry_adds_exactly_one_attempt(monkeypatch):
-    calls = _stub_debug(
+def test_run_debug_guard_retry_adds_exactly_one_attempt(monkeypatch, tmp_path):
+    _, calls = _stub_guard_debug(
         monkeypatch,
+        tmp_path,
         [_cp(1, _UPLOAD_GUARD), _cp(1, _TRANSIENT_504), _cp(1, _TRANSIENT_504), _cp(0, _COMPLETED)],
     )
     with pytest.raises(SystemExit):
@@ -1403,12 +1417,46 @@ def test_run_debug_guard_retry_adds_exactly_one_attempt(monkeypatch):
     assert calls["n"] == 3
 
 
-def test_run_debug_forces_the_upload_only_once(monkeypatch):
-    calls = _stub_debug(monkeypatch, [_cp(1, _UPLOAD_GUARD), _cp(1, _UPLOAD_GUARD), _cp(0, _COMPLETED)])
+def test_run_debug_rotates_only_once_for_the_upload_guard(monkeypatch, tmp_path):
+    sol, calls = _stub_guard_debug(
+        monkeypatch, tmp_path, [_cp(1, _UPLOAD_GUARD), _cp(1, _UPLOAD_GUARD), _cp(0, _COMPLETED)]
+    )
     with pytest.raises(SystemExit) as exc:
         run_debug(retries=1)
     assert calls["n"] == 2
     assert "confirmation_required" in str(exc.value)
+    sidecar = sol / flow_check.ROTATED_SOLUTION_IDS_SIDECAR
+    assert len(sidecar.read_text(encoding="utf-8").splitlines()) == 1
+
+
+def test_run_debug_upload_guard_without_a_uipx_fails_plainly(monkeypatch, tmp_path):
+    proj = tmp_path / "Proj"
+    proj.mkdir()
+    calls = _stub_debug(monkeypatch, [_cp(1, _UPLOAD_GUARD)])
+    monkeypatch.setattr(flow_check, "_find_project", lambda pattern: str(proj))
+    with pytest.raises(SystemExit) as exc:
+        run_debug(retries=1)
+    assert calls["n"] == 1
+    assert "confirmation_required" in str(exc.value)
+
+
+def test_run_debug_guard_retry_is_not_a_poll_timeout_attempt(monkeypatch, tmp_path):
+    _, calls = _stub_guard_debug(
+        monkeypatch, tmp_path, [_cp(1, _UPLOAD_GUARD), _cp(1, _POLL_TIMEOUT), _cp(0, _COMPLETED)]
+    )
+    run_debug()
+    assert calls["n"] == 3
+
+
+def test_run_debug_caps_poll_timeouts_after_a_guard_retry(monkeypatch, tmp_path):
+    _, calls = _stub_guard_debug(
+        monkeypatch,
+        tmp_path,
+        [_cp(1, _UPLOAD_GUARD), _cp(1, _POLL_TIMEOUT), _cp(1, _POLL_TIMEOUT), _cp(0, _COMPLETED)],
+    )
+    with pytest.raises(SystemExit):
+        run_debug(retries=3)
+    assert calls["n"] == 1 + flow_check._POLL_TIMEOUT_ATTEMPTS
 
 
 @pytest.mark.parametrize(

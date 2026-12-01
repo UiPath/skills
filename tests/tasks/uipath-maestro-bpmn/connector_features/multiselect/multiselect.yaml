@@ -27,9 +27,19 @@ run_limits:
 
 sandbox:
   template_sources:
+    - type: template_dir
+      path: ../../_setup
+      mount_point: _setup
 
 reference:
   directory: ../..
+
+# A tenant that cannot name the one Enabled Slack connection of the folder is an
+# ERROR, not a FAILURE. The record holds a hash of the connection id, and the
+# connection criterion reads it: the id differs on each tenant.
+pre_run:
+  - command: 'python3 "_setup/record_folder_connection.py" uipath-salesforce-slack Shared/uipath-maestro-flow .slack-connection-record.json'
+    timeout: 200
 
 # Each recipient must match exactly ONE Slack user, exact case, on the
 # connection the prompt names (Shared/uipath-maestro-flow; on alpha codereval
@@ -48,9 +58,7 @@ reference:
 # name, or after the connection changes (read-only):
 #   uip is resources run list uipath-salesforce-slack curated_users \
 #     --connection-id <SHARED_FLOW_SLACK_CONNECTION_ID> --output json
-# The ids assume the is-sandboxes workspace. The connection check reads the
-# Slack connection of Shared/uipath-maestro-flow from the tenant at grade time,
-# because its id differs on each tenant.
+# The ids assume the is-sandboxes workspace.
 initial_prompt: |
   Create a UiPath Maestro BPMN process to create a Slack group direct message
   between Coder Evals, IS-sandboxes@uipath.com and E2E-Testing.
@@ -102,7 +110,7 @@ success_criteria:
   - type: run_command
     description: "The Slack node is bound to the Shared/uipath-maestro-flow Slack connection the prompt names"
     command: "python3 $REFERENCE_DIR/_shared/check_multiselect.py --connection"
-    timeout: 90
+    timeout: 10
     expected_exit_code: 0
     weight: 1.0
     pass_threshold: 1.0

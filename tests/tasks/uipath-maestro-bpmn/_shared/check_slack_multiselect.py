@@ -38,8 +38,9 @@ Assertion map (Flow -> BPMN):
       name in the array fails                                                -> is_user_id()
   T   the count is of distinct ids, so one id repeated does not pass         -> len(set(users))
   T   shared by both tasks' --ids / --connection criteria                    -> require_ids(), require_connection()
-  T   multiselect's connection is the one in a folder, read from the tenant
-      at grade time: its id differs on each tenant                           -> require_folder_connection()
+  T   multiselect's connection is the one that `pre_run` recorded for the
+      folder: its id differs on each tenant, and the check makes no tenant call
+                                                                             -> require_recorded_connection()
   DROPPED  require_no_private_connector_values, require_sequence_integrity,
            require_di_for_visible_elements (not in Flow; `bpmn validate`
            criterion covers structure)
@@ -51,17 +52,16 @@ on success.
 from __future__ import annotations
 
 import ast
+import hashlib
 import json
 import os
 import re
-import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from _shared import bpmn_live  # noqa: E402
 from _shared.bpmn_check import (  # noqa: E402
     NS,
     BodyShapeError,
@@ -78,7 +78,8 @@ ACTIVITY_TYPE = "Intsvc.ActivityExecution"
 
 CONNECTION_RESOURCE = "Connection"
 CONNECTION_ID_ATTRIBUTE = "ConnectionId"
-CONNECTION_LIST_TIMEOUT = 60
+# Written by `_setup/record_folder_connection.py` in `pre_run`.
+CONNECTION_RECORD = ".slack-connection-record.json"
 
 _USERS_KEY_RE = re.compile(r"users(\[.*\])?")
 _SLACK_USER_ID_RE = re.compile(r"[UW][A-Z0-9]+")
@@ -188,40 +189,34 @@ def require_connection(name_hint: str | None, connection_id: str) -> None:
     print(f"OK: {path} Slack task bound to {connection_id}")
 
 
-def enabled_slack_rows() -> list[dict]:
-    """The Enabled Slack connections of the tenant, in every folder."""
+def fingerprint(connection_id: str) -> str:
+    """The SHA-256 of a connection id. `_setup/record_folder_connection.py` has the same function."""
+    return hashlib.sha256(connection_id.strip().casefold().encode("utf-8")).hexdigest()
+
+
+def recorded_fingerprint(record_file: str) -> str:
     try:
-        listed = bpmn_live.run_cli(
-            ["uip", "is", "connections", "list", SLACK_KEY, "--all-folders", "--refresh"],
-            timeout=CONNECTION_LIST_TIMEOUT,
-        )
-        _payload, rows = bpmn_live.payload_data(listed, "list Slack connections")
-    except (bpmn_live.CheckFailure, OSError, subprocess.TimeoutExpired) as exc:
-        fail(f"could not list the Slack connections: {exc}")
-    if not isinstance(rows, list):
-        fail("the Slack connection listing returned no list")
-    return [
-        row
-        for row in rows
-        if isinstance(row, dict)
-        and bpmn_live.get_ci(row, "ConnectorKey") == SLACK_KEY
-        and str(bpmn_live.get_ci(row, "State") or "").casefold() == "enabled"
-        and bpmn_live.get_ci(row, "Id")
-    ]
+        record = json.loads(Path(record_file).read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        fail(f"no readable connection record at {record_file}: {exc}")
+    digest = record.get("sha256") if isinstance(record, dict) else None
+    if not isinstance(digest, str) or not digest:
+        fail(f"the connection record at {record_file} has no sha256")
+    return digest
 
 
-def require_folder_connection(name_hint: str | None, folder_name: str) -> None:
-    """The Slack task is bound to the one Enabled Slack connection of the folder."""
-    parse_bpmn(name_hint)
-    rows = enabled_slack_rows()
-    in_folder = {str(bpmn_live.get_ci(row, "Id")) for row in rows if bpmn_live.get_ci(row, "Folder") == folder_name}
-    if len(in_folder) != 1:
-        folders = sorted({str(bpmn_live.get_ci(row, "Folder")) for row in rows})
-        fail(
-            f"expected one Enabled Slack connection in folder {folder_name!r}, found {sorted(in_folder)}; "
-            f"Enabled Slack connections are in folders {folders}"
-        )
-    require_connection(name_hint, next(iter(in_folder)))
+def require_recorded_connection(name_hint: str | None, record_file: str = CONNECTION_RECORD) -> None:
+    """The Slack task is bound to the connection that `pre_run` recorded for the folder."""
+    path, root = parse_bpmn(name_hint)
+    expected = recorded_fingerprint(record_file)
+    tasks = slack_tasks(root)
+    if not tasks:
+        fail(f"no Slack connector task in {path}")
+
+    bound = {bound_connection(root, task) for task in tasks}
+    if {fingerprint(value) for value in bound} != {expected}:
+        fail(f"Slack task bound to {sorted(bound)}, not to the Enabled Slack connection of the folder the prompt names")
+    print(f"OK: {path} Slack task bound to the recorded connection")
 
 
 def require_ids(name_hint: str | None, ids: tuple[str, ...]) -> None:
