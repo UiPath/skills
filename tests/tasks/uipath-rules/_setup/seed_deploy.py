@@ -9,5 +9,6 @@ import json
 import uuid
 from pathlib import Path
 
-Path("seed.json").write_text(json.dumps({"uuid8": uuid.uuid4().hex[:8], "parent_folder_path": "Shared"}), encoding="utf-8")
-print(f"seed.json: {Path('seed.json').read_text(encoding='utf-8')}")
+seed = json.dumps({"uuid8": uuid.uuid4().hex[:8]})
+Path("seed.json").write_text(seed, encoding="utf-8")
+print(f"seed.json: {seed}")
