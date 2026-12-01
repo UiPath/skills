@@ -1,0 +1,64 @@
+"""check_business_rule_task.py passes a builder-compiled ClaimIntake and fails each way the team read can go wrong.
+
+`testdata/business_rule_task/ClaimIntake` is what `uip maestro bpmn compile`, `format` and
+`refresh` wrote for `.businessRule('route', { process: 'ClaimRouting', folder: 'Shared', ... ,
+outputs: { team: '=result.team.team' } })` followed by a `.choose` on `vars.team`.
+"""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+HERE = Path(__file__).parent
+CHECKER = HERE / "check_business_rule_task.py"
+PROJECT = HERE / "testdata" / "business_rule_task" / "ClaimIntake"
+TEAM_ROW = 'source="=result.team.team" var="team"'
+
+
+def run(tmp_path: Path, edits: list[tuple[str, str]] = ()) -> subprocess.CompletedProcess[str]:
+    shutil.copytree(PROJECT, tmp_path / "ClaimIntake")
+    bpmn = tmp_path / "ClaimIntake" / "ClaimIntake.bpmn"
+    text = bpmn.read_text(encoding="utf-8")
+    for old, new in edits:
+        assert old in text, old
+        text = text.replace(old, new)
+    bpmn.write_text(text, encoding="utf-8")
+    completed = subprocess.run([sys.executable, str(CHECKER)], cwd=tmp_path, capture_output=True, text=True, check=False)
+    completed.stdout += completed.stderr
+    return completed
+
+
+def test_builder_output_passes(tmp_path: Path) -> None:
+    result = run(tmp_path)
+    assert result.returncode == 0, result.stdout
+
+
+def test_whole_result_read_by_the_gateway_passes(tmp_path: Path) -> None:
+    result = run(tmp_path, [(TEAM_ROW, 'source="=result.severity.severity" var="team"'),
+                            ('=js:vars.team == "Specialist"', '=js:vars.route_businessRuleResponse.team.team == "Specialist"')])
+    assert result.returncode == 0, result.stdout
+
+
+@pytest.mark.parametrize("edits, message", [
+    # A bare column or the entry point's display name reads nothing, so the gateway's
+    # `vars.team` holds no team; the whole `=result` row the builder always writes is not read.
+    ([(TEAM_ROW, 'source="=result.team" var="team"')], "taken on the team being Specialist"),
+    ([(TEAM_ROW, 'source="=result.Business rule.team" var="team"')], "taken on the team being Specialist"),
+    ([('=js:vars.team == "Specialist"', '=js:vars.team == "Standard"')], "taken on the team being Specialist"),
+    ([('value="Orchestrator.BusinessRules" version="v3"', 'value="Orchestrator.BusinessRules" version="v2"')], "must be version v3"),
+    ([('resourceKey="Shared.ClaimRouting"', 'resourceKey="ClaimRouting"')], "keyed"),
+    ([('"policyTier":"=vars.policyTier"', '"policyTier":"Gold"')], "policyTier"),
+])
+def test_task_that_misses_the_request_fails(tmp_path: Path, edits: list[tuple[str, str]], message: str) -> None:
+    result = run(tmp_path, edits)
+    assert result.returncode != 0 and message in result.stdout, result.stdout
+
+
+def test_no_bpmn_fails(tmp_path: Path) -> None:
+    result = subprocess.run([sys.executable, str(CHECKER)], cwd=tmp_path, capture_output=True, text=True, check=False)
+    assert result.returncode != 0

@@ -1,14 +1,30 @@
 #!/usr/bin/env python3
-"""Assert the generated BPMN uses a real businessRuleTask wrapper."""
+"""ClaimIntake: a businessRuleTask that calls the deployed ClaimRouting rule and routes on its team decision.
+
+ClaimRouting (folder Shared) has two decisions, `severity` and `team`. A v3 rule task's result is
+keyed by decision, so the team arrives as `result.team.team`: either an output row with that
+source into a variable the gateway reads, or the whole `=result` row and a gateway reading
+`<var>.team.team`. A display name (`Business rule`), a bare column (`=result.team`) or the other
+decision reads nothing. Graded from the compiled `.bpmn`:
+
+- one bpmn:businessRuleTask, `Orchestrator.BusinessRules` v3, not a service task;
+- its `name` and `folderPath` bound to `BusinessRule` bindings keyed `Shared.ClaimRouting`;
+- its job arguments carry claimAmount and policyTier from process variables;
+- an exclusive gateway with a flow taken when that team value is "Specialist";
+- a DI shape for the task and the package files `uip maestro bpmn refresh` writes.
+"""
 
 from __future__ import annotations
 
+import json
 import os
+import re
 import sys
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from _shared.bpmn_assertions import (  # noqa: E402
+    BPMN_NS,
     UIPATH_NS,
     activity_type,
     assert_has_shape,
@@ -19,91 +35,95 @@ from _shared.bpmn_assertions import (  # noqa: E402
     mapping_inputs,
     mapping_outputs,
     one_element,
-    variable_ids,
 )
 from _shared.bpmn_check import find_bpmn_file  # noqa: E402
 
-BPMN_NAME = "BusinessRuleDecision.bpmn"
-RULE_FOLDER = "Shared"
-RULE_KEY = f"{RULE_FOLDER}.LoanEligibility"
-# Context field -> (propertyAttribute, expected default); None requires a default of any value.
-RULE_CONTEXT_BINDINGS = {
-    "name": ("name", "LoanEligibility"),
-    "folderPath": ("folderPath", RULE_FOLDER),
-}
+BPMN_NAME = "ClaimIntake"
+RULE, FOLDER = "ClaimRouting", "Shared"
+RESOURCE_KEY = f"{FOLDER}.{RULE}"
+CONTEXT = {"name": RULE, "folderPath": FOLDER}
+INPUTS = ("claimAmount", "policyTier")
 
 
-def assert_rule_bindings(root, task) -> None:
-    context = {
-        i.attrib.get("name"): i.attrib.get("value", "")
-        for i in task.findall(f".//{{{UIPATH_NS}}}context/{{{UIPATH_NS}}}input")
-    }
+def assert_bindings(root, task) -> None:
+    context = {i.attrib.get("name"): i.attrib.get("value", "")
+               for i in task.findall(f".//{{{UIPATH_NS}}}context/{{{UIPATH_NS}}}input")}
     if "releaseKey" in context:
-        fail("business rule must bind the BusinessRule resource, not a process releaseKey")
+        fail("the rule task addresses a process releaseKey; a v3 rule is bound by name and folderPath")
     bindings = {b.attrib.get("id"): b for b in root.iter(f"{{{UIPATH_NS}}}binding")}
-    if any(
-        b.attrib.get("resource") == "BusinessRule" and b.attrib.get("propertyAttribute") == "Key"
-        for b in bindings.values()
-    ):
-        fail("business rule must not declare a BusinessRule Key binding")
-    for field, (attr, default) in RULE_CONTEXT_BINDINGS.items():
+    for field, default in CONTEXT.items():
         value = context.get(field, "")
-        if not value.startswith("=bindings."):
-            fail(f"context {field} must reference a binding (=bindings.<id>), got {value!r}")
-        binding = bindings.get(value.removeprefix("=bindings."))
+        binding = bindings.get(value.removeprefix("=bindings.")) if value.startswith("=bindings.") else None
         if binding is None:
-            fail(f"context {field} references undeclared binding {value!r}")
-        if binding.attrib.get("resource") != "BusinessRule" or binding.attrib.get("propertyAttribute") != attr:
-            fail(f"binding for {field} must be resource=BusinessRule propertyAttribute={attr}")
-        if binding.attrib.get("resourceKey") != RULE_KEY:
-            fail(f"binding for {field} must carry resourceKey={RULE_KEY!r}, got {binding.attrib.get('resourceKey')!r}")
-        if "default" not in binding.attrib:
-            fail(f"binding for {field} must declare a default")
-        if default is not None and binding.attrib.get("default") != default:
-            fail(f"binding for {field} must default to {default!r}, got {binding.attrib.get('default')!r}")
+            fail(f"context {field} is {value!r}, not a declared binding (=bindings.<id>)")
+        if (binding.attrib.get("resource"), binding.attrib.get("propertyAttribute")) != ("BusinessRule", field):
+            fail(f"binding for {field} must be resource=BusinessRule propertyAttribute={field}")
+        if binding.attrib.get("resourceKey") != RESOURCE_KEY:
+            fail(f"binding for {field} is keyed {binding.attrib.get('resourceKey')!r}, expected {RESOURCE_KEY!r}")
+        if binding.attrib.get("default") != default:
+            fail(f"binding for {field} defaults to {binding.attrib.get('default')!r}, expected {default!r}")
+
+
+def assert_inputs(task) -> None:
+    args = next((i for i in mapping_inputs(task) if i.attrib.get("name") == "JobArguments"), None)
+    try:
+        body = json.loads((args.text or "").strip()) if args is not None else {}
+    except ValueError:
+        body = {}
+    for field in INPUTS:
+        value = body.get(field) if isinstance(body, dict) else None
+        if not (isinstance(value, str) and value.startswith("=") and "vars." in value):
+            fail(f"the rule's {field} is {value!r}; it must come from a process variable")
+
+
+def team_reads(task) -> set[str]:
+    """The expressions a gateway can test to read the team decision's team column."""
+    reads = set()
+    for output in mapping_outputs(task):
+        source, var = re.sub(r"\s+", "", output.attrib.get("source", "")), output.attrib.get("var", "")
+        if not var:
+            continue
+        if source == "=result.team.team":
+            reads.add(f"vars.{var}")
+        elif source == "=result":
+            reads.add(f"vars.{var}.team.team")
+    return reads
+
+
+def assert_gateway(root, task) -> None:
+    reads = team_reads(task)
+    if not reads:
+        sources = sorted(o.attrib.get("source", "") for o in mapping_outputs(task))
+        fail(f"no output carries the team decision's team (`=result.team.team`, or the whole `=result`); sources: {sources}")
+    gateways = {g.attrib.get("id") for g in elements(root, "exclusiveGateway")}
+    if not gateways:
+        fail("the rule's outcome does not route through an exclusive gateway")
+    for flow in elements(root, "sequenceFlow"):
+        condition = flow.find(f"{{{BPMN_NS}}}conditionExpression")
+        text = re.sub(r"\s+", "", (condition.text or "") if condition is not None else "")
+        if flow.attrib.get("sourceRef") in gateways and re.search(r"[\"']Specialist[\"']", text) \
+                and any(re.search(re.escape(r) + r"(?![\w.])", text) for r in reads):
+            return
+    fail(f"no gateway flow is taken on the team being Specialist (reading one of {sorted(reads)})")
 
 
 def main() -> None:
-    # The graded file, wherever the project lives: Studio Web's is Process.bpmn.
-    bpmn = Path(find_bpmn_file(Path(BPMN_NAME).stem))
-    project, bpmn_name = bpmn.parent, bpmn.name
+    bpmn = Path(find_bpmn_file(BPMN_NAME))
     root = load_bpmn(str(bpmn))
     task = one_element(root, "businessRuleTask")
-
     if activity_type(task) != "Orchestrator.BusinessRules":
-        fail("businessRuleTask must contain uipath:activity type Orchestrator.BusinessRules")
-    for service_task in elements(root, "serviceTask"):
-        if activity_type(service_task) == "Orchestrator.BusinessRules":
-            fail("Orchestrator.BusinessRules must not be modeled as bpmn:serviceTask")
-    assert_rule_bindings(root, task)
-
-    if len(mapping_inputs(task)) < 1:
-        fail("businessRuleTask should map declared fact inputs")
-    outputs = mapping_outputs(task)
-    if len(outputs) < 1:
-        fail("businessRuleTask should map rule outputs")
+        fail("the businessRuleTask must carry uipath:activity type Orchestrator.BusinessRules")
+    if any(activity_type(s) == "Orchestrator.BusinessRules" for s in elements(root, "serviceTask")):
+        fail("Orchestrator.BusinessRules must not be modeled as bpmn:serviceTask")
     type_elem = task.find(f".//{{{UIPATH_NS}}}type")
     if type_elem is None or type_elem.attrib.get("version") != "v3":
-        fail("Orchestrator.BusinessRules must be version v3; below v3 the engine cannot run a .uirule package")
-    sources = {out.attrib.get("name"): out.attrib.get("source") for out in outputs}
-    if sources.get("output") != "=result":
-        fail(f"rule result must map as output named 'output' with source '=result', got {sources}")
-    if sources.get("Error") != "=Error":
-        fail(f"rule must map an Error output with source '=Error', got {sources}")
-
-    declared = variable_ids(root)
-    output_targets = {out.attrib.get("var") or out.attrib.get("target") for out in outputs}
-    missing = sorted(target for target in output_targets if target and target not in declared)
-    if missing:
-        fail(f"rule outputs target undeclared variables: {missing}")
-
-    if not elements(root, "exclusiveGateway"):
-        fail("business rule outcome should route through an exclusive gateway")
+        fail("Orchestrator.BusinessRules must be version v3; below v3 the result is not keyed by decision")
+    assert_bindings(root, task)
+    assert_inputs(task)
+    assert_gateway(root, task)
     assert_has_shape(root, task.attrib["id"])
-
-    start = one_element(root, "startEvent")
-    assert_package_lifecycle(project, bpmn_name, start.attrib["id"])
-    print("OK: businessRuleTask wrapper and package lifecycle are present")
+    assert_package_lifecycle(bpmn.parent, bpmn.name, one_element(root, "startEvent").attrib["id"])
+    print("OK: ClaimRouting v3 rule task bound in Shared, routing on team == Specialist")
 
 
 if __name__ == "__main__":
