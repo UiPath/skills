@@ -85,7 +85,7 @@ success_criteria:
   # 240 (debug) + 90 (solution init) + 180 (solution import)
   # + 120 (variables-all) + 120 (incidents) + 60 margin = 810.
   - type: run_command
-    description: "Effects: one debug run completes with no incidents well before branch B's 10-minute wait, a terminate end event completes in it, and no plain end event does"
+    description: "Effects: the branches fork from a parallel gateway with one timer on branch B; one debug run completes with no incidents well before the 10-minute wait, the parallel gateway and a terminate end event complete, no plain end event does, and branch B's timer is terminated mid-wait"
     command: "python3 $REFERENCE_DIR/single_node/terminate/check_terminate_run.py"
     timeout: 810
     expected_exit_code: 0

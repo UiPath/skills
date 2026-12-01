@@ -11,32 +11,74 @@ forbid the agent's own debug, so these runs are the only execution.
 from __future__ import annotations
 
 import json
+import re
 import shutil
+import time
 import xml.etree.ElementTree as ET
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable, Iterator
 
 try:
     from _shared import bpmn_check
     from _shared.bpmn_live import (
-        BPMN_NS, UIPATH_NS, CheckFailure, declarations, get_ci, import_exact, named_values, q, root_scope,
+        BPMN_NS, UIPATH_NS, CheckFailure, DebugEvidence, declarations, element_output_records,
+        fetch_incidents, fetch_variables, get_ci, import_exact, normalized_identifier, q, root_scope,
     )
 except ImportError:  # imported with _shared itself on sys.path (unit tests)
     import bpmn_check
     from bpmn_live import (
-        BPMN_NS, UIPATH_NS, CheckFailure, declarations, get_ci, import_exact, named_values, q, root_scope,
+        BPMN_NS, UIPATH_NS, CheckFailure, DebugEvidence, declarations, element_output_records,
+        fetch_incidents, fetch_variables, get_ci, import_exact, normalized_identifier, q, root_scope,
     )
 
 PROJECT_FILE = "project.uiproj"
+# What `uip maestro bpmn init` scaffolds beside the .bpmn.
+SCAFFOLD_FILES = (PROJECT_FILE, "entry-points.json", "operate.json", "package-descriptor.json", "bindings_v2.json")
+
+FLOW_NODES = frozenset({
+    "task", "scriptTask", "serviceTask", "sendTask", "receiveTask", "userTask", "manualTask",
+    "businessRuleTask", "callActivity", "subProcess", "transaction", "adHocSubProcess",
+    "startEvent", "endEvent", "intermediateCatchEvent", "intermediateThrowEvent", "boundaryEvent",
+    "exclusiveGateway", "parallelGateway", "inclusiveGateway", "eventBasedGateway", "complexGateway",
+})
+EVENT_DEFINITIONS = frozenset({"timerEventDefinition", "terminateEventDefinition"})
+VARIABLES_ONLY = frozenset({"BPMN.Variables"})
+
+TENANT_NOT_READY = "TENANT NOT READY"
+_TENANT_REFUSAL = re.compile(r"\b(401|403|5\d\d)\b[A-Za-z ]*\bon (GET|POST|PUT|PATCH|DELETE) /api/")
+EVIDENCE_ATTEMPTS = 3
+EVIDENCE_WAIT_SECONDS = 5
+
+
+def _local(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
+def require_only(definitions: ET.Element, nodes: set[str], types: frozenset[str] = VARIABLES_ONLY) -> None:
+    """Refuse, before any tenant call, a file with a node, event definition or
+    extension type outside the task's shape: the grader runs the submission under
+    its own login, so it runs only shapes with no side effects."""
+
+    used = {_local(e.tag) for e in definitions.iter() if e.tag.startswith(f"{{{BPMN_NS}}}")}
+    problems = []
+    if extra := sorted((used & FLOW_NODES) - nodes):
+        problems.append(f"nodes {extra} (this task runs only {sorted(nodes)})")
+    if events := sorted(t for t in used if t.endswith("EventDefinition") and t not in EVENT_DEFINITIONS):
+        problems.append(f"event definitions {events}")
+    if kinds := sorted({e.attrib.get("value", "") for e in definitions.iter(q(UIPATH_NS, "type"))} - types):
+        problems.append(f"extension types {kinds} (this task runs only {sorted(types)})")
+    if problems:
+        raise CheckFailure(f"not run: the process uses {'; '.join(problems)}")
 
 
 def stage_project(bpmn_path: Path, stage_dir: Path) -> Path:
-    """Copy the project's top-level files into `stage_dir/<Name>/`.
+    """Copy the project's scaffold files and its .bpmn into `stage_dir/<Name>/`.
 
     The skill scaffolds a root-level `<Name>.bpmn` with `bpmn init --path .`, so
     the project directory can be the workspace itself. Importing that directly
-    copies the grader's own run directory into itself (`ENAMETOOLONG`), and
-    would upload every unrelated workspace file to Studio Web.
+    copies the grader's own run directory into itself (`ENAMETOOLONG`). Copying
+    only regular scaffold files keeps the rest of the workspace off Studio Web.
     """
 
     project_dir = bpmn_path.parent
@@ -49,63 +91,65 @@ def stage_project(bpmn_path: Path, stage_dir: Path) -> Path:
     if target.exists():
         shutil.rmtree(target)
     target.mkdir(parents=True)
-    for item in project_dir.iterdir():
-        if item.is_file() and not item.name.startswith("."):
-            shutil.copy2(item, target / item.name)
+    for name in (*SCAFFOLD_FILES, bpmn_path.name):
+        source = project_dir / name
+        if source.is_symlink():
+            raise CheckFailure(f"{source} is a symlink; the grader uploads only regular project files")
+        if source.is_file():
+            shutil.copyfile(source, target / name)
     return target / bpmn_path.name
 
 
-def prepare(name: str, run_dir: Path) -> tuple[Path, ET.Element, Path]:
-    """Locate `<name>.bpmn`, stage and import it; return (bpmn, process, project)."""
+@contextmanager
+def tenant_calls() -> Iterator[None]:
+    """Label a tenant refusal of the grader's own call (solution import, debug
+    create or poll, evidence read): it says nothing about the agent's process."""
+    try:
+        yield
+    except CheckFailure as error:
+        if _TENANT_REFUSAL.search(str(error)):
+            raise CheckFailure(
+                f"{TENANT_NOT_READY}: the tenant refused the grader's own call, not the agent's process: {error}"
+            ) from error
+        raise
+
+
+def prepare(name: str, run_dir: Path, nodes: set[str], types: frozenset[str] = VARIABLES_ONLY) -> tuple[Path, ET.Element, Path]:
+    """Locate `<name>.bpmn`, check its shape, stage and import it; return (bpmn, process, project)."""
 
     bpmn_path = bpmn_check.locate_bpmn(f"{name}.bpmn", [run_dir])
     try:
         root = ET.parse(bpmn_path).getroot()
     except ET.ParseError as exc:
         raise CheckFailure(f"{bpmn_path} is not well-formed XML: {exc}") from None
-    process = root.find(q(BPMN_NS, "process"))
-    if process is None:
-        raise CheckFailure(f"{bpmn_path} has no bpmn:process")
+    processes = root.findall(q(BPMN_NS, "process"))
+    if len(processes) != 1:
+        raise CheckFailure(f"{bpmn_path} holds {len(processes)} bpmn:process elements, expected one")
+    process = processes[0]
+    require_only(root, nodes, types)
     staged = stage_project(bpmn_path, run_dir / "source")
-    project = import_exact(staged, staged.parent, run_dir / f"{name}LiveEval")
+    with tenant_calls():
+        project = import_exact(staged, staged.parent, run_dir / f"{name}LiveEval")
     return bpmn_path, process, project
 
 
-def loose_json(value: Any) -> Any:
-    """A value the process may have serialized itself, parsed back."""
-    if isinstance(value, str):
+def _with_retry(read: Callable[[], Any], sleep: Callable[[float], None]) -> Any:
+    for attempt in range(EVIDENCE_ATTEMPTS):
         try:
-            return json.loads(value)
-        except json.JSONDecodeError:
-            return value
-    return value
+            return read()
+        except CheckFailure as error:
+            if attempt == EVIDENCE_ATTEMPTS - 1 or not _TENANT_REFUSAL.search(str(error)):
+                raise
+            sleep(EVIDENCE_WAIT_SECONDS * (attempt + 1))
+    raise AssertionError("unreachable")
 
 
-def output_values(process: ET.Element, variables_data: Any, name: str) -> list[Any]:
-    """Every non-null runtime value of the process output `name`."""
-    values = [loose_json(v) for v in named_values(process, variables_data, name)]
-    if not values:
-        raise CheckFailure(f"the run left the process output {name!r} empty; {explain(process, variables_data)}")
-    return values
-
-
-def explain(process: ET.Element, variables_data: Any) -> str:
-    """What the process declares and maps at its end events, and what the run set:
-    the CI artifact scrub drops the workspace, so this is all a failure leaves."""
-    declared = [
-        f"{d.tag.rsplit('}', 1)[-1]} {d.attrib.get('name') or d.attrib.get('id')}:{d.attrib.get('type')}"
-        for d in declarations(process)
-    ]
-    ends = [
-        f"{event.attrib.get('id')}: {row.attrib.get('name')} <- {row.attrib.get('source')}"
-        for event in process.iter(q(BPMN_NS, "endEvent"))
-        for row in event.iter(q(UIPATH_NS, "output"))
-    ]
-    try:
-        set_vars = sorted(k for k, v in (get_ci(root_scope(variables_data), "Globals", {}) or {}).items() if v is not None)
-    except CheckFailure:
-        set_vars = []
-    return f"declared {declared}; end-event mappings {ends or 'none'}; variables set by the run {set_vars}"[:1500]
+def evidence(instance_id: str, sleep: Callable[[float], None] = time.sleep) -> DebugEvidence:
+    """`debug_evidence`, each read retried on a tenant 401/403/5xx (15s of waits
+    at most, inside the criterion margin)."""
+    variables_data, variables_text = _with_retry(lambda: fetch_variables(instance_id), sleep)
+    incidents, incidents_data = _with_retry(lambda: fetch_incidents(instance_id), sleep)
+    return DebugEvidence(variables_data, variables_text, incidents, incidents_data)
 
 
 def executions(debug_data: Any, status: str = "completed") -> list[tuple[str, str]]:
@@ -125,10 +169,80 @@ def require_completed_type(debug_data: Any, element_type: str) -> list[str]:
     return ids
 
 
-def field(row: Any, key: str) -> Any:
-    """`row[key]`, ignoring case: variables-all re-cases object keys (`name` reads back `Name`)."""
-    return get_ci(row, key)
+def finished_end(process: ET.Element, debug_data: Any) -> str:
+    """The one top-level end event the run completed."""
+    top = {e.attrib.get("id", "") for e in process.findall(q(BPMN_NS, "endEvent"))}
+    finished = [i for i, _ in executions(debug_data) if i in top]
+    if len(finished) != 1:
+        raise CheckFailure(f"the run should finish on exactly one top-level end event; it finished on {finished}")
+    return finished[0]
 
 
-def report(label: str, inputs: Any, values: list[Any]) -> str:
-    return f"{label}; inputs {json.dumps(inputs)}; output read back {json.dumps(values, default=str)[:800]}"
+def lookup(record: Any, key: str) -> tuple[bool, Any]:
+    """(found, value) for `key` in a runtime map, which re-cases and drops
+    underscores (`upperPeople` reads back `UpperPeople`, `temperature_2m`
+    `Temperature2m`); two keys that collapse together are a failure."""
+    if not isinstance(record, dict):
+        return False, None
+    hits = [k for k in record if str(k).casefold() == key.casefold()]
+    if not hits:
+        hits = [k for k in record if normalized_identifier(k) == normalized_identifier(key)]
+    if len(hits) > 1:
+        raise CheckFailure(f"{key!r} is ambiguous among {hits}")
+    return (True, record[hits[0]]) if hits else (False, None)
+
+
+def end_output(process: ET.Element, debug_data: Any, variables_data: Any, name: str) -> tuple[str, Any]:
+    """(end event id, value) of the process output `name`, as a caller receives it:
+    what the one completed top-level end event returned, in its runtime JSON type.
+    A global the end event does not return, or a string holding JSON, is not it."""
+    end_id = finished_end(process, debug_data)
+    for record in element_output_records(variables_data, end_id):
+        found, value = lookup(record, name)
+        if found and value is not None:
+            return end_id, value
+    raise CheckFailure(f"end event {end_id!r} returned no {name!r} output; {explain(process, variables_data, end_id)}")
+
+
+def explain(process: ET.Element, variables_data: Any, end_id: str) -> str:
+    """What the process declares, what the finishing end event maps and returned,
+    and what the run set: the CI artifact scrub drops the workspace, so this is
+    all a failure leaves."""
+    declared = [
+        f"{_local(d.tag)} {d.attrib.get('name') or d.attrib.get('id')}:{d.attrib.get('type')}"
+        for d in declarations(process)
+    ]
+    mapped = [
+        f"{row.attrib.get('name')} <- {row.attrib.get('source')}"
+        for event in process.findall(q(BPMN_NS, "endEvent")) if event.attrib.get("id") == end_id
+        for row in event.iter(q(UIPATH_NS, "output"))
+    ]
+    returned = json.dumps(element_output_records(variables_data, end_id), default=str)[:400]
+    try:
+        set_vars = sorted(k for k, v in (get_ci(root_scope(variables_data), "Globals", {}) or {}).items() if v is not None)
+    except CheckFailure:
+        set_vars = []
+    return (
+        f"declared {declared}; {end_id} maps {mapped or 'nothing'} and returned {returned}; "
+        f"variables set by the run {set_vars}"
+    )[:1500]
+
+
+def casefold_keys(row: Any) -> dict[str, Any] | None:
+    """`row` with case-folded keys (variables-all re-cases them), or None if it is
+    not an object or two keys differ only by case."""
+    if not isinstance(row, dict):
+        return None
+    folded = {str(k).casefold(): v for k, v in row.items()}
+    return folded if len(folded) == len(row) else None
+
+
+def same_rows(value: Any, expected: list[dict]) -> bool:
+    """`value` is exactly the rows `expected`, in order: same keys (ignoring case) and equal values."""
+    if not isinstance(value, list) or len(value) != len(expected):
+        return False
+    return all(casefold_keys(got) == casefold_keys(want) for got, want in zip(value, expected))
+
+
+def report(label: str, inputs: Any, value: Any) -> str:
+    return f"{label}; inputs {json.dumps(inputs)}; output read back {json.dumps(value, default=str)[:800]}"

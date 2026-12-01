@@ -3,41 +3,45 @@
   "inputs": {
    "people": [
     {
+     "id": "emp-q41",
      "name": "zed"
     },
     {
+     "id": "emp-b17",
      "name": "amy q."
     },
     {
+     "id": "emp-k90",
      "name": "bo"
     }
    ]
   },
   "debug": {
-   "JobKey": "b6391589-9103-4d89-8dcc-400edc4dd0a4",
-   "InstanceId": "b6391589-9103-4d89-8dcc-400edc4dd0a4",
+   "JobKey": "f5677628-6c02-4669-8805-3f4ed3cff6ff",
+   "InstanceId": "f5677628-6c02-4669-8805-3f4ed3cff6ff",
    "FinalStatus": "Completed",
+   "StudioWebUrl": "https://alpha.uipath.com/codereval/studio_/designer/3360b3e5-c0b9-4ae2-bd8e-fd4d7da61bb2?solutionId=47fa8436-7fff-4a65-7331-08df4fd9cd44",
    "ElementExecutions": [
     {
      "ElementId": "start",
      "ElementType": "StartEvent",
      "Status": "Completed",
-     "StartedAt": "2026-11-30T22:38:31.359Z",
-     "CompletedAt": "2026-11-30T22:38:31.635Z"
+     "StartedAt": "2026-12-01T19:09:01.411Z",
+     "CompletedAt": "2026-12-01T19:09:01.816Z"
     },
     {
      "ElementId": "upper",
      "ElementType": "ScriptTask",
      "Status": "Completed",
-     "StartedAt": "2026-11-30T22:38:32.025Z",
-     "CompletedAt": "2026-11-30T22:38:32.354Z"
+     "StartedAt": "2026-12-01T19:09:02.130Z",
+     "CompletedAt": "2026-12-01T19:09:02.401Z"
     },
     {
      "ElementId": "done",
      "ElementType": "EndEvent",
      "Status": "Completed",
-     "StartedAt": "2026-11-30T22:38:32.505Z",
-     "CompletedAt": "2026-11-30T22:38:32.785Z"
+     "StartedAt": "2026-12-01T19:09:02.545Z",
+     "CompletedAt": "2026-12-01T19:09:02.850Z"
     }
    ]
   },
@@ -46,62 +50,48 @@
     {
      "Elements": [
       {
-       "ElementId": "start",
-       "ElementRunId": "48bb0a6f-6e3d-41b0-8723-be5efa2b8409",
-       "IsMarker": false,
-       "Inputs": {},
-       "InputDefinitions": {},
-       "Outputs": {
-        "PeopleIn": [
-         {
-          "Name": "zed"
-         },
-         {
-          "Name": "amy q."
-         },
-         {
-          "Name": "bo"
-         }
-        ]
-       }
-      },
-      {
        "ElementId": "upper",
-       "ElementRunId": "4cc08233-cab8-43d3-aeab-edb5500a14a4",
+       "ElementRunId": "3820ef26-9919-4b5d-b98f-c8fd8244eb86",
        "IsMarker": false,
        "Inputs": {
         "Args": {
          "Vars": {
-          "PeopleIn": [
-           {
-            "Name": "zed"
-           },
-           {
-            "Name": "amy q."
-           },
-           {
-            "Name": "bo"
-           }
-          ],
+          "UpperValue": null,
+          "UpperPeople": null,
           "People": [
            {
+            "Id": "emp-q41",
             "Name": "zed"
            },
            {
+            "Id": "emp-b17",
             "Name": "amy q."
            },
            {
+            "Id": "emp-k90",
             "Name": "bo"
            }
           ],
-          "UpperValue": null,
-          "UpperPeople": null
+          "PeopleIn": [
+           {
+            "Id": "emp-q41",
+            "Name": "zed"
+           },
+           {
+            "Id": "emp-b17",
+            "Name": "amy q."
+           },
+           {
+            "Id": "emp-k90",
+            "Name": "bo"
+           }
+          ]
          },
          "Metadata": {
-          "ExternalId": "00000000",
-          "ProcessKey": null,
           "FolderKey": "00000000-0000-0000-0000-000000000000",
-          "InstanceId": "b6391589-9103-4d89-8dcc-400edc4dd0a4"
+          "InstanceId": "f5677628-6c02-4669-8805-3f4ed3cff6ff",
+          "ProcessKey": null,
+          "ExternalId": "00000000"
          }
         }
        },
@@ -109,32 +99,61 @@
        "Outputs": {
         "Response": [
          {
+          "Id": "emp-q41",
           "Name": "ZED"
          },
          {
+          "Id": "emp-b17",
           "Name": "AMY Q."
          },
          {
+          "Id": "emp-k90",
           "Name": "BO"
          }
         ]
        }
       },
       {
+       "ElementId": "start",
+       "ElementRunId": "7b89a6ff-e9f7-4b9f-b8b5-de568e459380",
+       "IsMarker": false,
+       "Inputs": {},
+       "InputDefinitions": {},
+       "Outputs": {
+        "PeopleIn": [
+         {
+          "Id": "emp-q41",
+          "Name": "zed"
+         },
+         {
+          "Id": "emp-b17",
+          "Name": "amy q."
+         },
+         {
+          "Id": "emp-k90",
+          "Name": "bo"
+         }
+        ]
+       }
+      },
+      {
        "ElementId": "done",
-       "ElementRunId": "b2fe7f63-2914-455e-b2a0-f74b0c2557ba",
+       "ElementRunId": "8fed3815-414e-466b-aeb9-ad1c644136be",
        "IsMarker": false,
        "Inputs": {},
        "InputDefinitions": {},
        "Outputs": {
         "UpperPeople": [
          {
+          "Id": "emp-q41",
           "Name": "ZED"
          },
          {
+          "Id": "emp-b17",
           "Name": "AMY Q."
          },
          {
+          "Id": "emp-k90",
           "Name": "BO"
          }
         ]
@@ -142,54 +161,63 @@
       }
      ],
      "Globals": {
-      "UpperValue": [
+      "UpperPeople": [
        {
+        "Id": "emp-q41",
         "Name": "ZED"
        },
        {
+        "Id": "emp-b17",
         "Name": "AMY Q."
        },
        {
+        "Id": "emp-k90",
+        "Name": "BO"
+       }
+      ],
+      "UpperValue": [
+       {
+        "Id": "emp-q41",
+        "Name": "ZED"
+       },
+       {
+        "Id": "emp-b17",
+        "Name": "AMY Q."
+       },
+       {
+        "Id": "emp-k90",
         "Name": "BO"
        }
       ],
       "PeopleIn": [
        {
+        "Id": "emp-q41",
         "Name": "zed"
        },
        {
+        "Id": "emp-b17",
         "Name": "amy q."
        },
        {
+        "Id": "emp-k90",
         "Name": "bo"
-       }
-      ],
-      "UpperPeople": [
-       {
-        "Name": "ZED"
-       },
-       {
-        "Name": "AMY Q."
-       },
-       {
-        "Name": "BO"
        }
       ]
      },
-     "InstanceId": "b6391589-9103-4d89-8dcc-400edc4dd0a4",
-     "WorkflowId": "b6391589-9103-4d89-8dcc-400edc4dd0a4/BpmnGenericWorkflow",
+     "InstanceId": "f5677628-6c02-4669-8805-3f4ed3cff6ff",
+     "WorkflowId": "f5677628-6c02-4669-8805-3f4ed3cff6ff/BpmnGenericWorkflow",
      "ParentElementId": null,
      "GlobalDefinitions": {
+      "UpperPeople": {
+       "Name": "upperPeople",
+       "Type": "json"
+      },
       "UpperValue": {
        "Name": "upperValue",
        "Type": "json"
       },
       "PeopleIn": {
        "Name": "peopleIn",
-       "Type": "json"
-      },
-      "UpperPeople": {
-       "Name": "upperPeople",
        "Type": "json"
       }
      }

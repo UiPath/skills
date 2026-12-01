@@ -33,7 +33,7 @@
       </bpmn:extensionElements>
       <bpmn:incoming>Flow_start_upper</bpmn:incoming>
       <bpmn:outgoing>Flow_upper_done</bpmn:outgoing>
-      <bpmn:script>return vars.peopleIn.map(function (p) { return { name: String(p.name).toUpperCase() }; });</bpmn:script>
+      <bpmn:script>return vars.peopleIn.map(function (p) { var row = {}; for (var k in p) { row[k] = p[k]; } row.name = String(p.name).toUpperCase(); return row; });</bpmn:script>
     </bpmn:scriptTask>
     <bpmn:endEvent id="done">
       <bpmn:extensionElements>

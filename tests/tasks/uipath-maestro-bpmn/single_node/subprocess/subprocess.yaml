@@ -38,8 +38,8 @@ initial_prompt: |
     start event, a scriptTask that reverses the string, and a nested end event.
   - The top-level flow is: start -> container -> end.
   - Author the structural BPMN the way your skill prescribes; do not invent
-    uipath:* XML from prose. If you add a scriptTask, keep it Jint-safe (no
-    Node.js/browser APIs).
+    uipath:* XML from prose. Keep the scriptTask Jint-safe (no Node.js/browser
+    APIs).
   - The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
     every visible node (including the container and its inner nodes) and an edge
     for every sequence flow.
@@ -75,7 +75,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "BPMN encapsulates logic in a subProcess (nested start/activity/end) or callActivity, with a shape and resolvable flows"
+    description: "BPMN encapsulates logic in an embedded subProcess (nested start/activity/end), with a shape and resolvable flows"
     command: "python3 $REFERENCE_DIR/single_node/subprocess/check_subprocess.py"
     timeout: 30
     expected_exit_code: 0
@@ -85,7 +85,7 @@ success_criteria:
   # 240 (debug) + 90 (solution init) + 180 (solution import)
   # + 120 (variables-all) + 120 (incidents) + 60 margin = 810.
   - type: run_command
-    description: "Effects: one debug run with a grader-picked text completes with no incidents, a script task inside the subProcess completes, and reversed reads back the text reversed"
+    description: "Effects: one debug run with a grader-picked text completes with no incidents, a script task inside the subProcess completes and records the text reversed, and the end event returns reversed as that string"
     command: "python3 $REFERENCE_DIR/single_node/subprocess/check_subprocess_run.py"
     timeout: 810
     expected_exit_code: 0
