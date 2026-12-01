@@ -10,6 +10,7 @@ from __future__ import annotations
 import copy
 import importlib.util
 import json
+import subprocess
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -41,6 +42,16 @@ CHECKERS = {task: _load(task) for task in TASKS}
 from _shared import single_node_live  # noqa: E402  (importable once a checker set sys.path)
 from _shared.bpmn_live import BPMN_NS, CheckFailure, DebugEvidence  # noqa: E402
 
+GRADER_SOLUTION = "66666666-7777-4888-8999-aaaaaaaaaaaa"
+FOREIGN_SOLUTION = "11111111-2222-4333-8444-555555555555"
+
+
+@pytest.fixture(autouse=True)
+def _no_recorded_solutions():
+    single_node_live.CREATED_SOLUTIONS.clear()
+    yield
+    single_node_live.CREATED_SOLUTIONS.clear()
+
 
 def _runs(task: str) -> list[dict]:
     return json.loads((HERE / task / "fixtures" / "runs.json").read_text())
@@ -68,6 +79,8 @@ def _replay(monkeypatch, task: str, runs: list[dict]) -> list[dict]:
 
     def import_exact(bpmn, project, solution):
         calls.append({"import": True, "project": Path(project)})
+        solution.mkdir(parents=True)
+        (solution / f"{solution.name}.uipx").write_text(json.dumps({"SolutionId": GRADER_SOLUTION}))
         return project
 
     monkeypatch.setattr(single_node_live, "import_exact", import_exact)
@@ -384,11 +397,12 @@ V1_INPUTS = '<uipath:input name="latitude" type="number" value="47.61" /><uipath
     "edits",
     [
         [],
+        [("latitude=47.6101&longitude=-122.2015&", "latitude=47%2E6101&longitude=-122%2E2015&")],
         [URL_COORDINATES, (EMPTY_QUERY, EMPTY_QUERY.replace("{}", '{"latitude": 47.61, "longitude": "-122.20"}'))],
         [URL_COORDINATES, (EMPTY_QUERY, EMPTY_QUERY.replace("<![CDATA[{}]]>", "{&quot;latitude&quot;:47.61,&quot;longitude&quot;:-122.2}"))],
         [URL_COORDINATES, ('<uipath:input name="activityConfigurationVersion"', V1_INPUTS + '<uipath:input name="activityConfigurationVersion"')],
     ],
-    ids=["url-query", "query-parameters", "escaped-query-parameters", "context-inputs"],
+    ids=["url-query", "percent-encoded-url-query", "query-parameters", "escaped-query-parameters", "context-inputs"],
 )
 def test_http_move_reaches_every_coordinate_form(edits):
     checker = CHECKERS["http_weather"]
@@ -403,6 +417,13 @@ def test_http_move_reaches_every_coordinate_form(edits):
     for name in checker.COORDINATES:
         assert checker.coordinate_values(task, name)
         assert [float(v) for v in checker.coordinate_values(moved, name)] == [place[name]] * len(checker.coordinate_values(task, name))
+
+
+def test_http_request_the_grader_cannot_move_is_not_run(tmp_path, monkeypatch):
+    calls = _http_workspace(tmp_path, monkeypatch, ("&longitude=-122.2015", "\\u0026longitude=-122.2015"))
+    with pytest.raises(CheckFailure, match="could not move the request's longitude"):
+        CHECKERS["http_weather"].main()
+    assert calls == []
 
 
 SCRIPT_STEP = (
@@ -673,6 +694,99 @@ def test_symlinked_run_dir_is_unlinked_not_followed(tmp_path, monkeypatch):
     assert run_dir.is_dir() and not run_dir.is_symlink()
     assert sorted(p.name for p in foreign.iterdir()) == ["Foreign.uipx"]
     assert calls[0]["project"].resolve().is_relative_to(run_dir.resolve())
+
+
+def _deletes(monkeypatch) -> list[list[str]]:
+    deleted: list[list[str]] = []
+
+    def run_cli(arguments, *, timeout, **_kwargs):
+        deleted.append(arguments)
+        return subprocess.CompletedProcess(arguments, 0, stdout="{}", stderr="")
+
+    monkeypatch.setattr(single_node_live, "run_cli", run_cli)
+    return deleted
+
+
+def test_run_deletes_only_the_solution_prepare_created(tmp_path, monkeypatch):
+    _workspace(tmp_path, "script_task_map", "nested")
+    (tmp_path / "Agent.uipx").write_text(json.dumps({"SolutionId": FOREIGN_SOLUTION}))
+    monkeypatch.chdir(tmp_path)
+    _replay(monkeypatch, "script_task_map", _runs("script_task_map"))
+    deleted = _deletes(monkeypatch)
+    single_node_live.run(CHECKERS["script_task_map"].main)
+    assert deleted == [["uip", "solution", "delete", GRADER_SOLUTION, "--yes"]]
+
+
+def test_run_deletes_after_a_failed_check_and_still_fails(tmp_path, monkeypatch):
+    runs = copy.deepcopy(_runs("script_task_map"))
+    _set_output(runs[0]["variables"], "upperPeople", [])
+    _workspace(tmp_path, "script_task_map", "nested")
+    monkeypatch.chdir(tmp_path)
+    _replay(monkeypatch, "script_task_map", runs)
+    deleted = _deletes(monkeypatch)
+    with pytest.raises(SystemExit, match="FAIL: .*upperPeople"):
+        single_node_live.run(CHECKERS["script_task_map"].main)
+    assert deleted == [["uip", "solution", "delete", GRADER_SOLUTION, "--yes"]]
+
+
+def test_failed_reset_deletes_nothing(tmp_path, monkeypatch):
+    _workspace(tmp_path, "terminate", "nested")
+    planted = tmp_path / "terminate-parallel-live" / "TerminateParallelLiveEval" / "planted.uipx"
+    planted.parent.mkdir(parents=True)
+    planted.write_text(json.dumps({"SolutionId": FOREIGN_SOLUTION}))
+    monkeypatch.chdir(tmp_path)
+    calls = _replay(monkeypatch, "terminate", _runs("terminate"))
+    monkeypatch.setattr(single_node_live.shutil, "rmtree", lambda path: (_ for _ in ()).throw(PermissionError(path)))
+    deleted = _deletes(monkeypatch)
+    with pytest.raises(PermissionError):
+        single_node_live.run(CHECKERS["terminate"].main)
+    assert (calls, deleted) == ([], [])
+
+
+def test_refused_shape_deletes_nothing(tmp_path, monkeypatch):
+    project = _workspace(tmp_path, "terminate", "nested")
+    bpmn = project / "TerminateParallel.bpmn"
+    bpmn.write_text(bpmn.read_text().replace(">PT10M<", ">PT10S<"))
+    monkeypatch.chdir(tmp_path)
+    _replay(monkeypatch, "terminate", _runs("terminate"))
+    deleted = _deletes(monkeypatch)
+    with pytest.raises(SystemExit, match="asks for 10 minutes"):
+        single_node_live.run(CHECKERS["terminate"].main)
+    assert deleted == []
+
+
+def _recorded(tmp_path, solution: str = GRADER_SOLUTION) -> None:
+    manifest = tmp_path / "Grader.uipx"
+    manifest.write_text(json.dumps({"SolutionId": solution}))
+    single_node_live.CREATED_SOLUTIONS.append(manifest)
+
+
+def test_run_reads_the_id_at_delete_time(tmp_path, monkeypatch):
+    _recorded(tmp_path, "local-init-id")
+    (tmp_path / "Grader.uipx").write_text(json.dumps({"SolutionId": GRADER_SOLUTION}))
+    deleted = _deletes(monkeypatch)
+    single_node_live.run(lambda: None)
+    assert deleted == [["uip", "solution", "delete", GRADER_SOLUTION, "--yes"]]
+
+
+def test_cleanup_never_keeps_the_solution(tmp_path, monkeypatch):
+    monkeypatch.setenv("BPMN_E2E_CLEANUP", "never")
+    _recorded(tmp_path)
+    deleted = _deletes(monkeypatch)
+    single_node_live.run(lambda: None)
+    assert deleted == [] and single_node_live.CREATED_SOLUTIONS == []
+
+
+def test_a_failed_delete_does_not_change_the_grade(tmp_path, monkeypatch):
+    _recorded(tmp_path)
+    monkeypatch.setattr(single_node_live, "run_cli", lambda *a, **k: (_ for _ in ()).throw(OSError("uip not found")))
+    single_node_live.run(lambda: None)
+    assert single_node_live.CREATED_SOLUTIONS == []
+
+
+@pytest.mark.parametrize("task", list(TASKS))
+def test_no_post_run_hook_reads_workspace_manifests(task):
+    assert "cleanup_solutions" not in (HERE / task / f"{task}.yaml").read_text()
 
 
 def test_process_failure_is_not_labelled_a_tenant_refusal(monkeypatch):

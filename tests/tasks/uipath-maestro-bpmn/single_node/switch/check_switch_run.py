@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 
 from _shared.bpmn_live import CheckFailure, DebugRetry, require_clean_run, run_debug  # noqa: E402
 from _shared.single_node_live import (  # noqa: E402
-    end_output, evidence, prepare, report, require_completed_type, tenant_calls,
+    end_output, evidence, prepare, report, require_completed_type, run, tenant_calls,
 )
 
 NAME = "SeasonLookup"
@@ -50,7 +50,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    try:
-        main()
-    except CheckFailure as error:
-        raise SystemExit(f"FAIL: {error}") from error
+    run(main)

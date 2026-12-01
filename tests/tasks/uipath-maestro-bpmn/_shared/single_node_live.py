@@ -6,11 +6,14 @@ sandbox with inputs it picks, then asserts what the run returned. The prompts
 forbid the agent's own debug, so these runs are the only execution.
 
 `run_debug` stays in each checker so test_criterion_budgets.py can price it.
+Each checker runs as `run(main)`, which deletes the solution its `prepare()`
+created, and nothing else, whether the check passed or failed.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import time
@@ -24,14 +27,14 @@ try:
     from _shared.bpmn_live import (
         BPMN_NS, INCIDENTS_TIMEOUT, UIPATH_NS, VARIABLES_ALL_TIMEOUT, CheckFailure, DebugEvidence,
         declarations, element_output_records, fetch_incidents, fetch_variables, get_ci, import_exact,
-        normalized_identifier, q, root_scope,
+        normalized_identifier, q, root_scope, run_cli,
     )
 except ImportError:  # imported with _shared itself on sys.path (unit tests)
     import bpmn_check
     from bpmn_live import (
         BPMN_NS, INCIDENTS_TIMEOUT, UIPATH_NS, VARIABLES_ALL_TIMEOUT, CheckFailure, DebugEvidence,
         declarations, element_output_records, fetch_incidents, fetch_variables, get_ci, import_exact,
-        normalized_identifier, q, root_scope,
+        normalized_identifier, q, root_scope, run_cli,
     )
 
 PROJECT_FILE = "project.uiproj"
@@ -52,6 +55,10 @@ _TENANT_REFUSAL = re.compile(r"\b(401|403|5\d\d)\b[A-Za-z ]*\bon (GET|POST|PUT|P
 EVIDENCE_ATTEMPTS = 3
 EVIDENCE_WAIT_SECONDS = 5
 EVIDENCE_SLACK_SECONDS = 30
+SOLUTION_DELETE_TIMEOUT = 30
+# Manifests of the solutions this process initialized in prepare(); run() deletes
+# exactly these. Read at delete time: the first debug upload replaces the SolutionId.
+CREATED_SOLUTIONS: list[Path] = []
 
 
 def _local(tag: str) -> str:
@@ -130,8 +137,8 @@ def prepare(
     return (bpmn, process, project).
 
     `run_dir` is removed first (a symlink there is unlinked, never followed, and
-    a failed removal raises), so every `.uipx` under it afterwards is the
-    grader's own and `cleanup_solutions.py --under <run_dir>` deletes only that.
+    a failed removal raises). The solution `import_exact` initializes there is
+    recorded in CREATED_SOLUTIONS for `run()` to delete.
     """
 
     if run_dir.is_symlink() or run_dir.is_file():
@@ -153,9 +160,47 @@ def prepare(
     staged = stage_project(bpmn_path, run_dir / "source")
     if transform is not None:
         staged.write_text(transform(staged.read_text(encoding="utf-8")), encoding="utf-8")
+    solution_dir = run_dir / f"{name}LiveEval"
     with tenant_calls():
-        project = import_exact(staged, staged.parent, run_dir / f"{name}LiveEval")
+        project = import_exact(staged, staged.parent, solution_dir)
+    (manifest,) = solution_dir.glob("*.uipx")
+    CREATED_SOLUTIONS.append(manifest)
     return bpmn_path, process, project
+
+
+def delete_created() -> None:
+    """Best-effort delete of the solutions in CREATED_SOLUTIONS; a failure is
+    printed and never changes the grade. BPMN_E2E_CLEANUP=never keeps them."""
+    while CREATED_SOLUTIONS:
+        manifest = CREATED_SOLUTIONS.pop()
+        try:
+            solution = json.loads(manifest.read_text(encoding="utf-8"))["SolutionId"]
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            print(f"cleanup: could not read the grader's solution manifest {manifest}: {error}")
+            continue
+        if os.environ.get("BPMN_E2E_CLEANUP", "always").lower() == "never":
+            print(f"cleanup: BPMN_E2E_CLEANUP=never; kept solution {solution}")
+            continue
+        try:
+            done = run_cli(["uip", "solution", "delete", solution, "--yes"], timeout=SOLUTION_DELETE_TIMEOUT)
+        except Exception as error:  # noqa: BLE001 - cleanup must not mask the grade
+            print(f"cleanup: could not delete solution {solution}: {error}")
+            continue
+        if done.returncode == 0:
+            print(f"cleanup: deleted solution {solution}")
+        else:
+            print(f"cleanup: solution {solution} not deleted (exit {done.returncode}): {(done.stdout or done.stderr).strip()[:300]}")
+
+
+def run(main: Callable[[], None]) -> None:
+    """A checker's entry point: a CheckFailure exits nonzero as FAIL, and the
+    solution the grader created is deleted either way."""
+    try:
+        main()
+    except CheckFailure as error:
+        raise SystemExit(f"FAIL: {error}") from error
+    finally:
+        delete_created()
 
 
 def _with_retry(
