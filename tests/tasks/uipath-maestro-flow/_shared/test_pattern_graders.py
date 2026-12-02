@@ -330,7 +330,7 @@ CASES = [
     ("composition/check_batch_review.py", "check script gate < 0.8", lambda: review_check_gate('$vars.checkFields.output.confidence < 0.8', 'true'), 0),
     ("composition/check_batch_review.py", "check script gate >= 0.8, auto on true", lambda: review_check_gate('$vars.checkFields.output.confidence >= 0.8', 'false'), 0),
     ("composition/check_batch_review.py", "check script gate 0.8 > confidence", lambda: review_check_gate('0.8 > $vars.checkFields.output.confidence', 'true'), 0),
-    ("composition/check_batch_review.py", "check script gate < 80 (percent)", lambda: review_check_gate('$vars.checkFields.output.confidence < 80', 'true'), 0),
+    ("composition/check_batch_review.py", "check script gate < 80 (percent)", lambda: review_check_gate('$vars.checkFields.output.confidence < 80', 'true'), 1),
     ("composition/check_batch_review.py", "check script gate <= 0.8 (80% reviewed)", lambda: review_check_gate('$vars.checkFields.output.confidence <= 0.8', 'true'), 1),
     ("composition/check_batch_review.py", "check script gate > 0.8, auto on true (80% reviewed)", lambda: review_check_gate('$vars.checkFields.output.confidence > 0.8', 'false'), 1),
     ("composition/check_batch_review.py", "check script gate < 0.79 (79% auto)", lambda: review_check_gate('$vars.checkFields.output.confidence < 0.79', 'true'), 1),

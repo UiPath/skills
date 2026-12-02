@@ -36,8 +36,8 @@ def top_level(items: str) -> list[str]:
 
 WRITE = r"(?:[-+*/%&|^]|\*\*|<<|>>>?|&&|\|\||\?\?)?=(?![=>])"
 # The bar of the task's "less than 80% sure goes to review": c < 0.8 or c >= 0.8
-# (0.8 or 80), either operand order.
-BAR = r"(?<![\w.])(?:0?\.80*|80(?:\.0*)?)(?![\w.])"
+# (0.8), either operand order.
+BAR = r"(?<![\w.])0?\.80*(?![\w.])"
 
 
 def changes(code: str, name: str) -> bool:
@@ -98,6 +98,11 @@ def only_control_between(g, source: str, target: str, blocked) -> bool:
     return all(g.type_of(n).startswith(CONTROL) for n in between)
 
 
+def scripts_after(g, body, agent: str, people) -> list[str]:
+    """Script steps in ``body`` reachable from ``agent`` with no human task on the way."""
+    return [s for s in g.reachable(agent, blocked=people) if s in body and g.type_of(s) == SCRIPT]
+
+
 def script_of(g, node_id: str) -> str:
     return str((g.nodes[node_id].get("inputs") or {}).get("script", ""))
 
@@ -110,14 +115,11 @@ def main() -> None:
         body = {n for n in g.nodes if g.inside(n, loop)}
         agents = [a for a in g.agents() if a in body]
         people = [p for p in g.hitl() if p in body]
-        # The gate reads the agent's output, or a script downstream of the
-        # agent (no human task on the way to the gate) that passes the
-        # agent's confidence on unchanged to a gate at 80%.
         gated = [
             (a, n) for a in agents for n in g.ids(DECISION, SWITCH) if n in body
             for s in [a] + [
-                s for s in g.reachable(a, blocked=people)
-                if s in body and g.type_of(s) == SCRIPT and g.reaches(s, n, blocked=people)
+                s for s in scripts_after(g, body, a, people)
+                if g.reaches(s, n, blocked=people)
                 and passes_confidence(script_of(g, s), a) and at_80(g, n, s)
             ]
             if g.thresholds(n, s) and g.routes_low(n, people, s)
@@ -126,8 +128,8 @@ def main() -> None:
             f"{n} reads {s}, which does not return {a}'s confidence unchanged" if not passes_confidence(script_of(g, s), a)
             else f"{n} reads {s}'s confidence but does not send below 80% to review and 80% on"
             for a in agents for n in g.ids(DECISION, SWITCH) if n in body
-            for s in g.reachable(a, blocked=people)
-            if s in body and g.type_of(s) == SCRIPT and g.thresholds(n, s)
+            for s in scripts_after(g, body, a, people)
+            if g.thresholds(n, s)
             and not (passes_confidence(script_of(g, s), a) and at_80(g, n, s))
         ]
         if people and rejected and not gated:
