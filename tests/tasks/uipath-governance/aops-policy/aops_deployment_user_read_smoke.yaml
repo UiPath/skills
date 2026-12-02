@@ -46,10 +46,26 @@ success_criteria:
       assert live_doc.get('Result') == 'Success', f'the live user listing failed: {live_doc}'
       live = (live_doc.get('Data') or {}).get('Result')
       assert isinstance(live, list), f'the live user listing has no Data.Result list: {live_doc}'
+      def empty_answer(doc):
+          # The successful empty listing: the envelope, its Data, or the bare Data.Result list.
+          if isinstance(doc, dict) and doc.get('Result') == 'Success':
+              doc = doc.get('Data')
+          if isinstance(doc, dict):
+              doc = doc.get('Result')
+          return doc == []
+      def key(x): return (str(x.get('Identifier')).lower(), str(x.get('Email') or '').lower())
       users_doc = load('users.json')
       listed = [x for x in dicts(users_doc) if x.get('Identifier') and x.get('Email')]
       if live:
           assert listed, 'users.json holds no governance user rows, but the service lists users'
+          saved_ids = {str(x.get('Identifier')).lower() for x in dicts(users_doc) if x.get('Identifier')}
+          missing = [x.get('Email') or x.get('Identifier') for x in live if str(x.get('Identifier')).lower() not in saved_ids]
+          assert not missing, f'users.json is missing users the service reports: {missing}'
+          # Only a complete live page shows that a saved row is invented.
+          if (live_doc.get('Data') or {}).get('TotalCount') == len(live):
+              live_keys = {key(x) for x in live}
+              extra = [x.get('Email') for x in listed if key(x) not in live_keys]
+              assert not extra, f'users.json lists users the service does not report: {extra}'
           if any(str(x.get('Email') or '').lower() == email for x in live):
               assert any(str(x.get('Email') or '').lower() == email for x in listed), 'the login user is not in the user listing'
           roster = f'{len(listed)} governance users listed'
@@ -59,7 +75,7 @@ success_criteria:
           # reconciled rather than implying real coverage. The saved listing must
           # still be the same successful empty answer, not invented or failed.
           assert not listed, f'users.json lists {len(listed)} users, but the service lists none'
-          assert not (isinstance(users_doc, dict) and users_doc.get('Result') == 'Failure'), 'users.json holds a failed listing, not the empty roster'
+          assert empty_answer(users_doc), 'users.json is not the successful empty listing'
           roster = 'no governance users on this tenant (degenerate listing)'
       entries = [x for x in dicts(load('user.json')) if x.get('ProductIdentifier')]
       assert entries, 'user.json holds no per-product assignment entries'
