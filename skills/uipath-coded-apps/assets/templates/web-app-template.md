@@ -109,6 +109,16 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     const initializeAuth = async () => {
       try {
+        // UiPath redirects back with ?error= (e.g. invalid_scope,
+        // access_denied) instead of ?code= when it refuses the sign-in. The
+        // SDK only looks for code, so auto sign-in would redirect again and
+        // loop — surface it instead.
+        const params = new URLSearchParams(window.location.search);
+        const oauthError = params.get('error');
+        if (oauthError) {
+          window.history.replaceState({}, document.title, window.location.pathname);
+          throw new Error(params.get('error_description') || oauthError);
+        }
         if (sdk.isInOAuthCallback()) {
           let completed = false;
           try {

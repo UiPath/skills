@@ -453,7 +453,7 @@ await sdk.initialize();  // no-op when authenticated; otherwise redirects to UiP
 
 **Symptom B:** browser bounces between the app and UiPath endlessly.
 **Cause:** app calls `sdk.initialize()` again after `completeOAuth()` failed — `initialize()` itself retries the flow when the callback exchange fails.
-**Fix:** on a failed callback, show the error and stop; only a user click may retry. Before showing it, strip `?code=` from the URL and call `sdk.logout()` — the SDK keeps the stale PKCE state after a failed exchange, and without both the retry reuses the dead code and fails again. Then fix the underlying callback error (usually [redirect_uri_mismatch](#redirect_uri_mismatch--login-loop)).
+**Fix:** on a failed callback — including a return with `?error=` (e.g. `invalid_scope`, `access_denied`) instead of `?code=`, which the SDK ignores — show the error and stop; only a user click may retry. Before showing it, strip `?code=` from the URL and call `sdk.logout()` — the SDK keeps the stale PKCE state after a failed exchange, and without both the retry reuses the dead code and fails again. Then fix the underlying callback error (usually [redirect_uri_mismatch](#redirect_uri_mismatch--login-loop)).
 
 ### App Shows "Loading..." / Init Hangs
 
