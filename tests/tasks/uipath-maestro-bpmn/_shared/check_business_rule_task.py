@@ -203,12 +203,13 @@ def assert_gateway(root, task) -> None:
             fail(f"a {team} claim makes a gateway condition throw: {errors}")
         taken = [i for i, o in why.items() if o.get("value")] or ([default] if default in flows else [])
         if not taken:
-            fail(f"a {team} claim takes no gateway flow (no condition is true and there is no default): {why}")
+            fail(f"a {team} claim takes no gateway flow (no condition is true and there is no default): {why}; "
+                 f"vars: {json.dumps(scope)[:600]}")
         for flow_id in taken:
             ends = reachable_ends(root, flows[flow_id].attrib.get("targetRef", ""))
             if ends != {expected}:
                 fail(f"a {team} claim can take flow {flow_id} and end at {sorted(ends)}, not {expected!r}; "
-                     f"conditions: {[(i, conditions[i], why[i]) for i in tested]}")
+                     f"conditions: {[(i, conditions[i], why[i]) for i in tested]}; vars: {json.dumps(scope)[:600]}")
 
 
 def main() -> None:
