@@ -24,7 +24,14 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-from _shared.case_check import get_bindings, get_variables, iter_tasks, read_caseplan  # noqa: E402
+from _shared.case_check import (  # noqa: E402
+    get_bindings,
+    get_variables,
+    iter_stage_entry_conditions,
+    iter_tasks,
+    read_caseplan,
+    selected_stage_ids,
+)
 from _shared.case_run_evidence import fail  # noqa: E402
 
 RULE = "ClaimRules"
@@ -58,8 +65,7 @@ def stage_of(plan: dict, task_id: str) -> dict:
 
 
 def entry_groups(stage: dict) -> list[list[dict]]:
-    return [group for condition in (stage.get("data") or {}).get("entryConditions") or []
-            for group in condition.get("rules") or []]
+    return [group or [] for condition in iter_stage_entry_conditions(stage) for group in condition.get("rules") or []]
 
 
 def is_specialist_test(expression: object, reads: set[str]) -> bool:
@@ -76,7 +82,7 @@ def gate_problem(stage: dict, rule_stage_id: str, reads: set[str]) -> str | None
     """Why `stage` is not entered after the rule's stage completes and only on team == Specialist."""
     groups = entry_groups(stage)
     after_rule = [r for g in groups for r in g if r.get("rule") in ("selected-stage-completed", "selected-stage-exited")
-                  and rule_stage_id in (r.get("selectedStageIds") or [])]
+                  and rule_stage_id in selected_stage_ids(r)]
     if not after_rule:
         return "it is not entered after the rule's stage"
     open_groups = [g for g in groups if not any(is_specialist_test(r.get("conditionExpression"), reads) for r in g)]

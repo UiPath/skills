@@ -38,6 +38,7 @@ from _shared.bpmn_assertions import (  # noqa: E402
     one_element,
 )
 from _shared.bpmn_check import declared_variable_elements, find_bpmn_file, vars_ref  # noqa: E402
+from _shared.graph import edges, reachable  # noqa: E402
 
 BPMN_NAME = "ClaimIntake"
 RULE, FOLDER = "ClaimRouting", "Shared"
@@ -109,18 +110,9 @@ def is_specialist_test(text: str, reads: set[str]) -> bool:
 
 
 def reachable_ends(root, start: str) -> set[str]:
-    """Names (lowercased) of the end events reachable from element `start` along sequence flows."""
-    targets: dict[str, list[str]] = {}
-    for flow in elements(root, "sequenceFlow"):
-        targets.setdefault(flow.attrib.get("sourceRef", ""), []).append(flow.attrib.get("targetRef", ""))
+    """Names (lowercased) of the end events at or downstream of element `start`."""
     ends = {e.attrib.get("id"): " ".join((e.attrib.get("name") or "").split()).lower() for e in elements(root, "endEvent")}
-    seen, todo = set(), [start]
-    while todo:
-        node = todo.pop()
-        if node not in seen:
-            seen.add(node)
-            todo += targets.get(node, [])
-    return {ends[n] for n in seen if n in ends}
+    return {ends[n] for n in reachable(root, start) | {start} if n in ends}
 
 
 def assert_gateway(root, task) -> None:
@@ -131,14 +123,8 @@ def assert_gateway(root, task) -> None:
     flows = elements(root, "sequenceFlow")
     gateways = {g.attrib.get("id") for g in elements(root, "exclusiveGateway")}
     # The first exclusive gateway(s) downstream of the rule task; steps in between are allowed.
-    reached, seen, todo = set(), set(), [task.attrib.get("id")]
-    while todo:
-        node = todo.pop()
-        for f in flows:
-            target = f.attrib.get("targetRef")
-            if f.attrib.get("sourceRef") == node and target not in seen:
-                seen.add(target)
-                (reached.add if target in gateways else todo.append)(target)
+    before = reachable(root, task.attrib["id"], blocked=gateways) | {task.attrib["id"]}
+    reached = {target for source, target in edges(root) if source in before and target in gateways}
     if len(reached) != 1:
         fail(f"the rule task does not lead to one exclusive gateway (reaches {sorted(reached)})")
     gateway = reached.pop()
