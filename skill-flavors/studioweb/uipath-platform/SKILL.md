@@ -1,3 +1,7 @@
+<!--skill-flavor:headless-sign-in-1:start-->
+- "configure an Integration Service connection" → `uip is connections create <connector-key>` (NOT a hand-rolled OAuth flow)
+<!--skill-flavor:headless-sign-in-1:end-->
+
 <!--skill-flavor:freeze-critical-rule:start-->
 <!--skill-flavor:freeze-critical-rule:end-->
 
