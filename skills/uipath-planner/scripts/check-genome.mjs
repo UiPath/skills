@@ -27,15 +27,21 @@
 //           rows the transactional shape allows, split options named by letter with only their Requires and Changes cells,
 //           complete for every unit and alternative unit, a decided flow's too, a `Decided:` project chain on option B only and naming two
 //           or more projects, retry and consecutive-failure stop; step table cells
-//           holding references only; Open Decisions entries open, decided or withdrawn and numbered without a gap,
+//           holding references only; Open Decisions entries open, decided or withdrawn, each leading with its own
+//           question, and numbered without a gap,
 //           every `*[Inferred]*` mark naming an open entry or a Configuration Question that exists (`*[Inferred: D3]*`,
-//           `process D3`, `CQ2`), a withdrawn configuration question kept in place; Platform Dependencies' tables
-//           in the kinds' order, and a process genome's Deployment with its four bullets; no H2 heading twice; no
+//           `process D3`, `CQ2`), a withdrawn configuration question kept in place, an entry withdrawn as Configuration Question <n> with a line marked
+//           `*[Inferred: CQ<n>]*`; Platform Dependencies' tables
+//           in the kinds' order, and a process genome's Deployment with its four bullets; a process genome beside
+//           its `<slug>-genome/` component folder, never inside it; no process genome of a dispatcher and a performer alone; a case component (Build With `uipath-maestro-case`) beside a Case
+//           Management SDD naming that SDD in its Interface or its `Designed in:` line; no H2 heading twice; no
 //           component genome linked twice; no cross-part reference left unfilled (`{{ref:…}}`); the `Source framework`
 //           row in the Source Map of a process or standalone component genome; a `Designed in:` line carrying its
 //           `sdd-sha256` fingerprint, linking an SDD that can be read (a solution root with every child SDD it
-//           lists) and still has that fingerprint; an SDD written from the genome (`<slug>-sdd.md`, a process
-//           genome's `<slug>-solution-sdd.md`) whose `Genome` row carries the genome's current genome-sha256.
+//           lists) and still has that fingerprint, and a component genome carrying its SDD's Action Required items; an SDD written from the genome (`<slug>-sdd.md`, a process
+//           genome's `<slug>-solution-sdd.md`) whose `Genome` row carries the genome's current genome-sha256; a component
+//           genome's SDD, designed or written from it, whose Action Required asks each open entry (a reading may be
+//           left out) and each Configuration Question under the genome's id.
 //
 // Export check (--processes and --recordsets, both required together):
 //   --processes   a list of {"id", "name", "recordset" (name or null), "calls": [{"calleeId", "recordset"}]}
@@ -57,12 +63,12 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve as resolvePath } from "node:path";
 import { pathToFileURL } from "node:url";
-import { genomeFingerprint, sddFingerprint } from "./sdd-fingerprint.mjs";
+import { childSdds, genomeFingerprint, sddFingerprint } from "./sdd-fingerprint.mjs";
 
 export const VALID_SKILLS = new Set([
   "uipath-rpa", "uipath-maestro-flow", "uipath-maestro-bpmn", "uipath-maestro-case",
   "uipath-agents", "uipath-functions", "uipath-api-workflow", "uipath-coded-apps",
-  "uipath-connector-builder", "uipath-ixp", "uipath-process-mining", "uipath-mcp-servers",
+  "uipath-connector-builder", "uipath-ixp", "uipath-process-mining", "uipath-mcp-servers", "uipath-a2a-agents",
   "uipath-solution", "uipath-human-in-the-loop", "uipath-rules",
   "uipath-ontology",
 ]);
@@ -70,8 +76,13 @@ export const OPERATE_SKILLS = new Set([ // allowed in Platform Dependencies / De
   "uipath-platform", "uipath-tasks", "uipath-test", "uipath-admin", "uipath-insights",
   "uipath-troubleshoot", "uipath-governance", "uipath-review", "uipath-planner", "uipath-aops",
   "uipath-automationhub", "uipath-feedback",
-  "uipath-activity-migrator", "uipath-bundles", "uipath-vertical-solutions",
+  "uipath-activity-migrator", "uipath-bundles", "uipath-extension", "uipath-vertical-solutions",
 ]);
+// build skills that never own a Build With or Components row (skill-mapping-guide.md § Build Skills)
+const NOT_A_ROW_SKILL = {
+  "uipath-human-in-the-loop": "the containing component's skill owns the checkpoint; name it in the Rationale column",
+  "uipath-solution": "solution packaging is recorded under Deployment",
+};
 const RETIRED_SKILLS = ["uipath-rpa-workflows", "uipath-coded-workflows", "uipath-coded-agents"];
 // the skill a genome's preamble routes its build to
 export const BUILDER = "uipath-genome";
@@ -98,6 +109,7 @@ export const DECISION_TIERS = ["business outcome", "run behaviour", "reading", "
 const OPEN_ENTRY = new RegExp(`\\((?:${DECISION_TIERS.join("|")}); answered by: `);
 const DECIDED_ENTRY = /\(decided \d{4}-\d{2}-\d{2}: /;
 const WITHDRAWN_ENTRY = /\(withdrawn: /;
+const ENTRY_STATE = new RegExp(`${OPEN_ENTRY.source}|${DECIDED_ENTRY.source}|${WITHDRAWN_ENTRY.source}`);
 const NO_DECISIONS = "No open decisions";
 // `*[Inferred]*`, `*[Inferred: D3]*`, `*[Inferred: process D3]*`, `*[Inferred: CQ2]*`
 const INFERRED_MARK = /\*\[Inferred(?::\s*([^\]]*))?\]\*/g;
@@ -140,46 +152,47 @@ export const TEMPLATE_PLACEHOLDERS = [
   "one {item}",
   "{identifying field(s)}",
   "{volume and cadence}",
-  "{items fail, retry and are reported independently at this level; the reference exists; the retry cost is acceptable}",
+  "because {reason}",
   "{other item}",
   "when {condition}",
-  "{steps that create items; how often; one source or several; guarded by a lock or ledger?}",
-  "{steps that take items; one robot or several; how items are picked; order}",
-  "{queue / table / in-memory list / folder}",
-  "{status, tags, fields, output}",
-  "{parent items, ledgers, locks, tag joins — what each is for; \"none\"}",
-  "{one kind, or several routed inside the consumer — what differs}",
+  "{steps that read the source and create the items; how often; one source or several; how a second population is prevented — lock, ledger, \"once per date\" — or not}",
+  "{steps that work the items; one robot or several; how a robot picks its items — any, by parent, by kind — and in which order}",
+  "{where items live today: framework work queue, Orchestrator queue, database table, in-memory list, folder}",
+  "{which of: status text, tags, data fields, output}",
+  "{what keeps runs and item levels from colliding — parent items, ledgers, locks, tag joins — and what each is for; \"none\" when absent}",
+  "{one kind, or the kinds the consumer routes between and what differs per kind: payload, work, outcomes}",
   "steps {n}",
   "{p–q}",
   "steps {r}",
   "with {result}",
   "rules: {names}",
+  "{business effect}",
   "handlers: {names}",
   "retried {n}",
   "after {m}",
-  "{what takes the items}",
   "| {unit}",
-  "{what this flow needs for one job to hold both roles — or \"excluded: {the fact that rules it out}",
-  "{projects and schedules, where per-item state is visible, retry granularity, end-of-parent work}",
+  "{what this flow needs to produce and work its items in one job — or \"excluded: <the fact that rules it out>\"}",
+  "{what changes against as-is: projects and schedules, retry granularity, where per-item state is visible}",
+  "{what this flow needs for a producer process and a consumer process with one queue between them — or \"excluded: <fact>\"}",
+  "{what this flow needs for one process that fills and works its own queue, and the once-guard its population uses — or \"excluded: <fact>\"}",
   "{alternative unit}",
-  "{facts only — robots, schedules, sources, applications per item kind, whether items survive a run today}",
-  "{only when the SDD, the request or the refactor answers already chose the split: option and unit — source; for B, `: <Project> → <Project>[ → …]` when the source names the projects (transactional shape guide rule 8)}",
+  "{facts that bear on the split, never a verdict: robot count, schedules, sources, applications per item kind, whether items survive a run today}",
+  "{option, unit — source}",
   "{a, b}",
   "{c, d}",
-  "{per-item record and where it lands; screenshot on system exception; run summary}",
-  "{reason — the run is one unit of work; one item's work started per item by {caller}",
+  "{what is recorded per item today and where — reference, outcome and reason; screenshot on system exception; run summary}",
+  "transactional: {reason}",
   "component {p}",
   "component {c}",
   "row {n}",
   "component {d}",
   "row {m}",
-  "{component # and steps that create items; how often; one source or several; guarded by a lock or ledger?}",
-  "{component # and steps that take items; one robot or several; how items are picked; order}",
+  "{component and steps that read the source and create the items; how often; one source or several; how a second population is prevented — lock, ledger, \"once per date\" — or not}",
+  "{component and steps that work the items; one robot or several; how a robot picks its items — any, by parent, by kind — and in which order}",
   "run: {steps}",
   "item: {steps}",
   "end: {steps}",
   "{component #}",
-  "{per-item record and where it lands; the upstream reference a chained item carries; screenshot on system exception; run summary; which component reports on them}",
   "{same block}",
 ];
 
@@ -327,7 +340,7 @@ function checkCommon(path, text, level, sections, r, minCriteria) {
   if (blockquote && !routesToBuilder(blockquote[0])) r.strict(`blueprint blockquote does not name ${BUILDER} as the skill that builds the genome`);
   const designedIn = text.match(/^>\s*Designed in:[^\n]*/m);
   if (designedIn && !/\bsdd-sha256\s+[0-9a-f]{64}\b/.test(designedIn[0])) r.strict("Designed in: line has no sdd-sha256 fingerprint");
-  checkDesignedIn(path, text, r);
+  checkDesignedIn(path, text, level, r);
   const pos = h2Positions(text);
   const headings = [...text.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim());
   for (const h of new Set(headings.filter((h, i) => headings.indexOf(h) !== i))) r.strict(`heading '## ${h}' appears more than once`);
@@ -348,6 +361,15 @@ function checkCommon(path, text, level, sections, r, minCriteria) {
       // advisory: a platform row in Build With does no harm — the
       // resources still reach the target through the solution and the open-items files
       if (OPERATE_SKILLS.has(name)) r.strict(`operate-only skill '${name}' in ${heading}; it belongs under Platform Dependencies`);
+    }
+    const body = sectionBody(text, heading);
+    const header = lines(body).find((l) => l.trim().startsWith("|"));
+    const col = header ? cells(header).findIndex((c) => c.toLowerCase() === "skill") : -1;
+    if (col < 0) continue;
+    for (const row of tableRows(body, header.trim())) {
+      for (const name of skillNames(row[col] ?? "")) {
+        if (NOT_A_ROW_SKILL[name]) r.strict(`'${name}' in the Skill column of ${heading}; ${NOT_A_ROW_SKILL[name]}`);
+      }
     }
   }
   // a criterion is a list item in any form: '- ', '- [ ] ', '* ' or '1. '; the genome format numbers them
@@ -410,6 +432,10 @@ function checkOpenDecisions(text, r, processEntries = null, namedElsewhere = new
   for (const [num, status] of entries) {
     if (status === "malformed") r.strict(`Open Decisions entry ${num} is none of '({tier}; answered by: …', '(decided YYYY-MM-DD: …' or '(withdrawn: …' — tiers: ${DECISION_TIERS.join(", ")}`);
   }
+  for (const [, num, entry] of section.matchAll(/^(\d+)\. (.*)$/gm)) {
+    const state = entry.search(ENTRY_STATE);
+    if (state >= 0 && !/[A-Za-z]/.test(entry.slice(0, state))) r.strict(`Open Decisions entry ${num} has no question before its parenthesis: an entry keeps its own question and number when decided or withdrawn, one entry per point — '${num}. {Question}? (decided YYYY-MM-DD: {the answer})'`);
+  }
   const questions = new Set([...sectionBody(text, "Configuration Questions").matchAll(/^(\d+)\. /gm)].map((m) => Number(m[1])));
   const unnamed = [];
   for (const [mark, target] of text.matchAll(INFERRED_MARK)) {
@@ -428,6 +454,10 @@ function checkOpenDecisions(text, r, processEntries = null, namedElsewhere = new
     else if (pool.get(num) !== "open") r.strict(`${mark} names entry ${num} of ${where}, which is ${pool.get(num)}: a settled point keeps no marker`);
   }
   if (unnamed.length) r.strict(`${unnamed.length} *[Inferred]* mark(s) name no Open Decisions entry or Configuration Question (write *[Inferred: D<n>]*), first: ${unnamed[0]}`);
+  // an entry withdrawn into a Configuration Question keeps its point marked on the line that uses the question
+  for (const [, num, n] of section.matchAll(/^(\d+)\. .*\(withdrawn: asked as Configuration Question (?:CQ)?(\d+)/gm)) {
+    if (!new RegExp(`\\*\\[Inferred:\\s*CQ${n}\\]\\*`).test(text)) r.strict(`Open Decisions entry ${num} is withdrawn as Configuration Question ${n}, and no line carries *[Inferred: CQ${n}]*: mark the line that uses the question, *[Inferred: CQ${n}]* (SDD [SME REVIEW]: <note>)`);
+  }
   const named = namedEntries(text);
   for (const [num, status] of entries) {
     if (status === "open" && !named.has(num) && !namedElsewhere.has(num)) r.strict(`Open Decisions entry ${num} is named nowhere in the genome: mark the line that states its point (*[Inferred: D${num}]*), or name it at its defect, row or step`);
@@ -435,14 +465,109 @@ function checkOpenDecisions(text, r, processEntries = null, namedElsewhere = new
 }
 
 /** strict: the SDD a `Designed in:` line links still has the fingerprint the line records. */
-function checkDesignedIn(path, text, r) {
+function checkDesignedIn(path, text, level, r) {
   const m = text.match(DESIGNED_IN);
   if (!m || !m[2]) return;
   const sdd = resolvePath(dirname(path), m[1]);
   let matches;
   // a line taken over the whole SDD, its Action Required section included, still matches an SDD that has not changed
   try { matches = sddFingerprint(sdd) === m[2] || sddFingerprint(sdd, { keepOpenQuestions: true }) === m[2]; } catch { r.strict(`Designed in: ${m[1]} or a child SDD it lists cannot be read`); return; }
-  if (!matches) r.strict(`Designed in: sdd-sha256 does not match ${m[1]}; the SDD changed since the genome was written`);
+  if (!matches) r.strict(`Designed in: sdd-sha256 does not match ${m[1]}; the SDD changed since the genome was written — write the value \`node sdd-fingerprint.mjs <SDD>\` prints (not sha256sum: the fingerprint leaves out the Genome row)`);
+  checkBuildAssumptions(path, text, sdd, m[1], r);
+  // a component genome holds every gap of its SDD: an SDD with Action Required items, a genome with none of them
+  if (level !== "component") return;
+  const asked = sectionBody(read(sdd), "Action Required");
+  const hasItems = /\[(?:SME REVIEW|DEFAULT)\]/.test(asked) || /^\|\s*\d+\s*\|/m.test(asked) || /\*\*(?:D|CQ)\d+/.test(asked);
+  if (hasItems && !/\(SDD \[(?:SME REVIEW|DEFAULT)\]/.test(text) && !openDecisions(text).size) {
+    r.strict(`${m[1]} has Action Required items and the genome carries none: write each as an Open Decisions entry and its marked line, *[Inferred: D<n>]* (SDD [SME REVIEW]: <note>); an operator setting as a Configuration Question, its entry 'withdrawn: asked as Configuration Question <n>' and its line marked *[Inferred: CQ<n>]*`);
+  }
+  checkActionRequiredIds(sdd, text, r);
+}
+
+// an Action Required item asks a genome question when the two share at least half the words of the longer
+const SAME_QUESTION = 0.5;
+const STOP_WORDS = new Set(["the", "and", "for", "which", "what", "does", "how", "are", "its", "with", "that", "this",
+  "from", "when", "into", "per", "can", "any", "has", "was", "who", "why", "where", "should", "there", "their"]);
+const ITEM_HEADING = /^\*\*((?:D|CQ)\d+)(?:[.:]|\s+[—–-])(?:\*\*)?\s+(.*)$/gm;
+const ITEM_TAIL = new RegExp(`\\s+\\((?:setting|constant|${DECISION_TIERS.join("|")})\\b.*$`);
+const OPEN_QUESTION = new RegExp(`^(\\d+)\\. (.*?) \\((${DECISION_TIERS.join("|")}); answered by: `, "gm");
+const CONFIGURATION_QUESTION = /^(\d+)\. (.*?) \((?:setting|constant); default: /gm;
+
+function contentWords(text) {
+  return new Set(text.toLowerCase().replace(/[^a-z0-9]+/g, " ").split(" ")
+    .filter((w) => w.length > 2 && !STOP_WORDS.has(w)).map((w) => (w.length > 3 ? w.replace(/s$/, "") : w)));
+}
+
+function asksSame(a, b) {
+  const [x, y] = [contentWords(a), contentWords(b)];
+  const shared = [...x].filter((w) => y.has(w)).length;
+  return shared / (Math.max(x.size, y.size) || 1) >= SAME_QUESTION;
+}
+
+/** The genome's open entries and Configuration Questions that an SDD's Action Required asks under another id or
+ * not at all, as { id, question, asked: the item headings under that id }. A reading may sit in the build's
+ * application checklist instead of an item, so it is not required; an Action Required holding no `**D<n>.` or
+ * `**CQ<n>.` item (a Case Management SDD's review table) is not checked. */
+export function misplacedItems(sddText, genomeText) {
+  const items = new Map();
+  for (const [, id, heading] of sectionBody(sddText, "Action Required").matchAll(ITEM_HEADING)) {
+    items.set(id, [...(items.get(id) ?? []), heading.replace(/\*\*/g, "").replace(ITEM_TAIL, "").trim()]);
+  }
+  if (!items.size) return [];
+  const wanted = [];
+  for (const [, n, question, tier] of sectionBody(genomeText, "Open Decisions").matchAll(OPEN_QUESTION)) {
+    if (tier !== "reading") wanted.push([`D${n}`, question]);
+  }
+  for (const [, n, question] of sectionBody(genomeText, "Configuration Questions").matchAll(CONFIGURATION_QUESTION)) wanted.push([`CQ${n}`, question]);
+  return wanted.filter(([id, question]) => !(items.get(id) ?? []).some((h) => asksSame(question, h)))
+    .map(([id, question]) => ({ id, question, asked: items.get(id) ?? [] }));
+}
+
+/** strict: a component genome's SDD, designed or written from it, asks each open entry and Configuration Question
+ * under the genome's id in its Action Required, so an answer written beside an id lands on that entry. */
+function checkActionRequiredIds(sdd, text, r) {
+  let misplaced;
+  try { misplaced = misplacedItems(read(sdd), text); } catch { return; }
+  if (!misplaced.length) return;
+  const each = misplaced.map(({ id, question, asked }) => `${id} "${question}" ${asked.length ? `is asked as "${asked.join('" / "')}"` : "has no item"}`);
+  r.strict(`${baseName(sdd)}: Action Required asks ${misplaced.length} of the genome's open entries and Configuration Questions under another id or not at all; write it again from the genome, each under the genome's id: ${each.join("; ")}`);
+}
+
+/** strict: every Build Assumptions row of the linked SDD is an open Open Decisions entry of this genome or one of its component genomes. */
+function checkBuildAssumptions(path, text, sdd, sddName, r) {
+  // a component of a process is covered by the process genome's check, which reads every component beside it
+  if (/^>\s*Part of:/m.test(text)) return;
+  // a solution's rows sit in its child SDDs, each numbered from A1: their trailers name the child as well
+  let children;
+  try { children = childSdds(sdd); } catch { return; }
+  const designs = [sdd, ...children];
+  const folder = path.replace(/\.md$/, "");
+  let genomes = text;
+  if (existsSync(folder) && statSync(folder).isDirectory()) {
+    for (const name of readdirSync(folder)) if (name.endsWith(".md")) genomes += readFileSync(resolvePath(folder, name), "utf8");
+  }
+  for (const design of designs) {
+    let body;
+    try { body = readFileSync(design, "utf8"); } catch { continue; }
+    const of = design === sdd ? "" : ` of ${baseName(design)}`;
+    const named = design === sdd ? sddName : baseName(design);
+    // an entry keeps its trailer open, decided or withdrawn, so the trailer is the key, never `answered by:`
+    for (const id of buildAssumptionIds(body)) {
+      const trailer = `SDD Build Assumption ${id}${of}`;
+      if (!new RegExp(`^\\d+\\. [^\\n]*${trailer.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\w.-])`, "m").test(genomes)) {
+        r.strict(`Build Assumption ${id} of ${named} has no Open Decisions entry: write one ending '— ${trailer}' in the genome of the component whose skill confirms it, and mark the steps that rely on it '*[Inferred: D<n>]*'`);
+      }
+    }
+  }
+}
+
+/** The A<n> row ids of an SDD's Build Assumptions table. */
+function buildAssumptionIds(design) {
+  const start = design.search(/^#{2,4} Build Assumptions\s*$/m);
+  if (start < 0) return [];
+  const rest = design.slice(start).split("\n").slice(1);
+  const end = rest.findIndex((line) => /^#{1,4} /.test(line));
+  return (end < 0 ? rest : rest.slice(0, end)).map((line) => line.match(/^\|\s*(A\d+)\s*\|/)?.[1]).filter(Boolean);
 }
 
 const GENOME_ROW = /^\|\s*\*\*Genome\*\*\s*\|[^\n]*?\bgenome-sha256\s+([0-9a-f]{64})\b/m;
@@ -454,6 +579,7 @@ function checkWrittenSdd(path, text, level, r) {
   const slug = baseName(path).replace(/-genome\.md$/i, "");
   const sdd = join(dirname(path), `${slug}${level === "process" ? "-solution" : ""}-sdd.md`);
   if (!existsSync(sdd)) return;
+  if (level === "component") checkActionRequiredIds(sdd, text, r);
   const row = read(sdd).match(GENOME_ROW);
   if (!row) { r.strict(`${baseName(sdd)} beside the genome has no 'Genome' handoff row carrying its genome-sha256 fingerprint`); return; }
   let current;
@@ -629,6 +755,22 @@ export function componentLinks(path, text) {
   return out;
 }
 
+/** strict: a case component (Build With `uipath-maestro-case`) beside a Case Management SDD — in its folder or the
+ * one above, the SDD whose first section is `## Section 1: Case Definition` — names that SDD as its build input, in
+ * its Interface or its own `Designed in:` line. */
+function checkCaseBuildInput(path, text, r) {
+  if (!/uipath-maestro-case/.test(sectionBody(text, "Build With"))) return;
+  const here = dirname(resolvePath(path));
+  const caseSdds = [here, dirname(here)].flatMap((dir) => {
+    let names;
+    try { names = readdirSync(dir); } catch { return []; }
+    return names.filter((n) => /-sdd\.md$/i.test(n) && /^## Section 1: Case Definition\b/m.test(read(join(dir, n))));
+  });
+  if (!caseSdds.length) return;
+  const named = sectionBody(text, "Interface") + (text.match(DESIGNED_IN)?.[0] ?? "");
+  if (!caseSdds.some((n) => named.includes(n))) r.strict(`case component: Interface names no case SDD as its build input; name ${caseSdds[0]} (its path relative to the genome)`);
+}
+
 function checkComponent(path, a, partOf, shape = true, library = false, processEntries = null) {
   const text = read(path);
   // a library is named so in its process genome's Components table, or in its own Transactional Shape stub
@@ -641,6 +783,7 @@ function checkComponent(path, a, partOf, shape = true, library = false, processE
   const bw = sectionPos(pos, "Build With"), wf = sectionPos(pos, "Workflow");
   if (bw !== null && wf !== null && bw > wf) r.core("Build With must precede Workflow");
   if (!/uipath-[a-z-]+/.test(sectionBody(text, "Build With"))) r.core("Build With names no skill");
+  checkCaseBuildInput(path, text, r);
   const workflow = sectionBody(text, "Workflow");
   const steps = (workflow.match(/^(?:\d+\.|[-*]) \S/gm) ?? []).length; // top-level numbered or bulleted steps
   // a test component's steps are its cases and a library's its public workflows
@@ -682,11 +825,24 @@ function checkProcess(path, a) {
   for (const row of tableRows(comp, "| #")) {
     if (row.length > 2 && /\b(dispatcher|performer)\b/i.test(row[2])) r.strict(`Components: role word in the Type cell of '${row[1]}' — it reads the component type only`);
   }
+  // a dispatcher and a performer over one queue are one `uipath-rpa` component, their split its Transactional Shape
+  const rows = tableRows(comp, "| #").filter((row) => row.join("|").includes("uipath-"));
+  if (rows.length === 2 && rows.every((row) => row.join("|").includes("uipath-rpa"))
+    && rows.some((row) => /dispatch/i.test(row.join("|"))) && rows.some((row) => /perform/i.test(row.join("|")))) {
+    r.strict("Components: a dispatcher and a performer alone are ONE uipath-rpa component, its split recorded in the Transactional Shape — write a component genome, not a process genome");
+  }
   const links = componentLinks(path, text);
   if (!links.length) r.core("Components table links no component genome");
   const targets = links.map(([, t]) => posix(t).toLowerCase());
   const first = (i) => targets.indexOf(targets[i]) === i;
   for (const [link] of links.filter((_, i) => !first(i))) r.strict(`Components table links ${link} more than once`);
+  // `<slug>-genome.md` sits beside its `<slug>-genome/` folder, never inside it — whatever the folder is spelled
+  const slug = baseName(path).replace(/-genome\.md$/i, "");
+  const home = dirname(resolvePath(path));
+  const sameFolder = links.some(([, target]) => posix(dirname(target)).toLowerCase() === posix(home).toLowerCase());
+  if (/-genome$/i.test(baseName(home)) && (sameFolder || baseName(home).toLowerCase() === `${slug}-genome`.toLowerCase())) {
+    r.strict(`process genome sits inside its component folder ${baseName(home)}/; write it beside that folder`);
+  }
   checkSourceFramework(text, r);
   checkWrittenSdd(path, text, "process", r);
   // the process genome's entries are named in its own text or in a component's (`process D3`)
