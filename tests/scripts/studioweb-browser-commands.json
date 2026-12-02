@@ -491,12 +491,13 @@
       "gov compliance-packs": 2,
       "gov compliance-packs catalog get": 8,
       "gov compliance-packs catalog list": 2,
-      "gov compliance-packs state": 6,
       "gov compliance-packs state coverage": 6,
       "gov compliance-packs state disable": 2,
+      "gov compliance-packs state disable-all": 2,
       "gov compliance-packs state enable": 5,
       "gov compliance-packs state get": 6,
       "gov compliance-packs state list": 3,
+      "gov compliance-packs state settings": 4,
       "login": 50,
       "login status": 50,
       "login tenant list": 3,
@@ -511,7 +512,6 @@
       "codedapp pack": 1,
       "login": 4,
       "login status": 1,
-      "maestro flow hitl": 2,
       "traces decisions": 1,
       "update": 1
     }
@@ -577,7 +577,7 @@
     "ceiling": {
       "login": 1,
       "maestro": 1,
-      "maestro flow": 25,
+      "maestro flow": 20,
       "maestro flow eval": 16,
       "maestro flow nodes": 1,
       "solution pack": 2
