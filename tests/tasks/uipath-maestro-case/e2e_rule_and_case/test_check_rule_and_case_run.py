@@ -253,3 +253,10 @@ def test_two_decisions_sharing_a_column_name_pass(tmp_path: Path) -> None:
 def test_swapped_decisions_fail(tmp_path: Path) -> None:
     result = run_rule_mode(tmp_path, POLICY, plan=_mapped("=Team.value", "=Severity.value"), shape=SHARED_COLUMN)
     assert result.returncode != 0 and "severity is 'Fast track' after" in result.stdout, result.stdout
+
+
+def test_an_output_that_also_reads_the_claim_passes(tmp_path: Path) -> None:
+    # Each engine sample is simulated with its own claim, so this row keeps Medium for 1000/Gold.
+    severity = "=js:vars.claimAmount >= 10000 && Severity.value !== 'High' ? null : Severity.value"
+    result = run_rule_mode(tmp_path, POLICY, plan=_mapped(severity, "=Team.value"), shape=SHARED_COLUMN)
+    assert result.returncode == 0, result.stdout

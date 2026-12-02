@@ -97,18 +97,28 @@ def unrelated(result: object, path: str = "") -> object:
     return f"<not the rule's answer{path}>"
 
 
-def simulate(plan: dict, task: dict, results: list[object]) -> list[dict]:
-    """`vars` after the rule task's output rows, once per result.
+def simulate(plan: dict, task: dict, cases: list[tuple[dict, object]]) -> list[dict]:
+    """`vars` after the rule task's output rows, once per (claim inputs, result).
 
-    Rows run in order, each reading the result's fields, `Error` and the current `vars`
+    The claim's values go into the variables the task's inputs read (`=vars.<id or name>`). Rows run in order, each reading the result's fields, `Error` and the current `vars`
     (so a row may read what an earlier row of this task wrote), and writing its `var`.
     """
     declared_vars = [v for g in get_variables(plan).values() for v in g or [] if v.get("id")]
     alias = {str(v["id"]): str(v.get("name") or v["id"]) for v in declared_vars}
     alias.update({n: i for i, n in list(alias.items())})
     start = {str(v["id"]): v.get("default") for v in declared_vars}
-    start.update({alias.get(k, k): v for k, v in DEFAULTS.items()})
-    states = [dict(start) for _ in results]
+    fed = {str(i.get("name")): bare(i.get("value")).removeprefix("vars.")
+           for i in (task.get("data") or {}).get("inputs") or []}
+    states = []
+    for inputs, _ in cases:
+        state = dict(start)
+        for field, value in inputs.items():
+            var = fed.get(field) or field
+            state[var] = value
+            if var in alias:
+                state[alias[var]] = value
+        states.append(state)
+    results = [r for _, r in cases]
     for row in (task.get("data") or {}).get("outputs") or []:
         var, js = str(row.get("var") or ""), expression(row.get("source"))
         if not var:
@@ -126,14 +136,15 @@ def simulate(plan: dict, task: dict, results: list[object]) -> list[dict]:
     return states
 
 
-def check_writes(plan: dict, task: dict, scenarios: list[tuple[str, object, dict]]) -> None:
-    """For each (label, result, expected): severity and team hold the expected answer after the rule
-    task's rows run against `result`, and not when they run against an unrelated result."""
+def check_writes(plan: dict, task: dict, scenarios: list[tuple[dict, object, dict]]) -> None:
+    """For each (claim inputs, result, expected): severity and team hold the expected answer after the
+    rule task's rows run against `result` with those inputs, and not against an unrelated result."""
     ids = written_ids(plan, task)
-    results = [r for _, r, _ in scenarios]
-    after, control = simulate(plan, task, results), simulate(plan, task, [unrelated(r) for r in results])
+    after = simulate(plan, task, [(inputs, result) for inputs, result, _ in scenarios])
+    control = simulate(plan, task, [(inputs, unrelated(result)) for inputs, result, _ in scenarios])
     sources = [(o.get("var"), o.get("source")) for o in (task.get("data") or {}).get("outputs") or []]
-    for (label, result, expected), state, other in zip(scenarios, after, control):
+    for (inputs, result, expected), state, other in zip(scenarios, after, control):
+        label = f"for {inputs}"
         for name, value in expected.items():
             got = next((state[i] for i in ids[name] if i in state), None)
             if got != value:
@@ -176,7 +187,7 @@ def check_run(plan: dict, payload: dict, evidence: RunEvidence) -> str:
         if evidence.value(name) != value:
             fail(f"{name} is {evidence.value(name)!r} after the run, expected {value!r} for {DEFAULTS}; "
                  f"the rule task's run outputs: {text_of(outputs)[:400]}")
-    check_writes(plan, task, [("on its run outputs", outputs, EXPECTED)])
+    check_writes(plan, task, [(DEFAULTS, outputs, EXPECTED)])
     return str(task.get("displayName"))
 
 
@@ -218,7 +229,7 @@ def engine_result(project: Path, inputs: dict) -> dict:
 def check_rule() -> None:
     plan = read_caseplan()
     project = rule_project()
-    check_writes(plan, rule_task(plan), [(f"on {RULE}'s answer for {inputs}", engine_result(project, inputs), expected)
+    check_writes(plan, rule_task(plan), [(inputs, engine_result(project, inputs), expected)
                                          for inputs, expected in ENGINE_CASES])
 
 
