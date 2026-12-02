@@ -1,6 +1,6 @@
 # CLI Commands Reference
 
-All commands use the `uip ixp` prefix; append `--output json` when parsing output programmatically. Every irreversible command (all `delete`s and `fields change-type`) requires `-y, --yes` — the CLI never prompts. Pass JSON options as files: `--updates-file`, `--fields-file`, or `--choices-file` (Critical Rule 5).
+All commands use the `uip ixp` prefix; append `--output json` when parsing output programmatically. Every irreversible command (all `delete`s and `fields change-type`) requires `-y, --yes` — the CLI never prompts, so pass `-y` only after the user explicitly approved that action on that entity (SKILL.md Critical Rule 24). Pass JSON options as files: `--updates-file`, `--fields-file`, or `--choices-file` (Critical Rule 5).
 
 Instructions/prompts are at most **4096 characters** at every level; names/field types at most **64**; project names at most **116**; project/deployment titles at most **1024**. Exceeding a limit fails the whole call with `Result: ValidationError` and writes nothing. Shorten and retry; do not split one prompt across calls.
 
