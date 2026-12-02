@@ -282,13 +282,7 @@ uip rules validate <PROJECT_DIR> --output json
 
 `refresh` publishes one entry point per decision, `/<file>.dmn#<decisionId>`, named by the decision's `label`, plus one for the whole file carrying every input and every decision's outputs. A knowledge source gets none.
 
-`validate` names the decision in each diagnostic, but it checks **less of a graph than of a single decision**. Across a graph it checks every decision's name, that each decision carries logic at all, the input-data names, and the item definitions. Beyond that:
-
-| In a graph | Checked by `validate` |
-|---|---|
-| A decision table's rules, columns and cells | Only in a file that also holds a knowledge model |
-| A literal expression | Never — neither its `typeRef` nor its text |
-| What any decision returns | Never |
+`validate` names the decision in each diagnostic. It checks each decision in a graph as it checks a single decision: names, requirement edges, a table's columns and cells, and a literal expression's text and `typeRef`. It never evaluates a decision, so it cannot tell whether a value is right.
 
 So a clean `validate` on a graph is not a working rule. Run it, then prove the values below.
 
