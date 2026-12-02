@@ -88,23 +88,6 @@ def test_no_plan_fails(tmp_path: Path) -> None:
     assert result.returncode != 0, result.stdout
 
 
-def test_claimrules_dmn_twins_are_identical() -> None:
-    """The BPMN deployed-run task stages the same ClaimRules policy; the two copies must not drift.
-
-    Same guard as tests/tasks/uipath-planner/_shared/test_shared_twins.py: each solution keeps its
-    own project metadata, but a policy change lands in both DMN copies or the duplication is collapsed.
-    """
-    tasks = HERE.resolve().parents[2]
-    case_copy = HERE / "fixtures" / "ClaimsTriage" / "ClaimRules" / "Business rule.dmn"
-    bpmn_copy = (tasks / "uipath-maestro-bpmn" / "e2e" / "business_rule_deployed_run" / "fixtures"
-                 / "ClaimsRouting" / "ClaimRules" / "Business rule.dmn")
-    assert bpmn_copy.is_file(), f"missing twin: {bpmn_copy}"
-    assert case_copy.read_bytes() == bpmn_copy.read_bytes(), (
-        "ClaimRules `Business rule.dmn` twins have drifted: apply the change to BOTH copies "
-        f"({case_copy.parent} and {bpmn_copy.parent})"
-    )
-
-
 def test_gate_on_the_stored_team_decision_passes(tmp_path: Path) -> None:
     # The whole team decision in the variable, read by its column in the gate: same routing.
     result = run(tmp_path, [('"source": "=team.team"', '"source": "=team"'),

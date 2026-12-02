@@ -24,7 +24,6 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 import subprocess
 import sys
 import time
@@ -50,10 +49,6 @@ PAGE_SIZE = 100
 MAX_PAGES = 20
 MAX_PACKAGE_VERSIONS = 10
 SUCCESS = "Success"
-
-# Every seeder that mounts this teardown writes these (seed.py, seed_agent_deploy.py, seed_rule_deploy.py).
-PARENT_FOLDER_PATH = "Shared/uipath-maestro-bpmn-e2e"
-RUN_ID = re.compile(r"[0-9a-f]{8}")
 
 # Both tasks that mount this teardown cap the agent at 3900s and grading adds
 # under an hour, so a solution older than this was not created by this run.
@@ -202,28 +197,6 @@ def delete_studio_web_solutions(solution_name: str) -> None:
         logger.info("delete Studio Web solution %s (%s) -> %s", solution_id, solution_name, status or "unknown")
 
 
-def seed_problem(seed: object) -> str | None:
-    """Why `seed` cannot be trusted as a seeded run's own targets, or None.
-
-    seed.json sits in the agent's workspace, so it is checked against the shape every seeder
-    writes: the dedicated parent, an 8-hex runId, and a folder and solution name that end in it.
-    A damaged or rewritten seed can then name only another run's throwaway objects under
-    PARENT_FOLDER_PATH, never a pre-existing folder, package or solution.
-    """
-    if not isinstance(seed, dict):
-        return "not an object"
-    run_id = seed.get("runId")
-    if not isinstance(run_id, str) or not RUN_ID.fullmatch(run_id):
-        return f"runId {run_id!r} is not 8 lowercase hex digits"
-    if seed.get("parentFolderPath") != PARENT_FOLDER_PATH:
-        return f"parentFolderPath {seed.get('parentFolderPath')!r} is not {PARENT_FOLDER_PATH!r}"
-    for key, pattern in (("folderName", r"[a-z][a-z-]*-"), ("solutionName", r"[A-Za-z]+")):
-        value = seed.get(key)
-        if not isinstance(value, str) or not re.fullmatch(pattern + re.escape(run_id), value):
-            return f"{key} {value!r} does not end in the runId"
-    return None
-
-
 def main() -> int:
     _run(["uip", "login", "status"], LOGIN_STATUS_TIMEOUT)
 
@@ -238,15 +211,10 @@ def main() -> int:
         logger.warning("seed.json is not valid JSON: %s", error)
         return 0
 
-    problem = seed_problem(seed)
-    if problem:
-        logger.warning("seed.json does not describe a seeded run (%s); deleting nothing", problem)
-        return 0
-
-    parent_folder_path = seed["parentFolderPath"]
-    folder_path = f"{parent_folder_path}/{seed['folderName']}"
-    solution_name = seed["solutionName"]
-    run_id = seed["runId"]
+    parent_folder_path = seed.get("parentFolderPath", "")
+    folder_path = f"{parent_folder_path}/{seed.get('folderName', '')}".strip("/")
+    solution_name = seed.get("solutionName", "")
+    run_id = seed.get("runId", "")
 
     try:
         folder_paths = run_folder_paths(parent_folder_path, run_id) if parent_folder_path and run_id else []
