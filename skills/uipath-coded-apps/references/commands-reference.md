@@ -1,6 +1,6 @@
 # Coded App CLI Command Reference
 
-Complete reference for all `uip codedapp` subcommands.
+Reference for the `uip codedapp` app lifecycle subcommands. The `resources add|list|sync` subcommands, which declare solution resources, are in [solution-resources-guide.md](solution-resources-guide.md).
 
 <!--skill-flavor:host-scope:start-->
 <!--skill-flavor:host-scope:end-->
@@ -156,7 +156,7 @@ Package Details:
 
 **Generated metadata files** (inside `.nupkg`):
 - `operate.json` — Runtime configuration
-- `bindings.json` / `bindings_v2.json` — Resource bindings
+- `bindings.json` / `bindings_v2.json` — Resource bindings (`bindings_v2.json` derived from `uipath_resources.ts` from CLI 1.207 on)
 - `entry-points.json` — API entry point definitions
 - `package-descriptor.json` — Package file mapping
 
