@@ -39,10 +39,10 @@ maps the output from it. You still write the output's own name:
   `OUTPUT_BACKING_COLLISION`; rename yours.
 - An End that does not name an output, and has no such Variable behind it,
   returns `null` for it.
-- Do not build an object in the End expression: one such as
-  ``js`({ ...${out('step')}, extra: 'x' })` `` passes `validate` but has come
-  back `null` in debug runs. Build the whole object in a script step and
-  return `out('<that step>')`.
+- Do not spread a step output into an object in the End expression, for
+  example ``js`({ ...${out('step')}, extra: 'x' })` ``: `validate` passes but
+  the output returns `null` at run time. Build the object in a `script()` step
+  and bind the output to it: `.return({ summary: out('<that step>') })`.
 
 ## Ending another path at the same End
 
