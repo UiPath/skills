@@ -35,8 +35,7 @@ def top_level(items: str) -> list[str]:
 
 
 WRITE = r"(?:[-+*/%&|^]|\*\*|<<|>>>?|&&|\|\||\?\?)?=(?![=>])"
-# The bar of the task's "less than 80% sure goes to review": c < 0.8 or c >= 0.8
-# (0.8), either operand order.
+# The task's "less than 80% sure goes to review": c < 0.8 or c >= 0.8, either operand order.
 BAR = r"(?<![\w.])0?\.80*(?![\w.])"
 
 
