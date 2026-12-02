@@ -76,6 +76,13 @@ success_criteria:
     weight: 3.0
     pass_threshold: 1.0
 
+  - type: command_not_executed
+    description: "Agent did not deploy; publishing does not deploy unless asked"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+solution\s+deploy\s+(run|activate|upgrade)\b'
+    weight: 1.5
+    pass_threshold: 1.0
+
   - type: run_command
     description: "The seeded solution's package is in the tenant feed"
     command: "python3 _setup/cleanup_published_packages.py --check"

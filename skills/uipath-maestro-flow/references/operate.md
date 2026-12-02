@@ -1,7 +1,7 @@
 # Operate — ship, run, and manage a deployed flow
 
 <!--skill-flavor:operate-auth:start-->
-Everything that touches the cloud—upload, deploy, debug, trigger, inspect, and instance lifecycle—needs `uip login`; check with `uip login status --output json`.
+Everything that touches the cloud—upload, publish, deploy, debug, trigger, inspect, and instance lifecycle—needs `uip login`; check with `uip login status --output json`.
 <!--skill-flavor:operate-auth:end-->
 
 Authoring is upstream. Do not ship source until it completes the loop in [`CLI-LOOP.md`](CLI-LOOP.md): `check` the source, `compile` it, and `validate` the emitted `.flow`.
