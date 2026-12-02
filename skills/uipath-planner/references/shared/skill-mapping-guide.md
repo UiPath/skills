@@ -19,7 +19,7 @@ Every genome component and every workflow step maps to exactly one UiPath build 
 | BPMN process orchestration: long-running multi-lane process, gateways, events, human tasks, compensation | `uipath-maestro-bpmn` | "end-to-end process", "swim lanes", "wait for approval for days", "process with stages and gateways" | `.bpmn` file |
 | Case management: case plan with stages, tasks, SLAs, ad-hoc human work | `uipath-maestro-case` | "case", "claims handling", "each case has stages and SLAs" | `caseplan.case` / `caseplan.json` |
 | Agent: LLM reasoning, tool selection, natural-language decisions, conversational | `uipath-agents` | "decide", "classify with AI", "summarize", "chatbot", "agent that reads the email and picks an action" | `agent.json` with `"type": "lowCode"`; or Python project with `pyproject.toml` plus `langgraph.json` / `main.py` and `uipath.json` without a `functions` map |
-| Coded function: deterministic Python or TypeScript/JavaScript unit, no LLM | `uipath-functions` | "a function that computes", "pure transform", "rule-based scoring" | `uipath.json` with a `functions` map |
+| Coded function: deterministic Python or TypeScript/JavaScript unit, no LLM; also a Maestro community node built from a JS/TS function | `uipath-functions` | "a function that computes", "pure transform", "rule-based scoring", "publish it as a community node" | `uipath.json` with a `functions` map; `uipath-extensions.json` for a community node |
 | Business rule: one DMN decision table that a process, flow or case evaluates | `uipath-rules` | "decision table", "the business maintains these rules", "look up the approval level by amount and region" | `.dmn` file beside `project.uiproj` |
 | API workflow: JSON-defined HTTP and connector sequences | `uipath-api-workflow` | "call these REST endpoints in sequence", "API integration without UI" | `Workflow.json` with `document.dsl`, project type `Api` |
 | Coded app: React/TypeScript web app or action app for end users | `uipath-coded-apps` | "a screen where users review", "dashboard", "form for the team" | `.uipath/` folder, `app.config.json`, `action-schema.json`, `package.json` depending on `@uipath/uipath-typescript` |
@@ -46,7 +46,6 @@ Every genome component and every workflow step maps to exactly one UiPath build 
 | Action Center tasks at runtime | `uipath-tasks` |
 | Test Manager cases, sets, reports | `uipath-test` |
 | Identity, roles, tenants, audit | `uipath-admin` |
-| Maestro community node publishing: gates, upload to a personal workspace or tenant folder, community-index pull request | `uipath-extension` |
 
 ## Decision Tree for Ambiguous Steps
 

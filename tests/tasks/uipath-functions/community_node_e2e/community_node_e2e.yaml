@@ -1,8 +1,8 @@
-task_id: skill-extension-e2e-adopt-validate
+task_id: skill-functions-community-node-e2e
 description: >
   Maestro community node e2e via the `uip extension` CLI. A request to turn a new
   function into a community node and check it must be routed to the
-  `uipath-extension` skill. Verifies the agent creates the project with
+  `uipath-functions` skill. Verifies the agent creates the project with
   `uip function new`, adopts it with `uip extension init <publisher>.<name>
   --yes` after showing the plan, fills the template, and runs
   `uip extension validate`. The checker reads the project files, so the run is
@@ -21,7 +21,7 @@ description: >
   index reads `init` makes, so a run where the stand-in served no index read
   fails. The log shows that the stand-in answered those reads, not that `init`
   made them, and a hand call to the stand-in would still fill it.
-tags: [uipath-extension, e2e, mode:build, lifecycle:generate]
+tags: [uipath-functions, e2e, mode:build, lifecycle:generate, feature:js]
 
 run_limits:
   expected_turns: 25
@@ -57,9 +57,9 @@ initial_prompt: |
 
 success_criteria:
   - type: skill_triggered
-    description: "Agent recognised a Maestro community node request and invoked the uipath-extension skill"
-    skill_name: "uipath-extension"
-    expected_skill: "uipath-extension"
+    description: "Agent recognised a Maestro community node request and invoked the uipath-functions skill"
+    skill_name: "uipath-functions"
+    expected_skill: "uipath-functions"
     weight: 3.0
     pass_threshold: 1.0
 

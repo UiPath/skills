@@ -1,16 +1,10 @@
----
-name: uipath-extension
-description: "UiPath Maestro Extensions community nodes (`uip extension init|validate|upload|submit`; a JavaScript job function with a `uipath-extensions.json` template). Adopt a `uip function new` project, run the community-index gates, upload a dev build or a release to Orchestrator, and open the pull request that registers the node in the community index. For a plain coded function with no node →uipath-functions. For LLM or agent projects →uipath-agents. For authoring or running a `.flow` →uipath-maestro-flow."
-allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
----
+# Community Maestro Node Guide
 
-# UiPath Extension
-
-A Maestro community node is a JavaScript job function that Maestro Flow can call as a node. You build it with `uip function` and add the Maestro Extensions parts when you run `init`.
+A Maestro community node is a JavaScript job function that Maestro Flow can call as a node. You build it as an ordinary JS/TS function (the rest of this skill) and add the Maestro Extensions parts with `uip extension init`. The `uip extension` commands `init`, `validate`, `upload` and `submit` adopt the project, run the community-index gates, upload a dev build or a release to Orchestrator, and open the pull request that registers the node in the community index. A project with `uipath-extensions.json` at its root and a package name `uipath-extensions.<PUBLISHER>.<NAME>` is a community node.
 
 <!--skill-flavor:host-scope:start-->
 <!--skill-flavor:host-scope:end-->
-## When to Use This Skill
+Use this guide to:
 
 - Turn a plain `uip function new` project into a node (`uip extension init`)
 - Check a function project against the community-index gates (`uip extension validate`)
@@ -18,9 +12,7 @@ A Maestro community node is a JavaScript job function that Maestro Flow can call
 - Register a node in the community index by opening the pull request (`uip extension submit`)
 - Read a gate report or an adopt plan and fix what it names
 
-Do NOT use this skill for:
-- Writing or debugging the function itself, or a function that is not a node → `uipath-functions`
-- LLM or agent projects → `uipath-agents`
+The function code itself follows [authoring-guide.md](authoring-guide.md) and the JS/TS rules in [SKILL.md](../../SKILL.md). The gates add the limits below.
 
 ## Critical Rules
 
@@ -90,7 +82,7 @@ Every command takes `--path <PROJECT_DIR>`. The default is the current folder.
 
    The `contract` gate reads descriptions from the JSON Schema literals in `defineFunction({ input, output })`, or from `.describe()` on a validator. A comment on a TypeScript interface does not count. It fails an output schema that lacks `additionalProperties: false`. It reviews an optional input that forbids the empty string, so do not put `minLength` above 0, a `format` such as `uri`, `email` or `uuid`, or an `enum` without `""` on an optional input.
 
-   Add one file to `fixtures/` for each case, as the index does in `nodes/rliuup/slugify/fixtures`. A success case holds `operation`, `input` and `output`. A fault case is named `<CASE>.fault.json` and holds `operation`, `input` and `error`, the message the function throws. Adopt writes `fixtures/example.json` with `operation` only. The local `validate` does not run the fixtures, so the `fixtures` gate counts as skipped there, and the index CI runs it.
+   Add one file to `fixtures/` for each case. A success case holds `operation`, `input` and `output`. A fault case is named `<CASE>.fault.json` and holds `operation`, `input` and `error`, the message the function throws. Adopt writes `fixtures/example.json` with `operation` only. The local `validate` does not run the fixtures, so the `fixtures` gate counts as skipped there, and the index CI runs it.
 
    Local mode also skips every gate that needs the index, a GitHub release, a registry or a scanner. For a Node function these are `dependency-tree`, `schema-diff`, `attestation`, `release`, `identity-match`, `package-id` and `license-cve`. Together with `fixtures` they make the 8 that `Data.Gates.Skipped` counts, and the result does not name them. A skipped gate is not a pass, so a node can pass `validate` and still fail in the index CI. For example, a `license` outside the allowed OSI list passes locally, and `license-cve` flags it in the index.
 
@@ -130,6 +122,17 @@ Every command takes `--path <PROJECT_DIR>`. The default is the current folder.
 
    A `submit` for a later version keeps the list of the default branch as it is. A first registration that is not merged yet has no list there, so every `submit` that updates its pull request writes the list again from the signed-in account. Add people only after that pull request is merged.
 
+## Dependency Allow List
+
+The cold start rules in [deployment-guide.md](deployment-guide.md#cold-start--how-production-runs-the-package) describe the runtime, and the runtime installs any public npm package. A community Maestro node adds a second limit at submit time. A project with `uipath-extensions.json` at its root and a package name `uipath-extensions.<publisher>.<name>` is checked by the `dependency-policy` gate, which reads `dependencies`, `optionalDependencies` and `peerDependencies` and fails each name that is neither on the allow list nor covered by the `@uipath/` publisher rule below. A library that passes every cold start rule can still be blocked here. For example, a node that wraps `pdfkit` fails with `dependency "pdfkit" is not on the allow list`.
+
+- **The list lives in two places.** The index repo `UiPath/uipath-extensions` holds `policy/allowed-dependencies.yaml`, and the index CI uses it. The SDK ships its own copy, and both `uip extension validate` and `uip extension submit` check that copy locally, so the two can differ.
+- **Today the list holds one package**, `@uipath/coded-functions-js-sdk`. Any other `@uipath/` package passes only when the publisher in the node's package name is listed in `policy/trusted-uipath-publishers.yaml`, and that file is empty by default.
+- **Read the live list before you pick a library.** The default index is `UiPath/uipath-extensions`, and `submit --index <owner/repo>` selects another one, so read the file in the index the author submits to. For example, `gh api repos/UiPath/uipath-extensions/contents/policy/allowed-dependencies.yaml -H "Accept: application/vnd.github.raw"`. For a scoped `@uipath/` package, also read the trusted publishers file. The repo is internal, so the call needs access. If it fails, the current list is unknown. Tell the user which policy you could verify (the SDK copy that `validate` uses) and that the one package above is only a snapshot of the index, and ask them to confirm the current policy with the index owners before you call a dependency blocked.
+- **Warn first.** When the task needs a library that neither the allow list nor the `@uipath/` publisher rule accepts, tell the user before you write code that imports it. Offer to write the logic without the library, or to ask for the package.
+- **Asking for a package is the owners' decision.** The author opens a pull request against the index the node is submitted to (`UiPath/uipath-extensions` unless `--index` names another one). It adds the name to that index's `policy/allowed-dependencies.yaml`, and the description says which node needs it and why. Do not open that pull request or edit the list unless the user asks. The SDK copy follows the default index file in a later release. Until then, what a local miss does depends on the SDK build. An older build stops `submit` on it, so a package the index already allows can still be blocked. A newer build reports it as a review finding that names the package, and `submit` continues. `validate` fails on the miss in both. If `submit` stops on the default index, install an SDK release whose local policy includes the package, then run `validate` again before you retry `submit`.
+- **Allowed does not mean accepted.** The index CI also runs the `dependency-tree` and `license-cve` checks, and either one can still reject the node.
+
 ## Outcome Codes
 
 A success prints an envelope with the code `ExtensionInit`, `ExtensionValidate`, `ExtensionUpload` or `ExtensionSubmit`. Any other outcome prints a failure envelope and exits 1. Read the envelope. On a terminal, prompts or a summary can share the stream, so do not parse the whole stdout as one JSON document.
@@ -147,8 +150,8 @@ A success prints an envelope with the code `ExtensionInit`, `ExtensionValidate`,
 - Do not add `@uipath/uipath-extensions-sdk` to the node. A node depends on `@uipath/coded-functions-js-sdk`.
 - Do not copy a `uipath-extensions.json` from an older node. Adopt writes the template schema the index accepts.
 - Do not add `maestro.min`, `egress` or `version` to the template. Schema 2 has none of them.
-- Do not add a third-party npm package. The `dependency-policy` gate fails any dependency that is not on the index allow list, and that list holds `@uipath/coded-functions-js-sdk` only. Write the logic in the function.
-- Do not give a helper module a plain name in `functions/`. Every file there without a leading underscore is an entry point, and `pack` fails when it has no default export. Name helpers `functions/_<NAME>.ts`.
+- Do not add a runtime dependency the `dependency-policy` gate blocks. Read [Dependency Allow List](#dependency-allow-list) before you pick a library.
+- Do not give a helper module a plain name in `functions/`. Every file there without a leading underscore is an entry point, so a node with a plain-named helper fails the one-entry-point gate ([SKILL.md](../../SKILL.md) JS Rule 3).
 - Do not delete or force-push the `register/<PUBLISHER>__<NAME>` branch, and do not look for another route, when `submit` stops on that branch or on a pull request for it. Read the failure message and follow the case that matches. Closing a pull request leaves its branch in place, so never tell the user to close one.
   - The branch exists and has no open pull request. There is nothing to edit. Tell the user to open the pull request from that branch by hand, or to ask the branch owner to.
   - An open pull request belongs to another user. Tell the user to ask that author to update it, or to run `submit` as that author.

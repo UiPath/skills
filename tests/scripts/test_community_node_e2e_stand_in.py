@@ -1,5 +1,5 @@
 """
-Behaviour tests for the e2e_adopt_validate task fixtures: the stand-in `gh` and
+Behaviour tests for the community_node_e2e task fixtures: the stand-in `gh` and
 the checker that reads its call log.
 
 The task grades `uip extension init` by files on disk, so a run whose `init`
@@ -16,7 +16,7 @@ subprocesses, and cover both sides:
 `uip` is replaced by a small fake that counts words, so the tests need no CLI.
 
 Run from repo root:
-    pytest tests/scripts/test_e2e_adopt_validate_stand_in.py
+    pytest tests/scripts/test_community_node_e2e_stand_in.py
 """
 
 import json
@@ -30,7 +30,7 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-TASK_DIR = REPO_ROOT / "tests" / "tasks" / "uipath-extension" / "e2e_adopt_validate"
+TASK_DIR = REPO_ROOT / "tests" / "tasks" / "uipath-functions" / "community_node_e2e"
 CHECKER = TASK_DIR / "check_adopt_validate.py"
 STAND_IN = TASK_DIR / "_setup" / "gh"
 

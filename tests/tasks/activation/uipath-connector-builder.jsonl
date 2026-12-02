@@ -50,3 +50,5 @@
 {"id": "uipath-connector-builder-050", "prompt": "Set the primary key and by-id path param on my GetById activity", "expected_skill": "uipath-connector-builder"}
 {"id": "uipath-connector-builder-051", "prompt": "My connector has element.json and standard-resources — help me add pagination handling in a hook", "expected_skill": "uipath-connector-builder"}
 {"id": "uipath-connector-builder-052", "prompt": "Change the connector's authentication from API key to OAuth2 and rewire the token refresh", "expected_skill": "uipath-connector-builder"}
+{"id": "uipath-connector-builder-053", "prompt": "Submit my v4 connector to the community catalog with uip extension submit", "expected_skill": "uipath-connector-builder"}
+{"id": "uipath-connector-builder-054", "prompt": "Run uip extension validate on my community-route connector before I share it in the catalog", "expected_skill": "uipath-connector-builder"}

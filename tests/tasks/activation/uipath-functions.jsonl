@@ -48,3 +48,19 @@
 {"id": "uipath-functions-048", "prompt": "How does uip function serve discover handlers in functions/*.ts and sync the uipath.json map?", "expected_skill": "uipath-functions"}
 {"id": "uipath-functions-049", "prompt": "TypeScript function or Python function — which should back my coded app's REST endpoints?", "expected_skill": "uipath-functions"}
 {"id": "uipath-functions-050", "prompt": "Call a Coupa connection through Integration Service from inside my TypeScript coded function", "expected_skill": "uipath-functions"}
+{"id": "uipath-functions-051", "prompt": "Check my function project against the Maestro community node gates before I submit it", "expected_skill": "uipath-functions"}
+{"id": "uipath-functions-052", "prompt": "Register my UiPath function as a Maestro community node in the community index", "expected_skill": "uipath-functions"}
+{"id": "uipath-functions-053", "prompt": "Run uip extension validate on this project and fix what the gates report", "expected_skill": "uipath-functions"}
+{"id": "uipath-functions-054", "prompt": "Open the pull request that adds my node to the Maestro Extensions community index", "expected_skill": "uipath-functions"}
+{"id": "uipath-functions-055", "prompt": "I made a function with uip function new and want to turn it into a Maestro Extensions node", "expected_skill": "uipath-functions"}
+{"id": "uipath-functions-056", "prompt": "Upload a dev build of my community node to my personal workspace and run it once", "expected_skill": "uipath-functions"}
+{"id": "uipath-functions-057", "prompt": "Release my Maestro node to a tenant folder in Orchestrator with uip extension upload", "expected_skill": "uipath-functions"}
+{"id": "uipath-functions-058", "prompt": "What does uip extension init write into my project the first time I run it?", "expected_skill": "uipath-functions"}
+{"id": "uipath-functions-059", "prompt": "My community node fails the runtime-shape gate, what do I change?", "expected_skill": "uipath-functions"}
+{"id": "uipath-functions-060", "prompt": "Fill in uipath-extensions.json for my node and check that the TODO fields are gone", "expected_skill": "uipath-functions"}
+{"id": "uipath-functions-061", "prompt": "Do I still need the uipath-extensions SDK command to publish a Maestro community node?", "expected_skill": "uipath-functions"}
+{"id": "uipath-functions-062", "prompt": "submit dry run for my community node, show me the pull request it would open", "expected_skill": "uipath-functions"}
+{"id": "uipath-functions-063", "prompt": "Where should my Maestro Flow node go, my own workspace, a tenant folder, or the community index?", "expected_skill": "uipath-functions"}
+{"id": "uipath-functions-064", "prompt": "uip extension validate stops and tells me to run uip extension init, what does that mean?", "expected_skill": "uipath-functions"}
+{"id": "uipath-functions-065", "prompt": "Publish a custom node for Maestro Flow built from a TypeScript coded function", "expected_skill": "uipath-functions"}
+{"id": "uipath-functions-066", "prompt": "Why does my node package have to be named uipath-extensions.publisher.name?", "expected_skill": "uipath-functions"}

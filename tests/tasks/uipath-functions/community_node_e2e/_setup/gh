@@ -1,6 +1,6 @@
 #!/bin/sh
 # Task-scoped stand-in for `gh`, put first on the task's PATH by
-# `sandbox.mock_path_dirs` in e2e_adopt_validate.yaml.
+# `sandbox.mock_path_dirs` in community_node_e2e.yaml.
 # `uip extension init` reads the template schema from the community index through
 # `gh api -X GET`, and the sandbox has no GitHub login. This answers only those
 # two reads and fails every other call, so the task cannot write to GitHub.

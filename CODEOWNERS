@@ -111,10 +111,11 @@
 /tests/tasks/uipath-functions/js_http_author/ @lucarachiteanu
 /tests/tasks/activation/uipath-functions.jsonl @lucarachiteanu @UiPath/team-agents-cli
 
-# Extension skill (Maestro community nodes through uip extension)
-/skills/uipath-extension/ @UiPath/maestro-cli-team
-/tests/tasks/uipath-extension/ @UiPath/maestro-cli-team
-/tests/tasks/activation/uipath-extension.jsonl @UiPath/maestro-cli-team
+# Community Maestro node guide in the functions skill (uip extension)
+/skills/uipath-functions/references/js/community-node-guide.md @UiPath/maestro-cli-team @lucarachiteanu
+/skill-flavors/studioweb/uipath-functions/references/js/community-node-guide.md @UiPath/maestro-cli-team @lucarachiteanu
+/tests/tasks/uipath-functions/community_node_e2e/ @UiPath/maestro-cli-team @lucarachiteanu
+/tests/tasks/uipath-functions/community_node_smoke/ @UiPath/maestro-cli-team @lucarachiteanu
 
 # Planner skill (PDD → SDD design + multi-skill task planning)
 /skills/uipath-planner/ @RaduAna-Maria @roberts-cliff

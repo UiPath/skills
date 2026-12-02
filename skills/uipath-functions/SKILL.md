@@ -1,6 +1,6 @@
 ---
 name: uipath-functions
-description: "UiPath Coded Functions — deterministic Python or TypeScript/JavaScript units built with the `uip function` CLI (`new -l py|ts|js`, `init`, `serve`, `run`, `pack`, `publish`); the `functions` map in `uipath.json` marks the project. Python: Pydantic Input/Output models, lazy `UiPath()` SDK singleton. JS/TS: `defineFunction` + `defineSchema()` contracts typed by a TS interface, HTTP endpoints for Coded App backends or run-as-job, `FunctionError`. Rule-based logic, data transforms, ERP/Integration Service calls — invoked as Maestro Service Tasks, from agents, via Orchestrator `POST /Jobs/StartJobs`, or HTTP triggers; no LLM reasoning or agent loop. For LLM/agentic projects (LangGraph, LlamaIndex, OpenAI Agents, `agent.json`)→uipath-agents. For the Coded App frontend itself (React app code, PKCE setup, app deploy)→uipath-coded-apps."
+description: "UiPath Coded Functions — deterministic Python or TypeScript/JavaScript units built with the `uip function` CLI (`new -l py|ts|js`, `init`, `serve`, `run`, `pack`, `publish`); the `functions` map in `uipath.json` marks the project. Python: Pydantic Input/Output models, lazy `UiPath()` SDK singleton. JS/TS: `defineFunction` + `defineSchema()` contracts typed by a TS interface, HTTP endpoints for Coded App backends or run-as-job, `FunctionError`. Rule-based logic, data transforms, ERP/Integration Service calls — invoked as Maestro Service Tasks, from agents, via Orchestrator `POST /Jobs/StartJobs`, or HTTP triggers; no LLM reasoning or agent loop. Community Maestro nodes (`uipath-extensions.json`; `uip extension init|validate|upload|submit`, community-index PR). For LLM/agentic projects (LangGraph, LlamaIndex, OpenAI Agents, `agent.json`)→uipath-agents. For the Coded App frontend itself (React app code, PKCE setup, app deploy)→uipath-coded-apps."
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
 ---
 
@@ -20,6 +20,7 @@ Atomic, deterministic units of business logic — no LLM reasoning, no agent loo
 - Wire a Coded App frontend to a JS/TS function backend (tokens, CORS, timeout budget, local dev loop)
 - Pack, publish, invoke in production; register in a solution; derive `bindings.json` resource bindings from SDK calls
 - Debug deployed failures: cold-start hangs, errorCode 4801/4804/1623, missing tokens, entrypoint errors
+- Turn a JS/TS function into a Maestro community node: adopt with `uip extension init`, run the community-index gates, upload, and open the index pull request
 
 Do NOT use this skill for:
 - LLM/agentic projects (`agent.json`, LangGraph, LlamaIndex, OpenAI Agents, agent loop) → `uipath-agents`
@@ -75,7 +76,7 @@ Job-startable functions are invoked from Maestro BPMN/Flow (Service Task), coded
 11. **No `Buffer`.** Use `Uint8Array`, `TextEncoder`, `TextDecoder`.
 12. **After `uip function publish`, manually update the Function Release** in Orchestrator (Automations → Processes) — triggers only sync to the new version once the release is updated.
 13. **`uip function run` is a one-shot job execution, not an HTTP call.** To exercise the HTTP surface locally, curl/fetch against the `serve` server — no CLI subcommand invokes a route for you.
-14. **Community Maestro node (`uipath-extensions.json` at the project root): warn before you write code around a runtime package that fails the dependency policy.** The submit-time `dependency-policy` gate blocks a runtime dependency unless its name is on the allow list, or it is an `@uipath/` package and the node's publisher is trusted. An ordinary Function can still use any public npm package, because the runtime installs public packages whether or not the allow list names them (a private package fails at cold start). The Functions SDK itself is allowed. Tell the user first, then offer to write the logic without the library or to ask the index owners to allow it. Never move the package to `devDependencies` (production skips it), and never edit the allow list yourself. See [deployment-guide](references/js/deployment-guide.md#community-maestro-nodes--dependency-allow-list) for the examples and how to read the live list.
+14. **Community Maestro node (`uipath-extensions.json` at the project root): warn before you write code around a runtime package that fails the dependency policy.** The submit-time `dependency-policy` gate blocks a runtime dependency unless its name is on the allow list, or it is an `@uipath/` package and the node's publisher is trusted. An ordinary Function can still use any public npm package, because the runtime installs public packages whether or not the allow list names them (a private package fails at cold start). The Functions SDK itself is allowed. Tell the user first, then offer to write the logic without the library or to ask the index owners to allow it. Never move the package to `devDependencies` (production skips it), and never edit the allow list yourself. See [community-node-guide](references/js/community-node-guide.md#dependency-allow-list) for the examples and how to read the live list.
 
 ## Quick Start
 
@@ -145,6 +146,7 @@ uip function pack [--nolock]         # build the .nupkg
 uip function publish [--feed-id <FEED_ID>]      # upload package to a process feed
 uip function push --project-id <PROJECT_ID> [--ignore-resources]   # sync sources to Studio Web and import bindings.json resources
 uip function runtime-install         # JS/TS — one-time runtime pre-install (otherwise downloaded on first serve/run)
+uip extension init|validate|upload|submit   # JS/TS community Maestro node — references/js/community-node-guide.md
 ```
 
 > The retired plural spelling (`functions`) is not available — always write the singular `uip function`.
@@ -160,6 +162,7 @@ uip function runtime-install         # JS/TS — one-time runtime pre-install (o
 | JS/TS: routing, status codes, deployed limits | [js/http-semantics-guide.md](references/js/http-semantics-guide.md) |
 | JS/TS: run-as-job mode, fault semantics | [js/job-mode-guide.md](references/js/job-mode-guide.md) |
 | JS/TS: pack, publish, invoke in prod, solutions, cold start | [js/deployment-guide.md](references/js/deployment-guide.md) |
+| JS/TS: community Maestro node — `uip extension` adopt, gates, upload, index pull request, dependency allow list | [js/community-node-guide.md](references/js/community-node-guide.md) |
 | JS/TS: bindings — entry-points.json, bindings_v2.json, overrides | [js/bindings-guide.md](references/js/bindings-guide.md) |
 | JS/TS: call UiPath APIs from a function (uipath-typescript, IS) | [js/calling-uipath-apis-guide.md](references/js/calling-uipath-apis-guide.md) |
 | JS/TS: wire a Coded App frontend to a function backend | [js/coded-app-wiring-guide.md](references/js/coded-app-wiring-guide.md) |
