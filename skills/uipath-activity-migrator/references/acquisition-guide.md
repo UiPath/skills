@@ -30,7 +30,7 @@ Resolution order used by the script:
 
 1. `UIPATH_ACTIVITY_MIGRATOR_DIR` when set: use `<dir>/UiPath.Upgrade.exe` if present, else `<dir>/current/UiPath.Upgrade.exe`. Nothing is downloaded into an override dir unless the exe is missing there and the run is an install run.
 2. Default root, `current/UiPath.Upgrade.exe`.
-3. Nothing found: a plain run reports `missing` with `dir` and `url`, and the skill asks the user. An install run (`--install` or `--force`) downloads and extracts into the default root (or the override dir).
+3. Nothing found: a plain run reports `missing` with `dir` and `url`, and the skill asks the user. An install run (`--install` or `--force`) downloads and extracts into the default root (or the override dir). It replaces `current/` only when that folder is empty or holds a build; a `current/` with other content ends the run with `install-blocked` before any download.
 
 ## Environment variables and flags
 
@@ -42,9 +42,11 @@ Resolution order used by the script:
 | `--install` | Download and extract when nothing is cached; replace the cache when the archive changed. The skill passes it only after the user chose the download |
 | `--force` | Re-download and re-extract even when cached. Implies `--install` |
 
-Download: the script tries `curl` first, which honors `HTTPS_PROXY` / `HTTP_PROXY`, then PowerShell's WebClient, which uses the system proxy and the signed-in user's credentials. Both run as commands, never as script files. The update check's `HEAD` request falls back the same way, so a machine that reaches the internet only through the system proxy still sees updates. A curl connection that stalls below 1 KB/s for a minute fails instead of hanging. Corporate TLS inspection that breaks both surfaces as `download-failed`, with each downloader's error in the message.
+Download: the script tries `curl` first, which honors `HTTPS_PROXY` / `HTTP_PROXY`, then PowerShell's WebClient, which uses the system proxy with Windows integrated authentication. The update check's `HEAD` request falls back the same way, so a machine that reaches the internet only through the system proxy still sees updates. A curl connection that stalls below 1 KB/s for a minute fails instead of hanging. Corporate TLS inspection that breaks both surfaces as `download-failed`, with each downloader's error in the message.
 
 Extraction: `Expand-Archive`, then Windows `tar.exe`, then `unzip`. An install root whose extracted paths would pass the 260-character Windows limit makes `Expand-Archive` fail; `tar.exe` still extracts it.
+
+Signatures: before a downloaded build is installed or started, whatever URL served it, PowerShell's `Get-AuthenticodeSignature` must report every `.dll` and `.exe` in it as `Valid` and `UiPath.Upgrade.exe` as signed by UiPath. Otherwise the run ends with `signature-failed`, naming the files; the download is removed and an installed build stays in place. A tool placed by hand is used as is.
 
 ## Managed environments
 
@@ -72,7 +74,7 @@ The last stdout line is one JSON object.
 | `dir`, `url` (`missing` only) | The folder an install run would fill and the archive it would fetch: the facts the skill puts in its install question |
 | `update` (`ok` only) | `true` when the server's `Last-Modified` differs from the stamp on a plain run: a newer build exists and the cached tool was kept. Absent otherwise |
 | `source` | `env` (override dir), `cached`, `downloaded` (first install), `updated` (newer archive replaced the cache) |
-| `code` (errors) | `not-windows`, `runtime-missing`, `download-failed`, `extract-failed`, `verify-failed`, `offline-missing`, `telemetry-flag` |
+| `code` (errors) | `not-windows`, `runtime-missing`, `install-blocked`, `download-failed`, `extract-failed`, `signature-failed`, `verify-failed`, `offline-missing`, `telemetry-flag` |
 | `env` (`telemetry-flag` only) | The assignment the tool starts with, `UIPATH_TELEMETRY_DISABLED=true` or `=false` |
 | `message` | Human-readable detail, including the manual steps for the failing stage |
 
@@ -84,7 +86,7 @@ SKILL.md Step 0 sends the agent here when the script reports `missing`. `<URL>` 
 
 > The Activity Migrator (`UiPath.Upgrade.exe`) is not installed. UiPath distributes it as a zip of a few hundred MB for Windows.
 >
-> 1. **Download it now** (recommended). I fetch `<URL>`, extract it into `<DIR>` and run the tool from there.
+> 1. **Download it now** (recommended). I fetch `<URL>`, extract it into `<DIR>`, check the signatures of its files and run the tool from there.
 > 2. **You provide it.** Download `UiPath.Upgrade.Cli.zip` yourself from `<URL>`, from Automation Cloud → Help → Resources → Downloads → Activity Migrator Tool, or from the Customer Portal. Extract it so `UiPath.Upgrade.exe` and the `Extensions/` folder sit directly in one folder, then tell me that folder or set `UIPATH_ACTIVITY_MIGRATOR_DIR` to it.
 >
 > On a machine an administrator manages, these settings can be preset so this question never comes up.
