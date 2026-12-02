@@ -1,0 +1,22 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "ClaimRulesabcd1234",
+    "kind": "businessRule",
+    "apiVersion": "orchestrator.uipath.com/v2",
+    "projectKey": "a662484b-fe28-4f4b-bce2-5a327811a046",
+    "dependencies": [],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "name": "ClaimRulesabcd1234"
+    },
+    "locks": [],
+    "key": "ca89eb8c-7f57-435d-984b-11382e9ea552",
+    "files": []
+  }
+}
