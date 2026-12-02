@@ -163,5 +163,6 @@ uip conversational conversations delete <CONVERSATION_ID> --yes --output json
 3. `chat -m` sends one message, waits for the exchange to end, and prints the reply as plain text even with `--output json`.
 4. `exchanges list` holds every turn: `Data.items[].messages[]`, each with `role` and `contentParts[].data.inline`. Its keys are camelCase.
 5. One conversation is one flow run. When the run ends, the next message fails with `This conversation has ended` (`CLIENT_MESSAGE_DISPATCH_FAILED`): create a new conversation. To test several turns in one conversation, the flow must loop back to `waitForMessage`.
-6. Report each reply as `chat` printed it or `exchanges list` holds it, with the conversation id. Delete the conversations you created.
+6. Report each reply as `chat` printed it or `exchanges list` holds it, with the conversation id. `chat` still waiting after 120 s, or no `assistant` message in `exchanges list`: report the reply as not received. Never take a reply from another conversation.
+7. Delete the conversations you created.
 <!--skill-flavor:conversational-run:end-->

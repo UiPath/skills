@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Uninstall and delete the seeded deployment, then delete its package.
-Uninstall removes the deployment's folder, release and conversations."""
+Uninstall removes the deployment's folder, release and conversations; --force
+gets past a job a stuck chat left running."""
 
 from __future__ import annotations
 
@@ -24,7 +25,7 @@ def main() -> None:
     state = json.loads(STATE_FILE.read_text())
     name = state["name"]
 
-    _uip("solution", "deploy", "uninstall", name, "--yes")
+    _uip("solution", "deploy", "uninstall", name, "--yes", "--force")
     _uip("solution", "deploy", "delete", name, "--yes")
     _uip("solution", "packages", "delete", name, state["version"], "--yes")
 

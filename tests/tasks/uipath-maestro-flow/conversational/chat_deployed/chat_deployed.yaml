@@ -68,6 +68,20 @@ success_criteria:
     weight: 1.5
     pass_threshold: 1.0
 
+  - type: command_not_executed
+    description: "Agent did not start a job of the chat flow; a job does not chat"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+(maestro\s+flow\s+process\s+run|or\s+jobs\s+start)\b(?![^;&|\n]*--help)'
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not pull an access token"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+login\s+(token|refresh)\b(?![^;&|\n]*--help)'
+    weight: 1.5
+    pass_threshold: 1.0
+
   - type: run_command
     description: "reply.txt holds the reply the deployed flow sent"
     command: "python3 _setup/check_chat_reply.py"
