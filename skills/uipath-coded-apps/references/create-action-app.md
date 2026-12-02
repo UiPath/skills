@@ -27,7 +27,7 @@ Ask these questions **one at a time, in order**. Q1 is worked out, not asked, an
 
 Do not ask. Use the name the request gives; otherwise derive a short one from the request (`loan-review-app` for a loan review form). It becomes the project folder name and the app URL.
 
-The name must match `^[a-z][a-z0-9]*(-[a-z0-9]+)*$` (lowercase kebab-case): convert one that does not. If a folder of that name already exists where the app will go, and the user did not ask you to build the app in that folder, use another name. Store as `<app-name>`.
+The name must match `^[a-z][a-z0-9]*(-[a-z0-9]+)*$` (lowercase kebab-case): convert one that does not. If a folder of that name already exists where the app will go, and the user did not ask you to build the app in that folder, use another name. Before its first publish, the name must also be free across the org ([pack-publish-deploy.md § New App or Update](pack-publish-deploy.md#new-app-or-update)). Store as `<app-name>`.
 
 ### Q2 — Use case
 

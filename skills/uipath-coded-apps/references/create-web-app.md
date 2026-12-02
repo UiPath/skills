@@ -26,7 +26,7 @@ Don't ask setup questions: work the values out, say what you chose, and start bu
 Never write a guessed org, tenant or host.
 <!--skill-flavor:preflight-session:end-->
 
-**App name** — don't ask. Use the name in the request, or derive a short one from it (`todo-app` for "build me a todo app"). It becomes a folder name and a command argument, so it must match `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`: convert it if it doesn't. If a folder of that name already exists where the app will go, and the user didn't ask you to build in it, use another name (`todo-app-2`).
+**App name** — don't ask. Use the name in the request, or derive a short one from it (`todo-app` for "build me a todo app"). It becomes a folder name and a command argument, so it must match `^[a-z][a-z0-9]*(-[a-z0-9]+)*$`: convert it if it doesn't. If a folder of that name already exists where the app will go, and the user didn't ask you to build in it, use another name (`todo-app-2`). Before its first publish, the name must also be free across the org ([pack-publish-deploy.md § New App or Update](pack-publish-deploy.md#new-app-or-update)).
 
 **Styling (Q6)** — don't ask. Use `default styling = yes`: UiPath's Apollo Vertex design system (`@uipath/apollo-wind` components, semantic tokens and a light/dark theme toggle, on top of Tailwind). Use `default styling = no` (Tailwind only) when the request names another component library, asks for plain Tailwind or no design system, or brings its own styles. "Simple" or "minimal" is about scope, not look: it still gets `yes`.
 
