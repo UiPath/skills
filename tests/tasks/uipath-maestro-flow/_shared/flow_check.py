@@ -719,7 +719,10 @@ def assert_flow_has_api_node_targeting(
         blob = json.dumps(node).lower()
         if any(needle in blob for needle in needles):
             return
-        for ref in re.findall(r"\$vars\.(\w+)\.output", json.dumps(node)):
+        inputs = node.get("inputs") or {}
+        detail = inputs.get("detail")
+        url = detail.get("url") if isinstance(detail, dict) else inputs.get("url")
+        for ref in re.findall(r"\$vars\.(\w+)\.output", str(url or "")):
             hosts = re.findall(r"https?://([^/?#\"'`\s]+)", scripts.get(ref, "").lower())
             if any(needle in host for host in hosts for needle in needles):
                 return
