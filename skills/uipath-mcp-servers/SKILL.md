@@ -13,7 +13,7 @@ Agent Gateway is Orchestrator's hub for MCP servers and A2A agents: [about](http
 **Servers — `uip agenthub mcp`, plus `uip agenthub platform-services` / `platform-tools` to look up `platform` names:**
 
 - Create, update, delete, list or get an MCP server of any type ([Server Types](#server-types) says when to use each), and refresh its tools.
-- Check whether a server works: its Integration Service connection and its tools ([Checking a Server](#checking-a-server)).
+- Check whether a server works without changing it (`mcp check`), or its Integration Service connection and its tools ([Checking a Server](#checking-a-server)).
 - Get the `McpUrl` an MCP client connects to.
 - List, set or delete a user's own Integration Service connection on a `remote` server ([Per-User Connections](#per-user-connections)).
 - Add, change or remove a server's built-in guardrails: PII detection, prompt injection, harmful content, LLM as judge ([Guardrails](#guardrails)).
@@ -141,6 +141,12 @@ Payload fields per type, the `uipath` tools list, masked values and moving a ser
 
 ## Checking a Server
 
+On a `remote` or `swagger` server, start with `uip agenthub mcp check <SLUG> --folder-path <FOLDER_PATH> --output json`. It reaches the server the way a tool call does (its connection, headers and Relay; for swagger, the spec URL and the API base URL) and changes nothing.
+
+- **Healthy** (exit 0): the server works. `Data.Connection.Source` says whose connection the check used: `UserServer` is the caller's own per-user connection, not the server's.
+- **Any other status** fails with `ErrorCode: execution_failed`, the status in `Data.Status` and the next step in `Instructions`: `Unreachable` (no answer: the URL, a public host or Relay), `Unauthorized` (the server refused the headers or the connection), `ConnectionFailed` (no token from the connection, so nothing reached the server: ping it, below), `Failed` (an answer that is not a working MCP server; for swagger, `Data.Spec` and `Data.Api` show which probe failed). Follow `Instructions` and say what you found.
+- **`not_supported`** (`MCP server check isn't supported on the connected environment.`): this environment has no check yet (Rule 11). **`The check covers Remote and Swagger servers, …`**: another type. Either way, use the steps below.
+
 Agent Gateway's **Check connection** tests a server's Integration Service connection; **Refresh tools** tests the server itself.
 
 - **The connection:** `uip is connections ping <CONNECTION_ID> --force-refresh --output json`, with the `ConnectionId` from `mcp get` (no `ConnectionId` means the server has no connection to check). `Data.Status: "Enabled"` means it is active. Any other status fails with `Connection '<CONNECTION_ID>' is not enabled (status: <STATUS>).`; an `Expired` connection needs its owner to sign in again (`uip is connections edit <CONNECTION_ID>`, or Integration Service in the portal). `This MCP connection has no stored OAuth refresh token, …` means the connection's OAuth app issues no refresh token, and signing in again alone does not fix it: the app must issue refresh tokens (a GitHub OAuth App: tick **Expire user access tokens**; other providers: grant offline access), then the owner signs in again. Until then Integration Service may disable the connection (`… temporarily disabled due to multiple unsuccessful attempts`), and `refresh-tools` fails with `Failed to retrieve authentication token from Integration Service connection`. Tell the user; do not create, swap or clear a connection to get past it.
@@ -157,8 +163,9 @@ A `remote` server calls with its own Integration Service connection (`--connecti
 - `set` and `delete` take `--dry-run`: it looks up the name and email and prints the plan. A real `set` succeeds only once Agent Gateway stored the connection, which must be Enabled: its result (`UserId`, `UserName`, `ConnectionId`) confirms it (Rule 5). Confirm a real `delete` with `list`.
 - **Another user's connection in their personal workspace** is one you see only while you explore that workspace. Until then, `set` for them answers `You can see no connection of the UiPath MCP connector named '<NAME>'.`, and its id gets a 403. Exploring gives you the Personal Workspace Administrator role on everything in it, and Orchestrator notifies the owner and audits it: ask the user before you explore. Then:
   1. `uip or folders explore --owner <USER_EMAIL> --output json`, with the email you pass to `set --user-email` (`--owner` also takes the `--user-id`). `Data.Status` is `Exploring` or `Already exploring`. It needs a user login, not an external application, and Folders.Edit, Users.View and Roles.View on the tenant.
-  2. `set` again, as above.
-  3. `uip or folders stop-exploring --owner <USER_EMAIL> --output json`, unless the user wants to keep exploring. The per-user connection stays set.
+  2. `set` again, as above. For several users, explore each of them first, then set each. Exploring can take a minute to reach Integration Service: until then the connection's id is not found, and the real `set` answers `Forbidden (403)` although its `--dry-run` passed. Wait a minute and `set` again; do not explore again, and do not change the connection.
+  3. Confirm with `list` while you still explore. It looks each connection up with your access, so once you stop exploring a workspace, its owner's row shows `RequiresAuth`: that says only that you no longer see the connection.
+  4. `uip or folders stop-exploring --owner <USER_EMAIL> --output json`, unless the user wants to keep exploring. The per-user connection stays set.
 
 `Status`: `Active` — the connection is Enabled. `RequiresAuth` — it expired or failed, or Integration Service no longer finds it for that user: its owner re-authenticates it (`uip is connections edit <CONNECTION_ID>`, which hands back a link to finish in a browser), or `set` another. `Inactive` — the server or the connection is disabled. `Unavailable` — Agent Gateway could not reach Integration Service: list again. Errors: [troubleshooting](references/troubleshooting-guide.md#per-user-connections).
 

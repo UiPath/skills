@@ -29,10 +29,12 @@ from rules_check import (
     fail,
     find_project,
     input_columns,
+    literal,
     load_graph,
     output_names,
     output_properties,
     read_entry_points,
+    read_name,
     unary_test,
 )
 
@@ -126,7 +128,7 @@ def executable_text(decision: ET.Element) -> str:
     return "\n".join(parts)
 
 
-def outside_strings(text: str) -> str:
+def outside_strings(text: str, fill: str = " ") -> str:
     """`text` with every FEEL string literal blanked, its length unchanged.
 
     A cell may hold `"discounted(50, tier)"` as data, which the engine never calls, and a string
@@ -136,7 +138,7 @@ def outside_strings(text: str) -> str:
     out, quote, escaped = [], "", False
     for char in text:
         if quote:
-            out.append(" ")
+            out.append(fill)
             if escaped:
                 escaped = False
             elif char == "\\":
@@ -144,7 +146,7 @@ def outside_strings(text: str) -> str:
             elif char == quote:
                 quote = ""
         elif char in ('"', "'"):
-            quote, _ = char, out.append(" ")
+            quote, _ = char, out.append(fill)
         else:
             out.append(char)
     return "".join(out)
@@ -228,8 +230,8 @@ def answering_cell(decision: ET.Element, inputs: dict) -> str:
         fail(f"decision {decision.get('name')!r} carries neither a table nor a literal expression")
     policy = table.get("hitPolicy", "UNIQUE")
     # COLLECT and RULE ORDER answer with every matching row, so the first one is not the answer.
-    # `rules_check.evaluate` refuses them too; this path has to agree or a COLLECT table would be
-    # graded on a row that is only part of what it returns.
+    # `rules_check.evaluate` answers COLLECT with the list of every match, but this path returns the
+    # one FEEL cell that answers, so a multi-row policy would be graded on only part of its answer.
     if policy not in ("FIRST", "UNIQUE", "ANY"):
         fail(f"decision {decision.get('name')!r} has hit policy {policy}, which answers with more "
              f"than one row; this check grades a decision that answers with one value")
@@ -276,6 +278,84 @@ def resolve(context: dict, path: str) -> tuple[bool, object]:
     return True, value
 
 
+def split_top(text: str, word: str) -> list[str]:
+    """`text` split on `word` where it stands outside strings and brackets."""
+    scan, parts, depth, start = outside_strings(text, "_"), [], 0, 0
+    for match in re.finditer(rf"[()\[\]]|\s+{word}\s+", scan):
+        token = match.group()
+        if token in "([":
+            depth += 1
+        elif token in ")]":
+            depth -= 1
+        elif depth == 0:
+            parts.append(text[start:match.start()])
+            start = match.end()
+    return parts + [text[start:]]
+
+
+def operand(text: str, context: dict) -> object:
+    """A name the expression reads, or a literal. A bare word that is neither is unevaluable."""
+    found, value = read_name(context, text)
+    if found:
+        return value
+    value = literal(text)
+    if isinstance(value, str) and not re.fullmatch(r'\s*"[^"]*"\s*', text):
+        return UNEVALUABLE
+    return value
+
+
+def condition(text: str, context: dict) -> object:
+    """A comparison, `x in (...)`, or `and` / `or` of them, as True, False, None (FEEL null) or UNEVALUABLE."""
+    text = unwrapped(text)
+    for word, combine in (("or", any), ("and", all)):
+        parts = split_top(text, word)
+        if len(parts) > 1:
+            values = [condition(part, context) for part in parts]
+            if UNEVALUABLE in values:
+                return UNEVALUABLE
+            return combine(values)
+    scan = outside_strings(text, "_")
+    member = re.fullmatch(r"(.+?)\s+in\s+(.+)", scan, re.S)
+    if member:
+        value = operand(text[:member.end(1)], context)
+        listed = unwrapped(text[member.start(2):].strip().removeprefix("[").removesuffix("]"))
+        return value if value is UNEVALUABLE else unary_test(listed, value)
+    compared = re.fullmatch(r"(.+?)\s*(<=|>=|!=|=|<|>)\s*(.+)", scan, re.S)
+    if not compared:
+        return operand(text, context)
+    left, right = operand(text[:compared.end(1)], context), operand(text[compared.start(3):], context)
+    if UNEVALUABLE in (left, right):
+        return UNEVALUABLE
+    op = compared.group(2)
+    if left is None or right is None:
+        return None
+    if op in ("=", "!="):
+        return same_value(left, right) == (op == "=")
+    if any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in (left, right)):
+        return UNEVALUABLE
+    return {"<": left < right, "<=": left <= right, ">": left > right, ">=": left >= right}[op]
+
+
+def literal_value(text: str, context: dict) -> object:
+    """The value of a literal expression in the subset a policy's single conditional needs.
+
+    `if <condition> then <value> else <value>` (nested in either branch), a bare condition, a
+    name or a literal. Each condition is a comparison, `x in (...)`, or `and` / `or` of them.
+    Arithmetic and calls are UNEVALUABLE: only the engine runs them.
+    """
+    # ponytail: a regex subset of FEEL, not a parser; a nested `if` inside `then` needs parens.
+    text = unwrapped(text)
+    # Strings are filled, not blanked, so a string stays one token and its words are not keywords.
+    branch = re.fullmatch(r"if\s+(.+?)\s+then\s+(.+?)\s+else\s+(.+)", outside_strings(text, "_"), re.S)
+    if branch:
+        test = condition(text[branch.start(1):branch.end(1)], context)
+        if test is UNEVALUABLE:
+            return UNEVALUABLE
+        chosen = branch.span(2) if test is True else branch.span(3)
+        return literal_value(text[chosen[0]:chosen[1]], context)
+    return condition(text, context)
+
+
 # A decision the offline evaluator cannot run — a literal expression, or a table whose cells call
 # a knowledge model. Distinct from `None`, which is a table that matched no rule and so really
 # does answer nothing.
@@ -314,8 +394,13 @@ def evaluate_graph(root: ET.Element, inputs: dict) -> dict:
             single = hit is not None and len(hit) == 1
             context[reference_name(by_id[upstream_id])] = next(iter(hit.values())) if single else hit
         table = decision.find("dmn:decisionTable", NS)
-        if table is None or unevaluated:
+        if unevaluated:
             hits[decision_id] = UNEVALUATED
+            return
+        if table is None:
+            text = decision.findtext("dmn:literalExpression/dmn:text", default="", namespaces=NS) or ""
+            value = literal_value(text, context) if text.strip() else UNEVALUABLE
+            hits[decision_id] = UNEVALUATED if value is UNEVALUABLE else {decision.get("name") or "": value}
             return
         values = {}
         for column in input_columns(table):
@@ -341,13 +426,9 @@ def evaluate_graph(root: ET.Element, inputs: dict) -> dict:
     owner: dict[str, str] = {}
     for decision_id, decision in by_id.items():
         table = decision.find("dmn:decisionTable", NS)
-        # An unevaluated decision publishes no output, so a case that names one fails on the
-        # "no decision table returns an output named ..." branch rather than on a value the
-        # evaluator never worked out.
-        if table is None:
-            continue
         hit = hits[decision_id]
-        for name in output_names(table):
+        # A literal expression answers under the decision's name, as `decision_for_output` reads it.
+        for name in output_names(table) if table is not None else [decision.get("name") or ""]:
             if name in owner:
                 fail(f"decisions {owner[name]!r} and {decision.get('name')!r} both answer with an output "
                      f"named {name!r}; a reader cannot tell them apart")
@@ -384,11 +465,16 @@ def check_graph_cases(root: ET.Element, cases: list) -> None:
         actual = evaluate_graph(root, inputs)
         for name, value in expected.items():
             if name not in actual:
-                fail(f"no decision table returns an output named {name} that this check can evaluate; "
-                     f"a literal expression, a call or a formula is graded by the engine "
+                fail(f"no decision returns an output named {name} that this check can evaluate; "
+                     f"a call, a formula or a FEEL form outside this check's subset is graded by the engine "
                      f"(graph_check.py engine), not here")
-            if not same_value(actual[name], value):
-                fail(f"{inputs} returned {name}={actual[name]!r}, expected {value!r}")
+            got = actual[name]
+            # A list is a COLLECT result, whose order DMN leaves to the engine: compare it as a
+            # multiset, as `rules_check.check_cases` does.
+            if isinstance(got, list) and isinstance(value, list):
+                got, value = sorted(got, key=repr), sorted(value, key=repr)
+            if not same_value(got, value):
+                fail(f"{inputs} returned {name}={actual[name]!r}, expected {expected[name]!r}")
 
 
 def requires(root: ET.Element, decision: ET.Element, upstream: ET.Element) -> bool:
@@ -427,12 +513,18 @@ def check_whole_file_contract(project: Path, dmn_file: Path, inputs: dict, outpu
                 fail(f"entry-points.json has no {json_type} {kind} {name}; run `uip rules refresh`")
 
 
-def check_entry_points_kept(project: Path, fixture: Path) -> None:
-    """Every entry point the fixture published keeps its filePath and uniqueId, so bound consumers still resolve."""
+def check_entry_points_kept(project: Path, fixture: Path, removed: str | None = None) -> None:
+    """Every entry point the fixture published keeps its filePath and uniqueId, so bound consumers still resolve.
+
+    `removed` names the one entry point whose decision the edit deleted: it must be gone, not kept.
+    """
     before = json.loads((fixture / "entry-points.json").read_text(encoding="utf-8"))["entryPoints"]
     after = {e.get("filePath"): e.get("uniqueId") for e in read_entry_points(project)}
     for entry in before:
-        if after.get(entry["filePath"]) != entry["uniqueId"]:
+        if entry["filePath"] == removed:
+            if removed in after:
+                fail(f"entry point {removed} survives its decision; run `uip rules refresh`")
+        elif after.get(entry["filePath"]) != entry["uniqueId"]:
             fail(f"entry point {entry['filePath']} is gone or has a new uniqueId; consumers bound to it would break")
 
 

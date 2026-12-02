@@ -75,6 +75,7 @@ Job-startable functions are invoked from Maestro BPMN/Flow (Service Task), coded
 11. **No `Buffer`.** Use `Uint8Array`, `TextEncoder`, `TextDecoder`.
 12. **After `uip function publish`, manually update the Function Release** in Orchestrator (Automations → Processes) — triggers only sync to the new version once the release is updated.
 13. **`uip function run` is a one-shot job execution, not an HTTP call.** To exercise the HTTP surface locally, curl/fetch against the `serve` server — no CLI subcommand invokes a route for you.
+14. **Community Maestro node (`uipath-extensions.json` at the project root): warn before you write code around a runtime package that fails the dependency policy.** The submit-time `dependency-policy` gate blocks a runtime dependency unless its name is on the allow list, or it is an `@uipath/` package and the node's publisher is trusted. An ordinary Function can still use any public npm package, because the runtime installs public packages whether or not the allow list names them (a private package fails at cold start). The Functions SDK itself is allowed. Tell the user first, then offer to write the logic without the library or to ask the index owners to allow it. Never move the package to `devDependencies` (production skips it), and never edit the allow list yourself. See [deployment-guide](references/js/deployment-guide.md#community-maestro-nodes--dependency-allow-list) for the examples and how to read the live list.
 
 ## Quick Start
 
@@ -185,3 +186,4 @@ uip function runtime-install         # JS/TS — one-time runtime pre-install (o
 9. **`console.log` for production diagnostics** — never reaches job logs — JS Rule 10.
 10. **Building the invoke URL from the trigger's own Id** — 404 errorCode 1623; the URL takes the folder Key GUID + package id + slug.
 11. **Expecting a caller to recover a result after 25 s** — keep HTTP functions under 20 s, move longer work to a run-as-job function — JS Rule 6.
+12. **Writing a community node around a library the submit allow list blocks** — JS Rule 14.
