@@ -352,6 +352,16 @@
     "allow": [
       {
         "file": "SKILL.md",
+        "command": "codedagent",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "codedagent new",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "SKILL.md",
         "command": "extension",
         "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, so the commands below are not to be run here."
       },
@@ -359,6 +369,11 @@
         "file": "SKILL.md",
         "command": "extension init",
         "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, so the commands below are not to be run here."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "extension run",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
       },
       {
         "file": "SKILL.md",
@@ -389,6 +404,51 @@
         "file": "SKILL.md",
         "command": "login",
         "reason": "Studio Web override note at the top of the page: the commands below are not to be run in the browser."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "codedagent init",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "codedagent new",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "codedagent run",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension init",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension run",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension submit",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension upload",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension validate",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
       }
     ],
     "ceiling": {}

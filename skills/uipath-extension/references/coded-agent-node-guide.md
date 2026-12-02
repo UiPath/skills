@@ -31,7 +31,7 @@ A coded agent node is a Python agent, made with `uip codedagent new`, that Maest
 
    Run `uv lock` right after `init`. `init` renames the project after the lock was written, and an `init` from SDK 0.1.25 or older does not lock again, so `validate` then fails `uv-lockfile` with `uv.lock must hold the project "<PACKAGE_NAME>" once as a local source, found 0` and `pack-options` with `the packed uv.lock differs from the source uv.lock`. A later `init` relocks by itself, and the extra `uv lock` changes nothing then.
 
-3. Ask the user for the icon, the name and the description, as in Workflow step 3 of the skill. The template is `uipath-extensions.json`, and the icon is `assets/icon.png`.
+3. Ask the user for the icon, the name and the description, as in Workflow step 3 of the skill. The template is `uipath-extensions.json`, and the icon is the PNG in the project's `assets` folder that `display.icon` names.
 
 4. Write the agent in `main.py`. The input and output models are what Flow shows as the node's inputs and outputs. Then write the entry points again and try the agent on this machine.
 
