@@ -152,10 +152,11 @@ Publishing does not deploy; confirm the target folder only when the user asks fo
 A project with no solution needs one first; see [Studio Web upload](#studio-web-upload).
 
 ```bash
-uip maestro bpmn pack <project-path> <OutputDir> --output json
 uip solution pack <SolutionDir> <OutputDir> --output json
-uip solution publish <PackageZip> --output json
+uip solution publish <OutputDir>/<Solution>_<version>.zip --output json
 ```
+
+Publish the `.zip` that pack names in `Data.Packages`; `solution publish` refuses a project `.nupkg` from `uip maestro bpmn pack`.
 
 Activation and the `uip solution deploy` steps that follow are the platform
 skill's; this skill stops at the BPMN project and package boundary, except the
