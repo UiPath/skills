@@ -313,7 +313,7 @@ If the app uses a client-side router (React Router, Vue Router), see the **Optio
 npm run dev
 ```
 
-Open `http://localhost:5173`. The app redirects to UiPath login on first load. After login, it returns to the app.
+Open `http://localhost:5173`. The app signs in automatically: it redirects to UiPath on load and returns to the app — with no prompt when the browser already has a UiPath session. It never shows a sign-in screen on load; one appears only after `Sign out` or a failed sign-in.
 
 If login fails, see [debug.md](debug.md).
 

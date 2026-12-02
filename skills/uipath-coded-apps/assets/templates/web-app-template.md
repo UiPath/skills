@@ -58,14 +58,14 @@ The SDK reads `redirectUri` from the `uipath:redirect-uri` meta tag. Locally the
 
 ## `src/hooks/useAuth.tsx`
 
-Shared by both paths. `AuthProvider` + `useAuth` hook. Handles PKCE callback detection on return from login, exposes `login()` / `logout()` for the UI, and tracks auth state. The SDK is instantiated with `new UiPath()` (no config) — it reads `clientId`, `scope`, `orgName`, `tenantName`, `baseUrl`, and `redirectUri` at runtime from the `<meta name="uipath:*">` tags injected by `@uipath/coded-apps-dev` (in dev) or by the platform (in production). No substitutions in this file.
+Shared by both paths. `AuthProvider` + `useAuth` hook. Signs in automatically on load — a user already signed in to UiPath lands in the app with no click. On return from the redirect it completes the PKCE callback; if that fails it surfaces the error and never re-redirects (prevents a login loop). Exposes `login()` (for retry / sign back in after sign-out) and `logout()`, and tracks auth state. The SDK is instantiated with `new UiPath()` (no config) — it reads `clientId`, `scope`, `orgName`, `tenantName`, `baseUrl`, and `redirectUri` at runtime from the `<meta name="uipath:*">` tags injected by `@uipath/coded-apps-dev` (in dev) or by the platform (in production). No substitutions in this file.
 
 Create the `src/hooks/` directory if it does not exist before writing.
 
 ```tsx
 import React, { useState, useEffect, useRef, createContext, useContext } from 'react';
 import type { ReactNode } from 'react';
-import { UiPath, UiPathError } from '@uipath/uipath-typescript/core';
+import { UiPath } from '@uipath/uipath-typescript/core';
 
 interface AuthContextType {
   isAuthenticated: boolean;
@@ -88,6 +88,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [sdk] = useState<UiPath>(() => new UiPath());
   const didInit = useRef(false);
 
+  // Returns at once when a token is already stored; otherwise redirects to
+  // UiPath, which comes straight back without a prompt when the user is
+  // already signed in there. While the browser is leaving, stay on the
+  // loading screen instead of flashing the signed-out screen.
+  const signIn = async () => {
+    await sdk.initialize();
+    if (sdk.isAuthenticated()) {
+      setIsAuthenticated(true);
+      setIsLoading(false);
+    }
+  };
+
   useEffect(() => {
     // Guard against React Strict Mode's double-invocation in dev.
     // OAuth authorization codes are single-use — calling completeOAuth()
@@ -96,20 +108,29 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     didInit.current = true;
 
     const initializeAuth = async () => {
-      setIsLoading(true);
-      setError(null);
       try {
         if (sdk.isInOAuthCallback()) {
-          await sdk.completeOAuth();
-          // Strip OAuth params from the URL so a refresh doesn't try to
-          // re-consume the (now-invalid) code.
-          window.history.replaceState({}, document.title, window.location.pathname);
+          let completed = false;
+          try {
+            completed = await sdk.completeOAuth();
+          } finally {
+            // Strip OAuth params even when the exchange fails — a leftover
+            // single-use code makes every refresh or retry reuse it and fail.
+            window.history.replaceState({}, document.title, window.location.pathname);
+          }
+          // A failed callback must surface, not re-redirect — redirecting
+          // again on failure loops the browser between the app and UiPath.
+          if (!completed || !sdk.isAuthenticated()) {
+            throw new Error('Sign-in did not complete');
+          }
         }
-        setIsAuthenticated(sdk.isAuthenticated());
+        await signIn();
       } catch (err) {
         console.error('Authentication failed:', err);
-        setError(err instanceof UiPathError ? err.message : 'Authentication failed');
-      } finally {
+        // Drop the half-finished sign-in (stale PKCE state survives a failed
+        // exchange) so the retry button starts a fresh flow.
+        sdk.logout();
+        setError(err instanceof Error ? err.message : 'Authentication failed');
         setIsLoading(false);
       }
     };
@@ -120,10 +141,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setIsLoading(true);
     setError(null);
     try {
-      await sdk.initialize();
+      await signIn();
     } catch (err) {
-      setError(err instanceof UiPathError ? err.message : 'Login failed');
-    } finally {
+      setError(err instanceof Error ? err.message : 'Login failed');
       setIsLoading(false);
     }
   };
@@ -158,7 +178,7 @@ export const useAuth = () => {
 | `sdk.completeOAuth()` | Exchanges the code for tokens |
 | `sdk.isInitialized()` | Returns true once SDK initialization has completed — use to gate `completeOAuth()` and service calls inside `useEffect` |
 | `sdk.isAuthenticated()` | Returns true if a valid token exists |
-| `sdk.initialize()` | Initiates PKCE OAuth flow (redirects to UiPath login) |
+| `sdk.initialize()` | Returns at once if a token is stored; otherwise starts the PKCE OAuth redirect (silent when the user already has a UiPath session). Called on load — never call it again after a failed callback |
 | `sdk.getToken()` | Returns the current access token |
 | `sdk.updateToken(tokenInfo)` | Inject or refresh the access token externally — used for silent-refresh flows |
 | `sdk.logout()` | Clears auth state (requires re-`initialize()` to authenticate again) |
@@ -222,7 +242,7 @@ Imports apollo-wind's Tailwind source (base + utilities + Apollo tokens + `.dark
 
 ## `src/App.tsx`
 
-Wraps app content in `<AuthProvider>` and renders a sign-in screen until the user is authenticated. Overwrite the file Vite generated. No substitutions.
+Wraps app content in `<AuthProvider>`. The app signs in automatically on load — a user already signed in to UiPath never sees a sign-in screen; the signed-out card appears only after `Sign out` or a failed sign-in. Overwrite the file Vite generated. No substitutions.
 
 ### Q6 = no (bare Tailwind)
 
@@ -235,15 +255,18 @@ function AppContent() {
   const { isAuthenticated, isLoading, error, login, logout } = useAuth();
 
   if (isLoading) return <div className="p-8">Loading...</div>;
-  if (error) return <div className="p-8 text-red-600">Error: {error}</div>;
 
+  // Reached only after sign-out or a failed sign-in — on load the app signs in
+  // automatically. The button is a manual retry, never an automatic one.
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="max-w-sm w-full bg-white rounded-lg shadow p-8 text-center">
-          <h1 className="text-2xl font-semibold mb-2">Welcome</h1>
-          <p className="text-gray-600 mb-6">
-            Sign in with your UiPath account to continue.
+          <h1 className="text-2xl font-semibold mb-2">
+            {error ? 'Sign-in failed' : 'Signed out'}
+          </h1>
+          <p className={`mb-6 ${error ? 'text-red-600' : 'text-gray-600'}`}>
+            {error ?? 'Sign in with your UiPath account to continue.'}
           </p>
           <button
             onClick={login}
@@ -284,7 +307,7 @@ export default App;
 
 ### Q6 = yes (apollo-wind)
 
-Renders an apollo-wind sign-in card while unauthenticated, then a minimal authenticated shell with a `<ThemeToggle>` + `Sign out` in the header.
+Signs in automatically on load (spinner meanwhile). Renders an apollo-wind sign-in card only after sign-out or a failed sign-in, otherwise a minimal authenticated shell with a `<ThemeToggle>` + `Sign out` in the header.
 
 ```tsx
 import { LayoutDashboard, LogOut, ShieldCheck } from 'lucide-react'
@@ -308,7 +331,7 @@ function AppContent() {
   if (isLoading) {
     return (
       <div className="flex h-screen items-center justify-center">
-        <Spinner label="Initializing UiPath SDK…" showLabel />
+        <Spinner label="Signing in…" showLabel />
       </div>
     )
   }
@@ -321,7 +344,7 @@ function AppContent() {
             <div className="mb-2 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
               <ShieldCheck className="h-6 w-6" />
             </div>
-            <CardTitle>Welcome</CardTitle>
+            <CardTitle>{error ? 'Sign-in failed' : 'Signed out'}</CardTitle>
             <CardDescription>
               Sign in with your UiPath account to continue.
             </CardDescription>
