@@ -6,11 +6,10 @@ Offline, from the case plan. ClaimRules is an in-solution sibling with two decis
 reads `=<decision>.<column>`. The grader checks:
 
 - one business-rule task, version v3, bound to ClaimRules, fed the case's claimAmount and policyTier;
-- an output row from the severity decision stored in the case variable named `severity`;
-- an output row from the team decision stored in some case variable;
-- a stage other than the rule's enters when the rule's stage completes (or exits) and the
-  variable equals "Specialist"; every entry rule group of that stage carries that equality, so
-  no other entry admits a Standard claim;
+- simulated with one claim per team (output rows and entry conditions evaluated with node), the
+  case variable `severity` holds the severity decision's severity after the rule;
+- some other stage opens for a Specialist claim once the rule's stage is done, and that stage
+  opens neither for a Fast track or Standard claim nor at case start, whatever team is in vars;
 - the ClaimRules project is unchanged.
 
 Lifecycle warnings `uip maestro case validate` reports are the Case suite's to grade, not this task's.
@@ -18,8 +17,11 @@ Lifecycle warnings `uip maestro case validate` reports are the Case suite's to g
 
 from __future__ import annotations
 
+import json
 import os
 import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -64,36 +66,113 @@ def stage_of(plan: dict, task_id: str) -> dict:
     return {}
 
 
+# One claim per team, as the rule's decision-keyed result for it.
+CLAIMS = [
+    ({"claimAmount": 25000, "policyTier": "Gold"}, {"severity": {"severity": "High"}, "team": {"team": "Specialist"}}),
+    ({"claimAmount": 5000, "policyTier": "Gold"}, {"severity": {"severity": "Medium"}, "team": {"team": "Fast track"}}),
+    ({"claimAmount": 500, "policyTier": "Silver"}, {"severity": {"severity": "Low"}, "team": {"team": "Standard"}}),
+]
+CASE_START, RULE_STAGE_DONE = "case start", "rule stage done"
+# Same pattern as uipath-maestro-flow/brownfield/check_brownfield_edit.py: `node -e` over a JSON
+# scope; vm with a timeout, so an agent-written loop cannot hang the grader.
+JS_BATCH = """
+const vm = require('vm');
+const items = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+process.stdout.write(JSON.stringify(items.map(([expr, scope]) => {
+  try {
+    const value = vm.runInNewContext('(' + expr + ')', scope, {timeout: 500});
+    return {value: value === undefined ? null : value};
+  } catch (e) { return {error: String((e && e.message) || e)}; }
+})));
+"""
+
+
+def js_eval(items: list[tuple[str, dict]]) -> list[dict]:
+    if not items:
+        return []
+    if shutil.which("node") is None:
+        fail("node is not on PATH; the case's expressions cannot be evaluated")
+    try:
+        proc = subprocess.run(["node", "-e", JS_BATCH], input=json.dumps(items), capture_output=True, text=True,
+                              timeout=60)
+    except subprocess.TimeoutExpired:
+        fail("evaluating the case's expressions timed out")
+    if proc.returncode:
+        fail(f"node failed evaluating the case's expressions: {proc.stderr[-400:]}")
+    return json.loads(proc.stdout)
+
+
+def expression(text: object) -> str | None:
+    """The JS in a `=js:` or `=` value, or None for a literal."""
+    text = str(text or "").strip()
+    if text.startswith("=js:"):
+        return text[4:]
+    return text[1:] if text.startswith("=") else None
+
+
+def case_scopes(plan: dict, task: dict) -> tuple[dict, list[dict]]:
+    """`vars` at case start (declared defaults and the claim's inputs) and after the rule task, per claim.
+
+    Each variable is keyed by id and by name, so a condition reading either resolves.
+    """
+    declared = [v for group in get_variables(plan).values() for v in group or [] if v.get("id")]
+    names = {str(v["id"]): str(v.get("name") or v["id"]) for v in declared}
+
+    def keyed(values: dict) -> dict:
+        return {**values, **{names[k]: v for k, v in values.items() if k in names}}
+
+    def default(v: dict) -> object:
+        raw = v.get("default")
+        try:
+            return float(raw) if v.get("type") in ("number", "double", "integer") and raw not in (None, "") else raw
+        except ValueError:
+            return raw
+    start = {str(v["id"]): default(v) for v in declared}
+    rows = [(str(o.get("var")), expression(o.get("source")), o.get("source"))
+            for o in (task.get("data") or {}).get("outputs") or [] if o.get("var")]
+    values = iter(js_eval([(js, {**result, "Error": None}) for _, result in CLAIMS for _, js, _ in rows if js is not None]))
+    after = []
+    for inputs, _ in CLAIMS:
+        scope = {**start, **{k: v for k, v in inputs.items()}}
+        for var, js, literal in rows:
+            outcome = next(values) if js is not None else {"value": literal}
+            scope[var] = outcome.get("value")
+        after.append(keyed(scope))
+    return keyed(start), after
+
+
 def entry_groups(stage: dict) -> list[list[dict]]:
     return [group or [] for condition in iter_stage_entry_conditions(stage) for group in condition.get("rules") or []]
 
 
-def is_specialist_test(expression: object, reads: set[str]) -> bool:
-    """`<read> === "Specialist"` (or `==`, either side), nothing else: a `!==` or a negation is not."""
-    text = bare(str(expression or ""))
-    while text.startswith("(") and text.endswith(")"):
-        text = text[1:-1]
-    lit = r"([\"'])Specialist\1"
-    return any(re.fullmatch(rf"{re.escape(r)}===?{lit}", text) or re.fullmatch(rf"{lit}===?{re.escape(r)}", text)
-               for r in reads)
+def opens(stages: list[dict], rule_stage_id: str, moments: list[tuple[str, dict]]) -> list[set[str]]:
+    """For each (moment, vars), the stage ids whose entry holds: some group whose every rule holds.
 
-
-def gate_problem(stage: dict, rule_stage_id: str, reads: set[str]) -> str | None:
-    """Why `stage` is not entered after the rule's stage completes and only on team == Specialist."""
-    # Groups are OR'ed, so each one alone must wait for the rule's stage AND test team == Specialist.
-    def after_rule(rule: dict) -> bool:
-        return rule.get("rule") in ("selected-stage-completed", "selected-stage-exited") \
-            and rule_stage_id in selected_stage_ids(rule)
-    groups = entry_groups(stage)
-    if not groups:
-        return "it has no entry rule"
-    early = [g for g in groups if not any(after_rule(r) for r in g)]
-    if early:
-        return f"an entry rule group does not wait for the rule stage: {early}"
-    open_groups = [g for g in groups if not any(is_specialist_test(r.get("conditionExpression"), reads) for r in g)]
-    if open_groups:
-        return f"an entry rule admits it without team == Specialist: {open_groups}"
-    return None
+    `case-entered` holds at case start; `selected-stage-completed`/`-exited` naming the rule's stage
+    when it is done; any other rule type is assumed to hold, so an unknown gate cannot hide an entry.
+    A rule's conditionExpression must also be truthy.
+    """
+    checks = [(m, s, stage, g) for m, s in moments for stage in stages for g in entry_groups(stage)]
+    pending = [(expression(r.get("conditionExpression")), {"vars": s})
+               for _, s, _, g in checks for r in g if expression(r.get("conditionExpression")) is not None]
+    answers = iter(js_eval(pending))
+    result = [set() for _ in moments]
+    for index, (moment, scope) in enumerate(moments):
+        for m, s, stage, group in checks:
+            if s is not scope or m != moment:
+                continue
+            holds = True
+            for r in group:
+                kind = r.get("rule")
+                if kind == "case-entered":
+                    holds &= moment == CASE_START
+                elif kind in ("selected-stage-completed", "selected-stage-exited"):
+                    holds &= moment == RULE_STAGE_DONE and rule_stage_id in selected_stage_ids(r)
+                if expression(r.get("conditionExpression")) is not None:
+                    holds &= bool(next(answers).get("value"))
+            if holds:
+                result[index].add(str(stage.get("id")))
+    return result
 
 
 def check_rule_unchanged(plan_dir: Path) -> None:
@@ -126,26 +205,29 @@ def main() -> None:
         if not value.startswith("vars.") or names.get(read, read) != field:
             fail(f"the rule's input {field} is {value!r}, not the case's {field}")
 
-    outputs = {bare(o.get("source")): str(o.get("var") or "") for o in data.get("outputs") or []}
-    severity_var = outputs.get("severity.severity")
-    if not severity_var or names.get(severity_var) != "severity":
-        fail(f"no output stores the severity decision's severity in the case variable severity; outputs: {sorted(outputs)}")
-    team_var = outputs.get("team.team")
-    if not team_var:
-        fail(f"no output reads the team decision's team (`=team.team`); outputs: {sorted(outputs)}")
-
     own = stage_of(plan, str(task.get("id")))
-    reads = {f"vars.{team_var}", f"vars.{names.get(team_var, team_var)}"}
-    gated = [node for node in plan.get("nodes") or [] if node is not own and any(
-        is_specialist_test(r.get("conditionExpression"), reads) for g in entry_groups(node) for r in g)]
-    if not gated:
-        fail(f"no stage after the rule's enters on the team being Specialist (reading {sorted(reads)})")
-    problems = {(n.get("data") or {}).get("label"): gate_problem(n, str(own.get("id")), reads) for n in gated}
-    good = [n for n in gated if problems[(n.get("data") or {}).get("label")] is None]
-    if not good:
-        fail(f"no stage after the rule's enters on the team being Specialist alone: {problems}")
-    label = (good[0].get("data") or {}).get("label")
-    print(f"OK: {RULE} v3 feeds severity and team; stage {label!r} enters on team == Specialist")
+    start, after = case_scopes(plan, task)
+    severity_ids = [i for i, n in names.items() if n == "severity"]
+    for (_, result), scope in zip(CLAIMS, after):
+        if not severity_ids or scope.get(severity_ids[0]) != result["severity"]["severity"]:
+            fail(f"the case variable severity is {scope.get(severity_ids[0]) if severity_ids else None!r} after the rule "
+                 f"decides {result['severity']['severity']!r}; it must hold the severity decision's severity")
+
+    stages = [n for n in plan.get("nodes") or [] if n is not own and n.get("type") != "uipath.case.trigger"]
+    # Case start is tried with every team already in vars, so a default or an early gate cannot pass.
+    moments = [(RULE_STAGE_DONE, s) for s in after] + [(CASE_START, start)] + [(CASE_START, s) for s in after]
+    opened = opens(stages, str(own.get("id")), moments)
+    specialist = opened[0]
+    labels = {str(n.get("id")): (n.get("data") or {}).get("label") for n in stages}
+    if not specialist:
+        fail("no stage after the rule's opens for a Specialist claim once the rule's stage is done")
+    for (moment, scope), ids in zip(moments[1:], opened[1:]):
+        leaked = specialist & ids
+        if leaked:
+            who = "a claim at case start" if moment == CASE_START else "a non-Specialist claim"
+            fail(f"stage {[labels[i] for i in leaked]} also opens for {who} (vars {scope}); "
+                 "it must open only for Specialist claims after the rule's stage")
+    print(f"OK: {RULE} v3 feeds severity and team; {[labels[i] for i in specialist]} opens only for Specialist")
 
 
 if __name__ == "__main__":

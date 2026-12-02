@@ -44,27 +44,27 @@ def test_reference_plan_passes(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("edits, message", [
     # The wrapped form `check` rejects; a decision key read through `result` stores nothing.
-    ([('"source": "=team.team"', '"source": "=result.team.team"')], "no output reads the team decision"),
-    ([('"source": "=severity.severity"', '"source": "=severity"')], "no output stores the severity decision"),
-    ([('=js:vars.team === \\"Specialist\\"', '=js:vars.team === \\"Standard\\"')], "enters on the team being Specialist"),
-    ([('=js:vars.team === \\"Specialist\\"', '=js:vars.severity === \\"Specialist\\"')], "enters on the team being Specialist"),
-    ([('=js:vars.team === \\"Specialist\\"', '=js:vars.teamLead === \\"Specialist\\"')], "enters on the team being Specialist"),
+    ([('"source": "=team.team"', '"source": "=result.team.team"')], "no stage after the rule's opens"),
+    ([('"source": "=severity.severity"', '"source": "=severity"')], "must hold the severity decision's severity"),
+    ([('=js:vars.team === \\"Specialist\\"', '=js:vars.team === \\"Standard\\"')], "no stage after the rule's opens"),
+    ([('=js:vars.team === \\"Specialist\\"', '=js:vars.severity === \\"Specialist\\"')], "no stage after the rule's opens"),
+    ([('=js:vars.team === \\"Specialist\\"', '=js:vars.teamLead === \\"Specialist\\"')], "no stage after the rule's opens"),
     # Wrong polarity: the gate opens for every team but Specialist.
-    ([('=js:vars.team === \\"Specialist\\"', '=js:vars.team !== \\"Specialist\\"')], "enters on the team being Specialist"),
-    ([('=js:vars.team === \\"Specialist\\"', '=js:!(vars.team === \\"Specialist\\")')], "enters on the team being Specialist"),
+    ([('=js:vars.team === \\"Specialist\\"', '=js:vars.team !== \\"Specialist\\"')], "no stage after the rule's opens"),
+    ([('=js:vars.team === \\"Specialist\\"', '=js:!(vars.team === \\"Specialist\\")')], "no stage after the rule's opens"),
     # Wrong predecessor: the gate does not wait for Triage, where the rule runs.
-    ([('"selected-stage-completed"', '"case-entered"')], "does not wait for the rule stage"),
-    ([('"Stage_Dueqsn"\n                  ]', '"Stage_Other"\n                  ]')], "does not wait for the rule stage"),
+    ([('"selected-stage-completed"', '"case-entered"')], "no stage after the rule's opens"),
+    ([('"Stage_Dueqsn"\n                  ]', '"Stage_Other"\n                  ]')], "no stage after the rule's opens"),
     # A second entry rule group with no team test admits a Standard claim.
     ([('"conditionExpression": "=js:vars.team === \\"Specialist\\""\n                }\n              ]',
        '"conditionExpression": "=js:vars.team === \\"Specialist\\""\n                }\n              ],\n'
        '              [{"rule": "selected-stage-completed", "id": "Rule_open", "selectedStageIds": ["Stage_Dueqsn"]}]')],
-     "admits it without team == Specialist"),
+     "also opens for a non-Specialist claim"),
     # Mixed groups: a valid Triage-completed group, plus a case-entered group with the same equality.
     ([('"conditionExpression": "=js:vars.team === \\"Specialist\\""\n                }\n              ]',
        '"conditionExpression": "=js:vars.team === \\"Specialist\\""\n                }\n              ],\n'
        '              [{"rule": "case-entered", "id": "Rule_early", "conditionExpression": "=js:vars.team === \\"Specialist\\""}]')],
-     "does not wait for the rule stage"),
+     "also opens for a claim at case start"),
     ([('"version": "v3"', '"version": "v2"')], "needs v3"),
     ([('"value": "=vars.policyTier"', '"value": "Gold"')], "input policyTier"),
 ])
@@ -103,3 +103,10 @@ def test_claimrules_dmn_twins_are_identical() -> None:
         "ClaimRules `Business rule.dmn` twins have drifted: apply the change to BOTH copies "
         f"({case_copy.parent} and {bpmn_copy.parent})"
     )
+
+
+def test_gate_on_the_stored_team_decision_passes(tmp_path: Path) -> None:
+    # The whole team decision in the variable, read by its column in the gate: same routing.
+    result = run(tmp_path, [('"source": "=team.team"', '"source": "=team"'),
+                            ('=js:vars.team === \\"Specialist\\"', '=js:vars.team.team === \\"Specialist\\"')])
+    assert result.returncode == 0, result.stdout

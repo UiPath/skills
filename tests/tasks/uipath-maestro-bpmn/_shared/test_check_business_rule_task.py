@@ -83,9 +83,9 @@ def test_inputs_from_variables_named_otherwise_pass(tmp_path: Path) -> None:
 @pytest.mark.parametrize("edits, message", [
     # A bare column or the entry point's display name reads nothing, so the gateway's
     # `vars.team` holds no team; the whole `=result` row the builder always writes is not read.
-    ([(TEAM_ROW, 'source="=result.team" var="team"')], "taken on the team being Specialist"),
-    ([(TEAM_ROW, 'source="=result.Business rule.team" var="team"')], "taken on the team being Specialist"),
-    ([('=js:vars.team == "Specialist"', '=js:vars.team == "Standard"')], "taken on the team being Specialist"),
+    ([(TEAM_ROW, 'source="=result.team" var="team"')], "not 'specialist review'"),
+    ([(TEAM_ROW, 'source="=result.Business rule.team" var="team"')], "not 'specialist review'"),
+    ([('=js:vars.team == "Specialist"', '=js:vars.team == "Standard"')], "not 'specialist review'"),
     ([('value="Orchestrator.BusinessRules" version="v3"', 'value="Orchestrator.BusinessRules" version="v2"')], "must be version v3"),
     ([('resourceKey="Shared.ClaimRouting"', 'resourceKey="ClaimRouting"')], "keyed"),
     ([('"policyTier":"=vars.policyTier"', '"policyTier":"Gold"')], "policyTier"),
@@ -95,36 +95,45 @@ def test_inputs_from_variables_named_otherwise_pass(tmp_path: Path) -> None:
     ([('id="claimAmount" name="claimAmount" type="number"', 'id="claimAmount" name="claimAmount" type="boolean"')],
      "number process variable"),
     # Reversed polarity: the flow named for Specialist is taken for every other team.
-    ([('=js:vars.team == "Specialist"', '=js:vars.team != "Specialist"')], "does not end at \"Specialist review\""),
-    ([('=js:vars.team == "Specialist"', '=js:!(vars.team == "Specialist")')], "does not end at \"Specialist review\""),
+    ([('=js:vars.team == "Specialist"', '=js:vars.team != "Specialist"')], "not 'specialist review'"),
+    ([('=js:vars.team == "Specialist"', '=js:!(vars.team == "Specialist")')], "not 'specialist review'"),
     # Swapped end events: the routing test is right, every claim lands at the wrong outcome.
     ([('targetRef="specialist"', 'targetRef="TMP"'), ('targetRef="standard"', 'targetRef="specialist"'),
-      ('targetRef="TMP"', 'targetRef="standard"')], "does not end at \"Specialist review\""),
-    ([('name="Standard handling"', 'name="Specialist review"')], "does not end at \"Standard handling\""),
+      ('targetRef="TMP"', 'targetRef="standard"')], "not 'specialist review'"),
+    ([('name="Standard handling"', 'name="Specialist review"')], "not 'standard handling'"),
     ([('sourceRef="route" targetRef="byTeam"', 'sourceRef="route" targetRef="standard"')], "does not lead to one exclusive gateway"),
     # Disabled fallback: no default, and the Standard flow is never taken.
     ([(' default="Flow_byTeam_standard"', ''),
       ('sourceRef="byTeam" targetRef="standard" />',
        'sourceRef="byTeam" targetRef="standard"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">'
-       '=js:false</bpmn:conditionExpression></bpmn:sequenceFlow>')], "not Specialist"),
-    # The default flow with a condition is not an unconditional fallback.
+       '=js:false</bpmn:conditionExpression></bpmn:sequenceFlow>')], "takes no gateway flow"),
+    # A condition on the default flow: UiPath does not define how it is treated.
     ([('sourceRef="byTeam" targetRef="standard" />',
        'sourceRef="byTeam" targetRef="standard"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">'
-       '=js:false</bpmn:conditionExpression></bpmn:sequenceFlow>')], "not Specialist"),
-    # A preempting branch: evaluated first, `=js:true` sends Specialist claims to Standard handling too.
+       '=js:false</bpmn:conditionExpression></bpmn:sequenceFlow>')], "default flow"),
+    # A preempting branch: whatever the order, `=js:true` can send a Specialist claim to Standard handling.
     ([('<bpmn:sequenceFlow id="Flow_byTeam_specialist"',
        '<bpmn:sequenceFlow id="Flow_true" sourceRef="byTeam" targetRef="standard"><bpmn:conditionExpression '
        'xsi:type="bpmn:tFormalExpression">=js:true</bpmn:conditionExpression></bpmn:sequenceFlow>'
-       '<bpmn:sequenceFlow id="Flow_byTeam_specialist"')], "every gateway flow must test"),
-    # A branch on another team value overlaps the default.
+       '<bpmn:sequenceFlow id="Flow_byTeam_specialist"')], "not 'specialist review'"),
+    # Two true conditions leading to different ends: the route would depend on an undefined order.
     ([('<bpmn:sequenceFlow id="Flow_byTeam_specialist"',
-       '<bpmn:sequenceFlow id="Flow_std" sourceRef="byTeam" targetRef="standard"><bpmn:conditionExpression '
-       'xsi:type="bpmn:tFormalExpression">=js:vars.team == "Standard"</bpmn:conditionExpression></bpmn:sequenceFlow>'
-       '<bpmn:sequenceFlow id="Flow_byTeam_specialist"')], "every gateway flow must test"),
+       '<bpmn:sequenceFlow id="Flow_gold" sourceRef="byTeam" targetRef="standard"><bpmn:conditionExpression '
+       'xsi:type="bpmn:tFormalExpression">=js:vars.policyTier == "Gold"</bpmn:conditionExpression></bpmn:sequenceFlow>'
+       '<bpmn:sequenceFlow id="Flow_byTeam_specialist"')], "not 'specialist review'"),
 ])
 def test_task_that_misses_the_request_fails(tmp_path: Path, edits: list[tuple[str, str]], message: str) -> None:
     result = run(tmp_path, edits)
     assert result.returncode != 0 and message in result.stdout, result.stdout
+
+
+def test_an_extra_branch_that_routes_correctly_passes(tmp_path: Path) -> None:
+    # Standard claims match this branch, the rest the Specialist test or the default: every route is right.
+    result = run(tmp_path, [('<bpmn:sequenceFlow id="Flow_byTeam_specialist"',
+       '<bpmn:sequenceFlow id="Flow_std" sourceRef="byTeam" targetRef="standard"><bpmn:conditionExpression '
+       'xsi:type="bpmn:tFormalExpression">=js:vars.team == "Standard"</bpmn:conditionExpression></bpmn:sequenceFlow>'
+       '<bpmn:sequenceFlow id="Flow_byTeam_specialist"')])
+    assert result.returncode == 0, result.stdout
 
 
 @pytest.mark.parametrize("condition", ['=js:vars.team != "Specialist"', "=js:'Specialist' !== vars.team",

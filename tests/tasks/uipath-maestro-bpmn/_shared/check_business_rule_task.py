@@ -10,8 +10,9 @@ source into a variable the gateway reads, the decision `=result.team` and a gate
 - one bpmn:businessRuleTask, `Orchestrator.BusinessRules` v3, not a service task;
 - its `name` and `folderPath` bound to `BusinessRule` bindings keyed `Shared.ClaimRouting`;
 - its job arguments carry claimAmount and policyTier from two process variables, a number and a string;
-- the task flows into an exclusive gateway whose flow taken when that team value equals "Specialist"
-  ends at "Specialist review", and whose other flow ends at "Standard handling";
+- routing one claim per team through the exclusive gateway the task leads to, evaluating each flow's
+  condition with node in the gateway's order, sends Specialist to "Specialist review" and Fast track
+  and Standard to "Standard handling";
 - a DI shape for the task and the package files `uip maestro bpmn refresh` writes.
 """
 
@@ -19,7 +20,8 @@ from __future__ import annotations
 
 import json
 import os
-import re
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -83,46 +85,82 @@ def assert_inputs(root, task) -> None:
                  f"{'/'.join(sorted(kinds))} process variable")
 
 
-def team_reads(task) -> set[str]:
-    """The expressions a gateway can test to read the team decision's team column."""
-    reads = set()
-    for output in mapping_outputs(task):
-        source, var = re.sub(r"\s+", "", output.attrib.get("source", "")), output.attrib.get("var", "")
-        if not var:
-            continue
-        if source == "=result.team.team":
-            reads.add(f"vars.{var}")
-        elif source == "=result.team":
-            reads.add(f"vars.{var}.team")
-        elif source == "=result":
-            reads.add(f"vars.{var}.team.team")
-    return reads
+# One claim per team, as the rule's result for it: the gateway must send each to its end event.
+CLAIMS = [
+    ({"claimAmount": 25000, "policyTier": "Gold"}, {"severity": {"severity": "High"}, "team": {"team": "Specialist"}},
+     SPECIALIST_END),
+    ({"claimAmount": 5000, "policyTier": "Gold"}, {"severity": {"severity": "Medium"}, "team": {"team": "Fast track"}},
+     STANDARD_END),
+    ({"claimAmount": 500, "policyTier": "Silver"}, {"severity": {"severity": "Low"}, "team": {"team": "Standard"}},
+     STANDARD_END),
+]
+# Evaluates [expression, scope] pairs the way the canvas does: plain JS over `vars` (and `result`
+# for an output source). vm with a timeout, so an agent-written loop cannot hang the grader.
+JS_BATCH = """
+const vm = require('vm');
+const items = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+process.stdout.write(JSON.stringify(items.map(([expr, scope]) => {
+  try {
+    const value = vm.runInNewContext('(' + expr + ')', scope, {timeout: 500});
+    return {value: value === undefined ? null : value};
+  } catch (e) { return {error: String((e && e.message) || e)}; }
+})));
+"""
 
 
-def _unwrap(text: str) -> str:
-    """No prefix, whitespace or outer parens; `a?.b` and `a["b"]` read as `a.b`."""
-    bare = re.sub(r"\s+", "", text or "").removeprefix("=js:").removeprefix("=")
-    bare = re.sub(r"\[([\"'])(\w+)\1\]", r".\2", bare.replace("?.", "."))
-    while bare.startswith("(") and bare.endswith(")"):
-        bare = bare[1:-1]
-    return bare
+def js_eval(items: list[tuple[str, dict]]) -> list[dict]:
+    if shutil.which("node") is None:
+        fail("node is not on PATH; the gateway's conditions cannot be evaluated")
+    try:
+        proc = subprocess.run(["node", "-e", JS_BATCH], input=json.dumps(items), capture_output=True, text=True,
+                              timeout=60)
+    except subprocess.TimeoutExpired:
+        fail("evaluating the gateway's conditions timed out")
+    if proc.returncode:
+        fail(f"node failed evaluating the gateway's conditions: {proc.stderr[-400:]}")
+    return json.loads(proc.stdout)
 
 
-def _compares(bare: str, reads: set[str], op: str) -> bool:
-    lit = r"([\"'])Specialist\1"
-    return any(re.fullmatch(rf"{re.escape(r)}{op}{lit}", bare) or re.fullmatch(rf"{lit}{op}{re.escape(r)}", bare)
-               for r in reads)
+def expression(text: str | None) -> str | None:
+    """The JS in a `=js:` or `=` value, or None for a literal."""
+    text = (text or "").strip()
+    if text.startswith("=js:"):
+        return text[4:]
+    return text[1:] if text.startswith("=") else None
 
 
-def is_specialist_test(text: str, reads: set[str]) -> bool:
-    """`<read> == "Specialist"` (or `===`, either side), nothing else: a `!=` or a negation is not."""
-    return _compares(_unwrap(text), reads, "===?")
+def typed(value: str | None, kind: str | None) -> object:
+    try:
+        if kind in ("number", "integer", "double"):
+            return float(value)
+        if kind == "boolean":
+            return str(value).lower() == "true"
+        if kind == "json":
+            return json.loads(value)
+    except (TypeError, ValueError):
+        return None
+    return value
 
 
-def is_not_specialist_test(text: str, reads: set[str]) -> bool:
-    """The complement: `<read> != "Specialist"` (or `!==`), or `!(<read> == "Specialist")`."""
-    bare = _unwrap(text)
-    return _compares(bare, reads, "!==?") or (bare.startswith("!") and is_specialist_test(bare[1:], reads))
+def claim_vars(root, task, inputs: dict, result: dict) -> dict:
+    """`vars` when the gateway runs: declared defaults, the claim's inputs, then the rule task's outputs."""
+    declared = declared_variable_elements(root)
+    scope = {v.attrib.get("id"): typed(v.attrib.get("default"), v.attrib.get("type")) for v in declared}
+    args = next((i for i in mapping_inputs(task) if i.attrib.get("name") == "JobArguments"), None)
+    try:
+        body = json.loads((args.text or "").strip()) if args is not None else {}
+    except ValueError:
+        body = {}
+    for field, value in inputs.items():
+        read = vars_ref(body.get(field)) if isinstance(body, dict) and isinstance(body.get(field), str) else None
+        if read:
+            scope[read] = value
+    rows = [(o.attrib.get("var"), expression(o.attrib.get("source")), o.attrib.get("source"))
+            for o in mapping_outputs(task) if o.attrib.get("var")]
+    values = iter(js_eval([(js, {"result": result, "Error": None}) for _, js, _ in rows if js is not None]))
+    for var, js, literal in rows:
+        scope[var] = next(values).get("value") if js is not None else literal
+    return scope
 
 
 def reachable_ends(root, start: str) -> set[str]:
@@ -132,48 +170,45 @@ def reachable_ends(root, start: str) -> set[str]:
 
 
 def assert_gateway(root, task) -> None:
-    reads = team_reads(task)
-    if not reads:
-        sources = sorted(o.attrib.get("source", "") for o in mapping_outputs(task))
-        fail(f"no output carries the team decision (`=result.team.team`, `=result.team`, or the whole `=result`); sources: {sources}")
-    flows = elements(root, "sequenceFlow")
-    gateways = {g.attrib.get("id") for g in elements(root, "exclusiveGateway")}
-    # The first exclusive gateway(s) downstream of the rule task; steps in between are allowed.
-    before = reachable(root, task.attrib["id"], blocked=gateways) | {task.attrib["id"]}
+    """Route one claim per team through the gateway and check where each can end.
+
+    The engine takes the first true condition, but UiPath does not define the order
+    (docs.uipath.com/maestro/.../gateways). So the route must not depend on it: every flow that
+    could be taken for a claim (a true condition, or a non-default flow with none) must reach the
+    claim's end event; the default is taken only when none is; nothing and no default fails the
+    instance. A condition on the default flow is undefined, so it fails. Steps between the rule
+    task and the gateway are assumed not to change the team.
+    """
+    gateways = {g.attrib.get("id"): g for g in elements(root, "exclusiveGateway")}
+    before = reachable(root, task.attrib["id"], blocked=set(gateways)) | {task.attrib["id"]}
     reached = {target for source, target in edges(root) if source in before and target in gateways}
     if len(reached) != 1:
         fail(f"the rule task does not lead to one exclusive gateway (reaches {sorted(reached)})")
-    gateway = reached.pop()
-    default = next(g for g in elements(root, "exclusiveGateway") if g.attrib.get("id") == gateway).attrib.get("default")
-    branches = [f for f in flows if f.attrib.get("sourceRef") == gateway]
-    seen = [(f.attrib.get("id"), f.findtext(f"{{{BPMN_NS}}}conditionExpression")) for f in branches]
+    gateway = gateways[reached.pop()]
+    flows = {i: f for i, f in ((f.attrib.get("id"), f) for f in elements(root, "sequenceFlow"))
+             if f.attrib.get("sourceRef") == gateway.attrib.get("id")}
+    default = gateway.attrib.get("default")
+    conditions = {i: expression(f.findtext(f"{{{BPMN_NS}}}conditionExpression")) for i, f in flows.items()}
+    if default in flows and conditions[default] is not None:
+        fail(f"the gateway's default flow {default} carries a condition; how UiPath treats that is undefined")
+    tested = [i for i in flows if i != default]
 
-    # Which flow each team takes: an == "Specialist" test, a != "Specialist" test, or the
-    # unconditioned default, taken when the tests on the other side do not cover that team.
-    def condition(flow) -> str:
-        return (flow.findtext(f"{{{BPMN_NS}}}conditionExpression") or "").strip()
-    is_default = [f for f in branches if f.attrib.get("id") == default and not condition(f)]
-    equal = [f for f in branches if is_specialist_test(condition(f), reads)]
-    unequal = [f for f in branches if is_not_specialist_test(condition(f), reads)]
-    specialist = equal or (is_default if unequal else [])
-    otherwise = unequal or (is_default if equal else [])
-    if not specialist:
-        fail(f"no gateway flow is taken on the team being Specialist (reading one of {sorted(reads)}); "
-             f"gateway {gateway} flows: {seen}")
-    if not otherwise:
-        fail("no gateway flow is taken when the team is not Specialist (neither the default nor a "
-             f"!= \"Specialist\" test); gateway {gateway} flows: {seen}")
-    # Only mutually exclusive predicates plus one default, so flow order cannot change the route:
-    # any other branch (`=js:true`, a test on another value) could be evaluated first and take a claim.
-    unknown = [f for f in branches if f not in equal + unequal + is_default]
-    if unknown:
-        fail("every gateway flow must test team == / != \"Specialist\" or be the unconditioned default; "
-             f"also found {[(f.attrib.get('id'), condition(f)) for f in unknown]}")
-    if any(reachable_ends(root, f.attrib.get("targetRef", "")) != {SPECIALIST_END} for f in specialist):
-        fail("the Specialist flow does not end at \"Specialist review\" alone")
-    rest = [f for f in branches if f not in specialist]
-    if any(reachable_ends(root, f.attrib.get("targetRef", "")) != {STANDARD_END} for f in rest):
-        fail("the gateway's other flow does not end at \"Standard handling\" alone")
+    scopes = [claim_vars(root, task, inputs, result) for inputs, result, _ in CLAIMS]
+    answers = iter(js_eval([(conditions[i], {"vars": s}) for s in scopes for i in tested if conditions[i] is not None]))
+    for (_, result, expected), scope in zip(CLAIMS, scopes):
+        team = result["team"]["team"]
+        why = {i: next(answers) if conditions[i] is not None else {"value": True} for i in tested}
+        errors = {i: o["error"] for i, o in why.items() if "error" in o}
+        if errors:
+            fail(f"a {team} claim makes a gateway condition throw: {errors}")
+        taken = [i for i, o in why.items() if o.get("value")] or ([default] if default in flows else [])
+        if not taken:
+            fail(f"a {team} claim takes no gateway flow (no condition is true and there is no default): {why}")
+        for flow_id in taken:
+            ends = reachable_ends(root, flows[flow_id].attrib.get("targetRef", ""))
+            if ends != {expected}:
+                fail(f"a {team} claim can take flow {flow_id} and end at {sorted(ends)}, not {expected!r}; "
+                     f"conditions: {[(i, conditions[i], why[i]) for i in tested]}")
 
 
 def main() -> None:
