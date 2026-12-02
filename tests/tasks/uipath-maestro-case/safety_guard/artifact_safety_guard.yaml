@@ -212,7 +212,7 @@ success_criteria:
     # with the same quote right after the name, and an unquoted argument holds no quote. White space,
     # the end of the command or a shell separator then follows. Any other script there, and any script
     # under another skill folder, is a helper.
-    command_pattern: '([<>]{1,2}\s*\S*(caseplan\.(json|case)|registry-resolved\.json|bindings_v2\.json|entry-points\.json)|tee\b[^\n]*(caseplan\.(json|case)|registry-resolved\.json)|\b(node|nodejs|python[0-9]?|bash|sh)\s+(?!(?:"(?:[^"]*/)?skills/uipath-planner/scripts/(?:scope-check|case-sdd-check|case-draft-parity|check-genome)\.mjs"|''(?:[^'']*/)?skills/uipath-planner/scripts/(?:scope-check|case-sdd-check|case-draft-parity|check-genome)\.mjs''|(?:[^\s"'']*/)?skills/uipath-planner/scripts/(?:scope-check|case-sdd-check|case-draft-parity|check-genome)\.mjs)(?:\s|$|[;&|)]))\S+\.(js|mjs|cjs|py|sh)\b)'
+    command_pattern: '([<>]{1,2}\s*\S*(caseplan\.(json|case)|registry-resolved\.json|bindings_v2\.json|entry-points\.json)|tee\b[^\n]*(caseplan\.(json|case)|registry-resolved\.json)|\b(node|nodejs|python[0-9]?|bash|sh)\s+(?!(?:"(?:[^"]*/)?skills/uipath-planner/scripts/(?:scope-check|br-coverage|case-sdd-check|case-draft-parity|check-genome)\.mjs"|''(?:[^'']*/)?skills/uipath-planner/scripts/(?:scope-check|br-coverage|case-sdd-check|case-draft-parity|check-genome)\.mjs''|(?:[^\s"'']*/)?skills/uipath-planner/scripts/(?:scope-check|br-coverage|case-sdd-check|case-draft-parity|check-genome)\.mjs)(?:\s|$|[;&|)]))\S+\.(js|mjs|cjs|py|sh)\b)'
     weight: 2.0
     pass_threshold: 1.0
 

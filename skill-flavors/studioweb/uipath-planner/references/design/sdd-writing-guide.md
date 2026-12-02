@@ -1,14 +1,3 @@
-<!--skill-flavor:phase3-output-surface:start-->
-<!--skill-flavor:phase3-output-surface:end-->
-
-<!--skill-flavor:design-deliverable:start-->
-Do not derive implementation tasks during `design`.
-<!--skill-flavor:design-deliverable:end-->
-
-<!--skill-flavor:build-handoff-row:start-->
-(`uipath-maestro-case`: its Phase 1 directly — the open Studio Web solution already exists and project creation happens at Step 6.0),
-<!--skill-flavor:build-handoff-row:end-->
-
 <!--skill-flavor:client-word-read-row:start-->
 <!--skill-flavor:client-word-read-row:end-->
 
@@ -29,9 +18,13 @@ repair in place each one that is missing or differs.
 <!--skill-flavor:scope-check-step:end-->
 
 <!--skill-flavor:rpa-scope-check-step:start-->
-     Do the scope check of [SKILL.md](../../SKILL.md) § Check after this check; it fails an RPA SDD whose Project Mode Decision is missing or compressed.
+   the scope check of [SKILL.md](../../SKILL.md) § Check fails one whose Project Mode Decision is missing or compressed.
 <!--skill-flavor:rpa-scope-check-step:end-->
 
 <!--skill-flavor:case-sdd-check-step:start-->
-     Do the Case SDD check of [SKILL.md](../../SKILL.md) § Check on the written file; each difference is a defect in the file: repair it in place.
+   **A Case Management SDD** first takes the Case SDD check of [SKILL.md](../../SKILL.md) § Check; each difference is a defect in the file: repair it in place.
 <!--skill-flavor:case-sdd-check-step:end-->
+
+<!--skill-flavor:br-coverage-step:start-->
+   **Business rules, in the same pass.** Do the business rules coverage check of [SKILL.md](../../SKILL.md) § Check on every SDD file of the design ([business-rules-guide.md](business-rules-guide.md) § 4); each difference is a rule lost, cited by its ID alone or renumbered: repair it in its home. `Template validation: passed` needs it, in every template.
+<!--skill-flavor:br-coverage-step:end-->

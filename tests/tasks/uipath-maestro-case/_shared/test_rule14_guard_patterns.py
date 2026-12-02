@@ -351,6 +351,7 @@ SHIPPED_SKILL_SCRIPTS = [
     "node /work/plugins/0/skills/uipath-planner/scripts/case-sdd-check.mjs sdd.md",
     "node skills/uipath-planner/scripts/case-draft-parity.mjs P.draft.md P.md",
     "node ~/.claude/plugins/uipath/skills/uipath-planner/scripts/check-genome.mjs process P-genome.md --profile strict",
+    "node ~/.claude/plugins/uipath/skills/uipath-planner/scripts/br-coverage.mjs --source pdd.md sdd.md",
     "node /work/plugins/0/skills/uipath-planner/scripts/scope-check.mjs",
     "node skills/uipath-planner/scripts/scope-check.mjs sdd.md; echo done",
     "node '/work/plugins/0/skills/uipath-planner/scripts/scope-check.mjs' sdd.md",
