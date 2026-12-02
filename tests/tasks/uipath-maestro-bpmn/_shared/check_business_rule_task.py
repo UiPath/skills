@@ -163,6 +163,12 @@ def assert_gateway(root, task) -> None:
     if not otherwise:
         fail("no gateway flow is taken when the team is not Specialist (neither the default nor a "
              f"!= \"Specialist\" test); gateway {gateway} flows: {seen}")
+    # Only mutually exclusive predicates plus one default, so flow order cannot change the route:
+    # any other branch (`=js:true`, a test on another value) could be evaluated first and take a claim.
+    unknown = [f for f in branches if f not in equal + unequal + is_default]
+    if unknown:
+        fail("every gateway flow must test team == / != \"Specialist\" or be the unconditioned default; "
+             f"also found {[(f.attrib.get('id'), condition(f)) for f in unknown]}")
     if any(reachable_ends(root, f.attrib.get("targetRef", "")) != {SPECIALIST_END} for f in specialist):
         fail("the Specialist flow does not end at \"Specialist review\" alone")
     rest = [f for f in branches if f not in specialist]

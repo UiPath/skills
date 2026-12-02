@@ -111,6 +111,16 @@ def test_inputs_from_variables_named_otherwise_pass(tmp_path: Path) -> None:
     ([('sourceRef="byTeam" targetRef="standard" />',
        'sourceRef="byTeam" targetRef="standard"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">'
        '=js:false</bpmn:conditionExpression></bpmn:sequenceFlow>')], "not Specialist"),
+    # A preempting branch: evaluated first, `=js:true` sends Specialist claims to Standard handling too.
+    ([('<bpmn:sequenceFlow id="Flow_byTeam_specialist"',
+       '<bpmn:sequenceFlow id="Flow_true" sourceRef="byTeam" targetRef="standard"><bpmn:conditionExpression '
+       'xsi:type="bpmn:tFormalExpression">=js:true</bpmn:conditionExpression></bpmn:sequenceFlow>'
+       '<bpmn:sequenceFlow id="Flow_byTeam_specialist"')], "every gateway flow must test"),
+    # A branch on another team value overlaps the default.
+    ([('<bpmn:sequenceFlow id="Flow_byTeam_specialist"',
+       '<bpmn:sequenceFlow id="Flow_std" sourceRef="byTeam" targetRef="standard"><bpmn:conditionExpression '
+       'xsi:type="bpmn:tFormalExpression">=js:vars.team == "Standard"</bpmn:conditionExpression></bpmn:sequenceFlow>'
+       '<bpmn:sequenceFlow id="Flow_byTeam_specialist"')], "every gateway flow must test"),
 ])
 def test_task_that_misses_the_request_fails(tmp_path: Path, edits: list[tuple[str, str]], message: str) -> None:
     result = run(tmp_path, edits)

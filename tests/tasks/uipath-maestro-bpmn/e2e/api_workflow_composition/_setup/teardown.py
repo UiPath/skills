@@ -25,7 +25,6 @@ from __future__ import annotations
 import json
 import logging
 import re
-import shutil
 import subprocess
 import sys
 import time
@@ -55,7 +54,6 @@ SUCCESS = "Success"
 # Every seeder that mounts this teardown writes these (seed.py, seed_agent_deploy.py, seed_rule_deploy.py).
 PARENT_FOLDER_PATH = "Shared/uipath-maestro-bpmn-e2e"
 RUN_ID = re.compile(r"[0-9a-f]{8}")
-OWNER_SEED = "owner-seed.json"
 
 # Both tasks that mount this teardown cap the agent at 3900s and grading adds
 # under an hour, so a solution older than this was not created by this run.
@@ -226,34 +224,10 @@ def seed_problem(seed: object) -> str | None:
     return None
 
 
-def trusted_dir(workspace: Path) -> Path:
-    """Where pre_run keeps this run's own seed and teardown copy: beside the workspace, not in it.
-
-    pre_run and post_run run on the host with the workspace as cwd; under the docker driver the
-    agent sees only the workspace mount, so it cannot rewrite what pre_run stored here.
-    """
-    return workspace.resolve().parent / f".{workspace.resolve().name}.owner"
-
-
-def record_owner(workspace: Path, seed: dict) -> None:
-    """pre_run: store the seed it just wrote and a copy of this script outside the workspace."""
-    owner = trusted_dir(workspace)
-    owner.mkdir(exist_ok=True)
-    (owner / OWNER_SEED).write_text(json.dumps(seed, indent=2) + "\n", encoding="utf-8")
-    (owner / "teardown.py").write_text(Path(__file__).read_text(encoding="utf-8"), encoding="utf-8")
-
-
 def main() -> int:
     _run(["uip", "login", "status"], LOGIN_STATUS_TIMEOUT)
 
-    # Run from the trusted copy, the targets come from pre_run's own record; the workspace seed.json
-    # is ignored, so neither a damaged seed nor another run's valid seed can redirect cleanup.
-    here = Path(__file__).resolve().parent
-    owned = here / OWNER_SEED if here.name.endswith(".owner") else None
-    seed_path = owned or Path("seed.json")
-    if owned is not None and not owned.is_file():
-        logger.warning("trusted copy has no %s; deleting nothing", OWNER_SEED)
-        return 0
+    seed_path = Path("seed.json")
     if not seed_path.is_file():
         logger.info("no seed.json; nothing to reclaim")
         return 0
@@ -292,8 +266,6 @@ def main() -> int:
     except Exception as error:  # noqa: BLE001 - teardown must never fail the run
         logger.warning("Studio Web cleanup ignored error: %s", error)
 
-    if owned is not None:
-        shutil.rmtree(here, ignore_errors=True)
     return 0
 
 
