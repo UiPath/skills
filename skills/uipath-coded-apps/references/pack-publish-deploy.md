@@ -158,6 +158,19 @@ After publish, `.uipath/app.config.json` stores the registration:
 
 This file is consumed by `deploy` to resolve the app name automatically. **Do not delete `.uipath/` between publish and deploy.**
 
+### New App or Update
+
+An app is **the same app** (its re-publish bumps the version, and its deploy upgrades it) when the request asks to update or redeploy an existing app, or when `.uipath/app.config.json` in its folder names it. Anything else is **a new app**. Before a new app's first publish, check that its name is free across the org:
+
+```bash
+uip codedapp validate --path-name <name> --output json
+```
+
+- `Data.Available` is `true`: publish under that name.
+- `false`: another app holds it, and `Data.OccupiedBy` gives its `Title`, `DateDeployed` and `DeploymentFolder`. A matching name says nothing about whose app it is, so ask the user whether to update that app (it is then the same app) or to publish this one as `<name>-2`. With no user to ask, use `<name>-2`. Pack, publish and deploy under the chosen name.
+
+Never bump a new app's version to get past `already exists`: that adds a version to another app's package, and its deploy would upgrade that app.
+
 ### Multiple Packages
 
 If multiple `.nupkg` files exist in `.uipath/`, the command will prompt for selection unless `--name` is provided:
@@ -431,7 +444,7 @@ Never run these to get past a refusal, even when the `Instructions` name them: a
 | Problem | Cause | Solution |
 |---------|-------|----------|
 | `No packages found` | Missing `.nupkg` | Run `uip codedapp pack` first |
-| `Published app with package name '<name>' and version '<version>' already exists` (HTTP 400 on publish) | That name+version is already published — the upload step succeeds (`Package already exists … proceeding`), then **registration** rejects the duplicate | Bump `--version` and re-publish |
+| `Published app with package name '<name>' and version '<version>' already exists` (HTTP 400 on publish) | That name+version is already published — the upload step succeeds (`Package already exists … proceeding`), then **registration** rejects the duplicate | The same app: bump `--version` and re-publish. A new app: the name is another app's; see [New App or Update](#new-app-or-update), never bump |
 | `App not found` on deploy | App genuinely not published | Run `uip codedapp publish` first |
 | `has not been published yet` / `still being indexed` right after a successful publish | Catalog **indexing lag** — not a missing package | CLI auto-retries ~15s (1/2/4/8s backoff). If it still fails, **wait a few seconds and rerun `deploy`**. If you passed `-v <version>`, drop it — deploy defaults to Latest. |
 | `Folder key required` / deploy hangs on prompt | No folder named on the deploy call | Re-run with `--folder-path "<FOLDER_PATH>"`, or `--folder-key <key>` when you hold the GUID (or the `UIPATH_FOLDER_KEY=<key>` env-var prefix). |
