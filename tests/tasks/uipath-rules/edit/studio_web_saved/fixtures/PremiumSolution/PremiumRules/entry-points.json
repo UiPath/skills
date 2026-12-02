@@ -1,0 +1,233 @@
+{
+  "$schema": "https://cloud.uipath.com/draft/2024-12/entry-point",
+  "$id": "entry-points.json",
+  "entryPoints": [
+    {
+      "filePath": "/Business rule.dmn",
+      "uniqueId": "de633e20-e6ad-454d-90b0-c2f9d17f4c0a",
+      "type": "BusinessRules",
+      "displayName": "Business rule",
+      "input": {
+        "type": "object",
+        "properties": {
+          "coverageLevel": {
+            "type": "string",
+            "title": "coverageLevel"
+          },
+          "vehicleType": {
+            "type": "string",
+            "title": "vehicleType"
+          },
+          "driverAge": {
+            "type": "number",
+            "title": "driverAge"
+          },
+          "claimsLast5Years": {
+            "type": "number",
+            "title": "claimsLast5Years"
+          },
+          "loyaltyYears": {
+            "type": "number",
+            "title": "loyaltyYears"
+          }
+        },
+        "required": []
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "finalPremium": {
+            "type": "object",
+            "properties": {
+              "finalPremium": {
+                "type": "number"
+              }
+            }
+          },
+          "basePremium": {
+            "type": "object",
+            "properties": {
+              "basePremium": {
+                "type": "number"
+              }
+            }
+          },
+          "riskSurcharge": {
+            "type": "object",
+            "properties": {
+              "riskSurcharge": {
+                "type": "number"
+              }
+            }
+          },
+          "bestDiscount": {
+            "type": "object",
+            "properties": {
+              "bestDiscount": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "required": [],
+        "x-uipath-decision-keyed": true
+      }
+    },
+    {
+      "filePath": "/Business rule.dmn#Decision_Final_4f6903a2",
+      "uniqueId": "9d6d77ff-d746-41e3-8a01-898cec8b064f",
+      "type": "BusinessRules",
+      "displayName": "Final Premium",
+      "input": {
+        "type": "object",
+        "properties": {
+          "coverageLevel": {
+            "type": "string",
+            "title": "coverageLevel"
+          },
+          "vehicleType": {
+            "type": "string",
+            "title": "vehicleType"
+          },
+          "driverAge": {
+            "type": "number",
+            "title": "driverAge"
+          },
+          "claimsLast5Years": {
+            "type": "number",
+            "title": "claimsLast5Years"
+          },
+          "loyaltyYears": {
+            "type": "number",
+            "title": "loyaltyYears"
+          }
+        },
+        "required": []
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "finalPremium": {
+            "type": "object",
+            "properties": {
+              "finalPremium": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "required": [],
+        "x-uipath-decision-keyed": true
+      }
+    },
+    {
+      "filePath": "/Business rule.dmn#Decision_Base_4f6903a2",
+      "uniqueId": "73d68a42-2aff-4b59-9d06-42549bb4a877",
+      "type": "BusinessRules",
+      "displayName": "Base Premium",
+      "input": {
+        "type": "object",
+        "properties": {
+          "coverageLevel": {
+            "type": "string",
+            "title": "coverageLevel"
+          },
+          "vehicleType": {
+            "type": "string",
+            "title": "vehicleType"
+          }
+        },
+        "required": []
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "basePremium": {
+            "type": "object",
+            "properties": {
+              "basePremium": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "required": [],
+        "x-uipath-decision-keyed": true
+      }
+    },
+    {
+      "filePath": "/Business rule.dmn#Decision_Surcharge_4f6903a2",
+      "uniqueId": "bac8a0f4-3ea1-4ac5-8c15-2e7b5464ea3d",
+      "type": "BusinessRules",
+      "displayName": "Risk Surcharge",
+      "input": {
+        "type": "object",
+        "properties": {
+          "vehicleType": {
+            "type": "string",
+            "title": "vehicleType"
+          },
+          "driverAge": {
+            "type": "number",
+            "title": "driverAge"
+          },
+          "claimsLast5Years": {
+            "type": "number",
+            "title": "claimsLast5Years"
+          }
+        },
+        "required": []
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "riskSurcharge": {
+            "type": "object",
+            "properties": {
+              "riskSurcharge": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "required": [],
+        "x-uipath-decision-keyed": true
+      }
+    },
+    {
+      "filePath": "/Business rule.dmn#Decision_Discount_4f6903a2",
+      "uniqueId": "f49d1da8-7b4a-4be7-968a-34bcafb013dd",
+      "type": "BusinessRules",
+      "displayName": "Best Discount",
+      "input": {
+        "type": "object",
+        "properties": {
+          "claimsLast5Years": {
+            "type": "number",
+            "title": "claimsLast5Years"
+          },
+          "loyaltyYears": {
+            "type": "number",
+            "title": "loyaltyYears"
+          }
+        },
+        "required": []
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "bestDiscount": {
+            "type": "object",
+            "properties": {
+              "bestDiscount": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "required": [],
+        "x-uipath-decision-keyed": true
+      }
+    }
+  ]
+}
