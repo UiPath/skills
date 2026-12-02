@@ -89,6 +89,13 @@
 
 {Library component: replace the bullets with one table per public workflow — `Argument | Direction | Type | Description` — and the conventions consumers rely on. Test component: list the per-scenario row schema (≤ ~20 fields) and, separately, the constants held in the project's configuration; credentials as asset names only.}
 
+{Business rule component (Build With `uipath-rules`): replace the bullets with the entry-point table. One row per entry point — one per decision, plus one for the whole rule — named after the decision in camelCase, never after a column inside it.}
+
+| Entry point | Reads | Answers | Bound by |
+|---|---|---|---|
+| `{decisionName}` | `{input}` ({type}), `{upstreamDecisionName}` | `{decisionName}` ({type}) | {the caller's node, task or step, or — } |
+| `{RuleName}` | every input of the rule | every decision's answer, keyed by decision name | {— unless a caller binds to it} |
+
 ## Configuration Questions
 
 {Questions to answer before building. Extracted genomes ask only the values the source leaves open, with the source value as the default — a value bound to the environment (host, mailbox, recipient, path or share, queue, asset or credential name) is always open; every value the source fixes stays in the section where it acts (genome questions guide § Configuration Questions). Authored genome whose Transactional Shape is not the stub: one constant asks the item retry count and the consecutive-failure stop (transactional shape guide rule 4). Each question names its kind — setting or constant (genome questions guide § Configuration Questions).}

@@ -222,6 +222,18 @@ flowchart LR
 |---|---|---|---|---|
 | <SYSTEM_NAME> | <GET/POST/PUT/DELETE> | <ENDPOINT_URL> | <STEP_NUMBER> | <PURPOSE> |
 
+### Business Rules
+
+<!-- Every BusinessRules project the workflow evaluates. One row per project, not per decision: a rule holds one
+decision table or several linked decisions and its `.dmn` holds them all. `Entry point` is the decision the workflow
+binds to — `refresh` generates one per decision plus one for the whole rule. This template has no Business Rules
+section, so write each decision under this family: its requirements block and its decision table or formula, per
+[Business Rules Guide](../../references/design/business-rules-guide.md) § 2a and § 2b. Empty: `> None.` -->
+
+| Project | Decisions | Entry point called | Called In Step | Skill |
+|---|---|---|---|---|
+| <PROJECT_NAME> | <DECISION_IDS_AND_NAMES> | <ENTRY_POINT_NAME> | <STEP_NUMBER> | `uipath-rules` |
+
 ### Integration Service Connections
 
 <!-- Consolidated view of every Integration Service connection and how it is provisioned: reuse an existing IS connector, custom-build a connector, or call the system over direct HTTP. Access Method values: `Integration Service — <CONNECTOR_SLUG>`, `Custom connector — <CONNECTOR_SLUG>`, or `Direct HTTP`. Ties the Integration Service Connectors and Direct HTTP Calls tables above to an explicit access method. -->

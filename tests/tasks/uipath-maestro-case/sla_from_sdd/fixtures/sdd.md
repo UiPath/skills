@@ -127,6 +127,54 @@ hands the claim to a separate lane. Everything else notifies.
 | settlementReference | Variable | string | | | | Settlement reference once issued |
 | claimOutcome | Out | string | | | Pending | Final disposition returned to the caller |
 
+### Business Rules
+
+#### Validation Rules
+
+| ID | Rule Name | Description | Trigger Condition | Validation (regex / range / type / allowed values) | Affected Stages / Tasks |
+|---|---|---|---|---|---|
+| BR-01 | Claim reference format | BR-01: a claim reference is the letters CLM followed by eight digits | On intake, before the claim is accepted | `^CLM\d{8}$` | Stage 1 Intake |
+| BR-02 | Claimed amount is positive | BR-02: a claim is raised for a positive amount | On intake | `number > 0` | Stage 1 Intake |
+| BR-03 | Assessor outcome is a known value | BR-03: an assessor returns Settle or Reject and nothing else | On assessment completion | `{ "Settle", "Reject" }` | Stage 2 Assessment |
+
+#### Decisions
+
+##### Rule: WarrantyTriageRules
+
+| Id | Decision | Reads | Output |
+|---|---|---|---|
+| DT1 | assessmentTier | `claimValue`, `paperworkComplete` | `tier` |
+| F1 | settlementCap | `claimValue` | `capAmount` |
+
+**Shared calculation:** None.
+**Entry points:** assessmentTier, settlementCap
+
+###### DT1 — Assessment tier
+**Hit policy:** UNIQUE
+**Inputs:** `claimValue` (number), `paperworkComplete` (boolean)
+**Output:** `tier` (string: "fast-track", "standard", "senior")
+**Runs in:** `task_1_3_assessment_tier`
+
+| # | claimValue | paperworkComplete | → tier | Rule |
+|---|---|---|---|---|
+| 1 | - | false | "standard" | BR-04 |
+| 2 | < 500 | true | "fast-track" | BR-05 |
+| 3 | [500..5000) | true | "standard" | BR-06 |
+| 4 | >= 5000 | true | "senior" | BR-07 |
+
+###### F1 — Settlement cap
+**Formula:** `claimValue * 1.1`
+**Inputs:** `claimValue` (number)
+**Output:** `capAmount` (number)
+**Runs in:** `task_3_1_settlement_cap`
+**Rule:** BR-08
+
+#### Rules That Need Reasoning
+
+| ID | Rule | Applied by | Inputs → Output | Where it runs |
+|---|---|---|---|---|
+| BR-09 | BR-09: a damage category outside the catalogue is settled or rejected on the assessor's judgement | Person | Damage photographs, damage catalogue → Settle / Reject | Stage 2 Assessment, Assessor persona |
+
 ---
 
 ## Section 2: Stages & Tasks

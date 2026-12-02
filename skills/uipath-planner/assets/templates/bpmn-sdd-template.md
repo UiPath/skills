@@ -1,7 +1,7 @@
 # Solution Design Document — <PROCESS_NAME>
 
 > **Template:** Maestro BPMN — standards-based BPMN 2.0 process orchestration: pools/lanes, gateways, events, boundary timeouts, subprocesses, and multi-instance loops over RPA, agents, API workflows, connectors, and HITL.
-> **Phase 2 sections:** §3, §4, §5, §6, §7, §8, §9, §12. **Phase 3 sections:** all others.
+> **Phase 2 sections:** §3, §4, §5 Gateways and Sequence Flows, §6, §7, §8, §9, §12. **Phase 3 sections:** all others, §5's three rule subsections included.
 
 ---
 
@@ -105,7 +105,7 @@ How to answer:
 2. Process Diagram
 3. Pools & Lanes
 4. Activities Inventory
-5. Gateways & Sequence Flows
+5. Business Rules & Gateways
 6. Events
 7. Data Objects & Variables
 8. Subprocesses & Call Activities
@@ -183,39 +183,42 @@ flowchart LR
      BPMN Element Type column — XML element only: startEvent, serviceTask, scriptTask, businessRuleTask, userTask,
      sendTask, callActivity (separate Maestro / agentic / case instance), subProcess (embedded grouping), endEvent.
      Integrated Component column — the UiPath implementation the element hosts: RPA job, Agent, API Workflow,
-     connector, HITL. The owning skill's registry maps implementation → host element (e.g. start RPA/agent job →
-     serviceTask, create queue item → sendTask, start agentic/case process → callActivity, HITL → userTask) —
+     connector, HITL, BUSINESS RULE. A businessRuleTask hosts a BUSINESS RULE: name it in §9 Business Rules, which is
+     where the planner reads the rule project from. The owning skill's registry maps implementation → host element
+     (e.g. start RPA/agent job → serviceTask, create queue item → sendTask, start agentic/case process → callActivity,
+     HITL → userTask) —
      do not put implementation names in the element-type column. userTask/HITL → also flag in §9 HITL Touchpoints. -->
 
 | # | Node Key | BPMN Element Type | Description | Inputs | Outputs | Integrated Component | Notes |
 |---|---|---|---|---|---|---|---|
 | 1 | `start` | startEvent | <DESCRIPTION> | — | — | — | Trigger type: <MANUAL/TIMER/MESSAGE> |
-| 2 | `<NODE_KEY>` | <ELEMENT_TYPE> | <DESCRIPTION> | <INPUTS> | <OUTPUTS> | <RPA/AGENT/API/CONNECTOR/HITL/—> | <NOTES> |
+| 2 | `<NODE_KEY>` | <ELEMENT_TYPE> | <DESCRIPTION> | <INPUTS> | <OUTPUTS> | <RPA/AGENT/API/CONNECTOR/HITL/BUSINESS RULE/—> | <NOTES> |
 
 ---
 
-## 5. Gateways & Sequence Flows
+## 5. Business Rules & Gateways
 
-### Gateways
+<!-- Every rule is classified before it is tabled, and its shape chosen, in references/design/business-rules-guide.md
+     § 1 Classify every rule and § 2 Shape the decision. Validation rules fill the table below; a decision fills
+     Decisions; a rule that takes interpretation or authority fills Rules That Need Reasoning. -->
 
-<!-- exclusive (XOR), parallel (AND fork/join), inclusive (OR), event-based (race). -->
+### Validation Rules
 
-| Gateway Key | Type | Incoming | Outgoing | Default Flow | Purpose |
+<!-- Validation = the rule a coding agent or test author can encode in a regex / length check / type assertion /
+     allowed-values check. One row per §7 variable the process validates. Take the rule from the PDD when it states
+     one; otherwise write the format the variable's own example values imply, marked `[DEFAULT]`. Empty:
+     `None. No rule validates a value's form.` -->
+
+| ID | Rule Name | Description | Trigger Condition | Validation (regex / range / type / allowed values) | Affected Nodes |
 |---|---|---|---|---|---|
-| `<GATEWAY_KEY>` | <exclusive / parallel / inclusive / event-based> | <SOURCE_NODES> | <TARGET_NODES> | <DEFAULT_BRANCH_OR_—> | <PURPOSE> |
-
-### Sequence Flows
-
-| Flow Key | Source | Target | Condition Expression | Notes |
-|---|---|---|---|---|
-| `<FLOW_KEY>` | `<SOURCE_NODE>` | `<TARGET_NODE>` | <EXPRESSION_OR_—> | <NOTES> |
+| BR-01 | <RULE_NAME> | <DESCRIPTION> | <WHEN_DOES_IT_APPLY> | <REGEX_OR_RANGE_OR_TYPE_OR_ENUM> | <NODE_KEYS> |
 
 ### Decisions
 
 <!-- references/design/business-rules-guide.md → § 2 Shape the decision, then § 2a Decision tables and
      § 2b Decision requirements. Each decision runs in a businessRuleTask (§4); gateways route on its output.
-     One BusinessRules project per rule, whatever the number of decisions in it. Validation rules go in §7.
-     Empty: `None. No rule decides an outcome.` -->
+     One BusinessRules project per rule, whatever the number of decisions in it. Empty:
+     `None. No rule decides an outcome.` -->
 
 #### Rule: <RULE_NAME>
 
@@ -252,11 +255,26 @@ flowchart LR
 
 ### Rules That Need Reasoning
 
-<!-- references/design/business-rules-guide.md → Rules that need reasoning. Agent: a serviceTask hosting the agent. Person: a userTask, also in §9 HITL Touchpoints. Empty: `None. Every rule is deterministic.` -->
+<!-- references/design/business-rules-guide.md → § 3 Rules that need reasoning. Agent: a serviceTask hosting the
+     agent. Person: a userTask, also in §9 HITL Touchpoints. Empty: `None. Every rule is deterministic.` -->
 
 | ID | Rule | Applied by | Inputs → Output | Where it runs |
 |---|---|---|---|---|
 | <BR_ID> | <RULE> | <Agent / Person> | <INPUTS> → <OUTPUT> | `<NODE_KEY>` |
+
+### Gateways
+
+<!-- exclusive (XOR), parallel (AND fork/join), inclusive (OR), event-based (race). -->
+
+| Gateway Key | Type | Incoming | Outgoing | Default Flow | Purpose |
+|---|---|---|---|---|---|
+| `<GATEWAY_KEY>` | <exclusive / parallel / inclusive / event-based> | <SOURCE_NODES> | <TARGET_NODES> | <DEFAULT_BRANCH_OR_—> | <PURPOSE> |
+
+### Sequence Flows
+
+| Flow Key | Source | Target | Condition Expression | Notes |
+|---|---|---|---|---|
+| `<FLOW_KEY>` | `<SOURCE_NODE>` | `<TARGET_NODE>` | <EXPRESSION_OR_—> | <NOTES> |
 
 ---
 
@@ -274,7 +292,7 @@ flowchart LR
 
 ## 7. Data Objects & Variables
 
-<!-- Process variables and data objects passed between nodes. A validation business rule (regex / range / type / allowed values) goes in Description, prefixed with its BR ID. -->
+<!-- Process variables and data objects passed between nodes. Description states what the variable holds; the rule that validates its form is a BR row in §5 Validation Rules, never written here. -->
 
 | Name | Direction | Type | Scope | Default | Description |
 |---|---|---|---|---|---|
@@ -351,6 +369,17 @@ flowchart LR
 | Function | Called From Node | Input → Output (typed) | Purpose / Dependencies |
 |---|---|---|---|
 | `<FUNCTION_NAME>` | `<NODE_KEY>` | `<INPUT_MODEL>` → `<OUTPUT_MODEL>` | <PURPOSE_AND_DEPENDENCIES> |
+
+### Business Rules
+
+<!-- Every BusinessRules project the process evaluates. One row per project, not per decision: a rule holds one
+decision table or several linked decisions and its `.dmn` holds them all. `Entry point` is the decision a consumer
+binds to, named exactly as §5 names it — a consumer binds to one entry point, and `refresh` generates one per
+decision plus one for the whole rule. Decisions and their tables: §5. Empty: `> None.` -->
+
+| Project | Decisions | Entry point called | Called from | Skill |
+|---|---|---|---|---|
+| <PROJECT_NAME> | <DECISION_IDS_AND_NAMES> | <ENTRY_POINT_NAME> | <BUSINESS_RULE_TASK_NODE_KEY> | `uipath-rules` |
 
 ### HITL Touchpoints
 

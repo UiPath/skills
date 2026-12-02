@@ -6,7 +6,7 @@ Phase 3 of `design` writes the full SDD to disk incrementally, resolves the SME 
 
 | Phase | Condition | Read |
 |---|---|---|
-| Step 1 | filling RPA §4 Business Rules or BPMN §5 Gateways, and [business-rules-guide.md](business-rules-guide.md) is not yet open from Phase 2 | [business-rules-guide.md](business-rules-guide.md) |
+| Step 1 | filling any template's Business Rules section (RPA §4, BPMN §5, Case Section 1, Agent §2), and [business-rules-guide.md](business-rules-guide.md) is not yet open from Phase 2 | [business-rules-guide.md](business-rules-guide.md) |
 | Step 2 item 4 | an `[SME REVIEW]` item remains | [open-questions-guide.md](../shared/open-questions-guide.md) whole |
 | Step 2 item 6 | finalizing a Case Management draft | [case-review-and-conformance-guide.md](case-review-and-conformance-guide.md) § Finalizing a Case Draft |
 | Step 2 item 8 | a Case Management SDD | [case-review-and-conformance-guide.md](case-review-and-conformance-guide.md) § SDD Conformance Checklist |
@@ -51,7 +51,7 @@ Fill in all sections of the chosen template not covered in Phase 1 or Phase 2. S
 **Phase 2 produces:** See [design-guide.md](design-guide.md) Phase 2 Step 2 (template-specific architectural core)
 
 **Phase 3 produces:** All remaining sections — typically:
-- Business Rules (RPA, Case). RPA §4: [Business Rules Guide](business-rules-guide.md)
+- Business Rules — every template that has the section: RPA §4, BPMN §5 (its rule subsections only), Case Section 1, Agent §2. [Business Rules Guide](business-rules-guide.md), whose § 5 names each home
 - Value Mappings (RPA)
 - Exception / Error Handling (all)
 - Credentials & Assets (RPA)
