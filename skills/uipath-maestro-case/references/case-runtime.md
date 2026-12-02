@@ -489,9 +489,12 @@ make from syntax alone. Exact signatures remain in the generated API.
 <!-- RULE:case.milestones.rules -->
 - A case milestone takes `case-entered`, `selected-stage-completed`,
   `selected-stage-exited`, `required-stages-completed` and `sla-status-change`.
-  A stage milestone takes `selected-tasks-completed`, `task-exited` and
-  `sla-status-change`. Another kind still compiles, but the Designer does not
-  offer it (`MILESTONE_RULE_NOT_ALLOWED`, a warning). `when(expression)` in a
+  A new stage milestone takes `selected-tasks-completed`, `task-exited` and
+  `sla-status-change`: the Designer offers only these. A saved stage milestone
+  may also carry `selected-stage-completed` or `selected-stage-exited` from an
+  older Designer; the SDK accepts them without a warning, so leave them as they
+  are in a brownfield edit, and do not author them. Another kind still compiles,
+  but the Designer does not offer it (`MILESTONE_RULE_NOT_ALLOWED`, a warning). `when(expression)` in a
   milestone defaults to `case-entered` for a case milestone and
   `selected-tasks-completed` for a stage milestone.
 
@@ -512,6 +515,15 @@ make from syntax alone. Exact signatures remain in the generated API.
   stage's (`MILESTONE_NAME_DUPLICATE`); two stages may share a name. A
   `milestones-recorded` rule with no `milestones` is `RULE_MILESTONES_REQUIRED`.
   The errors above fail `check`; the warnings do not.
+<!-- RULE:case.milestones.slash -->
+- Never put `/` in a milestone name you author. A name may contain it, but the
+  reference `'Review/Approved'` resolves to stage `Review`'s milestone
+  `Approved` before a case milestone named `Review/Approved`, so a gate on the
+  case milestone silently waits on the stage one instead. A bare name a case
+  milestone shares with a stage milestone resolves to the case milestone
+  (`MILESTONE_REFERENCE_SHADOWED`): qualify the stage one. When a saved plan
+  already has a `/` in a name, keep the name and check which milestone each
+  reference resolves to.
 
   ```ts
   casePlan('claims')
@@ -527,8 +539,11 @@ make from syntax alone. Exact signatures remain in the generated API.
 <!-- RULE:case.milestones.cli -->
 - The SDK and `uip` must both know milestones. An older SDK answers
   `UNKNOWN_RULE` for `milestones-recorded` at `check`/`compile`, or rejects
-  `.milestone`. An older `uip` does not list `milestones-recorded` in
-  `uip maestro case rule-types list --output json`.
+  `.milestone`. A `uip` that knows milestones lists `milestones-recorded` in
+  the `RuleTypes` of the `stage-entry` scope of `uip maestro case rule-types
+  list --output json` (`Data.Scopes[]` whose `Scope` is `stage-entry`). An
+  older `uip` lists it only under `Unscoped`, so finding the name elsewhere in
+  the output does not count.
   <!-- TODO(MST-17867): set the SDK minimum once released -->
 <!--skill-flavor:milestones-upgrade:start-->
   Upgrade the one that is behind (the SDK with `npm install -g
