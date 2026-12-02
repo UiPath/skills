@@ -9,14 +9,23 @@ Two modelings are correct, and both pass:
   rule naming Review's stage id. ``selected-stage-exited`` does not count: "when
   Review finishes" means Review completed, and an exited stage may not have;
 - a Review stage milestone (``nodes[Review].data.milestones[]``) with a
-  ``selected-tasks-completed`` rule whose non-empty ``selectedTasksIds`` are all Review
-  tasks. ``required-tasks-completed`` is not a stage-milestone rule
-  (``MILESTONE_RULE_NOT_ALLOWED``), so it does not count.
+  ``selected-tasks-completed`` rule whose ``selectedTasksIds`` are Review task ids
+  (``task.id``; the host ignores ``elementId`` there) and include every task Review's
+  completion waits on: its ``required-tasks-completed`` exit means every task not
+  marked ``isRequired: false``. ``required-tasks-completed`` is not a stage-milestone
+  rule (``MILESTONE_RULE_NOT_ALLOWED``), so it does not count.
+
+A milestone's ``rules`` are OR groups of AND rules: it counts only when *every* group
+has such a rule, since one group without it can record the milestone before Review
+finishes.
 
 Decision gates on it: every rule group of every Decision entry condition carries a
 ``milestones-recorded`` rule whose ``selectedMilestoneIds`` names such a milestone.
-A group without it would let Decision start before the moment is recorded.
-The plan keeps its three stages.
+A group without it would let Decision start before the moment is recorded. No
+milestone a group waits on may be one that records only once Decision has started
+(a Decision stage milestone, or a case milestone whose every group names Decision, its
+tasks or its SLA, or waits on ``required-stages-completed`` while Decision is required), or one the plan does not declare: that group could never open.
+The plan keeps its three stages, Intake, Review and Decision.
 """
 
 import os
@@ -32,53 +41,109 @@ from _shared.sla_response_check import (  # noqa: E402
 )
 
 MILESTONES_RECORDED = "milestones-recorded"
+STAGES = ["Intake", "Review", "Decision"]
 
 
-def iter_rules(rules: object):
-    """Every rule dict in a DNF ``rules`` list (``[[rule, ...], ...]``)."""
-    for group in rules if isinstance(rules, list) else []:
-        for rule in group if isinstance(group, list) else []:
-            if isinstance(rule, dict):
-                yield rule
+def groups_of(rules: object) -> list[list[dict]]:
+    """A DNF ``rules`` list (``[[rule, ...], ...]``) as its groups of rule dicts."""
+    return [
+        [r for r in group if isinstance(r, dict)]
+        for group in (rules if isinstance(rules, list) else [])
+        if isinstance(group, list)
+    ]
 
 
-def review_task_ids(review: dict) -> set[str]:
-    ids: set[str] = set()
-    for lane in (review.get("data") or {}).get("tasks") or []:
-        for task in lane if isinstance(lane, list) else [lane]:
-            if isinstance(task, dict):
-                ids.update(v for v in (task.get("id"), task.get("elementId")) if v)
-    return ids
+def every_group(rules: object, test) -> bool:
+    """True when ``rules`` has a group and each group holds a rule passing ``test``."""
+    groups = groups_of(rules)
+    return bool(groups) and all(any(test(r) for r in group) for group in groups)
 
 
-def ties_case_milestone_to_review(rule: dict, review_id: str) -> bool:
-    if rule.get("rule") != "selected-stage-completed":
-        return False
+def tasks_of(stage: dict) -> list[dict]:
+    out: list[dict] = []
+    for lane in (stage.get("data") or {}).get("tasks") or []:
+        out += [t for t in (lane if isinstance(lane, list) else [lane]) if isinstance(t, dict)]
+    return out
+
+
+def task_ids(stage: dict) -> set[str]:
+    return {t["id"] for t in tasks_of(stage) if t.get("id")}
+
+
+def required_task_ids(stage: dict) -> set[str]:
+    """The tasks a ``required-tasks-completed`` exit waits on."""
+    return {t["id"] for t in tasks_of(stage) if t.get("id") and t.get("isRequired") is not False}
+
+
+def stage_ids_of(rule: dict) -> list:
     ids = rule.get("selectedStageIds")
     if ids is None and rule.get("selectedStageId"):
         ids = [rule["selectedStageId"]]
-    return isinstance(ids, list) and review_id in ids
+    return ids if isinstance(ids, list) else []
 
 
-def ties_stage_milestone_to_review(rule: dict, task_ids: set[str]) -> bool:
+def ties_case_milestone_to_review(rule: dict, review_id: str) -> bool:
+    return rule.get("rule") == "selected-stage-completed" and review_id in stage_ids_of(rule)
+
+
+def ties_stage_milestone_to_review(rule: dict, ids: set[str], required: set[str]) -> bool:
     if rule.get("rule") != "selected-tasks-completed":
         return False
-    ids = rule.get("selectedTasksIds")
-    return isinstance(ids, list) and bool(ids) and set(ids) <= task_ids
+    selected = rule.get("selectedTasksIds")
+    return isinstance(selected, list) and bool(selected) and required <= set(selected) <= ids
 
 
 def approval_milestones(plan: dict, review: dict) -> dict[str, str]:
-    """``{milestoneId: where}`` for every milestone recorded when Review finishes."""
+    """``{milestoneId: where}`` for every milestone recorded only once Review finishes."""
     out: dict[str, str] = {}
     review_id = review.get("id")
     for ms in (plan.get("metadata") or {}).get("milestones") or []:
-        if ms.get("id") and any(ties_case_milestone_to_review(r, review_id) for r in iter_rules(ms.get("rules"))):
+        if ms.get("id") and every_group(ms.get("rules"), lambda r: ties_case_milestone_to_review(r, review_id)):
             out[ms["id"]] = f"case milestone {ms.get('displayName')!r}"
-    task_ids = review_task_ids(review)
+    ids, required = task_ids(review), required_task_ids(review)
     for ms in (review.get("data") or {}).get("milestones") or []:
-        if ms.get("id") and any(ties_stage_milestone_to_review(r, task_ids) for r in iter_rules(ms.get("rules"))):
+        if ms.get("id") and every_group(ms.get("rules"), lambda r: ties_stage_milestone_to_review(r, ids, required)):
             out[ms["id"]] = f"Review stage milestone {ms.get('displayName')!r}"
     return out
+
+
+def mentions(value: object, ids: set[str]) -> bool:
+    if isinstance(value, str):
+        return value in ids
+    if isinstance(value, list):
+        return any(mentions(v, ids) for v in value)
+    if isinstance(value, dict):
+        return any(mentions(v, ids) for k, v in value.items() if k != "id")
+    return False
+
+
+def declared_milestones(plan: dict) -> dict[str, tuple[str | None, dict]]:
+    """``{milestoneId: (owning stage id or None for the case, milestone)}``."""
+    out: dict[str, tuple[str | None, dict]] = {}
+    for ms in (plan.get("metadata") or {}).get("milestones") or []:
+        if ms.get("id"):
+            out[ms["id"]] = (None, ms)
+    for node in stage_nodes(plan):
+        for ms in (node.get("data") or {}).get("milestones") or []:
+            if ms.get("id"):
+                out[ms["id"]] = (node.get("id"), ms)
+    return out
+
+
+def blocked_by_decision(owner: str | None, ms: dict, decision: dict) -> bool:
+    """A milestone that cannot record before Decision starts."""
+    if owner == decision.get("id"):
+        return True
+    ids = {decision.get("id")} | task_ids(decision)
+    ids |= {sla["id"] for sla in (decision.get("data") or {}).get("slaRules") or [] if sla.get("id")}
+    decision_required = (decision.get("data") or {}).get("isRequired") is not False
+
+    def waits_on_decision(rule: dict) -> bool:
+        if rule.get("rule") == "required-stages-completed" and decision_required:
+            return True
+        return mentions(rule, ids)
+
+    return every_group(ms.get("rules"), waits_on_decision)
 
 
 def all_milestones(plan: dict) -> list[str]:
@@ -90,9 +155,9 @@ def all_milestones(plan: dict) -> list[str]:
 
 def main() -> None:
     plan = read_plan()
-    stages = stage_nodes(plan)
-    if len(stages) != 3:
-        fail(f"expected 3 stages (Intake, Review, Decision), found {len(stages)}: {[label_of(n) for n in stages]}")
+    labels = [label_of(n) for n in stage_nodes(plan)]
+    if sorted(labels) != sorted(STAGES):
+        fail(f"expected exactly the stages {STAGES}, found {labels}")
     review = stage_by_label(plan, "Review")
     decision = stage_by_label(plan, "Decision")
 
@@ -102,18 +167,21 @@ def main() -> None:
     approval = approval_milestones(plan, review)
     if not approval:
         fail(
-            f"milestones {present} exist, but none is recorded when Review finishes: need a case milestone "
-            f"with selected-stage-completed naming {review.get('id')!r}, or a Review stage milestone with "
-            f"selected-tasks-completed naming only Review tasks"
+            f"milestones {present} exist, but none is recorded only when Review finishes: need a case milestone "
+            f"whose every rule group has selected-stage-completed naming {review.get('id')!r}, or a Review stage "
+            f"milestone whose every rule group has selected-tasks-completed naming Review task ids, including "
+            f"{sorted(required_task_ids(review))}"
         )
+    declared = declared_milestones(plan)
 
     conditions = (decision.get("data") or {}).get("entryConditions") or []
     if not conditions:
         fail("Decision has no entry conditions")
     for cond in conditions:
+        name = cond.get("displayName")
         groups = cond.get("rules") if isinstance(cond.get("rules"), list) else []
         if not groups:
-            fail(f"Decision entry condition {cond.get('displayName')!r} has no rules")
+            fail(f"Decision entry condition {name!r} has no rules")
         for group in groups:
             waits = [
                 r for r in (group if isinstance(group, list) else [])
@@ -122,17 +190,26 @@ def main() -> None:
             if not waits:
                 kinds = [r.get("rule") for r in group if isinstance(r, dict)] if isinstance(group, list) else group
                 fail(
-                    f"Decision entry condition {cond.get('displayName')!r} has a rule group {kinds} with no "
+                    f"Decision entry condition {name!r} has a rule group {kinds} with no "
                     f"{MILESTONES_RECORDED} rule, so Decision can start before the approval is recorded"
                 )
             named = {mid for r in waits for mid in (r.get("selectedMilestoneIds") or [])}
             if not named & approval.keys():
                 fail(
-                    f"Decision entry condition {cond.get('displayName')!r} waits on milestone ids {sorted(named)}, "
+                    f"Decision entry condition {name!r} waits on milestone ids {sorted(named)}, "
                     f"none of which is recorded when Review finishes ({sorted(approval)})"
                 )
+            for mid in sorted(named):
+                if mid not in declared:
+                    fail(f"Decision entry condition {name!r} waits on milestone id {mid!r}, which the plan does not declare")
+                owner, ms = declared[mid]
+                if blocked_by_decision(owner, ms, decision):
+                    fail(
+                        f"Decision entry condition {name!r} also waits on milestone {ms.get('displayName')!r}, "
+                        f"which records only once Decision has started, so Decision can never start"
+                    )
 
-    print(f"PASS: Decision waits on {', '.join(approval.values())}; 3 stages")
+    print(f"PASS: Decision waits on {', '.join(approval.values())}; stages {STAGES}")
 
 
 if __name__ == "__main__":

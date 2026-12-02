@@ -4,9 +4,10 @@ description: >
   milestone the plan records, and a stage that must wait for it gates on
   `milestones-recorded`. Two modelings are correct and both pass: a case milestone
   (`metadata.milestones[]`) with `selected-stage-completed` naming Review, or a Review stage
-  milestone (`data.milestones[]`) with `selected-tasks-completed` naming Review tasks. Decision's entry must carry
-  `milestones-recorded` naming that milestone in every rule group; the plan keeps 3 stages.
-  Needs an SDK and a `uip` that both know milestones (unreleased at authoring time).
+  milestone (`data.milestones[]`) with `selected-tasks-completed` naming every required Review
+  task, in every rule group of the milestone. Decision's entry must carry `milestones-recorded`
+  naming that milestone in every rule group, and wait on no milestone recorded only after
+  Decision starts; the plan keeps the stages Intake, Review and Decision.
 tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:milestone]
 max_iterations: 1
 
@@ -47,7 +48,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "A milestone is recorded when Review finishes (case milestone on selected-stage-completed Review, or Review stage milestone on selected-tasks-completed naming only Review tasks); every Decision entry rule group waits on it with milestones-recorded; 3 stages"
+    description: "A milestone is recorded only when Review finishes (case milestone on selected-stage-completed Review, or Review stage milestone on selected-tasks-completed naming every required Review task); every Decision entry rule group waits on it with milestones-recorded and on nothing recorded after Decision starts; stages Intake, Review, Decision"
     command: "python3 $REFERENCE_DIR/_shared/check_milestones.py"
     timeout: 60
     expected_exit_code: 0

@@ -83,7 +83,7 @@ def test_review_stage_milestone_on_selected_tasks_passes(tmp_path):
 def test_review_stage_milestone_on_required_tasks_fails(tmp_path):
     """Not a stage-milestone rule (MILESTONE_RULE_NOT_ALLOWED)."""
     bad(run(tmp_path, stage_milestone_plan({"rule": "required-tasks-completed"})),
-        "none is recorded when Review finishes")
+        "none is recorded only when Review finishes")
 
 
 def test_gate_and_ed_with_stage_completed_passes(tmp_path):
@@ -125,7 +125,7 @@ def test_or_group_without_wait_fails(tmp_path):
 def test_milestone_not_tied_to_review_fails(tmp_path):
     plan = case_milestone_plan()
     plan["metadata"]["milestones"][0]["rules"] = [[{"rule": "case-entered", "id": "r3"}]]
-    bad(run(tmp_path, plan), "none is recorded when Review finishes")
+    bad(run(tmp_path, plan), "none is recorded only when Review finishes")
 
 
 def test_case_milestone_on_stage_exited_fails(tmp_path):
@@ -134,18 +134,18 @@ def test_case_milestone_on_stage_exited_fails(tmp_path):
     plan["metadata"]["milestones"][0]["rules"] = [
         [{"rule": "selected-stage-exited", "id": "r4", "selectedStageIds": [REVIEW_ID]}]
     ]
-    bad(run(tmp_path, plan), "none is recorded when Review finishes")
+    bad(run(tmp_path, plan), "none is recorded only when Review finishes")
 
 
 def test_milestone_with_no_rules_fails(tmp_path):
     plan = case_milestone_plan()
     plan["metadata"]["milestones"][0]["rules"] = []
-    bad(run(tmp_path, plan), "none is recorded when Review finishes")
+    bad(run(tmp_path, plan), "none is recorded only when Review finishes")
 
 
 def test_stage_milestone_on_foreign_task_fails(tmp_path):
     bad(run(tmp_path, stage_milestone_plan({"rule": "selected-tasks-completed", "selectedTasksIds": ["t8Kp3mRxN2"]})),
-        "none is recorded when Review finishes")
+        "none is recorded only when Review finishes")
 
 
 def test_four_stages_fails(tmp_path):
@@ -154,14 +154,108 @@ def test_four_stages_fails(tmp_path):
     extra["id"] = "Stage_Extra1"
     extra["data"]["label"] = "Payout"
     plan["nodes"].append(extra)
-    bad(run(tmp_path, plan), "expected 3 stages")
+    bad(run(tmp_path, plan), "expected exactly the stages")
 
 
 def test_stage_milestone_mixing_review_and_other_task_fails(tmp_path):
     bad(run(tmp_path, stage_milestone_plan({"rule": "selected-tasks-completed", "selectedTasksIds": [REVIEW_TASK_ID, "tXp9Kq3Lsm"]})),
-        "none is recorded when Review finishes")
+        "none is recorded only when Review finishes")
 
 
 def test_stage_milestone_with_empty_task_list_fails(tmp_path):
     bad(run(tmp_path, stage_milestone_plan({"rule": "selected-tasks-completed", "selectedTasksIds": []})),
-        "none is recorded when Review finishes")
+        "none is recorded only when Review finishes")
+
+
+# --- review round 1 counterexamples -----------------------------------------------------
+
+def test_case_milestone_with_case_entered_alternative_fails(tmp_path):
+    """One OR group tied to Review and one on case-entered records at case start."""
+    plan = case_milestone_plan()
+    plan["metadata"]["milestones"][0]["rules"].append([{"rule": "case-entered", "id": "r5"}])
+    bad(run(tmp_path, plan), "none is recorded only when Review finishes")
+
+
+def test_stage_milestone_with_other_alternative_fails(tmp_path):
+    plan = stage_milestone_plan()
+    stage(plan, "Review")["data"]["milestones"][0]["rules"].append(
+        [{"rule": "task-exited", "id": "r6", "selectedTasksIds": [REVIEW_TASK_ID]}]
+    )
+    bad(run(tmp_path, plan), "none is recorded only when Review finishes")
+
+
+def add_second_required_review_task(plan, task_id="tQn7tBz9Zx"):
+    tasks = stage(plan, "Review")["data"]["tasks"]
+    lane = tasks[0] if isinstance(tasks[0], list) else tasks
+    second = copy.deepcopy(lane[0])
+    second.update(id=task_id, elementId=f"{REVIEW_ID}-{task_id}", displayName="Second Check", isRequired=True)
+    lane.append(second)
+    return task_id
+
+
+def test_stage_milestone_on_one_of_two_required_tasks_fails(tmp_path):
+    plan = stage_milestone_plan()
+    add_second_required_review_task(plan)
+    bad(run(tmp_path, plan), "none is recorded only when Review finishes")
+
+
+def test_stage_milestone_on_all_required_tasks_passes(tmp_path):
+    plan = stage_milestone_plan()
+    second = add_second_required_review_task(plan)
+    stage(plan, "Review")["data"]["milestones"][0]["rules"][0][0]["selectedTasksIds"].append(second)
+    ok(run(tmp_path, plan))
+
+
+def test_stage_milestone_on_element_id_fails(tmp_path):
+    """The host matches selectedTasksIds against task.id only."""
+    bad(run(tmp_path, stage_milestone_plan({"rule": "selected-tasks-completed", "selectedTasksIds": [f"{REVIEW_ID}-{REVIEW_TASK_ID}"]})),
+        "none is recorded only when Review finishes")
+
+
+def test_gate_also_waits_on_milestone_recorded_after_decision_fails(tmp_path):
+    plan = case_milestone_plan()
+    plan["metadata"]["milestones"].append(
+        milestone({"rule": "selected-stage-completed", "selectedStageIds": ["Stage_Vw2hJc"]}, mid="cDone", name="Decided")
+    )
+    stage(plan, "Decision")["data"]["entryConditions"][0]["rules"][0].append(
+        {"rule": "milestones-recorded", "id": "Rule_Circ01", "selectedMilestoneIds": ["cDone"]}
+    )
+    bad(run(tmp_path, plan), "Decision can never start")
+
+
+def test_gate_also_waits_on_decision_stage_milestone_fails(tmp_path):
+    plan = case_milestone_plan()
+    stage(plan, "Decision")["data"]["milestones"] = [
+        milestone({"rule": "selected-tasks-completed", "selectedTasksIds": ["tXp9Kq3Lsm"]}, mid="sDec", name="Paid")
+    ]
+    gate(plan, MS_ID, "sDec")
+    bad(run(tmp_path, plan), "Decision can never start")
+
+
+def test_gate_also_waits_on_required_stages_completed_fails(tmp_path):
+    plan = case_milestone_plan()
+    plan["metadata"]["milestones"].append(
+        milestone({"rule": "required-stages-completed"}, mid="cAll", name="All Done")
+    )
+    gate(plan, MS_ID, "cAll")
+    bad(run(tmp_path, plan), "Decision can never start")
+
+
+def test_gate_also_waits_on_earlier_milestone_passes(tmp_path):
+    plan = case_milestone_plan()
+    plan["metadata"]["milestones"].append(
+        milestone({"rule": "selected-stage-completed", "selectedStageIds": ["Stage_Kp3mRx"]}, mid="cIn", name="Intake Done")
+    )
+    gate(plan, MS_ID, "cIn")
+    ok(run(tmp_path, plan))
+
+
+def test_gate_on_undeclared_milestone_fails(tmp_path):
+    plan = gate(case_milestone_plan(), MS_ID, "cGhost")
+    bad(run(tmp_path, plan), "does not declare")
+
+
+def test_renamed_stage_fails(tmp_path):
+    plan = case_milestone_plan()
+    stage(plan, "Intake")["data"]["label"] = "Archive"
+    bad(run(tmp_path, plan), "expected exactly the stages")
