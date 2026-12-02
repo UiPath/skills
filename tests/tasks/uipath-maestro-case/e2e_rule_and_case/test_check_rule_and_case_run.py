@@ -55,10 +55,12 @@ def test_a_literal_default_fails() -> None:
         run_check(plan)
 
 
-def test_a_literal_output_source_fails() -> None:
-    plan = copy.deepcopy(PLAN)
-    next(o for o in _rule_task(plan)["data"]["outputs"] if o["var"] == "team")["source"] = '="Specialist"'
-    with pytest.raises(SystemExit, match="sets team from the rule's result"):
+def test_a_later_task_overwriting_the_variable_fails() -> None:
+    # The rule task maps severity from the team decision; another task then writes the literal High.
+    plan = _set(copy.deepcopy(PLAN), "outputs", "severity", "=team.team")
+    other = next(t for n in plan["nodes"] for lane in n["data"].get("tasks") or [] for t in lane if t["id"] != RULE_TASK)
+    other.setdefault("data", {}).setdefault("outputs", []).append({"var": "severity", "source": '="High"'})
+    with pytest.raises(SystemExit, match="severity is also written by"):
         run_check(plan)
 
 
@@ -75,9 +77,13 @@ def test_an_input_not_mapped_from_its_case_variable_fails(name: str, value: str)
         run_check(_set(copy.deepcopy(PLAN), "inputs", name, value))
 
 
-@pytest.mark.parametrize("source", ["=vars.team", '="Specialist"', "='Specialist'"])
-def test_an_output_from_the_wrong_source_fails(source: str) -> None:
-    with pytest.raises(SystemExit, match="sets team from the rule's result"):
+@pytest.mark.parametrize("source, message", [
+    ('="Specialist"', "whatever the rule answers"), ("='Specialist'", "whatever the rule answers"),
+    ("=vars.team", "team is written by '=vars.team'"), ("Specialist", "team is written by 'Specialist'"),
+    ("=severity.severity", "team is written by '=severity.severity'"),
+    ("=vgzFT7sWr.team.team", "team is written by")])
+def test_an_output_from_the_wrong_source_fails(source: str, message: str) -> None:
+    with pytest.raises(SystemExit, match=message):
         run_check(_set(copy.deepcopy(PLAN), "outputs", "team", source))
 
 
@@ -96,16 +102,17 @@ def test_a_mixed_case_decision_name_passes() -> None:
     assert run_check(plan, variables_all) == "Classify Claim"
 
 
-def test_a_whole_decision_source_that_set_the_value_passes() -> None:
-    # SKILL.md teaches `=<Field>` for a business rule; the run, not the path shape, decides.
-    assert run_check(_set(copy.deepcopy(PLAN), "outputs", "severity", "=severity")) == "Classify Claim"
+def test_a_whole_decision_source_fails() -> None:
+    # `=severity` is the decision object {severity: High}, not the answer High.
+    with pytest.raises(SystemExit, match="severity is written by '=severity'"):
+        run_check(_set(copy.deepcopy(PLAN), "outputs", "severity", "=severity"))
 
 
 def test_a_variable_the_run_left_wrong_fails() -> None:
     variables_all = copy.deepcopy(EVIDENCE["variables_all"])
     next(b for b in variables_all["Data"]["Variables"] if b["ParentElementId"] is None)["Globals"]["severity"] = {
         "severity": "High"}
-    with pytest.raises(SystemExit, match="severity is .* after the run.*output sources"):
+    with pytest.raises(SystemExit, match="severity is .* after the run.*written by"):
         run_check(_set(copy.deepcopy(PLAN), "outputs", "severity", "=severity"), variables_all)
 
 
@@ -119,7 +126,7 @@ def test_a_rule_task_that_did_not_answer_fails() -> None:
         for element in block.get("Elements") or []:
             if element["ElementId"] == RULE_TASK:
                 element["Outputs"]["team"] = {"team": "Standard"}
-    with pytest.raises(SystemExit, match="run outputs do not hold 'Specialist'"):
+    with pytest.raises(SystemExit, match="team is written by '=team.team', which gives 'Standard'"):
         run_check(variables_all=variables_all)
 
 
@@ -148,20 +155,19 @@ if "AClaimRulesSolution" in sys.argv[3]:
     sys.exit("graded the stray scaffold")
 key = f"{inputs['claimAmount']}|{inputs['policyTier']}"
 severity, team = answers[key]
-column = os.environ.get("SEVERITY_COLUMN", "severity")
+(sd, sc), (td, tc) = json.loads(os.environ["SHAPE"])
 print(json.dumps({"Result": "Success", "Data": {"finalStatus": "Completed", "result": {"decisions": [
-    {"decisionName": column, "outputs": {column: severity}},
-    {"decisionName": "team", "outputs": {"team": team}}]}}}))
+    {"decisionName": sd, "outputs": {sc: severity}}, {"decisionName": td, "outputs": {tc: team}}]}}}))
 """
 
 
-def run_rule_mode(tmp_path: Path, answers: dict, stray: bool = False,
-                  severity_column: str = "severity") -> subprocess.CompletedProcess[str]:
+def run_rule_mode(tmp_path: Path, answers: dict, stray: bool = False, plan: dict = PLAN,
+                  shape: tuple = (("severity", "severity"), ("team", "team"))) -> subprocess.CompletedProcess[str]:
     project = tmp_path / "ClaimsDesk" / "ClaimRules"
     project.mkdir(parents=True)
     (project / "project.uiproj").write_text('{"ProjectType": "BusinessRules", "Name": "ClaimRules"}')
     (tmp_path / "ClaimsDesk" / "ClaimsDesk").mkdir()
-    (tmp_path / "ClaimsDesk" / "ClaimsDesk" / "caseplan.case").write_text(json.dumps(PLAN))
+    (tmp_path / "ClaimsDesk" / "ClaimsDesk" / "caseplan.case").write_text(json.dumps(plan))
     if stray:
         # A scaffold left by `uip rules init` outside the solution; sorts before ClaimsDesk.
         (tmp_path / "AClaimRulesSolution" / "ClaimRules").mkdir(parents=True)
@@ -172,14 +178,14 @@ def run_rule_mode(tmp_path: Path, answers: dict, stray: bool = False,
     (bin_dir / "uip").write_text(STUB)
     (bin_dir / "uip").chmod(stat.S_IRWXU)
     env = dict(os.environ, PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}", ANSWERS=json.dumps(answers),
-               SEVERITY_COLUMN=severity_column)
+               SHAPE=json.dumps(shape))
     completed = subprocess.run([sys.executable, str(HERE / "check_rule_and_case_run.py"), "rule"], cwd=tmp_path,
                                env=env, capture_output=True, text=True, check=False)
     completed.stdout += completed.stderr
     return completed
 
 
-POLICY = {"15000|Gold": ["High", "Specialist"], "1000|Gold": ["Medium", "Fast track"], "999.99|Gold": ["Low", "Standard"],
+POLICY = {"1000|Gold": ["Medium", "Fast track"], "999.99|Gold": ["Low", "Standard"],
           "5000|Silver": ["Medium", "Standard"], "10000|Silver": ["High", "Specialist"]}
 
 
@@ -190,17 +196,17 @@ def test_a_rule_following_the_policy_passes(tmp_path: Path) -> None:
 
 def test_a_rule_that_always_answers_specialist_fails(tmp_path: Path) -> None:
     result = run_rule_mode(tmp_path, {k: ["High", "Specialist"] for k in POLICY})
-    assert result.returncode != 0 and "expected 'Medium'" in result.stdout, result.stdout
+    assert result.returncode != 0 and "not 'Medium'" in result.stdout, result.stdout
 
 
 def test_a_rule_giving_every_medium_claim_fast_track_fails(tmp_path: Path) -> None:
     result = run_rule_mode(tmp_path, {**POLICY, "5000|Silver": ["Medium", "Fast track"]})
-    assert result.returncode != 0 and "expected 'Standard'" in result.stdout, result.stdout
+    assert result.returncode != 0 and "not 'Standard'" in result.stdout, result.stdout
 
 
 def test_a_rule_with_high_above_10000_fails(tmp_path: Path) -> None:
     result = run_rule_mode(tmp_path, {**POLICY, "10000|Silver": ["Medium", "Standard"]})
-    assert result.returncode != 0 and "expected 'High'" in result.stdout, result.stdout
+    assert result.returncode != 0 and "not 'High'" in result.stdout, result.stdout
 
 
 def test_the_rule_in_the_cases_solution_is_graded_not_a_stray_scaffold(tmp_path: Path) -> None:
@@ -208,11 +214,18 @@ def test_the_rule_in_the_cases_solution_is_graded_not_a_stray_scaffold(tmp_path:
     assert result.returncode == 0, result.stdout
 
 
-def test_a_rule_with_a_mixed_case_column_passes(tmp_path: Path) -> None:
-    result = run_rule_mode(tmp_path, POLICY, severity_column="Severity")
+SHARED_COLUMN = (("Severity", "value"), ("Team", "value"))
+
+
+def _mapped(severity: str, team: str) -> dict:
+    return _set(_set(copy.deepcopy(PLAN), "outputs", "severity", severity), "outputs", "team", team)
+
+
+def test_two_decisions_sharing_a_column_name_pass(tmp_path: Path) -> None:
+    result = run_rule_mode(tmp_path, POLICY, plan=_mapped("=Severity.value", "=Team.value"), shape=SHARED_COLUMN)
     assert result.returncode == 0, result.stdout
 
 
-def test_a_rule_that_does_not_answer_the_defaults_fails(tmp_path: Path) -> None:
-    result = run_rule_mode(tmp_path, {**POLICY, "15000|Gold": ["Medium", "Specialist"]})
-    assert result.returncode != 0 and "must answer severity 'High'" in result.stdout, result.stdout
+def test_swapped_decisions_fail(tmp_path: Path) -> None:
+    result = run_rule_mode(tmp_path, POLICY, plan=_mapped("=Team.value", "=Severity.value"), shape=SHARED_COLUMN)
+    assert result.returncode != 0 and "severity is written by '=Team.value'" in result.stdout, result.stdout

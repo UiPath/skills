@@ -110,3 +110,12 @@ def test_gate_on_the_stored_team_decision_passes(tmp_path: Path) -> None:
     result = run(tmp_path, [('"source": "=team.team"', '"source": "=team"'),
                             ('=js:vars.team === \\"Specialist\\"', '=js:vars.team.team === \\"Specialist\\"')])
     assert result.returncode == 0, result.stdout
+
+
+def test_inputs_read_by_an_id_that_differs_from_the_name_pass(tmp_path: Path) -> None:
+    # claimAmount is declared with id vAmount; the task reads it by id and the gate tests it by id too.
+    result = run(tmp_path, [('"id": "claimAmount",\n        "name": "claimAmount",\n        "type": "double",',
+                             '"id": "vAmount",\n        "name": "claimAmount",\n        "type": "double",\n        "default": 0,'),
+                            ('"value": "=vars.claimAmount"', '"value": "=vars.vAmount"'),
+                            ('=js:vars.team === \\"Specialist\\"', '=js:vars.team === \\"Specialist\\" && vars.vAmount >= 10000')])
+    assert result.returncode == 0, result.stdout

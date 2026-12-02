@@ -17,11 +17,8 @@ Lifecycle warnings `uip maestro case validate` reports are the Case suite's to g
 
 from __future__ import annotations
 
-import json
 import os
 import re
-import shutil
-import subprocess
 import sys
 from pathlib import Path
 
@@ -35,6 +32,7 @@ from _shared.case_check import (  # noqa: E402
     selected_stage_ids,
 )
 from _shared.case_run_evidence import fail  # noqa: E402
+from _shared.js_eval import expression, js_eval  # noqa: E402
 
 RULE = "ClaimRules"
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "ClaimsTriage" / RULE
@@ -73,47 +71,13 @@ CLAIMS = [
     ({"claimAmount": 500, "policyTier": "Silver"}, {"severity": {"severity": "Low"}, "team": {"team": "Standard"}}),
 ]
 CASE_START, RULE_STAGE_DONE = "case start", "rule stage done"
-# Same pattern as uipath-maestro-flow/brownfield/check_brownfield_edit.py: `node -e` over a JSON
-# scope; vm with a timeout, so an agent-written loop cannot hang the grader.
-JS_BATCH = """
-const vm = require('vm');
-const items = JSON.parse(require('fs').readFileSync(0, 'utf8'));
-process.stdout.write(JSON.stringify(items.map(([expr, scope]) => {
-  try {
-    const value = vm.runInNewContext('(' + expr + ')', scope, {timeout: 500});
-    return {value: value === undefined ? null : value};
-  } catch (e) { return {error: String((e && e.message) || e)}; }
-})));
-"""
-
-
-def js_eval(items: list[tuple[str, dict]]) -> list[dict]:
-    if not items:
-        return []
-    if shutil.which("node") is None:
-        fail("node is not on PATH; the case's expressions cannot be evaluated")
-    try:
-        proc = subprocess.run(["node", "-e", JS_BATCH], input=json.dumps(items), capture_output=True, text=True,
-                              timeout=60)
-    except subprocess.TimeoutExpired:
-        fail("evaluating the case's expressions timed out")
-    if proc.returncode:
-        fail(f"node failed evaluating the case's expressions: {proc.stderr[-400:]}")
-    return json.loads(proc.stdout)
-
-
-def expression(text: object) -> str | None:
-    """The JS in a `=js:` or `=` value, or None for a literal."""
-    text = str(text or "").strip()
-    if text.startswith("=js:"):
-        return text[4:]
-    return text[1:] if text.startswith("=") else None
 
 
 def case_scopes(plan: dict, task: dict) -> tuple[dict, list[dict]]:
-    """`vars` at case start (declared defaults and the claim's inputs) and after the rule task, per claim.
+    """`vars` at case start (declared defaults) and after the rule task, per claim.
 
-    Each variable is keyed by id and by name, so a condition reading either resolves.
+    The claim's values go into the variables the task's inputs read (`=vars.<id or name>`), by id;
+    then each variable is also keyed by name, so a condition reading either resolves.
     """
     declared = [v for group in get_variables(plan).values() for v in group or [] if v.get("id")]
     names = {str(v["id"]): str(v.get("name") or v["id"]) for v in declared}
@@ -128,12 +92,15 @@ def case_scopes(plan: dict, task: dict) -> tuple[dict, list[dict]]:
         except ValueError:
             return raw
     start = {str(v["id"]): default(v) for v in declared}
+    ids = {**{n: i for i, n in names.items()}, **{i: i for i in names}}
+    fed = {str(i.get("name")): ids.get(bare(i.get("value")).removeprefix("vars."))
+           for i in (task.get("data") or {}).get("inputs") or []}
     rows = [(str(o.get("var")), expression(o.get("source")), o.get("source"))
             for o in (task.get("data") or {}).get("outputs") or [] if o.get("var")]
     values = iter(js_eval([(js, {**result, "Error": None}) for _, result in CLAIMS for _, js, _ in rows if js is not None]))
     after = []
     for inputs, _ in CLAIMS:
-        scope = {**start, **{k: v for k, v in inputs.items()}}
+        scope = {**start, **{fed[k]: v for k, v in inputs.items() if fed.get(k)}}
         for var, js, literal in rows:
             outcome = next(values) if js is not None else {"value": literal}
             scope[var] = outcome.get("value")
