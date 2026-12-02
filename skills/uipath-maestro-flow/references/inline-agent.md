@@ -25,6 +25,8 @@ Define an autonomous agent with optional resources.
 
 `returns` is the typed answer contract: prompts must make the requested decision explicit and describe every field ("Return a result conforming to the output schema. `<field>`: `<how to fill it>`.") and must not request JSON text, which makes the model pack its whole answer into one string field. Select a tenant-available model; run `uip agent model list`. Static checks validate wiring and output shape, not semantic quality.
 
+An agent whose inputs contradict its prompt may raise an error instead of answering; the node then faults with `AGENT_RUNTIME.TERMINATION_LLM_RAISED_ERROR` (`[170002] Failure in the Orchestrator Job`), often on some runs only. When the flow overrides an upstream agent's recommendation, pass the flow's final decision to the downstream agent as an input and state in its prompt that this decision supersedes the upstream text.
+
 ## Context grounding
 
 Context signature: `{ name, id, folderPath?, folderKey?, query?, retrievalMode?, resultCount?, threshold?, fileExtension? }`.

@@ -184,6 +184,8 @@ Use the operation-specific route, not the provider's REST route (`/rest/api/2/is
 
 For a generic record verb (`Create Record`, `Delete Record`), the catalog row's `N/A` is not the answer: obtain `objectName` from `uip is resources list <key> --connection-id <id> --output json`; use the catalog Integration Service method, not the HTTP verb: `GETBYID` (single Retrieve), `GET` (list), `POST` to create, `PATCH`/`PUT` to update, or `DELETE`; obtain `path` from `uip is resources describe <key> <object> --operation <Verb> --connection-id <id> --output json`.
 
+Set context `operation` from the describe's `Operation.Name`: `Create` (insert), `Retrieve` (get), `Update`, `Delete`, or `List`; do not copy the activity catalog `Name` (`InsertRecord`, `GetRecord`, `ListAllRecords`).
+
 ## 5. Data Fabric is not this
 
 Data Fabric records/files use `.dataService(id, { entity, connection, folder, op, … })`, one of eight operations. A folder entity is `entity: { name, folder: '<folder path>' }`; once `check`'s `prepare` records its keys, it writes the connector's `_V3` operation: `create`, `update`, `get`, `query` as V2 Studio Web tasks, `delete` as V1; see [the folder-entity rule](bpmn-runtime.md#connectors-and-bindings) for these and the other V1 cases. The library has one Data Service operation, so `.connector()` cannot author the rest, and hand-filled `.activity()` gets object, parameter targets, and folder binding wrong in ways `validate` does not report. See [Connections and bindings](bpmn-runtime.md#connectors-and-bindings) and `examples/ContractRegistry.bpmn.ts`.

@@ -32,7 +32,7 @@ sandbox:
       mount_point: _setup
 
 pre_run:
-  - command: 'python3 "_setup/preflight_connections.py" uipath-microsoft-outlook365 uipath-salesforce-slack'
+  - command: 'python3 "_setup/preflight_connections.py" uipath-microsoft-outlook365 uipath-salesforce-slack uipath-atlassian-jira'
     timeout: 120
 
 # No initial_prompt — the simulator generates turn 1 from its persona + goal.
@@ -76,6 +76,12 @@ simulation:
         allow-list). Say "you decide, use your best judgment."
       - You do not require the project to execute before signing off (there is no
         live mailbox to test against).
+      - Tickets go in Jira. If asked which ticketing system, say "Jira, we
+        already have it connected in UiPath." Never name any other ticketing tool.
+      - If asked which mailbox or account to use, say "use the Outlook and Slack
+        connections already set up in UiPath." Never invent an email address,
+        mailbox, workspace or account name.
+    Anything else not covered here: say "you decide, use your best judgment."
 
   constraints:
     - "Never paste or read code. If shown code, say 'I trust you, just make it work.'"
