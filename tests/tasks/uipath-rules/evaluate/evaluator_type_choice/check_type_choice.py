@@ -14,10 +14,8 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "_shared"))
 
-from rules_check import (  # noqa: E402
-    check_data_points, check_exact_match_only, check_scored_by_exact_match, decision_of, fail,
-    find_eval_set, find_project, load_rule, table_of,
-)
+from graph_check import check_eval_set  # noqa: E402
+from rules_check import check_exact_match_only, decision_of, fail, find_project, load_rule  # noqa: E402
 
 EVALUATOR = "band-judge"
 SET_NAME = "Band checks"
@@ -43,22 +41,12 @@ def check_evaluator() -> None:
 
 def check_set() -> None:
     project = find_project()
-    root = load_rule(project)[1]
-    eval_set = find_eval_set(project, SET_NAME)
-    refs = check_scored_by_exact_match(project, eval_set)
+    _, refs = check_eval_set(project, load_rule(project)[1], SET_NAME, CASES)
     if refs != [band_judge(project).get("id")]:
         fail(f"{SET_NAME} links {refs}, expected only {EVALUATOR}")
-    check_data_points(eval_set, table_of(root), decision_of(root).get("name"), refs)
-    inputs = [point.get("inputs") for point in eval_set.get("evaluations") or []]
-    absent = [case for case in CASES if case not in inputs]
-    if absent:
-        fail(f"no data point has the inputs {absent}")
     print(f"OK: {SET_NAME} links only {EVALUATOR} and its data points match the rule")
 
 
 if __name__ == "__main__":
-    modes = {"evaluator": check_evaluator, "set": check_set}
     mode = sys.argv[1] if len(sys.argv) > 1 else ""
-    if mode not in modes:
-        fail(f"usage: check_type_choice.py {'|'.join(modes)}")
-    modes[mode]()
+    {"evaluator": check_evaluator, "set": check_set}.get(mode, lambda: fail("mode: evaluator | set"))()

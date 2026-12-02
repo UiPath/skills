@@ -6,6 +6,7 @@ positions. A regression here passes a wrong graph or fails a right one in
 every task that imports it.
 """
 
+import json
 import shutil
 import sys
 import xml.etree.ElementTree as ET
@@ -819,3 +820,66 @@ class TestGraphDataPoints:
             gc.check_graph_data_points(
                 graph_set([("a", inputs, {"risk": {"riskBand": "Medium"}, "rate": {"interestRate": 8}})]),
                 fixture_root(), ["exact-1"])
+
+    def test_a_number_never_stands_in_for_a_boolean(self):
+        # Python holds True == 1; exact match on the engine's JSON does not.
+        root = ET.fromstring(f'''<definitions xmlns="{rc.DMN_NS}">
+          <inputData id="i" name="days"><variable name="days" typeRef="number"/></inputData>
+          <decision id="d" name="returnable"><informationRequirement><requiredInput href="#i"/></informationRequirement>
+            <decisionTable id="t" hitPolicy="FIRST"><input id="c"><inputExpression typeRef="number"><text>days</text></inputExpression></input>
+              <output id="o" name="ok" typeRef="boolean"/>
+              <rule id="r"><inputEntry><text>-</text></inputEntry><outputEntry><text>true</text></outputEntry></rule>
+            </decisionTable></decision></definitions>''')
+        gc.check_graph_data_points(graph_set([("a", {"days": 1}, {"returnable": {"ok": True}})]), root, ["exact-1"])
+        with pytest.raises(SystemExit):
+            gc.check_graph_data_points(graph_set([("a", {"days": 1}, {"returnable": {"ok": 1}})]), root, ["exact-1"])
+
+
+def one_table(output: str, cell: str, column: str = "income") -> ET.Element:
+    return ET.fromstring(f'''<definitions xmlns="{rc.DMN_NS}">
+      <inputData id="i" name="income"><variable name="income" typeRef="number"/></inputData>
+      <decision id="d" name="band"><informationRequirement><requiredInput href="#i"/></informationRequirement>
+        <decisionTable id="t" hitPolicy="FIRST"><input id="c"><inputExpression typeRef="number"><text>{column}</text></inputExpression></input>
+          <output id="o" {output} typeRef="string"/>
+          <rule id="r"><inputEntry><text>-</text></inputEntry><outputEntry><text>{cell}</text></outputEntry></rule>
+        </decisionTable></decision></definitions>''')
+
+
+class TestWhatTheGuideTellsAgentsToWrite:
+    """Correct data points the Evaluate Guide asks for, which the graders must not fail."""
+
+    def test_an_unnamed_output_is_keyed_by_the_decision_twice(self):
+        root = one_table("", '"Low"')
+        gc.check_graph_data_points(graph_set([("a", {"income": 1}, {"band": {"band": "Low"}})]), root, ["exact-1"])
+        with pytest.raises(SystemExit):
+            gc.check_graph_data_points(graph_set([("a", {"income": 1}, {"band": {"band": "High"}})]), root, ["exact-1"])
+
+    def test_a_call_cell_is_left_to_the_engine(self):
+        root = one_table('name="fee"', "feeModel(income)")
+        gc.check_graph_data_points(graph_set([("a", {"income": 1}, {"band": {"fee": "5"}})]), root, ["exact-1"])
+
+    def test_an_expression_column_is_left_to_the_engine(self):
+        root = one_table('name="fee"', '"x"', column="income / 12")
+        gc.check_graph_data_points(graph_set([("a", {"income": 1}, {"band": {"fee": "y"}})]), root, ["exact-1"])
+
+    def test_an_unknown_name_still_fails(self):
+        with pytest.raises(SystemExit):
+            gc.evaluate_graph(one_table('name="fee"', '"x"', column="salary"), {"income": 1})
+
+
+class TestCheckEvalSet:
+    def test_a_requested_case_without_a_data_point_fails(self, tmp_path):
+        project = tmp_path / "LoanRules"
+        shutil.copytree(FIXTURE, project)
+        root = rc.load_graph(project)[1]
+        evals = project / "evals" / "rule"
+        (evals / "evaluators").mkdir(parents=True)
+        (evals / "eval-sets").mkdir()
+        (evals / "evaluators" / "e.json").write_text(json.dumps(
+            {"id": "exact-1", "name": "exact", "evaluatorTypeId": rc.EXACT_MATCH}), encoding="utf-8")
+        (evals / "eval-sets" / "s.json").write_text(json.dumps(graph_set(
+            [("a", LOAN, {"risk": {"riskBand": "Medium"}, "rate": {"interestRate": 9}})])), encoding="utf-8")
+        eval_set, refs = gc.check_eval_set(project, root, "Loans", [LOAN])
+        assert refs == ["exact-1"] and eval_set["name"] == "Loans"
+        with pytest.raises(SystemExit):
+            gc.check_eval_set(project, root, "Loans", [{**LOAN, "loanAmount": 1}])

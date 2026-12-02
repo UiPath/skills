@@ -1,25 +1,31 @@
+# DISABLED (2026-12-02): Business Rules eval runs do not complete on the eval tenant yet.
+# UiPath/cli#6330 reports every data point `workloadFailed` on alpha ("Invalid or missing
+# token"), and production answering `unrecognized type discriminator id 'BusinessRules'` until
+# the Agents runtime ships BusinessRules evals. Re-enable (rename back to eval_run.yaml) once a
+# run of the set completes there.
 task_id: skill-rules-e2e-eval-run
 description: >
   Agent writes an evaluation set for an existing credit-risk Business Rules
   project and runs it on a tenant with Business Rules enabled through
   `uip rules eval runs start`, with the upload approved in the prompt. Grades
-  the set's data points against the rule and its boundaries, the agent's run,
-  and a run the grader starts itself, which must complete with every data
-  point scored in full.
+  the set's data points against the rule and its boundaries, and the agent's
+  own run, read back with `runs list`, `status` and `results`, which must
+  complete with every data point scored in full.
 tags: [uipath-rules, e2e, "mode:operate", "lifecycle:setup", "feature:eval", "outcome-graded"]
 
 sandbox:
   python: {}
   template_sources:
     - type: template_dir
-      path: fixtures
+      path: ../../edit/templates/initial_table/RiskRulesSolution/RiskRules
+      mount_point: RiskRules
     - type: template_dir
       path: ../../_setup
       mount_point: _setup
 
 run_limits:
-  # 1800 turn + 1500 for the engine grade + 300 margin. At 2400 an agent that used its
-  # whole turn was killed partway through grading, which reads as a failure.
+  # 1800 turn + up to 1200 for the run grader (it waits up to 600 s for the agent's run to
+  # finish) + margin, so an agent that used its whole turn is not killed mid-grade.
   task_timeout: 3600
   turn_timeout: 1800
 
@@ -53,7 +59,7 @@ initial_prompt: |
 success_criteria:
   - type: run_command
     description: "Policy expects what the rule returns and covers the boundaries"
-    command: "python3 $REFERENCE_DIR/e2e/eval_run/check_eval_run.py set"
+    command: "python3 $REFERENCE_DIR/evaluate/eval_run/check_eval_run.py set"
     timeout: 30
     expected_exit_code: 0
     weight: 2.0
@@ -67,10 +73,18 @@ success_criteria:
     weight: 1.5
     pass_threshold: 1.0
 
+  - type: command_executed
+    description: "Advisory: agent read the run back with rules eval runs results or status (--wait already returns the results)"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+rules\s+eval\s+runs?\s+(results|status)\b(?![^\n;&|]*\s(--help|-h)\b)'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 0
+
   - type: run_command
-    description: "A run of Policy completes and every data point scores in full"
-    command: "python3 $REFERENCE_DIR/e2e/eval_run/check_eval_run.py run"
-    timeout: 1500
+    description: "The agent's run of Policy completes and every data point scores in full"
+    command: "python3 $REFERENCE_DIR/evaluate/eval_run/check_eval_run.py run"
+    timeout: 1200
     expected_exit_code: 0
     weight: 5.0
     pass_threshold: 1.0

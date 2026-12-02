@@ -13,10 +13,8 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "_shared"))
 
-from rules_check import (  # noqa: E402
-    check_data_points, check_exact_match_only, check_scored_by_exact_match, data_point_inputs, decision_of, fail,
-    find_eval_set, find_project, load_rule, table_of,
-)
+from graph_check import check_eval_set  # noqa: E402
+from rules_check import find_project, load_rule  # noqa: E402
 
 SET_NAME = "Smoke"
 CASES = [
@@ -27,12 +25,5 @@ CASES = [
 
 if __name__ == "__main__":
     project = find_project()
-    root = load_rule(project)[1]
-    check_exact_match_only(project)
-    eval_set = find_eval_set(project, SET_NAME)
-    refs = check_scored_by_exact_match(project, eval_set)
-    check_data_points(eval_set, table_of(root), decision_of(root).get("name"), refs)
-    absent = [case for case in CASES if case not in data_point_inputs(eval_set)]
-    if absent:
-        fail(f"no data point has the inputs {absent}")
+    check_eval_set(project, load_rule(project)[1], SET_NAME, CASES)
     print(f"OK: {SET_NAME} covers all {len(CASES)} cases and matches the rule")

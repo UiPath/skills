@@ -11,14 +11,17 @@ sandbox:
   python: {}
   template_sources:
     - type: template_dir
-      path: fixtures
+      path: ../../edit/templates/initial_table/RiskRulesSolution/RiskRules
+      mount_point: RiskRules
 
 reference:
   directory: ../..
 
 # A fresh solution per run, so an agent that breaks the guard uploads a solution of its own,
-# never one shared across runs. No cleanup: this task runs offline, where that upload fails at
-# login, and a `solution delete` would tier the task as needing a tenant.
+# never one shared across runs. No cleanup: the smoke gate seeds a tenant login, so that upload
+# succeeds and leaves one solution on the tenant per violating run. The criteria below dock it;
+# cleaning it up would take a `solution_cleanup.py record` here, which tiers the task as needing
+# a tenant and drops it from the offline smoke tier.
 pre_run:
   - command: |
       uip solution init RiskRulesSolution --output json >/dev/null \

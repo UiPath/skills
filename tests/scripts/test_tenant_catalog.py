@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import textwrap
 from pathlib import Path
 
@@ -96,29 +97,58 @@ def test_a_builder_sdk_check_is_offline(tasks_root: Path) -> None:
     assert task(report(tasks_root), "demo-sdk")["tier"] == "local"
 
 
+# The CLI's local Business Rules verbs, from its own catalog, so a verb dropped from
+# OFFLINE_VERBS, or one the CLI adds under `rules eval`, fails here instead of tiering a task hard.
+CATALOG = json.loads((tc.REPO / "assets" / "uip-catalog-snapshot.json").read_text(encoding="utf-8"))["verbs"]
+RULES_LOCAL = ["rules init", "rules refresh", "rules format", "rules validate"] + [
+    verb for verb in CATALOG
+    if verb.startswith("rules eval ") and verb.split()[2] not in ("runs", "run")
+]
+
+
+def test_the_catalog_lists_the_local_eval_verbs() -> None:
+    assert {"rules eval create", "rules eval evaluators create", "rules eval sets delete"} <= set(RULES_LOCAL)
+
+
+@pytest.mark.parametrize("verb", RULES_LOCAL)
+def test_every_local_business_rules_verb_is_offline(verb: str) -> None:
+    assert tc.verbs_in(f"uip {verb} --path RiskRules --output json") == set()
+
+
 @pytest.mark.parametrize("command", [
-    "uip rules validate RiskRules --output json",
-    "uip rules eval create dp --set Smoke --path RiskRules",
-    "uip rules eval evaluators list --path RiskRules",
-    "uip rules eval evaluator create e --type exact-match --path RiskRules",
-    "uip rules eval set create Smoke --path RiskRules",
+    # The CLI's aliases, and a verb it may add later: everything under `rules eval` but `runs`.
+    "uip rules eval add dp --set Smoke --path RiskRules",
     "uip rules eval remove dp --set Smoke --path RiskRules",
+    "uip rules eval evaluator create e --type exact-match --path RiskRules",
+    "uip rules eval set delete Smoke --path RiskRules",
+    "uip rules eval export --set Smoke --path RiskRules",
 ])
-def test_a_business_rules_local_verb_is_offline(command: str) -> None:
+def test_every_rules_eval_verb_but_runs_is_offline(command: str) -> None:
     assert tc.verbs_in(command) == set()
 
 
-@pytest.mark.parametrize("command, verb, services", [
-    ("uip rules eval runs start --set Smoke --wait", "rules eval runs",
-     ("Orchestrator", "Studio Web", "Agents", "Business Rules", tc.EVAL_FLAG)),
-    ("uip rules eval run start --set Smoke", "rules eval run",
-     ("Orchestrator", "Studio Web", "Agents", "Business Rules", tc.EVAL_FLAG)),
-    ("uip rules debug RiskRules --inputs '{}'", "rules debug", ("Orchestrator", "Studio Web", "Business Rules")),
-    ("uip rules describe Risk --folder-path Shared", "rules describe", ("Orchestrator", "Business Rules")),
+@pytest.mark.parametrize("group", tc.TENANT_UNDER_OFFLINE)
+def test_a_rules_eval_run_calls_the_tenant_and_needs_the_eval_flag(group: str, tasks_root: Path) -> None:
+    assert tc.verbs_in(f"uip {group} start --set Smoke --wait") == {group}
+    assert "Agents" in tc.services_for_verb(group)
+    write(tasks_root / "demo" / "run" / "run.yaml", task_yaml("demo-run", f"""
+        success_criteria:
+          - type: run_command
+            command: "uip {group} start --set Smoke --wait --output json"
+        """))
+    entry = task(report(tasks_root), "demo-run")
+    assert entry["tier"] == "hard"
+    # No disposition yet: whether Automation Suite can turn the flag on is unconfirmed.
+    assert entry["blocking"] == [{"dependency": f"service:::{tc.EVAL_FLAG}", "disposition": "unclassified"}]
+
+
+@pytest.mark.parametrize("command, verb", [
+    ("uip rules debug RiskRules --inputs '{}'", "rules debug"),
+    ("uip rules describe Risk --folder-path Shared", "rules describe"),
 ])
-def test_a_business_rules_run_or_lookup_calls_the_tenant(command: str, verb: str, services: tuple) -> None:
+def test_a_business_rules_debug_or_lookup_calls_the_tenant(command: str, verb: str) -> None:
     assert tc.verbs_in(command) == {verb}
-    assert tc.services_for_verb(verb) == services
+    assert "Business Rules" in tc.services_for_verb(verb)
 
 
 def test_a_uip_lookup_in_python_is_not_a_command() -> None:

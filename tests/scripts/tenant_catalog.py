@@ -90,30 +90,26 @@ OFFLINE_VERBS = (
     "solution resources remove",
     "solution resources edit",
     "solution resources list",
-    # Business Rules' local verbs. `rules eval` writes files under evals/rule/ only; its
-    # `runs` group (alias `run`) uploads the solution and runs the set, so it is not listed here.
-    # The singular group names and `add` / `remove` are the CLI's aliases.
+    # Business Rules' local verbs. `rules eval` writes files under evals/rule/ only, aliases and
+    # verbs added later included; its `runs` group is the exception (TENANT_UNDER_OFFLINE).
     "rules init",
     "rules refresh",
     "rules format",
     "rules validate",
-    "rules eval evaluators",
-    "rules eval evaluator",
-    "rules eval sets",
-    "rules eval set",
-    "rules eval create",
-    "rules eval add",
-    "rules eval list",
-    "rules eval delete",
-    "rules eval remove",
+    "rules eval",
     "login",
     "tools",
     "update",
     "version",
 )
 
+# Tenant-calling groups under an OFFLINE_VERBS prefix: `rules eval runs` (alias `run`) uploads
+# the solution and runs the set on the tenant.
+TENANT_UNDER_OFFLINE = ("rules eval runs", "rules eval run")
+
 # The org flag Business Rules eval runs need; without it the engine answers PREVIEW_NOT_ENABLED.
 EVAL_FLAG = "Business Rules evaluation (BusinessRuleServiceEvaluationEnabled)"
+RULES_EVAL_RUN_SERVICES = ("Orchestrator", "Studio Web", "Agents", "Business Rules")
 
 # Tenant services each verb family needs, longest prefix first.
 VERB_SERVICES: tuple[tuple[str, tuple[str, ...]], ...] = (
@@ -126,10 +122,9 @@ VERB_SERVICES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("maestro", ("Orchestrator", "Maestro")),
     ("solution upload", ("Studio Web",)),
     # Both upload the solution to Studio Web and resolve the evaluation folder in Orchestrator;
-    # eval runs go through the Agents runtime and need EVAL_FLAG.
+    # eval runs go through the Agents runtime (and need EVAL_FLAG, a VERB_DEPENDENCIES entry).
     ("rules debug", ("Orchestrator", "Studio Web", "Business Rules")),
-    ("rules eval runs", ("Orchestrator", "Studio Web", "Agents", "Business Rules", EVAL_FLAG)),
-    ("rules eval run", ("Orchestrator", "Studio Web", "Agents", "Business Rules", EVAL_FLAG)),
+    *((group, RULES_EVAL_RUN_SERVICES) for group in TENANT_UNDER_OFFLINE),
     ("rules", ("Orchestrator", "Business Rules")),
     ("solution", ("Orchestrator", "Automation Solutions")),
     ("is", ("Integration Service",)),
@@ -261,7 +256,9 @@ RESOURCE_RULES: dict[tuple[str, str | None], tuple[str, str, tuple[str, ...]]] =
 }
 
 # Tenant capabilities a verb family needs beyond its services, as dependencies of their own.
-VERB_DEPENDENCIES = {"ixp projects": "IXP projects"}
+# EVAL_FLAG has no SERVICE_RULES entry yet: whether the flag can be turned on for an Automation
+# Suite organization is unconfirmed, so a task needing it stays `unclassified` and `--strict` asks.
+VERB_DEPENDENCIES = {"ixp projects": "IXP projects", **{group: EVAL_FLAG for group in TENANT_UNDER_OFFLINE}}
 
 SERVICE_RULES: dict[str, tuple[str, str, tuple[str, ...]]] = {
     "IXP projects": (
@@ -409,7 +406,10 @@ def classify_verb(words: list[str]) -> str | None:
     verb = " ".join(words[:3])
     if not words or verb in INCOMPLETE_VERBS:
         return None
-    if any(verb == v or verb.startswith(v + " ") for v in OFFLINE_VERBS):
+    def under(prefixes: Iterable[str]) -> bool:
+        return any(verb == v or verb.startswith(v + " ") for v in prefixes)
+
+    if under(OFFLINE_VERBS) and not under(TENANT_UNDER_OFFLINE):
         return None
     # A family with no VERB_SERVICES entry still calls the tenant: it counts, with no services.
     return verb

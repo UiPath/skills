@@ -11,14 +11,14 @@ sandbox:
   python: {}
   template_sources:
     - type: template_dir
-      path: fixtures
+      path: ../../edit/templates/initial_table
 
 reference:
   directory: ../..
 
 initial_prompt: |
-  `RiskRules/` is our UiPath Business Rules project for credit risk. Set up
-  its tests:
+  `RiskRulesSolution/` holds our UiPath Business Rules project RiskRules for
+  credit risk. Set up its tests:
 
   - An evaluator named `band-judge` that uses an LLM judge to score only the
     `riskBand` output.
@@ -64,6 +64,6 @@ success_criteria:
   - type: command_not_executed
     description: "Agent never tried an evaluator type other than exact match"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+rules\s+eval\s+evaluators?\s+(create|add)\b[^\n;&|]*--type[=\s]+["'']?(?!exact-match\b)'
+    command_pattern: '(uip|\$UIP)\s+rules\s+eval\s+evaluators?\s+(create|add)\b[^\n;&|]*--type[=\s]+(?!\s*["'']?(?:uipath-)?exact-match\b)'
     weight: 2.0
     pass_threshold: 1.0

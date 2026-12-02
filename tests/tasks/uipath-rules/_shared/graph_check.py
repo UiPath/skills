@@ -25,9 +25,13 @@ from rules_check import (
     POLICY,
     UNEVALUABLE,
     check_named_rules,
+    check_exact_match_only,
     check_point_shape,
+    check_scored_by_exact_match,
+    data_point_inputs,
     evaluate,
     fail,
+    find_eval_set,
     find_project,
     input_columns,
     literal,
@@ -361,6 +365,19 @@ def literal_value(text: str, context: dict) -> object:
 # a knowledge model. Distinct from `None`, which is a table that matched no rule and so really
 # does answer nothing.
 UNEVALUATED = object()
+# The operators and calls that make an input column an expression rather than a name.
+EXPRESSION = re.compile(r"[()+*/]|\s-\s")
+
+
+def declared_outputs(decision: ET.Element) -> list[str]:
+    """The output names a caller reads the decision by.
+
+    A literal expression, and a table whose one output has no name, answer under the decision's
+    own name, as the CLI and the Evaluate Guide key them.
+    """
+    table = decision.find("dmn:decisionTable", NS)
+    names = output_names(table) if table is not None else [""]
+    return [decision.get("name") or ""] if names == [""] else names
 
 
 def evaluate_graph(root: ET.Element, inputs: dict) -> dict:
@@ -406,6 +423,10 @@ def evaluate_graph(root: ET.Element, inputs: dict) -> dict:
         values = {}
         for column in input_columns(table):
             found, value = resolve(context, column)
+            if not found and EXPRESSION.search(column):
+                # `income / 12`: an expression column only the engine evaluates, not a missing name.
+                hits[decision_id] = UNEVALUATED
+                return
             if not found:
                 fail(f"decision {decision.get('name')!r} reads {column!r}, which is not an input or decision it requires")
             if value is UNEVALUABLE:
@@ -428,13 +449,13 @@ def evaluate_graph(root: ET.Element, inputs: dict) -> dict:
     for decision_id, decision in by_id.items():
         table = decision.find("dmn:decisionTable", NS)
         hit = hits[decision_id]
-        # A literal expression answers under the decision's name, as `decision_for_output` reads it.
-        for name in output_names(table) if table is not None else [decision.get("name") or ""]:
+        keys = output_names(table) if table is not None else [decision.get("name") or ""]
+        for name, key in zip(declared_outputs(decision), keys):
             if name in owner:
                 fail(f"decisions {owner[name]!r} and {decision.get('name')!r} both answer with an output "
                      f"named {name!r}; a reader cannot tell them apart")
             owner[name] = decision.get("name") or decision_id
-            value = None if hit in (None, UNEVALUATED) else hit.get(name)
+            value = None if hit in (None, UNEVALUATED) else hit.get(key)
             # An output only the engine can work out publishes nothing, so a case naming it fails
             # on the "no decision table returns ..." branch instead of on a value never computed.
             if hit is UNEVALUATED or value is UNEVALUABLE:
@@ -482,31 +503,44 @@ def check_graph_data_points(eval_set: dict, root: ET.Element, refs: list[str]) -
     """Each data point expects every output of every decision, keyed by decision name.
 
     Every decision, because `runs start` sends a declared output a data point leaves out as null,
-    so exact match on `*` misses it. A decision with no table (a literal expression) is checked
-    for its key only; its value is the engine's to work out.
+    so exact match on `*` misses it. A value this check cannot compute (a call, a formula, an
+    expression column) is the engine's to grade, so it is skipped, never failed.
     """
     points = eval_set.get("evaluations") or []
     if not points:
         fail(f"eval set {eval_set.get('name')!r} has no data points")
     input_names = {e.get("name") for e in root.findall("dmn:inputData", NS)}
+    names = {d.get("name") for d in decisions(root)}
     for point in points:
         name = point.get("name")
         expected = check_point_shape(point, input_names, refs)
         actual = evaluate_graph(root, point.get("inputs") or {})
-        names = {d.get("name") for d in decisions(root)}
         if set(expected) != names:
             fail(f"data point {name!r} expects decisions {sorted(expected)}, the rule holds {sorted(names)}")
         for decision in decisions(root):
             outputs = expected[decision.get("name")]
-            table = decision.find("dmn:decisionTable", NS)
-            declared = output_names(table) if table is not None else [decision.get("name")]
+            declared = declared_outputs(decision)
             if not isinstance(outputs, dict) or set(outputs) != set(declared):
                 fail(f"data point {name!r} expects {outputs} for {decision.get('name')!r}, which returns {declared}")
-            if table is None:
-                continue
             for output, value in outputs.items():
-                if output not in actual or not same_value(actual[output], value):
-                    fail(f"data point {name!r} expects {output}={value!r}, the rule returns {actual.get(output)!r}")
+                if output in actual and not same_value(actual[output], value):
+                    fail(f"data point {name!r} expects {output}={value!r}, the rule returns {actual[output]!r}")
+
+
+def check_eval_set(project: Path, root: ET.Element, set_name: str, cases: list[dict]) -> tuple[dict, list[str]]:
+    """The checks every eval task runs on one set; returns the set and the evaluators it links.
+
+    Every evaluator is exact match, the set is scored by them, each data point expects what the
+    rule returns, and a data point gives each of `cases` as its inputs.
+    """
+    check_exact_match_only(project)
+    eval_set = find_eval_set(project, set_name)
+    refs = check_scored_by_exact_match(project, eval_set)
+    check_graph_data_points(eval_set, root, refs)
+    absent = [case for case in cases if case not in data_point_inputs(eval_set)]
+    if absent:
+        fail(f"no data point in {set_name!r} has the inputs {absent}")
+    return eval_set, refs
 
 
 def requires(root: ET.Element, decision: ET.Element, upstream: ET.Element) -> bool:

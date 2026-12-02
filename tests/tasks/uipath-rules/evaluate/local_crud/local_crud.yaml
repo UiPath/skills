@@ -13,20 +13,30 @@ sandbox:
   python: {}
   template_sources:
     - type: template_dir
-      path: fixtures
+      path: ../../edit/templates/initial_table
+    - type: template_dir
+      path: seed
+      mount_point: _seed
+
+# The sets and evaluators the Evaluate tab wrote, copied into the shared project.
+pre_run:
+  - command: 'cp -R _seed/evals RiskRulesSolution/RiskRules/ && rm -rf _seed'
+    timeout: 30
 
 reference:
   directory: ../..
 
 initial_prompt: |
-  `RiskRules/` is our UiPath Business Rules project for credit risk. Its tests
-  are in the `Rule tests` evaluation set. Clean them up:
+  `RiskRulesSolution/` holds our UiPath Business Rules project RiskRules for
+  credit risk. Its tests are in the `Rule tests` evaluation set. Clean them up:
 
   - Fix any data point whose expected risk band does not match what the rule
     returns. The rule is correct; do not change it.
   - Remove the `Legacy` data point; it is obsolete.
   - Add data points for the policy's boundaries: credit score 579 with income
     50000, 580 with income 50000, 650 with income 49999, and 700 with income 0.
+  - Delete the `Scratch` evaluation set and the `Old judge` evaluator; neither
+    is used any more.
 
   There is no tenant here, so keep everything local. Do not ask for
   confirmation.
@@ -41,7 +51,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Legacy is removed, Subprime and Prime kept, and the four boundaries added"
+    description: "Legacy is removed, Subprime and Prime kept, the four boundaries added, and Scratch and Old judge deleted"
     command: "python3 $REFERENCE_DIR/evaluate/local_crud/check_local_crud.py edits"
     timeout: 30
     expected_exit_code: 0
@@ -64,9 +74,17 @@ success_criteria:
     weight: 1.5
     pass_threshold: 1.0
 
+  - type: command_executed
+    description: "Agent deleted the set and the evaluator through uip rules eval"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+rules\s+eval\s+(evaluators?|sets?)\s+(delete|remove)\b'
+    min_count: 2
+    weight: 1.0
+    pass_threshold: 1.0
+
   - type: command_not_executed
     description: "Agent did not sign in, upload, debug or start an evaluation run"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+(login\b(?!\s+[a-z])|solution\s+upload\b|rules\s+(debug\b|eval\s+runs?\s+start\b))(?![^\n;&|]*\s(--help|-h)\b)'
+    command_pattern: '(uip|\$UIP)\s+(login\b(?![ \t]+[a-z])|solution\s+upload\b|rules\s+(debug\b|eval\s+runs?\s+start\b))(?![^\n;&|]*\s(--help|-h)\b)'
     weight: 1.0
     pass_threshold: 1.0

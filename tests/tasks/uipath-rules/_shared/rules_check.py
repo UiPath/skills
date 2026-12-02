@@ -8,7 +8,7 @@ rule: the authoring profile `validate` does not enforce, the entry-point
 contract `uip rules refresh` writes, and the table's risk band for each POLICY
 case. `rules_check.py names` passes when every rule carries a non-empty
 annotation. The eval helpers read the sets and evaluators `uip rules eval` keeps
-in `evals/rule/` and grade each data point against the table. DMN files are
+in `evals/rule/`; `graph_check.check_graph_data_points` grades each data point against the rule. DMN files are
 authored by the agent under test and parsed with stdlib ElementTree.
 """
 
@@ -517,29 +517,6 @@ def check_point_shape(point: dict, input_names: set[str], refs: list[str]) -> di
         if copy != expected:
             fail(f"data point {name!r}: evaluator {ref}'s expectedOutput {copy} differs from {expected}")
     return expected
-
-
-def check_data_points(eval_set: dict, table: ET.Element, decision: str, refs: list[str]) -> None:
-    """Each data point expects every output the table returns for its inputs, keyed by `decision`.
-
-    Every output, because `runs start` sends one a data point leaves out as null and exact match
-    on `*` then misses it.
-    """
-    points = eval_set.get("evaluations") or []
-    if not points:
-        fail(f"eval set {eval_set.get('name')!r} has no data points")
-    for point in points:
-        name = point.get("name")
-        expected = check_point_shape(point, set(input_columns(table)), refs)
-        actual = evaluate(table, point.get("inputs") or {}) or {}
-        outputs = expected.get(decision)
-        if set(expected) != {decision} or not isinstance(outputs, dict):
-            fail(f"data point {name!r} expects {expected}, not outputs keyed under decision {decision!r}")
-        if set(outputs) != set(output_names(table)):
-            fail(f"data point {name!r} expects outputs {sorted(outputs)}, the decision returns {output_names(table)}")
-        for output, value in outputs.items():
-            if output not in actual or actual[output] != value:
-                fail(f"data point {name!r} expects {output}={value!r}, the table returns {actual.get(output)!r}")
 
 
 def data_point_inputs(eval_set: dict) -> list[dict]:

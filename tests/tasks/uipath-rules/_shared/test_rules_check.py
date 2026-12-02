@@ -19,6 +19,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import graph_check as gc  # noqa: E402
 import rules_check as rc  # noqa: E402
 
 TASKS = Path(__file__).resolve().parent.parent
@@ -538,8 +539,6 @@ def policy_project(tmp_path, monkeypatch):
     return tmp_path / "RiskRules"
 
 
-def policy_table(project):
-    return rc.table_of(rc.load_rule(project)[1])
 
 
 def smoke(project):
@@ -549,7 +548,7 @@ def smoke(project):
 def grade(project):
     eval_set = smoke(project)
     refs = rc.check_scored_by_exact_match(project, eval_set)
-    rc.check_data_points(eval_set, policy_table(project), "decision1", refs)
+    gc.check_graph_data_points(eval_set, rc.load_rule(project)[1], refs)
     return refs
 
 

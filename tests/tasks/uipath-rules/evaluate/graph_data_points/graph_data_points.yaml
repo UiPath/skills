@@ -12,14 +12,23 @@ sandbox:
   python: {}
   template_sources:
     - type: template_dir
-      path: fixtures
+      path: ../../_shared/testdata
 
 reference:
   directory: ../..
 
+# Studio Web opens a project only inside a solution; no shared LoanRules template ships one.
+pre_run:
+  - command: |
+      uip solution init LoanRulesSolution --output json >/dev/null \
+        && mv LoanRules LoanRulesSolution/ \
+        && cd LoanRulesSolution \
+        && uip solution projects add LoanRules --output json >/dev/null
+    timeout: 120
+
 initial_prompt: |
-  `LoanRules/` is our UiPath Business Rules project: it decides a risk band,
-  then an interest rate from it. Add an evaluation set `Loan checks` with a
+  `LoanRulesSolution/` holds our UiPath Business Rules project LoanRules: it
+  decides a risk band, then an interest rate from it. Add an evaluation set `Loan checks` with a
   data point for each of these applicants:
 
   - credit score 550, income 90000, loan amount 20000

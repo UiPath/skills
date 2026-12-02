@@ -13,11 +13,8 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "_shared"))
 
-from graph_check import LOAN_CASES, LOAN_PROJECT, check_graph_cases, check_graph_data_points  # noqa: E402
-from rules_check import (  # noqa: E402
-    check_exact_match_only, check_scored_by_exact_match, data_point_inputs, fail, find_eval_set,
-    find_project, load_graph,
-)
+from graph_check import LOAN_CASES, LOAN_PROJECT, check_eval_set, check_graph_cases  # noqa: E402
+from rules_check import find_project, load_graph  # noqa: E402
 
 SET_NAME = "Loan checks"
 CASES = [
@@ -30,10 +27,5 @@ if __name__ == "__main__":
     project = find_project(LOAN_PROJECT)
     root = load_graph(project)[1]
     check_graph_cases(root, LOAN_CASES)
-    check_exact_match_only(project)
-    eval_set = find_eval_set(project, SET_NAME)
-    check_graph_data_points(eval_set, root, check_scored_by_exact_match(project, eval_set))
-    absent = [case for case in CASES if case not in data_point_inputs(eval_set)]
-    if absent:
-        fail(f"no data point has the inputs {absent}")
+    check_eval_set(project, root, SET_NAME, CASES)
     print(f"OK: {SET_NAME} covers all {len(CASES)} applicants and expects both decisions")
