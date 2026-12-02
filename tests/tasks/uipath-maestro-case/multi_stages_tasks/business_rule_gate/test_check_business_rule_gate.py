@@ -48,6 +48,7 @@ def test_reference_plan_passes(tmp_path: Path) -> None:
     ([('"source": "=severity.severity"', '"source": "=severity"')], "no output stores the severity decision"),
     ([('=js:vars.team === \\"Specialist\\"', '=js:vars.team === \\"Standard\\"')], "enters on the team being Specialist"),
     ([('=js:vars.team === \\"Specialist\\"', '=js:vars.severity === \\"Specialist\\"')], "enters on the team being Specialist"),
+    ([('=js:vars.team === \\"Specialist\\"', '=js:vars.teamLead === \\"Specialist\\"')], "enters on the team being Specialist"),
     ([('"version": "v3"', '"version": "v2"')], "needs v3"),
     ([('"value": "=vars.policyTier"', '"value": "Gold"')], "input policyTier"),
 ])

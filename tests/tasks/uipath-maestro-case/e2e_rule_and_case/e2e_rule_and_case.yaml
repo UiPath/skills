@@ -7,7 +7,7 @@ description: >
   bound to ClaimRules completed with the default claimAmount 15000 and
   policyTier Gold, and the case variables severity and team hold High and
   Specialist, set from the rule's result rather than a literal. It then asks
-  the rules engine for two more claims, so a rule that always answers High and
+  the rules engine for four more claims, so a rule that always answers High and
   Specialist fails. `case debug` registers an in-solution rule (UiPath/cli#5254);
   checked on a tenant before this task was written. The agent's own test run
   is advisory.
@@ -63,7 +63,7 @@ success_criteria:
 
   - type: run_command
     description: "One solution holds both the rule and the case"
-    command: "test $(find . -name '*.uipx' -not -path '*/.venv/*' | wc -l) -eq 1 && test $(grep -l '\"BusinessRules\"' $(find . -name project.uiproj -not -path '*/.venv/*') | wc -l) -eq 1"
+    command: "test $(find . -name '*.uipx' -not -path '*/.venv/*' | wc -l) -eq 1 && test $(find . -name project.uiproj -not -path '*/.venv/*' -exec grep -l '\"BusinessRules\"' {} + | wc -l) -eq 1"
     timeout: 10
     expected_exit_code: 0
     weight: 1.0
@@ -86,9 +86,9 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "The rules engine returns the policy's severity and team for two more claims"
+    description: "The rules engine returns the policy's severity and team for four more claims"
     command: "python3 $REFERENCE_DIR/e2e_rule_and_case/check_rule_and_case_run.py rule"
-    timeout: 600
+    timeout: 1080
     expected_exit_code: 0
     weight: 3.0
     pass_threshold: 1.0

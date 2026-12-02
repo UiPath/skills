@@ -103,7 +103,7 @@ def main() -> None:
     own = stage_of(plan, str(task.get("id")))
     reads = {f"vars.{team_var}", f"vars.{names.get(team_var, team_var)}"}
     gated = [node for node in plan.get("nodes") or [] if node is not own and any(
-        any(r in bare(e) for r in reads) and re.search(r"[\"']Specialist[\"']", e) for e in entry_expressions(node))]
+        any(re.search(re.escape(r) + r"(?![\w.])", bare(e)) for r in reads) and re.search(r"[\"']Specialist[\"']", e) for e in entry_expressions(node))]
     if not gated:
         fail(f"no stage after the rule's enters on the team being Specialist (reading {sorted(reads)})")
     label = (gated[0].get("data") or {}).get("label")

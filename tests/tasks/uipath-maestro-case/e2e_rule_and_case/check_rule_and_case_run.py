@@ -7,7 +7,7 @@ with claimAmount 15000 and policyTier Gold when none are given, which is what a 
 
 `run`: one `uip maestro case debug`; a business-rule task bound to ClaimRules completed with
 15000 and Gold, and the case variables severity and team hold High and Specialist, set from the
-rule's result rather than a literal. `rule`: the rules engine, asked for two more claims, returns
+rule's result rather than a literal. `rule`: the rules engine, asked for four more claims, returns
 the policy's severity and team, so a rule that answers High and Specialist for everything fails.
 """
 
@@ -35,10 +35,12 @@ from _shared.case_run_evidence import (  # noqa: E402
 RULE = "ClaimRules"
 DEFAULTS = {"claimAmount": 15000, "policyTier": "Gold"}
 EXPECTED = {"severity": "High", "team": "Specialist"}
-# The other two teams, each across a severity edge from the debug run's claim.
+# The other two teams across each severity edge, and the Gold-only Fast track.
 ENGINE_CASES = [
     ({"claimAmount": 1000, "policyTier": "Gold"}, {"severity": "Medium", "team": "Fast track"}),
     ({"claimAmount": 999.99, "policyTier": "Gold"}, {"severity": "Low", "team": "Standard"}),
+    ({"claimAmount": 5000, "policyTier": "Silver"}, {"severity": "Medium", "team": "Standard"}),
+    ({"claimAmount": 10000, "policyTier": "Silver"}, {"severity": "High", "team": "Specialist"}),
 ]
 LITERAL = re.compile(r"[\"']|^(?:=)?(?:High|Specialist)$")
 

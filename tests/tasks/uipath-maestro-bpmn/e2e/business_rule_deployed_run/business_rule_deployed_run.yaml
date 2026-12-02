@@ -4,9 +4,9 @@ description: >
   same solution. The staged solution holds ClaimRules, two decisions (severity,
   then team); pre_run gives it the run's name. The agent builds the process in
   it, deploys the solution into a new Orchestrator folder, and must leave the
-  process working from that folder. Graded on the live outcome: a run of the
-  deployed process there, with a claim the grader picks after the agent stops
-  (one per team), completes cleanly with the process output team equal to what
+  process working from that folder. Graded on the live outcome: runs of the
+  deployed process there, with two claims of different teams the grader picks
+  after the agent stops, each complete cleanly with the process output team equal to what
   ClaimRules decides, and the one v3 businessRuleTask bound to ClaimRules
   answered it. A deployed run, not `uip maestro bpmn debug`: debug does not
   register an in-solution rule (the CLI's maestro-tool does not wire
@@ -91,9 +91,9 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Behaviour: the deployed process, started in the seeded folder with a grader-picked claim, completes cleanly with team equal to ClaimRules' decision, answered by the one v3 businessRuleTask bound to ClaimRules"
+    description: "Behaviour: the deployed process, started in the seeded folder with two grader-picked claims of different teams, completes cleanly each time with team equal to ClaimRules' decision, answered by the one v3 businessRuleTask bound to ClaimRules"
     command: "python3 $REFERENCE_DIR/e2e/business_rule_deployed_run/check_business_rule_deployed_run.py"
-    timeout: 1260
+    timeout: 2400
     expected_exit_code: 0
     weight: 5.0
     pass_threshold: 1.0

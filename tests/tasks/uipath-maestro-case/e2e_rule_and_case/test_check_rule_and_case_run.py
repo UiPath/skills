@@ -115,16 +115,30 @@ def run_rule_mode(tmp_path: Path, answers: dict, stray: bool = False) -> subproc
     return completed
 
 
+POLICY = {"1000|Gold": ["Medium", "Fast track"], "999.99|Gold": ["Low", "Standard"],
+          "5000|Silver": ["Medium", "Standard"], "10000|Silver": ["High", "Specialist"]}
+
+
 def test_a_rule_following_the_policy_passes(tmp_path: Path) -> None:
-    result = run_rule_mode(tmp_path, {"1000|Gold": ["Medium", "Fast track"], "999.99|Gold": ["Low", "Standard"]})
+    result = run_rule_mode(tmp_path, POLICY)
     assert result.returncode == 0, result.stdout
 
 
 def test_a_rule_that_always_answers_specialist_fails(tmp_path: Path) -> None:
-    result = run_rule_mode(tmp_path, {"1000|Gold": ["High", "Specialist"], "999.99|Gold": ["High", "Specialist"]})
+    result = run_rule_mode(tmp_path, {k: ["High", "Specialist"] for k in POLICY})
     assert result.returncode != 0 and "expected 'Medium'" in result.stdout, result.stdout
 
 
+def test_a_rule_giving_every_medium_claim_fast_track_fails(tmp_path: Path) -> None:
+    result = run_rule_mode(tmp_path, {**POLICY, "5000|Silver": ["Medium", "Fast track"]})
+    assert result.returncode != 0 and "expected 'Standard'" in result.stdout, result.stdout
+
+
+def test_a_rule_with_high_above_10000_fails(tmp_path: Path) -> None:
+    result = run_rule_mode(tmp_path, {**POLICY, "10000|Silver": ["Medium", "Standard"]})
+    assert result.returncode != 0 and "expected 'High'" in result.stdout, result.stdout
+
+
 def test_the_rule_in_the_cases_solution_is_graded_not_a_stray_scaffold(tmp_path: Path) -> None:
-    result = run_rule_mode(tmp_path, {"1000|Gold": ["Medium", "Fast track"], "999.99|Gold": ["Low", "Standard"]}, stray=True)
+    result = run_rule_mode(tmp_path, POLICY, stray=True)
     assert result.returncode == 0, result.stdout

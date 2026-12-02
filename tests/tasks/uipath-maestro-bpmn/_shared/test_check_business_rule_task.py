@@ -44,6 +44,12 @@ def test_whole_result_read_by_the_gateway_passes(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stdout
 
 
+def test_team_decision_read_by_its_column_passes(tmp_path: Path) -> None:
+    result = run(tmp_path, [(TEAM_ROW, 'source="=result.team" var="team"'),
+                            ('=js:vars.team == "Specialist"', '=js:vars.team.team == "Specialist"')])
+    assert result.returncode == 0, result.stdout
+
+
 @pytest.mark.parametrize("edits, message", [
     # A bare column or the entry point's display name reads nothing, so the gateway's
     # `vars.team` holds no team; the whole `=result` row the builder always writes is not read.
@@ -53,6 +59,9 @@ def test_whole_result_read_by_the_gateway_passes(tmp_path: Path) -> None:
     ([('value="Orchestrator.BusinessRules" version="v3"', 'value="Orchestrator.BusinessRules" version="v2"')], "must be version v3"),
     ([('resourceKey="Shared.ClaimRouting"', 'resourceKey="ClaimRouting"')], "keyed"),
     ([('"policyTier":"=vars.policyTier"', '"policyTier":"Gold"')], "policyTier"),
+    ([('{"claimAmount":"=vars.claimAmount","policyTier":"=vars.policyTier"}',
+       '{"claimAmount":"=vars.policyTier","policyTier":"=vars.claimAmount"}')], "process variable claimAmount"),
+    ([('"claimAmount":"=vars.claimAmount"', '"claimAmount":"=vars.team"')], "process variable claimAmount"),
 ])
 def test_task_that_misses_the_request_fails(tmp_path: Path, edits: list[tuple[str, str]], message: str) -> None:
     result = run(tmp_path, edits)

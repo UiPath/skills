@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Behaviour: the deployed process, run from the seeded folder, returns the team the in-solution ClaimRules decides.
 
-Picks a claim now, after the agent stopped, from one claim per team, so a process that hard-codes a
-team cannot pass. Starts the process deployed in `<parentFolderPath>/<folderName>` with
-claimAmount and policyTier, and requires a clean completion with the process output `team`
-equal to what ClaimRules decides. In the BPMN that instance ran there must be exactly one
+Runs two claims picked now, after the agent stopped: the Specialist claim and one of the other two
+teams' claims, so a process that hard-codes a team or always reads the same answer fails. Starts
+the process deployed in `<parentFolderPath>/<folderName>` with claimAmount and policyTier, and
+requires each run to complete cleanly with the process output `team` equal to what ClaimRules
+decides. In the BPMN that instance ran there must be exactly one
 businessRuleTask, `Orchestrator.BusinessRules` v3 bound to ClaimRules, and its run's Outputs must
 hold that team: the rule, not a script or a literal, answered.
 
@@ -88,18 +89,20 @@ def main() -> None:
         raise SystemExit("FAIL: seed.json is missing; pre_run did not complete")
     seed = json.loads(seed_path.read_text(encoding="utf-8"))
     folder_path = f"{seed['parentFolderPath']}/{seed['folderName']}"
-    inputs, team = random.SystemRandom().choice(CLAIMS)
-    print(f"inputs: {inputs} (expected team {team!r})")
-    try:
-        run_data, instance_id, folder_key = run_deployed(folder_path, inputs, Path("deployed_run.log"), timeout=600)
-        print(f"OK: deployed {run_data['ProcessName']!r} finished in {folder_path} (instance {instance_id})")
-        evidence = debug_evidence(instance_id, folder_key)
-        require_clean_run(run_data, evidence)
-        root = ET.fromstring(fetch_asset(instance_id, folder_key).encode("utf-8"))
-        task_id = assert_team(root, evidence.variables, team)
-    except CheckFailure as error:
-        raise SystemExit(f"FAIL: {error}") from error
-    print(f"PASS: team={team!r}, answered by rule task {task_id}")
+    claims = [CLAIMS[0], random.SystemRandom().choice(CLAIMS[1:])]
+    for run, (inputs, team) in enumerate(claims, 1):
+        print(f"run {run} inputs: {inputs} (expected team {team!r})")
+        try:
+            run_data, instance_id, folder_key = run_deployed(folder_path, inputs, Path(f"deployed_run_{run}.log"),
+                                                             timeout=600)
+            print(f"OK: deployed {run_data['ProcessName']!r} finished in {folder_path} (instance {instance_id})")
+            evidence = debug_evidence(instance_id, folder_key)
+            require_clean_run(run_data, evidence)
+            root = ET.fromstring(fetch_asset(instance_id, folder_key).encode("utf-8"))
+            task_id = assert_team(root, evidence.variables, team)
+        except CheckFailure as error:
+            raise SystemExit(f"FAIL: run {run} {inputs}: {error}") from error
+        print(f"PASS: team={team!r}, answered by rule task {task_id}")
 
 
 if __name__ == "__main__":

@@ -3,13 +3,13 @@
 
 ClaimRouting (folder Shared) has two decisions, `severity` and `team`. A v3 rule task's result is
 keyed by decision, so the team arrives as `result.team.team`: either an output row with that
-source into a variable the gateway reads, or the whole `=result` row and a gateway reading
-`<var>.team.team`. A display name (`Business rule`), a bare column (`=result.team`) or the other
-decision reads nothing. Graded from the compiled `.bpmn`:
+source into a variable the gateway reads, the decision `=result.team` and a gateway reading
+`<var>.team`, or the whole `=result` row and a gateway reading `<var>.team.team`. A display name
+(`Business rule`), the decision read as if it were the column, or the other decision reads nothing. Graded from the compiled `.bpmn`:
 
 - one bpmn:businessRuleTask, `Orchestrator.BusinessRules` v3, not a service task;
 - its `name` and `folderPath` bound to `BusinessRule` bindings keyed `Shared.ClaimRouting`;
-- its job arguments carry claimAmount and policyTier from process variables;
+- its job arguments carry claimAmount and policyTier from the process variables of those names;
 - an exclusive gateway with a flow taken when that team value is "Specialist";
 - a DI shape for the task and the package files `uip maestro bpmn refresh` writes.
 """
@@ -36,7 +36,7 @@ from _shared.bpmn_assertions import (  # noqa: E402
     mapping_outputs,
     one_element,
 )
-from _shared.bpmn_check import find_bpmn_file  # noqa: E402
+from _shared.bpmn_check import declared_variable_elements, find_bpmn_file, vars_ref  # noqa: E402
 
 BPMN_NAME = "ClaimIntake"
 RULE, FOLDER = "ClaimRouting", "Shared"
@@ -64,16 +64,18 @@ def assert_bindings(root, task) -> None:
             fail(f"binding for {field} defaults to {binding.attrib.get('default')!r}, expected {default!r}")
 
 
-def assert_inputs(task) -> None:
+def assert_inputs(root, task) -> None:
     args = next((i for i in mapping_inputs(task) if i.attrib.get("name") == "JobArguments"), None)
     try:
         body = json.loads((args.text or "").strip()) if args is not None else {}
     except ValueError:
         body = {}
+    names = {v.attrib.get("id"): v.attrib.get("name") for v in declared_variable_elements(root)}
     for field in INPUTS:
         value = body.get(field) if isinstance(body, dict) else None
-        if not (isinstance(value, str) and value.startswith("=") and "vars." in value):
-            fail(f"the rule's {field} is {value!r}; it must come from a process variable")
+        read = vars_ref(value if isinstance(value, str) else None)
+        if read is None or names.get(read, read) != field:
+            fail(f"the rule's {field} is {value!r}; it must come from the process variable {field}")
 
 
 def team_reads(task) -> set[str]:
@@ -85,6 +87,8 @@ def team_reads(task) -> set[str]:
             continue
         if source == "=result.team.team":
             reads.add(f"vars.{var}")
+        elif source == "=result.team":
+            reads.add(f"vars.{var}.team")
         elif source == "=result":
             reads.add(f"vars.{var}.team.team")
     return reads
@@ -94,7 +98,7 @@ def assert_gateway(root, task) -> None:
     reads = team_reads(task)
     if not reads:
         sources = sorted(o.attrib.get("source", "") for o in mapping_outputs(task))
-        fail(f"no output carries the team decision's team (`=result.team.team`, or the whole `=result`); sources: {sources}")
+        fail(f"no output carries the team decision (`=result.team.team`, `=result.team`, or the whole `=result`); sources: {sources}")
     gateways = {g.attrib.get("id") for g in elements(root, "exclusiveGateway")}
     if not gateways:
         fail("the rule's outcome does not route through an exclusive gateway")
@@ -119,7 +123,7 @@ def main() -> None:
     if type_elem is None or type_elem.attrib.get("version") != "v3":
         fail("Orchestrator.BusinessRules must be version v3; below v3 the result is not keyed by decision")
     assert_bindings(root, task)
-    assert_inputs(task)
+    assert_inputs(root, task)
     assert_gateway(root, task)
     assert_has_shape(root, task.attrib["id"])
     assert_package_lifecycle(bpmn.parent, bpmn.name, one_element(root, "startEvent").attrib["id"])
