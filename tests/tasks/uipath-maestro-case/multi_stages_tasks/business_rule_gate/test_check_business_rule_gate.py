@@ -49,12 +49,28 @@ def test_reference_plan_passes(tmp_path: Path) -> None:
     ([('=js:vars.team === \\"Specialist\\"', '=js:vars.team === \\"Standard\\"')], "enters on the team being Specialist"),
     ([('=js:vars.team === \\"Specialist\\"', '=js:vars.severity === \\"Specialist\\"')], "enters on the team being Specialist"),
     ([('=js:vars.team === \\"Specialist\\"', '=js:vars.teamLead === \\"Specialist\\"')], "enters on the team being Specialist"),
+    # Wrong polarity: the gate opens for every team but Specialist.
+    ([('=js:vars.team === \\"Specialist\\"', '=js:vars.team !== \\"Specialist\\"')], "enters on the team being Specialist"),
+    ([('=js:vars.team === \\"Specialist\\"', '=js:!(vars.team === \\"Specialist\\")')], "enters on the team being Specialist"),
+    # Wrong predecessor: the gate does not wait for Triage, where the rule runs.
+    ([('"selected-stage-completed"', '"case-entered"')], "not entered after the rule's stage"),
+    ([('"Stage_Dueqsn"\n                  ]', '"Stage_Other"\n                  ]')], "not entered after the rule's stage"),
+    # A second entry rule group with no team test admits a Standard claim.
+    ([('"conditionExpression": "=js:vars.team === \\"Specialist\\""\n                }\n              ]',
+       '"conditionExpression": "=js:vars.team === \\"Specialist\\""\n                }\n              ],\n'
+       '              [{"rule": "selected-stage-completed", "id": "Rule_open", "selectedStageIds": ["Stage_Dueqsn"]}]')],
+     "admits it without team == Specialist"),
     ([('"version": "v3"', '"version": "v2"')], "needs v3"),
     ([('"value": "=vars.policyTier"', '"value": "Gold"')], "input policyTier"),
 ])
 def test_plan_that_misses_the_request_fails(tmp_path: Path, edits: list[tuple[str, str]], message: str) -> None:
     result = run(tmp_path, edits)
     assert result.returncode != 0 and message in result.stdout, result.stdout
+
+
+def test_reversed_equality_passes(tmp_path: Path) -> None:
+    result = run(tmp_path, [('=js:vars.team === \\"Specialist\\"', "=js:('Specialist' == vars.team)")])
+    assert result.returncode == 0, result.stdout
 
 
 def test_edited_rule_fails(tmp_path: Path) -> None:

@@ -10,7 +10,8 @@ source into a variable the gateway reads, the decision `=result.team` and a gate
 - one bpmn:businessRuleTask, `Orchestrator.BusinessRules` v3, not a service task;
 - its `name` and `folderPath` bound to `BusinessRule` bindings keyed `Shared.ClaimRouting`;
 - its job arguments carry claimAmount and policyTier from two process variables, a number and a string;
-- an exclusive gateway with a flow taken when that team value is "Specialist";
+- the task flows into an exclusive gateway whose flow taken when that team value equals "Specialist"
+  ends at "Specialist review", and whose other flow ends at "Standard handling";
 - a DI shape for the task and the package files `uip maestro bpmn refresh` writes.
 """
 
@@ -42,8 +43,9 @@ BPMN_NAME = "ClaimIntake"
 RULE, FOLDER = "ClaimRouting", "Shared"
 RESOURCE_KEY = f"{FOLDER}.{RULE}"
 CONTEXT = {"name": RULE, "folderPath": FOLDER}
-# The rule's inputs and the type of process variable each must read; a swap reads the wrong type.
-INPUTS = {"claimAmount": "number", "policyTier": "string"}
+# The rule's inputs and the process variable types each may read; a swap reads the wrong type.
+INPUTS = {"claimAmount": {"number", "integer", "double"}, "policyTier": {"string"}}
+SPECIALIST_END, STANDARD_END = "specialist review", "standard handling"
 
 
 def assert_bindings(root, task) -> None:
@@ -72,11 +74,12 @@ def assert_inputs(root, task) -> None:
     except ValueError:
         body = {}
     types = {v.attrib.get("id"): v.attrib.get("type") for v in declared_variable_elements(root)}
-    for field, kind in INPUTS.items():
+    for field, kinds in INPUTS.items():
         value = body.get(field) if isinstance(body, dict) else None
         read = vars_ref(value if isinstance(value, str) else None)
-        if read not in types or (types[read] == "string") != (kind == "string"):
-            fail(f"the rule's {field} is {value!r}; it must come from a {kind} process variable")
+        if types.get(read) not in kinds:
+            fail(f"the rule's {field} is {value!r} ({types.get(read)}); it must come from a "
+                 f"{'/'.join(sorted(kinds))} process variable")
 
 
 def team_reads(task) -> set[str]:
@@ -95,21 +98,60 @@ def team_reads(task) -> set[str]:
     return reads
 
 
+def is_specialist_test(text: str, reads: set[str]) -> bool:
+    """`<read> == "Specialist"` (or `===`, either side), nothing else: a `!=` or a negation is not."""
+    bare = re.sub(r"\s+", "", text or "").removeprefix("=js:").removeprefix("=")
+    while bare.startswith("(") and bare.endswith(")"):
+        bare = bare[1:-1]
+    lit = r"([\"'])Specialist\1"
+    return any(re.fullmatch(rf"{re.escape(r)}===?{lit}", bare) or re.fullmatch(rf"{lit}===?{re.escape(r)}", bare)
+               for r in reads)
+
+
+def reachable_ends(root, start: str) -> set[str]:
+    """Names (lowercased) of the end events reachable from element `start` along sequence flows."""
+    targets: dict[str, list[str]] = {}
+    for flow in elements(root, "sequenceFlow"):
+        targets.setdefault(flow.attrib.get("sourceRef", ""), []).append(flow.attrib.get("targetRef", ""))
+    ends = {e.attrib.get("id"): " ".join((e.attrib.get("name") or "").split()).lower() for e in elements(root, "endEvent")}
+    seen, todo = set(), [start]
+    while todo:
+        node = todo.pop()
+        if node not in seen:
+            seen.add(node)
+            todo += targets.get(node, [])
+    return {ends[n] for n in seen if n in ends}
+
+
 def assert_gateway(root, task) -> None:
     reads = team_reads(task)
     if not reads:
         sources = sorted(o.attrib.get("source", "") for o in mapping_outputs(task))
         fail(f"no output carries the team decision (`=result.team.team`, `=result.team`, or the whole `=result`); sources: {sources}")
+    flows = elements(root, "sequenceFlow")
     gateways = {g.attrib.get("id") for g in elements(root, "exclusiveGateway")}
-    if not gateways:
-        fail("the rule's outcome does not route through an exclusive gateway")
-    for flow in elements(root, "sequenceFlow"):
-        condition = flow.find(f"{{{BPMN_NS}}}conditionExpression")
-        text = re.sub(r"\s+", "", (condition.text or "") if condition is not None else "")
-        if flow.attrib.get("sourceRef") in gateways and re.search(r"[\"']Specialist[\"']", text) \
-                and any(re.search(re.escape(r) + r"(?![\w.])", text) for r in reads):
-            return
-    fail(f"no gateway flow is taken on the team being Specialist (reading one of {sorted(reads)})")
+    # The first exclusive gateway(s) downstream of the rule task; steps in between are allowed.
+    reached, seen, todo = set(), set(), [task.attrib.get("id")]
+    while todo:
+        node = todo.pop()
+        for f in flows:
+            target = f.attrib.get("targetRef")
+            if f.attrib.get("sourceRef") == node and target not in seen:
+                seen.add(target)
+                (reached.add if target in gateways else todo.append)(target)
+    if len(reached) != 1:
+        fail(f"the rule task does not lead to one exclusive gateway (reaches {sorted(reached)})")
+    gateway = reached.pop()
+    branches = [f for f in flows if f.attrib.get("sourceRef") == gateway]
+    specialist = [f for f in branches if is_specialist_test(
+        (f.findtext(f"{{{BPMN_NS}}}conditionExpression") or ""), reads)]
+    if len(specialist) != 1:
+        fail(f"no single gateway flow is taken on the team being Specialist (reading one of {sorted(reads)})")
+    if reachable_ends(root, specialist[0].attrib.get("targetRef", "")) != {SPECIALIST_END}:
+        fail("the Specialist flow does not end at \"Specialist review\" alone")
+    others = [f for f in branches if f is not specialist[0]]
+    if not others or any(reachable_ends(root, f.attrib.get("targetRef", "")) != {STANDARD_END} for f in others):
+        fail("the gateway's other flow does not end at \"Standard handling\" alone")
 
 
 def main() -> None:

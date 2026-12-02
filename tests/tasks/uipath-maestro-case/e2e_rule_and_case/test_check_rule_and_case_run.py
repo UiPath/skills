@@ -62,6 +62,39 @@ def test_a_literal_output_source_fails() -> None:
         run_check(plan)
 
 
+def _set(plan: dict, key: str, name: str, value: str) -> dict:
+    next(r for r in _rule_task(plan)["data"][key] if r.get("name") == name or r.get("var") == name)[
+        "value" if key == "inputs" else "source"] = value
+    return plan
+
+
+@pytest.mark.parametrize("name, value", [("claimAmount", "15000"), ("policyTier", "Gold"),
+                                         ("claimAmount", "=vars.severity")])
+def test_an_input_not_mapped_from_its_case_variable_fails(name: str, value: str) -> None:
+    with pytest.raises(SystemExit, match=f"input {name}"):
+        run_check(_set(copy.deepcopy(PLAN), "inputs", name, value))
+
+
+@pytest.mark.parametrize("source", ["=severity.team", "=vgzFT7sWr.team.team", "=vars.team"])
+def test_an_output_from_the_wrong_source_fails(source: str) -> None:
+    with pytest.raises(SystemExit, match="sets team from the rule's result"):
+        run_check(_set(copy.deepcopy(PLAN), "outputs", "team", source))
+
+
+def test_quoted_property_access_passes() -> None:
+    assert run_check(_set(copy.deepcopy(PLAN), "outputs", "team", "=js:team['team']")) == "Classify Claim"
+
+
+def test_a_rule_task_that_did_not_answer_fails() -> None:
+    variables_all = copy.deepcopy(EVIDENCE["variables_all"])
+    for block in variables_all["Data"]["Variables"]:
+        for element in block.get("Elements") or []:
+            if element["ElementId"] == RULE_TASK:
+                element["Outputs"]["team"] = {"team": "Standard"}
+    with pytest.raises(SystemExit, match="team decision answered"):
+        run_check(variables_all=variables_all)
+
+
 def test_a_wrong_team_after_the_run_fails() -> None:
     variables_all = copy.deepcopy(EVIDENCE["variables_all"])
     next(b for b in variables_all["Data"]["Variables"] if b["ParentElementId"] is None)["Globals"]["team"] = "Standard"

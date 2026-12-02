@@ -18,8 +18,15 @@ PARENT_FOLDER_PATH = "Shared/uipath-maestro-bpmn-e2e"
 STAGED = "ClaimsRouting"
 
 
+# Three folder calls at most fit inside the task's 150 s pre_run budget.
+CALL_TIMEOUT = 40
+
+
 def uip_json(*args):
-    r = subprocess.run(["uip", *args, "--output", "json"], capture_output=True, text=True, timeout=120)
+    try:
+        r = subprocess.run(["uip", *args, "--output", "json"], capture_output=True, text=True, timeout=CALL_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        sys.exit(f"seed_rule_deploy.py: `uip {' '.join(args)}` timed out after {CALL_TIMEOUT}s")
     try:
         return json.loads(r.stdout) if r.stdout.strip() else {}
     except json.JSONDecodeError:

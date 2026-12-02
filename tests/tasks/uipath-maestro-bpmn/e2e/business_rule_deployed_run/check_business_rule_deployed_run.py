@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Behaviour: the deployed process, run from the seeded folder, returns the team the in-solution ClaimRules decides.
 
-Runs two claims picked now, after the agent stopped: the Specialist claim and one of the other two
-teams' claims, so a process that hard-codes a team or always reads the same answer fails. Starts
+Runs three claims drawn now, after the agent stopped, one per team (amount and tier random within
+each class), so a process that hard-codes a team or mishandles any one outcome fails. Starts
 the process deployed in `<parentFolderPath>/<folderName>` with claimAmount and policyTier, and
 requires each run to complete cleanly with the process output `team` equal to what ClaimRules
 decides. In the BPMN that instance ran there must be exactly one
@@ -40,15 +40,21 @@ from _shared.bpmn_live import (  # noqa: E402
 )
 
 RULE = "ClaimRules"
+# One claim per team, every evaluation; amounts are drawn within each class when the grader runs.
 CLAIMS = [
-    ({"claimAmount": 25000, "policyTier": "Silver"}, "Specialist"),
-    ({"claimAmount": 5000, "policyTier": "Gold"}, "Fast track"),
-    ({"claimAmount": 5000, "policyTier": "Silver"}, "Standard"),
+    ((10000, 50000), ("Gold", "Silver", "Bronze"), "Specialist"),
+    ((1000, 9999), ("Gold",), "Fast track"),
+    ((1000, 9999), ("Silver", "Bronze"), "Standard"),
 ]
 
 
+def draw(amounts: tuple[int, int], tiers: tuple[str, ...]) -> dict:
+    pick = random.SystemRandom()
+    return {"claimAmount": pick.randint(*amounts), "policyTier": pick.choice(tiers)}
+
+
 def rule_task(root: ET.Element) -> str:
-    """The id of the one v3 business rule task bound to ClaimRules."""
+    """The id of the one v3 business rule task whose own name binding resolves to ClaimRules."""
     tasks = root.findall(f".//{{{BPMN_NS}}}businessRuleTask")
     if len(tasks) != 1 or activity_type(tasks[0]) != "Orchestrator.BusinessRules":
         raise CheckFailure(f"expected one Orchestrator.BusinessRules businessRuleTask, found {len(tasks)}")
@@ -56,19 +62,22 @@ def rule_task(root: ET.Element) -> str:
     version = task.find(f".//{{{UIPATH_NS}}}type")
     if version is None or version.attrib.get("version") != "v3":
         raise CheckFailure("the rule task is not v3; an in-solution rule needs v3")
-    names = {b.attrib.get("default") for b in root.iter(f"{{{UIPATH_NS}}}binding")
-             if b.attrib.get("resource") == "BusinessRule" and b.attrib.get("propertyAttribute") == "name"}
-    if names != {RULE}:
-        raise CheckFailure(f"the rule task's BusinessRule binding names {sorted(n for n in names if n)}, not {RULE}")
+    context = {i.attrib.get("name"): i.attrib.get("value", "")
+               for i in task.findall(f".//{{{UIPATH_NS}}}context/{{{UIPATH_NS}}}input")}
+    bindings = {b.attrib.get("id"): b for b in root.iter(f"{{{UIPATH_NS}}}binding")}
+    value = context.get("name", "")
+    binding = bindings.get(value.removeprefix("=bindings.")) if value.startswith("=bindings.") else None
+    if binding is None or (binding.attrib.get("resource"), binding.attrib.get("propertyAttribute")) != ("BusinessRule", "name"):
+        raise CheckFailure(f"the rule task's name is {value!r}, not a BusinessRule name binding")
+    if binding.attrib.get("default") != RULE:
+        raise CheckFailure(f"the rule task's own binding names {binding.attrib.get('default')!r}, not {RULE}")
     return task.attrib["id"]
 
 
-def leaves(value: object) -> list[object]:
-    if isinstance(value, dict):
-        return [leaf for item in value.values() for leaf in leaves(item)]
-    if isinstance(value, list):
-        return [leaf for item in value for leaf in leaves(item)]
-    return [value]
+def decided_team(record: object) -> object:
+    """The team decision's team column in one rule-task Outputs record (`{"team": {"team": ...}}`)."""
+    decision = record.get("team") if isinstance(record, dict) else None
+    return decision.get("team") if isinstance(decision, dict) else None
 
 
 def assert_team(root: ET.Element, variables: object, team: str) -> str:
@@ -78,8 +87,8 @@ def assert_team(root: ET.Element, variables: object, team: str) -> str:
     if not any(norm_value(v) == norm_value(team) for v in values):
         raise CheckFailure(f"output `team` should be {team!r}; runtime values: {values!r}")
     outputs = element_output_records(variables, task_id)
-    if not any(norm_value(v) == norm_value(team) for v in leaves(outputs)):
-        raise CheckFailure(f"rule task {task_id}'s run did not answer {team!r}; its Outputs: {json.dumps(outputs)[:400]}")
+    if not any(norm_value(decided_team(o)) == norm_value(team) for o in outputs):
+        raise CheckFailure(f"rule task {task_id}'s team decision did not answer {team!r}; its Outputs: {json.dumps(outputs)[:400]}")
     return task_id
 
 
@@ -89,7 +98,8 @@ def main() -> None:
         raise SystemExit("FAIL: seed.json is missing; pre_run did not complete")
     seed = json.loads(seed_path.read_text(encoding="utf-8"))
     folder_path = f"{seed['parentFolderPath']}/{seed['folderName']}"
-    for run, (inputs, team) in enumerate([CLAIMS[0], random.SystemRandom().choice(CLAIMS[1:])], 1):
+    for run, (amounts, tiers, team) in enumerate(CLAIMS, 1):
+        inputs = draw(amounts, tiers)
         print(f"run {run} inputs: {inputs} (expected team {team!r})")
         try:
             run_data, instance_id, folder_key = run_deployed(folder_path, inputs, Path(f"deployed_run_{run}.log"),

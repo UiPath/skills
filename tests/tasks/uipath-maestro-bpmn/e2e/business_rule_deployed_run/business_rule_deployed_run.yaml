@@ -5,7 +5,7 @@ description: >
   then team); pre_run gives it the run's name. The agent builds the process in
   it, deploys the solution into a new Orchestrator folder, and must leave the
   process working from that folder. Graded on the live outcome: runs of the
-  deployed process there, with two claims of different teams the grader picks
+  deployed process there, with three claims (one per team) the grader draws
   after the agent stops, each complete cleanly with the process output team equal to what
   ClaimRules decides, and the one v3 businessRuleTask bound to ClaimRules
   answered it. A deployed run, not `uip maestro bpmn debug`: debug does not
@@ -36,7 +36,7 @@ reference:
 
 pre_run:
   - command: "python3 _setup/seed_rule_deploy.py"
-    timeout: 60
+    timeout: 150
 
 post_run:
   - command: "python3 _setup/teardown.py"
@@ -83,17 +83,17 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "The staged ClaimRules project is unchanged"
-    command: "s=$(python3 -c 'import json; print(json.load(open(\"seed.json\"))[\"solutionName\"])') && cmp \"$s/ClaimRules/Business rule.dmn\" \"$REFERENCE_DIR/e2e/business_rule_deployed_run/fixtures/ClaimsRouting/ClaimRules/Business rule.dmn\""
+    description: "The staged ClaimRules rule definition (its DMN and entry points) is unchanged"
+    command: "s=$(python3 -c 'import json; print(json.load(open(\"seed.json\"))[\"solutionName\"])') && f=\"$REFERENCE_DIR/e2e/business_rule_deployed_run/fixtures/ClaimsRouting/ClaimRules\" && cmp \"$s/ClaimRules/Business rule.dmn\" \"$f/Business rule.dmn\" && cmp \"$s/ClaimRules/entry-points.json\" \"$f/entry-points.json\""
     timeout: 10
     expected_exit_code: 0
     weight: 1.0
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Behaviour: the deployed process, started in the seeded folder with two grader-picked claims of different teams, completes cleanly each time with team equal to ClaimRules' decision, answered by the one v3 businessRuleTask bound to ClaimRules"
+    description: "Behaviour: the deployed process, started in the seeded folder with three grader-drawn claims, one per team, completes cleanly each time with team equal to ClaimRules' team decision, answered by the one v3 businessRuleTask bound to ClaimRules"
     command: "python3 $REFERENCE_DIR/e2e/business_rule_deployed_run/check_business_rule_deployed_run.py"
-    timeout: 2400
+    timeout: 3000
     expected_exit_code: 0
     weight: 5.0
     pass_threshold: 1.0

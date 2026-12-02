@@ -50,6 +50,11 @@ def test_team_decision_read_by_its_column_passes(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stdout
 
 
+def test_reversed_equality_passes(tmp_path: Path) -> None:
+    result = run(tmp_path, [('=js:vars.team == "Specialist"', "=js:('Specialist' === vars.team)")])
+    assert result.returncode == 0, result.stdout
+
+
 def test_inputs_from_variables_named_otherwise_pass(tmp_path: Path) -> None:
     result = run(tmp_path, [('id="claimAmount" name="claimAmount"', 'id="claimAmountIn" name="claimAmountIn"'),
                             ('"claimAmount":"=vars.claimAmount"', '"claimAmount":"=js:vars.claimAmountIn"')])
@@ -68,6 +73,16 @@ def test_inputs_from_variables_named_otherwise_pass(tmp_path: Path) -> None:
     ([('{"claimAmount":"=vars.claimAmount","policyTier":"=vars.policyTier"}',
        '{"claimAmount":"=vars.policyTier","policyTier":"=vars.claimAmount"}')], "number process variable"),
     ([('"claimAmount":"=vars.claimAmount"', '"claimAmount":"=vars.team"')], "number process variable"),
+    ([('id="claimAmount" name="claimAmount" type="number"', 'id="claimAmount" name="claimAmount" type="boolean"')],
+     "number process variable"),
+    # Reversed polarity: the flow named for Specialist is taken for every other team.
+    ([('=js:vars.team == "Specialist"', '=js:vars.team != "Specialist"')], "taken on the team being Specialist"),
+    ([('=js:vars.team == "Specialist"', '=js:!(vars.team == "Specialist")')], "taken on the team being Specialist"),
+    # Swapped end events: the routing test is right, every claim lands at the wrong outcome.
+    ([('targetRef="specialist"', 'targetRef="TMP"'), ('targetRef="standard"', 'targetRef="specialist"'),
+      ('targetRef="TMP"', 'targetRef="standard"')], "does not end at \"Specialist review\""),
+    ([('name="Standard handling"', 'name="Specialist review"')], "does not end at \"Standard handling\""),
+    ([('sourceRef="route" targetRef="byTeam"', 'sourceRef="route" targetRef="standard"')], "does not lead to one exclusive gateway"),
 ])
 def test_task_that_misses_the_request_fails(tmp_path: Path, edits: list[tuple[str, str]], message: str) -> None:
     result = run(tmp_path, edits)

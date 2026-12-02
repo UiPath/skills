@@ -8,8 +8,9 @@ reads `=<decision>.<column>`. The grader checks:
 - one business-rule task, version v3, bound to ClaimRules, fed the case's claimAmount and policyTier;
 - an output row from the severity decision stored in the case variable named `severity`;
 - an output row from the team decision stored in some case variable;
-- a stage other than the rule's stores an entry condition reading that variable and the value
-  "Specialist";
+- a stage other than the rule's enters when the rule's stage completes (or exits) and the
+  variable equals "Specialist"; every entry rule group of that stage carries that equality, so
+  no other entry admits a Standard claim;
 - the ClaimRules project is unchanged.
 
 Lifecycle warnings `uip maestro case validate` reports are the Case suite's to grade, not this task's.
@@ -56,10 +57,32 @@ def stage_of(plan: dict, task_id: str) -> dict:
     return {}
 
 
-def entry_expressions(stage: dict) -> list[str]:
-    return [str(rule.get("conditionExpression") or "")
-            for condition in (stage.get("data") or {}).get("entryConditions") or []
-            for group in condition.get("rules") or [] for rule in group]
+def entry_groups(stage: dict) -> list[list[dict]]:
+    return [group for condition in (stage.get("data") or {}).get("entryConditions") or []
+            for group in condition.get("rules") or []]
+
+
+def is_specialist_test(expression: object, reads: set[str]) -> bool:
+    """`<read> === "Specialist"` (or `==`, either side), nothing else: a `!==` or a negation is not."""
+    text = bare(str(expression or ""))
+    while text.startswith("(") and text.endswith(")"):
+        text = text[1:-1]
+    lit = r"([\"'])Specialist\1"
+    return any(re.fullmatch(rf"{re.escape(r)}===?{lit}", text) or re.fullmatch(rf"{lit}===?{re.escape(r)}", text)
+               for r in reads)
+
+
+def gate_problem(stage: dict, rule_stage_id: str, reads: set[str]) -> str | None:
+    """Why `stage` is not entered after the rule's stage completes and only on team == Specialist."""
+    groups = entry_groups(stage)
+    after_rule = [r for g in groups for r in g if r.get("rule") in ("selected-stage-completed", "selected-stage-exited")
+                  and rule_stage_id in (r.get("selectedStageIds") or [])]
+    if not after_rule:
+        return "it is not entered after the rule's stage"
+    open_groups = [g for g in groups if not any(is_specialist_test(r.get("conditionExpression"), reads) for r in g)]
+    if open_groups:
+        return f"an entry rule admits it without team == Specialist: {open_groups}"
+    return None
 
 
 def check_rule_unchanged(plan_dir: Path) -> None:
@@ -103,10 +126,14 @@ def main() -> None:
     own = stage_of(plan, str(task.get("id")))
     reads = {f"vars.{team_var}", f"vars.{names.get(team_var, team_var)}"}
     gated = [node for node in plan.get("nodes") or [] if node is not own and any(
-        any(re.search(re.escape(r) + r"(?![\w.])", bare(e)) for r in reads) and re.search(r"[\"']Specialist[\"']", e) for e in entry_expressions(node))]
+        is_specialist_test(r.get("conditionExpression"), reads) for g in entry_groups(node) for r in g)]
     if not gated:
         fail(f"no stage after the rule's enters on the team being Specialist (reading {sorted(reads)})")
-    label = (gated[0].get("data") or {}).get("label")
+    problems = {(n.get("data") or {}).get("label"): gate_problem(n, str(own.get("id")), reads) for n in gated}
+    good = [n for n in gated if problems[(n.get("data") or {}).get("label")] is None]
+    if not good:
+        fail(f"no stage after the rule's enters on the team being Specialist alone: {problems}")
+    label = (good[0].get("data") or {}).get("label")
     print(f"OK: {RULE} v3 feeds severity and team; stage {label!r} enters on team == Specialist")
 
 

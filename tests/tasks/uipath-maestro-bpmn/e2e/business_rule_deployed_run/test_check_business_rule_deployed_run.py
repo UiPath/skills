@@ -54,6 +54,30 @@ def test_a_team_the_rule_did_not_answer_fails() -> None:
         check(variables=variables)
 
 
+def test_a_matching_leaf_outside_the_team_decision_fails() -> None:
+    variables = copy.deepcopy(VARIABLES)
+    variables["Variables"][0]["Elements"][0]["Outputs"] = {"team": {"team": "Standard"}, "note": "Fast track"}
+    with pytest.raises(grader.CheckFailure, match="did not answer 'Fast track'"):
+        check(variables=variables)
+
+
+def test_an_unused_claimrules_binding_does_not_count() -> None:
+    # The task's own binding names another rule; a spare ClaimRules binding sits beside it.
+    bpmn = BPMN.replace('default="ClaimRules" resource="BusinessRule"', 'default="OtherRules" resource="BusinessRule"')
+    spare = ('<uipath:binding id="spare_name" name="Business rule" type="string" default="ClaimRules" '
+             'resource="BusinessRule" resourceKey="Shared.ClaimRules" propertyAttribute="name" />')
+    bpmn = bpmn.replace("</uipath:bindings>", spare + "</uipath:bindings>")
+    with pytest.raises(grader.CheckFailure, match="own binding names 'OtherRules'"):
+        check(bpmn)
+
+
+def test_every_evaluation_runs_all_three_teams() -> None:
+    assert sorted(team for _, _, team in grader.CLAIMS) == ["Fast track", "Specialist", "Standard"]
+    for amounts, tiers, _ in grader.CLAIMS:
+        claim = grader.draw(amounts, tiers)
+        assert amounts[0] <= claim["claimAmount"] <= amounts[1] and claim["policyTier"] in tiers
+
+
 def test_a_wrong_process_output_fails() -> None:
     with pytest.raises(grader.CheckFailure, match="output `team` should be 'Specialist'"):
         check(team="Specialist")

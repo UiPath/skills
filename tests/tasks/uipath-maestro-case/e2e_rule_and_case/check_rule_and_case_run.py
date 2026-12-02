@@ -5,9 +5,10 @@ The policy: severity is Low below 1000, Medium from 1000 below 10000, High from 
 Specialist for High, Fast track for Medium on a Gold policy, Standard otherwise. The case starts
 with claimAmount 15000 and policyTier Gold when none are given, which is what a debug run does.
 
-`run`: one `uip maestro case debug`; a business-rule task bound to ClaimRules completed with
-15000 and Gold, and the case variables severity and team hold High and Specialist, set from the
-rule's result rather than a literal. `rule`: the rules engine, asked for four more claims, returns
+`run`: one `uip maestro case debug`; a business-rule task bound to ClaimRules, its inputs mapped
+from the case variables claimAmount and policyTier, completed with 15000 and Gold; its own run
+Outputs carry High and Specialist under the severity and team decisions; and the case variables
+severity and team hold them, each written by an output row `=<decision>.<column>` of that task. `rule`: the rules engine, asked for four more claims, returns
 the policy's severity and team, so a rule that answers High and Specialist for everything fails.
 """
 
@@ -42,7 +43,12 @@ ENGINE_CASES = [
     ({"claimAmount": 5000, "policyTier": "Silver"}, {"severity": "Medium", "team": "Standard"}),
     ({"claimAmount": 10000, "policyTier": "Silver"}, {"severity": "High", "team": "Specialist"}),
 ]
-LITERAL = re.compile(r"[\"']|^(?:=)?(?:High|Specialist)$")
+
+
+def bare(text: object) -> str:
+    """An expression without `=js:`/`=`, whitespace, or quoted property access (`a["b"]` -> `a.b`)."""
+    text = re.sub(r"\s+", "", str(text or "")).removeprefix("=js:").removeprefix("=")
+    return re.sub(r"\[([\"'])(\w+)\1\]", r".\2", text)
 
 
 def bound_rule(plan: dict, task: dict) -> str:
@@ -58,7 +64,8 @@ def declared(plan: dict, name: str) -> list[dict]:
 
 
 def check_from_result(plan: dict, task: dict, name: str) -> None:
-    """`name` is not handed its value: no literal default, and the task writes it from a result field."""
+    """`name` is not handed its value: no literal default, and the task writes it from the `name`
+    decision's `name` column (`=<decision>.<column>`, the decision-keyed v3 result)."""
     variables = declared(plan, name)
     if not variables:
         fail(f"the case declares no variable {name}")
@@ -66,9 +73,20 @@ def check_from_result(plan: dict, task: dict, name: str) -> None:
         fail(f"the case variable {name} defaults to {EXPECTED[name]!r}; it must come from the rule")
     ids = {str(v.get("id")) for v in variables}
     rows = [o for o in (task.get("data") or {}).get("outputs") or [] if str(o.get("var")) in ids]
-    if not rows or any(LITERAL.search(str(o.get("source") or "").removeprefix("=js:")) for o in rows):
+    if not rows or any(bare(o.get("source")) != f"{name}.{name}" for o in rows):
         fail(f"no output of the rule task sets {name} from the rule's result; rows: "
              f"{[(o.get('var'), o.get('source')) for o in rows]}")
+
+
+def check_input_mapping(plan: dict, task: dict) -> None:
+    """Each rule input reads the case variable of the same name, not a literal or another variable."""
+    names = {str(v.get("id")): str(v.get("name") or "") for g in get_variables(plan).values() for v in g or []}
+    fed = {str(i.get("name")): bare(i.get("value")) for i in (task.get("data") or {}).get("inputs") or []}
+    for field in DEFAULTS:
+        value = fed.get(field, "")
+        read = value.removeprefix("vars.")
+        if not value.startswith("vars.") or names.get(read) != field:
+            fail(f"the rule's input {field} is {value!r}, not the case's {field}")
 
 
 def check_run(plan: dict, payload: dict, evidence: RunEvidence) -> str:
@@ -78,13 +96,18 @@ def check_run(plan: dict, payload: dict, evidence: RunEvidence) -> str:
              f"{[bound_rule(plan, t) for t in iter_tasks(plan) if t.get('type') == 'business-rule']}")
     task = tasks[0]
     assert_completed(payload, task)
-    inputs, _ = evidence.task_io(str(task.get("id")))
+    check_input_mapping(plan, task)
+    inputs, outputs = evidence.task_io(str(task.get("id")))
     for field, value in DEFAULTS.items():
         if value not in list(leaf_values(inputs, field)):
             fail(f"the rule task ran with {field}={list(leaf_values(inputs, field)) or 'unset'}, expected {value!r}; "
                  f"inputs: {text_of(inputs)[:400]}")
     for name, value in EXPECTED.items():
         check_from_result(plan, task, name)
+        decision = outputs.get(name) if isinstance(outputs, dict) else None
+        if not isinstance(decision, dict) or decision.get(name) != value:
+            fail(f"the rule task's {name} decision answered {decision!r}, expected {{{name!r}: {value!r}}}; "
+                 f"outputs: {text_of(outputs)[:400]}")
         if evidence.value(name) != value:
             fail(f"{name} is {evidence.value(name)!r} after the run, expected {value!r} for {DEFAULTS}")
     return str(task.get("displayName"))
