@@ -12,6 +12,7 @@ Auth, configuration, system resources and the icon work as on the legacy route.
 | Vendor call | `element.json` row + hooks | `v4/scripts/<name>.js` |
 | Pagination, renames, reshaping | options and hooks | the script |
 | Triggers | `trigger create` | not supported |
+| Publish to the tenant | `import`, then `publish` | `publish` only; `import` is refused |
 
 All paths are under `app/element/`.
 
@@ -43,7 +44,31 @@ uip is connectors builder inspect --output json
 uip is connectors builder validate
 ```
 
-Then import and publish as in SKILL.md. The connector publishes to your tenant as `custom-{org}-{slug}`.
+Then publish, with no import. Check the CLI, then what the tenant has, and pass the next version:
+
+```bash
+# 0. The CLI must have the community-route publish. A prerelease tag alone does
+#    not prove it. If this fails with "unknown command": stop, tell the user to
+#    update the CLI, and run neither `publish` nor `import`.
+uip is connectors versions --help
+
+# 1. Read the published versions. Use the published key: the folder's key with
+#    design- replaced by custom- (design-acme-widgets -> custom-acme-widgets).
+uip is connectors versions custom-<ORG>-<SLUG> --output json
+
+# 2. Publish.
+uip is connectors publish --wait                           # Data is []: first publish
+uip is connectors publish --wait --version <NEXT_VERSION>  # otherwise
+```
+
+| `versions` returns | Publish with |
+|---|---|
+| `Data: []` | no `--version` (the folder's `latestVersion`, `1.0.0` from `init`) |
+| versions | `--version` one patch above the entry with `IsLatest: true` (`1.0.2` → `1.0.3`) |
+
+`--wait` is required on this route. With it, publishing a version the tenant already has fails with `versionNotNewer`. Without it, that publish ends as `SUCCESS` and publishes nothing.
+
+`--version` goes into the uploaded zip only; the folder is not changed. `publish` zips the folder and publishes it as `custom-{org}-{slug}`. `--connector-id` does nothing here.
 After `publish --wait` succeeds, ask the user whether to submit it to the community catalog (SKILL.md, "Share with the community catalog"). On a yes, follow [community-submit-guide.md](community-submit-guide.md).
 
 ## Rules
@@ -64,6 +89,16 @@ After `publish --wait` succeeds, ask the user whether to submit it to the commun
 4. **`--has-ceql` adds a `where` query input.** The script must apply it.
 5. **Hooks attach only to system resources** (`auth system create`). No hook on an activity, no `--global` hook.
 6. **`validate` does not check `v4/` files yet.** Use `inspect` (the `V4` block) and `activity script get <SCRIPT_NAME>` to confirm every script is linked.
+7. **The CLI writes each method `path`; leave it as written.** It keeps a placeholder's name as a plain segment, with no braces:
+
+   | Vendor path | Stored `path` |
+   |---|---|
+   | `/contacts` (`GET`) | `/contacts` |
+   | `/contacts/{id}` (`GETBYID`) | `/contacts/id` |
+   | `/orgs/{orgId}/contacts` | `/orgs/orgId/contacts` |
+
+   The plain segment is correct, not a leftover: it keeps `GET` and `GETBYID` apart, and two methods of one object with the same verb and path fail to publish (`Duplicate key GET`). The value still arrives as a `query` input.
+   When a method's vendor path differs from the object's, pass it whole, placeholder included: `--method-vendor-path 'GETBYID=/v1/voices/{voice_id}'`, never `GETBYID=/v1/voices`.
 
 ## Options that do nothing here
 
@@ -95,3 +130,7 @@ Scripts are hand-written. Copy a script before removing its method or activity i
 3. Expecting `--root-key` or `--pagination-type` to shape a list. The script returns the array and pages.
 4. Passing `--reference-object`/`--reference-path` for a lookup.
 5. Reporting done on `validate` alone. It does not read `v4/`.
+6. Editing a method `path` in `v4/objects/<NAME>/metadata.json` by hand, or removing its plain segment (`/contacts/id` → `/contacts`). Rule 7.
+7. Passing a by-id vendor path without its `{placeholder}`.
+8. Publishing on a CLI where `uip is connectors versions --help` is an unknown command. Update the CLI; do not fall back to `import`.
+9. Publishing without `--wait`. A version the tenant already has is skipped and reported as `SUCCESS`.
