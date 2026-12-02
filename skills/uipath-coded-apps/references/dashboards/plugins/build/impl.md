@@ -362,7 +362,7 @@ The build subagent prompt:
 **Step 2 — Relay the subagent's returned block verbatim.** Add nothing else except the lines the steps below call for — no commentary about the subagent, no raw output, no mention of the files it wrote.
 
 <!--skill-flavor:editor-preview:start-->
-**Then, unless the build failed or returned `AUTH_MISSING`, open the preview for `<ROUTING_NAME>` as [create-web-app.md § Run Locally](../../../create-web-app.md#run-locally) says.** On `OPENING` or `SHOWN`, skip Steps 3 and 4. If it falls back and your shell cannot keep a process running, skip them too: give the user Run Locally's two lines, with `npm run dev -- --port 25173`, and the Step 4 URL.
+**Then, unless the build failed or returned `AUTH_MISSING`, open the preview for `<ROUTING_NAME>` as [create-web-app.md § Run Locally](../../../create-web-app.md#run-locally) says.** On `OPENING`, `SHOWN` or `NO_REPLY`, skip Steps 3 and 4. If it falls back and your shell cannot keep a process running, skip them too: give the user Run Locally's two lines, with `npm run dev -- --port 25173`, and the Step 4 URL.
 <!--skill-flavor:editor-preview:end-->
 **Step 3 — Start the dev server as a background job in the MAIN thread** (the build script deliberately does not start it — a server spawned inside the script outlives the session and leaks). Run with the background option on the shell tool call (same mechanism as pre-warm):
 

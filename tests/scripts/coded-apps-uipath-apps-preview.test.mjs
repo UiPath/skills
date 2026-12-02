@@ -214,7 +214,7 @@ test("once a window has the request, only a no_app answer passes it to the next 
     ['{"ok":true,"status":"shown"}', "SHOWN"],
     ['{"ok":false,"reason":"busy"}', "REFUSED busy"],
     ['{"ok":false,"reason":"not_signed_in"}', "REFUSED not_signed_in"],
-    [null, "NOT_AVAILABLE"], // the request went out and no reply came
+    [null, "NO_REPLY"], // the request went out and no reply came
   ];
   for (const [reply, expected] of cases) {
     const { lockDir, dir } = scratch(t);
@@ -259,14 +259,26 @@ test("the app is spelled from the folder exactly as the lockfile writes it", asy
   assert.equal(window.requests[0].app, join(link, "app", "source"));
 });
 
-test("a window that never replies is NOT_AVAILABLE once the timeout passes", async (t) => {
+test("a window that never replies is NO_REPLY once the timeout passes", async (t) => {
   const { lockDir, dir } = scratch(t);
   const window = await fakeWindow(t, lockDir, { folders: [dir("ws")], reply: null });
 
   const started = Date.now();
-  assert.equal(await preview(dir("ws", "app"), { dir: lockDir, timeoutMs: 200 }), "NOT_AVAILABLE");
+  assert.equal(await preview(dir("ws", "app"), { dir: lockDir, timeoutMs: 200 }), "NO_REPLY");
   assert.ok(Date.now() - started < 2000);
   assert.equal(window.requests.length, 1);
+});
+
+// UiPath Apps cuts a connection after 2 s and may still open the preview, so a hang-up is not a "no".
+test("a window that hangs up without answering is NO_REPLY, and the next window is not asked", async (t) => {
+  const { lockDir, dir } = scratch(t);
+  const ws = dir("ws");
+  const first = await fakeWindow(t, lockDir, { folders: [ws], reply: "", newline: false, mtime: new Date() });
+  const second = await fakeWindow(t, lockDir, { folders: [ws], mtime: new Date(Date.now() - 60_000) });
+
+  assert.equal(await preview(dir("ws", "app"), { dir: lockDir }), "NO_REPLY");
+  assert.equal(first.requests.length, 1);
+  assert.equal(second.requests.length, 0);
 });
 
 test("the CLI prints one verdict line from the home lock folder and never the token", async (t) => {

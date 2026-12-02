@@ -255,6 +255,7 @@ It prints one line:
 | `REFUSED not_signed_in` | Ask the user to sign in (to UiPath Apps in VS Code, to Studio in Studio Desktop), then run the script again. |
 | `REFUSED busy` | The editor is busy with another preview or a deploy. Run the script again in a few seconds; if it is still busy, tell the user. |
 | `REFUSED port_in_use` | Something already serves the app's port, usually a dev server started earlier. Stop it if you started it, else ask the user to stop theirs; then run the script again. |
+| `NO_REPLY` | UiPath Apps got the request but didn't answer in time, and may still be opening the preview. Don't run `npm run dev`: a second dev server would take another port, where sign-in fails. Tell the user to look for an editor tab named `Preview: <app name>`; if none opens, they can run `npm run dev` in the app folder themselves. |
 | `REFUSED no_app`, `NOT_AVAILABLE`, any other output, or an error | Run the dev server below. If your shell can't keep a process running (no background commands, as in UiPath Autopilot), give the user two lines to run in their own terminal instead: `cd "<absolute app folder>"` and `npm run dev`. |
 
 <!--skill-flavor:editor-preview:end-->

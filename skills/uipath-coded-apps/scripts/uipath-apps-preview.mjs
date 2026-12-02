@@ -4,14 +4,16 @@
 //
 // Usage:  node uipath-apps-preview.mjs [<app folder>]
 //         The folder that holds the app's package.json (<project>/source in a solution); default the current folder.
-// Output: one line, exit 0 — OPENING | SHOWN | REFUSED <reason> | NOT_AVAILABLE. Exit 2 on bad usage.
+// Output: one line, exit 0 — OPENING | SHOWN | REFUSED <reason> | NO_REPLY | NOT_AVAILABLE. Exit 2 on bad usage.
 // No dependencies. Node 18+.
 //
 // Each editor window running UiPath Apps writes ~/.uipath/ide/uipath-apps-<pid>-<id>.lock with its socket, token and
 // workspace folders; a window that takes this request lists "preview" in its "requests". The windows whose folders hold
 // the app are asked in turn, deepest folder first, then newest lockfile; the next is asked only when the connection
-// never opened or the window answered no_app. Everything that is not a verdict — no window, no match, no reply in
-// time, the {} an older window answers — is NOT_AVAILABLE, and the caller falls back to running the dev server itself.
+// never opened or the window answered no_app. A window that got the request but did not answer is NO_REPLY: it cuts
+// a connection after 2 s and may still be opening the preview, so the caller must not start a second dev server.
+// Everything else that is not a verdict — no window, no match, the {} an older window answers — is NOT_AVAILABLE, and
+// the caller falls back to running the dev server itself.
 
 import { randomUUID } from 'node:crypto';
 import { lstatSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
@@ -177,14 +179,14 @@ export function verdict(line) {
 
 /**
  * Ask the matching windows in turn. Only a window that never got the request, or that answered no_app, passes it to
- * the next: any other answer, or silence after the request went out, may mean a preview is opening there.
+ * the next: any other answer, or silence after the request went out (NO_REPLY), may mean a preview is opening there.
  */
 export async function preview(appDir, { dir = lockDir(), timeoutMs } = {}) {
   let result = 'NOT_AVAILABLE';
   for (const target of matchWindow(discoverWindows(dir), appDir)) {
     const { opened, reply } = await requestPreview(target, { timeoutMs }).catch(() => ({ opened: false }));
     if (!opened) continue;
-    result = verdict(reply);
+    result = reply ? verdict(reply) : 'NO_REPLY';
     if (result !== 'REFUSED no_app') return result;
   }
   return result;
