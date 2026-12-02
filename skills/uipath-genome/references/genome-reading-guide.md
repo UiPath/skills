@@ -61,6 +61,8 @@ Inputs, outputs and side effects: the contract the Handoffs table relies on. Eac
 
 **State kept between calls lives in the consumer.** A library workflow starts each call from its declared defaults and a library project holds no global variables or constants, so state one action stores and another reads (a value, an attached application, its own instance of another component) crosses each call as an argument: Out from the workflow that produces it, In to each that reads it, In/Out where one changes it. A coded library's static field holds none of it. An attached application crosses as the application handle the owning skill's public-workflow contract has workflows return and accept. An instance per caller is held by each caller; one instance per run is held by the run's entry workflow and passed to every caller.
 
+**Business rule components** (Build With `uipath-rules`) name the decisions the `.dmn` must hold and, per caller, the decision that caller evaluates — the Components row and the caller's Workflow step. The key a caller binds with is the deployed rule's, not the genome's: read it from `uip rules describe` (BPMN) or `tasks describe --type business-rule` (Case) at build, and never guess it from a column name.
+
 **Test components** list each test case's row schema (the fields that vary per scenario) apart from the test project's configuration constants, with credentials as asset names per row. Where each case's data set is built: [test-execution-guide.md § Test data](test-execution-guide.md); a case with no data set takes its values from configuration constants.
 
 ## Configuration Questions
