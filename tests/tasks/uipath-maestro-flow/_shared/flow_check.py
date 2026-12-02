@@ -695,7 +695,8 @@ def assert_flow_has_api_node_targeting(
     entry appears anywhere in the node's JSON (case-insensitive substring) —
     the connector key in the node type, the URL of a manual HTTP node, or the
     ``targetConnector`` in a connector-proxy HTTP node's detail — or the host
-    of a URL literal in a Script node the HTTP node reads via ``$vars.<id>.output``.
+    of a URL literal in a Script node whose output the HTTP node's ``url`` reads
+    via ``$vars.<id>.output``.
 
     Use this instead of a bare type hint when the flow legitimately contains
     OTHER nodes of the same generic type: e.g. in the Slack weather pipeline a
