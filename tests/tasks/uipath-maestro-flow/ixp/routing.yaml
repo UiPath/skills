@@ -117,6 +117,10 @@ success_criteria:
   # 2000-char window) completes and grades exactly as before. Keep the default
   # weight — a zero-weight armed criterion collapses the pass-stop floor and
   # would cut at the registry search, before the flow exists.
+  # `coder-eval plan`'s warning that a pass-stop run does not weigh a gating
+  # criterion here is expected: both 0.12 and 1.x leave an unarmed criterion
+  # advisory on an early-stopped run (see tests/tasks/activation/README.md,
+  # "Early stop:"), so the warning reports this design, not an engine change.
   - type: command_executed
     description: "sentinel: IxP/mock node literal written — ends the run early; never gates"
     command_pattern: '\\?"type\\?"\s*:\s*\\?"(uipath\.ixp|core\.logic\.mock)'

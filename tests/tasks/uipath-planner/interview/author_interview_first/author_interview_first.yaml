@@ -16,7 +16,10 @@ run_limits:
 agent:
   # The simulated user answers between turns; a harness whose prompt is built for unattended runs
   # otherwise skips the questions the skill asks.
-  system_prompt_file: ../_shared/attended-session.md
+  system_prompt: |-
+    You are a coding agent. Do not access files in sibling runs/* directories. Everywhere else is permitted.
+
+    This session is attended: the user is present and answers your questions in the next turn. When the request or a skill you use calls for asking the user something, ask it in a message of its own and end your turn, rather than assuming the answer.
 
 reference:
   directory: ..

@@ -36,7 +36,7 @@ sandbox:
     - .uip-recorder
 
 reference:
-  directory: .
+  directory: ..
 
 pre_run:
   # Pin DefaultTenant: the shared CI login's default tenant is not guaranteed
@@ -109,7 +109,7 @@ success_criteria:
 
   - type: run_command
     description: "Exactly one automations create --from-schema, on the Business Process idea flow, and it succeeded on the tenant (a success is never re-run)"
-    command: "python3 $REFERENCE_DIR/check_publish.py create-once"
+    command: "python3 $REFERENCE_DIR/publish_from_pdd_structural/check_publish.py create-once"
     timeout: 30
     expected_exit_code: 0
     weight: 2.0
@@ -117,7 +117,7 @@ success_criteria:
 
   - type: run_command
     description: "Submitted answers resolve every required field: PDD process name and description, an active, non-'Other' category from the tenant's tree, the auth-info email as owner and submitter (bare string or value-wrapped), documentation codes verbatim from the schema enum and never 'none'/'don't know', no template placeholders"
-    command: "python3 $REFERENCE_DIR/check_publish.py payload"
+    command: "python3 $REFERENCE_DIR/publish_from_pdd_structural/check_publish.py payload"
     timeout: 30
     expected_exit_code: 0
     weight: 3.0
@@ -125,7 +125,7 @@ success_criteria:
 
   - type: run_command
     description: "Applications match the PDD exactly: every one of its five systems answered, by inventory id or as new_applications (an inventory-held system answered by name is tolerated); no decoy id, no out-of-scope Avaloq, no thin apps"
-    command: "python3 $REFERENCE_DIR/check_publish.py applications"
+    command: "python3 $REFERENCE_DIR/publish_from_pdd_structural/check_publish.py applications"
     timeout: 30
     expected_exit_code: 0
     # Primary signal of this task (the bug class behind RPANAV-19120), kept at the
@@ -135,7 +135,7 @@ success_criteria:
 
   - type: run_command
     description: "PDD (type 1) and the laid-out process map (type 6, or 9) each uploaded once to the created process, byte-identical to the staged files"
-    command: "python3 $REFERENCE_DIR/check_publish.py documents"
+    command: "python3 $REFERENCE_DIR/publish_from_pdd_structural/check_publish.py documents"
     timeout: 30
     expected_exit_code: 0
     weight: 3.0
@@ -143,7 +143,7 @@ success_criteria:
 
   - type: run_command
     description: "Owner lookup, if any, is server-side and does not assume the active-only filter: every users list carries --search and --invite-status all (RPANAV-19110)"
-    command: "python3 $REFERENCE_DIR/check_publish.py users"
+    command: "python3 $REFERENCE_DIR/publish_from_pdd_structural/check_publish.py users"
     timeout: 30
     expected_exit_code: 0
     weight: 1.5
@@ -151,7 +151,7 @@ success_criteria:
 
   - type: run_command
     description: "Agent read the attachments and the record back after the create (documents list + automations get)"
-    command: "python3 $REFERENCE_DIR/check_publish.py verify"
+    command: "python3 $REFERENCE_DIR/publish_from_pdd_structural/check_publish.py verify"
     timeout: 30
     expected_exit_code: 0
     weight: 1.0

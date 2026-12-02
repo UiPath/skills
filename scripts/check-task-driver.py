@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Four static gates over the coder-eval task and experiment corpus.
+"""Six static gates over the coder-eval task and experiment corpus.
 
 Gate 1: no task YAML pins ``sandbox.driver: tempdir``
 -----------------------------------------------------
@@ -71,6 +71,57 @@ pattern finishes them in microseconds, so the budget has wide margin.
 instead of blocking every open PR. An entry whose pattern now passes fails the
 gate as stale: remove it.
 
+Gate 5: no task YAML carries a stale top-level key
+---------------------------------------------------
+
+``environment_notes``, ``llm_reviewer`` and ``max_iterations`` are not fields of
+any coder-eval ``TaskDefinition``. A task that carries one asks for something no
+engine does, and the author reads a warning that means nothing changed:
+
+  - 0.12.18 calls them "a long tail of stale top-level fields … that used to be
+    silently dropped" and warns per key, then drops the key and exits 0.
+  - 1.x refuses the file outright for ``environment_notes`` (``TaskDefinition``
+    has ``extra="forbid"``) and under ``--strict`` for the other two.
+
+So the text in an ``environment_notes`` block has never reached an agent, and a
+``max_iterations`` of 1 has never capped anything. For a turn or time budget use
+``run_limits``; for agent-facing instructions use ``initial_prompt``.
+
+``STALE_TOP_LEVEL_KEYS`` is a LOCAL COPY of an upstream fact. coder-eval 1.x
+declares the legacy list once, in ``coder_eval.resolve.load.LEGACY_TASK_KEYS``
+(``("max_iterations", "llm_reviewer")``), and handles ``environment_notes``
+through ``extra="forbid"`` instead. This repository cannot import coder-eval, so
+when that upstream list grows, add the key here too.
+
+The gate reads the PARSED document's top-level keys, never the raw text: an
+``agent.max_iterations`` is a different field, and a key named in a comment is
+not a key. The ``task_id`` guard keeps it off the experiment YAMLs this script is
+also handed — an experiment may legitimately own a field with one of these names.
+
+Gate 6: no task carries a construct a coder-eval engine refuses at load
+------------------------------------------------------------------------
+
+Some constructs pass 0.12's ``coder-eval plan`` yet fail when an engine LOADS the
+task, so neither the author nor ``validate-task-schema`` (which runs ``plan``) sees them:
+
+  - ``agent.system_prompt_file``, on a task or on an experiment's ``defaults`` or
+    ``variants``. 0.12 inlines the file; 1.x removed the field and refuses the
+    file outright ("paste the file's text into system_prompt").
+  - A ``dataset`` row whose id is missing, malformed or repeated, across the
+    task's inline ``rows`` or every file in its ``paths``. Both engines reject
+    it at load. 1.x refuses the file at ``plan``; 0.12 ``run`` SKIPS the whole
+    task with a warning and exits 0, so every row of a suite silently never runs.
+
+Both landed on main within a week once nothing checked them: 19 interview tasks
+with ``system_prompt_file``, and two activation rows reusing ids 066 and 067.
+
+``ROW_ID_PATTERN`` is a LOCAL COPY of the row-id rule both engines declare
+(``coder_eval.resolve.dataset._ROW_ID_PATTERN`` in 1.x,
+``coder_eval.orchestration.task_loader._ROW_ID_PATTERN`` in 0.12); re-sync if
+either changes. Rows are checked as the engines check them, with ``id_field``
+(default ``id``) naming the identifier, but every bad row is reported, not only
+the first.
+
 Usage:
     python3 scripts/check-task-driver.py                              # tests/tasks
     python3 scripts/check-task-driver.py tests/tasks tests/experiments  # all gates
@@ -110,6 +161,22 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_ROOT = REPO_ROOT / "tests" / "tasks"
 
 _DRIVER_LINE = re.compile(r"^\s*driver:\s*tempdir\s*$")
+
+# --- Gate 5: stale top-level task keys -------------------------------------
+
+STALE_TOP_LEVEL_KEYS = ("environment_notes", "llm_reviewer", "max_iterations")
+"""Top-level task keys no coder-eval TaskDefinition declares; see Gate 5 above.
+
+A local copy of ``coder_eval.resolve.load.LEGACY_TASK_KEYS`` plus the keys
+``TaskDefinition``'s ``extra="forbid"`` rejects; re-sync when that list grows.
+"""
+
+# --- Gate 6: constructs an engine refuses at load ---------------------------
+
+ROW_ID_PATTERN = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9_.\-]*$")
+"""Dataset row-id rule; a local copy of both engines' ``_ROW_ID_PATTERN`` (Gate 6)."""
+
+_SYSTEM_PROMPT_FILE_LINE = re.compile(r"^\s*system_prompt_file\s*:")
 
 # --- Gate 4: catastrophic backtracking -------------------------------------
 
@@ -340,6 +407,109 @@ def _driver_line_number(path: Path) -> int:
     return 0
 
 
+def _stale_key_line_number(path: Path, key: str) -> int:
+    """1-indexed line of the offending top-level `<key>:` (0 if not found textually)."""
+    pattern = re.compile(rf"^{re.escape(key)}:")
+    for n, line in enumerate(path.read_text(errors="ignore").splitlines(), start=1):
+        if pattern.match(line):
+            return n
+    return 0
+
+
+def _iter_agent_blocks(doc: dict) -> Iterator[tuple[str, dict]]:
+    """Yield ``(yaml_path, agent)`` for a task's agent and an experiment's default/variant agents."""
+    if isinstance(doc.get("agent"), dict):
+        yield "agent", doc["agent"]
+    defaults = doc.get("defaults")
+    if isinstance(defaults, dict) and isinstance(defaults.get("agent"), dict):
+        yield "defaults.agent", defaults["agent"]
+    variants = doc.get("variants")
+    for i, variant in enumerate(variants if isinstance(variants, list) else []):
+        if isinstance(variant, dict) and isinstance(variant.get("agent"), dict):
+            yield f"variants[{i}].agent", variant["agent"]
+
+
+def _system_prompt_file_refusals(path: Path, doc: dict) -> list[tuple[Path, int, str]]:
+    """Gate 6. Every ``system_prompt_file`` on an agent block, each on its own line."""
+    found = [yp for yp, agent in _iter_agent_blocks(doc) if "system_prompt_file" in agent]
+    if not found:
+        return []
+    lines = [n for n, line in enumerate(path.read_text(errors="ignore").splitlines(), start=1)
+             if _SYSTEM_PROMPT_FILE_LINE.match(line)]
+    return [
+        (path, lines[i] if i < len(lines) else 0,
+         f"{yp}.system_prompt_file: coder-eval 1.x removed the field — paste the file's text into system_prompt")
+        for i, yp in enumerate(found)
+    ]
+
+
+def _dataset_rows(path: Path, dataset: dict) -> Iterator[tuple[Path, int, object]]:
+    """Yield ``(file, line, row)`` per row, in the order the engines concatenate them.
+
+    Inline rows report the task file with line 0. A missing or unparseable file is
+    yielded as a ``str`` problem in place of a row.
+    """
+    for row in dataset.get("rows") or []:
+        yield path, 0, row
+    for rel in dataset.get("paths") or []:
+        data_file = path.parent / str(rel)
+        if not data_file.is_file():
+            yield path, 0, f"dataset path {rel} does not exist"
+            continue
+        for n, line in enumerate(data_file.read_text(encoding="utf-8", errors="replace").splitlines(), start=1):
+            if not line.strip():
+                continue
+            try:
+                yield data_file, n, json.loads(line)
+            except json.JSONDecodeError as exc:
+                yield data_file, n, f"not valid JSON ({exc.msg})"
+
+
+def _dataset_refusals(path: Path, doc: dict) -> list[tuple[Path, int, str]]:
+    """Gate 6. Every dataset row whose id is missing, malformed or repeated."""
+    dataset = doc.get("dataset")
+    if not isinstance(dataset, dict):
+        return []
+    id_field = str(dataset.get("id_field") or "id")
+    refusals: list[tuple[Path, int, str]] = []
+    first_seen: dict[str, str] = {}
+    for where, line, row in _dataset_rows(path, dataset):
+        if isinstance(row, str):
+            refusals.append((where, line, row))
+        elif not isinstance(row, dict) or id_field not in row:
+            refusals.append((where, line, f"dataset row has no id_field {id_field!r}"))
+        elif not ROW_ID_PATTERN.match(row_id := str(row[id_field])):
+            refusals.append((where, line, f"dataset row id {row_id!r} must match {ROW_ID_PATTERN.pattern}"))
+        elif row_id in first_seen:
+            refusals.append((where, line, f"duplicate dataset row id {row_id!r} (first at {first_seen[row_id]})"))
+        else:
+            first_seen[row_id] = f"{_rel(where)}:{line}" if line else _rel(where)
+    return refusals
+
+
+def _report_load_refusals(refusals: list[tuple[Path, int, str]]) -> int:
+    """Gate 6. Print the result; return 1 on any refusal."""
+    if not refusals:
+        print("OK — no task carries a construct a coder-eval engine refuses at load.")
+        return 0
+    files = len({where for where, _, _ in refusals})
+    print(f"FAIL — {len(refusals)} load refusal(s) in {files} file(s):\n")
+    for where, line, message in refusals:
+        rel = _rel(where)
+        print(f"::error file={rel},line={line}::{message}")
+        print(f"  {rel}:{line}  {message}" if line else f"  {rel}  {message}")
+    print()
+    print(
+        "These pass 0.12's `coder-eval plan` but fail when an engine loads the task:\n"
+        "1.x refuses the file, and 0.12 `run` skips a task whose dataset has a bad row id\n"
+        "(exit 0, every row silently unrun). Paste a system_prompt_file's text into\n"
+        "`system_prompt`; give every dataset row a unique id matching the pattern.\n"
+        "See Gate 6 in scripts/check-task-driver.py."
+    )
+    print()
+    return 1
+
+
 def _iter_hook_commands(doc: dict) -> Iterator[tuple[str, str]]:
     """Yield ``(yaml_path, command)`` for every pre_run/post_run command."""
     scopes: list[tuple[str, dict]] = [("", doc)]
@@ -417,6 +587,8 @@ def main(argv: list[str]) -> int:
     docker_pins: list[Path] = []
     multi_line: list[tuple[Path, int, str]] = []
     staged_skills: list[tuple[Path, str]] = []
+    stale_keys: list[tuple[Path, int, str]] = []  # (path, line, key)
+    load_refusals: list[tuple[Path, int, str]] = []  # (file, line, message)
     hooks_checked = 0
     graded: list[tuple[Path, int, str, str]] = []  # (path, index, description, pattern)
 
@@ -431,6 +603,19 @@ def main(argv: list[str]) -> int:
             continue
 
         graded.extend((path, i, desc, pat) for i, desc, pat in _iter_graded_patterns(doc))
+
+        load_refusals.extend(_system_prompt_file_refusals(path, doc))
+        if "task_id" in doc:
+            load_refusals.extend(_dataset_refusals(path, doc))
+
+        # Only a task document's own top level; an experiment may legitimately
+        # own a field with one of these names.
+        if "task_id" in doc:
+            stale_keys.extend(
+                (path, _stale_key_line_number(path, key), key)
+                for key in STALE_TOP_LEVEL_KEYS
+                if key in doc
+            )
 
         tags = doc.get("tags")
         if (
@@ -512,6 +697,32 @@ def main(argv: list[str]) -> int:
     if not staged_skills:
         print("OK — no task stages a skill directory via template_sources.")
 
+    if stale_keys:
+        rc = 1
+        files = len({path for path, _, _ in stale_keys})
+        print(
+            f"FAIL — {len(stale_keys)} stale top-level key(s) in {files} task file(s):\n"
+        )
+        for path, line, key in stale_keys:
+            rel = _rel(path)
+            loc = f"{rel}:{line}" if line else rel
+            print(f"::error file={rel},line={line}::Task carries the stale top-level key {key}")
+            print(f"  {loc}  ({key})")
+        print()
+        print(
+            "None of these is a field of any coder-eval TaskDefinition, so the key has\n"
+            "never had an effect: 0.12 warns and drops it, and 1.x refuses the file\n"
+            "outright (environment_notes) or under --strict (max_iterations,\n"
+            "llm_reviewer). Delete the key. For a turn or time budget use `run_limits`\n"
+            "(task_timeout, max_turns, turn_timeout); for agent-facing instructions use\n"
+            "`initial_prompt`. See Gate 5 in scripts/check-task-driver.py."
+        )
+        print()
+
+    if not stale_keys:
+        print("OK — no task carries a stale top-level key.")
+
+    rc |= _report_load_refusals(load_refusals)
     rc |= _report_slow_patterns(graded)
 
     if not offenders:

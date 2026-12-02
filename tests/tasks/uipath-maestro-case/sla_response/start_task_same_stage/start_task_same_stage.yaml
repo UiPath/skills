@@ -12,8 +12,6 @@ description: >
   and a task with no entry condition, which the runtime never triggers.
 tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:sla, feature:escalation, feature:approval-gate]
 
-max_iterations: 1
-
 run_limits:
   task_timeout: 1200
   max_turns: 60
