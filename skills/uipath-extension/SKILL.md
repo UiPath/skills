@@ -16,6 +16,7 @@ A Maestro community node is a JavaScript job function or a Python coded agent th
 - Turn a `uip codedagent new` coded agent into a node ([coded agent node guide](references/coded-agent-node-guide.md))
 - Check a function project against the community-index gates (`uip extension validate`)
 - Upload a dev build to a personal workspace, or a release to a tenant folder (`uip extension upload`)
+- Run the dev build, or a released node, as a job (`uip extension run`)
 - Register a node in the community index by opening the pull request (`uip extension submit`)
 - Read a gate report or an adopt plan and fix what it names
 
@@ -26,8 +27,8 @@ Do NOT use this skill for:
 ## Critical Rules
 
 1. **Create the project first.** `init` adopts a project, and it does not create one. Use `uip function new` for a function node and `uip codedagent new` for a coded agent node.
-2. **Run `init` before `validate`.** `validate` does not adopt and leaves the adopt files untouched, but its pack step can write build artifacts. When adopt would change the project, it stops with `Failed`, names `uip extension init` and runs no gate. `upload` and `submit` adopt a project that is not adopted yet in their own run, with the same plan. Run `init` first when the user wants to review the files on their own.
-3. **A function node is one job function.** A coded agent node is one agent, and the index takes coded agents only under the `uipath` publisher. The gates fail a package whose `operate.json` `targetRuntime` is not `javascript`, one with more than one entry point, and one whose `bindings_v2.json` holds an `HttpTrigger` resource.
+2. **Run `init` before `validate`.** `validate` does not adopt and leaves the adopt files untouched, but its pack step can write build artifacts. When adopt would change the project, it stops with `Failed`, names `uip extension init` and runs no gate. `upload` and `submit` adopt a project that is not adopted yet in their own run, with the same plan. Run `init` first when the user wants to review the files on their own. `run` never adopts and asks nothing: it starts a process that `upload` created, or a released one.
+3. **A node has one entry point.** For a function node, the gates fail a package whose `operate.json` `targetRuntime` is not `javascript`, one with more than one entry point, and one whose `bindings_v2.json` holds an `HttpTrigger` resource. For a coded agent node, the `agent-shape` gate needs `contentType` `agent`, `targetRuntime` `python`, an agent that is not conversational, and exactly one entry point of type `agent` whose input and output are object schemas. The index takes coded agents only under the `uipath` publisher.
 4. **Pass the identity as `<PUBLISHER>.<NAME>`.** Each part uses lowercase letters, digits and single hyphens, for example `acme.word-count`. The full package name, `uipath-extensions.<PUBLISHER>.<NAME>`, is at most 100 characters. `init` and `submit` take it as the `[id]` argument, and all of `init`, `upload` and `submit` take `--id <PUBLISHER>.<NAME>`. On a terminal they ask for it when the package name does not hold it yet, and `init --yes` asks as well. Off a terminal, pass it, or the run fails and shows the plan.
 5. **Show the adopt plan before you write it.** Preview with `init --no-interactive`. Without `--yes` it prints the files it would write and stops with `ConfirmationRequired`. A terminal run without `--no-interactive` can prompt for the node fields and write after the last answer, with no confirmation step. Show the plan to the user. Run `init --yes` only after the user agrees. `upload` and `submit` do the same when they have to adopt.
 6. **Review the generated defaults.** Adopt writes `license` (`MIT` when `package.json` declares none), a label taken from the name, a sentence for each description, an empty tag list and a default `display.icon`. The `Generated` list of the result names the defaults adopt chose, and a field the user answered in a terminal prompt is not in it. Right after `init --yes`, ask the user for the icon, the name and the description (Workflow step 3). Replace the tags with real values before the node is submitted. A field that still holds `TODO` fails the gates.
@@ -133,7 +134,7 @@ Every command takes `--path <PROJECT_DIR>`. The default is the current folder.
 
 ## Outcome Codes
 
-A success prints an envelope with the code `ExtensionInit`, `ExtensionValidate`, `ExtensionUpload` or `ExtensionSubmit`. Any other outcome prints a failure envelope and exits 1. Read the envelope. On a terminal, prompts or a summary can share the stream, so do not parse the whole stdout as one JSON document.
+A success prints an envelope with the code `ExtensionInit`, `ExtensionValidate`, `ExtensionUpload`, `ExtensionRun` or `ExtensionSubmit`. Any other outcome prints a failure envelope and exits 1. Read the envelope. On a terminal, prompts or a summary can share the stream, so do not parse the whole stdout as one JSON document.
 
 | Code | Meaning | Next step |
 |---|---|---|

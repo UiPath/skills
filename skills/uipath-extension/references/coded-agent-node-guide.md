@@ -10,9 +10,18 @@ A coded agent node is a Python agent, made with `uip codedagent new`, that Maest
 - **`uv.lock` must hold the renamed project.** The `uv-lockfile` gate needs the project in `uv.lock` once, as a local source, under its new name.
 - **Never edit `entry-points.json` by hand.** Run `uip codedagent init` after every change to the agent's input or output, and it writes the file from the code.
 
+## SKILL.md Sections That Differ
+
+These parts of SKILL.md describe a function node. For a coded agent, read them as follows.
+
+- **Critical Rule 3 and the `contract` gate (Workflow step 4).** A coded agent has no `defineFunction` and no `contract` gate. The `agent-shape` gate reads `operate.json` and `entry-points.json`, and `uip codedagent init` writes both from the input and output models in `main.py`.
+- **Skipped gates (Workflow step 4).** A local `validate` runs `uv-lockfile`, `pack-options` and `agent-shape`, and skips `pypi-dependency-tree` and `package-id`, so `Data.Gates.Skipped` is 2. The index CI runs all five.
+- **The version and `--bump` (Workflow step 5).** `submit` sends `[project].version` of `pyproject.toml`. `--bump` is for connectors only and fails for an agent, so set the next version in `pyproject.toml` yourself.
+- **Dependencies (What NOT to Do).** The npm allow list is for function nodes. An agent's dependencies are the packages in `uv.lock`: `uv-lockfile` needs each one from `https://pypi.org/simple`, with a wheel, and `pypi-dependency-tree` checks them against PyPI in the index CI. The agent framework, such as `uipath-langchain`, is fine.
+
 ## Workflow
 
-1. Create the environment and the project in an empty folder. Ask the user for the framework with `AskUserQuestion` when the request does not name one. `uipath-langchain` is the default, and `uipath-llamaindex` is the other choice.
+1. Create the environment and the project in an empty folder. `uip codedagent new` scaffolds into the current folder, so stay in it for the next steps. Ask the user for the framework with `AskUserQuestion` when the request does not name one. `uipath-langchain[bedrock,vertex]` is the default, and `uipath-llamaindex[bedrock,vertex]` is the other choice, with the same extras.
 
    ```bash
    uv venv
@@ -52,7 +61,7 @@ A coded agent node is a Python agent, made with `uip codedagent new`, that Maest
 
    `upload` puts `<VERSION>-dev.<TIMESTAMP>` in the personal workspace feed and creates the process `uipath__<NAME>__dev`. `run` starts that process as a job and waits for it. `Data.Job.Output` holds the agent's output.
 
-   Studio Web treats any release of a `uipath-extensions.*` package as the installed node, the dev release included. Before the user installs the node from the catalog in the same workspace, offer to delete the dev process with `uip or processes delete <PROCESS_KEY> --folder-key <FOLDER_KEY> --yes`, and delete it only after the user agrees.
+   Studio Web treats any release of a `uipath-extensions.*` package as the installed node, the dev release included. Before the user installs the node from the catalog in the same workspace, offer to delete the dev process with `uip or processes delete <PROCESS_KEY> --folder-key <FOLDER_KEY> --yes`, and delete it only after the user agrees. The `upload` result holds the keys: `Data.ReleaseKey` is the dev process, `Data.StrayProcessKey` is a second process `upload` leaves named after the package, and `Data.FolderKey` is the workspace folder. Delete both processes.
 
 6. Open the pull request, as in Workflow step 5 of the skill: `submit --dry-run` first, then `submit` after the user approves.
 
