@@ -184,6 +184,18 @@ flow-merge: wrote bindings_v2.json (connection and agent resource rows, re-deriv
 - In a Flow project, copy `bindings_v2.json` with the merged `.flow`; it contains re-derived connection and agent rows, so removed indexes or swapped connections are no longer declared.
 - A stub connection label (`connection: "jira"`) resolves through edited-source `bindings.json`. Edit it to the connection id or fill `bindings.json`; merge writes the id and drops stub rows.
 
+### Swapping a connection
+
+A swap edits only the step's `connection:` and `folder:`:
+
+1. `uip is connections list <CONNECTOR_KEY> --all-folders --output json`: take the requested connection's `Id` and `FolderKey`. A folder name or several matches: [where both values come from](bindings.md#where-both-values-come-from).
+2. Decompile, set that step's `connection:` to the `Id` and `folder:` to the `FolderKey`, then check, merge and validate as in [the safe project loop](#the-safe-project-loop). Merge rewrites the step's `bindings[]` rows and `bindings_v2.json`.
+3. An input holding an id looked up through the old connection (a Slack channel, a Jira issue type) may not exist behind the new one: re-run `uip maestro registry prepare <CONNECTOR_KEY> --action <ACTION> --connection-id <ID>`, picking each such value again by name (`--resolve <field>:name=<display name>`, [connector-params.md](connector-params.md#resolving-connection-scoped-reference-values)); the decompiled source holds only the old id.
+
+<!--skill-flavor:swap-connection-finish:start-->
+No other step: do not read solution resource files or compile a scratch copy.
+<!--skill-flavor:swap-connection-finish:end-->
+
 ## Flows with draft nodes: let merge compile
 
 <!--skill-flavor:draft-nodes:start-->
@@ -279,6 +291,8 @@ flow-merge: warning: the merged edge route1@case-case_1 -> review1@input leaves 
   `.flow.ts` and merge again, or merge with `--strict` to refuse before
   writing. A warning about a merged edge's handle means `validate` will refuse
   the merged file.
+
+`node "<id>" spells <bindings.NAME> but the original has no binding row for it, … merge writes the row …` is a repair, not a failure: the original lacked a row Studio Web needs to publish. Keep it; `validate` is the check.
 
 `the round trip appends End "<id>" after …` is benign: compile caps a path that simply stops and does not change behavior. A `.openTails()` flow gets it only after a human task; see [A path without an End stays open](#a-path-without-an-end-stays-open).
 
@@ -377,7 +391,7 @@ Grid and rules: [`operate.md`](operate.md#lay-out-from-source-instead-layout-at-
 
 ## A path without an End stays open
 
-Designer or `uip maestro flow node add` flows may end at a step without an End. `decompile` emits `.openTails()` near the top of the root and every subflow chain; leave it. It preserves open paths; removing it adds End nodes. Adding after an open tail makes the new step the open tail. To return outputs, end with `.return({ ... })`; an open path maps no outputs. Human-task exits always receive an End.
+Designer-built flows, and flows built with the retired CLI node commands, may end at a step without an End. `decompile` emits `.openTails()` near the top of the root and every subflow chain; leave it. It preserves open paths; removing it adds End nodes. Adding after an open tail makes the new step the open tail. To return outputs, end with `.return({ ... })`; an open path maps no outputs. Human-task exits always receive an End.
 
 Name added Ends uniquely and use existing End `{ version }`: `.return({ ... }, { name: 'endSummary', version: '<END_VERSION>' })`. `name: 'end'` collides with an unnamed existing End, which becomes `end2` without warning.
 
