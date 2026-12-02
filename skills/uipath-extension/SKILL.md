@@ -34,6 +34,7 @@ Do NOT use this skill for:
 8. **`upload` needs a login.** Run `uip login` first. No `uip extension` command takes `--tenant`, because they read the tenant from that session.
 9. **A release upload names one folder.** `upload --release` needs `--yes` and exactly one of `--folder-path` or `--folder-key`. It runs the gates first and never takes `--feed-id`.
 10. **Read the outcome code, not only the exit code.** An expected stop such as `ConfirmationRequired` exits 1.
+11. **A dependency that is off the allow list is a question for the user, not a stop.** Name the package, ask once with `AskUserQuestion`, and follow [dependency-allow-list-guide](references/dependency-allow-list-guide.md). Open no policy pull request without a yes.
 
 ## Choose a Destination
 
@@ -147,7 +148,7 @@ A success prints an envelope with the code `ExtensionInit`, `ExtensionValidate`,
 - Do not add `@uipath/uipath-extensions-sdk` to the node. A node depends on `@uipath/coded-functions-js-sdk`.
 - Do not copy a `uipath-extensions.json` from an older node. Adopt writes the template schema the index accepts.
 - Do not add `maestro.min`, `egress` or `version` to the template. Schema 2 has none of them.
-- Do not add a third-party npm package. The `dependency-policy` gate fails any dependency that is not on the index allow list, and that list holds `@uipath/coded-functions-js-sdk` only. Write the logic in the function.
+- Do not add a package without checking the allow list first. If it is not on the list, follow [dependency-allow-list-guide](references/dependency-allow-list-guide.md).
 - Do not give a helper module a plain name in `functions/`. Every file there without a leading underscore is an entry point, and `pack` fails when it has no default export. Name helpers `functions/_<NAME>.ts`.
 - Do not delete or force-push the `register/<PUBLISHER>__<NAME>` branch, and do not look for another route, when `submit` stops on that branch or on a pull request for it. Read the failure message and follow the case that matches. Closing a pull request leaves its branch in place, so never tell the user to close one.
   - The branch exists and has no open pull request. There is nothing to edit. Tell the user to open the pull request from that branch by hand, or to ask the branch owner to.
