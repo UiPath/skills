@@ -7,7 +7,7 @@
 // Output: one line, exit 0 — OPENING | SHOWN | REFUSED <reason> | NOT_AVAILABLE. Exit 2 on bad usage.
 // No dependencies. Node 18+.
 //
-// Each editor window running UiPath Apps writes ~/.uipath/ide/appshift-<pid>-<id>.lock with its socket, token and
+// Each editor window running UiPath Apps writes ~/.uipath/ide/uipath-apps-<pid>-<id>.lock with its socket, token and
 // workspace folders; a window that takes this request lists "preview" in its "requests". The windows whose folders hold
 // the app are asked in turn, deepest folder first, then newest lockfile; the next is asked only when the connection
 // never opened or the window answered no_app. Everything that is not a verdict — no window, no match, no reply in
@@ -24,7 +24,7 @@ const MAX_LOCKFILE_BYTES = 64 * 1024;
 const MAX_REPLY_BYTES = 64 * 1024;
 // A window replies as soon as its extension host runs the handler, so this passes only when that host is blocked.
 const TIMEOUT_MS = 10_000;
-const LOCKFILE = /^appshift-.*\.lock$/;
+const LOCKFILE = /^uipath-apps-.*\.lock$/;
 const TOKEN = /^[0-9a-f]{64}$/;
 // A reason is printed on the verdict line, so only a plain word gets through.
 const REASON = /^[a-z][a-z0-9_]{0,31}$/;

@@ -63,7 +63,7 @@ async function fakeWindow(
   }
 
   const token = randomBytes(32).toString("hex");
-  const file = join(lockDir, `appshift-${process.pid}-${id.slice(0, 8)}.lock`);
+  const file = join(lockDir, `uipath-apps-${process.pid}-${id.slice(0, 8)}.lock`);
   const contents = {
     v: 2,
     socket,
@@ -157,8 +157,8 @@ test("a lockfile that is not a v2 agent-hook lockfile is not a window", async (t
   ]) {
     await fakeWindow(t, lockDir, { folders: [ws], lock });
   }
-  writeFileSync(join(lockDir, "appshift-1-broken.lock"), "{");
-  writeFileSync(join(lockDir, "appshift-2-big.lock"), " ".repeat(64 * 1024 + 1));
+  writeFileSync(join(lockDir, "uipath-apps-1-broken.lock"), "{");
+  writeFileSync(join(lockDir, "uipath-apps-2-big.lock"), " ".repeat(64 * 1024 + 1));
 
   assert.deepEqual(discoverWindows(lockDir), []);
 });
