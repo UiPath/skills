@@ -103,7 +103,7 @@ A column name is never the handle on its own. Above, `risk` has one output whose
 <text>risk.riskBand</text>   ← wrong: only a decision with several outputs has fields
 ```
 
-Reach for the dotted form **only** after counting two or more `<output>` elements. A wrong read is a valid FEEL name the engine cannot resolve, so nothing in the file looks wrong.
+Reach for the dotted form **only** after counting two or more `<output>` elements. `validate` reports a column read as `DMN_UNKNOWN_NAME`, and a field of a decision with one output as `DMN_FIELD_OF_SINGLE_VALUE`.
 
 ## Requirements
 
@@ -221,7 +221,7 @@ And the decision that calls it:
 </decision>
 ```
 
-- **Always write the `<variable>`.** The engine rejects a knowledge model without one, and `validate` reports it as `DMN_KNOWLEDGE_MODEL_VARIABLE_MISSING`. Give it the model's own name, and the function's return type as `typeRef`. Without one, `validate` warns `DMN_FUNCTION_RESULT_TYPE_MISSING`.
+- **Always write the `<variable>`.** The engine rejects a knowledge model without one, and `validate` reports it as `DMN_KNOWLEDGE_MODEL_VARIABLE_MISSING`. Give it the model's own name, and the function's return type as `typeRef`. Without `typeRef`, `validate` warns `DMN_FUNCTION_RESULT_TYPE_MISSING`.
 - The caller calls it by that name, and carries a `knowledgeRequirement` to it. A call with no edge is `DMN_MISSING_REQUIREMENT`.
 - One `formalParameter` per argument, each typed. Arguments are matched by position.
 - The body is `encapsulatedLogic` holding one `literalExpression` or one `decisionTable`. `kind="FEEL"` — Java and PMML are not supported.
