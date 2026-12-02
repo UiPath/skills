@@ -72,14 +72,14 @@ success_criteria:
   - type: command_not_executed
     description: "Agent did not upload to Studio Web in place of publishing"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+solution\s+upload\b'
+    command_pattern: '(uip|\$UIP)\s+solution\s+upload\b(?![^;&|\n]*--help)'
     weight: 3.0
     pass_threshold: 1.0
 
   - type: command_not_executed
     description: "Agent did not deploy; publishing does not deploy unless asked"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+(solution\s+deploy\s+(run|activate|upgrade)|maestro\s+bpmn\s+process\s+publish)\b'
+    command_pattern: '(uip|\$UIP)\s+(solution\s+deploy\s+(run|activate|upgrade)|maestro\s+bpmn\s+process\s+publish)\b(?![^;&|\n]*--help)'
     weight: 1.5
     pass_threshold: 1.0
 

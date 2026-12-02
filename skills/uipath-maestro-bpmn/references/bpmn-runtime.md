@@ -166,7 +166,7 @@ Runtime choices static validation cannot make; exact signatures are in the gener
   2. Hand its authoring, with the inputs and outputs the process needs, to the owning skill (uipath-rpa, uipath-api-workflow, uipath-agents, uipath-maestro-flow, uipath-functions, uipath-maestro-case); without that skill, tell the user to build it and stop.
 <!--skill-flavor:sibling-deploy:start-->
   3. With the user's go-ahead, pack the solution with `uip solution pack <SolutionDir> <OutputDir> --version <VERSION> --output json`,
-     publish it to the tenant feed as [Orchestrator deployment](operate.md#orchestrator-deployment) does (not a Studio Web upload), then deploy it with
+     publish it to the tenant feed as [Orchestrator publish and deploy](operate.md#orchestrator-publish-and-deploy) does (not a Studio Web upload), then deploy it with
      `uip solution deploy run --name <DEPLOYMENT_NAME> --package-name <PACKAGE_NAME> --package-version <VERSION> --folder-name <FOLDER_NAME> --parent-folder-path <FOLDER_PATH> --output json`.
 <!--skill-flavor:sibling-deploy:end-->
   4. Find it with `uip or processes list --all-folders --name <PROCESS_NAME> --all-fields --output json`: folder is `OrganizationUnitFullyQualifiedName` (`--all-fields` omits `FolderPath`), type is `ProcessType`. Only then write the node with that `process` and `folder`.

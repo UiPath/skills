@@ -27,7 +27,7 @@ Two Studio Web uploads are the exceptions, as [Studio Web upload](#studio-web-up
 1. Confirm the target: package only, Studio Web upload, Orchestrator publish,
    or Orchestrator deployment. **"Publish" means Orchestrator**: pack the
    solution and publish the package to a feed
-   ([Orchestrator deployment](#orchestrator-deployment)); deploy into a folder
+   ([Orchestrator publish and deploy](#orchestrator-publish-and-deploy)); deploy into a folder
    only when asked. Upload to Studio Web only when the user says upload or sync,
    or names Studio Web as the destination ("publish it to Studio Web"); never
    report an upload as publishing.
@@ -96,7 +96,7 @@ uip maestro bpmn pack <project-path> <OutputDir> --output json
 
 Pass `--name` and `--version` only for a public-safe identity the user gives.
 Report the package path and identity the CLI returns. `pack` consumes the
-refreshed files; if they changed, that was the `refresh`, not the pack.
+refreshed files; if they changed, that was the `refresh`, not the pack. The `.nupkg` cannot be published to a feed; publishing is [Orchestrator publish and deploy](#orchestrator-publish-and-deploy).
 
 ## Studio Web upload
 
@@ -144,7 +144,7 @@ When they differ, ask which copy to keep, unless the user is answering a draft g
 To build on the Studio Web copy, treat it as the original of a [brownfield edit](bpmn-runtime.md#brownfield-editing): copy its `.bpmn` from the download directory over `<Project>/<Name>.bpmn`, decompile that file to `<Name>.bpmn.ts` with `uip maestro bpmn decompile <Project>/<Name>.bpmn -o <Name>.bpmn.ts --style nested`, make the edit in the source, and merge it back with `uip maestro bpmn merge <Name>.bpmn.ts --original <Project>/<Name>.bpmn`, so the user's layout and the elements you did not touch stay as they drew them.
 Decompile after the copy, not before: the source's first line records the file it came from, and `merge` refuses a source decompiled from the local copy the download replaced.
 
-## Orchestrator deployment
+## Orchestrator publish and deploy
 
 Run this when the user says publish or asks for a deployed process.
 Confirm the package identity and the feed first: the tenant feed unless the user names one (`--feed <name-or-key>` or `--personal-workspace` on `uip solution publish`).
@@ -153,10 +153,10 @@ A project with no solution needs one first; see [Studio Web upload](#studio-web-
 
 ```bash
 uip solution pack <SolutionDir> <OutputDir> --output json
-uip solution publish <OutputDir>/<Solution>_<version>.zip --output json
+uip solution publish <PACKAGE_ZIP> --output json
 ```
 
-Publish the `.zip` that pack names in `Data.Packages`; `solution publish` refuses a project `.nupkg` from `uip maestro bpmn pack`.
+`<PACKAGE_ZIP>` is the `.zip` path pack returns in `Data.Packages`; `solution publish` refuses a project `.nupkg` from `uip maestro bpmn pack`. A version already in the feed fails with HTTP 400 (`3005`): pack again with `--version <NEW_VERSION>` and publish that `.zip`.
 
 Activation and the `uip solution deploy` steps that follow are the platform
 skill's; this skill stops at the BPMN project and package boundary, except the
