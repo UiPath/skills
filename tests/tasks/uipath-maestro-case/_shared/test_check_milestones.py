@@ -167,7 +167,7 @@ def test_stage_milestone_with_empty_task_list_fails(tmp_path):
         "none is recorded only when Review finishes")
 
 
-# --- review round 1 counterexamples -----------------------------------------------------
+# --- every alternative, every required task, waits that open ----------------------------
 
 def test_case_milestone_with_case_entered_alternative_fails(tmp_path):
     """One OR group tied to Review and one on case-entered records at case start."""
@@ -184,13 +184,19 @@ def test_stage_milestone_with_other_alternative_fails(tmp_path):
     bad(run(tmp_path, plan), "none is recorded only when Review finishes")
 
 
-def add_second_required_review_task(plan, task_id="tQn7tBz9Zx"):
+def add_review_task(plan, task_id="tQn7tBz9Zx", **required):
+    """Append a Review task; ``isRequired`` is set only when given, as the SDK writes it."""
     tasks = stage(plan, "Review")["data"]["tasks"]
     lane = tasks[0] if isinstance(tasks[0], list) else tasks
     second = copy.deepcopy(lane[0])
-    second.update(id=task_id, elementId=f"{REVIEW_ID}-{task_id}", displayName="Second Check", isRequired=True)
+    second.pop("isRequired", None)
+    second.update(id=task_id, elementId=f"{REVIEW_ID}-{task_id}", displayName="Second Check", **required)
     lane.append(second)
     return task_id
+
+
+def add_second_required_review_task(plan, task_id="tQn7tBz9Zx"):
+    return add_review_task(plan, task_id, isRequired=True)
 
 
 def test_stage_milestone_on_one_of_two_required_tasks_fails(tmp_path):
@@ -234,6 +240,7 @@ def test_gate_also_waits_on_decision_stage_milestone_fails(tmp_path):
 
 def test_gate_also_waits_on_required_stages_completed_fails(tmp_path):
     plan = case_milestone_plan()
+    stage(plan, "Decision")["data"]["isRequired"] = True
     plan["metadata"]["milestones"].append(
         milestone({"rule": "required-stages-completed"}, mid="cAll", name="All Done")
     )
@@ -259,3 +266,40 @@ def test_renamed_stage_fails(tmp_path):
     plan = case_milestone_plan()
     stage(plan, "Intake")["data"]["label"] = "Archive"
     bad(run(tmp_path, plan), "expected exactly the stages")
+
+
+def test_stage_milestone_skipping_task_without_required_flag_passes(tmp_path):
+    """An omitted isRequired is not required: required-tasks-completed does not wait on it."""
+    plan = stage_milestone_plan()
+    add_review_task(plan)
+    ok(run(tmp_path, plan))
+
+
+def test_stage_milestone_skipping_optional_task_passes(tmp_path):
+    plan = stage_milestone_plan()
+    add_review_task(plan, isRequired=False)
+    ok(run(tmp_path, plan))
+
+
+def test_gate_also_waits_on_required_stages_completed_when_decision_has_no_flag_passes(tmp_path):
+    """required-stages-completed waits only on stages marked isRequired: true."""
+    plan = case_milestone_plan()
+    stage(plan, "Decision")["data"].pop("isRequired", None)
+    plan["metadata"]["milestones"].append(milestone({"rule": "required-stages-completed"}, mid="cAll", name="All Done"))
+    gate(plan, MS_ID, "cAll")
+    ok(run(tmp_path, plan))
+
+
+def test_gate_also_waits_on_required_stages_completed_when_decision_optional_passes(tmp_path):
+    plan = case_milestone_plan()
+    stage(plan, "Decision")["data"]["isRequired"] = False
+    plan["metadata"]["milestones"].append(milestone({"rule": "required-stages-completed"}, mid="cAll", name="All Done"))
+    gate(plan, MS_ID, "cAll")
+    ok(run(tmp_path, plan))
+
+
+def test_case_milestone_and_ing_case_entered_with_review_fails(tmp_path):
+    """case-entered holds only at case start, so it never fires together with Review completing."""
+    plan = case_milestone_plan()
+    plan["metadata"]["milestones"][0]["rules"][0].insert(0, {"rule": "case-entered", "id": "r7"})
+    bad(run(tmp_path, plan), "none is recorded only when Review finishes")

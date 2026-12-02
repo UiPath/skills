@@ -11,20 +11,22 @@ Two modelings are correct, and both pass:
 - a Review stage milestone (``nodes[Review].data.milestones[]``) with a
   ``selected-tasks-completed`` rule whose ``selectedTasksIds`` are Review task ids
   (``task.id``; the host ignores ``elementId`` there) and include every task Review's
-  completion waits on: its ``required-tasks-completed`` exit means every task not
-  marked ``isRequired: false``. ``required-tasks-completed`` is not a stage-milestone
+  completion waits on: its ``required-tasks-completed`` exit means every task marked
+  ``isRequired`` (an omitted flag is optional). ``required-tasks-completed`` is not a stage-milestone
   rule (``MILESTONE_RULE_NOT_ALLOWED``), so it does not count.
 
 A milestone's ``rules`` are OR groups of AND rules: it counts only when *every* group
 has such a rule, since one group without it can record the milestone before Review
-finishes.
+finishes, and no group ANDs ``case-entered`` (true only at case start) with another
+rule, since that group never fires.
 
 Decision gates on it: every rule group of every Decision entry condition carries a
 ``milestones-recorded`` rule whose ``selectedMilestoneIds`` names such a milestone.
 A group without it would let Decision start before the moment is recorded. No
 milestone a group waits on may be one that records only once Decision has started
 (a Decision stage milestone, or a case milestone whose every group names Decision, its
-tasks or its SLA, or waits on ``required-stages-completed`` while Decision is required), or one the plan does not declare: that group could never open.
+tasks or its SLA, or waits on ``required-stages-completed`` while Decision is a primary stage marked
+``isRequired``), or one the plan does not declare: that group could never open.
 The plan keeps its three stages, Intake, Review and Decision.
 """
 
@@ -59,6 +61,16 @@ def every_group(rules: object, test) -> bool:
     return bool(groups) and all(any(test(r) for r in group) for group in groups)
 
 
+def can_fire(group: list[dict]) -> bool:
+    """False for an AND group that joins ``case-entered`` (case start only) with a later event."""
+    return not (any(r.get("rule") == "case-entered" for r in group) and len(group) > 1)
+
+
+def every_group_records(rules: object, test) -> bool:
+    """``every_group``, where each group must also be able to fire."""
+    return every_group(rules, test) and all(can_fire(g) for g in groups_of(rules))
+
+
 def tasks_of(stage: dict) -> list[dict]:
     out: list[dict] = []
     for lane in (stage.get("data") or {}).get("tasks") or []:
@@ -71,8 +83,8 @@ def task_ids(stage: dict) -> set[str]:
 
 
 def required_task_ids(stage: dict) -> set[str]:
-    """The tasks a ``required-tasks-completed`` exit waits on."""
-    return {t["id"] for t in tasks_of(stage) if t.get("id") and t.get("isRequired") is not False}
+    """The tasks a ``required-tasks-completed`` exit waits on: those marked ``isRequired`` (omitted is optional)."""
+    return {t["id"] for t in tasks_of(stage) if t.get("id") and t.get("isRequired")}
 
 
 def stage_ids_of(rule: dict) -> list:
@@ -98,11 +110,11 @@ def approval_milestones(plan: dict, review: dict) -> dict[str, str]:
     out: dict[str, str] = {}
     review_id = review.get("id")
     for ms in (plan.get("metadata") or {}).get("milestones") or []:
-        if ms.get("id") and every_group(ms.get("rules"), lambda r: ties_case_milestone_to_review(r, review_id)):
+        if ms.get("id") and every_group_records(ms.get("rules"), lambda r: ties_case_milestone_to_review(r, review_id)):
             out[ms["id"]] = f"case milestone {ms.get('displayName')!r}"
     ids, required = task_ids(review), required_task_ids(review)
     for ms in (review.get("data") or {}).get("milestones") or []:
-        if ms.get("id") and every_group(ms.get("rules"), lambda r: ties_stage_milestone_to_review(r, ids, required)):
+        if ms.get("id") and every_group_records(ms.get("rules"), lambda r: ties_stage_milestone_to_review(r, ids, required)):
             out[ms["id"]] = f"Review stage milestone {ms.get('displayName')!r}"
     return out
 
@@ -136,7 +148,9 @@ def blocked_by_decision(owner: str | None, ms: dict, decision: dict) -> bool:
         return True
     ids = {decision.get("id")} | task_ids(decision)
     ids |= {sla["id"] for sla in (decision.get("data") or {}).get("slaRules") or [] if sla.get("id")}
-    decision_required = (decision.get("data") or {}).get("isRequired") is not False
+    # required-stages-completed waits only on primary stages marked isRequired (omitted is optional).
+    data = decision.get("data") or {}
+    decision_required = bool(data.get("isRequired")) and data.get("stageType") != "secondary"
 
     def waits_on_decision(rule: dict) -> bool:
         if rule.get("rule") == "required-stages-completed" and decision_required:
