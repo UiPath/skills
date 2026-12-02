@@ -100,6 +100,7 @@ Capabilities are **orthogonal**: there is no ordering requirement among them. Ad
 | Add a client-side tool (conversational only — executes on the client surface, not the server) | [capabilities/client-side-tools/client-side-tools.md](capabilities/client-side-tools/client-side-tools.md) | |
 | Add an MCP (Model Context Protocol) server tool | [capabilities/mcp/mcp.md](capabilities/mcp/mcp.md) | |
 | Add a built-in tool (Analyze Files, Deep RAG, Batch Transform, Create File) | [capabilities/built-in-tools/built-in-tools.md](capabilities/built-in-tools/built-in-tools.md) | the tool's walkthrough from its Tool Registry |
+| Build an advanced agent, or turn its built-in file tools and `eval` on or off | [agent-definition.md](agent-definition.md) § Advanced Agents | |
 | Research answers across long or multiple documents the agent receives at run time, with citations | [capabilities/built-in-tools/deeprag/planning.md](capabilities/built-in-tools/deeprag/planning.md) | [capabilities/built-in-tools/deeprag/impl-json.md](capabilities/built-in-tools/deeprag/impl-json.md) |
 | Accept a file as agent input or return a file as output | [agent-definition.md](agent-definition.md) § File Attachments | [capabilities/built-in-tools/built-in-tools.md](capabilities/built-in-tools/built-in-tools.md) |
 | Add a context (Context Grounding / attachments / DataFabric) | [capabilities/context/context.md](capabilities/context/context.md) | applicable sibling |
