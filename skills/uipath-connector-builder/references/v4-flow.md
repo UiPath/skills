@@ -99,6 +99,7 @@ After `publish --wait` succeeds, ask the user whether to submit it to the commun
 
    The plain segment is correct, not a leftover: it keeps `GET` and `GETBYID` apart, and two methods of one object with the same verb and path fail to publish (`Duplicate key GET`). The value still arrives as a `query` input.
    When a method's vendor path differs from the object's, pass it whole, placeholder included: `--method-vendor-path 'GETBYID=/v1/voices/{voice_id}'`, never `GETBYID=/v1/voices`.
+8. **A method that returns a file needs `--response-type file`**, on `activity create` or `activity method set`. It adds the response field `Response` (`type: octet-stream`, display name `File`) that makes the output a file; the script returns the vendor result unchanged ([scripts.md](scripts.md), "Download"). On `activity create` it needs `--methods` and applies to every method named there.
 
 ## Options that do nothing here
 
@@ -134,3 +135,4 @@ Scripts are hand-written. Copy a script before removing its method or activity i
 7. Passing a by-id vendor path without its `{placeholder}`.
 8. Publishing on a CLI where `uip is connectors versions --help` is an unknown command. Update the CLI; do not fall back to `import`.
 9. Publishing without `--wait`. A version the tenant already has is skipped and reported as `SUCCESS`.
+10. A download method created without `--response-type file`. Rule 8.
