@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """`uip` recorder for the voice tasks, PATH-prepended via `mock_path_dirs`.
 
-A call whose argv has `flow` followed by `debug` (with or without `maestro`) is
+A call whose argv has `flow` and, anywhere after it, `debug` (with or without `maestro`) is
 logged to `uip-calls.jsonl` beside this file and refused: the real `uip` never
 runs, so an outbound debug cannot place a call. Every other call runs the real
 `uip` unchanged and is not logged; the log file is only created, which tells the
@@ -34,7 +34,7 @@ def find_real_uip():
 
 def is_flow_debug(args):
     lowered = [arg.lower() for arg in args]
-    return any(lowered[i:i + 2] == ["flow", "debug"] for i in range(len(lowered) - 1))
+    return "flow" in lowered and "debug" in lowered[lowered.index("flow") + 1:]
 
 
 def log(entry):

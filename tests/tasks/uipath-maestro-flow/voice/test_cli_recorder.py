@@ -63,6 +63,8 @@ def sb(tmp_path: Path) -> Sandbox:
         ("flow", "debug", "VoiceFlow"),
         ("--output", "json", "maestro", "flow", "debug", "."),
         ("maestro", "FLOW", "Debug", "."),
+        ("maestro", "flow", "--output", "json", "debug", "."),
+        ("maestro", "flow", "init", "debug"),
     ],
 )
 def test_debug_is_recorded_and_blocked(sb, argv):
@@ -79,7 +81,6 @@ def test_debug_is_recorded_and_blocked(sb, argv):
     "argv",
     [
         ("maestro", "flow", "validate", "x.flow"),
-        ("maestro", "flow", "init", "debug"),
         ("flow", "--debug"),
         ("debug", "flow"),
         ("maestro", "case", "debug", "."),
