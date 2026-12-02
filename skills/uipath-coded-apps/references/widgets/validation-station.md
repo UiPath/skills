@@ -9,6 +9,7 @@ Package: [`@uipath/ui-widgets-validation-station`](https://www.npmjs.com/package
 - User asks to **validate, review, correct, or approve** Document Understanding extraction results.
 - App receives a `ContentValidationData` payload (bucket paths + document ID) — either from an Action Center task created by a DU workflow, or fetched at runtime in a web app.
 - Replaces a hand-rolled PDF viewer + field editor. Do **not** rebuild this UI from scratch — the widget already handles PDF rendering, bounding boxes, table editing, translations, and save/discard plumbing.
+- **Not for the split/classify step.** Reviewing how a file was split into documents and which document type each one is → [classification-station.md](classification-station.md). Showing a DU document with no field editing (a preview, or next to a form of your own) → [document-viewer.md](document-viewer.md).
 
 **Two integration shapes.** The all-in-one `ValidationStation` component (standard layout, fastest — most apps want this) covers the sections below. When you need a **custom layout** — rearrange, hide, or embed individual panels (viewer, fields form, table editor, doc-type field, business rules) — the package also exports those as composable **subcomponents**. See [Compose-your-own layout: subcomponents](#compose-your-own-layout-subcomponents).
 
@@ -30,13 +31,19 @@ If the user just wants a generic form (no DU document), use the standard Action 
 From inside the scaffolded app directory:
 
 ```bash
-npm install @uipath/ui-widgets-validation-station@1.2.0 --save-exact --@uipath:registry=https://registry.npmjs.org
-npm install -D @uipath/du-validation-station-wc@1.0.0-rc.2 --save-exact --@uipath:registry=https://registry.npmjs.org
+npm install @uipath/ui-widgets-validation-station@1.3.0-rc.2 --save-exact --@uipath:registry=https://registry.npmjs.org
+npm install -D @uipath/du-validation-station-wc@1.0.0-rc.7 --save-exact --@uipath:registry=https://registry.npmjs.org
 ```
 
 Registry flag forces the public npm registry (skill default — users may have `@uipath` scoped to GitHub Packages).
 
-Pinned exactly on purpose: this package has changed its API in a minor before (1.0.1 → 1.1.0), so a `^` range is not safe. This file documents the 1.2 API. The web component is pinned to the version the widget's own `dependencies` name (1.2.0 → `1.0.0-rc.2`): the staged copy is what runs, and nothing checks it against the widget's types, so keep the two in step on every upgrade.
+Pinned exactly on purpose: this package has changed its API in a minor before (1.0.1 → 1.1.0, and again in 1.3.0), so a `^` range is not safe. This file documents the 1.3 API. `1.3.0-rc.2` is a prerelease, published under the `beta` dist-tag (`latest` is still 1.2.0, which has the old subcomponent names). The web component is pinned to the version the widget's own `dependencies` name (1.3.0-rc.2 → `1.0.0-rc.7`): the staged copy is what runs, and nothing checks it against the widget's types, so keep the two in step on every upgrade.
+
+**Upgrading an app from 1.2.** Bump both pins together, then:
+
+- **Rename the subcomponents** — no alias is kept, so 1.2 imports no longer compile: `CompactFieldsForm` → `FieldsForm`, `CompactTableEditor` → `TableEditor`, `CompactBusinessRules` → `BusinessRulesPanel`, `CompactDocTypeField` → `DocumentTypeField` (and their `…Props` types). CSS that selects the element tags follows: `ui-du-fields-form-standalone-wc-element`, `ui-du-table-editor-…`, `ui-du-business-rules-panel-…`, `ui-du-document-type-field-…`.
+- **`taxonomy-field-focus-request` carries `fieldIds`** (the path from the outermost field group or table down to the field) instead of `fieldId` — read the last one.
+- **`onExtractionResultChanged` on `FieldsForm` / `TableEditor` is typed for either representation** (DU or IXP), so a handler typed for `ExtractionResult` alone no longer compiles there.
 
 The text fonts (Poppins, Noto Sans) are not in the bundle, so the widget's text inherits the app's font stack. For UiPath typography, install `@uipath/apollo-fonts` and import its `font.css`.
 
@@ -47,7 +54,7 @@ The widget is a thin React wrapper; the UI itself is a prebuilt Angular bundle s
 `<app base>/du-vs-wc`. Stage it into `public/`, not through an import: Vite passes `public/` through
 untouched in dev and copies it to `dist/` on build, which is what a prebuilt bundle needs.
 
-Add `scripts/stage-du-wc.mjs`:
+Add `scripts/stage-du-wc.mjs`. The same script stages the Classification Station and Document Viewer bundles too, when the app uses those widgets — add their entry to `BUNDLES`:
 
 ```javascript
 #!/usr/bin/env node
@@ -59,11 +66,13 @@ import { fileURLToPath } from 'node:url';
 const require = createRequire(import.meta.url);
 const appRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
-const manifest = require.resolve('@uipath/du-validation-station-wc/package.json');
-const wcRoot = dirname(manifest);
-const destination = resolve(appRoot, 'public/du-vs-wc');
-// Records the staged version so a repeat `npm run dev` doesn't re-copy tens of megabytes.
-const stamp = resolve(destination, '.version');
+// One entry per DU widget the app renders: [web component package, folder under public/].
+// Each folder is the default its widget's loader reads from.
+const BUNDLES = [
+  ['@uipath/du-validation-station-wc', 'du-vs-wc'],
+  // ['@uipath/du-classification-station-wc', 'du-cs-wc'],  // Classification Station
+  // ['@uipath/du-document-viewer-wc', 'du-dv-wc'],         // Document Viewer
+];
 
 // npm packaging metadata and the bundle's own index shell. None of it is served.
 const NOT_DEPLOYED = new Set([
@@ -73,31 +82,38 @@ const NOT_DEPLOYED = new Set([
 // Entry points and the assets they pull in. A partial copy is invisible until the app 404s.
 const REQUIRED = ['main.js', 'polyfills.js', 'styles.css', 'fonts.css', 'du-assets'];
 
-const { version } = JSON.parse(await readFile(manifest, 'utf8'));
+for (const [pkg, folder] of BUNDLES) {
+  const manifest = require.resolve(`${pkg}/package.json`);
+  const wcRoot = dirname(manifest);
+  const destination = resolve(appRoot, 'public', folder);
+  // Records the staged version so a repeat `npm run dev` doesn't re-copy tens of megabytes.
+  const stamp = resolve(destination, '.version');
+  const { version } = JSON.parse(await readFile(manifest, 'utf8'));
 
-if ((await readFile(stamp, 'utf8').catch(() => null)) === version) {
-  console.log(`du-vs-wc ${version} already staged in public/du-vs-wc.`);
-  process.exit(0);
+  if ((await readFile(stamp, 'utf8').catch(() => null)) === version) {
+    console.log(`${folder} ${version} already staged in public/${folder}.`);
+    continue;
+  }
+
+  // Full replace, not merge: a version bump renames the hashed chunks.
+  await rm(destination, { recursive: true, force: true });
+  await cp(wcRoot, destination, {
+    recursive: true,
+    filter: (src) => !NOT_DEPLOYED.has(relative(wcRoot, src)),
+  });
+
+  const missing = [];
+  for (const entry of REQUIRED) {
+    await access(resolve(destination, entry)).catch(() => missing.push(entry));
+  }
+  if (missing.length > 0) {
+    throw new Error(`${folder} staged incompletely - missing ${missing.join(', ')}.`);
+  }
+
+  // Written last, so an interrupted copy leaves no stamp and the next run retries.
+  await writeFile(stamp, version);
+  console.log(`Staged ${folder} ${version} -> public/${folder}.`);
 }
-
-// Full replace, not merge: a version bump renames the hashed chunks.
-await rm(destination, { recursive: true, force: true });
-await cp(wcRoot, destination, {
-  recursive: true,
-  filter: (src) => !NOT_DEPLOYED.has(relative(wcRoot, src)),
-});
-
-const missing = [];
-for (const entry of REQUIRED) {
-  await access(resolve(destination, entry)).catch(() => missing.push(entry));
-}
-if (missing.length > 0) {
-  throw new Error(`du-vs-wc staged incompletely - missing ${missing.join(', ')}.`);
-}
-
-// Written last, so an interrupted copy leaves no stamp and the next run retries.
-await writeFile(stamp, version);
-console.log(`Staged du-vs-wc ${version} -> public/du-vs-wc.`);
 ```
 
 Wire it to run automatically, and gitignore the staged copy:
@@ -115,11 +131,13 @@ Wire it to run automatically, and gitignore the staged copy:
 
 ```gitignore
 public/du-vs-wc
+# public/du-cs-wc and public/du-dv-wc too, for each bundle in BUNDLES
 ```
 
-- **Declare `@uipath/du-validation-station-wc` as a devDependency.** The script resolves it directly;
-  relying on it being hoisted out of the widget package breaks the day it isn't.
-- **Exclude `public/du-vs-wc` from eslint** (`globalIgnores`) — the bundle ships `.ts` sources under
+- **Declare each staged web component as a devDependency** (`@uipath/du-validation-station-wc` here).
+  The script resolves it directly; relying on it being hoisted out of the widget package breaks the
+  day it isn't.
+- **Exclude the staged folders from eslint** (`globalIgnores`) — the bundles ship `.ts` sources under
   `du-assets/` that are not yours to lint.
 
 `vite.config.ts` needs no widget-specific code:
@@ -139,8 +157,10 @@ export default defineConfig({
 **Verify (a green build isn't enough):**
 - **Build:** `dist/du-vs-wc/` contains `main.js`, `polyfills.js`, `styles.css`, `fonts.css`, `du-assets/`.
 - **Dev:** run the app — the widget renders, and icons are glyphs rather than the words `warning` / `error` / `circle`.
+- **pdf.js comes from `du-assets/`** at run time (it is not bundled into `main.js`), so a partial copy
+  shows the viewer's load error with a _Retry_ button.
 
-> **Size.** The staged bundle is ~34 MB. Do not trim `media/` — it holds the Material Icons font
+> **Size.** The staged bundle is ~35 MB. Do not trim `media/` — it holds the Material Icons font
 > `fonts.css` points at, and an app in an iframe inherits no `@font-face` rules from the page around
 > it, so the icons fall back to their ligature text.
 
@@ -153,16 +173,16 @@ Full table in the package README. Inside a coded app you usually only touch:
 | `sdk` | Yes* | `UiPath` instance — from `useAuth()` or `src/uipath.ts`. *Required only in self-fetching mode (`sdk` + `data`); omit when passing pre-fetched `artifacts`. |
 | `data` | Yes* | `ContentValidationData` — for action apps, from the task payload. **It must name the folder** (`FolderId` or `FolderKey`): there is no `folderId` prop, so merge the task's folder in when the payload arrives without one. |
 | `artifacts` | No | Pre-fetched artifacts from `useDuDocumentArtifacts`. When supplied, no fetch happens and `sdk`/`data` are not needed to render — pass them anyway if the widget should own the bucket write-back. The optional `predictedExtractionResult` (the unedited model output) feeds the prediction diff — see [Comparing against the prediction](#comparing-against-the-prediction). |
-| `theme` | No | `'light' \| 'dark' \| 'light-hc' \| 'dark-hc'`. Keep in sync with body class. |
+| `theme` | No | `'light' \| 'dark' \| 'light-hc' \| 'dark-hc'`, or the Apollo Modern `'future-light' \| 'future-dark'`. Keep in sync with body class. |
 | `language` | No | `ValidationStationLanguage` enum exported from the package (e.g. `English`, `German`, `Japanese`, `ChineseSimplified`). |
 | `isReadonly` | No | `true` to render in read-only mode (e.g., audit view). |
-| `options` | No | `IValidationStationOptions` — fine-grained WC feature flags. Set `emitDtoStateChanges: true` to enable save-as-draft. Also trims the compact field-filter toolbar (`fieldFilterOptions`), sizes the fields panel (`defaultFieldsAreaPercentage` / `defaultFieldsAreaWidth`) and configures the embedded viewer (`documentViewerOptions`). |
+| `options` | No | `IValidationStationOptions` — fine-grained WC feature flags. Set `emitDtoStateChanges: true` to enable save-as-draft. Also hides built-in buttons (`hideSubmitButton`, `hideDiscardButton`, `hideReportAsExceptionButton`), trims the field-filter toolbar (`fieldFilterOptions`), sizes the fields panel (`defaultFieldsAreaPercentage` / `defaultFieldsAreaWidth`) and configures the embedded viewer (`documentViewerOptions`). |
 | `save` | No | Controlled trigger from a button. `{ validate: true }` = **submit** (validate, then save). `{ validate: false }` = **save as draft** (requires `options.emitDtoStateChanges: true`, else no-op). |
 | `discardChanges` | No | Controlled trigger: `{ value: true }` to discard pending edits. Pass a fresh object each time — the widget watches for the new reference, so repeated `{ value: true }` calls all fire. |
 | `onSubmit` | No | Fires after **submit** (`save={{ validate: true }}`): ProcessExtractedData + bucket upload. `(request, result?)` — `result` only when the widget owned the write-back. Complete the task here. |
 | `onSaveAsDraft` | No | Fires after **save as draft** (`save={{ validate: false }}`): uploads in-progress data, no ProcessExtractedData. Same `(request, result?)` shape. |
 | `onReportException` | No | Fires when the user reports an exception. Receives `(request)` — the reason is on `request.exceptionReport`, the document id on `request.documentId`. Widget makes **no API call**; persist via `OrchestratorDuModule.submitExceptionReport(...)`. Web apps only; see [Report as exception in an action app](#report-as-exception-in-an-action-app). |
-| `onWcMessage` | No | Messages from the element's bus, typed `IVsWcMessage` and discriminated on `type`. Today: `indicator-overlay-show` / `indicator-overlay-hide`, for replacing the confidence-indicator popover with your own. See the package README. |
+| `onWcMessage` | No | Messages from the element's bus, typed `IVsWcMessage` and discriminated on `type`. Today: `indicator-overlay-show` / `indicator-overlay-hide`, for replacing the confidence-indicator popover with your own, and `taxonomy-field-focus-request`, for opening a field in your own taxonomy editor — its `fieldIds` is the path down to the field, so open `fieldIds.at(-1)`. See the package README. |
 
 The widget surfaces three flows. **Submit** and **save as draft** are owned end-to-end by the widget and hand the host `(request, result?)`; `result` is a `SaveValidatedDataResult` — `{ success: true }` or `{ success: false, error: string }` — and is present only when the widget did the write-back itself. **Report as exception** is forwarded as a request object with no API call, and in an action app cannot be persisted at all (see [Report as exception in an action app](#report-as-exception-in-an-action-app)). The widget renders no failure UI for any flow — handle it in the callback yourself (toast, retry, log).
 
@@ -201,9 +221,10 @@ Two traps in that condition:
 To watch edits as they happen rather than at submit, set `options={{ emitDtoStateChanges: true }}`
 and handle `onExtractionResultChanged`, which then fires on every change. **The element defaults
 that flag to `false`, so without it the callback never fires** (it is the same flag save-as-draft
-needs). Available on `ValidationStation`, `CompactFieldsForm`, `CompactTableEditor` and
-`CompactBusinessRules` — the components that share the extraction store; `DocumentViewer` and
-`CompactDocTypeField` do not expose it.
+needs). Available on `ValidationStation`, `FieldsForm`, `TableEditor` and
+`BusinessRulesPanel` — the components that share the extraction store; `DocumentViewer` and
+`DocumentTypeField` do not expose it. On `FieldsForm` and `TableEditor` the payload is typed for
+either representation (DU `ExtractionResult` or IXP), so narrow it before reading DU fields.
 
 ## Comparing against the prediction
 
@@ -213,7 +234,7 @@ it from `data.AutomaticExtractionResultsPath` (one extra bucket read when a vali
 a failed read leaves it `null` and the review still opens). In pre-fetched mode it is optional.
 
 **On its own it changes nothing visible.** It drives the `EnablePredictionDiff` customization flag
-(compact mode, on `ValidationStation`, `CompactFieldsForm` and `CompactTableEditor`): where the
+(compact mode, on `ValidationStation`, `FieldsForm` and `TableEditor`): where the
 prediction differs from the current value, the element shows the predicted value with a button that
 takes it over. Turn the flag on by merging it into the artifacts' `customizationInfo` — never
 replace the object, it carries the bucket's other customizations:
@@ -248,7 +269,7 @@ const withDiff = useMemo(() => {
 
 `submitExceptionReport(taskId, ...)` takes a **DU validation task** id. An action app has an **app task**, so the call has nothing to act on and always fails — no scope or header fixes it. (Web apps are unaffected: their task really is a DU validation task.)
 
-The button can be removed: `hideReportAsExceptionButton: true`, honoured by `ValidationStation` and `CompactFieldsForm`.
+The button can be removed: `hideReportAsExceptionButton: true`, honoured by `ValidationStation` and `FieldsForm`.
 
 **Ask the developer what it should do — don't pick for them.** Two shapes:
 
@@ -532,31 +553,32 @@ Exports (from the same `@uipath/ui-widgets-validation-station` package):
 | Export | Kind | Role |
 |--------|------|------|
 | `useDuDocumentArtifacts(sdk, data)` | hook | Fetches the document + extraction artifacts **once**; returns `{ artifacts, error }`. Feed `artifacts` to every subcomponent. Scopes itself to the folder named on `data`. |
-| `DocumentViewer` | component | PDF/text viewer with bounding boxes. Read-only. |
-| `CompactFieldsForm` | component | Extraction fields, editable. The **only** subcomponent that persists — give it `sdk` + `data` and it runs Submit / Save-draft / Report-exception (same callbacks as the monolithic widget). |
-| `CompactTableEditor` | component | Inline editor for table (line-item) fields. Edit-only. |
-| `CompactDocTypeField` | component | Document-type selector dropdown. |
-| `CompactBusinessRules` | component | Read-only evaluated business rules. |
+| `DocumentViewer` | component | PDF/text viewer with bounding boxes, linked to the other panels. Read-only. (A viewer on its own, with no extraction data, is [document-viewer.md](document-viewer.md).) |
+| `FieldsForm` | component | Extraction fields, editable. The **only** subcomponent that persists — give it `sdk` + `data` and it runs Submit / Save-draft / Report-exception (same callbacks as the monolithic widget). |
+| `TableEditor` | component | Inline editor for table (line-item) fields. Edit-only. |
+| `DocumentTypeField` | component | Document-type selector dropdown. |
+| `BusinessRulesPanel` | component | Read-only evaluated business rules. |
 
 **How they link — one shared `instanceId`.** Give every subcomponent the same `instanceId` string and they share a single store: selecting a field in the form highlights it in the viewer, selecting a table field opens the table editor, clicking a rule focuses the offending field. No cross-wiring — the shared id *is* the wiring. Different ids → independent, unlinked panels.
 
 Must-knows (all easy to get wrong):
 
-0. **Requires `@uipath/ui-widgets-validation-station >= 1.1.0`** — earlier versions expose a different subcomponent API.
+0. **These names need `@uipath/ui-widgets-validation-station >= 1.3.0`.** 1.1 and 1.2 call them `CompactFieldsForm`, `CompactTableEditor`, `CompactBusinessRules` and `CompactDocTypeField` (same props); 1.0 has a different subcomponent API.
 1. **Fetch artifacts once, share them — and memoise the `data` you pass in.** Call `useDuDocumentArtifacts` in the parent and pass the same `artifacts` object to all subcomponents; calling it per-subcomponent re-downloads the document once per panel. The hook keys its fetch on `data`'s **identity**, so building that object inline in render (e.g. `{ ...raw, FolderId: task.folderId }`) refetches forever. Wrap it in `useMemo`.
-2. **Only `CompactFieldsForm` gets `sdk`/`data`.** It owns persistence. The other four take the pre-fetched `artifacts` only.
+2. **Only `FieldsForm` gets `sdk`/`data`.** It owns persistence. The other four take the pre-fetched `artifacts` only.
 3. **Set `persistent: false` for static layouts.** These panels sit in a fixed grid and are never re-parented. Leaving `persistent` on makes React StrictMode's throwaway unmount call `forceDestroy()`, tearing down the underlying element so it renders **blank**. Only set `persistent: true` if you actually move a subcomponent between DOM parents.
-4. **Drop duplicated panels via `options`.** When you render `CompactBusinessRules` / `CompactDocTypeField` standalone, tell the fields form to hide its built-in copies: `options={{ hideBusinessRules: true, hideDocumentTypeField: true, emitDtoStateChanges: true }}`. (`emitDtoStateChanges` is still required for save-as-draft, same as the monolithic widget.)
+4. **Drop duplicated panels via `options`.** When you render `BusinessRulesPanel` / `DocumentTypeField` standalone, tell the fields form to hide its built-in copies: `options={{ hideBusinessRules: true, hideDocumentTypeField: true, emitDtoStateChanges: true }}`. (`emitDtoStateChanges` is still required for save-as-draft, same as the monolithic widget.)
+5. **One display mode per linked screen.** `customizationInfo`'s `DisplayMode: 'modern'` renders the modern mode on `FieldsForm`, `TableEditor` and `DocumentTypeField`; panels linked by `instanceId` share one mode, so give them all the same `artifacts` (they already do when you follow #1).
 
 The same staging and `configureValidationStationWc()` setup as the monolithic widget applies (see [Static Assets](#static-assets--staging-the-web-component)) — the subcomponents come from the same bundle. Peer versions and SDK scopes are identical too.
 
 ```typescript
 import {
   DocumentViewer,
-  CompactDocTypeField,
-  CompactFieldsForm,
-  CompactTableEditor,
-  CompactBusinessRules,
+  DocumentTypeField,
+  FieldsForm,
+  TableEditor,
+  BusinessRulesPanel,
   useDuDocumentArtifacts,
   ValidationStationLanguage,
   type IVsSaveValidatedDataRequest,
@@ -605,8 +627,8 @@ function ReviewWorkspace({ task }: { task: TaskGetResponse }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: 8, height: '100%' }}>
       <DocumentViewer {...shared} style={{ height: '100%' }} />
-      <CompactDocTypeField {...shared} />
-      <CompactFieldsForm
+      <DocumentTypeField {...shared} />
+      <FieldsForm
         {...shared}
         sdk={sdk}
         data={data}
@@ -616,20 +638,20 @@ function ReviewWorkspace({ task }: { task: TaskGetResponse }) {
         options={{ hideBusinessRules: true, hideDocumentTypeField: true, emitDtoStateChanges: true }}
         onSubmit={handleSubmit}
       />
-      <CompactTableEditor {...shared} />
-      <CompactBusinessRules {...shared} />
+      <TableEditor {...shared} />
+      <BusinessRulesPanel {...shared} />
     </div>
   );
 }
 ```
 
-Runnable end-to-end example (task list + selection + all five subcomponents wired to Submit / Save-draft / Report-exception): the [`document-validation-subcomponents-app` sample](https://github.com/UiPath/uipath-typescript/tree/main/samples/document-validation-subcomponents-app) in the SDK repo.
+Runnable end-to-end example (task list + selection + all five subcomponents wired to Submit / Save-draft / Report-exception): the [`document-validation-subcomponents-app` sample](https://github.com/UiPath/uipath-typescript/tree/main/samples/document-validation-subcomponents-app) in the SDK repo. It pins widget 1.1.0, so it still uses the `Compact*` names — rename them as listed under [Install](#install).
 
 ## Anti-patterns
 
 - **Do not forget `configureValidationStationWc()`.** Without it no custom element is registered and every component renders nothing — no error boundary, no empty state. A green `npm run build` hides it; run the app.
 - **Do not skip staging the bundle, or trim its fonts.** `public/du-vs-wc` must hold the whole package. Dropping `fonts.css` / `media/` to save ~40 MB leaves every icon blank, because an iframed app inherits no `@font-face` rules from the page around it.
-- **Pick one source of action buttons — built-in or custom — never both.** The monolithic `ValidationStation` renders its own action bar (Submit, Save-draft, Discard, Report). Either rely on those built-ins (drop the controlled `save`/`discardChanges` props — the callbacks still fire), **or** drive the flows from your own toolbar via the controlled props. If you build a custom toolbar, hide the built-in buttons so they don't show twice — but note `IValidationStationOptions` only exposes `hideSubmitButton` and `hideReportAsExceptionButton`, with **no** flag for the built-in Discard or Save-draft, so a fully custom bar isn't achievable with the all-in-one widget.
+- **Pick one source of action buttons — built-in or custom — never both.** The monolithic `ValidationStation` renders its own action bar (Submit, Save-draft, Discard, Report). Either rely on those built-ins (drop the controlled `save`/`discardChanges` props — the callbacks still fire), **or** drive the flows from your own toolbar via the controlled props. If you build a custom toolbar, hide the built-in buttons so they don't show twice (`hideSubmitButton`, `hideDiscardButton`, `hideReportAsExceptionButton`) — but the all-in-one widget always offers the built-in Save-draft, with **no** flag to hide it, so a fully custom bar needs the subcomponents (`FieldsForm` shows Save-draft only with `enableSaveAsDraft`).
 - **Do not construct a second `UiPath` SDK** for the widget. Reuse the app's authenticated instance.
 - **Do not call `setTaskData` and try to drive a custom form alongside the widget.** The widget owns the data contract end-to-end; mixing produces stale state and double saves.
 - **Do not pass a `tasks.getAll()` row straight into the widget.** `getAll()` rows omit `data` — the viewer renders empty. Hydrate with `tasks.getById(id, { taskType: TaskType.DocumentValidation }, folderId)` first.
@@ -643,10 +665,11 @@ Runnable end-to-end example (task list + selection + all five subcomponents wire
 
 Subcomponents (compose-your-own layout) only:
 
+- **Do not import the `Compact*` names on 1.3.** `CompactFieldsForm`, `CompactTableEditor`, `CompactBusinessRules` and `CompactDocTypeField` were renamed with no alias — use `FieldsForm`, `TableEditor`, `BusinessRulesPanel` and `DocumentTypeField`.
 - **Do not call `useDuDocumentArtifacts` inside each subcomponent.** Fetch once in the parent and pass the same `artifacts` down, or you refetch the whole document per panel.
 - **Do not build the `data` object inline in render.** The hook keys its fetch on identity; an unmemoised `{ ...raw, FolderId }` refetches the document on every render, without end.
-- **Do not give more than one subcomponent `sdk`/`data`.** Only `CompactFieldsForm` persists.
+- **Do not give more than one subcomponent `sdk`/`data`.** Only `FieldsForm` persists.
 - **Do not leave `persistent` on for a static grid.** StrictMode's throwaway unmount calls `forceDestroy()` and the panel renders blank. Use `persistent: false` unless you actually re-parent the subcomponent.
 - **Do not give subcomponents different `instanceId`s** and expect them to sync — the shared id is what links the store; mismatched ids leave the panels independent.
-- **Do not render `CompactBusinessRules`/`CompactDocTypeField` standalone without hiding the form's built-in copies** (`options.hideBusinessRules` / `hideDocumentTypeField`) — you'll get each panel twice.
-- **Do not add your own Submit / Save-draft / Report-exception controls without hiding the form's built-in buttons** (`options.hideSubmitButton` / `hideReportAsExceptionButton`, and omit the `enableSaveAsDraft` prop) — `CompactFieldsForm` ships its own action bar, so every action renders twice. The controlled `save` / `discardChanges` props still drive the flows once the built-ins are hidden. (`enableSaveAsDraft` only exposes the built-in draft button; the controlled `save={{ validate: false }}` trigger keeps working via `options.emitDtoStateChanges`. There is no flag to hide the built-in discard control — drop your own Discard button if it would duplicate.)
+- **Do not render `BusinessRulesPanel`/`DocumentTypeField` standalone without hiding the form's built-in copies** (`options.hideBusinessRules` / `hideDocumentTypeField`) — you'll get each panel twice.
+- **Do not add your own Submit / Save-draft / Report-exception controls without hiding the form's built-in buttons** (`options.hideSubmitButton` / `hideDiscardButton` / `hideReportAsExceptionButton`, and omit the `enableSaveAsDraft` prop) — `FieldsForm` ships its own action bar, so every action renders twice. The controlled `save` / `discardChanges` props still drive the flows once the built-ins are hidden. (`enableSaveAsDraft` only exposes the built-in draft button; the controlled `save={{ validate: false }}` trigger keeps working via `options.emitDtoStateChanges`.)
