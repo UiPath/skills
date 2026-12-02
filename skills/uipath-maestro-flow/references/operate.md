@@ -100,7 +100,7 @@ uip solution pack <SolutionDir> <OutputDir> --output json
 uip solution publish <PACKAGE_ZIP> --output json
 ```
 
-`<PACKAGE_ZIP>` is the `.zip` path pack returns in `Data.Packages`; `solution publish` refuses a project `.nupkg` from `uip maestro flow pack`. A version already in the feed fails (`upload_version_conflict`, HTTP 400 `3005`): pack again with `--version <NEW_VERSION>` and publish that `.zip`. With no feed named, the package goes to the tenant feed; pass `--feed <name-or-key>` or `--personal-workspace` when the user names one. Publishing does not deploy: run `uip solution deploy run` only when asked. Versions, feeds and deploy: the `uipath-solution` skill. `uip maestro flow publish <project-path>` publishes this project alone, outside its solution; use it only when asked.
+`<PACKAGE_ZIP>` is the `.zip` path pack returns in `Data.Packages`; `solution publish` refuses a project `.nupkg` from `uip maestro flow pack`. A version already in the feed fails with HTTP 400 (`3005`): pack again with `--version <NEW_VERSION>` and publish that `.zip`. With no feed named, the package goes to the tenant feed; pass `--feed <name-or-key>` or `--personal-workspace` when the user names one. Publishing does not deploy: run `uip solution deploy run` only when asked. Versions, feeds and deploy: the `uipath-solution` skill. `uip maestro flow publish <project-path>` publishes this project alone, outside its solution; use it only when asked.
 
 Upload to Studio Web only when the user says upload or sync, or names Studio Web as the destination ("publish it to Studio Web"); never report an upload as publishing. It overwrites the Studio Web solution whose `SolutionId` matches the `.uipx`:
 

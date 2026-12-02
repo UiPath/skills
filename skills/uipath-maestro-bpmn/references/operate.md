@@ -156,7 +156,7 @@ uip solution pack <SolutionDir> <OutputDir> --output json
 uip solution publish <PACKAGE_ZIP> --output json
 ```
 
-`<PACKAGE_ZIP>` is the `.zip` path pack returns in `Data.Packages`; `solution publish` refuses a project `.nupkg` from `uip maestro bpmn pack`. A version already in the feed fails (`upload_version_conflict`, HTTP 400 `3005`): pack again with `--version <NEW_VERSION>` and publish that `.zip`.
+`<PACKAGE_ZIP>` is the `.zip` path pack returns in `Data.Packages`; `solution publish` refuses a project `.nupkg` from `uip maestro bpmn pack`. A version already in the feed fails with HTTP 400 (`3005`): pack again with `--version <NEW_VERSION>` and publish that `.zip`.
 
 Activation and the `uip solution deploy` steps that follow are the platform
 skill's; this skill stops at the BPMN project and package boundary, except the
