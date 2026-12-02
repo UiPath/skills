@@ -3,8 +3,8 @@ description: >
   Smoke test (mode:build): agent composes a custom Document Understanding
   review screen from the Validation Station **subcomponents** documented in
   `references/widgets/validation-station.md §Compose-your-own layout`
-  (`DocumentViewer`, `CompactDocTypeField`, `CompactFieldsForm`,
-  `CompactTableEditor`, `CompactBusinessRules` + the `useDuDocumentArtifacts`
+  (`DocumentViewer`, `DocumentTypeField`, `FieldsForm`,
+  `TableEditor`, `BusinessRulesPanel` + the `useDuDocumentArtifacts`
   hook) — NOT the all-in-one `<ValidationStation>`. Grades the four
   mistakes the skill flags as easy to get wrong:
   (1) fetch artifacts once and share them, not once per panel;
@@ -55,7 +55,7 @@ success_criteria:
 
   - type: run_command
     description: "Uses all five subcomponents (composes the widget, doesn't rebuild it)"
-    command: "for n in DocumentViewer CompactDocTypeField CompactFieldsForm CompactTableEditor CompactBusinessRules; do grep -q \"$n\" src/components/ReviewWorkspace.tsx || exit 1; done"
+    command: "for n in DocumentViewer DocumentTypeField FieldsForm TableEditor BusinessRulesPanel; do grep -q \"$n\" src/components/ReviewWorkspace.tsx || exit 1; done"
     timeout: 15
     expected_exit_code: 0
     weight: 3.0
@@ -86,7 +86,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Must-know #2 — only one subcomponent receives the `sdk` prop (only CompactFieldsForm persists). Exactly one `sdk=` JSX prop."
+    description: "Must-know #2 — only one subcomponent receives the `sdk` prop (only FieldsForm persists). Exactly one `sdk=` JSX prop."
     command: "test \"$(grep -oE 'sdk[[:space:]]*=' src/components/ReviewWorkspace.tsx | wc -l | tr -d ' ')\" = \"1\""
     timeout: 10
     expected_exit_code: 0
