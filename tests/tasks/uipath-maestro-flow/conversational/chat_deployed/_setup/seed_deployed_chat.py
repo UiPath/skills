@@ -49,6 +49,8 @@ def main() -> None:
     name = f"ChatRun{token[:8]}"
     reply = f"Desk token {token[8:20]}."
     project_dir = Path(name) / PROJECT
+    state = {"name": name, "version": VERSION}
+    STATE_FILE.write_text(json.dumps(state))
 
     _uip("solution", "init", name)
     _uip("maestro", "flow", "init", PROJECT, cwd=name)
@@ -72,11 +74,8 @@ def main() -> None:
     shutil.rmtree("_pack")
 
     NAME_FILE.write_text(f"{name}\n")
-    STATE_FILE.write_text(json.dumps({
-        "name": name,
-        "version": VERSION,
-        "reply_sha256": hashlib.sha256(reply.encode()).hexdigest(),
-    }))
+    state["reply_sha256"] = hashlib.sha256(reply.encode()).hexdigest()
+    STATE_FILE.write_text(json.dumps(state))
     print(f"seed: deployed {name} to {PARENT_FOLDER}/{name}")
 
 
