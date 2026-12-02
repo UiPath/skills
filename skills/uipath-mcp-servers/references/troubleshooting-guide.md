@@ -1,6 +1,6 @@
 # Agent Gateway MCP Server Troubleshooting
 
-Text `uip agenthub` prints in a failure's `Message`, `Instructions` or `Errors` that [SKILL.md](../SKILL.md#troubleshooting) does not list, with its fix. Every failure also carries `Instructions`, and often a `NextCommand`: when no row here matches, follow `Instructions`.
+Text `uip agenthub` prints in a failure's `Message`, `Instructions` or `Errors` that [common-errors.md](common-errors.md#troubleshooting) does not list, with its fix. Every failure also carries `Instructions`, and often a `NextCommand`: when no row here matches, follow `Instructions`.
 
 ## Input and payloads
 
