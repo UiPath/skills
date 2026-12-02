@@ -37,7 +37,7 @@ function pandoc(args, capture) {
         maxBuffer: 64 * 1024 * 1024,
     });
     if (result.error?.code === 'ENOENT') {
-        fail(2, 'ERROR: pandoc is not installed. Install it, then re-run.');
+        fail(2, 'ERROR: pandoc is not installed, so the Word conversion did not run.');
     }
     if (result.error || result.status !== 0) {
         fail(3, `ERROR: pandoc failed: ${result.error?.message ?? `exit ${result.status}`}`);
