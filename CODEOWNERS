@@ -122,9 +122,6 @@
 /tests/tasks/uipath-planner/ @RaduAna-Maria @roberts-cliff
 /skills/uipath-planner/references/design/case-product-guide.md @RaduAna-Maria @abhiram-vad @charlesliu9 @song-zhao-25 @roberts-cliff
 /skills/uipath-planner/assets/templates/case-sdd-template.md @RaduAna-Maria @abhiram-vad @charlesliu9 @song-zhao-25 @roberts-cliff
-/skills/uipath-planner/references/design/case-data-and-time-guide.md @RaduAna-Maria @abhiram-vad @charlesliu9 @song-zhao-25 @roberts-cliff
-/skills/uipath-planner/references/design/case-review-and-conformance-guide.md @RaduAna-Maria @abhiram-vad @charlesliu9 @song-zhao-25 @roberts-cliff
-/skills/uipath-planner/assets/templates/case-sdd-task-details-template.md @RaduAna-Maria @abhiram-vad @charlesliu9 @song-zhao-25 @roberts-cliff
 /tests/tasks/uipath-planner/case/ @abhiram-vad @charlesliu9 @song-zhao-25 @jundayin @roberts-cliff
 /tests/tasks/uipath-planner/_shared/ @abhiram-vad @charlesliu9 @song-zhao-25 @jundayin @roberts-cliff
 /skills/uipath-genome/ @danmunteanu1 @vlad-coteanu-uipath
@@ -210,7 +207,9 @@
 /tests/scripts/coded-apps-dashboards-lifecycle.test.mjs @Raina451 @deepeshrai-tech @Sandeepan-Ghosh-0312 @swati354 @ninja-shreyash
 /tests/scripts/coded-apps-dashboards-setup-admin-folder.test.mjs @Raina451 @deepeshrai-tech @Sandeepan-Ghosh-0312 @swati354 @ninja-shreyash
 /tests/scripts/coded-apps-validate-action-schema.test.mjs @Raina451 @deepeshrai-tech @Sandeepan-Ghosh-0312 @swati354 @ninja-shreyash
+/tests/scripts/coded-apps-uipath-apps-preview.test.mjs @Raina451 @deepeshrai-tech @Sandeepan-Ghosh-0312 @swati354 @ninja-shreyash
 /tests/scripts/support/coded-apps-dashboards-fake-tools.mjs @Raina451 @deepeshrai-tech @Sandeepan-Ghosh-0312 @swati354 @ninja-shreyash
+/tests/tasks/activation/uipath-coded-apps.jsonl @Raina451 @deepeshrai-tech @Sandeepan-Ghosh-0312 @swati354 @ninja-shreyash
 
 # Connector Builder skill
 /skills/uipath-connector-builder/ @mukeshkumar-uipath @chandusailella @apoosarla-uipath
@@ -270,6 +269,8 @@
 # Governance skill
 /skills/uipath-governance/ @UiPath/authz @sriramva-uipath @bansal-anushree @jianjunwang2 @t-hsia @ZuerWang99 @litheon @IsabellaCapriottiUIPath
 /tests/tasks/uipath-governance/ @UiPath/authz @sriramva-uipath @bansal-anushree @jianjunwang2 @t-hsia @ZuerWang99 @litheon @IsabellaCapriottiUIPath
+/skills/uipath-governance/references/compliance-pack/ @suhail-siddiqi @viswa-uipath @sauravrathore01 @ayushi701
+/tests/tasks/uipath-governance/compliance-pack/ @suhail-siddiqi @viswa-uipath @sauravrathore01 @ayushi701
 
 # Test skill (reports, manual test automation, manual test execution)
 /skills/uipath-test/ @UiPath/test-manager-cli-owners

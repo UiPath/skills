@@ -107,11 +107,17 @@ uip is connectors builder activity field create --resource accounts --name email
 #    broken SR link) before import.
 uip is connectors builder validate
 
-# 6. Import (create-or-update on the tenant) then publish.
+# 6. Publish to the tenant. The route decides the commands:
+#    - Legacy: import (create-or-update the design connector), then publish.
+#    - Community (flags.v4Compatible: true): publish only. It zips the folder and
+#      publishes it; `import` is refused. First check the CLI has this route and
+#      the tenant's version, then pass --version; --wait is required
+#      (references/v4-flow.md, "Workflow").
 uip login
-uip is connectors import
+uip is connectors import                # legacy route only
 uip is connectors publish --wait        # blocks until SUCCESS; live in Studio Web then
-                                        # (fire-and-forget without --wait: allow ~5-10 min)
+                                        # (legacy only: fire-and-forget without --wait,
+                                        #  allow ~5-10 min)
 ```
 Publishing a NEW connector needs no `--version` (init seeded `1.0.0`). **Re-publishing** an existing connector requires a HIGHER version — bump `element-metadata.json:latestVersion` (or pass `--version 1.0.1`); the server rejects an equal version.
 
@@ -175,6 +181,7 @@ For a base URL or id derived at connection time: use a token-response `postReque
 uip is connectors                      # tenant/catalog + design-connector lifecycle (needs `uip login`)
   list | get <key> | swagger <key> | export <key> | audit-logs | event-operations
   download <key> | import | publish | publish-status <id> | probe
+  versions <key>                       # versions published on the tenant, latest marked
   builder                              # author a connector ON DISK
     init                               # create-or-EDIT the connector shell in ONE verb
                                        #   (folds the old scaffold / metadata / global / base+pagination preset)
@@ -205,7 +212,7 @@ Depth lives in `references/` — each self-contained. SKILL.md owns the workflow
 | What a connector is, file layout, the CRUD/curated/HTTP activity model | [references/overview.md](references/overview.md) |
 | Connector icon (`image.svg`): how the periodic build judges dark-surface visibility, fixes | [references/icon.md](references/icon.md) |
 | element.json internals: top-level fields, resources[], parameters[], value interpolation, hook order | [references/element-json.md](references/element-json.md) |
-| Standard-resource files: linking, metadata.method, curated, fields (visibility/design/searchable) | [references/standard-resources.md](references/standard-resources.md) |
+| Standard-resource files: linking, metadata.method, curated, fields (visibility/design/searchable), file responses (downloads) | [references/standard-resources.md](references/standard-resources.md) |
 | configuration[] entries: widget types, screen types, per-auth key sets, pagination + event keys | [references/configuration.md](references/configuration.md) |
 | Authentication setup: all 19 auth types (incl. JWT Bearer claims, FPS, none) and the OAuth/JWT scope surface | [references/auth.md](references/auth.md) |
 | Auth-system resources: auth-validation, onProvision/onDelete, OAuth token overrides | [references/system-resources.md](references/system-resources.md) |
@@ -234,3 +241,5 @@ Depth lives in `references/` — each self-contained. SKILL.md owns the workflow
 14. Starting the community route without asking, or on a CLI with no prerelease tag (Rule 14) — `init --v4` and `--method-script-ref` do not exist there.
 15. Writing a `custom-community-` or `design-community-` key into the connector — see Rule 2 in [references/community-submit-guide.md](references/community-submit-guide.md).
 16. Submitting a legacy connector to the community catalog, or submitting without asking the user after publish.
+17. Running `import` on a community-route connector — it is refused (`Import to UI not supported for Flow (V4) connectors`). Run `publish` directly.
+18. Building a download without `--response-type file` — the runtime parses the file as JSON and the activity has no file output. See [references/standard-resources.md](references/standard-resources.md) §"File response (download)".

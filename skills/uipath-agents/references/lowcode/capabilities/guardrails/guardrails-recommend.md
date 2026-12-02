@@ -75,10 +75,17 @@ Also read `resources/` to list all tool names (needed for Tool-scope recommendat
 
 ### Exact Named-Tool Deterministic Rules — before catalog ranking
 
-When the request gives both a named Tool and an exact mechanical predicate on
+When the request identifies a Tool and gives an exact mechanical predicate on
 its input or output (literal word/phrase, regex, number, boolean, or always),
 use the custom deterministic recipe below. This decision happens before
-built-in catalog candidate ranking:
+built-in catalog candidate ranking.
+
+The request identifies a Tool when it gives the Tool's name, or when it names
+the external system or operation that the Tool performs. Match that system or
+operation against each Tool's `resource.json` `name` and `description`. For
+example, "posts research briefings to Slack" identifies the Tool whose
+description is "Send a message to a Slack channel." Do not skip this recipe
+because the request names the system instead of the Tool.
 
 0. **Run the Step 0 catalog and guardrails-list fetches now, even though this
    branch does not use their content to pick a validator.** They are still
@@ -90,8 +97,10 @@ built-in catalog candidate ranking:
    semantically (for example, "worried it might publish CONFIDENTIAL content"
    or "what guardrails should I add?"). Do not broaden that literal into a
    semantic confidentiality classification.
-2. Read the Tool's `resource.json.name` and use that exact value as the only
-   entry in `selector.matchNames`.
+2. Read the `resource.json.name` of each identified Tool. Write one custom
+   guardrail per identified Tool, and put only that Tool's exact name in its
+   `selector.matchNames`. Include only the Tools that perform the operation
+   the request names.
 3. Set `$guardrailType: "custom"` and `selector.scopes: ["Tool"]`. This branch
    does not use a `builtInValidator` or `validatorParameters`.
 4. For a literal word or phrase, use `$ruleType: "word"`,

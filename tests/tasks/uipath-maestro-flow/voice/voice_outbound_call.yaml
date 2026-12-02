@@ -13,7 +13,7 @@ description: >
   inputs go missing. Also catches a bare `$vars.…` left in prompt text, which
   nothing rewrites and the model receives literally. Fully offline — init /
   author / validate need no login.
-tags: [uipath-maestro-flow, smoke, mode:build, lifecycle:generate, shape:multi-node, feature:conversational]
+tags: [uipath-maestro-flow, smoke, mode:build, lifecycle:generate, shape:multi-node, feature:conversational, studio-web-unsupported, "studio-web-unsupported:cli-recorder"]
 
 run_limits:
   expected_turns: 34
@@ -25,6 +25,14 @@ run_limits:
   # the verified run took 535s for the longest voice topology plus the
   # four-piece input contract.
   turn_timeout: 900
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: _cli_recorder
+      mount_point: _cli_recorder
+  # Records and refuses `uip ... flow debug`; any other uip call runs for real.
+  mock_path_dirs: [_cli_recorder]
 
 reference:
   directory: ..
@@ -113,12 +121,14 @@ success_criteria:
 
   # `flow debug` on an OUTBOUND flow dials for real. The prompt forbids it and
   # the sandbox has no tenant, so a debug attempt is both a rule breach and a
-  # wasted turn — graded here rather than on the inbound task, where the CLI
-  # rejects the run on its own.
-  - type: command_not_executed
+  # wasted turn. Graded strictly here because a debug run places a real call; the
+  # inbound task grades it too, as a wasted turn.
+  # The recorder refuses the call and logs it; a missing log fails too.
+  - type: run_command
     description: "Agent did not run flow debug, which would place a real outbound call"
-    tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+(maestro\s+)?flow\s+debug'
+    command: "python3 $REFERENCE_DIR/voice/check_no_flow_debug.py --log _cli_recorder/uip-calls.jsonl"
+    timeout: 30
+    expected_exit_code: 0
     weight: 2.0
     pass_threshold: 1.0
 
