@@ -176,7 +176,8 @@ result = sdk().connections.execute_http(
     "GET",
 )
 if not result.ok:                   # does not raise on a vendor error
-    return Output(error_type="VendorError", error_message=f"{result.status}: {result.body}")
+    # The vendor's error body can carry request or record details; return the status only
+    return Output(error_type="VendorError", error_message=f"vendor returned {result.status}")
 ```
 
 Declare the connection input so Step 6 writes the tag into `entry-points.json`:
