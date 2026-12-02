@@ -84,7 +84,7 @@ The output is a `.zip` file named `<name>_<version>.zip` — **underscore betwee
 
 **Governance does not gate:** `pack` can exit `0` without the tenant policy — see [Governance does not gate a build](pack-build-guide.md#governance-does-not-gate-a-build).
 
-**Coded apps are built by `pack`** (install, then the `build` script). Git-ignore the `.uipath-build.json` it writes; see [Coded apps](pack-build-guide.md#coded-apps-pack-builds-them).
+**Coded apps are built by `pack`** (install, then the `build` script), on this machine. Before packing a solution the user did not write, tell them first. Git-ignore the `.uipath-build.json` it writes; see [Coded apps](pack-build-guide.md#coded-apps-pack-builds-them).
 
 ## Step 2: Publish to the Solution Feed
 
