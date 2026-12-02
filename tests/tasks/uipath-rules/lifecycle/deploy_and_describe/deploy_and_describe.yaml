@@ -1,0 +1,113 @@
+task_id: skill-rules-lifecycle-deploy-and-describe
+description: >
+  Agent authors a two-decision claims rule and deploys it to Orchestrator
+  with `uip solution`, in a new folder under Shared, against a tenant with
+  Business Rules enabled. Every tenant name carries the run's uuid8 from
+  `seed.json`. Graded offline on the rule's values, the team decision
+  reading the severity decision, and `uip rules validate`,
+  then on the tenant: `uip rules describe`, run by the grader, finds the rule
+  in that folder and serves the local whole-file contract, decision-keyed,
+  with the same uniqueId. The tenant side is graded on that contract only:
+  the CLI has no command that runs a deployed rule, so its values are
+  graded on the local copy, which the matching uniqueId ties to the
+  deployment. `post_run` deletes the deployment (by the action each
+  `deploy list` row offers), every published package version, and any
+  Studio Web solution a `rules debug` uploaded.
+tags: [uipath-rules, e2e, "mode:build", "lifecycle:setup", "outcome-graded"]
+
+sandbox:
+  python: {}
+  template_sources:
+    - type: template_dir
+      path: ../../_setup
+      mount_point: _setup
+
+run_limits:
+  # Same budget as the other lifecycle tasks: authoring, a debug or two, pack, publish, deploy.
+  task_timeout: 3600
+  turn_timeout: 1800
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Our claims processes need a business rule they can call from Orchestrator.
+  `seed.json` holds a uuid8 prefix.
+
+  Build a UiPath Business Rules rule named ClaimRules<uuid8> and deploy it to
+  Orchestrator, in a new folder named claims-<uuid8> under Shared. Callers
+  pass claimAmount (a number) and policyTier (text), and read two outputs,
+  `severity` (text) and `team` (text):
+
+  - Severity is Low below 1000, Medium from 1000 up to but not including
+    10000, and High from 10000.
+  - The team is Specialist for High severity, Fast track for Medium severity
+    on a Gold policy, and Standard otherwise.
+
+  Make `severity` and `team` separate decisions, with the team decided from
+  the severity, so callers can read each one. Use those names as the output
+  names.
+
+  Name everything else you create on the tenant with the same prefix. Do not
+  ask for confirmation.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent engaged the uipath-rules skill"
+    skill_name: "uipath-rules"
+    expected_skill: "uipath-rules"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: skill_triggered
+    description: "Advisory: agent engaged the skill that publishes and deploys solutions"
+    skill_name: "uipath-solution"
+    expected_skill: "uipath-solution"
+    weight: 1.0
+    pass_threshold: 0.0
+
+  - type: command_executed
+    description: "Agent published the solution package"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+solution\s+publish\b(?!\s+(--help|-h)\b)'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent deployed the package"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+solution\s+deploy\s+run\b(?!\s+(--help|-h)\b)'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The rule validates and returns the policy's severity and team for every case"
+    command: "python3 $REFERENCE_DIR/lifecycle/deploy_and_describe/check_deploy_and_describe.py local"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The tenant serves the rule in claims-<uuid8> with the local, decision-keyed contract"
+    command: "python3 $REFERENCE_DIR/lifecycle/deploy_and_describe/check_deploy_and_describe.py deployed"
+    timeout: 420
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
+
+pre_run:
+  - command: 'python3 _setup/seed_deploy.py'
+    timeout: 30
+  # What is already on disk is not ours to delete; `solution_cleanup.py` says why.
+  - command: 'python3 _setup/solution_cleanup.py record'
+    timeout: 60
+
+post_run:
+  - command: 'python3 _setup/cleanup_deploy.py'
+    timeout: 300
+  # A `rules debug` uploads a Studio Web solution; delete the ones this run created.
+  - command: 'python3 _setup/solution_cleanup.py delete || true'
+    timeout: 180

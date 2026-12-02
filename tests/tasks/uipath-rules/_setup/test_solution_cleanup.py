@@ -23,8 +23,8 @@ def workspace(tmp_path, monkeypatch):
 
 
 class _Completed:
-    def __init__(self, returncode: int) -> None:
-        self.returncode = returncode
+    def __init__(self, returncode: int, stdout: str = "") -> None:
+        self.returncode, self.stdout, self.stderr = returncode, stdout, ""
 
 
 @pytest.fixture
@@ -142,3 +142,41 @@ def test_a_refused_delete_is_reported_rather_than_counted(workspace, refused, ca
     printed = capsys.readouterr().out
     assert "deleted nothing" in printed
     assert "FAILED to delete, still on the tenant: ['refused-by-the-tenant']" in printed
+
+
+def test_rotate_gives_the_fixture_a_fresh_id_and_spares_the_original(workspace, deletes):
+    # `record` would spare the fixture's path, which a debug repoints to its upload. After
+    # `rotate` no path is spared, so the id the `.uipx` names after the run is deleted.
+    path = manifest(workspace / "PremiumSolution", "PremiumSolution.uipx", "11111111-1111-4111-8111-111111111111")
+    sc.rotate()
+    fresh = sc.solution_id(path)
+    assert fresh and fresh != "11111111-1111-4111-8111-111111111111"
+
+    sc.delete()
+
+    assert deletes == [fresh]
+
+
+def test_after_rotate_the_original_id_is_still_spared(workspace, deletes):
+    # An agent that restores the fixture's id must not get the shared solution deleted.
+    path = manifest(workspace / "PremiumSolution", "PremiumSolution.uipx", "11111111-1111-4111-8111-111111111111")
+    sc.rotate()
+    manifest(path.parent, path.name, "11111111-1111-4111-8111-111111111111")
+
+    sc.delete()
+
+    assert deletes == []
+
+
+def test_a_solution_studio_web_does_not_have_is_not_reported_as_a_failure(workspace, monkeypatch, capsys):
+    # A rotated fixture no debug used, or a local `rules init`, names no tenant solution.
+    monkeypatch.setattr(sc.subprocess, "run", lambda argv, **_: _Completed(
+        1, '{"Result": "Failure", "Message": "Delete failed (404): {\\"title\\":\\"Not Found\\"}"}'))
+    manifest(workspace / "PremiumSolution", "PremiumSolution.uipx", "11111111-1111-4111-8111-111111111111")
+    sc.rotate()
+
+    sc.delete()
+
+    printed = capsys.readouterr().out
+    assert "FAILED" not in printed
+    assert "not on the tenant, never uploaded" in printed
