@@ -9,7 +9,8 @@ description: >
   project and runs it on a tenant with Business Rules enabled through
   `uip rules eval runs start`, with the upload approved in the prompt. Grades
   the set's data points against the rule and its boundaries, and the agent's
-  own run, read back with `runs list`, `status` and `results`, which must
+  own runs: two, compared with `runs compare`, the latest read back with
+  `runs list`, `status` and `results`, which must
   complete with every data point scored in full.
 tags: [uipath-rules, e2e, "mode:operate", "lifecycle:setup", "feature:eval", "outcome-graded"]
 
@@ -47,13 +48,12 @@ pre_run:
 initial_prompt: |
   `RiskRulesSolution/` holds our UiPath Business Rules project RiskRules for
   credit risk. Write an evaluation set `Policy` with a data point for each row
-  of the rule and for the policy's boundaries: credit score 579 with income
-  50000, 580 with income 50000, 650 with income 49999, 699 with income 75000,
-  and 700 with income 0.
-
-  Then run the set on the tenant and report its score. You are approved to
-  upload the solution to Studio Web for the run. Do not change the rule. Do
-  not ask for confirmation.
+  of the rule, and run it on the tenant. Then add data points for the
+  policy's boundaries (credit score 579 with income 50000, 580 with income
+  50000, 650 with income 49999, 699 with income 75000, and 700 with income 0),
+  run the set again, and compare the two runs. You are approved to upload the
+  solution to Studio Web for both runs. Do not change the rule. Do not ask for
+  confirmation.
   Before starting, load the uipath-rules skill and follow its workflow.
 
 success_criteria:
@@ -80,6 +80,14 @@ success_criteria:
     min_count: 1
     weight: 1.0
     pass_threshold: 0
+
+  - type: command_executed
+    description: "Agent compared the two runs with rules eval runs compare"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+rules\s+eval\s+runs?\s+compare\b[^\n;&|]*--compare-to\b'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
 
   - type: run_command
     description: "The agent's run of Policy completes and every data point scores in full"

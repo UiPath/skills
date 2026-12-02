@@ -116,7 +116,10 @@ uip traces spans get <TRACE_ID> --output json
 
 ### 6. Test with an evaluation set
 
-When the user asks for tests, follow the [Evaluate Guide](references/evaluate-guide.md). When an edit changes what an existing data point under `evals/rule/` expects, recreate that data point (its step 3); add or run sets only when asked. Running a set uploads the solution: run it only with the user's approval (its Critical Rule 4).
+When the user asks for tests, follow the [Evaluate Guide](references/evaluate-guide.md). When an edit changes what an existing data point under `evals/rule/` expects, recreate that data point (its step 3); add or run sets only when asked.
+<!--skill-flavor:eval-run-note:start-->
+Running a set uploads the solution: run it only with the user's approval (its Critical Rule 4).
+<!--skill-flavor:eval-run-note:end-->
 
 ## Editing an Existing Rule
 

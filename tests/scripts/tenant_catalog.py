@@ -107,8 +107,9 @@ OFFLINE_VERBS = (
 # the solution and runs the set on the tenant.
 TENANT_UNDER_OFFLINE = ("rules eval runs", "rules eval run")
 
-# The org flag Business Rules eval runs need; without it the engine answers PREVIEW_NOT_ENABLED.
-EVAL_FLAG = "Business Rules evaluation (BusinessRuleServiceEvaluationEnabled)"
+# The Business Rules service's per-organization preview gate: off, every evaluate, debug and
+# management read is answered 403 PREVIEW_NOT_ENABLED (UiPath/business-rules docs/feature-flags.md).
+BR_PREVIEW = "Business Rules preview (BusinessRuleServiceEvaluationEnabled)"
 RULES_EVAL_RUN_SERVICES = ("Orchestrator", "Studio Web", "Agents", "Business Rules")
 
 # Tenant services each verb family needs, longest prefix first.
@@ -122,7 +123,7 @@ VERB_SERVICES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("maestro", ("Orchestrator", "Maestro")),
     ("solution upload", ("Studio Web",)),
     # Both upload the solution to Studio Web and resolve the evaluation folder in Orchestrator;
-    # eval runs go through the Agents runtime (and need EVAL_FLAG, a VERB_DEPENDENCIES entry).
+    # eval runs go through the Agents runtime.
     ("rules debug", ("Orchestrator", "Studio Web", "Business Rules")),
     *((group, RULES_EVAL_RUN_SERVICES) for group in TENANT_UNDER_OFFLINE),
     ("rules", ("Orchestrator", "Business Rules")),
@@ -256,11 +257,20 @@ RESOURCE_RULES: dict[tuple[str, str | None], tuple[str, str, tuple[str, ...]]] =
 }
 
 # Tenant capabilities a verb family needs beyond its services, as dependencies of their own.
-# EVAL_FLAG has no SERVICE_RULES entry yet: whether the flag can be turned on for an Automation
-# Suite organization is unconfirmed, so a task needing it stays `unclassified` and `--strict` asks.
-VERB_DEPENDENCIES = {"ixp projects": "IXP projects", **{group: EVAL_FLAG for group in TENANT_UNDER_OFFLINE}}
+# Every tenant-calling `rules` verb reaches the Business Rules service, behind BR_PREVIEW; the
+# offline ones never get this far (classify_verb).
+VERB_DEPENDENCIES = {"ixp projects": "IXP projects", "rules": BR_PREVIEW}
 
 SERVICE_RULES: dict[str, tuple[str, str, tuple[str, ...]]] = {
+    BR_PREVIEW: (
+        "unavailable",
+        (
+            "Business Rules runs in the cloud rings only: its preview gate is gitops config for alpha, stg "
+            "and prod (UiPath/business-rules docs/feature-flags.md), and nothing in that repo ships the "
+            "service to Automation Suite"
+        ),
+        ("Business Rules",),
+    ),
     "IXP projects": (
         "unavailable",
         (

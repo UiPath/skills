@@ -127,28 +127,22 @@ def test_every_rules_eval_verb_but_runs_is_offline(command: str) -> None:
     assert tc.verbs_in(command) == set()
 
 
-@pytest.mark.parametrize("group", tc.TENANT_UNDER_OFFLINE)
-def test_a_rules_eval_run_calls_the_tenant_and_needs_the_eval_flag(group: str, tasks_root: Path) -> None:
-    assert tc.verbs_in(f"uip {group} start --set Smoke --wait") == {group}
-    assert "Agents" in tc.services_for_verb(group)
-    write(tasks_root / "demo" / "run" / "run.yaml", task_yaml("demo-run", f"""
-        success_criteria:
-          - type: run_command
-            command: "uip {group} start --set Smoke --wait --output json"
-        """))
-    entry = task(report(tasks_root), "demo-run")
-    assert entry["tier"] == "hard"
-    # No disposition yet: whether Automation Suite can turn the flag on is unconfirmed.
-    assert entry["blocking"] == [{"dependency": f"service:::{tc.EVAL_FLAG}", "disposition": "unclassified"}]
-
-
 @pytest.mark.parametrize("command, verb", [
+    *((f"uip {group} start --set Smoke --wait", group) for group in tc.TENANT_UNDER_OFFLINE),
     ("uip rules debug RiskRules --inputs '{}'", "rules debug"),
     ("uip rules describe Risk --folder-path Shared", "rules describe"),
 ])
-def test_a_business_rules_debug_or_lookup_calls_the_tenant(command: str, verb: str) -> None:
+def test_a_business_rules_tenant_verb_is_behind_the_preview_gate(command: str, verb: str, tasks_root: Path) -> None:
     assert tc.verbs_in(command) == {verb}
     assert "Business Rules" in tc.services_for_verb(verb)
+    write(tasks_root / "demo" / "br" / "br.yaml", task_yaml("demo-br", f"""
+        success_criteria:
+          - type: run_command
+            command: "{command.replace('"', chr(92) + '"')} --output json"
+        """))
+    entry = task(report(tasks_root), "demo-br")
+    assert entry["tier"] == "hard"
+    assert entry["blocking"] == [{"dependency": f"service:::{tc.BR_PREVIEW}", "disposition": "unavailable"}]
 
 
 def test_a_uip_lookup_in_python_is_not_a_command() -> None:

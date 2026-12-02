@@ -1,8 +1,8 @@
 <!--skill-flavor:run-approval:start-->
-4. **Run `uip rules eval runs start` only with the user's approval.** It uploads `/solution` and starts a run on the tenant. Approval in the request counts, even when it also says not to ask. Otherwise ask, and run only after the user approves. When there is no approval and no one can answer, stop after the local files and tell the user the set is ready to run.
+4. **Never run `uip rules eval runs start` here.** It packs the solution from a `.uipx` on disk, and Studio Web keeps none, so it fails with `holds no .uipx` before uploading anything. After writing the local files, tell the user the set is ready.
 <!--skill-flavor:run-approval:end-->
 <!--skill-flavor:run-target:start-->
-Studio Web supplies the sign-in. Without a folder flag the rule is evaluated in the personal workspace; pass `--folder-path` or `--folder-key` (never both) for another folder. `--path` is the rule's project under `/solution/`. `runs start` uploads `/solution`, the open Studio Web project, over itself, so no Studio Web edit is lost.
+Not available in Studio Web (Critical Rule 4).
 <!--skill-flavor:run-target:end-->
 <!--skill-flavor:personal-workspace-row:start-->
 <!--skill-flavor:personal-workspace-row:end-->
@@ -10,5 +10,5 @@ Studio Web supplies the sign-in. Without a folder flag the rule is evaluated in 
 | `error: unknown command 'eval'` | The host bundles the CLI, and this one has no `uip rules eval`. Show the user the error and stop. |
 <!--skill-flavor:unknown-eval-command:end-->
 <!--skill-flavor:run-record:start-->
-A run record from an earlier session may be gone here, so pass `--project-id <PROJECT_ID>` to every read command: `Data.ProjectId` from `runs start`, which is the open project's id.
+No run record exists here, so pass `--project-id <PROJECT_ID>`, the open project's id, to every read command; `runs list --set <SET_NAME> --project-id <PROJECT_ID>` lists the runs.
 <!--skill-flavor:run-record:end-->

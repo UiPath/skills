@@ -59,12 +59,13 @@ After authoring, run `uip rules eval list` and compare every data point with the
 
 ### 4. Run (after the user approves)
 
+<!--skill-flavor:run-target:start-->
 ```bash
 uip rules eval runs start --set <SET_NAME> --wait --path <PROJECT_DIR> --output json
 ```
 
 `--wait` polls until the run ends (default 600 seconds; `--timeout <SECONDS>`, at most 3600) and prints one envelope with `Code: RulesEvalRunCompleted` and each data point's result in `Data.Results`. The misses are what `runs results <RUN_ID> --only-failed` lists (step 5): a data point that errored or that any evaluator scored below full marks.
-<!--skill-flavor:run-target:start-->
+
 Without a folder flag the rule is evaluated in the personal workspace, which needs a user login (`uip login`); pass `--folder-path` or `--folder-key` (never both) for another folder. `runs start` needs the project inside its solution folder, as `uip rules init` creates it.
 <!--skill-flavor:run-target:end-->
 
@@ -77,7 +78,7 @@ uip rules eval runs list --set <SET_NAME> --path <PROJECT_DIR> --output json
 uip rules eval runs compare <RUN_ID> --compare-to <OTHER_RUN_ID> --path <PROJECT_DIR> --output json
 ```
 
-`<RUN_ID>` is `Data.EvalSetRunId` from `runs start`.
+`<RUN_ID>` is `Data.EvalSetRunId` from `runs start`, or a row's `EvalSetRunId` from `runs list`.
 <!--skill-flavor:run-record:start-->
 The read commands find the run from a record `runs start` keeps on this machine; elsewhere, pass `--project-id <PROJECT_ID>` (`Data.ProjectId` from `runs start`).
 <!--skill-flavor:run-record:end-->

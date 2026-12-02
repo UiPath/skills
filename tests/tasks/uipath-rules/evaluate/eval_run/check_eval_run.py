@@ -2,9 +2,9 @@
 """Grades the agent's `Policy` set for RiskRules, locally and through the run the agent started.
 
 `set`: every data point expects what the rule returns, and the boundaries are covered.
-`run`: the `set` checks hold, then the agent's latest run of the set (`runs list`, from the run
-record its session kept) completes, covers every data point, and `runs results --only-failed`
-lists none. The grader starts no run of its own: one live run per trial, as the agent's.
+`run`: the `set` checks hold, the agent ran the set at least twice (the prompt asks for a run
+before and after the boundaries, to compare), and its latest run (`runs list`, from the run record
+its session kept) completes, covers every data point, and `runs results --only-failed` lists none. The grader starts no run of its own: one live run per trial, as the agent's.
 """
 
 from __future__ import annotations
@@ -67,8 +67,8 @@ def check_run() -> None:
     project = str(find_project())
     points = len(find_eval_set(find_project(), SET_NAME).get("evaluations") or [])
     runs = uip("list", "--set", SET_NAME, "--path", project).get("Data") or []
-    if not runs:
-        fail(f"no run of {SET_NAME} is recorded; the agent did not start one with 'runs start'")
+    if len(runs) < 2:
+        fail(f"{len(runs)} run(s) of {SET_NAME} recorded; the prompt asks for two, before and after the boundaries")
     run_id = max(runs, key=lambda row: row.get("CreatedAt") or "").get("EvalSetRunId")
     deadline = time.monotonic() + WAIT_SECONDS
     while True:
