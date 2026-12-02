@@ -84,7 +84,7 @@ The procedure, per lookup field:
      const query = { limit: String(limit ?? 200) };
      if (cursor) query.cursor = cursor;   // the vendor's own paging param, passed through
 
-     const listed = await intsvc.http({ method: 'GET', url: '/users.list', query, headers: context.request?.headers });
+     const listed = await intsvc.http({ method: 'GET', url: '/users.list', query });
      // Slack's failure signal. Use YOUR vendor's — see the gotchas. A non-2xx keeps its
      // status (429, 5xx); a 2xx counts only with body.ok === true.
      if (!listed.ok) return listed;

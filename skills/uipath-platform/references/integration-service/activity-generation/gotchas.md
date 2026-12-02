@@ -9,10 +9,13 @@
   with spaces (`project = ENGCE AND sprint in openSprints()`) is rejected when the
   spaces arrive as `+` — what `URLSearchParams` produces — because Jira's parser
   treats `+` as reserved. `%20` is required, and `query` produces it.
-- **Forward `context.request?.headers` on every vendor call, and keep it when you fix an
-  answer.** A failure answer, `ok`, a content type or fresh answer headers change the
-  answer only; the method, url, query, body and forwarded headers stay as they were. A
-  multipart upload call is the exception. Keep one concern per change: When a change set mixes caching and non-caching edits, build the non-cache version from the **original** script, never from a cached one, and diff it against the original to confirm only the intended lines moved: a cached script drops request-header forwarding, which a failure-answer or content-type fix must not carry along.
+- **A vendor call sends only the headers it needs, never `context.request?.headers`.** A
+  token override (`{ Authorization }` from `intsvc.connectionConfig.get`, with the
+  missing-token 400 guard), a body's `content-type`, a vendor-specific header. The proxy
+  injects the connection's credential, and the inbound headers are the caller's. Copy one
+  inbound header by name only when the vendor really needs it (a locale). Fixing an answer
+  never changes the request. Keep one concern per change: build each version from the
+  original script and diff it against the original.
 - **A relative `url` resolves UNDER the connection's `base.url`, its path
   included.** With Slack's `https://slack.com/api`, `/users.list` hits
   `https://slack.com/api/users.list` — never repeat the base's own path in `url`.

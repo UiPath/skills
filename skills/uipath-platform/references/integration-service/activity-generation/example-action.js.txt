@@ -53,7 +53,6 @@ async function execute(context) {
     method: 'GET',
     url: '/usergroups.users.list',
     query: { usergroup, team_id },
-    headers: context.request.headers,
   });
 
   // Slack's success condition: body.ok === true (a 429 or a 200 `{}` fails it). DO NOT copy
@@ -72,7 +71,6 @@ async function execute(context) {
     method: 'POST',
     url: '/usergroups.users.update',
     body: { usergroup, users: merged, include_count, team_id },
-    headers: context.request.headers,
   });
   if (updated.body?.ok !== true) return slackFailure(updated);
   return updated;

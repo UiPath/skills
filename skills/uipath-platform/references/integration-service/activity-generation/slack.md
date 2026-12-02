@@ -64,7 +64,6 @@ async function execute(context) {
     method: 'GET',
     url: '/usergroups.list',
     query: { include_disabled, team_id },
-    headers: context.request?.headers,
   });
   if (listed.body?.ok !== true) return slackFailure(listed);   // Slack fails with HTTP 200; return it, do not throw
   // A fresh answer with fresh headers, so the caller receives parsed JSON, not a string.
@@ -90,7 +89,6 @@ async function execute(context) {
     method: 'GET',
     url: '/usergroups.users.list',
     query: { usergroup, team_id },                     // serialized for you
-    headers: context.request.headers,
   });
   if (listed.body?.ok !== true) return slackFailure(listed);   // Slack fails with HTTP 200
 
@@ -101,7 +99,6 @@ async function execute(context) {
     method: 'POST',
     url: '/usergroups.users.update',
     body: { usergroup, users: merged, include_count, team_id },
-    headers: context.request.headers,
   });
   if (updated.body?.ok !== true) return slackFailure(updated);
   return updated;                                      // UNTOUCHED ⇒ relayed verbatim, `ok` included

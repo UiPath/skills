@@ -8,7 +8,7 @@ It replaces hooks on the community route. You write it; the CLI only links it.
 
 ```javascript
 async function execute(context) {
-  return await intsvc.http({ method: 'GET', url: '/v1/contacts', query: context.request?.query, headers: context.request?.headers });
+  return await intsvc.http({ method: 'GET', url: '/v1/contacts', query: context.request?.query });
 }
 ```
 
@@ -45,7 +45,7 @@ Use only what is listed here. Nothing else is available.
 |---|---|
 | `context.request.query` | parameters declared `type: query`. Values are strings |
 | `context.request.body` | request fields, as the decoded JSON body |
-| `context.request.headers` | inbound headers, lower-cased names. Credentials are removed |
+| `context.request.headers` | inbound headers, lower-cased names. Credentials are removed. They are the caller's: never forward them to the vendor wholesale |
 | `context.attachments` | uploaded files, by part name: `{ name, size, contentType }`. `{}` when none |
 
 Connection settings are not on `context`: there is no `context.connectionConfiguration`. Read them with `intsvc.connectionConfig.get`.
@@ -66,7 +66,7 @@ Connection settings are not on `context`: there is no `context.connectionConfigu
 | `url` | relative → resolved under the connection's base URL. Use the vendor's own path |
 | `query` | `{ k: v }`. Never hand-encode it into `url` |
 | `body` | object → JSON, string → text, an attachment → that file |
-| `headers` | pass `context.request?.headers` (merge any override into them); not on a multipart upload call |
+| `headers` | only what the call needs: a token override `{ Authorization }`, a body's `content-type`, a vendor header. Never `context.request?.headers`; none on a multipart upload call |
 | `ok` (response) | `true` for a 2xx status |
 | `status` | the vendor's status. **A 4xx/5xx is returned, not thrown** |
 | `headers` (response) | object, lower-cased names |
@@ -118,7 +118,7 @@ Await every call. A run allows 4.
      };
      // in execute: if (res.body?.ok !== true) return failure(res, 'look up the user');
      ```
-2. **Forward the inbound headers, and keep the request when you fix an answer.** Pass `headers: context.request?.headers` on every vendor call except a multipart upload. A failure answer, `ok`, a content type or fresh answer headers change the answer only: keep the method, url, query, body and forwarded headers as they were. **One concern per change.** When a change set mixes caching and non-caching edits, build the non-cache version from the **original** script, never from a cached one, and diff it against the original to confirm only the intended lines moved: a cached script drops request-header forwarding, which a failure-answer or content-type fix must not carry along.
+2. **Send only the headers a call needs, and keep the request when you fix an answer.** A vendor call sends a token override (`{ Authorization: 'Bearer ' + token }` behind the missing-token 400 guard), a body's `content-type` or a vendor-specific header, never `context.request?.headers`: the proxy injects the connection's credential, and the inbound headers are the caller's. If a call really needs one inbound header (a locale), copy that one by name. A failure answer, `ok`, a content type or fresh answer headers change the answer only: keep the method, url, query, body and headers as they were. **One concern per change.** When a change set mixes unrelated edits, build each version from the **original** script, never from another edited copy, and diff it against the original to confirm only the intended lines moved.
 3. **Return the `intsvc.http` result untouched, or build a fresh answer.** An untouched result keeps the vendor's status, headers and `ok`. To reshape, build `{ ok: true, status: 200, headers, body }` with fresh headers (rule 5); do not change `result.body` and return `result`, since its `content-length` and `content-encoding` describe the vendor's bytes.
 4. **Every answer carries a boolean `ok`.**
 
@@ -148,7 +148,7 @@ Await every call. A run allows 4.
 - no throw for a vendor failure or an invalid input;
 - a built answer sets `content-type` and only fresh headers: no stale `content-length` or `content-encoding` from the vendor;
 - `cache-control: s-maxage` only on reads (GET, HEAD, OPTIONS, a POST with `read: true`);
-- a script whose answer is cached never reads `context.request.headers`, and stops forwarding them only in the change that opts it into the cache.
+- a script whose answer is cached never reads `context.request.headers`.
 
 ## Patterns
 
@@ -156,7 +156,7 @@ Await every call. A run allows 4.
 ```javascript
 async function execute(context) {
   const { id, ...query } = context.request?.query ?? {};
-  const res = await intsvc.http({ method: 'GET', url: `/v1/contacts/${encodeURIComponent(id)}`, query, headers: context.request?.headers });
+  const res = await intsvc.http({ method: 'GET', url: `/v1/contacts/${encodeURIComponent(id)}`, query });
   return res;
 }
 ```
@@ -164,7 +164,7 @@ async function execute(context) {
 **Create**
 ```javascript
 async function execute(context) {
-  const res = await intsvc.http({ method: 'POST', url: '/v1/contacts', body: context.request?.body, headers: context.request?.headers });
+  const res = await intsvc.http({ method: 'POST', url: '/v1/contacts', body: context.request?.body });
   return res;
 }
 ```
@@ -180,7 +180,6 @@ async function execute(context) {
     method: 'GET',
     url: '/v1/contacts',
     query: { ...filters, limit: pageSize, cursor: page.next },
-    headers: context.request?.headers,
   });
   if (res.status >= 400) return res;
 
@@ -215,7 +214,7 @@ async function execute(context) {
 ```javascript
 async function execute(context) {
   const { id } = context.request?.query ?? {};
-  return await intsvc.http({ method: 'GET', url: `/v1/files/${encodeURIComponent(id)}/content`, headers: context.request?.headers });
+  return await intsvc.http({ method: 'GET', url: `/v1/files/${encodeURIComponent(id)}/content` });
 }
 ```
 - Create the method with `--response-type file` ([v4-flow.md](v4-flow.md) Rule 8), or the output is not a file.
