@@ -59,6 +59,7 @@ Job-startable functions are invoked from Maestro BPMN/Flow (Service Task), coded
 5. **`pyproject.toml` needs `authors`** (else `pack` rejects: `Project authors cannot be empty`) and no `[build-system]` section.
 6. **`uip function new -l py` produces a function scaffold** — `uipath.json` with a `functions` map, no `langgraph.json` — regardless of any agent framework package (`uipath-langchain`, `uipath-llamaindex`, `uipath-openai-agents`) installed in the venv.
 7. **Bindings are derived from `uipath` SDK calls — never left empty, never guessed.** `init` leaves `"resources": []`. Every `sdk().assets` / `queues` / `processes` / `buckets` / `context_grounding` / `connections` / `mcp` / `tasks` call needs a matching `bindings.json` entry, produced by the sync workflow in [references/python/bindings-reference.md](references/python/bindings-reference.md). Without it the project packs and publishes cleanly, surfaces no resource for mapping at deploy time, and fails at runtime. `uip function push` resolves the entries against the Resource Catalog exactly as `uip codedagent push` does.
+8. **Call a vendor through an Integration Service connection with `sdk().connections.execute_http(connection_id, "/path", method, ...)`**, or `execute_activity` for an operation the connector has as an object (both need `uipath-platform` 0.3.22 or later in `uv.lock`). Integration Service adds the connection's auth, so the vendor key never reaches the code. Never `requests` / `httpx` / `urllib`, and never `connections.retrieve_token` plus a hand-built request. Take the connection id as an input tagged `Field(json_schema_extra={"x-uipath-resource-kind": "Connection"})`, pass a literal path (`"/v1/items"`, `f"/v1/items/{item_id}"`), not a full URL, call `execute_http` directly (not through a variable or `partial`), and check `result.ok` and `result.status`: it does not raise on a vendor error. For a community Maestro node (`uipath-extensions.json` at the project root), the `python-source-scan` gate in `@uipath/uipath-extensions-gates` (from the release that ships UiPath/uipath-extensions-sdk#169) rejects `requests`/`httpx`, a full or computed `execute_http` url, `execute_http` used as a value, and `retrieve_token`.
 
 ### JS/TS
 
@@ -172,6 +173,7 @@ uip function runtime-install         # JS/TS — one-time runtime pre-install (o
 2. **Raising exceptions from the entrypoint** — populate the error output fields and return (Python Rule 2).
 3. **Skipping `uip function init` after a schema change** — stale `entry-points.json` ships wrong contracts (Python Rule 3).
 4. **Shipping `bindings.json` with `"resources": []` while the code calls SDK resources** — `init` only creates the skeleton; derive the entries (Python Rule 7).
+5. **Hand-rolled HTTP to a vendor** — `requests`/`httpx`, or a token from `connections.retrieve_token` — instead of `connections.execute_http` through a connection (Python Rule 8).
 
 ### JS/TS
 
