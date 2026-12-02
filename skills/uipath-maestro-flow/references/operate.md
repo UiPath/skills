@@ -34,7 +34,7 @@ node `dim(288, 96)` and each container at least `dim(560, 320)`;
 or upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`.
 <!--skill-flavor:compile-layout-sdk-upgrade:end-->
 
-`nodes create` without `--position`, or a hand edit adding nodes, leaves new nodes at `layout.nodes[<id>].position` 0,0. After such an edit to a file without an author-chosen layout, run `format` and confirm every `layout.nodes` entry has a distinct position. With an author-chosen layout, skip `format` and pass `--position <x>,<y>` to every `nodes create`.
+Add nodes in the `.flow.ts` source and recompile; `compile` positions them. A node added to the `.flow` outside `compile` (a hand edit) lands at `layout.nodes[<id>].position` 0,0: on a file without an author-chosen layout, run `format` and confirm every `layout.nodes` entry has a distinct position. With an author-chosen layout, skip `format` and place the nodes in source with `.layout()` (below), then recompile.
 
 ### Lay out from source instead: `.layout()`, `at()`, `dim()`
 
@@ -117,7 +117,7 @@ Then run `uip solution publish`—see the `uipath-solution` skill. `uip maestro 
 UIP_LOG_LEVEL=info uip maestro flow debug <project-dir> --output json
 ```
 
-Pass the PROJECT directory containing `project.uiproj`. `flow debug` executes the flow for real; it is not validation (`validate` is). If the user can answer and did not request a run, ask once before the first run, even when the request is for a flow that works; that yes covers the fix-and-re-run loop on the flow the user asked to get working this turn. With nobody to ask, run it when the request is for a flow that works, unless a connection was guessed ([bindings.md](bindings.md#where-both-values-come-from)); otherwise report the flow as unverified rather than letting a passing `validate` stand as the result. Debug overwrites the Studio Web solution whose `SolutionId` matches local `.uipx`; for a solution not scaffolded this turn, debug only on a yes to a question that names that overwrite, and headless, never debug it.
+Pass the PROJECT directory containing `project.uiproj`. `flow debug` executes the flow for real; it is not validation (`validate` is). If the user can answer and did not request a run, ask once before the first run, even when the request is for a flow that works; that yes covers the fix-and-re-run loop on the flow the user asked to get working this turn. With nobody to ask, run it when the request is for a flow that works, unless a connection was guessed ([bindings.md](bindings.md#where-both-values-come-from)); otherwise report the flow as unverified rather than letting a passing `validate` stand as the result. Debug overwrites the Studio Web solution whose `SolutionId` matches local `.uipx`. A request to run or debug the flow covers that overwrite; when you ask before the first run on a solution not scaffolded this turn, the question names it. Headless, never debug a solution not scaffolded this turn.
 <!--skill-flavor:operate-debug:end-->
 
 Operational constraints:
