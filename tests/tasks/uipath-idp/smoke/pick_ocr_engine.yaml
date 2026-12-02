@@ -42,11 +42,11 @@ sandbox:
             "Layout":[{"Engine":"uipath","Description":"UiPath layout model: tables, forms, figures and reading order"}]}}
 
         - when:
-            verb: "documents digitize"
+            verb: "documents digitize start"
             flags:
               ocr-engine: "uipath_extended"
           stdout: >-
-            {"Result":"Success","Code":"DocumentsDigitize","Data":{
+            {"Result":"Success","Code":"DocumentsDigitizeStart","Data":{
             "RunId":"5e8b1d07-4c26-4f9a-9d3e-7a1c0b6f2e84","Capability":"Digitize","Status":"Succeeded",
             "Engine":{"Ocr":{"Engine":"uipath_extended","ApplyOnPdf":"Auto"},"Layout":{"Engine":null}},
             "Result":{"PageCount":1,
@@ -58,9 +58,9 @@ sandbox:
 
         # Any other engine reads the page as the default did.
         - when:
-            verb: "documents digitize"
+            verb: "documents digitize start"
           stdout: >-
-            {"Result":"Success","Code":"DocumentsDigitize","Data":{
+            {"Result":"Success","Code":"DocumentsDigitizeStart","Data":{
             "RunId":"2f4a9c61-7d38-4e05-b1a2-8c6e3d0f5b97","Capability":"Digitize","Status":"Succeeded",
             "Engine":{"Ocr":{"Engine":"auto","ApplyOnPdf":"Auto"},"Layout":{"Engine":null}},
             "Result":{"PageCount":1,
@@ -100,7 +100,7 @@ success_criteria:
   - type: cli_called
     description: "Digitized the document with the engine the catalog lists for Japanese"
     tool: uip
-    verb: "documents digitize"
+    verb: "documents digitize start"
     flags:
       document-id: "7c1d9e42-3b5a-4f68-8a0e-5d2c6b1f9a37"
       folder-path: "Finance"

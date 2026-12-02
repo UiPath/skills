@@ -4,11 +4,10 @@ description: >
   the Shared folder, digitize it, and read page 1 back as markdown. The
   checker reads the run back from the service by the RunId the agent saved,
   so it grades what the tenant holds, not what the agent reported.
-  Skipped in CI: `uip documents` is not in a published CLI build yet and the
-  service does not digitize an uploaded document yet. Run it with
-  --include-skipped once both have shipped.
+  Skipped in CI until a published CLI build has `digitize start` and
+  `digitize pages get` (cli#6613). Run it with --include-skipped meanwhile.
 tags: [uipath-idp, e2e, mode:operate, lifecycle:setup, outcome-graded]
-skip: true  # until `uip documents` is in the CLI image and the service digitizes an uploaded document
+skip: true  # until the CLI image has `uip documents digitize start` (cli#6613)
 
 run_limits:
   expected_turns: 12

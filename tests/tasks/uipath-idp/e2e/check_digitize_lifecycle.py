@@ -37,10 +37,9 @@ def saved_run_id() -> str:
     return run_id
 
 
-def uip_data(*args: str) -> dict:
-    command = " ".join(args[:2])
+def uip_data(command: str, *args: str) -> dict:
     proc = subprocess.run(
-        ["uip", "documents", *args, "--folder-path", FOLDER, "--output", "json"],
+        ["uip", "documents", *command.split(), *args, "--folder-path", FOLDER, "--output", "json"],
         capture_output=True,
         text=True,
         timeout=90,
@@ -67,7 +66,7 @@ def require_text(text: str, source: str) -> None:
 
 def main() -> None:
     run_id = saved_run_id()
-    run = uip_data("runs", "get", run_id)
+    run = uip_data("runs get", run_id)
     if run.get("Capability") != "Digitize" or run.get("Status") != "Succeeded":
         fail(f"run is {run.get('Capability')}/{run.get('Status')}, expected Digitize/Succeeded")
     result = run.get("Result") or {}
@@ -78,9 +77,9 @@ def main() -> None:
     page = Path.cwd() / "page1.md"
     if not page.exists():
         fail("page1.md not found")
-    expected = uip_data("pages", "get", "1", "--run-id", run_id, "--format", "markdown").get("Content")
+    expected = uip_data("digitize pages get", "1", "--run-id", run_id, "--format", "markdown").get("Content")
     if not isinstance(expected, str) or not expected.strip():
-        fail("pages get returned no markdown for page 1")
+        fail("digitize pages get returned no markdown for page 1")
     if normalized(page.read_text(encoding="utf-8")) != normalized(expected):
         fail("page1.md differs from the page-1 markdown the service returns for the run")
     print("OK: the run succeeded on the tenant and page1.md is its page 1")

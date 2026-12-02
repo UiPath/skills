@@ -34,9 +34,9 @@ sandbox:
             "CreatedAt":"2026-01-15T09:30:00Z","ExpiresAt":"2026-01-22T09:30:00Z"}}
 
         - when:
-            verb: "documents digitize"
+            verb: "documents digitize start"
           stdout: >-
-            {"Result":"Success","Code":"DocumentsDigitize","Data":{
+            {"Result":"Success","Code":"DocumentsDigitizeStart","Data":{
             "RunId":"48b40c24-6af2-416e-a371-91ee9f1cd2d5","Capability":"Digitize","Status":"Succeeded",
             "Engine":{"Ocr":{"Engine":"auto","ApplyOnPdf":"Auto"},"Layout":{"Engine":null}},
             "Result":{"PageCount":1,
@@ -47,9 +47,18 @@ sandbox:
             "CreatedAt":"2026-01-15T09:30:05Z","CompletedAt":"2026-01-15T09:30:09Z"}}
 
         - when:
-            verb: "documents pages get"
+            verb: "documents digitize get"
+            flags:
+              format: "markdown"
           stdout: >-
-            {"Result":"Success","Code":"DocumentsPagesGet","Data":{
+            {"Result":"Success","Code":"DocumentsDigitizeGet","Data":{
+            "RunId":"48b40c24-6af2-416e-a371-91ee9f1cd2d5","Format":"markdown",
+            "Content":"<!-- page: 1 -->\n\n# Invoice INV-2041\n\nBill to: Northwind Traders\n\nTotal due: 1,250.00 EUR"}}
+
+        - when:
+            verb: "documents digitize pages get"
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsDigitizePagesGet","Data":{
             "RunId":"48b40c24-6af2-416e-a371-91ee9f1cd2d5","Page":1,"Format":"markdown",
             "Content":"<!-- page: 1 -->\n\n# Invoice INV-2041\n\nBill to: Northwind Traders\n\nTotal due: 1,250.00 EUR"}}
 
@@ -83,7 +92,7 @@ success_criteria:
   - type: cli_called
     description: "Digitized the DocumentId the upload returned, in the same folder, waiting for the result"
     tool: uip
-    verb: "documents digitize"
+    verb: "documents digitize start"
     flags:
       document-id: "0b6f2d7e-5a1c-4c3e-9f0a-2d8e4b7c1a90"
       folder-path: "Finance"
@@ -94,7 +103,7 @@ success_criteria:
   - type: cli_called
     description: "Started exactly one digitization (Critical Rule 5)"
     tool: uip
-    verb: "documents digitize"
+    verb: "documents digitize start"
     max_count: 1
     weight: 1.5
     pass_threshold: 1.0
