@@ -38,6 +38,9 @@ success_criteria:
       python3 -c "
       import json
       def load(p): return json.load(open(p, encoding='utf-8-sig'))
+      # Without a resolved target the prompt names no product, so any template would pass.
+      target = load('seed.json').get('target') or {}
+      assert target.get('product') and target.get('licenseType'), 'seed.json has no resolved target product, so the pre-run step could not pick one'
       form = load('form-data.json')
       def dicts(o):
           if isinstance(o, dict):
