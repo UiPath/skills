@@ -78,6 +78,8 @@ Run these as **separate commands** in order. The `--@uipath:registry` flag binds
 
 **Common (always run):** both Q6 paths use `new UiPath()` (no config) — the SDK reads `clientId`, `scope`, `orgName`, `tenantName`, `baseUrl`, and `redirectUri` from `<meta name="uipath:*">` tags injected by `@uipath/coded-apps-dev` (locally) or by the platform (in production). Tailwind is shared too.
 
+**Solution app** (Critical Rule 24): the SDK line below installs resource handles (`1.8.5` or newer); declare resources and reach them by handle per [solution-resources-guide.md](solution-resources-guide.md).
+
 ```bash
 # UiPath SDK (registry flag forces public npm to bypass GitHub Packages auth)
 npm install @uipath/uipath-typescript --@uipath:registry=https://registry.npmjs.org
@@ -151,6 +153,24 @@ uip admin external-apps create "<app name>" \
 Parse `id` from the response — that is the Client ID. If the CLI returns `403` (no admin permission) or can't authenticate, do not retry `create` — follow [When the CLI can't be used](oauth-client-setup.md#when-the-cli-cant-be-used).
 
 **If the user pasted an existing Client ID:** show them `<scopes>` and ask whether the External Application already has all of them. If scopes are missing, offer to add them via the `add-scopes` operation in [oauth-client-setup.md](oauth-client-setup.md), or let the user update the app manually. A missing scope at the External Application means the token request is rejected entirely; a scope granted to the app but missing from `uipath.json` causes silent `401`/`403` on first call.
+
+### 4.3 — Solution app: routing name and External Application
+
+Skip for a standalone app, whose deploy sets both. A solution web app deploys at `https://<org>.uipath.host/<ROUTING_NAME>` (`<org>`: organization name in lowercase; on `<env>.uipath.com`, such as alpha or staging: `https://<org>.<env>.uipath.host/<ROUTING_NAME>`). Report that URL after the deploy. The deploy registers it as a redirect URI on the External Application, so register only the localhost ones yourself.
+
+<!--skill-flavor:solution-app-resource:start-->
+`uip codedapp init` leaves the app's solution resource with `routingName: "default-app"` and no `externalClientId`. Deploy refuses a missing `externalClientId` and a routing name another coded app in the organization holds; Studio Web debug reads the External Application from this resource, not from the deploy config. Set both on the resource before the first pack or upload:
+
+1. Pick `<ROUTING_NAME>`: 4–32 lowercase letters, digits or hyphens. Check it is free with `uip codedapp validate --path-name <ROUTING_NAME> --output json`; on `Data.Available: false`, pick another.
+2. Read the key of the entry whose `Name` is `<app-name>`: `uip solution resources list --kind App --source local --solution-folder <SOLUTION_DIR> --output json`.
+3. Set both:
+
+   ```bash
+   uip solution resources edit <APP_RESOURCE_KEY> --patch '{"routingName":"<ROUTING_NAME>","externalClientId":"<CLIENT_ID>"}' --solution-folder <SOLUTION_DIR> --output json
+   ```
+
+   `Data.Spec` must show both values. `uip solution deploy config get` then defaults to them, so the deploy config needs no `config set` for either.
+<!--skill-flavor:solution-app-resource:end-->
 
 ---
 
@@ -226,6 +246,8 @@ const items = await assets.getAll({ folderId: 123 }); // replace 123 with your O
 const records = await entities.getAllRecords('<entity-id>'); // entity ID is a UUID — look it up via entities.getAll() or the Data Fabric portal (not the friendly name)
 ```
 
+Literal folder ids and entity ids above are for standalone apps. Solution app: declare each resource and call `getByName(ProjectResources.<FIELD>)` ([solution-resources-guide.md](solution-resources-guide.md)).
+
 Method signatures come from the installed types (`node_modules/@uipath/uipath-typescript/dist/<subpath>/index.d.ts`); per-method scopes from the shipped `node_modules/@uipath/uipath-typescript/docs/oauth-scopes.md` — see [oauth-scopes.md](oauth-scopes.md) for bundles and the lookup protocol.
 
 If the user wants a **Document Understanding validation UI** (review/correct extraction results), embed the Validation Station widget — see [widgets/validation-station.md](widgets/validation-station.md). Required scope: `OR.Buckets` (plus `OR.Tasks` if the widget completes an Action Center task on save). Add to the `scope` field in `uipath.json` during Step 4.
@@ -274,4 +296,4 @@ If login fails, see [debug.md](debug.md).
 
 ## Deploy
 
-When ready, follow [pack-publish-deploy.md](pack-publish-deploy.md) for the full deployment pipeline. `uip codedapp deploy` registers the production redirect URIs on the External Application automatically — no manual step is required.
+When ready, follow [pack-publish-deploy.md](pack-publish-deploy.md) for the full deployment pipeline. `uip codedapp deploy` (and a solution deploy) registers the production redirect URIs on the External Application automatically — no manual step is required.
