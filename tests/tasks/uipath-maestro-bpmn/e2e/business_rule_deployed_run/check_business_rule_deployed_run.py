@@ -89,8 +89,7 @@ def main() -> None:
         raise SystemExit("FAIL: seed.json is missing; pre_run did not complete")
     seed = json.loads(seed_path.read_text(encoding="utf-8"))
     folder_path = f"{seed['parentFolderPath']}/{seed['folderName']}"
-    claims = [CLAIMS[0], random.SystemRandom().choice(CLAIMS[1:])]
-    for run, (inputs, team) in enumerate(claims, 1):
+    for run, (inputs, team) in enumerate([CLAIMS[0], random.SystemRandom().choice(CLAIMS[1:])], 1):
         print(f"run {run} inputs: {inputs} (expected team {team!r})")
         try:
             run_data, instance_id, folder_key = run_deployed(folder_path, inputs, Path(f"deployed_run_{run}.log"),
