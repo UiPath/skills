@@ -22,6 +22,7 @@ python3 - "$LIST" <<'PY'
 import re, sys, tomllib
 norm = lambda s: re.sub(r"[-_.]+", "-", s).lower()
 item = re.compile(r"- +(['\"]?)([A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)\1(?: +#.*)?")
+not_string = re.compile(r"(?i)true|false|null|yes|no|on|off|0x[0-9a-f]+|0o[0-7]+|[0-9][0-9_]*(?:\.[0-9_]*)?(?:e[-+]?[0-9]+)?")
 allowed = set()
 for line in open(sys.argv[1]):
     if not line.strip() or line.lstrip().startswith("#"):
@@ -29,6 +30,8 @@ for line in open(sys.argv[1]):
     m = item.fullmatch(line.rstrip())
     if not m:
         sys.exit("unknown: the allow list is not a plain list of names")
+    if not m.group(1) and not_string.fullmatch(m.group(2)):
+        sys.exit("unknown: the allow list has an unquoted value that YAML reads as a boolean, null or number")
     allowed.add(norm(m.group(2)))
 if not allowed:
     sys.exit("unknown: the allow list read as empty, so no package can be called missing")
