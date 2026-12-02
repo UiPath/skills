@@ -2,7 +2,7 @@
 
 All commands use `uip ixp` prefix. Always append `--output json` when parsing output programmatically.
 
-> **Destructive commands require `-y, --yes`.** Every irreversible `uip ixp` command (all `delete`s and `fields change-type`) gates on `-y/--yes`; the CLI never prompts. Always pass `-y/--yes`.
+> **Destructive commands require `-y, --yes`.** Every irreversible `uip ixp` command (all `delete`s and `fields change-type`) gates on `-y/--yes`; the CLI never prompts, so pass `-y/--yes` only after the user explicitly approved that action on that entity (SKILL.md Critical Rule 24).
 
 > **JSON options take a file:** `--updates-file`, `--fields-file`, `--choices-file` (Critical Rule 5).
 
