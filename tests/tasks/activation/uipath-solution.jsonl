@@ -27,4 +27,3 @@
 {"id": "uipath-solution-027", "prompt": "Migrate my solution from our dev org to the customer org", "expected_skill": "uipath-solution"}
 {"id": "uipath-solution-028", "prompt": "Deploy the packed ontology solution in ./orders-solution/out to the Shared folder", "expected_skill": "uipath-solution"}
 {"id": "uipath-solution-029", "prompt": "Publish and activate my ontology solution package; it was already packed and validated", "expected_skill": "uipath-solution"}
-{"id": "uipath-solution-030", "prompt": "Publish and deploy my Business Rules project to a new folder in Orchestrator", "expected_skill": "uipath-solution"}

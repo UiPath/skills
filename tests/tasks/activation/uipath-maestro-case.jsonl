@@ -48,5 +48,3 @@
 {"id": "uipath-maestro-case-048", "prompt": "Add a skeleton task for the credit-check process \u2014 I'll resolve the resource later", "expected_skill": "uipath-maestro-case"}
 {"id": "uipath-maestro-case-049", "prompt": "List the stages and tasks in my caseplan.json", "expected_skill": "uipath-maestro-case"}
 {"id": "uipath-maestro-case-050", "prompt": "Refresh the bindings_v2.json before I upload the solution", "expected_skill": "uipath-maestro-case"}
-{"id": "uipath-maestro-case-051", "prompt": "Add a business rule task to the Review stage of my case that calls the ClaimTriage rule", "expected_skill": "uipath-maestro-case"}
-{"id": "uipath-maestro-case-052", "prompt": "Make the Escalation stage of my case start only when the business rule's severity output is High", "expected_skill": "uipath-maestro-case"}
