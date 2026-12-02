@@ -74,7 +74,7 @@ The `.nupkg` includes auto-generated UiPath metadata files:
 
 `pack` **copies `uipath.json` verbatim** into the package — it does **not** create, mint, or modify the OAuth client ID. The `clientId` is set once at **scaffold time** (from the External Application) and carried through unchanged by every pack. `uipath.json` is the single source of truth — ensure its `clientId` is correct before packing.
 
-An app that calls no UiPath service has a blank `clientId`. It packs and publishes as it is, and `deploy` prints `No OAuth client could be resolved for this app`, which is expected for it. If deploy is refused with `clientId not found`, the org requires a client: choose one as [create-web-app.md](create-web-app.md) Step 4.2 says and set it in `uipath.json`, then build, pack with a bumped `--version`, publish and deploy. Creating a client needs at least one scope: for an app that calls no UiPath service, tell the user and ask which scope to grant.
+An app that calls no UiPath service has a blank `clientId`. It packs and publishes as it is. Where the org allows a blank client, `deploy` prints `No OAuth client could be resolved for this app`, which is expected for it. Many orgs refuse it with `clientId not found` instead: choose a client as [create-web-app.md](create-web-app.md) Step 4.2 says, run the same `uip codedapp deploy` again with `--client-id <id>` added (it overrides the package's client, so no rebuild or new version is needed), and set it in `uipath.json` so the next pack carries it. Creating a client needs at least one scope: for an app that calls no UiPath service, tell the user and ask which scope to grant.
 
 ### Dry Run
 

@@ -18,7 +18,7 @@ Don't ask setup questions: work the values out, say what you chose, and start bu
 **Environment, org and tenant** — take them from `uip login status --output json`; never ask the user to type them.
 
 - **Logged in** (`Data.Status` is `Logged in`): use `Data.BaseUrl` (the portal origin, no path, as `<environment>`), `Data.Organization` and `Data.Tenant`, and nothing else from the output. A value that is missing, `N/A` or a GUID counts as not logged in.
-- **Any other status, and the app calls UiPath services:** ask the user to run `uip login` in their own terminal (`uip login --authority "<URL>"` for a host other than `cloud.uipath.com`) and to tell you when it is done. Then read the status again; if it is still not `Logged in`, stop and say so. Never run the login yourself, and never log in with a client ID or secret.
+- **Any other status, and the app calls UiPath services:** ask the user to run `uip login` in their own terminal (`uip login --authority "<URL>"` for a host other than `cloud.uipath.com`) and to tell you when it is done. Then read the status again; if it is still not `Logged in`, stop and say so. Never run the login yourself. A client-credentials login is only for an automated (CI) run that supplies the credentials, as [SKILL.md](../SKILL.md#cli-setup) § CLI Setup shows.
 - **Any other status, and the app calls none:** go on. Leave the org, tenant and base URL blank in `uipath.json`, apart from any the request names; they are filled in before publishing (Critical Rule 26).
 - **The CLI is logged in, and the request (or the user later) names a different org, tenant or host:** stop and tell the user both. They switch (`uip login tenant set "<TENANT>"` for another tenant of the same org; `uip login` as above for another org or host), and you read the status again. Don't run these yourself, and never mix a named value with the session's.
 - **You cannot read the session at all** (no `uip`, or the user ruled it out): use what the request names. For an app that calls none, leave the rest blank; for one that calls UiPath services, stop and say which value is missing. Say that you could not check the values against a login, and run no `uip admin external-apps` command.
@@ -172,7 +172,7 @@ The SDK is now installed, so the version-exact scope reference is on disk.
 ### 4.2 — Choose the External Application
 
 - **The request gave a client ID:** make the check below, then go to *Existing application*.
-- **The request said to create one:** say which org and host it will be created in, wait for a yes, make the check below, then go to *Create a new one*.
+- **The request said to create one:** say which org and host it will be created in and wait for a yes (with no user to ask, the request is the yes: say them and go on), make the check below, then go to *Create a new one*.
 - **Otherwise,** ask one structured choice (Critical Rule 18), with no option marked recommended, and wait for the reply before Step 5:
   - **Create a new one in `<org>` on `<environment>`** — this needs admin rights on the org.
   - **Paste a client ID or name**
