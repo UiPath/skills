@@ -344,7 +344,7 @@ If the app uses a client-side router (React Router, Vue Router), see the **Optio
 npm run dev
 ```
 
-Open `http://localhost:5173`. An app with sign-in shows its sign-in screen first and returns to the app after login; an app built without sign-in opens on its content.
+Open `http://localhost:5173`. An app with sign-in signs in automatically: it redirects to UiPath on load and returns to the app — with no prompt when the browser already has a UiPath session. It never shows a sign-in screen on load; one appears only after `Sign out` or a failed sign-in. An app built without sign-in opens on its content.
 
 If login fails, see [debug.md](debug.md).
 
