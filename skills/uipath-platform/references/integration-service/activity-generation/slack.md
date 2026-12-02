@@ -147,7 +147,14 @@ returns the `intsvc.http` result untouched.
   `res.status = 400; res.ok = false; return res;` (v3's global hook made it a 400, and the
   caller read a vendor failure; a throw would reach it as a script failure). A non-2xx from
   Slack (`429` with `Retry-After`, `5xx`) keeps its own status and `Retry-After`, so a caller
-  can tell throttling from a bad request. Throw only for a script bug. A `warning` on `ok: true` is a success and must stay one.
+  can tell throttling from a bad request. Throw only for a real script bug. A `warning` on `ok: true` is a success and must stay one.
+- **A connection may hold only one of the two tokens.** An activity that picks the bot or user
+  token (`send_as`) reads `oauth.bot.token` or `oauth.user.token` with
+  `intsvc.connectionConfig.get` and, when it is unset, returns a 400
+  `This connection has no user token, so it cannot send as the user. Create the connection again
+  with User scopes, or send as the bot.` Never send `Bearer undefined`, never throw. A `send_as`
+  that is neither value is a 400 naming the two it accepts
+  ([runtime.md](runtime.md#an-invalid-input-or-a-missing-token-is-returned)).
 - **Say what failed for the activity.** Slack's `error` is a bare code (`no_such_subteam`), so,
   unlike a vendor whose own message already says what to fix, the returned failure's `message` turns it into `<problem> (<code>). <fix>.` about the user
   group, not about a channel or a user: `Slack could not find that user group (no_such_subteam).

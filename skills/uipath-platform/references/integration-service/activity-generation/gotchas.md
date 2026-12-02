@@ -19,7 +19,7 @@
   both directions:
   - `resp.status >= 400` — REST-conventional (Jira, most APIs). Misses a
     Slack-family `{ ok: false }` returned with HTTP 200.
-  - `!resp?.body?.ok` — Slack-family. Fails **every successful call** against
+  - `resp?.body?.ok !== true` — Slack-family. Fails **every successful call** against
     any API that has no `ok` field, which is most of them.
   - `resp?.body?.error` — Graph-style error objects.
 
@@ -29,7 +29,10 @@
   for a vendor that failed inside a 2xx body, the vendor's own status for any non-2xx (`429`,
   `5xx`, `403`), with `Retry-After` copied when present so a 429 still reads as a 429.
   Do not `throw` for a vendor failure: it becomes `script_runtime` (422) with the
-  status lost. Throw only for a script bug.
+  status lost. An invalid or missing input, and a connection without the token the activity
+  needs, are returned the same way, as a 400 whose `message` names the field and its accepted
+  values, or the missing token ([runtime.md](runtime.md#an-invalid-input-or-a-missing-token-is-returned)).
+  Throw only for a real script bug; validate warns ANS-002 on a throw.
 - **A vendor failure's `message` says what failed for THIS activity and how to fix it.** Name
   the object the activity works on (a user lookup never talks about a channel). Use the
   vendor's own message when it already says that (Graph `error.message`, Salesforce

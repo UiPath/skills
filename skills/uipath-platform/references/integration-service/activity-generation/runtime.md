@@ -41,7 +41,10 @@ parameter and `context.request` carries **no `method`/`url`** — the script nam
 its own vendor target. Connection settings are not on `context`: read a
 connection setting with `intsvc.connectionConfig.get('key')`. A non-secret key
 (`base.url`) returns its value; a secret key returns an opaque reference you can
-place in a call but not read.
+place in a call but not read; a key the connection does not have returns
+`undefined`. `get` throws only for a key Connection Service owns (`not available to
+scripts`), and, where the proxy could not load this request's connection details,
+for any other key it cannot answer (`connectionConfig is unavailable`).
 
 ## The `intsvc` surface
 
@@ -165,7 +168,9 @@ Take the convention from the vendor's docs and derive the failure from it. Known
 
 **Return the failure; do not throw.** The caller then reads a vendor failure (status and
 body, `ok: false`), as it did in v3. A throw reaches it as a script failure: a 422 with the
-status lost. Throw only for a script bug (a missing input, a shape the script cannot read).
+status lost. Throw only for a real script bug: a state the script's own code should never
+reach. An invalid or missing input is returned as well
+([below](#an-invalid-input-or-a-missing-token-is-returned)).
 
 ```js
 // 1. Keep the vendor's answer. A non-2xx first: the vendor's status, Retry-After and body
@@ -236,8 +241,8 @@ reading it; never the vendor's raw JSON body.
 - **Keep the table per script small.** A script cannot `import`, so the helper is copied into
   each one: list only the codes its own vendor calls can return that need a fix sentence, plus
   the global ones.
-- Throw only for a script bug. A non-JSON or transport failure may still throw, with a readable
-  message.
+- Throw only for a real script bug. A non-JSON vendor body is a failure like any other: the
+  helper answers it with `<Vendor> did not answer as expected …`.
 
 ```js
 const slackRows = [   // [codes, problem, fix]
@@ -267,11 +272,38 @@ const slackFailure = (res) => {
 };
 
 // The answer to return for a failed call, undefined when Slack said ok.
-const slackCheck = (res) => (res.body?.ok ? undefined : slackFailure(res));
+const slackCheck = (res) => (res.body?.ok === true ? undefined : slackFailure(res));
 ```
 
 The status and headers are the ones the shipped Slack connector returns. The full version,
 with the `missing_scope` branch, is in `example-action.js.txt` and `example-list-action.js.txt`.
+
+### An invalid input or a missing token is returned
+
+An input the activity cannot use, and a connection without the token the activity needs, are
+answered, not thrown, so the caller reads a 400 that says what to change:
+
+```js
+return { ok: false, status: 400, headers: { 'content-type': 'application/json' }, body: { message } };
+```
+
+- **An invalid or missing input** (a v3 `done()` refusal included): `message` is
+  `<problem>. <fix>.`, naming the field and the values it accepts, with no vendor code and no
+  `providerMessage`. For example `Send as must be "bot" or "user", not "admin". Choose bot or user.`
+- **A missing token.** Read the key before you use it. A key the connection does not have reads
+  `undefined` and an empty one `""`, so test it and answer
+  `This connection has no <kind> token, so it cannot <action>. Create the connection again with
+  <Kind> scopes, or <alternative>.` Never send `Bearer undefined`, and never throw.
+
+  ```js
+  const token = intsvc.connectionConfig.get(sendAs === 'bot' ? 'oauth.bot.token' : 'oauth.user.token');
+  if (!token) {
+    return { ok: false, status: 400, headers: { 'content-type': 'application/json' },
+             body: { message: `This connection has no ${sendAs} token, so it cannot send as the ${sendAs}. Create the connection again with ${sendAs === 'bot' ? 'Bot' : 'User'} scopes, or send as the ${sendAs === 'bot' ? 'user' : 'bot'}.` } };
+  }
+  ```
+- **Throw only for a real script bug**: a state the script's own code should never reach.
+  `uip is connectors builder validate` warns ANS-002 on a throw that can leave the script.
 
 ### A built answer carries the vendor's content type
 
@@ -315,7 +347,7 @@ vendor's own success signal**, which differs by API:
 | vendor convention | the check | who does this |
 |---|---|---|
 | status codes (the REST norm) | `if (resp.status >= 400)` | Jira, most REST APIs |
-| in-band flag on HTTP 200 | `if (!resp?.body?.ok)` | Slack, Twitter-family |
+| in-band flag on HTTP 200 | `if (resp?.body?.ok !== true)` | Slack, Twitter-family |
 | error object on the body | `if (resp?.body?.error)` | MS Graph (with a 4xx) |
 | error list beside a 2xx | `if (resp?.body?.errors?.length)` | GraphQL APIs |
 
@@ -344,7 +376,7 @@ if (search.status >= 400) {
 >
 > The check that decides failure also decides the answer's `ok`: the guard returns the
 > failed result with `ok: false` and a failure status ([above](#a-vendor-that-fails-with-a-2xx));
-> past it, the answer is a success. Throw only for a script bug. Say what failed in
+> past it, the answer is a success. Throw only for a real script bug. Say what failed in
 > `body.message` ([a failure's message](#a-vendor-failures-message-says-what-failed-for-the-activity)).
 
 ## Failure map
