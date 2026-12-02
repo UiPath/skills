@@ -36,7 +36,7 @@
 <!--skill-flavor:solution-lifecycle-steps:end-->
 
 <!--skill-flavor:when-to-use-uipx:start-->
-- User wants to publish the open Studio Web solution (`uip solution publish`; `pack`/`upload`/`deploy` are unavailable in the browser — publishing to the personal workspace auto-deploys)
+- User wants to publish or deploy the open Studio Web solution (`uip solution publish`, `uip solution deploy run`; `pack`/`upload` are unavailable in the browser — publishing to the personal workspace auto-deploys, a shared location needs `deploy run`)
 <!--skill-flavor:when-to-use-uipx:end-->
 
 <!--skill-flavor:when-to-use-detected-uipx:start-->
