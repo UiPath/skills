@@ -39,7 +39,8 @@ def _registration() -> dict[str, Any]:
         "resource": "Property", "key": "CREATED_V3",
         "value": {"entityScope": value("folder"), "folderEntityName": value(FIXTURE["name"]),
                   "folderEntityName_folderKey": value(FIXTURE["folderKey"])},
-        "metadata": {"ObjectName": "EntityTriggers_V3", "Operation": "CREATED_V3"},
+        "metadata": {"ObjectName": "EntityTriggers_V3", "Operation": "CREATED_V3",
+                     "TriggerCreateParameters": "entityScope,folderEntityName,folderEntityName_folderKey"},
     }
 
 
@@ -133,6 +134,22 @@ def test_unrelated_record_id_fails(tmp_path: Path, record_id: str) -> None:
     assert "trigger's output Id" in r.stderr
 
 
+@pytest.mark.parametrize("record_id", [
+    "=js:$vars.start.output['Id']", '=js:$vars.start.output["Id"]', "=js:($vars.start.output.Id)",
+    "=js: ( $vars.start.output[ 'Id' ] ) ",
+])
+def test_equivalent_record_id_reads_pass(tmp_path: Path, record_id: str) -> None:
+    r = _run(tmp_path, _flow(record_id=record_id))
+    assert r.returncode == 0, r.stderr
+
+
+@pytest.mark.parametrize("record_id", ["=js:$vars.start.output['Name']", "=js:$vars.start.output.Id + 'x'",
+                                       "$vars.start.output.Id"])
+def test_other_record_id_expressions_fail(tmp_path: Path, record_id: str) -> None:
+    r = _run(tmp_path, _flow(record_id=record_id))
+    assert r.returncode == 1
+
+
 def test_missing_registration_row_fails(tmp_path: Path) -> None:
     flow = _flow()
     flow["nodes"][0]["inputs"]["detail"]["bindings"] = []
@@ -147,6 +164,9 @@ def test_missing_registration_row_fails(tmp_path: Path) -> None:
     lambda row: row["value"]["entityScope"].update(defaultValue="tenant"),
     lambda row: row["value"]["folderEntityName"].update(defaultValue="Other"),
     lambda row: row["value"]["folderEntityName_folderKey"].update(defaultValue="cccccccc-0000-4000-8000-000000000009"),
+    lambda row: row["metadata"].pop("TriggerCreateParameters"),
+    lambda row: row["metadata"].update(TriggerCreateParameters="entityScope,tenantEntityName"),
+    lambda row: row["metadata"].update(TriggerCreateParameters="entityScope,folderEntityName"),
 ])
 def test_wrong_registration_row_fails(tmp_path: Path, mutate: Any) -> None:
     flow = copy.deepcopy(_flow())

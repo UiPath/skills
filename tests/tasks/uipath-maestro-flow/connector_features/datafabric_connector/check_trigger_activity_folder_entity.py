@@ -23,6 +23,21 @@ ACTIVITY = ("get-entity-record-by-id", "GetEntityRecord_V3")
 ENTITY_FILE = "skill_picker_eval_entity.entity.json"
 
 
+REGISTERED = {"entityScope", "folderEntityName", "folderEntityName_folderKey"}
+
+
+def output_id_read(expression, trigger_id):
+    """Whether a stored expression is just a read of the trigger's `output.Id`, in dotted or bracket form."""
+    text = expression.strip()
+    if not text.startswith("=js:"):
+        return False
+    text = text[len("=js:"):].strip()
+    while text.startswith("(") and text.endswith(")"):
+        text = text[1:-1].strip()
+    member = r"""(?:\.\s*Id|\[\s*(['"])Id\1\s*\])"""
+    return re.fullmatch(rf"\$vars\s*\.\s*{re.escape(trigger_id)}\s*\.\s*output\s*{member}", text) is not None
+
+
 def default_of(row, field):
     value = (row.get("value") or {}).get(field)
     return value.get("defaultValue") if isinstance(value, dict) else None
@@ -40,6 +55,10 @@ def registration_errors(trigger, fixture):
     errors = []
     if meta.get("ObjectName") != "EntityTriggers_V3" or meta.get("Operation") != "CREATED_V3":
         errors.append(f"registration row is for {meta.get('ObjectName')!r}/{meta.get('Operation')!r}, not EntityTriggers_V3/CREATED_V3")
+    # Orchestrator registers only the parameters this list names.
+    listed = {p.strip() for p in str(meta.get("TriggerCreateParameters") or "").split(",") if p.strip()}
+    if listed != REGISTERED:
+        errors.append(f"registration row TriggerCreateParameters is {sorted(listed)}, not {sorted(REGISTERED)}")
     wanted = {"entityScope": "folder", "folderEntityName": fixture["name"],
               "folderEntityName_folderKey": fixture["folderKey"]}
     for field, want in wanted.items():
@@ -68,8 +87,7 @@ def activity_errors(doc, trigger, activity, fixture):
         errors.append(f"get-by-id entityScope is {scope!r}, not 'folder'")
     errors += P.picker_errors(doc, activity, "folderEntityName", fixture)
     record_id = str(P.param(activity, "recordId") or "")
-    want = rf"=js:\s*\$vars\.{re.escape(str(trigger.get('id')))}\.output\.Id\s*"
-    if not re.fullmatch(want, record_id):
+    if not output_id_read(record_id, str(trigger.get("id"))):
         errors.append(f"get-by-id recordId is {record_id!r}, not a read of the trigger's output Id (`=js:$vars.{trigger.get('id')}.output.Id`)")
     return errors
 
