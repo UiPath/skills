@@ -151,7 +151,7 @@ Upload writes nothing when it is blocked or any document is refused or in confli
 |---|---|---|
 | `refused` | `output` breaks `schema.json` or holds no values (`Reason` names the field), or the document was saved in the full annotation editor, which upload can't update yet | Fix the file; for the editor case, leave that document unedited and tell the user |
 | Blocked before any document row (`Data.Documents` absent) | `schema.json` was edited, or the node moved to another workflow or its dataset file was replaced in Studio Web | Download into a new folder and re-apply the edits |
-| `conflict`, `Reason` says the ground truth changed | It changed in Studio Web since the download | Download into a new folder and re-apply the edits |
+| `conflict`, `Reason` says the ground truth changed | Someone saved it in Studio Web since the download | Download into a new folder. Its annotation now holds their saved values: check it against the document like any other and re-apply each fix it still lacks. Their save does not make it final |
 | `conflict`, `Reason` says unsaved draft | Someone has an unsaved draft for it in Studio Web; a new download still conflicts | Stop and tell the user. Use `eval sets upload --force` only when the user says to overwrite that draft: see below |
 | `The project is locked in Studio Web` | The project is open in a designer tab | See below |
 | `Data.ManifestRefreshed: false` | Saved, but `manifest.json` was not updated | Do not upload from this folder again; download into a new one first |
