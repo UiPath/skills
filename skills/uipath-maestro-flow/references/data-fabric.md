@@ -29,6 +29,8 @@ Still connector-only: get-by-id when the whole long-text value is needed (native
 
 Only the bottom three are connector work. Route an entity needing one through the connector rather than mixing surfaces: mixing requires connection binding, a second payload shape, and separate debugging.
 
+To let an inline agent query entities while it reasons, not in a flow step, use `inlineAgent({ entities })` ([inline-agent.md](inline-agent.md#data-fabric-entities)).
+
 Data Fabric **events** (Record Created / Record Updated on an entity) are
 Integration Service connector events on `uipath-uipath-dataservice`, not this
 node family. They are curated events with the object built in, so do not pass
