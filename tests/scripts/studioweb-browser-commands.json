@@ -594,7 +594,13 @@
   "uipath-idp": {
     "allow": [],
     "ceiling": {
-      "documents": 21,
+      "documents": 8,
+      "documents digitize": 2,
+      "documents discovery capabilities list": 2,
+      "documents discovery digitization-engines get": 2,
+      "documents pages get": 3,
+      "documents runs get": 2,
+      "documents uploads create": 2,
       "login": 2
     }
   },
