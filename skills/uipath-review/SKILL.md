@@ -1,6 +1,6 @@
 ---
 name: uipath-review
-description: "UiPath read-only reviewer — audit structure, quality, best practices for RPA (.xaml/.cs), agents (.py/agent.json), flows (.flow), BPMN (.bpmn), coded apps, solutions (.uipx). Does NOT edit files. For building/editing→domain skills: .xaml/.cs→uipath-rpa, .py/agent.json→uipath-agents, .flow→uipath-maestro-flow, .bpmn→uipath-maestro-bpmn, coded apps→uipath-coded-apps, .uipx→uipath-solution."
+description: "UiPath reviewer — audit structure, quality, best practices for RPA (.xaml/.cs), agents (.py/agent.json), flows (.flow), BPMN (.bpmn), coded apps, solutions (.uipx). Does not edit authored files; agent reviews run `uip agent refresh` and `uip agent review-history add`, which update CLI-owned metadata, unless the user asks for a read-only review. For building/editing→domain skills: .xaml/.cs→uipath-rpa, .py/agent.json→uipath-agents, .flow→uipath-maestro-flow, .bpmn→uipath-maestro-bpmn, coded apps→uipath-coded-apps, .uipx→uipath-solution."
 allowed-tools: Bash, Read, Glob, Grep, WebFetch, AskUserQuestion
 user-invocable: true
 ---
@@ -15,7 +15,7 @@ Use for requests to review, audit, check, evaluate, improve, quality-gate, or un
 
 ## Critical Rules
 
-1. **Read-only.** Never manually modify files. The sole exceptions are the CLI-owned writes of an agent review, `uip agent refresh` and `uip agent review-history add` ([agent-review-guide.md](references/agents/agent-review-guide.md)); run them by default and never restore or clean up what they change. If the user explicitly forbids any change to the project — ruling out every write, CLI-owned included ("make no changes of any kind") — the user's instruction wins: do not run them, and list them under **Rules Skipped**. An instruction scoped to editing ("do not manually edit files", "read-only review") does NOT cover these CLI-owned writes: run both. Report fixes and route them to `uipath-rpa`, `uipath-agents`, `uipath-maestro-flow`, `uipath-maestro-bpmn`, `uipath-api-workflow`, `uipath-coded-apps`, `uipath-platform`, or `uipath-solution`.
+1. **No edits to authored files.** Never manually modify files. The only writes are the CLI-owned updates of an agent review, `uip agent refresh` and `uip agent review-history add` ([agent-review-guide.md](references/agents/agent-review-guide.md)). Run them by default: tell the user before running them that they update CLI-owned files, name the files they changed in the report, and do not restore or clean up what they change. If the user asks for a read-only review or for no changes to the project, do not run them: list both under **Rules Skipped**. An instruction about manual edits only ("do not manually edit files") does not cover them. Report fixes and route them to `uipath-rpa`, `uipath-agents`, `uipath-maestro-flow`, `uipath-maestro-bpmn`, `uipath-api-workflow`, `uipath-coded-apps`, `uipath-platform`, or `uipath-solution`.
 2. **Validate first.** Every RPA entry point requires `uip rpa validate`, plus a project-level `uip rpa build` — `build` compiles the whole project, including entry points `validate` was never pointed at, so a clean per-file `validate` can still fail `build`. Use `uip maestro flow validate`, `uip maestro bpmn validate`, and `uip api-workflow validate` as applicable. Every CLI validation command uses `--output json`. Report each command's Error, Warning, and Info counts; detail every Error and Warning, but add no detail lines for clean results. A review without both RPA `validate` and `build` is incomplete.
 3. Discover and classify every project before reviewing any project.
 4. Classify findings as **Critical** (blocks deployment), **Warning** (should fix), or **Info** (improvement opportunity).
@@ -212,9 +212,10 @@ Required sections, in order:
 4. `### Automated Validation Results` — counts table and Error/Warning details only.
 5. `### Rules Skipped` — intended but unapplied rules only.
 6. `### Critical Findings`, `### Warnings`, `### Improvement Opportunities` — one row per finding: `| <id> | <rule> | <file>: <issue>. <fix>. |`; use `—` when no `rule_id`; never duplicate or split findings by source.
-7. `### Per-Project Summary` — Quality per project. Report size as structural counts, never lines: `.xaml` activity/nesting/variable/argument counts, `.cs` method/statement counts, `.flow` node/gateway/depth counts, `.py` function/statement/import counts, config entry/nesting counts.
-8. `### Recommended Next Steps` — route fixes to the appropriate skill.
-9. `### Optimization Notes` — only when relevant.
+7. `### Other observations` — only when there are any: pre-release (`-preview`) package versions (Anti-Pattern 3) and agent observations that no catalog rule covers ([agent-review-guide.md](references/agents/agent-review-guide.md) Critical Rule 3). One bullet each. They do not count toward Overall Quality or the agent grade.
+8. `### Per-Project Summary` — Quality per project. Report size as structural counts, never lines: `.xaml` activity/nesting/variable/argument counts, `.cs` method/statement counts, `.flow` node/gateway/depth counts, `.py` function/statement/import counts, config entry/nesting counts.
+9. `### Recommended Next Steps` — route fixes to the appropriate skill.
+10. `### Optimization Notes` — only when relevant.
 
 Agent projects add the Summary grade bullet, Grade column, and final-grade line from [agent-review-guide.md § Step 5](references/agents/agent-review-guide.md#step-5--report-additions).
 
@@ -251,5 +252,5 @@ Legacy validation status must say: `Use uipath-rpa (Legacy mode) for Legacy-spec
 
 1. **Never flag Windows-Legacy (absent or `Legacy` `targetFramework`) as a Critical issue** — the Legacy targetFramework itself is never a Critical finding or deployment blocker; it is supported indefinitely in Studio LTS. Flag Warning only when relevant capabilities are missing; otherwise Info. Recommend migration based on actual needs, especially Healing Agent, Unified Target/Modern UIA, Object Repository, ScreenPlay, coded test cases, Autopilot, or Agents/Maestro. Route deep validation to `uipath-rpa` Legacy mode. **On a clean Legacy project, do not let Overall Quality read as "Critical Issues" on account of the Legacy runtime, an incomplete/stubbed integration, or a design gap — those are Warnings unless you have concrete evidence of a shipped security or data-integrity defect. If you do cite a genuine Critical, its recommendation must state plainly that it is unrelated to the Windows-Legacy targetFramework** (never place the Legacy label and a Critical rating together without that disclaimer).
 2. Do not recommend removing a dependency until usages have been searched and no consumers remain.
-3. Do not flag `-preview` package versions; address stability through activity-owner channels rather than the user-facing report.
-4. Do not run scripts or install Python packages. Deterministic checks belong in the review CLI; the skill ships no executable code.
+3. Do not rate `-preview` package versions as findings. List each under **Other observations** (Step 5): "Pre-release dependency; confirm stability with the package owner before production use."
+4. Do not install packages or execute project code. Deterministic checks belong in the review CLI; the skill ships no script files, and its only inline command is the guardrail-catalog cache check in the guardrail guides.

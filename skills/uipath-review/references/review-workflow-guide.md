@@ -348,6 +348,9 @@ The review report follows a fixed markdown structure. Produce it in chat; **and 
 |---|---|---|
 | I-001 | `<rule_id>` or `—` | `<project/file path>`: <issue>. <fix>. |
 
+### Other observations
+- `<project/file path>`: <observation>. (Only when there are any; not counted toward Overall Quality or the grade.)
+
 ### Per-Project Summary
 | Project | Type | Validation | Quality | Grade | Key Findings |
 |---|---|---|---|---|---|
