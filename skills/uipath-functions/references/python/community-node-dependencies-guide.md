@@ -12,20 +12,24 @@ The list is `policy/python-allowed-dependencies.yaml` in `<INDEX>`. Read the liv
 
 ## Pre-check
 
-1. Add the package to `pyproject.toml`, run `uv lock`, and confirm the package is in `uv.lock`. A lock from before the edit hides the package and its new transitive packages. Do this before the pre-check and before you ask. If the user then declines, remove the package and run `uv lock` again.
+1. Note whether the package is already declared in `pyproject.toml`. That note decides what a decline undoes. If it is not declared, add it. Run `uv lock` and confirm the package is in `uv.lock`. A lock from before the edit hides the package and its new transitive packages. Do this before the pre-check and before you ask.
 2. Save the list and compare it with the lock. This needs Python 3.11 or later and `gh` signed in with access to `<INDEX>`.
 
 ```bash
 LIST=$(mktemp)
-gh api -X GET "repos/<INDEX>/contents/policy/python-allowed-dependencies.yaml" -H "Accept: application/vnd.github.raw" > "$LIST"
+if gh api -X GET "repos/<INDEX>/contents/policy/python-allowed-dependencies.yaml" -H "Accept: application/vnd.github.raw" > "$LIST"; then
 python3 - "$LIST" <<'PY'
 import re, sys, tomllib
 norm = lambda s: re.sub(r"[-_.]+", "-", s).lower()
+item = re.compile(r"-\s+['\"]?([^'\"#\s]+)['\"]?\s*(#.*)?")
 allowed = set()
 for line in open(sys.argv[1]):
-    m = re.match(r"-\s+['\"]?([^'\"#\s]+)", line)
-    if m:
-        allowed.add(norm(m.group(1)))
+    if not line.strip() or line.lstrip().startswith("#"):
+        continue
+    m = item.fullmatch(line.rstrip("\n"))
+    if not m:
+        sys.exit("unknown: the allow list is not a plain list of names")
+    allowed.add(norm(m.group(1)))
 if not allowed:
     sys.exit("unknown: the allow list read as empty, so no package can be called missing")
 lock = tomllib.load(open("uv.lock", "rb"))["package"]
@@ -34,16 +38,23 @@ missing = sorted(pypi - allowed - {"uipath"})
 if missing:
     print(*missing, sep="\n")
 PY
+else
+echo "unknown: could not fetch the allow list"
+fi
 rm -f "$LIST"
 ```
 
-The script prints each PyPI package in `uv.lock` that the list does not allow, and prints nothing when every package is allowed. `uipath` and the project root are exempt. If it ends with `unknown: ...`, the policy could not be read. Say so and do not call any package missing.
+The script prints each PyPI package in `uv.lock` that the list does not allow, and prints nothing when every package is allowed. `uipath` and the project root are exempt. If it prints `unknown: ...`, the policy could not be read or is not a plain list. Say so and do not call any package missing.
 
 ## Ask Once
 
 Check each package's license on PyPI first. Then call `AskUserQuestion` once. The question names the package, the node, `<INDEX>` and the license. It says that a yes opens a draft pull request that adds the package to the allow list, and nothing more. The options are yes (recommended), write the logic without the package, and stop.
 
 Open no pull request without a yes. A yes covers the policy pull request only. It is not the go-ahead for `submit`.
+
+If the user chose stop, undo only the edits you made in this attempt to `pyproject.toml` and `uv.lock`, and run `uv lock` again if you changed `pyproject.toml`. Keep every dependency that was already declared. If the package was already declared, leave it in place and say that the index check fails until the package is allowed or replaced.
+
+If the user chose to write the logic without the package, remove the package and the code that uses it, and run `uv lock` again. That is the change they asked for, even when the package was already declared.
 
 ## On Yes
 
