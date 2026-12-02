@@ -9,7 +9,7 @@ source into a variable the gateway reads, the decision `=result.team` and a gate
 
 - one bpmn:businessRuleTask, `Orchestrator.BusinessRules` v3, not a service task;
 - its `name` and `folderPath` bound to `BusinessRule` bindings keyed `Shared.ClaimRouting`;
-- its job arguments carry claimAmount and policyTier from the process variables of those names;
+- its job arguments carry claimAmount and policyTier from two process variables, a number and a string;
 - an exclusive gateway with a flow taken when that team value is "Specialist";
 - a DI shape for the task and the package files `uip maestro bpmn refresh` writes.
 """
@@ -42,7 +42,8 @@ BPMN_NAME = "ClaimIntake"
 RULE, FOLDER = "ClaimRouting", "Shared"
 RESOURCE_KEY = f"{FOLDER}.{RULE}"
 CONTEXT = {"name": RULE, "folderPath": FOLDER}
-INPUTS = ("claimAmount", "policyTier")
+# The rule's inputs and the type of process variable each must read; a swap reads the wrong type.
+INPUTS = {"claimAmount": "number", "policyTier": "string"}
 
 
 def assert_bindings(root, task) -> None:
@@ -70,12 +71,12 @@ def assert_inputs(root, task) -> None:
         body = json.loads((args.text or "").strip()) if args is not None else {}
     except ValueError:
         body = {}
-    names = {v.attrib.get("id"): v.attrib.get("name") for v in declared_variable_elements(root)}
-    for field in INPUTS:
+    types = {v.attrib.get("id"): v.attrib.get("type") for v in declared_variable_elements(root)}
+    for field, kind in INPUTS.items():
         value = body.get(field) if isinstance(body, dict) else None
         read = vars_ref(value if isinstance(value, str) else None)
-        if read is None or names.get(read, read) != field:
-            fail(f"the rule's {field} is {value!r}; it must come from the process variable {field}")
+        if read not in types or (types[read] == "string") != (kind == "string"):
+            fail(f"the rule's {field} is {value!r}; it must come from a {kind} process variable")
 
 
 def team_reads(task) -> set[str]:
