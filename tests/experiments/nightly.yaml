@@ -2,6 +2,7 @@ experiment_id: skill-tests-nightly
 description: "Nightly cron config — docker, full lifecycle, staging tenant connectivity"
 
 defaults:
+  repeats: 3
   run_limits:
     max_turns: 200
     task_timeout: 1200
