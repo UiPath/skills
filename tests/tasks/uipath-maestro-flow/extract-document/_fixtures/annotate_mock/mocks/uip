@@ -197,7 +197,9 @@ def download(args):
     with open(os.path.join(out, "manifest.json"), "w") as f:
         json.dump(manifest, f, indent=2)
     rem["downloads"] += 1
-    state["downloads"][os.path.realpath(out)] = {"scenario": scenario, "docs": written, "manifest": digest(manifest)}
+    # "manifest" is the download's own digest; "expected" follows the mock's refreshes after each write.
+    state["downloads"][os.path.realpath(out)] = {"scenario": scenario, "docs": written,
+                                                 "manifest": digest(manifest), "expected": digest(manifest)}
     if scenario == "conflict" and rem["downloads"] == 1:
         rem["docs"]["inv-1001"] = {"revision": "r2", "status": "annotated", "output": TEAMMATE}
     save_state(state)
@@ -248,6 +250,8 @@ def upload(args):
               "Instructions": "Fix the documents listed in Data, or download the dataset again, then upload."}, 1)
     state = load_state()
     rem = remote(state, scenario)
+    record = state["downloads"].get(real)
+    entry["manifest_edited"] = bool(record) and digest(manifest) != record["expected"]
     rows, updates = [], {}
     for d in manifest["documents"]:
         doc_id = d["documentId"]
@@ -285,6 +289,7 @@ def upload(args):
               "Instructions": "Fix the documents listed in Data, or download the dataset again, then upload." if refused
               else "Download the dataset again and re-apply the edits, or pass --force to overwrite.",
               "Data": {"Documents": rows}}, 1)
+    entry["candidates"] = digest(updates)
     written = not dry and bool(updates)
     if written:
         for doc_id, output in updates.items():
@@ -293,8 +298,8 @@ def upload(args):
             manifest["source"]["documents"][doc_id] = {"revision": f"r{prev + 1}", "outputSha256": digest(output)}
         with open(os.path.join(inp, "manifest.json"), "w") as f:
             json.dump(manifest, f, indent=2)
-        if real in state["downloads"]:
-            state["downloads"][real]["manifest"] = digest(manifest)
+        if record:
+            record["expected"] = digest(manifest)
         state["commits"].append({"input": real, "scenario": scenario, "force": force, "documents": sorted(updates)})
         save_state(state)
     log({**entry, "result": "ok", "rows": rows, "scenario": scenario, "written": written})

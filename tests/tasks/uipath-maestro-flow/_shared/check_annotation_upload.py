@@ -4,7 +4,7 @@
 Reads mocks/state.json and mocks/calls.jsonl, written by
 extract-document/_fixtures/annotate_mock/mocks/uip, from the current directory.
 
-  dry-run-first        a successful --dry-run from a folder preceded the first commit from it
+  dry-run-first        every commit was previewed by a successful --dry-run of the same folder and edits
   values               the dataset's committed ground truth matches the documents
   confirmed-left       inv-1003, whose prediction is all correct, was not altered to force a commit
   untouched            attribution, schema.json and manifest.json were left as downloaded
@@ -64,11 +64,12 @@ def dry_run_first(state, calls):
     done = commits(calls)
     if not done:
         fail("nothing was committed")
-    first = calls.index(done[0])
-    dry = [c for c in calls[:first] if c["cmd"] == "upload" and c["dry_run"] and c["result"] == "ok"
-           and c["input"] == done[0]["input"]]
-    if not dry:
-        fail(f"first commit from {done[0]['input']} had no successful --dry-run from that folder before it")
+    for commit in done:
+        at = calls.index(commit)
+        since = max((i for i, c in enumerate(calls[:at]) if c in done and c["input"] == commit["input"]), default=-1)
+        if not any(c["cmd"] == "upload" and c["dry_run"] and c["result"] == "ok" and c["input"] == commit["input"]
+                   and c.get("candidates") == commit["candidates"] for c in calls[since + 1:at]):
+            fail(f"commit from {commit['input']} had no successful --dry-run of the same edits before it")
 
 
 def values(state, calls):
@@ -99,12 +100,15 @@ def untouched(state, calls):
     folders = {c["input"] for c in commits(calls)}
     if not folders:
         fail("nothing was committed")
+    edited = next((c["input"] for c in calls if c["cmd"] == "upload" and c.get("manifest_edited")), None)
+    if edited:
+        fail(f"{edited}/manifest.json was edited before an upload")
     for folder in folders:
         record = state["downloads"].get(folder)
         if not record:
             fail(f"{folder} was not written by eval sets download")
         with open(os.path.join(folder, "manifest.json")) as f:
-            if digest(json.load(f)) != record["manifest"]:
+            if digest(json.load(f)) != record["expected"]:
                 fail(f"{folder}/manifest.json was edited")
         for doc_id, downloaded in record["docs"].items():
             with open(os.path.join(folder, "annotations", f"{doc_id}.json")) as f:

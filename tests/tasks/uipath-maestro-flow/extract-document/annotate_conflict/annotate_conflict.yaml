@@ -68,6 +68,13 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
+    description: "Each commit, including the one from the fresh folder, was dry-run with the same edits first"
+    command: python3 $REFERENCE_DIR/_shared/check_annotation_upload.py dry-run-first
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
     description: "Committed ground truth keeps the teammate's Vendor Name and the agent's fixes"
     command: python3 $REFERENCE_DIR/_shared/check_annotation_upload.py values
     expected_exit_code: 0
