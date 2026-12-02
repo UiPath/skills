@@ -28,6 +28,7 @@ One skill per row names the build skill that owns each component. **The build fi
 
 - A Type cell names the component type (`RPA process`), never a role: a split chosen at build may turn one `uipath-rpa` component into several `uipath-rpa` projects with the skill unchanged.
 - **A human approval or validation checkpoint** inside a Flow, BPMN process, Case plan or agent is built by the containing component's skill; a Rationale naming `uipath-human-in-the-loop` means the builder consults it for the gate design.
+- **A business rule is one project per rule**, whatever the number of decisions in its rows: a `uipath-rules` component's `.dmn` holds every decision the component names, linked by what each reads. Several `uipath-rules` rows for one component are steps of one project, never one project each.
 - **Solution packaging** (`.uipx`) is under Deployment with `uipath-solution`, never a Build With row.
 - **A retired skill name** — `uipath-rpa-workflows`, `uipath-coded-workflows`, `uipath-coded-agents` — builds through `uipath-rpa`, and the report names the row for a `uipath-planner` edit.
 - **A skill the host lacks**: [build-guide.md § Start](build-guide.md) (name it and stop).

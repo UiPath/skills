@@ -191,19 +191,44 @@ flowchart TD
 |---|---|---|---|---|---|
 | <BR_ID> | <RULE_NAME> | <DESCRIPTION> | <WHEN_DOES_IT_APPLY> | <REGEX_OR_RANGE_OR_TYPE_OR_ENUM> | <STEP_NUMBERS> |
 
-### Decision Tables
+### Decisions
 
-<!-- references/design/business-rules-guide.md → Decision tables. Runs in: the step and its coded logic or lookup. Empty: `None. No rule decides an outcome.` -->
+<!-- references/design/business-rules-guide.md → § 2 Shape the decision, § 2a Decision tables, § 2b Decision
+requirements. Runs in: the step and its coded logic or lookup. One BusinessRules project per rule, whatever the
+number of decisions in it. Empty: `None. No rule decides an outcome.` -->
 
-#### DT1 — <DECISION_NAME>
+#### Rule: <RULE_NAME>
+
+| Id | Decision | Reads | Output |
+|---|---|---|---|
+| <DT1_OR_F1> | <DECISION_NAME> | <INPUT_NAMES_AND_UPSTREAM_DECISIONS> | <OUTPUT_NAME> |
+
+**Shared calculation:** <C1_OR_NONE>
+**Entry points:** <DECISION_NAMES_A_CONSUMER_BINDS_TO>
+
+##### C1 — <CALCULATION_NAME>
+**Parameters:** `<PARAM>` (<type>), `<PARAM>` (<type>) — matched by position, in this order
+**Returns:** <type>
+**Formula:** `<FEEL_EXPRESSION_OVER_THE_PARAMETERS>`
+**Called by:** <DECISION_ID> with (`<ARG>`, `<ARG>`) · <DECISION_ID> with (`<ARG>`, `<ARG>`)
+
+##### DT1 — <DECISION_NAME>
 **Hit policy:** <UNIQUE / FIRST / COLLECT>
 **Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
 **Output:** `<OUTPUT_NAME>` (<TYPE_AND_ALLOWED_VALUES>)
 **Runs in:** <STEP_NUMBER_AND_LOGIC>
+**Authority:** <POLICY_OR_REGULATION_AND_WHAT_IT_GOVERNS, or omit>
 
 | # | <INPUT_NAME> | <INPUT_NAME> | → <OUTPUT_NAME> | Rule |
 |---|---|---|---|---|
 | 1 | <ENTRY> | <ENTRY> | <OUTPUT> | <BR_ID> |
+
+##### F1 — <DECISION_NAME>
+**Formula:** `<FEEL_EXPRESSION_OVER_THE_INPUTS>`
+**Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
+**Output:** `<OUTPUT_NAME>` (<TYPE>)
+**Runs in:** <STEP_NUMBER_AND_LOGIC>
+**Rule:** <BR_ID>
 
 ### Rules That Need Reasoning
 
