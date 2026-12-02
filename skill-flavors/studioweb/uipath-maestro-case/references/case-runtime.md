@@ -55,8 +55,9 @@ task and its code to the user.
 
 <!--skill-flavor:df-entity-sdk:start-->
   - **Version:** needs `@uipath/maestro-builder-sdk` 6.127.0 or later. Studio
-    Web ships its own SDK: unless the user confirms it runs 6.127.0 or later,
-    write tenant fields only. When a folder entity's `folderEntityName` does not
-    compile to `=bindings.<id>`, this Studio Web build cannot write the picker:
-    tell the user to pick the entity in the designer.
+    Web owns the SDK copy: unless the user confirms it runs 6.127.0 or later,
+    tell the user that this build cannot write a folder entity's picker, and
+    never switch a folder entity to a tenant one. Tenant fields need no
+    upgrade. When a folder entity's `folderEntityName` does not compile to
+    `=bindings.<id>`, tell the user to pick the entity in the designer.
 <!--skill-flavor:df-entity-sdk:end-->

@@ -64,10 +64,18 @@ make from syntax alone. Exact signatures remain in the generated API.
     `prepare` it also requires `_joinType` (`INNER JOIN` or `LEFT JOIN`),
     `_primaryEntityJoinField` and `_secondaryEntityJoinField`.
 <!--skill-flavor:df-entity-sdk:start-->
-  - **Version:** needs `@uipath/maestro-builder-sdk` 6.127.0 or later. An older
-    SDK cannot write the picker, so upgrade it (`npm install -g
-    @uipath/maestro-builder-sdk@latest`) and compile again. Tenant fields need
-    no upgrade.
+  - **Version:** needs `@uipath/maestro-builder-sdk` 6.127.0 or later; an older
+    SDK cannot write the picker. From the directory you run `uip` in (the
+    workspace root), print the copy `uip` resolves and its version:
+    `node -p "const p=require.resolve('@uipath/maestro-builder-sdk/package.json',{paths:[process.cwd()]}); p+' '+require(p).version"`.
+    On error the copy is global (`npm ls -g @uipath/maestro-builder-sdk`).
+    Below 6.127.0, upgrade that copy: when a `package.json` sits beside the
+    `node_modules` holding it (possibly in a parent directory), run
+    `npm install --save-dev @uipath/maestro-builder-sdk@latest` there;
+    otherwise tell the user the path, and never create a `package.json`. A
+    global copy: `npm install -g @uipath/maestro-builder-sdk@latest`. Then
+    compile again. When you cannot upgrade, tell the user that this SDK cannot
+    write a folder entity's picker. Tenant fields need no upgrade.
 <!--skill-flavor:df-entity-sdk:end-->
 
 ## Human and on-demand work

@@ -4,10 +4,13 @@ both entities on folder pickers.
 
 Checks: `primaryFolderEntityName` and `secondaryFolderEntityName` are bound to
 the entities recorded in `_setup/picker_entity.json` and
-`_setup/picker_entity_join.json`; `queryExpression` names fields as
-`<EntityName>_<field>`; `_joinType`, `_primaryEntityJoinField` and
+`_setup/picker_entity_join.json`; `queryExpression` is the filter the prompt
+asks for, `<Primary>_title = 'Matrix'`, as Studio Web's filter builder writes
+it (`IS NULL`, `!=` or a dotted field would show no matching condition);
+`_joinType`, `_primaryEntityJoinField` and
 `_secondaryEntityJoinField` are non-empty.
 """
+import re
 import sys
 from pathlib import Path
 
@@ -26,8 +29,9 @@ def check(doc, primary, secondary):
     errors = P.picker_errors(doc, node, "primaryFolderEntityName", primary)
     errors += P.picker_errors(doc, node, "secondaryFolderEntityName", secondary)
     expression = str(P.param(node, "queryExpression") or "")
-    if not any(f"{f['name']}_" in expression for f in (primary, secondary)):
-        errors.append(f"queryExpression {expression!r} names no `<EntityName>_<field>` field")
+    want = rf"(?<![\w.]){re.escape(primary['name'])}_title\s*=\s*'Matrix'"
+    if not re.search(want, expression):
+        errors.append(f"queryExpression {expression!r} is not `{primary['name']}_title = 'Matrix'`")
     for field in JOIN_FIELDS:
         value = P.param(node, field)
         if value is None or str(value).strip() == "":
