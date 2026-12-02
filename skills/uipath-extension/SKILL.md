@@ -34,7 +34,7 @@ Do NOT use this skill for:
 8. **`upload` needs a login.** Run `uip login` first. No `uip extension` command takes `--tenant`, because they read the tenant from that session.
 9. **A release upload names one folder.** `upload --release` needs `--yes` and exactly one of `--folder-path` or `--folder-key`. It runs the gates first and never takes `--feed-id`.
 10. **Read the outcome code, not only the exit code.** An expected stop such as `ConfirmationRequired` exits 1.
-11. **A dependency that is off the allow list is a question for the user, not a stop.** Name the package, ask once with `AskUserQuestion`, and follow [dependency-allow-list-guide](references/dependency-allow-list-guide.md). Open no policy pull request without a yes.
+11. **A dependency that is off the allow list is a question for the user, not a stop.** Name the package, ask once with `AskUserQuestion`, and follow [dependency-allow-list-guide](references/dependency-allow-list-guide.md). Open no policy pull request without a yes. A yes covers that pull request only, and `submit` still follows Rule 7.
 
 ## Choose a Destination
 

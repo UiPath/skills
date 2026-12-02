@@ -2,22 +2,69 @@
 
 A Python function becomes a community Maestro node when the extension tooling adopts it. The index checks every PyPI package in `uv.lock` against an allow list. When a package is not on the list, ask the user once and do not stop.
 
+`<INDEX>` is the repository that `submit --index` names, or `UiPath/uipath-extensions` when the flag is absent. Resolve it once and use it for every read, check, clone and pull request below, and for every `submit` run.
+
 ## The Python List Is CI-Only
 
 The extension SDK reads no Python allow list locally. Its `validate` and `submit --dry-run` commands run in local mode and skip it. The first failure appears in the index CI, after the node pull request is open, as `dependency "<NAME>" is not on the allow list`. So check before `submit`.
 
-The list is `policy/python-allowed-dependencies.yaml` in `UiPath/uipath-extensions`. Read the live file. It holds one `- <name>` line per package, and the rule covers transitive packages too. This command prints each PyPI package in `uv.lock` that the list does not allow. It needs Python 3.11 or later and `gh` signed in with access to the index.
+The list is `policy/python-allowed-dependencies.yaml` in `<INDEX>`. Read the live file. It holds one `- <name>` line per package, and the rule covers transitive packages too.
+
+## Pre-check
+
+1. Add the package to `pyproject.toml`, run `uv lock`, and confirm the package is in `uv.lock`. A lock from before the edit hides the package and its new transitive packages. Do this before the pre-check and before you ask. If the user then declines, remove the package and run `uv lock` again.
+2. Save the list and compare it with the lock. This needs Python 3.11 or later and `gh` signed in with access to `<INDEX>`.
 
 ```bash
-gh api -X GET repos/UiPath/uipath-extensions/contents/policy/python-allowed-dependencies.yaml -H "Accept: application/vnd.github.raw" | python3 -c 'import re,sys,tomllib;n=lambda s:re.sub(r"[-_.]+","-",s).lower();ok={n(l[2:].strip()) for l in sys.stdin if l.startswith("- ")};print(*sorted({n(p["name"]) for p in tomllib.load(open("uv.lock","rb"))["package"] if p["source"].get("registry")=="https://pypi.org/simple"}-ok-{"uipath"}),sep="\n")'
+LIST=$(mktemp)
+gh api -X GET "repos/<INDEX>/contents/policy/python-allowed-dependencies.yaml" -H "Accept: application/vnd.github.raw" > "$LIST"
+python3 - "$LIST" <<'PY'
+import re, sys, tomllib
+norm = lambda s: re.sub(r"[-_.]+", "-", s).lower()
+allowed = set()
+for line in open(sys.argv[1]):
+    m = re.match(r"-\s+['\"]?([^'\"#\s]+)", line)
+    if m:
+        allowed.add(norm(m.group(1)))
+if not allowed:
+    sys.exit("unknown: the allow list read as empty, so no package can be called missing")
+lock = tomllib.load(open("uv.lock", "rb"))["package"]
+pypi = {norm(p["name"]) for p in lock if p["source"].get("registry") == "https://pypi.org/simple"}
+missing = sorted(pypi - allowed - {"uipath"})
+if missing:
+    print(*missing, sep="\n")
+PY
+rm -f "$LIST"
 ```
 
-Run `uv lock` first when the project has no `uv.lock`.
+The script prints each PyPI package in `uv.lock` that the list does not allow, and prints nothing when every package is allowed. `uipath` and the project root are exempt. If it ends with `unknown: ...`, the policy could not be read. Say so and do not call any package missing.
 
 ## Ask Once
 
-Check each package's license on PyPI first. Then call `AskUserQuestion` once. The question names the package, the node and the license. It says that a yes opens a draft pull request that adds the package to the allow list, and that `submit` for the node runs after that pull request merges. The options are yes (recommended), write the logic without the package, and stop.
+Check each package's license on PyPI first. Then call `AskUserQuestion` once. The question names the package, the node, `<INDEX>` and the license. It says that a yes opens a draft pull request that adds the package to the allow list, and nothing more. The options are yes (recommended), write the logic without the package, and stop.
 
-Open no pull request without a yes. After a yes, the pull request changes only `policy/` files. Code owners review it, and the skill never merges, approves or pings them. A node pull request stacked on the policy branch, or one pull request with both, fails. A package that is allowed can still fail `pypi-dependency-tree` or `license-cve`.
+Open no pull request without a yes. A yes covers the policy pull request only. It is not the go-ahead for `submit`.
 
-If `gh api repos/UiPath/uipath-extensions --jq .permissions.push` prints `false`, send the user to `#feat-maestro-community-node` and open no pull request. The full procedure is in `docs/CONTRIBUTING.md`, section "Add a dependency", in `UiPath/uipath-extensions`. That section may not be merged yet, so this guide works without it.
+## On Yes
+
+1. Run `gh api repos/<INDEX> --jq .permissions.push`. If it prints `false`, send the user to `#feat-maestro-community-node` and open no pull request.
+2. Clone `<INDEX>` into a new temp folder, never into the project, and branch from `origin/main`. Change only the files that the table names.
+3. Commit as `chore(policy): allow <NAMES> for <NODE>`.
+4. Open the pull request as a draft: `gh pr create --repo <INDEX> --draft --base main --title "chore(policy): allow <NAMES> for <NODE>" --body-file <BODY_FILE>`. Use the index pull request template and tick "Changes the policy files". The description names the node, says why no allowed package or plain code can do the job, and gives each package's license, its runtime dependencies and whether its wheel holds compiled code.
+5. Tell the user that code owners review `policy/`, and ask them to check the diff and mark the pull request ready for review. Then stop. Never merge, approve, or ping code owners.
+
+| File | When |
+|---|---|
+| `policy/python-allowed-dependencies.yaml` | Always. Name every PyPI package in `uv.lock` that is missing, direct or not, lowercase and sorted. |
+| `policy/python-import-aliases.yaml` | The import name differs from the package name, as `PIL` does for `pillow`. |
+| `policy/python-license-exempt-packages.yaml` | The license scan must skip the package. Add the exact `name@version`. |
+| `policy/python-license-overrides.yaml` | The PyPI release has no usable license metadata. Map the package name to its SPDX id. |
+| `tests/committed-policy.test.ts` | Only together with the alias or exempt rows above. The test pins the exact content of those files. |
+
+## After the Merge
+
+Resume only when the user says the policy pull request merged, or when `gh pr view <NUMBER> --repo <INDEX> --json state --jq .state` prints `MERGED`. Run the pre-check again, then run `submit --dry-run`, show the result, and run `submit` after the user approves. This holds for a new node pull request and for one that is already open. For an open one the dry run prints `Action: update #<NUMBER>`, and `submit` must run as the author of that pull request.
+
+A package that is allowed can still fail `pypi-dependency-tree` or `license-cve`. A node pull request stacked on the policy branch, or one pull request with both, fails. Do not try a fork, because index CI does not run for a fork.
+
+The full procedure is in [Add a dependency](https://github.com/UiPath/uipath-extensions/blob/main/docs/CONTRIBUTING.md#add-a-dependency) in the index repository.
