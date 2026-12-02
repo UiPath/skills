@@ -21,15 +21,15 @@ if gh api -X GET "repos/<INDEX>/contents/policy/python-allowed-dependencies.yaml
 python3 - "$LIST" <<'PY'
 import re, sys, tomllib
 norm = lambda s: re.sub(r"[-_.]+", "-", s).lower()
-item = re.compile(r"-\s+['\"]?([^'\"#\s]+)['\"]?\s*(#.*)?")
+item = re.compile(r"- +(['\"]?)([A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)\1(?: +#.*)?")
 allowed = set()
 for line in open(sys.argv[1]):
     if not line.strip() or line.lstrip().startswith("#"):
         continue
-    m = item.fullmatch(line.rstrip("\n"))
+    m = item.fullmatch(line.rstrip())
     if not m:
         sys.exit("unknown: the allow list is not a plain list of names")
-    allowed.add(norm(m.group(1)))
+    allowed.add(norm(m.group(2)))
 if not allowed:
     sys.exit("unknown: the allow list read as empty, so no package can be called missing")
 lock = tomllib.load(open("uv.lock", "rb"))["package"]
