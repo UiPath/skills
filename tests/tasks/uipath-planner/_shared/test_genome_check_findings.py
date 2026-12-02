@@ -184,6 +184,88 @@ def test_sdd_items_carried_as_entries_have_no_carry_finding(check, tmp_path):
     assert NOT_CARRIED not in check(asked(tmp_path, COMPONENT), profile="strict")[1]
 
 
+MISPLACED = "Action Required asks"
+ENTRY_QUESTION = re.compile(r"(?m)^(\d+)\. (.*?) \((business outcome|run behaviour|reading|material); answered by: ")
+CQ_QUESTION = re.compile(r"(?m)^(\d+)\. (.*?) \((setting|constant); default: (.*)$")
+BUSINESS_ENTRY = "1. Is a requisition over its budget sent for approval? (business outcome; answered by: the process owner; builds now: no)\n"
+
+
+def genome_items(text):
+    """The (id, heading) pairs of an Action Required written from the genome: its open entries but readings, then
+    its Configuration Questions whole."""
+    entries = [(f"D{n}", q) for n, q, tier in ENTRY_QUESTION.findall(text) if tier != "reading"]
+    return entries + [(f"CQ{n}", f"{q} ({kind}; default: {default}") for n, q, kind, default in CQ_QUESTION.findall(text)]
+
+
+def action_required(items):
+    return ("# SDD\n\n## Action Required — SME Review Items\n\n"
+            + "".join(f"**{i}. {h}**\n- **Answer (by the process owner):**\n\n" for i, h in items) + "## 1. Overview\n")
+
+
+def designed_with(tmp_path, text, items):
+    """text with a Designed in: line linking an SDD whose Action Required holds items."""
+    sdd = tmp_path / "x-sdd.md"
+    sdd.write_text(action_required(items), encoding="utf-8")
+    return designed_in(text, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {sdd_fingerprint(sdd)}")
+
+
+def test_action_required_under_the_genomes_ids_has_no_misplaced_finding(check, tmp_path):
+    text = with_decisions(COMPONENT, BUSINESS_ENTRY)
+    items = genome_items(text)
+    assert [i for i, _ in items] == ["D1"] + [f"CQ{n}" for n in range(1, 12)]
+    items[0] = ("D1", "Is an over-budget requisition sent for approval?")
+    items.append(("D1", "What is today's handling time per requisition?"))
+    assert MISPLACED not in check(designed_with(tmp_path, text, items), profile="strict")[1]
+
+
+def test_action_required_under_other_ids_fails_strict_only(check, tmp_path):
+    text = with_decisions(COMPONENT, BUSINESS_ENTRY)
+    items = genome_items(text)
+    shifted = [("D1", "What is today's handling time per requisition?")] + [
+        (f"CQ{n}", h) for n, (_, h) in enumerate(items[2:], start=1)]
+    designed = designed_with(tmp_path, text, shifted)
+    assert MISPLACED not in check(designed)[1]
+    rc, out = check(designed, profile="strict")
+    assert rc == 1
+    assert ('x-sdd.md: Action Required asks 12 of the genome\'s open entries and Configuration Questions under another id '
+            'or not at all; write it again from the genome, each under the genome\'s id: D1 "Is a requisition over its '
+            'budget sent for approval?" is asked as "What is today\'s handling time per requisition?"') in out
+    assert 'CQ11 "Is a delivery date equal to the run date accepted?" has no item' in out
+
+
+def test_action_required_of_an_sdd_written_from_the_genome_is_checked_too(check, tmp_path):
+    (tmp_path / "sample-sdd.md").write_text(action_required(genome_items(COMPONENT)[1:]), encoding="utf-8")
+    rc, out = check(COMPONENT, profile="strict")
+    assert rc == 1
+    assert 'sample-sdd.md: Action Required asks 1 of' in out and 'CQ1 "Which workbook holds the requisitions' in out
+
+
+def test_action_required_with_no_item_ids_is_not_checked(check, tmp_path):
+    sdd = tmp_path / "x-sdd.md"
+    sdd.write_text("# SDD\n\n## Action Required\n\n| # | Item | Answer |\n|---|---|---|\n| 1 | Which CRM address? | |\n\n## 1. Overview\n",
+                   encoding="utf-8")
+    text = designed_in(COMPONENT, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {sdd_fingerprint(sdd)}")
+    assert MISPLACED not in check(text, profile="strict")[1]
+
+
+NO_QUESTION = "has no question before its parenthesis"
+
+
+def test_decided_entry_without_its_question_fails_strict_only(check):
+    text = with_decisions(COMPONENT, "1. (decided 2026-01-02: dates are checked; totals are checked)\n")
+    assert NO_QUESTION not in check(text)[1]
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert f"Open Decisions entry 1 {NO_QUESTION}: an entry keeps its own question and number when decided or withdrawn" in out
+
+
+def test_entries_leading_with_their_question_have_no_question_finding(check):
+    text = with_decisions(COMPONENT, "1. Must the total be above zero? (decided 2026-01-02: yes)\n"
+                                     "2. Are credit notes entered? (withdrawn: none arrive)\n")
+    assert NO_QUESTION not in check(text, profile="strict")[1]
+    assert NO_QUESTION not in check(COMPONENT, profile="strict")[1]
+
+
 def test_entry_withdrawn_as_a_question_without_its_cq_mark_fails_strict(check):
     text = with_decisions(COMPONENT, "1. Which portal address? (withdrawn: asked as Configuration Question 4) — SDD item 1\n")
     finding = "Open Decisions entry 1 is withdrawn as Configuration Question 4, and no line carries *[Inferred: CQ4]*"
@@ -255,7 +337,7 @@ def test_designed_in_sdd_that_cannot_be_read_fails_strict_only(check, tmp_path):
 
 
 def test_designed_in_fingerprint_taken_over_the_whole_sdd_still_matches(check, tmp_path):
-    body = "# SDD\n\n## Action Required — SME Review Items\n\n**D1. Which folder?**\n\n## 1. Overview\n\nBody.\n"
+    body = action_required(genome_items(COMPONENT)) + "\nBody.\n"
     (tmp_path / "x-sdd.md").write_text(body, encoding="utf-8")
     whole = hashlib.sha256(body.encode("utf-8")).hexdigest()
     assert whole != sdd_fingerprint(tmp_path / "x-sdd.md")
@@ -288,6 +370,18 @@ def test_unknown_skill_name_in_build_with_fails_core(check):
     rc, out = check(COMPONENT.replace("`uipath-rpa`", "`uipath-bogus`", 1))
     assert rc == 1
     assert "unknown skill name 'uipath-bogus' in Build With" in out
+
+
+@pytest.mark.parametrize("skill, reason", [
+    ("uipath-human-in-the-loop", "the containing component's skill owns the checkpoint; name it in the Rationale column"),
+    ("uipath-solution", "solution packaging is recorded under Deployment"),
+])
+def test_a_skill_that_owns_no_row_in_build_with_fails_strict_only(check, skill, reason):
+    text = COMPONENT.replace("`uipath-rpa`", f"`{skill}`", 1)
+    assert check(text)[0] == 0
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert f"'{skill}' in the Skill column of Build With; {reason}" in out
 
 
 def test_too_few_criteria_for_the_complexity_fails_strict_only(check):
@@ -1091,3 +1185,53 @@ def test_process_genome_of_a_dispatcher_and_performer_alone_fails_strict_only(ch
 
 def test_process_example_has_no_dispatcher_performer_finding(check_process):
     assert SPLIT_ONLY not in check_process(profile="strict")[1]
+
+
+BUILD_ASSUMPTIONS = (
+    "## Build Assumptions\n\n| ID | Capability | Confirmed By | Relied On By | If It Does Not Hold |\n|---|---|---|---|---|\n"
+    "| A1 | The flow reads an XLSX attachment | uipath-maestro-flow | step 2 | a coded function reads it |\n"
+)
+ASSUMED = "1. Can the flow read an XLSX attachment? (run behaviour; answered by: uipath-maestro-flow, at build, before the steps that rely on it; Builds now: as designed; instead: a coded function reads it) — SDD Build Assumption A1{of}\n"
+NOT_ASSUMED = "Build Assumption A1 of"
+
+
+def assuming(tmp_path, text, solution=False):
+    """text with a Designed in: line linking an SDD, or a solution root and its child, whose table holds row A1."""
+    sdd = tmp_path / "x-sdd.md"
+    if solution:
+        sdd = tmp_path / "x-solution-sdd.md"
+        sdd.write_text("# SDD\n\n| **Project SDD role** | root |\n\n| Project | SDD |\n|---|---|\n| Child | child-sdd.md |\n", encoding="utf-8")
+        (tmp_path / "child-sdd.md").write_text("# Child SDD\n\n" + BUILD_ASSUMPTIONS, encoding="utf-8")
+    else:
+        sdd.write_text("# SDD\n\n" + BUILD_ASSUMPTIONS, encoding="utf-8")
+    return designed_in(text, f"> Designed in: [Design]({sdd.name}) · sdd-sha256 {sdd_fingerprint(sdd)}")
+
+
+def test_a_build_assumption_carried_nowhere_fails_strict(check, tmp_path):
+    rc, out = check(assuming(tmp_path, with_decisions(COMPONENT, "No open decisions.\n")), profile="strict")
+    assert rc == 1
+    assert f"{NOT_ASSUMED} x-sdd.md has no Open Decisions entry" in out
+
+
+def test_a_build_assumption_carried_as_an_entry_passes(check, tmp_path):
+    out = check(assuming(tmp_path, with_decisions(COMPONENT, ASSUMED.format(of=""))), profile="strict")[1]
+    assert NOT_ASSUMED not in out
+
+
+def test_a_decided_build_assumption_still_counts_as_carried(check, tmp_path):
+    decided = "1. Can the flow read an XLSX attachment? (decided 2026-11-26: yes, confirmed by uipath-maestro-flow) — SDD Build Assumption A1\n"
+    out = check(assuming(tmp_path, with_decisions(COMPONENT, decided)), profile="strict")[1]
+    assert NOT_ASSUMED not in out
+
+
+def test_a_child_sdds_build_assumption_carried_nowhere_fails_strict(check, tmp_path):
+    rc, out = check(assuming(tmp_path, with_decisions(COMPONENT, "No open decisions.\n"), solution=True), profile="strict")
+    assert rc == 1
+    assert f"{NOT_ASSUMED} child-sdd.md has no Open Decisions entry: write one ending '— SDD Build Assumption A1 of child-sdd.md'" in out
+
+
+def test_a_child_sdds_build_assumption_needs_the_child_in_its_trailer(check, tmp_path):
+    unnamed = check(assuming(tmp_path, with_decisions(COMPONENT, ASSUMED.format(of="")), solution=True), profile="strict")[1]
+    assert f"{NOT_ASSUMED} child-sdd.md" in unnamed
+    named = check(assuming(tmp_path, with_decisions(COMPONENT, ASSUMED.format(of=" of child-sdd.md")), solution=True), profile="strict")[1]
+    assert NOT_ASSUMED not in named

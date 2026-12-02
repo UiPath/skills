@@ -2,21 +2,11 @@
 
 A rule holds one `.dmn`, and that file may hold more than one decision. Decisions linked by `informationRequirement` form a decision graph: the engine evaluates what a decision needs before the decision itself, and returns every decision's outputs in one run.
 
-Read this when a request needs more than one answer, or when one answer feeds another. One answer still needs the right shape: a set of cases is a decision table and needs nothing here, one formula is a [literal expression](#literal-expressions), a calculation run over different arguments in more than one place is a [knowledge model](#knowledge-models), and a note for a reader is a [text annotation](#text-annotations).
+Read this when a request needs more than one answer, or when one answer feeds another. One answer still needs the right shape: a set of cases is a decision table and needs nothing here, one formula is a [literal expression](#literal-expressions), a calculation run over different arguments in more than one place is a [knowledge model](#knowledge-models), the policy or regulation a rule follows is a [knowledge source](#knowledge-sources), and a note for a reader is a [text annotation](#text-annotations).
 
 ## When to split
 
-Split when the rule has to answer more than one question, or when one answer is an input to the next.
-
-| Shape | One decision or several |
-|---|---|
-| The caller reads one value from one set of inputs | One decision |
-| The caller reads two values the business decides separately — a risk band *and* an interest rate | One decision each |
-| A value is decided once from the rule's own inputs and read by two later decisions | Its own decision, required by both |
-| The same calculation run over *different* arguments in different places | Not a decision at all — a [knowledge model](#knowledge-models), called by each |
-| One decision with a column the caller never reads, carried only to reach the next row | Still one decision; a column is not a decision |
-
-Do not split a single answer across tables to make each table smaller. Each decision becomes an entry point a consumer can bind to, so every split is part of the rule's public shape.
+Split when the rule has to answer more than one question, or when one answer is an input to the next. The shape table in [SKILL.md step 2](../SKILL.md#2-design-and-review) decides which: one decision, one each, a decision several answers require, or a knowledge model. Each decision becomes an entry point a consumer can bind to, so every split is part of the rule's public shape.
 
 ## Skeleton
 
@@ -113,7 +103,7 @@ A column name is never the handle on its own. Above, `risk` has one output whose
 <text>risk.riskBand</text>   ← wrong: only a decision with several outputs has fields
 ```
 
-Reach for the dotted form **only** after counting two or more `<output>` elements. A wrong read is a valid FEEL name the engine cannot resolve, so nothing in the file looks wrong.
+Reach for the dotted form **only** after counting two or more `<output>` elements. `validate` reports a column read as `DMN_UNKNOWN_NAME`, and a field of a decision with one output as `DMN_FIELD_OF_SINGLE_VALUE`.
 
 ## Requirements
 
@@ -127,7 +117,7 @@ Every name a table reads needs a requirement edge to the element that declares i
 
 One element per edge, each with its own `id`. A name read without an edge is `DMN_MISSING_REQUIREMENT`; an edge to an element that is not there is `DMN_DANGLING_REQUIREMENT`. A knowledge model that calls another one carries a `knowledgeRequirement` of its own.
 
-The graph must be acyclic. Two decisions that each require the other cannot be evaluated, and neither can a longer loop.
+The graph must be acyclic. Two decisions that each require the other cannot be evaluated, and neither can a longer loop. `validate` reports each decision on a loop as `DMN_REQUIREMENT_CYCLE`.
 
 ## Ids, names and labels
 
@@ -151,7 +141,7 @@ The other value is `decision-table`, and it is the one `uip rules init` scaffold
 |---|---|
 | One decision whose logic is a decision table, and nothing else | `decision-table` — what `init` already wrote, so change nothing |
 | Two or more decisions | `decision-graph` |
-| A business knowledge model or a text annotation, at any decision count | `decision-graph` — only the canvas draws them |
+| A business knowledge model, a knowledge source, or a text annotation, at any decision count | `decision-graph` — only the canvas draws them |
 
 It matters in both directions. A graph that holds one decision is byte-identical to a plain
 decision table, so without the marker that file opens as a bare table and the requirement edges
@@ -187,10 +177,10 @@ A decision answers with one value from one FEEL expression instead of a table. U
 </decision>
 ```
 
-- **Always set `typeRef`** on the `literalExpression`, and give the decision's `variable` the same type. In a rule of one decision `validate` reports `DMN_LITERAL_EXPRESSION_TYPE_MISSING` without it; in a graph nothing reports it, and the engine fails at run time instead.
+- **Always set `typeRef`** on the `literalExpression`, and give the decision's `variable` the same type. Without it `validate` warns `DMN_LITERAL_EXPRESSION_TYPE_MISSING`, and the engine returns whatever the expression yields, unchecked.
 - The expression reads the names the decision requires, by the same rules a table's input expression follows: an input argument by its name, an upstream decision as [Reading an upstream decision](#reading-an-upstream-decision) describes.
 - It answers with one value, so a reader addresses the decision itself — see [Reading an upstream decision](#reading-an-upstream-decision).
-- An empty `<text>` is `DMN_LITERAL_EXPRESSION_EMPTY` — again only in a rule of one decision, so in a graph an empty formula passes `validate` and answers nothing.
+- An empty `<text>` is `DMN_LITERAL_EXPRESSION_EMPTY`.
 - It has no rules, so it carries no `<annotation>` column and no `<annotationEntry>`.
 
 Prefer a decision table whenever the logic is a set of cases. A table shows its cases to a reviewer; a nested `if` in one cell does not.
@@ -203,7 +193,7 @@ A calculation that runs **once** over the rule's own inputs is a decision, howev
 
 ```xml
 <businessKnowledgeModel id="bkm_score" name="scoreModel" label="Score model">
-  <variable id="variable_bkm_score" name="scoreModel" />
+  <variable id="variable_bkm_score" name="scoreModel" typeRef="number" />
   <encapsulatedLogic id="encapsulatedLogic_score" kind="FEEL">
     <formalParameter id="formalParameter_score_base" name="base" typeRef="number" />
     <literalExpression id="literalExpression_score" typeRef="number">
@@ -231,11 +221,36 @@ And the decision that calls it:
 </decision>
 ```
 
-- **Always write the `<variable>`.** The engine rejects a knowledge model without one, and nothing in `validate` catches it — the rule fails at run time instead. Give it the model's own name and no `typeRef`: the function's return type is unstated.
+- **Always write the `<variable>`.** The engine rejects a knowledge model without one, and `validate` reports it as `DMN_KNOWLEDGE_MODEL_VARIABLE_MISSING`. Give it the model's own name, and the function's return type as `typeRef`. Without `typeRef`, `validate` warns `DMN_FUNCTION_RESULT_TYPE_MISSING`.
 - The caller calls it by that name, and carries a `knowledgeRequirement` to it. A call with no edge is `DMN_MISSING_REQUIREMENT`.
 - One `formalParameter` per argument, each typed. Arguments are matched by position.
 - The body is `encapsulatedLogic` holding one `literalExpression` or one `decisionTable`. `kind="FEEL"` — Java and PMML are not supported.
 - A model may call another model, with its own `knowledgeRequirement`. The calls must not form a cycle.
+
+## Knowledge sources
+
+The authority a decision follows — a policy, a regulation, a person who signs off. It holds no logic and gets no entry point. Write one when the request says where the rules come from and wants that on the diagram.
+
+```xml
+<knowledgeSource id="knowledgeSource_procurementPolicy" name="procurementPolicy2026" label="Procurement Policy 2026">
+  <description>Sets the supplier spend limit.</description>
+  <type>Policy Document</type>
+</knowledgeSource>
+```
+
+The decision it governs cites it. Write the citation after the decision's `informationRequirement` and `knowledgeRequirement` elements and before its logic:
+
+```xml
+<authorityRequirement id="authorityRequirement_approval_policy">
+  <requiredAuthority href="#knowledgeSource_procurementPolicy" />
+</authorityRequirement>
+```
+
+- A decision or a knowledge model cites a source with `authorityRequirement` holding `requiredAuthority`. A source may cite another source the same way. Nothing else connects to a source: never an `informationRequirement` or a `knowledgeRequirement`, and a source never cites a decision or an input.
+- `requiredAuthority` is a child element carrying the id on its `href`, like every other requirement.
+- `<type>` says what kind of authority it is. `<description>` says what it governs.
+- `uip rules format` places it; never write its coordinates.
+- A note about one element is a [text annotation](#text-annotations), not a source. A source is for the authority itself, which several decisions may cite.
 
 ## Text annotations
 
@@ -265,15 +280,9 @@ uip rules refresh <PROJECT_DIR> --output json
 uip rules validate <PROJECT_DIR> --output json
 ```
 
-`refresh` publishes one entry point per decision, `/<file>.dmn#<decisionId>`, named by the decision's `label`, plus one for the whole file carrying every input and every decision's outputs.
+`refresh` publishes one entry point per decision, `/<file>.dmn#<decisionId>`, named by the decision's `label`, plus one for the whole file carrying every input and every decision's outputs. A knowledge source gets none.
 
-`validate` names the decision in each diagnostic, but it checks **less of a graph than of a single decision**. Across a graph it checks every decision's name, that each decision carries logic at all, the input-data names, and the item definitions. Beyond that:
-
-| In a graph | Checked by `validate` |
-|---|---|
-| A decision table's rules, columns and cells | Only in a file that also holds a knowledge model |
-| A literal expression | Never — neither its `typeRef` nor its text |
-| What any decision returns | Never |
+`validate` names the decision in each diagnostic. It checks each decision in a graph as it checks a single decision: names, requirement edges, a table's columns and cells, and a literal expression's text and `typeRef`. It never evaluates a decision, so it cannot tell whether a value is right.
 
 So a clean `validate` on a graph is not a working rule. Run it, then prove the values below.
 
@@ -289,9 +298,8 @@ uip rules debug <PROJECT_DIR> --inputs '<INPUTS_JSON>' --output json
 
 ## Outside the profile
 
-A graph holds decisions, input data, knowledge models and text annotations. Say authoring is not supported yet, then offer to express the logic as decision tables:
+A graph holds decisions, input data, knowledge models, knowledge sources and text annotations. Say authoring is not supported yet, then offer to express the logic as decision tables:
 
-- `knowledgeSource`, and the `authorityRequirement` that cites one
 - `decisionService` and `group`
 - `import` — one `.dmn` per project, never a reference to another file
 - Every expression kind other than a decision table and a literal expression: context, invocation, relation, list, conditional
@@ -308,5 +316,5 @@ Never write the unsupported element.
 <!--skill-flavor:graph-anti-debug:start-->
 - Reading only the last decision in the `debug` result
 <!--skill-flavor:graph-anti-debug:end-->
-- A knowledge model with no `<variable>`: `validate` passes and the engine rejects it at run time
+- A knowledge source wired with `informationRequirement` instead of `authorityRequirement`
 - A nested `if` in a literal expression where the logic is a set of cases a decision table would show

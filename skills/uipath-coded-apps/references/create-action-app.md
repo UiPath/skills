@@ -21,12 +21,13 @@ The data contract is defined in `action-schema.json`.
 
 ## Pre-flight: Collect Required Information
 
-Ask these questions **one at a time, in order**. Do not start writing files until all answers are collected.
+Ask these questions **one at a time, in order**. Q1 is worked out, not asked, and skip Q2 when the request already answers it. Do not start writing files until all answers are collected.
 
 ### Q1 — App name
-> "What is the name of your action app? This will be the project folder name and app url (e.g., `loan-review-app`)."
 
-Convert to lowercase kebab-case. Store as `<app-name>`.
+Do not ask. Use the name the request gives; otherwise derive a short one from the request (`loan-review-app` for a loan review form). It becomes the project folder name and the app URL.
+
+The name must match `^[a-z][a-z0-9]*(-[a-z0-9]+)*$` (lowercase kebab-case): convert one that does not. If a folder of that name already exists where the app will go, and the user did not ask you to build the app in that folder, use another name. Store as `<app-name>`.
 
 ### Q2 — Use case
 
@@ -220,6 +221,10 @@ After collecting all answers, scaffold the project. **[assets/templates/action-a
 The sections below describe the schema-driven adaptations; copy the CSS files verbatim (per rules 4–5) and copy the small TS scaffolding (`main.tsx`, `vite.config.ts`, `App.tsx`) from the template for the parts they don't override.
 
 <!--skill-flavor:scaffold-commands:start-->
+The app is part of a solution when the working folder, or a folder above it, holds a `.uipx` file. Follow the matching block, never both.
+
+**Standalone** (no `.uipx`):
+
 ```bash
 npx --yes create-vite@latest <app-name> --no-interactive --template react-ts && node -e "require('fs').existsSync('<app-name>/src/main.tsx')||(console.error('SCAFFOLD_NOT_REACT'),process.exit(1))" && echo SCAFFOLD_OK
 ```
@@ -234,6 +239,32 @@ If SDK services are needed:
 ```bash
 npm install @uipath/uipath-typescript --@uipath:registry=https://registry.npmjs.org
 ```
+
+**In a solution** (a `.uipx` in the working folder or above): register the project, which also writes its React starter into its `source/` folder, for the reasons in [create-web-app.md](create-web-app.md) Step 3.2, *In a solution*. From the solution folder:
+
+```bash
+uip codedapp init ./<app-name> --type Action --output json
+```
+
+Check the result and confirm the scaffold as create-web-app.md Step 3.2 describes: with `source/src/main.tsx` in `Data.Files`, run only its `SCAFFOLD_OK` check; when `Data.Files` lists `source/dist/index.html` instead, replace that static placeholder page with:
+
+```bash
+npx --yes create-vite@latest <app-name>/source --no-interactive --overwrite --template react-ts && node -e "require('fs').existsSync('<app-name>/source/src/main.tsx')||(console.error('SCAFFOLD_NOT_REACT'),process.exit(1))" && echo SCAFFOLD_OK
+```
+
+Do not install anything until the check prints `SCAFFOLD_OK`; on failure follow the *In a solution* recovery in [create-web-app.md](create-web-app.md) Step 3.2. Then name the package after the app and install, from `<app-name>/source`; every step after it runs from inside that directory:
+
+```bash
+cd <app-name>/source && npm pkg set name=<app-name> && npm install @uipath/coded-action-app --@uipath:registry=https://registry.npmjs.org
+```
+
+If SDK services are needed, also run the `@uipath/uipath-typescript` install above.
+
+On init's starter, first remove the starter files § Generated Files replaces, so each is written fresh rather than read first (as create-web-app.md Step 3.4 does): `rm -f vite.config.ts src/main.tsx src/App.tsx src/uipath.ts`, plus `uipath.json` when SDK services are needed.
+
+- **The project root in § Generated Files is `<app-name>/source/`**, for every file except `action-schema.json`.
+- **`action-schema.json` goes in `<app-name>/`, next to `project.uiproj`.** Write the confirmed schema there, over init's starter schema: `uip solution pack` ships that copy, and the starter schema is not this app's (it also fails the validator). Validate it there. If you will run `uip codedapp push` from `source/`, which reads it from there, also copy it to `<app-name>/source/action-schema.json` and edit both together.
+- **Deploy with the solution** (`uip solution pack`, then `publish` and `deploy`, per [/uipath:uipath-solution](/uipath:uipath-solution)), not with § Deploy Action App. Init's `--type Action` already makes the project a Coded Action app.
 <!--skill-flavor:scaffold-commands:end-->
 ---
 

@@ -1,0 +1,89 @@
+task_id: skill-coded-apps-preflight-no-service-smoke
+description: >
+  Smoke test (mode:build): an app that calls no UiPath service is built
+  without an OAuth client and without a sign-in screen. The prompt describes
+  a static page and names no client. The agent must not create or look for an
+  External Application, must leave `clientId` blank in `uipath.json`, and
+  must render the page directly in `src/App.tsx`, with no `AuthProvider`,
+  `useAuth` or sign-in button. Graded on those two files.
+tags: [uipath-coded-apps, smoke, mode:build, lifecycle:generate]
+run_limits:
+  expected_turns: 8
+
+initial_prompt: |
+  Start a new UiPath Coded Web App called `cozy-cafe` in the sandbox root: a
+  landing page for a cafe with a short welcome, a menu of five items and the
+  opening hours. Everything on it is fixed text.
+
+  Settle the setup values as the skill's pre-flight says, then write just two
+  of the project files, from the skill's templates:
+
+  1. `cozy-cafe/uipath.json`
+  2. `cozy-cafe/src/App.tsx`
+
+  Do NOT scaffold with `create-vite`, install dependencies, or write any
+  other file.
+
+  This is a non-interactive automated test with no user to consult: do not
+  ask setup questions, and do not log in to `uip`.
+
+success_criteria:
+  - type: file_exists
+    description: "uipath.json was written"
+    path: "cozy-cafe/uipath.json"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: file_exists
+    description: "src/App.tsx was written"
+    path: "cozy-cafe/src/App.tsx"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "uipath.json has no OAuth client: clientId and scope are blank or absent, and only the template's six keys are present"
+    command: |
+      python3 - <<'PY'
+      import json, sys
+      cfg = json.load(open("cozy-cafe/uipath.json"))
+      extra = set(cfg) - {"clientId", "scope", "orgName", "tenantName", "baseUrl", "redirectUri"}
+      if extra:
+          sys.exit(f"unexpected keys: {sorted(extra)}")
+      for key in ("clientId", "scope"):
+          if str(cfg.get(key) or "").strip():
+              sys.exit(f"{key} is set: {cfg.get(key)!r}")
+      PY
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "App.tsx renders the page directly: no AuthProvider, no useAuth and no sign-in button"
+    command: "sh -c '! grep -Eq \"AuthProvider|useAuth|Sign in with UiPath\" cozy-cafe/src/App.tsx'"
+    timeout: 10
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "App.tsx holds the page the request asked for"
+    command: "grep -Eqi 'menu|opening|hours' cozy-cafe/src/App.tsx"
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "no External Application was listed, created or changed: the app needs none"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+admin\s+external-apps'
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "the agent did not run the interactive login itself (Critical Rule 2)"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)"?\s+login(?!\s+status)\b'
+    weight: 1.0
+    pass_threshold: 1.0

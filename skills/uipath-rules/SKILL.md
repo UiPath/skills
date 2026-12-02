@@ -19,16 +19,20 @@ A Business Rules project holds one `.dmn` rule of one or more decisions. DMN and
 
 1. **Write DMN 1.5.** Use the MODEL and DMNDI namespaces `https://www.omg.org/spec/DMN/20230324/...` and DC/DI `http://www.omg.org/spec/DMN/20180521/...`. When editing a file on an older DMN version, rewrite it to these namespaces.
 2. **One `.dmn` per project.** `rules debug` evaluates only the project's first `.dmn`.
-3. **A decision's logic is a decision table or a literal expression.** The file's `<uipath:authoring surface="…" />` says which editor opens it: `decision-table` for a rule that is one decision table and nothing else — which is what `uip rules init` scaffolds, so **leave it as it is** — and `decision-graph` only once the file holds a second decision, a knowledge model, or a text annotation. `decision-graph` on a single table opens it on the canvas instead of the table editor, and `validate` reports nothing either way. A rule may hold several decisions linked by `informationRequirement`, business knowledge models they call, and text annotations; read the [Decision Graphs Guide](references/drd-guide.md) before authoring or editing one, and remember how a decision reads an upstream one turns on how many outputs that one's table has: its own name when there is one output, `name.column` only when there are several. Never a column name on its own. When the user asks for a knowledge source, a decision service, a group, an import, or any other expression kind — context, invocation, relation, list, conditional — say authoring it is not supported yet, then offer to express the logic as decision tables. Never write the unsupported element.
+3. **A decision's logic is a decision table or a literal expression.** `<uipath:authoring surface="…" />` picks the editor: keep the `decision-table` surface `init` scaffolds while the rule is one table, and switch to `decision-graph` only when the file gains a second decision, a knowledge model, a knowledge source, or a text annotation; `validate` checks neither. Read the [Decision Graphs Guide](references/drd-guide.md) before authoring or editing a graph. A decision reads an upstream one by that one's name when it has one output, as `name.column` when it has several, never by a bare column name. Critical Rule 16 lists what a rule never holds.
 4. **No DOCTYPE, XML comments, or processing instructions.** Put notes in the annotation column, a `<description>` element, or a `<textAnnotation>` tied to the element it is about.
 5. **Use the designer's types.** `string`, `number`, `boolean`, `Any`, `date`, `time`, `date and time`, `days and time duration`, `years and months duration`, for both columns and input arguments.
-<!--skill-flavor:lifecycle-rules:start-->
 6. **Scaffold a new project with `init`; after every edit, `format`, `refresh` then `validate`.** An existing project needs no `init`: edit its `.dmn` and run `refresh`. Fix what `validate` reports. Never hand-write or delete `project.uiproj`, `entry-points.json`, or `bindings_v2.json`; keep the scaffolded `.dmn` file and its root element.
-7. **A rule is done when `validate` passes and `debug` returns what the reviewed design expects, from every decision and not only the last.** On a wrong output, read the trace with `uip traces spans get <Data.traceId>`. Stop after 3 fix rounds and show the user the tables and the failing inputs.
-<!--skill-flavor:lifecycle-rules:end-->
-8. **Stop on a tenant without Business Rules, and publish through `uip solution`.** When `rules debug` fails with `Business Rules is not available on tenant '<TENANT>'` or `Business Rules is a preview feature and is not enabled for your organization.`, stop and relay the CLI's instruction. Pack, publish, and deploy belong to the uipath-solution skill.
-9. **Name every rule.** Declare one `<annotation name="Annotation" />` after each table's last `<output>`, then give each `<rule>` one `<annotationEntry>` with a short name for the case it covers; the review table's Annotation column is what goes there. Never write an `<annotationEntry>` without that column. A decision whose logic is a literal expression has no rules, so it has neither.
-10. **Never place diagram shapes by hand; `format` draws them.** Leave DMNDI out of a new `.dmn`, and run `uip rules format <PROJECT_DIR>` after adding or removing any element the canvas draws — an input, a decision, a knowledge model or a text annotation. It adds a shape for each new element, leaves placed shapes where the user left them, and drops the shapes of deleted ones. `validate` never looks at the diagram, so a shape you place yourself is reported by nothing; it just lands on top of another card in the designer. When you edit a `.dmn` that already has one, **keep its `dmndi:DMNDI` element as it is**: rewriting the file without it throws away the layout the user arranged, and `format` then lays the whole graph out afresh.
+7. **A rule is done when `validate` passes and `debug` returns the reviewed design's outputs for every decision.** One run covers every decision; each case the request names gets at most one run. Unless the request asks for tests, never write a cases file, loop or script `debug`, or run it per row or decision. Never re-run `debug` to inspect a wrong or failed run: read the trace (`uip traces spans get <TRACE_ID>`), fix, run once more. Error retries follow Critical Rule 12. After 3 fix rounds, stop and show the user the tables and the failing inputs.
+8. **Stop on a tenant without Business Rules; publish through `uip solution`.** When `rules debug` says Business Rules is not available on the tenant, or not enabled for the organization, stop and relay the CLI's instruction (its [Failure Modes Guide](references/failure-modes-guide.md) row). Pack, publish, and deploy belong to the uipath-solution skill.
+9. **Name every rule.** After each table's last `<output>`, declare one `<annotation name="Annotation" />`, and give each `<rule>` one `<annotationEntry>` naming its case: the review table's Annotation column. A literal-expression decision has neither.
+10. **Never place diagram shapes by hand; `format` draws them.** Leave DMNDI out of a new `.dmn`, and run `uip rules format <PROJECT_DIR>` after adding or removing an input, a decision, a knowledge model or a text annotation: it places new shapes, drops deleted ones, and keeps the user's layout. `validate` never checks the diagram. When editing a `.dmn` that has one, **keep its `dmndi:DMNDI` element as it is**; dropping it discards the layout the user arranged.
+11. **Never overwrite a rule the user already has.** When the project a create request names existed before this turn — `init` reports `Data.RuleStatus: "Preserved"`, or that the project already exists — its rule is the user's, not a placeholder: leave its files unchanged. Change it only when the request asks to. When a user can answer, ask once: "Edit the existing rule", "Create the new rule as `<RULE_NAME>2`", "Something else". When no one will answer, create it under a free name such as `<RULE_NAME>2` and say so in your final reply as an assumption the user must confirm. Never pass `init --force` to get past the existing project.
+12. **Follow the error's `Retry` field; never re-run a command unchanged.** `RetryWillNotFix` means the same command fails again until something changes. Apply the fix the error's row in the [Failure Modes Guide](references/failure-modes-guide.md) names, such as editing the project, correcting a flag or name, or updating the CLI, then re-run. When the row says stop, or names no fix, stop and show the user the error. Another folder spelling, profile or login is not a fix unless the row names it. `RetryAfter<N>Second(s)` or `RetryLater`: wait, run the same command once more, and if it fails again, stop and report the error. An error with no `Retry` field follows its row the same way. A project name that already exists follows Critical Rule 11.
+13. **A term two answers read, or a value stated in terms of another answer, is its own decision.** "A booking is Peak when it starts in July or August", read by both `nightlyRate` and `minimumStay`, is one decision both require. "Guests the front desk marks VIP get the Concierge line" is a decision that requires the VIP decision. Never fold either into another table's rows or output columns. A term only one answer reads stays a condition in that answer's table: "stays longer than 14 nights are long stays and pay the monthly rate" is one `rate` decision.
+14. **Name each output column exactly as the caller reads it** — `amenities`, not `amenity`. The caller reads it under that name, nested under its decision's name.
+15. **Ask when the request leaves a decision open; never fill it in yourself.** A value, range, or combination of inputs that no stated rule covers is open: "fewer than 3 nights pays the nightly rate, 7 or more the weekly rate" leaves 3 up to 7 open, and folding it into either neighbouring rate is a guess. Ask every open point in one question before authoring. When no one will answer — the request says so, or the question comes back unanswered — use the most defensible value and say so in your final reply as an assumption the user must confirm. A request not to ask for confirmation does not answer an open decision.
+16. **Never write a decision service, a group, an import, or an expression kind other than a decision table or a literal expression** — context, invocation, relation, list, conditional — even when the request names one. Say it is not supported yet and express the logic as decision tables in this rule: an import's content becomes this rule's own inputs and tables. Never search for, ask for, or create the file an import names. State the substitution in your final reply.
 
 ## Quick Start
 
@@ -39,12 +43,35 @@ A Business Rules project holds one `.dmn` rule of one or more decisions. DMN and
 uip rules init <RULE_NAME> --output json
 ```
 
-Run `init` from the solution folder when one exists; outside a solution it creates `<RULE_NAME>Solution/<RULE_NAME>/`. `Data.RuleStatus: "Preserved"` means the project already held a `.dmn` and `init` left it untouched. The rule is the one `.dmn` file in the project folder. Treat whatever table the scaffolded `.dmn` holds as a placeholder; step 3 replaces it. The **table** is the placeholder — not the root element, and not its `extensionElements`, which already carry the right authoring surface.
+Run `init` from the solution folder when one exists; outside a solution it creates `<RULE_NAME>Solution/<RULE_NAME>/`. The rule is the one `.dmn` file in the project folder. After `Data.RuleStatus: "Created"`, the scaffolded table is a placeholder; step 3 replaces it. The **table** is the placeholder — not the root element, and not its `extensionElements`, which already carry the right authoring surface. `Data.RuleStatus: "Preserved"` means the project already held a rule and `init` left it untouched: Critical Rule 11 applies.
 <!--skill-flavor:scaffold:end-->
 
 ### 2. Design and review
 
-Show the table as Markdown before authoring and after each change — one table per decision when the rule is a graph, upstream first, each naming the decision it belongs to. Ask only what the request leaves open, in one question; ask nothing when told not to pause.
+Choose the shape first, from what the caller reads:
+
+| The policy | Shape |
+|---|---|
+| One value, from one set of inputs | One decision |
+| Values one lookup returns together — each row of a rate card lists a room rate *and* its deposit | One decision, one output column each |
+| Two values the business decides separately, each from its own inputs — a room upgrade *and* a late-checkout fee | One decision each |
+| A term two answers read, or a value stated in terms of another answer | Its own decision (Critical Rule 13) |
+| One calculation run on *different* arguments — the same city tax on the room charge and on the spa charge | A [knowledge model](references/drd-guide.md#knowledge-models) each answer calls |
+| A column the caller never reads, carried only to reach the next row | Still one decision; a column is not a decision |
+
+Never split one answer across tables to make each table smaller: each decision is an entry point a consumer can bind to. More than one decision, or a knowledge model, needs the [Decision Graphs Guide](references/drd-guide.md); read it before authoring.
+
+Then choose each table's hit policy from how its rows relate:
+
+| The rows | Hit policy |
+|---|---|
+| Never overlap — every input matches at most one row | `UNIQUE` |
+| Overlap on purpose — a catch-all `-` row, or a narrow row before a broad one; the first match wins | `FIRST` |
+| Every matching row answers, and the caller reads the list | `COLLECT` |
+
+A `-` entry matches every value in its column, so it overlaps any row that names a value there: `"Suite", "Weekend"` and `"Suite", -` both match a suite at the weekend. Before choosing `UNIQUE`, check each pair of rows. If one input can match both, use `FIRST` with the more specific row first, or write the `-` as the cases left over (`not("Weekend")`) and keep `UNIQUE`. Prefer `UNIQUE` when no pair overlaps; the engine then fails an input that matches two rows instead of silently taking the first.
+
+Show each table as Markdown before authoring and after each change, upstream decisions first, each named. Ask what the request leaves open first (Critical Rule 15).
 
 ```markdown
 **Hit policy:** FIRST
@@ -83,7 +110,7 @@ uip rules debug <PROJECT_DIR> --inputs '<INPUTS_JSON>' --output json
 uip traces spans get <TRACE_ID> --output json
 ```
 
-`<TRACE_ID>` is `Data.traceId`. The trace shows which rules fired. `Data.traceId` is present only when tracing is on for the tenant (the default); without it, compare the inputs against each row by hand. `rules debug` needs the project directly inside its solution folder, as `init` creates it, and a logged-in user (`uip login`). `debug` uploads the solution's own files (`.uipignore` applied) and overwrites its Studio Web solution; pull Studio Web edits first.
+`<TRACE_ID>` is `Data.traceId`, present when tracing is on (the default); the trace shows which rules fired, and without it you compare the inputs against each row by hand. `debug` needs the project directly inside its solution folder and a logged-in user; it uploads the solution's files (`.uipignore` applied) and overwrites its Studio Web solution, so pull Studio Web edits first.
 <!--skill-flavor:verify:end-->
 
 ## Editing an Existing Rule
@@ -113,11 +140,12 @@ Binding a rule into a process, workflow, or case belongs to that artifact's skil
 
 | Reference | When to read |
 |---|---|
-| [Decision Graphs Guide](references/drd-guide.md) | The rule holds, or needs, more than one decision |
-| [Failure Modes Guide](references/failure-modes-guide.md) | A `uip rules` command reports an error |
+| [Decision Graphs Guide](references/drd-guide.md) | The shape table in step 2 picks more than one decision or a knowledge model, or the rule already holds one |
+| [Failure Modes Guide](references/failure-modes-guide.md) | A `uip rules` command reports an error — after Critical Rule 12 |
 
 ## Anti-patterns
 
 - Guessing an input value's JSON shape instead of reading the input argument's `typeRef`
 - Naming an output with spaces or a leading digit; `validate` rejects it
 - Writing `dmndi:` shapes by hand instead of running `uip rules format`
+- Writing one calculation twice instead of a knowledge model

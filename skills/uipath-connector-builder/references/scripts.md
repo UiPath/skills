@@ -218,6 +218,7 @@ async function execute(context) {
   return await intsvc.http({ method: 'GET', url: `/v1/files/${encodeURIComponent(id)}/content`, headers: context.request?.headers });
 }
 ```
+- Create the method with `--response-type file` ([v4-flow.md](v4-flow.md) Rule 8), or the output is not a file.
 - A file response gives `body` as a handle: `{ size, contentType }`. Return the result unchanged.
 - To send it on, pass `res.body` as the `body` of the next call. Once only.
 
