@@ -161,9 +161,9 @@ uip conversational conversations delete <CONVERSATION_ID> --yes --output json
 
 1. Find the release in `agents list` by `processKey` `<Solution>.Flow.<Project>`; take its `id` and `folderId`. Not listed: the flow is not deployed.
 2. `conversations create` returns the conversation id in `Data.id`.
-3. `chat -m` sends one message, waits for the exchange to end, and prints the reply as plain text even with `--output json`.
+3. `chat -m` sends one message, waits for the exchange to end, and prints the reply as plain text even with `--output json` (agent flows add tool-call and citation lines).
 4. `exchanges list` holds every turn: `Data.items[].messages[]`, each with `role` and `contentParts[].data.inline`. Its keys are camelCase.
 5. One conversation is one flow run. When the run ends, the next message fails with `This conversation has ended` (`CLIENT_MESSAGE_DISPATCH_FAILED`): create a new conversation. To test several turns in one conversation, the flow must loop back to `waitForMessage`.
-6. Report each reply as `chat` printed it or `exchanges list` holds it, with the conversation id. `chat` has no timeout: give the shell call a 120 s limit. It stops with no reply, or `exchanges list` has no `assistant` message: report the reply as not received. Never take a reply from another conversation.
+6. Report each reply as `chat` printed it or `exchanges list` holds it, with the conversation id. `chat` has no timeout: give the shell call a 120 s limit. When the call stops with no reply, or `exchanges list` has no `assistant` message, report the reply as not received. Never take a reply from another conversation.
 7. Delete the conversations you created.
 <!--skill-flavor:conversational-run:end-->
