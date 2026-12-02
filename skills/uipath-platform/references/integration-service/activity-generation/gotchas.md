@@ -32,7 +32,7 @@
   status lost. An invalid or missing input, and a connection without the token the activity
   needs, are returned the same way, as a 400 whose `message` names the field and its accepted
   values, or the missing token ([runtime.md](runtime.md#an-invalid-input-or-a-missing-token-is-returned)).
-  Throw only for a real script bug; validate warns ANS-002 on a throw.
+  Throw only for a real script bug.
 - **A vendor failure's `message` says what failed for THIS activity and how to fix it.** Name
   the object the activity works on (a user lookup never talks about a channel). Use the
   vendor's own message when it already says that (Graph `error.message`, Salesforce
@@ -53,8 +53,9 @@
   `resp.items` is always `undefined`. A list action unwraps the vendor's
   envelope INSIDE `execute()` and returns the **relevant records array** — you
   filter that array yourself. Pagination is NOT concatenated
-  into that array: one invocation is one page, and the runtime carries no page
-  token (step 3). Inside a main action,
+  into that array: one invocation is one page. `intsvc.decodePageToken` and
+  `intsvc.setPaginationHeaders` carry the caller's position in and out, but never
+  fetch the next page (step 3). Inside a main action,
   operation-internal reads (e.g. the read half of read-merge-write) unwrap
   `resp.body` the same way, and the main action returns the final `intsvc.http`
   result untouched.
@@ -91,3 +92,4 @@
 - **An answer you build has no content type unless you set one.** Its object or array
   body then reaches the caller as a JSON string. Copy the vendor's `content-type` onto it,
   never `content-encoding` or `content-length` ([runtime.md](runtime.md#a-built-answer-carries-the-vendors-content-type)).
+- **Do not count on `validate` yet.** The CACHE and ANS rules are not in the current CLI; they arrive in the first CLI release that includes the rule engine with these rules, and the ANS rules then need `--checks rules` (preview builds). ANS-001 covers only a missing `content-type` or a literal `content-encoding` on a built answer, ANS-002 only a `throw` or `Promise.reject` that no `try … catch` encloses. Check the rest by hand ([runtime.md](runtime.md#what-validate-checks-and-when)): `ok` on every answer, body-level failures included; failure statuses; no throws for vendor or input failures; `content-type` and fresh headers on a built answer; `s-maxage` only on reads; no request-header reads in a result-cached script.

@@ -33,7 +33,7 @@ A lookup fills a dropdown for an input that is a vendor ID (`ownerId`, `channel`
   - `lookupValue` — the record key stored as the value (`id`)
   - `lookupNames` — the record keys shown to the user (`name`)
 - One list script can serve many fields, and can also be a list method's script.
-- A lookup whose choices come from the connection, not the vendor (which tokens it holds), makes no vendor call. It reads `intsvc.connectionConfig.get` and builds its answer: `{ ok: true, status: 200, headers: { 'content-type': 'application/json' }, body: records }`. Test whether each expected key is set: `get` gives a reference for a set secret, `""` for an empty one and `undefined` for a key the connection does not have. Never infer it from another setting, and never read a token's value.
+- A lookup whose choices come from the connection, not the vendor (which tokens it holds), makes no vendor call. It reads `intsvc.connectionConfig.get` and builds its answer: `{ ok: true, status: 200, headers: { 'content-type': 'application/json' }, body: records }`. Test whether each expected key is set: `get` gives a reference for a set secret and `undefined` for a key the connection does not have; an empty one reads `""`, except where the operator withholds every key (`IPE_UIPATH_CONFIG_IN_SCRIPT_CONTEXT=false`), where even an empty token is a non-empty reference and the check proves only that the key exists (a call with it then fails as `not_authed`/`invalid_auth`, returned by the failure helper). Never infer it from another setting, and never read a token's value.
 
 ## What is in scope
 
@@ -86,7 +86,7 @@ Await every call. A run allows 4.
    On failure, `return res;` before any reshaping. The caller then gets the vendor's status and body.
    When the vendor's status is 200, set a status and `ok` first: `res.status = 400; res.ok = false; return res;`.
    Never `throw` for a vendor failure: it becomes a proxy 422 with the status lost and the message cut at 4 KiB.
-   An invalid or missing input, and a connection without the token the activity needs, are returned too: `{ ok: false, status: 400, headers: { 'content-type': 'application/json' }, body: { message } }`, with `message` as `<problem>. <fix>.` naming the field and the values it accepts (no vendor code, no `providerMessage`), or `This connection has no <kind> token, so it cannot <action>. Create the connection again with <Kind> scopes, or <alternative>.` Never send `Bearer undefined`. Throw only for a real script bug; `validate` warns ANS-002 on a throw.
+   An invalid or missing input, and a connection without the token the activity needs, are returned too: `{ ok: false, status: 400, headers: { 'content-type': 'application/json' }, body: { message } }`, with `message` as `<problem>. <fix>.` naming the field and the values it accepts (no vendor code, no `providerMessage`), or `This connection has no <kind> token, so it cannot <action>. Create the connection again with <Kind> scopes, or <alternative>.` Never send `Bearer undefined`. Throw only for a real script bug.
    To answer the v3 shape instead, return `{ ok: false, status, headers: { 'content-type': 'application/json', ...(retry ? { 'retry-after': String(retry) } : {}) }, body: { message, providerMessage: JSON.stringify(res.body) } }`:
    - **Status.** A failure inside a 2xx body (Slack's `200 { ok: false }`) is answered as v3 did, `400`. Any non-2xx keeps the vendor's own status (`429`, `5xx`, `403`) and copies `Retry-After` when it is there, so a caller's retry logic still sees a 429 as a 429. If the body may be file bytes (a download), leave `providerMessage` out.
    - **`message` is specific and says how to fix it.** When the vendor's own message already says what went wrong and what to do (Microsoft Graph `error.message`, Salesforce `[{ message, errorCode }]`, Jira `errorMessages`), use it and keep the vendor's code in brackets, `(<code>)`. Write your own `<problem> (<vendor code>). <fix>.` only when the vendor sends a bare code (Slack's `error`) or text that is unclear or wrong for the activity, then append any human text it sends as ` <Vendor> said: …`. For example `Slack could not find a user with the email address 'x@y' (users_not_found). Check the email address.`
@@ -131,7 +131,7 @@ Await every call. A run allows 4.
    ```javascript
    return { ok: true, status: 200, headers: { 'content-type': res.headers?.['content-type'] ?? 'application/json' }, body: records };
    ```
-   Use `application/json` when you build JSON from a non-JSON response or make no vendor call. Add paging headers (`intsvc.setPaginationHeaders`) or `retry-after` as needed, nothing else: never copy `content-encoding` (the body is then sent as base64) or `content-length`. `validate` warns on both (ANS-001).
+   Use `application/json` when you build JSON from a non-JSON response or make no vendor call. Add paging headers (`intsvc.setPaginationHeaders`) or `retry-after` as needed, nothing else: never copy `content-encoding` (the body is then sent as base64) or `content-length` (a stale length is a manual check: no rule sees it).
 5. **A path value is a query input.** `id` arrives in `context.request.query`. Send it the way the vendor accepts it:
 
    | vendor takes | send |
@@ -139,6 +139,14 @@ Await every call. A run allows 4.
    | `/contacts/{id}` | in `url`: `` `/contacts/${encodeURIComponent(id)}` `` |
    | `/contacts.info?id=…` | in `query`: `{ id }` |
 6. **Map names in the script.** Read our names, send the vendor's.
+
+**What `validate` checks, and when.** The CACHE and ANS rules are not in the current CLI yet; they arrive in the first CLI release that includes the rule engine with these rules. There, CACHE-009 and CACHE-010 (`ok` on every answer) run on any `validate`. The ANS rules run only with `--checks rules`, which preview builds offer (the default is `legacy`), and check only this: ANS-001, a built answer whose object or array body has no `content-type`, or whose literal headers set `content-encoding`; ANS-002, a `throw` or `Promise.reject` that no `try … catch` encloses. Until then, and for what the rules do not cover, check by hand:
+- every answer carries a boolean `ok` that follows the vendor's real outcome, a failure inside a 2xx body included;
+- a failure has the right status: 400 for a failure inside a 2xx body or a bad input, the vendor's own (and `Retry-After`) for a non-2xx;
+- no throw for a vendor failure or an invalid input;
+- a built answer sets `content-type` and only fresh headers: no stale `content-length` or `content-encoding` from the vendor;
+- `cache-control: s-maxage` only on reads (GET, HEAD, OPTIONS, a POST with `read: true`);
+- a script whose answer is cached never reads `context.request.headers`.
 
 ## Patterns
 

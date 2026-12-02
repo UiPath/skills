@@ -62,11 +62,13 @@ Then import and publish as in SKILL.md.
 3. **Parameters are `query` or `multipart`.** A path value (`{id}`) is a `query` input; the script sends it the way the vendor accepts it (for `/contacts/{id}`, in the URL). Headers, body shaping and constants go in the script.
 4. **`--has-ceql` adds a `where` query input.** The script must apply it.
 5. **Hooks attach only to system resources** (`auth system create`). No hook on an activity, no `--global` hook.
-6. **`validate` checks a script's answers, not its links**, from the first CLI release with rule engine 1.6.0. There, `validate` fails a return without `ok` (CACHE-009, error) and warns on a return whose `ok` it cannot tell (CACHE-010); a built answer with no `content-type` (ANS-001) is reported only with `--checks rules`, which preview builds offer (the default is `legacy`). Until that release, check by hand ([scripts.md §Rules](scripts.md#rules)):
-   - every answer carries a boolean `ok` that follows the vendor's real outcome;
+6. **`validate` checks a script's answers, not its links.** The CACHE and ANS rules are not in the current CLI yet; they arrive in the first CLI release that includes the rule engine with these rules. There, CACHE-009 and CACHE-010 (`ok` on every answer) run on any `validate`. The ANS rules run only with `--checks rules`, which preview builds offer (the default is `legacy`), and check only this: ANS-001, a built answer whose object or array body has no `content-type`, or whose literal headers set `content-encoding`; ANS-002, a `throw` or `Promise.reject` that no `try … catch` encloses. Until then, and for what the rules do not cover, check by hand:
+   - every answer carries a boolean `ok` that follows the vendor's real outcome, a failure inside a 2xx body included;
+   - a failure has the right status: 400 for a failure inside a 2xx body or a bad input, the vendor's own (and `Retry-After`) for a non-2xx;
+   - no throw for a vendor failure or an invalid input;
+   - a built answer sets `content-type` and only fresh headers: no stale `content-length` or `content-encoding` from the vendor;
    - `cache-control: s-maxage` only on reads (GET, HEAD, OPTIONS, a POST with `read: true`);
-   - a script whose answer is cached never reads `context.request.headers`;
-   - a built JSON answer sets `content-type`, with no `content-encoding` or `content-length`.
+   - a script whose answer is cached never reads `context.request.headers`.
 
    Use `inspect` (the `V4` block) and `activity script get <SCRIPT_NAME>` to confirm every script is linked.
 

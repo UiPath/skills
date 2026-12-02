@@ -207,12 +207,12 @@ if (failed) return failed;
   to accept it and return the failure otherwise; for a vendor with no in-body flag, keep `ok`
   as the status gives it.
 
-`uip is connectors builder validate` checks it: CACHE-009 (`answer-ok-missing`, error) fails
-a script whose return provably lacks `ok` (an object literal with no `ok` and no spread of
-an `intsvc.http` result, a bare `return;`, a primitive or an array, or an `execute()` that
-can end without returning). CACHE-010 (`answer-ok-unknown`, warn) flags a return the checker
-cannot classify, such as a helper's call result; make sure it carries `ok`, or return the
-object inline.
+Once shipped ([What `validate` checks](#what-validate-checks-and-when)), CACHE-009
+(`answer-ok-missing`, error) fails a script whose return provably lacks `ok` (an object literal
+with no `ok` and no spread of an `intsvc.http` result, a bare `return;`, a primitive or an array,
+or an `execute()` that can end without returning). CACHE-010 (`answer-ok-unknown`, warn) flags a
+return the checker cannot classify; make sure it carries `ok`, or return the object inline.
+Neither checks that `ok` follows the vendor's real outcome: that stays a manual check.
 
 ### A vendor failure's message says what failed for the activity
 
@@ -291,9 +291,14 @@ return { ok: false, status: 400, headers: { 'content-type': 'application/json' }
   `<problem>. <fix>.`, naming the field and the values it accepts, with no vendor code and no
   `providerMessage`. For example `Send as must be "bot" or "user", not "admin". Choose bot or user.`
 - **A missing token.** Read the key before you use it. A key the connection does not have reads
-  `undefined` and an empty one `""`, so test it and answer
+  `undefined`, and in the default policy an empty one reads `""`, so test it and answer
   `This connection has no <kind> token, so it cannot <action>. Create the connection again with
   <Kind> scopes, or <alternative>.` Never send `Bearer undefined`, and never throw.
+  Secrets are always withheld. Where the operator withholds **every** key
+  (`IPE_UIPATH_CONFIG_IN_SCRIPT_CONTEXT=false`), even an empty token comes back as a non-empty
+  `ipe-ref-…`, so the check proves only that the key exists. The call then still goes out, Slack
+  answers `not_authed` or `invalid_auth`, and the failure helper returns that as a 400 with the
+  re-authenticate message. No script-side check can do better; never read the secret.
 
   ```js
   const token = intsvc.connectionConfig.get(sendAs === 'bot' ? 'oauth.bot.token' : 'oauth.user.token');
@@ -303,7 +308,8 @@ return { ok: false, status: 400, headers: { 'content-type': 'application/json' }
   }
   ```
 - **Throw only for a real script bug**: a state the script's own code should never reach.
-  `uip is connectors builder validate` warns ANS-002 on a throw that can leave the script.
+  ANS-002 warns on a `throw` or `Promise.reject` that no `try … catch` encloses, once shipped
+  ([What `validate` checks](#what-validate-checks-and-when)).
 
 ### A built answer carries the vendor's content type
 
@@ -333,11 +339,11 @@ return result;
   vendor headers, such as `set-cookie`, stay out too.
 - Pass the vendor's headers through only on an untouched response (`return res`).
 
-`uip is connectors builder validate` checks it too: ANS-001 (warn, `answer-no-content-type`
-and `answer-content-encoding`) flags a built answer literal whose body is provably an object
-or array and whose headers carry no `content-type`, or whose literal `headers` set
-`content-encoding`. A relayed result, unknown headers, a spread and a string body are not
-flagged.
+Once shipped ([What `validate` checks](#what-validate-checks-and-when)), ANS-001 (warn,
+`answer-no-content-type` and `answer-content-encoding`) flags a built answer literal whose body
+is provably an object or array and whose headers carry no `content-type`, or whose literal
+`headers` set `content-encoding`. A relayed result, unknown headers, a spread and a string body
+are not flagged, and nothing checks `content-length`: a stale one is a manual check.
 
 ## Detecting vendor failure
 
@@ -378,6 +384,16 @@ if (search.status >= 400) {
 > failed result with `ok: false` and a failure status ([above](#a-vendor-that-fails-with-a-2xx));
 > past it, the answer is a success. Throw only for a real script bug. Say what failed in
 > `body.message` ([a failure's message](#a-vendor-failures-message-says-what-failed-for-the-activity)).
+
+## What `validate` checks, and when
+
+The CACHE and ANS rules are not in the current CLI yet; they arrive in the first CLI release that includes the rule engine with these rules. There, CACHE-009 and CACHE-010 (`ok` on every answer) run on any `validate`. The ANS rules run only with `--checks rules`, which preview builds offer (the default is `legacy`), and check only this: ANS-001, a built answer whose object or array body has no `content-type`, or whose literal headers set `content-encoding`; ANS-002, a `throw` or `Promise.reject` that no `try … catch` encloses. Until then, and for what the rules do not cover, check by hand:
+- every answer carries a boolean `ok` that follows the vendor's real outcome, a failure inside a 2xx body included;
+- a failure has the right status: 400 for a failure inside a 2xx body or a bad input, the vendor's own (and `Retry-After`) for a non-2xx;
+- no throw for a vendor failure or an invalid input;
+- a built answer sets `content-type` and only fresh headers: no stale `content-length` or `content-encoding` from the vendor;
+- `cache-control: s-maxage` only on reads (GET, HEAD, OPTIONS, a POST with `read: true`);
+- a script whose answer is cached never reads `context.request.headers`.
 
 ## Failure map
 
