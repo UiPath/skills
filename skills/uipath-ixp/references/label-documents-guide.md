@@ -155,13 +155,13 @@ An occurrence is valid only for its producing read, and any group write invalida
 
 ### Removing a document from the project
 
-Delete unusable (wrong type, corrupted, or duplicate) documents instead of confirming or skipping:
+Never confirm unusable (wrong type, corrupted, or duplicate) documents, and never delete them on your own: leave them unconfirmed and list them in your report as deletion candidates. Delete one only after the user approves it (SKILL.md Critical Rule 24):
 
 ```bash
 uip ixp documents delete <project-name> <document-id> -y --output json
 ```
 
-`-y/--yes` is required; the CLI never prompts. Use the whole `DocumentId` from `documents list` (e.g., `3453547f3538febd.1fc885607f2aac621f8f2d3ef1847f22`), not AttachmentRef or Filename. Deletion is irreversible and triggers model retraining. Do not delete merely to skip labelling; leave such documents unconfirmed.
+`-y/--yes` is required; the CLI never prompts. Use the whole `DocumentId` from `documents list` (e.g., `3453547f3538febd.1fc885607f2aac621f8f2d3ef1847f22`), not AttachmentRef or Filename. Deletion is irreversible and triggers model retraining.
 
 **Finding the DocumentId:**
 

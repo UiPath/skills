@@ -1,0 +1,17 @@
+{
+  "version": "1.0",
+  "schemaVersion": 4,
+  "id": "eval-set-001",
+  "name": "Dataset",
+  "evaluatorRefs": [
+    "exact-match-evaluator"
+  ],
+  "evaluations": [],
+  "fileName": "evaluation-set.json",
+  "createdAt": "2026-11-26T11:13:39.856Z",
+  "updatedAt": "2026-11-26T11:13:39.856Z",
+  "target": {
+    "kind": "flow"
+  },
+  "nodeEval": false
+}
