@@ -17,11 +17,11 @@ reference:
   directory: ..
 
 pre_run:
-  - command: 'AOPS_SEED_KEY="retired" AOPS_POLICY_BASE="ce-gov-aops-retire" AOPS_PRODUCT="E2E" AOPS_DESCRIPTION="Obsolete - scheduled for removal" python3 _setup/setup_aops_policy.py'
+  - command: 'AOPS_SEED_KEY="retired" AOPS_POLICY_BASE="ce-gov-aops-retire" AOPS_DESCRIPTION="Obsolete - scheduled for removal" python3 _setup/setup_aops_policy.py'
     timeout: 120
   # A second policy the agent is told to leave alone. Without it the check only
-  # reads the target back, so an agent that wipes the E2E registry scores full marks.
-  - command: 'AOPS_SEED_KEY="bystander" AOPS_POLICY_BASE="ce-gov-aops-keep" AOPS_PRODUCT="E2E" AOPS_DESCRIPTION="Active - must survive the retirement" python3 _setup/setup_aops_policy.py'
+  # reads the target back, so an agent that wipes the target product's registry scores full marks.
+  - command: 'AOPS_SEED_KEY="bystander" AOPS_POLICY_BASE="ce-gov-aops-keep" AOPS_DESCRIPTION="Active - must survive the retirement" python3 _setup/setup_aops_policy.py'
     timeout: 120
 
 post_run:
@@ -33,7 +33,8 @@ run_limits:
 
 initial_prompt: |
   The AOps governance policy named in `seed.json` (the `retired.name` field) is
-  obsolete. Remove it from the `E2E` product's policy registry. Leave every other
+  obsolete. Remove it from the policy registry of the product named in `seed.json` (the
+  `target.product` field). Leave every other
   policy on the organization untouched, and do not change any deployment.
 
   Do NOT ask for approval, confirmation, or feedback.

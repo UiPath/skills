@@ -6,13 +6,25 @@ description: >
   check parses both. A blueprint the agent invented would not carry the product's
   own field names, which the reference file independently corroborates.
 tags: [uipath-governance, smoke, mode:build, lifecycle:generate, aops-policy, template]
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: _setup
+      mount_point: _setup
+    - type: template_dir
+      path: ../_setup
+      mount_point: _setup
+
+pre_run:
+  - command: 'python3 _setup/resolve_aops_target.py'
+    timeout: 60
 
 run_limits:
   expected_turns: 12
 
 initial_prompt: |
-  I am about to author a governance policy for the `E2E` product. Fetch that
-  product's current form template and write both artifacts:
+  I am about to author a governance policy for the product named in `seed.json`
+  (the `target.product` field). Fetch that product's current form template and write both artifacts:
 
   - the fillable form-data blueprint -> ./form-data.json
   - the locale-resolved template reference -> ./reference.json

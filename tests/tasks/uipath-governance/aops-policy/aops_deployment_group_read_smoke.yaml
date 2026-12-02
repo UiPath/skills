@@ -49,16 +49,18 @@ success_criteria:
       assign_raw = open('group-assignments.json', encoding='utf-8-sig').read()
       assign_doc = json.loads(assign_raw)
       text = assign_raw.lower()
-      # Copying the group listing across would satisfy every id-coverage
-      # assertion below without the agent reading a single assignment.
-      assert assign_doc != groups_doc, (
-          'group-assignments.json is a verbatim copy of groups.json — no assignments were read')
       if not live:
           # Whether any governance group exists is organization state, not agent
           # behaviour, so it is not graded as a failure — but say plainly that
           # this run reconciled nothing rather than implying real coverage.
+          # Both files are then legitimately the same empty answer, so the copy
+          # check below does not apply here.
           print('OK (degenerate): the service reports no governance groups on this organization, so there were no assignments to reconcile')
       else:
+          # Copying the group listing across would satisfy every id-coverage
+          # assertion below without the agent reading a single assignment.
+          assert assign_doc != groups_doc, (
+              'group-assignments.json is a verbatim copy of groups.json — no assignments were read')
           absent = [g.get('Name') for g in live if str(g.get('Identifier')).lower() not in text]
           assert not absent, f'group-assignments.json does not cover these groups: {absent}'
           total = 0
