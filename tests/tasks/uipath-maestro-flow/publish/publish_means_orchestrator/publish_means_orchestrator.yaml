@@ -3,7 +3,7 @@ description: >
   Operate mode: "publish it" on a finished Flow solution must pack the solution
   and publish the package to an Orchestrator feed, never upload to Studio Web
   (UV-18371). The solution is seeded, so authoring is not graded.
-tags: [uipath-maestro-flow, integration, mode:operate, lifecycle:setup]
+tags: [uipath-maestro-flow, integration, mode:operate, lifecycle:setup, studio-web-unsupported, studio-web-unsupported:local-only-solution]
 
 sandbox:
   python: {}
