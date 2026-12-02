@@ -50,6 +50,7 @@ async function execute(context) {
     method: 'GET',
     url: '/usergroups.list',
     query,
+    headers: context.request?.headers,
   });
 
   // Slack's success condition: body.ok === true (a 429 or a 200 `{}` fails it). DO NOT copy

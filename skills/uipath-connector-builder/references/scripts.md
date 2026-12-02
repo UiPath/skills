@@ -8,7 +8,7 @@ It replaces hooks on the community route. You write it; the CLI only links it.
 
 ```javascript
 async function execute(context) {
-  return await intsvc.http({ method: 'GET', url: '/v1/contacts', query: context.request?.query });
+  return await intsvc.http({ method: 'GET', url: '/v1/contacts', query: context.request?.query, headers: context.request?.headers });
 }
 ```
 
@@ -66,6 +66,7 @@ Connection settings are not on `context`: there is no `context.connectionConfigu
 | `url` | relative → resolved under the connection's base URL. Use the vendor's own path |
 | `query` | `{ k: v }`. Never hand-encode it into `url` |
 | `body` | object → JSON, string → text, an attachment → that file |
+| `headers` | pass `context.request?.headers` (merge any override into them); not on a multipart upload call |
 | `ok` (response) | `true` for a 2xx status |
 | `status` | the vendor's status. **A 4xx/5xx is returned, not thrown** |
 | `headers` (response) | object, lower-cased names |
@@ -117,8 +118,9 @@ Await every call. A run allows 4.
      };
      // in execute: if (res.body?.ok !== true) return failure(res, 'look up the user');
      ```
-2. **Return the `intsvc.http` result untouched, or build a fresh answer.** An untouched result keeps the vendor's status, headers and `ok`. To reshape, build `{ ok: true, status: 200, headers, body }` with fresh headers (rule 4); do not change `result.body` and return `result`, since its `content-length` and `content-encoding` describe the vendor's bytes.
-3. **Every answer carries a boolean `ok`.**
+2. **Forward the inbound headers, and keep the request when you fix an answer.** Pass `headers: context.request?.headers` on every vendor call except a multipart upload. A failure answer, `ok`, a content type or fresh answer headers change the answer only: keep the method, url, query, body and forwarded headers as they were. **One concern per change.** When a change set mixes caching and non-caching edits, build the non-cache version from the **original** script, never from a cached one, and diff it against the original to confirm only the intended lines moved: a cached script drops request-header forwarding, which a failure-answer or content-type fix must not carry along.
+3. **Return the `intsvc.http` result untouched, or build a fresh answer.** An untouched result keeps the vendor's status, headers and `ok`. To reshape, build `{ ok: true, status: 200, headers, body }` with fresh headers (rule 5); do not change `result.body` and return `result`, since its `content-length` and `content-encoding` describe the vendor's bytes.
+4. **Every answer carries a boolean `ok`.**
 
    | the script returns | `ok` |
    |---|---|
@@ -127,18 +129,18 @@ Await every call. A run allows 4.
    | a failure it reports on purpose | `ok: false` |
 
    This is the answer's `ok`, not a field of the vendor's body. It must follow the vendor's real outcome: an untouched result carries `ok: true` for any 2xx, so for a vendor that fails with a 2xx (Slack's `{ok:false}` on 200) set `res.ok = false` as in rule 1, never leave it true. A success with warnings stays `ok: true`.
-4. **An answer you build needs a `content-type`, and only fresh headers.** Without one, an object or array body reaches the caller as a JSON string. Copy the vendor's, falling back to JSON, in a plain `headers` object keyed by the lower-cased name:
+5. **An answer you build needs a `content-type`, and only fresh headers.** Without one, an object or array body reaches the caller as a JSON string. Copy the vendor's, falling back to JSON, in a plain `headers` object keyed by the lower-cased name:
    ```javascript
    return { ok: true, status: 200, headers: { 'content-type': res.headers?.['content-type'] ?? 'application/json' }, body: records };
    ```
    Use `application/json` when you build JSON from a non-JSON response or make no vendor call. Add paging headers (`intsvc.setPaginationHeaders`) or `retry-after` as needed, nothing else: never copy `content-encoding` (the body is then sent as base64) or `content-length` (a stale length is a manual check: no rule sees it).
-5. **A path value is a query input.** `id` arrives in `context.request.query`. Send it the way the vendor accepts it:
+6. **A path value is a query input.** `id` arrives in `context.request.query`. Send it the way the vendor accepts it:
 
    | vendor takes | send |
    |---|---|
    | `/contacts/{id}` | in `url`: `` `/contacts/${encodeURIComponent(id)}` `` |
    | `/contacts.info?id=…` | in `query`: `{ id }` |
-6. **Map names in the script.** Read our names, send the vendor's.
+7. **Map names in the script.** Read our names, send the vendor's.
 
 **What `validate` checks, and when.** The CACHE and ANS rules are not in the current CLI yet; they arrive in the first CLI release that includes the rule engine with these rules. There, CACHE-009 and CACHE-010 (`ok` on every answer) run on any `validate`. The ANS rules run only with `--checks rules`, which preview builds offer (the default is `legacy`), and check only this: ANS-001, a built answer whose object or array body has no `content-type`, or whose literal headers set `content-encoding`; ANS-002, a `throw` or `Promise.reject` that no `try … catch` encloses. Until then, and for what the rules do not cover, check by hand:
 - every answer carries a boolean `ok` that follows the vendor's real outcome, a failure inside a 2xx body included;
@@ -146,7 +148,7 @@ Await every call. A run allows 4.
 - no throw for a vendor failure or an invalid input;
 - a built answer sets `content-type` and only fresh headers: no stale `content-length` or `content-encoding` from the vendor;
 - `cache-control: s-maxage` only on reads (GET, HEAD, OPTIONS, a POST with `read: true`);
-- a script whose answer is cached never reads `context.request.headers`.
+- a script whose answer is cached never reads `context.request.headers`, and stops forwarding them only in the change that opts it into the cache.
 
 ## Patterns
 
@@ -154,7 +156,7 @@ Await every call. A run allows 4.
 ```javascript
 async function execute(context) {
   const { id, ...query } = context.request?.query ?? {};
-  const res = await intsvc.http({ method: 'GET', url: `/v1/contacts/${encodeURIComponent(id)}`, query });
+  const res = await intsvc.http({ method: 'GET', url: `/v1/contacts/${encodeURIComponent(id)}`, query, headers: context.request?.headers });
   return res;
 }
 ```
@@ -162,7 +164,7 @@ async function execute(context) {
 **Create**
 ```javascript
 async function execute(context) {
-  const res = await intsvc.http({ method: 'POST', url: '/v1/contacts', body: context.request?.body });
+  const res = await intsvc.http({ method: 'POST', url: '/v1/contacts', body: context.request?.body, headers: context.request?.headers });
   return res;
 }
 ```
@@ -178,6 +180,7 @@ async function execute(context) {
     method: 'GET',
     url: '/v1/contacts',
     query: { ...filters, limit: pageSize, cursor: page.next },
+    headers: context.request?.headers,
   });
   if (res.status >= 400) return res;
 
@@ -212,7 +215,7 @@ async function execute(context) {
 ```javascript
 async function execute(context) {
   const { id } = context.request?.query ?? {};
-  return await intsvc.http({ method: 'GET', url: `/v1/files/${encodeURIComponent(id)}/content` });
+  return await intsvc.http({ method: 'GET', url: `/v1/files/${encodeURIComponent(id)}/content`, headers: context.request?.headers });
 }
 ```
 - A file response gives `body` as a handle: `{ size, contentType }`. Return the result unchanged.

@@ -71,6 +71,16 @@ intsvc.http({ method, url, query?, headers?, body? })   // → { ok, status, hea
 | `headers` | `{ name: value }` or `[{ name, value }]` (ordered, duplicates preserved) |
 | `body` | an object is sent as JSON; a string is sent as its UTF-8 bytes |
 
+**Forward the inbound headers, and leave the request alone when you fix an answer.** A
+script passes `headers: context.request?.headers` on its vendor calls, as the generated
+scripts do; a token override merges into them
+(`{ ...context.request?.headers, Authorization: 'Bearer ' + token }`). A multipart upload
+call is the exception: it gets no inbound headers. Fixing an answer (a failure answer, `ok`,
+the content type, fresh headers on the answer) never changes the request: keep the method,
+url, query, body and the forwarded headers as they were.
+
+**One concern per change.** When a change set mixes caching and non-caching edits, build the non-cache version from the **original** script, never from a cached one, and diff it against the original to confirm only the intended lines moved: a cached script drops request-header forwarding, which a failure-answer or content-type fix must not carry along.
+
 | response field | rule |
 |---|---|
 | `ok` | `true` for a 2xx status. The script's answer must carry a boolean `ok`; an untouched result already does, and an answer the script builds sets it ([below](#the-answer-carries-ok)) |
@@ -397,7 +407,7 @@ The CACHE and ANS rules are not in the current CLI yet; they arrive in the first
 - no throw for a vendor failure or an invalid input;
 - a built answer sets `content-type` and only fresh headers: no stale `content-length` or `content-encoding` from the vendor;
 - `cache-control: s-maxage` only on reads (GET, HEAD, OPTIONS, a POST with `read: true`);
-- a script whose answer is cached never reads `context.request.headers`.
+- a script whose answer is cached never reads `context.request.headers`, and stops forwarding them only in the change that opts it into the cache.
 
 ## Failure map
 
