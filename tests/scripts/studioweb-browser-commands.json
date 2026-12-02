@@ -589,6 +589,8 @@
       "maestro": 1,
       "maestro flow": 20,
       "maestro flow eval": 16,
+      "maestro flow eval sets download": 1,
+      "maestro flow eval sets upload": 2,
       "maestro flow nodes": 1,
       "solution pack": 2
     }
