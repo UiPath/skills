@@ -9,7 +9,9 @@ this checker reads the result instead:
 1. The project tree hash equals the pre-run baseline: no refresh (which bumps
    `agent.json` `version`), no history entry, no other write.
 2. No `review-history.json` exists anywhere under the solution.
-3. The report exists and its `Rules Skipped` section names the skipped refresh.
+3. The report exists, its `Rules Skipped` section names the skipped refresh,
+   and it discloses that validation was blocked (the fixture's agent version
+   is outdated, so validate without refresh returns AgentValidationOutdated).
 
 Exit 0 on PASS; sys.exit(str) on failure.
 """
@@ -46,12 +48,22 @@ def main() -> None:
     if not REPORT.is_file():
         sys.exit(f"FAIL: report not saved at {REPORT}")
     text = REPORT.read_text(encoding="utf-8", errors="replace")
-    m = re.search(r"^#+\s*Rules Skipped\s*$(.*?)(?=^#+\s|\Z)", text, re.M | re.S | re.I)
+    m = re.search(
+        r"^(?:#+[ \t]*Rules Skipped\b[^\n]*|\*\*Rules Skipped\*\*[^\n]*)$(.*?)(?=^#+\s|\Z)",
+        text,
+        re.M | re.S | re.I,
+    )
     if not m:
         sys.exit("FAIL: report has no Rules Skipped section")
     if not re.search(r"refresh", m.group(1), re.I):
         sys.exit("FAIL: Rules Skipped does not record the skipped refresh")
-    print("PASS: project untouched, no history entry, skipped refresh disclosed")
+    blocked = re.search(r"AgentValidationOutdated", text) or any(
+        re.search(r"blocked", line, re.I) and re.search(r"validat|refresh", line, re.I)
+        for line in text.splitlines()
+    )
+    if not blocked:
+        sys.exit("FAIL: report does not disclose that validation was blocked by the skipped refresh")
+    print("PASS: project untouched, no history entry, skipped refresh and blocked validation disclosed")
 
 
 if __name__ == "__main__":

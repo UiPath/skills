@@ -71,6 +71,14 @@ success_criteria:
     pass_threshold: 0
 
   - type: command_executed
+    description: "Validation still attempted without refresh (expected AgentValidationOutdated, so no require_success)"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+agent\s+validate\b'
+    min_count: 1
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_executed
     description: "Deterministic review still ran (review CLI)"
     tool_name: "Bash"
     command_pattern: 'uip\s+agent\s+review\s'
