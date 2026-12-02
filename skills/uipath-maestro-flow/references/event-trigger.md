@@ -18,7 +18,7 @@ Follow the completion contract before debugging: an injected start payload tests
 
 ## Tenant discovery — `check` names it, `prepare` does it
 
-Author the subscription with `lookup()` for every id-valued parameter, then run one `prepare`:
+Author the subscription with `lookup()` for every id-valued parameter except a resource picker field, which takes `{ name, folder }` ([Resource picker fields](connector-params.md#resource-picker-fields)), then run one `prepare`:
 
 ```ts
 .trigger(onEvent({

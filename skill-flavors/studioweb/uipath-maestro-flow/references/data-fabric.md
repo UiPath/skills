@@ -14,7 +14,10 @@ That page names the connector *UiPath Data Fabric*, gives the HTTP route
 so tell the user: Studio Web owns the SDK copy and the CLI.
 <!--skill-flavor:data-fabric-entity-ref-sdk:end-->
 <!--skill-flavor:event-entity-sdk-upgrade:start-->
-  Studio Web owns the SDK copy: unless the user confirms it runs 6.127.0
-  or later, tell the user that this build cannot write a folder entity's picker;
-  tenant fields need no upgrade.
+  Studio Web owns the SDK copy. Write the resource form and compile: when the
+  picker field reads `=bindings.<id>` and the root `bindings` hold its `entity`
+  name and folder pair, this build writes the picker. When the field holds the
+  object itself, the build predates 6.127.0: tell the user that it cannot write
+  a folder entity's picker, and never switch it to a tenant entity. Tenant
+  fields need no upgrade.
 <!--skill-flavor:event-entity-sdk-upgrade:end-->

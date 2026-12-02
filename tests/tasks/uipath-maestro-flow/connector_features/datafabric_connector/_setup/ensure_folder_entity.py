@@ -15,6 +15,10 @@ to `_setup/picker_entity.json` (or <output.json>) for the task's checker:
 Keep the entity name unique on the tenant: a picker name held by one entity
 resolves without a folder key, so the task does not have to supply one.
 
+A pre-existing entity must carry every field of the definition with its type,
+or setup fails naming the mismatch. After a create (or a lost create race) the
+scoped read is retried for about 30 seconds before setup fails.
+
 Safe to run from several pre-runs at once (the nightly runs the flow, BPMN and
 case tasks together): a create that fails because another run created the
 entity first counts as success, and a second entity of that name fails loudly.
@@ -27,6 +31,10 @@ import json
 import os
 import subprocess
 import sys
+import time
+
+READ_ATTEMPTS = 6
+READ_DELAY = 5
 
 USAGE = "usage: ensure_folder_entity.py <definition.json> [<folder-path> [<output.json>]]"
 
@@ -57,6 +65,42 @@ def in_folder(entities, folder_key):
     return [e for e in entities if (e.get("FolderId") or "").lower() == folder_key.lower()]
 
 
+def field_type(field):
+    t = next((v for k, v in field.items() if k.lower() in ("fielddatatype", "type")), None)
+    if isinstance(t, dict):
+        t = next((v for k, v in t.items() if k.lower() == "name"), None)
+    return str(t or "").upper()
+
+
+def schema_errors(entity, folder_key, definition):
+    """Fields of `definition` that `entity` lacks or has with another type."""
+    detail = uip_json("df", "entities", "get", entity.get("Id"), "--folder-key", folder_key).get("Data") or {}
+    have = {}
+    for f in detail.get("Fields") or []:
+        for key in ("Name", "DisplayName"):
+            if f.get(key):
+                have[f[key].lower()] = field_type(f)
+    errors = []
+    for want in definition.get("fields") or []:
+        got = have.get(want["name"].lower())
+        if got is None:
+            errors.append(f"field {want['name']!r} is missing")
+        elif got != want["type"].upper():
+            errors.append(f"field {want['name']!r} is {got}, not {want['type'].upper()}")
+    return errors
+
+
+def wait_for_folder_entity(name, folder_key):
+    """The tenant's entities named `name`, once one is listed in the folder (bounded retry)."""
+    for attempt in range(READ_ATTEMPTS):
+        named = entities_named(name)
+        if in_folder(named, folder_key):
+            return named
+        if attempt < READ_ATTEMPTS - 1:
+            time.sleep(READ_DELAY)
+    return named
+
+
 def main():
     if len(sys.argv) not in (2, 3, 4):
         sys.exit(USAGE)
@@ -77,12 +121,18 @@ def main():
     if not in_folder(named, folder_key):
         create = ("df", "entities", "create", name, "--file", definition_path, "--folder-key", folder_key)
         r = uip(*create)
-        named = entities_named(name)
-        if r.returncode != 0 and not in_folder(named, folder_key):
-            fail(create, r)
+        named = wait_for_folder_entity(name, folder_key)
         if not in_folder(named, folder_key):
-            sys.exit(f"FAIL: created entity {name!r} in {folder_path!r} but it is not listed yet; rerun")
+            if r.returncode != 0:
+                fail(create, r)
+            sys.exit(f"FAIL: created entity {name!r} in {folder_path!r} but it is still not listed after "
+                     f"{READ_ATTEMPTS * READ_DELAY}s; rerun")
         print(f"OK: {'created' if r.returncode == 0 else 'another run created'} entity {name!r} in {folder_path!r}")
+    else:
+        mismatches = schema_errors(in_folder(named, folder_key)[0], folder_key, definition)
+        if mismatches:
+            sys.exit(f"FAIL: existing entity {name!r} in {folder_path!r} does not match {definition_path}: "
+                     + "; ".join(mismatches) + "; delete or fix it so setup can recreate it")
     if len(named) > 1:
         where = ", ".join(sorted(f"{e.get('Id')} in {e.get('FolderId') or 'the tenant'}" for e in named))
         sys.exit(f"FAIL: {len(named)} entities named {name!r} on the tenant ({where}); delete all but the one in "

@@ -35,11 +35,12 @@ node family. They are curated events with the object built in, so do not pass
 `object`: the registry serves them as `record-created-preview-` and
 `record-updated-preview-`. A `_V3` connector activity (object name ending
 `_V3`, e.g. `get-entity-record-by-id-preview-`) takes its entity the same way.
-The `-preview-` keys here are the published library's, built from alpha, where
-these operations are labelled "(Preview)". Staging and prod show them as GA,
-and a definition fetched from such a tenant may name them without `-preview-`:
-use the key `uip maestro registry search --connector uipath-uipath-dataservice`
-prints. See also
+The keys here are the published library's, built from alpha, where these
+operations are labelled "(Preview)" and a key without `-preview-` is the older
+V2 operation. Staging and prod show them as GA, so a definition fetched from
+such a tenant names the V3 operation without `-preview-`. Pick the operation
+whose object ends `_V3` (`registry describe` prints it as **Object**), not by
+its key. See also
 [`event-trigger.md`](event-trigger.md#tenant-discovery--check-names-it-prepare-does-it).
 
 - **Events.** The entity is plain fields in `where`; `waitForEvent` takes
@@ -76,8 +77,10 @@ prints. See also
   two-entity query: `-f primaryFolderEntityName=<ENTITY_A> -f
   secondaryFolderEntityName=<ENTITY_B>`). Without them compile refuses a record
   field as an unknown input. When several folders hold the name, `prepare` says
-  so: add `-f folderEntityName_folderKey=<FOLDER_KEY>` on that command, the only
-  place the `_folderKey` is written. It takes the folder's key, not its path:
+  so: add `-f <PICKER>_folderKey=<FOLDER_KEY>` on that command for the picker
+  that names it (`folderEntityName_folderKey`, or on the two-entity query
+  `primaryFolderEntityName_folderKey` / `secondaryFolderEntityName_folderKey`),
+  the only place the `_folderKey` is written. It takes the folder's key, not its path:
   `uip solution resources list --source remote --kind Entity --search
   <ENTITY_NAME>` prints each one's `FolderKey`.
 - **Codes.** Run what each prints, then `check` again:

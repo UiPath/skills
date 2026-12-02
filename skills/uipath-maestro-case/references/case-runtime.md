@@ -52,8 +52,10 @@ make from syntax alone. Exact signatures remain in the generated API.
     uipath-uipath-dataservice --action <OPERATION> -f
     folderEntityName=<ENTITY_NAME>` (or `-f tenantEntityName=<ENTITY_NAME>`):
     one scope's fields. When several folders hold the name, add `-f
-    folderEntityName_folderKey=<FOLDER_KEY>` on that command, the only place the
-    `_folderKey` is written. It takes the folder's key, not its path: `uip
+    <PICKER>_folderKey=<FOLDER_KEY>` on that command for the picker that names
+    it (`folderEntityName_folderKey`, or on the two-entity query
+    `primaryFolderEntityName_folderKey` / `secondaryFolderEntityName_folderKey`),
+    the only place the `_folderKey` is written. It takes the folder's key, not its path: `uip
     solution resources list --source remote --kind Entity --search
     <ENTITY_NAME>` prints each one's `FolderKey`.
   - **Two-entity query** (`query-multiple-entity-records-preview-`): pickers

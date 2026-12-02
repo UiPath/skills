@@ -56,16 +56,16 @@ initial_prompt: |
   the task take precedence over this paragraph.
 success_criteria:
   - type: command_executed
-    description: "Flow validated"
+    description: "Agent ran `uip maestro flow validate`"
     tool_name: "Bash"
     command_pattern: '(uip|\$UIP)\s+maestro\s+flow\s+validate'
     min_count: 1
     weight: 3.0
     pass_threshold: 1.0
   - type: run_command
-    description: "Trigger and activity are on the recorded folder entity through bound pickers"
+    description: "Trigger (with its registration row) and get-by-id are on the folder entity through bound pickers, and that flow passes `uip maestro flow validate`"
     command: "python3 $REFERENCE_DIR/check_trigger_activity_folder_entity.py"
-    timeout: 30
+    timeout: 180
     expected_exit_code: 0
     weight: 4.0
     pass_threshold: 1.0
