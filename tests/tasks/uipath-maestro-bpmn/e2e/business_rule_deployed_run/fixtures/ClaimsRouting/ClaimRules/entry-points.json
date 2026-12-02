@@ -1,0 +1,115 @@
+{
+  "$schema": "https://cloud.uipath.com/draft/2024-12/entry-point",
+  "$id": "entry-points.json",
+  "entryPoints": [
+    {
+      "filePath": "/Business rule.dmn",
+      "uniqueId": "180882d3-1ecd-459a-9be8-d10976769cca",
+      "type": "BusinessRules",
+      "displayName": "Decision",
+      "input": {
+        "type": "object",
+        "properties": {
+          "claimAmount": {
+            "type": "number",
+            "title": "claimAmount"
+          },
+          "policyTier": {
+            "type": "string",
+            "title": "policyTier"
+          }
+        },
+        "required": []
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "team": {
+            "type": "object",
+            "properties": {
+              "team": {
+                "type": "string"
+              }
+            }
+          },
+          "severity": {
+            "type": "object",
+            "properties": {
+              "severity": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [],
+        "x-uipath-decision-keyed": true
+      }
+    },
+    {
+      "filePath": "/Business rule.dmn#decision_team",
+      "uniqueId": "51bc7d4e-a76a-4fff-9bec-269aa0a39682",
+      "type": "BusinessRules",
+      "displayName": "Team",
+      "input": {
+        "type": "object",
+        "properties": {
+          "claimAmount": {
+            "type": "number",
+            "title": "claimAmount"
+          },
+          "policyTier": {
+            "type": "string",
+            "title": "policyTier"
+          }
+        },
+        "required": []
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "team": {
+            "type": "object",
+            "properties": {
+              "team": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [],
+        "x-uipath-decision-keyed": true
+      }
+    },
+    {
+      "filePath": "/Business rule.dmn#decision_severity",
+      "uniqueId": "af9a52d7-91ed-4a81-99da-f546a1bcd234",
+      "type": "BusinessRules",
+      "displayName": "Severity",
+      "input": {
+        "type": "object",
+        "properties": {
+          "claimAmount": {
+            "type": "number",
+            "title": "claimAmount"
+          }
+        },
+        "required": []
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "severity": {
+            "type": "object",
+            "properties": {
+              "severity": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [],
+        "x-uipath-decision-keyed": true
+      }
+    }
+  ]
+}
