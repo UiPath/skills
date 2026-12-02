@@ -82,5 +82,3 @@ deploy; `flow validate` does not look at entities.
    Data Fabric only for an entity the user explicitly wants there, or one a
    project only references.
 <!--skill-flavor:local-explicit-ask-rule:end-->
-<!--skill-flavor:flow-sdk-json-entity-node:start-->
-<!--skill-flavor:flow-sdk-json-entity-node:end-->

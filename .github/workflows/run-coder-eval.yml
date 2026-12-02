@@ -78,11 +78,6 @@ on:
       # plugin agent. Linux only: windows-tagged tasks are the desktop-RPA suite,
       # which that surface cannot run, so they are dropped with a warning. Its
       # backend picks the model, so the run is labelled `studio-web-default`.
-      #
-      # codex is the DEFAULT: it is the harness the nightly runs daily (claude runs
-      # twice a week), and codex on the cheap tier measures at pass-rate parity with
-      # claude-sonnet-5 for a fraction of the cost. An ad-hoc run should reproduce the
-      # daily driver by default, not the twice-weekly one.
       agent:
         description: 'Agent to run.'
         type: choice
@@ -272,9 +267,10 @@ jobs:
     # silently strip the Windows job's token. `contents: read` is for checkout.
     permissions:
       contents: read
-    # Disable uip CLI version-sync: a task's `uip login status` re-pins
-    # ~/.uipath/config.json to a stale line and, via nightly.yaml's shared
-    # ~/.uipath mount, downgrades the CLI for later tasks. Mirrors daily.sh.
+    # Disable uip CLI version-sync. A task's `uip login status` re-pins
+    # ~/.uipath/config.json to a stale line. In the Linux job, each Docker task
+    # gets its own /.uipath copy. Tempdir and Windows tasks still share the
+    # host ~/.uipath, so keep this setting. Mirrors daily.sh.
     env:
       UIPATH_CLI_DISABLE_VERSION_SYNC: "1"
       # The `secrets` context is NOT available in any `if:`, so the gate is
@@ -450,8 +446,8 @@ jobs:
       # ROPC bot-user auth via this repo's vendored script (mirrors the VM
       # cron's ROPC flow). Required because `uip flow debug` needs a real user
       # `sub` claim — s2s/client_credentials tokens lack one. Writes
-      # ~/.uipath/.auth which experiments/nightly.yaml mounts into each eval
-      # container.
+      # ~/.uipath/.auth. The seeded nightly copy mounts it read-only into each
+      # eval container, and each container copies it to its own /.uipath.
       - name: Mint UiPath bot token (ROPC)
         env:
           UIPATH_URL:               https://alpha.uipath.com
@@ -576,7 +572,23 @@ jobs:
           # Args appended to `coder-eval run`, ONE PER LINE, each verbatim — no
           # word splitting, no pathname expansion. That is what the delegate `-D`
           # override needs: to bash its `[...]` list is a character class.
-          args=(-e experiments/nightly.yaml)
+          # Give every task container its own copy of the uip login.
+          # nightly.yaml mounts the runner's ~/.uipath read-write into every
+          # container. When `uip` in one container saves the login, it sets
+          # /.uipath to 0700. A token refresh is a save, and `uip solution pack`
+          # refreshes every time. Containers run as root without DAC_OVERRIDE,
+          # so every later grader reads "Not logged in".
+          # This job runs a copy of nightly.yaml instead. The copy mounts the
+          # login read-only at /.uipath-host, and its first pre_run seeds a
+          # private /.uipath. smoke.yaml does the same; see
+          # tests/docker/seed-uipath-auth.sh.
+          # Do not change nightly.yaml itself. The Azure DevOps nightly
+          # (coder_eval_uipath daily.sh) rewrites this same mount line, and it
+          # exits unless it finds exactly one.
+          seeded_experiment="$RUNNER_TEMP/nightly-seeded.yaml"
+          python3 ../.github/scripts/seed-nightly-experiment.py \
+            experiments/nightly.yaml "$seeded_experiment" || exit 1
+          args=(-e "$seeded_experiment")
 
           # Tenant coordinates for live e2e graders (escalation_is.py
           # configured_target). Non-secret, read from ~/.uipath/.auth. The login
@@ -697,14 +709,18 @@ jobs:
                 echo "delegate knob: $knob=${!src}"
               fi
             done
-            # Live token channel: nightly.yaml bind-mounts ~/.uipath -> /.uipath,
-            # and the host re-reads the first READABLE path per turn — so the
+            # Live token channel. The nightly copy above mounts ~/.uipath
+            # read-only at /.uipath-host, and each container seeds its own
+            # /.uipath from it. /.uipath-host/.auth comes first because the
+            # host refresher keeps it current. /.uipath/.auth follows it
+            # within a minute (seed-uipath-auth's sync loop).
+            # The host re-reads the first READABLE path per turn — so the
             # frozen DELEGATE_AUTH_TOKEN env copy stops mattering past the ~1h
             # ROPC TTL, PROVIDED the file stays fresh: the mint step starts a silent
             # background refresher for that (masks registered from a background
             # process never reach the job log, and this repo's logs are public,
             # so it prints nothing).
-            env_lines+=("DELEGATE_AUTH_TOKEN_FILE=/.uipath/.auth:$AUTH_FILE")
+            env_lines+=("DELEGATE_AUTH_TOKEN_FILE=/.uipath-host/.auth:/.uipath/.auth:$AUTH_FILE")
             # Docker forwards only an env allowlist into the container; append
             # the delegate auth/env vars to passthrough_extra, which the single
             # -D below appends to nightly.yaml's own list (MergeField
