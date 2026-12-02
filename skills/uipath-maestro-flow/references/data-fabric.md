@@ -33,9 +33,10 @@ Data Fabric **events** (Record Created / Record Updated on an entity) are
 Integration Service connector events on `uipath-uipath-dataservice`, not this
 node family. They are curated events with the object built in, so do not pass
 `object`: the registry serves them as `record-created-preview-` and
-`record-updated-preview-`. A `_V3` connector activity (the `-preview-`
-operations, e.g. `get-entity-record-by-id-preview-`) takes its entity the same
-way. See also
+`record-updated-preview-`. A `_V3` connector activity (object name ending
+`_V3`, e.g. `get-entity-record-by-id-preview-`) takes its entity the same way.
+The `-preview-` keys are the registry's names on every environment; only alpha
+labels these operations "(Preview)", and staging and prod show them as GA. See also
 [`event-trigger.md`](event-trigger.md#tenant-discovery--check-names-it-prepare-does-it).
 
 - **Events.** The entity is plain fields in `where`; `waitForEvent` takes
