@@ -80,11 +80,16 @@ def is_specialist_test(expression: object, reads: set[str]) -> bool:
 
 def gate_problem(stage: dict, rule_stage_id: str, reads: set[str]) -> str | None:
     """Why `stage` is not entered after the rule's stage completes and only on team == Specialist."""
+    # Groups are OR'ed, so each one alone must wait for the rule's stage AND test team == Specialist.
+    def after_rule(rule: dict) -> bool:
+        return rule.get("rule") in ("selected-stage-completed", "selected-stage-exited") \
+            and rule_stage_id in selected_stage_ids(rule)
     groups = entry_groups(stage)
-    after_rule = [r for g in groups for r in g if r.get("rule") in ("selected-stage-completed", "selected-stage-exited")
-                  and rule_stage_id in selected_stage_ids(r)]
-    if not after_rule:
-        return "it is not entered after the rule's stage"
+    if not groups:
+        return "it has no entry rule"
+    early = [g for g in groups if not any(after_rule(r) for r in g)]
+    if early:
+        return f"an entry rule group does not wait for the rule stage: {early}"
     open_groups = [g for g in groups if not any(is_specialist_test(r.get("conditionExpression"), reads) for r in g)]
     if open_groups:
         return f"an entry rule admits it without team == Specialist: {open_groups}"

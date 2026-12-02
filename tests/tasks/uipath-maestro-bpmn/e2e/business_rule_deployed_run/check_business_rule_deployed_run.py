@@ -53,8 +53,24 @@ def draw(amounts: tuple[int, int], tiers: tuple[str, ...]) -> dict:
     return {"claimAmount": pick.randint(*amounts), "policyTier": pick.choice(tiers)}
 
 
-def rule_task(root: ET.Element) -> str:
-    """The id of the one v3 business rule task whose own name binding resolves to ClaimRules."""
+def resolve(task: ET.Element, bindings: dict, field: str) -> tuple[str, str | None]:
+    """(value, resourceKey) of the task's own `field` context: a BusinessRule binding, or a literal."""
+    value = next((i.attrib.get("value", "") for i in task.findall(f".//{{{UIPATH_NS}}}context/{{{UIPATH_NS}}}input")
+                  if i.attrib.get("name") == field), "")
+    if not value.startswith("=bindings."):
+        return value, None
+    binding = bindings.get(value.removeprefix("=bindings."))
+    if binding is None or (binding.attrib.get("resource"), binding.attrib.get("propertyAttribute")) != ("BusinessRule", field):
+        raise CheckFailure(f"the rule task's {field} is {value!r}, not a BusinessRule {field} binding")
+    return binding.attrib.get("default", ""), binding.attrib.get("resourceKey")
+
+
+def rule_task(root: ET.Element, folder_path: str) -> str:
+    """The id of the one v3 business rule task whose own name/folder pair resolves to the staged ClaimRules.
+
+    The staged rule is deployed with the solution into `folder_path`; the skill binds a deployed rule by
+    that folder, and `solution_folder` resolves to it at run time. Any other folder holds a different rule.
+    """
     tasks = root.findall(f".//{{{BPMN_NS}}}businessRuleTask")
     if len(tasks) != 1 or activity_type(tasks[0]) != "Orchestrator.BusinessRules":
         raise CheckFailure(f"expected one Orchestrator.BusinessRules businessRuleTask, found {len(tasks)}")
@@ -62,15 +78,20 @@ def rule_task(root: ET.Element) -> str:
     version = task.find(f".//{{{UIPATH_NS}}}type")
     if version is None or version.attrib.get("version") != "v3":
         raise CheckFailure("the rule task is not v3; an in-solution rule needs v3")
-    context = {i.attrib.get("name"): i.attrib.get("value", "")
-               for i in task.findall(f".//{{{UIPATH_NS}}}context/{{{UIPATH_NS}}}input")}
     bindings = {b.attrib.get("id"): b for b in root.iter(f"{{{UIPATH_NS}}}binding")}
-    value = context.get("name", "")
-    binding = bindings.get(value.removeprefix("=bindings.")) if value.startswith("=bindings.") else None
-    if binding is None or (binding.attrib.get("resource"), binding.attrib.get("propertyAttribute")) != ("BusinessRule", "name"):
-        raise CheckFailure(f"the rule task's name is {value!r}, not a BusinessRule name binding")
-    if binding.attrib.get("default") != RULE:
-        raise CheckFailure(f"the rule task's own binding names {binding.attrib.get('default')!r}, not {RULE}")
+    name, name_key = resolve(task, bindings, "name")
+    if name_key is None:
+        raise CheckFailure(f"the rule task's name is {name!r}, not a BusinessRule name binding")
+    if name != RULE:
+        raise CheckFailure(f"the rule task's own binding names {name!r}, not {RULE}")
+    folder, folder_key = resolve(task, bindings, "folderPath")
+    folders = {folder_path, "solution_folder"}
+    if folder not in folders:
+        raise CheckFailure(f"the rule task's folderPath is {folder!r}, not the seeded folder {folder_path!r}")
+    keys = {RULE} | {f"{f}.{RULE}" for f in folders}
+    for key in (name_key, folder_key):
+        if key is not None and key not in keys:
+            raise CheckFailure(f"the rule task's binding is keyed {key!r}, not {folder_path}.{RULE}")
     return task.attrib["id"]
 
 
@@ -80,8 +101,8 @@ def decided_team(record: object) -> object:
     return decision.get("team") if isinstance(decision, dict) else None
 
 
-def assert_team(root: ET.Element, variables: object, team: str) -> str:
-    task_id = rule_task(root)
+def assert_team(root: ET.Element, variables: object, team: str, folder_path: str) -> str:
+    task_id = rule_task(root, folder_path)
     process = root.find(f"{{{BPMN_NS}}}process")
     values = named_values(process, variables, "team")
     if not any(norm_value(v) == norm_value(team) for v in values):
@@ -108,7 +129,7 @@ def main() -> None:
             evidence = debug_evidence(instance_id, folder_key)
             require_clean_run(run_data, evidence)
             root = ET.fromstring(fetch_asset(instance_id, folder_key).encode("utf-8"))
-            task_id = assert_team(root, evidence.variables, team)
+            task_id = assert_team(root, evidence.variables, team, folder_path)
         except CheckFailure as error:
             raise SystemExit(f"FAIL: run {run} {inputs}: {error}") from error
         print(f"PASS: team={team!r}, answered by rule task {task_id}")

@@ -83,10 +83,29 @@ def test_inputs_from_variables_named_otherwise_pass(tmp_path: Path) -> None:
       ('targetRef="TMP"', 'targetRef="standard"')], "does not end at \"Specialist review\""),
     ([('name="Standard handling"', 'name="Specialist review"')], "does not end at \"Standard handling\""),
     ([('sourceRef="route" targetRef="byTeam"', 'sourceRef="route" targetRef="standard"')], "does not lead to one exclusive gateway"),
+    # Disabled fallback: no default, and the Standard flow is never taken.
+    ([(' default="Flow_byTeam_standard"', ''),
+      ('sourceRef="byTeam" targetRef="standard" />',
+       'sourceRef="byTeam" targetRef="standard"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">'
+       '=js:false</bpmn:conditionExpression></bpmn:sequenceFlow>')], "not Specialist"),
+    # The default flow with a condition is not an unconditional fallback.
+    ([('sourceRef="byTeam" targetRef="standard" />',
+       'sourceRef="byTeam" targetRef="standard"><bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">'
+       '=js:false</bpmn:conditionExpression></bpmn:sequenceFlow>')], "not Specialist"),
 ])
 def test_task_that_misses_the_request_fails(tmp_path: Path, edits: list[tuple[str, str]], message: str) -> None:
     result = run(tmp_path, edits)
     assert result.returncode != 0 and message in result.stdout, result.stdout
+
+
+@pytest.mark.parametrize("condition", ['=js:vars.team != "Specialist"', "=js:'Specialist' !== vars.team",
+                                       '=js:!(vars.team === "Specialist")'])
+def test_complement_condition_without_default_passes(tmp_path: Path, condition: str) -> None:
+    result = run(tmp_path, [(' default="Flow_byTeam_standard"', ''),
+                            ('sourceRef="byTeam" targetRef="standard" />',
+                             'sourceRef="byTeam" targetRef="standard"><bpmn:conditionExpression '
+                             f'xsi:type="bpmn:tFormalExpression">{condition}</bpmn:conditionExpression></bpmn:sequenceFlow>')])
+    assert result.returncode == 0, result.stdout
 
 
 def test_no_bpmn_fails(tmp_path: Path) -> None:

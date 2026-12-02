@@ -39,7 +39,8 @@ pre_run:
     timeout: 150
 
 post_run:
-  - command: "python3 _setup/teardown.py"
+  # The trusted copy pre_run stored beside the workspace; without it, nothing is reclaimed.
+  - command: "t=\"../.$(basename \"$PWD\").owner/teardown.py\"; if [ -f \"$t\" ]; then python3 \"$t\"; else echo 'teardown: no trusted copy; nothing reclaimed'; fi"
     timeout: 300
 
 initial_prompt: |

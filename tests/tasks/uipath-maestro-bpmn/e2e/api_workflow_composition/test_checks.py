@@ -26,6 +26,8 @@ from __future__ import annotations
 import json
 import os
 import sys
+import shutil
+import subprocess
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -926,6 +928,47 @@ class TeardownSeedOwnershipTests(unittest.TestCase):
             json.dumps({k: v for k, v in good.items() if k != "solutionName"}),
         ):
             self.assertEqual(self.teardown_calls(damaged), [], damaged)
+
+
+class TeardownTrustedCopyTests(unittest.TestCase):
+    """post_run runs pre_run's copy of teardown.py from beside the workspace, with pre_run's own seed."""
+
+    OURS = TeardownSeedOwnershipTests.SEEDS[2]
+    OTHER = {"runId": "ffee0011", "parentFolderPath": "Shared/uipath-maestro-bpmn-e2e",
+             "folderName": "rule-deploy-run-ffee0011", "solutionName": "ClaimsRoutingffee0011"}
+    FAKE_UIP = "#!/bin/sh\necho \"$*\" >> \"$UIP_LOG\"\necho '{}'\n"
+
+    def run_trusted(self, workspace_seed: dict, trusted_seed: dict | None) -> tuple[str, Path]:
+        tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, tmp, True)
+        workspace = tmp / "sandbox-1"
+        workspace.mkdir()
+        (workspace / "seed.json").write_text(json.dumps(workspace_seed), encoding="utf-8")
+        teardown.record_owner(workspace, trusted_seed or self.OURS)
+        owner = teardown.trusted_dir(workspace)
+        if trusted_seed is None:
+            (owner / teardown.OWNER_SEED).unlink()
+        bin_dir = tmp / "bin"
+        bin_dir.mkdir()
+        (bin_dir / "uip").write_text(self.FAKE_UIP)
+        (bin_dir / "uip").chmod(0o755)
+        log = tmp / "uip.log"
+        log.touch()
+        env = dict(os.environ, PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}", UIP_LOG=str(log))
+        subprocess.run([sys.executable, str(owner / "teardown.py")], cwd=workspace, env=env, check=True,
+                       capture_output=True, timeout=60)
+        return log.read_text(encoding="utf-8"), owner
+
+    def test_another_runs_valid_seed_in_the_workspace_is_ignored(self):
+        calls, owner = self.run_trusted(self.OTHER, self.OURS)
+        self.assertIn("ClaimsRoutingab12cd34", calls)
+        self.assertNotIn("ffee0011", calls)
+        self.assertFalse(owner.exists())
+
+    def test_a_trusted_copy_without_its_seed_deletes_nothing(self):
+        calls, _ = self.run_trusted(self.OURS, None)
+        self.assertNotIn("delete", calls)
+        self.assertNotIn("uninstall", calls)
 
 
 if __name__ == "__main__":

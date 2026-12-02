@@ -53,13 +53,18 @@ def test_reference_plan_passes(tmp_path: Path) -> None:
     ([('=js:vars.team === \\"Specialist\\"', '=js:vars.team !== \\"Specialist\\"')], "enters on the team being Specialist"),
     ([('=js:vars.team === \\"Specialist\\"', '=js:!(vars.team === \\"Specialist\\")')], "enters on the team being Specialist"),
     # Wrong predecessor: the gate does not wait for Triage, where the rule runs.
-    ([('"selected-stage-completed"', '"case-entered"')], "not entered after the rule's stage"),
-    ([('"Stage_Dueqsn"\n                  ]', '"Stage_Other"\n                  ]')], "not entered after the rule's stage"),
+    ([('"selected-stage-completed"', '"case-entered"')], "does not wait for the rule stage"),
+    ([('"Stage_Dueqsn"\n                  ]', '"Stage_Other"\n                  ]')], "does not wait for the rule stage"),
     # A second entry rule group with no team test admits a Standard claim.
     ([('"conditionExpression": "=js:vars.team === \\"Specialist\\""\n                }\n              ]',
        '"conditionExpression": "=js:vars.team === \\"Specialist\\""\n                }\n              ],\n'
        '              [{"rule": "selected-stage-completed", "id": "Rule_open", "selectedStageIds": ["Stage_Dueqsn"]}]')],
      "admits it without team == Specialist"),
+    # Mixed groups: a valid Triage-completed group, plus a case-entered group with the same equality.
+    ([('"conditionExpression": "=js:vars.team === \\"Specialist\\""\n                }\n              ]',
+       '"conditionExpression": "=js:vars.team === \\"Specialist\\""\n                }\n              ],\n'
+       '              [{"rule": "case-entered", "id": "Rule_early", "conditionExpression": "=js:vars.team === \\"Specialist\\""}]')],
+     "does not wait for the rule stage"),
     ([('"version": "v3"', '"version": "v2"')], "needs v3"),
     ([('"value": "=vars.policyTier"', '"value": "Gold"')], "input policyTier"),
 ])
@@ -81,3 +86,20 @@ def test_edited_rule_fails(tmp_path: Path) -> None:
 def test_no_plan_fails(tmp_path: Path) -> None:
     result = run(tmp_path, plan=False)
     assert result.returncode != 0, result.stdout
+
+
+def test_claimrules_dmn_twins_are_identical() -> None:
+    """The BPMN deployed-run task stages the same ClaimRules policy; the two copies must not drift.
+
+    Same guard as tests/tasks/uipath-planner/_shared/test_shared_twins.py: each solution keeps its
+    own project metadata, but a policy change lands in both DMN copies or the duplication is collapsed.
+    """
+    tasks = HERE.resolve().parents[2]
+    case_copy = HERE / "fixtures" / "ClaimsTriage" / "ClaimRules" / "Business rule.dmn"
+    bpmn_copy = (tasks / "uipath-maestro-bpmn" / "e2e" / "business_rule_deployed_run" / "fixtures"
+                 / "ClaimsRouting" / "ClaimRules" / "Business rule.dmn")
+    assert bpmn_copy.is_file(), f"missing twin: {bpmn_copy}"
+    assert case_copy.read_bytes() == bpmn_copy.read_bytes(), (
+        "ClaimRules `Business rule.dmn` twins have drifted: apply the change to BOTH copies "
+        f"({case_copy.parent} and {bpmn_copy.parent})"
+    )

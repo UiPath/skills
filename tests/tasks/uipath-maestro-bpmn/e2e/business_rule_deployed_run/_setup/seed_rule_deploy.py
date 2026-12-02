@@ -64,4 +64,9 @@ seed = {
     "solutionName": solution_name,
 }
 Path("seed.json").write_text(json.dumps(seed, indent=2) + "\n", encoding="utf-8")
+# The cleanup targets and the teardown that post_run runs live outside the agent's workspace.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from teardown import record_owner  # noqa: E402
+
+record_owner(Path.cwd(), seed)
 print(json.dumps(seed))

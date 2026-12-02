@@ -19,7 +19,8 @@ import pytest
 
 HERE = Path(__file__).resolve().parent
 BPMN = (HERE.parent.parent / "_shared" / "testdata" / "business_rule_task" / "ClaimIntake" / "ClaimIntake.bpmn").read_text()
-BPMN = BPMN.replace("ClaimRouting", "ClaimRules")
+FOLDER = "Shared/uipath-maestro-bpmn-e2e/rule-deploy-run-ab12cd34"
+BPMN = BPMN.replace("ClaimRouting", "ClaimRules").replace("Shared", FOLDER)
 
 
 def _load(name: str, path: Path):
@@ -40,7 +41,22 @@ VARIABLES = {"Variables": [{
 
 
 def check(bpmn: str = BPMN, variables: dict = VARIABLES, team: str = "Fast track") -> str:
-    return grader.assert_team(ET.fromstring(bpmn.encode("utf-8")), variables, team)
+    return grader.assert_team(ET.fromstring(bpmn.encode("utf-8")), variables, team, FOLDER)
+
+
+def test_a_same_named_rule_in_another_folder_fails() -> None:
+    with pytest.raises(grader.CheckFailure, match="not the seeded folder"):
+        check(BPMN.replace(f'default="{FOLDER}"', 'default="OtherFolder"'))
+
+
+def test_a_binding_keyed_to_another_folder_fails() -> None:
+    with pytest.raises(grader.CheckFailure, match="keyed 'OtherFolder.ClaimRules'"):
+        check(BPMN.replace(f'resourceKey="{FOLDER}.ClaimRules"', 'resourceKey="OtherFolder.ClaimRules"'))
+
+
+def test_solution_folder_literal_passes() -> None:
+    bpmn = BPMN.replace('value="=bindings.route_folderPath"', 'value="solution_folder"')
+    assert check(bpmn) == "route"
 
 
 def test_the_rule_answering_the_team_passes() -> None:
