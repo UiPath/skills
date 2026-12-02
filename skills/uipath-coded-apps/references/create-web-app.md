@@ -260,6 +260,43 @@ If the build fails, parse the error, fix the offending file (most likely the tem
 
 ---
 
+<!--skill-flavor:open-preview-step:start-->
+## Step 6 — Open the Preview
+
+As the last step, once the app the user asked for is in place and before your final report, open its preview with the script in **Run Locally** below, and tell the user what its table says. If the table sends you to the dev server, don't start one the user didn't ask for: give them the two lines that run it instead.
+
+<!--skill-flavor:open-preview-step:end-->
+## Run Locally
+
+<!--skill-flavor:editor-preview:start-->
+When the user asks to preview or run the app, and when you finish building it, try the editor's preview first. A public (no sign-in) app is the exception: run it as [public-coded-app.md § Run locally](public-coded-app.md#run-locally) says. Pass the absolute path of the folder with the app's `package.json` (in a solution, the project's `source` folder):
+
+```bash
+node "<skill-dir>/scripts/uipath-apps-preview.mjs" "<absolute app folder>"
+```
+
+It prints one line:
+
+| Output | Do this |
+|---|---|
+| `OPENING` or `SHOWN` | Tell the user the preview is opening in UiPath Apps, in an editor tab named `Preview: <app name>`. It may ask them to sign in, and **Point & edit** in its toolbar lets them point at anything in the app and describe a change. Don't run `npm run dev` or open a browser. The editor runs the dev server and reloads the preview as files change, so later edits need no new request; never stop or restart it yourself. If it has to restart (after a `uipath.json` change, say), ask the user to close the preview tab, then run the script again. |
+| `REFUSED not_signed_in` | Ask the user to sign in (to UiPath Apps in VS Code, to Studio in Studio Desktop), then run the script again. |
+| `REFUSED busy` | The editor is busy with another preview or a deploy. Run the script again in a few seconds; if it is still busy, tell the user. |
+| `REFUSED port_in_use` | Something already serves the app's port, usually a dev server started earlier. Stop it if you started it, else ask the user to stop theirs; then run the script again. |
+| `NO_REPLY` | UiPath Apps got the request but didn't answer in time, and may still be opening the preview. Don't run `npm run dev`: a second dev server would take another port, where sign-in fails. Tell the user to look for an editor tab named `Preview: <app name>`; if none opens, they can run `npm run dev` in the app folder themselves. |
+| `REFUSED no_app`, `NOT_AVAILABLE`, any other output, or an error | Run the dev server below. If your shell can't keep a process running (no background commands, as in UiPath Autopilot), give the user two lines to run in their own terminal instead: `cd "<absolute app folder>"` and `npm run dev`. |
+
+<!--skill-flavor:editor-preview:end-->
+```bash
+npm run dev
+```
+
+Open `http://localhost:5173`. An app with sign-in signs in automatically: it redirects to UiPath on load and returns to the app — with no prompt when the browser already has a UiPath session. It never shows a sign-in screen on load; one appears only after `Sign out` or a failed sign-in. An app built without sign-in opens on its content.
+
+If login fails, see [debug.md](debug.md).
+
+---
+
 ## SDK Setup
 
 An app built without sign-in (its `src/App.tsx` has no `AuthProvider`) needs [Adding Sign-In Later](#adding-sign-in-later) first.
@@ -335,18 +372,6 @@ An app built without sign-in gets it when a later request needs a UiPath service
 ## Router Base Path (optional)
 
 If the app uses a client-side router (React Router, Vue Router), see the **Optional: Router base path** section of [../assets/templates/web-app-template.md](../assets/templates/web-app-template.md) for `getAppBase()` patterns covering React Router v5/v6 and Vue Router.
-
----
-
-## Run Locally
-
-```bash
-npm run dev
-```
-
-Open `http://localhost:5173`. An app with sign-in signs in automatically: it redirects to UiPath on load and returns to the app — with no prompt when the browser already has a UiPath session. It never shows a sign-in screen on load; one appears only after `Sign out` or a failed sign-in. An app built without sign-in opens on its content.
-
-If login fails, see [debug.md](debug.md).
 
 ---
 
