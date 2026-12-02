@@ -20,6 +20,8 @@ Each step depends on the previous one:
 - **Publish** needs the `.nupkg` file (from pack)
 - **Deploy** needs the app registration (from publish)
 
+Before publishing or deploying, show the user the summary in Critical Rule 26 of [SKILL.md](../SKILL.md) and wait for a yes. One summary covers a publish and the deploy that follows it.
+
 ## Pack
 
 Package the app build output into a `.nupkg` file with UiPath metadata.
@@ -71,6 +73,8 @@ The `.nupkg` includes auto-generated UiPath metadata files:
 ### OAuth Client ID
 
 `pack` **copies `uipath.json` verbatim** into the package — it does **not** create, mint, or modify the OAuth client ID. The `clientId` is set once at **scaffold time** (from the External Application) and carried through unchanged by every pack. `uipath.json` is the single source of truth — ensure its `clientId` is correct before packing.
+
+An app that calls no UiPath service has a blank `clientId`. It packs and publishes as it is. Where the org allows a blank client, `deploy` prints `No OAuth client could be resolved for this app`, which is expected for it. Many orgs refuse it with `clientId not found` instead: choose a client as [create-web-app.md](create-web-app.md) Step 4.2 says, run the same deploy command again with `--client-id <id>` added (it overrides the package's client, so no rebuild or new version is needed), and set it in `uipath.json` so the next pack carries it. Creating a client needs at least one scope: for an app that calls no UiPath service, tell the user and ask which scope to grant.
 
 ### Dry Run
 
@@ -153,6 +157,19 @@ After publish, `.uipath/app.config.json` stores the registration:
 ```
 
 This file is consumed by `deploy` to resolve the app name automatically. **Do not delete `.uipath/` between publish and deploy.**
+
+### New App or Update
+
+An app is **the same app** (its re-publish bumps the version, and its deploy upgrades it) when the request asks to update or redeploy an existing app, or when `.uipath/app.config.json` in its folder names it. Anything else is **a new app**. Before a new app's first publish, check that its name is free across the org:
+
+```bash
+uip codedapp validate --path-name <name> --output json
+```
+
+- `Data.Available` is `true`: publish under that name.
+- `false`: another app holds it, and `Data.OccupiedBy` gives its `Title`, `DateDeployed` and `DeploymentFolder`. A matching name says nothing about whose app it is, so ask the user whether to update that app (it is then the same app) or to publish this one as `<name>-2`. With no user to ask, use `<name>-2`. Pack, publish and deploy under the chosen name.
+
+Never bump a new app's version to get past `already exists`: that adds a version to another app's package, and its deploy would upgrade that app.
 
 ### Multiple Packages
 
@@ -427,7 +444,7 @@ Never run these to get past a refusal, even when the `Instructions` name them: a
 | Problem | Cause | Solution |
 |---------|-------|----------|
 | `No packages found` | Missing `.nupkg` | Run `uip codedapp pack` first |
-| `Published app with package name '<name>' and version '<version>' already exists` (HTTP 400 on publish) | That name+version is already published — the upload step succeeds (`Package already exists … proceeding`), then **registration** rejects the duplicate | Bump `--version` and re-publish |
+| `Published app with package name '<name>' and version '<version>' already exists` (HTTP 400 on publish) | That name+version is already published — the upload step succeeds (`Package already exists … proceeding`), then **registration** rejects the duplicate | The same app: bump `--version` and re-publish. A new app: the name is another app's; see [New App or Update](#new-app-or-update), never bump |
 | `App not found` on deploy | App genuinely not published | Run `uip codedapp publish` first |
 | `has not been published yet` / `still being indexed` right after a successful publish | Catalog **indexing lag** — not a missing package | CLI auto-retries ~15s (1/2/4/8s backoff). If it still fails, **wait a few seconds and rerun `deploy`**. If you passed `-v <version>`, drop it — deploy defaults to Latest. |
 | `Folder key required` / deploy hangs on prompt | No folder named on the deploy call | Re-run with `--folder-path "<FOLDER_PATH>"`, or `--folder-key <key>` when you hold the GUID (or the `UIPATH_FOLDER_KEY=<key>` env-var prefix). |
