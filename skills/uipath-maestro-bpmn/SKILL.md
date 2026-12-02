@@ -199,7 +199,7 @@ Connector checks read the connector library and prepared overlay, reporting miss
 ## Operating a process
 
 <!--skill-flavor:operating:start-->
-Refresh package metadata, pack, upload to Studio Web (the meaning of "publish" unless Orchestrator is named), debug a real run, run a deployed process, inspect a job, and drive an instance lifecycle. All require `uip login`; run `uip maestro bpmn refresh <project-path>` before every cloud action. `bpmn debug` is a REAL run, not validation. Every mutation needs the user's decision for that action, except Studio Web upload of a project created this run, authorized by a build/draft request. Read **[`references/operate.md`](references/operate.md)**.
+Refresh package metadata, pack, upload to Studio Web, publish to an Orchestrator feed (the meaning of "publish"), debug a real run, run a deployed process, inspect a job, and drive an instance lifecycle. All require `uip login`; run `uip maestro bpmn refresh <project-path>` before every cloud action. `bpmn debug` is a REAL run, not validation. Every mutation needs the user's decision for that action, except Studio Web upload of a project created this run, authorized by a build/draft request. Read **[`references/operate.md`](references/operate.md)**.
 <!--skill-flavor:operating:end-->
 
 ## Evaluating a process

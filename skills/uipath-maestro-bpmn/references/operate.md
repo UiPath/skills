@@ -24,9 +24,13 @@ Two Studio Web uploads are the exceptions, as [Studio Web upload](#studio-web-up
 ## Pre-flight, before any cloud action
 
 <!--skill-flavor:preflight-target:start-->
-1. Confirm the target: package only, Studio Web upload, or Orchestrator
-   deployment. **"Publish" means Studio Web upload** unless the user names
-   Orchestrator.
+1. Confirm the target: package only, Studio Web upload, Orchestrator publish,
+   or Orchestrator deployment. **"Publish" means Orchestrator**: pack the
+   solution and publish the package to a feed
+   ([Orchestrator deployment](#orchestrator-deployment)); deploy into a folder
+   only when asked. Upload to Studio Web only when the user says upload or sync,
+   or names Studio Web as the destination ("publish it to Studio Web"); never
+   report an upload as publishing.
 <!--skill-flavor:preflight-target:end-->
 2. Confirm the `.bpmn` passes `uip maestro bpmn validate` (no `MISSING_DI_SHAPE` or `MISSING_DI_EDGE`),
    and that every connector node has been through the
@@ -142,8 +146,9 @@ Decompile after the copy, not before: the source's first line records the file i
 
 ## Orchestrator deployment
 
-Only when the user explicitly asks for a deployed process.
-Confirm the package identity, the target folder and the feed first.
+Run this when the user says publish or asks for a deployed process.
+Confirm the package identity and the feed first: the tenant feed unless the user names one (`--feed <name-or-key>` or `--personal-workspace` on `uip solution publish`).
+Publishing does not deploy; confirm the target folder only when the user asks for a deployed process.
 A project with no solution needs one first; see [Studio Web upload](#studio-web-upload).
 
 ```bash
@@ -304,7 +309,7 @@ When the action reveals a modeling or binding problem, the fix is in the
 - **Never debug or run without the user's explicit consent for that run.**
 - **Never reuse a previous run's inputs silently.** Confirm the input set for each run, and redact secrets from the summary.
 <!--skill-flavor:publish-default:start-->
-- **Never deploy to Orchestrator because the user said "publish".** Studio Web upload is the default.
+- **Never upload to Studio Web because the user said "publish".** Publish packs the solution and puts the package in a feed; it does not deploy into a folder unless asked.
 <!--skill-flavor:publish-default:end-->
 - **Never upload an executable process with unresolved Integration Service enrichment.**
 - **Never fix a packaging error by editing the generated JSON.** Fix the source, rebuild it through the validation loop, `refresh`.
