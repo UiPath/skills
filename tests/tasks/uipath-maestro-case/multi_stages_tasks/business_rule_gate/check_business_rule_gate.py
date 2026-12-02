@@ -77,7 +77,8 @@ def case_scopes(plan: dict, task: dict) -> tuple[dict, list[dict]]:
     """`vars` at case start (declared defaults) and after the rule task, per claim.
 
     The claim's values go into the variables the task's inputs read (`=vars.<id or name>`), by id;
-    then each variable is also keyed by name, so a condition reading either resolves.
+    the task's output rows then run in order. Each variable is also keyed by name, so a condition
+    reading either resolves.
     """
     declared = [v for group in get_variables(plan).values() for v in group or [] if v.get("id")]
     names = {str(v["id"]): str(v.get("name") or v["id"]) for v in declared}
@@ -95,16 +96,18 @@ def case_scopes(plan: dict, task: dict) -> tuple[dict, list[dict]]:
     ids = {**{n: i for i, n in names.items()}, **{i: i for i in names}}
     fed = {str(i.get("name")): ids.get(bare(i.get("value")).removeprefix("vars."))
            for i in (task.get("data") or {}).get("inputs") or []}
-    rows = [(str(o.get("var")), expression(o.get("source")), o.get("source"))
-            for o in (task.get("data") or {}).get("outputs") or [] if o.get("var")]
-    values = iter(js_eval([(js, {**result, "Error": None}) for _, result in CLAIMS for _, js, _ in rows if js is not None]))
-    after = []
-    for inputs, _ in CLAIMS:
-        scope = {**start, **{fed[k]: v for k, v in inputs.items() if fed.get(k)}}
-        for var, js, literal in rows:
-            outcome = next(values) if js is not None else {"value": literal}
-            scope[var] = outcome.get("value")
-        after.append(keyed(scope))
+    # Output rows run in order; each reads the result and the `vars` earlier rows wrote.
+    after = [keyed({**start, **{fed[k]: v for k, v in inputs.items() if fed.get(k)}}) for inputs, _ in CLAIMS]
+    for row in (task.get("data") or {}).get("outputs") or []:
+        var, js = str(row.get("var") or ""), expression(row.get("source"))
+        if not var:
+            continue
+        # Rows read the result's fields; only the bare `=result` row reads the whole result.
+        answers = js_eval([(js, {**result, "Error": None, "vars": scope, **({"result": result} if js == "result" else {})})
+                           for (_, result), scope in zip(CLAIMS, after)]) if js is not None else []
+        for i, scope in enumerate(after):
+            scope[var] = answers[i].get("value") if js is not None else row.get("source")
+            after[i] = keyed(scope)
     return keyed(start), after
 
 

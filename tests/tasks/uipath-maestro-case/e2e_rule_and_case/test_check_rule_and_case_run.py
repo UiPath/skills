@@ -55,6 +55,27 @@ def test_a_literal_default_fails() -> None:
         run_check(plan)
 
 
+def _insert_before(plan: dict, var: str, row: dict) -> dict:
+    outputs = _rule_task(plan)["data"]["outputs"]
+    outputs.insert(next(i for i, o in enumerate(outputs) if o.get("var") == var), row)
+    return plan
+
+
+@pytest.mark.parametrize("read", ["=js:vars.rawSeverity.severity", "=vars.vgzFT7sWr.severity.severity"])
+def test_a_row_reading_an_earlier_row_of_the_task_passes(read: str) -> None:
+    # Outputs run in order: an earlier row stores the decision (or the whole `=result`), a later one reads it.
+    plan = _insert_before(copy.deepcopy(PLAN), "severity", {"var": "rawSeverity", "source": "=severity"})
+    assert run_check(_set(plan, "outputs", "severity", read)) == "Classify Claim"
+
+
+def test_a_row_reading_a_later_row_of_the_task_fails() -> None:
+    # Order matters: read before it is written, rawSeverity is still unset.
+    plan = _set(copy.deepcopy(PLAN), "outputs", "severity", "=js:vars.rawSeverity?.severity")
+    _rule_task(plan)["data"]["outputs"].append({"var": "rawSeverity", "source": "=severity"})
+    with pytest.raises(SystemExit, match="severity is None after"):
+        run_check(plan)
+
+
 def test_a_later_task_overwriting_the_variable_fails() -> None:
     # The rule task maps severity from the team decision; another task then writes the literal High.
     plan = _set(copy.deepcopy(PLAN), "outputs", "severity", "=team.team")
@@ -79,9 +100,12 @@ def test_an_input_not_mapped_from_its_case_variable_fails(name: str, value: str)
 
 @pytest.mark.parametrize("source, message", [
     ('="Specialist"', "whatever the rule answers"), ("='Specialist'", "whatever the rule answers"),
-    ("=vars.team", "team is written by '=vars.team'"), ("Specialist", "team is written by 'Specialist'"),
-    ("=severity.severity", "team is written by '=severity.severity'"),
-    ("=vgzFT7sWr.team.team", "team is written by")])
+    ("=vars.team", "team is None after"), ("Specialist", "whatever the rule answers"),
+    ("=severity.severity", "team is 'High' after"),
+    # vgzFT7sWr holds `=result`, but outside `vars` the name reads nothing.
+    ("=vgzFT7sWr.team.team", "team is None after"),
+    # Only the bare `=result` row reads the whole result.
+    ("=result.team.team", "team is None after")])
 def test_an_output_from_the_wrong_source_fails(source: str, message: str) -> None:
     with pytest.raises(SystemExit, match=message):
         run_check(_set(copy.deepcopy(PLAN), "outputs", "team", source))
@@ -104,7 +128,7 @@ def test_a_mixed_case_decision_name_passes() -> None:
 
 def test_a_whole_decision_source_fails() -> None:
     # `=severity` is the decision object {severity: High}, not the answer High.
-    with pytest.raises(SystemExit, match="severity is written by '=severity'"):
+    with pytest.raises(SystemExit, match="severity is {'severity': 'High'} after the rule task"):
         run_check(_set(copy.deepcopy(PLAN), "outputs", "severity", "=severity"))
 
 
@@ -112,7 +136,7 @@ def test_a_variable_the_run_left_wrong_fails() -> None:
     variables_all = copy.deepcopy(EVIDENCE["variables_all"])
     next(b for b in variables_all["Data"]["Variables"] if b["ParentElementId"] is None)["Globals"]["severity"] = {
         "severity": "High"}
-    with pytest.raises(SystemExit, match="severity is .* after the run.*written by"):
+    with pytest.raises(SystemExit, match="severity is .* after the run, expected 'High'"):
         run_check(_set(copy.deepcopy(PLAN), "outputs", "severity", "=severity"), variables_all)
 
 
@@ -126,7 +150,7 @@ def test_a_rule_task_that_did_not_answer_fails() -> None:
         for element in block.get("Elements") or []:
             if element["ElementId"] == RULE_TASK:
                 element["Outputs"]["team"] = {"team": "Standard"}
-    with pytest.raises(SystemExit, match="team is written by '=team.team', which gives 'Standard'"):
+    with pytest.raises(SystemExit, match="team is 'Standard' after the rule task's outputs run"):
         run_check(variables_all=variables_all)
 
 
@@ -228,4 +252,4 @@ def test_two_decisions_sharing_a_column_name_pass(tmp_path: Path) -> None:
 
 def test_swapped_decisions_fail(tmp_path: Path) -> None:
     result = run_rule_mode(tmp_path, POLICY, plan=_mapped("=Team.value", "=Severity.value"), shape=SHARED_COLUMN)
-    assert result.returncode != 0 and "severity is written by '=Team.value'" in result.stdout, result.stdout
+    assert result.returncode != 0 and "severity is 'Fast track' after" in result.stdout, result.stdout

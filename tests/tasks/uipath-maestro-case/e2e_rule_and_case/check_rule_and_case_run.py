@@ -9,12 +9,13 @@ with claimAmount 15000 and policyTier Gold when none are given, which is what a 
 from the case variables claimAmount and policyTier, completed with 15000 and Gold; its own run
 Outputs answer High and Specialist; and after the run the case variables severity and team hold them.
 The prompt fixes only the case variable names, so the rule's decision and column names are the agent's.
-Provenance is evaluated, not pattern-matched: each output row that writes severity or team is run with
-node against the task's decision-keyed run Outputs and must give the expected value, and against a
-result with other values must not (a literal or a `vars` read gives the same answer either way); no
-other task writes either variable. `rule`: the rules engine is asked for four more claims, and the same
-rows, evaluated against its decision-keyed result, must give the policy's severity and team, so a rule
-that answers High and Specialist for everything fails.
+Provenance is simulated, not pattern-matched: the task's output rows run in order with node (each reads
+the decision-keyed result and the `vars` earlier rows wrote, then writes its `var`), against the task's
+run Outputs; severity and team must end with the expected answer, and must not when the rows run against
+a result with other values (so a literal or an unrelated `vars` read fails); no other task writes
+either variable. `rule`: the rules engine is asked for four more claims, and the same rows, run against
+its decision-keyed result, must give the policy's severity and team, so a rule that answers High and
+Specialist for everything fails.
 """
 
 from __future__ import annotations
@@ -69,26 +70,24 @@ def declared(plan: dict, name: str) -> list[dict]:
     return [v for group in get_variables(plan).values() for v in group or [] if str(v.get("name")) == name]
 
 
-def result_rows(plan: dict, task: dict) -> dict[str, list[str]]:
-    """For severity and team: the sources of the rule task's rows that write it. Fails when the case
+def written_ids(plan: dict, task: dict) -> dict[str, set[str]]:
+    """For severity and team: the variable ids the rule task's rows may write. Fails when the case
     declares it with the answer as a default, no row of the rule task writes it, or another task does."""
-    rows: dict[str, list[str]] = {}
+    ids: dict[str, set[str]] = {}
     for name in EXPECTED:
         variables = declared(plan, name)
         if not variables:
             fail(f"the case declares no variable {name}")
         if any(str(v.get("default") or "") == EXPECTED[name] for v in variables):
             fail(f"the case variable {name} defaults to {EXPECTED[name]!r}; it must come from the rule")
-        ids = {str(v.get("id")) for v in variables}
-        rows[name] = [str(o.get("source")) for o in (task.get("data") or {}).get("outputs") or []
-                      if str(o.get("var")) in ids]
-        if not rows[name]:
+        ids[name] = {str(v.get("id")) for v in variables} | {name}
+        if not any(str(o.get("var")) in ids[name] for o in (task.get("data") or {}).get("outputs") or []):
             fail(f"no output of the rule task writes {name}")
         others = [str(t.get("displayName") or t.get("id")) for t in iter_tasks(plan) if t is not task
-                  and any(str(o.get("var")) in ids for o in (t.get("data") or {}).get("outputs") or [])]
+                  and any(str(o.get("var")) in ids[name] for o in (t.get("data") or {}).get("outputs") or [])]
         if others:
             fail(f"{name} is also written by {others}; only the rule task may set it")
-    return rows
+    return ids
 
 
 def unrelated(result: object, path: str = "") -> object:
@@ -98,18 +97,51 @@ def unrelated(result: object, path: str = "") -> object:
     return f"<not the rule's answer{path}>"
 
 
-def check_rows(rows: dict[str, list[str]], results: list[tuple[str, object, dict]]) -> None:
-    """Each row, evaluated against each (label, result, expected), gives the expected value."""
-    def scope(result: object) -> dict:
-        return {**(result if isinstance(result, dict) else {}), "result": result, "Error": None}
-    items = [(label, name, source, result, expected[name]) for label, result, expected in results
-             for name, sources in rows.items() for source in sources if name in expected]
-    answers = iter(js_eval([(expression(source) or "null", scope(result)) for *_, source, result, _ in items]))
-    for label, name, source, result, value in items:
-        got = next(answers)
-        if expression(source) is None or got.get("value") != value:
-            fail(f"{name} is written by {source!r}, which gives {got.get('value', got.get('error'))!r} {label}, "
-                 f"not {value!r}; result: {json.dumps(result)[:400]}")
+def simulate(plan: dict, task: dict, results: list[object]) -> list[dict]:
+    """`vars` after the rule task's output rows, once per result.
+
+    Rows run in order, each reading the result's fields, `Error` and the current `vars`
+    (so a row may read what an earlier row of this task wrote), and writing its `var`.
+    """
+    declared_vars = [v for g in get_variables(plan).values() for v in g or [] if v.get("id")]
+    alias = {str(v["id"]): str(v.get("name") or v["id"]) for v in declared_vars}
+    alias.update({n: i for i, n in list(alias.items())})
+    start = {str(v["id"]): v.get("default") for v in declared_vars}
+    start.update({alias.get(k, k): v for k, v in DEFAULTS.items()})
+    states = [dict(start) for _ in results]
+    for row in (task.get("data") or {}).get("outputs") or []:
+        var, js = str(row.get("var") or ""), expression(row.get("source"))
+        if not var:
+            continue
+        # Rows read the result's fields; only the bare `=result` row reads the whole result
+        # (`=result.<decision>.<column>` fails case validate with VARIABLE_DOES_NOT_EXIST).
+        answers = js_eval([(js, {**(r if isinstance(r, dict) else {}), "Error": None, "vars": st,
+                                 **({"result": r} if js.strip() == "result" else {})})
+                           for r, st in zip(results, states)]) if js is not None else []
+        for i, state in enumerate(states):
+            value = answers[i].get("value") if js is not None else row.get("source")
+            state[var] = value
+            if var in alias:
+                state[alias[var]] = value
+    return states
+
+
+def check_writes(plan: dict, task: dict, scenarios: list[tuple[str, object, dict]]) -> None:
+    """For each (label, result, expected): severity and team hold the expected answer after the rule
+    task's rows run against `result`, and not when they run against an unrelated result."""
+    ids = written_ids(plan, task)
+    results = [r for _, r, _ in scenarios]
+    after, control = simulate(plan, task, results), simulate(plan, task, [unrelated(r) for r in results])
+    sources = [(o.get("var"), o.get("source")) for o in (task.get("data") or {}).get("outputs") or []]
+    for (label, result, expected), state, other in zip(scenarios, after, control):
+        for name, value in expected.items():
+            got = next((state[i] for i in ids[name] if i in state), None)
+            if got != value:
+                fail(f"{name} is {got!r} after the rule task's outputs run {label}, not {value!r}; "
+                     f"rows (var, source): {sources}; result: {json.dumps(result)[:400]}")
+            if next((other[i] for i in ids[name] if i in other), None) == value:
+                fail(f"{name} is {value!r} whatever the rule answers; it must come from the rule's result; "
+                     f"rows (var, source): {sources}")
 
 
 def check_input_mapping(plan: dict, task: dict) -> None:
@@ -140,20 +172,11 @@ def check_run(plan: dict, payload: dict, evidence: RunEvidence) -> str:
         if value not in list(leaf_values(inputs, field)):
             fail(f"the rule task ran with {field}={list(leaf_values(inputs, field)) or 'unset'}, expected {value!r}; "
                  f"inputs: {text_of(inputs)[:400]}")
-    rows = result_rows(plan, task)
     for name, value in EXPECTED.items():
         if evidence.value(name) != value:
             fail(f"{name} is {evidence.value(name)!r} after the run, expected {value!r} for {DEFAULTS}; "
-                 f"written by {rows[name]}; the rule task's run outputs: {text_of(outputs)[:400]}")
-    check_rows(rows, [("from the rule task's run outputs", outputs, EXPECTED)])
-    marked = unrelated(outputs)
-    answers = iter(js_eval([(expression(s) or "null", {**marked, "result": marked, "Error": None})
-                            for sources in rows.values() for s in sources]))
-    for name, sources in rows.items():
-        for source in sources:
-            if next(answers).get("value") == EXPECTED[name]:
-                fail(f"{name} is written by {source!r}, which gives {EXPECTED[name]!r} whatever the rule "
-                     f"answers; it must read the rule's result")
+                 f"the rule task's run outputs: {text_of(outputs)[:400]}")
+    check_writes(plan, task, [("on its run outputs", outputs, EXPECTED)])
     return str(task.get("displayName"))
 
 
@@ -194,10 +217,9 @@ def engine_result(project: Path, inputs: dict) -> dict:
 
 def check_rule() -> None:
     plan = read_caseplan()
-    rows = result_rows(plan, rule_task(plan))
     project = rule_project()
-    check_rows(rows, [(f"from {RULE}'s answer for {inputs}", engine_result(project, inputs), expected)
-                      for inputs, expected in ENGINE_CASES])
+    check_writes(plan, rule_task(plan), [(f"on {RULE}'s answer for {inputs}", engine_result(project, inputs), expected)
+                                         for inputs, expected in ENGINE_CASES])
 
 
 def main(mode: str) -> None:

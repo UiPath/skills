@@ -119,3 +119,9 @@ def test_inputs_read_by_an_id_that_differs_from_the_name_pass(tmp_path: Path) ->
                             ('"value": "=vars.claimAmount"', '"value": "=vars.vAmount"'),
                             ('=js:vars.team === \\"Specialist\\"', '=js:vars.team === \\"Specialist\\" && vars.vAmount >= 10000')])
     assert result.returncode == 0, result.stdout
+
+
+def test_an_output_reading_an_earlier_output_passes(tmp_path: Path) -> None:
+    # Outputs run in order: the whole `=result` row first, then team read from it through vars.
+    result = run(tmp_path, [('"source": "=team.team"', '"source": "=js:vars.vgzFT7sWr.team.team"')])
+    assert result.returncode == 0, result.stdout
