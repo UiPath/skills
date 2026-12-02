@@ -60,7 +60,7 @@ Use `--folder-key` instead of `--folder-path` when that is the known identity. T
 
 ## Data Fabric entities
 
-Entities signature: `{ description?, items: [{ name, folder?, inputs? }], name? }`. One entity set per agent, at most 5 entities.
+Entities signature: `{ description?, items: [{ name, folder?, inputs? }], name?, label?, referenceKey? }`. One entity set per agent, at most 5 entities.
 
 ```ts
 entities: {
@@ -79,14 +79,15 @@ uip maestro registry prepare --entity Ticket --folder-path Shared --output json
 
 - Omit `folder` for an entity the solution authors (`uip df entities create <Name> --local`) or a tenant-level one. Without `--folder-path`, `prepare` searches every folder and records the entity only when exactly one matches.
 - `RESOURCE_UNRESOLVED`: no recorded row, or one older than 24 hours. Run the `prepare` command the message prints.
-- `FLOW_AGENT_ENTITY_ROW_INCOMPLETE`: the row predates `prepare` recording the entity type. Run `prepare` again.
-- A federated entity (one that reads an external source) needs a value for each required input, or compile refuses with `FLOW_AGENT_ENTITY_INPUT_MISSING` naming them: `inputs: { account_id: '42' }` for a literal, `inputs: { account_id: '{{accountId}}' }` for an agent argument. `FLOW_AGENT_ENTITY_INPUT_UNKNOWN` means the entity does not take that input.
+- `FLOW_AGENT_ENTITY_ROW_INCOMPLETE`: the row has no entity type, because it predates `prepare` recording one or `prepare` warned that it could not read the entity. Run `prepare` again.
+- A federated entity (one that reads an external source) needs a value for each required input, or compile refuses with `FLOW_AGENT_ENTITY_INPUT_MISSING` naming them. A string is literal text, sent as written: `inputs: { account_id: '42' }`. A flow reference binds an agent input, which compile declares for you: `inputs: { account_id: input('accountId') }`. `FLOW_AGENT_ENTITY_INPUT_UNKNOWN` means the entity does not take that input. `FLOW_AGENT_ENTITY_INPUT_VARIABLE` means the reference is not a single one (compute the value in a script step and reference that), or the agent is a voice or conversational agent, which takes literal text only.
 - Related entities are not added for you. List each entity the agent should reach; `uip df entities get <id> --output json` shows an entity's Relationship fields.
-- `FLOW_AGENT_ENTITIES_TOO_MANY` (more than 5), `FLOW_AGENT_ENTITIES_EMPTY` (no item) and `FLOW_AGENT_ENTITY_DUPLICATE` are refused at compile.
+- `FLOW_AGENT_ENTITIES_TOO_MANY` (more than 5) and `FLOW_AGENT_ENTITY_DUPLICATE` are refused at compile. `items: []` compiles to an empty set, which is what the canvas saves before an entity is picked.
+- `label` is the node's name on the canvas when it differs from `name`.
 
 Compile writes one resource node on the agent's `context` handle and `<source>/resources/<id>/resource.json` holding the entities. `uip maestro flow validate` and `uip maestro flow pack` read that file and refuse a broken set with `AGENT_ENTITY_SET_INVALID`.
 
-Decompile writes each item with its keys (`{ name, id, folderId, ... }`) and may add `nodeId` / `source`; see [brownfield.md](brownfield.md). Keep them when editing a decompiled flow; write `{ name, folder }` in new flows.
+Decompile writes each item with its keys (`{ name, id, folderId, ... }`) and may add `label`, `referenceKey`, `nodeId` and `source`; see [brownfield.md](brownfield.md). Keep them when editing a decompiled flow; write `{ name, folder }` in new flows.
 
 Local execution has no Data Fabric to query: it proves the wiring, not that the agent read a record.
 
