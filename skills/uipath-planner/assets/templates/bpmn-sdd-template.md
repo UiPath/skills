@@ -210,11 +210,23 @@ flowchart LR
 |---|---|---|---|---|
 | `<FLOW_KEY>` | `<SOURCE_NODE>` | `<TARGET_NODE>` | <EXPRESSION_OR_—> | <NOTES> |
 
-### Decision Tables
+### Decisions
 
-<!-- references/design/business-rules-guide.md → Decision tables. Each decision runs in a businessRuleTask (§4); gateways route on its output. Validation rules go in §7. Empty: `None. No rule decides an outcome.` -->
+<!-- references/design/business-rules-guide.md → § 2 Shape the decision, then § 2a Decision tables and
+     § 2b Decision requirements. Each decision runs in a businessRuleTask (§4); gateways route on its output.
+     One BusinessRules project per rule, whatever the number of decisions in it. Validation rules go in §7.
+     Empty: `None. No rule decides an outcome.` -->
 
-#### DT1 — <DECISION_NAME>
+#### Rule: <RULE_NAME>
+
+| Id | Decision | Reads | Output |
+|---|---|---|---|
+| <DT1_OR_F1> | <DECISION_NAME> | <INPUT_NAMES_AND_UPSTREAM_DECISIONS> | <OUTPUT_NAME> |
+
+**Shared calculation:** `<NAME>(<ARGS>)` — called by <DECISION_IDS>
+**Entry points:** <DECISION_NAMES_A_CONSUMER_BINDS_TO>
+
+##### DT1 — <DECISION_NAME>
 **Hit policy:** <UNIQUE / FIRST / COLLECT>
 **Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
 **Output:** `<OUTPUT_NAME>` (<TYPE_AND_ALLOWED_VALUES>)
@@ -223,6 +235,13 @@ flowchart LR
 | # | <INPUT_NAME> | <INPUT_NAME> | → <OUTPUT_NAME> | Rule |
 |---|---|---|---|---|
 | 1 | <ENTRY> | <ENTRY> | <OUTPUT> | <BR_ID> |
+
+##### F1 — <DECISION_NAME>
+**Formula:** `<FEEL_EXPRESSION_OVER_THE_INPUTS>`
+**Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
+**Output:** `<OUTPUT_NAME>` (<TYPE>)
+**Runs in:** `<BUSINESS_RULE_TASK_NODE_KEY>`
+**Rule:** <BR_ID>
 
 ### Rules That Need Reasoning
 
