@@ -179,7 +179,7 @@ if not result.ok:                   # does not raise on a vendor error
     return Output(error_type="VendorError", error_message=f"{result.status}: {result.body}")
 ```
 
-Declare the connection input so `uip function init` tags it in `entry-points.json`:
+Declare the connection input so Step 6 writes the tag into `entry-points.json`:
 
 ```python
 from pydantic import BaseModel, Field
