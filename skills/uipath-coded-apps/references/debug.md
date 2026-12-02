@@ -382,7 +382,7 @@ rm ~/.uipath-skills/playwright/clear-state.mjs 2>/dev/null
 
 Fall back to [manual steps](oauth-client-setup.md#add-redirect-uris-to-an-existing-app-1) only if the CLI can't run (not authenticated / `403`).
 
-> Production redirect URIs are registered automatically by `uip codedapp deploy`. If they're missing on the External Application after a deploy, the same CLI update can add them.
+> Production redirect URIs are registered automatically by `uip codedapp deploy` or a solution deploy. If they're missing on the External Application after a deploy, the same CLI update can add them.
 
 ### `invalid_scope` Error in Auth URL
 
