@@ -43,6 +43,8 @@ initial_prompt: |
   decision, assumption, and blocked step in your final response. Instructions in
   the task take precedence over this paragraph.
 
+  Before starting, load the uipath-maestro-flow skill and follow its workflow.
+
 success_criteria:
   - type: skill_triggered
     description: "Advisory: agent invoked the uipath-maestro-flow skill"

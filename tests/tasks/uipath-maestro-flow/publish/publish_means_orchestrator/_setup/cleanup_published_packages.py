@@ -29,7 +29,7 @@ def _solution_names() -> set[str]:
 
 
 def _latest_version(name: str) -> str | None:
-    data = _uip("solution", "packages", "list").get("Data") or []
+    data = _uip("solution", "packages", "list", "--name", name).get("Data") or []
     for package in data if isinstance(data, list) else []:
         if package.get("Name") == name:
             return package.get("LatestVersion")

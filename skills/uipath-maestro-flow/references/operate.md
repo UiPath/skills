@@ -85,7 +85,7 @@ uip solution resources refresh --solution-folder <SolutionDir> --output json
 <!--skill-flavor:refresh-command:end-->
 
 <!--skill-flavor:refresh-when:start-->
-Run this before `solution upload`, `solution publish` or `flow debug`, every time. It syncs connection and process declarations from `bindings_v2.json`; stale declarations cause runtime binding errors even when the `.flow` is correct.
+Run this before `solution upload`, `solution pack` or `flow debug`, every time. It syncs connection and process declarations from `bindings_v2.json`; stale declarations cause runtime binding errors even when the `.flow` is correct.
 <!--skill-flavor:refresh-when:end-->
 
 There is no positional solution argument. Omit `--solution-folder` only from the solution root.
@@ -102,7 +102,7 @@ uip solution publish <OutputDir>/<Solution>_<version>.zip --output json
 
 Publish the `.zip` that pack names in `Data.Packages`; `solution publish` refuses a project `.nupkg` from `uip maestro flow pack`. With no feed named, the package goes to the tenant feed; pass `--feed <name-or-key>` or `--personal-workspace` when the user names one. Publishing does not deploy: run `uip solution deploy run` only when asked. Versions, feeds and deploy: the `uipath-solution` skill. `uip maestro flow publish <project-path>` publishes this project alone, outside its solution; use it only when asked.
 
-Upload to Studio Web only when the user says upload, sync, or open in Studio Web, and never report it as publishing. It overwrites the Studio Web solution whose `SolutionId` matches the `.uipx`:
+Upload to Studio Web only when the user says upload or sync, or names Studio Web as the destination ("publish it to Studio Web"); never report an upload as publishing. It overwrites the Studio Web solution whose `SolutionId` matches the `.uipx`:
 
 ```bash
 uip solution upload <SolutionDir> --output json
