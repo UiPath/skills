@@ -167,6 +167,9 @@ def test_missing_registration_row_fails(tmp_path: Path) -> None:
     lambda row: row["metadata"].pop("TriggerCreateParameters"),
     lambda row: row["metadata"].update(TriggerCreateParameters="entityScope,tenantEntityName"),
     lambda row: row["metadata"].update(TriggerCreateParameters="entityScope,folderEntityName"),
+    lambda row: row["metadata"].update(TriggerCreateParameters="entityScope,folderEntityName, folderEntityName_folderKey"),
+    lambda row: row["metadata"].update(TriggerCreateParameters="entityScope,folderEntityName,folderEntityName_folderKey,"),
+    lambda row: row["metadata"].update(TriggerCreateParameters="entityScope,folderEntityName,folderEntityName,folderEntityName_folderKey"),
 ])
 def test_wrong_registration_row_fails(tmp_path: Path, mutate: Any) -> None:
     flow = copy.deepcopy(_flow())

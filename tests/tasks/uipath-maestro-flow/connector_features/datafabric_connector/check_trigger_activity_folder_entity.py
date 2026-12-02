@@ -55,10 +55,11 @@ def registration_errors(trigger, fixture):
     errors = []
     if meta.get("ObjectName") != "EntityTriggers_V3" or meta.get("Operation") != "CREATED_V3":
         errors.append(f"registration row is for {meta.get('ObjectName')!r}/{meta.get('Operation')!r}, not EntityTriggers_V3/CREATED_V3")
-    # Orchestrator registers only the parameters this list names.
-    listed = {p.strip() for p in str(meta.get("TriggerCreateParameters") or "").split(",") if p.strip()}
-    if listed != REGISTERED:
-        errors.append(f"registration row TriggerCreateParameters is {sorted(listed)}, not {sorted(REGISTERED)}")
+    # Orchestrator registers only the names this list holds, split on "," with no trimming.
+    raw = str(meta.get("TriggerCreateParameters") or "")
+    names = raw.split(",")
+    if len(names) != len(REGISTERED) or set(names) != REGISTERED:
+        errors.append(f"registration row TriggerCreateParameters is {raw!r}, not the exact names {sorted(REGISTERED)}")
     wanted = {"entityScope": "folder", "folderEntityName": fixture["name"],
               "folderEntityName_folderKey": fixture["folderKey"]}
     for field, want in wanted.items():
