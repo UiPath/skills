@@ -212,7 +212,7 @@ Depth lives in `references/` — each self-contained. SKILL.md owns the workflow
 | What a connector is, file layout, the CRUD/curated/HTTP activity model | [references/overview.md](references/overview.md) |
 | Connector icon (`image.svg`): how the periodic build judges dark-surface visibility, fixes | [references/icon.md](references/icon.md) |
 | element.json internals: top-level fields, resources[], parameters[], value interpolation, hook order | [references/element-json.md](references/element-json.md) |
-| Standard-resource files: linking, metadata.method, curated, fields (visibility/design/searchable) | [references/standard-resources.md](references/standard-resources.md) |
+| Standard-resource files: linking, metadata.method, curated, fields (visibility/design/searchable), file responses (downloads) | [references/standard-resources.md](references/standard-resources.md) |
 | configuration[] entries: widget types, screen types, per-auth key sets, pagination + event keys | [references/configuration.md](references/configuration.md) |
 | Authentication setup: all 19 auth types (incl. JWT Bearer claims, FPS, none) and the OAuth/JWT scope surface | [references/auth.md](references/auth.md) |
 | Auth-system resources: auth-validation, onProvision/onDelete, OAuth token overrides | [references/system-resources.md](references/system-resources.md) |
@@ -242,3 +242,4 @@ Depth lives in `references/` — each self-contained. SKILL.md owns the workflow
 15. Writing a `custom-community-` or `design-community-` key into the connector — see Rule 2 in [references/community-submit-guide.md](references/community-submit-guide.md).
 16. Submitting a legacy connector to the community catalog, or submitting without asking the user after publish.
 17. Running `import` on a community-route connector — it is refused (`Import to UI not supported for Flow (V4) connectors`). Run `publish` directly.
+18. Building a download without `--response-type file` — the runtime parses the file as JSON and the activity has no file output. See [references/standard-resources.md](references/standard-resources.md) §"File response (download)".
