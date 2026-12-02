@@ -35,8 +35,11 @@ node family. They are curated events with the object built in, so do not pass
 `object`: the registry serves them as `record-created-preview-` and
 `record-updated-preview-`. A `_V3` connector activity (object name ending
 `_V3`, e.g. `get-entity-record-by-id-preview-`) takes its entity the same way.
-The `-preview-` keys are the registry's names on every environment; only alpha
-labels these operations "(Preview)", and staging and prod show them as GA. See also
+The `-preview-` keys here are the published library's, built from alpha, where
+these operations are labelled "(Preview)". Staging and prod show them as GA,
+and a definition fetched from such a tenant may name them without `-preview-`:
+use the key `uip maestro registry search --connector uipath-uipath-dataservice`
+prints. See also
 [`event-trigger.md`](event-trigger.md#tenant-discovery--check-names-it-prepare-does-it).
 
 - **Events.** The entity is plain fields in `where`; `waitForEvent` takes
