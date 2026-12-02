@@ -1,6 +1,6 @@
 # Web App File Templates
 
-Ready-to-use boilerplate for a new UiPath Coded Web App (Vite + React + TypeScript + Tailwind) using the `@uipath/uipath-typescript` SDK. Replace `{{PLACEHOLDER}}` values with the answers gathered in the workflow at [../../references/create-web-app.md](../../references/create-web-app.md).
+Ready-to-use boilerplate for a new UiPath Coded Web App (Vite + React + TypeScript + Tailwind) using the `@uipath/uipath-typescript` SDK. Replace `{{PLACEHOLDER}}` values with the values settled in the workflow at [../../references/create-web-app.md](../../references/create-web-app.md).
 
 **Both Q6 paths share the same Tailwind toolchain and SDK initialization pattern.** The SDK is instantiated with `new UiPath()` (no config) — `clientId`, `scope`, `orgName`, `tenantName`, `baseUrl`, and `redirectUri` are read at runtime from `<meta name="uipath:*">` tags. During local dev the `@uipath/coded-apps-dev` Vite plugin injects those tags from `uipath.json` (committed); the UiPath platform injects them in production.
 
@@ -39,7 +39,7 @@ Do not add `server.proxy` — it interferes with the OAuth callback and asset re
 
 ## `uipath.json`
 
-Shared by both paths. Project-root config consumed by the `uip codedapp` CLI for deployment and by the `uipathCodedApps()` Vite plugin for local-dev meta-tag injection. **Single source of truth for the SDK config** — no `.env`, and the plugin does not read `.uipath/`.
+Shared by both paths. Project-root config consumed by the `uip codedapp` CLI for deployment and by the `uipathCodedApps()` Vite plugin for local-dev meta-tag injection. **Single source of truth for the SDK config** — no `.env`, and the plugin does not read `.uipath/`. For an app that calls no UiPath service, `clientId` and `scope` stay blank.
 
 ```json
 {
@@ -252,7 +252,7 @@ Imports apollo-wind's Tailwind source (base + utilities + Apollo tokens + `.dark
 
 ## `src/App.tsx`
 
-Wraps app content in `<AuthProvider>`. The app signs in automatically on load — a user already signed in to UiPath never sees a sign-in screen; the signed-out card appears only after `Sign out` or a failed sign-in. Overwrite the file Vite generated. No substitutions.
+Wraps app content in `<AuthProvider>`. The app signs in automatically on load — a user already signed in to UiPath never sees a sign-in screen; the signed-out card appears only after `Sign out` or a failed sign-in. Overwrite the file Vite generated. No substitutions. For an app that calls no UiPath service, leave out `AuthProvider`, the `useAuth` import, the sign-in screen and the Sign out button, and render the content directly.
 
 ### Q6 = no (bare Tailwind)
 

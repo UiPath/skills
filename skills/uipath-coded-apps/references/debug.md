@@ -4,7 +4,7 @@ Diagnoses and fixes failures in UiPath coded apps and coded action apps — auth
 
 **AUTONOMY PRINCIPLE**: Do everything you can with your tools. Only ask the user for things the agent physically cannot do: entering passwords or 2FA codes during login, confirming a destructive portal action. Never ask the user to "let you know" when something is done if you can detect it yourself.
 
-**Specifically, External Application configuration changes (adding scopes, adding redirect URIs) are one `uip admin external-apps update` CLI call — see [oauth-client-setup.md](oauth-client-setup.md).** When a fix requires an app change, run the CLI — do not:
+**Specifically, External Application configuration changes (adding scopes, adding redirect URIs) are one `uip admin external-apps update` CLI call — see [oauth-client-setup.md](oauth-client-setup.md).** When a fix requires an app change, run the CLI. For an External Application not created for this app in this session, say what you would add and wait for a yes first, unless the user already asked for that exact change: it may be shared with other apps. Do not:
 - Say *"I can't make that change from here"* (you can — the CLI updates the app directly)
 - Run `open <portal URL>` to hand the browser to the user
 - List manual click-through steps for the user to perform
@@ -15,6 +15,8 @@ The only time to fall back to the [manual portal steps](oauth-client-setup.md#ma
 **SDK-FIRST PRINCIPLE**: When fixing code, always check what methods `@uipath/uipath-typescript` already provides before writing custom code.
 
 **HARD RULE**: Do not edit any file, env var, or external config until **Step 0** has produced a concrete observation — a specific URL, console error, HTTP status, or on-page error text. Guessing at fixes when you don't know the failing layer wastes tool calls and introduces regressions.
+
+**No sign-in by design**: an app whose `uipath.json` has a blank `clientId` and whose `src/App.tsx` has no sign-in screen calls no UiPath service. Its missing login is not a failure: skip the auth steps here. To give it sign-in, follow [create-web-app.md § Adding Sign-In Later](create-web-app.md#adding-sign-in-later).
 
 ---
 
