@@ -12,8 +12,12 @@ import json
 import os
 import subprocess
 import sys
+import time
 
 MAX_DELETES_PER_PACKAGE = 5
+# A package published moments ago can take a few seconds to show in the feed.
+LOOKUP_ATTEMPTS = 4
+LOOKUP_DELAY_SECONDS = 5
 
 
 def _uip(*args: str) -> dict:
@@ -36,16 +40,25 @@ def _latest_version(name: str) -> str | None:
     return None
 
 
+def _settled_version(name: str) -> str | None:
+    for attempt in range(LOOKUP_ATTEMPTS):
+        version = _latest_version(name)
+        if version or attempt == LOOKUP_ATTEMPTS - 1:
+            return version
+        time.sleep(LOOKUP_DELAY_SECONDS)
+    return None
+
+
 def _check(names: set[str]) -> int:
-    found = [name for name in names if _latest_version(name)]
+    found = [name for name in names if _settled_version(name)]
     print(f"published: {found}")
     return 0 if found else 1
 
 
 def _delete(names: set[str]) -> int:
     for name in names:
-        for _ in range(MAX_DELETES_PER_PACKAGE):
-            version = _latest_version(name)
+        for attempt in range(MAX_DELETES_PER_PACKAGE):
+            version = _settled_version(name) if attempt == 0 else _latest_version(name)
             if not version:
                 break
 
