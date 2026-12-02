@@ -719,10 +719,7 @@ def assert_flow_has_api_node_targeting(
         blob = json.dumps(node).lower()
         if any(needle in blob for needle in needles):
             return
-        inputs = node.get("inputs") or {}
-        detail = inputs.get("detail")
-        url = detail.get("url") if isinstance(detail, dict) else inputs.get("url")
-        for ref in re.findall(r"\$vars\.(\w+)\.output", str(url or "")):
+        for ref in re.findall(r"\$vars\.(\w+)\.output", " ".join(_url_values(node.get("inputs")))):
             hosts = re.findall(r"https?://([^/?#\"'`\s]+)", scripts.get(ref, "").lower())
             if any(needle in host for host in hosts for needle in needles):
                 return
@@ -2088,6 +2085,16 @@ def _get_ci(mapping: Any, *candidate_keys: str, default: Any = None) -> Any:
         if actual is not None:
             return mapping[actual]
     return default
+
+
+def _url_values(value) -> list[str]:
+    """Every ``url`` value under ``value``: ``inputs.url``, ``detail.url`` or ``detail.bodyParameters.url``."""
+    if isinstance(value, list):
+        return [u for item in value for u in _url_values(item)]
+    if not isinstance(value, dict):
+        return []
+    found = [str(v) for k, v in value.items() if k == "url" and isinstance(v, str)]
+    return found + [u for k, v in value.items() if k != "url" for u in _url_values(v)]
 
 
 def _iter_flow_nodes(project_glob: str):

@@ -313,6 +313,18 @@ _WEATHER_URL = "=js:$vars.buildUrl.output.weatherUrl"
     [
         pytest.param(_OPEN_METEO_SCRIPT, {"url": _WEATHER_URL}, True, id="script-host-open-meteo"),
         pytest.param(
+            _OPEN_METEO_SCRIPT,
+            {"connector": "uipath-uipath-http", "bodyParameters": {"method": "GET", "url": _WEATHER_URL}},
+            True,
+            id="compiled-body-parameters-url",
+        ),
+        pytest.param(
+            _OPEN_METEO_SCRIPT,
+            {"bodyParameters": {"url": "https://wttr.in/x", "headers": {"X-Ref": _WEATHER_URL}}},
+            False,
+            id="compiled-reference-only-in-header",
+        ),
+        pytest.param(
             'throw new Error("Open-Meteo failed"); return { weatherUrl: "https://wttr.in/x" };',
             {"url": _WEATHER_URL},
             False,
