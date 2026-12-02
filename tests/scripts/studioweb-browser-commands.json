@@ -329,6 +329,11 @@
         "file": "references/community-submit-guide.md",
         "command": "extension validate",
         "reason": "`uip extension` submits a connector to the community catalog through the desktop CLI and `gh`; the guide says to run it from a terminal, not in Studio Web."
+      },
+      {
+        "file": "references/v4-flow.md",
+        "command": "is connectors",
+        "reason": "`uip is connectors versions` is not in the CLI catalog yet; it ships with the v4 publish change, and it is read as the bare `uip is connectors` until the catalog is refreshed."
       }
     ],
     "ceiling": {
