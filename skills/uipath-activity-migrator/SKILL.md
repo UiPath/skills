@@ -18,7 +18,12 @@ Drive Activity Migrator end to end: acquire, analyze, upgrade, verify, and repor
 
 ## When to Use This Skill
 
-Use for migrating, upgrading, converting, modernizing, or dry-running/reporting a Windows-Legacy project or classic activities; rewriting classic UI Automation activities; running Activity Migrator or `UiPath.Upgrade.exe`; migrating classic Outlook, GSuite, or Microsoft.Activities.Extensions activities; or fixing an already-migrated project (expression-selector targets failing at runtime or silently reporting not-found) when the failing target or enclosing construct has `.ToStringWithDelimiter()`, `[PostMigration Action Required]`, or `by uipath-activity-migrator` (Rule 12); otherwise uipath-troubleshoot owns the failure.
+- User wants to **migrate**, **upgrade**, **convert**, or **modernize** a Windows-Legacy project or its classic UiPath activities
+- User wants classic UiPath **UI Automation** activities rewritten as their modern counterparts
+- User wants to **run the Activity Migrator** or mentions `UiPath.Upgrade.exe`
+- User wants a **migration dry run** or **migration report** produced by the tool (`analyze`)
+- User wants classic **Outlook** mail, classic **GSuite**, or **Microsoft.Activities.Extensions** activities migrated
+- User wants a **post-migration fix** for an already-migrated project: expression-selector targets that fail at runtime or silently report not-found, or `[PostMigration Action Required]` annotations. The skill owns the failure while the failing target or an enclosing construct carries one of three signals: the `.ToStringWithDelimiter()` marker, a `[PostMigration Action Required]` line, or a `by uipath-activity-migrator` line (Rule 12); otherwise uipath-troubleshoot does
 
 Do not use for Legacy authoring/editing (uipath-rpa, Legacy mode), non-tool readiness review (uipath-review), migrated failures lacking those signals (uipath-troubleshoot), `uip solution deploy upgrade`, or Maestro `instance migrate`.
 
@@ -52,11 +57,11 @@ Run the acquisition script with `node` (works in Bash and PowerShell, executes n
 node "<SKILL_DIR>/scripts/ensure-migrator.mjs"
 ```
 
-It first tries `uip rpa project migrate version` (Helm; no download/runtime check), then archive `UiPath.Upgrade.exe` (cached verification only without a flag). Its final stdout line is one JSON object. Allow at least 10 minutes because the first `uip` call after a CLI update copies Helm. Other shell commands assume Git Bash; only Rule 8 has a PowerShell form. If the user named the tool folder, set `UIPATH_ACTIVITY_MIGRATOR_DIR` on this command from the first run.
+It first tries `uip rpa project migrate version` (Helm; no download/runtime check), then archive `UiPath.Upgrade.exe` (without a flag it only verifies a cached copy; it never downloads, Rule 15). Its final stdout line is one JSON object. Allow at least 10 minutes because the first `uip` call after a CLI update copies Helm. Other shell commands assume Git Bash; only Rule 8 has a PowerShell form. If the user named the tool folder, set `UIPATH_ACTIVITY_MIGRATOR_DIR` on this command from the first run.
 
 Apply this result list:
 
-- `ok`, user-named folder, `source` other than `env`: the variable was missing; rerun with it and apply this table again.
+- `ok`, user-named folder, `source` other than `env`: the variable was missing; rerun with it and apply this list again.
 - `ok`, `source: uip`: `<MIGRATOR>` = `env -u UIPATH_STUDIO_PID uip rpa project migrate` (Rule 8; PowerShell: `$env:UIPATH_STUDIO_PID = $null; uip rpa project migrate`, same command); record `version`.
 - `ok`, other `source`: archive; `<MIGRATOR>` is the `command` field in double quotes; record `version`. If `update: true`, say once that a newer build exists and rerunning with `--install` installs it; do not ask/install.
 - `missing`: neither `uip` (see `uipMessage`) nor an archive copy has the tool; ask the install question in [acquisition-guide.md § Install question](references/acquisition-guide.md#install-question) once and follow that section.
@@ -73,7 +78,7 @@ Relay any `uipMessage` with an error; fixing `uip` ([§ Helm through uip](refere
 <MIGRATOR> analyze --help
 ```
 
-Only the flags it lists exist: pass a guide-named flag only when listed; its absence is not a finding, a note or a report item. A listed but unnamed flag may be used only when its help directly addresses a specific SARIF result/build error, as `--name=value`, and must be reported. Never one that changes what migrates or which extensions run; those are passed only on the user's request. Help does not define option binding, exit codes, streams, or folders; see [tool-behavior-guide.md](references/tool-behavior-guide.md). Tell the user the version, whether it runs as `uip` (Helm) or the exe path, and any `uipMessage`.
+Only the flags it lists exist: pass a guide-named flag only when listed; its absence is not a finding, a note or a report item. A listed but unnamed flag may be used only when its help directly addresses a specific SARIF result/build error, as `--name=value`, and must be reported. Never one that changes what migrates or which extensions run; those are passed only on the user's request. Help does not define option binding, exit codes, streams, or folders; see [tool-behavior-guide.md](references/tool-behavior-guide.md). Tell the user in one line the version, whether it runs as `uip` (Helm) or the exe path, and any `uipMessage`.
 
 ### Step 1 — Discover the project
 
@@ -90,11 +95,11 @@ Only for `UiPath.UIAutomation.Activities`; rationale/details: [packages/uia-guid
 1. If the user named a line or version ("migrate to 26.10", "use 25.10.40"), resolve that and skip the question. Reject versions below [uia-guide.md § Version gates](references/packages/uia-guide.md#version-gates)' minimum, state the minimum, and ask for another; Step 3 enforces it too.
 2. Otherwise use the official UiPath NuGet feed; no project/login is needed. Do not use `uip rpa packages versions` because its headless Studio host cannot open Legacy projects:
 
-```bash
-node "<SKILL_DIR>/scripts/resolve-package-lines.mjs" --package UiPath.UIAutomation.Activities --min 25.10.21
-```
+   ```bash
+   node "<SKILL_DIR>/scripts/resolve-package-lines.mjs" --package UiPath.UIAutomation.Activities --min 25.10.21
+   ```
 
-It returns the two newest LTS (`<year>.10`) lines at highest stable patch; newest is `recommended`.
+   It returns the two newest LTS (`<year>.10`) lines at highest stable patch; newest is `recommended`.
 3. Ask once with `AskUserQuestion`, newest first and `(Recommended)`, options `<line>.x → <version>`. Say once that a package version runs only on Studio and robots at or above the minimum its release notes list, so the older line is the safe pick when the fleet is behind. The project's `studioVersion` field is not a signal: it records the Studio that last saved the Legacy project. If deferred, use recommended.
 4. On script `error` (feed unreachable), pass no version and do not ask; use the tool default reported in Step 3 and append `(tool default, feed unreachable)` to the report version.
 
@@ -152,7 +157,7 @@ Follow [build-verification-guide.md](references/build-verification-guide.md); us
 env -u UIPATH_STUDIO_PID uip rpa build "<OUTPUT_DIR>" --output json
 ```
 
-On pass continue. On failure validate offending files, fix per the guide, and rebuild for at most 3 iterations (Rule 10). A package guide may require Step 4 with an extra flag instead of a hand fix. If `uip` is unavailable, skip and say so prominently in the report.
+On pass continue. On failure validate offending files, fix per the guide, and rebuild for at most 3 iterations (Rule 10). A package guide may require Step 4 with an extra flag instead of a hand fix. If `uip` is unavailable, skip verification and say so prominently in the report.
 
 ### Step 5a — Apply a plan-chosen treatment before the run
 
@@ -166,14 +171,19 @@ Only when the plan's go named a treatment the output can carry before any run (R
 ### Step 6 — Post-migration and report
 
 1. Run every matching package guide's Hook 3 (annotations, delegated fixes, manual follow-ups).
-2. A treatment the plan's go named that needed nothing from the run was applied in Step 5a. When [runtime-verification-guide.md](references/runtime-verification-guide.md) permits, ask one yes/no (default no; do not propose a time limit). On yes, run as directed, attribute failures by its table, offer its fix/rerun loop for migration-related failures, and fill the Runtime check block.
+2. A treatment the plan's go named that needed nothing from the run was applied in Step 5a. When [runtime-verification-guide.md](references/runtime-verification-guide.md) permits, ask the runtime check's one yes/no (default no; do not propose a time limit). On yes, run as directed, attribute failures by its table, offer its fix/rerun loop for migration-related failures, and fill the Runtime check block.
 3. Report once after the runtime answer and all run/fix loops. Include only actionable decisions:
-   - Success is one counts line. Detail only needs attention, grouped, never one line per activity, under that heading; never repeat it elsewhere.
-   - `<L>` is summarizer left-classic count. Left-classic activities are not defects; never name them anywhere (not under Needs attention, not in Next steps, not after the last block).
-   - Compute `<M>`: start with summarizer needs-attention items; remove items whose report key (file + tool-reported DisplayName; generated cards use wrapped child, not card) matches a fix-guide `fixed`/`healthy` finding, one item per finding, never per annotation line rewritten; a finding that matches no item removes nothing. Fixed items appear under Fixes applied; healthy items nowhere. Add open Hook 3 items, unfixed Step 5 errors, and open defects from skill edits. Never below zero; derive reason/file lines from remaining items.
-   - `<status>` is copied from the summarizer. Promote `partial` to `success` only when both `<L>` and `<M>` are zero. If `<L>` > 0 keep `partial`; never promote `failed`/`unknown`.
-   - State only tool/build findings: no runtime speculation, mechanics, change table, checked-and-left-alone items, or validation restatement. Name a replacement only when the tool names it.
-   - Use exactly these blocks and nothing else: no lead-in line, no sentence between blocks, no closing paragraph, whatever it explains.
+   1. Success is one counts line. Detail only needs attention, grouped, never one line per activity, under that heading; never repeat it elsewhere.
+   2. `<L>` is summarizer left-classic count. Left-classic activities are not defects; never name them anywhere (not under Needs attention, not in Next steps, not after the last block).
+   3. `<M>` is built in this order:
+      1. Start with the summarizer's needs-attention items.
+      2. Remove items whose report key (file + tool-reported DisplayName; generated cards use wrapped child, not card) matches a fix-guide `fixed`/`healthy` finding, one item per finding, never per annotation line rewritten; a finding that matches no item removes nothing. Fixed items appear under Fixes applied; healthy items nowhere.
+      3. Add open Hook 3 items and unfixed Step 5 errors.
+      4. Add open defects from skill edits.
+      `<M>` is never below zero; derive reason/file lines from remaining items.
+   4. `<status>` is copied from the summarizer. Promote `partial` to `success` only when both `<L>` and `<M>` are zero. If `<L>` > 0 keep `partial`; never promote `failed`/`unknown`.
+   5. State only tool/build findings: no runtime speculation, mechanics, change table, checked-and-left-alone items, or validation restatement. Name a replacement only when the tool names it.
+   6. Use exactly these blocks and nothing else: no lead-in line, no sentence between blocks, no closing paragraph, whatever it explains.
 
 ```markdown
 ## Migration result: <status>
@@ -198,7 +208,7 @@ Full list: <PROJECT_DIR>/.upgrade/upgrade-latest.md · Tool report: <PROJECT_DIR
 - <package-specific runtime prerequisites, only when a package guide lists one>
 ```
 
-For several projects, repeat the result, status, Full list, Needs attention, Fixes applied, and Runtime check per project in migration order, using `## Migration result: <project>: <status>`. Close with one `### Next steps`; its Studio line names every `<OUTPUT_DIR>`, and each applicable package line appears once.
+For several projects, repeat the result, status, Full list, Needs attention, Fixes applied, and Runtime check per project in migration order, with the project folder name on the heading, `## Migration result: <project>: <status>`. Close with one `### Next steps`; its Studio line names every `<OUTPUT_DIR>`, and each applicable package line appears once.
 
 ## Package Routing
 

@@ -10,8 +10,6 @@ Step 5. The migrated project is Windows: use the modern RPA CLI. Build verificat
 
 ## Build
 
-Run:
-
 ```bash
 env -u UIPATH_STUDIO_PID uip rpa build "<OUTPUT_DIR>" --output json
 ```

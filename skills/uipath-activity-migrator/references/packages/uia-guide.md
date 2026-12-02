@@ -81,7 +81,7 @@ After the Step 5 build passes, act in this order:
 
    Nothing substitutes for this listing.
 
-2. **Expression-selector defects.** If output contains `.ToStringWithDelimiter()`, run the full [uia-post-migration-fix-guide.md](../uia-post-migration-fix-guide.md) procedure with `<OUTPUT_DIR>` as `<MIGRATED_DIR>`: scan, classify each variable's value, present the findings table, confirm once, apply Fix 1 and Fix 2 with targeted edits, validate each edited file, then rebuild. Never rework or improve a marked selector; structural defects require preserving variable binding.
+2. **Expression-selector defects.** If output contains `.ToStringWithDelimiter()`, run the full [uia-post-migration-fix-guide.md](../uia-post-migration-fix-guide.md) procedure with `<OUTPUT_DIR>` as `<MIGRATED_DIR>`: scan, classify each variable's value, present the findings table, confirm once, apply Fix 1 and Fix 2 with targeted edits, validate each edited file, then rebuild. Never rework or improve a marked selector; the defects are structural, and a selector rewrite destroys the variable binding.
 
 Report inputs:
 

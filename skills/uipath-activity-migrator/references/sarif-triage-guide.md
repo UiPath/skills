@@ -4,8 +4,6 @@ Turn a migrator SARIF log into a status, summary table, and stop decisions. Run 
 
 ## Run the summarizer
 
-Run:
-
 ```bash
 node "<SKILL_DIR>/scripts/summarize-sarif.mjs" "<PROJECT_DIR>/.upgrade/analyze-latest.sarif" --out "<PROJECT_DIR>/.upgrade/analyze-latest.md"
 node "<SKILL_DIR>/scripts/summarize-sarif.mjs" "<PROJECT_DIR>/.upgrade" --json
@@ -15,7 +13,7 @@ It accepts a `.sarif` file or folder (selecting the newest `*.sarif`), handles U
 
 stdout reports status, counts (migrated, left classic, needs attention, blockers), blockers, and needs-attention items grouped by reason and file; items are inline only when there are ten or fewer. It does not print one line per activity. `failed` without blockers and every `unknown` include `Reason:`. `Step failures` lists whole steps that threw at warning level (`Step failed: <Step> - <exception>`); the run continued without them, and an extension step there migrated nothing in that run.
 
-`Left classic` counts UIA activities not migrated; they compile and run as classic, and `--out` lists them under `UIA not migrated`. `Needs attention` counts activities, including partially migrated activities, activity/property warnings (annotated `[PostMigration Action Required]` in XAML), unmigrated or warned productivity results, and per-file type issues. A finding often has a bare rule ID carrying prose and a suffixed ID carrying its reason; pair them as bare versus suffixed at any level. Both lines count per activity and share the header denominator. `By reason` can sum higher because one activity with several distinct reasons counts under each.
+`Left classic` counts UIA activities not migrated; they compile and run as classic, and `--out` lists them under `UIA not migrated`. `Needs attention` counts activities, including partially migrated activities, activity/property warnings (annotated `[PostMigration Action Required]` in XAML), unmigrated or warned productivity results, and per-file type issues. A finding often has a bare rule ID carrying prose and a suffixed ID carrying its reason; pair them as bare versus suffixed at any level. Both lines count per activity and share the header denominator. `By reason` sums above it only when one activity has several distinct reasons, which counts under each.
 
 `--out <file>` writes the full per-item report and rule counts; it and the tool HTML report are drill-downs. `--json` prints the full classification, including `effectiveVersions` (per package, from → to, `unchanged: true` when the project already had the target or newer version, and `requested` plus `minimum` when the tool raised a lower request to its minimum; compare `UiPath.UIAutomation.Activities` with `<UIA_VERSION>`), `attention.byReason`, `attention.byFile`, `leftClassic` in the same shape, and `uia.migratedItems`: one `{file, activity, guid, type}` per rewritten activity, used by the runtime verification guide to attribute failures.
 
