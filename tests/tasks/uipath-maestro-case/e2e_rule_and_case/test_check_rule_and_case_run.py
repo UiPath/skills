@@ -186,10 +186,15 @@ print(json.dumps({"Result": "Success", "Data": {"finalStatus": "Completed", "res
 
 
 def run_rule_mode(tmp_path: Path, answers: dict, stray: bool = False, plan: dict = PLAN,
-                  shape: tuple = (("severity", "severity"), ("team", "team"))) -> subprocess.CompletedProcess[str]:
+                  shape: tuple = (("severity", "severity"), ("team", "team")),
+                  entry_points: dict | None = None) -> subprocess.CompletedProcess[str]:
     project = tmp_path / "ClaimsDesk" / "ClaimRules"
     project.mkdir(parents=True)
     (project / "project.uiproj").write_text('{"ProjectType": "BusinessRules", "Name": "ClaimRules"}')
+    if entry_points:
+        (project / "entry-points.json").write_text(json.dumps({"entryPoints": [
+            {"filePath": f"/Business rule.dmn#decision_{key}", "displayName": name,
+             "output": {"properties": {key: {"type": "object"}}}} for name, key in entry_points.items()]}))
     (tmp_path / "ClaimsDesk" / "ClaimsDesk").mkdir()
     (tmp_path / "ClaimsDesk" / "ClaimsDesk" / "caseplan.case").write_text(json.dumps(plan))
     if stray:
@@ -259,4 +264,11 @@ def test_an_output_that_also_reads_the_claim_passes(tmp_path: Path) -> None:
     # Each engine sample is simulated with its own claim, so this row keeps Medium for 1000/Gold.
     severity = "=js:vars.claimAmount >= 10000 && Severity.value !== 'High' ? null : Severity.value"
     result = run_rule_mode(tmp_path, POLICY, plan=_mapped(severity, "=Team.value"), shape=SHARED_COLUMN)
+    assert result.returncode == 0, result.stdout
+
+
+def test_engine_display_names_map_to_the_cases_result_keys(tmp_path: Path) -> None:
+    # `uip rules debug` says `Severity`/`Team`; the case's result, and `=severity.severity`, use `severity`/`team`.
+    shape = (("Severity", "severity"), ("Team", "team"))
+    result = run_rule_mode(tmp_path, POLICY, shape=shape, entry_points={"Severity": "severity", "Team": "team"})
     assert result.returncode == 0, result.stdout

@@ -209,8 +209,28 @@ def rule_project() -> Path:
     raise AssertionError
 
 
+def decision_keys(project: Path) -> dict[str, str]:
+    """Display name -> result key of each decision, from the rule's entry-points.json.
+
+    `uip rules debug` names a decision by its display name (`Severity`); the case's result keys it as
+    the decision's own entry point does (`severity`). Each per-decision entry point (`...dmn#<id>`)
+    has that display name and one output property: the key.
+    """
+    try:
+        points = json.loads((project / "entry-points.json").read_text(encoding="utf-8")).get("entryPoints") or []
+    except (OSError, ValueError):
+        return {}
+    keys = {}
+    for point in points:
+        props = ((point.get("output") or {}).get("properties") or {}) if "#" in str(point.get("filePath")) else {}
+        if len(props) == 1 and point.get("displayName"):
+            keys[str(point["displayName"])] = next(iter(props))
+    return keys
+
+
 def engine_result(project: Path, inputs: dict) -> dict:
-    """The decision-keyed result `uip rules debug` returns for `inputs`: {decision: {column: value}}.
+    """The decision-keyed result `uip rules debug` returns for `inputs`: {decision key: {column: value}},
+    keyed as the case's result is (see `decision_keys`).
 
     Kept per decision: two decisions may share a column name (v3 keeps them apart by decision).
     """
@@ -223,7 +243,9 @@ def engine_result(project: Path, inputs: dict) -> dict:
         result = {}
     if completed.returncode != 0 or not result:
         fail(f"`uip rules debug` failed for {inputs}: {(text or completed.stderr)[-1200:]}")
-    return {d.get("decisionName"): d.get("outputs") for d in result.get("decisions") or []}
+    keys = decision_keys(project)
+    return {keys.get(str(d.get("decisionName")), d.get("decisionName")): d.get("outputs")
+            for d in result.get("decisions") or []}
 
 
 def check_rule() -> None:
