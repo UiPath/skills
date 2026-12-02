@@ -294,11 +294,15 @@ return { ok: false, status: 400, headers: { 'content-type': 'application/json' }
   `undefined`, and in the default policy an empty one reads `""`, so test it and answer
   `This connection has no <kind> token, so it cannot <action>. Create the connection again with
   <Kind> scopes, or <alternative>.` Never send `Bearer undefined`, and never throw.
-  Secrets are always withheld. Where the operator withholds **every** key
-  (`IPE_UIPATH_CONFIG_IN_SCRIPT_CONTEXT=false`), even an empty token comes back as a non-empty
-  `ipe-ref-…`, so the check proves only that the key exists. The call then still goes out, Slack
-  answers `not_authed` or `invalid_auth`, and the failure helper returns that as a 400 with the
-  re-authenticate message. No script-side check can do better; never read the secret.
+  That is the default policy, so `if (!cfg.get(k))` is the whole check.
+  Where the operator withholds **every** key (`IPE_UIPATH_CONFIG_IN_SCRIPT_CONTEXT=false`;
+  a non-secret key such as `base.url` then also reads as an `ipe-ref-…` reference), an empty
+  token is a reference too, so presence proves nothing, and for a blank token the proxy falls
+  back to the connection's default credential. Before an identity-specific call (send as the
+  user), confirm the identity with the vendor using the selected token: Slack `auth.test`
+  answers a user token with a `user_id` and no `bot_id` (matching `slack.authed_user.id` when it
+  is readable). If it is not that identity, return the missing-token 400. Never read or inspect
+  the secret, and never rely on the vendor rejecting the call.
 
   ```js
   const token = intsvc.connectionConfig.get(sendAs === 'bot' ? 'oauth.bot.token' : 'oauth.user.token');
