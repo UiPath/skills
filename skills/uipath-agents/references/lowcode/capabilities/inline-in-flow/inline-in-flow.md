@@ -130,6 +130,13 @@ features/
 resources/
 ```
 
+## Advanced Inline Agent
+
+An inline agent runs on the advanced harness when its `agent.json` has `settings.mode: "advanced"`. Rules and the `settings.advancedAgent.builtInTools` map: [../../agent-definition.md](../../agent-definition.md) § Advanced Agents. Keep the root `guardrails` array empty and attach no memory space.
+
+- **Builder-SDK flow (`.flow.ts`):** set `mode: 'advanced'` (and `builtInTools`) on `inlineAgent()`; `compile` writes the sidecar. See the `uipath-maestro-flow` skill's inline-agent reference, § Advanced harness.
+- **JSON `.flow`:** edit `settings` in `<FlowProjectDir>/<projectId>/agent.json` directly, then refresh and validate as below.
+
 ## Wiring Flow Inputs Into an Inline Agent (required)
 
 **The CLI does not derive the input wiring** — you author it; `refresh` only regenerates `contentTokens` from `content` (it does not fill `inputSchema` or `agentInputVariables`). `flow validate` *does* catch a prompt↔schema mismatch (a `{{input.K}}` that's malformed or names a key not in `inputSchema`), but **not** a missing/wrong node `agentInputVariables` binding — that delivery gap surfaces only at `flow debug`.
