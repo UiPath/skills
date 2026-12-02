@@ -47,7 +47,9 @@ the **task-list tool** creates, updates and lists tasks with blocked-by links �
 | `extract` | A UiPath project or solution with its deployed state, or another automation or test framework's export | `*-genome.md` with its Source Map; for a documentation request, or on request, the SDD written from it (`*-sdd.md`) beside it, every open question first | [extract-guide.md](references/extract/extract-guide.md) |
 | `edit` | A `*-genome.md` and a change: add, split, remove, re-extract what changed, apply the answers | The same genome, edited in place; its SDD, when it has one, written again | [edit-guide.md](references/edit/edit-guide.md) |
 | `interview` | An SDD or a `*-genome.md` with open questions, and a request to be asked them ("interview me", "walk me through the open questions"), optionally for one role | The genome edited: each answer applied as `edit` applies answers, its entry decided. An SDD beside the genome written again | [interview-guide.md](references/interview/interview-guide.md) |
+<!--skill-flavor:check-verb-row:start-->
 | `check` | A `*-genome.md` to check or validate | One `FAIL:` line per finding, reported; the genome unchanged | § Check |
+<!--skill-flavor:check-verb-row:end-->
 | *build* | A `*-genome.md` | Not this skill: hand the genome path to `uipath-genome` | — |
 
 ## Choosing the Verb
@@ -92,7 +94,9 @@ they NEVER write automation code (XAML, C#, Python) or project or scaffold files
 7. **Never invent selectors or UI targets.** Selectors need the application inspected at development time; an SDD, a plan and an authored genome leave them to the specialist. A target carried over from the source is not invented: `extract` records where the source's targets live (objects, ids, counts) in the Source Map, and `uipath-genome` migrates them at build.
 8. **Gate every product by the platform.** The delivery model (Automation Cloud, Automation Suite, standalone Orchestrator) blocks unavailable products through [platform-availability-guide.md](references/shared/platform-availability-guide.md), in every verb that chooses a product (`design`, `decompose`, `author` without an SDD, `extract` for its targets); a product the user excluded is never offered again in the session.
 9. **Ask within the budget.** Every cap — questions per prompt, options per question, rounds, revisions, the `decompose` total, the one Execution autonomy question — is in § Prompt Budget. In an attended run the interview is part of the task the user asked for, not an addition to it: its points are choices only the user can make, and they change the result. `design`, `author` and `extract` offer it where [interview-guide.md](references/interview/interview-guide.md) Verb Rule 1 places it, and go no further until it is answered. `design` writes Execution autonomy into the handoff header; `author` on an SDD reads it there. Scope and UI answers resolved in `design` flow forward through the SDD.
+<!--skill-flavor:sdd-check-rule:start-->
 10. **No turn ends on an SDD whose checks have not printed `OK`.** Every SDD file `design` writes or changes, a `*.draft.md` included, runs its § Check scripts before the turn ends — also when the request says not to validate or polish it: those words set how much detail the blocks carry, never whether the template's mechanical rules hold.
+<!--skill-flavor:sdd-check-rule:end-->
 
 ## Chaining
 
@@ -125,6 +129,7 @@ Every verb asks within these caps; a guide that names a cap links here.
 
 ## Check
 
+<!--skill-flavor:sdd-check-commands:start-->
 SDD — run each that applies on every SDD file written or changed, repair each `FAIL:` line in the file, and run it again until it prints `OK`:
 
 ```bash
@@ -133,7 +138,9 @@ node "<SKILL_DIR>/scripts/br-coverage.mjs" --source "<PDD_PATH>" "<SDD_PATH>"   
 node "<SKILL_DIR>/scripts/case-sdd-check.mjs" "<NAME>.md"            # Case Management SDD
 node "<SKILL_DIR>/scripts/case-sdd-check.mjs" --draft "<NAME>.draft.md"   # Case Management draft
 ```
+<!--skill-flavor:sdd-check-commands:end-->
 
+<!--skill-flavor:genome-check-commands:start-->
 Genome:
 
 ```bash
@@ -144,6 +151,7 @@ node "<SKILL_DIR>/scripts/check-genome.mjs" <component|process> "<GENOME_MD>" --
 
 - **`check`** runs it and reports each `FAIL` with the section it names; it changes nothing. A fix the user then asks for is an `edit`.
 - **`author`, `extract` and `edit`** run it on every genome they wrote or changed, fix every `FAIL` and run it again — at most three rounds; a `FAIL` left after the third is named in the closing summary.
+<!--skill-flavor:genome-check-commands:end-->
 
 ## Reference Navigation
 

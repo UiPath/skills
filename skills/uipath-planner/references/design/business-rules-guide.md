@@ -93,6 +93,7 @@ List every `Reasoning` rule. Example:
 
 **Keep the source's rule IDs.** A source that numbers its rules (`BR-001`, `BR-F01`, `FBR-001`) keeps each ID verbatim, in every SDD that applies the rule. Only a source that numbers none gets `BR-01`, `BR-02`, … in source order across every home. A rule the design adds (a validation the example values imply) takes the next free ID and its `[DEFAULT]` or `[SME REVIEW]` marker. A decision-table row or reasoning row is the rule's definition; no separate register repeats it — so the definition carries the rule itself: the row's `Rule` cell reads `BR-12: a blocked vendor's invoice is rejected`, in the source's words, never the ID alone. A home's IDs skip the ones defined in another home; that gap is expected.
 
+<!--skill-flavor:br-coverage-run:start-->
 Before the ready flip, run the coverage check on every SDD file of the design, with the source the rules came from:
 
 ```bash
@@ -100,6 +101,7 @@ node "<SKILL_DIR>/scripts/br-coverage.mjs" --source "<PDD_PATH>" "<SDD_PATH>" [<
 ```
 
 It fails a source rule ID no SDD line carries, a rule cited by its ID alone, an ID only the SDD has with no `[DEFAULT]` or `[SME REVIEW]` marker, and an SDD set with no Business Rules section. Repair each `FAIL:` line in its home and run it again until it prints `OK`; the SDD is not `ready` before. A source that is not a text file (a `.docx`, a `.pdf`), or numbers no rules, takes the same check by hand:
+<!--skill-flavor:br-coverage-run:end-->
 1. List the BR IDs extracted from the source.
 2. List the BR IDs cited in each home from the [§1 table](#homes-per-template). All decision-table rows together count as one home.
 3. Every extracted ID appears in exactly one home list, and no home cites an ID the extraction lacks.
