@@ -3,5 +3,5 @@
 <!--skill-flavor:packaging-solution:end-->
 
 <!--skill-flavor:packaging-solution-promote:start-->
-It promotes via `uip solution publish` (run from `/solution`; Studio Web packages the open solution — `pack`/`upload` are Node-CLI-only; a shared-location publish needs `uip solution deploy run`). Full lifecycle: `uipath-solution` skill.
+It promotes via `uip solution publish` (run from `/solution`; Studio Web packages the open solution — `pack`/`upload` are Node-CLI-only; a personal-workspace publish auto-deploys, a shared-location publish needs `uip solution deploy run`). Full lifecycle: `uipath-solution` skill.
 <!--skill-flavor:packaging-solution-promote:end-->
