@@ -93,21 +93,22 @@ There is no positional solution argument. Omit `--solution-folder` only from the
 ## Publish
 
 <!--skill-flavor:operate-publish:start-->
-"Publish", without a target, means **Studio Web**:
+"Publish" means **Orchestrator**: pack the solution, then publish the package to a feed:
+
+```bash
+uip solution pack <SolutionDir> <OutputDir> --output json
+uip solution publish <OutputDir>/<Solution>_<version>.zip --output json
+```
+
+Publish the `.zip` that pack names in `Data.Packages`; `solution publish` refuses a project `.nupkg` from `uip maestro flow pack`. With no feed named, the package goes to the tenant feed; pass `--feed <name-or-key>` or `--personal-workspace` when the user names one. Publishing does not deploy: run `uip solution deploy run` only when asked. Versions, feeds and deploy: the `uipath-solution` skill. `uip maestro flow publish <project-path>` publishes this project alone, outside its solution; use it only when asked.
+
+Upload to Studio Web only when the user says upload, sync, or open in Studio Web, and never report it as publishing. It overwrites the Studio Web solution whose `SolutionId` matches the `.uipx`:
 
 ```bash
 uip solution upload <SolutionDir> --output json
 ```
 
 Pass the solution root containing the `.uipx`, or `.` from inside it. From a nested project folder pass `..` or an absolute path, never the solution name again. Report the Studio Web URL on success.
-
-Use Orchestrator only when explicitly requested because it bypasses Studio Web:
-
-```bash
-uip maestro flow pack <project-path> <OutputDir>
-```
-
-Then run `uip solution publish`—see the `uipath-solution` skill. `uip maestro flow publish <project-path>` packs and uploads the `.nupkg` to Orchestrator packages in one step; `--folder-key` or `--folder-path` selects a folder feed. When the target is genuinely ambiguous, ask before packing.
 <!--skill-flavor:operate-publish:end-->
 
 ## Debug — a real end-to-end run
