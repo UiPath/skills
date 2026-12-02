@@ -75,15 +75,9 @@ def test_an_input_not_mapped_from_its_case_variable_fails(name: str, value: str)
         run_check(_set(copy.deepcopy(PLAN), "inputs", name, value))
 
 
-@pytest.mark.parametrize("source", ["=vgzFT7sWr.team.team", "=team"])
+@pytest.mark.parametrize("source", ["=vars.team", '="Specialist"', "='Specialist'"])
 def test_an_output_from_the_wrong_source_fails(source: str) -> None:
     with pytest.raises(SystemExit, match="sets team from the rule's result"):
-        run_check(_set(copy.deepcopy(PLAN), "outputs", "team", source))
-
-
-@pytest.mark.parametrize("source", ["=severity.team", "=vars.team"])
-def test_an_output_from_a_path_the_run_did_not_answer_fails(source: str) -> None:
-    with pytest.raises(SystemExit, match=f"team reads {source[1:]}"):
         run_check(_set(copy.deepcopy(PLAN), "outputs", "team", source))
 
 
@@ -102,10 +96,17 @@ def test_a_mixed_case_decision_name_passes() -> None:
     assert run_check(plan, variables_all) == "Classify Claim"
 
 
-def test_a_path_the_run_did_not_produce_fails() -> None:
-    # The row names `Severity`, but the task answered under `severity`: the read gets nothing.
-    with pytest.raises(SystemExit, match="severity reads Severity.severity"):
-        run_check(_set(copy.deepcopy(PLAN), "outputs", "severity", "=Severity.severity"))
+def test_a_whole_decision_source_that_set_the_value_passes() -> None:
+    # SKILL.md teaches `=<Field>` for a business rule; the run, not the path shape, decides.
+    assert run_check(_set(copy.deepcopy(PLAN), "outputs", "severity", "=severity")) == "Classify Claim"
+
+
+def test_a_variable_the_run_left_wrong_fails() -> None:
+    variables_all = copy.deepcopy(EVIDENCE["variables_all"])
+    next(b for b in variables_all["Data"]["Variables"] if b["ParentElementId"] is None)["Globals"]["severity"] = {
+        "severity": "High"}
+    with pytest.raises(SystemExit, match="severity is .* after the run.*output sources"):
+        run_check(_set(copy.deepcopy(PLAN), "outputs", "severity", "=severity"), variables_all)
 
 
 def test_quoted_property_access_passes() -> None:
@@ -118,7 +119,7 @@ def test_a_rule_task_that_did_not_answer_fails() -> None:
         for element in block.get("Elements") or []:
             if element["ElementId"] == RULE_TASK:
                 element["Outputs"]["team"] = {"team": "Standard"}
-    with pytest.raises(SystemExit, match="team decision answered"):
+    with pytest.raises(SystemExit, match="run outputs do not hold 'Specialist'"):
         run_check(variables_all=variables_all)
 
 
@@ -154,13 +155,13 @@ print(json.dumps({"Result": "Success", "Data": {"finalStatus": "Completed", "res
 """
 
 
-def run_rule_mode(tmp_path: Path, answers: dict, stray: bool = False, plan: dict = PLAN,
+def run_rule_mode(tmp_path: Path, answers: dict, stray: bool = False,
                   severity_column: str = "severity") -> subprocess.CompletedProcess[str]:
     project = tmp_path / "ClaimsDesk" / "ClaimRules"
     project.mkdir(parents=True)
     (project / "project.uiproj").write_text('{"ProjectType": "BusinessRules", "Name": "ClaimRules"}')
     (tmp_path / "ClaimsDesk" / "ClaimsDesk").mkdir()
-    (tmp_path / "ClaimsDesk" / "ClaimsDesk" / "caseplan.case").write_text(json.dumps(plan))
+    (tmp_path / "ClaimsDesk" / "ClaimsDesk" / "caseplan.case").write_text(json.dumps(PLAN))
     if stray:
         # A scaffold left by `uip rules init` outside the solution; sorts before ClaimsDesk.
         (tmp_path / "AClaimRulesSolution" / "ClaimRules").mkdir(parents=True)
@@ -178,7 +179,7 @@ def run_rule_mode(tmp_path: Path, answers: dict, stray: bool = False, plan: dict
     return completed
 
 
-POLICY = {"1000|Gold": ["Medium", "Fast track"], "999.99|Gold": ["Low", "Standard"],
+POLICY = {"15000|Gold": ["High", "Specialist"], "1000|Gold": ["Medium", "Fast track"], "999.99|Gold": ["Low", "Standard"],
           "5000|Silver": ["Medium", "Standard"], "10000|Silver": ["High", "Specialist"]}
 
 
@@ -207,12 +208,11 @@ def test_the_rule_in_the_cases_solution_is_graded_not_a_stray_scaffold(tmp_path:
     assert result.returncode == 0, result.stdout
 
 
-def test_a_rule_read_through_a_mixed_case_column_passes(tmp_path: Path) -> None:
-    plan = _set(copy.deepcopy(PLAN), "outputs", "severity", "=Severity.Severity")
-    result = run_rule_mode(tmp_path, POLICY, plan=plan, severity_column="Severity")
+def test_a_rule_with_a_mixed_case_column_passes(tmp_path: Path) -> None:
+    result = run_rule_mode(tmp_path, POLICY, severity_column="Severity")
     assert result.returncode == 0, result.stdout
 
 
-def test_a_rule_whose_column_the_case_does_not_read_fails(tmp_path: Path) -> None:
-    result = run_rule_mode(tmp_path, POLICY, severity_column="Severity")
-    assert result.returncode != 0 and "severity (severity)=None" in result.stdout, result.stdout
+def test_a_rule_that_does_not_answer_the_defaults_fails(tmp_path: Path) -> None:
+    result = run_rule_mode(tmp_path, {**POLICY, "15000|Gold": ["Medium", "Specialist"]})
+    assert result.returncode != 0 and "must answer severity 'High'" in result.stdout, result.stdout

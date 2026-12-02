@@ -7,12 +7,12 @@ with claimAmount 15000 and policyTier Gold when none are given, which is what a 
 
 `run`: one `uip maestro case debug`; a business-rule task bound to ClaimRules, its inputs mapped
 from the case variables claimAmount and policyTier, completed with 15000 and Gold; its own run
-Outputs carry High and Specialist; and the case variables severity and team hold them, each written
-by an output row `=<decision>.<column>` of that task. The prompt fixes only the case variable names, so
-the decision and column are whatever the agent named them: the row names the path, and the task's run
-Outputs must hold the expected value at it. `rule`: the rules engine, asked for four more claims,
-returns the policy's severity and team in the columns the case reads, so a rule that answers High and
-Specialist for everything fails.
+Outputs carry High and Specialist; and after the run the case variables severity and team hold them,
+each written by an output row of that task that reads its result (not a literal, not `vars`). The prompt
+fixes only the case variable names, so the rule's decision and column names, and the row's exact path,
+are the agent's: the run decides. `rule`: the rules engine names the columns that answer High and
+Specialist for the defaults, then, asked for four more claims, must return the policy's severity and team
+in them, so a rule that answers High and Specialist for everything fails.
 """
 
 from __future__ import annotations
@@ -38,7 +38,8 @@ from _shared.case_run_evidence import (  # noqa: E402
 
 RULE = "ClaimRules"
 DEFAULTS = {"claimAmount": 15000, "policyTier": "Gold"}
-PATH = re.compile(r"([A-Za-z_$][\w$]*)\.([A-Za-z_$][\w$]*)")
+# A read of the rule's result: an identifier path, not a literal and not another case variable.
+RESULT_READ = re.compile(r"(?!vars\.)[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*")
 EXPECTED = {"severity": "High", "team": "Specialist"}
 # The other two teams across each severity edge, and the Gold-only Fast track.
 ENGINE_CASES = [
@@ -63,13 +64,20 @@ def bound_rule(plan: dict, task: dict) -> str:
     return str(binding.get("default") or str(binding.get("resourceKey") or "").rsplit(".", 1)[-1])
 
 
+def scalars(value: object) -> list:
+    if isinstance(value, dict):
+        return [x for v in value.values() for x in scalars(v)]
+    if isinstance(value, list):
+        return [x for v in value for x in scalars(v)]
+    return [value]
+
+
 def declared(plan: dict, name: str) -> list[dict]:
     return [v for group in get_variables(plan).values() for v in group or [] if str(v.get("name")) == name]
 
 
-def check_from_result(plan: dict, task: dict, name: str) -> tuple[str, str]:
-    """`name` is not handed its value: no literal default, and the task writes it from one
-    `=<decision>.<column>` path of the decision-keyed v3 result. Returns that path."""
+def check_from_result(plan: dict, task: dict, name: str) -> None:
+    """`name` is not handed its value: no literal default, and the task writes it from its result."""
     variables = declared(plan, name)
     if not variables:
         fail(f"the case declares no variable {name}")
@@ -77,11 +85,9 @@ def check_from_result(plan: dict, task: dict, name: str) -> tuple[str, str]:
         fail(f"the case variable {name} defaults to {EXPECTED[name]!r}; it must come from the rule")
     ids = {str(v.get("id")) for v in variables}
     rows = [o for o in (task.get("data") or {}).get("outputs") or [] if str(o.get("var")) in ids]
-    paths = {PATH.fullmatch(bare(o.get("source"))) for o in rows}
-    if not rows or None in paths or len({m.groups() for m in paths}) != 1:
-        fail(f"no output of the rule task sets {name} from the rule's result (=<decision>.<column>); rows: "
+    if not rows or any(not RESULT_READ.fullmatch(bare(o.get("source"))) for o in rows):
+        fail(f"no output of the rule task sets {name} from the rule's result; rows: "
              f"{[(o.get('var'), o.get('source')) for o in rows]}")
-    return paths.pop().groups()
 
 
 def check_input_mapping(plan: dict, task: dict) -> None:
@@ -113,13 +119,14 @@ def check_run(plan: dict, payload: dict, evidence: RunEvidence) -> str:
             fail(f"the rule task ran with {field}={list(leaf_values(inputs, field)) or 'unset'}, expected {value!r}; "
                  f"inputs: {text_of(inputs)[:400]}")
     for name, value in EXPECTED.items():
-        key, column = check_from_result(plan, task, name)
-        decision = outputs.get(key) if isinstance(outputs, dict) else None
-        if not isinstance(decision, dict) or decision.get(column) != value:
-            fail(f"{name} reads {key}.{column}, but the rule task's {key} decision answered {decision!r}, "
-                 f"expected {{{column!r}: {value!r}}}; outputs: {text_of(outputs)[:400]}")
         if evidence.value(name) != value:
-            fail(f"{name} is {evidence.value(name)!r} after the run, expected {value!r} for {DEFAULTS}")
+            rows = [o.get("source") for o in (task.get("data") or {}).get("outputs") or []]
+            fail(f"{name} is {evidence.value(name)!r} after the run, expected {value!r} for {DEFAULTS}; "
+                 f"rule task output sources: {rows}; its run outputs: {text_of(outputs)[:400]}")
+        check_from_result(plan, task, name)
+        if value not in scalars(outputs):
+            fail(f"the rule task's run outputs do not hold {value!r}, so {name} did not come from it; "
+                 f"outputs: {text_of(outputs)[:400]}")
     return str(task.get("displayName"))
 
 
@@ -167,10 +174,14 @@ def engine_outputs(project: Path, inputs: dict) -> dict:
 
 
 def check_rule() -> None:
-    plan = read_caseplan()
-    task = rule_task(plan)
-    columns = {name: check_from_result(plan, task, name)[1] for name in EXPECTED}
     project = rule_project()
+    defaults = engine_outputs(project, DEFAULTS)
+    columns = {}
+    for name, value in EXPECTED.items():
+        found = [k for k, v in defaults.items() if v == value]
+        if len(found) != 1:
+            fail(f"for {DEFAULTS} {RULE} must answer {name} {value!r} in one column; it returned {defaults}")
+        columns[name] = found[0]
     for inputs, expected in ENGINE_CASES:
         actual = engine_outputs(project, inputs)
         for name, value in expected.items():
