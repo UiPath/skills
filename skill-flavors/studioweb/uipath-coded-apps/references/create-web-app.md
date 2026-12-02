@@ -1,7 +1,17 @@
 <!--skill-flavor:host-scope:start-->
-> **Studio Web:** the `uip codedapp` CLI tool is not available here, and there is no npm or full Node.js runtime — the shell's `node` is a QuickJS sandbox that cannot install, build or run the app (see SKILL.md § Studio Web Command Scope). This file's authoring guidance still applies to files you edit directly. Step 3.2 scaffolds by writing files; skip every install, build and run command. Step 4.2 creates or verifies the External Application here with `uip admin external-apps`; the host signs you in, so skip its login check.
+> **Studio Web:** the `uip codedapp` CLI tool is not available here, and there is no npm or full Node.js runtime — the shell's `node` is a QuickJS sandbox that cannot install, build or run the app (see SKILL.md § Studio Web Command Scope). This file's authoring guidance still applies to files you edit directly. Step 3.2 scaffolds by writing files; skip every install, build and run command. Step 4.2 creates or verifies the External Application here with `uip admin external-apps`; the host signs you in, so skip its login and org check: the client is created in the org the host signed you in to.
 
 <!--skill-flavor:host-scope:end-->
+
+<!--skill-flavor:preflight-session:start-->
+**Environment, org and tenant** — use what the request names. The host signs you in and reports no session here (Critical Rule 2 in [SKILL.md](../SKILL.md)). For an app that calls UiPath services, ask for whatever is missing before you start building:
+
+- **Environment** — `cloud` (`cloud.uipath.com`), or the portal URL of another host (Automation Suite, dedicated). Store it as `<environment>`.
+- **Org name** — the slug in `cloud.uipath.com/<orgName>`. It must be the org this Studio Web session is in, because Step 4.2 creates the OAuth client there; say so when you ask.
+- **Tenant name** — for example `DefaultTenant`.
+
+For an app that calls none, ask nothing and leave them blank in `uipath.json`. Never write a guessed org, tenant or host: the examples are not defaults.
+<!--skill-flavor:preflight-session:end-->
 
 <!--skill-flavor:scaffold-commands:start-->
 ### 3.2 — Write the base project files
