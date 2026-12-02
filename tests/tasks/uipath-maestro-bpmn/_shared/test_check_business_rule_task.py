@@ -50,6 +50,25 @@ def test_team_decision_read_by_its_column_passes(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stdout
 
 
+@pytest.mark.parametrize("read", ["vars.route_businessRuleResponse?.team?.team",
+                                  "vars.route_businessRuleResponse['team']['team']"])
+def test_optional_chaining_and_quoted_access_pass(tmp_path: Path, read: str) -> None:
+    result = run(tmp_path, [(TEAM_ROW, 'source="=result.severity.severity" var="team"'),
+                            ('=js:vars.team == "Specialist"', f'=js:{read} === "Specialist"')])
+    assert result.returncode == 0, result.stdout
+
+
+def test_default_to_specialist_with_a_complement_flow_passes(tmp_path: Path) -> None:
+    # The Standard flow tests != "Specialist"; the unconditioned default goes to Specialist review.
+    result = run(tmp_path, [(' default="Flow_byTeam_standard"', ' default="Flow_byTeam_specialist"'),
+                            ('=js:vars.team == "Specialist"', ''),
+                            ('sourceRef="byTeam" targetRef="standard" />',
+                             'sourceRef="byTeam" targetRef="standard"><bpmn:conditionExpression '
+                             'xsi:type="bpmn:tFormalExpression">=js:vars.team !== "Specialist"'
+                             '</bpmn:conditionExpression></bpmn:sequenceFlow>')])
+    assert result.returncode == 0, result.stdout
+
+
 def test_reversed_equality_passes(tmp_path: Path) -> None:
     result = run(tmp_path, [('=js:vars.team == "Specialist"', "=js:('Specialist' === vars.team)")])
     assert result.returncode == 0, result.stdout
@@ -76,8 +95,8 @@ def test_inputs_from_variables_named_otherwise_pass(tmp_path: Path) -> None:
     ([('id="claimAmount" name="claimAmount" type="number"', 'id="claimAmount" name="claimAmount" type="boolean"')],
      "number process variable"),
     # Reversed polarity: the flow named for Specialist is taken for every other team.
-    ([('=js:vars.team == "Specialist"', '=js:vars.team != "Specialist"')], "taken on the team being Specialist"),
-    ([('=js:vars.team == "Specialist"', '=js:!(vars.team == "Specialist")')], "taken on the team being Specialist"),
+    ([('=js:vars.team == "Specialist"', '=js:vars.team != "Specialist"')], "does not end at \"Specialist review\""),
+    ([('=js:vars.team == "Specialist"', '=js:!(vars.team == "Specialist")')], "does not end at \"Specialist review\""),
     # Swapped end events: the routing test is right, every claim lands at the wrong outcome.
     ([('targetRef="specialist"', 'targetRef="TMP"'), ('targetRef="standard"', 'targetRef="specialist"'),
       ('targetRef="TMP"', 'targetRef="standard"')], "does not end at \"Specialist review\""),

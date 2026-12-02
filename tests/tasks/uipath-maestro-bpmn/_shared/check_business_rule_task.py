@@ -100,7 +100,9 @@ def team_reads(task) -> set[str]:
 
 
 def _unwrap(text: str) -> str:
+    """No prefix, whitespace or outer parens; `a?.b` and `a["b"]` read as `a.b`."""
     bare = re.sub(r"\s+", "", text or "").removeprefix("=js:").removeprefix("=")
+    bare = re.sub(r"\[([\"'])(\w+)\1\]", r".\2", bare.replace("?.", "."))
     while bare.startswith("(") and bare.endswith(")"):
         bare = bare[1:-1]
     return bare
@@ -144,23 +146,28 @@ def assert_gateway(root, task) -> None:
     gateway = reached.pop()
     default = next(g for g in elements(root, "exclusiveGateway") if g.attrib.get("id") == gateway).attrib.get("default")
     branches = [f for f in flows if f.attrib.get("sourceRef") == gateway]
-    specialist = [f for f in branches if is_specialist_test(
-        (f.findtext(f"{{{BPMN_NS}}}conditionExpression") or ""), reads)]
-    if len(specialist) != 1:
-        fail(f"no single gateway flow is taken on the team being Specialist (reading one of {sorted(reads)})")
-    if reachable_ends(root, specialist[0].attrib.get("targetRef", "")) != {SPECIALIST_END}:
+    seen = [(f.attrib.get("id"), f.findtext(f"{{{BPMN_NS}}}conditionExpression")) for f in branches]
+
+    # Which flow each team takes: an == "Specialist" test, a != "Specialist" test, or the
+    # unconditioned default, taken when the tests on the other side do not cover that team.
+    def condition(flow) -> str:
+        return (flow.findtext(f"{{{BPMN_NS}}}conditionExpression") or "").strip()
+    is_default = [f for f in branches if f.attrib.get("id") == default and not condition(f)]
+    equal = [f for f in branches if is_specialist_test(condition(f), reads)]
+    unequal = [f for f in branches if is_not_specialist_test(condition(f), reads)]
+    specialist = equal or (is_default if unequal else [])
+    otherwise = unequal or (is_default if equal else [])
+    if not specialist:
+        fail(f"no gateway flow is taken on the team being Specialist (reading one of {sorted(reads)}); "
+             f"gateway {gateway} flows: {seen}")
+    if not otherwise:
+        fail("no gateway flow is taken when the team is not Specialist (neither the default nor a "
+             f"!= \"Specialist\" test); gateway {gateway} flows: {seen}")
+    if any(reachable_ends(root, f.attrib.get("targetRef", "")) != {SPECIALIST_END} for f in specialist):
         fail("the Specialist flow does not end at \"Specialist review\" alone")
-    others = [f for f in branches if f is not specialist[0]]
-    if not others or any(reachable_ends(root, f.attrib.get("targetRef", "")) != {STANDARD_END} for f in others):
+    rest = [f for f in branches if f not in specialist]
+    if any(reachable_ends(root, f.attrib.get("targetRef", "")) != {STANDARD_END} for f in rest):
         fail("the gateway's other flow does not end at \"Standard handling\" alone")
-    # Every other team needs an enabled route: the gateway's default, or a flow on the complement.
-    def taken_otherwise(flow) -> bool:
-        condition = flow.findtext(f"{{{BPMN_NS}}}conditionExpression")
-        if flow.attrib.get("id") == default:
-            return not (condition or "").strip()
-        return is_not_specialist_test(condition or "", reads)
-    if not any(taken_otherwise(f) for f in others):
-        fail("no gateway flow is taken when the team is not Specialist (neither the default nor a != \"Specialist\" test)")
 
 
 def main() -> None:
