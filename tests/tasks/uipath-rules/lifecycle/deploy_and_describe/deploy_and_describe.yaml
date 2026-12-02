@@ -13,7 +13,7 @@ description: >
   deployment. `post_run` deletes the deployment (by the action each
   `deploy list` row offers), every published package version, and any
   Studio Web solution a `rules debug` uploaded.
-tags: [uipath-rules, e2e, "mode:build", "lifecycle:setup", "outcome-graded"]
+tags: [uipath-rules, e2e, "mode:build", "lifecycle:setup", "outcome-graded", studio-web-unsupported, studio-web-unsupported:no-testbench-publish]
 
 sandbox:
   python: {}
