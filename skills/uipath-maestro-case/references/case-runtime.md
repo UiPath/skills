@@ -505,8 +505,9 @@ make from syntax alone. Exact signatures remain in the generated API.
   own stage's milestone draws `MILESTONE_OWN_STAGE_ENTRY`.
 
 <!-- RULE:case.milestones.refs -->
-- `milestones` takes names. A bare `'Name'` is the case milestone of that name,
-  and otherwise the only stage milestone of that name; `'Stage/Name'` names a
+- `milestones` takes names, or `{ stage?, milestone }` objects (below). A
+  bare `'Name'` is the case milestone of that name, and otherwise the only
+  stage milestone of that name; `'Stage/Name'` names a
   stage milestone explicitly. An unknown name refuses at compile
   (`UNKNOWN_MILESTONE_REF`), and a bare name found in several stages with no
   case milestone refuses too (`MILESTONE_REFERENCE_AMBIGUOUS`): qualify it.
@@ -521,9 +522,12 @@ make from syntax alone. Exact signatures remain in the generated API.
   `Approved` before a case milestone named `Review/Approved`, so a gate on the
   case milestone silently waits on the stage one instead. A bare name a case
   milestone shares with a stage milestone resolves to the case milestone
-  (`MILESTONE_REFERENCE_SHADOWED`): qualify the stage one. When a saved plan
-  already has a `/` in a name, keep the name and check which milestone each
-  reference resolves to.
+  (`MILESTONE_REFERENCE_SHADOWED`): qualify the stage one. To name a milestone
+  unambiguously, pass an object instead of a string: `{ stage: 'Review',
+  milestone: 'Ready' }` names stage `Review`'s milestone `Ready`, and
+  `{ milestone: 'Review/Ready' }` names the case milestone of exactly that
+  name, whatever `/` it contains. When a saved plan already has a `/` in a
+  name, keep the name and reference it with the object form.
 
   ```ts
   casePlan('claims')
