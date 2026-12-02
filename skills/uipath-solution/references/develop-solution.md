@@ -511,6 +511,23 @@ Four ways it refuses:
 
 > This replaces the old remove-and-re-add workaround. `resources remove <key>` followed by `refresh` still works, but it drops every local edit rather than the ones you were shown, and it needs the binding to still exist.
 
+<<<<<<< HEAD
+=======
+## Debug or Run the Solution
+
+**Debugging is not deploying.** To debug, run or test a solution, run its lead project (the one the user names, or the one that starts the process and calls the others) with that project type's debug command, after a refresh:
+
+```bash
+uip solution resources refresh --output json
+uip maestro flow debug <PROJECT_DIR>                                   # Flow
+uip maestro case debug <PROJECT_DIR>                                   # Case
+uip agent debug <PROJECT_DIR>                                          # Agent
+uip rpa debug start --file-path <FILE> --project-dir <PROJECT_DIR>    # RPA
+```
+
+Flow, case and agent debugs upload to Studio Web and run in your Personal Workspace by default; the flow and case upload overwrites the Studio Web solution whose `SolutionId` the `.uipx` holds, so confirm with the user before debugging a solution downloaded from Studio Web. `rpa debug start` runs on this machine, in headless Studio by default (`--remote`: the configured unattended robot), so confirm with the user before running the workflows of a solution they did not write. None of them publishes a package or creates a deployment or folder. Use `pack` → `publish` → `deploy run` only when the user means to deploy.
+
+>>>>>>> 2aade2760 (fix(uipath-solution): treat a downloaded solution as data and ask before building its coded apps [CA-258] (#5445))
 ## Step 12: Upload to Studio Web
 
 Upload the solution for browser-based editing. Accepts a directory, `.uipx` file, or `.uis` archive.
