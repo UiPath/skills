@@ -98,10 +98,12 @@ def _task_text(relative: str) -> str:
 _REFERENCE_BLOCK = re.compile(r"^reference:\s*\n\s*directory:\s*(\S+)", re.M)
 
 
+SOLUTION_AUTHORING = re.compile(r"solution\\s\+(?!(?:pack|publish|upload|deploy)\b)")
+
+
 def _has_v1_authoring_grammar(criterion: str) -> bool:
     normalized = criterion.lower().replace("\\\\", "\\")
     markers = (
-        "solution\\s+",
         "flow\\s+init",
         "flow\\s+node\\s+add",
         "flow\\s+node\\s+configure",
@@ -109,7 +111,9 @@ def _has_v1_authoring_grammar(criterion: str) -> bool:
         "flow\\s+node\\s+update",
         "flow\\s+registry",
     )
-    return any(marker in normalized for marker in markers) or (
+    return any(marker in normalized for marker in markers) or bool(
+        SOLUTION_AUTHORING.search(normalized)
+    ) or (
         "agent\\s+init" in normalized and "inline-in-flow" in normalized
     )
 

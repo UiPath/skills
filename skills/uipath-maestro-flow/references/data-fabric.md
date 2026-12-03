@@ -35,11 +35,88 @@ Data Fabric **events** (Record Created / Record Updated on an entity) are
 Integration Service connector events on `uipath-uipath-dataservice`, not this
 node family. They are curated events with the object built in, so do not pass
 `object`: the registry serves them as `record-created-preview-` and
-`record-updated-preview-`, and the entity is picked through the `where` lookups
-that `uip maestro registry prepare uipath-uipath-dataservice --action
-record-updated-preview-` prints (`entityScope`, `tenantEntityName`,
-`folderEntityName`). See
+`record-updated-preview-`. A `_V3` connector activity (object name ending
+`_V3`, e.g. `get-entity-record-by-id-preview-`) takes its entity the same way.
+The keys here are the published library's, built from alpha, where these
+operations are labelled "(Preview)" and a key without `-preview-` is the older
+V2 operation. Staging and prod show them as GA, so a definition fetched from
+such a tenant names the V3 operation without `-preview-`. Pick the operation
+whose object ends `_V3` (`registry describe` prints it as **Object**), not by
+its key. See also
 [`event-trigger.md`](event-trigger.md#tenant-discovery--check-names-it-prepare-does-it).
+
+- **Events.** The entity is plain fields in `where`; `waitForEvent` takes
+  `where` the same way:
+  - tenant: `onEvent({ connector: 'uipath-uipath-dataservice', event: 'record-created-preview-', connection, folder, where: { entityScope: 'tenant', tenantEntityName: '<ENTITY_NAME>' } })`;
+  - folder: `where: { entityScope: 'folder', folderEntityName: { name: '<ENTITY_NAME>', folder: '<FOLDER_PATH>' } }`, or the token `entity('<ENTITY_NAME>', { folder: '<FOLDER_PATH>' })`.
+
+  `check` may warn `LOOKUP_LITERAL_ID` on `entityScope` and `tenantEntityName`:
+  expected for these fields, so keep them as text.
+- **Activities.** A `_V3` activity's inputs take the same
+  `{ entityScope: 'folder', folderEntityName: { name, folder } }` or
+  `{ entityScope: 'tenant', tenantEntityName: '<ENTITY_NAME>' }`.
+  `registry prepare` may list `entityScope`, the entity fields and their
+  `_folderKey` as lookup fields to resolve: keep them as written here, with
+  no `lookup()` and no `--resolve`.
+- **The picker.** `folderEntityName` is a solution-resource picker, so it
+  follows the rule for every picker field
+  ([connector-params.md](connector-params.md#resource-picker-fields)). It
+  compiles to the picker Studio Web saves, so packaging declares the entity in
+  the solution, and a deploy provisions its own copy of the entity in the
+  deployment folder and re-points every picker there: test records go into that
+  copy, not the source folder's entity. Decompile writes it back as
+  `{ name, folderKey, resourceKey }`, which recompiles as is.
+- **Two-entity query** (`query-multiple-entity-records-preview-`):
+  - two pickers, `primaryFolderEntityName` and `secondaryFolderEntityName`
+    (tenant: `primaryTenantEntityName` / `secondaryTenantEntityName`);
+  - `queryExpression` is a filter, not a query: name each field
+    `<ENTITY>_<FIELD>` (`Movie_Genre = 'Drama'`), as Studio Web's filter builder
+    writes it, with `=` or `!=` joined by `AND`/`OR`. A dotted field or an
+    `IS NULL` check runs, but the designer shows no conditions;
+  - after its `prepare` it also requires `_joinType` (`INNER JOIN` or
+    `LEFT JOIN`), `_primaryEntityJoinField` and `_secondaryEntityJoinField` (a
+    field of each entity, e.g. `Id`); `registry describe` lists their values.
+- **Record fields** come from `registry prepare uipath-uipath-dataservice
+  --action <OPERATION>` given ONE scope's fields: `-f
+  folderEntityName=<ENTITY_NAME>` or `-f tenantEntityName=<ENTITY_NAME>` (the
+  two-entity query: `-f primaryFolderEntityName=<ENTITY_A> -f
+  secondaryFolderEntityName=<ENTITY_B>`). Without them compile refuses a record
+  field as an unknown input. When several folders hold the name, `prepare` says
+  so: add `-f <PICKER>_folderKey=<FOLDER_KEY>` on that command for the picker
+  that names it (`folderEntityName_folderKey`, or on the two-entity query
+  `primaryFolderEntityName_folderKey` / `secondaryFolderEntityName_folderKey`),
+  the only place the `_folderKey` is written. It takes the folder's key, not its path:
+  `uip solution resources list --source remote --kind Entity --search
+  <ENTITY_NAME>` prints each one's `FolderKey`.
+- **Codes.** Run what each prints, then `check` again:
+
+  | Code | Meaning | Do |
+  |---|---|---|
+  | `RESOURCE_PICKER_COMPANION` | `folderEntityName_folderKey` written in source | remove it |
+  | `EVENT_PARAMETER_CLEARED` | the other scope's field is set | remove it |
+  | `RESOURCE_UNRESOLVED` | the folder entity's keys are not recorded | run the `uip maestro registry prepare --entity <ENTITY_NAME> --folder-path <FOLDER_PATH>` it prints |
+  | `EVENT_RULES_UNPREPARED` (warning) | the event's field rules are missing | run the `uip maestro registry prepare uipath-uipath-dataservice --action <EVENT>` it prints |
+  | `RESOURCE_PICKER_KIND_UNKNOWN` | the operation was prepared before its picker was recorded | run the `prepare` it prints |
+  | `FLOW_UNKNOWN_OPTION` / `CASE_UNKNOWN_OPTION` | an `entity` option on `onEvent`/`waitForEvent` or a Case subscription | use `where` |
+
+- **Version.** The resource form needs `@uipath/maestro-builder-sdk` 6.127.0 or
+  later. An older SDK cannot write the picker: `check` reports a type error on
+  the object, or the field compiles to a plain value with no binding pair.
+  Tenant fields work on both. Flow never had an `entity` option on events, so
+  there is no older form to fall back to.
+<!--skill-flavor:event-entity-sdk-upgrade:start-->
+  From the directory you run `uip` in (the workspace root), print the copy `uip`
+  resolves and its version:
+  `node -p "const p=require.resolve('@uipath/maestro-builder-sdk/package.json',{paths:[process.cwd()]}); p+' '+require(p).version"`.
+  On error the copy is global (`npm ls -g @uipath/maestro-builder-sdk`). Below
+  6.127.0, upgrade that copy: when a `package.json` sits beside the
+  `node_modules` holding it (possibly in a parent directory), run
+  `npm install --save-dev @uipath/maestro-builder-sdk@latest` there; otherwise
+  tell the user the path, and never create a `package.json`. A global copy:
+  `npm install -g @uipath/maestro-builder-sdk@latest`. Then run `check` again.
+  When you cannot upgrade, tell the user that this SDK cannot write a folder
+  entity's picker; tenant fields need no upgrade.
+<!--skill-flavor:event-entity-sdk-upgrade:end-->
 
 ## Long text: queries return a 10,000-character preview
 
@@ -138,27 +215,29 @@ uip maestro registry prepare --entity Orders --folder-path Finance/Prod
 # Recorded  ./.flow-sdk/resources.json
 ```
 
-`compile` writes the folder key, resource key, two `resource: 'Entity'` binding rows, and the entity row in `bindings_v2.json`; `uip solution resources refresh` then declares it in the solution. Do not type keys; compile refuses an unrecorded entity.
+For the native read, create, update and delete nodes, `compile` writes the folder key, resource key, two `resource: 'Entity'` binding rows, and the entity row in `bindings_v2.json`. For an event or a `_V3` connector activity, it writes one lowercase `entity` pair that every such node on the same entity shares, plus a `Property` row per event. Either way, `uip solution resources refresh` then declares it in the solution. Do not type keys; compile refuses an unrecorded entity.
 
 Run `prepare` from the directory used for `check` and `compile`, normally `<Solution>/<Name>/`; it records `./.flow-sdk/resources.json`. Within a solution (a `.uipx` in that folder or above), it searches the solution before the tenant.
 
 `prepare` lists and stops; it never picks:
 
 - **No `folder`:** it searches every folder. One match records the folder and names it to pin in source. Multiple matches list each `folder:`; write the intended one and run `prepare` again.
-- **Tenant-level match:** no `prepare`; write `entity: '<Name>'` as output says.
+- **Tenant-level match:** no `prepare`. On a native node, write `entity: '<ENTITY_NAME>'` as output says; on an event or a `_V3` connector activity, write `{ entityScope: 'tenant', tenantEntityName: '<ENTITY_NAME>' }`.
 - **Matching:** a name matches exactly, case included; a `folder` path ignores case and a leading or trailing slash. A folder without that entity returns `RESOURCE_NOT_IN_FOLDER` and lists folders containing it.
-- **No match:** it lists near misses and listings to check. If none is intended, ask the user; never create an entity unless the user asks. Creating one in the requested scope follows [/uipath:uipath-platform — local-entities.md](../../uipath-platform/references/data-fabric/local-entities.md), then run `prepare` again.
+- **No match:** it lists near misses and listings to check. If none is intended, ask the user; never create an entity unless the user asks. Creating one in the requested scope follows the `uipath-platform` skill (Data Fabric), then run `prepare` again.
 - **Recorded row older than a day:** it counts as missing; `check` asks for `prepare` again.
 
 ### An entity the solution authors itself
 
 An entity from `uip df entities create <Name> --local` exists only in the solution until deployment and resolves the same way. Write `{ name: '<Name>' }`; from the Flow project folder, run the `prepare` printed by `check`. It reads the solution, records the entity in placeholder folder `99999999-9999-9999-9999-999999999999` (replaced by `flow debug` and `solution deploy`), and names `folder: 'solution_folder'` to pin.
 
-Do not look it up on the tenant before deploy. Skipping that `prepare` leaves the keys out and makes it tenant-scoped; the run fails with `Entity <Name> does not exist`, naming an entity that does exist, and `flow validate` reports `INLINE_ENTITY_UNBOUND`. Fix it in `.flow.ts`, not in the compiled `.flow`, or the next `compile` reverts it. Creating and modelling follows [/uipath:uipath-platform — local-entities.md](../../uipath-platform/references/data-fabric/local-entities.md).
+Do not look it up on the tenant before deploy. Skipping that `prepare` leaves the keys out and makes it tenant-scoped; the run fails with `Entity <Name> does not exist`, naming an entity that does exist, and `flow validate` reports `INLINE_ENTITY_UNBOUND`. Fix it in `.flow.ts`, not in the compiled `.flow`, or the next `compile` reverts it. Creating and modelling follows the `uipath-platform` skill (Data Fabric, solution entities).
 
 A decompiled flow uses `folderKey` and `resourceKey`; leave that form unless the entity changes.
 
+<!--skill-flavor:local-entity-debugging:start-->
 **Debugging:** `uip maestro flow debug` works once for a solution with a local entity and fails from the second run because each later run overwrites the same Studio Web solution, which Studio Web cannot do for one holding an Entity project. Tell the user up front and recommend the UiPath extension for VS Code for repeated debugging. `pack` / `publish` / `deploy run` are unaffected.
+<!--skill-flavor:local-entity-debugging:end-->
 
 ## A delete publishes nothing
 
