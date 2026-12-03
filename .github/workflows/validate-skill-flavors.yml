@@ -14,6 +14,8 @@ on:
   #    ships to consumers; a silent skip is the one outcome worth paying ~50s
   #    per PR to rule out.
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
