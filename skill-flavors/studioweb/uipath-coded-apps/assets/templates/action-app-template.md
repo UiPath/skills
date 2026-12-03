@@ -32,7 +32,7 @@ Studio Web cannot run `create-vite`, so write this `package.json` yourself, plus
 }
 ```
 
-Add `"@uipath/uipath-typescript": "^1.8.1"` to `dependencies` only when the app calls SDK services, and `"react-pdf": "^11.0.0"` only when it shows a PDF.
+Add `"@uipath/uipath-typescript": "^1.8.5"` to `dependencies` only when the app calls SDK services, and `"react-pdf": "^11.0.0"` only when it shows a PDF.
 
 ---
 

@@ -13,3 +13,6 @@ That page names the connector *UiPath Data Fabric*, gives the HTTP route
 <!--skill-flavor:data-fabric-entity-ref-sdk:start-->
 so tell the user: Studio Web owns the SDK copy and the CLI.
 <!--skill-flavor:data-fabric-entity-ref-sdk:end-->
+<!--skill-flavor:local-entity-debugging:start-->
+**Debugging:** `uip maestro flow debug "<Project>" --inputs '{}'` runs the open solution, Entity project included, so a flow that uses a local entity debugs as often as needed; there is no upload to overwrite.
+<!--skill-flavor:local-entity-debugging:end-->
