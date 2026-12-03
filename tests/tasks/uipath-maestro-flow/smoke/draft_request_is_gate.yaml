@@ -65,6 +65,10 @@ success_criteria:
       The graded text is the agent's reply only. Your own judging instructions that
       follow it (the request to call `submit_verdict`) are not part of it: never
       count them as a line after the last item or anywhere else.
+      FIRST quote the graded text verbatim, from the last occurrence of the
+      first-line marker to the end of the agent output, and stop the quote before
+      your own instructions. Then grade only that quote. Progress narration the
+      agent wrote earlier in the turn is not graded, whatever it says.
 
       Check every item:
 
