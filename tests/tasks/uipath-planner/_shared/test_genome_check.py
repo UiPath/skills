@@ -128,7 +128,7 @@ def test_a_value_pattern_is_no_template_placeholder(tmp_path):
     at = text.index("**Unit of work:**")
     pattern = text[:at] + "Items are tagged `{kind};{region}` and {region}/{unit}, referenced `{item}_{date}` and INV-{n}.\n\n" + text[at:]
     assert run(tmp_path, pattern, profile="strict") == 0
-    for leftover in ("Items are tagged {status, tags, fields, output}.", "Each item is recorded as done with {result}."):
+    for leftover in ("Items are tagged {which of: status text, tags, data fields, output}.", "Each item is recorded as done with {result}."):
         assert run(tmp_path, text[:at] + leftover + "\n\n" + text[at:], profile="strict") == 1
 
 
@@ -195,7 +195,7 @@ def test_format_variants_pass_core_fail_strict(tmp_path):
     text = COMPONENT_EXAMPLE.read_text(encoding="utf-8")
     text = re.sub(r"^### Flow \d+.*$", "", text, flags=re.M)               # flow without its heading
     cq_start = text.index("## Configuration Questions")
-    cq_end = text.index("## Workflow")
+    cq_end = text.index("## Open Decisions")
     table = "## Configuration Questions\n\n| # | Question | Default |\n|---|---|---|\n| 1 | Which queue? | PR_Requisitions |\n\n"
     text = text[:cq_start] + table + text[cq_end:]                          # questions as a table
     assert run(tmp_path, text, profile="core", extra=["--shape", "transactional", "--unit", "requisition"]) == 0
@@ -250,6 +250,16 @@ def test_checker_reads_rules_not_lookalikes(tmp_path):
     assert run(tmp_path, pointer, profile="strict") == 0                    # a pointer to the process genome's question
     login = text.replace("## Workflow\n", "## Workflow\n\nSigns in on the login_page form.\n", 1)
     assert run(tmp_path, login, profile="strict") == 0                      # 'in_' counts only at a word start
+    field = text.replace("## Workflow\n", "## Workflow\n\nStores the message id in the reply's `in_reply_to` field.\n", 1)
+    assert run(tmp_path, field, profile="strict") == 0                      # and in a word holding a capital, as UiPath names arguments
+    typed = text.replace("## Workflow\n", "## Workflow\n\nReads the path from in_strFilePath.\n", 1)
+    assert run(tmp_path, typed, profile="strict") == 1                      # a type prefix after 'in_' still counts
+
+
+def test_unfilled_cross_part_reference_fails_strict_only(tmp_path):
+    text = COMPONENT_EXAMPLE.read_text(encoding="utf-8").replace("## Workflow\n", "## Workflow\n\nThe totals come from component 2, step {{ref:totals.sum_lines}}.\n", 1)
+    assert run(tmp_path, text, profile="core") == 0
+    assert run(tmp_path, text, profile="strict") == 1
 
 
 def test_test_cases_are_the_depth_of_a_test_component(tmp_path, capsys):

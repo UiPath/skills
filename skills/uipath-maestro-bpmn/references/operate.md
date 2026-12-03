@@ -1,10 +1,12 @@
 # Operate — package, ship, run and manage a BPMN process
 
+<!--skill-flavor:operate-scope:start-->
 Everything past `validate` that prepares a project for the cloud or touches the
 cloud: package metadata, `.nupkg` packaging, Studio Web upload, Orchestrator
 publish, debug and deployed runs, job and instance inspection, and instance
 lifecycle. These actions may contact UiPath services and external systems, and
 all but the reads need `uip login`.
+<!--skill-flavor:operate-scope:end-->
 
 > **Ask before every cloud-side mutation.** Upload, publish, deploy, debug,
 > process run, pause, resume, cancel, retry, migrate and cursor movement each
@@ -12,22 +14,26 @@ all but the reads need `uip login`.
 > is not consent to run. A debug run is a REAL run: it calls connectors, starts
 > child processes, creates Action Center work, mutates queues and sends messages.
 >
-> **Where you came from.** The project is authored in `<Name>.bpmn.ts`, compiled into `<Project>/<Name>.bpmn`, formatted and validated (SKILL.md).
+> **Where you came from.** The project is authored in `<Name>.bpmn.ts`, compiled (a new process) or merged (an existing one) into `<Project>/<Name>.bpmn` and validated (SKILL.md).
 > A failed or stuck run is investigated in [diagnose.md](diagnose.md), and the fix goes back into the `.bpmn.ts`.
 
 <!--skill-flavor:upload-consent:start-->
-The one exception is the Studio Web upload of a project this run created: a request to build or draft the process authorizes the upload that shows it ([Studio Web upload](#studio-web-upload)).
+Two Studio Web uploads are the exceptions, as [Studio Web upload](#studio-web-upload) says: a project this run created, because a request to build or draft the process authorizes the upload that shows it, and a project in an existing solution the user picked from a question that said the upload overwrites its cloud copy.
 <!--skill-flavor:upload-consent:end-->
 
 ## Pre-flight, before any cloud action
 
 <!--skill-flavor:preflight-target:start-->
-1. Confirm the target: package only, Studio Web upload, or Orchestrator
-   deployment. **"Publish" means Studio Web upload** unless the user names
-   Orchestrator.
+1. Confirm the target: package only, Studio Web upload, Orchestrator publish,
+   or Orchestrator deployment. **"Publish" means Orchestrator**: pack the
+   solution and publish the package to a feed
+   ([Orchestrator publish and deploy](#orchestrator-publish-and-deploy)); deploy into a folder
+   only when asked. Upload to Studio Web only when the user says upload or sync,
+   or names Studio Web as the destination ("publish it to Studio Web"); never
+   report an upload as publishing.
 <!--skill-flavor:preflight-target:end-->
-2. Confirm the compiled `.bpmn` has been formatted and passes
-   `uip maestro bpmn validate`, and that every connector node has been through the
+2. Confirm the `.bpmn` passes `uip maestro bpmn validate` (no `MISSING_DI_SHAPE` or `MISSING_DI_EDGE`),
+   and that every connector node has been through the
    CLI's Integration Service enrichment — a draft with unresolved enrichment is
    not executable.
 3. Regenerate the package metadata from the compiled BPMN:
@@ -39,9 +45,19 @@ The one exception is the Studio Web upload of a project this run created: a requ
    `refresh` needs the project's `project.uiproj` (`bpmn init` wrote it) and
    rewrites the four derived files — `bindings_v2.json`, `entry-points.json`,
    `operate.json`, `package-descriptor.json`; `Data.WrittenFiles` names the ones
-   that were stale, which is the drift report. Never hand-edit those files and
-   never use the deprecated `update-metadata`: it does not materialize `Intsvc.*`
-   connection bindings, so a package it wrote validates and faults at run time.
+   that were stale, which is the drift report. Never hand-edit those files;
+   `init` creates them and `refresh` rewrites them, including the `Intsvc.*`
+   connection bindings in `bindings_v2.json`.
+
+   When the process calls other Orchestrator processes, queues, agents or
+   connections, `bindings_v2.json` must be the versioned object
+   `{ "version": "2.0", "resources": [ … ] }` with one entry per dependency. An
+   empty `resources` array is right only for a process with no dependencies;
+   with dependencies it means the binding never reached the BPMN: fix the
+   `.binding()` in the source, or swap a Data Fabric `entity: { name, folderKey }`
+   (which writes no binding) for `{ name, folder }`
+   ([Connectors and bindings](bpmn-runtime.md#connectors-and-bindings)), and
+   rebuild rather than writing the entry by hand.
 <!--skill-flavor:preflight-host:start-->
 4. Refresh the solution's declared resources when the project sits in the
    solution `bpmn init` scaffolded (it does unless `--skip-solution-registration`
@@ -50,6 +66,12 @@ The one exception is the Studio Web upload of a project this run created: a requ
    ```bash
    uip solution resources refresh --solution-folder <SolutionDir> --output json
    ```
+
+   Check that `Data.Created + Data.Imported + Data.Skipped` covers every
+   resource in `bindings_v2.json` and that `Data.Warnings` names none of them
+   (`Skipped` is a dependency already in the solution, `Created` one with no
+   Orchestrator match; neither is a failure). Otherwise name the missing one
+   in the reply.
 
 5. Confirm login:
 
@@ -74,7 +96,7 @@ uip maestro bpmn pack <project-path> <OutputDir> --output json
 
 Pass `--name` and `--version` only for a public-safe identity the user gives.
 Report the package path and identity the CLI returns. `pack` consumes the
-refreshed files; if they changed, that was the `refresh`, not the pack.
+refreshed files; if they changed, that was the `refresh`, not the pack. `solution publish` refuses this `.nupkg`; to publish, see [Orchestrator publish and deploy](#orchestrator-publish-and-deploy).
 
 ## Studio Web upload
 
@@ -85,14 +107,16 @@ uip solution upload <SolutionDir> --output json
 The project's solution directory is what `bpmn init` scaffolded around it
 (`<Name>Solution/`), or the solution it was initialized inside.
 A project initialized with `--skip-solution-registration` has no solution, and upload and deploy both require one.
-Create one beside it with `uip solution init <SolutionName> --output json`, `cd <SolutionName>`, run `uip solution projects import <project-path> --output json` with `<project-path>` relative to that folder (for example `../A/B`), and upload the solution.
+Create one beside it with `test ! -e <SolutionName> && uip solution init <SolutionName> --output json` (on a taken name, pick another by the rule in [SKILL.md](../SKILL.md#workflow) step 1, because `uip solution init` over an existing solution empties its `Projects`), `cd <SolutionName>`, run `uip solution projects import <project-path> --output json` with `<project-path>` relative to that folder (for example `../A/B`), and upload the solution.
 Ask before doing this when the user named the project's path, because the uploaded copy lives in the new solution folder, not at that path.
 When the solution declares resource dependencies, refresh them with the solution tooling the installed CLI offers (check `uip solution --help` rather than inventing a verb) and confirm the generated resource files match.
 Report the Studio Web URL (`Data.DesignerUrl`) or solution id; when the CLI returns none, write `Studio Web URL: <not returned by CLI>` rather than omitting it.
 
-**Consent.** Unless the request forbids upload, a request to build or draft the process authorizes the upload that shows it, so upload without asking when this run's `bpmn init` scaffolded the solution.
+**Consent.** Unless the request forbids upload, a request to build or draft the process authorizes the upload that shows it, so upload without asking when this run created the solution (its `bpmn init` or `uip solution init` made it).
 Confirm first when it did not — the project went into a solution that already existed, or an existing project was edited in place — because `upload` overwrites the cloud solution that matches the `SolutionId` in the local `.uipx`.
 Ask once, before the first upload, and say in the question that the upload replaces the Studio Web copy.
+One exception: when the user picked the existing solution from the solution question in [SKILL.md](../SKILL.md#workflow) step 1, and that question said a later upload overwrites its cloud copy, that pick is the consent, so do not ask again.
+Either way, [check the cloud copy](#check-the-cloud-copy-before-editing) before uploading over a solution this run did not create.
 
 **Each later upload overwrites the same solution.**
 The first upload writes the cloud solution id back into the local `.uipx`, so each upload after it reports `Data.Action: "Overwritten"` with the same `SolutionId` and `DesignerUrl`.
@@ -101,7 +125,7 @@ The first upload writes the cloud solution id back into the local `.uipx`, so ea
 ### Check the cloud copy before editing
 
 An upload replaces the cloud copy with the local one, so it would erase edits made in Studio Web.
-Check the cloud copy before you start editing a project in a solution this run did not scaffold, so you build on the current copy, and again before each edit after this run's own first upload: the user may have changed the canvas between turns.
+Check the cloud copy before you start editing a project in a solution this run did not create, so you build on the current copy, and again before each edit after this run's own first upload: the user may have changed the canvas between turns.
 Download the solution by the `SolutionId` in its `.uipx`, into a fresh directory outside the workspace:
 
 ```bash
@@ -120,20 +144,23 @@ When they differ, ask which copy to keep, unless the user is answering a draft g
 To build on the Studio Web copy, treat it as the original of a [brownfield edit](bpmn-runtime.md#brownfield-editing): copy its `.bpmn` from the download directory over `<Project>/<Name>.bpmn`, decompile that file to `<Name>.bpmn.ts` with `uip maestro bpmn decompile <Project>/<Name>.bpmn -o <Name>.bpmn.ts --style nested`, make the edit in the source, and merge it back with `uip maestro bpmn merge <Name>.bpmn.ts --original <Project>/<Name>.bpmn`, so the user's layout and the elements you did not touch stay as they drew them.
 Decompile after the copy, not before: the source's first line records the file it came from, and `merge` refuses a source decompiled from the local copy the download replaced.
 
-## Orchestrator deployment
+## Orchestrator publish and deploy
 
-Only when the user explicitly asks for a deployed process.
-Confirm the package identity, the target folder and the feed first.
+Run this when the user says publish or asks for a deployed process.
+Confirm the package identity and the feed first: the tenant feed unless the user names one (`--feed <name-or-key>` or `--personal-workspace` on `uip solution publish`).
+Publishing does not deploy; confirm the target folder only when the user asks for a deployed process.
 A project with no solution needs one first; see [Studio Web upload](#studio-web-upload).
 
 ```bash
-uip maestro bpmn pack <project-path> <OutputDir> --output json
 uip solution pack <SolutionDir> <OutputDir> --output json
-uip solution publish <PackageZip> --output json
+uip solution publish <PACKAGE_ZIP> --output json
 ```
 
+`<PACKAGE_ZIP>` is the `.zip` path pack returns in `Data.Packages`; `solution publish` refuses a project `.nupkg` from `uip maestro bpmn pack`. A version already in the feed fails with HTTP 400 (`3005`): pack again with `--version <NEW_VERSION>` and publish that `.zip`.
+
 Activation and the `uip solution deploy` steps that follow are the platform
-skill's; this skill stops at the BPMN project and package boundary.
+skill's; this skill stops at the BPMN project and package boundary, except the
+sibling-resource deploy in [bpmn-runtime.md](bpmn-runtime.md#http-and-orchestrator-work), which this skill runs itself.
 
 ### Standalone process publish
 
@@ -148,6 +175,28 @@ uip maestro bpmn process publish <project-path> --folder-key <FOLDER_KEY> --wait
 `--folder-key` is required. `--wait` returns once the entry points are available.
 `Data.ProcessKey`, `Data.ProcessVersion` and `Data.ReleaseKey` feed `process run`; `<PROCESS_KEY>` is `<ProcessKey>:<ProcessVersion>`.
 Anything shipped with a solution still goes through the solution path above.
+
+## When pack, upload or import fails
+
+Capture the error category and the `Instructions` text, then correlate it with
+the four generated files before changing anything:
+
+| File | Check |
+| --- | --- |
+| `entry-points.json` | non-empty; each `filePath` is `/content/<Name>.bpmn#<start-id>` for a root start event in the compiled BPMN |
+| `bindings_v2.json` | one resource per dependency, including each connector's `Connection`; a connection's folder companion and an entity's two bindings are one resource, not two |
+| `operate.json` | `main` is `/content/<Name>.bpmn#<start-id>` for the compiled `.bpmn` |
+| `package-descriptor.json` | its `files` map names the `.bpmn`, `operate.json`, `entry-points.json`, and `bindings.json` → `bindings_v2.json` |
+
+- A file that disagrees with the compiled BPMN is stale: run `refresh` and retry.
+- A file that agrees with a wrong BPMN means the source is wrong: fix the
+  `.bpmn.ts`, run the [validation loop](../SKILL.md#validation-loop) again (`merge` for an existing process), retry.
+- An unresolved connector — no connection binding, draft context — goes back
+  through the CLI's Integration Service enrichment, then `refresh`.
+- Never hand-edit a generated file to get past the error.
+
+[diagnose.md](diagnose.md) is for a process that has run; a pack or upload
+failure is fixed here.
 <!--skill-flavor:ship:end-->
 
 ## Debug — a controlled Studio Web run
@@ -167,19 +216,28 @@ casing varies by CLI version.
 The debug output lists each element's **status**, never a variable's **value**.
 A `Completed` run with every element green proves the process ran, not that any
 output holds the expected value. Read the values in the same session, right
-after the run — a debug instance is ephemeral:
+after the run — a debug instance is ephemeral. A process output is proven by the
+end event's `Outputs` in that response, not by `Globals`: a value set in
+`Globals` that the end event does not map reaches the caller as `null`.
 
 ```bash
-uip maestro bpmn debug-instance variables-all <INSTANCE_ID> --output json
-uip maestro bpmn debug-instance variables <INSTANCE_ID> --output json
-uip maestro bpmn debug-instance incidents <INSTANCE_ID> --output json
+uip maestro bpmn debug-instances variables-all <INSTANCE_ID> --output json
+uip maestro bpmn debug-instances variables <INSTANCE_ID> --output json
+uip maestro bpmn debug-instances incidents <INSTANCE_ID> --output json
 ```
+
+`debug-instances` needs `uip` 1.206 or later; on older versions the group is
+`debug-instance`.
 <!--skill-flavor:debug-run:end-->
 
 <!--skill-flavor:offline-checks:start-->
 Never use `debug` as validation. `check`, `validate` and the local engine
 (`flow-debug`, which runs the compiled `.bpmn` on this machine with every
 service mocked) are the offline checks; `debug` executes against real services.
+`flow-debug` does not model three runtime facts, so only a Maestro debug run proves them: loop
+iterator reads (it shows `loopCounter` 0-based and binds `itemVar` to the bare item), end-event
+output mapping (it reports a mapped output as undefined), and plain `=` expressions (it runs them
+as JavaScript).
 <!--skill-flavor:offline-checks:end-->
 
 ## Run a deployed process
@@ -244,17 +302,18 @@ uip maestro bpmn instance goto <INSTANCE_ID> '[{"sourceElementId":"A","targetEle
 After every lifecycle command, fetch the instance again and report its status.
 <!--skill-flavor:fix-and-ship:start-->
 When the action reveals a modeling or binding problem, the fix is in the
-`.bpmn.ts`: recompile, format, validate, `refresh`, and ship again.
+`.bpmn.ts`: run the [validation loop](../SKILL.md#validation-loop) again (`merge` for an existing process), then ship again.
 <!--skill-flavor:fix-and-ship:end-->
 
 ## Anti-patterns
 
 - **Never debug or run without the user's explicit consent for that run.**
+- **Never reuse a previous run's inputs silently.** Confirm the input set for each run, and redact secrets from the summary.
 <!--skill-flavor:publish-default:start-->
-- **Never deploy to Orchestrator because the user said "publish".** Studio Web upload is the default.
+- **Never upload to Studio Web because the user said "publish".** Publish packs the solution and puts the package in a feed; it does not deploy into a folder unless asked.
 <!--skill-flavor:publish-default:end-->
 - **Never upload an executable process with unresolved Integration Service enrichment.**
-- **Never fix a packaging error by editing the generated JSON.** Fix the source, recompile, `refresh`.
+- **Never fix a packaging error by editing the generated JSON.** Fix the source, rebuild it through the validation loop, `refresh`.
 - **Never treat package generation as authoring** — the four files are derived from the compiled BPMN.
 - **Never retry a faulted instance before reading its incidents and deployed asset.**
 - **Never omit the folder key** on `process list`/`get`/`run`, `instance …` and `incident get`.

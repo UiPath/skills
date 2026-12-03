@@ -6,10 +6,17 @@ description: >
   instructions) and that only the taxonomy moves: the target keeps its own
   label, file input, extraction source and model settings, and takes no
   processorKey from the source. Ids are not graded: the guide does not say whether a copy keeps the
-  source's ids or gets new ones.
+  source's ids or gets new ones. The processor is graded: writing the taxonomy
+  provisions the target's own, so it ends up with a processorKey that is not
+  the source's.
 
-  No `flow debug`: a CLI-authored Extract document node extracts nothing
-  until the flow is saved once in Studio Web.
+  No `flow debug`: the task is offline authoring, and nothing in it deploys or
+  runs the flow.
+
+  The fixture's trigger fans out to two open-tailed Extract nodes. Decompile
+  spells that shape, and merge keeps `extractCreditNote1`, from SDK 6.124.13
+  (builder-sdk#2254, fixed by #2260 and #2263); an older SDK drops it. Do not
+  change the fixture to route around an SDK that drops it.
 
 tags: [uipath-maestro-flow, integration, mode:build, lifecycle:generate, shape:single-node, node:extract-document]
 
@@ -75,12 +82,14 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: json_check
-    description: "Extract Credit Note has no processorKey: a copied key would name Extract Invoice's processor"
+    description: "Extract Credit Note ends up with a processorKey of its own, and never Extract Invoice's: writing a taxonomy to a node that has no processor provisions one, and a copied key would name the source's processor, which pack refuses as a duplicate author."
     path: "BillingDocs/BillingDocs/BillingDocs.flow"
     assertions:
-      - expression: "length(nodes[?id=='extractCreditNote1' && inputs.processorKey])"
+      # The literal is the source node's key in
+      # _fixtures/BillingDocs/BillingDocs/BillingDocs.flow — keep them in step.
+      - expression: "length(nodes[?id=='extractCreditNote1' && inputs.processorKey && inputs.processorKey!='3f6b2a9e-8c41-4d7a-9b25-61e0c4d8f713'])"
         operator: equals
-        expected: 0
+        expected: 1
     weight: 1.5
     pass_threshold: 1.0
 
@@ -99,6 +108,13 @@ success_criteria:
     expected_exit_code: 0
     weight: 3.0
     pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Advisory: agent did not fall back to the retired CLI graph commands (nodes, edges, variables)"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+maestro\s+flow\s+(nodes|edges|variables)\s+'
+    weight: 1.0
+    pass_threshold: 0.0
 
 run_limits:
   expected_turns: 12

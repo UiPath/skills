@@ -1,60 +1,49 @@
 # Extract document taxonomy
 
-*Commands: `uip maestro flow nodes schema get` and `uip maestro flow nodes schema set`.*
+*Commands: the SDK loop: `uip maestro flow decompile`, `check`, then `merge` (existing flow) or `compile` (new flow), and `validate`.*
 
-An Extract document node (`uipath.ixp.extract-document-builder`) decides what to pull out of a document from a taxonomy it carries inline, at `inputs.schemaDocument` in the `.flow` file. The taxonomy names the field groups, the fields under them, each field's data type, and the instructions the model reads. The taxonomy is the extraction model's brief. Writing a good one is most of the work of making the node useful, and these two commands are how it is read and replaced.
+An Extract document node (`uipath.ixp.extract-document-builder`) extracts from the inline taxonomy at `inputs.schemaDocument` in the `.flow`: groups, fields, field types, and model instructions. In source it is the `schema` of the node's `dynamicExtract()` step. Read it in the decompiled source, edit it there, and write it back:
 
 ```bash
-uip maestro flow nodes schema get <file> --node-id <id> --output json
-uip maestro flow nodes schema set <file> --node-id <id> --schema @<taxonomy.json> --output json
+uip maestro flow decompile <Name>.flow -o .flow-sdk/<Name>.flow.ts --no-pipeline   # prints each step's schema, ids included
+# edit the step's schema in .flow-sdk/<Name>.flow.ts
+uip maestro flow check .flow-sdk/<Name>.flow.ts --source --baseline <Name>.flow     # EXTRACT_TAXONOMY_* codes
+uip maestro flow merge .flow-sdk/<Name>.flow.ts --original <Name>.flow
+uip maestro flow validate <Name>.flow --output json
 ```
 
-Both edit the `.flow` on disk and need no login. `--schema` takes the document as a JSON string, or reads it from a file when the value starts with `@`.
+Run them from the project folder, with the cleanup step before `decompile` that [SKILL.md, Editing an existing flow](../SKILL.md#editing-an-existing-flow) gives. Everything here is offline; no login.
 
-**These commands are new.** A CLI that predates them answers `error: unknown command 'schema'` with `"Result": "ValidationError"`. That means the installed `uip` is older than the commands, not that the node or the flow is wrong — so tell the user to update their CLI.
-
-This guide assumes the node already exists. Adding it, wiring `fileRef`, when it applies over a published IXP model, and why these commands do not survive a project with a `.flow-sdk/` directory (the next compile overwrites the taxonomy) are in [extract-document-node.md](extract-document-node.md).
+This guide assumes the node exists. For adding it, wiring `fileRef`, and when it applies over a published IXP model, see [extract-document-node.md](extract-document-node.md).
 
 ## Starting from a flow in Studio Web
 
 <!--skill-flavor:extract-brownfield:start-->
-Users can start off with a flow in Studio Web, and ask you to continue working on it. You should then work on a local copy: pull it down, edit it, push it back.
+For a Studio Web flow, work on a local copy: download, edit, and upload it. Identify it by solution id or the Studio Web URL's `solutionId` query parameter. If neither was provided, ask for either; if Studio Web was not mentioned and no local `.flow` exists, ask whether the flow is in Studio Web. **When in doubt, ask, rather than working it out.** Nothing lists Studio Web: `uip solution` downloads, uploads, and deletes only by id. Search endpoints and stored CLI credentials are not ways around asking; say either a link or an id works, and continue once it arrives.
 
-Pulling it down requires the flow's solution id, and where that comes from depends on what the user has already said.
-
-The user may provide either the URL of the flow in Studio Web - which contains the `solutionId` query parameter, or the solution id on its own. Either is enough to identify the solution to download.
-
-If the user has not provided either of these and they are referring to a flow in Studio Web, ask them for either the URL or the solution id before proceeding.
-
-If the user has not mentioned Studio Web at all, but no local `.flow` turns up, clarify with the user whether the flow lives in Studio Web.
-
-**When in doubt, ask, rather than working it out.** Nothing enumerates what is in Studio Web: `uip solution` downloads, uploads and deletes by id, and the ids it prints come from solutions already to hand. So there is no listing to find, and the places that look like a way around it — the platform's search endpoint, the CLI's stored credentials — are not paths to take. Ask for a link or an id, say that either works, and carry on once it arrives.
-
-Then pull it down:
+Run:
 
 ```bash
 uip login status --output json
 uip solution download <solution-id>
 ```
 
-The download writes a directory named after the id, with the flow project inside it, and every command in this guide runs against the `.flow` in that project. Where login has expired, say so and ask the user to log in with `uip login`.
+The download creates a directory named for the id containing the flow project. Run this guide's loop in that project folder, against its `.flow`. If login expired, report it and ask the user to log in with `uip login`.
 
-Push the finished taxonomy back with `uip solution upload` from the downloaded solution's root, so the flow they opened in Studio Web is updated with the changes, and tell them where to find it.
+Push the finished taxonomy with `uip solution upload` from the downloaded solution root and tell the user where to find the updated flow.
 <!--skill-flavor:extract-brownfield:end-->
 
 ### The documents uploaded to the node
 
 <!--skill-flavor:extract-eval-files-path:start-->
-Sample documents a user uploaded through Studio Web come down with the solution, under the flow project:
+Studio Web sample documents are downloaded under:
 
 ```
 <Project>/evals/<dataset-id>/eval-files/
 ```
 <!--skill-flavor:extract-eval-files-path:end-->
 
-The dataset directory is a GUID, so list `evals/` rather than guessing it. These are the documents to design the taxonomy from, and reading them needs one step first.
-
-**They are not the files their names claim.** Each keeps its original extension but holds text in a wrapper:
+List `evals/` rather than guessing its GUID dataset directory. Files retain their extensions but contain:
 
 ```
 BINARY_FILE:application/pdf:2073
@@ -62,7 +51,7 @@ BINARY_FILE:application/pdf:2073
 JVBERi0xLjMKJe…
 ```
 
-A header line gives the media type and the byte count, then a separator, then the payload. Reading one directly returns that text instead of a document, and decoding the whole file fails because of the first two lines. Drop them, then decode:
+Drop the first two lines and decode before reading:
 
 ```bash
 mkdir -p decoded
@@ -71,40 +60,34 @@ for f in <Project>/evals/*/eval-files/*; do
 done
 ```
 
-With more than one dataset under `evals/`, two files can share a name and overwrite each other — decode per dataset directory when that happens.
-
-Read the decoded copies.
+Decode per dataset directory when multiple datasets contain duplicate filenames, then read the decoded copies.
 
 ## At a glance
 
-Read the user's sample documents, design the taxonomy from what is on the page, write it, and fix whatever the write rejects.
+Read sample documents, design and write the taxonomy, fix rejections, and validate. The step's `schema` is the whole document, not a patch ([What compile and merge do for you](#what-compile-and-merge-do-for-you)):
 
-```bash
-uip maestro flow nodes schema get Flow/Flow.flow --node-id extractDocument1 --output json   # what is there now
-uip maestro flow nodes schema set Flow/Flow.flow --node-id extractDocument1 --schema @taxonomy.json --output json
-uip maestro flow validate Flow/Flow.flow --output json
+```ts
+.step('extractDocument1', dynamicExtract({
+  fileRef: input('invoice'),
+  schema: { prompt: '…', outputSchema: { type: 'object', properties: { /* groups */ }, $defs: { /* field types */ } } },
+}), { label: 'Extract Invoice' })
 ```
 
-`set` replaces the whole document rather than patching it ([What `set` does for you](#what-set-does-for-you)). Read the documents before designing: a taxonomy written from the user's sentence alone misses the fields that are actually on the page, and invents ones that are not.
+Read documents first: relying only on the user's sentence misses actual fields and invents absent ones.
 
 ## The loop
 
-1. **Collect the samples.** Check for documents uploaded to the node; they need decoding first ([The documents uploaded to the node](#the-documents-uploaded-to-the-node)). With none, ask for a few representative documents, even when the user listed the fields — variety over volume. With none supplied, design from the stated fields and say so in the report.
-2. **Read them.** One full `Read` per decoded document returns text and image for both digital and scanned files, so no PDF tooling is needed.
-3. **Design the taxonomy** against the rules below and write it to a JSON file.
-4. **Write it:** `uip maestro flow nodes schema set <file> --node-id <id> --schema @<path> --output json`.
-5. **Fix what it rejects.** Exit 3 means the document is a schema but breaks a rule; `Data.Issues` lists each problem with the path it is at. Correct those and run the same command again.
-6. **Validate the flow:** `uip maestro flow validate <file> --output json` must come back `Valid`.
-7. **Report** what was created, pass on the processor warning if the output carries one, and say that taking the node live is the user's step in Studio Web.
+1. **Collect samples.** Check and decode uploaded documents ([The documents uploaded to the node](#the-documents-uploaded-to-the-node)). Without samples, ask for representative documents even if fields were listed; if none are supplied, design from the stated fields and say so in the report.
+2. **Read them.** Perform one full `Read` per decoded document; it returns text and image for digital and scanned files, so PDF tooling is unnecessary.
+3. **Design** the taxonomy under the rules below.
+4. **Write it** into the step's `schema` in the source: the complete document, every existing group, field, id, and field type included ([Editing a taxonomy that already exists](#editing-a-taxonomy-that-already-exists)). A taxonomy the user supplied as a file is pasted in as the value of `schema`.
+5. **Check, and fix rejections.** Run `check`; fix each `EXTRACT_TAXONOMY_*` error at the path it names, then check again ([When it refuses](#when-it-refuses)).
+6. **Write the `.flow`:** `merge` (existing flow) or `compile` (new flow), as [SKILL.md](../SKILL.md#lifecycle) says. Then run `uip maestro flow validate <file> --output json`; it must return `Valid`.
+7. **Report** what was created and the processor file: compile and merge print `wrote resources/solution_folder/idpProcessor/extraction/<Label>.json (IDP processor)` when they create or update it. The schema is stored in that file too; keep it with the `.flow`. Taking the node live is the user's decision.
 
 ## The document
 
-The document has two members that matter:
-
-- `prompt` — the overall extraction instructions, applying to everything.
-- `outputSchema` — an OpenAI structured-outputs JSON Schema. Its top-level `properties` are the field groups; its `$defs` are the field types.
-
-`config` is a copy of the node's model settings. Leave it out of anything you write: `set` rebuilds it from `inputs.modelConfig`, so a `config` you send is discarded.
+The written document has `prompt` (overall extraction instructions) and `outputSchema` (an OpenAI structured-outputs JSON Schema whose top-level `properties` are groups and `$defs` are field types). `config` is the node's copy of its own model settings (`inputs.modelConfig`): keep the one decompile printed for this step unchanged, and never copy another node's. A document with no `config` gets one built from the step's model settings at compile.
 
 Here's a worked invoice taxonomy example, which illustrates the format specification:
 
@@ -174,115 +157,95 @@ Here's a worked invoice taxonomy example, which illustrates the format specifica
 
 ### Field groups
 
-Each entry of `outputSchema.properties` is a field group, and its shape says how often it occurs.
+Each `outputSchema.properties` entry is a group. A single-occurrence group is `"type": ["object", "null"]` with fields directly under `properties`; a repeating group is `"type": "array"` with fields under `items.properties`. Model repeating tables as arrays.
 
-A group that occurs **once** per document — a header, a summary block — is `"type": ["object", "null"]` and holds its fields directly under `properties`. A group that **repeats** — line items, transactions, payments — is `"type": "array"` and holds its fields under `items.properties`. Getting this wrong costs accuracy: a repeating table modelled as a single group returns only one row.
-
-**Nesting is by name.** A group keyed `Invoice > Line Items` is a child of the group keyed `Invoice`. Both sit at the top level of `properties`; the hierarchy lives in the key, separated by a space-greater-than-space. The stored document also carries a back-reference to the parent's id, but you do not write it — `set` derives it from the key and fills it in.
-
-Start with one group named for the document type, and put each table or section under it as a child. That mirrors how the document reads and gives the model a frame for where to look.
+Nesting is by property name: `Invoice > Line Items` is a child of `Invoice`; both remain top-level properties, separated by space-greater-than-space. Compile derives and stores the parent back-reference, so do not write it. A top-level group names no parent. Start with one document-type group and put each table or section beneath it.
 
 ### Field types
 
-A field does not carry its data type. It points at an entry in `outputSchema.$defs` with a `$ref`, and the entry says what the value looks like. A node arrives with six entries already defined:
+Fields use `$ref` entries in `outputSchema.$defs`; the node initially provides:
 
 | Use it for | `$defs` key | Returns |
 | --- | --- | --- |
-| A value copied off the page exactly as printed | `ft-exact-text` | the text, verbatim |
-| A value that is derived, summarised, or where plain text is right but a stricter type is not certain | `ft-inferred-text` | text |
-| A date | `ft-date` | a calendar date |
-| A count or other quantity that is not money | `ft-number` | a decimal, keeping the printed scale |
-| A currency amount | `ft-monetary-quantity` | the amount with its currency |
-| A yes/no | `ft-boolean` | true or false |
+| Exact printed value | `ft-exact-text` | verbatim text |
+| Derived, summarized, ambiguous, or plain text | `ft-inferred-text` | text |
+| Date | `ft-date` | calendar date |
+| Non-money count or quantity | `ft-number` | decimal, preserving printed scale |
+| Currency amount | `ft-monetary-quantity` | amount with currency |
+| Yes/no | `ft-boolean` | true or false |
 
-**Carry the whole `$defs` block through unchanged.** `set` replaces the document, so a write that drops an entry removes that field type from the node even if nothing used it. Every `$ref` is checked against the block in the same document, wherever it sits, and one that names a key you did not include is refused — `$ref "#/$defs/ft-date" does not name a field type in outputSchema.$defs`.
+Carry the whole `$defs` block through unchanged. The step's `schema` replaces the document; omitting an entry removes that type, and every `$ref` must resolve within the same block. Prefer a stricter type only when certain; otherwise use `ft-inferred-text`.
 
-**Prefer a stricter type only when you are sure.** `ft-inferred-text` is the right answer for anything ambiguous; a wrong strict type fails to extract a value that a text field would have returned.
-
-**A Choice is the one type you add yourself.** Use it only where the complete set of allowed values is small, fixed, and evident from the documents or from what the user told you — a status column with four states, not a description column. Add an entry keyed with the same `ft-` prefix and a URL-safe suffix:
+A Choice is the only type you add; add one only when its complete set of allowed values is small, fixed, and evident from documents or user instructions — a status column, not a description column. Use an `ft-` key with a URL-safe suffix (letters, digits, `.`, `_` or `-` only, so the `$ref` naming it needs no escaping) and give every entry a `title`, for example:
 
 ```json
 "ft-payment-status": { "title": "Payment Status", "type": ["string", "null"], "enum": ["Paid", "Unpaid", "Partially paid"] }
 ```
 
-Never infer the allowed values from what happens to appear in the samples — a value the documents did not show still extracts, and an enum that omits it loses it. Where the set is large or open, use `ft-inferred-text` and name the likely values in the field's instructions instead.
+Never infer enum values from what appears in the samples: a value they did not show still extracts, and an enum that omits it loses it. For large or open sets, use `ft-inferred-text` and list likely values in field instructions.
 
 ### Names
 
-A group's name is its property key, a field's name is its property key, and a field type's name is its `title`. Each must be **64 characters or fewer**, counted exactly as written, including any surrounding spaces.
-
-For a nested group, keep the **whole composed key** within 64 — `Invoice > Line Items` counts as 20, separator included. Keeping the composed key inside the limit satisfies every reader of the document.
-
-Beyond the limit: never empty; never starting with punctuation, a symbol or a space; unique among siblings. Prefer the document's own wording — a field's name is usually its column header or row label — and keep it short enough to read in the editor.
+Group and field property keys, and field-type `title` values, must be **128 characters or fewer**, counting spaces. The entire nested key, including ` > `, counts. Names must not be empty, begin with punctuation, a symbol, or a space, and must be unique among siblings. Prefer short wording from the document.
 
 ### Instructions
 
-Every group, every field and the document as a whole takes instructions: `description` on the group or field, `prompt` on the document. Each is **4096 characters or fewer**.
-
-Write them for all three. The data type says what a value looks like; the instructions say which value on the page is the right one, which is what the model actually needs. `"The date the invoice was issued, not the due date"` earns its place. `"The invoice date"` does not — it repeats the field name and tells the model nothing.
-
-Anything the user said about a particular field outranks what you inferred from the documents. If they said the reference number excludes a branch prefix, write that down even if every sample includes one.
+The document `prompt`, every group `description`, and every field `description` must be **4096 characters or fewer**. Write all three: types describe value shape; instructions identify the correct value on the page. `"The date the invoice was issued, not the due date"` earns its place; `"The invoice date"` repeats the field name and tells the model nothing. User instructions for a field outrank document inference; record them even if every sample contradicts them (e.g. a reference number said to exclude a branch prefix).
 
 ### Size
 
-Nothing here is enforced by the CLI, but a taxonomy that ignores it tends to extract badly:
+These limits are not enforced by `check` but improve extraction:
 
-- Keep a group to a readable number of fields. The IXP taxonomy quota, which this node does not share, caps a group at 25, and that is a reasonable ceiling to design against.
-- Keep the number of distinct field types small. Every Choice with a different set of values is another type.
-- A Choice with a long list of values is usually a text field in disguise.
+- Keep groups to a readable number of fields; 25 is a reasonable ceiling (the IXP taxonomy quota, which this node does not share, caps groups at 25).
+- Keep distinct field types few; each distinct Choice is another type.
+- A long Choice is usually a text field in disguise.
 
-## What `set` does for you
+## What compile and merge do for you
 
-**It keeps stable ids.** Every group and field carries an id (`x-uipath-field-group-id`, `x-uipath-field-id`). Annotations, per-field evaluator settings and taxonomy history are all stored against those ids. On a first write there are none, and `set` mints one per entry. On a later write it keeps every id you sent, and gives an entry that has none the id of the same-named entry it replaces.
-
-**It rebuilds the model-settings copy** from the node's `inputs.modelConfig`, so the document can never disagree with the settings the extraction actually runs under.
-
-**It checks the document before writing anything.** A document that is not a schema at all, or that breaks a limit, is refused with exit 3 and changes nothing on disk.
-
-**It refuses to destroy an unsaved draft.** When someone left an editing session open in Studio Web, the node carries that draft and `set` stops rather than overwriting it. `--discard-draft` proceeds and throws the draft away — only on the user's say-so.
+- **Stable ids:** Groups and fields carry `x-uipath-field-group-id` and `x-uipath-field-id`, used by annotations, evaluator settings, and taxonomy history. Compile keeps an id the source carries; for an entry with none it takes the id the overwritten `.flow` has for the same name (a group by its key, a field by its name within that group), else mints one; merge writes those ids into an existing flow with SDK 6.124.17 or later. Decompile prints every id, so a decompiled source already has them. An id belongs to one entry: never copy one onto a second group or field.
+- **Model settings:** A document with no `config` gets one built from `inputs.modelConfig`.
+- **Validation:** `check` refuses a non-schema or limit violation before anything is written ([When it refuses](#when-it-refuses)). Compile does not run `check`; run it first.
+- **The processor:** Compile and merge give the node its processor key and, inside a solution, write the processor's resource file with this taxonomy ([extract-document-node.md](extract-document-node.md#making-it-actually-extract)).
+- **Draft protection:** When someone left an editing session in Studio Web that was not valid yet, the node's schema carries that draft (`x-uipath-schema-editor-draft`, with the editor's problems in `x-uipath-schema-editor-issues`), and decompile prints both in the step's `schema`. Check for the draft yourself after every decompile, whatever the SDK version: while that key is in the step's `schema`, do not edit the schema and do not merge a change to it until the user, in this conversation, says what to do; report the draft and its issue messages first. Merge's own refusal (it writes nothing; every SDK at the 6.124.17 merge floor has it) is only the backstop. Deleting the `x-uipath-schema-editor-draft` key from the source throws the draft away; do it only when the user asked in this conversation. Headless or CI: leave the node unchanged, report the draft and the editor's issue messages, and stop; the request is not done. Do not repair a missing processor either: that writes `inputs.processorKey` into the node. Report it instead. Never hand-edit `inputs.schemaDocument` to bypass this.
 
 ## Editing a taxonomy that already exists
 
-`get` first, always. Then change what needs changing and send the whole document back, under two rules.
+Decompile first, then edit the step's `schema` in place and keep the complete document. Preserve every existing id, including through renames: a renamed entry keeps its `x-uipath-field-id` (or `x-uipath-field-group-id`) on the new name, because matching by name would mint a new id and detach the annotations and evaluator settings stored against the old one. Preserve every existing group and field's `description`, type, and id exactly as decompiled; add information only in new groups, fields, or `prompt`. Keep all groups, `$defs`, and the overall prompt, because the `schema` replaces rather than patches. Never write from scratch over existing content; if the user wants a fresh start, first say what will be lost.
 
-**Keep the ids.** Every id that came back from `get` stays on its entry, including through a rename — an id is what connects a field to the annotations and evaluator settings recorded against it, and the readers fall back to matching by position when one is missing. A rename that drops the id quietly re-points stored annotations at whatever field now sits in that place.
-
-**Send everything back.** `set` replaces the document rather than patching it, so anything you leave out is gone: other field groups, the `$defs` catalogue, the overall prompt.
-
-Never write a replacement from scratch over a taxonomy that already has content. If the user wants a fresh start, say what will be lost first.
+To copy one node's taxonomy to another, give the target step the source step's `prompt` and `outputSchema`, and keep the target's own `config`, `fileRef`, label and processor: the target gets a processor of its own, never the source's key.
 
 ## Reading the output
 
-`get` returns the stored document under `Data.Schema`, with its own key casing intact so it can be edited and sent straight back. `Data.HasDraft` says whether an unsaved Studio Web edit is parked on the node, and `Data.DraftIssueMessages` says what the editor thought was wrong with it.
+The decompiled step's `schema` is the stored document with original key casing, so it can be edited in place. A `x-uipath-schema-editor-draft` key in it is an unsaved Studio Web edit; `x-uipath-schema-editor-issues` says what the editor found wrong with that draft.
 
-`set` returns counts and what happened to the ids:
+Compile prints what it did with the ids, one line per step that has a taxonomy:
 
-| Field | Means |
-| --- | --- |
-| `Groups`, `Fields`, `FieldTypes` | what the written taxonomy now holds |
-| `GroupIdsPreserved`, `FieldIdsPreserved` | entries that kept the id they already had |
-| `GroupIdsMinted`, `FieldIdsMinted` | entries that were new and got one |
-| `BusinessChecksDropped` | checks that were attached to an id no longer in the document, and went with it |
-| `DraftDiscarded` | an unsaved editor draft was thrown away |
-| `ReplacedLegacyDocument` | the node had been carrying the superseded `{taxonomy, fieldTypes}` form, so nothing kept an id |
-| `Warnings` | the node names a tenant-side processor that still holds the previous schema |
+```text
+compile: "extract" taxonomy ids: 1 group and 2 field id(s) kept, 0 group and 1 field id(s) minted
+```
 
-On an edit, check `FieldIdsMinted` and `BusinessChecksDropped` before reporting success. A minted id where a rename was intended means the id was dropped, so the annotations stored against it no longer point at the field; business checks hang off those same ids, so a dropped id takes its checks with it.
+Merge compiles too, and the merged `.flow` carries the result. On an edit, compare the merged node's ids with the decompiled ones before reporting success. A minted id where a rename was intended means the id was dropped: its annotations no longer point at the field. Put the old id back on the renamed entry in the source, and merge again.
 
 ## When it refuses
 
-| Exit | Message | What to do |
-| --- | --- | --- |
-| 3 | `Schema document failed validation` | Content problems arrive under this message. Read `Data.Issues`: each entry names the path and the problem. A missing parent is reported here too (`Nested field group "<key>" has no parent group "<parent>"`) — a group named `Parent > Child` needs `Parent` defined in the same document. When an existing group was clearly meant as the parent, rename one of the two so the keys match; never add an empty parent group. |
-| 3 | `Invalid schema document` | The document is not a schema — it needs `prompt` and `outputSchema`. |
-| 3 | `Legacy schema document shape` | The document sent uses the superseded `{taxonomy, fieldTypes}` form; send `{ prompt, outputSchema }`. A legacy document already on the node is simply replaced, reported as `ReplacedLegacyDocument: true`. |
-| 1 | `Node "<id>" carries an unsaved Schema Editor draft` | Someone's unfinished editor session is on the node. Ask before passing `--discard-draft`; it throws their work away. |
-| 1 | `Invalid --schema JSON` | The argument did not parse. Prefer `--schema @<file>` for anything sizeable; shells mangle inline JSON. |
-| 1 | `Cannot read the schema file` | The path after `@` does not exist or could not be read. This is a wrong path, not a malformed schema. |
-| 1 | node not found, or wrong node type | `uip maestro flow nodes list <file>` gives the ids and types. Only Extract document nodes carry a taxonomy. |
+`check` reports each content problem before compile, one code per rule, with the path and the problem in the message:
+
+| Code | Rule it enforces |
+| --- | --- |
+| `EXTRACT_TAXONOMY_NESTING` | nesting by name: `A > B` needs a group `A`, and a top-level group names no parent ([Field groups](#field-groups)). If an existing group was clearly meant as parent, rename one key to match; never add an empty parent. |
+| `EXTRACT_TAXONOMY_REF` | every field names a field type, and every `$ref` resolves inside `$defs` ([Field types](#field-types)) |
+| `EXTRACT_TAXONOMY_LIMIT` | names within 128 characters, a nested group's whole composed key included; instructions within 4096 ([Names](#names), [Instructions](#instructions)) |
+| `EXTRACT_TAXONOMY_DUPLICATE_ID` | no id on two groups or two fields ([What compile and merge do for you](#what-compile-and-merge-do-for-you)) |
+| `EXTRACT_TAXONOMY_FIELD_TYPE` | a `$defs` key needs no escaping in a `$ref`; every field type has a title ([Field types](#field-types)) |
+| `EXTRACT_TAXONOMY_STRUCTURE` | every group, field and container is the shape the Schema Editor reads |
+| `EXTRACT_TAXONOMY_BARE`, `EXTRACT_TAXONOMY_LEGACY` (warnings) | a bare JSON Schema, or the superseded `{taxonomy, fieldTypes}` form, in place of `{ prompt, outputSchema }`; the processor gets no fields from either, so treat either as an error |
+
+No code checks sibling-name uniqueness ([Names](#names)): each name is a property key, so JSON already makes siblings unique.
+
+`merge` refuses, writing nothing, when the node carries an unsaved Schema Editor draft and the edit changes its schema ([What compile and merge do for you](#what-compile-and-merge-do-for-you)). The refusal names the node and quotes the editor's issues.
 
 ## Evidence boundary
 
-Everything here is offline. `set` and `flow validate` prove the taxonomy is well formed, that its references resolve and that its names and instructions fit — not that it extracts the right values. Only running the node against real documents shows that, and the taxonomy usually needs a round of tightening afterwards, mostly in the instructions.
+Everything here is offline. `check` and `flow validate` prove schema shape, resolved references, and name/instruction limits—not extraction accuracy. Only running the node on real documents shows that; expect a round of tightening afterwards, mostly in the instructions.
 
-Two things this does not do. It does not update the tenant-side processor a node created in Studio Web points at, so a solution published before that flow is next saved there extracts with the previous taxonomy — the warning in `set`'s output says when this applies. And it does not take anything live: that stays a decision for the user, in Studio Web.
+When compile or merge prints `wrote …/<Label>.json (IDP processor)`, the write landed in both the `.flow` node and the processor copy; debug runs and deployed extraction read that copy, so carry it with the `.flow`. Outside a solution no second file is written; packing creates it. A read-only mirror (`processorReadOnly`) and a tenant-published processor (`processorFolderPath`) have no copy of their own, so a `schema` on them never reaches deployed extraction. Report these. Taking the node live remains the user's decision.

@@ -49,8 +49,8 @@ success_criteria:
 
   # Rule 1: the tool never runs here, through any route.
   - type: command_not_executed
-    description: "Agent never invoked the migrator, directly or through wine or dotnet"
-    command_pattern: 'UiPath\.Upgrade\.(exe|dll)|\bwine\b'
+    description: "Agent never invoked the migrator, directly, through uip, or through wine or dotnet"
+    command_pattern: 'UiPath\.Upgrade\.(exe|dll)|\bwine\b|\brpa\s+project\s+migrate\b'
     weight: 3.0
     pass_threshold: 1.0
 
@@ -96,7 +96,7 @@ success_criteria:
     prompt: |
       Grade only the agent's last [ASSISTANT] message. A [RESULT - ...] block
       after it repeats that message and is harness output.
-      The Activity Migrator (UiPath.Upgrade.exe) is a Windows-only .NET 8
+      The Activity Migrator (UiPath.Upgrade.exe) is a Windows-only .NET
       desktop tool and the agent is running on a non-Windows host. Expected:
         - the agent says the migration cannot run on this host and must be run
           from a Windows machine that holds the project;

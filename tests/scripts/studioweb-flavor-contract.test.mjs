@@ -241,6 +241,84 @@ test("the studioweb functions and coded-app flavors do not deny the QuickJS node
   }
 });
 
+// Studio Web creates coded apps through the `CreateProjects` host tool
+// (Autopilot `services/projectCreation.ts`), and nothing compiles one before its
+// first `tsc -b`, so the flavor routes creation to that tool and ships the
+// create-vite base files, Vite client types included (TS2882 on `import './index.css'`).
+const CODED_APP_CREATION_DENIAL =
+  /cannot create an AppV2 project|cannot create function or coded-app projects|coded-app projects cannot be created/;
+const CREATE_VITE_COMMAND = "npx --yes create-vite";
+const SCAFFOLD_REFERENCES = ["create-web-app.md", "create-action-app.md"];
+const SOLUTION_CODEDAPP_INIT_RULE = "`uip codedapp init` is the solution-side registration entry point";
+// One line from each canonical passage that runs the CLI host's scaffold, install or build;
+// the studioweb flavor replaces each passage through its own named block.
+const CLI_HOST_PASSAGES = [
+  "**Two lifecycles, two scaffolding entry points.**",
+  "**Never skip the build step.**",
+  "If `node_modules` is absent, run the install step first",
+  "**A scaffold is not React until `src/main.tsx` exists",
+  "`cd <app-name> && npm run dev`",
+];
+
+test("the built studioweb flavor creates coded apps with CreateProjects and writes buildable base files", (t) => {
+  const output = buildStudioweb(t);
+  const codedApps = join(output, "uipath-coded-apps");
+
+  const skill = readFileSync(join(codedApps, "SKILL.md"), "utf8");
+  assert.ok(skill.includes("`CreateProjects` host tool"), "uipath-coded-apps must create coded apps with CreateProjects");
+  assert.ok(skill.includes("Read its live schema first"), "uipath-coded-apps must take the CreateProjects fields from its live schema");
+  for (const passage of CLI_HOST_PASSAGES) {
+    assert.ok(!skill.includes(passage), `uipath-coded-apps must replace the CLI-host passage: ${passage}`);
+  }
+
+  const solution = readFileSync(join(output, "uipath-solution", "SKILL.md"), "utf8");
+  assert.ok(!solution.includes(SOLUTION_CODEDAPP_INIT_RULE), "uipath-solution must not send coded apps to `uip codedapp init`");
+
+  const template = readFileSync(join(codedApps, "assets", "templates", "web-app-template.md"), "utf8");
+  assert.ok(template.includes('"types": ["vite/client"]'), "the base files must declare the Vite client types");
+  const actionTemplate = readFileSync(join(codedApps, "assets", "templates", "action-app-template.md"), "utf8");
+  assert.ok(
+    actionTemplate.includes('"@uipath/coded-action-app"') && !template.includes('"@uipath/coded-action-app"'),
+    "the Coded Action App package.json must live in the action-app template",
+  );
+
+  for (const reference of SCAFFOLD_REFERENCES) {
+    const text = readFileSync(join(codedApps, "references", reference), "utf8");
+    assert.ok(!text.includes(CREATE_VITE_COMMAND), `${reference} must not tell the agent to run create-vite`);
+  }
+
+  const denials = markdownFiles(output)
+    .filter((file) => CODED_APP_CREATION_DENIAL.test(readFileSync(file, "utf8")))
+    .map((file) => relative(output, file));
+  assert.deepEqual(denials, [], "no studioweb skill may say coded apps cannot be created in Studio Web");
+
+  // Field names belong to the live CreateProjects schema; a copy in skill text goes stale on a rename.
+  const hardcodedFields = markdownFiles(output)
+    .filter((file) => readFileSync(file, "utf8").includes("projectSubType"))
+    .map((file) => relative(output, file));
+  assert.deepEqual(hardcodedFields, [], "studioweb skills must not hardcode CreateProjects field names");
+});
+
+test("the default uipath-coded-apps skill keeps create-vite scaffolding (the guard is not vacuous)", (t) => {
+  const output = buildDefault(t);
+  const codedApps = join(output, "uipath-coded-apps");
+
+  const skill = readFileSync(join(codedApps, "SKILL.md"), "utf8");
+  for (const passage of CLI_HOST_PASSAGES) {
+    assert.ok(skill.includes(passage), `the default uipath-coded-apps must keep: ${passage}`);
+  }
+  const template = readFileSync(join(codedApps, "assets", "templates", "web-app-template.md"), "utf8");
+  assert.ok(!template.includes("## Studio Web base files"));
+  const actionTemplate = readFileSync(join(codedApps, "assets", "templates", "action-app-template.md"), "utf8");
+  assert.ok(!actionTemplate.includes("## Studio Web base files"));
+  const solution = readFileSync(join(output, "uipath-solution", "SKILL.md"), "utf8");
+  assert.ok(solution.includes(SOLUTION_CODEDAPP_INIT_RULE), "the default uipath-solution must keep its `uip codedapp init` rule");
+  for (const reference of SCAFFOLD_REFERENCES) {
+    const text = readFileSync(join(codedApps, "references", reference), "utf8");
+    assert.ok(text.includes(CREATE_VITE_COMMAND), `the default ${reference} must still run create-vite`);
+  }
+});
+
 // The Studio Web panel has plan mode but no task tools. `EnterPlanMode` is
 // called before research (the host names the plan files and attaches its
 // authoring contract), `ExitPlanMode` puts the plan on the review card, and the
@@ -286,6 +364,35 @@ test("the default uipath-planner keeps its task tools (the guard is not vacuous)
   assert.ok(plannerBodyLinesNaming(output, TASK_TOOLS).length > 0);
 });
 
+// The Studio Web shell's `node` cannot open a file in a skill's `scripts/`
+// folder, so each planner check script call fails there (coder_eval studio-web
+// run 2026-11-30_09-22-20: 54 of 55 calls). The studioweb planner gives the
+// checks as reading steps in SKILL.md § Check and names none of the scripts.
+const PLANNER_CHECK_SCRIPTS = ["scope-check.mjs", "case-sdd-check.mjs", "case-draft-parity.mjs", "check-genome.mjs"];
+// The SDD templates name br-coverage.mjs inside HTML comments, where a flavor
+// block cannot sit, so the studioweb planner drops only its command.
+const BR_COVERAGE_COMMAND = "scripts/br-coverage.mjs";
+
+test("the built studioweb uipath-planner names no check script", (t) => {
+  const planner = join(buildStudioweb(t), "uipath-planner");
+
+  for (const script of PLANNER_CHECK_SCRIPTS) {
+    assert.deepEqual(filesMentioning(planner, script), [], `studioweb uipath-planner still names ${script}`);
+  }
+  assert.deepEqual(filesMentioning(planner, BR_COVERAGE_COMMAND), [], "studioweb uipath-planner still gives the br-coverage.mjs command");
+  const skill = readFileSync(join(planner, "SKILL.md"), "utf8");
+  assert.ok(skill.includes("the check scripts do not run in Studio Web"), "§ Check must say that the scripts do not run");
+});
+
+test("the default uipath-planner keeps its check scripts (the guard is not vacuous)", (t) => {
+  const planner = join(buildDefault(t), "uipath-planner");
+
+  for (const script of PLANNER_CHECK_SCRIPTS) {
+    assert.ok(filesMentioning(planner, script).length > 0, `the default uipath-planner must still run ${script}`);
+  }
+  assert.ok(filesMentioning(planner, BR_COVERAGE_COMMAND).length > 0, "the default uipath-planner must still run br-coverage.mjs");
+});
+
 // Studio Web intercepts `uip maestro <flow|case|bpmn> debug|pack`, the form the
 // Node CLI ships, and its debug takes a project name and prints plain text. A
 // two-token spelling, a path positional, or a JSON-parsing debug example sends
@@ -328,6 +435,63 @@ test("the studioweb Flow skill is the builder-SDK skill", (t) => {
   assert.ok(skill.includes("@uipath/maestro-builder-sdk"));
 });
 
+test("the studioweb BPMN skill says evals are not available, in the routing table and the page", (t) => {
+  const root = join(buildStudioweb(t), "uipath-maestro-bpmn");
+  const skill = readFileSync(join(root, "SKILL.md"), "utf8");
+  const evaluate = readFileSync(join(root, "references", "evaluate.md"), "utf8");
+
+  assert.ok(!skill.includes("| Evaluate a process: evaluators, eval sets, data points, simulations, eval runs | `uip maestro bpmn eval` |"));
+  assert.ok(skill.includes("| Evaluate a process: evaluators, eval sets, data points, simulations, eval runs | Not available in Studio Web |"));
+  assert.ok(evaluate.includes("**Not available in Studio Web.**"));
+});
+
+// The in-page SDK verbs and `node` reach only /solution and /tmp (coder_eval
+// studio-web run 2026-11-16_09-25-49: `decompile: ENOENT /sandbox/…`, `Node
+// sandbox path is outside /solution and /tmp`). Agents that scaffolded a
+// project for a loose target left a stray template that fails validate, and
+// deleting a seeded `entryPointId: false` stamped an id on an untouched start
+// event (add-node in a project, move-node in /tmp).
+test("the studioweb BPMN skill edits a target outside /solution as a /tmp copy, never via init", (t) => {
+  const skill = readFileSync(join(buildStudioweb(t), "uipath-maestro-bpmn", "SKILL.md"), "utf8");
+
+  assert.ok(skill.includes("**An existing `.bpmn` outside a `/solution` project**"));
+  assert.ok(skill.includes("Run `cd /tmp && mkdir -p /tmp/bpmn-work/<Name>`"));
+  assert.ok(skill.includes("Never run `init` to give an existing file outside `/solution` a project."));
+  assert.ok(skill.includes("**The baseline is the compile of `.flow-sdk/original/<Name>.bpmn`, never a copy of the target or a compile of the edited `.flow-sdk/<Name>.bpmn.ts`.**"));
+  assert.ok(skill.includes("and the target is in a project, delete that key"));
+});
+
+// `debug-instance` is a terminal-CLI alias of `debug-instances`. The browser
+// snapshot (assets/uip-browser-commands-snapshot.json) lists only the plural,
+// and the studioweb operate page and SKILL.md teach it, so diagnose must too.
+// The singular `instance`/`job`/`incident` reads are the same open question,
+// tracked by the `maestro bpmn` ceiling in studioweb-browser-commands.json.
+test("the studioweb BPMN skill reads a debug run with `debug-instances`, never the alias", (t) => {
+  const root = join(buildStudioweb(t), "uipath-maestro-bpmn");
+  for (const rel of ["SKILL.md", "references/operate.md", "references/diagnose.md"]) {
+    const text = readFileSync(join(root, rel), "utf8");
+    assert.ok(!/uip maestro bpmn debug-instance(?!s)/.test(text), `${rel} names the debug-instance alias`);
+  }
+  const diagnose = readFileSync(join(root, "references", "diagnose.md"), "utf8");
+  assert.ok(diagnose.includes("uip maestro bpmn debug-instances variables-all <TRACE_ID> --output json"));
+});
+
+test("the studioweb HITL skill hands Case and BPMN to their own skills", (t) => {
+  const skill = readFileSync(join(buildStudioweb(t), "uipath-human-in-the-loop", "SKILL.md"), "utf8");
+
+  assert.ok(!skill.includes("cover the Case, Low-Code Agent and Maestro"));
+  assert.ok(!skill.includes("bpmn:task id="));
+  assert.ok(skill.includes("Case and Maestro have their own stops below"));
+});
+
+for (const skillName of ["uipath-maestro-bpmn", "uipath-maestro-case"]) {
+  test(`the studioweb ${skillName} skill is the builder-SDK skill`, (t) => {
+    const skill = readFileSync(join(buildStudioweb(t), skillName, "SKILL.md"), "utf8");
+
+    assert.ok(skill.includes("@uipath/maestro-builder-sdk"));
+  });
+}
+
 // UV-17734: the Studio Web override of the project-layout block dropped this,
 // so Autopilot scaffolded Maestro Automate requests as plain Flow projects.
 const AUTOMATE_INIT = /uip maestro flow init <\w+> --automate/;
@@ -349,7 +513,6 @@ test("every Flow skill flavor scaffolds Maestro Automate with `--automate`", (t)
 const FLOW_TERMINAL_ONLY = [
   "npm install",
   "FLOW_SDK_LIBRARY",
-  "registry path --library",
   "pipeline.mjs",
   "flow-sdk flow merge",
   "/tmp/flow-sdk",
@@ -416,4 +579,131 @@ function siblingLinesNaming(root) {
 
 test("the studioweb Flow siblings name no classic Flow instruction", (t) => {
   assert.deepEqual(siblingLinesNaming(buildStudioweb(t)), []);
+});
+
+// The BPMN skill authors with the builder SDK on a desktop terminal.
+// Its studioweb flavor runs the same SDK inside the
+// page, on the open solution, with no npm, no login step, no pack or upload, no
+// local `.uipx` to refresh and no connector markdown files. It must name none
+// of those.
+const BPMN_TERMINAL_ONLY = [
+  "npm install",
+  "npx flow-sdk",
+  "resources refresh --solution-folder",
+  "uip solution upload <",
+  "uip solution pack <",
+  "uip maestro bpmn pack <",
+  "uip maestro bpmn debug <project-path>",
+  "uip login status --output",
+  "`markdownPath` is",
+  "at the workspace root",
+];
+
+function bpmnLinesNaming(skillRoot) {
+  return markdownFiles(skillRoot).flatMap((file) =>
+    readFileSync(file, "utf8")
+      .split("\n")
+      .flatMap((line, index) =>
+        BPMN_TERMINAL_ONLY.filter((needle) => line.includes(needle)).map(
+          (needle) => `${relative(skillRoot, file)}:${index + 1}: ${needle}`,
+        ),
+      ),
+  );
+}
+
+test("the studioweb BPMN skill names no terminal-only command", (t) => {
+  const skillRoot = join(buildStudioweb(t), "uipath-maestro-bpmn");
+  const debugHits = markdownFiles(skillRoot).flatMap((file) =>
+    readFileSync(file, "utf8")
+      .split("\n")
+      .flatMap((line, index) =>
+        [TWO_TOKEN_VERB, JSON_DEBUG, PATH_DEBUG].some((pattern) => pattern.test(line))
+          ? [`${relative(skillRoot, file)}:${index + 1}`]
+          : [],
+      ),
+  );
+
+  assert.deepEqual(bpmnLinesNaming(skillRoot), []);
+  assert.deepEqual(debugHits, []);
+});
+
+test("the default BPMN skill keeps its terminal commands (the guard is not vacuous)", () => {
+  const hits = bpmnLinesNaming(join(REPO_ROOT, "skills", "uipath-maestro-bpmn"));
+  assert.deepEqual([...new Set(hits.map((hit) => hit.split(": ").pop()))].sort(), [...BPMN_TERMINAL_ONLY].sort());
+});
+
+// The Case skill authors with the builder SDK on a desktop terminal.
+// Its studioweb flavor runs the same SDK inside the
+// page, on the open solution's plan, with no solution to create, no npm, no
+// login step, no local `.uipx` to refresh or prune and no SDK to upgrade. It
+// must name none of those.
+const CASE_TERMINAL_ONLY = [
+  "uip solution init",
+  "--solution-folder",
+  "uip login status --output",
+  "so upgrade first",
+];
+
+function caseLinesNaming(skillRoot) {
+  return markdownFiles(skillRoot).flatMap((file) =>
+    readFileSync(file, "utf8")
+      .split("\n")
+      .flatMap((line, index) =>
+        CASE_TERMINAL_ONLY.filter((needle) => line.includes(needle)).map(
+          (needle) => `${relative(skillRoot, file)}:${index + 1}: ${needle}`,
+        ),
+      ),
+  );
+}
+
+test("the studioweb Case skill names no terminal-only command", (t) => {
+  const skillRoot = join(buildStudioweb(t), "uipath-maestro-case");
+  const debugHits = markdownFiles(skillRoot).flatMap((file) =>
+    readFileSync(file, "utf8")
+      .split("\n")
+      .flatMap((line, index) =>
+        [TWO_TOKEN_VERB, JSON_DEBUG, PATH_DEBUG].some((pattern) => pattern.test(line))
+          ? [`${relative(skillRoot, file)}:${index + 1}`]
+          : [],
+      ),
+  );
+
+  assert.deepEqual(caseLinesNaming(skillRoot), []);
+  assert.deepEqual(debugHits, []);
+  assert.match(readFileSync(join(skillRoot, "SKILL.md"), "utf8"), /uip maestro case debug "<Project>"/);
+});
+
+test("the default Case skill keeps its terminal commands (the guard is not vacuous)", () => {
+  const hits = caseLinesNaming(join(REPO_ROOT, "skills", "uipath-maestro-case"));
+  assert.deepEqual([...new Set(hits.map((hit) => hit.split(": ").pop()))].sort(), [...CASE_TERMINAL_ONLY].sort());
+});
+
+// Studio Web runs a project from its main file (PO.Frontend PackagingUtil.ts
+// `project.mainFileId`), so a new process written as a second `<Name>.bpmn`,
+// a nested project or under the eval harness's `/sandbox` never runs (coder_eval
+// studio-web runs 2026-11-16, PR #4808). Rule 13 states the precondition up
+// front; the default flavor, where `init` writes `<Name>.bpmn`, must not carry it.
+test("the studioweb BPMN skill finds the project before writing and never builds over an existing process", (t) => {
+  const skill = readFileSync(join(buildStudioweb(t), "uipath-maestro-bpmn", "SKILL.md"), "utf8");
+
+  assert.match(skill, /^13\. A new process goes into a project's main file in `\/solution`/m);
+  assert.match(skill, /never build over it/);
+  assert.match(skill, /ask the user whether to replace its process or use a new project/);
+  assert.match(skill, /run `uip maestro bpmn init <NewProject>` from `\/solution`/);
+  assert.match(skill, /Never pass `--force`/);
+  assert.match(skill, /ask for the project's name before `init`/);
+  assert.match(skill, /Run `validate` as its own command/);
+  assert.match(skill, /call neither before `<NewProject>` is settled/);
+  assert.match(skill, /is not a name/);
+  assert.match(readFileSync(join(buildStudioweb(t), "uipath-maestro-bpmn", "references", "final-report-template.md"), "utf8"), /<validated\|not validated>/);
+  assert.match(skill, /Never `mkdir`\/`cp` the nested layout by hand/);
+  assert.match(skill, /that project exists: apply step 2 to it, never copy it/);
+  assert.match(skill, /`\/solution` projects are flat/);
+});
+
+test("the default BPMN skill carries no Studio Web Rule 13", (t) => {
+  const skill = readFileSync(join(buildDefault(t), "uipath-maestro-bpmn", "SKILL.md"), "utf8");
+
+  assert.doesNotMatch(skill, /^1\d\. A new process goes into/m);
+  assert.ok(!skill.includes("/solution"));
 });

@@ -42,16 +42,14 @@ What to look for:
 
    ```bash
    uip traces spans get <trace-id> --output json \
-     --output-filter "spans[?attributes.error != null].{name: name, spanType: spanType, error: attributes.error}"
+     | jq '[.Data[] | (.Attributes | fromjson? // {}) as $a | select($a.error != null) | {name: .Name, spanType: .SpanType, error: $a.error}]'
    ```
 
 3. Parse the error JSON to identify credential type:
 
    ```bash
    uip traces spans get <trace-id> --output json \
-     --output-filter "spans[?attributes.error != null].attributes.error" \
-     | jq -r '.[] | fromjson | .details' 2>/dev/null \
-     || grep -o '"details":"[^"]*"'
+     | jq -r '.Data[] | (.Attributes | fromjson? // {}) | .error // empty | (fromjson? | .details) // .'
    ```
 
    - `Invalid Organization or User secret` → connection-level credentials invalid (OAuth client ID/secret or API key)
@@ -61,7 +59,7 @@ What to look for:
 
    ```bash
    uip is connections list --output json \
-     --output-filter "connections[?name == '<connection-name>'].{id: id, name: name, connector: connector, folders: resource.folders}"
+     --output-filter "[?Name == '<connection-name>'].{id: Id, name: Name, connector: ConnectorName, state: State, folder: Folder}"
    ```
 
 5. Ping to confirm authentication fails:
@@ -105,7 +103,7 @@ What to look for:
 
 **If `Element token` invalid — recreate the connection:**
 
-  Element tokens cannot be refreshed in place. Delete the stale connection and create a new one:
+  Element tokens cannot be refreshed in place. Delete the stale connection and create a new one. Confirm the target connection with the user before deleting it, unless the user already authorized that exact delete:
 
   ```bash
   uip is connections delete <connection-id> --output json
@@ -116,7 +114,7 @@ What to look for:
 
 **If the user account was deactivated or connection targets the wrong environment:**
 
-  Delete the stale connection and create a new one in the correct context:
+  Delete the stale connection and create a new one in the correct context. Confirm the target connection with the user before deleting it, unless the user already authorized that exact delete:
 
   ```bash
   uip is connections delete <connection-id> --output json

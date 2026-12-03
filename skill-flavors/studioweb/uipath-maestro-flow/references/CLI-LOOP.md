@@ -1,7 +1,7 @@
 <!--skill-flavor:loop-choice:start-->
-Studio Web has one loop: the round trip in
-[SKILL.md — Lifecycle](../SKILL.md#lifecycle). It merges every change into the
-target `.flow` and validates that file. The emit-only mode and the packaged-SDK
+Studio Web's loop is in [SKILL.md — Lifecycle](../SKILL.md#lifecycle): a new
+flow compiles straight into its `.flow`, an edit merges into the target `.flow`, and
+both validate that file. The emit-only mode and the packaged-SDK
 local gates below are for a terminal; do not use them here.
 <!--skill-flavor:loop-choice:end-->
 
@@ -13,10 +13,10 @@ copy.
 
 <!--skill-flavor:local-gates:start-->
 Studio Web does not use these gates. Its loop is
-[SKILL.md — Lifecycle](../SKILL.md#lifecycle): `check --source --baseline`
-against the canvas copy, each `prepare` it names, `compile` into
-`/tmp/flow-draft/<Project>/<Name>/edited/`, `merge` into the target `.flow`,
-then `validate`. There is no compiled-artifact `check`; `validate` is that rung.
+[SKILL.md — Lifecycle](../SKILL.md#lifecycle). An edit runs
+`check --source --baseline` against the target `.flow`, each `prepare` it names,
+`merge` of the stamped source into the target `.flow`, then `validate`. A new flow runs `check --source`, each
+`prepare` it names, `compile` into its `.flow` (compile lays it out), then `validate`. There is no compiled-artifact `check`; `validate` is that rung. `validate` judges connector and other tenant nodes against the node cache `registry pull` wrote for your login (CLI 1.206 and earlier judge built-in nodes against that cache too); after a stale-handle error, run `uip maestro flow registry pull --force` once and validate again.
 
 Warnings require deliberate review; whether one blocks a release comes from the
 surrounding task or release policy.
@@ -24,6 +24,10 @@ surrounding task or release policy.
 Never run `uip maestro flow format` on a merged file: it lays out every node
 again and discards the positions on the canvas of the user.
 <!--skill-flavor:local-gates:end-->
+
+<!--skill-flavor:unresolved-binding-persists:start-->
+Still there after the merge: report the node and placeholder. Studio Web owns the SDK copy, so update nothing.
+<!--skill-flavor:unresolved-binding-persists:end-->
 
 <!--skill-flavor:product-cli-scaffold:start-->
 In Studio Web the project and its `.flow` come from Studio Web itself, and the

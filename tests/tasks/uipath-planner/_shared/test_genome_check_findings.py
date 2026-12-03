@@ -5,6 +5,7 @@ message the author sees and the exit code the grader gets. The checker is Node; 
 Run: pytest tests/tasks/uipath-planner/_shared/test_genome_check_findings.py -v
 """
 
+import hashlib
 import json
 import re
 import shutil
@@ -153,6 +154,161 @@ def pinned(tmp_path, fingerprint=None):
     return designed_in(COMPONENT, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {recorded}")
 
 
+ASKED_SDD = "# SDD\n\n## Action Required — SME Review Items\n\n**D1. Which CRM address?**\n- **Default:** the sandbox. [SME REVIEW] D1: production URL\n\n## 1. Overview\n"
+NOT_CARRIED = "has Action Required items and the genome carries none"
+DECISIONS = re.compile(r"(## Open Decisions\n\n)(?:\d+\. .*\n)+")
+D_MARK = re.compile(r" ?\*\[Inferred: D\d+\]\*")
+
+
+def asked(tmp_path, text):
+    """text with a Designed in: line linking an SDD whose Action Required holds one item."""
+    sdd = tmp_path / "x-sdd.md"
+    sdd.write_text(ASKED_SDD, encoding="utf-8")
+    return designed_in(text, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {sdd_fingerprint(sdd)}")
+
+
+def with_decisions(text, entries):
+    """text with its Open Decisions entries replaced by entries and their D marks removed."""
+    return D_MARK.sub("", DECISIONS.sub(lambda m: m[1] + entries, text))
+
+
+def test_sdd_items_the_component_genome_drops_fail_strict_only(check, tmp_path):
+    text = asked(tmp_path, with_decisions(COMPONENT, "No open decisions.\n"))
+    assert NOT_CARRIED not in check(text)[1]
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert f"x-sdd.md {NOT_CARRIED}" in out
+
+
+def test_sdd_items_carried_as_entries_have_no_carry_finding(check, tmp_path):
+    assert NOT_CARRIED not in check(asked(tmp_path, COMPONENT), profile="strict")[1]
+
+
+MISPLACED = "Action Required asks"
+ENTRY_QUESTION = re.compile(r"(?m)^(\d+)\. (.*?) \((business outcome|run behaviour|reading|material); answered by: ")
+CQ_QUESTION = re.compile(r"(?m)^(\d+)\. (.*?) \((setting|constant); default: (.*)$")
+BUSINESS_ENTRY = "1. Is a requisition over its budget sent for approval? (business outcome; answered by: the process owner; builds now: no)\n"
+
+
+def genome_items(text):
+    """The (id, heading) pairs of an Action Required written from the genome: its open entries but readings, then
+    its Configuration Questions whole."""
+    entries = [(f"D{n}", q) for n, q, tier in ENTRY_QUESTION.findall(text) if tier != "reading"]
+    return entries + [(f"CQ{n}", f"{q} ({kind}; default: {default}") for n, q, kind, default in CQ_QUESTION.findall(text)]
+
+
+def action_required(items):
+    return ("# SDD\n\n## Action Required — SME Review Items\n\n"
+            + "".join(f"**{i}. {h}**\n- **Answer (by the process owner):**\n\n" for i, h in items) + "## 1. Overview\n")
+
+
+def designed_with(tmp_path, text, items):
+    """text with a Designed in: line linking an SDD whose Action Required holds items."""
+    sdd = tmp_path / "x-sdd.md"
+    sdd.write_text(action_required(items), encoding="utf-8")
+    return designed_in(text, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {sdd_fingerprint(sdd)}")
+
+
+def test_action_required_under_the_genomes_ids_has_no_misplaced_finding(check, tmp_path):
+    text = with_decisions(COMPONENT, BUSINESS_ENTRY)
+    items = genome_items(text)
+    assert [i for i, _ in items] == ["D1"] + [f"CQ{n}" for n in range(1, 12)]
+    items[0] = ("D1", "Is an over-budget requisition sent for approval?")
+    items.append(("D1", "What is today's handling time per requisition?"))
+    assert MISPLACED not in check(designed_with(tmp_path, text, items), profile="strict")[1]
+
+
+def test_action_required_under_other_ids_fails_strict_only(check, tmp_path):
+    text = with_decisions(COMPONENT, BUSINESS_ENTRY)
+    items = genome_items(text)
+    shifted = [("D1", "What is today's handling time per requisition?")] + [
+        (f"CQ{n}", h) for n, (_, h) in enumerate(items[2:], start=1)]
+    designed = designed_with(tmp_path, text, shifted)
+    assert MISPLACED not in check(designed)[1]
+    rc, out = check(designed, profile="strict")
+    assert rc == 1
+    assert ('x-sdd.md: Action Required asks 12 of the genome\'s open entries and Configuration Questions under another id '
+            'or not at all; write it again from the genome, each under the genome\'s id: D1 "Is a requisition over its '
+            'budget sent for approval?" is asked as "What is today\'s handling time per requisition?"') in out
+    assert 'CQ11 "Is a delivery date equal to the run date accepted?" has no item' in out
+
+
+def test_action_required_of_an_sdd_written_from_the_genome_is_checked_too(check, tmp_path):
+    (tmp_path / "sample-sdd.md").write_text(action_required(genome_items(COMPONENT)[1:]), encoding="utf-8")
+    rc, out = check(COMPONENT, profile="strict")
+    assert rc == 1
+    assert 'sample-sdd.md: Action Required asks 1 of' in out and 'CQ1 "Which workbook holds the requisitions' in out
+
+
+def test_action_required_with_no_item_ids_is_not_checked(check, tmp_path):
+    sdd = tmp_path / "x-sdd.md"
+    sdd.write_text("# SDD\n\n## Action Required\n\n| # | Item | Answer |\n|---|---|---|\n| 1 | Which CRM address? | |\n\n## 1. Overview\n",
+                   encoding="utf-8")
+    text = designed_in(COMPONENT, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {sdd_fingerprint(sdd)}")
+    assert MISPLACED not in check(text, profile="strict")[1]
+
+
+NO_QUESTION = "has no question before its parenthesis"
+
+
+def test_decided_entry_without_its_question_fails_strict_only(check):
+    text = with_decisions(COMPONENT, "1. (decided 2026-01-02: dates are checked; totals are checked)\n")
+    assert NO_QUESTION not in check(text)[1]
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert f"Open Decisions entry 1 {NO_QUESTION}: an entry keeps its own question and number when decided or withdrawn" in out
+
+
+def test_entries_leading_with_their_question_have_no_question_finding(check):
+    text = with_decisions(COMPONENT, "1. Must the total be above zero? (decided 2026-01-02: yes)\n"
+                                     "2. Are credit notes entered? (withdrawn: none arrive)\n")
+    assert NO_QUESTION not in check(text, profile="strict")[1]
+    assert NO_QUESTION not in check(COMPONENT, profile="strict")[1]
+
+
+def test_entry_withdrawn_as_a_question_without_its_cq_mark_fails_strict(check):
+    text = with_decisions(COMPONENT, "1. Which portal address? (withdrawn: asked as Configuration Question 4) — SDD item 1\n")
+    finding = "Open Decisions entry 1 is withdrawn as Configuration Question 4, and no line carries *[Inferred: CQ4]*"
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert finding in out
+    marked = text.replace("held as a Text asset)", "held as a Text asset) *[Inferred: CQ4]* (SDD [SME REVIEW]: portal)", 1)
+    assert marked != text
+    assert finding not in check(marked, profile="strict")[1]
+
+
+def test_entry_withdrawn_as_a_cq_numbered_question_is_checked_too(check):
+    text = with_decisions(COMPONENT, "1. (withdrawn: asked as Configuration Question CQ4) — portal address\n")
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert "Open Decisions entry 1 is withdrawn as Configuration Question 4, and no line carries *[Inferred: CQ4]*" in out
+
+
+CASE_SDD ="# SDD — Sample\n\n## Section 1: Case Definition\n\n### Case Metadata\n"
+NO_CASE_INPUT = "case component: Interface names no case SDD as its build input; name sample-case-sdd.md"
+
+
+def case_component(text):
+    """text built with uipath-maestro-case instead of uipath-rpa."""
+    return text.replace("| `uipath-rpa` |", "| `uipath-maestro-case` |")
+
+
+def test_case_component_beside_a_case_sdd_must_name_it_strict_only(check, tmp_path):
+    (tmp_path / "sample-case-sdd.md").write_text(CASE_SDD, encoding="utf-8")
+    text = case_component(COMPONENT)
+    assert text != COMPONENT
+    assert NO_CASE_INPUT not in check(text)[1]
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert NO_CASE_INPUT in out
+    named = re.sub(r"(## Interface\n)", r"\1\nBuild input: [the case SDD](sample-case-sdd.md).\n", text, count=1)
+    assert NO_CASE_INPUT not in check(named, profile="strict")[1]
+
+
+def test_case_component_with_no_case_sdd_beside_it_has_no_build_input_finding(check):
+    assert "case component:" not in check(case_component(COMPONENT), profile="strict")[1]
+
+
 def test_designed_in_line_without_fingerprint_fails_strict_only(check, tmp_path):
     text = designed_in(COMPONENT, "> Designed in: [Design](x-sdd.md)")
     assert text != COMPONENT
@@ -180,6 +336,19 @@ def test_designed_in_sdd_that_cannot_be_read_fails_strict_only(check, tmp_path):
     assert "Designed in: x-sdd.md or a child SDD it lists cannot be read" in out
 
 
+def test_designed_in_fingerprint_taken_over_the_whole_sdd_still_matches(check, tmp_path):
+    body = action_required(genome_items(COMPONENT)) + "\nBody.\n"
+    (tmp_path / "x-sdd.md").write_text(body, encoding="utf-8")
+    whole = hashlib.sha256(body.encode("utf-8")).hexdigest()
+    assert whole != sdd_fingerprint(tmp_path / "x-sdd.md")
+    text = designed_in(COMPONENT, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {whole}")
+    assert check(text, profile="strict")[0] == 0
+    (tmp_path / "x-sdd.md").write_text(body.replace("Body.", "Changed."), encoding="utf-8")
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert "Designed in: sdd-sha256 does not match x-sdd.md" in out
+
+
 def test_designed_in_root_sdd_with_an_unreadable_child_fails_strict(check, tmp_path):
     (tmp_path / "x-sdd.md").write_text("| **Project SDD role** | root |\n\n[Child](child-sdd.md)\n", encoding="utf-8")
     (tmp_path / "child-sdd.md").write_text("# Child\n", encoding="utf-8")
@@ -201,6 +370,18 @@ def test_unknown_skill_name_in_build_with_fails_core(check):
     rc, out = check(COMPONENT.replace("`uipath-rpa`", "`uipath-bogus`", 1))
     assert rc == 1
     assert "unknown skill name 'uipath-bogus' in Build With" in out
+
+
+@pytest.mark.parametrize("skill, reason", [
+    ("uipath-human-in-the-loop", "the containing component's skill owns the checkpoint; name it in the Rationale column"),
+    ("uipath-solution", "solution packaging is recorded under Deployment"),
+])
+def test_a_skill_that_owns_no_row_in_build_with_fails_strict_only(check, skill, reason):
+    text = COMPONENT.replace("`uipath-rpa`", f"`{skill}`", 1)
+    assert check(text)[0] == 0
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert f"'{skill}' in the Skill column of Build With; {reason}" in out
 
 
 def test_too_few_criteria_for_the_complexity_fails_strict_only(check):
@@ -311,12 +492,13 @@ def _decided(text: str, line: str) -> str:
     return re.sub(r"^(\*\*Evidence:\*\*.*)$", lambda m: m.group(1) + "\n" + line, text, count=1, flags=re.M)
 
 
-def test_a_decided_split_lists_its_option_alone(check):
-    text = re.sub(r"^\| one requisition line \| [AC] \|.*$", "", COMPONENT, flags=re.M)
-    text = re.sub(r"^\| (?!one requisition line)[^|]+ \| [ABC] \|.*$", "", text, flags=re.M)
-    text = _decided(text, "**Decided:** B, one requisition line — the SDD §10")
+def test_a_decided_split_keeps_every_row(check):
+    text = _decided(COMPONENT, "**Decided:** B, one requisition row — the SDD §10")
     rc, out = check(text, profile="strict")
-    assert "lacks option(s)" not in out and "alternative units of work named" not in out, out
+    assert "lacks option(s)" not in out and "Split options row" not in out and "'Decided:'" not in out, out
+    rc, out = check(re.sub(r"^\| one requisition row \| [AC] \|.*\n", "", text, flags=re.M), profile="strict")
+    assert rc == 1
+    assert "unit 'one requisition row' lacks option(s) ['A', 'C']" in out
 
 
 def test_a_decided_option_needs_its_row(check):
@@ -333,22 +515,13 @@ def test_a_decided_line_names_its_option_first(check):
     assert "the 'Decided:' line does not start with the option letter" in out
 
 
-def _decided_b(line: str) -> str:
-    """COMPONENT with the B row of 'one requisition line' alone and the given Decided: line."""
-    text = re.sub(r"^\| one requisition line \| [AC] \|.*$", "", COMPONENT, flags=re.M)
-    text = re.sub(r"^\| (?!one requisition line)[^|]+ \| [ABC] \|.*$", "", text, flags=re.M)
-    return _decided(text, line)
-
-
 def test_a_decided_b_line_with_a_project_chain_passes(check):
-    rc, out = check(_decided_b("**Decided:** B, one requisition line — the SDD §10: ReqDispatcher → ReqPerformer → ReqReporter"), profile="strict")
+    rc, out = check(_decided(COMPONENT, "**Decided:** B, one requisition line — the SDD §10: ReqDispatcher → ReqPerformer → ReqReporter"), profile="strict")
     assert "'Decided:'" not in out, out
 
 
 def test_a_decided_chain_on_option_a_fails_strict(check):
-    text = re.sub(r"^\| one requisition line \| [BC] \|.*$", "", COMPONENT, flags=re.M)
-    text = re.sub(r"^\| (?!one requisition line)[^|]+ \| [ABC] \|.*$", "", text, flags=re.M)
-    text = _decided(text, "**Decided:** A, one requisition line — the SDD §10: ReqDispatcher → ReqPerformer")
+    text = _decided(COMPONENT, "**Decided:** A, one requisition line — the SDD §10: ReqDispatcher → ReqPerformer")
     assert check(text)[0] == 0
     rc, out = check(text, profile="strict")
     assert rc == 1
@@ -356,7 +529,7 @@ def test_a_decided_chain_on_option_a_fails_strict(check):
 
 
 def test_a_decided_chain_naming_one_project_fails_strict(check):
-    rc, out = check(_decided_b("**Decided:** B, one requisition line — the SDD §10: ReqDispatcher"), profile="strict")
+    rc, out = check(_decided(COMPONENT, "**Decided:** B, one requisition line — the SDD §10: ReqDispatcher"), profile="strict")
     assert rc == 1
     assert "the 'Decided:' project chain 'ReqDispatcher' does not name two or more projects separated by ' → '" in out
 
@@ -367,13 +540,13 @@ def test_a_decided_chain_naming_one_project_fails_strict(check):
     "InvoiceDispatcher → InvoicePerformer, InvoiceReporter",
 ])
 def test_a_decided_chain_not_separated_by_arrows_fails_strict(check, chain):
-    rc, out = check(_decided_b(f"**Decided:** B, one requisition line — the SDD §10: {chain}"), profile="strict")
+    rc, out = check(_decided(COMPONENT, f"**Decided:** B, one requisition line — the SDD §10: {chain}"), profile="strict")
     assert rc == 1
     assert f"the 'Decided:' project chain '{chain}' separates its projects with '->', ',' or ' and ' — separate them with ' → '" in out
 
 
 def test_a_decided_source_quoting_the_request_is_no_chain(check):
-    rc, out = check(_decided_b('**Decided:** B, one requisition line — the request: "retry lines individually"'), profile="strict")
+    rc, out = check(_decided(COMPONENT, '**Decided:** B, one requisition line — the request: "retry lines individually"'), profile="strict")
     assert "project chain" not in out, out
 
 
@@ -547,14 +720,14 @@ def test_steps_without_bold_names_fail_strict_only(check):
 
 
 def test_empty_configuration_questions_fail_core(check):
-    cq = section(COMPONENT, "## Configuration Questions", "## Workflow")
+    cq = section(COMPONENT, "## Configuration Questions", "## Open Decisions")
     rc, out = check(COMPONENT.replace(cq, "## Configuration Questions\n\n"))
     assert rc == 1
     assert "Configuration Questions section is empty" in out
 
 
 def test_configuration_questions_without_list_or_stub_fail_strict_only(check):
-    cq = section(COMPONENT, "## Configuration Questions", "## Workflow")
+    cq = section(COMPONENT, "## Configuration Questions", "## Open Decisions")
     text = COMPONENT.replace(cq, "## Configuration Questions\n\nAsk the owner.\n\n")
     assert check(text)[0] == 0
     rc, out = check(text, profile="strict")
@@ -620,6 +793,34 @@ def test_role_word_in_type_cell_fails_strict(check_process):
     assert "role word in the Type cell of 'Invoice Extraction and Matching'" in out
 
 
+def test_process_genome_inside_its_component_folder_fails_strict_only(process_tree):
+    folder = process_tree.parent / PROCESS_DIR.name
+    inside = folder / PROCESS.name
+    text = process_tree.read_text(encoding="utf-8").replace(f"]({PROCESS_DIR.name}/", "](")
+    inside.write_text(text, encoding="utf-8")
+    process_tree.unlink()
+    finding = f"process genome sits inside its component folder {PROCESS_DIR.name}/"
+    assert finding not in cli("process", inside, "--profile", "core")[1]
+    rc, out = cli("process", inside, "--profile", "strict")
+    assert rc == 1
+    assert finding in out
+
+
+def test_process_genome_inside_a_differently_spelled_component_folder_fails_strict(process_tree):
+    """The folder's spelling need not match the file's slug: `InvoiceOps-genome/invoice-ops-genome.md`."""
+    folder = process_tree.parent / PROCESS_DIR.name
+    inside = folder / "renamed-process-genome.md"
+    inside.write_text(process_tree.read_text(encoding="utf-8").replace(f"]({PROCESS_DIR.name}/", "]("), encoding="utf-8")
+    process_tree.unlink()
+    rc, out = cli("process", inside, "--profile", "strict")
+    assert rc == 1
+    assert f"process genome sits inside its component folder {PROCESS_DIR.name}/" in out
+
+
+def test_process_example_beside_its_folder_has_no_placement_finding(check_process):
+    assert "inside its component folder" not in check_process(profile="strict")[1]
+
+
 def test_components_table_with_no_links_fails_core(check_process):
     rc, out = check_process(transform=lambda t: re.sub(r"\[[^\]]*\]\([^)]*-genome\.md\)", "n/a", t))
     assert rc == 1
@@ -642,13 +843,39 @@ def test_component_without_part_of_line_fails_strict_only(process_tree, check_pr
     assert "invoice-extraction-genome.md: component inside a process genome lacks the 'Part of:' line" in out
 
 
-def test_handoffs_table_needs_two_rows(check_process):
-    def one_row(text):
-        return re.sub(r"(## Handoffs\n)(.*?)(?=^## )", r"\1\n| From | To |\n|---|---|\n| a | b |\n\n", text, flags=re.S | re.M)
-
-    rc, out = check_process(transform=one_row)
+def test_a_process_deployment_missing_a_bullet_fails_strict(check_process):
+    drop = lambda t: re.sub(r"^- \*\*Kept out of the logs:\*\*[^\n]*\n", "", t, count=1, flags=re.M)
+    assert check_process(transform=drop)[0] == 0
+    rc, out = check_process(profile="strict")
     assert rc == 1
-    assert "Handoffs table: 1 rows, expected >= 2" in out
+    assert "invoice-processing-genome.md: Deployment: no bullet for ['Kept out of the logs']" in out
+
+
+def handoff_rows(rows):
+    table = "| From | To |\n|---|---|\n" + "".join(f"| a{i} | b{i} |\n" for i in range(rows))
+    return lambda text: re.sub(r"(## Handoffs\n)(.*?)(?=^## )", rf"\1\n{table}\n", text, flags=re.S | re.M)
+
+
+def test_handoffs_table_needs_a_row(check_process):
+    rc, out = check_process(transform=handoff_rows(0))
+    assert rc == 1
+    assert "Handoffs table: 0 rows, expected >= 1" in out
+
+
+def test_one_handoff_row_is_enough(check_process):
+    _, out = check_process(transform=handoff_rows(1))
+    assert "Handoffs table" not in out
+
+
+def test_process_criteria_floor_is_the_core_floor(check_process):
+    def three_criteria(text):
+        head, body = text.split("## Acceptance Criteria\n", 1)
+        crit, rest = body.split("\n## ", 1)
+        kept = [l for l in crit.splitlines() if not re.match(r"[4-9]\. ", l)]
+        return head + "## Acceptance Criteria\n" + "\n".join(kept) + "\n\n## " + rest
+
+    _, out = check_process(profile="strict", transform=three_criteria)
+    assert "acceptance criteria" not in out
 
 
 def test_process_shape_and_tokens_are_asserted(check_process):
@@ -791,3 +1018,220 @@ def test_script_runs_as_a_command(tmp_path):
     rc, out = cli("component", genome, "--profile", "strict")
     assert rc == 0
     assert out.startswith("OK (strict)")
+
+
+def open_decisions(text):
+    return section(text, "## Open Decisions", "## Workflow")
+
+
+def test_a_mark_naming_no_entry_fails_strict_only(check):
+    text = COMPONENT.replace("*[Inferred: D1]*", "*[Inferred]*", 1)
+    assert check(text)[0] == 0
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert "mark(s) name no Open Decisions entry or Configuration Question" in out
+
+
+def test_a_mark_naming_a_missing_entry_fails_strict(check):
+    rc, out = check(COMPONENT.replace("*[Inferred: D1]*", "*[Inferred: D9]*", 1), profile="strict")
+    assert rc == 1
+    assert "names entry 9, which Open Decisions does not have" in out
+
+
+def test_a_decided_entry_keeps_no_marker(check):
+    od = open_decisions(COMPONENT)
+    first = re.search(r"^1\. [^\n]*$", od, re.M).group(0)
+    decided = first.split("? (", 1)[0] + "? (decided 2026-11-16: the robot machines' local time zone)"
+    rc, out = check(COMPONENT.replace(first, decided), profile="strict")
+    assert rc == 1
+    assert "which is decided: a settled point keeps no marker" in out
+
+
+def test_open_decisions_never_skip_a_number(check):
+    od = open_decisions(COMPONENT)
+    rc, out = check(COMPONENT.replace(od, od.replace("\n2. ", "\n3. ", 1)), profile="strict")
+    assert rc == 1
+    assert "entry 3 follows entry 1" in out
+
+
+def test_an_entry_in_no_known_form_fails_strict(check):
+    od = open_decisions(COMPONENT)
+    first = re.search(r"^1\. [^\n]*$", od, re.M).group(0)
+    rc, out = check(COMPONENT.replace(first, "1. Which time zone? (maybe the local one)"), profile="strict")
+    assert rc == 1
+    assert "Open Decisions entry 1 is none of" in out
+
+
+def test_a_withdrawn_configuration_question_keeps_its_number(check):
+    cq = section(COMPONENT, "## Configuration Questions", "## Open Decisions")
+    first = re.search(r"^1\. [^\n]*$", cq, re.M).group(0)
+    rc, out = check(COMPONENT.replace(first, "1. Withdrawn: the requisitions no longer arrive by mail."), profile="strict")
+    assert "configuration question 1 does not name its kind" not in out
+
+
+def test_an_sdd_written_from_the_genome_goes_stale_when_the_genome_changes(tmp_path):
+    genome = tmp_path / "sample-genome.md"
+    genome.write_text(COMPONENT, encoding="utf-8")
+    fingerprint = subprocess.run(["node", str(FINGERPRINT), "--genome", str(genome)], capture_output=True, text=True, check=True).stdout.strip()
+    sdd = tmp_path / "sample-sdd.md"
+    sdd.write_text(f"# SDD\n\n## Planner Handoff\n\n| Field | Value |\n|---|---|\n| **Genome** | `sample-genome.md` · genome-sha256 {fingerprint} |\n", encoding="utf-8")
+    assert cli("component", genome, "--profile", "strict")[0] == 0
+    genome.write_text(COMPONENT.replace("## Tags\n", "## Tags\n\nchanged\n", 1), encoding="utf-8")
+    rc, out = cli("component", genome, "--profile", "strict")
+    assert rc == 1
+    assert "sample-sdd.md: genome-sha256 does not match the genome" in out
+    sdd.write_text("# SDD\n\n| **Genome** | `sample-genome.md` |\n", encoding="utf-8")
+    assert "has no 'Genome' handoff row carrying its genome-sha256 fingerprint" in cli("component", genome, "--profile", "strict")[1]
+
+
+def test_an_open_entry_the_genome_never_names_fails_strict(check):
+    od = open_decisions(COMPONENT)
+    last = int(re.findall(r"^(\d+)\. ", od, re.M)[-1])
+    extra = f"{last + 1}. Who reads the run summary? (reading; answered by: whoever knows the process; reading: the finance team) — step 13\n"
+    text = COMPONENT.replace(od, od.rstrip("\n") + "\n" + extra + "\n", 1)
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert f"Open Decisions entry {last + 1} is named nowhere in the genome" in out
+
+
+# --- Platform Dependencies ---------------------------------------------------------------------
+
+def platform_dependencies(text):
+    return section(text, "## Platform Dependencies", "## Interface")
+
+
+def swap_tables(text, first, second):
+    pd = platform_dependencies(text)
+    blocks = re.split(r"(?=^### )", pd, flags=re.M)
+    i, j = (next(n for n, b in enumerate(blocks) if b.startswith(f"### {name}\n")) for name in (first, second))
+    blocks[i], blocks[j] = blocks[j], blocks[i]
+    return text.replace(pd, "".join(blocks), 1)
+
+
+def test_platform_dependencies_kinds_out_of_order_fail_strict_only(check):
+    text = swap_tables(COMPONENT, "Queues", "Assets")
+    assert check(text)[0] == 0
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert "Platform Dependencies: '### Queues' out of the kinds' order" in out
+
+
+def test_a_kind_after_another_service_fails_strict(check):
+    service = "### Action Center\n\n| Resource | Used by | Purpose |\n|---|---|---|\n| Approvals | step 9 | the approver's task |\n\n"
+    rc, out = check(COMPONENT.replace("### Triggers\n", service + "### Triggers\n", 1), profile="strict")
+    assert rc == 1
+    assert "Platform Dependencies: '### Triggers' after '### Action Center'" in out
+
+
+def test_platform_dependencies_with_neither_tables_nor_stub_fails_strict(check):
+    pd = platform_dependencies(COMPONENT)
+    rc, out = check(COMPONENT.replace(pd, "## Platform Dependencies\n\nSome resources.\n\n", 1), profile="strict")
+    assert rc == 1
+    assert "Platform Dependencies: neither a table per kind nor the stub line" in out
+    stub = COMPONENT.replace(pd, "## Platform Dependencies\n\nNo Orchestrator or Integration Service resources required.\n\n", 1)
+    assert "Platform Dependencies: neither a table per kind" not in check(stub, profile="strict")[1]
+
+
+# --- Open Decisions: numbers and the forms that name an entry ------------------------------------
+
+def test_a_repeated_entry_number_fails_strict(check):
+    od = open_decisions(COMPONENT)
+    last = re.findall(r"^\d+\. [^\n]*$", od, re.M)[-1]
+    rc, out = check(COMPONENT.replace(last, last + "\n" + last, 1), profile="strict")
+    assert rc == 1
+    assert f"Open Decisions: entry {last.split('.')[0]} appears more than once" in out
+
+
+def test_a_cell_reference_names_no_entry(check):
+    od = open_decisions(COMPONENT)
+    n = int(re.findall(r"^(\d+)\. ", od, re.M)[-1]) + 1
+    extra = f"{n}. Who reads the run summary? (reading; answered by: whoever knows the process; reading: the finance team) — step 13\n"
+    text = COMPONENT.replace(od, od.rstrip("\n") + "\n" + extra + "\n", 1).replace("## Interface", f"The totals go to cell D{n} of the summary sheet.\n\n## Interface", 1)
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert f"Open Decisions entry {n} is named nowhere in the genome" in out
+
+
+def test_a_mark_naming_a_missing_configuration_question_fails_strict(check):
+    rc, out = check(COMPONENT.replace("## Interface", "A value read at start *[Inferred: CQ99]*.\n\n## Interface", 1), profile="strict")
+    assert rc == 1
+    assert "*[Inferred: CQ99]* names Configuration Question 99, which this genome does not have" in out
+
+
+def test_a_process_mark_naming_a_missing_process_entry_fails_strict(process_tree, check_process):
+    target = process_tree.parent / PROCESS_DIR.name / "invoice-extraction-genome.md"
+    text = target.read_text(encoding="utf-8")
+    target.write_text(text.replace("## Interface", "A value the process decides *[Inferred: process D9]*.\n\n## Interface", 1), encoding="utf-8")
+    rc, out = check_process(profile="strict")
+    assert rc == 1
+    assert "*[Inferred: process D9]* names entry 9, which the process genome's Open Decisions does not have" in out
+
+
+SPLIT_ONLY = "a dispatcher and a performer alone are ONE uipath-rpa component"
+
+
+def test_process_genome_of_a_dispatcher_and_performer_alone_fails_strict_only(check_process):
+    def two_rpa_rows(text):
+        rows = re.findall(r"^\| [123] \|.*$", text, flags=re.M)
+        text = text.replace(rows[0], "| 1 | Invoice Dispatcher | RPA process | `uipath-rpa` | [invoice-orchestration-genome.md](invoice-processing-genome/invoice-orchestration-genome.md) | Queues one item per invoice |")
+        text = text.replace(rows[1], "| 2 | Invoice Performer | RPA process | `uipath-rpa` | [invoice-extraction-genome.md](invoice-processing-genome/invoice-extraction-genome.md) | Works one queue item |")
+        return text.replace(rows[2] + "\n", "")
+
+    assert SPLIT_ONLY not in check_process(transform=two_rpa_rows)[1]
+    rc, out = check_process(profile="strict")
+    assert rc == 1
+    assert SPLIT_ONLY in out
+
+
+def test_process_example_has_no_dispatcher_performer_finding(check_process):
+    assert SPLIT_ONLY not in check_process(profile="strict")[1]
+
+
+BUILD_ASSUMPTIONS = (
+    "## Build Assumptions\n\n| ID | Capability | Confirmed By | Relied On By | If It Does Not Hold |\n|---|---|---|---|---|\n"
+    "| A1 | The flow reads an XLSX attachment | uipath-maestro-flow | step 2 | a coded function reads it |\n"
+)
+ASSUMED = "1. Can the flow read an XLSX attachment? (run behaviour; answered by: uipath-maestro-flow, at build, before the steps that rely on it; Builds now: as designed; instead: a coded function reads it) — SDD Build Assumption A1{of}\n"
+NOT_ASSUMED = "Build Assumption A1 of"
+
+
+def assuming(tmp_path, text, solution=False):
+    """text with a Designed in: line linking an SDD, or a solution root and its child, whose table holds row A1."""
+    sdd = tmp_path / "x-sdd.md"
+    if solution:
+        sdd = tmp_path / "x-solution-sdd.md"
+        sdd.write_text("# SDD\n\n| **Project SDD role** | root |\n\n| Project | SDD |\n|---|---|\n| Child | child-sdd.md |\n", encoding="utf-8")
+        (tmp_path / "child-sdd.md").write_text("# Child SDD\n\n" + BUILD_ASSUMPTIONS, encoding="utf-8")
+    else:
+        sdd.write_text("# SDD\n\n" + BUILD_ASSUMPTIONS, encoding="utf-8")
+    return designed_in(text, f"> Designed in: [Design]({sdd.name}) · sdd-sha256 {sdd_fingerprint(sdd)}")
+
+
+def test_a_build_assumption_carried_nowhere_fails_strict(check, tmp_path):
+    rc, out = check(assuming(tmp_path, with_decisions(COMPONENT, "No open decisions.\n")), profile="strict")
+    assert rc == 1
+    assert f"{NOT_ASSUMED} x-sdd.md has no Open Decisions entry" in out
+
+
+def test_a_build_assumption_carried_as_an_entry_passes(check, tmp_path):
+    out = check(assuming(tmp_path, with_decisions(COMPONENT, ASSUMED.format(of=""))), profile="strict")[1]
+    assert NOT_ASSUMED not in out
+
+
+def test_a_decided_build_assumption_still_counts_as_carried(check, tmp_path):
+    decided = "1. Can the flow read an XLSX attachment? (decided 2026-11-26: yes, confirmed by uipath-maestro-flow) — SDD Build Assumption A1\n"
+    out = check(assuming(tmp_path, with_decisions(COMPONENT, decided)), profile="strict")[1]
+    assert NOT_ASSUMED not in out
+
+
+def test_a_child_sdds_build_assumption_carried_nowhere_fails_strict(check, tmp_path):
+    rc, out = check(assuming(tmp_path, with_decisions(COMPONENT, "No open decisions.\n"), solution=True), profile="strict")
+    assert rc == 1
+    assert f"{NOT_ASSUMED} child-sdd.md has no Open Decisions entry: write one ending '— SDD Build Assumption A1 of child-sdd.md'" in out
+
+
+def test_a_child_sdds_build_assumption_needs_the_child_in_its_trailer(check, tmp_path):
+    unnamed = check(assuming(tmp_path, with_decisions(COMPONENT, ASSUMED.format(of="")), solution=True), profile="strict")[1]
+    assert f"{NOT_ASSUMED} child-sdd.md" in unnamed
+    named = check(assuming(tmp_path, with_decisions(COMPONENT, ASSUMED.format(of=" of child-sdd.md")), solution=True), profile="strict")[1]
+    assert NOT_ASSUMED not in named

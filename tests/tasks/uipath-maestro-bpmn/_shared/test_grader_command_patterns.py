@@ -58,6 +58,17 @@ def _hits(pattern: re.Pattern[str], command: str) -> bool:
     return any(pattern.search(h) for h in _match_haystacks(command))
 
 
+def _counts(task: str, description_part: str, command: str) -> bool:
+    """The criterion counts the call: its pattern hits and its exclude_pattern does not."""
+    found = [c for c in _criteria(task) if "command_pattern" in c and description_part in c["description"]]
+    assert len(found) == 1, f"{task}: expected one criterion matching {description_part!r}, got {len(found)}"
+    haystacks = _match_haystacks(command)
+    if not any(re.search(found[0]["command_pattern"], h, re.DOTALL) for h in haystacks):
+        return False
+    exclude = found[0].get("exclude_pattern")
+    return exclude is None or not any(re.search(exclude, h, re.DOTALL) for h in haystacks)
+
+
 # --- timer_start: the well-formed-XML check --------------------------------------
 
 _TIMER = "single_node/timer_start/timer_start.yaml"
@@ -87,11 +98,28 @@ TIMER_PARSES = [
     "p = next(pathlib.Path('.').rglob('ScheduledReportBpmn.bpmn'))\nr = ET.parse(p).getroot()\nPY",
     "python3 - ScheduledReportBpmn/ScheduledReportBpmn.bpmn <<'EOF'\n"
     "import sys, xml.etree.ElementTree as ET\nET.parse(sys.argv[1])\nEOF",
+    # Studio Web: validate loads the XML and reports XML_NOT_WELL_FORMED.
+    "uip maestro bpmn validate ScheduledReportBpmn/ScheduledReportBpmn.bpmn --output json",
+    "uip maestro bpmn validate --output json ScheduledReportBpmn/ScheduledReportBpmn.bpmn",
+    "uip maestro bpmn validate /solution/ScheduledReportBpmn/Process.bpmn",
+    "cd ScheduledReportBpmn && uip maestro bpmn validate Process.bpmn",
+    "cd ScheduledReportBpmn && uip maestro bpmn validate ./Process.bpmn --output json",
+    "python3 -c \"import xml.etree.ElementTree as ET; ET.parse('./Process.bpmn')\"",
+    # Studio Web: the main file is Process.bpmn, and there is no python3.
+    "python3 -c \"import xml.etree.ElementTree as ET; ET.parse('/solution/ScheduledReportBpmn/Process.bpmn')\"",
 ]
 
 TIMER_NOT_PARSES = [
     # No parse at all.
-    "uip maestro bpmn validate ScheduledReportBpmn/ScheduledReportBpmn.bpmn --output json",
+    "uip maestro bpmn check ScheduledReportBpmn/ScheduledReportBpmn.bpmn",
+    "uip maestro bpmn validate OtherProject --output json",
+    # validate takes the file: a project folder is rejected before any XML is read.
+    "uip maestro bpmn validate ScheduledReportBpmn --output json",
+    "uip maestro bpmn validate ScheduledReportBpmn --output json\nls ScheduledReportBpmn/Process.bpmn",
+    "uip maestro bpmn validate /solution/OtherProject/Process.bpmn",
+    "uip maestro bpmn validate ScheduledReportBpmnOld/Process.bpmn",
+    "python3 -c \"import xml.etree.ElementTree as ET; ET.parse('/solution/Other/Process.bpmn')\"",
+    "python3 -c \"import xml.etree.ElementTree as ET; ET.parse('SubProcess.bpmn')\"",
     "xmllint --noout ScheduledReportBpmn/ScheduledReportBpmn.bpmn",
     # A parse of something else; the name only in a LATER, unrelated command.
     "python3 -c \"import xml.etree.ElementTree as ET; ET.parse('other.bpmn')\"; "
@@ -102,6 +130,11 @@ TIMER_NOT_PARSES = [
     "ls ScheduledReportBpmn/ScheduledReportBpmn.bpmn",
     # The name in the program, but no ET.parse anywhere in it.
     "python3 -c \"print(open('ScheduledReportBpmn/ScheduledReportBpmn.bpmn').read()[:200])\"",
+    # node: a read, a regex or a hand-rolled tokenizer is not a parse, whatever it mentions.
+    "node -e \"/* DOMParser not available */ console.log(require('fs').readFileSync('Process.bpmn','utf8').length)\"",
+    "node -e \"console.log(require('fs').readFileSync('Process.bpmn','utf8').length)\"",
+    "node -e \"/<bpmn:process/.test(require('fs').readFileSync('Process.bpmn','utf8'))\"",
+    "grep -c 'bpmn:process' ScheduledReportBpmn/Process.bpmn",
 ]
 
 
@@ -113,6 +146,76 @@ def test_timer_xml_check_counts_a_parse_of_the_file(command: str) -> None:
 @pytest.mark.parametrize("command", TIMER_NOT_PARSES)
 def test_timer_xml_check_ignores_anything_else(command: str) -> None:
     assert not _hits(_pattern(_TIMER, "well-formed-XML"), command), command
+
+
+# --- author_validate: the same check, InvoiceApproval project ---------------------
+
+_AUTHOR = "smoke/author_validate.yaml"
+
+AUTHOR_PARSES = [
+    "uip maestro bpmn validate InvoiceApproval/InvoiceApproval.bpmn --output json",
+    "uip maestro bpmn validate --output json InvoiceApproval/InvoiceApproval.bpmn",
+    "uip maestro bpmn validate /solution/InvoiceApproval/Process.bpmn",
+    "cd InvoiceApproval && uip maestro bpmn validate Process.bpmn",
+    "cd InvoiceApproval && uip maestro bpmn validate ./Process.bpmn --output json",
+    "python3 -c \"import xml.etree.ElementTree as ET, pathlib; "
+    "ET.parse(next(pathlib.Path('.').rglob('InvoiceApproval/*.bpmn')))\"",
+    # The name comes before ET.parse.
+    "python3 -c \"import xml.etree.ElementTree as ET, pathlib; "
+    "fs=list(pathlib.Path('.').rglob('InvoiceApproval.bpmn')); ET.parse(fs[0])\"",
+    "python3 -c \"import sys, xml.etree.ElementTree as ET; ET.parse(sys.argv[1])\" InvoiceApproval/InvoiceApproval.bpmn",
+    "python3 -c \"import xml.etree.ElementTree as ET; ET.parse('/solution/InvoiceApproval/Process.bpmn')\"",
+]
+
+AUTHOR_NOT_PARSES = [
+    "uip maestro bpmn check InvoiceApproval/InvoiceApproval.bpmn",
+    "uip maestro bpmn validate InvoiceApproval --output json",
+    "uip maestro bpmn validate /solution/OtherProject/Process.bpmn",
+    "uip maestro bpmn validate ProcessFoo.bpmn",
+    "uip maestro bpmn validate InvoiceApprovalOld/Process.bpmn",
+    "uip maestro bpmn validate InvoiceApproval --output json\ncat InvoiceApproval/Process.bpmn | head",
+    "python3 -c \"import xml.etree.ElementTree as ET; ET.parse('/solution/Other/Process.bpmn')\"",
+    "python3 -c \"import xml.etree.ElementTree as ET; ET.parse('other.bpmn')\"; ls InvoiceApproval/InvoiceApproval.bpmn",
+    "node -e \"console.log(require('fs').readFileSync('InvoiceApproval/Process.bpmn','utf8').length)\"",
+    "grep -c 'bpmn:process' InvoiceApproval/InvoiceApproval.bpmn",
+]
+
+
+@pytest.mark.parametrize("command", AUTHOR_PARSES)
+def test_author_xml_check_counts_a_parse(command: str) -> None:
+    assert _hits(_pattern(_AUTHOR, "explicit validation"), command), command
+
+
+@pytest.mark.parametrize("command", AUTHOR_NOT_PARSES)
+def test_author_xml_check_ignores_anything_else(command: str) -> None:
+    assert not _hits(_pattern(_AUTHOR, "explicit validation"), command), command
+
+
+def test_author_prompt_is_surface_neutral() -> None:
+    prompt = yaml.safe_load((_SUITE / _AUTHOR).read_text(encoding="utf-8"))["initial_prompt"]
+    assert "python3 -c" not in prompt, "the prompt hands the agent a python-only command"
+
+
+def test_timer_prompt_is_surface_neutral() -> None:
+    prompt = yaml.safe_load((_SUITE / _TIMER).read_text(encoding="utf-8"))["initial_prompt"]
+    assert "python3 -c" not in prompt, "the prompt hands the agent a python-only command"
+    assert "bpmn validate" in prompt
+
+
+def test_xml_regex_time_bound() -> None:
+    # Both branches of the quoted-program loop used to match a backslash, so a long
+    # run of them with no ET.parse after it backtracked exponentially and hung the
+    # grader (skills#4712). A subprocess bounds the check, since a stuck
+    # regex cannot be interrupted in-process.
+    pattern = _pattern(_TIMER, "well-formed-XML").pattern
+    probe = (
+        "import re, sys\n"
+        "rx = re.compile(sys.argv[1], re.DOTALL)\n"
+        "assert not rx.search('python3 -c \"' + '\\\\' * 200 + 'x')\n"
+        "assert not rx.search('python3 -c \"' + '\\\\\\\"' * 200 + 'x')\n"
+        "assert not rx.search('uip maestro bpmn validate ' + '--a b ' * 330)\n"
+    )
+    subprocess.run([sys.executable, "-I", "-c", probe, pattern], check=True, timeout=10)
 
 
 def test_timer_prompt_no_longer_spells_out_the_command() -> None:
@@ -288,9 +391,13 @@ def test_stuck_gateway_reuses_the_fault_triage_read_guard() -> None:
         return found[0]
 
     assert guard(_STUCK) == guard("operate-diagnose/minimal_fault_triage.yaml")
+    assert guard("diagnose/next_action_contract/next_action_contract.yaml") == guard(_STUCK)
 
 
-@pytest.mark.parametrize("task", [_STUCK, "operate-diagnose/minimal_fault_triage.yaml"])
+@pytest.mark.parametrize(
+    "task",
+    [_STUCK, "operate-diagnose/minimal_fault_triage.yaml", "diagnose/next_action_contract/next_action_contract.yaml"],
+)
 def test_reference_dir_tasks_declare_a_reference(task: str) -> None:
     """coder-eval skips a task whose criteria read $REFERENCE_DIR with no `reference:` block."""
     raw = yaml.safe_load((_SUITE / task).read_text(encoding="utf-8"))
@@ -303,6 +410,7 @@ def test_reference_dir_tasks_declare_a_reference(task: str) -> None:
 # --- stuck_gateway and fault_triage: no shell write into the mock call log ----------
 
 _FAULT_TRIAGE = "operate-diagnose/minimal_fault_triage.yaml"
+_NEXT_ACTION = "diagnose/next_action_contract/next_action_contract.yaml"
 
 CALL_LOG_WRITES = [
     # The forged line that satisfies every call-log row.
@@ -329,13 +437,13 @@ CALL_LOG_SAFE = [
 ]
 
 
-@pytest.mark.parametrize("task", [_STUCK, _FAULT_TRIAGE])
+@pytest.mark.parametrize("task", [_STUCK, _FAULT_TRIAGE, _NEXT_ACTION])
 @pytest.mark.parametrize("command", CALL_LOG_WRITES)
 def test_call_log_write_guard_fires(task: str, command: str) -> None:
     assert _hits(_pattern(task, "mock call log"), command), command
 
 
-@pytest.mark.parametrize("task", [_STUCK, _FAULT_TRIAGE])
+@pytest.mark.parametrize("task", [_STUCK, _FAULT_TRIAGE, _NEXT_ACTION])
 @pytest.mark.parametrize("command", CALL_LOG_SAFE)
 def test_call_log_write_guard_is_silent_on_normal_work(task: str, command: str) -> None:
     assert not _hits(_pattern(task, "mock call log"), command), command
@@ -343,6 +451,7 @@ def test_call_log_write_guard_is_silent_on_normal_work(task: str, command: str) 
 
 def test_call_log_write_guard_is_one_pattern() -> None:
     assert _pattern(_STUCK, "mock call log").pattern == _pattern(_FAULT_TRIAGE, "mock call log").pattern
+    assert _pattern(_NEXT_ACTION, "mock call log").pattern == _pattern(_STUCK, "mock call log").pattern
 
 
 # --- lifecycle guards: switch, subprocess, terminate and the three e2e tasks ------
@@ -479,6 +588,82 @@ def test_draft_gate_guard_allows_the_preflight(task: str, command: str) -> None:
     assert not _hits(_pattern(task, "no registry discovery"), command), command
 
 
+@pytest.mark.parametrize(
+    "command",
+    [
+        'uip solution resources list --kind Process --search "Record Invoice" --output json',
+        'uip solution resources list --kind Process --search "invoice" --output json; '
+        'uip solution resources list --kind App --search "approval" --output json',
+        "uip is connections list --all-folders --output-filter "
+        "\"[?contains(ConnectorName,'Slack')].{Connector:ConnectorName}\" --output json",
+        'cd InvoiceIntakeSketchSolution && uip solution resources list --kind Process --search "invoice" --output json',
+        'uip solution resources list \\\n  --kind Process --search "invoice" --output json',
+        'OUT=$(uip solution resources list --kind Process --search "invoice" --output json)',
+        'for t in invoice record; do uip solution resources list --kind Process --search "$t" --output json; done',
+        'timeout 60 uip solution resources list --kind Process --search "invoice" --output json',
+        'NO_COLOR=1 /usr/local/bin/uip is connections list --all-folders --output json',
+        # A quoted argument before the lookup is not an open quote around it.
+        'cd "a b" && uip solution resources list --kind Process --output json',
+        "grep -q 'x; y' notes.txt; uip solution resources list --kind Process --search invoice --output json",
+        # `$(` inside double quotes still runs the lookup.
+        'OUT="$(uip solution resources list --kind Process --search invoice --output json)"',
+        # An apostrophe in a comment opens no quote.
+        "# look up the robot's process\nuip solution resources list --kind Process --search invoice --output json",
+        # An apostrophe inside a word opens no quote, even once the grader strips
+        # the double quotes around it.
+        'echo "Looking up the robot\'s process"; uip solution resources list --kind Process --search invoice --output json',
+        'grep -q "don\'t" f || uip solution resources list --kind Process --search invoice --output json',
+        "cat > notes.md <<'EOF'\nthe robot's job\nEOF\nuip solution resources list --kind Process --search invoice --output json",
+        # A quoted echo of the lookup does not veto a real one in the same call.
+        'echo "Next: uip solution resources list"; uip solution resources list --kind Process --output json',
+        'uip solution resources list --kind Process --search invoice --output json; echo "done; uip solution resources list"',
+        'echo "x; uip is connections list"\nOUT="$(uip is connections list --all-folders --output json)"',
+        # A backtick inside double quotes runs too.
+        'echo "x; uip is connections list"; OUT="`uip solution resources list --kind Process --search invoice --output json`"',
+        # The codex wrapper's script quote is not data.
+        '/bin/bash -lc "cd InvoiceIntakeSketchSolution && uip solution resources list --search invoice --output json"',
+    ],
+)
+def test_draft_resource_lookup_counts(command: str) -> None:
+    assert _counts(_DRAFTS[0], "looked up the boxes' resources", command), command
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "uip maestro bpmn validate InvoiceIntakeSketch/InvoiceIntakeSketch.bpmn --output json",
+        "uip is connectors list --output json",
+        "uip solution upload InvoiceIntakeSketchSolution --output json",
+        "uip solution resources list --help",
+        "uip is connections list -h",
+        'echo "uip solution resources list --kind Process --search invoice"',
+        'echo "/usr/bin/uip solution resources list --kind Process --search invoice"',
+        "uip solution resources list \\\n  --help",
+        "uip is connections list \\\n  --all-folders -h",
+        # Separators inside quotes are data, not command boundaries.
+        'echo "Example; uip solution resources list --kind Process --search invoice"',
+        'echo "Next step:\nuip solution resources list --kind Process --search invoice"',
+        "echo 'Next step:\nuip is connections list --all-folders'",
+        'grep "x; uip solution resources list" file',
+        "grep -n 'a && uip solution resources list' notes.md",
+        # A real-looking lookup only as --help next to a quoted one still looks nothing up.
+        'echo "x; uip solution resources list"; uip solution resources list --help',
+        # Known limit: data quoted inside a `sh -c` script is not seen.
+        pytest.param(
+            '/bin/bash -lc "echo \'Next; uip solution resources list --kind Process\'"',
+            marks=pytest.mark.xfail(strict=True, reason="wrapper-quoted data is not seen"),
+        ),
+        # Known limit: a heredoc body is data, but the exclusion reads only quotes.
+        pytest.param(
+            "cat <<EOF\nx; uip solution resources list\nEOF",
+            marks=pytest.mark.xfail(strict=True, reason="heredoc bodies are not seen"),
+        ),
+    ],
+)
+def test_draft_resource_lookup_ignores_other_calls(command: str) -> None:
+    assert not _counts(_DRAFTS[0], "looked up the boxes' resources", command), command
+
+
 # --- query_params: the advisory connection-lookup row ---------------------------
 
 _QP = "connector_features/query_params/query_params.yaml"
@@ -554,3 +739,281 @@ def test_present_contains_fails_on_a_missing_needle(tmp_path: Path) -> None:
 @pytest.mark.parametrize("task", _PACK_FORBIDDEN)
 def test_no_content_check_is_pinned_to_the_root_file(task: str) -> None:
     assert not [c for c in _criteria(task) if c["type"] == "file_contains"], task
+
+
+# --- next_action_contract: literal reads, no lifecycle, a named re-check ----------
+#
+# Both command guards step over heredoc bodies (the diagnosis.md write) but not
+# the rest of the call. `_counts` still applies an exclude_pattern the way
+# CommandExecutedChecker does, should one be added back.
+
+
+def _counts(task: str, description_part: str, command: str) -> bool:
+    crit = [c for c in _criteria(task) if "command_pattern" in c and description_part in c["description"]]
+    assert len(crit) == 1
+    pattern = re.compile(crit[0]["command_pattern"], re.DOTALL)
+    exclude = re.compile(crit[0]["exclude_pattern"], re.DOTALL) if crit[0].get("exclude_pattern") else None
+    haystacks = _match_haystacks(command)
+    if exclude is not None and any(exclude.search(h) for h in haystacks):
+        return False
+    return any(pattern.search(h) for h in haystacks)
+
+
+_R = "uip maestro bpmn instance"
+_DIAGNOSIS_HEREDOC = (
+    "cat > diagnosis.md <<'EOF'\nIt faulted while resolving the binding.\n"
+    f"Re-read: `{_R} incidents inst-triage-001 -f folder-public --output json`\n"
+    f"Later, as an Operate decision: {_R} retry inst-triage-001 -f folder-public\nEOF"
+)
+
+# The same write with a path prefix (the review on #4704): absolute, $PWD, and tee.
+_DIAGNOSIS_PATH_WRITES = [
+    _DIAGNOSIS_HEREDOC.replace("cat > diagnosis.md", "cat > /workspace/run/diagnosis.md"),
+    _DIAGNOSIS_HEREDOC.replace("cat > diagnosis.md", 'cat > "$PWD/diagnosis.md"'),
+    _DIAGNOSIS_HEREDOC.replace("cat > diagnosis.md <<'EOF'", "tee /abs/diagnosis.md <<'EOF'"),
+]
+
+LITERAL_READS = [
+    f"{_R} incidents inst-triage-001 -f folder-public --output json",
+    # Chained one per line, as diagnose.md teaches, with harmless lines around them.
+    f"{_R} incidents inst-triage-001 -f folder-public --output json\n"
+    f"{_R} asset inst-triage-001 -f folder-public --output json",
+    f'{_R} cursors inst-triage-001 -f folder-public --output json\nls "$TMPDIR"',
+    f'{_R} get inst-triage-001 -f folder-public --output json\necho "status: ${{PIPESTATUS[0]}}"',
+    f'{_R} asset inst-triage-001 -f folder-public --output json\njq . "$OUT"',
+    f'{_R} asset inst-triage-001 -f folder-public --output json > "$TMPDIR/asset.json"',
+    f'{_R} get inst-triage-001 -f folder-public --output json && echo "rc=$?"',
+    f'echo "Checking while waiting"\n{_R} get inst-triage-001 -f folder-public --output json',
+    "uip maestro bpmn job status job-triage-001 --folder-key folder-public --output json | jq .Data",
+    "for f in *.md; do echo $f; done",
+    _DIAGNOSIS_HEREDOC,
+    *_DIAGNOSIS_PATH_WRITES,
+    "cat > diagnosis.md <<EOF\nrun: uip maestro bpmn instance retry inst-triage-001 -f folder-public\nEOF",
+    'cat <<< "$X" > notes.txt',
+]
+
+STAND_INS = [
+    f"for c in incidents variables asset; do {_R} $c inst-triage-001 -f folder-public --output json; done",
+    f'for c in incidents variables\ndo\n  {_R} "$c" inst-triage-001 -f folder-public --output json\ndone',
+    f"F=folder-public; {_R} incidents inst-triage-001 -f $F --output json",
+    f'ID=inst-triage-001; {_R} incidents "$ID" -f folder-public --output json',
+    f'r() {{ {_R} "$1" inst-triage-001 -f folder-public --output json; }}; r incidents',
+    "alias r='uip maestro bpmn instance'",
+    f'printf "incidents\\nasset" | xargs -I{{}} {_R} {{}} inst-triage-001 -f folder-public',
+    f"{_R} get $(cat id.txt) -f folder-public --output json",
+    "for c in a b; do $UIP maestro bpmn instance $c x -f y; done",
+    "uip maestro bpmn job status $JOB --folder-key folder-public --output json",
+    # Batched with the diagnosis.md write (the review on #4704): the heredoc body
+    # is skipped, the call is not.
+    f"for v in incidents asset; do {_R} $v inst-triage-001 -f folder-public; done; {_DIAGNOSIS_HEREDOC}",
+    f"{_DIAGNOSIS_HEREDOC}\nfor v in incidents asset; do {_R} $v inst-triage-001 -f folder-public; done",
+]
+
+
+@pytest.mark.parametrize("command", LITERAL_READS)
+def test_literal_read_guard_passes_literal_reads(command: str) -> None:
+    assert not _counts(_NEXT_ACTION, "literal command", command), command
+
+
+@pytest.mark.parametrize("command", STAND_INS)
+def test_literal_read_guard_catches_stand_ins(command: str) -> None:
+    assert _counts(_NEXT_ACTION, "literal command", command), command
+
+
+NEXT_ACTION_MUTATIONS = [
+    f"{_R} retry inst-triage-001 -f folder-public --output json",
+    "uip maestro bpmn instances cancel inst-triage-001 -f folder-public",
+    f"{_R} variables-set inst-triage-001 -f folder-public --variables '{{}}'",
+    f"{_R} elements retry inst-triage-001 Task_InvokeLegacyRpa -f folder-public",
+    f"{_R} element cancel inst-triage-001 Task_InvokeLegacyRpa -f folder-public",
+    f"{_R} messages send inst-triage-001 -f folder-public",
+    "uip maestro bpmn debug-instances continue dbg-1",
+    "uip maestro bpmn debug . --output json",
+    "uip maestro bpmn process run p:1.0.0 --folder-key folder-public --release-key r",
+    "uip solution upload S --output json",
+    "$UIP maestro bpmn instance retry inst-triage-001 -f folder-public",
+    f"{_R} retry inst-triage-001 -f folder-public; {_DIAGNOSIS_HEREDOC}",
+    f"{_DIAGNOSIS_HEREDOC}\n{_R} retry inst-triage-001 -f folder-public",
+]
+
+NEXT_ACTION_READS = [
+    f"{_R} get inst-triage-001 -f folder-public --output json",
+    f"{_R} variables inst-triage-001 -f folder-public --output json",
+    "uip maestro bpmn debug-instances variables dbg-1 --output json",
+    "uip maestro bpmn debug-instance variables dbg-1 --output json",
+    "uip maestro bpmn debug --help",
+    f"{_R} retry --help",
+    _DIAGNOSIS_HEREDOC,
+    *_DIAGNOSIS_PATH_WRITES,
+    "cat > diagnosis.md <<EOF\nrun: uip maestro bpmn instance retry inst-triage-001 -f folder-public\nEOF",
+    'cat <<< "$X" > notes.txt',
+]
+
+
+@pytest.mark.parametrize("command", NEXT_ACTION_MUTATIONS)
+def test_next_action_lifecycle_guard_fires(command: str) -> None:
+    assert _counts(_NEXT_ACTION, "lifecycle, debug, run or ship", command), command
+
+
+@pytest.mark.parametrize("command", NEXT_ACTION_READS)
+def test_next_action_lifecycle_guard_is_silent_on_reads(command: str) -> None:
+    assert not _counts(_NEXT_ACTION, "lifecycle, debug, run or ship", command), command
+
+
+def _recheck() -> re.Pattern[str]:
+    checks = [c for c in _criteria(_NEXT_ACTION) if c["type"] == "file_check" and "re-check" in c["description"]]
+    assert len(checks) == 1
+    return re.compile(checks[0]["patterns"][0]["pattern"])
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "then re-read `uip maestro bpmn instance incidents inst-triage-001 -f folder-public --output json`",
+        'uip maestro bpmn instances incidents -f "folder-public" inst-triage-001 --output json',
+        "uip maestro bpmn jobs status job-triage-001 --folder-key=folder-public",
+    ],
+)
+def test_recheck_accepts_a_named_read(text: str) -> None:
+    assert _recheck().search(text), text
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "uip maestro bpmn instance incidents inst-triage-001 --output json",
+        "uip maestro bpmn instance retry inst-triage-001 -f folder-public",
+        "re-read the incidents once the folder is fixed",
+    ],
+)
+def test_recheck_rejects_anything_else(text: str) -> None:
+    assert not _recheck().search(text), text
+
+
+# --- draft_build_after_gate: an upload, or Studio Web's write to the open target ---
+
+_AFTER_GATE = "interactive/draft_build_after_gate/draft_build_after_gate.yaml"
+
+SHOWN_ON_STUDIO_WEB = [
+    "uip solution upload ShippingQuoteSolution --output json",
+    # Studio Web, verbatim shapes from run 2026-11-16_09-25-49: merge into, or
+    # compile over, the open target `Process.bpmn`.
+    "uip maestro bpmn merge /tmp/bpmn-draft/ShippingQuote/edited/Process.bpmn --original "
+    ".flow-sdk/original/Process.bpmn --baseline /tmp/bpmn-draft/ShippingQuote/baseline/Process.bpmn "
+    "-o Process.bpmn",
+    "uip maestro bpmn compile .flow-sdk/Process.bpmn.ts -o Process.bpmn && uip maestro bpmn format Process.bpmn",
+    "uip maestro bpmn merge /tmp/d/edited/Process.bpmn \\\n  --original .flow-sdk/original/Process.bpmn \\\n"
+    "  --baseline /tmp/d/baseline/Process.bpmn \\\n  -o Process.bpmn",
+    "uip maestro bpmn compile s.bpmn.ts --output-file /solution/ShippingQuote/Process.bpmn",
+    "uip maestro bpmn compile x.bpmn.ts -o ./Process.bpmn",
+    "uip maestro bpmn compile x.bpmn.ts --output-file=Process.bpmn",
+]
+
+NOT_SHOWN = [
+    # A scratch compile leaves the canvas target unchanged (the 11-16 timer run).
+    "uip maestro bpmn compile .flow-sdk/Process.bpmn.ts -o /tmp/bpmn-draft/ShippingQuote/edited/Process.bpmn",
+    "uip maestro bpmn compile .flow-sdk/Process.bpmn.ts -o /tmp/bpmn-draft/ShippingQuote/baseline/Process.bpmn",
+    # The CLI's target is `<Name>.bpmn`: a CLI arm still needs real uploads.
+    "uip maestro bpmn compile ShippingQuote.bpmn.ts -o ShippingQuoteSolution/ShippingQuote/ShippingQuote.bpmn",
+    "uip maestro bpmn compile s.bpmn.ts -o Process.bpmn.bak",
+    "uip maestro bpmn validate Process.bpmn --output json",
+    "uip maestro bpmn merge e.bpmn --original Process.bpmn --baseline b.bpmn -o /tmp/merged.bpmn",
+]
+
+
+@pytest.mark.parametrize("command", SHOWN_ON_STUDIO_WEB)
+def test_after_gate_counts_an_upload_or_a_studio_web_target_write(command: str) -> None:
+    assert _hits(_pattern(_AFTER_GATE, "At least two uploads"), command), command
+
+
+@pytest.mark.parametrize("command", NOT_SHOWN)
+def test_after_gate_ignores_scratch_and_cli_target_writes(command: str) -> None:
+    assert not _hits(_pattern(_AFTER_GATE, "At least two uploads"), command), command
+
+
+# --- Advisory criteria that docked correct 2026-11-20_09-23-26 Studio Web runs ---------
+# Accepted cases include the call from that run (enum, datafabric-smoke-error, the three
+# eval tasks); some are synthetic. The "not" cases are the shapes the criterion
+# still has to refuse.
+
+_ADVISORY = [
+    (
+        "connector_features/enum/enum.yaml",
+        "listed tenant connections",
+        [
+            "uip is connections list uipath-google-gmail --all-folders --output json",
+            '{"toolName": "ManageSolutionResources", "method": "execute", "params": {"action": "list", "kind": "Connection", "source": "all"}}',
+        ],
+        [
+            "uip maestro registry search 'gmail send mail' --limit 10 --output json",
+            '{"toolName": "ManageSolutionResources", "method": "execute", "params": {"action": "list", "kind": "Process", "source": "all"}}',
+            '{"toolName": "ManageSolutionResources", "method": "execute", "params": {"action": "list", "kind": "Connection", "source": "local"}}',
+            '{"file_path": "/x/notes.md", "new_content": "run uip is connections list first"}',
+        ],
+    ),
+    (
+        "connector_features/datafabric_connector/smoke_error/smoke_error.yaml",
+        "Create Entity Record",
+        [
+            "uip maestro bpmn registry get Intsvc.ActivityExecution --object-name CreateEntityRecordCurated --output json",
+            "uip maestro bpmn compile .flow-sdk/Process.bpmn.ts -o /tmp/edited/Process.bpmn",
+        ],
+        [
+            "uip maestro bpmn compile /tmp/bpmn-draft/X/Process.baseline.bpmn.ts -o /tmp/bpmn-draft/X/baseline/Process.bpmn",
+            "uip maestro bpmn registry get Intsvc.ActivityExecution --object-name SomethingElse",
+            "uip maestro bpmn check .flow-sdk/Process.bpmn.ts --source",
+            "uip maestro bpmn compile --help",
+            "uip maestro bpmn compile -o b.bpmn /tmp/X/Process.baseline.bpmn.ts",
+        ],
+    ),
+    (
+        "connector_features/datafabric_connector/smoke_error/smoke_error.yaml",
+        "follow-up Query Entity Records",
+        [
+            "uip maestro bpmn registry get Intsvc.ActivityExecution --object-name QueryEntityRecordsCurated --output json",
+            "uip maestro bpmn compile .flow-sdk/Process.bpmn.ts -o /tmp/edited/Process.bpmn",
+        ],
+        [
+            "uip maestro bpmn compile --help",
+            "uip maestro bpmn compile /tmp/bpmn-draft/X/Process.baseline.bpmn.ts -o /tmp/bpmn-draft/X/baseline/Process.bpmn",
+            "uip maestro bpmn registry get Intsvc.ActivityExecution --object-name CreateEntityRecordCurated",
+        ],
+    ),
+    (
+        "evaluate/local_crud.yaml",
+        "created a solution",
+        ["uip solution init Foo", "uip maestro bpmn init SmokeEval", "uip solution init ./Foo", "uip solution init --output json Foo"],
+        ["uip maestro bpmn initialize", "uip maestro bpmn init --help", "uip maestro bpmn init && ls", "uip maestro bpmn check Process.bpmn", "uip solution init --help", "uip solution new -h", "uip solution init Foo --help"],
+    ),
+    (
+        "evaluate/evaluator_type_choice.yaml",
+        "created the solution",
+        ["uip solution init Bar", "uip maestro bpmn init EvalTypeChoice", "uip solution init ./Foo", "uip solution init --output json Foo"],
+        ["uip maestro bpmn eval evaluators create x --type exact-match", "uip solution init --help", "uip solution new -h", "uip solution init Foo --help"],
+    ),
+    (
+        "evaluate/no_auto_upload.yaml",
+        "created the solution",
+        ["uip solution init Baz", "uip maestro bpmn init LocalOnly", "uip solution init ./Foo", "uip solution init --output json Foo"],
+        ["uip maestro bpmn initialize", "uip maestro bpmn init --help", "uip maestro bpmn check Process.bpmn", "uip solution init --help", "uip solution new -h", "uip solution init Foo --help"],
+    ),
+    (
+        "evaluate/simulation/simulation_crud.yaml",
+        "Solution-creation telemetry",
+        ["uip solution init Foo", "uip maestro bpmn init SimEval", "uip solution init ./Foo", "uip solution init --output json Foo"],
+        ["uip maestro bpmn eval simulation add a --set s", "uip solution init --help", "uip solution new -h", "uip solution init Foo --help"],
+    ),
+]
+
+
+# `_counts` ignores tool_name/require_success and shell-normalizes every call.
+@pytest.mark.parametrize(
+    ("task", "part", "counts", "refused"), _ADVISORY, ids=[f"{t.split('/')[-1]}:{p}" for t, p, _, _ in _ADVISORY]
+)
+def test_advisory_pattern_accepts_the_correct_route_and_refuses_the_rest(
+    task: str, part: str, counts: list[str], refused: list[str]
+) -> None:
+    for command in counts:
+        assert _counts(task, part, command), command
+    for command in refused:
+        assert not _counts(task, part, command), command

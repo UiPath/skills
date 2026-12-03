@@ -43,9 +43,10 @@ uip solution restore ./MySolution --output json
 
 | Option | Description | Default |
 |--------|-------------|---------|
-| `<solutionPath>` | Solution directory (containing a `.uipx`) or a `.uis` file (required) | -- |
+| `<solution-path>` | Solution directory (containing a `.uipx`) or a `.uis` file (required) | -- |
 | `--login-validity <minutes>` | Minimum minutes left on the access token before the CLI refreshes it before restore starts | 10 |
-| `--nuget-sources-config-path <path>` | Local `NuGet.config` that sets the package sources used for resolution | -- |
+| `--nuget-sources-config-path <path>` | Local `NuGet.config` whose sources are added to the default ones | -- |
+| `--feed-folder <name>` / `--exclude-configured-sources` | Add a folder feed or drop the built-in feeds — see [Dependency feeds](pack-build-guide.md#dependency-feeds) | -- |
 
 `restore` resolves dependencies on disk and does **not** produce a package. It needs an authenticated session (`uip login`) to reach private Orchestrator feeds. `pack` already restores internally, so this step is an **optimization, not a requirement** — its value is in CI, where running `login → restore → pack` fails fast on a missing or unreachable feed before the heavier pack step runs. Skip it for a plain local pack.
 
@@ -62,18 +63,28 @@ uip solution pack ./MySolution ./output --name "MySolution" --version "2.0.0" --
 
 | Option | Description | Default |
 |--------|-------------|---------|
-| `<solutionPath>` | Directory containing a `.uipx` or `.uis` file (required) | -- |
+| `<solution-path>` | Directory containing a `.uipx` or `.uis` file (required) | -- |
 | `<output-path>` | Directory where the .zip will be written (required unless `--dry-run`) | -- |
-| `--name <name>` | Override the package name | Name from `.uipx` |
+| `--name <name>` | Override the package name. Renames the solution archive only; member package ids keep the `.uipx` name ([Member package ids](pack-build-guide.md#member-package-ids)) | Solution folder name (or `.uis` file name) |
 | `--version <version>` | Set the package version | `1.0.0` |
-| `--nuget-sources-config-path <path>` | Local `NuGet.config` that sets the package sources used for resolution | -- |
-| `--author <author>` | Set the package author | `UiPath` |
-| `--description <text>` | Set the package description | `Created by UiPath` |
+| `--nuget-sources-config-path <path>` | Local `NuGet.config` whose sources are added to the default ones | -- |
+| `--feed-folder <name>` / `--exclude-configured-sources` | Add a folder feed or drop the built-in feeds — see [Dependency feeds](pack-build-guide.md#dependency-feeds) | -- |
+| `--skip-analyze` / `--ignored-rules` / `--governance-file-path` / `--governance-product` | Workflow analyzer and governance — see [Workflow analyzer and governance](pack-build-guide.md#workflow-analyzer-and-governance) | Analyzer on |
+| `--skip-build` | Pack each coded app's existing build output instead of building it — see [Coded apps](pack-build-guide.md#coded-apps-pack-builds-them) | Build |
+| `--signing-certificate-path <path>` | Sign each project `.nupkg` — see [Package signing](pack-build-guide.md#package-signing) | Unsigned |
+| `--author <author>` | Set the package author on every member | The member's own, else `UiPath` |
+| `--description <text>` | Set the package description on every member | The member's own, else `Created by UiPath` |
 | `--dry-run` | Run the full pack pipeline against a temporary directory and discard the output — proves the solution packs without producing a package | off |
 
 The output is a `.zip` file named `<name>_<version>.zip` — **underscore between name and version, not a dot** — written under `<output-path>/` (e.g., `MySolution_2.0.0.zip`). Don't guess the filename: read it from the command's `Data.Packages` field, or list `<output-path>/`. Run `solution resources refresh` first (from inside the solution dir, or with `--solution-folder <path>`) to ensure the solution's artefact files and debug overwrites are up to date — they're bundled into the package.
 
-**Controlling package sources.** In offline or air-gapped environments, or when packages must be resolved from specific feeds, pass `--nuget-sources-config-path <path>` pointing at a local `NuGet.config`. Both `pack` and `restore` accept the flag; the sources declared in that file determine where each project's dependencies are resolved from, giving you precise control over feed selection.
+**A failed pack names the broken file in `Data.Projects`, not in `Message`.** Read it per project — fields in [Read `Data.Projects` on a failed pack](pack-build-guide.md#read-dataprojects-on-a-failed-pack).
+
+**Controlling package sources.** Before using `--exclude-configured-sources`, read [Dependency feeds](pack-build-guide.md#dependency-feeds): bare, it can fail the restore of official activity packages. `pack`, `restore` and `cleanup` all take these options.
+
+**Governance does not gate:** `pack` can exit `0` without the tenant policy — see [Governance does not gate a build](pack-build-guide.md#governance-does-not-gate-a-build).
+
+**Coded apps are built by `pack`** (install, then the `build` script), on this machine. Before packing a solution the user did not write, tell them first. Git-ignore the `.uipath-build.json` it writes; see [Coded apps](pack-build-guide.md#coded-apps-pack-builds-them).
 
 ## Step 2: Publish to the Solution Feed
 
@@ -164,9 +175,9 @@ uip solution deploy run -n "InvoiceAutomation-v2" \
   --folder-name "MySolutionFolder" --output json
 ```
 
-A successful run returns `Status: DeploymentSucceeded` and `ActivationStatus: SuccessfulActivate`, along with `DeploymentKey`, `PipelineDeploymentId`, `InstanceId`, and the [deployment links](#open-the-deployment-in-orchestrator) `OrchestratorUrl` / `FolderUrl` (when available). When a resource needs "Setup activation" in Orchestrator before the deployment can be activated — an Integration Service connection that must be authenticated, typically — the run is still `Result: Success`: the install landed, `ActivationStatus: NeedsSetupToActivate`, `PendingResources` names each resource with its `Reason` (`[CNS1072] You will need to authenticate this connection before proceeding further`) and its Orchestrator folders (`FolderPaths`, `null` when the server does not report them), and `NextSteps` gives the Orchestrator step. When the server already reports that state after the install, `deploy run` does not attempt the activation. Do **not** run the deploy again: the deployment exists. On such a run the pipeline itself can end at `ValidationFailed` **after** the install landed (the deployment record reports `SuccessfulInstall`); the CLI still reports the deployment, keeps the pipeline's word in `Status`, and opens `NextSteps` with the pipeline's errors, which come from the activation validation the pipeline runs after the install. `ReadyToActivate` means the install landed and the activation did not run: `uip solution deploy activate <name>`. Any other refused activation is a failure with `Retry activation with: uip solution deploy activate <name>`.
+A successful run returns `Status: DeploymentSucceeded` and `ActivationStatus: SuccessfulActivate`, along with `DeploymentKey`, `PipelineDeploymentId`, `InstanceId`, and the [deployment links](#open-the-deployment-in-orchestrator) `OrchestratorUrl` / `FolderUrl` (when available). When a resource needs activation setup in Orchestrator (click **Activate deployment** on the deployment) before it can be activated — an Integration Service connection that must be authenticated, typically — the run is still `Result: Success`: the install landed, `ActivationStatus: NeedsSetupToActivate`, `PendingResources` names each resource with its `Reason` (`[CNS1072] You will need to authenticate this connection before proceeding further`) and its Orchestrator folders (`FolderPaths`, `null` when the server does not report them), and `NextSteps` gives the Orchestrator step. When the server already reports that state after the install, `deploy run` does not attempt the activation. Do **not** run the deploy again: the deployment exists. On such a run the pipeline itself can end at `ValidationFailed` **after** the install landed; the CLI still reports the deployment, keeps the pipeline's word in `Status`, adds `DeploymentStatus: SuccessfulInstall` to say the install landed, and opens `NextSteps` with the pipeline's errors, which come from the activation validation the pipeline runs after the install. Older CLI builds can report such a run as a failure ("Nothing was installed … pending draft") when they read it before the deployment record settled; `uip solution deploy status <name>` then shows `DeploymentStatus: SuccessfulInstall`, so do not deploy again or delete it. `ReadyToActivate` means the install landed and the activation did not run: `uip solution deploy activate <name>`. Any other refused activation is a failure with `Retry activation with: uip solution deploy activate <name>`.
 
-This holds on **every** feed. A `--feed` or `--personal-workspace` deploy goes through the same Pipelines install as a tenant one, so it validates the package against the target before installing and waits for the run to reach a terminal state — it does not return early. A configuration the target rejects fails the command (exit `1`, `ErrorCode: invalid_argument`, `ValidationFailed` in `Message`) with the per-resource errors in `Instructions`, and nothing is provisioned — that is a `ValidationFailed` before the install; the one whose record reports `SuccessfulInstall` is the landed case above, and a success. (`--wait` is still accepted and does nothing; older CLI versions needed it on those feeds.)
+This holds on **every** feed. A `--feed` or `--personal-workspace` deploy goes through the same Pipelines install as a tenant one, so it validates the package against the target before installing and waits for the run to reach a terminal state — it does not return early. A configuration the target rejects fails the command (exit `1`, `ErrorCode: invalid_argument`, `ValidationFailed` in `Message`) with the per-resource errors in `Instructions`, and nothing is provisioned — that is a `ValidationFailed` before the install; the one with `DeploymentStatus: SuccessfulInstall` is the landed case above, and a success. (`--wait` is still accepted and does nothing; older CLI versions needed it on those feeds.)
 
 The rejected attempt stays behind as a **pending draft** under that `--name`, and its key is in `Instructions` — see [A deploy that stops in `Draft`](#a-deploy-that-stops-in-draft) for how to finish or drop it.
 
@@ -200,11 +211,60 @@ Key options:
 | `--parent-folder-key <key>` | Parent folder key (GUID, alternative to `--parent-folder-path`) | -- |
 | `--config-file <path>` | Configuration file from `deploy config get` | -- |
 | `--skip-activate` | Skip the post-deploy activation; leaves the deployment in `Inactive (Ready to activate)` | (off — auto-activate) |
-| `--acknowledge-permanent-deletion` | Confirm that installed resources this deploy replaces with a link are deleted with their data; newer CLI builds only — see [Replacing an installed resource with a link](#replacing-an-installed-resource-with-a-link) | (off — the deploy stops and lists them) |
+| `--tags <tags...>` | Deployment tags, space-separated, each `name` or `name=value`. **Replaces** the tags of an existing deployment with this `--name`; a new deployment also inherits the package version's tags. Newer CLI builds — see [Deployment metadata](#deployment-metadata-business-owner-tags-and-business-area) | -- |
+| `--business-area <value>` | Business area the registry groups the deployment under (e.g. `Finance`); sent as a deployment tag beside `--tags`. Newer CLI builds — see [Deployment metadata](#deployment-metadata-business-owner-tags-and-business-area) | -- |
+| `--business-owner-key <id>`, `--business-owner-name <name>` | Business owner shown on the deployment: an organization user's Identity id and display name, both required together (find them with `uip admin users list --search <text>`). Newer CLI builds — see [Deployment metadata](#deployment-metadata-business-owner-tags-and-business-area) | -- |
+| `--acknowledge-permanent-deletion` | Confirm that resources this deploy stops using are deleted with their data: a queue or bucket it unlinks that no other folder uses (older servers: an installed copy a link deletes, `deleteInstalledCopy: true`). Newer CLI builds only. See [When a deploy would permanently delete resources](#when-a-deploy-would-permanently-delete-resources) | (off — the deploy stops and lists them) |
 | `--timeout <seconds>` | Polling timeout, applied per phase (deploy and, when not skipped, activate) | 360 |
 | `--poll-interval <ms>` | Polling interval used during both phases | 5000 |
 | `--login-validity <minutes>` | Minimum minutes left on the access token before the CLI proactively refreshes it before the deploy starts. Useful for long deploys close to token expiry. | 10 |
 | `-t, --tenant <name>` | Tenant override | Current tenant |
+
+### Deployment metadata: business owner, tags and business area
+
+On newer CLI builds, `deploy run` sets the deployment's business owner, tags and
+business area in the same install, and `deploy upgrade` takes `--tags` and
+`--business-area` the same way (see [Upgrade a Deployment In Place](activate-and-manage.md#upgrade-a-deployment-in-place)):
+
+```bash
+uip solution deploy run … \
+  --business-owner-key <OWNER_IDENTITY_ID> --business-owner-name "<OWNER_DISPLAY_NAME>" \
+  --tags critical region=EMEA --business-area Finance --output json
+```
+
+`…` stands for the required `deploy run` flags; the owner's Identity id and
+display name come from `uip admin users list --search <text>`. Whether the
+installed `uip` build has these options, its `--help` says: an older build
+refuses them with `error: unknown option '--tags'`.
+
+Rules that keep this from going wrong:
+
+- **The server must run Automation Solutions 2026.10 or later — the release
+  line right after 25.10 — and older servers fail in two different ways.**
+  Before 25.10.3 the deploy is refused up front (`ErrorCode: not_supported`),
+  naming the options to leave out. 25.10.3 and every later 25.10 patch
+  **accept the deploy and silently drop these fields**: the install lands,
+  nothing is tagged and no owner is set, and no error or warning says so. The
+  CLI cannot read the server's version, so when in doubt treat the write as
+  unverified and check in Orchestrator (next rule).
+- **There is no read-back.** No CLI command shows the owner, the tags or the
+  business area afterwards (`deploy list` and the by-key record carry none of
+  them). Verify in Orchestrator (Solutions, the deployment); `Result: Success`
+  proves the install landed, not that the metadata did.
+- **`--tags` replaces the whole set** on an existing deployment — to add a tag,
+  pass every tag the deployment should keep. The package version's own tags are
+  added back on top: they are inherited on every install and upgrade.
+- **The business area is a tag underneath.** `--business-area Finance` travels
+  as the reserved platform tag `__uipath__solutions_deployment_business_area`
+  with value `Finance` — the name the registry's business-area filter and groups
+  read, so only this exact name counts. The flag takes one area; a deployment
+  that belongs to several takes each as
+  `--tags '__uipath__solutions_deployment_business_area=<area>'`. The tenant
+  provisions default values (Finance, Human Resources, Information Technology,
+  Legal, Sales and Marketing), but any value is accepted.
+- **The owner is stored as given.** The server neither resolves an e-mail nor
+  validates the id, and shows nothing for a key without a name — which is why
+  the CLI requires both halves before sending anything.
 
 ### Open the deployment in Orchestrator
 
@@ -229,7 +289,9 @@ uip solution deploy list --personal-workspace --output json
 uip solution deploy list --feed "<name-or-key>" --output json
 ```
 
-The fix is the deploy config, not a retry — rerunning the same command with the same config reproduces the same `Draft`. (One exception, a refusal that asks for consent rather than a fix: [Replacing an installed resource with a link](#replacing-an-installed-resource-with-a-link).)
+The server can also refuse the install request itself over one of the deployment's resources, with an HTTP 400 whose message names that resource — `A resource with kind: 'connection' and name: '…' already exists in the same location.` for two links to connections that share a name, `Property '<property>' is required.` for an empty required property — and it still keeps the attempt as a draft. `Instructions` then say to fix that resource in the `--config-file`, and name the draft or the command that lists it. Older CLI builds answer that 400 with a package hint instead (`Check package name/version with: uip solution packages list.`, or `Ensure the package was published …` on a feed) and do not mention the draft: the package is fine, so fix the resource and rerun with the same `--name` and `--package-version`. Each retry under a new name leaves one more draft; `uip solution deploy list --operation-status Draft --output json` (with the deploy's feed flag) lists them.
+
+The fix is the deploy config, not a retry — rerunning the same command with the same config reproduces the same `Draft`. (One exception, a refusal that asks for consent rather than a fix: [When a deploy would permanently delete resources](#when-a-deploy-would-permanently-delete-resources).)
 
 ```bash
 uip solution deploy config get "MySolution" -d config.json --output json
@@ -247,31 +309,46 @@ Rerun it with the **same** `--name` and `--package-version` as the attempt that 
 
 While the draft exists it owns the deployment, as in the Orchestrator UI, which offers only "continue editing" and "delete draft". `deploy run` refuses any *other* version for that name before sending anything (`ErrorCode: invalid_argument`, naming the draft) — including the version already live, which the server would otherwise answer by installing the draft's version instead — and `deploy upgrade` refuses the deployment outright. To drop the attempt instead, discard the draft first: in Orchestrator (Delete draft), with `uip solution deploy delete <deployment-name> --yes` (see [Then Delete the Deployment Record](activate-and-manage.md#then-delete-the-deployment-record)), or, for an update of an existing deployment, `uip solution deploy upgrade <draft-key> --discard-draft --version <live-version>` (see [Upgrade a Deployment In Place](activate-and-manage.md#upgrade-a-deployment-in-place)). Under an external app that `deploy run` check only warns and the deploy goes ahead — the server then runs the draft and installs the draft's version — so from CI/CD ask only for the draft's version, or discard the draft first.
 
-#### Replacing an installed resource with a link
+#### When a deploy would permanently delete resources
 
-When the `--config-file` links a resource (`deploy config link`, `linkToResource`) that the deployment has already **installed** — an in-place update under an existing `--name` — the server replaces the installed copy with the link and deletes the copy, **with its data**. Newer servers ask for that to be confirmed first (schedule error `4026`), and newer CLI builds stop there instead of deploying:
+An in-place update under an existing `--name` can delete resources with their data. On newer servers that is a queue or bucket the update unlinks (`deploy config unlink`) when the solution folders were the last place it was shared: unsharing it deletes it in Orchestrator. Older servers, and tenants that do not run this check yet, ask instead when a link (`deploy config link`, `linkToResource`) replaces a copy the deployment already **installed**. Either way the server asks for confirmation first (schedule error `4026`), and newer CLI builds stop there instead of deploying. On an older server they stop this way only for a link that deletes its copy (`deleteInstalledCopy: true`); a link that keeps it is refused instead (see the end of this section):
 
 ```json
 {
   "Result": "Failure",
-  "Message": "Deploying '<DEPLOYMENT_NAME>' will permanently delete 1 installed resource(s) replaced by links: bucket '<BUCKET_NAME>', along with their data.",
-  "Instructions": "Nothing was installed; the attempt is kept as a pending draft (<DRAFT_KEY>). To confirm the deletion, re-run the same command with --acknowledge-permanent-deletion. To keep the installed copies instead, remove those links from the --config-file (uip solution deploy config unlink <file> <resource>) and re-run.",
+  "Message": "Deploying '<DEPLOYMENT_NAME>' will permanently delete 1 resource(s) along with their data: queue '<QUEUE_NAME>'. The deployment stops using them and nothing else holds them: a queue or bucket it unlinks that no other folder uses, or, on older servers, an installed copy a link replaces.",
+  "Instructions": "Nothing was installed; the attempt is kept as a pending draft (<DRAFT_KEY>). To confirm the deletion, re-run the same command with --acknowledge-permanent-deletion. To keep the resources instead, keep those resources linked in the --config-file (uip solution deploy config link <file> <resource> --name <existing> [--folder-path <path>]), or share them into another folder in Orchestrator first, then re-run. On an older server that still asks for a link that replaces an installed copy, remove the link instead (uip solution deploy config unlink <file> <resource>).",
   "ErrorCode": "invalid_argument",
   "Retry": "RetryWillNotFix",
   "Data": {
     "PipelineDeploymentId": "<PIPELINE_DEPLOYMENT_ID>",
     "DeploymentKey": "<DRAFT_KEY>",
-    "PermanentDeletionResources": [{ "Key": "<RESOURCE_KEY>", "Kind": "bucket", "Name": "<BUCKET_NAME>" }]
+    "PermanentDeletionResources": [{ "Key": "<RESOURCE_KEY>", "Kind": "queue", "Name": "<QUEUE_NAME>", "SolutionResource": "<SOLUTION_RESOURCE_NAME>" }]
   }
 }
 ```
 
-`Message` names each resource as `kind 'name'`, `Data.PermanentDeletionResources` lists them with their keys, and nothing was installed — the live version keeps running and the attempt stays as a pending draft. The config is not wrong, so there is nothing to fix in it; the question is whether the user wants those copies and their data gone. Ask, then take one of two ways out:
+`Message` names each resource as `kind 'name'`. Each `Data.PermanentDeletionResources` entry has the `Key` to acknowledge, the `Kind`, and the `Name` of the resource that gets deleted; `SolutionResource` is added only when the solution's own resource has a different name. Nothing was installed: the live version keeps running and the attempt stays as a pending draft. The config is not wrong, so there is nothing to fix in it; the question is whether the user wants those resources and their data gone. Ask, then take one of two ways out:
 
 - **Confirm:** re-run the **same** command with `--acknowledge-permanent-deletion`. Same `--name`, same `--package-version`, same `--config-file`, so the server reuses the draft. The CLI acknowledges each listed resource, runs the identical install once more within the same `--timeout`, and the success output names what was deleted in `PermanentlyDeletedResources`. It never acknowledges a list it could not read, and if the server still asks after that one retry the command stops rather than loop (`The server still requires confirmation for '<name>' after acknowledging …`). An acknowledgement the server refuses fails (`Acknowledging the permanent deletion of <kind> '<name>' (<key>) failed: …`) before the second install. A `404` there means the server does not offer the acknowledge route yet, so confirm in Orchestrator instead.
-- **Keep the installed copies:** remove those links (`uip solution deploy config unlink <file> <resource>`) and re-run the same command without the flag.
+- **Keep the resources:** keep them linked in the `--config-file` (`uip solution deploy config link <file> <resource> --name <existing> [--folder-path <path>]`), or share them into another folder in Orchestrator first, then re-run the same command without the flag. On an older server that asks about a link replacing an installed copy, remove that link (`uip solution deploy config unlink <file> <resource>`): such a server cannot keep the copy.
 
-`-y, --yes` is not this consent: it only skips the already-deployed check. Nothing prompts. The same stop applies to `deploy upgrade` when the new version replaces an installed resource with a link, and there the confirming re-run must not add `--discard-draft` — see [Upgrade a Deployment In Place](activate-and-manage.md#upgrade-a-deployment-in-place). The flag only exists on newer CLI builds; on an older one the option is unknown (check `uip solution deploy run --help`). Against a server that predates the confirmation, such a deploy never reaches a terminal status, and the CLI reports its usual timeout ("may still be in progress").
+**On an older server, a link that keeps its copy is refused, not confirmed.** Such a server ignores `deleteInstalledCopy` and still asks to confirm deleting the copy. When the `--config-file` links that resource with `deleteInstalledCopy: false` (the default), `deploy run` stops with `Deploying '<DEPLOYMENT_NAME>' would permanently delete the installed copy of <kind> '<name>', along with its data, although the --config-file links it with deleteInstalledCopy: false (keep, the default): this server does not support keeping the installed copy…` (`ErrorCode: invalid_argument`, `Retry: RetryWillNotFix`). It never acknowledges, with or without `--acknowledge-permanent-deletion`. Nothing was installed, the attempt stays a pending draft, and `Data.PermanentDeletionResources` lists the resources as above. `Instructions` gives the exact commands. Ask the user, then:
+
+- **Accept the deletion:** set it on the link (`uip solution deploy config link <file> <resource> --name <existing> --delete-installed-copy`), then re-run the same command with `--acknowledge-permanent-deletion`.
+- **Keep the copy:** remove the link (`uip solution deploy config unlink <file> <resource>`), then re-run.
+
+So on an older server the ordinary stop above happens only for a link with `deleteInstalledCopy: true`.
+
+`-y, --yes` is not this consent: it only skips the already-deployed check. Nothing prompts. The same stop applies to `deploy upgrade` when it unlinks such a queue or bucket (older servers: when it links over an installed copy), and there the confirming re-run must not add `--discard-draft` — see [Upgrade a Deployment In Place](activate-and-manage.md#upgrade-a-deployment-in-place). The flag only exists on newer CLI builds; on an older one the option is unknown (check `uip solution deploy run --help`). Against a server that predates the confirmation, such a deploy never reaches a terminal status, and the CLI reports its usual timeout ("may still be in progress").
+
+### A re-run under an existing deployment's name
+
+The Pipelines install is keyed on the deployment name. `deploy run --yes` with the `--name` of a live deployment of the **same** package does not create a second copy: it re-applies that deployment's configuration (same version) or upgrades it (another version), in the folder it already has — so a separate copy needs a different `--name`, not just `--yes`. Two refusals are about the name itself, and neither means the package is missing from the feed, so do not answer them with a publish: `DeploymentAlreadyInProgress` (`Retry: RetryLater`) means an earlier run under that name has not finished — wait, follow it with `deploy list` under the same feed flag, then `deploy upgrade <deployment-key>` or pick another `--name`; `NameInUseByAnotherDeployment` means the name belongs to a deployment of another package — pick another `--name`. Any other install refusal on a Personal Workspace or folder feed usually is a package that was never published there (`uip solution publish <package> --personal-workspace` / `--feed <name-or-key>`).
+
+### Solutions that carry an ontology
+
+Name conflicts, the post-deploy check and install errors for a solution with an ontology: see [scenarios/ontology-solution.md](scenarios/ontology-solution.md).
 
 ## Step 5: Check Deployment Status
 
@@ -293,9 +370,15 @@ uip solution deploy list --folder-path "Shared" --limit 20 --sort-by "Name" --so
 uip solution deploy list --limit 50 --offset 50 --output json   # page 2
 ```
 
-Options: `--folder-path`, `--limit` (default 50), `--offset` (default 0), `--sort-by`, `--sort-order` (`Ascending`/`Descending`).
+Options: `--folder-path` / `--folder-key`, `--operation-status`, `--activation-status`, `--limit` (default 50), `--offset` (default 0), `--sort-by`, `--sort-order` (`Ascending`/`Descending`), plus `--feed` / `--personal-workspace`.
 
-The response's `Pagination` block reports `Total` and `HasMore`; when `HasMore` is `true`, fetch the next page with `--offset`. Note that `--folder-path` filters client-side after the fetch, so with that flag `Returned` counts the filtered rows while `Offset`/`Total` stay server-side — page with `--offset` first, then filter.
+All filters run server-side, so `--limit`, `--offset` and `Pagination.Total` count matching deployments. When `Pagination.HasMore` is `true`, fetch the next page with `--offset <previous Offset + Returned>`.
+
+**Folder filters match the folder a deployment was installed *into*:**
+
+- `--folder-path` takes the folder's **full path** (`Shared/Finance`, not `Finance`); exact match, not case-sensitive.
+- Subfolders are **not** included. List each subfolder with its own call.
+- `--folder-key` takes the key of the row's `FolderPath` folder. A row's own `FolderKey` is the deployment's solution folder one level below it, so passing it to `--folder-key` matches nothing. Resolve the `FolderPath` folder's key (`uip or folders list --output json`) or use `--folder-path`.
 
 ---
 
@@ -321,7 +404,8 @@ The CLI exposes `get` / `set` / `link` / `unlink` for the common edits, but the 
   "configuration": { /* kind-specific properties */ },
   "linkToResource": {                                 // optional — present only when linked
     "name": "ProductionBucket",
-    "folderPath": "Shared/Production"
+    "folderPath": "Shared/Production",
+    "deleteInstalledCopy": false                      // false (default, also when omitted): keep the copy the previous version installed; true: delete it with its data. Applies to deploy run --config-file onto an existing deployment
   }
 }
 ```
@@ -364,7 +448,7 @@ uip solution deploy config link config.json MyQueue \
   --name ProductionQueue --folder-path "Shared/Production"
 ```
 
-Effect on the file: appends `linkToResource: { name, folderPath }` to the matched resource entry. The `--name` / `--folder-path` arguments must point to a real Orchestrator/Apps resource — the deployment fails if it doesn't exist. An `Entity` resource cannot be linked: the deploy refuses it (`Resource kind 'entity' does not support linking.`), so every deployment provisions a new, empty entity in its folder. Load its records after the deploy:
+Effect on the file: appends `linkToResource: { name, folderPath, deleteInstalledCopy }` to the matched resource entry (`deleteInstalledCopy` is explained below). The `--name` / `--folder-path` arguments must point to a real Orchestrator/Apps resource — the deployment fails if it doesn't exist. An `Entity` resource cannot be linked: the deploy refuses it (`Resource kind 'entity' does not support linking.`), so every deployment provisions a new, empty entity in its folder. Load its records after the deploy:
 
 ```bash
 uip df records import "<ENTITY_ID>" --file "<CSV_PATH>" --folder-key "<FOLDER_KEY>" --output json
@@ -373,6 +457,28 @@ uip df records import "<ENTITY_ID>" --file "<CSV_PATH>" --folder-key "<FOLDER_KE
 `<FOLDER_KEY>` is the deployment's `FolderKey` in `uip solution deploy list --output json`; `uip df entities list --folder-key "<FOLDER_KEY>" --output json` gives the entity's `Id`, and the CSV's header row names each field by its `DisplayName` from that listing — a field's `Name` is refused as `Invalid column header`.
 
 When the same resource name appears multiple times in the config (different kinds), pass `resourceKey` instead of `name` to disambiguate. The CLI surfaces the available keys in the error message.
+
+When the file is passed to `deploy run --config-file` for an existing deployment (a re-deploy under an existing `--name`), a link can replace a copy the previous version installed. The link decides what happens to that copy. Keeping it is the default; deleting it needs the flag:
+
+```bash
+uip solution deploy config link config.json MyQueue \
+  --name ProductionQueue --delete-installed-copy
+```
+
+| Flag | Written to `linkToResource` | Installed copy when the link is deployed |
+|---|---|---|
+| (none) | `"deleteInstalledCopy": false` | Kept in its folder, no longer managed by the solution |
+| `--keep-installed-copy` | `"deleteInstalledCopy": false` | Kept, as with no flag; states the default explicitly |
+| `--delete-installed-copy` | `"deleteInstalledCopy": true` | Permanently deleted with its data |
+
+The two flags cannot be combined (exit `3`, file unchanged). A first install has no installed copy, so the flags have no effect there; they apply when the file goes to `deploy run --config-file` or `deploy upgrade --config-file` for an existing deployment ([Change a live deployment's configuration](activate-and-manage.md#change-a-live-deployments-configuration)). `config link` replaces the whole link, so re-linking without a flag resets an earlier `--delete-installed-copy` to keep; `Data.LinkedTo.DeleteInstalledCopy` in the output shows what was written. `deploy run` also sends `false` for a link in the file with no `deleteInstalledCopy` key (hand-edited, or written by an older CLI), without changing the file. So deleting a copy always needs an explicit `--delete-installed-copy` or `"deleteInstalledCopy": true`. Newer servers do not ask for consent here, because the link is the choice. Older servers cannot keep the copy, see [When a deploy would permanently delete resources](#when-a-deploy-would-permanently-delete-resources).
+
+Four refusals come from such links. Errors `5028` and `5002` stop the install call before anything runs: nothing is scheduled, but the attempt is kept as a pending draft, see [A deploy that stops in `Draft`](#a-deploy-that-stops-in-draft). `deploy run` reports `ErrorCode: invalid_argument`, `Retry: RetryWillNotFix`.
+
+- **`'<name>' cannot be kept: it has the same name as the installed copy in the solution folder…` (error `5028`).** A kept copy already holds the name of the link's target. Two cases: this link keeps its own copy (the default) and its target has that copy's name, or another resource of the same kind keeps a copy with that name in the same folder. The second case fires even when this link deletes its own copy, so `--delete-installed-copy` on this link does not help there. A link keeps its copy by default, so a target with the copy's own name is refused until that link sets `--delete-installed-copy` or targets another name. Delete the copy that holds the name (`deploy config link <file> <resource> --name <existing> --delete-installed-copy` on the link that keeps it), or link a target with a different name, then re-run.
+- **`A resource with kind: '<kind>' and name: '<name>' already exists in the same location.` (error `5002`).** Two names would match in the solution folder: a kept copy has the same name as another resource's name or link name, or two links point at targets with the same name. Names compare case-insensitively. Link a target with a different name, or stop keeping the copy (`--delete-installed-copy` on the link that keeps it), then re-run. A resource name set in the config file that another resource of that kind already uses there gets the same refusal: choose another name.
+- **`ValidationFailed` with `A resource named '<X>' already exists in the solution folder…`.** Orchestrator's link name check on upgrade (not every tenant runs it yet): a resource in the solution folder already has the link target's name. Link a target with a different name, or rename or delete `<X>` in Orchestrator first, then re-run. The attempt is a normal draft, see [A deploy that stops in `Draft`](#a-deploy-that-stops-in-draft).
+- **`Deploying '<name>' would permanently delete the installed copy of <kind> '<name>'… this server does not support keeping the installed copy…`.** An older server ignored the keep choice. `--acknowledge-permanent-deletion` does not get past it; the attempt is a pending draft. Set `--delete-installed-copy` on the link and confirm, or unlink to keep the copy, see [When a deploy would permanently delete resources](#when-a-deploy-would-permanently-delete-resources).
 
 ### Unlink a Resource
 
@@ -401,7 +507,7 @@ uip solution deploy run -n "InvoiceAutomation-Prod" \
 
 Without `--config-file`, the deployment uses package defaults. With `--config-file`, every resource is provisioned exactly as the file describes — fresh-install for any entry without `linkToResource`, bound for any entry with one.
 
-Re-running under an existing `--name` updates that deployment in place. A link there to a resource the deployment already installed deletes the installed copy, so the deploy stops for consent (`--acknowledge-permanent-deletion`) — see [Replacing an installed resource with a link](#replacing-an-installed-resource-with-a-link).
+Re-running under an existing `--name` updates that deployment in place. A link there to a resource the deployment already installed keeps the installed copy in its folder, unless the link sets `--delete-installed-copy` (see [Link to an Existing Orchestrator Resource](#link-to-an-existing-orchestrator-resource)). Unlinking a queue or bucket that no other folder uses deletes it, so the deploy stops for consent (`--acknowledge-permanent-deletion`). Older servers stop for consent on a link that deletes an installed copy instead, and refuse a link that keeps one. See [When a deploy would permanently delete resources](#when-a-deploy-would-permanently-delete-resources).
 
 ---
 
@@ -417,13 +523,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: npm install -g @uipath/cli
+      - run: |   # install the CLI the repo's freeze pins; fails the job when the file is missing or versions.cli is not an exact version
+          CLI_PIN=$(node -p "let v; try { v = JSON.parse(require('fs').readFileSync('.uipath/config.json', 'utf8').replace(/^\uFEFF/, '')).versions?.cli; } catch {} if (typeof v !== 'string' || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-(0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(\.(0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?$/.test(v)) { console.error('versions.cli in .uipath/config.json is missing or not an exact version'); process.exit(1); } v") || exit 1
+          npm install -g "@uipath/cli@$CLI_PIN"
+      - run: uip --version 2>&1 | grep "frozen at"   # fails when the pinned CLI is too old to read the freeze
+      - run: uip update   # puts each pinned tool on its pin; exits 1 when the CLI or a pinned tool stays off its pin
       - run: uip login --client-id "${{ secrets.UIPATH_CLIENT_ID }}" --client-secret "${{ secrets.UIPATH_CLIENT_SECRET }}" --tenant "${{ secrets.UIPATH_TENANT }}" --output json
       - run: uip solution restore ./MySolution --output json   # optional: fail fast on a missing feed before pack
       - run: uip solution pack ./MySolution ./output --version "1.0.${{ github.run_number }}" --output json
       - run: uip solution publish ./output/MySolution_*.zip --output json
       - run: uip solution deploy run -n "MySolution-${{ github.run_number }}" --package-name "MySolution" --package-version "1.0.${{ github.run_number }}" --folder-name "MySolution" --config-file deploy-config.json --output json
 ```
+
+This job expects the repo to commit a frozen `.uipath/config.json`, so every run uses the same CLI and tools. Make the freeze once on a dev machine, inside the repo: `npm install -g @uipath/cli@<CLI_VERSION>`; if the repo has no `.uipath/config.json` yet, create an empty one (`mkdir -p .uipath && touch .uipath/config.json`) so the freeze goes to the repo and not to your home config; then install only the tools the job needs with `UIPATH_CLI_DISABLE_VERSION_SYNC=1 uip tools install <TOOL>` (here `solution`, plus the tool of each project type in the solution) and run `uip config freeze`; then commit `.uipath/config.json`. `uip config freeze --all` also works, but it pins every tool, and `uip update` then installs all of them on every run. Read the file before you commit it: everything in it goes into the repo. In a frozen repo, do **not** install the newest CLI (`npm install -g @uipath/cli` or `@latest`; `npm`'s `latest` tag for `@uipath/cli` can be a dev build): it is off the CLI pin, and every command except `uip update`, `uip config`, `uip tools list`, help and `uip --version` is refused until the CLI is back on its pin. Do not run `uip update --force` to get past a refusal: it updates past the freeze and rewrites the pins in `.uipath/config.json`. `uip update` installs no skills on a runner that has none, and this job needs none. One runner holds one freeze at a time: on a self-hosted runner, two jobs with other pins move the same global install. For details, run `uip config freeze --help` and `uip update --help`.
+
+With no freeze in the repo, replace the three steps after checkout with one step: `npm install -g @uipath/cli@<CLI_VERSION>`, an exact version you chose.
 
 ---
 
@@ -452,6 +566,14 @@ uip solution deploy run -n "MySolution-Prod" --package-name "MySolution" --packa
 ## Version Bumping
 
 Always increment the version when republishing (patch for fixes, minor for features, major for breaking changes). The solution feed rejects duplicate name+version pairs.
+
+**Publish 409 means the version is taken.** Publish the same package under a new version:
+
+```bash
+uip solution publish <PACKAGE_ZIP> --package-version <NEW_VERSION> --output json
+```
+
+`--package-version` rewrites the version inside a packed `.zip`. With the solution source at hand, you can instead pack again with `--version <NEW_VERSION>` and publish that package. Never delete the published version to reuse its number: deployments made from it depend on it ([Delete a Package Version](activate-and-manage.md#step-6-delete-a-package-version)).
 
 ---
 
@@ -510,7 +632,7 @@ On `deploy run`, `--parent-folder-path` is the **parent** folder, not the deploy
 
 ### Config `link` Connects to Existing Resources
 
-`config link` does not copy or move a resource. It writes a `linkToResource` directive that points the deployment at an existing Orchestrator/Apps resource instead of creating a new one. The linked resource must already exist in the specified folder when `deploy run` executes. Linking a resource the deployment has already installed replaces that copy and deletes it with its data, and the deploy stops until that is confirmed — see [Replacing an installed resource with a link](#replacing-an-installed-resource-with-a-link).
+`config link` does not copy or move a resource. It writes a `linkToResource` directive that points the deployment at an existing Orchestrator/Apps resource instead of creating a new one. The linked resource must already exist in the specified folder when `deploy run` executes. When the file is passed to `deploy run --config-file` for an existing deployment, linking a resource the deployment already installed keeps that copy in its folder, unless the link carries `--delete-installed-copy` (see [Link to an Existing Orchestrator Resource](#link-to-an-existing-orchestrator-resource)). Older servers cannot keep the copy, see [When a deploy would permanently delete resources](#when-a-deploy-would-permanently-delete-resources).
 
 ### Cross-Resource References Don't Auto-Update
 
@@ -520,9 +642,19 @@ Some resources reference others through `configuration` fields (an index's `stor
 
 The `--all` flag on `config set` only works with `conflictFixingAction`. It cannot be used to set arbitrary properties across all resources.
 
-### `deploy list --limit` and Folder Filtering
+### `deploy list` Folder Filtering
 
-Folder filtering with `--folder-path` happens **after** fetching `--limit` results. If your deployment is missing from the list, increase `--limit` to ensure the server returns enough results before filtering.
+`--folder-path` / `--folder-key` filter server-side on the folder the deployment was installed into: full path, no subfolders, and not the row's own `FolderKey`. An empty result usually means a short path, a subfolder, or the wrong key — see [Step 6](#step-6-list-deployments).
+
+### Triggers Deploy Disabled
+
+`deploy config get` writes an Integration Service event trigger with `enabled: false`, so `deploy run` creates it switched off. Check `enabled` on each trigger in the config, and turn it on before the deploy (or enable it in Orchestrator afterwards):
+
+```bash
+uip solution deploy config set config.json "<trigger-name>" enabled true
+```
+
+A trigger left off never fires, and nothing reports it as a failure.
 
 ### Units Mismatch
 

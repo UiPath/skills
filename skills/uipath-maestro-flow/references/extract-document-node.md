@@ -1,219 +1,207 @@
 # Extract document node
 
-*Commands: `uip maestro flow nodes create`, `uip maestro flow edges create`, `uip maestro flow validate`.*
+*Commands: `uip maestro flow extraction check`, then the SDK loop (`decompile`, `check`, `compile` or `merge`) and `uip maestro flow validate`. Exact factory signature: `dynamicExtract()` ([document-pipeline.md](document-pipeline.md)).*
 
-An Extract document node (`uipath.ixp.extract-document-builder`) pulls named fields out of a document using a taxonomy it carries inline, in the `.flow` file itself. There is no trained model or IXP project behind it. This guide covers getting the node into the flow: adding it, wiring the file it reads, and validating. Designing what it extracts is the taxonomy, in [extract-document-taxonomy.md](extract-document-taxonomy.md).
+Add this node to a new flow only when the user names it ([Which extraction node the user wants](#which-extraction-node-the-user-wants)). "We don't have a trained model yet" does not name it; that request goes to [ixp.md](ixp.md).
+
+An Extract document node (`uipath.ixp.extract-document-builder`) extracts named fields using taxonomy embedded in the `.flow`; it has no trained model or IXP project. In source it is one `dynamicExtract()` step. Add, wire, and validate it; design taxonomy in [extract-document-taxonomy.md](extract-document-taxonomy.md).
 
 ```bash
-uip maestro flow nodes create <file> uipath.ixp.extract-document-builder --label '<name>' --input '{"fileRef":"=js:$vars.<upstream>.output.<field>"}' --output json
+uip maestro flow extraction check --output json
+# new flow: scaffold, then author the step in .flow-sdk/<Name>.flow.ts and compile (SKILL.md, Lifecycle)
+# existing flow: decompile, edit the source, check, merge (SKILL.md, Editing an existing flow)
 uip maestro flow validate <file> --output json
 ```
 
-**Support for this node is new.** A CLI that predates it refuses the type, and the `nodes` group itself answers `error: unknown command` on a CLI older still. Either means the installed `uip` is behind the commands rather than the node being wrong — say so and ask the user to update.
+```ts
+.input({ invoice: { type: types.file, description: 'The invoice document to extract' } })
+.step('extractInvoice', dynamicExtract({ fileRef: input('invoice'), schema: invoiceTaxonomy }),
+  { label: 'Extract invoice' })
+```
+
+Authoring, checking and compiling this node needs `@uipath/maestro-builder-sdk` 6.119.0 or later; a merge into an existing flow that holds this node, to edit or repair it, needs 6.124.17 or later. 6.124.17 is the first release whose merge refuses, and writes nothing, when the round trip would drop a node or edge of the original (UiPath/builder-sdk#2264). On 6.124.16 such a merge only warns, exits 0 and writes a flow missing that part, for instance a human task's outcome branch ([Making it actually extract](#making-it-actually-extract)).
+
+<!--skill-flavor:extract-sdk-version:start-->
+Read the installed version before blaming the SDK (`npm ls -g @uipath/maestro-builder-sdk`, or the project's `node_modules`); below the floor, upgrade it ([document-pipeline.md](document-pipeline.md#authoring-it-the-processor-and-the-sdk-it-needs)).
+<!--skill-flavor:extract-sdk-version:end-->
 
 ## Which extraction node the user wants
 
-In a new flow, document extraction is a published IXP model, covered in [ixp.md](ixp.md): the IXP project is built and deployed first, and the flow then runs against it. That holds when no model exists yet, since building one is the first step. Add the Extract document node to a new flow only when the user asks for it by name. In an existing flow, keep the extraction node it has: a node of type `uipath.ixp.extract-document-builder` (`uip maestro flow nodes list <file> --output json` shows the types), or a request about the taxonomy that node carries inline, stays on this guide. A published-model node's taxonomy lives in its IXP project and belongs to `uipath-ixp`.
+In a new flow, document extraction is a published IXP model, covered in [ixp.md](ixp.md): the IXP project is built and deployed first, and the flow then runs against it. That holds when no model exists yet ([ixp.md](ixp.md#resource-identity)). Add the Extract document node to a new flow only when the user asks for it by name, or offer it when `uipath-ixp` reports IXP not enabled. In an existing flow, keep the extraction node it has (each node's `type` in the `.flow`; decompile writes this one as `dynamicExtract()`); a builder node or its inline taxonomy stays on this guide. A published-model taxonomy belongs to `uipath-ixp`.
 
-Three node families share the `uipath.ixp.` prefix and they are not interchangeable:
-
-| Node | Node type | Where it is covered |
+| Node | Node type | Where covered |
 | --- | --- | --- |
 | Extract document | `uipath.ixp.extract-document-builder` | this guide |
-| A published IXP model — the default | `uipath.ixp.<project>.<version>-<folder>` | [ixp.md](ixp.md) |
-| An IDP processor resource inside the solution | `uipath.ixp.processor.<resource-key>` | not covered here — add it in Studio Web |
+| Published IXP model — default | `uipath.ixp.<project>.<version>-<folder>` | [ixp.md](ixp.md) |
+| IDP processor resource | `uipath.ixp.processor.<resource-key>` | not covered; add it in Studio Web |
 
-The processor variant looks the same and is built from the same definition, but it is a different node type pointing at a processor resource that lives in the solution. The conveniences below apply to `uipath.ixp.extract-document-builder` and to nothing else, so a processor node added through the CLI arrives incomplete. Leave those to Studio Web.
+The three `uipath.ixp.` families are not interchangeable. The processor variant looks the same and uses the same definition, but points to a solution processor resource and is a different type. The conveniences below apply only to `uipath.ixp.extract-document-builder`; a processor node is added and edited in Studio Web.
 
 ## At a glance
 
-Add the node with a name that says what it extracts, wire the file it reads, write the taxonomy, validate.
-
-```bash
-uip maestro flow nodes create Flow/Flow.flow uipath.ixp.extract-document-builder --label 'Extract Invoice' --input '{"fileRef":"=js:$vars.<trigger>.output.invoice"}' --output json
-uip maestro flow nodes list Flow/Flow.flow --output json
-uip maestro flow validate Flow/Flow.flow --output json
-```
-
-`fileRef` is the one input only the author can supply, and the flow does not validate without it. The taxonomy is written next, in [extract-document-taxonomy.md](extract-document-taxonomy.md), and the node extracts nothing until the user saves the flow once in Studio Web ([Making it actually extract](#making-it-actually-extract)).
+Add a descriptive `dynamicExtract()` step, wire its file, write taxonomy, return the result, and validate. `fileRef` is the only author-supplied input and is required for validation. Compile or merge gives the node its processor; packing keeps it synchronized ([Making it actually extract](#making-it-actually-extract)).
 
 ## The loop
 
 <!--skill-flavor:extract-find-flow:start-->
-0. **Find the flow.** Everything here edits a `.flow` on disk. When the user describes a flow they are already building and none exists locally, they may be referring to one
-that lives in Studio Web and has to be pulled down first — ask them for its URL or solution id, since nothing lists them ([Starting from a flow in Studio Web](extract-document-taxonomy.md#starting-from-a-flow-in-studio-web)).
+0. **Find the flow.** Work on a `.flow` on disk. If the user describes a flow they are already building and none exists locally, it may live in Studio Web and need pulling down first; ask for its URL or solution id; nothing lists them ([Starting from a flow in Studio Web](extract-document-taxonomy.md#starting-from-a-flow-in-studio-web)).
 <!--skill-flavor:extract-find-flow:end-->
-1. **Declare the file the flow takes in,** unless it already has one: `uip maestro flow variables create <file> invoice -d in -t file --description '<what the document is>'`. Its `TriggerNodeId` is the `<trigger>` in `$vars.<trigger>.output.invoice`, so it comes before the node that reads it.
-2. **Add the node** with `--label` naming what it extracts, and `--input` carrying `fileRef`, laid out per [operate.md](operate.md#lay-out-the-emitted-flow-first).
-3. **Connect it in the graph** with `edges create` ([Wiring the file it reads](#wiring-the-file-it-reads)).
-4. **Write the taxonomy** — [extract-document-taxonomy.md](extract-document-taxonomy.md).
-5. **Bind the result to a flow output** so the extraction leaves the flow — [Returning the result](#returning-the-result).
-6. **Validate:** `uip maestro flow validate <file> --output json` must come back `Valid`.
-7. **Report** what was added, where it reads its file from, and what it extracts, and tell the user about the Studio Web save ([Making it actually extract](#making-it-actually-extract)). Taking the flow live is their step too.
+1. **Check the tenant:** run `uip maestro flow extraction check --output json`. Any settled answer other than `Available` stops the loop; an unsettled check is a question for the user ([Check the tenant can run it](#check-the-tenant-can-run-it)).
+2. **Get the source.** A new flow: scaffold it ([SKILL.md, Project layout](../SKILL.md#project-layout)). An existing flow: decompile it ([SKILL.md, Editing an existing flow](../SKILL.md#editing-an-existing-flow)); a supplied `.flow-sdk/<Name>.flow.ts` is edited where it is ([brownfield.md](brownfield.md#a-supplied-source)).
+3. **Declare the input if absent:** `.input({ invoice: { type: types.file, description: '<what the document is>' } })`. The trigger then carries it as `$vars.<trigger>.output.invoice`.
+4. **Add the step** where the flow reads the document, with a `label` naming what it extracts ([Adding the node](#adding-the-node)). Chaining it after its predecessor is its incoming edge ([Wiring the file it reads](#wiring-the-file-it-reads)). Same model as an existing Extract document node: the step takes that node's `processorKey` and `processorReadOnly: true`, and step 5 is skipped ([Making it actually extract](#making-it-actually-extract)).
+5. **Write the taxonomy** in the step's `schema`: [extract-document-taxonomy.md](extract-document-taxonomy.md).
+6. **Return the result** as a flow output ([Returning the result](#returning-the-result)).
+7. **Check and write:** run `check`, then `compile` (new flow) or `merge` (existing flow), as the SKILL.md loop says. Then run `uip maestro flow validate <file> --output json`; it must return `Valid`.
+<!--skill-flavor:extract-report:start-->
+8. **Report** what was added, where it reads its file from, which fields it extracts, and the processor: compile and merge print `wrote resources/solution_folder/idpProcessor/extraction/<Label>.json (IDP processor)` inside a solution, and keep that file with the `.flow`; outside one, they print that the file is created when the project is packed ([Making it actually extract](#making-it-actually-extract)). Taking the flow live is the user's step.
+<!--skill-flavor:extract-report:end-->
 
-## Not available everywhere
+## Check the tenant can run it
 
-The feature is new and tenant-gated, so not every tenant has it yet. Nothing in the CLI shows the difference — creating and validating succeed either way, and `registry search` reports `AvailableOnTenant: false` for this node on every tenant — but the Studio Web node picker lists **Extract document** where it is enabled. Keep the gating in mind as a possible cause of errors. Where the tenant turns out not to have the feature, or on Automation Suite, where structured extraction ships switched off, go to [When Extract document is not available](#when-extract-document-is-not-available).
+Before adding a new node, run:
+
+```bash
+uip maestro flow extraction check --output json
+```
+
+The check answers, for the signed-in tenant, whether extraction is on and whether any model exists. `Data.Status` is the result and `Data.Reason` explains it:
+
+| Status | Meaning |
+| --- | --- |
+| `Available` | both gates open |
+| `FeatureDisabled` | extraction is off; a tenant administrator must enable it |
+| `ModelUnavailable` | extraction is on but no model is available |
+| `ServiceUnavailable` | no document-extraction service is available |
+| `Unknown` | the service answered without settling either gate |
+
+Continue on `Available`; use [When Extract document is not available](#when-extract-document-is-not-available) for the other three settled failures. `Unknown`, non-zero exit, expired login, and old CLI do not establish unavailability: report the command result and ask whether to try adding the node; if nobody can answer, add it and report that the check settled nothing.
+
+This gates only adding a new node. Edits to an existing node, its taxonomy, the repair of a missing processor, and validation go ahead whatever the status says; report the status alongside them.
+
+`Available` proves only its two gates. Deploy or run may still refuse the configured model, a cluster-wide switch, model-based attribution, full layout parsing, OCR language packs, or target-folder permissions. Take the fallback in [When Extract document is not available](#when-extract-document-is-not-available) when one arrives. Do not call the node working after such a refusal and do not try folders in turn. If the refusal names the model, say which one the node carries and direct the user to [Switching from one model to another](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/configuring-the-model#switching-from-one-model-to-another); changing it is the user's step. If the user requested that model by name, say instead that this tenant cannot run it.
+
+No other CLI command answers this question. `registry search` reports `AvailableOnTenant: false` for this node on every tenant because it comes from a builder, not the tenant node catalogue.
 
 ## Adding the node
 
 <!--skill-flavor:extract-sdk-mixing:start-->
-**These commands edit the `.flow` file, so they do not mix with a project built from TypeScript source.** A project initialised with `--sdk-source` generates its `.flow` from a `.flow.ts` by compiling, and the next compile overwrites whatever `nodes create` and `nodes schema set` wrote. Check for a `.flow-sdk/` directory before starting. Where one exists, build the Extract document flow in a separate project without source and keep to the CLI — the SDK's `dynamicExtract()` is not the route here ([document-pipeline.md](document-pipeline.md) explains its limits). Do not alternate between the two and re-apply the CLI edits after each compile.
+**Author the node in the source, never in the `.flow`.** In a project with `.flow-sdk/<Name>.flow.ts`, add the step there; otherwise decompile first ([SKILL.md, Editing an existing flow](../SKILL.md#editing-an-existing-flow)). A hand edit of the `.flow` is overwritten by the next compile and skips everything compile does for the node.
 <!--skill-flavor:extract-sdk-mixing:end-->
 
-`--label` sets the canvas name and seeds the node id. Give it a name that says which document and which fields, not "Extract" — a flow with two extraction nodes is common, and the label is what the user reads on the canvas and in a trace. Run `uip maestro flow nodes list <file> --output json` afterwards to get the id that was minted; later commands address the node by that id.
+```ts
+.step('extractInvoice', dynamicExtract({ fileRef: input('invoice'), schema: invoiceTaxonomy }),
+  { label: 'Extract invoice' })
+```
 
-The created node already carries everything else it needs:
+The step name is the node id; the `label` sets the canvas name and the processor's name. Name the document and fields, not "Extract", since flows often have two extraction nodes. Pass no `model`: compile gives the node its working model defaults (`inputs.modelConfig`), an empty taxonomy with the six built-in field types when `schema` is omitted, a minted extraction identifier (`inputs.source`), the processor (`inputs.processorKey` and `inputs.processorName`; where its resource is created: [Making it actually extract](#making-it-actually-extract)), and the named `output` and `error` ports for downstream reads.
 
-| What it gets | Why it matters |
-| --- | --- |
-| `inputs.schemaDocument` | an empty taxonomy with the six built-in field types defined, so the first taxonomy written to it never has to invent a type shape |
-| `inputs.modelConfig` | working model defaults, so the node runs without being configured |
-| `inputs.source` | a minted identifier for the node's own extraction; nothing for you to supply |
-| `outputs.output` and `outputs.error` | both ports named on the instance, which is what lets a downstream `$vars` read resolve |
-| no top-level `model` block | the slim manifest model belongs in `definitions[]`, and validation rejects a copy on the instance |
-
-`nodes create` writes `modelName`, `folderKey` and the other deployment fields under `inputs` as empty strings — leave them empty. They name a trained IXP deployment and belong to the published-model node in [ixp.md](ixp.md); this node requires only `fileRef`, and filled-in values sit there unread.
+Keep `modelName`, `folderKey`, and other deployment fields out of the step. They identify a trained IXP deployment and belong to [ixp.md](ixp.md); this node requires only `fileRef`.
 
 ## Wiring the file it reads
 
-`fileRef` says which document the node extracts from. It is a reference evaluated when the flow runs, not a value, and it must name an upstream node's output or a flow variable:
+`fileRef` is a runtime reference to an upstream output or flow variable, not a value. For direct document input, declare the input and read it:
 
-```json
-"fileRef": "=js:$vars.<trigger>.output.invoice"
+```ts
+.input({ invoice: { type: types.file, description: 'The invoice document to extract' } })
+.step('extractInvoice', dynamicExtract({ fileRef: input('invoice') }), { label: 'Extract invoice' })
 ```
 
-Set it at creation when the upstream node already exists:
+Compile writes it as `"fileRef": "=js:$vars.<trigger>.output.invoice"`. Declaration and wiring are separate: `input('invoice')` with no `invoice` input still validates, with an `EXPRESSION_DIAGNOSTIC` warning naming the missing input; treat that `fileRef` warning as an error. A literal filename or hand-built attachment object remains literal and does not resolve upstream.
 
-```bash
-uip maestro flow nodes create <file> uipath.ixp.extract-document-builder --label 'Extract Invoice' --input '{"fileRef":"=js:$vars.<trigger>.output.invoice"}' --output json
-```
+Use the trigger's declared file field; for a SharePoint-backed event declaring `ReferenceID`, read `$vars.<trigger>.output.ReferenceID`. Read the trigger contract; do not guess or insert a download step.
 
-Write it as the plain `=js:$vars.…` string above, the simplest form that validates. The structured form `{"type":"jsExpression","expression":"$vars.…","fieldType":"object"}` also validates, but only with `fieldType` present — without it the value is not recognised as an expression and validation rejects it twice over. A literal file name or a hand-built attachment object reaches the runtime as a literal and the upstream output never resolves.
-
-Where the file comes from depends on the trigger. A connector event carries its own file-reference field, named in the trigger's output definition — a SharePoint-backed event declaring `ReferenceID` is wired as `$vars.<trigger>.output.ReferenceID`. Read the trigger's contract rather than guessing the field name, and do not insert a download step to change the shape; this node takes the reference directly.
-
-A flow that simply takes a document in needs that input declared before anything can reference it:
-
-```bash
-uip maestro flow variables create <file> invoice -d in -t file --description 'The invoice document to extract' --output json
-```
-
-That is what makes `$vars.<trigger>.output.invoice` resolve. Declaring it on the trigger is a separate step from wiring it into the node. A `fileRef` pointing at an input that was never declared still validates, with an `EXPRESSION_DIAGNOSTIC` warning naming the missing input — treat that warning on `fileRef` as an error.
-
-Then connect the node in the graph:
-
-```bash
-uip maestro flow edges create <file> <upstream-id> <extract-id> --output json
-uip maestro flow edges create <file> <extract-id> <downstream-id> --output json
-```
-
-`edges create` picks the node's default source port, so the outgoing edge leaves on `success` without a flag. The graph ports (`success`, `error`) are distinct from the variable outputs read with `$vars` (`output`, `error`), which share a name on the error side only.
-
-Adding the same edge twice is safe — the command reports the existing edge rather than creating a duplicate.
+Chaining the step is its incoming edge: `.step('extractInvoice', …)` after the step that precedes it, and the next `.step(…)` is its outgoing edge on `success`. To insert it into an existing path, move the old edge through it rather than adding a second path ([SKILL.md, Editing an existing flow](../SKILL.md#editing-an-existing-flow)). Graph ports (`success`, `error`) differ from variable outputs (`output`, `error`).
 
 ## Reading what it extracts
 
-The extracted fields arrive two levels down the node's `output` port, one property per taxonomy field:
+Read values at `$vars.<extract-node-id>.output.result.output`. The `output` port carries a whole processed document with top-level `version`, `type`, `result`, `taxonomy`, and `metadata`; `result` contains `output` (values keyed by taxonomy field), `attribution` (page locations keyed by JSON Pointer into `output`), and `traceContext`. Use `result.output` for values and the port itself for the whole document.
 
-```js
-$vars.<extract-node-id>.output.result.output
-```
+The embedded definition is authoritative: read `definitions[]` for this node type at `outputDefinition.output.schema.properties`. (`registry get` answers `Node not found` because no tenant manifest carries this type.)
 
-The port carries a whole processed document, of which the extracted values are one part. Its top level has `version`, `type`, `result`, `taxonomy` and `metadata`. Inside `result` sit `output` (the values, keyed by field name), `attribution` (where on the page each value came from, keyed by a JSON Pointer into `output`) and `traceContext`. Reach for `result.output` when a downstream step wants the data, and for the port itself when something wants the document whole.
+**`ExtractionResult` is the published-model node's output, not this one.** Its `ExtractionResult.ResultsDocument.Fields[]` belongs to [ixp.md](ixp.md), and the shapes are not interchangeable.
 
-The flow file embeds the definition it was created with, so should the shape evolve, read it off the file itself: the `definitions[]` entry for this node type, at `outputDefinition.output.schema.properties`. (`registry get` answers `Node not found` for this type, since no tenant manifest carries it.)
-
-**`ExtractionResult` is the published-model node's output, not this one.** The two nodes emit different shapes, and a downstream step written against the wrong one reads a key that is not there. `ExtractionResult.ResultsDocument.Fields[]` belongs to the node in [ixp.md](ixp.md).
-
-The `error` port carries failures. Wire it with `edges create --source-port error` when an unreadable document should follow a recovery path; leaving it unwired means the flow fails loudly instead, which is often the right behaviour.
+The `error` port carries failures. Wire it with `.onError(…)` only when an unreadable document should follow a recovery path ([error-handling.md](error-handling.md)); leaving it unwired makes the flow fail loudly, often the right behaviour.
 
 ## Returning the result
 
-Extraction that nothing reads is not much use, so the flow usually declares an output carrying it. That takes three steps, and the last one has no CLI command — write it into the `.flow` file directly rather than going looking for a verb that does it.
+Declare an output and return the extracted values from the step:
 
-Declare the output global, then add an End node ([laid out](operate.md#lay-out-the-emitted-flow-first)) and wire the extract node to it:
-
-```bash
-uip maestro flow variables create <file> extractedData -d out -t object --description 'The structured data extracted from the document' --output json
-uip maestro flow nodes create <file> core.control.end --label 'End' --output json
-uip maestro flow edges create <file> <extract-id> <end-id> --output json
+```ts
+.output({ extractedData: { type: types.object, description: 'The structured data extracted from the document' } })
+// … the steps, ending with the extract step …
+.return({ extractedData: out('extractInvoice', 'result.output') })
 ```
 
-The binding itself lives in the End node's own `outputs` block, keyed by the output's name:
-
-```json
-{
-  "id": "end1",
-  "type": "core.control.end",
-  "typeVersion": "1.0",
-  "display": { "label": "End" },
-  "inputs": {},
-  "outputs": {
-    "extractedData": {
-      "type": "object",
-      "description": "",
-      "source": "=js:$vars.<extract-id>.output.result.output",
-      "var": "extractedData"
-    }
-  }
-}
-```
-
-`var` names the declared global and `source` is the expression that fills it. Returning the extracted values means pointing `source` at `result.output`; a flow that returns only part of them, or reshapes them, puts a script between the extract node and the End node and binds that script's output instead.
-
-**There is no `variableUpdates` block on an End node.** That shape belongs elsewhere in the format and `validate` rejects it here, so a flow output written that way fails with no obvious cause.
+Compile writes the End node's `outputs.extractedData`, whose `source` reads `$vars.extractInvoice.output.result.output`. There is no `variableUpdates` block on an End node; validation rejects that shape. For a subset or reshaped result, put a `script()` between the extract step and the return and return that script's output ([return.md](return.md)).
 
 ## Validating
+
+Run:
 
 ```bash
 uip maestro flow validate <file> --output json
 ```
 
-For this node, validation enforces that `fileRef` is a `$vars` reference rather than a literal, that both output ports are named on the instance, and that no top-level `model` block is present. A freshly created node fails on `fileRef` alone until it is wired — that failure is the expected state, not a fault.
+Validation requires `fileRef` to be a `$vars` reference, both output ports to be named on the instance, a processor (`inputs.processorKey`), and no top-level `model` block. Compile and merge write all of them; a failure names what the source still lacks.
 
 ## Making it actually extract
 
-A node authored entirely through the CLI validates and deploys, but extracts nothing until the user opens the flow in Studio Web and saves it once. Say this when handing the work over, rather than letting them discover it from a failed run.
+<!--skill-flavor:extract-processor-sync:start-->
+At runtime, the service resolves `inputs.processorKey` to a solution resource containing its taxonomy. Compile and merge provision it while you author: compile mints the key, one per step and the same on every recompile; inside a solution, compile and merge write the resource (`resources/solution_folder/idpProcessor/extraction/<Label>.json`) for each node they write, keep it in step with the node's taxonomy, and declare it in `bindings_v2.json`; `uip solution pack` regenerates it from the node so the deployed processor matches the latest taxonomy. Keep the `.flow` and `resources/` file together when storing, uploading, or versioning the solution.
+<!--skill-flavor:extract-processor-sync:end-->
 
-At run time the extraction service resolves which processor to use from `inputs.processorKey`, a tenant-side resource holding its own copy of the taxonomy. Nothing in the CLI provisions one. Running without it faults the instance:
+<!--skill-flavor:extract-keyless-repair:start-->
+A node from before processors were provisioned, or written by hand, arrives without a processor; `validate` reports an error at `inputs.processorKey`. Repair it with the brownfield loop and no edit: decompile, then `merge`. Merge gives every Extract document node that authors a processor but names none the key compile minted for it, and writes its resource file, printing `named no IDP processor … gave it <key>` and `wrote …/<Label>.json (IDP processor)`. Run it on SDK 6.124.17 or later, the merge floor above. A merged node that stays keyless means an SDK older than 6.124.15, which has no repair: upgrade the SDK. If `validate`'s message suggests another command, do not run it: the round trip is the repair.
+<!--skill-flavor:extract-keyless-repair:end-->
+
+Never hand-write `processorKey` or give a node another node's key as its own. Each processor holds one node's definition; duplicate authorship makes pack or publish refuse. Deliberate sharing requires the reader to take the author's `processorKey` and set `inputs.processorReadOnly: true`; neither half works alone and validation rejects a read-only node without a key.
+
+A node's model is its processor: its taxonomy and model settings together. A second node that uses the same model as an existing one reads that node's processor rather than getting a copy of its own; never a new processor synced to the same taxonomy and model. Give the step both inputs, since nothing adds them later. The author's key is in the decompiled source (`processorKey: "…"` on its step) and in its `.flow` node:
+
+```ts
+.step('extractCreditNote', dynamicExtract({
+  fileRef: input('creditNote'),
+  processorKey: '<the authoring node key>',
+  processorReadOnly: true,
+}), { label: 'Extract credit note' })
+```
+
+A read-only node has no resource or taxonomy of its own: compile mints it no key and writes no file; it runs the author's processor. A `schema` on it changes nothing that deploys.
+
+A package without a processor faults at runtime:
 
 ```
 errorCode 461008 — Invalid IDP.Extraction node input
 'processorKey' is required and must be a GUID, unless a processor name and folder are provided to resolve one
 ```
 
-Before that fault the node may appear to succeed: the element completes in a fraction of a second and publishes an empty object, which reads as a working step returning nothing rather than as a missing one. Treat an extract step that finishes that fast, or returns `{}`, as unprovisioned rather than as a taxonomy that matched nothing.
-
-The Studio Web save is what provisions the processor; extraction works from then on. Do not synthesise a `processorKey`, and do not copy one from another node — it names a different taxonomy.
+It may first complete in a fraction of a second and publish an empty object. Treat that as a missing processor, not a taxonomy that matched nothing: repair it as above, then pack or publish again.
 
 <!--skill-flavor:extract-after-save:start-->
-One thing to expect on the way back. Saving in Studio Web may convert the node to the processor variant (`uipath.ixp.processor.<key>`), which is a different node type from the one that was created. Pull the solution down again before editing it further, so a later CLI write does not overwrite what Studio Web wrote — and where the pulled node is the processor variant, `nodes schema set` refuses it, and the taxonomy is edited in Studio Web from then on.
+After a pulled-down flow has been through Studio Web, pull the solution again and decompile again before further edits, so the designer's saved changes are not overwritten; it saves continuously. The node retains its type, `processorKey`, and resource file. A Studio Web processor variant (`uipath.ixp.processor.<key>`) is a different type, not `dynamicExtract()`: its taxonomy must be edited in Studio Web.
 <!--skill-flavor:extract-after-save:end-->
 
 ## When Extract document is not available
 
-Never add the node anyway, and never substitute a placeholder for it when the user asked for working extraction. Fall back in two steps.
+`uipath-ixp` reporting IXP not enabled is not this case; `extraction check` decides. Report the reason from `Data.Reason` or the deploy/run message, even when it names something this guide does not describe. Never add the node anyway, and never substitute a placeholder when working extraction was requested.
 
-**First, look for a published IXP model.** The user may already have a trained project that does the job:
+**First, look for a published IXP model:**
 
 ```bash
 uip maestro flow registry search 'uipath.ixp' -f 'type:startsWith=uipath.ixp' --output json
 ```
 
-If a published model fits what the user described, say that Extract document is not enabled on this tenant, say which model you are using instead and why, and build with it following [ixp.md](ixp.md). The two nodes are not equivalent — a published model extracts the fields it was trained on, so check its taxonomy covers what the user asked for before offering it, and say plainly what it does not cover.
+If a suitable model exists, verify its taxonomy covers the request, then report the tenant result, identify and justify the replacement, and build it via [ixp.md](ixp.md). State what it does not cover: published models extract only trained fields.
 
-**If there is no published model either, stop and explain.** Say which tenant was checked, that neither Extract document nor a trained model is available on it, and that enabling document extraction is a tenant administrator action covered in the UiPath product documentation. Do not scaffold a solution, do not write a flow file, and do not put a `mock()` in the extraction position — a placeholder is only for a validate-only topology whose stated purpose is to show where extraction belongs, and it is never a stand-in for extraction the user expects to run.
+If none exists, stop. State the tenant, reported reason, absence of a trained model, and that enabling extraction is a tenant administrator action covered in UiPath product documentation. Do not scaffold a solution, write a flow, or put `mock()` in the extraction position. A placeholder is permitted only for a validate-only topology explicitly showing where extraction belongs, never as expected extraction.
 
 ## Unsupported Capabilities
 
-These requests fall outside the skill. Recognise the request, reply with the standard response, route the user. Do NOT enter discovery (`uip --help`, grep, source reading).
-
-For an Extract document node setting or resource that this guide does not cover, do not look for a CLI path and do not edit the `.flow`, `.flow.ts` or project files to reach it. Say it is not available from here and link the [Extract document documentation](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/introduction).
+The requests below are outside the skill. (Annotating the node's test documents, "confirm these values" or "annotate the documents", is supported: [evaluate.md](evaluate.md#annotating-an-extract-document-nodes-test-documents).) Recognize them, give the standard response, and route the user. Do NOT enter discovery (`uip --help`, grep, source reading). For uncovered settings or resources, do not seek a CLI path or edit `.flow`, `.flow.ts`, or project files. Say it is unavailable here and link [Extract document documentation](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/introduction).
 
 | User request | Standard response |
-|--------------|-------------------|
-| "Add a node that uses the same model as the other Extract node" / "reuse the other Extract node's settings or documents" | "I can't link a new node to another Extract node from here. Do that in the flow designer: [Adding an Extract node to a flow](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/managing-extract-nodes#adding-an-extract-node-to-a-flow). I can copy its taxonomy to a new Extract document node. It extracts the same fields, with default model settings and no documents." |
+|---|---|
 | "Pick the best model settings for these documents" / "tune the node for speed or accuracy" | "I can't change the node's model configuration from here. See [Model configuration](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/configuring-the-model)." |
 | "Use GPT-5 / Gemini Pro" / "change the extraction model" | "I can't change the extraction model of this node from here. See [Choosing the most suitable model](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/configuring-the-model#choosing-the-most-suitable-model) and [Switching from one model to another](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/configuring-the-model#switching-from-one-model-to-another)." |
 | "Change the extraction strategy" / "use the Standard / Advanced strategy" | "I can't change the extraction strategy from here. See [Configuring the model](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/configuring-the-model#configuring-the-model)." |
@@ -222,13 +210,11 @@ For an Extract document node setting or resource that this guide does not cover,
 | "Use Rules-based / Model-based attribution" | "I can't change attribution from here. See [Attribution](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/configuring-the-model#attribution)." |
 | "Add model overrides" / "set the overrides JSON" | "I can't set model configuration overrides from here. See [Overrides](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/configuring-the-model#overrides)." |
 | "Import this IXP taxonomy file" (a file with `entity_defs` and `label_groups`) / "Export the taxonomy as an IXP file" | "I can't import or export IXP taxonomy files from here. Use Import/Export in the flow designer: [Importing and exporting taxonomies](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/importing-and-exporting-taxonomies). I can show the taxonomy, replace it from a flow-format file, or copy it from another Extract document node." |
-| "Upload these documents" / "delete a test file" / "tag these documents" / "show the documents not annotated yet" | "I can't manage the node's test documents from here. See [Uploading sample documents](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/uploading-sample-documents)." |
+| "Upload these documents" / "delete a test file" / "tag these documents" / "show the documents not annotated yet" / "reuse the other Extract node's documents" | "I can't manage the node's test documents from here. See [Uploading sample documents](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/uploading-sample-documents)." |
 | "What would it extract from this file?" / "refresh the predictions" | "I can't run or refresh predictions for this node. See [Reviewing predictions](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/generating-and-reviewing-predictions)." |
-| "Confirm these values" / "annotate the documents" | "I can't annotate test documents. See [Validating predicted values](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/validating-extractions)." |
 | "Set up the evaluators" / "how should this field be scored?" | "I can't configure the node's evaluators. See [Running an evaluation](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/running-an-evaluation)." |
 | "Run an eval" / "evaluate on this one file" / "what's my score?" / "compare the eval runs" / "improve the accuracy" | "I can't run or read evaluations for this node. See [Running an evaluation](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/running-an-evaluation) and [Evaluating model performance](https://docs.uipath.com/ixp/automation-cloud/latest/flow-user-guide/evaluating-model-performance)." |
-| "Make the extract node actually run" / "provision the processor" / "set the processorKey" | "I can't create the node's processor from here. Save the flow once in the flow designer; that creates it, and extraction works after you publish and deploy." |
 
 ## Evidence boundary
 
-Everything here is offline file authoring, apart from the registry lookup, which needs login to see what the tenant serves. `validate` proves the node is wired and shaped correctly — that `fileRef` resolves to something upstream, that the ports are named, that the taxonomy is well formed. It proves nothing about what the node extracts: that takes the Studio Web save ([Making it actually extract](#making-it-actually-extract)) and then a run against real documents, which usually sends the taxonomy back for a round of tightening.
+This is offline file authoring except the tenant extraction check. `validate` proves wiring and shape: resolvable upstream `fileRef`, named ports, valid taxonomy, and a processor. It does not prove extraction: that takes a deploy and a run against real documents, which usually sends the taxonomy back for tightening.

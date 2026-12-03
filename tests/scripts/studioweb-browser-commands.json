@@ -1,6 +1,52 @@
 {
   "uipath-activity-migrator": {
-    "allow": [],
+    "allow": [
+      {
+        "file": "SKILL.md",
+        "command": "rpa project migrate",
+        "reason": "`uip rpa project migrate` runs the Windows desktop migrator inside Helm; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "rpa project migrate version",
+        "reason": "`uip rpa project migrate` runs the Windows desktop migrator inside Helm; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/acquisition-guide.md",
+        "command": "rpa project",
+        "reason": "`uip rpa project migrate` runs the Windows desktop migrator inside Helm; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/acquisition-guide.md",
+        "command": "rpa project migrate",
+        "reason": "`uip rpa project migrate` runs the Windows desktop migrator inside Helm; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/acquisition-guide.md",
+        "command": "rpa project migrate version",
+        "reason": "`uip rpa project migrate` runs the Windows desktop migrator inside Helm; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/acquisition-guide.md",
+        "command": "update",
+        "reason": "How a Windows desktop install updates the CLI and its Helm; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/tool-behavior-guide.md",
+        "command": "rpa project migrate",
+        "reason": "`uip rpa project migrate` runs the Windows desktop migrator inside Helm; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "login",
+        "reason": "Names the `uip login` session whose tenant feeds the desktop migrator restores from; prose, not a step, and the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/tool-behavior-guide.md",
+        "command": "login",
+        "reason": "Names the `uip login` session whose tenant feeds the desktop migrator restores from; prose, not a step, and the studioweb flavor stops this skill before any step (host-availability-extra)."
+      }
+    ],
     "ceiling": {
       "login status": 1,
       "rpa activities get-default-xaml": 1,
@@ -33,6 +79,11 @@
         "file": "SKILL.md",
         "command": "eval",
         "reason": "Prose: `uip eval ... delete` is named as an example of a tenant delete that needs user confirmation, not an instruction to run it."
+      },
+      {
+        "file": "references/lowcode/capabilities/process/solution-files.md",
+        "command": "api",
+        "reason": "Studio Web note: names `uip api` as missing from this host, to say Steps 2-3 do not run here. Not an instruction to run it."
       }
     ],
     "ceiling": {
@@ -42,18 +93,16 @@
       "agent eval run results": 5,
       "agent eval run start": 8,
       "agent eval run status": 2,
-      "agent memory item remove": 2,
-      "agent tool": 1,
       "agenthub mcp create": 1,
       "codedagent": 6,
       "codedagent add": 1,
       "codedagent deploy": 30,
       "codedagent dev": 18,
       "codedagent eval": 17,
-      "codedagent init": 65,
+      "codedagent init": 66,
       "codedagent invoke": 6,
       "codedagent list-models": 4,
-      "codedagent new": 22,
+      "codedagent new": 25,
       "codedagent pack": 1,
       "codedagent publish": 1,
       "codedagent pull": 8,
@@ -97,7 +146,7 @@
       "guardrails byo-configurations": 1,
       "login": 37,
       "login refresh": 2,
-      "login status": 16,
+      "login status": 18,
       "login tenant list": 4,
       "login tenant set": 3,
       "logout": 2,
@@ -115,8 +164,7 @@
       "login status": 3,
       "sc": 10,
       "tools install": 5,
-      "tools list": 4,
-      "update": 2
+      "tools list": 4
     }
   },
   "uipath-automationhub": {
@@ -146,51 +194,269 @@
       "ah idea-flows list": 3,
       "ah phases set": 3,
       "ah users list": 3,
-      "login": 14,
+      "login": 16,
+      "login refresh": 9,
+      "login status": 3,
       "login tenant set": 1
     }
   },
-  "uipath-genome": {
+  "uipath-bundles": {
     "allow": [],
     "ceiling": {
-      "codedagent run": 1,
-      "login status": 1,
-      "rpa build": 2,
-      "rpa data-fabric-entities install": 1,
-      "rpa debug start": 1,
-      "rpa pack": 1,
-      "rpa packages inspect": 1,
-      "rpa run": 4,
-      "rpa uia": 7,
-      "rpa validate": 1
+      "login": 2,
+      "or": 1,
+      "or kb": 6,
+      "or kb archive": 1,
+      "or kb build": 1,
+      "or kb change-proposal add-comment": 1,
+      "or kb change-proposal close": 1,
+      "or kb change-proposal create": 1,
+      "or kb change-proposal diff": 2,
+      "or kb change-proposal get": 1,
+      "or kb change-proposal list": 1,
+      "or kb change-proposal list-comments": 1,
+      "or kb change-proposal merge": 2,
+      "or kb change-proposal resolve-thread": 2,
+      "or kb change-proposal update": 1,
+      "or kb create": 2,
+      "or kb delete": 1,
+      "or kb download": 2,
+      "or kb file": 1,
+      "or kb get": 1,
+      "or kb history": 1,
+      "or kb list": 1,
+      "or kb publish": 1,
+      "or kb share": 1,
+      "or kb status": 2,
+      "or kb sync": 2,
+      "or kb update": 1,
+      "or kb versions": 1,
+      "or skill-bundles": 5,
+      "or skill-bundles archive": 1,
+      "or skill-bundles create": 2,
+      "or skill-bundles delete": 1,
+      "or skill-bundles download": 3,
+      "or skill-bundles file": 1,
+      "or skill-bundles get": 1,
+      "or skill-bundles history": 1,
+      "or skill-bundles list": 1,
+      "or skill-bundles publish": 2,
+      "or skill-bundles status": 2,
+      "or skill-bundles sync": 1,
+      "or skill-bundles tags delete": 1,
+      "or skill-bundles tags list": 1,
+      "or skill-bundles tags set": 1,
+      "or skill-bundles update": 1,
+      "or skill-bundles versions": 1
     }
   },
   "uipath-coded-apps": {
-    "allow": [],
+    "allow": [
+      {
+        "file": "references/pack-publish-deploy.md",
+        "command": "update",
+        "reason": "The row is for `uip codedapp deploy` on a CLI older than 1.204.0. Studio Web cannot run `uip codedapp` at all, and the studioweb host-scope note at the top of this file says its commands are handed to the user to run on their machine, where `uip update` (after the pinned `npm i -g`) is the right upgrade."
+      },
+      {
+        "file": "references/widgets/decisions-and-reasons.md",
+        "command": "codedapp pack",
+        "reason": "Prose: names the lifecycle commands and points to pack-publish-deploy.md for them, not an instruction to run pack."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "codedapp delete",
+        "reason": "The confirm-before-delete Critical Rule. Studio Web's host-scope override (Studio Web Command Scope) says `uip codedapp` does not run here, so the rule is Node-only guidance."
+      },
+      {
+        "file": "references/commands-reference.md",
+        "command": "codedapp delete",
+        "reason": "Studio Web's host-scope override at the top of this file says `uip codedapp` does not run here; the delete mention is Node-only guidance under that banner."
+      },
+      {
+        "file": "references/pack-publish-deploy.md",
+        "command": "codedapp validate",
+        "reason": "The name check before a new app's first publish. Studio Web's host-scope override at the top of this file says `uip codedapp` does not run here; the mention is Node-only guidance under that banner."
+      },
+      {
+        "file": "references/pack-publish-deploy.md",
+        "command": "codedapp delete",
+        "reason": "Studio Web's host-scope override at the top of this file says `uip codedapp` does not run here; the delete mention is Node-only guidance under that banner."
+      },
+      {
+        "file": "references/public-coded-app.md",
+        "command": "solution pack",
+        "reason": "The pack/publish and upgrade blocks of the public app reference. Studio Web's host-scope note at the top of this file says these commands do not run here and are handed to the user to run on their machine."
+      }
+    ],
     "ceiling": {
       "codedapp": 13,
-      "codedapp deploy": 36,
-      "codedapp init": 2,
-      "codedapp pack": 19,
-      "codedapp publish": 25,
+      "codedapp deploy": 32,
+      "codedapp init": 1,
+      "codedapp pack": 16,
+      "codedapp publish": 24,
       "codedapp pull": 14,
       "codedapp push": 17,
       "function serve": 1,
       "login": 51,
       "login status": 14,
-      "solution pack": 1,
       "tools install": 4,
-      "tools list": 5
+      "tools list": 2
     }
   },
   "uipath-connector-builder": {
-    "allow": [],
+    "allow": [
+      {
+        "file": "SKILL.md",
+        "command": "extension",
+        "reason": "`uip extension` submits a connector to the community catalog through the desktop CLI and `gh`; the guide says to run it from a terminal, not in Studio Web."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "extension init",
+        "reason": "`uip extension` submits a connector to the community catalog through the desktop CLI and `gh`; the guide says to run it from a terminal, not in Studio Web."
+      },
+      {
+        "file": "references/community-submit-guide.md",
+        "command": "extension",
+        "reason": "`uip extension` submits a connector to the community catalog through the desktop CLI and `gh`; the guide says to run it from a terminal, not in Studio Web."
+      },
+      {
+        "file": "references/community-submit-guide.md",
+        "command": "extension init",
+        "reason": "`uip extension` submits a connector to the community catalog through the desktop CLI and `gh`; the guide says to run it from a terminal, not in Studio Web."
+      },
+      {
+        "file": "references/community-submit-guide.md",
+        "command": "extension submit",
+        "reason": "`uip extension` submits a connector to the community catalog through the desktop CLI and `gh`; the guide says to run it from a terminal, not in Studio Web."
+      },
+      {
+        "file": "references/community-submit-guide.md",
+        "command": "extension validate",
+        "reason": "`uip extension` submits a connector to the community catalog through the desktop CLI and `gh`; the guide says to run it from a terminal, not in Studio Web."
+      },
+      {
+        "file": "references/v4-flow.md",
+        "command": "is connectors",
+        "reason": "`uip is connectors versions` is not in the CLI catalog yet; it ships with the v4 publish change, and it is read as the bare `uip is connectors` until the catalog is refreshed."
+      }
+    ],
     "ceiling": {
       "is connectors": 1,
       "is resources run": 1,
       "login": 5,
       "login status": 1
     }
+  },
+  "uipath-extension": {
+    "allow": [
+      {
+        "file": "SKILL.md",
+        "command": "codedagent",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "codedagent new",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "extension",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, so the commands below are not to be run here."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "extension init",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, so the commands below are not to be run here."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "extension run",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "extension submit",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, so the commands below are not to be run here."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "extension upload",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, so the commands below are not to be run here."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "extension validate",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, so the commands below are not to be run here."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "function",
+        "reason": "Studio Web override note at the top of the page: the commands below are not to be run in the browser."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "function new",
+        "reason": "Studio Web override note at the top of the page: the commands below are not to be run in the browser."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "login",
+        "reason": "Studio Web override note at the top of the page: the commands below are not to be run in the browser."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "codedagent init",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "codedagent new",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "codedagent run",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "codedagent setup",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension init",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension run",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension submit",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension upload",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension validate",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      }
+    ],
+    "ceiling": {}
   },
   "uipath-feedback": {
     "allow": [],
@@ -216,7 +482,18 @@
     }
   },
   "uipath-functions": {
-    "allow": [],
+    "allow": [
+      {
+        "file": "references/js/deployment-guide.md",
+        "command": "extension submit",
+        "reason": "The community Maestro node section names `uip extension submit` and `validate` to say which policy copy they check. A community node is submitted through the desktop CLI and `gh`, not from Studio Web."
+      },
+      {
+        "file": "references/js/deployment-guide.md",
+        "command": "extension validate",
+        "reason": "The community Maestro node section names `uip extension submit` and `validate` to say which policy copy they check. A community node is submitted through the desktop CLI and `gh`, not from Studio Web."
+      }
+    ],
     "ceiling": {
       "codedagent new": 1,
       "codedagent push": 1,
@@ -233,6 +510,21 @@
       "solution pack": 2
     }
   },
+  "uipath-genome": {
+    "allow": [],
+    "ceiling": {
+      "codedagent run": 1,
+      "login status": 1,
+      "rpa build": 2,
+      "rpa data-fabric-entities install": 1,
+      "rpa debug start": 1,
+      "rpa pack": 1,
+      "rpa packages inspect": 1,
+      "rpa run": 4,
+      "rpa uia": 2,
+      "rpa validate": 1
+    }
+  },
   "uipath-governance": {
     "allow": [],
     "ceiling": {
@@ -245,8 +537,8 @@
       "gov access-policy get": 12,
       "gov access-policy list": 12,
       "gov access-policy update": 3,
-      "gov aops-policy": 14,
-      "gov aops-policy create": 6,
+      "gov aops-policy": 13,
+      "gov aops-policy create": 5,
       "gov aops-policy delete": 4,
       "gov aops-policy deployed-policy get": 8,
       "gov aops-policy deployed-policy list": 6,
@@ -255,8 +547,8 @@
       "gov aops-policy deployment group delete": 3,
       "gov aops-policy deployment group get": 5,
       "gov aops-policy deployment group list": 4,
-      "gov aops-policy deployment tenant configure": 4,
-      "gov aops-policy deployment tenant get": 10,
+      "gov aops-policy deployment tenant configure": 3,
+      "gov aops-policy deployment tenant get": 9,
       "gov aops-policy deployment tenant list": 6,
       "gov aops-policy deployment tenant remove": 3,
       "gov aops-policy deployment user configure": 3,
@@ -268,32 +560,35 @@
       "gov aops-policy list": 10,
       "gov aops-policy product get": 3,
       "gov aops-policy product list": 9,
-      "gov aops-policy template get": 9,
+      "gov aops-policy template get": 7,
       "gov aops-policy template list": 9,
       "gov aops-policy update": 4,
       "gov compliance-packs": 2,
-      "gov compliance-packs catalog get": 5,
-      "gov compliance-packs catalog list": 3,
+      "gov compliance-packs catalog get": 8,
+      "gov compliance-packs catalog list": 2,
       "gov compliance-packs state coverage": 6,
       "gov compliance-packs state disable": 2,
+      "gov compliance-packs state disable-all": 2,
       "gov compliance-packs state enable": 5,
-      "gov compliance-packs state get": 7,
+      "gov compliance-packs state get": 6,
       "gov compliance-packs state list": 3,
-      "gov compliance-packs state restore": 2,
+      "gov compliance-packs state settings": 4,
       "login": 50,
-      "login status": 20,
-      "login tenant list": 5,
-      "login tenant set": 3
+      "login status": 50,
+      "login tenant list": 3,
+      "login tenant set": 4
     }
   },
   "uipath-human-in-the-loop": {
     "allow": [],
     "ceiling": {
       "agent": 1,
+      "api": 6,
       "codedapp pack": 1,
       "login": 4,
-      "maestro flow hitl": 4,
-      "traces": 1
+      "login status": 1,
+      "traces decisions": 1,
+      "update": 1
     }
   },
   "uipath-insights": {
@@ -306,50 +601,20 @@
       "login tenant set": 2
     }
   },
-  "uipath-knowledge-bundles": {
-    "allow": [],
-    "ceiling": {
-      "login": 2,
-      "or kb": 4,
-      "or kb archive": 1,
-      "or kb build": 1,
-      "or kb change-proposal": 2,
-      "or kb change-proposal add-comment": 1,
-      "or kb change-proposal close": 1,
-      "or kb change-proposal create": 2,
-      "or kb change-proposal diff": 1,
-      "or kb change-proposal get": 1,
-      "or kb change-proposal list": 1,
-      "or kb change-proposal list-comments": 1,
-      "or kb change-proposal merge": 2,
-      "or kb change-proposal resolve-thread": 2,
-      "or kb change-proposal update": 1,
-      "or kb create": 2,
-      "or kb delete": 1,
-      "or kb download": 4,
-      "or kb file": 1,
-      "or kb get": 1,
-      "or kb history": 2,
-      "or kb list": 1,
-      "or kb publish": 1,
-      "or kb share": 1,
-      "or kb status": 2,
-      "or kb sync": 2,
-      "or kb update": 1,
-      "or kb versions": 2
-    }
-  },
   "uipath-maestro-bpmn": {
-    "allow": [],
+    "allow": [
+      {
+        "file": "references/evaluate.md",
+        "command": "maestro bpmn eval",
+        "reason": "Studio Web override note at the top of the page: eval does not run in the browser, so the commands below are not to be run here."
+      }
+    ],
     "ceiling": {
       "login": 3,
-      "login status": 3,
-      "maestro bpmn": 42,
-      "maestro bpmn eval": 19,
-      "maestro bpmn eval list": 1,
-      "maestro bpmn pack": 5,
-      "rules describe": 1,
-      "solution pack": 1
+      "login status": 1,
+      "maestro bpmn": 37,
+      "maestro bpmn pack": 1,
+      "solution pack": 2
     }
   },
   "uipath-maestro-case": {
@@ -358,25 +623,12 @@
         "file": "SKILL.md",
         "command": "login",
         "reason": "Studio Web override note: the host is authenticated and there is no `uip login` here."
-      },
-      {
-        "file": "references/connector-integration.md",
-        "command": "login",
-        "reason": "Studio Web override note: the host is already signed in; there is no `uip login` to run."
-      },
-      {
-        "file": "references/registry-discovery.md",
-        "command": "login",
-        "reason": "Studio Web override note: the host is authenticated and there is no `uip login` here."
       }
     ],
     "ceiling": {
-      "codedagent": 3,
-      "codedagent init": 1,
-      "login": 13,
-      "maestro case": 32,
-      "rules debug": 1,
-      "solution pack": 11
+      "login": 1,
+      "login status": 1,
+      "solution pack": 1
     }
   },
   "uipath-maestro-flow": {
@@ -400,8 +652,10 @@
     "ceiling": {
       "login": 1,
       "maestro": 1,
-      "maestro flow": 25,
+      "maestro flow": 20,
       "maestro flow eval": 16,
+      "maestro flow eval sets download": 1,
+      "maestro flow eval sets upload": 2,
       "maestro flow nodes": 1,
       "solution pack": 2
     }
@@ -409,14 +663,79 @@
   "uipath-mcp-servers": {
     "allow": [],
     "ceiling": {
+      "agenthub mcp": 1,
       "login": 1,
       "mcp serve": 2
     }
   },
+  "uipath-ontology": {
+    "allow": [
+      {
+        "file": "SKILL.md",
+        "command": "df",
+        "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "login",
+        "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "login status",
+        "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "ont",
+        "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "ont files",
+        "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "solution pack",
+        "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
+      },
+      {
+        "file": "references/artifacts-guide.md",
+        "command": "login",
+        "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
+      },
+      {
+        "file": "references/entity-guide.md",
+        "command": "df",
+        "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
+      },
+      {
+        "file": "references/entity-guide.md",
+        "command": "df choice-set-values",
+        "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
+      },
+      {
+        "file": "references/entity-guide.md",
+        "command": "login",
+        "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
+      },
+      {
+        "file": "references/errors-guide.md",
+        "command": "login",
+        "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
+      },
+      {
+        "file": "references/relationships-guide.md",
+        "command": "df entities",
+        "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
+      }
+    ],
+    "ceiling": {}
+  },
   "uipath-planner": {
     "allow": [],
     "ceiling": {
-      "agent": 1,
       "codedapp deploy": 1,
       "codedapp init": 1,
       "codedapp pack": 1,
@@ -425,10 +744,9 @@
       "function init": 1,
       "function new": 1,
       "login": 15,
-      "login status": 5,
+      "login status": 3,
       "or processes": 1,
       "or queues": 1,
-      "rules debug": 1,
       "solution pack": 1
     }
   },
@@ -473,9 +791,80 @@
         "file": "references/llmgateway/custom-connector/connections-guide.md",
         "command": "login refresh",
         "reason": "The Studio Web override (host-availability-extra) tells the agent to skip every `uip login` and `uip update` command: the host signs the user in and its CLI is the one available. The canonical terminal steps keep them, and Studio Web runs every other step with `uip` (steps 6 and 7 through the Connector Builder and `uip is resources run create`)."
+      },
+      {
+        "file": "references/licensing/folder-outcome-billing.md",
+        "command": "login",
+        "reason": "The Studio Web override (host-availability-extra) tells the agent to skip every `uip login` command in this file: the host signs the user in. The canonical terminal prerequisites keep them, and Studio Web runs the `uip platform` and `uip or` commands as written."
+      },
+      {
+        "file": "references/licensing/folder-outcome-billing.md",
+        "command": "login status",
+        "reason": "The Studio Web override (host-availability-extra) tells the agent to skip every `uip login` command in this file: the host signs the user in. The canonical terminal prerequisites keep them, and Studio Web runs the `uip platform` and `uip or` commands as written."
+      },
+      {
+        "file": "references/licensing/folder-outcome-billing.md",
+        "command": "login tenant list",
+        "reason": "The Studio Web override (host-availability-extra) tells the agent to skip every `uip login` command in this file: the host signs the user in. The canonical terminal prerequisites keep them, and Studio Web runs the `uip platform` and `uip or` commands as written."
+      },
+      {
+        "file": "references/licensing/folder-outcome-billing.md",
+        "command": "login tenant set",
+        "reason": "The Studio Web override (host-availability-extra) tells the agent to skip every `uip login` command in this file: the host signs the user in. The canonical terminal prerequisites keep them, and Studio Web runs the `uip platform` and `uip or` commands as written."
+      },
+      {
+        "file": "references/licensing/user-usage-topups.md",
+        "command": "login",
+        "reason": "The Studio Web override (host-availability-extra) tells the agent to skip every `uip login` command in this file: the host signs the user in. The canonical terminal prerequisites and error rows keep them, and Studio Web runs the `uip platform` commands as written."
+      },
+      {
+        "file": "references/licensing/user-usage-topups.md",
+        "command": "login status",
+        "reason": "The Studio Web override (host-availability-extra) tells the agent to skip every `uip login` command in this file: the host signs the user in. The canonical terminal prerequisites and error rows keep them, and Studio Web runs the `uip platform` commands as written."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "traces decisions",
+        "reason": "Capability index row pointing at references/traces/decisions.md. The Studio Web override (host-availability-extra) in references/traces/decisions.md tells the agent the browser CLI does not run `uip traces decisions` and to send the user to the terminal CLI."
+      },
+      {
+        "file": "references/traces/decisions.md",
+        "command": "traces decisions",
+        "reason": "The Studio Web override (host-availability-extra) in references/traces/decisions.md tells the agent the browser CLI does not run `uip traces decisions` and to send the user to the terminal CLI. The canonical terminal steps keep the commands."
+      },
+      {
+        "file": "references/traces/decisions.md",
+        "command": "traces decisions create",
+        "reason": "The Studio Web override (host-availability-extra) in references/traces/decisions.md tells the agent the browser CLI does not run `uip traces decisions` and to send the user to the terminal CLI. The canonical terminal steps keep the commands."
+      },
+      {
+        "file": "references/traces/decisions.md",
+        "command": "traces decisions get",
+        "reason": "The Studio Web override (host-availability-extra) in references/traces/decisions.md tells the agent the browser CLI does not run `uip traces decisions` and to send the user to the terminal CLI. The canonical terminal steps keep the commands."
+      },
+      {
+        "file": "references/traces/decisions.md",
+        "command": "traces decisions list",
+        "reason": "The Studio Web override (host-availability-extra) in references/traces/decisions.md tells the agent the browser CLI does not run `uip traces decisions` and to send the user to the terminal CLI. The canonical terminal steps keep the commands."
+      },
+      {
+        "file": "references/uip-commands.md",
+        "command": "traces decisions create",
+        "reason": "Command reference table row. The Studio Web override (host-availability-extra) in references/traces/decisions.md tells the agent the browser CLI does not run `uip traces decisions` and to send the user to the terminal CLI."
+      },
+      {
+        "file": "references/uip-commands.md",
+        "command": "traces decisions get",
+        "reason": "Command reference table row. The Studio Web override (host-availability-extra) in references/traces/decisions.md tells the agent the browser CLI does not run `uip traces decisions` and to send the user to the terminal CLI."
+      },
+      {
+        "file": "references/uip-commands.md",
+        "command": "traces decisions list",
+        "reason": "Command reference table row. The Studio Web override (host-availability-extra) in references/traces/decisions.md tells the agent the browser CLI does not run `uip traces decisions` and to send the user to the terminal CLI."
       }
     ],
     "ceiling": {
+      "api": 12,
       "codedagent": 1,
       "context-grounding": 11,
       "df entities": 1,
@@ -483,11 +872,12 @@
       "eval run": 1,
       "gov aops-policy deployed-policy": 1,
       "llm-configuration": 1,
-      "login": 30,
-      "login status": 18,
+      "login": 32,
+      "login refresh": 2,
+      "login status": 20,
       "login tenant list": 3,
       "login tenant set": 10,
-      "login which": 3,
+      "login which": 2,
       "logout": 1,
       "mcp serve": 2,
       "or": 1,
@@ -497,14 +887,14 @@
       "skills install": 1,
       "solution pack": 5,
       "tools": 2,
-      "tools install": 3,
       "traces feedback": 1,
       "traces feedback create": 3,
       "traces feedback delete": 2,
       "traces feedback get": 2,
       "traces feedback list": 2,
       "traces feedback list detailed": 3,
-      "traces feedback update": 5
+      "traces feedback update": 5,
+      "update": 1
     }
   },
   "uipath-process-mining": {
@@ -533,13 +923,19 @@
     }
   },
   "uipath-rpa": {
-    "allow": [],
+    "allow": [
+      {
+        "file": "references/remote-session-guide.md",
+        "command": "rpa remote configure",
+        "reason": "The Studio Web build of this file opens with a host-scope note that remote sessions do not exist in Studio Web and no command in it may run there; remote-target setup and Live Authoring's Remote View run only through the local uip CLI and desktop UiPath Studio."
+      }
+    ],
     "ceiling": {
       "login": 17,
       "login status": 1,
       "login which": 1,
       "or packages": 1,
-      "rpa": 23,
+      "rpa": 14,
       "rpa activities find": 27,
       "rpa activities get-default-xaml": 88,
       "rpa analyze": 3,
@@ -568,9 +964,9 @@
       "rpa packages inspect": 16,
       "rpa packages install": 18,
       "rpa packages versions": 5,
+      "rpa project": 9,
       "rpa publish": 4,
       "rpa remote": 3,
-      "rpa remote configure": 2,
       "rpa remote download-file": 1,
       "rpa remote exec": 6,
       "rpa remote start": 2,
@@ -589,7 +985,7 @@
       "rpa tm connect": 3,
       "rpa tm set-default-project": 2,
       "rpa tm status": 2,
-      "rpa uia": 14,
+      "rpa uia": 13,
       "rpa validate": 32,
       "rpa workflow-examples get": 2,
       "rpa workflow-examples list": 2,
@@ -608,9 +1004,7 @@
   "uipath-rules": {
     "allow": [],
     "ceiling": {
-      "login tenant set": 1,
-      "rules debug": 2,
-      "rules describe": 1
+      "login tenant set": 1
     }
   },
   "uipath-solution": {
@@ -619,15 +1013,64 @@
         "file": "references/develop-solution.md",
         "command": "login tenant set",
         "reason": "Prose: explains that switching tenants does not change which Studio Web solution an upload overwrites, not an instruction to run it."
+      },
+      {
+        "file": "references/pack-and-deploy.md",
+        "command": "config",
+        "reason": "The GitHub Actions example and its freeze note describe a CI runner with the npm-installed CLI, not the Studio Web host, so the text is right as is for a Studio Web user who sets up CI."
+      },
+      {
+        "file": "references/pack-and-deploy.md",
+        "command": "config freeze",
+        "reason": "The GitHub Actions example and its freeze note describe a CI runner with the npm-installed CLI, not the Studio Web host, so the text is right as is for a Studio Web user who sets up CI."
+      },
+      {
+        "file": "references/pack-and-deploy.md",
+        "command": "tools install",
+        "reason": "The GitHub Actions example and its freeze note describe a CI runner with the npm-installed CLI, not the Studio Web host, so the text is right as is for a Studio Web user who sets up CI."
+      },
+      {
+        "file": "references/pack-and-deploy.md",
+        "command": "tools list",
+        "reason": "The GitHub Actions example and its freeze note describe a CI runner with the npm-installed CLI, not the Studio Web host, so the text is right as is for a Studio Web user who sets up CI."
+      },
+      {
+        "file": "references/pack-and-deploy.md",
+        "command": "update",
+        "reason": "The GitHub Actions example and its freeze note describe a CI runner with the npm-installed CLI, not the Studio Web host, so the text is right as is for a Studio Web user who sets up CI."
+      },
+      {
+        "file": "references/pack-build-guide.md",
+        "command": "solution pack",
+        "reason": "Node-CLI-only reference: documents what `solution pack` does inside its build (feeds, analyzer, coded-app build, package ids). Studio Web publishes the solution itself and never runs it."
+      },
+      {
+        "file": "references/pack-build-guide.md",
+        "command": "solution cleanup",
+        "reason": "Node-CLI-only reference: `solution cleanup` edits project sources on a local checkout; Studio Web does not run it."
+      },
+      {
+        "file": "references/pack-build-guide.md",
+        "command": "codedapp init",
+        "reason": "Prose: names where `config.bundlePath` points for an app `codedapp init` scaffolded, not an instruction to run it."
+      },
+      {
+        "file": "references/develop-solution.md",
+        "command": "tools install",
+        "reason": "Node-CLI-only note: `Data.ResourcesPending` comes from `projects add` / `import`, which Studio Web does not use; the tool install it names applies to the Node CLI."
+      },
+      {
+        "file": "references/develop-solution.md",
+        "command": "rpa debug start",
+        "reason": "Lists each project type's Node CLI debug command and where each one runs; the point is that debugging is not deploying."
       }
     ],
     "ceiling": {
       "codedagent init": 1,
       "codedapp": 1,
-      "codedapp deploy": 1,
-      "codedapp init": 4,
-      "codedapp pack": 3,
-      "codedapp publish": 3,
+      "codedapp init": 2,
+      "codedapp pack": 2,
+      "codedapp publish": 2,
       "codedapp push": 1,
       "function init": 1,
       "login": 6,
@@ -637,9 +1080,8 @@
       "rpa build": 2,
       "rpa pack": 1,
       "rpa publish": 2,
-      "solution pack": 8,
-      "solution restore": 2,
-      "tools install": 1
+      "solution pack": 7,
+      "solution restore": 2
     }
   },
   "uipath-tasks": {
@@ -705,6 +1147,11 @@
         "file": "references/products/integration-service/overview.md",
         "command": "is triggers",
         "reason": "Command-summary table row: `list|get`-style alternatives, not a runnable path."
+      },
+      {
+        "file": "references/products/coded-apps/overview.md",
+        "command": "codedapp delete",
+        "reason": "Command-summary list of the Node CLI's `codedapp` verbs, describing what each does; not an instruction to delete anything."
       }
     ],
     "ceiling": {

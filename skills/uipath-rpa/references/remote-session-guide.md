@@ -20,7 +20,7 @@ The mode is set on `remote configure` with `--live-authoring` or `--remote-run-o
 | Connection | Persistent — one long-lived remote session job on the robot | None |
 | Debug / run with `--remote` | Executes on the remote machine, over the session | Each run/debug session is an Orchestrator job of its own |
 | `remote exec`, `remote upload-file`, `remote download-file` | Served by the session — return in seconds | Use Live Authoring |
-| Remote UI Automation (the `uip rpa uia` group in remote mode — syntax in the UIA docs), remote screen streaming | Available | Not available |
+| Remote UI Automation (the `uip rpa uia` group in remote mode — syntax in the UIA docs) | Available | Not available |
 | `remote start` / `remote stop` | Open / close the session | Not applicable — `remote start` fails |
 | Default | — | Yes, for a target that never had a mode stored |
 
@@ -38,7 +38,7 @@ The two flags are mutually exclusive. Passing neither keeps the stored mode. Swi
 2. Live Authoring is unavailable on attended robots.
 3. Live Authoring is unavailable on robots that can run only background jobs.
 
-When the intended target is one of these, tell the user Live Authoring is not supported on it and ask for a different target (Rule 3).
+For a Serverless or attended robot, tell the user Live Authoring is not supported on it and ask for a different target (Rule 3). A background-only robot becomes a target once prepared — ask the user whether to prepare it (Rule 11).
 
 ## Critical Rules
 
@@ -51,7 +51,8 @@ When the intended target is one of these, tell the user Live Authoring is not su
 7. **The remote filesystem is not directly accessible — transfer first.** To read a remote file, `download-file` it and read the local copy. To use a local file on the remote machine, `upload-file` it first and reference the remote path. Always use absolute remote paths.
 8. **`exec` verdict = the trailing JSON envelope.** The command's stdout and stderr stream to local stdout ahead of the envelope; read the command output from the streamed lines and the verdict from `Result` / `Message` only (§ Execute a Shell Command on the Remote).
 9. **Use `--output json`** on every command whose output is parsed, and **pass `--project-dir "<PROJECT_DIR>"` on every `uip rpa remote` command.** The target is stored per project; without the flag the current directory is used, and outside a project folder every command fails with `Not a UiPath project at '<DIR>': project.json is missing.`
-10. **Run/debug verdict = outer `Result` / inner `HasErrors`** — same as local runs, never log-entry levels (SKILL.md Common Rule 8a).
+10. **Judge a `--remote` run/debug verdict exactly like a local one — by `Data`'s backend shape (SKILL.md Common Rule 8a, [debugging.md § Output Format](debugging.md#output-format)), never by the outer `Result`, never by log-entry levels.** For the same failure the outer `Result` differs between backends: a faulted remote Helm `debug start` returns `Result: "Success"` with `hasErrors: false`.
+11. **No usable target → ask the user whether to prepare an unattended robot in Orchestrator. Never prepare one unasked.** User agrees → § Prepare a Remote Target in Orchestrator. User declines → ask for another folder or target, or stop.
 
 ## Session Lifecycle
 
@@ -70,7 +71,7 @@ When the intended target is one of these, tell the user Live Authoring is not su
      ```
 
    - Remote Run Only → nothing to start; proceed to § Debug / Run a Workflow on the Remote.
-3. **Not configured, or different** → `remote configure` (§ Configure a Remote Target). In Live Authoring, `configure` also opens the session — no separate `start` needed.
+3. **Not configured, or different** → `remote configure` (§ Configure a Remote Target). In Live Authoring, `configure` also opens the session — no separate `start` needed. No usable robot or host in the folder → ask the user whether to prepare a target (Rule 11).
 4. **Work** — debug/run with `--remote`; in Live Authoring also `exec`, `upload-file`, `download-file`, and remote UI Automation.
 5. **Finish (Live Authoring)** — close the session (Rule 5):
 
@@ -114,6 +115,33 @@ When the intended target is one of these, tell the user Live Authoring is not su
 | `folder`, `machine` | Resolved folder path and machine name |
 | `robot` | Resolved robot name — may differ from the account name passed to `--robot`. `null` means `--robot` was omitted: reconfigure with it (Rule 2) |
 | `runtime` | Pinned host as `<HOST> - <HOST>\<ACCOUNT>`; `null` when `--runtime` was omitted and Orchestrator picks the connected session |
+
+## Prepare a Remote Target in Orchestrator
+
+Prepare a target only when the user asks for it or agrees when asked (Rule 11). Ask when § Discovering Option Values finds no usable robot or host, or when the intended robot shows `hasCredentials: false`. The target is an unattended robot: a robot account on a dedicated machine (VM or server) whose Robot connects to Orchestrator as unattended (machine key or client credentials). Attended robots are not supported (§ Live Authoring Known Limitations).
+
+### Rules for Preparing a Target
+
+1. **Run every Orchestrator check and change through the `uipath-platform` skill** — it owns the commands for folders, users, robots, machines, and licenses. Skill unavailable → walk the user through the same changes in the Orchestrator web UI.
+2. **Check each item before changing it.** Change only items that fail.
+3. **Confirm each change with the user before making it** — every change alters shared tenant configuration. No free unattended license in the tenant → stop and tell the user; never take a license from another machine.
+4. **Never ask the user for a password.** The user or an administrator enters the Windows credentials in the Orchestrator web UI.
+5. **Shared folder only (e.g. `Shared`)** — never prepare a target only in a Personal Workspace.
+6. **Robot 26.10.0 or later** — the floor for every remote target (§ Discovering Option Values, step 3). Older → ask the user to upgrade the Robot; stop until done.
+7. **Steps on the machine belong to the user** — installing or upgrading the Robot, connecting it to Orchestrator as unattended. Tell the user what to do and wait for confirmation.
+
+### Unattended Robot Checklist
+
+1. **Robot account assigned directly to the shared folder**, with a role that can run jobs. No robot account → ask the user whether to create one; robot accounts are created in Identity (the `uipath-admin` skill), then assigned to the folder (`uipath-platform`).
+2. **Foreground automation enabled** — the robot's unattended setup holds the real Windows credentials of the account it runs as, so the Robot can start a Windows session or join an existing one; the remote session runs in it. Without them the robot is background-only: `hasCredentials: false` in `remote targets`, and the session fails with `Foreground process requires you to have an unattended robot with credentials defined`. Credentials come from the user or an administrator (item 4 of § Rules for Preparing a Target).
+3. **Machine in the same folder with an unattended license** — the machine or machine template is assigned to the folder and has at least one unattended runtime.
+4. **Robot 26.10.0+ connected as unattended** — its host shows `Available` in `remote targets`.
+
+### Verify the Prepared Target
+
+1. Re-run `remote targets` for the folder (§ Discovering Option Values, step 2): the robot shows `enabled: true` and `hasCredentials: true`; the machine has an `Available` host.
+2. Item still failing → re-check it against § Unattended Robot Checklist. Same item failing after two re-checks → stop and report what is missing.
+3. Continue with § Configure a Remote Target and § Validate After Configuring.
 
 ## Configure a Remote Target
 
@@ -188,7 +216,7 @@ Look up each value the user has not named with these read-only commands, in orde
 
    | Field | Use |
    |---|---|
-   | `robots[].name` | `--robot` value. Offer only robots with `enabled: true` and `hasCredentials: true` — a disabled or credential-less robot passes `configure` and fails at session start |
+   | `robots[].name` | `--robot` value. Offer only robots with `enabled: true` and `hasCredentials: true` — a disabled or credential-less robot passes `configure` and fails at session start. `hasCredentials: false` = background-only robot: ask the user whether to fix it (Rule 11) |
    | `targets[].machine` | `--machine` value. One row per host, so a machine with several hosts appears in several rows |
    | `targets[].host` | `--runtime` value, passed as-is |
    | `targets[].status` | `Available` — usable host; `configure` takes only an `Available` host as `--runtime`. `Serverless` — serverless machine: Remote Run Only (§ Live Authoring Known Limitations), `--runtime` does not apply. `Busy`, `Disconnected`, `Unresponsive`, `NoSession`, `Unknown` — not usable now; `Disconnected` means that host's robot service is not connected to Orchestrator |
@@ -197,7 +225,9 @@ Look up each value the user has not named with these read-only commands, in orde
 
    When the user already named the robot or machine, narrow the listing: `--robot "<ROBOT_NAME>"` lists only the machines that robot can use and the hosts that serve it — the same check `configure --robot` runs; `--machine "<MACHINE_NAME>"` lists only that machine's hosts.
 
-Then apply Rule 3: present the candidates and ask the user which to use. Offer only machines with at least one `Available` host — `configure` rejects a machine with no connected host; for Remote Run Only, `Serverless` machines are usable too. Empty `robots`, or no usable row in `targets`, means the folder has no usable robot or host; ask the user for another folder. On `not authenticated` / `401` / `403`, sign in per Rule 6 and retry.
+3. **Robot version of each candidate host** — every remote target, in both modes, needs Robot 26.10.0 or later on the host, also when the user named the target. `remote targets` does not report the version: read it from the host's session in Orchestrator through the `uipath-platform` skill, or ask the user to check it in the Orchestrator web UI when that skill is unavailable. Older → the host is not usable: ask the user to upgrade the Robot on it, or pick another host.
+
+Then apply Rule 3: present the candidates and ask the user which to use. Offer only machines with at least one `Available` host on Robot 26.10.0 or later (step 3) — `configure` rejects a machine with no connected host; for Remote Run Only, `Serverless` machines are usable too. Empty `robots`, or no usable row in `targets`, means the folder has no usable robot or host; ask the user whether to prepare a target in that folder or use another folder (Rule 11). On `not authenticated` / `401` / `403`, sign in per Rule 6 and retry.
 
 ### Configure Errors
 
@@ -209,7 +239,7 @@ Then apply Rule 3: present the candidates and ask the user which to use. Offer o
 | `Robot/user '<ROBOT_NAME>' not found in folder '<FOLDER_PATH>'.` | Re-list the robots in that folder (§ Discovering Option Values, step 2) |
 | `Connected runtime '<RUNTIME_NAME>' not found for machine '<MACHINE_NAME>'. Available runtimes: …` | Pick from the listed runtimes. An empty list means no host of that machine is connected — handle as the "no available unattended session" row |
 | `--live-authoring and --remote-run-only are the two modes of one connection; pass at most one.` | Pass exactly one mode flag |
-| `Could not start remote debug session. Foreground process requires you to have an unattended robot with credentials defined` — from `configure` in Live Authoring, or from later operations in Remote Run Only | `--robot` was omitted — reconfigure with it (Rule 2) |
+| `Could not start remote debug session. Foreground process requires you to have an unattended robot with credentials defined` — from `configure` in Live Authoring, or from later operations in Remote Run Only | `--robot` omitted → reconfigure with it (Rule 2). `--robot` passed → the robot has no credentials (background-only): ask the user whether to fix it (Rule 11) — § Unattended Robot Checklist item 2 |
 | Later operations fail: `Remote debugging is not configured for an unattended robot…` | No target is stored — run `configure` |
 | Any `remote` command: `…HelmProjectLoadException: "Not a UiPath project at '<DIR>': project.json is missing…"` | `--project-dir` is missing or wrong — pass the folder containing `project.json` (Rule 9) |
 
@@ -224,6 +254,19 @@ Then apply Rule 3: present the candidates and ask the user which to use. Offer o
 
    `Result: Success` proves the session executes commands; the streamed host name must match the pinned `--runtime` when one was set. The call returns in a few seconds when the session is open; 20+ seconds means the command had to start a new session job.
 3. **Remote Run Only** — the first `--remote` run (§ Debug / Run a Workflow on the Remote) is the end-to-end check.
+
+## Live Authoring in UiPath Studio
+
+When `uip rpa remote configure` runs in Live Authoring from the UiPath Studio integrated terminal, UiPath Studio also connects to the remote session:
+
+- **Remote View panel** — streams the remote machine's screen for the whole session; the user sees it and can interact with it.
+- **Studio status bar** — shows the remote machine Studio is connected to.
+
+### Troubleshoot
+
+- **Remote View does not load:**
+  1. Check the remote session job in Orchestrator — through the `uipath-platform` skill, or ask the user to check it in the Orchestrator web UI when that skill is unavailable — and confirm the remote-control tunnel is on for the job.
+  2. Tunnel off → the Robot on the remote machine may be missing the `Live streaming and remote control` component. Ask the user to check that the component is installed and to add it to the Robot installation when missing — steps on the machine belong to the user (§ Rules for Preparing a Target, rule 7).
 
 ## Debug / Run a Workflow on the Remote
 
@@ -247,7 +290,7 @@ uip rpa execution cancel --output json
 - **Live Authoring** — run/debug travel over the open session. After a `stop`, run `remote start` before the next `--remote` run.
 - **Remote Run Only** — every `--remote` run or debug session is an Orchestrator job of its own; nothing to start or stop.
 - The debug loop is unchanged from local debugging — breakpoints by `activityIdRef`, `DebugState` branching (`Paused` / `Suspended` / `Completed` / `Running`), locals in `DebugDetails`. Full loop: [debugging.md](debugging.md).
-- Works with both Studio and Helm backends.
+- Works with both Studio and Helm backends. Read the verdict by backend shape (Rule 10).
 - `--profiling-mode stream` is ignored when running remote; end-of-run profiling delivery still applies.
 - To read files the run produced on the robot (logs, screenshots, reports), download them (§ Transfer Files).
 
@@ -346,6 +389,9 @@ uip rpa remote upload-file \
 - **Omitting `--robot` on `configure`** — `configure` fails in Live Authoring, or succeeds in Remote Run Only and every later operation fails; the broken target is stored either way (Rule 2).
 - **Guessing folder/machine/robot/runtime names** — look them up from Orchestrator and ask the user (Rule 3).
 - **Configuring a machine whose host is not connected** — `configure` rejects it; pick a machine with a connected, responsive host.
+- **Preparing a target without asking the user** — when no usable target exists, ask whether to prepare one; never start on your own (Rule 11).
+- **Preparing a target only in a Personal Workspace** — remote sessions need the robot and machine in a shared folder (§ Rules for Preparing a Target).
+- **Configuring a robot with `hasCredentials: false`** — it runs only background processes and the session fails; ask the user whether to enable foreground automation first (Rule 11).
 - **Omitting `--runtime` on a multi-host machine when the application exists on only one host** — the session may open on a host without it (§ When to Pass `--runtime`).
 - **Setting `--runtime` for a serverless machine** — the flag is ignored there; it only pins a session on a classic machine.
 - **Wrapping `configure --live-authoring` in a short timeout** — it blocks until the session job runs, tens of seconds.

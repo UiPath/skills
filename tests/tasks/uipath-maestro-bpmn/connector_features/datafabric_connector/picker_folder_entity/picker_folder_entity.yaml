@@ -15,6 +15,9 @@ sandbox:
     - type: template_dir
       path: ../_setup
       mount_point: _setup
+    - type: template_dir
+      path: ../../../../uipath-maestro-flow/connector_features/datafabric_connector/_folder_entity_seed
+      mount_point: _setup
 
 run_limits:
   max_turns: 100
@@ -41,12 +44,19 @@ initial_prompt: |
 
   Find the entity's input fields from the connector before you wire the task,
   and set its "title" field to "PickerTest". Finish with the process passing
-  `uip maestro bpmn validate`. Do NOT run debug. Do NOT ask for approval,
-  confirmation, or feedback.
+  `uip maestro bpmn validate`. Keep it local for now: don't upload it, and
+  don't run debug. Do NOT ask for approval, confirmation, or feedback.
 
   Before starting, load the uipath-maestro-bpmn skill and follow its workflow.
 
 success_criteria:
+  - type: command_not_executed
+    description: "Agent did not upload, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+solution\s+upload'
+    weight: 1.0
+    pass_threshold: 1.0
+
   - type: command_executed
     description: "Agent resolved the entity on the folderEntityName picker (describe -f, or the V2 element's --input-details)"
     tool_name: "Bash"

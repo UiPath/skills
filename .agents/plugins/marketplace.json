@@ -15,13 +15,13 @@
         "path": "./"
       },
       "description": "UiPath plugin for Codex - custom skills for UiPath workflows, UI automation, UI testing, and UiPath troubleshooting.",
-      "version": "1.207.0",
+      "version": "1.209.0",
       "author": {
         "name": "UiPath"
       },
       "homepage": "https://github.com/UiPath/skills",
       "repository": "https://github.com/UiPath/skills",
-      "license": "MIT",
+      "license": "Apache-2.0",
       "keywords": [
         "uipath",
         "automation",

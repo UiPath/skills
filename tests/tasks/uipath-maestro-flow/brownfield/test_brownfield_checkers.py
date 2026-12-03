@@ -89,6 +89,61 @@ def test_unedited_fixture_is_preserved(project: Path) -> None:
         assert intent(project, which) == 1
 
 
+# What the compiler adds for a managed HTTP step that names no connection.
+HTTP_BINDINGS = [
+    {
+        "id": "b-http-connection",
+        "name": "uipath-uipath-http connection",
+        "type": "string",
+        "resource": "connection",
+        "resourceKey": "",
+        "default": "ImplicitConnection",
+        "propertyAttribute": "ConnectionId",
+    },
+    {
+        "id": "b-http-folder",
+        "name": "FolderKey",
+        "type": "string",
+        "resource": "connection",
+        "resourceKey": "",
+        "propertyAttribute": "FolderKey",
+    },
+]
+ALLOW_HTTP_BINDINGS = ("--added-binding", "uipath-uipath-http connection", "--added-binding", "FolderKey")
+
+
+def add_bindings(*bindings: dict):
+    return lambda flow: flow.setdefault("bindings", []).extend(copy.deepcopy(list(bindings)))
+
+
+def test_added_binding_fails_unless_the_task_allows_it(project: Path, capsys) -> None:
+    mutate(project, add_bindings(*HTTP_BINDINGS))
+
+    assert graph(project) == 1
+    out = capsys.readouterr().out
+    assert "binding added: 'uipath-uipath-http connection'" in out and "binding added: 'FolderKey'" in out
+    assert graph(project, *ALLOW_HTTP_BINDINGS) == 0
+
+
+def test_allowing_one_binding_does_not_allow_another(project: Path, capsys) -> None:
+    mutate(project, add_bindings(*HTTP_BINDINGS, {"id": "b-other", "name": "slackConnection", "resource": "connection"}))
+
+    assert graph(project, *ALLOW_HTTP_BINDINGS) == 1
+    assert capsys.readouterr().out.strip() == "FAIL: binding added: 'slackConnection'"
+    assert graph(project, "--added-binding", "FolderKey") == 1
+
+
+def test_allowed_binding_does_not_excuse_a_changed_original(project: Path, capsys) -> None:
+    def change(flow: dict) -> None:
+        original = next(b for b in flow["bindings"] if b["name"] == "FolderKey")
+        original["resourceKey"] = "changed"
+
+    mutate(project, change)
+
+    assert graph(project, *ALLOW_HTTP_BINDINGS) == 1
+    assert capsys.readouterr().out.strip() == "FAIL: binding removed or altered: 'FolderKey'"
+
+
 def test_credit_cap_edit_passes_only_with_its_allowance(project: Path) -> None:
     mutate(project, insert_cap)
     assert intent(project, "credit-cap") == 0
@@ -730,6 +785,19 @@ def test_added_node_right_of_its_successor_on_another_row_fails(tmp_path: Path) 
     assert layout_of(tmp_path, original, final) == 1
 
 
+@pytest.mark.parametrize("r_x, expected", [pytest.param(672, 0, id="pushed-clear-of-the-added-node"), pytest.param(1200, 1, id="pushed-further")])
+def test_added_node_pushes_the_original_node_it_points_to(tmp_path: Path, r_x: int, expected: int) -> None:
+    original = row_flow({"a": (0, 0), "r": (384, 160)}, [("a", "r")])
+    final = row_flow({"a": (0, 0), "n": (480, -16), "r": (r_x, 160)}, [("a", "r"), ("a", "n"), ("n", "r")])
+    assert layout_of(tmp_path, original, final) == expected
+
+
+def test_original_node_moved_by_an_edge_from_a_kept_node_fails(tmp_path: Path) -> None:
+    original = row_flow({"a": (0, 0), "b": (192, 0), "r": (384, 160)}, [("a", "b")])
+    final = row_flow({"a": (0, 0), "b": (192, 0), "r": (576, 160)}, [("a", "b"), ("b", "r")])
+    assert layout_of(tmp_path, original, final) == 1
+
+
 def test_node_left_of_the_insertion_gets_no_room_from_it(tmp_path: Path) -> None:
     original = row_flow({"a": (0, 0), "p": (500, 0), "o": (200, 100)}, [("a", "p")])
     final = row_flow({"a": (0, 0), "p": (500, 0), "n": (692, 0), "o": (900, 100)}, [("a", "p"), ("p", "n")])
@@ -771,3 +839,66 @@ def test_sticky_note_moves_only_with_the_node_it_covers(tmp_path: Path, note_x: 
     # placeAddedNodes' own output on UiPath/builder-sdk#1501 8a0fedc2: the loop grows, z moves 192 and its note with it.
     final = flow({"classify": at(144), "dedupe": at(336), "record": at(528)}, 752, 1292, note_x)
     assert layout_of(tmp_path, original, final) == expected
+
+
+SWAP_FIXTURE = HERE / "fixture_ticket_triage" / "TicketTriageSolution" / "TicketTriage"
+NEW_CONNECTION = "c0ffee00-1111-4222-8333-944445555666"
+NEW_FOLDER_KEY = "f01de200-aaaa-4bbb-8ccc-dddddddddddd"
+
+
+def swap_detail(flow: dict) -> None:
+    detail = node(flow, edit.SWAP_NODE)["inputs"]["detail"]
+    detail["connectionId"] = detail["connectionResourceId"] = NEW_CONNECTION
+    detail["connectionFolderKey"] = NEW_FOLDER_KEY
+
+
+def swapped(flow: dict) -> None:
+    swap_detail(flow)
+    flow["bindings"] = [
+        {"resource": "connection", "propertyAttribute": "ConnectionId", "resourceKey": NEW_CONNECTION, "default": NEW_CONNECTION},
+        {"resource": "connection", "propertyAttribute": "FolderKey", "resourceKey": NEW_CONNECTION, "default": NEW_FOLDER_KEY},
+    ]
+
+
+@pytest.fixture
+def swap_project(tmp_path: Path, monkeypatch) -> Path:
+    target = tmp_path / SWAP_FIXTURE.name
+    shutil.copytree(SWAP_FIXTURE, target)
+    monkeypatch.setattr(edit, "folder_connections", lambda: {NEW_CONNECTION: NEW_FOLDER_KEY})
+    return target
+
+
+def swap_mutate(project: Path, change) -> None:
+    path = project / f"{SWAP_FIXTURE.name}.flow"
+    flow = json.loads(path.read_text())
+    change(flow)
+    path.write_text(json.dumps(flow, indent=2))
+
+
+def swap_check(project: Path) -> int:
+    return edit.main(["connection-swap", "--original", str(SWAP_FIXTURE), "--project", str(project)])
+
+
+def test_swap_fixture_starts_without_bindings() -> None:
+    flow = json.loads((SWAP_FIXTURE / f"{SWAP_FIXTURE.name}.flow").read_text())
+    assert "bindings" not in flow
+
+
+def test_connection_swap_passes_with_rows(swap_project: Path) -> None:
+    swap_mutate(swap_project, swapped)
+    assert swap_check(swap_project) == 0
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda flow: None,
+        swap_detail,
+        lambda flow: (swapped(flow), flow["bindings"][1].update(default=edit.OLD_FOLDER_KEY)),
+    ],
+    ids=["untouched", "detail-only-hand-edit", "stale-folder-row"],
+)
+def test_connection_swap_fails(swap_project: Path, change, capsys) -> None:
+    swap_mutate(swap_project, change)
+    assert swap_check(swap_project) == 1
+    assert "FAIL:" in capsys.readouterr().out

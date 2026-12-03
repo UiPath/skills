@@ -18,7 +18,9 @@
         "uipath-human-in-the-loop",
         "uipath-ixp",
         "uipath-connector-builder",
-        "uipath-functions"
+        "uipath-functions",
+        "uipath-extension",
+        "uipath-ontology"
       ]
     },
     {
@@ -36,7 +38,7 @@
       "description": "Operate the platform via the uip CLI: Orchestrator, Integration Service, Data Fabric, Admin, source control and CI/CD pipelines, governance, testing, tasks, analytics, and MCP servers.",
       "skills": [
         "uipath-platform",
-        "uipath-knowledge-bundles",
+        "uipath-bundles",
         "uipath-admin",
         "uipath-aops",
         "uipath-test",
@@ -44,6 +46,7 @@
         "uipath-insights",
         "uipath-process-mining",
         "uipath-tasks",
+        "uipath-a2a-agents",
         "uipath-mcp-servers",
         "uipath-automationhub",
         "uipath-vertical-solutions"
