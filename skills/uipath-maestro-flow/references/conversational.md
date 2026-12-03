@@ -134,8 +134,8 @@ does not carry back yet:
 
 ## Advanced harness
 
-Needs `@uipath/maestro-builder-sdk` 6.128.0 or later. `conversationalAgent`
-takes `mode` and `builtInTools` with the same rules as `inlineAgent`
+`conversationalAgent` takes `mode` and `builtInTools` with the same rules and
+the same SDK version as `inlineAgent`
 ([inline-agent.md](inline-agent.md#advanced-harness)). A conversational advanced
 agent also needs conversational advanced mode on the tenant; without it the run
 fails at start with "Conversational agents are not enabled in Advanced Mode".
