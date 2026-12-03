@@ -201,8 +201,8 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 - Replace every `{name}` or `<NAME>` in an HTTP URL before compile with a discovered/given value or `=js:` expression; never invent one. `/repos/{owner}/{repo}` passes static checks but is sent literally.
 
 <!-- RULE:bpmn.orchestrator.business-rule -->
-- A deployed rule is `.businessRule(id, { process, folder, input, outputs })`, nothing else; the builder writes version, `BusinessRule` bindings, and `output`/`Error` rows. Results are decision-keyed: use `=result.<decisionKey>.<column>`, as in `outputs: { tier: '=result.eligibility.tier' }`, or `vars.<id>_businessRuleResponse.eligibility.tier`, never `=result.tier` or `=response.tier`. `releaseKey` is refused; rules are not addressed by process key.
-  To set a `.var()` that another element declares, `outputs` draws `UNMARKED_VARIABLE_UPDATE` from `validate`, and `updates` (through SDK 6.128.5) writes a `BPMN.Variables` mapping that `validate` and `refresh` refuse on a `bpmn:businessRuleTask`. Studio Web keeps that update inside the task as a custom row reading the task's own variable: compile, `decompile`, and add `{ name: 'tier', type: 'string', var: 'tier', source: '=vars.<id>_businessRuleResponse.eligibility.tier', custom: true }` to the decompiled `.activity()`'s `outputRows`. A custom row reading `=result.…` fails `VARIABLE_DOES_NOT_EXIST`.
+- A deployed rule is `.businessRule(id, { process, folder, input, outputs })`, nothing else (one exception follows); the builder writes version, `BusinessRule` bindings, and `output`/`Error` rows. Results are decision-keyed: use `=result.<decisionKey>.<column>`, as in `outputs: { tier: '=result.eligibility.tier' }`, or `vars.<id>_businessRuleResponse.eligibility.tier`, never `=result.tier` or `=response.tier`. `releaseKey` is refused; rules are not addressed by process key.
+  The exception: setting a process `.var()`, such as `.var('tier', 'string')`. `outputs` then warns `UNMARKED_VARIABLE_UPDATE`. An `updates` that compiles to a second `BPMN.Variables` mapping fails `validate` and `refresh` on a `bpmn:businessRuleTask`. Studio Web keeps the update inside the task as a custom row reading the task's result variable. Compile, `decompile`, and add `{ name: 'tier', type: 'string', var: 'tier', source: '=vars.<id>_businessRuleResponse.eligibility.tier', custom: true }` to the `outputRows` of the decompiled `.activity()`, which replaces the `.businessRule()` call; the decision-key rules above still apply. `=result.…` is fine in `outputs` but fails a custom row with `VARIABLE_DOES_NOT_EXIST`.
 <!--skill-flavor:business-rule-key:start-->
   `<decisionKey>` is the property name under `OutputArguments.properties` from `uip rules describe <RULE_NAME> --folder-path <FOLDER_PATH> --output json` (e.g. `decision1`), not the entry point's `DisplayName`: a display name reads null. Whole `=result` mapping also works. Only a decision-keyed rule with `x-uipath-decision-keyed` fits this row.
 <!--skill-flavor:business-rule-key:end-->
@@ -339,12 +339,13 @@ Operation choice and the author → check → prepare → check → compile loop
 <!--skill-flavor:sdk-typed-element:end-->
 
 <!-- RULE:bpmn.brownfield.variable-updates -->
-- A start or end event, task, script task or subprocess whose canvas "update variables" rows
-  assign variables after it runs (a second `uipath:mapping` after its payload) decompiles
-  with `updateRows`, e.g.
+- A start or end event, plain `bpmn:task`, script task or subprocess whose
+  canvas "update variables" rows assign variables after it runs (a second `uipath:mapping`
+  after its payload) decompiles with `updateRows`, e.g.
   `.scriptTask('sum', { script, updateRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:vars.sum.output.total', custom: true }] })`.
-  Any other activity keeps those rows inside its payload as `custom` outputs, which
-  decompile writes in `outputRows`; a second mapping there fails `validate`.
+  Any other activity, such as a business rule task, keeps those rows inside its payload as
+  `custom` outputs, which decompile writes in `outputRows`; a second mapping there fails
+  `validate` and `refresh`.
   Keep the rows when you edit the node; change a row only when the user asked to change that
   assignment. A header comment that starts `// VARIABLE UPDATES LEFT TO THE ORIGINAL` names
   a node whose extra mapping the source cannot state; keep it, and merge the edit
