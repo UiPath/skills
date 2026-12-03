@@ -190,6 +190,8 @@ Plain language, no code syntax, specific fields and thresholds kept. A computati
 
 - **Hit policy, types and cells are part of the specification**, not code syntax: without them the build picks a hit policy and a type itself, and `UNIQUE` versus `FIRST` changes which row answers.
 - **A formula decision carries its formula**, with the same inputs, output and `Rule` line — the formula is arithmetic, which § Business Rules already allows in prose.
+- **A shared calculation carries its `C<n>` definition** — parameters with their types in call order, return type, formula, and what each caller passes. A model matches arguments by position, so the caller's argument list is part of the build input.
+- **An authority carries its `Authority:` line** on the decision that follows it: the policy, regulation or signing body, and what it governs. It holds no logic and changes no answer, and the build writes it as a knowledge source the decision cites.
 - **A decision that reads an upstream one names that decision**, never the column inside it: a decision with one output answers under its own name, and only a decision with two or more answers as an object keyed by output name.
 - **Only a `uipath-rules` component writes tables here.** Every other component keeps the prose form: a rule it evaluates is a call, and the table lives in the rule's own component genome.
 
