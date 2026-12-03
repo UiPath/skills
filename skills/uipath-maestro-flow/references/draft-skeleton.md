@@ -40,7 +40,7 @@ A skeleton is not a working flow. Never report it as one.
    - Give each decision and loop an id that reads as its label (`isUrgent`, `eachAttachment`). The canvas shows the id.
    - Write each construct as its reference shows: [branch.md](branch.md), [switch.md](switch.md), [parallel-merge.md](parallel-merge.md), [loops.md](loops.md). Only the step bodies are `mock()`.
 5. **Label every arm with the outcome it carries**: `.label("Approved")` on a `.branch` arm, `label: "Billing"` on a `.switch` case.
-   Give `.switch` a default arm when the request leaves other values open.
+   A `.switch` default arm takes no label. Give each value the request names its own labelled case, even the last. Use the default arm only for values the request leaves open.
 6. **Route on an input or a `.var()`, never on a box.**
    A condition that reads `out(<mock step>)` fails `check` with `MOCK_HAS_NO_OUTPUT`, but `compile` still exits 0 and writes the file. So run `check` before `compile` and fix it first.
    In emit-only mode `check` refuses: keep this rule by hand.
@@ -79,22 +79,25 @@ When several kinds fit, pick the one a Studio Web user would most likely choose.
 
 ## A worked skeleton
 
-"When a support request arrives, an agent classifies it. Billing requests go to the finance queue, outages page the on-call engineer, all others get a reply. Then scan every attachment and log the request."
+"When a support request arrives, an agent classifies it. Billing requests go to the finance queue, outages page the on-call engineer, all others get a reply. Urgent requests also notify the team lead. Then scan every attachment and log the request."
 
 ```ts
-import { flow, manual, mock, input, types } from "@uipath/maestro-builder-sdk";
+import { flow, manual, mock, input, js, types } from "@uipath/maestro-builder-sdk";
 
 export default flow("<FLOW_ID_FROM_STUB>")
   .schemaVersion("1.9")
   .name("SupportRequestRouter")
   .openTails()
   .trigger(manual(), { version: "1.0" })
-  .input({ category: types.string, attachments: types.array })
+  .input({ category: types.string, urgent: types.boolean, attachments: types.array })
   .step("classify", mock(), { label: "Classify request [Agent] → category" })
   .switch("route", input("category"), [
     { value: "billing", label: "Billing", body: (b) => b.step("queueBilling", mock(), { label: "Add to finance queue [Queue]" }) },
     { value: "outage", label: "Outage", body: (b) => b.step("pageOnCall", mock(), { label: "Page on-call [Slack]" }) },
   ], (other) => other.step("reply", mock(), { label: "Send reply [Outlook]" }))
+  .branch("isUrgent", js`${input("urgent")} === true`,
+    (yes) => yes.label("Urgent").step("notifyLead", mock(), { label: "Notify team lead [Slack]" }),
+    (no) => no.label("Routine").step("queueNormal", mock(), { label: "Add to backlog [Queue]" }))
   .loop("eachAttachment", input("attachments"), (body) => body
     .step("scan", mock(), { label: "Scan attachment [RPA workflow]" }))
   .step("log", mock(), { label: "Log the request [Script]" })
@@ -102,7 +105,7 @@ export default flow("<FLOW_ID_FROM_STUB>")
   .build();
 ```
 
-The header lines are the ones `init` seeds. It checks, compiles and validates with 0 warnings: a trigger, six mock boxes, a switch with a default arm, a loop, and an end.
+The header lines are the ones `init` seeds. It checks, compiles and validates with 0 warnings: a trigger, eight mock boxes, a switch with a default arm, a labelled branch, a loop, and an end.
 
 ## Steps
 
