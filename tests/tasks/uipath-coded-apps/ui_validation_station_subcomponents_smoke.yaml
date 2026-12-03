@@ -2,7 +2,7 @@ task_id: skill-coded-apps-ui-validation-station-subcomponents-smoke
 description: >
   Smoke test (mode:build): agent composes a custom Document Understanding
   review screen from the Validation Station **subcomponents** documented in
-  `references/widgets/validation-station.md §Compose-your-own layout`
+  `references/widgets/validation-station-subcomponents.md`
   (`DocumentViewer`, `DocumentTypeField`, `FieldsForm`,
   `TableEditor`, `BusinessRulesPanel` + the `useDuDocumentArtifacts`
   hook) — NOT the all-in-one `<ValidationStation>`. Grades the four
