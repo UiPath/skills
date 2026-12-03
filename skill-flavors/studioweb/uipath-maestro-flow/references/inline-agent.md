@@ -9,5 +9,5 @@ real run ([operate.md](operate.md)).
 <!--skill-flavor:cg-bridge:end-->
 
 <!--skill-flavor:advanced-harness-sdk-version:start-->
-**`builtInTools` and the advanced-harness `check` codes need `@uipath/maestro-builder-sdk` 6.130.0 or later.** Studio Web ships its own SDK: check that `grep -rlw builtInTools` on that SDK's `dist` finds a file. If not, do not give `builtInTools`: an older SDK refuses it at compile (`FLOW_UNKNOWN_OPTION`) and does not report guardrails on an advanced agent.
+**`builtInTools` and the advanced-harness `check` codes need an `@uipath/maestro-builder-sdk` release later than 6.129.0.** Studio Web ships its own SDK: check that `grep -rlw builtInTools` on that SDK's `dist` finds a file. If not, do not give `builtInTools`: an older SDK refuses it at compile (`FLOW_UNKNOWN_OPTION`) and does not report guardrails on an advanced agent.
 <!--skill-flavor:advanced-harness-sdk-version:end-->
