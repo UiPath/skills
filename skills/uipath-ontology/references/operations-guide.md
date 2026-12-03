@@ -11,7 +11,7 @@ Write operations only when the user asks for named queries or updates over the o
   <name>.ts              the operation source (the only file you edit, with sample-records.json)
   sample-records.json    rows per class for mock runs
   tsconfig.json          so an editor sees the same types as the check
-  .datafabric/           generated types and metadata; never edit
+  .generated/            generated types and metadata; never edit
 ```
 
 `uip solution pack` leaves `.ontology-operations/` out of the package; only the compiled modules travel, inside the ontology zip. `uip ont files add` and `remove` keep the operations already attached, but the types come from the schema, mapping and entities, so after changing any of them run `operations update <name>` for each operation.
@@ -84,9 +84,9 @@ export default defineOperation({
 ```
 
 - `kind` is `"READ"` (queries only) or `"WRITE"` (may also change records). Choose `WRITE` only when the operation changes data.
-- `parameters` declare the inputs. Types are `string`, `number`, `boolean`, `date` and `datetime`; a `?` suffix makes one optional. A choice-set field takes a `number`: the choice's `NumberId` in Data Fabric. The generated `.d.ts` shows only that the field is a choice and its value names in the comment, not the numbers. Data Fabric assigns the numbers when the solution deploys, never the local file. In a choice set this build creates, the values get 0, 1, 2… in the declared order. In a choice set already deployed (including one edited locally after earlier deploys), a deployed value keeps its number and a value with no `NumberId` locally gets the next free number at deploy, so the declared order says nothing. For such a choice set, after login, read the numbers from the tenant with `uip df choice-sets list-values <choice-set-id> --output json` (add `--folder-key <key>` for a folder-scoped one), and ask the user when they cannot be read. `list-values <name> --local` shows a `NumberId` only for values that already have one. Sample records use the same numbers. A choice field compares with `eq`, `ne`, `in`, `notIn`, `isNull` and `isNotNull`, and a multi-choice field (`choiceSet`) supports only `isNull` and `isNotNull`. `ctx.params` is typed from them, and the runtime refuses a missing or mistyped input with `DF.INPUT.INVALID`.
+- `parameters` declare the inputs. Types are `string`, `number`, `boolean`, `date` and `datetime`; a `?` suffix makes one optional. A choice-set field takes a `number`: the choice's `NumberId` in Data Fabric. The generated `.d.ts` shows only that the field is a choice and its value names in the comment, not the numbers. Data Fabric assigns the numbers when the solution deploys, never the local file. In a choice set this build creates, the values get 0, 1, 2… in the declared order. In a choice set already deployed (including one edited locally after earlier deploys), a deployed value keeps its number and a value with no `NumberId` locally gets the next free number at deploy, so the declared order says nothing. For such a choice set, after login, read the numbers from the tenant with `uip df choice-sets list-values <choice-set-id> --output json` (add `--folder-key <key>` for a folder-scoped one), and ask the user when they cannot be read. `list-values <name> --local` shows a `NumberId` only for values that already have one. Sample records use the same numbers. A choice field compares with `eq`, `ne`, `in`, `notIn`, `isNull` and `isNotNull`, and a multi-choice field (`choiceSet`) supports only `isNull` and `isNotNull`. `ctx.params` is typed from them, and the runtime refuses a missing or mistyped input with `ONTOLOGY.OPERATIONS.INPUT.INVALID`.
 - `ctx.objects` holds one entry per class, named as in the schema; `Class.fields` holds its typed fields.
-- The generated `.datafabric/<Ontology>.d.ts` comments say what each field allows (filters, sorting, aggregates, write limits). Read it before guessing a method.
+- The generated `.generated/<Ontology>.d.ts` comments say what each field allows (filters, sorting, aggregates, write limits). Read it before guessing a method.
 
 ## Reading
 
@@ -178,7 +178,7 @@ A type error, such as a field the class does not have or a write in a READ, stop
 
 ## Do not
 
-- Write or edit `operations/<name>.js`, the zip, or `.datafabric/`.
+- Write or edit `operations/<name>.js`, the zip, or `.generated/`.
 - Import npm packages or other files.
 - Use a `WRITE` operation for a query, or a write whose `where()` can match every record.
 - Add operations the user did not ask for.

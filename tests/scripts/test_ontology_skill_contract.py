@@ -289,12 +289,12 @@ OPERATION_CODES = ("InvalidOperationName", "OperationNameTaken", "OperationKindI
     "OperationSourceMissing", "OperationTypesFailed", "OperationCheckFailed", "OperationCompileFailed",
     "OperationInputInvalid", "OperationRunFailed", "OperationSourceUnsafe")
 # local authoring codes of the `uip df … --local` commands the skill can meet
-DF_LOCAL_CODES = ("CONNECTION_NOT_FOUND", "REFERENCE_TARGET_NOT_FOUND", "CHOICE_SET_NOT_FOUND", "RELATIONSHIP_TARGET_FEDERATED",
+LOCAL_AUTHORING_CODES = ("CONNECTION_NOT_FOUND", "REFERENCE_TARGET_NOT_FOUND", "CHOICE_SET_NOT_FOUND", "RELATIONSHIP_TARGET_FEDERATED",
     "FEDERATED_UPDATE_NOT_SUPPORTED", "ENTITY_IN_USE", "CHOICE_SET_IN_USE", "CHOICE_SET_NAME_TAKEN", "CHOICE_SET_VALUE_NAME_TAKEN",
     "NAME_RESERVED", "RELATIONSHIP_CYCLE", "ENTITY_NAME_TAKEN", "INVALID_NAME", "INVALID_FEDERATED_SOURCE", "INVALID_JOIN",
     "UNSUPPORTED_SOURCE_COLUMN")
 RECOVERY_IDS = PER_FILE_RULES + ("MAP-012",) + tuple(f"XF-{n:03d}" for n in range(1, 16) if n != 11) + \
-    ("ZIP-001", "XF-017", "XF-019", "SVC-001", "ENTITY_ID_IGNORED") + C1_CODES + OPERATION_CODES + DF_LOCAL_CODES + \
+    ("ZIP-001", "XF-017", "XF-019", "SVC-001", "ENTITY_ID_IGNORED") + C1_CODES + OPERATION_CODES + LOCAL_AUTHORING_CODES + \
     ("Not logged in", "Ambiguous match", "Missing in the target folder", "InvalidArguments", "BLOCKED_AMBIGUITY")
 # Entities are created before the artifacts are written: ont probe < login < init < connection import
 # < choice sets / entities create < artifacts check < ont create < validate < pack.
@@ -742,11 +742,11 @@ def test_authoring_commands_run_locally_and_deployed_reads_use_a_folder_path():
 def test_operations_guide_covers_the_contract():
     t = operations_guide()
     for needle in ("defineOperation", '"READ"', '"WRITE"', "ctx.params", "ctx.objects", ".where(",
-                   "sample-records.json", ".ontology-operations/", "`.datafabric/`", "OperationTypesFailed",
+                   "sample-records.json", ".ontology-operations/", "`.generated/`", "OperationTypesFailed",
                    "has no key", 'AnnotationAssertion(:datatype :SalesOrder.orderNumber "key")',
                    "Declaration(AnnotationProperty(:datatype))", "operations update <name>", "--yes",
                    "limit()` above 200", "allRecords()", "`current`", "`stale`", "`not-compiled`", "`invalid`",
-                   "`no-source`", "`unchecked`", "DF.INPUT.INVALID"):
+                   "`no-source`", "`unchecked`", "ONTOLOGY.OPERATIONS.INPUT.INVALID"):
         assert needle in t, needle
     for heading in ("## Layout", "## Commands", "## The loop", "## Writing", "## What the platform refuses",
                     "## Mock run", "## Do not"):
@@ -826,7 +826,7 @@ def test_recovery_rows_for_operations_are_actionable():
     assert "update `uip`" in row("unknown command 'operations'")
     skill_row = next(l for l in section(skill_md(), "Errors").splitlines() if l.startswith("| `unknown command 'operations'`"))
     assert "update `uip`" in skill_row
-    assert "DF.INPUT.INVALID" in row("OperationRunFailed")
+    assert "ONTOLOGY.OPERATIONS.INPUT.INVALID" in row("OperationRunFailed")
     assert "operations delete" in row("ConfirmationRequired")
 
 

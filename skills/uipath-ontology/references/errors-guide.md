@@ -51,7 +51,7 @@ Act on each violation's `rule`, `file` and `suggestion` (`Rule`, `File`, `Sugges
 | `OperationCheckFailed` | CLI | Type errors in a source. Each `Data.problems` entry has `file`, `line` and `reason`: fix those lines (a field the class lacks, a write in a READ, a wrong parameter type), then `operations update`. Nothing was attached |
 | `OperationCompileFailed` | CLI | The source type-checks but uses a construct the platform refuses ([operations-guide.md](operations-guide.md#what-the-platform-refuses)): remove it as `Data.problems` says, then `operations update`. Nothing was attached |
 | `OperationInputInvalid` | CLI | `--input` must be one JSON object of at most 1 MiB |
-| `OperationRunFailed` | CLI | The mock run failed: a missing or mistyped input (`DF.INPUT.INVALID` in `Data.error.code`), a bad statement, or a malformed `sample-records.json` (an object of arrays by class name). Fix the input, the source or the samples and run again |
+| `OperationRunFailed` | CLI | The mock run failed: a missing or mistyped input (`ONTOLOGY.OPERATIONS.INPUT.INVALID` in `Data.error.code`), a bad statement, or a malformed `sample-records.json` (an object of arrays by class name). Fix the input, the source or the samples and run again |
 | `OperationSourceUnsafe` | CLI | An operation file or folder is a link, too large or outside the solution. Nothing changed; replace it with a regular file inside `.ontology-operations/` |
 | `ResourceFileMissing`, `InvalidResourceArchive` | CLI | Rebuild the zip with `uip ont files add` for every artifact |
 | `InvalidAttachedFile`, `FileAttachNotSupported`, `ResourceNotFound` | CLI | The attach was refused; read `Instructions`, fix the solution state, then `files add` again |
