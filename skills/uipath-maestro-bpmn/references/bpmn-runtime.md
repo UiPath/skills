@@ -209,8 +209,8 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 <!--skill-flavor:business-rule-update-merge:start-->
   Write it as `updates: { <var>: '=js:vars.<id>_businessRuleResponse.<decisionKey>.<column>' }`. Run `mkdir -p /tmp/bpmn-scratch/<Name>`, `compile` that source to `/tmp/bpmn-scratch/<Name>/<Name>.bpmn`, and `validate` that file.
   `Valid`: keep `updates` and compile a new process to `<Project>/<Name>.bpmn`.
-  `BPMN.Variables cannot be attached to bpmn:businessRuleTask`: `decompile /tmp/bpmn-scratch/<Name>/<Name>.bpmn -o /tmp/bpmn-scratch/<Name>/<Name>.out.bpmn.ts --style nested` (always pass `-o`; without it `decompile` writes into `.flow-sdk/`), move the `<var>` row from `updateRows` into `outputRows`, delete `updateRows`, and leave `updates` off. `outputRows` replaces the builder's rows, so keep the `output` row (`source: '=result'`, `var: '<id>_businessRuleResponse'`) and the `Error` row. Compiling `updateRows` writes the same mapping. A new process compiles that corrected source to `<Project>/<Name>.bpmn`.
-  An existing process is a brownfield edit (`bpmn.brownfield.merge`): its source is the stamped `<Name>.bpmn.ts` from `decompile <Project>/<Name>.bpmn -o <Name>.bpmn.ts --style nested`. Apply on that file what the scratch `validate` accepted. When it was `Valid`, keep the node as written, with `updates`. When it reported the attachment error, replace that node's `.businessRule(...)` call with the `.activity(...)` call from `/tmp/bpmn-scratch/<Name>/<Name>.out.bpmn.ts` (the variable row in `outputRows`, after `output` and `Error`, and no `updates`). If the node is already an `.activity(...)` call, edit its `outputRows` in place instead. Add the `.bindings()` and `.vars()` entries that call uses and this file does not declare (`EXPR_UNDECLARED_REF`). Do not `compile` into `<Project>/<Name>.bpmn`, and do not replace this file with the scratch decompile (`MERGE_ORIGINAL_CHANGED`).
+  `BPMN.Variables cannot be attached to bpmn:businessRuleTask`: `decompile /tmp/bpmn-scratch/<Name>/<Name>.bpmn -o /tmp/bpmn-scratch/<Name>/<Name>.out.bpmn.ts --style nested` (always pass `-o`; without it `decompile` writes into `.flow-sdk/`). Move every `updateRows` row into `outputRows`, in that order, keeping each row's attributes. Then set the `<var>` row: `source` `=js:vars.<id>_businessRuleResponse.<decisionKey>.<column>`, `type` `<var type>`, `custom: true`, after the `output` and `Error` rows. When a row with that `var` is already there and is not `custom`, change that row instead of adding another. Delete `updateRows` and leave `updates` off. `outputRows` replaces the builder's rows, so keep the `output` row (`source: '=result'`, `var: '<id>_businessRuleResponse'`) and the `Error` row. Compiling `updateRows` writes the same mapping. A new process compiles that corrected source to `<Project>/<Name>.bpmn`.
+  An existing process is a brownfield edit (`bpmn.brownfield.merge`): its source is the stamped `<Name>.bpmn.ts` from `decompile <Project>/<Name>.bpmn -o <Name>.bpmn.ts --style nested`. Apply on that file what the scratch `validate` accepted. When it was `Valid`, keep the node as written, with `updates`. When it reported the attachment error, edit that node in place. Move every `updateRows` row into `outputRows` in order, keeping each row's attributes, then set the `<var>` row the same way. If the node is `.businessRule(...)` and it has no other assignment, replace that call with the `.activity(...)` call from `/tmp/bpmn-scratch/<Name>/<Name>.out.bpmn.ts` (the variable row in `outputRows`, after `output` and `Error`, and no `updates`). If it already has other assignments, keep those rows; do not replace the call with the scratch call. If the node is already `.activity(...)`, edit its `outputRows` in place. Add the `.bindings()` and `.vars()` entries that call uses and this file does not declare (`EXPR_UNDECLARED_REF`). Do not `compile` into `<Project>/<Name>.bpmn`, and do not replace this file with the scratch decompile (`MERGE_ORIGINAL_CHANGED`).
 <!--skill-flavor:business-rule-update-merge:end-->
 
 <!-- RULE:bpmn.runtime.metadata -->
@@ -367,15 +367,17 @@ Operation choice and the author → check → prepare → check → compile loop
 <!--skill-flavor:sdk-typed-element:end-->
 
 <!-- RULE:bpmn.brownfield.variable-updates -->
-- A start or end event, plain `bpmn:task`, script task or subprocess keeps its
-  "update variables" rows as trailing `custom` rows of its `BPMN.Variables` mapping;
-  `decompile` writes them as `updateRows`, e.g.
-  `.scriptTask('sum', { script, updateRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:vars.sum.output.total', custom: true }] })`.
-  Any other activity, such as a business rule task, keeps them as `custom` outputs of its
-  own `uipath:activity`, which `decompile` writes in `outputRows`. `validate` refuses a
-  `BPMN.Variables` mapping on such an activity and names the elements that can carry one.
-  Keep the rows when you edit the node; change a row only when the user asked to change that
-  assignment. A header comment that starts `// VARIABLE UPDATES LEFT TO THE ORIGINAL` names
+- A start or end event, plain `bpmn:task`, script task, or subprocess keeps its
+  "update variables" rows as trailing `custom` rows of its one `BPMN.Variables` mapping.
+  Any other activity, such as a business rule, keeps them as `custom` outputs of its
+  `uipath:activity`. `decompile` writes `updateRows` only for a second `BPMN.Variables`
+  mapping after that payload. A `custom` row inside the payload comes back in `outputRows`,
+  as in `.scriptTask('sum', { script, outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:vars.sum.output.total', custom: true }] })`.
+  Keep the option `decompile` emitted. Do not move a payload row into `updateRows`.
+  Move a second-mapping row into the payload only when `validate` refused that mapping
+  (`bpmn.orchestrator.business-rule`). `validate` refuses a `BPMN.Variables` mapping on
+  any other activity and names the elements that can carry one.
+  Change a row only when the user asked to change that assignment. A header comment that starts `// VARIABLE UPDATES LEFT TO THE ORIGINAL` names
   a node whose extra mapping the source cannot state; keep it, and merge the edit
   (`bpmn.brownfield.merge`), which keeps that mapping from the original.
 
