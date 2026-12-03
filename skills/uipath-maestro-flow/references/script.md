@@ -10,6 +10,10 @@ Use the named first-class node whenever the scenario needs a connector or HTTP f
 
 Run inline JavaScript for computation that is not a first-class Flow node. Signatures are `script({ code: string })` and `script(fn, { returns })` for [a function](#writing-the-script-as-a-function); read results with `out(step, path?)`. Use a first-class action when the scenario names one; use script for computation.
 
+## Reading agent output
+
+A script that reads agent or LLM output must not throw on its format, style, or wording (markdown characters, length, phrasing): output varies per run, and one throw faults the whole flow and loses a correct result. Enforce format in the agent prompt and `returns` contract ([inline agent](inline-agent.md#model-and-answer-judgment)); normalize the text or pass it through. Throw only when a field declared in `returns` is missing or invalid.
+
 ## What the step publishes
 
 A node TYPE declares only a generic output (`object` on 1.0.0, `any` on 1.1), so the designer would reject mapping a script read into a `string` flow output. The compiler reads the body and declares an evident return type; typing does not enumerate fields, so an object remains open, and nothing is declared unless every `return` agrees. A body returning a runtime read or a call declares nothing; provide `returns`:
