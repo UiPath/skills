@@ -1,6 +1,8 @@
 """Ensure a Data Fabric entity exists in a folder, for a task whose activity
 picks it on a solution-resource picker (`folderEntityName`).
 
+The Flow, BPMN and Case Data Fabric tasks all mount this one copy at `_setup`.
+
 Idempotent — used from a task's `pre_run` block:
 
     python3 ensure_folder_entity.py <definition.json> [<folder-path> [<output.json>]]
