@@ -52,3 +52,10 @@ task and its code to the user.
   there, and never write a different rule in its place. Keep a `task-exited`
   rule that the plan already has.
 <!--skill-flavor:task-exit-upgrade:end-->
+
+<!--skill-flavor:task-completion-upgrade:start-->
+  Studio Web owns both copies. When either is behind, this Studio Web build
+  does not support `completion` yet: leave it out, build the rest, and tell
+  the user which tasks the SDD marks `Wait for Completion: Yes`, because they
+  will not wait. Keep a `completion` the plan already has.
+<!--skill-flavor:task-completion-upgrade:end-->

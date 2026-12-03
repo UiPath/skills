@@ -471,6 +471,62 @@ make from syntax alone. Exact signatures remain in the generated API.
   pass.
 <!--skill-flavor:task-exit-upgrade:end-->
 
+## Child case tasks
+
+<!-- RULE:case.task-completion.semantics -->
+- `caseManagement(name, { folder, completion })` starts a published Maestro Case
+  from a task, and `completion` says whether the task waits for it.
+  `completion: 'wait'` holds the task until the child case finishes, so the
+  task's `.outputs()` can read the child's result. `completion:
+  'fire-and-forget'` starts the child and finishes the task at once with an
+  empty result: only an `Error` output and an assigned output (`{ assign }`)
+  are kept, and `check` warns `TASK_COMPLETION_OUTPUTS_IGNORED` on any other
+  extraction, because its case variable would never be set. `completion` is not
+  `.required(false)`, which decides whether the stage waits for the task.
+
+  ```ts
+  .task('Run Credit Check', t => t
+    .caseManagement('CreditCheck', { folder: 'Shared', completion: 'wait' })
+    .outputs({ creditDecision: '=Decision' })
+    .required().entryWhen(rule('current-stage-entered')))
+  .task('Start Audit Trail', t => t
+    .caseManagement('AuditTrail', { folder: 'Shared', completion: 'fire-and-forget' })
+    .required(false).entryWhen(rule('current-stage-entered')))
+  ```
+
+<!-- RULE:case.task-completion.default -->
+- With no `completion`, the case decides. The SDK does not write the case's
+  `caseExecutionUsesSyncCaseTasks` marker, so a plan without one starts the
+  child and moves on, and a decompiled plan keeps the marker it has. Write
+  `completion` only when the request states the choice, never to fill a gap.
+
+<!-- RULE:case.task-completion.sdd -->
+- Map the `Wait for Completion` row of a Child Case Task Detail one to one:
+  `Yes` is `completion: 'wait'`, `No` is `completion: 'fire-and-forget'`, and
+  an empty value (the table shows a dash) or a missing row is no `completion`.
+  `Data Returned (child -> parent)` is outputs, which only a `'wait'` task has:
+  map each row with
+  `.outputs({ <parent variable>: '=<child variable>' })`. When the SDD says `No`
+  and still lists rows, keep the `No` and tell the user those variables are
+  never set. A child case left unresolved (`.unresolved('case-management')`)
+  takes no `completion`: leave it out and tell the user which choice the SDD
+  asked for.
+
+<!-- RULE:case.task-completion.cli -->
+- `completion` needs an SDK and a `uip` that both know it: SDK X.Y.Z or later
+  and `uip` A.B.C or later. An older SDK accepts the option and writes nothing.
+  An older `uip` validates the plan and packs it with the choice ignored. Either
+  way no error appears, and a task that should wait runs as the case default
+  decides. Read both versions (`uip --version`, and `npm ls -g
+  @uipath/maestro-builder-sdk`) before you rely on `completion`.
+<!--skill-flavor:task-completion-upgrade:start-->
+  Upgrade the one that is behind (the SDK with `npm install -g
+  @uipath/maestro-builder-sdk@latest`), then compile. If `uip` is still older
+  after the upgrade, leave `completion` out, build the rest, and tell the user
+  which tasks the SDD marks `Wait for Completion: Yes`, because they will not
+  wait. Keep a `completion` the plan already has.
+<!--skill-flavor:task-completion-upgrade:end-->
+
 ## Design fidelity
 
 <!-- RULE:case.sdd.declared-shapes -->
