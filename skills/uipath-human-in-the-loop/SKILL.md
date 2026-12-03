@@ -103,7 +103,7 @@ find . -maxdepth 4 \( -name "*.bpmn" -o -name "*.bpmn.ts" \) | head -3
 <!--skill-flavor:bpmn-sdk-surface-row:end-->
 
 <!--skill-flavor:flow-sdk-hitl-stop:start-->
-**Flow surface (a `.flow.ts`, a `.flow`, or a new flow) — the default: stop here.** Load the `uipath-maestro-flow` skill now and make the whole edit with it, starting at its authoring workflow (`references/author.md`): its pattern table picks a guide before `hitl(...)` is written. It authors `<Name>.flow.ts` — decompiling an existing `.flow` first, even one with no `.flow.ts` — and compiles. Read no further in this skill for a Flow request, unless it needs an Action App (it names a deployed or coded action app, or asks for a custom UI or a guided decision): then run Steps 3–5 here for the app only (choose it, design its schema, scaffold it, write solution resources); the node itself always comes from that skill. If `uipath-maestro-flow` is not installed, tell the user it is needed to add a human task to a Flow (`npx skills add UiPath/skills --skill uipath-maestro-flow`), and stop. Never read or hand-edit the compiled `.flow`; the next `compile` overwrites it. Steps 2–6 below cover the Low-Code Agent surface; Case and Maestro have their own stops below.
+**Flow surface (a `.flow.ts`, a `.flow`, or a new flow) — the default: stop here.** Load the `uipath-maestro-flow` skill now and make the whole edit with it, starting at its authoring workflow (`references/author.md`): its pattern table picks a guide before `hitl(...)` is written. It authors `<Name>.flow.ts` — decompiling an existing `.flow` first, even one with no `.flow.ts` — and compiles. Read no further in this skill for a Flow request, unless it needs an Action App (it names a deployed or coded action app, or asks for a custom UI or a guided decision): then set up the app here (Step 3 picks it, Step 4b designs its schema, Step 5 scaffolds it and writes solution resources), and return to that skill for the node. If `uipath-maestro-flow` is not installed, tell the user it is needed to add a human task to a Flow (`npx skills add UiPath/skills --skill uipath-maestro-flow`), and stop. Never read or hand-edit the compiled `.flow`; the next `compile` overwrites it. Steps 2–6 below cover the Low-Code Agent surface; Case and Maestro have their own stops below.
 
 <!--skill-flavor:flow-sdk-hitl-stop:end-->
 <!--skill-flavor:case-sdk-hitl-stop:start-->
@@ -246,7 +246,7 @@ Use the JS/JSON type that fits the field: `string`, `number`, `boolean`, `date`,
 
 If the user says something like "just add some fields" or "use whatever makes sense":
 
-1. Infer sensible defaults from the upstream data and downstream needs visible in the `.flow` file (Flow) or in `caseplan.case` upstream task `outputs[]` and `root.data.uipath.variables` (Case).
+1. Infer sensible defaults from the upstream data and downstream needs: on Flow, in the decompiled `.flow.ts`, never the compiled `.flow`; on Case, in `caseplan.case` upstream task `outputs[]` and `root.data.uipath.variables`.
 2. Show the proposed schema explicitly before writing: "Here's what I'm proposing — let me know if you want to change anything."
 3. If there is nothing upstream to bind to (Flow with only a trigger; Case with this as the first task), use output-direction fields only and note: "There are no upstream values to pull data from, so the reviewer will fill in all fields from scratch."
 
