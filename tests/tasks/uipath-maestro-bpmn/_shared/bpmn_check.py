@@ -101,7 +101,7 @@ SCRATCH_SUFFIXES = (".baseline.bpmn", ".edited.bpmn", ".merged.bpmn", ".original
 # temp dirs made inside the workspace (`tmp/`, `mktemp -d -p .` -> `tmp.XXXXXXXXXX`),
 # and the harness mount `_setup/` (CI's stage_shared.sh copies `_shared/`, testdata
 # `.bpmn` included, into a mounted `_setup/`).
-# Trade-off: `tmp`/`temp`/`.tmp` also hide a REAL project that lives in a folder of
+# Trade-off: `tmp`/`temp`/`.tmp`/`_setup` also hide a REAL project that lives in a folder of
 # that name. No task names one today; a task that must ever do so needs these
 # names taken out (or the grader pointed at the path), or its artifact goes unseen
 # and reads as "no BPMN file found".

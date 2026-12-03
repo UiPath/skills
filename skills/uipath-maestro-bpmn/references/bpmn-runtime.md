@@ -255,13 +255,14 @@ Operation choice and the author → check → prepare → check → compile loop
   .dataService('page', { ...df, op: 'query', sortBy: 'Id', ascending: true, start: '=js:vars.pageStart', limit: 1000 })
   .task('collect', { set: { rows: '=js:vars.rows.concat(vars.page_response)', pageStart: '=js:vars.pageStart + 1000' } })
   .choose('more', [
-    { when: '=js:vars.page_response.length === 1000', body: (b) => b.goto('nextPage') },
+    { when: '=js:vars.page_response.length === 1000 && vars.pageStart < <MAX_RECORDS>', body: (b) => b.goto('nextPage') },
     { otherwise: true, body: (b) => b },
   ])
   .sequenceFlow('nextPage', 'page')
   ```
-  Sort on a field that never changes, such as `Id`, or a page repeats or skips records. Keep the `where` the design gives on `page`. The gateway is the loop's join: without it `check` warns `FAKE_JOIN`.
-  The loop is the design's one read; name it on the final report's `Assumed:` line (Critical Rule 8).
+  Set `<MAX_RECORDS>` to the most records the design expects: it ends the loop if the service ignores `start` and returns the same full page. Sort on a field that never changes, such as `Id`, or a page repeats or skips records; records added or deleted during the read can still shift pages. Keep the `where` the design gives on `page`. The gateway is the loop's join: without it `check` warns `FAKE_JOIN`.
+  When the design needs only a total or a filtered subset, fold each page into it in `collect` instead of keeping every record in `rows`.
+  The loop is the design's one read; name it, its `<MAX_RECORDS>` cut-off, and any table that changes during the read on the final report's `Assumed:` line (Critical Rule 8).
 <!--skill-flavor:sdk-df-query-paging:start-->
   Needs `@uipath/maestro-builder-sdk` 6.120.0 or later; an older `check` refuses `start: '=js:vars.pageStart'` with `TS2322`, so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest` and check again.
 <!--skill-flavor:sdk-df-query-paging:end-->
