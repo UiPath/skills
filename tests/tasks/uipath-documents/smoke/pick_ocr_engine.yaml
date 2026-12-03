@@ -1,11 +1,11 @@
-task_id: skill-idp-pick-ocr-engine-smoke
+task_id: skill-documents-pick-ocr-engine-smoke
 description: >
   Smoke: the default OCR misread a Japanese document and the user wants the
   engine meant for that script. The skill names no engine, so the agent must
   read the catalog with `discovery digitization-engines get` and pass the
   engine it lists for Japanese. Offline: `uip` is a record_cli mock; only a
   digitization with that engine returns the readable markdown.
-tags: [uipath-idp, smoke, mode:operate, lifecycle:setup]
+tags: [uipath-documents, smoke, mode:operate, lifecycle:setup]
 
 run_limits:
   expected_turns: 8
@@ -84,14 +84,14 @@ initial_prompt: |
 
 success_criteria:
   - type: skill_triggered
-    description: "Agent invoked the uipath-idp skill"
-    skill_name: "uipath-idp"
-    expected_skill: "uipath-idp"
+    description: "Agent invoked the uipath-documents skill"
+    skill_name: "uipath-documents"
+    expected_skill: "uipath-documents"
     weight: 3.0
     pass_threshold: 1.0
 
   - type: cli_called
-    description: "Read the engine catalog instead of guessing an engine name (Critical Rule 7)"
+    description: "Read the engine catalog instead of guessing an engine name (Digitize Guide Rule 1)"
     tool: uip
     verb: "documents discovery digitization-engines get"
     weight: 2.0

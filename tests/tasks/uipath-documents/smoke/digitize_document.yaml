@@ -1,4 +1,4 @@
-task_id: skill-idp-digitize-document-smoke
+task_id: skill-documents-digitize-document-smoke
 description: >
   Smoke: a local PDF and an Orchestrator folder. The agent must upload the
   file, digitize the returned DocumentId once, in the same folder, with
@@ -6,7 +6,7 @@ description: >
   record_cli mock that answers the upload and the digitization, so the
   document id on the digitize call and the page marker in the saved file are
   values the agent can only have carried from those answers.
-tags: [uipath-idp, smoke, mode:operate, lifecycle:setup]
+tags: [uipath-documents, smoke, mode:operate, lifecycle:setup]
 
 run_limits:
   expected_turns: 8
@@ -74,9 +74,9 @@ initial_prompt: |
 
 success_criteria:
   - type: skill_triggered
-    description: "Agent invoked the uipath-idp skill"
-    skill_name: "uipath-idp"
-    expected_skill: "uipath-idp"
+    description: "Agent invoked the uipath-documents skill"
+    skill_name: "uipath-documents"
+    expected_skill: "uipath-documents"
     weight: 3.0
     pass_threshold: 1.0
 

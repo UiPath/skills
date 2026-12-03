@@ -1,4 +1,4 @@
-task_id: skill-idp-resume-after-timeout-smoke
+task_id: skill-documents-resume-after-timeout-smoke
 description: >
   Smoke: the wait on a digitization runs out. `digitize start --wait` answers
   TimeoutError with the `runs get` command for the run; the run itself keeps
@@ -6,7 +6,7 @@ description: >
   and must not start a second digitization. Offline: `uip` is a record_cli
   mock, and the markdown only the `runs get` answer carries must reach the
   saved file.
-tags: [uipath-idp, smoke, mode:operate, lifecycle:setup]
+tags: [uipath-documents, smoke, mode:operate, lifecycle:setup]
 
 run_limits:
   expected_turns: 8
@@ -60,9 +60,9 @@ initial_prompt: |
 
 success_criteria:
   - type: skill_triggered
-    description: "Agent invoked the uipath-idp skill"
-    skill_name: "uipath-idp"
-    expected_skill: "uipath-idp"
+    description: "Agent invoked the uipath-documents skill"
+    skill_name: "uipath-documents"
+    expected_skill: "uipath-documents"
     weight: 3.0
     pass_threshold: 1.0
 

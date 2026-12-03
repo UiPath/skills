@@ -1,4 +1,4 @@
-task_id: skill-idp-e2e-digitize-lifecycle
+task_id: skill-documents-e2e-digitize-lifecycle
 description: >
   Live lifecycle against the tenant: upload the bundled one-page invoice to
   the Shared folder, digitize it, and read page 1 back as markdown. The
@@ -6,7 +6,7 @@ description: >
   so it grades what the tenant holds, not what the agent reported.
   Skipped in CI until a published CLI build has `digitize start` and
   `digitize pages get` (cli#6613). Run it with --include-skipped meanwhile.
-tags: [uipath-idp, e2e, mode:operate, lifecycle:setup, outcome-graded]
+tags: [uipath-documents, e2e, mode:operate, lifecycle:setup, outcome-graded]
 skip: true  # until the CLI image has `uip documents digitize start` (cli#6613)
 
 run_limits:
@@ -33,9 +33,9 @@ initial_prompt: |
 
 success_criteria:
   - type: skill_triggered
-    description: "Agent invoked the uipath-idp skill"
-    skill_name: "uipath-idp"
-    expected_skill: "uipath-idp"
+    description: "Agent invoked the uipath-documents skill"
+    skill_name: "uipath-documents"
+    expected_skill: "uipath-documents"
     weight: 2.0
     pass_threshold: 1.0
 

@@ -1,10 +1,10 @@
 # Results Guide
 
-What `uip documents` prints and how to read it. Commands: [CLI Reference](cli-reference.md).
+What `uip documents` prints for every capability: the run envelope, errors and the retry map. A capability's own result is in its guide ([Digitize Guide § Digitize result](digitize-guide.md#digitize-result)). Commands: [CLI Reference](cli-reference.md).
 
 ## Run envelope
 
-`digitize start` and `runs get` print the run as `Data`. Every key is always present; keys that depend on the run's state are `null` until then.
+A capability's start command (`digitize start`) and `runs get` print the run as `Data`; this one is a digitize run. Every key is always present; keys that depend on the run's state are `null` until then.
 
 ```json
 {
@@ -29,8 +29,7 @@ What `uip documents` prints and how to read it. Commands: [CLI Reference](cli-re
 |---|---|
 | `Status` | Closed set. `Queued`, `Running` → not final. `Succeeded`, `Failed` → final, never changes again. A run succeeds or fails for the whole document. |
 | `Result` | `null` unless `Succeeded`. Always the full result, inline. Not the envelope's `Result`: this one is `Data.Result`. |
-| `Engine` | What ran: `Ocr.Engine` (`auto` stays `auto`, a per-page choice), `Ocr.ApplyOnPdf` (`Auto`, `Always` or `Never`) and `Layout.Engine` (`uipath` or `null`). Report it when the user asks how the text was read. |
-| `Digitization.RunId` | The digitized document. On a digitize run it equals `RunId`; pass it to `digitize get` and `digitize pages get --run-id`. |
+| `Capability` | The capability that ran (`Digitize`). Its own keys (`Engine`, `Digitization`) are in its guide ([Digitize Guide § Digitize run fields](digitize-guide.md#digitize-run-fields)). |
 | `Error` | `null` unless `Failed`: the problem that failed the run ([Errors](#errors)). |
 | `RunUrl` | The API route of the run. Read the run with `runs get`, not with curl (SKILL.md Critical Rule 1). |
 
@@ -39,44 +38,16 @@ How the run maps to the CLI result:
 | `Data.Status` | `Result` | Envelope extras | Next step |
 |---|---|---|---|
 | `Queued` / `Running` (no `--wait`) | `Success` | `Instructions`: the `runs get … --wait` command, with the folder | Run it |
-| `Succeeded` | `Success` | none | Read `Data.Result` |
+| `Succeeded` | `Success` | none | Read `Data.Result` (the capability's guide) |
 | `Failed` | `Failure` | `Message` (`… failed: <Code>: <Detail>`), `ErrorCode`, `Retry`, `Instructions`, `Context.ErrorCode` | [Errors](#errors) |
 | still running at `--timeout` | `TimeoutError` | The last-seen run in `Data`; `Instructions`: the `runs get … --wait` command | Run it (SKILL.md Critical Rule 5) |
-
-## Digitize result
-
-```json
-"Result": {
-  "PageCount": 2,
-  "Markdown": "<!-- page: 1 -->\n\n# <HEADING>\n\n<table><tr><th>Description</th><th>Amount</th></tr>…</table>\n\n<!-- page: 2 -->\n\n…",
-  "Pages": [ { "Number": 1, "Width": 2232, "Height": 3157, "Text": "<URL>", "Markdown": "<URL>", "Dom": "<URL>" } ]
-}
-```
-
-- `Markdown`: every requested page, in the order digitized. Each page opens with `<!-- page: N -->`; split on `<!--\s*page:\s*(\d+)\s*-->` to get one page. Tables are HTML `<table>` with the `uipath` layout engine, lines of text without it.
-- `Pages[].Number` is the page's number in this digitization, from 1 in the order digitized. A `--page-range` digitization is a document of its own: `--page-range 5-6` gives pages 1 and 2, and the file's page numbers are not reported. Map them back from the range you passed.
-- `Pages[].Width` and `Height` are the page's size in pixels.
-- `Pages[].Text`, `Markdown` and `Dom` are API URLs. Read them with `digitize pages get`, never with curl.
-- The page count is known only here: `uploads create` does not return it.
-
-## Document and page formats
-
-`digitize get` returns the whole document, `digitize pages get` one page, in the format asked for.
-
-| `--format` | `Content` |
-|---|---|
-| `text` | The plain text, in reading order |
-| `markdown` | `Result.Markdown`, or the page's part of it |
-| `dom` | A JSON document holding the pages: their words, each with its box on its page |
-
-Use `text` or `markdown` to read, `dom` to locate a word on a page. With `--output-file`, the content goes to the file and `Data` holds its `Path` and `SizeBytes` instead.
 
 ## Errors
 
 The API answers a problem with a `Code`, a `Retry` class and a `Detail`; `settings-invalid` also carries `Pointer` (the request field at fault) and `Allowed` (the valid values). The CLI shows it in one of two places:
 
 - a **failed run**: `Result: Failure`, the problem in `Data.Error`, `<Code>: <Detail>` in `Message`, the code in `Context.ErrorCode`, the next step in `Instructions`;
-- a **rejected request** (the start call, `runs get`, `digitize get`, `digitize pages get`, `uploads create`, a discovery call): `Result: Failure` or `ValidationError`, `Instructions` carrying `HTTP <status>: <title>: <detail>`, the code in `Context.ErrorCode`, the status in `Context.HttpStatus`.
+- a **rejected request** (a start command, `runs get`, a read command such as `digitize get`, `uploads create`, a discovery call): `Result: Failure` or `ValidationError`, `Instructions` carrying `HTTP <status>: <title>: <detail>`, the code in `Context.ErrorCode`, the status in `Context.HttpStatus`.
 
 Act on the `Retry` of a failed run or a rejected request. A `TimeoutError` is neither: it also carries `Retry: RetryLater`, but resume it with the `runs get` command in `Instructions` (SKILL.md Critical Rule 5) and never start the run again.
 

@@ -591,10 +591,10 @@
       "update": 1
     }
   },
-  "uipath-idp": {
+  "uipath-documents": {
     "allow": [],
     "ceiling": {
-      "documents": 8,
+      "documents": 7,
       "documents digitize": 7,
       "documents digitize get": 2,
       "documents digitize pages get": 3,

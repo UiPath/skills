@@ -1,0 +1,127 @@
+# Digitize Guide
+
+Digitize turns a document, scans included, into markdown, and reads the whole document or one page as text, markdown or DOM (the words with their boxes). Uploads, `runs get`, shared options and exit codes: [CLI Reference](cli-reference.md). The run envelope and errors: [Results Guide](results-guide.md).
+
+## Rules
+
+1. **Read engine names from `discovery digitization-engines get`; never guess one.** The defaults (OCR `auto`, `--apply-on-pdf auto`, no layout engine) suit most documents. Change them only when the user asks or the text comes back wrong. A layout engine runs on OCR output, so `--layout-engine` cannot be combined with `--apply-on-pdf never`.
+2. **Read large documents page by page.** `Data.Result.Markdown` holds every page and grows with the page count. Read the count first (`--output-filter "Result.PageCount"`), then one page at a time with `digitize pages get`, or write the document (`digitize get`) or a page to disk with `--output-file`.
+3. **When the text looks wrong, offer another engine or `--apply-on-pdf always`.** Report the text as it was digitized (SKILL.md Critical Rule 8).
+
+## Task Navigation
+
+| User request | Action |
+|---|---|
+| "It's in Japanese / Arabic / Chinese" / "Use another OCR engine" | `uip documents discovery digitization-engines get --kind ocr --output json`, pick the engine whose `Description` covers the script, then digitize with `--ocr-engine <ENGINE>`. The default `auto` already picks an engine per page by its alphabet. |
+| "The PDF's text is garbled" / "OCR the PDF instead of its text layer" | Digitize with `--apply-on-pdf always`. `never` reads the text layer only, so a scanned page yields no text. |
+| "Keep the tables" / "I need the form structure" | Digitize with `--layout-engine uipath`: tables come as HTML `<table>` with row and column spans, plus forms and tagged figures. Without it, tables come as lines of text. |
+| "Only pages 2 to 4" | Add `--page-range 2-4` (syntax `1-3,5,8-`; the order given is the order digitized). |
+| "Plain text of the whole document" / "The DOM of every page" / "Save it to a file" | `uip documents digitize get "<RUN_ID>" --format <text\|markdown\|dom> --folder-path "<FOLDER_PATH>" [--output-file "<OUTPUT_PATH>"] --output json`. `markdown` is the run's `Result.Markdown`. |
+| "Give me page 3" / "Where is this word on the page?" | `uip documents digitize pages get 3 --run-id "<RUN_ID>" --format <text\|markdown\|dom> --folder-path "<FOLDER_PATH>" --output json`. `dom` holds the words with their boxes. |
+
+## Engines
+
+```bash
+uip documents discovery digitization-engines get [--kind <ocr|layout>] --output json
+```
+
+`Data` is the API's catalog, `{ Ocr: [...], Layout: [...] }`, each entry `{ Engine, Description? }`; `--kind` returns only that array. OCR engines include `auto`, which picks an engine per page by the page's alphabet. The only layout engine is `uipath`; `Layout` is empty when layout parsing is off for the tenant. Takes no folder.
+
+## digitize start
+
+```bash
+uip documents digitize start --document-id "<DOCUMENT_ID>" --folder-path "<FOLDER_PATH>" [--page-range <RANGE>] [--ocr-engine <ENGINE>] [--apply-on-pdf <auto|always|never>] [--layout-engine uipath] [--wait] [--timeout <SECONDS>] --output json
+```
+
+Starts one run and prints the run envelope ([Results Guide § Run envelope](results-guide.md#run-envelope)). Start it with `--wait` (SKILL.md Critical Rule 5).
+
+**Document input:**
+
+| Option | Document |
+|---|---|
+| `--document-id <id>` (required) | A file from `uploads create`, in the same folder |
+| `--page-range <range>` (optional) | Pages to read, `1-3,5,8-` syntax; default every page. Order matters: `1,3,2` reads the pages in that order |
+
+**Digitization options:**
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--ocr-engine <engine>` | `auto` | An `Engine` from `discovery digitization-engines get --kind ocr`. `auto` picks per page by the page's alphabet and is reported as `auto` in `Data.Engine.Ocr.Engine`. |
+| `--apply-on-pdf <mode>` | `auto` | Whether PDF pages go through OCR. `auto` reads the text layer where a page has one and OCRs the rest; `always` OCRs every page (for a PDF whose text layer is wrong); `never` reads the text layer only, so a scanned page yields no text. Images are always OCR'd. The option takes lowercase values; the run reports `Auto`, `Always` or `Never` in `Data.Engine.Ocr.ApplyOnPdf`. |
+| `--layout-engine <engine>` | none | Only `uipath`: tables as HTML `<table>` with row and column spans, forms, tagged figures and page furniture, in layout reading order. Without it, markdown is still produced and tables come as lines of text. Runs on OCR output, so not with `--apply-on-pdf never` (`settings-invalid`). |
+
+**Run options:**
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--wait` | off | Poll until the run is final, then print it. Without it the run prints as `Queued` or `Running`, with the `runs get` command to read it later in `Instructions`. |
+| `--timeout <seconds>` | `300` | With `--wait`: give up after this long (`0` = no limit). `Result: TimeoutError`, exit 4, the last-seen run in `Data`. The run continues on the server (SKILL.md Critical Rules 5 and 6). |
+| `--idempotency-key <key>` | none | Up to 128 characters. Asks the service to answer the run already started for the same key and body within 24 hours, instead of starting a new one. |
+
+`Data.RunId` is the digitized document: pass it to `digitize get` and `digitize pages get --run-id`.
+
+## Read the document or a page
+
+```bash
+uip documents digitize get "<RUN_ID>" --format <text|markdown|dom> --folder-path "<FOLDER_PATH>" [--output-file "<OUTPUT_PATH>"] [--wait] [--timeout <SECONDS>] --output json
+uip documents digitize pages get <PAGE_NUMBER> --run-id "<RUN_ID>" --format <text|markdown|dom> --folder-path "<FOLDER_PATH>" [--output-file "<OUTPUT_PATH>"] --output json
+```
+
+**`digitize get`** reads the whole digitized document; **`digitize pages get`** reads one page of it. Both only read: neither starts a run.
+
+| Part | Meaning |
+|---|---|
+| `<run-id>` (`digitize get`), `--run-id <id>` (`digitize pages get`) | A digitize run's `RunId` (equal to its `Digitization.RunId`). |
+| `<page-number>` (`digitize pages get`) | Counts within the digitization, from 1 in the order digitized (`Result.Pages[].Number`). A `--page-range` digitization is a document of its own: the file's page numbers are not reported. |
+| `--format` | `text`, `markdown` or `dom` ([Document and page formats](#document-and-page-formats)). |
+| `--output-file <path>` | Write the content to this file instead of printing it; the DOM is written as JSON. |
+| `--wait`, `--timeout <seconds>` (`digitize get`) | Poll the run until it is final, then read the document. A `Failed` run prints as on `runs get`; a wait that runs out is `TimeoutError` with the `runs get` command in `Instructions`. |
+
+`Data` without `--output-file`: `{ RunId, Format, Content }`, plus `Page` from `digitize pages get`. With it: `Path` and `SizeBytes` in place of `Content`.
+
+A digitization still running answers `run-not-final` (`Retry: RetryLater`; pass `--wait` to `digitize get`, or wait with `runs get --wait`); a failed one answers `run-failed`; a page outside the digitization answers `page-range-invalid`.
+
+## Digitize run fields
+
+On a digitize run, the run envelope ([Results Guide § Run envelope](results-guide.md#run-envelope)) also carries:
+
+| Field | Meaning |
+|---|---|
+| `Engine` | What ran: `Ocr.Engine` (`auto` stays `auto`, a per-page choice), `Ocr.ApplyOnPdf` (`Auto`, `Always` or `Never`) and `Layout.Engine` (`uipath` or `null`). Report it when the user asks how the text was read. |
+| `Digitization.RunId` | The digitized document. On a digitize run it equals `RunId`; pass it to `digitize get` and `digitize pages get --run-id`. |
+
+## Digitize result
+
+```json
+"Result": {
+  "PageCount": 2,
+  "Markdown": "<!-- page: 1 -->\n\n# <HEADING>\n\n<table><tr><th>Description</th><th>Amount</th></tr>…</table>\n\n<!-- page: 2 -->\n\n…",
+  "Pages": [ { "Number": 1, "Width": 2232, "Height": 3157, "Text": "<URL>", "Markdown": "<URL>", "Dom": "<URL>" } ]
+}
+```
+
+- `Markdown`: every requested page, in the order digitized. Each page opens with `<!-- page: N -->`; split on `<!--\s*page:\s*(\d+)\s*-->` to get one page. Tables are HTML `<table>` with the `uipath` layout engine, lines of text without it.
+- `Pages[].Number` is the page's number in this digitization, from 1 in the order digitized. A `--page-range` digitization is a document of its own: `--page-range 5-6` gives pages 1 and 2, and the file's page numbers are not reported. Map them back from the range you passed.
+- `Pages[].Width` and `Height` are the page's size in pixels.
+- `Pages[].Text`, `Markdown` and `Dom` are API URLs. Read them with `digitize pages get`, never with curl.
+- The page count is known only here: `uploads create` does not return it.
+
+## Document and page formats
+
+`digitize get` returns the whole document, `digitize pages get` one page, in the format asked for.
+
+| `--format` | `Content` |
+|---|---|
+| `text` | The plain text, in reading order |
+| `markdown` | `Result.Markdown`, or the page's part of it |
+| `dom` | A JSON document holding the pages: their words, each with its box on its page |
+
+Use `text` or `markdown` to read, `dom` to locate a word on a page. With `--output-file`, the content goes to the file and `Data` holds its `Path` and `SizeBytes` instead.
+
+## Common Pitfalls
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `digitize pages get` shows the wrong page after `--page-range 5-6` | Page numbers count within the digitization, from 1 in the order digitized | Page `1` is the file's page 5; map back from the range you passed. |
+| `digitize get` or `digitize pages get` answers `run-not-final` | The run is still going | Add `--wait` to `digitize get`, or run `runs get --wait` first (SKILL.md Critical Rule 5). |
+| `settings-invalid` on `digitize start` | An unknown engine, or `--layout-engine` with `--apply-on-pdf never` | Use the `Allowed` values in the error; re-read `discovery digitization-engines get` (Rule 1). |
