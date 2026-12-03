@@ -35,7 +35,7 @@ Pinned exactly: the package is a prerelease (`1.0.0-beta.0`, `beta` dist-tag). T
 
 ## Static Assets
 
-`configureDocumentViewerWc()` loads the prebuilt bundle in `@uipath/du-document-viewer-wc` **at runtime** from `<app base>/du-dv-wc`. Stage it with the `scripts/stage-du-wc.mjs` from [validation-station.md § Static Assets](validation-station.md#static-assets--staging-the-web-component), wired to `predev` / `prebuild` the same way, with this entry in `BUNDLES`:
+`configureDocumentViewerWc()` loads the prebuilt bundle in `@uipath/du-document-viewer-wc` **at runtime** from `<app base>/du-dv-wc`. Stage it with the staging script from [validation-station.md § Static Assets](validation-station.md#static-assets--staging-the-web-component), wired to `predev` / `prebuild` the same way, with this entry in `BUNDLES`:
 
 ```javascript
 const BUNDLES = [

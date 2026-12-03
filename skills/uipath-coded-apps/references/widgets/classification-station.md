@@ -38,7 +38,7 @@ Pinned exactly: the package is a prerelease (`1.0.0-rc.0`, `beta` dist-tag). The
 
 ## Static Assets
 
-The UI is a prebuilt Angular bundle in `@uipath/du-classification-station-wc`, which `configureClassificationStationWc()` loads **at runtime** from `<app base>/du-cs-wc`. Stage it with the `scripts/stage-du-wc.mjs` from [validation-station.md § Static Assets](validation-station.md#static-assets--staging-the-web-component), wired to `predev` / `prebuild` the same way, with this entry in `BUNDLES` (keep the Validation Station entry only if the app renders that widget too):
+The UI is a prebuilt Angular bundle in `@uipath/du-classification-station-wc`, which `configureClassificationStationWc()` loads **at runtime** from `<app base>/du-cs-wc`. Stage it with the staging script from [validation-station.md § Static Assets](validation-station.md#static-assets--staging-the-web-component), wired to `predev` / `prebuild` the same way, with this entry in `BUNDLES` (keep the Validation Station entry only if the app renders that widget too):
 
 ```javascript
 const BUNDLES = [
