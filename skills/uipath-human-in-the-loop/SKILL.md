@@ -103,7 +103,7 @@ find . -maxdepth 4 \( -name "*.bpmn" -o -name "*.bpmn.ts" \) | head -3
 <!--skill-flavor:bpmn-sdk-surface-row:end-->
 
 <!--skill-flavor:flow-sdk-hitl-stop:start-->
-**Flow surface (a `.flow.ts`, a `.flow`, or a new flow) — the default: stop here.** Load the `uipath-maestro-flow` skill now and make the whole edit with it: it authors `hitl(...)` in `<Name>.flow.ts` — decompiling an existing `.flow` first, even one with no `.flow.ts` — and compiles ([hitl.md](../uipath-maestro-flow/references/hitl.md)). Read no further in this skill for a Flow request. Never read or hand-edit the compiled `.flow`; the next `compile` overwrites it. Steps 2–6 below cover the Low-Code Agent surface; Case and Maestro have their own stops below.
+**Flow surface (a `.flow.ts`, a `.flow`, or a new flow) — the default: stop here.** Load the `uipath-maestro-flow` skill now and make the whole edit with it: it authors `hitl(...)` in `<Name>.flow.ts` — decompiling an existing `.flow` first, even one with no `.flow.ts` — and compiles ([hitl.md](../uipath-maestro-flow/references/hitl.md)). Read no further in this skill for a Flow request, except Step 5's Action App setup (scaffold the app, write solution resources) when the request names a new or deployed app; the node itself always comes from that skill. If `uipath-maestro-flow` is not installed, tell the user it is needed to add a human task to a Flow (`npx skills add UiPath/skills --skill uipath-maestro-flow`), and stop. Never read or hand-edit the compiled `.flow`; the next `compile` overwrites it. Steps 2–6 below cover the Low-Code Agent surface; Case and Maestro have their own stops below.
 
 <!--skill-flavor:flow-sdk-hitl-stop:end-->
 <!--skill-flavor:case-sdk-hitl-stop:start-->
@@ -190,7 +190,7 @@ Infer the right option from the signals below and state your choice — do not p
 | Option chosen | Next step |
 |---|---|
 | Guided decision experience (the request asks to capture a decision, or a reviewer corrects a proposal) | Read [Guided decision experience](references/decision-capture-guide.md) to add the decision fields and guided layout, then wire it as a New Coded Action App |
-| QuickForm | Read [How to write a QuickForm HITL node](references/hitl-node-quickform.md) for Steps 1–2, then continue with Step 4 |
+| QuickForm | The `uipath-maestro-flow` skill authors it per the Flow surface stop; the [compiled QuickForm node](references/hitl-node-quickform.md) is read-only |
 | New Coded Action App | Read [How to scaffold a new Coded Action App](references/hitl-node-coded-action-app.md) for Step 4c details, then continue with Step 4 |
 | Existing Deployed App — the request must already name the app | Read [How to wire an existing deployed Action App](references/hitl-node-apptask.md) for Step 4b details, then continue with Step 4 |
 
