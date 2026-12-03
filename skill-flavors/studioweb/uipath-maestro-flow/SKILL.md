@@ -29,6 +29,8 @@ In every reference, `<Project>` is the target's folder, `<Name>` its file name w
 
 **A read-only page refuses every write.** When the page shows "Locked by you" and an Edit button, writes fail, sometimes as `[object Object]`. Ask the user to click Edit, then retry.
 
+**A reply without a tool call ends your turn.** Send no progress note ("checking the connection next"): make that call. Write text only when done, blocked, or the user must act.
+
 **The Flow SDK can be off for this user.** When an SDK verb answers `ConfigError` "this host has no way to run …", it is off. Say so, and stop.
 
 Every `uip` call prints a harmless `[WARN] [Telemetry] applicationinsights package not available`.
