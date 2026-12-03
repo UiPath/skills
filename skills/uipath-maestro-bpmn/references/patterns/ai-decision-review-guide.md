@@ -26,7 +26,7 @@ export default bpmn('claims-review')
   .var('reviewOutcome', 'string')
   .startEvent('start', { name: 'Claim received', message: 'ClaimReceived' })
   .startAgent('analyze', { name: 'Score claim', process: 'ClaimScorer', folder: 'Shared', outputs: { aiDecision: '=Decision', aiConfidenceLevel: '=Confidence' } })
-  .businessRule('validate', { name: 'Validate decision', process: 'ClaimDecisionRules', folder: 'Shared', outputs: { validationPassed: '=result.decision1.passed' } })
+  .businessRule('validate', { name: 'Validate decision', process: 'ClaimDecisionRules', folder: 'Shared', updates: { validationPassed: '=js:vars.validate_businessRuleResponse.decision1.passed' } })
   // Empty confident and approved arms fall through to the emitted merge join.
   .choose('confidenceGate', [
     { when: '=js:vars.aiConfidenceLevel >= 0.85 && vars.validationPassed', label: 'High confidence', body: (b) => b },
