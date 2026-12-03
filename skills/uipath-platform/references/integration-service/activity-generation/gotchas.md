@@ -9,24 +9,55 @@
   with spaces (`project = ENGCE AND sprint in openSprints()`) is rejected when the
   spaces arrive as `+` — what `URLSearchParams` produces — because Jira's parser
   treats `+` as reserved. `%20` is required, and `query` produces it.
+- **A vendor call sets only the headers it overrides, never `context.request?.headers`.**
+  The proxy sends the rest, including the connection's credential. Override with a token
+  (`{ Authorization }` from `intsvc.connectionConfig.get`, with the missing-token 400
+  guard) to act as the user, a body's `content-type`, or a vendor-specific header. Copy one
+  inbound header by name only when the vendor really needs it (a locale). Fixing an answer
+  never changes the request.
+- **A URL the caller supplies on a second host needs that host declared, and checked.** The proxy
+  confines a script to the connection's origin plus the `runtimeMetadata.allowedHosts` in the
+  connector's `element.json`, and every allowed host receives the connection's credential. So when a
+  script calls an absolute URL the caller supplies (v3 did this with `request_vendor_path: <absolute
+  url>` in a pre-hook; Slack's `response_url` is on `hooks.slack.com`), declare that host in
+  `allowedHosts` and check the URL is `https://<that host>/…` before calling it, answering a 400
+  otherwise: `/^https:\/\/hooks\.slack\.com\//.test(response_url)`. Do not use `includes` or
+  `endsWith`: `https://evil.com/?hooks.slack.com` and `https://evil.com/hooks.slack.com` pass them.
 - **A relative `url` resolves UNDER the connection's `base.url`, its path
   included.** With Slack's `https://slack.com/api`, `/users.list` hits
   `https://slack.com/api/users.list` — never repeat the base's own path in `url`.
-- **Vendor errors do NOT throw — check them, with the RIGHT check.**
+- **Vendor errors do NOT throw — check them, with the RIGHT check, and RETURN the failure.**
   `intsvc.http` returns the vendor's status verbatim, so a 404 is
   `resp.status === 404` and nothing is raised; an unguarded script treats failure
   as success. But the guard is **vendor-specific**, and the wrong one fails in
   both directions:
   - `resp.status >= 400` — REST-conventional (Jira, most APIs). Misses a
     Slack-family `{ ok: false }` returned with HTTP 200.
-  - `!resp?.body?.ok` — Slack-family. Throws on **every successful call** against
+  - `resp?.body?.ok !== true` — Slack-family. Fails **every successful call** against
     any API that has no `ok` field, which is most of them.
   - `resp?.body?.error` — Graph-style error objects.
 
   Take the convention from the vendor's docs, not from an example written for a
-  different vendor. Checking both status and payload is always safe. A `throw`
-  from your script becomes `script_runtime` (422) carrying your message, which is
-  the right signal for the caller.
+  different vendor. Checking both status and payload is always safe. When the check
+  fires, return the failed result with `ok: false`, as the caller saw it in v3: `status = 400`
+  for a vendor that failed inside a 2xx body, the vendor's own status for any non-2xx (`429`,
+  `5xx`, `403`), with `Retry-After` copied when present so a 429 still reads as a 429.
+  Do not `throw` for a vendor failure: it becomes `script_runtime` (422) with the
+  status lost. An invalid or missing input, and a connection without the token the activity
+  needs, are returned the same way, as a 400 whose `message` names the field and its accepted
+  values, or the missing token ([runtime.md](runtime.md#an-invalid-input-or-a-missing-token-is-returned)).
+  Throw only for a real script bug.
+- **A vendor failure's `message` says what failed for THIS activity and how to fix it.** Name
+  the object the activity works on (a user lookup never talks about a channel). Use the
+  vendor's own message when it already says that (Graph `error.message`, Salesforce
+  `message`, Jira `errorMessages`), with its code in brackets `(<code>)`. Write your own
+  `<problem> (<vendor code>). <fix>.` only for a bare code (Slack) or unclear text, mapped from
+  the vendor's documented codes for the methods the script calls plus the global ones (auth,
+  missing scope, rate limit, vendor down).
+  An unknown code reads `<Vendor> returned an error (<code>).`; no code, `<Vendor> did not
+  answer as expected when asked to <action> (HTTP <status>).`. The raw body goes in
+  `providerMessage`, never in `message`. A script cannot import, so keep the table small and
+  per script, with only the codes that need a fix sentence ([runtime.md](runtime.md#a-vendor-failures-message-says-what-failed-for-the-activity)).
 - **Replace vs append**: confirm in step 2. If the write replaces,
   read-merge-write — both halves inside the one action (step 4), never a
   separate "read" action stitched together afterwards.
@@ -36,8 +67,9 @@
   `resp.items` is always `undefined`. A list action unwraps the vendor's
   envelope INSIDE `execute()` and returns the **relevant records array** — you
   filter that array yourself. Pagination is NOT concatenated
-  into that array: one invocation is one page, and the runtime carries no page
-  token (step 3). Inside a main action,
+  into that array: one invocation is one page. `intsvc.decodePageToken` and
+  `intsvc.setPaginationHeaders` carry the caller's position in and out, but never
+  fetch the next page (step 3). Inside a main action,
   operation-internal reads (e.g. the read half of read-merge-write) unwrap
   `resp.body` the same way, and the main action returns the final `intsvc.http`
   result untouched.
@@ -64,3 +96,16 @@
 - **No Node globals in the sandbox**: `Buffer`, `btoa`/`atob`,
   `TextEncoder`/`TextDecoder` are absent (`JSON` and `Uint8Array` are present).
   Anything needing base64 cannot be written in a script.
+- **Every answer carries a boolean `ok`, and it follows the vendor's outcome, not the HTTP
+  status.** An untouched `intsvc.http` result has `ok: true` for any 2xx, including Slack's
+  `200 { ok: false }`. A vendor that reports an error in a 2xx body (Slack `ok`, GraphQL
+  `errors`, a `success` flag) must return the failure. `res.status = 400; res.ok = false; return res;` relays the vendor's
+  raw body; the `{ message, providerMessage }` form is in
+  [runtime.md](runtime.md#a-vendor-that-fails-with-a-2xx).
+  An answer you build sets `ok` from the same check.
+  A `warning` alongside `ok: true` stays a success
+  ([runtime.md](runtime.md#the-answer-carries-ok)).
+- **An answer you build has no content type unless you set one.** Its object or array
+  body then reaches the caller as a JSON string. Copy the vendor's `content-type` onto it,
+  never `content-encoding` or `content-length` ([runtime.md](runtime.md#a-built-answer-carries-the-vendors-content-type)).
+- **Do not count on `validate` yet.** The ANS rules are not in the current CLI; they arrive in the first CLI release that includes the rule engine with them, and then need `--checks rules` (preview builds). ANS-001 covers only a missing `content-type` or a literal `content-encoding` on a built answer, ANS-002 only a `throw` or `Promise.reject` that no `try … catch` encloses, ANS-003 (warn): a vendor call that sends `context.request?.headers`, directly, spread or through a helper. Check the rest by hand ([runtime.md](runtime.md#what-validate-checks-and-when)): `ok` on every answer, body-level failures included; failure statuses; no throws for vendor or input failures; `content-type` and fresh headers on a built answer.

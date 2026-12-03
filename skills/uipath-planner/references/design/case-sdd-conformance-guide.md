@@ -29,14 +29,20 @@ Every stage block gets `**Type:** Stage` and `**Design Rationale:**` the same wa
 
 Start the final as a copy of the draft (`cp <NAME>.draft.md <NAME>.md`, the draft kept), then upgrade it in place,
 block by block, with file edits. Never rebuild it by writing ranges of draft lines in chunks: a chunk boundary inside
-a table silently drops the rows after it. After every scripted rewrite, and before the checklist walk, run
+a table silently drops the rows after it.
+<!--skill-flavor:draft-parity-check:start-->
+After every scripted rewrite, and before the checklist walk, run
 `node "<SKILL_DIR>/scripts/case-draft-parity.mjs" "<NAME>.draft.md" "<NAME>.md"` (`<SKILL_DIR>` is the folder
 holding planner's `SKILL.md`). It compares the stages in order with their kinds, the tasks under each stage, the
 Case Variables rows and every `=js:` expression, finds every comparator + amount policy (repair 3) without its
 `=js:` cell, and checks each Tasks table row's cell count and each `Role:` Recipient against its task's Persona.
 Each `FAIL:` line is a defect your edits introduced: repair it in place from the draft and run it again until it
 prints `OK`.
-Then run `node "<SKILL_DIR>/scripts/case-sdd-check.mjs" "<NAME>.md"` the same way: it finds the template markers a
+<!--skill-flavor:draft-parity-check:end-->
+<!--skill-flavor:case-sdd-check-after-parity:start-->
+Then run `node "<SKILL_DIR>/scripts/case-sdd-check.mjs" "<NAME>.md"` the same way: it finds
+<!--skill-flavor:case-sdd-check-after-parity:end-->
+the template markers a
 stage or task block lost (`**Design Rationale:**`, `**Activation Mode:**`, `**Entry Condition:**`, `**Task envelope**`),
 a `**Type:**` outside the task types, an SLA Response Map row that breaks the template's cell rules, a Personas row
 off the template's six cells or permission keys, an action task's `**HITL Implementation:**` that is not
@@ -160,11 +166,13 @@ CONFORMANCE CHECKLIST — 21 items.
  18. No `user-selected-stage` entry sits on a lane that a decision, event or SLA routes to — the picker row is
      then the defect (case-product-guide.md § Repairing a `user-selected-stage` lane). Source silent on who
      launches the lane → keep what is authored.
+<!--skill-flavor:mechanical-gates:start-->
  Mechanical gate — the template markers, the task types and the SLA Response Map rows PASS only after
  `case-sdd-check.mjs` prints `OK`, and § Business Rules only after `br-coverage.mjs` prints `OK` against the
  source; quote both lines
  Draft parity (finalizing a draft only) — items 16, 19 and 20 PASS only after `case-draft-parity.mjs` prints `OK`;
  quote that line
+<!--skill-flavor:mechanical-gates:end-->
  19. The ordered stage and task inventory equals the draft's — names verbatim, only letter prefixes renumbered —
      and every Case Variables row of the draft is in the final with its name and type; count the rows in both.
      Every stage keeps its draft kind (primary stays primary with its completion exit, secondary stays

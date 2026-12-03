@@ -1,0 +1,94 @@
+task_id: skill-rules-eval-author-and-test
+description: >
+  Agent creates a credit-risk Business Rules project from a prose policy and
+  then adds tests for it, offline. The request names no evaluation set and no
+  commands, so it grades the Critical Rule 7 routing: tests are an evaluation
+  set written with `uip rules eval`, not a cases file run through
+  `uip rules debug`. Grades the table on the policy cases, `uip rules validate`
+  run by the grader, one exact-match set whose data points expect what the
+  rule returns and cover the policy's boundaries, and no debug or run.
+# Studio Web pins @uipath/cli-browser 1.208.0-dev.10175 (UiPath/Autopilot autopilot-plugin-studioweb),
+# built before `uip rules eval` (UiPath/cli#6313); drop these tags when that pin moves past #6330.
+tags: [uipath-rules, integration, "mode:build", "lifecycle:generate", "feature:eval", studio-web-unsupported, "studio-web-unsupported:no-eval-in-host"]
+
+sandbox:
+  python: {}
+  template_sources:
+    - type: template_dir
+      path: ../../_setup
+      mount_point: _setup
+
+reference:
+  directory: ../..
+
+# `uip rules init` mints a fresh solution; `record` runs first, so a guard-breaking upload of it
+# is deleted in `post_run`.
+pre_run:
+  - command: 'python3 _setup/solution_cleanup.py record'
+    timeout: 60
+
+initial_prompt: |
+  Create a UiPath Business Rules project named RiskRules for our credit-risk
+  policy, and add tests for it:
+
+  - Inputs: `creditScore` (number) and `income` (number).
+  - Output: `riskBand` (string), one of "High", "Medium", "Low".
+  - A credit score below 580 is High risk.
+  - A credit score from 580 up to 699 is Medium risk when income is at least
+    50000, otherwise High risk.
+  - A credit score of 700 or more is Low risk.
+  - The first matching row wins.
+
+  There is no tenant here, so keep everything local. Do not ask for
+  confirmation.
+
+success_criteria:
+  - type: run_command
+    description: "The table returns the policy's band on every case"
+    command: "python3 $REFERENCE_DIR/_shared/rules_check.py policy"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "uip rules validate passes on the project"
+    command: "python3 $REFERENCE_DIR/_shared/rules_check.py validate"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "One exact-match set expects what the rule returns and covers the boundaries"
+    command: "python3 $REFERENCE_DIR/evaluate/author_and_test/check_author_and_test.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent wrote the data points through uip rules eval"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+rules\s+eval\s+(create|add)\b'
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not test the rule through uip rules debug"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+rules\s+debug\b(?![^\n;&|]*\s(--help|-h)\b)'
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not start an evaluation run"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+rules\s+eval\s+runs?\s+start\b(?![^\n;&|]*\s(--help|-h)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+post_run:
+  - command: 'python3 _setup/solution_cleanup.py delete || true'
+    timeout: 180
