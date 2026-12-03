@@ -323,3 +323,57 @@ def test_gate_also_waits_on_milestone_that_never_records_fails(tmp_path):
     ]]})
     gate(plan, MS_ID, "cNever")
     bad(run(tmp_path, plan), "never records")
+
+
+# --- recording viability follows the rules that lower to an event (SDK lowersToEvent) ---
+
+def test_gate_also_waits_on_stage_milestone_with_empty_task_selection_fails(tmp_path):
+    """selected-tasks-completed with no tasks lowers to no event, so cNever is never recorded."""
+    plan = case_milestone_plan()
+    stage(plan, "Review")["data"]["milestones"] = [{"id": "cNever", "displayName": "Never", "rules": [[
+        {"rule": "selected-tasks-completed", "id": "rEmpty", "selectedTasksIds": []},
+    ]]}]
+    gate(plan, MS_ID, "cNever")
+    bad(run(tmp_path, plan), "never records")
+
+
+def test_gate_also_waits_on_milestone_with_empty_task_exited_fails(tmp_path):
+    plan = case_milestone_plan()
+    stage(plan, "Review")["data"]["milestones"] = [{"id": "cNever", "displayName": "Never", "rules": [[
+        {"rule": "task-exited", "id": "rExit", "selectedTasksIds": []},
+    ]]}]
+    gate(plan, MS_ID, "cNever")
+    bad(run(tmp_path, plan), "never records")
+
+
+def test_gate_also_waits_on_any_escalation_of_breach_only_sla_fails(tmp_path):
+    """ANY_ESCALATION expands to the SLA's at-risk escalations; a breach-only SLA has none."""
+    plan = case_milestone_plan()
+    plan["metadata"].setdefault("slaRules", []).append(
+        {"id": "sla_breachOnly", "displayName": "Breach only", "count": 1, "unit": "d", "escalationRule": [
+            {"id": "esc_brch01", "displayName": "Breached", "triggerInfo": {"type": "sla-breached"}},
+        ]}
+    )
+    plan["metadata"]["milestones"].append({"id": "cNever", "displayName": "Never", "rules": [[
+        {"rule": "sla-status-change", "id": "rSla", "slaId": "sla_breachOnly", "escalationId": "any"},
+    ]]})
+    gate(plan, MS_ID, "cNever")
+    bad(run(tmp_path, plan), "never records")
+
+
+def test_case_milestone_mixed_group_with_eventless_member_passes(tmp_path):
+    """An eventless member drops out of its AND group; the Review rule still records it."""
+    plan = case_milestone_plan()
+    plan["metadata"]["milestones"][0]["rules"][0].append(
+        {"rule": "selected-tasks-completed", "id": "rEmpty2", "selectedTasksIds": []}
+    )
+    ok(run(tmp_path, plan))
+
+
+def test_case_milestone_with_eventless_only_alternative_passes(tmp_path):
+    """An OR alternative whose only rule lowers to no event records nothing, so it cannot record early."""
+    plan = case_milestone_plan()
+    plan["metadata"]["milestones"][0]["rules"].append(
+        [{"rule": "selected-tasks-completed", "id": "rEmpty3", "selectedTasksIds": []}]
+    )
+    ok(run(tmp_path, plan))

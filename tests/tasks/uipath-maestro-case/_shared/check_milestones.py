@@ -17,9 +17,12 @@ Two modelings are correct, and both pass:
 
 A milestone's ``rules`` are OR groups of AND rules: it counts only when *every* group
 has such a rule, since one group without it can record the milestone before Review
-finishes. A group that never fires (empty, or ``case-entered``, true only at case
-start, ANDed with another rule) is dead and ignored; at least one live group must
-remain.
+finishes. Only rules that lower to an event count, as the SDK's ``lowersToEvent`` and
+the platform converter decide: a ``selected-tasks-completed`` or ``task-exited`` rule
+with no tasks, ``sla-status-change`` on ``any`` escalation of an SLA with no at-risk
+escalation, and the like drop out of their AND group. A group left with no rule, or
+that ANDs ``case-entered`` (true only at case start) with another rule, is dead and
+ignored; at least one live group must remain.
 
 Decision gates on it: every rule group of every Decision entry condition carries a
 ``milestones-recorded`` rule whose ``selectedMilestoneIds`` names such a milestone.
@@ -57,22 +60,71 @@ def groups_of(rules: object) -> list[list[dict]]:
     ]
 
 
-def can_fire(group: list[dict]) -> bool:
-    """False for an AND group that never fires: an empty one, or one that joins
-    ``case-entered`` (true only at case start) with a later event."""
-    if not group:
-        return False
-    return not (any(r.get("rule") == "case-entered" for r in group) and len(group) > 1)
+def sla_rules(plan: dict) -> list[dict]:
+    """Every SLA of the plan, case ones first, then each stage's."""
+    out = [s for s in (plan.get("metadata") or {}).get("slaRules") or [] if isinstance(s, dict)]
+    for node in stage_nodes(plan):
+        out += [s for s in (node.get("data") or {}).get("slaRules") or [] if isinstance(s, dict)]
+    return out
 
 
-def viable_groups(rules: object) -> list[list[dict]]:
-    """The OR alternatives of ``rules`` that can fire; a dead one records nothing."""
-    return [g for g in groups_of(rules) if can_fire(g)]
+def lowers_to_event(rule: dict, plan: dict, owner: dict | None) -> bool:
+    """True when the platform converter writes an event for ``rule`` in a milestone owned
+    by stage ``owner`` (None for a case milestone). Mirrors the SDK's ``lowersToEvent``
+    (builder-sdk ``check-milestones.ts``); kinds with no empty form always lower."""
+    kind = rule.get("rule")
+    if kind == "case-entered":
+        # selectedTriggerIds: [] maps to no trigger; absent means any trigger.
+        triggers = rule.get("selectedTriggerIds")
+        return triggers is None or bool(triggers)
+    if kind in ("selected-tasks-completed", "task-exited"):
+        return bool(rule.get("selectedTasksIds"))
+    if kind == "current-stage-entered":
+        return owner is not None
+    if kind == "required-tasks-completed":
+        return owner is not None and bool(required_task_ids(owner))
+    if kind == "required-stages-completed":
+        return any(
+            (n.get("data") or {}).get("isRequired") and (n.get("data") or {}).get("stageType") != "secondary"
+            for n in stage_nodes(plan)
+        )
+    if kind == "sla-status-change":
+        # "any" expands to one event per at-risk escalation of the SLA (the last one with that id).
+        if rule.get("escalationId") != "any":
+            return True
+        matches = [s for s in sla_rules(plan) if s.get("id") == rule.get("slaId")]
+        if not matches:
+            return True
+        return any(
+            ((e or {}).get("triggerInfo") or {}).get("type") == "at-risk"
+            for e in matches[-1].get("escalationRule") or []
+        )
+    if kind == "milestones-recorded":
+        named = {
+            ms.get("id")
+            for _, ms in declared_milestones(plan).values()
+            if str(ms.get("displayName") or "").strip()
+        }
+        return any(mid in named for mid in rule.get("selectedMilestoneIds") or [])
+    return True
 
 
-def every_viable_group(rules: object, test) -> bool:
-    """True when ``rules`` has a viable group and each viable group holds a rule passing ``test``."""
-    groups = viable_groups(rules)
+def live_groups(rules: object, plan: dict, owner: dict | None) -> list[list[dict]]:
+    """The OR alternatives of ``rules`` that record, each cut to its rules that lower to an
+    event. A group with none left, or one that ANDs ``case-entered`` with a later event,
+    never fires and is left out."""
+    out = []
+    for group in groups_of(rules):
+        live = [r for r in group if lowers_to_event(r, plan, owner)]
+        if not live or (any(r.get("rule") == "case-entered" for r in live) and len(live) > 1):
+            continue
+        out.append(live)
+    return out
+
+
+def every_live_group(rules: object, plan: dict, owner: dict | None, test) -> bool:
+    """True when ``rules`` has a live group and each live group holds a rule passing ``test``."""
+    groups = live_groups(rules, plan, owner)
     return bool(groups) and all(any(test(r) for r in group) for group in groups)
 
 
@@ -115,11 +167,11 @@ def approval_milestones(plan: dict, review: dict) -> dict[str, str]:
     out: dict[str, str] = {}
     review_id = review.get("id")
     for ms in (plan.get("metadata") or {}).get("milestones") or []:
-        if ms.get("id") and every_viable_group(ms.get("rules"), lambda r: ties_case_milestone_to_review(r, review_id)):
+        if ms.get("id") and every_live_group(ms.get("rules"), plan, None, lambda r: ties_case_milestone_to_review(r, review_id)):
             out[ms["id"]] = f"case milestone {ms.get('displayName')!r}"
     ids, required = task_ids(review), required_task_ids(review)
     for ms in (review.get("data") or {}).get("milestones") or []:
-        if ms.get("id") and every_viable_group(ms.get("rules"), lambda r: ties_stage_milestone_to_review(r, ids, required)):
+        if ms.get("id") and every_live_group(ms.get("rules"), plan, review, lambda r: ties_stage_milestone_to_review(r, ids, required)):
             out[ms["id"]] = f"Review stage milestone {ms.get('displayName')!r}"
     return out
 
@@ -147,7 +199,11 @@ def declared_milestones(plan: dict) -> dict[str, tuple[str | None, dict]]:
     return out
 
 
-def blocked_by_decision(owner: str | None, ms: dict, decision: dict) -> bool:
+def stage_node(plan: dict, stage_id: str | None) -> dict | None:
+    return next((n for n in stage_nodes(plan) if n.get("id") == stage_id), None) if stage_id else None
+
+
+def blocked_by_decision(plan: dict, owner: str | None, ms: dict, decision: dict) -> bool:
     """A milestone that cannot record before Decision starts."""
     if owner == decision.get("id"):
         return True
@@ -162,7 +218,7 @@ def blocked_by_decision(owner: str | None, ms: dict, decision: dict) -> bool:
             return True
         return mentions(rule, ids)
 
-    return every_viable_group(ms.get("rules"), waits_on_decision)
+    return every_live_group(ms.get("rules"), plan, stage_node(plan, owner), waits_on_decision)
 
 
 def all_milestones(plan: dict) -> list[str]:
@@ -222,12 +278,12 @@ def main() -> None:
                 if mid not in declared:
                     fail(f"Decision entry condition {name!r} waits on milestone id {mid!r}, which the plan does not declare")
                 owner, ms = declared[mid]
-                if not viable_groups(ms.get("rules")):
+                if not live_groups(ms.get("rules"), plan, stage_node(plan, owner)):
                     fail(
                         f"Decision entry condition {name!r} also waits on milestone {ms.get('displayName')!r}, "
-                        f"which never records (no rule group that can fire), so Decision can never start"
+                        f"which never records (no rule group lowers to an event), so Decision can never start"
                     )
-                if blocked_by_decision(owner, ms, decision):
+                if blocked_by_decision(plan, owner, ms, decision):
                     fail(
                         f"Decision entry condition {name!r} also waits on milestone {ms.get('displayName')!r}, "
                         f"which records only once Decision has started, so Decision can never start"
