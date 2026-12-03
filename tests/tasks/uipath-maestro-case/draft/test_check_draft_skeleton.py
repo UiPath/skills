@@ -1,7 +1,9 @@
 """Unit tests for the draft-mode skeleton and build graders (no CLI, no tenant)."""
 
 import copy
+import json
 import os
+import subprocess
 import sys
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
@@ -130,3 +132,20 @@ def test_skeleton_may_keep_only_its_own_warnings():
     issues = kept + [{"Code": code} for code in defects]
     assert draft_case.unexpected_codes(issues, draft_case.SKELETON_WARNINGS) == defects
     assert draft_case.unexpected_codes(kept, draft_case.SKELETON_WARNINGS) == []
+
+
+def test_validate_fails_on_a_finding_a_skeleton_may_not_keep(monkeypatch):
+    issues = [{"Code": "TASK_NOT_CONFIGURED"}, {"Code": "CASE_MGMT_STAGE_TASKS_MISSING"}]
+    out = json.dumps({"Data": {"Status": "Valid", "Issues": issues}})
+    monkeypatch.setattr(draft_case.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, out, ""))
+    assert draft_case.validate("caseplan.case", draft_case.SKELETON_WARNINGS) == 1
+    assert draft_case.validate("caseplan.case") == 0
+
+
+def test_skeleton_checker_validates_against_its_warning_list(tmp_path, monkeypatch):
+    write_project(tmp_path, SKELETON)
+    monkeypatch.chdir(tmp_path)
+    seen = []
+    monkeypatch.setattr(check_draft_skeleton, "validate", lambda path, allowed=None: seen.append(allowed) or 0)
+    assert check_draft_skeleton.main(["--trigger", "manual", "--routed"]) == 0
+    assert seen == [draft_case.SKELETON_WARNINGS]

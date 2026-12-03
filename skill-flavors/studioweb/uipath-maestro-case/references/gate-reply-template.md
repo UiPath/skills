@@ -6,6 +6,10 @@
 <"The outline is on the canvas." when the target is the open plan, else "Open <Project> from the Explorer to see the outline.">
 <!--skill-flavor:gate-path-line:end-->
 
+<!--skill-flavor:gate-path-rule:start-->
+Write the sentence word for word: no path, no link.
+<!--skill-flavor:gate-path-rule:end-->
+
 <!--skill-flavor:gate-uploaded-rule:start-->
 <!--skill-flavor:gate-uploaded-rule:end-->
 
