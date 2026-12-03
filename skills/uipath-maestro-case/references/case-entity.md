@@ -122,7 +122,8 @@ of its fields.
   `=` expression, which may read a table (`'=vars.ClaimCase.Priority'`); only
   a read inside a `=jsonString:` value is refused. A whole
   `taskOutput('Stage', 'Task', 'output')` value is stored as a variable
-  reference (`=js:vars.<id>`).
+  reference (`=js:vars.<id>`). Several writes on one task are stored in the
+  order of the `.entityWrite()` calls.
 
   ```ts
   .task('Log', t => t.script('return 1;')
@@ -135,10 +136,10 @@ of its fields.
 <!-- TODO(MST-18413): revisit this bullet and ENTITY_WRITE_MEMBER_CREATE_RUNTIME once the engine honours the table suffix (observed 2026-12-03). -->
 - On the alpha environment on 2026-12-03 an update on the primary table ran
   green, and a create on the comment table failed at run time with a Data
-  Fabric uniqueness violation, in Designer-made solutions too. The SDK says the
-  likely cause, from reading the engine source and not confirmed in logs, is
-  that the engine ignores the table suffix on the target, so the insert reaches
-  the primary Case table. `check` reports it as the warning
+  Fabric uniqueness violation, in Designer-made solutions too. The likely
+  cause, from reading the engine source and not confirmed in logs, is that the
+  engine ignores the table suffix on the target, so the insert reaches the
+  primary Case table. `check` reports it as the warning
   `ENTITY_WRITE_MEMBER_CREATE_RUNTIME`, also for a create row the plan already
   has. Author the create as asked and relay the warning to the user: verify on
   the tenant that the comment row is created before relying on it. Do not work
@@ -152,7 +153,7 @@ of its fields.
   |---|---|---|
   | `ENTITY_NOT_ENABLED` | check, error | The case has no entity: stop and tell the user to enable it in the Designer (above) |
   | `ENTITY_TABLE_UNKNOWN` | check, error | Use a table id the message lists |
-  | `ENTITY_FIELD_UNKNOWN` | check, error | A write field, or a read off the primary table or off a row subscript of a rows table, names no field of the table: use one the message lists |
+  | `ENTITY_FIELD_UNKNOWN` | check, error | A write field, or a read off the primary table or off a row subscript of a rows table, names no field of the table: use one the message lists. Also a row subscript on the primary table, which holds one record: drop the subscript |
   | `ENTITY_READ_ROWS_NEED_SUBSCRIPT` | check, error | A column is read off a rows table: read a row first, `vars.<table>[0].<Field>` |
   | `ENTITY_WRITE_UNSUPPORTED` | check, error | Only create on the case comment table and update on the primary table, on a script task: stop and tell the user (above) |
   | `ENTITY_WRITE_RESERVED_FIELD` | check, error | Remove the primary key or `CaseId` from `fields` (create and update) |
@@ -164,10 +165,10 @@ of its fields.
   | `ENTITY_READ_IN_ENCODED_CONFIG` | check, error | A `=jsonString:` value, in an `.entityWrite` field or carried by the plan, reads a table: read the field into an ordinary variable or task input first |
   | `CASE_ENTITY_BINDING_MISSING` | compile, check | The table's entity or folder binding is gone: keep the bindings in the payload |
   | `CASE_ENTITY_READ_IN_ENCODED_CONFIG` | compile, check | A read inside a `=jsonString:` value: a typed connector or wait configuration, or an `.entityWrite` field value of that form: as above |
-  | `CASE_ENTITY_WRITE_UNSUPPORTED` | compile, check | As `ENTITY_WRITE_UNSUPPORTED`; also a value that is not a string, finite number or boolean, and a table whose binding ids are not plain identifiers: keep the payload as the Designer saved it |
+  | `CASE_ENTITY_WRITE_UNSUPPORTED` | compile, check | As `ENTITY_WRITE_UNSUPPORTED`; also a value that is not a string, finite number or boolean (`check`: `ENTITY_WRITE_UNSUPPORTED`), and a table whose schema cannot carry the write (no primary key, no `CaseId` foreign key, binding ids that are not plain identifiers): keep the payload as the Designer saved it |
   | `CASE_ENTITY_WRITE_UNKNOWN_TABLE` | compile, check | As `ENTITY_TABLE_UNKNOWN`. On a case with no entity compile raises it for every write (`the plan carries no case entity`) and there is no id to pick: treat it as `ENTITY_NOT_ENABLED` |
   | `CASE_ENTITY_WRITE_UNKNOWN_FIELD` | compile, check | As `ENTITY_FIELD_UNKNOWN` |
   | `CASE_ENTITY_WRITE_RESERVED_FIELD` | compile, check | As `ENTITY_WRITE_RESERVED_FIELD` |
   | `CASE_ENTITY_WRITE_NO_FIELDS` | compile, check | An empty create or update: set at least one field |
   | `PRESERVATION_COLLISION` | compile, check | An entity table row is not the one the Designer writes: tell the user to open and save the case in the Designer and give you the saved copy |
-  | `PRESERVATION_FIELD_COLLISION` | compile, check | A variable id equals a table id, even differing only by letter case: rename the variable |
+  | `PRESERVATION_FIELD_COLLISION` | compile, check | A variable id, a task output id or a trigger output equals a table id, even differing only by letter case: rename the variable or output |
