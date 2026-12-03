@@ -59,11 +59,20 @@ def table_expression(plan):
 
 
 def gate_plan(expression=None, label="Payout"):
+    """The SDK's `when(expr)` beside the existing rule: a second rule object in the same AND group."""
     plan = base()
     expr = expression or f'={table_expression(plan)}.Status === "Docs collected"'
     group = stage(plan, label)["data"]["entryConditions"][0]["rules"][0]
-    group.append({"rule": "current-stage-entered", "id": "Rule_gate01", "conditionExpression": expr})
+    group.append({"rule": "case-entered", "id": "Rule_gate01", "conditionExpression": expr})
     return plan
+
+
+def payout_conditions(plan):
+    return stage(plan, "Payout")["data"]["entryConditions"]
+
+
+def gate_expr(plan, value='"Docs collected"', op="==="):
+    return f"={table_expression(plan)}.Status {op} {value}"
 
 
 def run(tmp_path, plan, *flags, baseline=BASELINE):
@@ -78,7 +87,7 @@ def run(tmp_path, plan, *flags, baseline=BASELINE):
 
 WRITE = ["--write-task", "Pay Claim", "--write-action", "update", "--write-entitytype", "case",
          "--write-field", "Status=Paid"]
-GATE = ["--gate-stage", "Payout", "--gate-table", TABLE, "--gate-field", "Status"]
+GATE = ["--gate-stage", "Payout", "--gate-table", TABLE, "--gate-field", "Status", "--gate-value", "Docs collected"]
 
 
 def ok(res):
@@ -180,13 +189,116 @@ def test_gate_on_wrong_stage_fails(tmp_path):
 
 
 def test_gate_wrong_field_fails(tmp_path):
-    bad(run(tmp_path, gate_plan(), "--gate-stage", "Payout", "--gate-table", TABLE, "--gate-field", "Missing"),
-        ".Missing")
+    bad(run(tmp_path, gate_plan(), *GATE[:5], "Missing", *GATE[6:]), ".Missing")
 
 
 def test_gate_unknown_stage_fails(tmp_path):
-    bad(run(tmp_path, gate_plan(), "--gate-stage", "Nope", "--gate-table", TABLE, "--gate-field", "Status"),
-        "stage 'Nope'")
+    bad(run(tmp_path, gate_plan(), "--gate-stage", "Nope", *GATE[2:]), "stage 'Nope'")
+
+
+def test_gate_property_on_existing_rule_passes(tmp_path):
+    """The other wire form: conditionExpression ON the kept rule."""
+    plan = base()
+    payout_conditions(plan)[0]["rules"][0][0]["conditionExpression"] = gate_expr(plan)
+    ok(run(tmp_path, plan, *GATE))
+
+
+def test_gate_single_quotes_and_other_operator_pass(tmp_path):
+    plan = base()
+    payout_conditions(plan)[0]["rules"][0][0]["conditionExpression"] = gate_expr(plan, "'Docs collected'", "==")
+    ok(run(tmp_path, plan, *GATE))
+
+
+def test_gate_compares_wrong_value_fails(tmp_path):
+    bad(run(tmp_path, gate_plan(gate_expr(base(), '"Paid"')), *GATE), "Docs collected")
+
+
+def test_gate_bare_read_fails(tmp_path):
+    bad(run(tmp_path, gate_plan(f"={table_expression(base())}.Status"), *GATE), "Docs collected")
+
+
+def test_gate_not_equal_empty_fails(tmp_path):
+    bad(run(tmp_path, gate_plan(gate_expr(base(), '""', "!=")), *GATE), "Docs collected")
+
+
+def test_gate_value_in_a_different_expression_fails(tmp_path):
+    plan = gate_plan(f"={table_expression(base())}.Status")
+    plan["nodes"][1]["data"]["entryConditions"][0]["rules"][0].append(
+        {"rule": "case-entered", "id": "Rule_y", "conditionExpression": '="Docs collected" != ""'})
+    bad(run(tmp_path, plan, *GATE), "Docs collected")
+
+
+def test_gate_without_leading_equals_fails(tmp_path):
+    bad(run(tmp_path, gate_plan(gate_expr(base())[1:]), *GATE), "start with '='")
+
+
+def test_gate_original_rule_replaced_fails(tmp_path):
+    plan = base()
+    payout_conditions(plan)[0]["rules"][0] = [
+        {"rule": "case-entered", "id": "Rule_gate01", "conditionExpression": gate_expr(plan)}]
+    bad(run(tmp_path, plan, *GATE), "selected-stage-completed")
+
+
+def test_gate_as_separate_condition_fails(tmp_path):
+    plan = base()
+    payout_conditions(plan).append({"id": "Condition_g", "displayName": "Gate", "rules": [
+        [{"rule": "case-entered", "id": "Rule_g", "conditionExpression": gate_expr(plan)}]]})
+    bad(run(tmp_path, plan, *GATE), "same rule group")
+
+
+def test_gate_as_separate_or_group_fails(tmp_path):
+    plan = base()
+    payout_conditions(plan)[0]["rules"].append(
+        [{"rule": "case-entered", "id": "Rule_g", "conditionExpression": gate_expr(plan)}])
+    bad(run(tmp_path, plan, *GATE), "same rule group")
+
+
+def test_gate_changed_original_rule_fails(tmp_path):
+    plan = gate_plan()
+    payout_conditions(plan)[0]["rules"][0][0]["selectedStageIds"] = ["Stage_other"]
+    bad(run(tmp_path, plan, *GATE), "selected-stage-completed")
+
+
+def test_gate_value_required_with_gate_group(tmp_path):
+    res = run(tmp_path, gate_plan(), *GATE[:6])
+    assert res.returncode != 0 and "--gate-value" in res.stderr
+
+
+# --- write query ----------------------------------------------------------------------------
+
+def with_query(mutate):
+    plan = base()
+    row = update_row({"Status": "Paid"})
+    mutate(row)
+    task(plan, "Pay Claim")["data"]["outputs"].append(row)
+    return plan
+
+
+def test_update_without_filter_fails(tmp_path):
+    def drop(row):
+        del row["reference"]["query"]["filterGroup"]
+        row["target"] = row["target"].replace(
+            ',"filterGroup":{"logicalOperator":0,"queryFilters":[{"fieldName":"CaseId","operator":"=","value":"metadata.ExternalId"}]}', "")
+    bad(run(tmp_path, with_query(drop), *WRITE), "filterGroup")
+
+
+def test_update_filter_on_other_field_fails(tmp_path):
+    def other(row):
+        row["reference"]["query"]["filterGroup"]["queryFilters"][0]["fieldName"] = "Status"
+        row["target"] = row["target"].replace('"fieldName":"CaseId"', '"fieldName":"Status"')
+    bad(run(tmp_path, with_query(other), *WRITE), "filterGroup")
+
+
+def test_update_target_without_filter_text_fails(tmp_path):
+    def strip(row):
+        row["target"] = row["target"].replace("filterGroup", "filter")
+    bad(run(tmp_path, with_query(strip), *WRITE), "filterGroup")
+
+
+def test_update_selected_fields_missing_written_field_fails(tmp_path):
+    def other(row):
+        row["reference"]["query"]["selectedFields"] = ["Other"]
+    bad(run(tmp_path, with_query(other), *WRITE), "selectedFields")
 
 
 # --- invariants ---------------------------------------------------------------------------

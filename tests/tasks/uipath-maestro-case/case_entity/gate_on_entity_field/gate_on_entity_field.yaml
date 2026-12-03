@@ -10,12 +10,17 @@ description: >
   ask: the prompt never names the entity API, variables or table ids. Local only, not run under
   debug. Needs an SDK and CLI that contain the case entity feature, which are unreleased:
   TODO(MST-18413) set the minimum CLI and builder SDK versions here (and in the task's setup)
-  once a release carries it; until then this task cannot run.
-tags: [uipath-maestro-case, integration, mode:edit, lifecycle:generate, shape:multi-node, feature:case-entity]
+  once a release carries it; until then this task cannot run. The milestones task on
+  docs/case-milestones-MST-17867 states its floors (SDK 6.129.0, uip 1.209.0) in the skill docs, not in its
+  YAML, which has no version field; this task likewise carries none, so the floor goes where the skill's
+  case-entity section states it.
+tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:entities]
 max_iterations: 1
 
 run_limits:
+  task_timeout: 1200
   max_turns: 60
+  turn_timeout: 900
 
 sandbox:
   template_sources:
@@ -59,6 +64,8 @@ success_criteria:
 
   - type: run_command
     description: "uip maestro case validate passes on the Designer's plan file"
+    # Not --strict: the Designer-saved sidecar (intake/bindings_v2.json) is empty although the plan
+    # holds the entity bindings, which strict mode reports as stale, and the agent is not asked to sync it.
     command: "uip maestro case validate entityFixture/intake/caseplan.case --output json"
     timeout: 120
     expected_exit_code: 0
@@ -74,8 +81,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Payout has an entry rule whose conditionExpression reads the IntakeCase runtime expression followed by .Status, no rule expression reads vars.IntakeCase, and the entity bindings, table variables and existing writes are unchanged"
-    command: "python3 $REFERENCE_DIR/_shared/check_case_entity.py --plan entityFixture/intake/caseplan.case --baseline $REFERENCE_DIR/case_entity/fixtures/entityFixture/intake/caseplan.case --gate-stage Payout --gate-table IntakeCase --gate-field Status"
+    description: "Payout keeps its original entry rule and, in the same rule group, gates on a conditionExpression starting '=' that compares the IntakeCase runtime expression followed by .Status to 'Docs collected'; no rule expression reads vars.IntakeCase, and the entity bindings, table variables and existing writes are unchanged"
+    command: "python3 $REFERENCE_DIR/_shared/check_case_entity.py --plan entityFixture/intake/caseplan.case --baseline $REFERENCE_DIR/case_entity/fixtures/entityFixture/intake/caseplan.case --gate-stage Payout --gate-table IntakeCase --gate-field Status --gate-value 'Docs collected'"
     timeout: 60
     expected_exit_code: 0
     weight: 5.0
