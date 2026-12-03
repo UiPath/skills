@@ -68,8 +68,8 @@
 <!--skill-flavor:business-rule-key:end-->
 
 <!--skill-flavor:business-rule-update-merge:start-->
-  Write it on the `.activity()` in `.flow-sdk/<Name>.bpmn.ts` from step 1 of the [Validation loop](../SKILL.md#validation-loop). Do not add `updates`, do not decompile again, and do not compile into the target `.bpmn`.
-  1. The node is `.activity(id, 'Orchestrator.BusinessRules', { ..., outputRows })`. When `updateRows` holds the `tier` row, move it into `outputRows` and delete `updateRows`. Append `{ name: 'tier', type: 'string', var: 'tier', source: '=js:vars.<id>_businessRuleResponse.eligibility.tier', custom: true }` only when that `var` is not already in `outputRows`.
+  Write the variable row on `.activity(id, 'Orchestrator.BusinessRules', { ..., outputRows })` in `.flow-sdk/<Name>.bpmn.ts` from step 1 of the [Validation loop](../SKILL.md#validation-loop). `.businessRule()` cannot carry it: `OrchestratorOpts` has `updates` and `updateRows`, and no `outputRows`. Do not add `updates`, do not decompile again, and do not compile into the target `.bpmn`.
+  1. A rule already in the file decompiles to that `.activity()` call. A rule added in this edit is the same call, with the row in `outputRows` and the `.bindings()` its `context` reads. When `updateRows` holds the `tier` row, move it into `outputRows` and delete `updateRows`. Append `{ name: 'tier', type: 'string', var: 'tier', source: '=js:vars.<id>_businessRuleResponse.eligibility.tier', custom: true }` only when that `var` is not already in `outputRows`.
   2. Run validation-loop steps 2–4: `check` source and graph, compile only to `<Draft>/edited/<Name>.bpmn`, `merge` that file with the loop's `--original` and `--baseline`, then `refresh` and `validate`. Do not rerun step 1. Do not merge until the custom row is in `outputRows` and `updateRows` is gone.
 <!--skill-flavor:business-rule-update-merge:end-->
 
