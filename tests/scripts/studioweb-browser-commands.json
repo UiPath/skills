@@ -596,6 +596,9 @@
     "ceiling": {
       "documents": 8,
       "documents digitize": 7,
+      "documents digitize get": 2,
+      "documents digitize pages get": 3,
+      "documents digitize start": 2,
       "documents discovery capabilities list": 2,
       "documents discovery digitization-engines get": 2,
       "documents runs get": 2,
