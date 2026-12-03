@@ -535,8 +535,10 @@ make from syntax alone. Exact signatures remain in the generated API.
 <!-- RULE:case.entity.what -->
 - A case entity is a Data Fabric composite entity owned by one case: a primary
   Case table plus `CaseComment`, `CaseDocument` and custom tables. Reads and
-  writes are always scoped to the running case. The entity must already be
-  enabled on the case in the Case Designer (Studio Web, case properties, "Case
+  writes are always scoped to the running case. It is not the Data Fabric
+  entity picked on an event or connector activity ([Triggers and live
+  payloads](#triggers-and-live-payloads), the bullet on a Data Fabric entity
+  there). The entity must already be enabled on the case in the Case Designer (Studio Web, case properties, "Case
   entity", marked Preview): the SDK cannot create or declare one yet. Before
   any read or write, look for `entityTables` in the decompiled source's
   `preserveCaseJson(...)` payload. If it is absent the case has no entity: a
@@ -560,14 +562,14 @@ make from syntax alone. Exact signatures remain in the generated API.
 <!-- RULE:case.entity.reads -->
 - Read a field with `vars.<table>.<Field>` in any expression, a string that
   starts with `=`. A member table is rows: read it off a row subscript,
-  `vars.<table>[0].<Field>`; a column read straight off the table, without the
-  subscript, is the `check` error `ENTITY_READ_ROWS_NEED_SUBSCRIPT`. `check`
-  never treats `.length`, an array member such as `.map(`, or any segment
-  followed by `(` as a field. Compile rewrites the read to the stored Data
-  Fabric expression; never write the `datafabric[...]` form by hand. A read
-  without the leading `=`, or inside a script body, is not rewritten. A read
-  inside a `=jsonString:` value, including a value in `.entityWrite` fields, is
-  refused.
+  `vars.<table>[0].<Field>`. A real column read straight off the table, without
+  the subscript, is the `check` error `ENTITY_READ_ROWS_NEED_SUBSCRIPT` (an
+  unknown name read that way is not reported). `check` never treats `.length`,
+  an array member such as `.map(`, or any segment followed by `(` as a field.
+  Compile rewrites the read to the stored Data Fabric expression; never write
+  the `datafabric[...]` form by hand. A read without the leading `=`, or inside
+  a script body, is not rewritten. A read inside a `=jsonString:` value,
+  including a value in `.entityWrite` fields, is refused.
 
   ```ts
   .task('Notify', t => t.process('Notify', { folder: 'Shared' })
@@ -606,7 +608,7 @@ make from syntax alone. Exact signatures remain in the generated API.
   .task('Collect', t => t.script('return 1;')
     .entityWrite('IntakeCaseComment', 'create', { Comment: 'Docs collected' }))
   .task('Close', t => t.script('return 1;')
-    .entityWrite('IntakeCase', 'update', { Status: 'Docs collected' }))
+    .entityWrite('IntakeCase', 'update', { Status: taskOutput('Review', 'Collect Docs', 'docsResult') }))
   ```
 
 <!-- RULE:case.entity.runtime -->
@@ -627,7 +629,7 @@ make from syntax alone. Exact signatures remain in the generated API.
   |---|---|---|
   | `ENTITY_NOT_ENABLED` | check, error | The case has no entity: enable it in the Designer, then decompile |
   | `ENTITY_TABLE_UNKNOWN` | check, error | Use a table id the message lists |
-  | `ENTITY_FIELD_UNKNOWN` | check, error | A write field, or a read off a row, names no field of the table: use one the message lists |
+  | `ENTITY_FIELD_UNKNOWN` | check, error | A write field, or a read off the primary table or off a row subscript of a rows table, names no field of the table: use one the message lists |
   | `ENTITY_READ_ROWS_NEED_SUBSCRIPT` | check, error | A column is read off a rows table: read a row first, `vars.<table>[0].<Field>` |
   | `ENTITY_WRITE_UNSUPPORTED` | check, error | Only create on the case comment table and update on the primary table, on a script task |
   | `ENTITY_WRITE_RESERVED_FIELD` | check, error | Remove the primary key or `CaseId` from `fields` (create and update) |
