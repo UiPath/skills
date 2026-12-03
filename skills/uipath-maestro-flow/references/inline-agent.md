@@ -138,10 +138,14 @@ Guardrail behavior is runtime-side; offline rungs prove only emitted shape.
 
 `mode: 'standard' | 'advanced'` selects the harness and is written to the sidecar's `settings.mode`; it does not change the node's version. The advanced harness gives the agent a file workspace, subagents (`task`), and optional JavaScript (`eval`).
 
+<!--skill-flavor:advanced-harness-sdk-version:start-->
+**`builtInTools` and the advanced-harness `check` codes need `@uipath/maestro-builder-sdk` 6.130.0 or later.** An older SDK refuses `builtInTools` at compile (`FLOW_UNKNOWN_OPTION`) and does not report guardrails on an advanced agent. Upgrade the copy in use: run `npm install @uipath/maestro-builder-sdk@latest` in a workspace with its own `node_modules` copy (used before the global one), else run `npm install -g @uipath/maestro-builder-sdk@latest`.
+<!--skill-flavor:advanced-harness-sdk-version:end-->
+
 1. **Set `mode: 'advanced'` only when the request asks for an advanced agent.** On a tenant without advanced agents the run fails at start with "Advanced Mode is not enabled".
-2. **No `guardrails` on an advanced agent.** The run fails at start. `check` refuses the pair on SDK 6.128.0 or later.
+2. **No `guardrails` on an advanced agent.** The run fails at start; `check` reports the pair (`FLOW_AGENT_ADVANCED_GUARDRAILS`).
 3. **Memory spaces do not apply.** An advanced agent ignores a memory space attached with `uip agent memory add`; it keeps its own notes in its workspace (`/memory/`).
-4. **`builtInTools` turns built-in tools on and off** (SDK 6.128.0 or later). Omit it unless the request turns a tool off; without it the agent gets every tool. When given, list all eight as booleans; `check` refuses a missing one.
+4. **`builtInTools` turns built-in tools on and off.** Omit it unless the request turns a tool off; without it the agent gets every tool. When given, list all eight as booleans; `check` and `compile` refuse a missing one (`FLOW_AGENT_BUILT_IN_TOOLS_INVALID`).
 
 ```ts
 .step('read', inlineAgent({ model: 'anthropic.claude-sonnet-4-6', systemPrompt: '…', userPrompt: '…', mode: 'advanced',
