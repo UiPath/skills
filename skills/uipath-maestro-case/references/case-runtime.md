@@ -231,6 +231,18 @@ make from syntax alone. Exact signatures remain in the generated API.
   bind it with the `registry prepare` command the warning prints before a live
   run.
 
+<!-- RULE:case.connector.resource-picker -->
+- A connector input that picks a Data Fabric entity is a solution resource,
+  not a lookup, even when `registry prepare` lists it among the lookup fields.
+  Record the entity with `uip maestro registry prepare --entity <ENTITY_NAME>
+  --folder-path <FOLDER_PATH> --output json`, then pass
+  `entity('<ENTITY_NAME>', { folder: '<FOLDER_PATH>' })` (from
+  `@uipath/maestro-builder-sdk`) as that input and leave its folder-key
+  companion unset. The folder parts apply to a folder-scoped entity only;
+  for a tenant-scoped entity omit `--folder-path` and pass
+  `entity('<ENTITY_NAME>')`. Compile adds the entity to the solution and binds
+  the task to it; a `lookup(...)` there validates but adds no entity resource.
+
 <!-- RULE:case.resources.live -->
 - Published process, agent, RPA, API workflow, sub-case, connector, and folder
   references are tenant facts. Static validation cannot prove they exist.
