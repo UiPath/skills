@@ -68,8 +68,7 @@ make from syntax alone. Exact signatures remain in the generated API.
     `_primaryEntityJoinField` and `_secondaryEntityJoinField`.
   - `registry prepare` may list `entityScope`, the entity fields and their
     `_folderKey` as lookup fields to resolve: keep the forms above, with no
-    `lookup()` and no `--resolve`. A `lookup()` on a picker validates but adds
-    no entity resource to the solution.
+    `lookup()` and no `--resolve`.
 <!--skill-flavor:df-entity-sdk:start-->
   - **Version:** needs `@uipath/maestro-builder-sdk` 6.127.0 or later; an older
     SDK cannot write the picker. From the directory you run `uip` in (the
