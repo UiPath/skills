@@ -95,7 +95,7 @@ uip rules refresh <PROJECT_DIR> --output json
 uip rules validate <PROJECT_DIR> --output json
 ```
 
-Run `format` whenever the edit added or removed a drawn element; it writes only the files whose diagram changed. Fix every error and every warning in `Data.Diagnostics`, then run all three again. A warning does not fail `validate`, but each one names a defect the engine hits: `DMN_UNKNOWN_FUNCTION` on `round(x, 2)` passes `validate` and has no function to call (use `decimal(x, 2)` or `round half up(x, 2)`). If fixing a warning would change what the request asks for, keep the rule and tell the user which warning stays and why.
+Run `format` whenever the edit added or removed a drawn element; it writes only the files whose diagram changed. Fix every error and warning in `Data.Diagnostics`, then run all three again.
 
 ### 5. Verify
 
