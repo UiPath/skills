@@ -19,6 +19,25 @@ Every command below accepts `--folder-key <GUID>` for folder-scoped choice sets 
 | `uip df choice-set-values update <choice-set-id> <value-id> "<new display name>" [--folder-key <…>] --output json` | Display-name only — `Name` and `NumberId` are immutable |
 | `uip df choice-set-values delete <choice-set-id> --ids <value-id>[,<value-id>…] [--folder-key <…>] --yes --reason "<why>" --output json` | Irreversible — same gating as `choice-sets delete` |
 
+## Solution-local choice sets
+
+`--local` authors the set into the open solution on disk instead of the tenant — no login, no folder, no `Id`. Pass the set's **name** where the tenant form takes `<choice-set-id>`:
+
+```bash
+uip df choice-sets create OrderStatus --local --display-name "Order Status" --output json
+uip df choice-set-values create OrderStatus Open --local --display-name "Open" --output json
+uip df choice-sets list-values OrderStatus --local --output json
+uip df choice-sets list --local --output json
+```
+
+`choice-sets update` has no `--local` form. `--folder-key` and the other tenant-only flags are refused with `--local`; the error names the offenders.
+
+A value authored locally has no `NumberId` until the solution deploys, which assigns them 0-based in creation order — so order still matters, but do not read `NumberId` before deploy.
+
+**The field's entity decides the set's home.** A local entity's choice-set field names a set *in the same solution* — so when the entity is `--local`, create the set `--local` too. A tenant set has only an `Id`, which a local field cannot carry. Do not ask tenant-vs-folder here; neither applies (Rule 19 bypass clauses in [`data-fabric.md`](data-fabric.md)).
+
+Bind the set to a local entity field with `choiceSetName`, never `choiceSetId` — see [`local-entities.md` → Authorable field types](local-entities.md#authorable-field-types).
+
 ## Folder scope
 
 Choice sets live at the tenant level or inside a folder. The flag matrix mirrors entities:
