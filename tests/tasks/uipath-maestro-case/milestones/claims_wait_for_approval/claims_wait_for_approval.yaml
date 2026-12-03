@@ -9,7 +9,6 @@ description: >
   naming that milestone in every rule group, and wait on no milestone recorded only after
   Decision starts; the plan keeps the stages Intake, Review and Decision.
 tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:milestone]
-max_iterations: 1
 
 run_limits:
   task_timeout: 1200

@@ -53,13 +53,6 @@ task and its code to the user.
   rule that the plan already has.
 <!--skill-flavor:task-exit-upgrade:end-->
 
-<!--skill-flavor:milestones-upgrade:start-->
-  Studio Web owns both copies. When either is behind, this Studio Web build
-  does not support milestones yet: tell the user. Do not author a milestone or
-  the rule there, and never write a different rule in its place. Keep a
-  milestone or `milestones-recorded` rule that the plan already has.
-<!--skill-flavor:milestones-upgrade:end-->
-
 <!--skill-flavor:df-entity-sdk:start-->
   - **Version:** needs `@uipath/maestro-builder-sdk` 6.127.0 or later. Studio
     Web owns the SDK copy. Write the resource form and compile: when the picker
