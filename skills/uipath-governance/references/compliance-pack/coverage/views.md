@@ -132,7 +132,7 @@ ALSO RECORDED AS EVIDENCE
 Rules:
 - When this view is asked for, print every card in full: the portal collapses cards, a terminal can't. A card with one setting says `SETTING`.
 - Drifted settings are not setting rows: they go in the card's DRIFTED FROM THE STANDARD panel, with their conflict's `Lines[]` per the [line rules](./impl.md#line-rules). After the block, offer `'Correct the changed <packName> settings'` (case 3a′).
-- A Needs configuration row carries its `ConfigLocation` from `catalog-checker.json` on the next line. After the block, offer `'Configure the manual <packName> settings'` for them; an Unverifiable card gets the turn-off-and-apply-again offer (case 3a).
+- A Needs configuration row carries its `ConfigLocation` from `catalog-checker.json` on the next line. After the block, offer `'Configure the manual <packName> settings'` for them; an Unverifiable card gets the disable-and-apply-again offer (case 3a).
 - Status words are only **Enforced**, **Needs configuration** and **Not applied** on rows. No Impact column and no ✗/⟳/⚙ markers inside the cards.
 - The offers above are asked after the block as one pick list, as in [Next action](./posture-view.md#next-action), with `Show details` and `Done for now` last.
 - Leave out ALSO RECORDED AS EVIDENCE when there are no evidence checks; write `1 check is recorded as evidence, not as a policy.` for one.
