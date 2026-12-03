@@ -73,14 +73,15 @@ intsvc.http({ method, url, query?, headers?, body? })   // → { ok, status, hea
 | `headers` | `{ name: value }` or `[{ name, value }]` (ordered, duplicates preserved) |
 | `body` | an object is sent as JSON; a string is sent as its UTF-8 bytes |
 
-**Send only the headers a call needs, and leave the request alone when you fix an answer.** A
-vendor call sends only what that call needs: a token override (`{ Authorization: 'Bearer ' +
-token }` from `intsvc.connectionConfig.get`, with the missing-token 400 guard
-[below](#an-invalid-input-or-a-missing-token-is-returned)), a `content-type` for a body, a
-vendor-specific header. Never pass `context.request?.headers` wholesale: the proxy injects the
-connection's credential, and the inbound headers are the caller's (they can carry internal
-UiPath headers). If a call really needs one inbound header (rare, a locale), copy that one
-header by name. Fixing an answer (a failure answer, `ok`, the content type, fresh headers on
+**Set only the headers a call overrides, and leave the request alone when you fix an answer.** A
+vendor call sets only the headers it overrides, and the proxy sends the rest, including the
+connection's credential. Override with a token (`{ Authorization: 'Bearer ' + token }` from
+`intsvc.connectionConfig.get`, with the missing-token 400 guard
+[below](#an-invalid-input-or-a-missing-token-is-returned)) to act as the user, a
+`content-type` for a body, or a vendor-specific header. Never pass `context.request?.headers`
+wholesale: the inbound headers are the caller's (they can carry internal UiPath headers). If a
+call really needs one inbound header (rare, a locale), copy that one header by name.
+Fixing an answer (a failure answer, `ok`, the content type, fresh headers on
 the answer) never changes the request: keep the method, url, query, body and headers as they
 were.
 

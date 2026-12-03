@@ -9,10 +9,10 @@
   with spaces (`project = ENGCE AND sprint in openSprints()`) is rejected when the
   spaces arrive as `+` — what `URLSearchParams` produces — because Jira's parser
   treats `+` as reserved. `%20` is required, and `query` produces it.
-- **A vendor call sends only the headers it needs, never `context.request?.headers`.** A
-  token override (`{ Authorization }` from `intsvc.connectionConfig.get`, with the
-  missing-token 400 guard), a body's `content-type`, a vendor-specific header. The proxy
-  injects the connection's credential, and the inbound headers are the caller's. Copy one
+- **A vendor call sets only the headers it overrides, never `context.request?.headers`.**
+  The proxy sends the rest, including the connection's credential. Override with a token
+  (`{ Authorization }` from `intsvc.connectionConfig.get`, with the missing-token 400
+  guard) to act as the user, a body's `content-type`, or a vendor-specific header. Copy one
   inbound header by name only when the vendor really needs it (a locale). Fixing an answer
   never changes the request. Keep one concern per change: build each version from the
   original script and diff it against the original.
