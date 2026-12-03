@@ -96,7 +96,7 @@ When authoring ends, report:
 
 1. **File paths** — `.flow.ts` source and emitted `.flow`.
 2. **What was built** — steps, branches, and outputs in one or two sentences.
-3. **Loop status** — last `check`, `compile`, and `validate` results, including each accepted warning and why.
+3. **Loop status** — last `check`, `compile`, and `validate` results, including each accepted warning and why. Report a flow output value only as observed in a completed `flow debug` or run, naming that run, or labelled "expected, not run". Never say the flow returned or reached anything without one.
 4. **Placeholders** — every `mock()` and its capability.
 5. **Connections** — for each connector, the `connection: <Name> (<id>)` line printed by `prepare` and its folder (candidate line or `uip is connections list <connector-key> --all-folders --output json`), or what is missing/still to prepare. A guessed connection ([bindings.md](bindings.md#where-both-values-come-from)) also goes under Open questions as **[REQUIRED]**.
 6. **Open questions** — every decision the request left open, marked **[REQUIRED]** or **[OPTIONAL]**.
