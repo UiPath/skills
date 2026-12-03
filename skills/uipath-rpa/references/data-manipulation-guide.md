@@ -241,7 +241,7 @@ System.Text.RegularExpressions.Regex.Match(input, "(?&lt;amt&gt;\$[\d,.]+)").Gro
 ```
 
 ```csharp
-Regex.Match(input, @"(?<amt>\$[\d,.]+)").Groups["amt"].Value
+Regex.Match(input, "(?<amt>\\$[\\d,.]+)").Groups["amt"].Value
 ```
 
 Prefer named groups; escape literal dots. For untrusted/long input, set a timeout to prevent catastrophic backtracking: `New Regex(pattern, RegexOptions.None, TimeSpan.FromSeconds(5))`. `Matches` does not support persistence; use code in a Long Running Workflow.

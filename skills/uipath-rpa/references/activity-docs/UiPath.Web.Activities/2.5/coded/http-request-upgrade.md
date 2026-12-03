@@ -335,10 +335,10 @@ var response = await http.SendRequestAsync(options);
 ### Template — File download migration
 
 ```csharp
-// Legacy: ResourcePath = @"C:\downloads\report.pdf"
+// Legacy: ResourcePath = "C:\\downloads\\report.pdf"
 
 var options = HttpRequestOptions.ForGet("https://api.example.com/reports/latest")
-    .WithFileDownload(targetFolder: @"C:\downloads", fileName: "report.pdf")
+    .WithFileDownload(targetFolder: "C:\\downloads", fileName: "report.pdf")
     .WithTimeout(6000);
 options.ContinueOnError = true;
 options.ResponseOptions.SaveRawRequestResponse = true;
@@ -353,14 +353,14 @@ if (response.HasFile())
 ### Template — Multipart with attachments migration
 
 ```csharp
-// Legacy: Attachments = { "file1": @"C:\docs\a.pdf", "file2": @"C:\docs\b.pdf" }
+// Legacy: Attachments = { "file1": "C:\\docs\\a.pdf", "file2": "C:\\docs\\b.pdf" }
 //         Body = metadataJson, BodyFormat = "application/json"
 
 var parts = new List<FormDataPart>
 {
     new TextFormDataPart(metadataJson, "metadata", "application/json"),
-    new FileFormDataPart(@"C:\docs\a.pdf", "file1"),
-    new FileFormDataPart(@"C:\docs\b.pdf", "file2"),
+    new FileFormDataPart("C:\\docs\\a.pdf", "file1"),
+    new FileFormDataPart("C:\\docs\\b.pdf", "file2"),
 };
 
 var response = await http.PostMultipartAsync("https://api.example.com/upload", parts);

@@ -138,7 +138,7 @@ namespace MyProject
             AWSS3Object uploaded = await s3Objects.UploadSingleObject(
                 bucket: bucket,
                 s3ObjectKey: "reports/monthly-report.pdf",
-                filePath: @"C:\Output\report.pdf",
+                filePath: "C:\\Output\\report.pdf",
                 contentType: "application/pdf",
                 storageClass: S3ObjectStorageType.Standard);
 
@@ -173,7 +173,7 @@ namespace MyProject
 
             // Download to local folder
             ILocalResource downloaded = await s3Objects.DownloadSingleObject(
-                obj, @"C:\Downloads", isOverWrite: true);
+                obj, "C:\\Downloads", isOverWrite: true);
 
             // Copy to another bucket
             AWSS3Bucket archiveBucket = await s3Buckets.GetBucket("my-archive-bucket");
@@ -287,14 +287,14 @@ namespace MyProject
             IAWSIAMPolicyService iamPolicies = aws.IAMPolicyService(clientProvider);
 
             // Create a role with a trust policy
-            string trustPolicy = @"{
+            string trustPolicy = (@"{
                 ""Version"": ""2012-10-17"",
                 ""Statement"": [{
                     ""Effect"": ""Allow"",
                     ""Principal"": {""Service"": ""ec2.amazonaws.com""},
                     ""Action"": ""sts:AssumeRole""
                 }]
-            }";
+            }");
 
             AWSIAMRole role = await iamRoles.CreateRole(
                 policyDocument: trustPolicy,
@@ -342,14 +342,14 @@ namespace MyProject
             IAWSIAMPolicyService iamPolicies = aws.IAMPolicyService(clientProvider);
 
             // Add an inline policy to a user
-            string policyDoc = @"{
+            string policyDoc = (@"{
                 ""Version"": ""2012-10-17"",
                 ""Statement"": [{
                     ""Effect"": ""Allow"",
                     ""Action"": ""s3:GetObject"",
                     ""Resource"": ""arn:aws:s3:::my-bucket/*""
                 }]
-            }";
+            }");
 
             await iamPolicies.AddRemoveInlinePolicy(
                 action: InlinePolicyAction.Add,

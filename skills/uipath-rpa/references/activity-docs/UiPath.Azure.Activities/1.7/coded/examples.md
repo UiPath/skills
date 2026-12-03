@@ -167,7 +167,7 @@ namespace MyProject
             Blob uploaded = await blobService.UploadBlobFromFileAsync(
                 container, "report.pdf", AzureBlobType.Block,
                 uploadVhdFileAsPageBlob: false,
-                path: @"C:\Output\report.pdf",
+                path: "C:\\Output\\report.pdf",
                 contentType: "application/pdf",
                 metadata: null,
                 accessTier: AccessTierBlob.Hot);
@@ -176,7 +176,7 @@ namespace MyProject
             // Download a blob to disk
             Blob existingBlob = await blobService.GetBlobAsync(container, "report.pdf");
             ILocalResource downloaded = await blobService.DownloadBlobToDiskAsync(
-                existingBlob, @"C:\Downloads", "report.pdf", overwrite: true);
+                existingBlob, "C:\\Downloads", "report.pdf", overwrite: true);
             Log("Downloaded blob to disk");
 
             // Copy a blob to another container

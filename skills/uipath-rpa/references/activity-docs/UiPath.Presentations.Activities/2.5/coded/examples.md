@@ -23,7 +23,7 @@ namespace MyProject
         {
             var presentation = powerpoint.UsePowerPointPresentation(new UseOptions
             {
-                Path = @"C:\Reports\quarterly_report.pptx",
+                Path = "C:\\Reports\\quarterly_report.pptx",
                 CreateIfNotExist = true,
                 AutoSave = true
             });
@@ -64,7 +64,7 @@ namespace MyProject
         [Workflow]
         public void Execute()
         {
-            var presentation = powerpoint.UsePowerPointPresentation(@"C:\Templates\template.pptx");
+            var presentation = powerpoint.UsePowerPointPresentation("C:\\Templates\\template.pptx");
 
             // Replace placeholders with actual values
             int count1 = presentation.ReplaceTextInPresentation("{{CompanyName}}", "Acme Corp");
@@ -74,7 +74,7 @@ namespace MyProject
             Log($"Replaced {count1 + count2 + count3} text occurrences.");
 
             // Save as a new file
-            presentation.SavePresentationAs(@"C:\Output\filled_report.pptx");
+            presentation.SavePresentationAs("C:\\Output\\filled_report.pptx");
         }
     }
 }
@@ -96,7 +96,7 @@ namespace MyProject
         [Workflow]
         public void Execute()
         {
-            var presentation = powerpoint.UsePowerPointPresentation(@"C:\Templates\report_template.pptx");
+            var presentation = powerpoint.UsePowerPointPresentation("C:\\Templates\\report_template.pptx");
 
             // Build a DataTable
             var dt = new DataTable();
@@ -151,20 +151,20 @@ namespace MyProject
         [Workflow]
         public void Execute()
         {
-            var presentation = powerpoint.UsePowerPointPresentation(@"C:\Reports\media_report.pptx");
+            var presentation = powerpoint.UsePowerPointPresentation("C:\\Reports\\media_report.pptx");
 
             // Replace a placeholder shape with an image
             presentation.AddImageOrVideoToSlide(
                 slideNumber: 1,
                 contentPlaceholder: "Picture Placeholder 1",
-                imageOrVideoPath: @"C:\Images\company_logo.png"
+                imageOrVideoPath: "C:\\Images\\company_logo.png"
             );
 
             // Insert image with specific position and size (in points)
             presentation.AddImageOrVideoToSlide(
                 slideNumber: 2,
                 contentPlaceholder: "Content Placeholder 2",
-                imageOrVideoPath: @"C:\Images\chart.png",
+                imageOrVideoPath: "C:\\Images\\chart.png",
                 left: 100f, top: 150f, width: 400f, height: 300f,
                 newShapeName: "SalesChart"
             );
@@ -173,7 +173,7 @@ namespace MyProject
             presentation.AddImageOrVideoToSlide(
                 slideNumber: 3,
                 contentPlaceholder: "Media Placeholder 1",
-                imageOrVideoPath: @"C:\Videos\product_demo.mp4"
+                imageOrVideoPath: "C:\\Videos\\product_demo.mp4"
             );
 
             Log("Media inserted into presentation.");
@@ -197,19 +197,19 @@ namespace MyProject
         [Workflow]
         public void Execute()
         {
-            var presentation = powerpoint.UsePowerPointPresentation(@"C:\Reports\report.pptx");
+            var presentation = powerpoint.UsePowerPointPresentation("C:\\Reports\\report.pptx");
 
             // Insert a file as an icon (simple)
             presentation.AddFileToSlide(
                 slideNumber: 3,
-                fileToAdd: @"C:\Data\raw_data.xlsx"
+                fileToAdd: "C:\\Data\\raw_data.xlsx"
             );
 
             // Insert a file into a specific placeholder with a custom label
             presentation.AddFileToSlide(
                 slideNumber: 3,
                 contentPlaceholder: "Content Placeholder 2",
-                fileToAdd: @"C:\Data\analysis.xlsx",
+                fileToAdd: "C:\\Data\\analysis.xlsx",
                 iconLabel: "Detailed Analysis"
             );
 
@@ -240,10 +240,10 @@ namespace MyProject
         [Workflow]
         public void Execute()
         {
-            var source = powerpoint.UsePowerPointPresentation(@"C:\Templates\master_slides.pptx");
+            var source = powerpoint.UsePowerPointPresentation("C:\\Templates\\master_slides.pptx");
             var destination = powerpoint.UsePowerPointPresentation(new UseOptions
             {
-                Path = @"C:\Output\combined.pptx",
+                Path = "C:\\Output\\combined.pptx",
                 CreateIfNotExist = true
             });
 
@@ -277,25 +277,25 @@ namespace MyProject
         [Workflow]
         public void Execute()
         {
-            var presentation = powerpoint.UsePowerPointPresentation(@"C:\Reports\report.pptx");
+            var presentation = powerpoint.UsePowerPointPresentation("C:\\Reports\\report.pptx");
 
             // Save as PDF
-            presentation.SavePresentationAsPDF(@"C:\Output\report.pdf");
+            presentation.SavePresentationAsPDF("C:\\Output\\report.pdf");
 
             // Save as .pptx (modern format)
-            presentation.SavePresentationAs(@"C:\Output\report_copy.pptx",
+            presentation.SavePresentationAs("C:\\Output\\report_copy.pptx",
                 PresentationSaveAsType.XmlPresentation, replaceExisting: true);
 
             // Save as .ppt (legacy format)
-            presentation.SavePresentationAs(@"C:\Output\report_legacy.ppt",
+            presentation.SavePresentationAs("C:\\Output\\report_legacy.ppt",
                 PresentationSaveAsType.OldPresentation);
 
             // Save as macro-enabled
-            presentation.SavePresentationAs(@"C:\Output\report_macros.pptm",
+            presentation.SavePresentationAs("C:\\Output\\report_macros.pptm",
                 PresentationSaveAsType.MacroEnabledPresentation);
 
             // Export a range of slides to PDF via SlideOperations
-            presentation.SlideOperations.ExportToPdf(@"C:\Output\slides_2_to_5.pdf", 2, 5);
+            presentation.SlideOperations.ExportToPdf("C:\\Output\\slides_2_to_5.pdf", 2, 5);
 
             Log("Presentation saved in multiple formats.");
         }
@@ -321,7 +321,7 @@ namespace MyProject
         {
             var presentation = powerpoint.UsePowerPointPresentation(new UseOptions
             {
-                Path = @"C:\Reports\macro_enabled.pptm",
+                Path = "C:\\Reports\\macro_enabled.pptm",
                 AutoSave = true
             });
 
@@ -357,7 +357,7 @@ namespace MyProject
         [Workflow]
         public void Execute()
         {
-            var presentation = powerpoint.UsePowerPointPresentation(@"C:\Reports\report.pptx");
+            var presentation = powerpoint.UsePowerPointPresentation("C:\\Reports\\report.pptx");
 
             // Change font size of a shape
             presentation.FormatSlideContent(
@@ -412,7 +412,7 @@ namespace MyProject
         [Workflow]
         public void Execute()
         {
-            var presentation = powerpoint.UsePowerPointPresentation(@"C:\Reports\report.pptx");
+            var presentation = powerpoint.UsePowerPointPresentation("C:\\Reports\\report.pptx");
 
             // Get text from a specific shape
             string titleText = presentation.SlideOperations.GetText(1, "Title 1");
@@ -456,7 +456,7 @@ namespace MyProject
             // Open with sensitivity label applied
             var presentation = powerpoint.UsePowerPointPresentation(new UseOptions
             {
-                Path = @"C:\Reports\confidential.pptx",
+                Path = "C:\\Reports\\confidential.pptx",
                 SensitivityOperation = PptLabelOperation.Add,
                 SensitivityLabel = new PptLabelObject
                 {
@@ -500,7 +500,7 @@ namespace MyProject
         [Workflow]
         public void Execute()
         {
-            using var doc = powerpoint.UsePresentationDocument(@"C:\Templates\template.pptx");
+            using var doc = powerpoint.UsePresentationDocument("C:\\Templates\\template.pptx");
 
             // Add a new slide at the end
             int? slideIndex = doc.AddNewSlide("Title and Content");
@@ -515,7 +515,7 @@ namespace MyProject
             Log($"Replaced {replacements} occurrences.");
 
             // Add an image
-            doc.AddImageOrVideoToSlide(2, "Picture Placeholder 1", @"C:\Images\chart.png");
+            doc.AddImageOrVideoToSlide(2, "Picture Placeholder 1", "C:\\Images\\chart.png");
 
             // Delete the last slide
             doc.DeleteSlide(5);
@@ -544,7 +544,7 @@ namespace MyProject
         [Workflow]
         public void Execute()
         {
-            using var doc = powerpoint.UsePresentationDocument(@"C:\Templates\data_template.pptx");
+            using var doc = powerpoint.UsePresentationDocument("C:\\Templates\\data_template.pptx");
 
             // Build a DataTable
             var dt = new DataTable();
@@ -600,7 +600,7 @@ namespace MyProject
             // Open template
             var presentation = powerpoint.UsePowerPointPresentation(new UseOptions
             {
-                Path = @"C:\Templates\monthly_template.pptx",
+                Path = "C:\\Templates\\monthly_template.pptx",
                 AutoSave = false
             });
 
@@ -630,11 +630,11 @@ namespace MyProject
 
             // Insert chart image
             presentation.AddImageOrVideoToSlide(4, "Picture Placeholder 1",
-                @"C:\Reports\Charts\revenue_chart.png");
+                "C:\\Reports\\Charts\\revenue_chart.png");
 
             // Insert company logo on title slide
             presentation.AddImageOrVideoToSlide(1, "Picture Placeholder 3",
-                @"C:\Assets\company_logo.png",
+                "C:\\Assets\\company_logo.png",
                 left: 50f, top: 30f, width: 120f, height: 60f,
                 newShapeName: "CompanyLogo");
 
@@ -642,7 +642,7 @@ namespace MyProject
             int appendixSlide = presentation.AddNewSlide("Title and Content");
             presentation.AddTextToSlide(appendixSlide, "Title 1", "Appendix — Raw Data");
             presentation.AddFileToSlide(appendixSlide, "Content Placeholder 2",
-                @"C:\Reports\Data\raw_sales_data.xlsx", "Raw Sales Data");
+                "C:\\Reports\\Data\\raw_sales_data.xlsx", "Raw Sales Data");
 
             // Batch replace in a specific slide
             presentation.SlideOperations.ReplaceInSlide(5, new Dictionary<string, string>
@@ -670,8 +670,8 @@ namespace MyProject
             );
 
             // Save as new file and export PDF
-            presentation.SavePresentationAs(@"C:\Output\Monthly_Report_Feb2026.pptx");
-            presentation.SavePresentationAsPDF(@"C:\Output\Monthly_Report_Feb2026.pdf");
+            presentation.SavePresentationAs("C:\\Output\\Monthly_Report_Feb2026.pptx");
+            presentation.SavePresentationAsPDF("C:\\Output\\Monthly_Report_Feb2026.pdf");
 
             Log($"Report generated with {presentation.NumberOfSlides} slides.");
         }
