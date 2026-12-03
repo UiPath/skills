@@ -5,8 +5,8 @@
 // (`usergroups.list` returns the whole set, so this one sets no paging headers.)
 
 // A vendor failure is returned, not thrown. `message` says what failed for THIS activity (the user groups,
-// never another object) as `<problem> (<code>). <fix>.`, since Slack sends a bare code; the raw body goes
-// in `providerMessage`. A 2xx with { ok: false } is a 400, as v3 answered it; any other status keeps
+// never another object) as `<problem> (<code>). <fix>.` (then ` Details: …` from Slack's response_metadata.messages), since Slack sends
+// a bare code; the full body goes in `providerMessage`. A 2xx with { ok: false } is a 400, as v3 answered it; any other status keeps
 // Slack's own, with its Retry-After.
 // A script cannot import: keep only the codes its own calls can return that need a fix sentence, plus the global ones.
 const slackRows = [
@@ -32,8 +32,8 @@ const slackFailure = (res) => {
   } else {
     message = `Slack returned an error (${code}).`;
   }
-  const said = res.body?.response_metadata?.messages;
-  if (code && Array.isArray(said)) message += ` Slack said: ${said.join(' ')}`;
+  const detail = Array.isArray(res.body?.response_metadata?.messages) ? ` Details: ${res.body.response_metadata.messages.join(' ')}` : '';
+  message += detail;
   return {
     ok: false,
     status: res.ok ? 400 : res.status || 502,

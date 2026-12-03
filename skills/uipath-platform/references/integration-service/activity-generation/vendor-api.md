@@ -1,6 +1,6 @@
 # Constructing the vendor call — the vendor's API is the only source
 
-The script calls `intsvc.http({ method, url, body })`, with only the headers that call needs, and the **verbatim vendor
+The script calls `intsvc.http({ method, url, body })`, with only the headers that call overrides, and the **verbatim vendor
 path** as `url`, and that path *is* the vendor's own public API method. Its form
 is the vendor's own — Slack is dotted (`/users.list`), Jira REST-pathed
 (`/rest/api/3/search`), MS Graph segmented (`/users`). **Ground it in the registry first.** Look the connector up in

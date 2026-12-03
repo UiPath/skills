@@ -163,7 +163,7 @@ returns the `intsvc.http` result untouched.
   `subteam_max_users_exceeded`, `paid_teams_only`) plus the global ones: `token_revoked` /
   `token_expired` (re-authenticate the connection), `missing_scope` (name `needed` from the
   body), `ratelimited` (wait `retry-after`), `internal_error` / `service_unavailable` (try
-  again). Append Slack's own text, `response_metadata.messages`, as ` Slack said: …`. The
+  again). Append Slack's own text, `response_metadata.messages`, as ` Details: …`, to every message. The
   helper is in both example scripts
   ([runtime.md](runtime.md#a-vendor-failures-message-says-what-failed-for-the-activity)).
 - `usergroups.users.update` REPLACES members — the action reads current members

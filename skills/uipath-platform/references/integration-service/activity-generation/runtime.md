@@ -243,7 +243,8 @@ reading it; never the vendor's raw JSON body.
 
 - **Name the object this activity works on** (user, channel, user group, file, message), never
   another: a user lookup must not talk about a channel.
-- **Form: `<problem> (<vendor code>). <fix>.`** For example
+- **Form: `<problem> (<vendor code>). <fix>.`, then ` Details: …` when the vendor sends its own
+  text** (Slack `response_metadata.messages`, joined with a space, verbatim). For example
   `Slack could not find a user with the email address 'x@y' (users_not_found). Check the email address.`
 - **For a bare-code vendor, map the documented error codes for the methods this script calls.** Global codes
   read the same in every script: a token that is invalid, revoked or expired means
@@ -252,8 +253,9 @@ reading it; never the vendor's raw JSON body.
   unavailable error says to try again.
 - **An unknown code:** `<Vendor> returned an error (<code>).` **No code:**
   `<Vendor> did not answer as expected when asked to <action> (HTTP <status>).`
-- **Never put a raw JSON body in `message`**; it goes in `providerMessage`. When the vendor
-  sends its own human text (Slack `response_metadata.messages`), append it: ` Slack said: …`.
+- **Never put a raw JSON body in `message`**; it goes in `providerMessage`, with Slack's full
+  body. When the vendor sends its own human text (Slack `response_metadata.messages`), append it as
+  ` Details: …`, on every message: the no-code and `missing_scope` ones too.
 - **Keep the table per script small.** A script cannot `import`, so the helper is copied into
   each one: list only the codes its own vendor calls can return that need a fix sentence, plus
   the global ones.
@@ -275,8 +277,8 @@ const slackFailure = (res) => {
   let message = !code
     ? `Slack did not answer as expected when asked to look up the user (HTTP ${res.status}).`
     : row ? `${fill(row[1])} (${code}). ${fill(row[2])}.` : `Slack returned an error (${code}).`;
-  const said = res.body?.response_metadata?.messages;
-  if (code && Array.isArray(said)) message += ` Slack said: ${said.join(' ')}`;
+  const detail = Array.isArray(res.body?.response_metadata?.messages) ? ` Details: ${res.body.response_metadata.messages.join(' ')}` : '';
+  message += detail;
   // A 2xx with { ok: false } is a 400, as v3 answered it; any other status keeps Slack's own
   // (429 with its Retry-After, 5xx), so a caller can tell throttling and outages from a bad request.
   return {
@@ -407,7 +409,7 @@ if (search.status >= 400) {
 
 ## What `validate` checks, and when
 
-The CACHE and ANS rules are not in the current CLI yet; they arrive in the first CLI release that includes the rule engine with these rules. There, CACHE-009 and CACHE-010 (`ok` on every answer) run on any `validate`. The ANS rules run only with `--checks rules`, which preview builds offer (the default is `legacy`), and check only this: ANS-001, a built answer whose object or array body has no `content-type`, or whose literal headers set `content-encoding`; ANS-002, a `throw` or `Promise.reject` that no `try … catch` encloses. Until then, and for what the rules do not cover, check by hand:
+The CACHE and ANS rules are not in the current CLI yet; they arrive in the first CLI release that includes the rule engine with these rules. There, CACHE-009 and CACHE-010 (`ok` on every answer) run on any `validate`. The ANS rules run only with `--checks rules`, which preview builds offer (the default is `legacy`), and check only this: ANS-001, a built answer whose object or array body has no `content-type`, or whose literal headers set `content-encoding`; ANS-002, a `throw` or `Promise.reject` that no `try … catch` encloses; ANS-003 (warn): a vendor call that sends `context.request?.headers`, directly, spread or through a helper. Until then, and for what the rules do not cover, check by hand:
 - every answer carries a boolean `ok` that follows the vendor's real outcome, a failure inside a 2xx body included;
 - a failure has the right status: 400 for a failure inside a 2xx body or a bad input, the vendor's own (and `Retry-After`) for a non-2xx;
 - no throw for a vendor failure or an invalid input;
@@ -425,7 +427,7 @@ naming the cause. What can go wrong, and whose fix it is:
 | credential could not be resolved (connection not Enabled, token 401) | the connection — `uip is connections list <key> --all-folders` |
 | your script threw | a script bug: read the thrown message. A vendor failure is not thrown: it comes back as the vendor's status and body |
 | call/egress budget exceeded | the script — fewer `intsvc.http` calls, no paging loops |
-| egress guard refused the target | the URL — it must be on the connection's allowed origin |
+| egress guard refused the target | the URL — it must be on the connection's origin or a host in `runtimeMetadata.allowedHosts` ([gotchas](gotchas.md)) |
 | CPU / wall-clock deadline | the script |
 | sandbox / engine failure | not yours to fix — retry, then report |
 
