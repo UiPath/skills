@@ -11,9 +11,10 @@ This script undoes ONLY what the compliance-pack tests create:
      the pack is not active. With mode selection on for the org, the service
      refuses a single-pack disable (`disable_all_required`), so the script
      falls back to `state disable-all`, which turns off EVERY active standard
-     on the tenant — the service offers nothing narrower. It then re-reads the
-     state and logs an error if the pack is still active: a pack left on keeps
-     its policies deployed for every other run on the tenant.
+     on the tenant — the service offers nothing narrower. A refused attempt is
+     retried (the service answers 409 while another operation runs). It then
+     re-reads the state and logs an error if the pack is still active: a pack
+     left on keeps its policies deployed for every other run on the tenant.
   2. Deletes AOps policies whose name starts with `iso-42001` (the deterministic
      `iso-42001-2023-<clause>-<product>` namespace the removed partial-apply
      flow created; kept to clear leftovers on the tenant). Scoped by that prefix so it never
@@ -31,9 +32,12 @@ referenced by a deployment assignment. Observed debris is all UNDEPLOYED, so a
 plain delete clears it; a blocked delete is logged and shows up in the surviving
 count rather than silently passing.
 
-Always exits 0 — cleanup failures never affect a task's pass/fail result.
-Without live auth every CLI call fails, and the script logs + exits cleanly, so
-local runs are unaffected.
+Exits 0, except 1 when a re-read confirms the pack is still active after the
+disable attempts. post_run ignores exit codes; as a pre_run step the non-zero
+exit aborts the task as ERROR, so a leaked pack shows on this task's row
+instead of failing other skills' tasks unexplained. No other cleanup failure
+affects a task's result. Without live auth every CLI call fails, and the script
+logs + exits cleanly, so local runs are unaffected.
 """
 
 import json
@@ -41,12 +45,15 @@ import logging
 import os
 import subprocess
 import sys
+import time
 
 logging.basicConfig(level=logging.INFO, format="cleanup_compliance_pack: %(message)s")
 logger = logging.getLogger(__name__)
 
 PACK_ID = "iso-42001-2023"
 POLICY_NAME_PREFIX = "iso-42001"  # namespace of the removed partial-apply flow
+DISABLE_ATTEMPTS = 3
+RETRY_WAIT_SECONDS = 10
 
 
 def run_cli(args, timeout=30):
@@ -105,40 +112,56 @@ def pack_active(tenant_id):
     return bool(data.get("Active") or data.get("active"))
 
 
+def try_disable(tenant_id):
+    """One attempt: the single-pack disable, then disable-all if the service refuses it."""
+    result = run_cli(["gov", "compliance-packs", "state", "disable", "tenant", tenant_id, PACK_ID])
+    if result and result.get("Result") == "Success":
+        return True
+    # Mode selection on: the service answers `disable_all_required` and
+    # accepts only disable-all. Mode selection off: disable-all answers
+    # `disable_all_not_enabled` and changes nothing.
+    logger.warning("Single-pack disable failed — falling back to disable-all "
+                   "(turns off every active standard on the tenant)")
+    result = run_cli(["gov", "compliance-packs", "state", "disable-all", tenant_id])
+    return bool(result and result.get("Result") == "Success")
+
+
 def disable_pack():
+    """Turn the pack off. Returns True only when a re-read confirms it is still active."""
     tenant_id = get_tenant_id()
     if not tenant_id:
         logger.warning("No tenant ID found — skipping pack disable")
-        return
+        return False
 
     active = pack_active(tenant_id)
     if active is None:
         logger.info("state get returned no result (pack likely not enabled) — skipping disable")
-        return
+        return False
     if not active:
         logger.info("Pack %s not active on tenant %s — nothing to disable", PACK_ID, tenant_id)
-        return
+        return False
 
     logger.info("Pack %s IS active on tenant %s — disabling", PACK_ID, tenant_id)
-    result = run_cli(["gov", "compliance-packs", "state", "disable", "tenant", tenant_id, PACK_ID])
-    if not (result and result.get("Result") == "Success"):
-        # Mode selection on: the service answers `disable_all_required` and
-        # accepts only disable-all. Mode selection off: disable-all answers
-        # `disable_all_not_enabled` and changes nothing.
-        logger.warning("Single-pack disable failed — falling back to disable-all "
-                       "(turns off every active standard on the tenant)")
-        run_cli(["gov", "compliance-packs", "state", "disable-all", tenant_id])
+    for attempt in range(1, DISABLE_ATTEMPTS + 1):
+        if try_disable(tenant_id):
+            break
+        if attempt < DISABLE_ATTEMPTS:
+            logger.warning("Disable attempt %d of %d failed — retrying in %ds",
+                           attempt, DISABLE_ATTEMPTS, RETRY_WAIT_SECONDS)
+            time.sleep(RETRY_WAIT_SECONDS)
 
     active = pack_active(tenant_id)
     if active is None:
         logger.warning("Could not re-read the pack state — cannot confirm the pack is off")
-    elif active:
+        return False
+    if active:
         logger.error("Pack %s is STILL ACTIVE on tenant %s — its policies stay deployed for every "
                      "run on this tenant. Turn it off by hand: "
                      "uip gov compliance-packs state disable-all %s",
                      PACK_ID, tenant_id, tenant_id)
-    else:
-        logger.info("Pack disabled")
+        return True
+    logger.info("Pack disabled")
+    return False
 
 
 def list_policies():
@@ -181,12 +204,12 @@ def main():
     logger.info("=== Compliance-pack cleanup start (pack=%s, policy prefix=%s) ===",
                 PACK_ID, POLICY_NAME_PREFIX)
 
-    disable_pack()
+    still_active = disable_pack()
 
     rows = list_policies()
     if rows is None:
         logger.warning("Could not list aops-policy (no auth / no connectivity) — nothing deleted")
-        return
+        return still_active
 
     matches = iso_policies(rows)
     logger.info("Tenant has %d AOps policies; %d in the ISO 42001 namespace", len(rows), len(matches))
@@ -229,8 +252,8 @@ def main():
 
     logger.info("=== Cleanup done: %d matched, %d deleted, %d failed, %s remaining ===",
                 len(matches), deleted, len(failed), remaining)
+    return still_active
 
 
 if __name__ == "__main__":
-    main()
-    sys.exit(0)
+    sys.exit(1 if main() else 0)
