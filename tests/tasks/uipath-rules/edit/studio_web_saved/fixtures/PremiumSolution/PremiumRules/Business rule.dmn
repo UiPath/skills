@@ -1,0 +1,399 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20230324/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/" id="definitions_837c7917-e971-49c7-826c-38792a231fb1" name="Business rule" namespace="http://uipath.com/dmn/ns_73e46253-5365-45fa-bd3d-81d9ae8efcd0" xmlns:feel="https://www.omg.org/spec/DMN/20230324/FEEL/" xmlns:kie="https://kie.org/dmn/extensions/1.0" exporter="UiPath Maestro" xmlns:uipath="http://uipath.com/schema/1.0/dmn/authoring">
+  <extensionElements>
+    <uipath:authoring surface="decision-graph" />
+  </extensionElements>
+  <decision id="Decision_Base_4f6903a2" name="basePremium" label="Base Premium">
+    <description>UNIQUE: exactly one rule must match for every combination (a complete lookup grid).</description>
+    <extensionElements>
+      <uipath:authoring editor="decision-table" />
+    </extensionElements>
+    <variable name="basePremium" typeRef="number" id="variable_ffa453fc-2360-4e4e-84d8-77ac690ad298_4f6903a2" />
+    <informationRequirement id="IR_Base_Coverage_4f6903a2">
+      <requiredInput href="#InputData_Coverage_4f6903a2" />
+    </informationRequirement>
+    <informationRequirement id="IR_Base_Vehicle_4f6903a2">
+      <requiredInput href="#InputData_Vehicle_4f6903a2" />
+    </informationRequirement>
+    <decisionTable id="DT_Base_4f6903a2">
+      <input id="DT_Base_In1_4f6903a2" label="Vehicle Type">
+        <inputExpression id="DT_Base_In1_Expr_4f6903a2" typeRef="string">
+          <text>vehicleType</text>
+        </inputExpression>
+        <inputValues id="inputValues_01e50543-4e8b-40ca-b6c8-f07f2240e4de_4f6903a2">
+          <text>&quot;Car&quot;,&quot;SUV&quot;,&quot;Van&quot;,&quot;Motorcycle&quot;</text>
+        </inputValues>
+      </input>
+      <input id="DT_Base_In2_4f6903a2" label="Coverage Level">
+        <inputExpression id="DT_Base_In2_Expr_4f6903a2" typeRef="string">
+          <text>coverageLevel</text>
+        </inputExpression>
+        <inputValues id="inputValues_de6734f1-1e61-411c-a7f1-d908141a3afd_4f6903a2">
+          <text>&quot;Basic&quot;,&quot;Comprehensive&quot;</text>
+        </inputValues>
+      </input>
+      <output id="DT_Base_Out_4f6903a2" label="Base Premium (EUR/yr)" name="basePremium" typeRef="number" />
+      <rule id="BP_R1_4f6903a2">
+        <inputEntry id="inputEntry_259ca4cb-1e3d-4180-b687-fddb83816e2a_4f6903a2">
+          <text>&quot;Car&quot;</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_1bba5434-fc9a-486c-9e29-7eb1656e3783_4f6903a2">
+          <text>&quot;Basic&quot;</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_6f19c59c-6620-4f96-9018-b8b28d8eda6b_4f6903a2">
+          <text>450</text>
+        </outputEntry>
+      </rule>
+      <rule id="BP_R2_4f6903a2">
+        <inputEntry id="inputEntry_c993b3a3-c8ba-40d6-a85c-4cbc21ecf067_4f6903a2">
+          <text>&quot;Car&quot;</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_812289de-38ca-4083-80fe-1c74a9f41f7e_4f6903a2">
+          <text>&quot;Comprehensive&quot;</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_2bc5ee19-651e-402f-b9ec-8758258dc81c_4f6903a2">
+          <text>780</text>
+        </outputEntry>
+      </rule>
+      <rule id="BP_R3_4f6903a2">
+        <inputEntry id="inputEntry_13f3eb5e-5dbc-4ccc-b5f6-1416851cf1a0_4f6903a2">
+          <text>&quot;SUV&quot;</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_ed33740b-08a6-45e6-82fc-5a00eceb06a0_4f6903a2">
+          <text>&quot;Basic&quot;</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_c0a90a7b-4983-434c-aa35-20b1da42540c_4f6903a2">
+          <text>560</text>
+        </outputEntry>
+      </rule>
+      <rule id="BP_R4_4f6903a2">
+        <inputEntry id="inputEntry_23619b16-198c-4723-bb12-ee5605b71449_4f6903a2">
+          <text>&quot;SUV&quot;</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_320f2e9d-0992-4191-bfe2-709fcb43a6e9_4f6903a2">
+          <text>&quot;Comprehensive&quot;</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_eb991b66-d57f-493d-a21f-2b1cd113eaf9_4f6903a2">
+          <text>950</text>
+        </outputEntry>
+      </rule>
+      <rule id="BP_R5_4f6903a2">
+        <inputEntry id="inputEntry_15ef1bb5-72fc-4528-b9b7-f274a08b3986_4f6903a2">
+          <text>&quot;Van&quot;</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_5696e044-5519-4ea0-8414-d4f2fff7225a_4f6903a2">
+          <text>&quot;Basic&quot;</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_4053d0f8-dab7-4e27-acf2-ef5762772dcb_4f6903a2">
+          <text>620</text>
+        </outputEntry>
+      </rule>
+      <rule id="BP_R6_4f6903a2">
+        <inputEntry id="inputEntry_6e9593fd-6606-4a4b-b533-00624fcc4cee_4f6903a2">
+          <text>&quot;Van&quot;</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_78433fd7-37cc-4aac-8117-654fd6150819_4f6903a2">
+          <text>&quot;Comprehensive&quot;</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_ba52b836-7348-42e0-80a3-0a8d8e1843b4_4f6903a2">
+          <text>1040</text>
+        </outputEntry>
+      </rule>
+      <rule id="BP_R7_4f6903a2">
+        <inputEntry id="inputEntry_83717390-cc80-4bba-9dc8-21073ea24b86_4f6903a2">
+          <text>&quot;Motorcycle&quot;</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_80acfe45-31c7-45e6-9aa7-d6935fc97de2_4f6903a2">
+          <text>&quot;Basic&quot;</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_e25aab48-0b1a-4875-a105-47fe7ab97ee1_4f6903a2">
+          <text>380</text>
+        </outputEntry>
+      </rule>
+      <rule id="BP_R8_4f6903a2">
+        <inputEntry id="inputEntry_f87dfbbf-a9b8-4d2d-80e1-de82c94ed5bd_4f6903a2">
+          <text>&quot;Motorcycle&quot;</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_ff7c8efe-b9b6-46d0-a611-29a06ecb4eaf_4f6903a2">
+          <text>&quot;Comprehensive&quot;</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_4da6402e-3744-4605-81af-f1e10d35bbb0_4f6903a2">
+          <text>690</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <decision id="Decision_Surcharge_4f6903a2" name="riskSurcharge" label="Risk Surcharge">
+    <description>COLLECT SUM (C+): every matching rule contributes, surcharges stack. A young motorcyclist with 3 claims gets 0.25 + 0.40 + 0.20 = 0.85.</description>
+    <extensionElements>
+      <uipath:authoring editor="decision-table" />
+    </extensionElements>
+    <variable name="riskSurcharge" typeRef="number" id="variable_98975acc-cdbd-4580-a1fd-32d56223c07e_4f6903a2" />
+    <informationRequirement id="IR_Sur_Vehicle_4f6903a2">
+      <requiredInput href="#InputData_Vehicle_4f6903a2" />
+    </informationRequirement>
+    <informationRequirement id="IR_Sur_Age_4f6903a2">
+      <requiredInput href="#InputData_DriverAge_4f6903a2" />
+    </informationRequirement>
+    <informationRequirement id="IR_Sur_Claims_4f6903a2">
+      <requiredInput href="#InputData_Claims_4f6903a2" />
+    </informationRequirement>
+    <decisionTable id="DT_Surcharge_4f6903a2" hitPolicy="COLLECT" aggregation="SUM">
+      <input id="DT_Sur_In1_4f6903a2" label="Driver Age">
+        <inputExpression id="DT_Sur_In1_Expr_4f6903a2" typeRef="number">
+          <text>driverAge</text>
+        </inputExpression>
+      </input>
+      <input id="DT_Sur_In2_4f6903a2" label="Claims Last 5 Years">
+        <inputExpression id="DT_Sur_In2_Expr_4f6903a2" typeRef="number">
+          <text>claimsLast5Years</text>
+        </inputExpression>
+      </input>
+      <input id="DT_Sur_In3_4f6903a2" label="Vehicle Type">
+        <inputExpression id="DT_Sur_In3_Expr_4f6903a2" typeRef="string">
+          <text>vehicleType</text>
+        </inputExpression>
+      </input>
+      <output id="DT_Sur_Out_4f6903a2" label="Surcharge (fraction)" name="riskSurcharge" typeRef="number" />
+      <rule id="RS_R0_4f6903a2">
+        <description>Default rule: always matches, contributes 0 so the SUM is never null</description>
+        <inputEntry id="inputEntry_e9107c5a-d96b-47fc-9f2e-553e4716a487_4f6903a2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_1c5f836b-2891-4110-962c-85dd5bf4e715_4f6903a2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_506b767c-0be4-412b-aec2-fdf39398d189_4f6903a2">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_7dc1cf0b-bdd2-4f2c-8ab2-72995024b288_4f6903a2">
+          <text>0</text>
+        </outputEntry>
+      </rule>
+      <rule id="RS_R1_4f6903a2">
+        <description>Young driver</description>
+        <inputEntry id="inputEntry_13f56dc1-bb61-40ac-96be-8ccf418cf38b_4f6903a2">
+          <text>&lt; 25</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_075f12e9-0586-47ef-a3b0-103023d204f6_4f6903a2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_d2603aee-c457-44a3-bfe7-88ba6e2811e9_4f6903a2">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_8dba14fb-5099-4107-89e0-3d8ec3b962cd_4f6903a2">
+          <text>0.25</text>
+        </outputEntry>
+      </rule>
+      <rule id="RS_R2_4f6903a2">
+        <description>Senior driver</description>
+        <inputEntry id="inputEntry_5a92e437-00da-4e85-bd0e-5a5ef9e6c40c_4f6903a2">
+          <text>&gt;= 75</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_d19f1d97-8cd3-4ef6-b5f9-54bcca393324_4f6903a2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_3ed94512-ad41-4884-9b92-4d1b97467584_4f6903a2">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_afbf84c6-2d41-42f8-94cc-16f2c3573f99_4f6903a2">
+          <text>0.15</text>
+        </outputEntry>
+      </rule>
+      <rule id="RS_R3_4f6903a2">
+        <inputEntry id="inputEntry_ca5112af-cc2d-4c3b-9a41-7b2f1195d587_4f6903a2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_877c9993-445b-4eb1-b3b2-55732f394775_4f6903a2">
+          <text>[1..2]</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_15bc6bb1-7ee5-4476-892e-7d1ff283e4ea_4f6903a2">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_0e44f844-5f41-43cd-a70e-bdff1528b8fd_4f6903a2">
+          <text>0.10</text>
+        </outputEntry>
+      </rule>
+      <rule id="RS_R4_4f6903a2">
+        <inputEntry id="inputEntry_e18da4bc-3234-41f3-8730-a21f0e89085f_4f6903a2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_d90915c7-1458-4d90-b9fe-6f7fd579e841_4f6903a2">
+          <text>&gt; 2</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_59173ce8-a6d1-4a45-8760-d4ae303cb78c_4f6903a2">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_d3c5b70b-2cbe-4ccb-9b7f-9d714a1b89cf_4f6903a2">
+          <text>0.40</text>
+        </outputEntry>
+      </rule>
+      <rule id="RS_R5_4f6903a2">
+        <inputEntry id="inputEntry_bfbafc5f-2be0-403f-be33-a652824f6790_4f6903a2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_7ce18fe5-3473-43d0-8e5b-77bce26aaafb_4f6903a2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_e8fdaaef-4d8a-4207-86e1-99fca94e673a_4f6903a2">
+          <text>&quot;Motorcycle&quot;</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_23eee148-cc2b-4fce-b1ef-ee94341a4d16_4f6903a2">
+          <text>0.20</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <decision id="Decision_Discount_4f6903a2" name="bestDiscount" label="Best Discount">
+    <description>COLLECT MAX (C&gt;): several rules may match, but only the single best discount is applied (discounts don&apos;t stack).</description>
+    <extensionElements>
+      <uipath:authoring editor="decision-table" />
+    </extensionElements>
+    <variable name="bestDiscount" typeRef="number" id="variable_e330d625-2051-46bf-bf96-cbf742410223_4f6903a2" />
+    <informationRequirement id="IR_Disc_Claims_4f6903a2">
+      <requiredInput href="#InputData_Claims_4f6903a2" />
+    </informationRequirement>
+    <informationRequirement id="IR_Disc_Loyalty_4f6903a2">
+      <requiredInput href="#InputData_Loyalty_4f6903a2" />
+    </informationRequirement>
+    <decisionTable id="DT_Discount_4f6903a2" hitPolicy="COLLECT" aggregation="MAX">
+      <input id="DT_Disc_In1_4f6903a2" label="Loyalty Years">
+        <inputExpression id="DT_Disc_In1_Expr_4f6903a2" typeRef="number">
+          <text>loyaltyYears</text>
+        </inputExpression>
+      </input>
+      <input id="DT_Disc_In2_4f6903a2" label="Claims Last 5 Years">
+        <inputExpression id="DT_Disc_In2_Expr_4f6903a2" typeRef="number">
+          <text>claimsLast5Years</text>
+        </inputExpression>
+      </input>
+      <output id="DT_Disc_Out_4f6903a2" label="Discount (fraction)" name="bestDiscount" typeRef="number" />
+      <rule id="BD_R0_4f6903a2">
+        <description>Default rule: no discount</description>
+        <inputEntry id="inputEntry_f2a10764-d31c-45d6-b571-be25b6623ec5_4f6903a2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_0beae536-d81d-4c3b-92b2-72a7805ffe4f_4f6903a2">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_64c93d74-bae3-4644-8d2d-6ff91300e1e7_4f6903a2">
+          <text>0</text>
+        </outputEntry>
+      </rule>
+      <rule id="BD_R1_4f6903a2">
+        <description>Claim-free bonus</description>
+        <inputEntry id="inputEntry_8b248db1-0e75-461c-8006-8c0d6df14f03_4f6903a2">
+          <text>-</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_206acd6c-6f84-4338-9054-6feee0ae37b4_4f6903a2">
+          <text>0</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_5d7d71ee-75bd-433d-852a-8bce839feb85_4f6903a2">
+          <text>0.08</text>
+        </outputEntry>
+      </rule>
+      <rule id="BD_R2_4f6903a2">
+        <inputEntry id="inputEntry_3a210fe5-d3ab-4851-a93c-1043c3fe2fdf_4f6903a2">
+          <text>&gt;= 5</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_d1267cb2-f423-44e1-8df1-76f41ff0d7e2_4f6903a2">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_e7087a19-7898-4b20-8633-7cbb9529cd12_4f6903a2">
+          <text>0.10</text>
+        </outputEntry>
+      </rule>
+      <rule id="BD_R3_4f6903a2">
+        <inputEntry id="inputEntry_8852f52b-78e7-4cbd-9abd-fb037c906f26_4f6903a2">
+          <text>&gt;= 10</text>
+        </inputEntry>
+        <inputEntry id="inputEntry_ad9945d6-1e28-4df2-b9d7-66f5e85ab18d_4f6903a2">
+          <text>-</text>
+        </inputEntry>
+        <outputEntry id="outputEntry_90a5e82d-bdee-496b-bc05-6e6709e80a6c_4f6903a2">
+          <text>0.15</text>
+        </outputEntry>
+      </rule>
+    </decisionTable>
+  </decision>
+  <decision id="Decision_Final_4f6903a2" name="finalPremium" label="Final Premium">
+    <description>Literal expression that combines three parallel branches into one number.</description>
+    <extensionElements>
+      <uipath:authoring editor="literal-expression" />
+    </extensionElements>
+    <question>What annual premium do we quote?</question>
+    <allowedAnswers>Amount in EUR, rounded to cents</allowedAnswers>
+    <variable name="finalPremium" typeRef="number" id="variable_1fee5b5d-8407-4483-beac-23cb3523c8fb_4f6903a2" />
+    <informationRequirement id="IR_Final_Base_4f6903a2">
+      <requiredDecision href="#Decision_Base_4f6903a2" />
+    </informationRequirement>
+    <informationRequirement id="IR_Final_Sur_4f6903a2">
+      <requiredDecision href="#Decision_Surcharge_4f6903a2" />
+    </informationRequirement>
+    <informationRequirement id="IR_Final_Disc_4f6903a2">
+      <requiredDecision href="#Decision_Discount_4f6903a2" />
+    </informationRequirement>
+    <literalExpression id="LE_Final_4f6903a2" typeRef="number">
+      <text>decimal(basePremium * (1 + riskSurcharge) * (1 - bestDiscount), 2)</text>
+    </literalExpression>
+  </decision>
+  <inputData id="InputData_Coverage_4f6903a2" name="coverageLevel" label="Coverage Level">
+    <description>&quot;Basic&quot; or &quot;Comprehensive&quot;.</description>
+    <variable name="coverageLevel" typeRef="string" id="variable_ad54f88c-0528-4f25-adbd-11a2c098ec70_4f6903a2" />
+  </inputData>
+  <inputData id="InputData_Vehicle_4f6903a2" name="vehicleType" label="Vehicle Type">
+    <description>&quot;Car&quot;, &quot;SUV&quot;, &quot;Van&quot; or &quot;Motorcycle&quot;.</description>
+    <variable name="vehicleType" typeRef="string" id="variable_1929c6a5-b020-4b48-ab8f-a82a3eb35e25_4f6903a2" />
+  </inputData>
+  <inputData id="InputData_DriverAge_4f6903a2" name="driverAge" label="Driver Age">
+    <variable name="driverAge" typeRef="number" id="variable_36411efe-5cc0-460e-a2e5-b0a2fabd94a7_4f6903a2" />
+  </inputData>
+  <inputData id="InputData_Claims_4f6903a2" name="claimsLast5Years" label="Claims Last 5 Years">
+    <variable name="claimsLast5Years" typeRef="number" id="variable_5bc9f19d-3ef6-4d60-a490-881fb13dc72f_4f6903a2" />
+  </inputData>
+  <inputData id="InputData_Loyalty_4f6903a2" name="loyaltyYears" label="Loyalty Years">
+    <description>Years the customer has been insured with us.</description>
+    <variable name="loyaltyYears" typeRef="number" id="variable_02377aff-e9cc-480f-be26-f01fd5bb5fcb_4f6903a2" />
+  </inputData>
+  <textAnnotation id="Annotation_HitPolicies_4f6903a2">
+    <text>Compare the hit policies: Base Premium = U (one match), Risk Surcharge = C+ (all matches added), Best Discount = C&gt; (highest match wins).</text>
+  </textAnnotation>
+  <association id="Assoc_HitPolicies_4f6903a2">
+    <sourceRef href="#Annotation_HitPolicies_4f6903a2" />
+    <targetRef href="#Decision_Final_4f6903a2" />
+  </association>
+  <dmndi:DMNDI>
+    <dmndi:DMNDiagram id="DRD_InsurancePremium_4f6903a2" name="Insurance Premium DRD">
+      <dmndi:DMNShape id="Shape_Final_4f6903a2" dmnElementRef="Decision_Final_4f6903a2">
+        <dc:Bounds x="400" y="0" width="288" height="96" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="Shape_Base_4f6903a2" dmnElementRef="Decision_Base_4f6903a2">
+        <dc:Bounds x="208" y="208" width="288" height="96" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="Shape_Surcharge_4f6903a2" dmnElementRef="Decision_Surcharge_4f6903a2">
+        <dc:Bounds x="528" y="208" width="288" height="96" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="Shape_Discount_4f6903a2" dmnElementRef="Decision_Discount_4f6903a2">
+        <dc:Bounds x="848" y="208" width="288" height="96" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="Shape_Coverage_4f6903a2" dmnElementRef="InputData_Coverage_4f6903a2">
+        <dc:Bounds x="0" y="416" width="240" height="96" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="Shape_Vehicle_4f6903a2" dmnElementRef="InputData_Vehicle_4f6903a2">
+        <dc:Bounds x="272" y="416" width="240" height="96" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="Shape_DriverAge_4f6903a2" dmnElementRef="InputData_DriverAge_4f6903a2">
+        <dc:Bounds x="544" y="416" width="240" height="96" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="Shape_Claims_4f6903a2" dmnElementRef="InputData_Claims_4f6903a2">
+        <dc:Bounds x="816" y="416" width="240" height="96" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="Shape_Loyalty_4f6903a2" dmnElementRef="InputData_Loyalty_4f6903a2">
+        <dc:Bounds x="1088" y="416" width="240" height="96" />
+      </dmndi:DMNShape>
+      <dmndi:DMNShape id="Shape_Annotation_HP_4f6903a2" dmnElementRef="Annotation_HitPolicies_4f6903a2">
+        <dc:Bounds x="720" y="0" width="224" height="64" />
+      </dmndi:DMNShape>
+    </dmndi:DMNDiagram>
+  </dmndi:DMNDI>
+</definitions>

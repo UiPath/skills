@@ -25,12 +25,12 @@
 // `uip rpa project migrate version`. The public archive of the standalone UiPath.Upgrade.exe is the fallback for a
 // machine without uip, a uip without `project migrate`, a uip without Helm (helm-missing), or a Helm without the verb.
 //
-// Node runs the whole flow so no .ps1 or .sh file is executed: script execution policies and hosts that gate
-// PowerShell script invocations never apply. Network and archive work is delegated to the Windows tools that
-// already handle proxies and zips: curl (HTTPS_PROXY), then PowerShell's WebClient as a -Command (system proxy).
+// Node runs the whole flow, so one command works from bash and from PowerShell. Network and archive work is delegated
+// to the Windows tools that already handle proxies and zips: curl (HTTPS_PROXY), then PowerShell's WebClient as a
+// -Command (system proxy).
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const DEFAULT_URL = 'https://download.uipath.com/upgrade/UiPath.Upgrade.Cli.zip';
@@ -54,16 +54,26 @@ const run = (cmd, argv, opts = {}) => {
   const r = spawnSync(cmd, argv, { encoding: 'utf8', windowsHide: true, maxBuffer: 16 * 1024 * 1024, ...opts });
   return { ok: !r.error && r.status === 0, status: r.status, missing: r.error?.code === 'ENOENT', out: r.stdout || '', err: (r.stderr || '') + (r.error ? String(r.error.message) : '') };
 };
-// PowerShell -Command, never -File: execution policy governs script files only. Stop makes a failing cmdlet a
-// non-zero exit; without it -Command exits 0 after Expand-Archive fails and rolls back.
+// Stop makes a failing cmdlet a non-zero exit; without it -Command exits 0 after Expand-Archive fails and rolls back.
+// The child gets no PSModulePath and builds its own: the one a PowerShell 7 session hands down lists PowerShell 7's
+// modules first, and Windows PowerShell cannot load the Microsoft.PowerShell.Security it finds there, the module of
+// Get-AuthenticodeSignature.
+const ownModulePath = Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toLowerCase() !== 'psmodulepath'));
 const powershell = (command, opts) =>
-  run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; " + command], opts);
+  run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', "$ErrorActionPreference='Stop'; $ProgressPreference='SilentlyContinue'; " + command], { env: ownModulePath, ...opts });
 const psq = (s) => "'" + String(s).replace(/'/g, "''") + "'";
-// Windows curl reads only HTTPS_PROXY; these give PowerShell requests the system proxy and the signed-in user's credentials.
+// Windows curl reads only HTTPS_PROXY; these give PowerShell requests the system proxy with Windows integrated
+// authentication.
 const PS_TLS = '[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12; ';
 const psProxy = (v) => `${v}.Proxy = [System.Net.WebRequest]::DefaultWebProxy; if ($null -ne ${v}.Proxy) { ${v}.Proxy.Credentials = [System.Net.CredentialCache]::DefaultNetworkCredentials }; `;
 const isFile = (p) => { try { return statSync(p).isFile(); } catch { return false; } };
 const isDir = (p) => { try { return statSync(p).isDirectory(); } catch { return false; } };
+const isEmptyDir = (p) => { try { return readdirSync(p).length === 0; } catch { return false; } };
+// A build, whole or damaged: the exe, or the Extensions folder next to another of the tool's own files.
+const holdsBuild = (p) => { try { return isFile(join(p, 'UiPath.Upgrade.exe')) || (isDir(join(p, 'Extensions')) && readdirSync(p).some((name) => name.toLowerCase().startsWith('uipath.upgrade.'))); } catch { return false; } };
+// A delete that fails, on a file another program holds open, leaves the file and lets the run reach its result line.
+// True when nothing is left at the path.
+const remove = (p, recursive = false) => { try { rmSync(p, { recursive, force: true }); } catch { /* left in place */ } return !existsSync(p); };
 // Git Bash may hand a POSIX-style path (/c/tools) to a native process; normalize it to a Windows path.
 const toWin = (p) => p.replace(/^\/([a-zA-Z])(\/|$)/, (_, d) => d.toUpperCase() + ':\\').replace(/\//g, '\\');
 const lastModified = (headerText) => {
@@ -177,14 +187,53 @@ if (!needDownload && source !== 'env' && !OFFLINE) {
   if (remoteLm && !localLm) writeFileSync(stamp, remoteLm, 'ascii');
 }
 
-// --- 4. Download and extract ----------------------------------------------
+// --- 4. Download, extract and check signatures ------------------------------
+// What is wrong with the signatures of an extracted archive; empty when nothing is. Every .dll and .exe, the files
+// .NET loads code from, must carry a valid Authenticode signature, and the tool's own must be UiPath's. The command
+// uses cmdlets, property reads and string expansion only, so a PowerShell in ConstrainedLanguage mode runs it.
+const signatureProblem = (dir) => {
+  const r = powershell(
+    `$sigs = @(Get-ChildItem -LiteralPath ${psq(dir)} -Recurse -File -Force | Where-Object { $_.Extension -eq '.exe' -or $_.Extension -eq '.dll' } | Get-AuthenticodeSignature); ` +
+    "$bad = @($sigs | Where-Object { $_.Status -ne 'Valid' }); " +
+    '"checked=$($sigs.Count)"; "invalid=$($bad.Count)"; ' +
+    '$bad | Select-Object -First 3 | ForEach-Object { "file=$($_.Path) ($($_.Status))" }; ' +
+    `$tool = Get-AuthenticodeSignature -LiteralPath ${psq(join(dir, 'UiPath.Upgrade.exe'))}; ` +
+    '"signer=$($tool.SignerCertificate.Subject)"',
+    { timeout: 5 * 60 * 1000 },
+  );
+  const lines = r.out.split(/\r?\n/).map((l) => l.trim());
+  const field = (name) => (lines.find((l) => l.startsWith(`${name}=`)) || '').slice(name.length + 1);
+  const [checked, invalid] = [field('checked'), field('invalid')];
+  // No count, or a count of zero files, is no proof: the archive is not installed. PowerShell's error text leads with
+  // the cause, so its start is kept.
+  if (!r.ok || !/^[1-9]\d*$/.test(checked) || !/^\d+$/.test(invalid)) {
+    return `its signatures could not be checked (${r.missing ? 'powershell.exe not found' : head(r.err, 300) || 'Get-AuthenticodeSignature gave no result'})`;
+  }
+  if (invalid !== '0') {
+    const prefix = `${dir}\\`.toLowerCase();
+    const files = lines.filter((l) => l.startsWith('file=')).map((l) => l.slice(5)).map((f) => (f.toLowerCase().startsWith(prefix) ? f.slice(prefix.length) : f));
+    return `${invalid} of its ${checked} .dll and .exe files ${invalid === '1' ? 'carries' : 'carry'} no valid signature: ${files.join(', ')}${Number(invalid) > files.length ? ', and more' : ''}`;
+  }
+  // The O field of the certificate subject, O="UiPath, Inc." in the 26.10 archive. The subject is split at the commas
+  // outside quotes, so an O= inside another field's quoted value is not read as the organization.
+  const fields = (field('signer').match(/(?:[^,"]|"(?:[^"]|"")*")+/g) || []).map((f) => f.trim());
+  const organization = (fields.find((f) => f.startsWith('O=')) || '').slice(2).replace(/^"(.*)"$/, '$1').replace(/""/g, '"');
+  if (!/^UiPath\b/.test(organization)) return `UiPath.Upgrade.exe is signed by ${organization || 'a publisher without a name'}, not by UiPath`;
+  return '';
+};
+
 if (needDownload) {
+  // current/ is replaced only when it is empty or holds a build: a folder the user named can hold a current/ of
+  // their own.
+  if (existsSync(current) && !holdsBuild(current) && !isEmptyDir(current)) {
+    fail('install-blocked', `${current} exists and holds no Activity Migrator build, so it was left as it is and nothing was downloaded. Remove or rename it, or name another folder in UIPATH_ACTIVITY_MIGRATOR_DIR, and rerun.`);
+  }
   try { mkdirSync(root, { recursive: true }); } catch { fail('download-failed', `Cannot create ${root}.`); }
   // Must end in .zip: Windows PowerShell 5.1's Expand-Archive rejects any other extension.
   const tmpZip = join(root, 'UiPath.Upgrade.Cli.download.zip');
   const headers = join(root, '.headers.tmp');
-  rmSync(tmpZip, { force: true });
-  rmSync(headers, { force: true });
+  remove(tmpZip);
+  remove(headers);
 
   let newLm = '';
   let downloaded = false;
@@ -198,7 +247,7 @@ if (needDownload) {
     // curl repeats its error once per retry; the last line is the one that ended it.
     const curlLast = curl.err.trim().split(/\r?\n/).filter(Boolean).pop() || '';
     errors.push(curl.missing ? 'curl: not found' : tail(curlLast, 300) || 'curl failed');
-    rmSync(tmpZip, { force: true });
+    remove(tmpZip);
     // The catch reports the innermost exception's message, such as a proxy's "(407) Proxy Authentication
     // Required", not PowerShell's error-record formatting.
     const ps = powershell(
@@ -213,14 +262,18 @@ if (needDownload) {
       errors.push('PowerShell WebClient: ' + (ps.missing ? 'not found' : tail(ps.err, 300)));
     }
   }
-  rmSync(headers, { force: true });
+  remove(headers);
   if (!downloaded) {
-    rmSync(tmpZip, { force: true });
+    remove(tmpZip);
     fail('download-failed', `Download failed (${errors.join('; ')}). Check proxy settings (HTTPS_PROXY for curl, the system proxy for PowerShell) or place the tool manually; see references/acquisition-guide.md § Manual placement.`);
   }
 
   const stage = join(root, '.extract-tmp');
-  rmSync(stage, { recursive: true, force: true });
+  // Files an earlier run left there would end up in the new build.
+  if (!remove(stage, true)) {
+    remove(tmpZip);
+    fail('extract-failed', `Could not clear ${stage}, left by an earlier run: something in it is in use. Remove that folder and rerun.`);
+  }
   mkdirSync(stage, { recursive: true });
   const systemTar = join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe');
   const extracted =
@@ -228,12 +281,19 @@ if (needDownload) {
     (isFile(systemTar) && run(systemTar, ['-xf', tmpZip, '-C', stage]).ok) ||
     run('unzip', ['-q', '-o', tmpZip, '-d', stage]).ok;
   if (!extracted) {
-    rmSync(stage, { recursive: true, force: true });
+    remove(stage, true);
     fail('extract-failed', `Could not extract ${tmpZip} with Expand-Archive, tar, or unzip. Extract it manually into ${current}.`);
   }
   if (!isFile(join(stage, 'UiPath.Upgrade.exe')) || !isDir(join(stage, 'Extensions'))) {
-    rmSync(stage, { recursive: true, force: true });
+    remove(stage, true);
     fail('extract-failed', 'Archive layout unexpected: UiPath.Upgrade.exe or Extensions/ missing after extraction.');
+  }
+  // Checked where it was extracted, before any of it is installed or started.
+  const unsigned = signatureProblem(stage);
+  if (unsigned) {
+    remove(stage, true);
+    remove(tmpZip);
+    fail('signature-failed', `The archive from ${ARCHIVE_URL} was not installed and nothing of it was started: ${unsigned}.${exe ? ` ${exe} is unchanged.` : ''} Rerun once the cause is fixed, or place the tool manually; see references/acquisition-guide.md § Manual placement.`);
   }
   try {
     rmSync(current, { recursive: true, force: true });
@@ -241,7 +301,7 @@ if (needDownload) {
   } catch {
     fail('extract-failed', `Could not replace ${current}.`);
   }
-  rmSync(tmpZip, { force: true });
+  remove(tmpZip);
   if (newLm) writeFileSync(stamp, newLm, 'ascii');
   exe = join(current, 'UiPath.Upgrade.exe');
   source = isUpdate ? 'updated' : 'downloaded';

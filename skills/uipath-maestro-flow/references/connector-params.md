@@ -248,6 +248,17 @@ The compiler emits `multipartParameters`; `uip is resources run` has no multipar
 }, { connection: 'teams', folder: 'shared' }))
 ```
 
+## Resource picker fields
+
+A field that picks a solution resource has a `<FIELD>_folderKey` input beside it in `registry describe` (Data Fabric `folderEntityName`, `primaryFolderEntityName`, `secondaryFolderEntityName`). On an activity or an event, give it the resource, `{ name: '<ENTITY_NAME>', folder: '<FOLDER_PATH>' }`, not a `lookup()` or an id. `compile` writes the picker, its folder key, the binding pair and the solution resource, so a deploy re-points it; decompile writes it back as `{ name, folderKey, resourceKey }`.
+
+- `registry prepare` on an activity may list the picker and its `<FIELD>_folderKey` under "lookup fields … author lookup(...)", and its `next: connector(...)` line leaves the picker out. Ignore both for a picker: write `{ name, folder }`, and never `lookup()` or `--resolve` the picker or its `_folderKey`.
+- Never write the `<FIELD>_folderKey` input in source (`RESOURCE_PICKER_COMPANION`). Its one place is `registry prepare … -f <FIELD>_folderKey=<FOLDER_KEY>` when several folders hold the name; it takes the folder's key, not its path.
+- `RESOURCE_PICKER_UNSUPPORTED` refuses a resource in a field that picks none. When it names a generic event's object that was never prepared, run the `prepare --object` it prints and `check` again first: writing the value as text there loses its deploy binding. Write the value as text only when the field still picks none.
+- `RESOURCE_UNRESOLVED` prints the `prepare` that records the resource's keys; `RESOURCE_PICKER_KIND_UNKNOWN` prints the `prepare` to re-run for an operation prepared before its picker was recorded.
+- Only entity pickers are written today. On another kind (an Orchestrator asset, queue or process field with a `_folderKey` beside it), `check` refuses the object: `RESOURCE_PICKER_KIND_UNSUPPORTED`, or `CONNECTOR_INPUT … expected string` where the definition does not mark the field. Write its value as text, or tell the user to pick it in Studio Web. Never hand-write a picker's rows.
+- Needs `@uipath/maestro-builder-sdk` 6.127.0 or later. Data Fabric's scope fields and two-entity query: [data-fabric.md](data-fabric.md#one-product-two-surfaces).
+
 ## Resolving connection-scoped reference values
 
 Lookup fields store ids, not display names. If marked LOOKUP, author its helper and do not guess or manually resolve it:

@@ -1,6 +1,6 @@
 # CLI Commands Reference
 
-All commands use the `uip ixp` prefix; append `--output json` when parsing output programmatically. Every irreversible command (all `delete`s and `fields change-type`) requires `-y, --yes` — the CLI never prompts. Pass JSON options as files: `--updates-file`, `--fields-file`, or `--choices-file` (Critical Rule 5).
+All commands use the `uip ixp` prefix; append `--output json` when parsing output programmatically. Every irreversible command (all `delete`s and `fields change-type`) requires `-y, --yes` — the CLI never prompts, so pass `-y` only after the user explicitly approved that action on that entity (SKILL.md Critical Rule 24). Pass JSON options as files: `--updates-file`, `--fields-file`, or `--choices-file` (Critical Rule 5).
 
 Instructions/prompts are at most **4096 characters** at every level; names/field types at most **64**; project names at most **116**; project/deployment titles at most **1024**. Exceeding a limit fails the whole call with `Result: ValidationError` and writes nothing. Shorten and retry; do not split one prompt across calls.
 
@@ -142,6 +142,8 @@ Add before delete; if add fails, source remains. Both groups must exist. If targ
 **Do NOT move a field by editing taxonomy and re-importing** (SKILL.md Critical Rule 23): import merges by name, does not remove the old field, and re-mints `field_id`, producing `{"status":"ok"}` with separate fields in both groups. `groups delete` + `groups add` is not an alternative because it destroys every other field and annotation in the group.
 
 ## Labellings
+
+`--fields <ids>` (`confirm`, `unconfirm`, `mark-missing`) takes one comma-separated value: `--fields "<field_id_1>,<field_id_2>"`, never space-separated IDs.
 
 | Command | Contract |
 |---|---|
