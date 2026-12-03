@@ -84,7 +84,7 @@ Await every call. A run allows 4.
    | error object (Graph) | `res.body?.error` |
 
    On failure, `return res;` before any reshaping. The caller then gets the vendor's status and body.
-   When the vendor's status is 200, set a status and `ok` first: `res.status = 400; res.ok = false; return res;`.
+   When the vendor's status is 200, set a status and `ok` first: `res.status = 400; res.ok = false; return res;`. That relays the vendor's raw body; to answer with a `message` instead, use the full form below.
    Never `throw` for a vendor failure: it becomes a proxy 422 with the status lost and the message cut at 4 KiB.
    An invalid or missing input, and a connection without the token the activity needs, are returned too: `{ ok: false, status: 400, headers: { 'content-type': 'application/json' }, body: { message } }`, with `message` as `<problem>. <fix>.` naming the field and the values it accepts (no vendor code, no `providerMessage`), or `This connection has no <kind> token, so it cannot <action>. Create the connection again with <Kind> scopes, or <alternative>.` Never send `Bearer undefined`. Throw only for a real script bug.
    To answer a vendor failure with a message, return `{ ok: false, status, headers: { 'content-type': 'application/json', ...(retry ? { 'retry-after': String(retry) } : {}) }, body: { message, providerMessage: JSON.stringify(res.body) } }`:

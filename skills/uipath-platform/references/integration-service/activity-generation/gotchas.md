@@ -92,7 +92,9 @@
 - **Every answer carries a boolean `ok`, and it follows the vendor's outcome, not the HTTP
   status.** An untouched `intsvc.http` result has `ok: true` for any 2xx, including Slack's
   `200 { ok: false }`. A vendor that reports an error in a 2xx body (Slack `ok`, GraphQL
-  `errors`, a `success` flag) must return the failure: `res.status = 400; res.ok = false; return res;`.
+  `errors`, a `success` flag) must return the failure. `res.status = 400; res.ok = false; return res;` relays the vendor's
+  raw body; the `{ message, providerMessage }` form is in
+  [runtime.md](runtime.md#a-vendor-that-fails-with-a-2xx).
   An answer you build sets `ok` from the same check.
   A `warning` alongside `ok: true` stays a success
   ([runtime.md](runtime.md#the-answer-carries-ok)).
