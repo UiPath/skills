@@ -22,6 +22,8 @@ Run UiPath document capabilities with `uip documents`: upload a file to a folder
 
 ## Capabilities
 
+Each capability's commands, options, rules and result are in its guide. **Read the guide before running any of its commands.**
+
 | Capability | What it does | Commands | Guide |
 |---|---|---|---|
 | Digitize | OCR a document, scans included, into markdown; read the whole document or one page as text, markdown or DOM | `digitize start`, `digitize get`, `digitize pages get`, `discovery digitization-engines get` | [Digitize Guide](references/digitize-guide.md) |
@@ -30,7 +32,7 @@ Every capability shares `discovery capabilities list`, `uploads create` and `run
 
 ## Critical Rules
 
-1. **Verify `uip documents` syntax before running a command**, in the [CLI Reference](references/cli-reference.md) or the capability's guide. Copy the exact subcommand and options; never guess. Do NOT call the REST API with curl, and do NOT read CLI source. The tool ships in **preview builds of `uip` only**: if `uip documents` answers `unknown command`, report that this `uip` build has no Documents tool and stop.
+1. **Verify `uip documents` syntax before running a command**: `digitize` commands and `discovery digitization-engines get` in the [Digitize Guide](references/digitize-guide.md); `discovery capabilities list`, `uploads create` and `runs get` in the [CLI Reference](references/cli-reference.md). Copy the exact subcommand and options; never guess. Do NOT call the REST API with curl, and do NOT read CLI source. The tool ships in **preview builds of `uip` only**: if `uip documents` answers `unknown command`, report that this `uip` build has no Documents tool and stop.
 2. **Always pass `--output json`** and parse the envelope: `Result`, `Code`, `Data`, plus `Message`, `Instructions`, `ErrorCode`, `Retry` and `Context` when present. `Data` keeps the API's PascalCase keys and values (`RunId`, `Result.Markdown`, `Status: "Succeeded"`), so `--output-filter` expressions use those exact names.
 3. **Name the folder on every folder-scoped call, and keep it the same.** `uploads create`, `runs get` and every capability command (`digitize start`, `digitize get`, `digitize pages get`) need `--folder-path "<FOLDER_PATH>"` or `--folder-key "<FOLDER_KEY>"` (one, never both); without it they fail locally with `ValidationError` (`No folder given.`). An upload and its runs are visible only from their folder. When the user has not named a folder, ask; do not guess one.
 4. **Upload a file once and reuse its `DocumentId`.** Another page range, engine or capability is a new run on the same `DocumentId`, in the same folder. An upload cannot be read back or deleted from the CLI.

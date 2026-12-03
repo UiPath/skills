@@ -1,6 +1,14 @@
 # CLI Reference — `uip documents`
 
-The commands every capability shares. A capability's own commands are in its guide: [Digitize Guide](digitize-guide.md). Every command takes `--output json`. Preview builds of `uip` only (SKILL.md Critical Rule 1).
+The commands every capability shares: discovery, uploads and runs. Every command takes `--output json`. Preview builds of `uip` only (SKILL.md Critical Rule 1).
+
+## Capability commands
+
+A capability's own commands are not in this file. Read its guide before running them:
+
+| Capability | Commands | Guide |
+|---|---|---|
+| Digitize | `digitize start`, `digitize get`, `digitize pages get`, `discovery digitization-engines get` | [Digitize Guide](digitize-guide.md) |
 
 > **Keys are PascalCase.** `Data` is the API's own JSON (`RunId`, `Result.Markdown`, `Digitization.RunId`), and so are its enum values (`Status: "Succeeded"`). Write `--output-filter` expressions against those names, e.g. `--output-filter "Result.PageCount"`.
 

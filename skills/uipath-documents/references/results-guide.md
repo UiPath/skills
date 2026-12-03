@@ -1,6 +1,6 @@
 # Results Guide
 
-What `uip documents` prints for every capability: the run envelope, errors and the retry map. A capability's own result is in its guide ([Digitize Guide § Digitize result](digitize-guide.md#digitize-result)). Commands: [CLI Reference](cli-reference.md).
+What `uip documents` prints for every capability: the run envelope, errors and the retry map. A capability's own `Data.Result` is in its guide: a digitize run's in [Digitize Guide § Digitize result](digitize-guide.md#digitize-result). Commands: [CLI Reference](cli-reference.md).
 
 ## Run envelope
 
