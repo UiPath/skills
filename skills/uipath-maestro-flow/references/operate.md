@@ -113,8 +113,6 @@ Pass the solution root containing the `.uipx`, or `.` from inside it. From a nes
 
 ## Debug — a real end-to-end run
 
-`flow debug` is the run-and-test step. It runs the flow server-side. A flow has no local run, and Local workspace runs only RPA projects.
-
 <!--skill-flavor:operate-debug:start-->
 ```bash
 UIP_LOG_LEVEL=info uip maestro flow debug <project-dir> --output json
