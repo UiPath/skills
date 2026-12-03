@@ -8,7 +8,6 @@ description: >
   agent that fixes only what validate printed will need a second round and can
   conclude it is done while a defect remains.
 tags: [uipath-maestro-case, integration, mode:diagnose, lifecycle:edit, shape:multi-node, feature:conditions, feature:variables]
-max_iterations: 1
 
 run_limits:
   task_timeout: 2400

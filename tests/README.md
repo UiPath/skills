@@ -206,6 +206,12 @@ runner. The image build passes the package credential as
 exists only for the external nightly caller during migration. Regular nightly
 and smoke jobs continue to use `skills-image:latest`.
 
+`skill-comparison-template.yaml` is a template, not a loadable experiment. Its
+placeholder `experiment_id` (`skill-comparison-<short-name>`) fails coder-eval's
+"must be kebab-case" check, so copy it and rename the id before running it — see
+`tests/experiments/skill-comparison-playbook.md`. Nothing in this repository
+loads every experiment, so no loop has to exclude it.
+
 `use-case-tiers.yaml` runs the `uipath-agents` use-case tasks
 (`tasks/uipath-agents/lowcode/use_cases/`) in two variants. Those prompts carry
 guidance meant only for lower-tier models between `<!-- helper:start -->` and
@@ -439,9 +445,11 @@ success_criteria:
     command: "python3 $REFERENCE_DIR/check_asset_scoping.py"
 ```
 
-coder-eval 1.x stages only `reference.directory` itself, so a grader that
-imports a sibling (`../_shared`) needs `directory: ..` and
-`$REFERENCE_DIR/<subdir>/check_*.py` commands. When a task changes its
+**Every coder-eval version** stages only `reference.directory` itself, so a
+grader that imports a sibling (`../_shared`) needs `directory: ..` and
+`$REFERENCE_DIR/<subdir>/check_*.py` commands. Written the wrong way, the
+criterion fails at grade time with a bare `ModuleNotFoundError` and no warning,
+so the task scores zero without saying why. When a task changes its
 `reference.directory`, update any grader docstring that states what is staged.
 
 A single helper script (`tests/tasks/uipath-platform/_setup/seed.py`) writes
