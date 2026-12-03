@@ -90,11 +90,27 @@ OFFLINE_VERBS = (
     "solution resources remove",
     "solution resources edit",
     "solution resources list",
+    # Business Rules' local verbs. `rules eval` writes files under evals/rule/ only, aliases and
+    # verbs added later included; its `runs` group is the exception (TENANT_UNDER_OFFLINE).
+    "rules init",
+    "rules refresh",
+    "rules format",
+    "rules validate",
+    "rules eval",
     "login",
     "tools",
     "update",
     "version",
 )
+
+# Tenant-calling groups under an OFFLINE_VERBS prefix: `rules eval runs` (alias `run`) uploads
+# the solution and runs the set on the tenant.
+TENANT_UNDER_OFFLINE = ("rules eval runs", "rules eval run")
+
+# The Business Rules service's per-organization preview gate: off, every evaluate, debug and
+# management read is answered 403 PREVIEW_NOT_ENABLED (UiPath/business-rules docs/feature-flags.md).
+BR_PREVIEW = "Business Rules preview (BusinessRuleServiceEvaluationEnabled)"
+RULES_EVAL_RUN_SERVICES = ("Orchestrator", "Studio Web", "Agents", "Business Rules")
 
 # Tenant services each verb family needs, longest prefix first.
 VERB_SERVICES: tuple[tuple[str, tuple[str, ...]], ...] = (
@@ -106,6 +122,11 @@ VERB_SERVICES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("maestro flow", ("Orchestrator", "Maestro")),
     ("maestro", ("Orchestrator", "Maestro")),
     ("solution upload", ("Studio Web",)),
+    # Both upload the solution to Studio Web and resolve the evaluation folder in Orchestrator;
+    # eval runs go through the Agents runtime.
+    ("rules debug", ("Orchestrator", "Studio Web", "Business Rules")),
+    *((group, RULES_EVAL_RUN_SERVICES) for group in TENANT_UNDER_OFFLINE),
+    ("rules", ("Orchestrator", "Business Rules")),
     ("solution", ("Orchestrator", "Automation Solutions")),
     ("is", ("Integration Service",)),
     ("or", ("Orchestrator",)),
@@ -236,9 +257,20 @@ RESOURCE_RULES: dict[tuple[str, str | None], tuple[str, str, tuple[str, ...]]] =
 }
 
 # Tenant capabilities a verb family needs beyond its services, as dependencies of their own.
-VERB_DEPENDENCIES = {"ixp projects": "IXP projects"}
+# Every tenant-calling `rules` verb reaches the Business Rules service, behind BR_PREVIEW; the
+# offline ones never get this far (classify_verb).
+VERB_DEPENDENCIES = {"ixp projects": "IXP projects", "rules": BR_PREVIEW}
 
 SERVICE_RULES: dict[str, tuple[str, str, tuple[str, ...]]] = {
+    BR_PREVIEW: (
+        "unavailable",
+        (
+            "Business Rules runs in the cloud rings only: its preview gate is gitops config for alpha, stg "
+            "and prod (UiPath/business-rules docs/feature-flags.md), and nothing in that repo ships the "
+            "service to Automation Suite"
+        ),
+        ("Business Rules",),
+    ),
     "IXP projects": (
         "unavailable",
         (
@@ -373,7 +405,10 @@ def skill_names() -> set[str]:
 SHELL_COMMAND_RE = re.compile(r"(?:^|[;&|(]\s*)uip\s")
 
 # Command groups that name no operation on their own; a call cut off here had a variable sub-command.
-INCOMPLETE_VERBS = {"maestro", "maestro case", "maestro flow", "maestro bpmn", "solution", "solution resources"}
+INCOMPLETE_VERBS = {
+    "maestro", "maestro case", "maestro flow", "maestro bpmn", "solution", "solution resources",
+    "rules", "rules eval",
+}
 
 
 def classify_verb(words: list[str]) -> str | None:
@@ -381,7 +416,10 @@ def classify_verb(words: list[str]) -> str | None:
     verb = " ".join(words[:3])
     if not words or verb in INCOMPLETE_VERBS:
         return None
-    if any(verb == v or verb.startswith(v + " ") for v in OFFLINE_VERBS):
+    def under(prefixes: Iterable[str]) -> bool:
+        return any(verb == v or verb.startswith(v + " ") for v in prefixes)
+
+    if under(OFFLINE_VERBS) and not under(TENANT_UNDER_OFFLINE):
         return None
     # A family with no VERB_SERVICES entry still calls the tenant: it counts, with no services.
     return verb
