@@ -224,6 +224,8 @@ The edition is the default plugin reduced to what the directory accepts from an 
 | Refused file types under `examples/` or `templates/` | Same content as `<name>.md` with one fenced block; citations gain `.md` |
 | Refused file types under `scripts/` or `fixtures/` | Omitted; skill steps that run them do not work |
 | Other repository files | None. The root is `.claude-plugin/plugin.json`, `commands/`, `README.md`, `LICENSE` |
+| A word-start `@"` in Markdown (C# verbatim string) | Fails the build: the directory reads it as a quoted file attachment and refuses the file. Write a regular string, or wrap a multi-line one as `(@"...")` |
+| Size | More than 10,000 files and folders fails the build. More than 512 files, 500 KiB of text, or 256 KiB in one file builds with a warning: the directory refuses or holds those unless an appeal or Verified status lets them through |
 
 A refused file type anywhere else in a stable skill fails the build, and `npm run skills:test` builds this repository, so the PR that adds the file fails. Move the file under one of those directories, or extend the rule in `scripts/build-claude-directory.mjs`.
 

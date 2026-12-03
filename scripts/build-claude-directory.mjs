@@ -13,6 +13,13 @@
  *   and `LICENSE`: no `hooks/`, other hosts' manifests, or repository tooling.
  * - `allowed-tools` keeps only Read, Grep, Glob, and LS; a line left empty is
  *   removed.
+ * - A word-start `@"` in shipped Markdown, the shape of a C# verbatim string,
+ *   is read as a quoted file attachment and the file is refused; it fails the
+ *   build. Write a regular string, or wrap a multi-line one as `(@"...")`.
+ * - More than 10,000 files and folders is refused and fails the build. More
+ *   than 512 files, 500 KiB of text, or 256 KiB in one file is printed as a
+ *   warning: the directory refuses or holds those unless an appeal or
+ *   Verified status lets them through, so no single file is at fault.
  * - A refused file under an `examples/` or `templates/` directory is read by
  *   the agent, never run. It ships as `<name>.md` holding one fenced block,
  *   and citations of it in the skill gain the `.md` suffix.
@@ -104,6 +111,40 @@ function rewriteCitations(text, converted) {
     const matches = leaf.includes("*") ? globMatcher(leaf) : (name) => name === leaf;
     return names.some(matches) ? `${cited}.md${token.slice(cited.length)}` : token;
   });
+}
+
+const IMAGE_FILE = /\.(png|jpe?g|gif|webp|ico)$/i;
+// The directory documents none of these; each comes from one of its refusals.
+const WORD_START_QUOTED_AT = /(?<!\S)@"/;
+const MAX_ENTRIES = 10_000;
+const MAX_INSPECTED_FILES = 512;
+const MAX_TEXT_BYTES = 500 * 1024;
+const MAX_FILE_BYTES = 256 * 1024;
+
+const kib = (bytes) => Math.ceil(bytes / 1024).toLocaleString("en-US");
+
+/**
+ * Measure the edition against the directory's size limits. Too many entries
+ * is a finding; the limits an appeal or Verified status can lift are warnings.
+ */
+function sizeWarnings(files, findings) {
+  const warnings = [];
+  const folders = new Set();
+  let textBytes = 0;
+  for (const [relativePath, bytes] of files) {
+    for (let dir = path.posix.dirname(relativePath); dir !== "."; dir = path.posix.dirname(dir)) folders.add(dir);
+    if (bytes.length > MAX_FILE_BYTES) warnings.push(`${relativePath}: ${kib(bytes.length)} KiB; the directory holds a file over 256 KiB for review`);
+    if (!IMAGE_FILE.test(relativePath)) textBytes += bytes.length;
+  }
+  const entries = files.size + folders.size;
+  if (entries > MAX_ENTRIES) findings.push(`edition: ${entries.toLocaleString("en-US")} files and folders; the directory refuses more than 10,000`);
+  if (files.size > MAX_INSPECTED_FILES) {
+    warnings.push(`edition: ${files.size.toLocaleString("en-US")} files; the directory inspects 512 and refuses a plugin it cannot inspect fully unless appealed`);
+  }
+  if (textBytes > MAX_TEXT_BYTES) {
+    warnings.push(`edition: ${kib(textBytes)} KiB of text; the directory accepts more than 500 KiB only from Verified organizations`);
+  }
+  return warnings;
 }
 
 /** Keep only the `allowed-tools` grants the directory accepts. */
@@ -251,6 +292,19 @@ function planClaudeDirectory(repoRoot) {
     if (bytes.subarray(0, 2).toString("latin1") === "#!") findings.push(`${relativePath}: files starting with #! are refused`);
   }
 
+  for (const [relativePath, bytes] of files) {
+    if (!relativePath.endsWith(".md")) continue;
+    const text = bytes.toString("utf8");
+    const at = text.search(WORD_START_QUOTED_AT);
+    if (at === -1) continue;
+    const line = text.slice(0, at).split("\n").length;
+    findings.push(
+      `${relativePath}:${line}: the directory refuses a word-start @" in Markdown, read as a file attachment; ` +
+        'write a regular string, or wrap a multi-line one as (@"...")',
+    );
+  }
+  const warnings = sizeWarnings(files, findings);
+
   const manifest = files.has(MANIFEST) ? JSON.parse(files.get(MANIFEST).toString("utf8")) : {};
   if ("hooks" in manifest) findings.push(`${MANIFEST}: declares hooks, which the directory refuses`);
   for (const agent of [manifest.agents ?? []].flat()) {
@@ -260,13 +314,13 @@ function planClaudeDirectory(repoRoot) {
 
   if (findings.length) throw new Error(`Claude directory edition refused:\n${findings.join("\n")}`);
   const skills = [...new Set([...files.keys()].filter((p) => p.startsWith("skills/")).map((p) => p.split("/")[1]))];
-  return { files, omitted, skills };
+  return { files, omitted, skills, warnings };
 }
 
 /**
  * Write the directory edition of `repoRoot` to `outputDir`. Throws, writing
  * nothing, when any file would be refused.
- * @returns {{ files: Map<string, Buffer>, omitted: string[], skills: string[] }}
+ * @returns {{ files: Map<string, Buffer>, omitted: string[], skills: string[], warnings: string[] }}
  */
 export function buildClaudeDirectory(repoRoot, outputDir) {
   if (existsSync(outputDir) && readdirSync(outputDir).length) {
@@ -288,7 +342,8 @@ export function main(argv = process.argv.slice(2)) {
   }
   const outputDir = path.resolve(argv[0] ?? path.join(REPO_ROOT, "build", "claude-directory"));
   try {
-    const { files, omitted, skills } = buildClaudeDirectory(REPO_ROOT, outputDir);
+    const { files, omitted, skills, warnings } = buildClaudeDirectory(REPO_ROOT, outputDir);
+    if (warnings.length) console.warn(`The directory will raise ${warnings.length} size limits:\n  ${warnings.join("\n  ")}`);
     console.log(`Built Claude directory edition: ${files.size} files, ${skills.length} stable skills at ${outputDir}.`);
     if (omitted.length) console.log(`Omitted ${omitted.length} scripts and fixtures:\n  ${omitted.join("\n  ")}`);
     return 0;
