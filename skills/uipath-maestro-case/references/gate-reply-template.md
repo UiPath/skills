@@ -55,7 +55,6 @@ Give each box one short clause. Write no task type ids, no build-time plans and 
 <!--skill-flavor:gate-not-checked-rule:start-->
 Write `not checked` only for a box whose lookup ran and failed, or when this run found no `uip login`. A box you have not looked up is not a reply line yet: run its lookup first.
 <!--skill-flavor:gate-not-checked-rule:end-->
-When a lookup failed, say why once, in the first line's one sentence, not on the box lines.
 
 ## Nothing else
 

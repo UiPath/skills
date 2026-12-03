@@ -122,7 +122,6 @@ def test_final_report_mode_rules() -> None:
     text = _outside_flavor_blocks(_read(REFS / "final-report-template.md"))
     assert "Write `(draft mode)` for any run that stopped at a draft gate" in text
     assert "Write `(auto mode)` only in a run that never stopped at a gate." in text
-    assert "Never write `(auto mode)` after a draft gate." in text
     assert "Write at most five change lines." in text
 
 
@@ -153,13 +152,9 @@ def test_box_kinds_table_matches_the_skeleton_checker() -> None:
 
 def test_skeleton_states_the_validated_cli_facts() -> None:
     text = _read(REFS / "draft-skeleton.md")
-    assert "only when the entry rule names every required stage" in text
     assert "`Data.Response.Name`" in text
     assert "keeps its whole label, suffix included" in text
     assert "uip rules list --all-folders --limit 10000 --output-filter" in text
-    assert "do not create a solution" not in text
-    assert "`validate` fails a stage with no task" in text
-    assert "the check does not read the expressions" in text
     assert "matches the name and the folder path only" in text
 
 

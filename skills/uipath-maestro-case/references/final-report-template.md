@@ -35,7 +35,6 @@ Assumed: <...>  Unverified: <...>
 
 The first line names the mode as literal text, in place of `<draft|auto>`.
 Write `(draft mode)` for any run that stopped at a draft gate, including after *Build it*. Write `(auto mode)` only in a run that never stopped at a gate.
-Never write `(auto mode)` after a draft gate.
 <!--skill-flavor:final-status-rule:start-->
 Write `, uploaded` only when this turn's upload succeeded. Write `, run` only when this turn ran the case with the user's consent and the run started.
 When the upload failed, or a run failed or timed out, say so in the first line's one sentence.

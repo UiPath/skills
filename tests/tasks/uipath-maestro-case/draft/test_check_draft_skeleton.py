@@ -125,6 +125,8 @@ def test_app_kind_is_a_connector_box_whatever_its_case():
 
 
 def test_skeleton_may_keep_only_its_own_warnings():
-    issues = [{"Code": code} for code in (*draft_case.SKELETON_WARNINGS, "CASE_MGMT_STAGE_TASKS_MISSING")]
-    assert draft_case.unexpected_codes(issues, draft_case.SKELETON_WARNINGS) == ["CASE_MGMT_STAGE_TASKS_MISSING"]
-    assert draft_case.unexpected_codes(issues[:2], draft_case.SKELETON_WARNINGS) == []
+    kept = [{"Code": "TASK_NOT_CONFIGURED"}]
+    defects = ["CASE_MGMT_STAGE_ENTRY_CONDITION_MATCHES_CASE_EXIT_CONDITION", "CASE_MGMT_STAGE_TASKS_MISSING"]
+    issues = kept + [{"Code": code} for code in defects]
+    assert draft_case.unexpected_codes(issues, draft_case.SKELETON_WARNINGS) == defects
+    assert draft_case.unexpected_codes(kept, draft_case.SKELETON_WARNINGS) == []

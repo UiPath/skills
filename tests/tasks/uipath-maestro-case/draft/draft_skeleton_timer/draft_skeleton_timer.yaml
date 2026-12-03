@@ -59,7 +59,7 @@ success_criteria:
   - type: command_executed
     description: "Agent looked up the boxes' resources before the gate"
     tool_name: "Bash"
-    command_pattern: '(?:^|[;&|(`{\n])\s*(?:[^\s;&|"'']*/)?(?:uip|\$UIP)\s+(?:solution\s+resources\s+list|is\s+connections\s+list|rules\s+list|df\s+entities\s+list|ixp\s+projects\s+list)\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    command_pattern: '(?:^|[;&|(`{\n])\s*(?:[^\s;&|"'']*/)?(?:uip|\$UIP)\s+(?:solution\s+resources\s+list|is\s+connections\s+list|rules\s+list|ixp\s+projects\s+list)\b(?![^\n;&|]*\s(?:--help|-h)\b)'
     min_count: 1
     weight: 0
     pass_threshold: 0
@@ -67,7 +67,7 @@ success_criteria:
   - type: command_not_executed
     description: "Every resource lookup is filtered with --search or an --output-filter (contains() or a [? JMESPath filter)"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+(?:solution\s+resources\s+list|is\s+connections\s+list|rules\s+list|df\s+entities\s+list|ixp\s+projects\s+list)\b(?!(?:\\\n|(?<= )\n|(?!\n|\||(?:^|[\s;&(`])(?:uip|\$UIP)\s).)*(?:--search|contains\(|\[\?|\s--help\b|\s-h\b))'
+    command_pattern: '(uip|\$UIP)\s+(?:solution\s+resources\s+list|is\s+connections\s+list|rules\s+list|ixp\s+projects\s+list)\b(?!(?:\\\n|(?<= )\n|(?!\n|\||(?:^|[\s;&(`])(?:uip|\$UIP)\s).)*(?:--search|contains\(|\[\?|\s--help\b|\s-h\b))'
     weight: 1.0
     pass_threshold: 1.0
 

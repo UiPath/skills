@@ -14,7 +14,7 @@ passes too. A skeleton passes when:
     draft-skeleton.md (a kind the table does not list is an app: a connector box);
   - `--routed`: a stage entry condition carries an expression and an outcome name;
   - `uip maestro case validate --strict` reports Valid, with no finding other than
-    the two a skeleton may keep (`SKELETON_WARNINGS`).
+    the blank-box warning (`SKELETON_WARNINGS`).
 """
 
 from __future__ import annotations

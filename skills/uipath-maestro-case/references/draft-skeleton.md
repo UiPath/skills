@@ -48,10 +48,7 @@ A skeleton is not a working case. Never report it as one.
    - Order the tasks inside a stage with real rules: `current-stage-entered`, then `selected-tasks-completed` naming the task before it.
    - End with `.completeWhen(rule('required-stages-completed'), { displayName: '<OUTCOME>' })`.
      When the last required stage also opens an optional stage, the case closes before that stage starts. Add a required closing stage after the alternatives.
-     `validate` warns `CASE_MGMT_STAGE_ENTRY_CONDITION_MATCHES_CASE_EXIT_CONDITION` only when the entry rule names every required stage, so do not wait for the warning.
-   - Every stage holds at least one box: `validate` fails a stage with no task. So an outcome that ends the case with no more work (*otherwise the case is done*) gets no closing stage.
-     Add one `.completeWhen(rule('selected-stage-completed', { stage: '<STAGE>', expression: '<EXPR>' }), { displayName: '<OUTCOME>' })` for that ending, beside the `required-stages-completed` rule.
-     `validate` then gives the same warning for each stage that enters on `<STAGE>`: the check does not read the expressions. Keep that warning when the entry's expression excludes the ending's expression.
+     [Completion and optionality](case-runtime.md#completion-and-optionality) owns every other ending.
 5. **Name every condition with the outcome it carries**: `{ displayName: 'Approved' }` on the `entryWhen` or `exitWhen` call.
    Each name is unique in the case: `check` warns `DUP_RULE_NAME` on a repeat and `compile` renames it.
 6. **Route on a case variable or an input, never on a box.**
@@ -164,7 +161,7 @@ The header lines, the trigger and the last line are the ones the decompiled seed
    `validate` must report `Data.Status: "Valid"`.
 <!--skill-flavor:draft-steps:end-->
    `validate` lists one `TASK_NOT_CONFIGURED` warning per box. That is the skeleton, not a defect: do not fix it and do not report it.
-   Treat any other warning or error as real and fix it without adding a real task. The one warning to keep is the completion warning of rule 4 in [What a skeleton is](#what-a-skeleton-is).
+   Treat any other warning or error as real and fix it without adding a real task.
    Pass no `--sdd`, even when an `sdd.md` exists: its audit compares resources a skeleton does not have.
    Do not reply after `validate`. Steps 4 and 5 come first: the gate reply needs the lookups.
 <!--skill-flavor:draft-upload:start-->
@@ -267,7 +264,6 @@ uip solution download "<SOLUTION_ID>" --extract -d "$(mktemp -d)" --output json
 <!--skill-flavor:draft-change-it:start-->
 - **Change it**: edit the skeleton source, run the loop again, and show it again as steps 4 and 5 do.
 <!--skill-flavor:draft-change-it:end-->
-  Look the resources up again at every gate.
 - **Build it** asks nothing and overrides [Design first](../SKILL.md#workflow): invoke no planner and write no `sdd.md`. Replace each `unresolved('<kind>')` with the real builder its label names, as the rest of this skill describes.
   Drop the ` [<Kind>]` suffix and any ` → <variable>` hint from the name of each task you build, and write the new name in every rule that names the task (`selected-tasks-completed`, `task-exited`). A decompiled source also holds the old label in the task's entry `displayName` (`<label> entry`): rename it too. Where a label named a producer, write the `outputs` that set its variable.
   Bind each box that needs a resource to the resource the gate named, by name and folder. Ask nothing more about structure or resources.

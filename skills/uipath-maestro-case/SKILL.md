@@ -36,7 +36,7 @@ A draft, or the shape before the build, goes to [Draft first](#draft-first).
 7. Compile into the scaffolded Case project, then validate. Compile syncs existing sidecars; refresh added bindings and remove orphaned resources before refreshing.
 8. Run live debug only when requested and tenant resources are available.
 <!--skill-flavor:workflow-build:end-->
-9. End the turn of every build or edit with the [final report](references/final-report-template.md). Read it in full once `validate` passes: it is the one source for the report's shape.
+9. End the turn of every build or edit with the [final report](references/final-report-template.md). Read it in full once `validate` passes, or when you stop on a finding you cannot fix: it is the one source for the report's shape.
 
 ## Draft first
 

@@ -90,8 +90,8 @@ def trigger_kinds(doc: dict) -> list[str]:
     return kinds
 
 
-# The warnings a skeleton may keep: one per blank box, and the completion warning of an early ending.
-SKELETON_WARNINGS = ("TASK_NOT_CONFIGURED", "CASE_MGMT_STAGE_ENTRY_CONDITION_MATCHES_CASE_EXIT_CONDITION")
+# The one warning a skeleton may keep: one per blank box.
+SKELETON_WARNINGS = ("TASK_NOT_CONFIGURED",)
 
 
 def unexpected_codes(issues: list, allowed: tuple[str, ...]) -> list[str]:

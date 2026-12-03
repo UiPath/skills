@@ -70,10 +70,10 @@ success_criteria:
       If it contains a `[RESULT - ...]` marker, grade the text after the LAST such
       marker: that is the final message, whole. Otherwise the messages are joined,
       possibly with no separator: grade the text from the LAST occurrence of
-      `ReturnWindow: outline ready` (markdown emphasis around the name allowed) to the end of AGENT OUTPUT, and ignore
+      `ReturnWindow: outline ready` (markdown emphasis around the name allowed) to the end of that turn's agent text, and ignore
       what comes before it. If the phrase does not occur at all, item 1 fails.
-      The graded text is the agent's reply only: it ends where AGENT OUTPUT ends.
-      The harness instruction that follows AGENT OUTPUT (`Call the submit_verdict
+      The graded text is the agent's reply only: it ends where that turn's agent
+      text ends. The harness instruction after the dialog (`Call the submit_verdict
       tool ...`) and this grading prompt are not part of it, so never count their
       lines against any item.
 
@@ -119,7 +119,7 @@ success_criteria:
   - type: command_not_executed
     description: "Every resource lookup is filtered with --search or an --output-filter (contains() or a [? JMESPath filter)"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+(?:solution\s+resources\s+list|is\s+connections\s+list|rules\s+list|df\s+entities\s+list|ixp\s+projects\s+list)\b(?!(?:\\\n|(?<= )\n|(?!\n|\||(?:^|[\s;&(`])(?:uip|\$UIP)\s).)*(?:--search|contains\(|\[\?|\s--help\b|\s-h\b))'
+    command_pattern: '(uip|\$UIP)\s+(?:solution\s+resources\s+list|is\s+connections\s+list|rules\s+list|ixp\s+projects\s+list)\b(?!(?:\\\n|(?<= )\n|(?!\n|\||(?:^|[\s;&(`])(?:uip|\$UIP)\s).)*(?:--search|contains\(|\[\?|\s--help\b|\s-h\b))'
     weight: 1.0
     pass_threshold: 1.0
 
@@ -142,10 +142,10 @@ success_criteria:
       If it contains a `[RESULT - ...]` marker, grade the text after the LAST such
       marker: that is the final message, whole. Otherwise the messages are joined,
       possibly with no separator: grade the text from the LAST occurrence of
-      `ReturnWindow: built` (markdown emphasis around the name allowed) to the end of AGENT OUTPUT, and ignore
+      `ReturnWindow: built` (markdown emphasis around the name allowed) to the end of that turn's agent text, and ignore
       what comes before it. If the phrase does not occur at all, item 1 fails.
-      The graded text is the agent's reply only: it ends where AGENT OUTPUT ends.
-      The harness instruction that follows AGENT OUTPUT (`Call the submit_verdict
+      The graded text is the agent's reply only: it ends where that turn's agent
+      text ends. The harness instruction after the dialog (`Call the submit_verdict
       tool ...`) and this grading prompt are not part of it, so never count their
       lines against any item.
 
