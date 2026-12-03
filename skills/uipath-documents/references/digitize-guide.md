@@ -1,6 +1,6 @@
 # Digitize Guide
 
-Digitize reads a document (a PDF, a scan or an image) and produces its content in three formats: text, markdown and DOM (the words with their boxes). Each format can be read for the whole document or for one page.
+Digitize reads a document (a PDF, a scan or an image) and produces its content in three formats: text, markdown and DOM (the layout as JSON: sections such as paragraphs and tables, down to each word and its box). Each format can be read for the whole document or for one page.
 
 This guide covers the digitize commands, the engines and the digitize result. What every capability shares is in two other files:
 
@@ -22,7 +22,7 @@ This guide covers the digitize commands, the engines and the digitize result. Wh
 | "The reading order is wrong" / "The table's rows or columns are wrong" / "Keep the merged cells" / "I need the form structure" | Digitize with `--layout-engine uipath` (off by default). Use it when the words are right but the layout is not: reading order, table rows and columns, merged cells (`rowspan`, `colspan`), forms (written as tables), page numbers mixed into the text. When the words themselves are wrong, change the OCR instead (the two rows above). |
 | "Only pages 2 to 4" | Add `--page-range 2-4` (syntax `1-3,5,8-`; the order given is the order digitized). |
 | "Plain text of the whole document" / "The DOM of every page" / "Save it to a file" | `uip documents digitize get "<RUN_ID>" --format <text\|markdown\|dom> --folder-path "<FOLDER_PATH>" [--output-file "<OUTPUT_PATH>"] --output json`. `markdown` is the run's `Result.Markdown`. |
-| "Give me page 3" / "Where is this word on the page?" | `uip documents digitize pages get 3 --run-id "<RUN_ID>" --format <text\|markdown\|dom> --folder-path "<FOLDER_PATH>" --output json`. `dom` holds the words with their boxes. |
+| "Give me page 3" / "Where is this word on the page?" | `uip documents digitize pages get 3 --run-id "<RUN_ID>" --format <text\|markdown\|dom> --folder-path "<FOLDER_PATH>" --output json`. `dom` holds the page's sections (paragraphs, tables) and each word with its box. |
 
 ## Engines
 
@@ -52,7 +52,7 @@ Starts one run and prints the run envelope ([Results Guide § Run envelope](resu
 | Option | Default | Meaning |
 |---|---|---|
 | `--ocr-engine <engine>` | `auto` | An `Engine` from `discovery digitization-engines get --kind ocr`. `auto` picks per page by the page's alphabet and is reported as `auto` in `Data.Engine.Ocr.Engine`. |
-| `--apply-on-pdf <mode>` | `auto` | Whether PDF pages go through OCR. `auto` reads the text layer where a page has one and OCRs the rest; `always` OCRs every page (for a PDF whose text layer is wrong); `never` reads the text layer only, so a scanned page yields no text. Images are always OCR'd. The option takes lowercase values; the run reports `Auto`, `Always` or `Never` in `Data.Engine.Ocr.ApplyOnPdf`. |
+| `--apply-on-pdf <mode>` | `auto` | Whether PDF pages go through OCR. `auto` reads the text layer where a page has one and OCRs the rest; `always` OCRs every page (for a PDF whose text layer is wrong); `never` reads the text layer only, so a scanned page yields no text. Images are always OCR'd. Pass the value in lowercase. The run reports it capitalized in `Data.Engine.Ocr.ApplyOnPdf` (`always` comes back as `Always`), and the option rejects that form. |
 | `--layout-engine <engine>` | none | Only `uipath`. Reads the page's layout: the text follows the printed reading order, tables get accurate rows and columns with `rowspan` and `colspan` on merged cells, forms come as tables, and page numbers and running headers move to `<!-- marginalia: … -->`. Figures are tagged in the DOM only. Without it, tables are still HTML `<table>`, with no spans. |
 
 **Run options:**
@@ -92,7 +92,7 @@ On a digitize run, the run envelope ([Results Guide § Run envelope](results-gui
 
 | Field | Meaning |
 |---|---|
-| `Engine` | What ran: `Ocr.Engine` (`auto` stays `auto`, a per-page choice), `Ocr.ApplyOnPdf` (`Auto`, `Always` or `Never`) and `Layout.Engine` (`uipath` or `null`). Report it when the user asks how the text was read. |
+| `Engine` | What ran: `Ocr.Engine` (`auto` stays `auto`, a per-page choice), `Ocr.ApplyOnPdf` (the `--apply-on-pdf` mode, capitalized as the API returns it) and `Layout.Engine` (`uipath` or `null`). Report it when the user asks how the text was read. |
 | `Digitization.RunId` | The digitized document. On a digitize run it equals `RunId`; pass it to `digitize get` and `digitize pages get --run-id`. |
 
 ## Digitize result
@@ -119,9 +119,9 @@ On a digitize run, the run envelope ([Results Guide § Run envelope](results-gui
 |---|---|
 | `text` | The plain text, in reading order |
 | `markdown` | `Result.Markdown`, or the page's part of it |
-| `dom` | A JSON document holding the pages: their words, each with its box on its page |
+| `dom` | A JSON document holding the pages. Each page has its sections, such as paragraphs and tables with their cells; with the layout engine also forms, marginalia and tagged figures. Each section has its words, each with its box on the page |
 
-Use `text` or `markdown` to read, `dom` to locate a word on a page. With `--output-file`, the content goes to the file and `Data` holds its `Path` and `SizeBytes` instead.
+Use `text` or `markdown` to read, `dom` to locate a word on a page or to walk the layout (sections, table cells). With `--output-file`, the content goes to the file and `Data` holds its `Path` and `SizeBytes` instead.
 
 ## Common Pitfalls
 
