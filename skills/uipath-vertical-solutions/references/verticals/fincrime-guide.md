@@ -45,7 +45,7 @@ From the package manifests and test deploys. None has a default unless stated.
 | OrgClas | `VERTEXAI_GCP_LOCATION` | `--config` | Vertex AI region. Default `us-central1` |
 | Evan | `EvanConfigurationApp.routingName` | `deploy-config.json` | The configuration app's URL slug: lowercase letters, digits and hyphens, at most 32 characters, unique on the tenant. Not a client id |
 | Isaac | `IsaacConfigurationApp.routingName` | `deploy-config.json` | The same rules, for Isaac's configuration app |
-| Evan, Isaac | `<App>.externalClientId` for `EvanConfigurationApp`, `EvanReviewApp`, `IsaacConfigurationApp`, `ActionTaskApp` | `deploy-config.json` | Client id of the external application (see [Before the first deploy](#before-the-first-deploy)). The same id for all four. `EvanReviewApp` and `ActionTaskApp` are Action Center task apps, so they have no routing name |
+| Evan, Isaac | `<App>.externalClientId` for `EvanConfigurationApp`, `EvanReviewApp`, `IsaacConfigurationApp`, `ActionTaskApp` | `deploy-config.json` | Client id of the external application (see [Before the first deploy](#before-the-first-deploy)). One id can serve all four apps, or each app can have its own. `EvanReviewApp` and `ActionTaskApp` are Action Center task apps, so they have no routing name |
 | Isaac | `OpenWebSearchFlow.linkFolder`, `EvanAmmBatchFlow.linkFolder`, `OrganisationIndustryClassificationFlow.linkFolder` | `deploy-config.json` | Full folder path of the OWS, Evan and OrgClas deployments |
 | IDP | `DU_PROJECT` | `--config` | The Document Understanding project, as JSON. Change its `name` to the tenant's project |
 | IDP | `DU_QUALITY_GATES`, `DU_SOURCE` | `--config` | Keep the defaults |
@@ -104,7 +104,7 @@ uip vss deploy --package-name fincrime.evan --package-version <VERSION> --folder
 
 An administrator does these once. The deploy does not:
 
-- **The external application for the coded apps**: non-confidential (**Admin** → **External Applications**). Its client id is every `externalClientId` above. Do not add the apps' redirect URLs to it by hand: the deploy adds them, and a duplicate fails the deploy with `409`. A client id from another organization is refused ("External application '…' is not accessible in this tenant").
+- **The external application for the coded apps**: non-confidential (**Admin** → **External Applications**). Its client id goes in each `externalClientId` above. One application is enough for all the apps; the FinCrime team's own deploys use one for each app on some tenants. Do not add the apps' redirect URLs to it by hand: the deploy adds them, and a duplicate fails the deploy with `409`. A client id from another organization is refused ("External application '…' is not accessible in this tenant").
 - **The target folder**, which must already exist. `--folder-path` takes an existing folder only. Use a standard folder, not a Personal Workspace: a Personal Workspace refuses more than one published process ("Limit of 1 published process(es) in personal workspace reached"), and every FinCrime package has several. Seen with Isaac.
 - **IDP only:** a Document Understanding project on the tenant, with its classifier and extractors. Its name goes in `DU_PROJECT`.
 - **The access** in the tables below, for the person who deploys.
