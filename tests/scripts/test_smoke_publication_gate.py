@@ -53,10 +53,11 @@ def test_nothing_is_uploaded_unless_the_scrub_succeeded():
     i = _scrub_index(steps)
     uploads = [j for j, s in enumerate(steps) if str(s.get("uses", "")).startswith("actions/upload-artifact@")]
     assert uploads, "expected the eval report upload"
-    outcome = f"steps.{steps[i]['id']}.outcome == 'success'"
+    # The whole condition, so no `||` or extra clause can let a failed or skipped scrub through.
+    condition = f"always() && steps.{steps[i]['id']}.outcome == 'success'"
     for j in uploads:
         assert j > i, f"{steps[j].get('name')!r} uploads before the scrub"
-        assert outcome in str(steps[j].get("if", "")), f"{steps[j].get('name')!r} does not require the scrub"
+        assert " ".join(str(steps[j].get("if", "")).split()) == condition, f"{steps[j].get('name')!r} does not require the scrub"
 
 
 def test_steps_that_read_full_task_results_run_before_the_scrub():
