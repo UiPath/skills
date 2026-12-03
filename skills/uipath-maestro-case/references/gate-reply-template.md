@@ -47,6 +47,7 @@ A box line is the box's stage name, ` / `, and the box's label exactly as its `.
 After the label, write `: ` and exactly one status:
 
 - `<resource> in <folder>`: the resource's name with its folder. Leave out ` in <folder>` for a row with no folder name.
+  A connection's name is its `Connector`, then its `Connection`: `Slack finance-alerts in Finance`.
 - `<A> in <folder> or <B> in <folder>, which one? Build it takes the first`: the two candidates and the default *Build it* takes.
 - `none yet, create it or name one`
 - `not checked`

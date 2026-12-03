@@ -214,7 +214,6 @@ When the last lookup returns, send the gate reply as your next and final message
   Match each connector box on `Connector` only, since a connector's key can contain another service's name.
   Prefer `State: Enabled`; among those, the folder the task names, then `IsDefault: Yes`.
   An empty result for a box's service marks the box `none yet`. Never say the tenant has no such connection.
-  On the box line, name a connection by its `Connector`, then its `Connection`: `Slack finance-alerts in Finance`.
 - **Business rules:** `uip rules list --all-folders --limit 10000 --output-filter "[?contains(Name,'<KEYWORD>') || contains(Name,'<keyword>')].{Name:Name,FolderPath:FolderPath}" --output json`, matched on `Name` and `FolderPath`.
   `contains` is case-sensitive: test each keyword from the box's label capitalized and lowercase, joined with `||`.
 - **Document extraction:** `uip ixp projects list -l 10000 --output-filter "Projects[?contains(Name,'<KEYWORD>') || contains(Name,'<keyword>') || contains(Title,'<KEYWORD>') || contains(Title,'<keyword>')].{Name:Name,Title:Title}" --output json`, matched on `Title`, else `Name`.
