@@ -205,11 +205,11 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 <!--skill-flavor:business-rule-key:start-->
   `<decisionKey>` is the property name under `OutputArguments.properties` from `uip rules describe <RULE_NAME> --folder-path <FOLDER_PATH> --output json` (e.g. `decision1`), not the entry point's `DisplayName`: a display name reads null. Whole `=result` mapping also works. Only a decision-keyed rule with `x-uipath-decision-keyed` fits this row.
 <!--skill-flavor:business-rule-key:end-->
-  The exception: writing a rule result into a process `.var()`, such as `.var('tier', 'string')`. `outputs` then warns `UNMARKED_VARIABLE_UPDATE`. Write it as a variable update that reads the task's result variable, `updates: { tier: '=vars.<id>_businessRuleResponse.eligibility.tier' }`, where `<id>` is the `.businessRule()` id, keeping the decision key from above. A current SDK writes it inside the task as a custom row, as Studio Web does. `=result.…` is fine in `outputs` but not in `updates`: `validate` reports `VARIABLE_DOES_NOT_EXIST`, and a current `check` refuses it.
-  An older SDK writes the update as a second mapping instead: `validate` and `refresh` report `BPMN.Variables cannot be attached to bpmn:businessRuleTask`. Then write the row by hand:
+  The exception is writing a rule result into a process `.var()`, such as `.var('tier', 'string')`: an `outputs` row for it warns `UNMARKED_VARIABLE_UPDATE`. Write it as a variable update that reads the task's result variable, `updates: { tier: '=vars.<id>_businessRuleResponse.eligibility.tier' }`, where `<id>` is the `.businessRule()` id, keeping the decision key from above. An SDK newer than 6.128.5 writes it inside the task as a custom row, as Studio Web does. `=result.…` is fine in `outputs` but not in `updates`: `validate` reports `VARIABLE_DOES_NOT_EXIST`, and a newer `check` refuses it.
+  `@uipath/maestro-builder-sdk` 6.128.5 and earlier write the update as a second mapping instead, and `validate` and `refresh` report `BPMN.Variables cannot be attached to bpmn:businessRuleTask`. When they do, write the row by hand:
   1. Remove `updates` from the `.businessRule()` call (keep the `.var()`), compile, then `decompile` the `.bpmn`; the node comes back as `.activity(id, 'Orchestrator.BusinessRules', { ..., outputRows })`.
   2. Add `{ name: 'tier', type: 'string', var: 'tier', source: '=vars.<id>_businessRuleResponse.eligibility.tier', custom: true }` to its `outputRows`.
-  3. Compile the decompiled source (brownfield: edit as in `bpmn.brownfield.merge`).
+  3. Compile the edited source. For a process that already exists as a `.bpmn`, merge the edit into it as in `bpmn.brownfield.merge` instead of compiling bare.
 
 <!-- RULE:bpmn.runtime.metadata -->
 - `metadata.*` is empty in local `flow-debug`; for offline checks use literals or `vars.*`.
@@ -348,8 +348,8 @@ Operation choice and the author → check → prepare → check → compile loop
   after its payload) decompiles with `updateRows`, e.g.
   `.scriptTask('sum', { script, updateRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:vars.sum.output.total', custom: true }] })`.
   Any other activity, such as a business rule task, keeps those rows inside its payload as
-  `custom` outputs, which decompile writes in `outputRows`; a second mapping there fails
-  `validate` and `refresh`.
+  `custom` outputs, which decompile writes in `outputRows`. `validate` and `refresh` accept a
+  second mapping only on the elements listed above, and name them in the error.
   Keep the rows when you edit the node; change a row only when the user asked to change that
   assignment. A header comment that starts `// VARIABLE UPDATES LEFT TO THE ORIGINAL` names
   a node whose extra mapping the source cannot state; keep it, and merge the edit
