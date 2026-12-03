@@ -274,6 +274,11 @@
       },
       {
         "file": "references/pack-publish-deploy.md",
+        "command": "codedapp validate",
+        "reason": "The name check before a new app's first publish. Studio Web's host-scope override at the top of this file says `uip codedapp` does not run here; the mention is Node-only guidance under that banner."
+      },
+      {
+        "file": "references/pack-publish-deploy.md",
         "command": "codedapp delete",
         "reason": "Studio Web's host-scope override at the top of this file says `uip codedapp` does not run here; the delete mention is Node-only guidance under that banner."
       },
@@ -329,6 +334,11 @@
         "file": "references/community-submit-guide.md",
         "command": "extension validate",
         "reason": "`uip extension` submits a connector to the community catalog through the desktop CLI and `gh`; the guide says to run it from a terminal, not in Studio Web."
+      },
+      {
+        "file": "references/v4-flow.md",
+        "command": "is connectors",
+        "reason": "`uip is connectors versions` is not in the CLI catalog yet; it ships with the v4 publish change, and it is read as the bare `uip is connectors` until the catalog is refreshed."
       }
     ],
     "ceiling": {
@@ -342,6 +352,16 @@
     "allow": [
       {
         "file": "SKILL.md",
+        "command": "codedagent",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "codedagent new",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "SKILL.md",
         "command": "extension",
         "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, so the commands below are not to be run here."
       },
@@ -349,6 +369,11 @@
         "file": "SKILL.md",
         "command": "extension init",
         "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, so the commands below are not to be run here."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "extension run",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
       },
       {
         "file": "SKILL.md",
@@ -379,6 +404,56 @@
         "file": "SKILL.md",
         "command": "login",
         "reason": "Studio Web override note at the top of the page: the commands below are not to be run in the browser."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "codedagent init",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "codedagent new",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "codedagent run",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "codedagent setup",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension init",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension run",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension submit",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension upload",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension validate",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
       }
     ],
     "ceiling": {}
@@ -579,6 +654,8 @@
       "maestro": 1,
       "maestro flow": 20,
       "maestro flow eval": 16,
+      "maestro flow eval sets download": 1,
+      "maestro flow eval sets upload": 2,
       "maestro flow nodes": 1,
       "solution pack": 2
     }
@@ -586,6 +663,7 @@
   "uipath-mcp-servers": {
     "allow": [],
     "ceiling": {
+      "agenthub mcp": 1,
       "login": 1,
       "mcp serve": 2
     }

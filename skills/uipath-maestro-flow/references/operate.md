@@ -1,7 +1,7 @@
 # Operate — ship, run, and manage a deployed flow
 
 <!--skill-flavor:operate-auth:start-->
-Everything that touches the cloud—upload, deploy, debug, trigger, inspect, and instance lifecycle—needs `uip login`; check with `uip login status --output json`.
+Everything that touches the cloud—upload, publish, deploy, debug, trigger, inspect, and instance lifecycle—needs `uip login`; check with `uip login status --output json`.
 <!--skill-flavor:operate-auth:end-->
 
 Authoring is upstream. Do not ship source until it completes the loop in [`CLI-LOOP.md`](CLI-LOOP.md): `check` the source, `compile` it, and `validate` the emitted `.flow`.
@@ -85,7 +85,7 @@ uip solution resources refresh --solution-folder <SolutionDir> --output json
 <!--skill-flavor:refresh-command:end-->
 
 <!--skill-flavor:refresh-when:start-->
-Run this before `solution upload`, `solution publish` or `flow debug`, every time. It syncs connection and process declarations from `bindings_v2.json`; stale declarations cause runtime binding errors even when the `.flow` is correct.
+Run this before `solution upload`, `solution pack` or `flow debug`, every time. It syncs connection and process declarations from `bindings_v2.json`; stale declarations cause runtime binding errors even when the `.flow` is correct.
 <!--skill-flavor:refresh-when:end-->
 
 There is no positional solution argument. Omit `--solution-folder` only from the solution root.
@@ -93,21 +93,22 @@ There is no positional solution argument. Omit `--solution-folder` only from the
 ## Publish
 
 <!--skill-flavor:operate-publish:start-->
-"Publish", without a target, means **Studio Web**:
+"Publish" means **Orchestrator**: pack the solution, then publish the package to a feed:
+
+```bash
+uip solution pack <SolutionDir> <OutputDir> --output json
+uip solution publish <OutputDir>/<Solution>_<version>.zip --output json
+```
+
+Publish the `.zip` that pack names in `Data.Packages`; `solution publish` refuses a project `.nupkg` from `uip maestro flow pack`. With no feed named, the package goes to the tenant feed; pass `--feed <name-or-key>` or `--personal-workspace` when the user names one. Publishing does not deploy: run `uip solution deploy run` only when asked. Versions, feeds and deploy: the `uipath-solution` skill. `uip maestro flow publish <project-path>` publishes this project alone, outside its solution; use it only when asked.
+
+Upload to Studio Web only when the user says upload or sync, or names Studio Web as the destination ("publish it to Studio Web"); never report an upload as publishing. It overwrites the Studio Web solution whose `SolutionId` matches the `.uipx`:
 
 ```bash
 uip solution upload <SolutionDir> --output json
 ```
 
 Pass the solution root containing the `.uipx`, or `.` from inside it. From a nested project folder pass `..` or an absolute path, never the solution name again. Report the Studio Web URL on success.
-
-Use Orchestrator only when explicitly requested because it bypasses Studio Web:
-
-```bash
-uip maestro flow pack <project-path> <OutputDir>
-```
-
-Then run `uip solution publish`—see the `uipath-solution` skill. `uip maestro flow publish <project-path>` packs and uploads the `.nupkg` to Orchestrator packages in one step; `--folder-key` or `--folder-path` selects a folder feed. When the target is genuinely ambiguous, ask before packing.
 <!--skill-flavor:operate-publish:end-->
 
 ## Debug — a real end-to-end run
@@ -172,7 +173,7 @@ A wrong id exits 3 and lists valid trigger ids. `Data.entryPoint` names the star
 <!--skill-flavor:operate-debug-entry-point:end-->
 
 <!--skill-flavor:operate-debug-conversational:start-->
-**A conversational flow cannot be debugged headlessly.** If the start root is a `conversationTrigger()` (default or selected by `--entry-point`), debug uploads, returns `Code: FlowDebugStudioWebHandoff` with `Data.studioWebUrl`, and starts no run; `--timeout` does nothing. Chat from Studio Web (`--open-in-browser` opens it) or the Maestro VS Code extension.
+**A conversational flow cannot be debugged headlessly.** If the start root is a `conversationTrigger()` (default or selected by `--entry-point`), debug uploads, returns `Code: FlowDebugStudioWebHandoff` with `Data.studioWebUrl`, and starts no run; `--timeout` does nothing. Chat from Studio Web (`--open-in-browser` opens it) or the Maestro VS Code extension, or deploy it and chat from the CLI ([conversational.md](conversational.md#chat-with-a-deployed-flow)).
 <!--skill-flavor:operate-debug-conversational:end-->
 
 **An inbound voice flow cannot be debugged at all.** Do not run debug on a `voiceTrigger()` flow; [voice.md](voice.md#evidence-boundary) has the test loop.

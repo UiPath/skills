@@ -51,7 +51,7 @@ Run at most 3 iterations. For each:
 
    | Error pattern | Cause and action |
    |---|---|
-   | `CS0104` / `BC30561` ambiguous `SelectorStrategy` | Classic and modern enums with the same name are imported. Do not hand-fix. Delete `<OUTPUT_DIR>` and rerun Step 4 with `--uia-fix-selector-strategy=true` added to the same flags. The rerun reuses the Step 3 analyze (Rule 4 names it as the exception), counts as one iteration, and needs no question before deletion because this skill created the folder in this session. |
+   | `CS0104` / `BC30561` ambiguous `SelectorStrategy` | Classic and modern enums with the same name are imported. Do not hand-fix. Rerun Step 4 into the same `<OUTPUT_DIR>` with `--uia-fix-selector-strategy=true` added to the same flags. The rerun reuses the Step 3 analyze (Rule 4 names it as the exception) and counts as one iteration. Fix-only entry: no Step 4 ran, so mark needs attention. |
    | Missing package type reported as `TYPE-MISSING` or `RESTORE-INCOMPATIBLE-PACKAGE` | The package has no Windows version. Mark needs attention, report the activities, and do not stub them. |
    | Expression compile error in an unchanged expression (`BC30451`, `CS0103` on a variable) | Replace the legacy-only API or implicit `mscorlib` type with the equivalent modern .NET Windows-framework API; keep the change minimal. |
    | Error inside an activity the migrator generated (Assign, Sequence, Application Card) | Migration defect. Mark needs attention with the activity name; do not blindly rewrite the generated construct. |

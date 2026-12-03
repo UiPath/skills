@@ -31,6 +31,7 @@ Every run, including `analyze`, creates `.upgrade` inside the source project. Ea
 
 - `upgrade` writes to `--output-path`, default `<PROJECT_DIR>_Upgraded`.
 - The tool does not empty the output first: it copies files with overwrite, so files absent from the current source (deleted workflows, old screenshots) remain. Use a nonexistent folder, or ask before deleting an old one (Step 1).
+- A rerun from the unchanged source into the same folder gives the same result as a fresh folder.
 - Output is the source tree minus `.settings` and `.upgrade`; workflows are re-serialized from the migrated object model and `project.json` is saved with new framework and dependency versions. A workflow the pipeline cannot load is copied unchanged with a warning.
 
 ## Package versions during restore

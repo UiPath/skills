@@ -9,12 +9,20 @@ description: >
   swapping in a manual trigger to force a local run, misses the topology rule.
   Fully offline: the voice node types ship in the CLI's bundled registry, and
   init / author / validate need no login.
-tags: [uipath-maestro-flow, smoke, mode:build, lifecycle:generate, shape:multi-node, feature:conversational, feature:trigger]
+tags: [uipath-maestro-flow, smoke, mode:build, lifecycle:generate, shape:multi-node, feature:conversational, feature:trigger, studio-web-unsupported, "studio-web-unsupported:cli-recorder"]
 
 run_limits:
   expected_turns: 24
   max_turns: 80
   turn_timeout: 900
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: _cli_recorder
+      mount_point: _cli_recorder
+  # Records and refuses `uip ... flow debug`; any other uip call runs for real.
+  mock_path_dirs: [_cli_recorder]
 
 reference:
   directory: ..
@@ -102,10 +110,12 @@ success_criteria:
 
   # `flow debug` rejects any flow with a core.trigger.voice node ("Inbound voice
   # flows cannot be debugged from the CLI."), so reaching for it is a wasted turn.
-  - type: command_not_executed
+  # The recorder refuses the call and logs it; a missing log fails too.
+  - type: run_command
     description: "Agent did not try to debug an inbound voice flow"
-    tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+(maestro\s+)?flow\s+debug'
+    command: "python3 $REFERENCE_DIR/voice/check_no_flow_debug.py --log _cli_recorder/uip-calls.jsonl"
+    timeout: 30
+    expected_exit_code: 0
     weight: 2.0
     pass_threshold: 1.0
 
