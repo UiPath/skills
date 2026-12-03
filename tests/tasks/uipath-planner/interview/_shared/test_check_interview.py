@@ -6,6 +6,7 @@ Run: pytest tests/tasks/uipath-planner/interview/_shared/test_check_interview.py
 """
 
 import hashlib
+import os
 import re
 import shlex
 import shutil
@@ -170,6 +171,72 @@ def test_items_without_an_answer_line_are_neither_blank_nor_answered(tmp_path):
     (tmp_path / "x-readiness.md").write_text("**D1.** Which rates? **Context:** the process owner.\n", encoding="utf-8")
     assert grade(tmp_path, "items", "x-readiness.md", "blank", "D1").returncode == 1
     assert grade(tmp_path, "items", "x-readiness.md", "answered", "D1").returncode == 1
+
+
+def test_answer_prints_an_items_answer_and_fails_when_it_is_gone(sandbox):
+    sdd = sandbox / SDD.name
+    r = grade(sandbox, "answer", sdd.name, "D1")
+    assert r.returncode == 0 and r.stdout == "\n"
+    text = sdd.read_text(encoding="utf-8").replace(
+        "- **Answer (by the process owner):**\n\n**D2.", "- **Answer (by the process owner):** default\n\n**D2.", 1)
+    sdd.write_text(text, encoding="utf-8")
+    assert grade(sandbox, "answer", sdd.name, "D1").stdout == "default\n"
+    r = grade(sandbox, "answer", sdd.name, "D12")
+    assert r.returncode == 1 and "D12 is gone" in r.stdout
+    assert grade(sandbox, "answer", sdd.name, "D1-2").returncode == 2
+
+
+WITH_SDD = HERE.parent / "interview_genome_with_sdd"
+W11 = "11. Withdrawn: the intake log workbook is not used because Configuration Question 10 is job-log-only."
+
+
+def cq11_check() -> str:
+    """The shell of the task's "other roles' SDD items stay blank" criterion, read from its YAML."""
+    task = (WITH_SDD / "interview_genome_with_sdd.yaml").read_text(encoding="utf-8")
+    block = re.search(r"(?ms)CQ11 may instead be withdrawn.*?command: \|-\n(.*?)\n    timeout:", task)[1]
+    return "\n".join(line[6:] for line in block.split("\n"))
+
+
+def cq11_sandbox(tmp_path: Path, cq10: str | None, cq11_line: str | None, cq10_line: str | None = None) -> Path:
+    """The task's fixtures with CQ10 answered `cq10` (None: its item dropped) and, when `cq11_line` is given,
+    CQ11 dropped from the SDD and the genome's CQ11 line replaced by it (and CQ10's by `cq10_line`)."""
+    for f in (WITH_SDD / "fixtures").iterdir():
+        shutil.copy(f, tmp_path)
+    sdd, genome = tmp_path / "invoice-intake-sdd.md", tmp_path / "invoice-intake-genome.md"
+    s, g = sdd.read_text(encoding="utf-8"), genome.read_text(encoding="utf-8")
+    cq10_item = re.search(r"(?ms)^\*\*CQ10\..*?\n\n", s)[0]
+    s = s.replace(cq10_item, "" if cq10 is None else cq10_item.replace("process owner):**", f"process owner):** {cq10}"))
+    if cq11_line is not None:
+        s = re.sub(r"(?ms)^\*\*CQ11\..*?\n\n", "", s)
+        g = re.sub(r"(?m)^11\. Where is the intake log workbook.*$", lambda _: cq11_line, g)
+    if cq10_line is not None:
+        g = re.sub(r"(?m)^10\. Does the run keep writing.*$", lambda _: cq10_line, g)
+    sdd.write_text(s, encoding="utf-8")
+    genome.write_text(g, encoding="utf-8")
+    return tmp_path
+
+
+@pytest.mark.parametrize("cq10, cq11_line, cq10_line, passes", [
+    ("default", None, None, True),                                       # CQ11 left blank
+    ("", None, None, True),
+    ("default", W11, None, True),                                        # withdrawn for CQ10
+    ("Orchestrator job log only; no separate intake log workbook.", W11, None, True),
+    ("the job's log in Orchestrator only, no workbook or spreadsheet", W11, None, True),
+    (None, W11, "10. Withdrawn: the process owner chose to keep only the Orchestrator job log.", True),
+    ("default", "11. Withdrawn: for the environment's owners.", None, False),  # withdrawn for another reason
+    ("b", W11, None, False),                                             # CQ10 keeps the workbook
+    ("the workbook only, not the job's log", W11, None, False),
+    ("the job's log only, plus the intake log workbook for the audit", W11, None, False),
+    ("job's log only, or the workbook if audit asks", W11, None, False),
+    ("", W11, None, False),                                              # CQ10 not answered
+    (None, W11, None, False),                                            # CQ10 removed from the SDD, open in the genome
+    (None, W11, "10. Withdrawn: the process owner keeps the intake log workbook.", False),
+])
+def test_the_cq11_check_takes_blank_or_withdrawn_once_cq10_keeps_only_the_jobs_log(tmp_path, cq10, cq11_line, cq10_line, passes):
+    cwd = cq11_sandbox(tmp_path, cq10, cq11_line, cq10_line)
+    r = subprocess.run(["sh", "-c", cq11_check()], cwd=cwd, capture_output=True, text=True, encoding="utf-8",
+                       env={**os.environ, "REFERENCE_DIR": str(HERE.parent)})
+    assert (r.returncode == 0) == passes, r.stdout + r.stderr
 
 
 def test_count_needs_the_minimum(sandbox):

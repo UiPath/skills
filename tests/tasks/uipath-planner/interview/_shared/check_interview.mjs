@@ -18,6 +18,8 @@
 //                                         blank (present, its `Answer` line unfilled); an item with no `Answer` line is
 //                                         neither. Ids as `D3`, `D2-11`, `CQ10`, `R3-6`.
 //                                         An item is its heading and the `- ` lines under it; any other text ends it.
+//   answer <file> <id>                    prints that item's `Answer` text, as `items` reads it (empty when blank or with
+//                                         no `Answer` line); fails when the item is gone
 //   count <file> <regex> <min>            at least <min> lines of the file match, case-insensitive
 //   unchanged <file> <sha256> [section]   the file, or its `## <section>`, hashes to <sha256> (line endings LF)
 //   kept <file> <fixture> <section>       the file's `## <section>` holds every line of the fixture's, in order;
@@ -92,6 +94,32 @@ function shown(lines, max = SECTION_LINES) {
     .map((l) => `  | ${l.length > LINE_WIDTH ? `${l.slice(0, LINE_WIDTH)}…` : l}`).join("\n");
 }
 
+// The items of an SDD's Action Required, or of a whole readiness file: id -> its Answer text (null with no
+// `Answer` line), and id -> the item's first lines.
+function parseItems(file) {
+  const text = read(file);
+  const body = section(text, "Action Required") ?? text;
+  const answers = new Map();
+  const blocks = new Map();
+  let current = [];
+  let block = [];
+  for (const l of body.split("\n")) {
+    const item = /^\*\*(?:(R\d+)\.\s+)?((?:D|CQ|R)\d+)(?:[.:]|\s+[—–-])(?:\*\*)?\s/.exec(l);
+    if (item) {
+      current = [item[1], item[2]].filter(Boolean);
+      block = [l];
+      for (const id of current) { answers.set(id, null); blocks.set(id, block); }
+      continue;
+    }
+    if (block.length < ITEM_LINES) block.push(l);
+    if (l.trim() && !/^\s*- /.test(l)) current = [];
+    const answer = /^- \*\*Answer(?: \(by [^)]+\))?:\*\*(.*)$/.exec(l);
+    if (answer) for (const id of current) answers.set(id, answer[1].trim());
+    if (answer) current = [];
+  }
+  return { answers, blocks };
+}
+
 function fail(message, code = 1) {
   console.log(message);
   process.exit(code);
@@ -141,26 +169,7 @@ switch (command) {
     const [file, state, ...rest] = args;
     if (!["answered", "blank"].includes(state) || !rest.length) fail("usage: items <file> <answered|blank> <ids>...", 2);
     if (!existsSync(file)) fail(`${file} is missing`);
-    const text = read(file);
-    const body = section(text, "Action Required") ?? text;
-    const answers = new Map();
-    const blocks = new Map();
-    let current = [];
-    let block = [];
-    for (const l of body.split("\n")) {
-      const item = /^\*\*(?:(R\d+)\.\s+)?((?:D|CQ|R)\d+)(?:[.:]|\s+[—–-])(?:\*\*)?\s/.exec(l);
-      if (item) {
-        current = [item[1], item[2]].filter(Boolean);
-        block = [l];
-        for (const id of current) { answers.set(id, null); blocks.set(id, block); }
-        continue;
-      }
-      if (block.length < ITEM_LINES) block.push(l);
-      if (l.trim() && !/^\s*- /.test(l)) current = [];
-      const answer = /^- \*\*Answer(?: \(by [^)]+\))?:\*\*(.*)$/.exec(l);
-      if (answer) for (const id of current) answers.set(id, answer[1].trim());
-      if (answer) current = [];
-    }
+    const { answers, blocks } = parseItems(file);
     const wanted = rest.flatMap((a) => {
       const m = /^(D|CQ|R)(\d+)(?:-(\d+))?$/.exec(a);
       if (!m) fail(`bad item id: ${a}`, 2);
@@ -172,6 +181,15 @@ switch (command) {
       ? answers.has(id) && !answers.get(id) : answers.get(id) !== ""));
     const itemLines = [...new Set(wrong.map((id) => blocks.get(id)).filter(Boolean))].map((b) => shown(b, ITEM_LINES));
     if (wrong.length) fail([`${file}: expected ${state}: ${wrong.map((id) => `${id} is ${state_of(id)}`).join("; ")}`, ...itemLines].join("\n"));
+    break;
+  }
+  case "answer": {
+    const [file, id, ...more] = args;
+    if (!file || !/^(D|CQ|R)\d+$/.test(id ?? "") || more.length) fail("usage: answer <file> <id>", 2);
+    if (!existsSync(file)) fail(`${file} is missing`);
+    const { answers } = parseItems(file);
+    if (!answers.has(id)) fail(`${file}: ${id} is gone`);
+    console.log(answers.get(id) ?? "");
     break;
   }
   case "count": {
@@ -216,5 +234,5 @@ switch (command) {
     break;
   }
   default:
-    fail("usage: check_interview.mjs {absent <regex> | strict | line <regex> [<show-regex>] | entries <genome> <state> <ids>... | items <sdd> <answered|blank> <ids>... | count <file> <regex> <min> | unchanged <file> <sha256> [section] | kept <file> <fixture> <section> | body <sdd> <sha256>}", 2);
+    fail("usage: check_interview.mjs {absent <regex> | strict | line <regex> [<show-regex>] | entries <genome> <state> <ids>... | items <sdd> <answered|blank> <ids>... | answer <file> <id> | count <file> <regex> <min> | unchanged <file> <sha256> [section] | kept <file> <fixture> <section> | body <sdd> <sha256>}", 2);
 }

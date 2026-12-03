@@ -8,8 +8,9 @@ description: >
   in the SDD, then applied to the genome, whose entry reads decided (D2, the intake log's columns, may
   read withdrawn, since CQ10's default keeps no log); the SDD is written again, and the
   genome passes the strict check with the SDD's `Genome` row current. The other roles' items stay
-  blank. A simulated process owner answers. It gates on the answers in the genome and the SDD, the
-  other roles' items left open and the strict check; how the questions are asked is advisory.
+  blank (CQ11, the intake log's place, may read withdrawn instead, once CQ10 keeps only the job's log).
+  A simulated process owner answers. It gates on the answers in the genome and the SDD, the other roles'
+  items left open and the strict check; how the questions are asked is advisory.
 tags: [uipath-planner, integration, mode:build, lifecycle:generate, feature:conversational]
 
 sandbox:
@@ -91,8 +92,21 @@ success_criteria:
     pass_threshold: 0
 
   - type: run_command
-    description: "The other roles' SDD items stay blank"
-    command: "node $REFERENCE_DIR/_shared/check_interview.mjs items invoice-intake-sdd.md blank D5 D6 D8 CQ1-9 CQ11"
+    description: "The other roles' SDD items stay blank; CQ11 may instead be withdrawn once CQ10 keeps the job's log only"
+    # Else CQ11 is gone from the SDD, withdrawn in the genome for CQ10, and CQ10 reads the job's log only:
+    # in the SDD's CQ10 answer, or, CQ10 gone from the SDD, in the genome's withdrawn line. A CQ10 kept in
+    # the genome but not in the SDD fails: the SDD lists every Configuration Question not withdrawn.
+    # jlo reads keywords: a job's-log-only phrase with no hedge or added clause. Known gaps: a reversal
+    # it has no word for ("keeps the workbook; the job's log only is not enough") passes; "default (a)" fails.
+    command: |-
+      C="node $REFERENCE_DIR/_shared/check_interview.mjs"; G=invoice-intake-genome.md; S=invoice-intake-sdd.md
+      $C items $S blank D5 D6 D8 CQ1-9 || exit 1
+      $C items $S blank CQ11 && exit 0
+      jlo() { grep -iE "only[^;]*job.?s? log|job.?s? log[^;]*only|no (separate )?(intake )?(log )?workbook|workbook is not (kept|written|used)" |
+        grep -qviE "not only|not (the )?job|(^|[^a-z])(plus|except|unless|maybe|perhaps|probably|later|tbd)([^a-z]|\$)|(or|and) (a |the )?(intake )?(log )?workbook|as well|for now|[?]"; }
+      ! $C answer $S CQ11 >/dev/null && grep -qiE '^11\. Withdrawn:.*(question 10|cq ?10|job.?s? log)' $G || exit 1
+      if A=$($C answer $S CQ10); then echo "$A" | grep -qiE '^(default|a)[[:space:].]*$' || echo "$A" | jlo
+      else grep -m1 '^10\. Withdrawn:' $G | jlo; fi
     timeout: 30
     expected_exit_code: 0
     weight: 1.5
