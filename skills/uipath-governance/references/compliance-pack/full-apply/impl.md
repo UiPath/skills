@@ -180,7 +180,7 @@ Then ask with a selectable prompt (Critical Rule 13): question `<Enforce | Apply
 - "Your choices" lists every conflict with the value it will hold (`Recommended` for update, `Current` for keep). Its line count equals `Summary.ConflictCount`; check before printing.
 - The ⚠ list is coverage `Clauses[].Controls[]` with `StatusAfterApply == "manual"`, with the `ManualConfigChecks[]` expectation as the prompt.
 - In the full form, "Your choices" lists every conflict, also when the admin answered with `all` / `rest` / a range. In the short form, every kept or per-license-type conflict is named and the updated ones are counted, so a shortcut is still checked.
-- Require the `Yes, …` option (or `y`). Halt on `Cancel` or anything else. A change of mind ("keep C3") updates that conflict and shows this confirmation again.
+- Require the `Yes, …` option (or `y`). On `Cancel` or anything else, change nothing: reply `Nothing changed on <tenantName>.` and ask the Next question from before again. A change of mind ("keep C3") updates that conflict and shows this confirmation again.
 
 ### Step 5 — Enable
 
@@ -253,7 +253,7 @@ Configure <packName> settings on <tenantName>?
 <conflict banner from coverage — ⚠ <N> CONFLICTS with its per-policy blocks and footer, or ✓ 0 CONFLICTS — unchanged>
 ```
 
-Then ask with a selectable prompt (Critical Rule 13): question `Apply <packName> on <tenantName>?`, options `Yes, apply` / `Cancel`. Without the tool: `Proceed? (y/n)`. Require `Yes, apply` (or `y`). Halt on anything else.
+Then ask with a selectable prompt (Critical Rule 13): question `Apply <packName> on <tenantName>?`, options `Yes, apply` / `Cancel`. Without the tool: `Proceed? (y/n)`. Require `Yes, apply` (or `y`). On anything else, change nothing: reply `Nothing changed on <tenantName>.` and ask the Next question from before again.
 
 ```bash
 TENANT_ID=$(uip login status --output json | sed -n 's/.*"TenantId": *"\([^"]*\)".*/\1/p')
@@ -272,7 +272,7 @@ Parse `Data.Active` (must be `true`), `Data.Mode` (modes on: the mode the admin 
 
 ## Report
 
-Report as [output.md § By case](../output.md#by-case) "After an apply" says: `**<packName> is now enforced on <tenantName>.**` (or `applied` / `in Observe`), the posture reply of the new state (for Enforce, the [Enforced view](../coverage/views.md#enforced-view)'s counts, built from `catalog-checker.json` and the coverage read again in Verify), `Applied by <Data.Identity from uip login status> · <date>. Your auditor determines compliance status.`, then the one pick list ([coverage § Next action](../coverage/posture-view.md#next-action)): correct changed settings, configure manual ones, turn the standard off and apply it again for a missing policy, `Show details`, `Done for now`. `Show details` offers the Enforced view's sections ([output.md § Show details](../output.md#show-details)), or for Observe / modes off prints the report below, whole.
+Report as [output.md § After every action](../output.md#after-every-action--the-guided-loop) says: `**<packName> is now enforced on <tenantName>.**` (or `applied` / `in Observe`), the posture reply of the new state (for Enforce, the [Enforced view](../coverage/views.md#enforced-view)'s counts, built from `catalog-checker.json` and the coverage read again in Verify), `Applied by <Data.Identity from uip login status> · <date>. Your auditor determines compliance status.`, then the one pick list ([coverage § Next action](../coverage/posture-view.md#next-action)): correct changed settings, configure manual ones, disable and apply it again for a missing policy ([output.md § Recreating a missing policy](../output.md#recreating-a-missing-policy)), the disable option, `Show details`, `Done for now`. `Show details` offers the Enforced view's sections ([output.md § Show details](../output.md#show-details)), or for Observe / modes off prints the report below, whole.
 
 Full report (Observe, or modes off), on `Show details`:
 

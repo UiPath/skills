@@ -114,8 +114,9 @@ The same for every reply: the short reply in [output.md](../output.md), this tem
 | modes on, active, not enforced | `Enforce <packName>` (keep or update for every conflict) |
 | modes on, Enforced, conflicts | `Correct the changed <packName> settings` (keep or update for each) |
 | any ⟳ settings | `Correct the changed <packName> settings` |
-| any Cannot-Be-Checked product | `Turn <packName> off and apply it again` |
+| any Cannot-Be-Checked product | `Disable <packName> and apply it again`, or `Disable all <N> compliance standards and apply <packName> again` when modes are on and more standards are active ([output.md § Recreating a missing policy](../output.md#recreating-a-missing-policy)) |
 | active, ⚙ settings | `Configure the manual <packName> settings` |
+| active | the disable option — `Disable <packName>`, or `Disable all <N> compliance standards` when modes are on and more standards are active ([output.md § The disable option](../output.md#the-disable-option)); dropped first when more than four rows apply |
 | always, while a section is left to show | `Show details` (`Pick which part to see, then this question again`) |
 | always | `Done for now` (`Leave <packName> as it is; nothing changes`) |
 
@@ -140,7 +141,7 @@ Per product:
 1. **Resolve the pack's policy id for the product.** `uip gov aops-policy deployment tenant get <TENANT_ID> --output json` → the `TenantPolicies[]` entry whose `ProductIdentifier` matches → its `PolicyIdentifier`. Cross-check it belongs to the pack against `state get tenant <TENANT_ID> <packId>` `Policies[].ExternalPolicyId`.
 2. **Collect the org-specific value(s).** `Expected` is a predicate (`{Eq}`/`{Gte}`/`{Lte}`/`{Contains}`); `manual` means the concrete value is org-specific (an allowlist, a package set, a threshold). Ask the user, and confirm the value satisfies `Expected`. For a `{Contains: [...]}` predicate, compare against the live policy's own formData from step 3's `aops-policy get` — the keys inside the predicate entry are CLI-PascalCased formData keys, not the real ones (see the `Expected` note above), so building an entry from them writes keys the policy does not have.
 3. **Update via the AOps plugin.** Follow [`../../aops-policy/aops-policy-manage-guide.md`](../../aops-policy/aops-policy-manage-guide.md): `aops-policy get <PolicyIdentifier>` → set each `Key` in the returned formData to the collected value (build `--input` per [`../../aops-policy/configure-aops-policy-data-guide.md`](../../aops-policy/configure-aops-policy-data-guide.md)) → `aops-policy update` (**full replacement** — pass `--identifier <PolicyIdentifier>` plus every existing field back: `--name`, `--product-name`, `--description`, `--priority`, `--availability`, `--input` — omitting any clears it, per [`../../aops-policy/aops-policy-commands.md`](../../aops-policy/aops-policy-commands.md)). Never call `state enable`.
-4. **Receipt + confirm.** Show a post-update receipt (Critical Rule 6), then re-run coverage; each fixed ⚙ setting should flip to ✓ (`Controls[].Status == "deployed"`).
+4. **Receipt + confirm.** Show a post-update receipt (Critical Rule 6), then re-run coverage; each fixed ⚙ setting should flip to ✓ (`Controls[].Status == "deployed"`). Then reply with the scorecard of the new state and its Next ([output.md § After every action](../output.md#after-every-action--the-guided-loop)).
 
 Graceful degrade: if the AOps guides are unavailable, present the ⚙ list (setting, expected, current) and tell the user to set each value on the product's deployed policy in Automation Ops — never leave the manual settings as a dead-end suggestion.
 

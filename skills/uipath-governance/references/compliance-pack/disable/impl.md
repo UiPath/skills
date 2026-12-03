@@ -57,13 +57,13 @@ Ask with a selectable prompt ([SKILL.md Critical Rule 13](../../../SKILL.md#crit
 - `RestoredPolicyId` null → `no policy`. A missing `PolicyName` / `RestoredPolicyName` → `a standard's policy` / `your earlier policy`; never print an id.
 - `Data.PackIds` empty → nothing is active: say so and stop.
 
-Require `Disable <packName>` / `Disable all compliance standards` (or `y`). On `Do nothing` or anything else, change nothing and say so. Then:
+Require `Disable <packName>` / `Disable all compliance standards` (or `y`). On `Do nothing` or anything else, change nothing: reply `Nothing changed on <tenantName>.` and ask the Next question from before again. Then:
 
 ```bash
 uip gov compliance-packs state disable-all $TENANT_ID --output json
 ```
 
-Report from this response (it reads the tenant again, so it can differ from the preview): "Turned off <names> on `<tenantName>`." plus the same policy lines. On 409 another operation is running — wait ~10 seconds and retry, up to 3 times. On `disable_all_not_enabled` (404) modes are off: use the section below.
+Report from this response (it reads the tenant again, so it can differ from the preview): "Turned off <names> on `<tenantName>`." plus the same policy lines, then the not-applied scorecard and its Next ([output.md § After every action](../output.md#after-every-action--the-guided-loop)). On 409 another operation is running — wait ~10 seconds and retry, up to 3 times. On `disable_all_not_enabled` (404) modes are off: use the section below.
 
 ## Modes off: one standard
 
@@ -75,7 +75,7 @@ Policies that will be removed: <n> (<ProductDisplayName of each, joined by ", ">
 
 ```
 
-Ask with a selectable prompt (Critical Rule 13): question `Turn off <packName> on <tenantName>?`, options `Yes, turn off` / `Cancel`. Without the tool: `Are you sure? (y/n)`. Require `Yes, turn off` (or `y`). Halt on anything else.
+Ask with a selectable prompt (Critical Rule 13): question `Turn off <packName> on <tenantName>?`, options `Yes, turn off` / `Cancel`. Without the tool: `Are you sure? (y/n)`. Require `Yes, turn off` (or `y`). On anything else, change nothing: reply `Nothing changed on <tenantName>.` and ask the Next question from before again.
 
 ### Disable
 
@@ -85,4 +85,4 @@ uip gov compliance-packs state disable tenant $TENANT_ID <packId> --output json
 
 ### Report
 
-"<packName> recommended settings removed from `<tenantName>`. All associated policy deployments have been deleted."
+"<packName> recommended settings removed from `<tenantName>`. All associated policy deployments have been deleted." Then the not-applied scorecard and its Next ([output.md § After every action](../output.md#after-every-action--the-guided-loop)).
