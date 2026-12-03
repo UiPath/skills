@@ -53,7 +53,7 @@ its key. See also
 - **Activities.** A `_V3` activity's inputs take the same
   `{ entityScope: 'folder', folderEntityName: { name, folder } }` or
   `{ entityScope: 'tenant', tenantEntityName: '<ENTITY_NAME>' }`.
-  `registry prepare` lists `entityScope`, the entity fields and their
+  `registry prepare` may list `entityScope`, the entity fields and their
   `_folderKey` as lookup fields to resolve: keep them as written here, with
   no `lookup()` and no `--resolve`.
 - **The picker.** `folderEntityName` is a solution-resource picker, so it
