@@ -205,12 +205,12 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 <!--skill-flavor:business-rule-key:start-->
   `<decisionKey>` is the property name under `OutputArguments.properties` from `uip rules describe <RULE_NAME> --folder-path <FOLDER_PATH> --output json` (e.g. `decision1`), not the entry point's `DisplayName`: a display name reads null. Whole `=result` mapping also works. Only a decision-keyed rule with `x-uipath-decision-keyed` fits this row.
 <!--skill-flavor:business-rule-key:end-->
-  The exception is writing a rule result into a process `.var()`, such as `.var('tier', 'string')`: an `outputs` row for it warns `UNMARKED_VARIABLE_UPDATE`. `=result.…` is fine in `outputs` but not on a custom or `updates` row: `validate` reports `VARIABLE_DOES_NOT_EXIST`, and a newer `check` refuses it. `<id>` below is the business rule's id. Keep the decision key from above.
+  The exception is writing a rule result into a process `.var()`, such as `.var('<var>', '<var type>')`: an `outputs` row for it warns `UNMARKED_VARIABLE_UPDATE`. `=result.…` is fine in `outputs`. On a custom or `updates` row, `=result.<x>` passes `validate` when `<x>` is one of the node's own variables; otherwise `validate` reports `VARIABLE_DOES_NOT_EXIST`, and a newer `check` refuses it. `<id>` below is the business rule's id. Keep the decision key from above.
 <!--skill-flavor:business-rule-update-merge:start-->
-  Write it as `updates: { tier: '=js:vars.<id>_businessRuleResponse.eligibility.tier' }`. `compile` that source to a scratch `.bpmn` outside the project and `validate` the scratch file.
+  Write it as `updates: { <var>: '=js:vars.<id>_businessRuleResponse.<decisionKey>.<column>' }`. `compile` that source to a scratch `.bpmn` outside the project and `validate` the scratch file.
   `Valid`: keep `updates` and compile a new process to `<Project>/<Name>.bpmn`.
-  `BPMN.Variables cannot be attached to bpmn:businessRuleTask`: `decompile` the scratch file with `--style nested`, move the `tier` row from `updateRows` into `outputRows`, delete `updateRows`, and leave `updates` off. Compiling `updateRows` writes the same mapping. A new process compiles that corrected source to `<Project>/<Name>.bpmn`.
-  An existing process is a brownfield edit (`bpmn.brownfield.merge`): `decompile --style nested`, apply that same `updates` or corrected `outputRows` on the stamp, and `merge`. Do not `compile` into that file, and do not replace the stamp with the scratch decompile (`MERGE_ORIGINAL_CHANGED`). Copy any `.binding()` the activity reads that the stamp does not declare (`EXPR_UNDECLARED_REF`).
+  `BPMN.Variables cannot be attached to bpmn:businessRuleTask`: `decompile` the scratch file with `--style nested`, move the `<var>` row from `updateRows` into `outputRows`, delete `updateRows`, and leave `updates` off. `outputRows` replaces the builder's rows, so keep the `output` row (`source: '=result'`, `var: '<id>_businessRuleResponse'`) and the `Error` row. Compiling `updateRows` writes the same mapping. A new process compiles that corrected source to `<Project>/<Name>.bpmn`.
+  An existing process is a brownfield edit (`bpmn.brownfield.merge`): `decompile --style nested` and `merge`. Apply that same `updates` on the stamp, or, for a node the stamp lacks, copy the scratch decompile's whole `.activity(...)` call (with the row moved into `outputRows`, keeping `output` and `Error`) into the stamp, together with the `.bindings()` and `.vars()` entries it reads that the stamp does not declare (`EXPR_UNDECLARED_REF`). Do not `compile` into that file, and do not replace the stamp with the scratch decompile (`MERGE_ORIGINAL_CHANGED`).
 <!--skill-flavor:business-rule-update-merge:end-->
 
 <!-- RULE:bpmn.runtime.metadata -->
@@ -345,13 +345,13 @@ Operation choice and the author → check → prepare → check → compile loop
 <!--skill-flavor:sdk-typed-element:end-->
 
 <!-- RULE:bpmn.brownfield.variable-updates -->
-- A start or end event, plain `bpmn:task`, script task or subprocess whose
-  canvas "update variables" rows assign variables after it runs (a second `uipath:mapping`
-  after its payload) decompiles with `updateRows`, e.g.
+- A start or end event, plain `bpmn:task`, script task or subprocess keeps its
+  "update variables" rows as trailing `custom` rows of its `BPMN.Variables` mapping;
+  `decompile` writes them as `updateRows`, e.g.
   `.scriptTask('sum', { script, updateRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:vars.sum.output.total', custom: true }] })`.
-  Any other activity, such as a business rule task, keeps those rows inside its payload as
-  `custom` outputs, which decompile writes in `outputRows`. `validate` and `refresh` accept a
-  second mapping only on the elements listed above, and name them in the error.
+  Any other activity, such as a business rule task, keeps them as `custom` outputs of its
+  own `uipath:activity`, which `decompile` writes in `outputRows`. `validate` refuses a
+  `BPMN.Variables` mapping on such an activity and names the elements that can carry one.
   Keep the rows when you edit the node; change a row only when the user asked to change that
   assignment. A header comment that starts `// VARIABLE UPDATES LEFT TO THE ORIGINAL` names
   a node whose extra mapping the source cannot state; keep it, and merge the edit
