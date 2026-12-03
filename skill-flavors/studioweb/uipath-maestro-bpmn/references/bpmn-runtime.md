@@ -67,6 +67,10 @@
   `<decisionKey>` is the decision's `OutputArguments` property name (such as `decision1`), not its display name: a display name reads null. Studio Web cannot read a rule's output contract, so read `vars.<id>_businessRuleResponse.<decisionKey>.<column>` downstream, the whole result the builder already maps; ask the user for the decision's output name when a later node needs one column, and whether the rule is decision-keyed when that is not known.
 <!--skill-flavor:business-rule-key:end-->
 
+<!--skill-flavor:business-rule-update-merge:start-->
+  3. In Studio Web, that edit is on `.flow-sdk/<Name>.bpmn.ts` from step 1 of the [Validation loop](../SKILL.md#validation-loop). Then run steps 2–4: `check`, compile only to `<Draft>/edited/<Name>.bpmn`, and `merge` that file. Do not rerun step 1, and do not merge until the custom row is in `outputRows` and `updateRows` is gone.
+<!--skill-flavor:business-rule-update-merge:end-->
+
 <!--skill-flavor:in-solution-debug:start-->
   Debug runs the open solution, so it starts the child project; before reporting that the pair
   works, read the child's returned values from the parent run (`debug-instances variables-all`).
