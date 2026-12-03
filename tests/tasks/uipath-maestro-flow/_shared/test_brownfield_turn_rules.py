@@ -39,7 +39,7 @@ KEPT = (f"{HYPHENATED}.flow.ts", f"{HYPHENATED}.pipeline.mjs", "bindings.json", 
 SIDECAR = "07249eb5-c297-418b-b9e5-1b91d5f8e86b"
 CLEAR_WORK = 'rm -rf "${WORK:?}"'
 FLAVORS = ("default", "studioweb")
-ALLOWED_FORCE = re.compile(r"never pass `--force`|registry pull --force|codedagent setup --force")
+ALLOWED_FORCE = re.compile(r"never pass `--force`|registry pull --force|codedagent setup --force|eval sets upload (?:--input \S+ )?(?:--dry-run )?--force")
 BINDINGS_RULE = "bindings.md#where-both-values-come-from"
 
 INIT_RULE = (

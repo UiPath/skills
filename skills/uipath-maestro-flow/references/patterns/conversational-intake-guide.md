@@ -100,5 +100,5 @@ its own announce, wait, agent and turn check.
 
 A request that only answers questions is `assistant`; do not add a process step
 the request did not name. Nothing local delivers a message: a green `validate`
-proves the wiring, and the conversation itself is platform evidence
-([conversational.md](../conversational.md#evidence-boundary)).
+proves the wiring, and a reply comes only from a deployed run
+([conversational.md](../conversational.md#chat-with-a-deployed-flow)).

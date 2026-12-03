@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="Process_1" name="Maestro Process" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="claimAmount" name="claimAmount" type="number" elementId="Process_1" default="0" />
+        <uipath:inputOutput id="policyTier" name="policyTier" type="string" elementId="Process_1" default="Standard" />
+        <uipath:inputOutput id="team" name="team" type="string" elementId="Process_1" default="none" />
+        <uipath:inputOutput id="route_businessRuleResponse" name="route_businessRuleResponse" type="json" elementId="route" />
+        <uipath:inputOutput id="route_Error" name="route_Error" type="json" elementId="route" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="route_name" name="Business rule" type="string" default="ClaimRouting" resource="BusinessRule" resourceKey="Shared.ClaimRouting" propertyAttribute="name" />
+        <uipath:binding id="route_folderPath" name="folderPath" type="string" default="Shared" resource="BusinessRule" resourceKey="Shared.ClaimRouting" propertyAttribute="folderPath" />
+      </uipath:bindings>
+      <uipath:migrationVersion version="21" />
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="Event_start" name="core.trigger.manual">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="494b4a63-e475-4a03-8513-3729bf837549" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_Event_start_route</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:businessRuleTask id="route">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Orchestrator.BusinessRules" version="v3" />
+          <uipath:context>
+            <uipath:input name="name" type="string" value="=bindings.route_name" />
+            <uipath:input name="folderPath" type="string" value="=bindings.route_folderPath" />
+            <uipath:input name="_label" type="string" value="ClaimRouting" />
+          </uipath:context>
+          <uipath:input name="JobArguments" type="json" target="bodyField"><![CDATA[{"claimAmount":"=vars.claimAmount","policyTier":"=vars.policyTier"}]]></uipath:input>
+          <uipath:output name="output" type="jsonSchema" source="=result" var="route_businessRuleResponse" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="route_Error" />
+          <uipath:output name="team" type="string" source="=result.team.team" var="team" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_Event_start_route</bpmn:incoming>
+      <bpmn:outgoing>Flow_route_byTeam</bpmn:outgoing>
+    </bpmn:businessRuleTask>
+    <bpmn:exclusiveGateway id="byTeam" default="Flow_byTeam_standard">
+      <bpmn:incoming>Flow_route_byTeam</bpmn:incoming>
+      <bpmn:outgoing>Flow_byTeam_specialist</bpmn:outgoing>
+      <bpmn:outgoing>Flow_byTeam_standard</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="specialist" name="Specialist review">
+      <bpmn:incoming>Flow_byTeam_specialist</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="standard" name="Standard handling">
+      <bpmn:incoming>Flow_byTeam_standard</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_Event_start_route" sourceRef="Event_start" targetRef="route" />
+    <bpmn:sequenceFlow id="Flow_route_byTeam" sourceRef="route" targetRef="byTeam" />
+    <bpmn:sequenceFlow id="Flow_byTeam_specialist" name="Specialist" sourceRef="byTeam" targetRef="specialist">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.team == "Specialist"</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_byTeam_standard" name="Standard" sourceRef="byTeam" targetRef="standard" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Process_1">
+      <bpmndi:BPMNShape id="S_byTeam" bpmnElement="byTeam"><dc:Bounds x="488" y="207" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_Event_start" bpmnElement="Event_start"><dc:Bounds x="252" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_route" bpmnElement="route"><dc:Bounds x="338" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_specialist" bpmnElement="specialist"><dc:Bounds x="588" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_standard" bpmnElement="standard"><dc:Bounds x="588" y="300" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_byTeam_specialist" bpmnElement="Flow_byTeam_specialist"><di:waypoint x="538" y="232" /><di:waypoint x="588" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_byTeam_standard" bpmnElement="Flow_byTeam_standard"><di:waypoint x="538" y="232" /><di:waypoint x="562" y="232" /><di:waypoint x="562" y="318" /><di:waypoint x="588" y="318" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_Event_start_route" bpmnElement="Flow_Event_start_route"><di:waypoint x="288" y="232" /><di:waypoint x="338" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_route_byTeam" bpmnElement="Flow_route_byTeam"><di:waypoint x="438" y="232" /><di:waypoint x="488" y="232" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

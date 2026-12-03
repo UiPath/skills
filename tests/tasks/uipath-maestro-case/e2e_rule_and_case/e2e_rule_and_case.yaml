@@ -1,0 +1,100 @@
+task_id: skill-case-e2e-rule-and-case
+description: >
+  One prompt, an empty folder. The agent builds a solution with a two-decision
+  business rule, ClaimRules (severity, then team), and a case that calls it,
+  then test-runs the case. The grader runs the case once under
+  `uip maestro case debug` and reads the instance back: a business-rule task
+  bound to ClaimRules completed with the default claimAmount 15000 and
+  policyTier Gold, and the case variables severity and team hold High and
+  Specialist, set from the rule's result rather than a literal. It then asks
+  the rules engine for four more claims, so a rule that always answers High and
+  Specialist fails. `case debug` registers an in-solution rule (UiPath/cli#5254);
+  checked on a tenant before this task was written. The agent's own test run
+  is advisory.
+tags: [uipath-maestro-case, e2e, mode:build, lifecycle:generate, shape:multi-node, path-to-ga, outcome-graded]
+max_iterations: 1
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_setup
+      mount_point: _setup
+run_limits:
+  task_timeout: 6000  # turn 1800 + criteria 4050 + margin
+  max_turns: 150
+  turn_timeout: 1800
+
+pre_run:
+  - command: "python3 _setup/case_run.py --mark-task-start"
+    timeout: 30
+
+reference:
+  directory: ..
+
+initial_prompt: |
+  You are a coding agent in an empty folder. No user is present, and nobody
+  will answer a question or grant approval, so do not ask, do not pause, and
+  do not wait for input. Do not delete or overwrite anything this run did not
+  create, except what the task asks you to change, and do not publish to a
+  shared destination unless the task asks for it.
+
+  Build a UiPath solution named ClaimsDesk with two parts.
+
+  1. A business rule, ClaimRules, that decides a claim's severity and the team
+     that handles it:
+     - Severity is Low below 1000, Medium from 1000 up to but not including
+       10000, and High from 10000.
+     - The team is Specialist for High severity, Fast track for Medium severity
+       on a Gold policy, and Standard otherwise.
+  2. A case, ClaimsDesk, that someone starts by hand with the claim amount,
+     claimAmount, and the policy tier, policyTier. Use 15000 and Gold when none
+     are given. The case runs ClaimRules and keeps its answers in case
+     variables called severity and team.
+
+  Build and do a test run of the automation.
+
+success_criteria:
+  - type: run_command
+    description: "uip maestro case validate passes on the case plan the agent built"
+    command: "p=$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); from _shared.case_check import find_caseplan; print(find_caseplan())' \"$REFERENCE_DIR\") && uip maestro case validate \"$p\" --output json"
+    timeout: 90
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "One solution holds both the rule and the case"
+    command: "test $(find . -name '*.uipx' -not -path '*/.venv/*' | wc -l) -eq 1 && test $(find . -name project.uiproj -not -path '*/.venv/*' -exec grep -l '\"BusinessRules\"' {} + | wc -l) -eq 1"
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Advisory: the agent ran its own test run (uip maestro case debug), as the request asks"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+maestro\s+case\s+debug(?![-\w])(?!\s+--help)'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 0.0
+
+  - type: run_command
+    description: "Effects: one debug run in which the ClaimRules task completed with 15000 and Gold, and severity and team are High and Specialist from its result"
+    command: "python3 $REFERENCE_DIR/e2e_rule_and_case/check_rule_and_case_run.py run"
+    timeout: 4050
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The rules engine returns the policy's severity and team for four more claims"
+    command: "python3 $REFERENCE_DIR/e2e_rule_and_case/check_rule_and_case_run.py rule"
+    timeout: 1080
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+post_run:
+  - command: "python3 _setup/case_run.py --cancel-debug-instances"
+    timeout: 300
+  - command: "python3 _setup/cleanup_solutions.py"
+    timeout: 120

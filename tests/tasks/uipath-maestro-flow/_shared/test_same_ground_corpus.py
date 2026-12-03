@@ -32,7 +32,12 @@ FORBIDDEN_PROMPT_ALLOWLIST = {
     "ixp/e2e_03_project_creation_handoff/e2e_03_project_creation_handoff.yaml",
 }
 
-FORBIDDEN_PROMPT_EXCEPTIONS: set[str] = set()
+# Permanent: `eval sets download` takes Studio Web's project and solution ids,
+# which the skill reads from the designer URL the user pastes; nothing local holds them.
+FORBIDDEN_PROMPT_EXCEPTIONS: set[str] = {
+    "extract-document/annotate_commit/annotate_commit.yaml",
+    "extract-document/annotate_conflict/annotate_conflict.yaml",
+}
 
 # Commands whose JOB the other route does differently or internally, so a
 # `command_executed` on one of them measures which route ran rather than what
@@ -93,10 +98,12 @@ def _task_text(relative: str) -> str:
 _REFERENCE_BLOCK = re.compile(r"^reference:\s*\n\s*directory:\s*(\S+)", re.M)
 
 
+SOLUTION_AUTHORING = re.compile(r"solution\\s\+(?!(?:pack|publish|upload|deploy)\b)")
+
+
 def _has_v1_authoring_grammar(criterion: str) -> bool:
     normalized = criterion.lower().replace("\\\\", "\\")
     markers = (
-        "solution\\s+",
         "flow\\s+init",
         "flow\\s+node\\s+add",
         "flow\\s+node\\s+configure",
@@ -104,7 +111,9 @@ def _has_v1_authoring_grammar(criterion: str) -> bool:
         "flow\\s+node\\s+update",
         "flow\\s+registry",
     )
-    return any(marker in normalized for marker in markers) or (
+    return any(marker in normalized for marker in markers) or bool(
+        SOLUTION_AUTHORING.search(normalized)
+    ) or (
         "agent\\s+init" in normalized and "inline-in-flow" in normalized
     )
 
