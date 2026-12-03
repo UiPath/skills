@@ -2,7 +2,7 @@
 
 **Preview gate:** Compliance Standards is a preview feature. Append the disclaimer to user-facing output; on any compliance-packs **403**, stop (org not enrolled). See [preview-gate.md](../preview-gate.md).
 
-**Output:** the admin gets the short reply in [output.md](../output.md): verdict, what needs attention, one decision. The views named below (posture, Enable, Observe, Enforced) are the full views behind it: their rules decide every number and word of the short reply, and the view is printed a section at a time through `Show details`, or whole when the admin asks for it ([output.md § Show details](../output.md#show-details), [SKILL.md Critical Rule 11](../../../SKILL.md#critical-rules)).
+**Output:** the admin gets the scorecard in [output.md](../output.md): Status, Coverage, In place, Missing, If you…, Next. The views named below (posture, Enable, Observe, Enforced) are the full views behind it: their rules decide every number and word of the short reply, and the view is printed a section at a time through `Show details`, or whole when the admin asks for it ([output.md § Show details](../output.md#show-details), [SKILL.md Critical Rule 11](../../../SKILL.md#critical-rules)).
 
 Compares the compliance standard's recommended settings against what is currently deployed on the tenant. Does NOT require the standard to be enabled first. Does NOT certify compliance — it identifies which settings from the standard are not yet configured.
 
@@ -213,7 +213,7 @@ This file is split so that each part fits in one read. Read this file, then the 
 
 | Part | File |
 |---|---|
-| The short reply every case gets by default (verdict, what needs attention, one decision) | [../output.md](../output.md) |
+| The scorecard every case gets by default (Status, Coverage, In place, Missing, If you…, Next) | [../output.md](../output.md) |
 | Posture template (cases 1 and 3), its layout rules and the **Next action** pick list every view ends with; configuring manual settings | [posture-view.md](./posture-view.md) |
 | Observe view (case 0) and Enforced view | [views.md](./views.md) |
 | Enable view (the admin asked to apply, enable or enforce) | [enable-view.md](./enable-view.md) |
