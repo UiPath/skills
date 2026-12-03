@@ -19,7 +19,7 @@ run_limits:
 pre_run:
   - command: |
       python3 - <<'PYEOF'
-      import json, subprocess, sys
+      import json, subprocess, sys, time
 
       def call(*a):
           r = subprocess.run(["uip", *a, "--output", "json"], capture_output=True, text=True)
@@ -27,6 +27,14 @@ pre_run:
               return json.loads(r.stdout[r.stdout.index("{"):])
           except Exception:
               return {}
+
+      def list_retry(name):  # HEALTH list intermittently returns HTTP 500
+          for _ in range(5):
+              out = call("tm", "testcases", "list", "--project-key", "HEALTH", "--filter", name)
+              if out.get("Result") == "Success":
+                  return out
+              time.sleep(15)
+          return out
 
       def need(out, what):
           if out.get("Result") != "Success":
@@ -39,8 +47,12 @@ pre_run:
           need(call("tm", "project", "create", "--name", "HEALTH", "--project-key", "HEALTH"), "create HEALTH")
 
       name = "EVFX-PARAMEDIT-Login"
-      rows = call("tm", "testcases", "list", "--project-key", "HEALTH", "--filter", name).get("Data") or []
+      # A failed list must not fall through to create: that seeds same-name duplicates.
+      rows = need(list_retry(name), f"list {name}") or []
       exact = [r for r in rows if r.get("Name") == name]
+      for dup in exact[1:]:  # sweep duplicates left by earlier runs; the prompt names the case
+          need(call("tm", "testcases", "delete", "--project-key", "HEALTH", "--test-case-key", dup["TestCaseKey"],
+                    "--yes"), f"delete duplicate {dup['TestCaseKey']}")
       case = exact[0] if exact else need(
           call("tm", "testcases", "create", "--project-key", "HEALTH", "--name", name), f"create {name}")
       key = case["TestCaseKey"]
