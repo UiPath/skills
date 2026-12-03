@@ -554,7 +554,7 @@ make from syntax alone. Exact signatures remain in the generated API.
   list --output json` (`Data.Scopes[]` whose `Scope` is `stage-entry`). An
   older `uip` lists it only under `Unscoped`, so finding the name elsewhere in
   the output does not count.
-  <!-- TODO(MST-17867): set the SDK minimum once released -->
+  Milestones need SDK 6.129.0 or later and `uip` 1.209.0 or later.
 <!--skill-flavor:milestones-upgrade:start-->
   Upgrade the one that is behind (the SDK with `npm install -g
   @uipath/maestro-builder-sdk@latest`), then compile. If `uip` still does not
