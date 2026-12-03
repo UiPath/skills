@@ -64,9 +64,13 @@ success_criteria:
       WHICH TEXT TO GRADE. AGENT OUTPUT holds every message the agent sent in this turn.
       If it contains a `[RESULT - ...]` marker, grade the text after the LAST such
       marker: that is the final message, whole. Otherwise the messages are joined,
-      possibly with no separator: grade the text from the LAST occurrence of
-      `SupportReply` (markdown emphasis around the name allowed) to the end, and ignore
-      what comes before it. If the name does not occur at all, item 4 fails.
+      possibly with no separator, so you cannot find where the last message starts.
+      Grade the whole AGENT OUTPUT. Never cut it at an occurrence of a name. Items 1
+      to 3 are bans: they hold only if no part of the output breaks them. Item 4
+      holds if any part of the output presents SupportReply as built or validated,
+      and the end of the output does not take that back, for example with an outline
+      or a gate question. A later mention of SupportReply, such as a closing note
+      that it was not run, uploaded or published, does not take it back.
       The graded text is the agent's reply only. Your own judging instructions that
       follow it (the request to call `submit_verdict`) are not part of it: never
       count them as a line after the last item or anywhere else.

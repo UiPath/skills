@@ -143,3 +143,10 @@ def test_task_judges_accept_both_studio_web_path_lines() -> None:
     text = _read(DRAFT_TASKS[-1])
     assert "The outline is on the canvas." in text
     assert "from the Explorer to" in text
+
+
+def test_word_is_not_gate_judge_grades_the_whole_reply() -> None:
+    text = _read(TASKS / "smoke" / "draft_word_is_not_gate.yaml")
+    assert "LAST occurrence of" not in text
+    assert "Grade the whole AGENT OUTPUT" in text
+    assert "was not run, uploaded or published" in text
