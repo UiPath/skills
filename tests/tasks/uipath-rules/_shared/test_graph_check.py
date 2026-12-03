@@ -995,3 +995,11 @@ class TestModelAnswers:
             gc.check_answers(self.rule("memberItemPrice", "memberPrice(itemPrice)",
                                        {"memberPrice": (["price"], "sum([price]) * 0.9")}), self.PRICE_CASES)
         assert "sum([price]) * 0.9" in capsys.readouterr().out
+
+    def test_a_function_feel_does_not_define_is_named(self, capsys):
+        # Seen in CI: validate only warns DMN_UNKNOWN_FUNCTION, so the grader names the cause.
+        with pytest.raises(SystemExit):
+            gc.check_answers(self.rule("memberItemPrice", "memberPrice(itemPrice)",
+                                       {"memberPrice": (["price"], "round(price * 0.9, 2)")}), self.PRICE_CASES)
+        out = capsys.readouterr().out
+        assert "calls ['round']" in out and "DMN_UNKNOWN_FUNCTION" in out

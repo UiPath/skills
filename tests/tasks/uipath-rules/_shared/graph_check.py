@@ -865,6 +865,33 @@ def call_model(root: ET.Element, model: ET.Element, args: list) -> object:
     return next(iter(hit.values())) if len(hit) == 1 else hit
 
 
+def unknown_functions(root: ET.Element, texts: list[str]) -> list[str]:
+    """Names called in `texts` that this check does not evaluate: neither in ROUNDING nor one of the rule's models."""
+    known = set(ROUNDING) | {m.get("name") or "" for m in knowledge_models(root)}
+    found: set[str] = set()
+    for text in texts:
+        scan = outside_strings(text)
+        for name in sorted(known, key=len, reverse=True):
+            scan = re.sub(rf"(?<![\w.]){re.escape(name)}\s*\(", "(", scan)
+        found |= set(re.findall(r"(?<![\w.])([A-Za-z_]\w*)\s*\(", scan))
+    return sorted(found - {"not"})
+
+
+def model_body(model: ET.Element) -> str:
+    """A knowledge model's logic as one line: its expression, or its table's rows, for a failure message."""
+    logic = model.find("dmn:encapsulatedLogic", NS)
+    text = logic.findtext("dmn:literalExpression/dmn:text", namespaces=NS) if logic is not None else None
+    if text is not None:
+        return " ".join(text.split())
+    table = logic.find("dmn:decisionTable", NS) if logic is not None else None
+    if table is None:
+        return "<no body>"
+    rows = [" | ".join((e.findtext("dmn:text", default="", namespaces=NS) or "").strip()
+                       for e in [*rule.findall("dmn:inputEntry", NS), *rule.findall("dmn:outputEntry", NS)])
+            for rule in table.findall("dmn:rule", NS)]
+    return f"{table.get('hitPolicy', 'UNIQUE')} table {input_columns(table)}: " + "; ".join(rows)
+
+
 def check_answers(root: ET.Element, cases: list) -> None:
     """Each output, for each case, is what its decision's answering cell evaluates to.
 
@@ -876,14 +903,20 @@ def check_answers(root: ET.Element, cases: list) -> None:
         for output, want in expected.items():
             cell = answering_cell(decision_for_output(root, output), inputs)
             got = feel_value(root, cell, inputs)
+            bodies = {m.get("name"): model_body(m) for m in knowledge_models(root)}
             if got is UNEVALUABLE:
-                bodies = {m.get("name"): (m.findtext("dmn:encapsulatedLogic/dmn:literalExpression/dmn:text",
-                                                     namespaces=NS) or "<decision table>").strip()
-                          for m in knowledge_models(root)}
+                unknown = unknown_functions(root, [cell, *bodies.values()])
+                if unknown:
+                    # `round(n, scale)` is the case seen in CI: `validate` only warns DMN_UNKNOWN_FUNCTION,
+                    # so the rule passes validation and the engine has no such function to call.
+                    fail(f"{output} answers with {cell!r}, which is outside the FEEL this check evaluates: "
+                         f"it calls {unknown}. If `uip rules validate` warns DMN_UNKNOWN_FUNCTION for one, "
+                         f"FEEL has no such function and the engine cannot run it (knowledge models: {bodies})")
                 fail(f"{output} answers with {cell!r}, which is outside the FEEL this check evaluates "
                      f"(knowledge models: {bodies})")
             if not same_value(got, want):
-                fail(f"{inputs} returned {output}={got!r}, expected {want!r}")
+                fail(f"{inputs} returned {output}={got!r} from {cell!r}, expected {want!r} "
+                     f"(knowledge models: {bodies})")
 
 
 def check_annotations_attached(root: ET.Element) -> None:
