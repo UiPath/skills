@@ -706,11 +706,11 @@ class _OutsideSubset(Exception):
     """A FEEL form `feel_value` does not evaluate."""
 
 
-def sub_outside(pattern: str, replacement: str, text: str) -> str:
-    """`re.sub` that leaves FEEL string literals alone."""
+def sub_outside(pattern: str, replacement, text: str) -> str:
+    """`re.sub` that leaves FEEL string literals alone. `replacement` is a string or a function of the match."""
     scan, out, last = outside_strings(text, "_"), [], 0
     for match in re.finditer(pattern, scan):
-        out += [text[last:match.start()], replacement]
+        out += [text[last:match.start()], replacement(match) if callable(replacement) else replacement]
         last = match.end()
     return "".join(out) + text[last:]
 
@@ -742,6 +742,8 @@ def feel_value(root: ET.Element, text: str, context: dict) -> object:
         calls[f"_call{number}"] = functions[name]
         source = sub_outside(rf"(?<![\w.]){re.escape(name)}\s*\(", f"_call{number}(", source)
     source = sub_outside(r"(?<![<>!=])=(?!=)", "==", source)
+    # A named argument, `decimal(n: x, scale: 2)`, becomes a Python keyword argument.
+    source = sub_outside(r"(?<=[(,])(\s*)([A-Za-z_]\w*)\s*:(?!=)", lambda m: f"{m.group(1)}{m.group(2)}=", source)
     for feel, python in (("true", "True"), ("false", "False"), ("null", "None")):
         source = sub_outside(rf"\b{feel}\b", python, source)
 
@@ -778,9 +780,18 @@ def feel_value(root: ET.Element, text: str, context: dict) -> object:
         if isinstance(node, ast.BoolOp):
             values = [run(value) for value in node.values]
             return all(values) if isinstance(node.op, ast.And) else any(values)
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in calls and not node.keywords:
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in calls:
             kind, target = calls[node.func.id]
             args = [run(arg) for arg in node.args]
+            if node.keywords:
+                if args:
+                    raise _OutsideSubset  # FEEL takes positional or named arguments, never both
+                given = {k.arg: run(k.value) for k in node.keywords}
+                names = (["n", "scale"] if kind == "round" else
+                         [p.get("name") for p in target.findall("dmn:encapsulatedLogic/dmn:formalParameter", NS)])
+                if set(given) != set(names):
+                    raise _OutsideSubset
+                args = [given[name] for name in names]
             if kind == "round":
                 if len(args) != 2 or None in args:
                     raise _OutsideSubset
@@ -830,7 +841,11 @@ def check_answers(root: ET.Element, cases: list) -> None:
             cell = answering_cell(decision_for_output(root, output), inputs)
             got = feel_value(root, cell, inputs)
             if got is UNEVALUABLE:
-                fail(f"{output} answers with {cell!r}, which is outside the FEEL this check evaluates")
+                bodies = {m.get("name"): (m.findtext("dmn:encapsulatedLogic/dmn:literalExpression/dmn:text",
+                                                     namespaces=NS) or "<decision table>").strip()
+                          for m in knowledge_models(root)}
+                fail(f"{output} answers with {cell!r}, which is outside the FEEL this check evaluates "
+                     f"(knowledge models: {bodies})")
             if not same_value(got, want):
                 fail(f"{inputs} returned {output}={got!r}, expected {want!r}")
 

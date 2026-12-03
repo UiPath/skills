@@ -969,3 +969,13 @@ class TestModelAnswers:
         with pytest.raises(SystemExit):
             gc.check_answers(self.rule("memberItemPrice", "memberPrice(itemPrice, 2)",
                                        {"memberPrice": (["price"], "price * 0.9")}), self.PRICE_CASES)
+
+    def test_named_arguments_bind_by_name(self):
+        gc.check_answers(self.rule("memberItemPrice", "memberPrice(price: itemPrice)",
+                                   {"memberPrice": (["price"], "decimal(n: price * 0.9, scale: 2)")}), self.PRICE_CASES)
+
+    def test_the_failure_names_the_model_bodies(self, capsys):
+        with pytest.raises(SystemExit):
+            gc.check_answers(self.rule("memberItemPrice", "memberPrice(itemPrice)",
+                                       {"memberPrice": (["price"], "sum([price]) * 0.9")}), self.PRICE_CASES)
+        assert "sum([price]) * 0.9" in capsys.readouterr().out
