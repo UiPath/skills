@@ -1,6 +1,6 @@
 ---
 name: uipath-functions
-description: "UiPath Coded Functions — deterministic Python or TypeScript/JavaScript units built with the `uip function` CLI (`new -l py|ts|js`, `init`, `serve`, `run`, `pack`, `publish`); the `functions` map in `uipath.json` marks the project. Python: Pydantic Input/Output models, lazy `UiPath()` SDK singleton. JS/TS: `defineFunction` + `defineSchema<T>()` contracts, HTTP endpoints for Coded App backends or run-as-job, `FunctionError`. Rule-based logic, data transforms, ERP/Integration Service calls — invoked as Maestro Service Tasks, from agents, via Orchestrator `POST /Jobs/StartJobs`, or HTTP triggers; no LLM reasoning or agent loop. For LLM/agentic projects (LangGraph, LlamaIndex, OpenAI Agents, `agent.json`)→uipath-agents. For the Coded App frontend itself (React app code, PKCE setup, app deploy)→uipath-coded-apps."
+description: "UiPath Coded Functions — deterministic Python or TypeScript/JavaScript units built with the `uip function` CLI (`new -l py|ts|js`, `init`, `serve`, `run`, `pack`, `publish`); the `functions` map in `uipath.json` marks the project. Python: Pydantic Input/Output models, lazy `UiPath()` SDK singleton. JS/TS: `defineFunction` + `defineSchema()` contracts typed by a TS interface, HTTP endpoints for Coded App backends or run-as-job, `FunctionError`. Rule-based logic, data transforms, ERP/Integration Service calls — invoked as Maestro Service Tasks, from agents, via Orchestrator `POST /Jobs/StartJobs`, or HTTP triggers; no LLM reasoning or agent loop. For LLM/agentic projects (LangGraph, LlamaIndex, OpenAI Agents, `agent.json`)→uipath-agents. For the Coded App frontend itself (React app code, PKCE setup, app deploy)→uipath-coded-apps."
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
 ---
 
@@ -75,6 +75,7 @@ Job-startable functions are invoked from Maestro BPMN/Flow (Service Task), coded
 11. **No `Buffer`.** Use `Uint8Array`, `TextEncoder`, `TextDecoder`.
 12. **After `uip function publish`, manually update the Function Release** in Orchestrator (Automations → Processes) — triggers only sync to the new version once the release is updated.
 13. **`uip function run` is a one-shot job execution, not an HTTP call.** To exercise the HTTP surface locally, curl/fetch against the `serve` server — no CLI subcommand invokes a route for you.
+14. **Community Maestro node (`uipath-extensions.json` at the project root): warn before you write code around a runtime package that fails the dependency policy.** The submit-time `dependency-policy` gate blocks a runtime dependency unless its name is on the allow list, or it is an `@uipath/` package and the node's publisher is trusted. An ordinary Function can still use any public npm package, because the runtime installs public packages whether or not the allow list names them (a private package fails at cold start). The Functions SDK itself is allowed. Tell the user first, then offer to write the logic without the library or to ask the index owners to allow it. Never move the package to `devDependencies` (production skips it), and never edit the allow list yourself. See [deployment-guide](references/js/deployment-guide.md#community-maestro-nodes--dependency-allow-list) for the examples and how to read the live list.
 
 ## Quick Start
 
@@ -185,3 +186,4 @@ uip function runtime-install         # JS/TS — one-time runtime pre-install (o
 9. **`console.log` for production diagnostics** — never reaches job logs — JS Rule 10.
 10. **Building the invoke URL from the trigger's own Id** — 404 errorCode 1623; the URL takes the folder Key GUID + package id + slug.
 11. **Expecting a caller to recover a result after 25 s** — keep HTTP functions under 20 s, move longer work to a run-as-job function — JS Rule 6.
+12. **Writing a community node around a library the submit allow list blocks** — JS Rule 14.

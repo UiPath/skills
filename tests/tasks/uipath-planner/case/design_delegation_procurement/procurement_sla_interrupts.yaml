@@ -38,8 +38,7 @@ initial_prompt: |
   the SDD — do not create a case plan. This is a design-only exercise: do not
   query tenant registry, connections, schemas, or users. Use concrete intended
   resource and system names, leave identities unresolved, and defer
-  authoritative tenant resolution to the later build run. Do not inspect plugin
-  planning docs.
+  authoritative tenant resolution to the later build run.
 
   The primary stages are Intake, Supplier Setup, Compliance Review, Decision,
   and Close. In Supplier Setup, Verify Supplier Identity, then Set Supplier
@@ -65,6 +64,14 @@ success_criteria:
   - type: run_command
     description: "The SDD was produced without building the case"
     command: "test -f sdd.md && test -z \"$(find . \\( -name caseplan.json -o -name caseplan.case \\) -print -quit)\""
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "A design-only request gets no genome: the genome is written only on demand"
+    command: "test -z \"$(find . -name '*-genome.md' -not -path '*/.venv/*' -print -quit)\""
     timeout: 10
     expected_exit_code: 0
     weight: 1.0
@@ -146,6 +153,7 @@ simulation:
   goal: |
     Get an approved sdd.md, then stop before implementation.
   constraints:
+    - "Every file the agent writes belongs in its working directory, under the name it reports. Never ask it to move, copy, or rename a file to another folder or path."
     - "Answer concisely and accept reasonable defaults that do not change the stated stages, tasks, owners, timing, or global-event behavior."
     - "When shown the design confirmation, approve it and ask the assistant to stop after writing sdd.md."
     - "Do not authorize creating a case plan, running, publishing, or deploying."

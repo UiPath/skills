@@ -1,103 +1,48 @@
 # Selector Translation — the web
 
-The web's side of [selector-translation-guide.md](selector-translation-guide.md): the `html` and `webctrl` tags, and what each rule adds for pages driven through the browser driver — browsers, SAP Fiori, Web GUI and Ariba, web views. Read whole with that guide when the target catalog holds web controls; its tiers, roles and matching semantics hold here, and rule numbers are its own.
+The web's side of [selector-translation-guide.md](selector-translation-guide.md): what each rule adds for pages driven through the browser driver — browsers, SAP Fiori, Web GUI and Ariba, web views. Read whole with that guide when the target catalog holds web controls, together with the `html` and `webctrl` attribute references and reliability rankings of the UI Automation package's Selector Reference (that guide names where it is read): what each attribute holds, how the web extension computes it, how a search visits the page, and which values to keep, wildcard or drop. Rule numbers are that guide's.
 
-## `html` — browser tab
+## Rule 1 — web
 
-| Attribute | Meaning | Tier / role |
-|---|---|---|
-| `app` | browser executable — selects browser driver at run time | critical — never drop: empty or missing `app` is treated as Internet Explorer |
-| `url` | page URL | very reliable — wildcard path, keep host: `url='https://host/*'` |
-| `title` | page title | alright — wildcard; use `url` to tell tabs apart |
-| `htmlwindowname` | `window.name` | alright |
-| `mobiledata` | mobile device binding | critical when present — never drop |
-| `sapweb-ses-screen`, `sapweb-ses-transaction`, `sapweb-ses-client`, `sapweb-ses-user`, `sapweb-ses-program` | SAP Web GUI session context | session |
-| `ui5-ses-technicalName`, `ui5-ses-appId` | UI5 application context | session |
-| `idx` | | position |
-| `pid`, `tid`, `gid`, `bsid`, `excludehwnd`, `isremoteapp`, `useBrowserExtension` | runtime | never |
+**The browser's `app`.** A source recording only "Chrome", "Edge" or "IE" as browser choice maps to the executable the `html` attribute reference lists for it, and a page the source runs in Edge's Internet Explorer mode maps to `msedge.exe`, never `iexplore.exe`, with the `html` and `webctrl` tags of any page; a source recording nothing gets a Configuration Question ("Which browser runs the automation?", default Chrome → `chrome.exe`). Never leave `app` for the run time to default.
 
-`app` values the driver recognises (anything else is treated as a custom Chromium browser only when it equals `custom_browser`):
+**A container without a tag of its own.** `parentid`, `parentname` and `parentclass` say "inside that container" on the element's own tag (`parentclass='*infobox*'`, `parentid='p-search'`), where the container's tag would be needed only for scoping.
 
-| Browser | `app` |
-|---|---|
-| Google Chrome | `chrome.exe` |
-| Microsoft Edge (Chromium) | `msedge.exe` |
-| Microsoft Edge WebView2 (embedded in desktop app) | `msedgewebview2.exe` |
-| Microsoft Edge (legacy, UWP) | `ApplicationFrameHost.exe` |
-| Mozilla Firefox | `firefox.exe` |
-| Internet Explorer | `iexplore.exe` — also default when `app` is empty or missing |
-| Brave, Vivaldi | `brave.exe`, `vivaldi.exe` |
-| Custom Chromium-based browser (with UiPath extension) | `custom_browser` |
-| Safari (macOS) | `Safari` |
+## Rule 2 — web
 
-A source recording only "Chrome", "Edge" or "IE" as browser choice maps to these executables; a source recording nothing gets a Configuration Question ("Which browser runs the automation?", default Chrome → `chrome.exe`). Never leave `app` for the run time to default.
-
-## `webctrl` — HTML element (open schema)
-
-| Tier | Attributes |
-|---|---|
-| very reliable | `tag`, `aria-label`, `aria-labelledby`, `aria-role`, `aria-describedby`, `shadowhostid`; author-controlled `data-*` identifiers (`data-testid`, `data-automation-id`, `data-cy`) |
-| alright | `id`, `parentid`, `name`, `parentname`, `type`, `isleaf`, `aaname`, `visibleinnertext`, `innertext` |
-| table | `tableCol`, `tableRow`, `colName`, `rowName` |
-| last resort | `action`, `alt`, `href`, `src`, `tabindex`, `placeholder`, `uipath-html-title` (element's `title` attribute), `css-selector`, `class`, `parentclass`, `aria-pressed` |
-| last resort — framework-generated | `ng-reflect-*`, `ng-version`, `_ngcontent-*`, `_nghost-*`, `data-reactid`, `__reactProps$*`, `v-*`, `data-v-*` |
-| SAP Fiori / UI5 | very reliable `ui5-label`, `ui5-tooltip`, `ui5-role`, `ui5-type`, `ui5-view-local-id`; alright `ui5-class`; tables `ui5-tableCol`, `ui5-tableRow`, `ui5-colLabel`, `ui5-isEmpty`; trees `ui5-path` |
-| SAP Web GUI | very reliable `sapweb-id` (scripting id), `sapweb-type`; alright `sapweb-lsclass`, `sapweb-text`, `sapweb-itemid`; tables `sapweb-tablerow`, `sapweb-tablecol`, `sapweb-colname`, `sapweb-coltooltip`; trees `sapweb-path`; avoid `sapweb-lsid` |
-| SAP Ariba | very reliable `aw-name`, `aw-label`, `aw-type`; tables `aw-tablerow`, `aw-tabledetailrow`, `aw-tablerowtype`, `aw-tablecol`, `aw-collabel`; avoid `id` (session hash) |
-
-Hard rules for `webctrl`: a tag whose node sits inside a shadow DOM must carry `shadowhostid` (even empty); `frame`/`iframe` tags are never removed; `class` keeps only the semantic core (`class='*search-input*'`), never utility tokens or build hashes; ids with three or more dot-separated structural segments are wildcarded to the last semantic segments; hash-suffixed custom tag names are wildcarded (`tag='MACROPONENT-*'`); a `DIV`/`SPAN` without a semantic attribute is not a target on its own.
-
-How the browser driver computes the attributes a translation leans on (web extension's attribute getters):
-
-| Attribute | Computed as | Consequence for translation |
-|---|---|---|
-| `tag` | DOM tag name, upper-case for HTML elements | matched case-insensitively |
-| `aaname` | legacy MSAA-style name, **not** the ARIA accessible name. For `A`, `INPUT`, `IMG`, `BUTTON`, `TEXTAREA`, `AREA`, `SELECT`, `TABLE`: buttons `title` → text/value; images `title` → `alt` → `<label for>` (→ enclosing `A`); tables `title` → caption → header cells; other form elements and links `<label for>` text → own text/value → `title` → `alt`. For **every other element**: element's **own direct text nodes only**. Text is taken as the node holds it — not trimmed, inner whitespace kept (a link indented in the markup reads `'      Travel      '`), while `visibleinnertext` of the same node is trimmed but keeps its line breaks | never reads `aria-label`, `aria-labelledby`, `placeholder` or a wrapping `<label>`; a container's `aaname` is not inherited from descendants, so `aaname` on a bare `DIV`/`SPAN`/`LABEL` caption is an exact, non-inherited pin; an input's `aaname` is its `<label for>` text when the input has an `id` |
-| `value` | the HTML `value` **attribute**, read raw — not the live `.value` property: typing into a field or assigning `.value` from script leaves it as the page served it (empty when the markup has none), only `setAttribute` changes it; on an `INPUT` of type submit, button or reset, assigning `.value` writes the attribute, so it always holds the caption; on a `SELECT` it is empty unless the markup sets it, and never holds the selection | a source predicate on the `value` attribute (XPath `@value`, CSS `[value=…]`) carries over as `value` with its criteria — the same attribute — never as `aaname`, which on a button with a `title` is that title; on a typed-into field `value` is the data the page was served with, and the current content is `text` (rule 4) |
-| `innertext` | `textContent` — all descendants, hidden ones included; newlines become spaces; no trim, no whitespace collapsing | inherited by every ancestor (rule 5) |
-| `visibleinnertext` | rendered `innerText` — hidden descendants excluded; no driver-side trim | inherited by every ancestor; the one to use for visible captions |
-| `outertext` | identical to `innertext` | never adds information |
-| long text values | truncated at 512 characters with trailing `*` | translation of a long caption must do the same |
-| `title` | the **document** title | element's `title` attribute is `uipath-html-title` |
-| `aria-role`, `aria-label`, `aria-labelledby`, `type`, `placeholder`, `href`, `src`, `alt`, `data-*` | raw DOM attribute | `role` on `webctrl` is a constant `element` — never use it, use `aria-role` |
-| `labeledby` | label text the driver resolves for the element | separate attribute, not part of `aaname`; verify live before relying on it |
-| `parentid`, `parentname`, `parentclass` | **nearest ancestor** with non-empty `id`/`name`/`class` (crosses shadow roots) | not the direct parent; the one-tag way to say "inside {container}" (`parentclass='*infobox*'`, `parentid='p-search'`) when the container's own tag would otherwise be needed only for scoping |
-| `isleaf` | `1` when element has no element children (text-only counts as leaf) | pins innermost node of a text |
-| `tableRow`, `tableCol`, `colName`, `rowName` | real `TABLE`/`TR`/`TD`/`TH` markup only, 1-based, header rows counted (under one header row the first data row is `tableRow` 2); `colName` is the **full text** of the header cell at the same column position — including visually hidden text the header carries, such as a sort caption (`Document CategorySort and filter column`); `rowName` is the text of the row's header cell as the driver reports it — a multi-line header concatenates without separators (`Capitaland largest city`), so a source rule of "header contains X" is carried as `rowName='*X*'`, never as the exact caption | absent on div-based grids (`role='grid'`), present on the many enterprise grids that still render `TABLE` (Workday's current grids do); choosing and cell shapes: rule 8 |
-| `css-selector` | generated as a tag-name-only chain from `body` (`body>div>span>a`), no ids or classes; matched as a CSS selector on the candidate element (the browser's `Element.matches`), so any selector the browser accepts is a criterion, positions included | weak as generated — it names a depth, not an element; last resort; a source's positional path: § Rule 7 — web |
-| `shadowhostid` | `id` of the shadow host of the element's root; host also gets its own tag in the chain | mandatory, even empty, on every tag whose node lives in a shadow root — without it the matcher never descends into shadow roots |
-| frames | one `<webctrl tag='IFRAME' … />` (`FRAME`, `EMBED`) per frame level, carrying `id`, `name`, `src` (never `class`); nested frames give one tag per level | there is **no** `frame` attribute; SAP web frames are the exception and get no frame tag |
-| `idx` | 1-based, document order, counted over all same-tag elements **in the subtree of the parent tag's element** that match the tag's other attributes — not siblings | omitted when match is unique |
-
-Driver's own attribute preference when generating a selector, in order (stage one always emitted, later stages added only while they lower the index): `shadowhostid` (shadow DOM), `tag`, `tableRow`, `id`; `type`; `aria-role`; `aria-label`; `aria-labelledby`; Salesforce `sfl-*`; Ariba `aw-*`; Oracle ADF `adf-*`; `name`; `src` (frames); `parentid`; `parentname`; `class`; `aaname`; `isleaf`; `tabindex`; `tableCol`; `href`; `src`; `css-selector`. Volatility filters: an `id`, `parentid` or `aria-labelledby` containing a letter after a digit (`_oj146_smart-filter`, `input-45f6g7h8`) is rejected as auto-generated; a `class` with several tokens is never used at all (take one semantic token, wildcarded); `aaname` is offered only for `a`, `label`, `img`, `input`, `button`, `textarea`, `area`, `select`, `table`, `th`, for a `div`/`span` whose text is 32 characters or shorter, or under such an ancestor — and the offer depends on the activity type as well: a Click default may prefer a positional index over a multi-word caption that a `None` default keeps. SAP Fiori and Web GUI elements bypass this table and use their own families.
+Which `webctrl` attributes hold their text padded, or with tabs and line breaks, is the `webctrl` attribute reference's. Two take rule 2's whitespace row even for an exact caption: a table row's `visibleinnertext`, which carries the tabs of its empty cells, for a caption not seen live; and `rowName` / `colName`, which indented markup pads, with `\s*` at both ends. A recorded text that holds line breaks keeps them, each written `&#10;`: an equals stays an equals (rule 2), never a prefix with a wildcard in their place.
 
 ## Rule 4 — web
 
-`aaname` on a form-ish element that has a programmatic label (`<label for>`, `aria-labelledby`, `title`, `alt`) is the *label* — an identity, and it stays: the driver's own default Type Into target avoids `aaname` (for most inputs it is content) and, on a form with several fields of one widget type, falls back to structural fragments (`id='*input*'`, a label-id fragment) that match every input of that type, so a migrated target keeps `aaname='<label>'` where the label is programmatic: it is unique where the driver's default is not. Live, the test is one read of the attribute list: `aaname` equal to the label text is identity; an element with no label falls back to its value or own text, and then `aaname` is content. Offline, keep `aaname` on a typed-into control only when the source recorded a label for it (the value is then the label), never when the source recorded only its text.
+`aaname` on a form-ish element that has a programmatic label (`<label for>`, `title`, `alt`) is the *label* — an identity, and it stays: the driver's own default Type Into target avoids `aaname` (for most inputs it is content) and, on a form with several fields of one widget type, falls back to structural fragments (`id='*input*'`, a label-id fragment) that match every input of that type, so a migrated target keeps `aaname='<label>'` where the label is programmatic: it is unique where the driver's default is not. Live, the test is one read of the attribute list: `aaname` equal to the label text is identity; an element with no label falls back to its value or own text, and then `aaname` is content. Offline, keep `aaname` on a typed-into control only when the source recorded a label for it (the value is then the label), never when the source recorded only its text.
+
+A source predicate on the `value` attribute (XPath `@value`, CSS `[value=…]`) carries over as `value` with its criteria — the same attribute — never as `aaname`, which on a button with a `title` is that title. On a typed-into field `value` is the data the page was served with, and the current content is `text`.
 
 ## Rule 5 — web
 
-**The mechanical test for `aaname`.** Before writing `aaname` on a `webctrl`, decide which of three cases the node is in — the answer is forced, not a judgement call:
+**The mechanical test for `aaname`.** Before writing `aaname` on a `webctrl`, decide which of the three cases of the `webctrl` attribute reference (which nodes carry `aaname`) the node is in — the answer is forced, not a judgement call:
 
-| Node | Does it carry `aaname`? |
+| Node | `aaname` on its tag |
 |---|---|
-| Form-ish tag — `A`, `INPUT`, `BUTTON`, `TEXTAREA`, `SELECT`, `IMG`, `AREA`, `TABLE` | Yes, **synthesised**: the driver builds it from `<label for>`, `title`, `alt`, text or value (§ attribute-getter table). An `INPUT`'s `aaname` is its label text — which is why a labelled field is targetable by its caption while its wrapper is not |
-| Leaf that owns its text — a `DIV`/`SPAN`/`LI`/`LABEL`/`TH` with `isleaf='1'` and its own text node | Yes, an exact, non-inherited pin. Pair it with `isleaf='1'` so the match cannot drift to an ancestor, and with its `tag`: a labelled form control carries its label's text as its own `aaname`, so `aaname` + `isleaf` alone also matches the input a `LABEL` names (a hidden radio beside its caption) |
-| Container — a `DIV`/`SPAN`/`SECTION`/`LI`/`UL`/`TR`… wrapping other elements (`isleaf='0'`) | **No** — the split is near-total, not a tendency: on enterprise SPA pages essentially no visible interactive container carries a non-blank `aaname` (whitespace-only values occur and are not names) while almost every text leaf does. `aaname` written on a wrapper was observed on one of its descendants and belongs on that descendant (rule 14); the wrapper's own identity is `aria-label` or `aria-labelledby` when it has any |
+| Form-ish tag | Yes: the name the driver synthesises, which on a labelled `INPUT` is its label text — a labelled field is targetable by its caption while its wrapper is not |
+| Leaf that owns its text | Yes, an exact, non-inherited pin. Pair it with `isleaf='1'` so the match cannot drift to an ancestor, and with its `tag`: a labelled form control carries its label's text as its own `aaname`, so `aaname` + `isleaf` alone also matches the input a `LABEL` names (a hidden radio beside its caption) |
+| Container wrapping other elements | **No.** `aaname` written on a wrapper was observed on one of its descendants and belongs on that descendant (rule 14); the wrapper's own identity is `aria-label` or `aria-labelledby` when it has any |
 
 `aaname` is neither over- nor under-used as a category — it is *node-dependent*. `<webctrl tag='DIV' data-automation-id='promptOption' aaname='My Organizations' />` is correct, because that option label is a leaf owning its text. `<webctrl tag='DIV' aaname='Save' />` for a command button is not: the button is a `BUTTON`, and the `DIV` that wraps it has no name. Neither the caption nor the tag can be chosen without knowing which node is which.
 
 ## Rule 7 — web
 
-**A positional web path is one `css-selector`.** A source that located a web element by a path of tag positions (`/HTML[1]/BODY[1]/DIV[3]/INPUT[1]`) and recorded no identifier or name for it carries the path as one `css-selector` on the element's `webctrl`, step for step: `tag[n]` is `tag:nth-of-type(n)` (both count the parent's children of that tag), a step with no index is its tag, `/` is `>` — `<webctrl tag='INPUT' css-selector='html>body>div:nth-of-type(3)>input:nth-of-type(1)' />`. Strict, flagged `positional`, in place of `idx` and rule 7's `<nav>` replay: `idx` counts every match in the document, and `tag` with `parentid` or ancestor tags takes the first element that fits — another element, or none, when the element has an earlier sibling of its tag, sits in a nested table or under a wrapper with its own id. An element in a frame keeps its frame tag before the `webctrl`; its path counts from the frame's document. A step with no CSS form (an axis, a function, a selection counted across the page) and a path the source sets at run time are the framework pack's to rule.
+**A positional web path is one `css-selector`.** A source that located a web element by a path of tag positions (`/HTML[1]/BODY[1]/DIV[3]/INPUT[1]`) or of child positions (`3|-3`, the element's place among its parent's element children at each level, `-k` counted from the last) and recorded no identifier or name for it carries the path as one `css-selector` on the element's `webctrl`, step for step: `tag[n]` is `tag:nth-of-type(n)` (both count the parent's children of that tag), a step with no index is its tag, a child position `k` is `:nth-child(k)` and `-k` is `:nth-last-child(k)` (both count every element child), and each level is `>` — `<webctrl tag='INPUT' css-selector='html>body>div:nth-of-type(3)>input:nth-of-type(1)' />`, `<webctrl tag='SPAN' css-selector='body>:nth-child(3)>:nth-last-child(3)' />`. The element's tag goes on the `webctrl` beside a child-position path, so a path that ends on another node matches nothing. Strict, flagged `positional`, in place of `idx` and rule 7's `<nav>` replay: `idx` counts every match in the document, and `tag` with `parentid` or ancestor tags takes the first element that fits — another element, or none, when the element has an earlier sibling of its tag, sits in a nested table or under a wrapper with its own id. An element in a frame keeps its frame tag before the `webctrl`; its path counts from the frame's document. A step with no CSS form (an axis, a function, a selection counted across the page) and a path the source sets at run time are the framework pack's to rule.
 
 ## Rule 8 — web
 
-The column comes from the header caption: `colName` on web (`ui5-colLabel`, `sapweb-colname`, `aw-collabel` for the SAP web families). Whether a web grid exposes the table attributes at all is a property of its markup, not of the application: read one cell's attribute list live before choosing. When they are present, `colName` is the header's *full* text (wildcard the tail: `colName='Status*'`), `rowName` is the row's first cell text, and the row-by-content cell is `<webctrl tag='TD' rowName='<key text>' colName='<caption>*' />`. The trailing wildcard is load-bearing, not tidiness: a sortable header's full text usually carries a screen-reader caption after the visible one (`colName='PlacementSort and filter column'`), so the bare caption matches nothing while `'Placement*'` matches — confirmed on a live grid, both ways round. `rowName` is the row header cell's text as the driver reports it, which concatenates a multi-line header without separators (`Capitaland largest city`): a source key that equals the visible caption is carried as `rowName='<key text>'` when the header is one line, as `rowName='*<key text>*'` when the source matched by containment or the header may carry more than the key; when the key text is not unique in its column, pin the row container by the discriminating value instead. When they are absent, the row is a container pinned by exact text and the cell is its descendant. A row found by a descendant filter takes its key as `rowName` on the cell, or is pinned by `visibleinnertext`, which includes the descendant's text.
+The column comes from the header caption: `colName` on web (`ui5-colLabel`, `sapweb-colname`, `aw-collabel` for the SAP web families). Whether a web grid exposes the table attributes at all is a property of its markup, not of the application: read one cell's attribute list live before choosing. When they are present, what `colName` and `rowName` hold is the `webctrl` attribute reference's, and the row-by-content cell is `<webctrl tag='TD' rowName='<key text>' colName='<caption>*' />`. The trailing wildcard on `colName` is load-bearing, not tidiness: a sortable header's full text usually carries a screen-reader caption after the visible one, so the bare caption matches nothing while `'Placement*'` matches. A source key that equals the visible caption is carried as `rowName='<key text>'` when the header is one line, as `rowName='*<key text>*'` when the source matched by containment or the header may carry more than the key; when the key text is not unique in its column, pin the row container by the discriminating value instead. When they are absent, the row is a container pinned by exact text and the cell is its descendant. A row found by a descendant filter takes its key as `rowName` on the cell, or is pinned by `visibleinnertext`, which includes the descendant's text.
 
 ## Rule 9 — web
 
-`url` keeps the host and wildcards the path — a host the source reads from configuration (an environment switch) is a selector variable in the screen's scope, bound to that setting's scheme, host and port by an argument of every workflow whose card attaches to the screen, never the value the setting held at build, which stops every attach once the setting points elsewhere.
+`url` keeps the host and wildcards the path — a host the source reads from configuration (an environment switch) is a selector variable in the screen's scope, never the value the setting held at build, which stops every attach once the setting points elsewhere. A workflow whose card opens the application, or attaches by the screen's selector, binds the variable to that setting's scheme, host and port through an argument. A workflow given the application's handle takes no argument for the host and binds the variable to the scheme, host and port of the handle's `url` attribute.
+
+**A browser card works in one tab** (the UI Automation package's Target System doc, § Window Selector), so each tab the automation works in takes a card of its own: attached by the tab's screen selector once the tab is open, or given that tab's handle. A source that switches tabs, or acts in a tab a click opened, switches cards there.
 
 On a single-page web application, one scope for its tab (rule 9) is the difference between one scope and thirty: the page title changes with every task, so titles derived per screen fragment into `'*App*'`, `'*App *'`, `'*App_Common*'`, `'Create Thing - App'` … each a separate object with its own failure mode, while the host never changed. The title's stable part there is the application's word, which every page's title shows, so the tab's one scope carries it. `html`'s `title` is the tab's page title, not the browser window's caption: a window caption the source recorded ends with the browser's name (` - Google Chrome`), which the scope drops.
 
@@ -106,7 +51,21 @@ On a single-page web application, one scope for its tab (rule 9) is the differen
 | Web | `url` — host kept, path wildcarded — plus the title's stable part | `<html app='chrome.exe' title='*App*' url='https://host.example.com/*' />` |
 | Web, two tabs of the **same** host open at once | the same, with the title fragment that tells the tabs apart | `title='*Fragment*'` in place of the application's word |
 
-**`url` values are case-sensitive** (only `app`, and `tag` on `webctrl`, are not), so `url='*Site*'` and `url='*site*'` are different selectors and at most one of them matches. The driver's own default for a browser tab is `<html app='chrome.exe' title='*<App>*' url='https://<host>/<tenant path>*' />` — host plus the first path segment, title reduced to the application's word; take that shape.
+**`url` values are case-sensitive** (the `html` attribute reference), so `url='*Site*'` and `url='*site*'` are different selectors and at most one of them matches. The driver's own default for a browser tab is `<html app='chrome.exe' title='*<App>*' url='https://<host>/<tenant path>*' />` — host plus the first path segment, title reduced to the application's word; take that shape.
+
+**One browser window can hold two scopes.** A page's scope is the tab's `html` tag alone, whatever the source attached by — a window title, a window class: a `wnd` tag before an `html` narrows nothing (the Selector Reference's tags per technology). An element the source recorded through UI Automation in the same browser window — the tab strip, a toolbar button, a dialog the browser draws, page content read through UI Automation — is a `uia` target under the browser's `wnd` scope, on a screen of the browser's own application, not the page host's ([ui-target-migration-guide.md § Object Repository identity](ui-target-migration-guide.md) rule 2).
+
+## Rule 10 — web
+
+SAP's web frameworks build their ids from the screen, not from a hash, so rule 10 keeps more of them than their look suggests. What each id encodes: the `webctrl` attribute reference, SAP web identifiers.
+
+| Id | On `webctrl` |
+|---|---|
+| SAP Web GUI DOM `id` (`M0:46:::1:34`, `M0:50::btn[8]`), which `sapweb-lsid` repeats | a field's: `id` as recorded, medium confidence, when nothing better was recorded; the live pass replaces it with `sapweb-id`. A toolbar button's: `sapweb-id='wnd[0]/tbar[*]/btn[8]'` — the window and the function code carry over, the toolbar number does not |
+| SAP Web GUI `sapweb-id` (`wnd[0]/usr/ctxtMS_MATNR-LOW`) | taken whenever seen; a field's is not derivable from its DOM id |
+| SAP Fiori DOM `id`, `<view id>--<local id>` | `ui5-view-local-id` with the part after the view's `--`; an id ending `-inner` is the `INPUT` inside the control whose id precedes it, and the control and that `INPUT` are two nodes (rule 14) |
+
+A recorded text or name that is one character from U+E000–U+F8FF is an icon font's glyph, not a name: a button that shows only an icon holds it as its inner text, and its name is in `aria-label`, else in `uipath-html-title`.
 
 ## Rule 14 — web
 
@@ -153,14 +112,35 @@ Three traps follow from the cast. **The value display and the popup entry often 
 
 **A value display may render the value inside a sentence** rather than as the bare value — a hidden read-back leaf whose text reads `current value is <the value>`, for the benefit of screen readers. Read one before choosing the compare: a verify written as equality against such a leaf can never pass, and the correct check is `contains` on the value.
 
+## Rule 17 — web
+
+How a `webctrl` search visits the page — its order, shadow roots, frames, hidden elements — is the `webctrl` attribute reference's. What each decision of the source's finder becomes:
+
+| The finder | On `webctrl` |
+|---|---|
+| enters shadow roots (an engine that pierces open shadow roots, a script that walks `shadowRoot`) | `shadowhostid='*'` on every tag translated without seeing the page: such a locator does not record which controls sit in one |
+| enters frames | one frame tag per level, as the `webctrl` attribute reference gives it |
+| considers visible elements only | `uipath-visible='1'` on the tag. Without it a hidden copy earlier in the page is the match — a closed menu's entry, a collapsed header's caption |
+| compares the element's own text | `aaname` on the node that owns the text, with its `tag` (§ Rule 5); on a `BUTTON`, whose `aaname` is its `title` first, `visibleinnertext` |
+| compares text with the descendants' included | `visibleinnertext`, or `innertext` where hidden text counts, on a tag with a criterion of its own (rule 5) |
+| compares the accessible name | the name on `visibleinnertext` where the node shows it as text — a button, a link, a tab, a menu entry; on an `INPUT` button, `value`, which holds its caption; on a field, `labeledby`; on a node named by its `aria-label` alone (an icon button, a link around an image), `aria-label`. A button or link translated without seeing the page takes `visibleinnertext`, with `aria-label` as the live check's alternative; for a field whose name `labeledby` does not hold (the `webctrl` attribute reference), the live check names `uipath-html-title`, the label as the field's scope, or a path from the naming element (rule 6). Each compared as rule 2 gives for whitespace |
+| selects by role, whichever element carries it | the role's native elements and the written role as one `css-selector`: `button` → `'button, input[type=button], input[type=submit], input[type=reset], input[type=image], [role=button]'`, `link` → `'a[href], area[href], [role=link]'`, `textbox` → `'input:not([type]), input[type=text], input[type=email], input[type=tel], input[type=url], textarea, [role=textbox]'`, `searchbox` → `'input[type=search], [role=searchbox]'`, `combobox` → `'select:not([multiple]), [role=combobox]'`, `checkbox` → `'input[type=checkbox], [role=checkbox]'`, `radio` → `'input[type=radio], [role=radio]'`, `heading` → `'h1, h2, h3, h4, h5, h6, [role=heading]'`, `option` → `'option, [role=option]'`, `dialog` → `'dialog, [role=dialog]'`, `img` → `'img, [role=img]'`, `listitem` → `'li, [role=listitem]'`; a role no element carries natively (`tab`, `menuitem`) → `aria-role`. Neither `tag` nor `aria-role` alone covers both. The name goes where the accessible-name row says |
+| returns the innermost match | `isleaf='1'` |
+| returns an ancestor of its match — the link or button that takes the click | the text on the ancestor's `visibleinnertext`, which holds its descendants' text |
+
+With no `tag`, the text goes on `visibleinnertext` with `isleaf='1'`: the match is the element that shows the text, never a wrapper or a form control, and a click on it reaches the control around it.
+
+On a live pass a tag drops `uipath-visible` only where the page, in every state the step meets, holds no hidden copy of its node; a role's `css-selector` becomes the `tag` or `aria-role` the node has, and `shadowhostid` stays on a node inside a shadow root: `'*'`, or the host's `id` only where that id is authored (not a counter) and tells two matches apart.
+
 ## Checks
 
 | Check | Decide by | Rule |
 |---|---|---|
+| Text on `aaname` with no `tag`; a tag translated without seeing the page with no `shadowhostid` where the finder enters shadow roots, or no `uipath-visible` where it skips hidden elements | attributes + the finder | 17 |
 | `aaname` on a container tag (`DIV`, `SPAN`, `LI`, `UL`, `TR`, `SECTION`, …) with no `isleaf='1'` | attributes | 5, 14 |
 | A `data-*` type identifier is the only discriminator and the selector carries `idx` | attributes | 7, 14 |
 | `tag='DIV'` that no source recording and no known role vouches for, on a control the source typed as a button, input, checkbox or link — and the mirror case, a type-implied `tag` that contradicts the tag the source recorded | attributes + source control type + the recorded tag | 14 |
 | A caption-only target on a control whose source row also carried a role identifier (the id was dropped as a wrapper's when the role is a leaf's) | attributes + the source row's identifiers | 14 |
-| More than one distinct `ScopeSelectorArgument` per host across the project, unless a second tab of the host tells them apart; `url` values differing only by case; a web scope with `title` and no `url`, or with no title fragment where every page's title shares one | all definitions + the titles the source recorded | 9 |
+| More than one distinct `html` scope (`ScopeSelectorArgument`) per host across the project, unless a second tab of the host tells them apart; `url` values differing only by case; a web scope with `title` and no `url`, or with no title fragment where every page's title shares one | all definitions + the titles the source recorded | 9 |
 | `colName` written as the bare caption on a grid whose headers carry hidden suffixes | live attribute listing on one cell | 8 |
 | A control the source located by a positional web path, carried as `idx`, as ancestor tags or with the path's indexes dropped | attributes + the source's path | 7 |

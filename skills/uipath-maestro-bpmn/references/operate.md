@@ -41,9 +41,9 @@ Two Studio Web uploads are the exceptions, as [Studio Web upload](#studio-web-up
    `refresh` needs the project's `project.uiproj` (`bpmn init` wrote it) and
    rewrites the four derived files — `bindings_v2.json`, `entry-points.json`,
    `operate.json`, `package-descriptor.json`; `Data.WrittenFiles` names the ones
-   that were stale, which is the drift report. Never hand-edit those files and
-   never use the deprecated `update-metadata`: it does not materialize `Intsvc.*`
-   connection bindings, so a package it wrote validates and faults at run time.
+   that were stale, which is the drift report. Never hand-edit those files;
+   `init` creates them and `refresh` rewrites them, including the `Intsvc.*`
+   connection bindings in `bindings_v2.json`.
 
    When the process calls other Orchestrator processes, queues, agents or
    connections, `bindings_v2.json` must be the versioned object
@@ -210,19 +210,28 @@ casing varies by CLI version.
 The debug output lists each element's **status**, never a variable's **value**.
 A `Completed` run with every element green proves the process ran, not that any
 output holds the expected value. Read the values in the same session, right
-after the run — a debug instance is ephemeral:
+after the run — a debug instance is ephemeral. A process output is proven by the
+end event's `Outputs` in that response, not by `Globals`: a value set in
+`Globals` that the end event does not map reaches the caller as `null`.
 
 ```bash
-uip maestro bpmn debug-instance variables-all <INSTANCE_ID> --output json
-uip maestro bpmn debug-instance variables <INSTANCE_ID> --output json
-uip maestro bpmn debug-instance incidents <INSTANCE_ID> --output json
+uip maestro bpmn debug-instances variables-all <INSTANCE_ID> --output json
+uip maestro bpmn debug-instances variables <INSTANCE_ID> --output json
+uip maestro bpmn debug-instances incidents <INSTANCE_ID> --output json
 ```
+
+`debug-instances` needs `uip` 1.206 or later; on older versions the group is
+`debug-instance`.
 <!--skill-flavor:debug-run:end-->
 
 <!--skill-flavor:offline-checks:start-->
 Never use `debug` as validation. `check`, `validate` and the local engine
 (`flow-debug`, which runs the compiled `.bpmn` on this machine with every
 service mocked) are the offline checks; `debug` executes against real services.
+`flow-debug` does not model three runtime facts, so only a Maestro debug run proves them: loop
+iterator reads (it shows `loopCounter` 0-based and binds `itemVar` to the bare item), end-event
+output mapping (it reports a mapped output as undefined), and plain `=` expressions (it runs them
+as JavaScript).
 <!--skill-flavor:offline-checks:end-->
 
 ## Run a deployed process

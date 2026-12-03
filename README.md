@@ -35,7 +35,7 @@ npx skills use UiPath/skills@uipath-rpa | claude # run one skill; nothing is wri
 npx skills add UiPath/skills --skill uipath-rpa  # install just that one skill
 ```
 
-> **For ongoing use, prefer `uip skills install` above.** It detects every coding agent on your machine and keeps skills updated as they change; `npx skills add` installs a point-in-time copy that you must update yourself with `npx skills update`.
+> **For ongoing use, prefer `uip skills install` above.** It detects every coding agent on your machine and keeps skills updated as they change; `npx skills add` installs a point-in-time copy that you must update yourself with `npx skills update`. Only `uip skills install` and `uip skills update` (both without `--repo`) and `uip update` follow a `versions.skills` pin (`uip config freeze`), so run them from inside the repo that holds the pin. Skills from `npx skills add` come from `main`, and `uip update` does not put them on the pin: remove them with `npx skills remove <SKILL>`, then run `uip skills install`. `npx skills use` writes nothing, so there is nothing to remove, but it runs `main`'s copy of the skill, not the pinned one.
 
 ## Skill Catalog
 
@@ -60,8 +60,8 @@ The repository ships skills covering authoring, platform operations, and diagnos
 
 | Skill | Description |
 |-------|-------------|
-| **uipath-planner** | Solution planner, designer and genome writer, driven by verbs — `design` an SDD from a Process Definition Document, `decompose` a multi-project request into a multi-skill task list, `author`, `extract`, `edit` or `check` an automation genome (`*-genome.md`) — the spec `uipath-genome` builds — and keep it current when its SDD changes. Guide for people: [working with UiPath genomes](docs/guides/working-with-uipath-genome.md). |
-| **uipath-genome** | Builds an automation from its genome (`*-genome.md`) through the owning skills — including refactors of a UiPath project and migrations from another framework. Supervising a live build: [live healing pass](docs/guides/live-healing-pass.md). |
+| **uipath-planner** | Solution planner, designer and genome writer, driven by verbs — `design` an SDD from a Process Definition Document, `decompose` a multi-project request into a multi-skill task list, `author`, `extract`, `edit` or `check` an automation genome (`*-genome.md`) — the spec `uipath-genome` builds — and, on request, the SDD written from it, which opens on what to settle before the build; `interview` asks what is open, and the genome is kept current when its SDD changes. Guide for people: [working with UiPath genomes](docs/guides/genome/working-with-uipath-genome.md). |
+| **uipath-genome** | Builds an automation from its genome (`*-genome.md`) through the owning skills — including refactors of a UiPath project and migrations from another framework — and, with `prepare`, writes the architecture decisions and every question the build would ask into the genome's readiness file ahead of the build. Supervising a live build: [live healing pass](docs/guides/genome/live-healing-pass.md). |
 | **uipath-solution** | Solution lifecycle (`.uipx`) — `uip solution init/pack/publish/deploy/activate`. |
 | **uipath-review** | Read-only auditor — structural, quality, and best-practice review across RPA, agents, flows, BPMN, coded apps, and solutions. |
 
@@ -87,6 +87,7 @@ Every skill's maturity is tracked in [`assets/skill-status.json`](assets/skill-s
 <!-- BEGIN GENERATED SKILL STATUS -->
 | Skill | Status |
 |-------|--------|
+| `uipath-a2a-agents` | In-development |
 | `uipath-activity-migrator` | In-development |
 | `uipath-admin` | Stable |
 | `uipath-agents` | Stable |
@@ -97,6 +98,7 @@ Every skill's maturity is tracked in [`assets/skill-status.json`](assets/skill-s
 | `uipath-coded-apps` | Stable |
 | `uipath-connector-builder` | In-development |
 | `uipath-doc-strategy-select` | Preview |
+| `uipath-extension` | Preview |
 | `uipath-feedback` | Stable |
 | `uipath-functions` | Preview |
 | `uipath-genome` | Preview |
@@ -104,10 +106,11 @@ Every skill's maturity is tracked in [`assets/skill-status.json`](assets/skill-s
 | `uipath-human-in-the-loop` | Stable |
 | `uipath-insights` | Preview |
 | `uipath-ixp` | Stable |
-| `uipath-maestro-bpmn` | In-development |
+| `uipath-maestro-bpmn` | Stable |
 | `uipath-maestro-case` | Stable |
 | `uipath-maestro-flow` | Stable |
 | `uipath-mcp-servers` | Preview |
+| `uipath-ontology` | Preview |
 | `uipath-planner` | Stable |
 | `uipath-platform` | Stable |
 | `uipath-process-mining` | Preview |
@@ -117,7 +120,7 @@ Every skill's maturity is tracked in [`assets/skill-status.json`](assets/skill-s
 | `uipath-solution` | Stable |
 | `uipath-tasks` | Stable |
 | `uipath-test` | Preview |
-| `uipath-troubleshoot` | Preview |
+| `uipath-troubleshoot` | Stable |
 | `uipath-vertical-solutions` | Preview |
 
 **Status legend:**
@@ -153,7 +156,7 @@ Every skill's maturity is tracked in [`assets/skill-status.json`](assets/skill-s
 
 This repository works as a **Claude Code plugin**. Install skills via `uip skills install` (the recommended method above) — this keeps skills updated automatically.
 
-> **Avoid manual plugin installation** (e.g., `claude plugin marketplace add` / `claude plugin install`). Manually installed plugins must be updated manually, and you may miss skill updates and fixes.
+> **Avoid manual plugin installation** (e.g., `claude plugin marketplace add` / `claude plugin install`). Manually installed plugins must be updated manually, and you may miss skill updates and fixes. A plugin added from GitHub follows `main`, not your `versions.skills` pin.
 
 If you've already installed manually, uninstall and re-install via `uip skills install` to switch to automatic updates.
 
@@ -169,7 +172,7 @@ The command prints the recommended JSON and offers to merge it into your setting
 
 ### OpenAI Codex CLI
 
-`uip skills install --agent codex` is the recommended install. Alternatively, this repository is configured as a Codex CLI skill provider. The `AGENTS.md` file (symlinked to `CLAUDE.md`) provides project instructions, and skills are discovered via `.agents/skills/` (symlinked to `skills/`).
+`uip skills install --agent codex` is the recommended install, and the only one that follows a `versions.skills` pin. Alternatively, this repository is configured as a Codex CLI skill provider. The `AGENTS.md` file (symlinked to `CLAUDE.md`) provides project instructions, and skills are discovered via `.agents/skills/` (symlinked to `skills/`).
 
 This repository also includes Codex plugin metadata under `.codex-plugin/`. The Codex plugin manifest exposes the same `skills/` directory and shared session hooks.
 
