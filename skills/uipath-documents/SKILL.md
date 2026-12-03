@@ -1,6 +1,6 @@
 ---
 name: uipath-documents
-description: "UiPath document capabilities via `uip documents` — upload a PDF or image to a folder, check which capabilities a tenant can call (`discovery capabilities list`) and run them. Digitize: OCR to markdown, then the whole document or one page as text, markdown or DOM with word boxes (`digitize start`, `digitize get`, `digitize pages get`); pick OCR and layout engines (`discovery digitization-engines get`); wait on runs (`runs get --wait`). For training, labelling, publishing or deploying an IXP extraction model→uipath-ixp. For document nodes in a .flow→uipath-maestro-flow. For Document Understanding activities in XAML→uipath-rpa."
+description: "UiPath document capabilities via `uip documents`. Discovery: list the capabilities a tenant can call (`discovery capabilities list`) and the OCR and layout engines (`discovery digitization-engines get`). Operations: upload a PDF or image to a folder (`uploads create`), digitize it with OCR (`digitize start`), read the whole document or one page as text, markdown or DOM with word boxes (`digitize get`, `digitize pages get`), wait on a run (`runs get --wait`). For training, labelling, publishing or deploying an IXP extraction model→uipath-ixp. For document nodes in a .flow→uipath-maestro-flow. For Document Understanding activities in XAML→uipath-rpa."
 ---
 
 # UiPath Documents
@@ -10,7 +10,7 @@ Run UiPath document capabilities with `uip documents`: upload a file to a folder
 ## When to Use This Skill
 
 - User has a document (PDF, scan, image) and wants its text, markdown, or words with their boxes
-- User wants OCR with a specific engine (non-Latin scripts), a PDF's text layer re-OCR'd, or layout parsing (HTML tables, forms, figures)
+- User wants OCR with a specific engine (non-Latin scripts), a PDF's text layer re-OCR'd, or layout parsing (merged table cells, forms, figures)
 - User asks which document capabilities or digitization engines a tenant has
 - User holds a `RunId` or `DocumentId` from an earlier call and wants its result or pages
 

@@ -1,10 +1,15 @@
 # Digitize Guide
 
-Digitize turns a document, scans included, into markdown, and reads the whole document or one page as text, markdown or DOM (the words with their boxes). Uploads, `runs get`, shared options and exit codes: [CLI Reference](cli-reference.md). The run envelope and errors: [Results Guide](results-guide.md).
+Digitize reads a document (a PDF, a scan or an image) and produces its content in three formats: text, markdown and DOM (the words with their boxes). Each format can be read for the whole document or for one page.
+
+This guide covers the digitize commands, the engines and the digitize result. What every capability shares is in two other files:
+
+- [CLI Reference](cli-reference.md): `uploads create`, `runs get`, shared options and exit codes
+- [Results Guide](results-guide.md): the run envelope and errors
 
 ## Rules
 
-1. **Read engine names from `discovery digitization-engines get`; never guess one.** The defaults (OCR `auto`, `--apply-on-pdf auto`, no layout engine) suit most documents. Change them only when the user asks or the text comes back wrong. A layout engine runs on OCR output, so `--layout-engine` cannot be combined with `--apply-on-pdf never`.
+1. **Read engine names from `discovery digitization-engines get`; never guess one.** The defaults (OCR `auto`, `--apply-on-pdf auto`, no layout engine) suit most documents. Change them only when the user asks or the text comes back wrong.
 2. **Read large documents page by page.** `Data.Result.Markdown` holds every page and grows with the page count. Read the count first (`--output-filter "Result.PageCount"`), then one page at a time with `digitize pages get`, or write the document (`digitize get`) or a page to disk with `--output-file`.
 3. **When the text looks wrong, offer another engine or `--apply-on-pdf always`.** Report the text as it was digitized (SKILL.md Critical Rule 8).
 
@@ -14,7 +19,7 @@ Digitize turns a document, scans included, into markdown, and reads the whole do
 |---|---|
 | "It's in Japanese / Arabic / Chinese" / "Use another OCR engine" | `uip documents discovery digitization-engines get --kind ocr --output json`, pick the engine whose `Description` covers the script, then digitize with `--ocr-engine <ENGINE>`. The default `auto` already picks an engine per page by its alphabet. |
 | "The PDF's text is garbled" / "OCR the PDF instead of its text layer" | Digitize with `--apply-on-pdf always`. `never` reads the text layer only, so a scanned page yields no text. |
-| "Keep the tables" / "I need the form structure" | Digitize with `--layout-engine uipath`: tables come as HTML `<table>` with row and column spans, plus forms and tagged figures. Without it, tables come as lines of text. |
+| "The table's rows or columns are wrong" / "Keep the merged cells" / "I need the form structure" | Digitize with `--layout-engine uipath`. Tables are HTML `<table>` in the markdown either way; the layout engine adds `rowspan` and `colspan` on merged cells, splits rows and columns more accurately and renders forms as tables. |
 | "Only pages 2 to 4" | Add `--page-range 2-4` (syntax `1-3,5,8-`; the order given is the order digitized). |
 | "Plain text of the whole document" / "The DOM of every page" / "Save it to a file" | `uip documents digitize get "<RUN_ID>" --format <text\|markdown\|dom> --folder-path "<FOLDER_PATH>" [--output-file "<OUTPUT_PATH>"] --output json`. `markdown` is the run's `Result.Markdown`. |
 | "Give me page 3" / "Where is this word on the page?" | `uip documents digitize pages get 3 --run-id "<RUN_ID>" --format <text\|markdown\|dom> --folder-path "<FOLDER_PATH>" --output json`. `dom` holds the words with their boxes. |
@@ -48,7 +53,7 @@ Starts one run and prints the run envelope ([Results Guide § Run envelope](resu
 |---|---|---|
 | `--ocr-engine <engine>` | `auto` | An `Engine` from `discovery digitization-engines get --kind ocr`. `auto` picks per page by the page's alphabet and is reported as `auto` in `Data.Engine.Ocr.Engine`. |
 | `--apply-on-pdf <mode>` | `auto` | Whether PDF pages go through OCR. `auto` reads the text layer where a page has one and OCRs the rest; `always` OCRs every page (for a PDF whose text layer is wrong); `never` reads the text layer only, so a scanned page yields no text. Images are always OCR'd. The option takes lowercase values; the run reports `Auto`, `Always` or `Never` in `Data.Engine.Ocr.ApplyOnPdf`. |
-| `--layout-engine <engine>` | none | Only `uipath`: tables as HTML `<table>` with row and column spans, forms, tagged figures and page furniture, in layout reading order. Without it, markdown is still produced and tables come as lines of text. Runs on OCR output, so not with `--apply-on-pdf never` (`settings-invalid`). |
+| `--layout-engine <engine>` | none | Only `uipath`. Tables get `rowspan` and `colspan` on merged cells and more accurate rows and columns; forms come as tables; the text follows the layout's reading order. Figures are tagged in the DOM only. Without it, tables are still HTML `<table>`, with no spans. |
 
 **Run options:**
 
@@ -100,7 +105,7 @@ On a digitize run, the run envelope ([Results Guide § Run envelope](results-gui
 }
 ```
 
-- `Markdown`: every requested page, in the order digitized. Each page opens with `<!-- page: N -->`; split on `<!--\s*page:\s*(\d+)\s*-->` to get one page. Tables are HTML `<table>` with the `uipath` layout engine, lines of text without it.
+- `Markdown`: every requested page, in the order digitized. Each page opens with `<!-- page: N -->`; split on `<!--\s*page:\s*(\d+)\s*-->` to get one page. Tables are HTML `<table>`; with the `uipath` layout engine, merged cells carry `rowspan` and `colspan`.
 - `Pages[].Number` is the page's number in this digitization, from 1 in the order digitized. A `--page-range` digitization is a document of its own: `--page-range 5-6` gives pages 1 and 2, and the file's page numbers are not reported. Map them back from the range you passed.
 - `Pages[].Width` and `Height` are the page's size in pixels.
 - `Pages[].Text`, `Markdown` and `Dom` are API URLs. Read them with `digitize pages get`, never with curl.
@@ -124,4 +129,4 @@ Use `text` or `markdown` to read, `dom` to locate a word on a page. With `--outp
 |---|---|---|
 | `digitize pages get` shows the wrong page after `--page-range 5-6` | Page numbers count within the digitization, from 1 in the order digitized | Page `1` is the file's page 5; map back from the range you passed. |
 | `digitize get` or `digitize pages get` answers `run-not-final` | The run is still going | Add `--wait` to `digitize get`, or run `runs get --wait` first (SKILL.md Critical Rule 5). |
-| `settings-invalid` on `digitize start` | An unknown engine, or `--layout-engine` with `--apply-on-pdf never` | Use the `Allowed` values in the error; re-read `discovery digitization-engines get` (Rule 1). |
+| `settings-invalid` on `digitize start` | An unknown engine | Use the `Allowed` values in the error; re-read `discovery digitization-engines get` (Rule 1). |
