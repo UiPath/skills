@@ -191,8 +191,8 @@ Infer the right option from the signals below and state your choice — do not p
 |---|---|
 | Guided decision experience (the request asks to capture a decision, or a reviewer corrects a proposal) | Read [Guided decision experience](references/decision-capture-guide.md) to add the decision fields and guided layout, then wire it as a New Coded Action App |
 | QuickForm | The `uipath-maestro-flow` skill authors it per the Flow surface stop; the [compiled QuickForm node](references/hitl-node-quickform.md) is read-only |
-| New Coded Action App | Read [How to scaffold a new Coded Action App](references/hitl-node-coded-action-app.md) for Step 4c details, then continue with Step 4 |
-| Existing Deployed App — the request must already name the app | Read [How to wire an existing deployed Action App](references/hitl-node-apptask.md) for Step 4b details, then continue with Step 4 |
+| New Coded Action App | Read [How to scaffold a new Coded Action App](references/hitl-node-coded-action-app.md) for the app setup, then continue with Step 4 |
+| Existing Deployed App — the request must already name the app | Read [How to wire an existing deployed Action App](references/hitl-node-apptask.md) for the app lookup, then continue with Step 4 |
 
 **Fallback rules — never block on these, fall back and state what you did:**
 
@@ -256,7 +256,7 @@ Every field in `inputs.schema.fields` must have a non-empty `label`. `flow valid
 
 ---
 
-## Step 5 — Write the Node Directly
+## Step 5 — Wire the Task
 
 ### Surface: Flow — QuickForm (inline schema only)
 
@@ -264,7 +264,7 @@ Never write it into the `.flow`, even when the project has no `.flow.ts`. The `u
 
 ### Surface: Flow — Coded Action App (new inline)
 
-Step 4c must be completed first — app name confirmed, solution directory located, SDK tarball identified, schema designed and confirmed.
+Complete the app setup first: app name confirmed, solution directory located, SDK tarball identified, schema designed and confirmed.
 
 Scaffold the project directory and all source files, add the project to the solution, and write the solution resource files. Never write the HITL node into the `.flow`: the `uipath-maestro-flow` skill authors it per the Flow surface stop above.
 
@@ -272,7 +272,7 @@ Full project template, UUID generation, solution CLI commands, resource file tem
 
 ### Surface: Flow — AppTask (deployed action app only)
 
-Step 4b must be completed first — app resolved, configuration retrieved. Then:
+Complete the app lookup first: app resolved, configuration retrieved. Then:
 
 Resolve the solution context (`.uipx` file), write solution resource files, register the app reference, and merge `debug_overwrites.json`. Never write the node into the `.flow`: the `uipath-maestro-flow` skill authors it per the Flow surface stop above.
 
