@@ -209,7 +209,7 @@ python3 scripts/check-skill-status.py --write-readme
 python3 scripts/check-skill-status.py
 ```
 
-CI (`validate-skill-status.yml`) fails if a skill is missing from the manifest, has an invalid status, leaves a stale `[PREVIEW]` / `> **Preview**` marker in SKILL.md, or if the README table is out of date.
+CI (`fast-checks.yml`) fails if a skill is missing from the manifest, has an invalid status, leaves a stale `[PREVIEW]` / `> **Preview**` marker in SKILL.md, or if the README table is out of date.
 
 ### 5. Register the skills.sh Grouping
 
@@ -228,7 +228,7 @@ Pick the section that matches the skill's purpose — the same four the README c
 python3 scripts/check-skills-sh.py
 ```
 
-CI (`validate-skills-sh.yml`) fails if a skill is in no grouping, is listed in two, or is grouped but no longer exists on disk. `--fix` removes entries for deleted skills but will not place new ones — that is an editorial call.
+CI (`fast-checks.yml`) fails if a skill is in no grouping, is listed in two, or is grouped but no longer exists on disk. `--fix` removes entries for deleted skills but will not place new ones — that is an editorial call.
 
 #### Renaming or removing a skill
 

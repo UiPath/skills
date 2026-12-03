@@ -1,0 +1,92 @@
+name: Fast Checks
+
+on:
+  # No `paths:` filter: this is a required status check, and each step must see
+  # every PR. See docs/REQUIRED-CHECKS.md Rule 1.
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: fast-checks-${{ github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event.action == 'synchronize' }}
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: uipath-ubuntu-latest
+    name: Fast checks
+    timeout-minutes: 10
+    env:
+      IS_PR: ${{ github.event_name == 'pull_request' }}
+      BASE_REF: ${{ github.base_ref || 'main' }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
+        with:
+          python-version: '3.13'
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
+        with:
+          node-version: "22.x"
+
+      - name: Install PyYAML
+        run: pip install --quiet pyyaml
+
+      - name: No task pins sandbox.driver tempdir
+        if: ${{ !cancelled() }}
+        run: python3 scripts/check-task-driver.py tests/tasks tests/experiments
+
+      - name: No new task TASK_DIR/SKILLS_REPO_PATH references
+        if: ${{ !cancelled() }}
+        run: |
+          if [ "$IS_PR" = "true" ]; then
+            python3 scripts/check-task-host-paths.py --base-ref HEAD^1
+          else
+            python3 scripts/check-task-host-paths.py --full
+          fi
+
+      # Same command as the `guard` job in publish.yml, so drift fails here instead of blocking every publish.
+      - name: Validate version sync
+        if: ${{ !cancelled() }}
+        run: node scripts/sync-version.mjs --check
+
+      - name: Validate skills.sh.json against skills/
+        if: ${{ !cancelled() }}
+        run: |
+          if [ "$IS_PR" = "true" ]; then
+            python3 scripts/check-skills-sh.py --baseline-ref HEAD^1
+          else
+            python3 scripts/check-skills-sh.py
+          fi
+
+      - name: Validate skill status manifest & README
+        if: ${{ !cancelled() }}
+        run: |
+          python3 scripts/check-skill-status.py
+          python3 scripts/check-skill-status.py --check-readme
+
+      - name: Validate skill descriptions
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          CHANGED=$(git diff "origin/$BASE_REF"...HEAD --name-only --diff-filter=ACM)
+          FILES=$(printf '%s\n' "$CHANGED" | grep 'skills/.*/SKILL\.md$' || true)
+          if [ -z "$FILES" ]; then
+            echo "No SKILL.md added or modified — nothing to validate."
+            exit 0
+          fi
+          bash hooks/validate-skill-descriptions.sh $FILES
+
+      - name: Scan shipped content for customer-blocked data
+        if: ${{ !cancelled() }}
+        run: |
+          if [ "$IS_PR" = "true" ]; then
+            python3 scripts/check-sensitive-content.py --baseline-ref HEAD^1
+          else
+            python3 scripts/check-sensitive-content.py
+          fi

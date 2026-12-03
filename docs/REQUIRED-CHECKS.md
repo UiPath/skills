@@ -26,10 +26,9 @@ Every workflow producing a required check therefore carries a comment on its `on
 
 ## Rule 2 — no two jobs share a check name
 
-A context matching two jobs is ambiguous about which run satisfied it. Two collisions were resolved in this repo; keep them distinct:
+A context matching two jobs is ambiguous about which run satisfied it. One collision was resolved in this repo; keep it distinct:
 
 - `Detect changed skills` (`smoke-skills.yml`) vs `Detect changed skills (CLI verb gate)` (`verb-gate.yml`)
-- `Validate version sync` (`validate-version-sync.yml`, `pull_request`) vs `Validate version sync (publish guard)` (`publish.yml`, `push`)
 
 ## Rule 3 — a required job must not be skippable by its own `needs:` failing
 
@@ -87,9 +86,9 @@ re-audited every time GitHub adds an activity type. The allow-list needs no
 maintenance and costs at most one extra run per draft flip or reopen — cheap,
 since the gated jobs skip on drafts.
 
-All six required workflows carrying `cancel-in-progress` use this expression:
+All five required workflows carrying `cancel-in-progress` use this expression:
 `activation-gate.yml`, `verb-gate.yml`, `smoke-skills.yml`,
-`smoke-rpa-skills.yml`, `task-driver-gate.yml`, `validate-version-sync.yml`.
+`smoke-rpa-skills.yml`, `fast-checks.yml`.
 `test_concurrency_only_cancels_on_a_new_head_sha` enforces it, so a revert to
 `cancel-in-progress: true` fails the contract guard rather than surfacing as an
 intermittent red months later.
@@ -145,14 +144,9 @@ This table is machine-read. `scripts/parse-required-checks.py` is its only parse
 | `Detect changed skills` | `smoke-skills.yml` (guards the skip path above — Rule 3) |
 | `Run RPA skill smoke tests (Windows)` | `smoke-rpa-skills.yml` |
 | `Detect changed RPA skills` | `smoke-rpa-skills.yml` (guards the skip path above — Rule 3) |
-| `No task pins sandbox.driver tempdir` | `task-driver-gate.yml` |
+| `Fast checks` | `fast-checks.yml` |
 | `path-to-ga approval` | `path-to-ga-approval.yml` |
-| `Validate version sync` | `validate-version-sync.yml` |
-| `Validate skill descriptions` | `validate-skills.yml` |
-| `Validate skill status manifest & README` | `validate-skill-status.yml` |
-| `Validate skills.sh.json against skills/` | `validate-skills-sh.yml` |
 | `Build and inspect every skill package` | `validate-skill-flavors.yml` |
-| `Scan shipped content for customer-blocked data` | `validate-sensitive-content.yml` |
 | `Checker and repo script tests` | `test-helpers.yml` |
 | `Skill activation gate` | `activation-gate.yml` (aggregator) |
 | `CLI verb gate` | `verb-gate.yml` (aggregator) |

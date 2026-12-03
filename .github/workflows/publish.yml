@@ -62,11 +62,6 @@ permissions:
 
 jobs:
   guard:
-    # Deliberately NOT `Validate version sync` — that is the name of the
-    # required PR check produced by validate-version-sync.yml. This job runs on
-    # `push` and can land a same-named check on the merge commit, which makes
-    # the required context ambiguous about which run satisfied it. Same
-    # assertion, distinct check name.
     name: Validate version sync (publish guard)
     runs-on: uipath-ubuntu-latest
     steps:
