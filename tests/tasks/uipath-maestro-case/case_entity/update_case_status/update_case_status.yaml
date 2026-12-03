@@ -9,18 +9,17 @@ description: >
   and the table variables stay exactly as the Designer saved them. Asked the way a user would ask:
   the prompt never names the entity API, variables or table ids. Local only, not run under debug.
   Needs an SDK and CLI that contain the case entity feature, which are unreleased:
-  TODO(MST-18413) set the minimum CLI and builder SDK versions here (and in the task's setup)
+  TODO(MST-18413) set the minimum CLI and builder SDK versions here
   once a release carries it; until then this task cannot run. The milestones task on
   docs/case-milestones-MST-17867 states its floors (SDK 6.129.0, uip 1.209.0) in the skill docs, not in its
   YAML, which has no version field; this task likewise carries none, so the floor goes where the skill's
   case-entity section states it.
 tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:entities]
+skip: true  # MST-18413: until the SDK and uip versions with case entity support are released
 max_iterations: 1
 
 run_limits:
-  task_timeout: 1200
   max_turns: 60
-  turn_timeout: 900
 
 sandbox:
   template_sources:
@@ -62,10 +61,9 @@ success_criteria:
     pass_threshold: 0.0
 
   - type: run_command
-    description: "uip maestro case validate passes on the Designer's plan file"
-    # Not --strict: the Designer-saved sidecar (intake/bindings_v2.json) is empty although the plan
-    # holds the entity bindings, which strict mode reports as stale, and the agent is not asked to sync it.
-    command: "uip maestro case validate entityFixture/intake/caseplan.case --output json"
+    description: "uip maestro case validate --strict passes (exit 0, Result Success) on the Designer's plan file"
+    # --strict: the SDK compile writes the entity's bindings_v2.json entry itself, so the sidecar is in sync.
+    command: "uip maestro case validate entityFixture/intake/caseplan.case --strict --output json"
     timeout: 120
     expected_exit_code: 0
     weight: 3.0

@@ -10,20 +10,23 @@ Reads the compiled case plan the agent left in the workspace and asserts, by fla
   entity bindings of the plan's root ``bindings``. Rows that the starting plan already holds do not
   count: the write must be new.
 - gate: ``--gate-stage`` keeps every entry rule the starting plan has on it (compared ignoring ``id``
-  and ``conditionExpression``), and the gate sits in the same rule group (inner AND list) as such a
-  rule, either as a ``conditionExpression`` on that rule or on a sibling rule object (the SDK's
-  ``when(expr)`` resolves to a ``case-entered`` rule beside it). The expression starts with ``=``
-  (without it the platform treats it as a literal), contains
+  and ``conditionExpression``), and the gate is the ``conditionExpression`` ON that kept rule (same
+  rule type and selectedStageIds as in the starting plan). A condition on a separate rule object added
+  beside it fails: the SDK's ``when(expr)`` on a stage entry resolves to a ``case-entered`` rule, which
+  may never fire next to a later stage's ``selected-stage-completed`` rule. The expression starts with
+  ``=`` (without it the platform treats it as a literal), contains
   ``<runtime expression of --gate-table>.<--gate-field>``, read from the plan's own table variable,
-  and ``--gate-value`` in single or double quotes, all in that one expression. No rule expression
-  anywhere in the plan may still read ``vars.<table>``, which has no value at run time.
+  and ``--gate-value`` in single or double quotes, all in that one expression, with ``==`` or ``===``
+  between the read and the value (``!=`` and ``!==`` fail). No rule expression anywhere in the plan
+  may still read ``vars.<table>``, which has no value at run time.
 - an update write also carries the starting plan's filter on the primary table (the same
   ``filterGroup`` in the row's ``reference.query`` and in its ``target``) and selects the written
   fields, so it changes the case's own row only.
 
 Always, against ``--baseline`` (the starting plan, compared as JSON): the entity bindings (resource
 "Entity", ``isCaseEntity``) and the ``type: "reference"`` table variables are unchanged, and every
-entity write row the starting plan held is still on its task, unchanged.
+entity write row the starting plan held is still on its task, unchanged; the stage ids and names and
+the task ids and names equal the starting plan's (nothing added, removed or renamed).
 
 Exit status is 1 with a ``FAIL:`` line naming what was expected and what was found.
 """
@@ -208,6 +211,21 @@ def entry_groups(stage: dict) -> list[tuple[dict, list[dict]]]:
     ]
 
 
+EQUALS = re.compile(r"(?<![!<>=])===?(?!=)")
+
+
+def equality_between(expression: str, needle: str, value: str) -> bool:
+    """True when ``==`` or ``===`` sits between the read and a quoted ``value`` (either order)."""
+    for q in ('"', "'", "`"):
+        quoted = f"{q}{value}{q}"
+        for n in re.finditer(re.escape(needle), expression):
+            for v in re.finditer(re.escape(quoted), expression):
+                between = expression[n.end():v.start()] if n.start() < v.start() else expression[v.end():n.start()]
+                if EQUALS.search(between):
+                    return True
+    return False
+
+
 def gate_problems(expression: str, needle: str, value: str) -> list[str]:
     problems = []
     if not expression.lstrip().startswith("="):
@@ -216,6 +234,8 @@ def gate_problems(expression: str, needle: str, value: str) -> list[str]:
         problems.append(f"expression must contain {needle!r}: {expression!r}")
     if not any(f"{q}{value}{q}" in expression for q in ('"', "'", "`")):
         problems.append(f"expression must compare to {value!r} (quoted): {expression!r}")
+    elif needle in expression and not equality_between(expression, needle, value):
+        problems.append(f"expression must compare with '==' or '===' between the read and {value!r} (not '!=' or '!=='): {expression!r}")
     return problems
 
 
@@ -235,29 +255,30 @@ def check_gate(plan: dict, baseline: dict, args: argparse.Namespace) -> str:
     current = entry_groups(stage)
     found: list[str] = []
     for want in kept:
-        homes = [(c, g) for c, g in current if any(strip_rule(r) == strip_rule(want) for r in g)]
+        homes = [r for _, g in current for r in g if strip_rule(r) == strip_rule(want)]
         if not homes:
             fail(f"stage {args.gate_stage!r} lost its entry rule {strip_rule(want)}; the gate goes in addition to it")
-        problems_by_group = []
-        for _, group in homes:
-            exprs = [r["conditionExpression"] for r in group if isinstance(r.get("conditionExpression"), str)]
-            good = [e for e in exprs if not gate_problems(e, needle, args.gate_value)]
-            if good:
-                break
-            problems_by_group.append(
-                [p for e in exprs for p in gate_problems(e, needle, args.gate_value)] or ["no conditionExpression"])
-        else:
+        exprs = [r["conditionExpression"] for r in homes if isinstance(r.get("conditionExpression"), str)]
+        good = [e for e in exprs if not gate_problems(e, needle, args.gate_value)]
+        if not good:
+            added = [r["conditionExpression"] for _, g in current for r in g
+                     if strip_rule(r) != strip_rule(want) and isinstance(r.get("conditionExpression"), str)]
+            detail = [p for e in exprs for p in gate_problems(e, needle, args.gate_value)]
+            if not exprs:
+                detail = ["no conditionExpression on the existing rule"
+                          + (f" (found one on a separate added rule: {added}; it may never fire)" if added else "")]
             fail(
-                f"stage {args.gate_stage!r}: no gate in the same rule group (inner AND list) as the kept rule "
-                f"{strip_rule(want)}; problems: " + " | ".join("; ".join(g) for g in problems_by_group) + ". "
-                f"Expected one conditionExpression, starting '=', containing {needle!r} and {args.gate_value!r}"
+                f"stage {args.gate_stage!r}: the condition must be on the stage's existing rule {strip_rule(want)} "
+                f"as its conditionExpression, not on a separate rule added beside it (the SDK's when() adds a "
+                f"case-entered rule); problems: " + "; ".join(detail) + ". "
+                f"Expected a conditionExpression starting '=', containing {needle!r} == {args.gate_value!r}"
             )
         found.append(good[0])
     stale = re.compile(rf"\bvars\.{re.escape(args.gate_table)}\b")
     leftover = [e for e in rule_expressions(plan) if stale.search(e)]
     if leftover:
         fail(f"rule expression still reads vars.{args.gate_table}, which has no value at run time: {leftover}")
-    return f"stage {args.gate_stage!r} entry rule keeps its rule and gates on {args.gate_table}.{args.gate_field} == {args.gate_value!r}"
+    return f"stage {args.gate_stage!r} existing entry rule carries the gate on {args.gate_table}.{args.gate_field} == {args.gate_value!r}"
 
 
 def check_invariants(plan: dict, baseline: dict) -> None:
@@ -274,6 +295,12 @@ def check_invariants(plan: dict, baseline: dict) -> None:
     extra = sorted(set(got_vars) - set(want_vars))
     if extra:
         fail(f"unexpected table variables {extra}; the starting plan declares {sorted(want_vars)}")
+    for what, pick in (("stage", lambda p: [(s.get("id"), label_of(s)) for s in stages(p)]),
+                       ("task", lambda p: [(t.get("id"), t.get("displayName")) for t in all_tasks(p)])):
+        before, after = sorted(map(str, pick(baseline))), sorted(map(str, pick(plan)))
+        if before != after:
+            fail(f"the {what} ids and names changed (a {what} was added, removed or renamed): "
+                 f"expected {pick(baseline)} as in the starting plan, found {pick(plan)}")
     current = {t.get("id"): t for t in all_tasks(plan)}
     for task in all_tasks(baseline):
         for row in write_rows(task):
@@ -322,7 +349,7 @@ def main(argv: list[str] | None = None) -> None:
     if args.gate_stage:
         passed.append(check_gate(plan, baseline, args))
     check_invariants(plan, baseline)
-    print("PASS: " + "; ".join(passed + ["entity bindings, table variables and existing writes unchanged"]))
+    print("PASS: " + "; ".join(passed + ["entity bindings, table variables, existing writes, stages and tasks unchanged"]))
 
 
 if __name__ == "__main__":

@@ -2,25 +2,24 @@ task_id: skill-case-entity-gate-on-entity-field
 description: >
   Case entity (MST-18413), read. Starting from a Designer-saved case that already has a case
   entity, the user asks that the "Payout" stage start only when the case record's Status is
-  'Docs collected', in addition to the stage's existing entry rule. A correct edit adds, to a
-  Payout entry rule, a conditionExpression that reads the case record's Status through the
-  table's runtime expression (the IntakeCase variable's reference expression, then .Status),
+  'Docs collected', in addition to the stage's existing entry rule. A correct edit puts, as a
+  conditionExpression on the Payout stage's existing entry rule, a condition that reads the
+  case record's Status through the table's runtime expression (the IntakeCase variable's reference expression, then .Status),
   never through vars.IntakeCase, which has no value at run time. The entity bindings, the table
   variables and the existing writes stay as the Designer saved them. Asked the way a user would
   ask: the prompt never names the entity API, variables or table ids. Local only, not run under
   debug. Needs an SDK and CLI that contain the case entity feature, which are unreleased:
-  TODO(MST-18413) set the minimum CLI and builder SDK versions here (and in the task's setup)
+  TODO(MST-18413) set the minimum CLI and builder SDK versions here
   once a release carries it; until then this task cannot run. The milestones task on
   docs/case-milestones-MST-17867 states its floors (SDK 6.129.0, uip 1.209.0) in the skill docs, not in its
   YAML, which has no version field; this task likewise carries none, so the floor goes where the skill's
   case-entity section states it.
 tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:entities]
+skip: true  # MST-18413: until the SDK and uip versions with case entity support are released
 max_iterations: 1
 
 run_limits:
-  task_timeout: 1200
   max_turns: 60
-  turn_timeout: 900
 
 sandbox:
   template_sources:
@@ -63,10 +62,12 @@ success_criteria:
     pass_threshold: 0.0
 
   - type: run_command
-    description: "uip maestro case validate passes on the Designer's plan file"
-    # Not --strict: the Designer-saved sidecar (intake/bindings_v2.json) is empty although the plan
-    # holds the entity bindings, which strict mode reports as stale, and the agent is not asked to sync it.
-    command: "uip maestro case validate entityFixture/intake/caseplan.case --output json"
+    description: "uip maestro case validate --strict passes (exit 0, Result Success) on the Designer's plan file"
+    # --strict: the SDK compile writes the entity's bindings_v2.json entry itself, so the sidecar is in sync.
+    # The platform validator reports the warning ASSIGNMENT_NOT_ALLOWED on a rule holding a lowered entity
+    # read (the stored Data Fabric expression contains "operator":"="): it is expected, so this criterion
+    # keys on the exit code and Result, never on "no warnings".
+    command: "uip maestro case validate entityFixture/intake/caseplan.case --strict --output json"
     timeout: 120
     expected_exit_code: 0
     weight: 3.0
@@ -81,7 +82,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Payout keeps its original entry rule and, in the same rule group, gates on a conditionExpression starting '=' that compares the IntakeCase runtime expression followed by .Status to 'Docs collected'; no rule expression reads vars.IntakeCase, and the entity bindings, table variables and existing writes are unchanged"
+    description: "Payout's existing entry rule carries a conditionExpression starting '=' that compares (==) the IntakeCase runtime expression followed by .Status to 'Docs collected'; no rule expression reads vars.IntakeCase, and the entity bindings, table variables and existing writes are unchanged"
     command: "python3 $REFERENCE_DIR/_shared/check_case_entity.py --plan entityFixture/intake/caseplan.case --baseline $REFERENCE_DIR/case_entity/fixtures/entityFixture/intake/caseplan.case --gate-stage Payout --gate-table IntakeCase --gate-field Status --gate-value 'Docs collected'"
     timeout: 60
     expected_exit_code: 0

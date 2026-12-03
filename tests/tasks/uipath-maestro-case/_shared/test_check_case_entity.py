@@ -59,6 +59,14 @@ def table_expression(plan):
 
 
 def gate_plan(expression=None, label="Payout"):
+    """The condition as a ``conditionExpression`` on the stage's existing entry rule."""
+    plan = base()
+    expr = expression or f'={table_expression(plan)}.Status === "Docs collected"'
+    stage(plan, label)["data"]["entryConditions"][0]["rules"][0][0]["conditionExpression"] = expr
+    return plan
+
+
+def separate_gate_plan(expression=None, label="Payout"):
     """The SDK's `when(expr)` beside the existing rule: a second rule object in the same AND group."""
     plan = base()
     expr = expression or f'={table_expression(plan)}.Status === "Docs collected"'
@@ -113,6 +121,30 @@ def test_both_groups_pass_together(tmp_path):
     plan = gate_plan()
     task(plan, "Pay Claim")["data"]["outputs"].append(update_row({"Status": "Paid"}))
     ok(run(tmp_path, plan, *WRITE, *GATE))
+
+
+def test_renamed_stage_fails(tmp_path):
+    plan = gate_plan()
+    stage(plan, "Review")["data"]["label"] = "Intake review"
+    bad(run(tmp_path, plan, *GATE), "stage")
+
+
+def test_removed_stage_fails(tmp_path):
+    plan = gate_plan()
+    plan["nodes"] = [n for n in plan["nodes"] if n["data"].get("label") != "Review"]
+    bad(run(tmp_path, plan, *GATE), "stage")
+
+
+def test_renamed_task_fails(tmp_path):
+    plan = gate_plan()
+    task(plan, "Pay Claim")["displayName"] = "Pay Out"
+    bad(run(tmp_path, plan, *GATE), "task")
+
+
+def test_added_task_fails(tmp_path):
+    plan = gate_plan()
+    stage(plan, "Payout")["data"]["tasks"].append([copy.deepcopy(task(plan, "Pay Claim")) | {"id": "tNew", "displayName": "Extra"}])
+    bad(run(tmp_path, plan, *GATE), "task")
 
 
 def test_unchanged_baseline_passes_invariants_alone(tmp_path):
@@ -196,17 +228,36 @@ def test_gate_unknown_stage_fails(tmp_path):
     bad(run(tmp_path, gate_plan(), "--gate-stage", "Nope", *GATE[2:]), "stage 'Nope'")
 
 
-def test_gate_property_on_existing_rule_passes(tmp_path):
-    """The other wire form: conditionExpression ON the kept rule."""
-    plan = base()
-    payout_conditions(plan)[0]["rules"][0][0]["conditionExpression"] = gate_expr(plan)
-    ok(run(tmp_path, plan, *GATE))
+def test_gate_on_a_separate_rule_object_fails(tmp_path):
+    """A `when()` rule added beside the stage's own rule may never fire: the condition goes on the existing rule."""
+    bad(run(tmp_path, separate_gate_plan(), *GATE), "existing rule")
+
+
+def test_gate_separate_rule_of_same_type_still_needs_the_kept_rule(tmp_path):
+    plan = separate_gate_plan()
+    group = payout_conditions(plan)[0]["rules"][0]
+    group[0]["conditionExpression"] = '="x" == "y"'
+    bad(run(tmp_path, plan, *GATE), "existing rule")
+
+
+def test_gate_not_equal_fails(tmp_path):
+    bad(run(tmp_path, gate_plan(gate_expr(base(), '"Docs collected"', "!=")), *GATE), "==")
+
+
+def test_gate_strict_not_equal_fails(tmp_path):
+    bad(run(tmp_path, gate_plan(gate_expr(base(), '"Docs collected"', "!==")), *GATE), "==")
+
+
+def test_gate_value_first_equality_passes(tmp_path):
+    ok(run(tmp_path, gate_plan(f'="Docs collected" == {table_expression(base())}.Status'), *GATE))
+
+
+def test_gate_greater_than_fails(tmp_path):
+    bad(run(tmp_path, gate_plan(gate_expr(base(), '"Docs collected"', ">=")), *GATE), "==")
 
 
 def test_gate_single_quotes_and_other_operator_pass(tmp_path):
-    plan = base()
-    payout_conditions(plan)[0]["rules"][0][0]["conditionExpression"] = gate_expr(plan, "'Docs collected'", "==")
-    ok(run(tmp_path, plan, *GATE))
+    ok(run(tmp_path, gate_plan(gate_expr(base(), "'Docs collected'", "==")), *GATE))
 
 
 def test_gate_compares_wrong_value_fails(tmp_path):
@@ -243,14 +294,14 @@ def test_gate_as_separate_condition_fails(tmp_path):
     plan = base()
     payout_conditions(plan).append({"id": "Condition_g", "displayName": "Gate", "rules": [
         [{"rule": "case-entered", "id": "Rule_g", "conditionExpression": gate_expr(plan)}]]})
-    bad(run(tmp_path, plan, *GATE), "same rule group")
+    bad(run(tmp_path, plan, *GATE), "existing rule")
 
 
 def test_gate_as_separate_or_group_fails(tmp_path):
     plan = base()
     payout_conditions(plan)[0]["rules"].append(
         [{"rule": "case-entered", "id": "Rule_g", "conditionExpression": gate_expr(plan)}])
-    bad(run(tmp_path, plan, *GATE), "same rule group")
+    bad(run(tmp_path, plan, *GATE), "existing rule")
 
 
 def test_gate_changed_original_rule_fails(tmp_path):
