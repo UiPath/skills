@@ -694,7 +694,9 @@ def assert_flow_has_api_node_targeting(
     ``uipath.connector``; it targets the service when ANY ``service_hints``
     entry appears anywhere in the node's JSON (case-insensitive substring) —
     the connector key in the node type, the URL of a manual HTTP node, or the
-    ``targetConnector`` in a connector-proxy HTTP node's detail.
+    ``targetConnector`` in a connector-proxy HTTP node's detail — or the host
+    of a URL literal in a Script node whose output the HTTP node's ``url`` reads
+    via ``$vars.<id>.output``.
 
     Use this instead of a bare type hint when the flow legitimately contains
     OTHER nodes of the same generic type: e.g. in the Slack weather pipeline a
@@ -707,7 +709,9 @@ def assert_flow_has_api_node_targeting(
         return
     needles = [hint.lower() for hint in service_hints]
     api_types_seen: set[str] = set()
-    for node in _iter_flow_nodes(project_glob):
+    nodes = list(_iter_flow_nodes(project_glob))
+    scripts = {str(n.get("id")): str((n.get("inputs") or {}).get("script") or "") for n in nodes}
+    for node in nodes:
         t = str(node.get("type") or "")
         t_lower = t.lower()
         if "core.action.http" not in t_lower and "uipath.connector" not in t_lower:
@@ -716,6 +720,10 @@ def assert_flow_has_api_node_targeting(
         blob = json.dumps(node).lower()
         if any(needle in blob for needle in needles):
             return
+        for ref in re.findall(r"\$vars\.(\w+)\.output", " ".join(_url_values(node.get("inputs")))):
+            hosts = re.findall(r"https?://([^/?#\"'`\s]+)", scripts.get(ref, "").lower())
+            if any(needle in host for host in hosts for needle in needles):
+                return
     _fail(
         f"No core.action.http/uipath.connector node targets any of {list(service_hints)}. "
         f"API-capable node types seen: {sorted(api_types_seen)}"
@@ -2078,6 +2086,16 @@ def _get_ci(mapping: Any, *candidate_keys: str, default: Any = None) -> Any:
         if actual is not None:
             return mapping[actual]
     return default
+
+
+def _url_values(value) -> list[str]:
+    """Every ``url`` value under ``value``: ``inputs.url``, ``detail.url`` or ``detail.bodyParameters.url``."""
+    if isinstance(value, list):
+        return [u for item in value for u in _url_values(item)]
+    if not isinstance(value, dict):
+        return []
+    found = [str(v) for k, v in value.items() if k == "url" and isinstance(v, str)]
+    return found + [u for k, v in value.items() if k != "url" for u in _url_values(v)]
 
 
 def _iter_flow_nodes(project_glob: str):

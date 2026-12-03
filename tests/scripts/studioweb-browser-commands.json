@@ -274,6 +274,11 @@
       },
       {
         "file": "references/pack-publish-deploy.md",
+        "command": "codedapp validate",
+        "reason": "The name check before a new app's first publish. Studio Web's host-scope override at the top of this file says `uip codedapp` does not run here; the mention is Node-only guidance under that banner."
+      },
+      {
+        "file": "references/pack-publish-deploy.md",
         "command": "codedapp delete",
         "reason": "Studio Web's host-scope override at the top of this file says `uip codedapp` does not run here; the delete mention is Node-only guidance under that banner."
       },
@@ -329,6 +334,11 @@
         "file": "references/community-submit-guide.md",
         "command": "extension validate",
         "reason": "`uip extension` submits a connector to the community catalog through the desktop CLI and `gh`; the guide says to run it from a terminal, not in Studio Web."
+      },
+      {
+        "file": "references/v4-flow.md",
+        "command": "is connectors",
+        "reason": "`uip is connectors versions` is not in the CLI catalog yet; it ships with the v4 publish change, and it is read as the bare `uip is connectors` until the catalog is refreshed."
       }
     ],
     "ceiling": {
@@ -491,12 +501,13 @@
       "gov compliance-packs": 2,
       "gov compliance-packs catalog get": 8,
       "gov compliance-packs catalog list": 2,
-      "gov compliance-packs state": 6,
       "gov compliance-packs state coverage": 6,
       "gov compliance-packs state disable": 2,
+      "gov compliance-packs state disable-all": 2,
       "gov compliance-packs state enable": 5,
       "gov compliance-packs state get": 6,
       "gov compliance-packs state list": 3,
+      "gov compliance-packs state settings": 4,
       "login": 50,
       "login status": 50,
       "login tenant list": 3,
@@ -511,7 +522,6 @@
       "codedapp pack": 1,
       "login": 4,
       "login status": 1,
-      "maestro flow hitl": 2,
       "traces decisions": 1,
       "update": 1
     }
@@ -577,8 +587,10 @@
     "ceiling": {
       "login": 1,
       "maestro": 1,
-      "maestro flow": 25,
+      "maestro flow": 20,
       "maestro flow eval": 16,
+      "maestro flow eval sets download": 1,
+      "maestro flow eval sets upload": 2,
       "maestro flow nodes": 1,
       "solution pack": 2
     }
@@ -586,6 +598,7 @@
   "uipath-mcp-servers": {
     "allow": [],
     "ceiling": {
+      "agenthub mcp": 1,
       "login": 1,
       "mcp serve": 2
     }

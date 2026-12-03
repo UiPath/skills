@@ -7,7 +7,7 @@ Create and update UiPath External Applications (OAuth clients) with the **`uip a
 ## Prerequisites
 
 1. Install the admin tool (provides the `uip admin external-apps` commands): `uip tools install admin-tool`
-2. `uip` authenticated against the target org/tenant: `uip login status --output json`. If not logged in: `uip login` (or the org's SSO flow).
+2. `uip` authenticated against the target org/tenant: `uip login status --output json`. If not logged in, have the user log in (Critical Rule 2 in [SKILL.md](../SKILL.md)).
 3. The signed-in identity has permission to manage external applications (identity admin). Without it, create/update return `403` — see [When the CLI can't be used](#when-the-cli-cant-be-used).
 
 Needed inputs: app name, redirect URI(s), required OAuth scopes (from [oauth-scopes.md](oauth-scopes.md)).
@@ -44,7 +44,7 @@ uip admin external-apps create "<APP_NAME>" \
 ```
 
 - Register the redirect **with and without** the trailing slash — the SDK may send either.
-- Production redirect URIs are registered automatically by `uip codedapp deploy` — do not add them here.
+- Production redirect URIs are registered automatically by `uip codedapp deploy` or a solution deploy — do not add them here.
 - Parse `id` from the JSON response — that is the **Client ID**. Write it to `uipath.json` as `clientId`.
 
 ## Add redirect URIs to an existing app
@@ -95,7 +95,7 @@ Fall back to the [Manual portal steps](#manual-portal-fallback) only when:
 >
 > 1. **Do not retry with a different name, redirect list, `--non-confidential` toggle, or `--user-scope`/`--app-scope`.** Requested scopes describe what the *new app* may do, not what *you* may do, so they cannot clear a 403. What can: a different caller — re-login as an identity with external-app admin rights (for client-credentials logins, a session scope that includes it), or hand the command to an org admin.
 > 2. **Do not `update` apps you did not create for this app**, and do not infer permission from apps that already exist in the tenant.
-> 3. **Reuse an existing app read-only.** `uip admin external-apps list --output json` once, then `get <ID>` on at most three candidates chosen by name; take the first non-confidential one whose scopes cover `uipath.json` and whose redirect URIs already include the ones this app needs (none for action apps). Put its `Id` in `uipath.json` → `clientId`.
+> 3. **Reuse an existing app only when the user picks it.** List the org's applications as [create-web-app.md](create-web-app.md) Step 4.2 does and let the user pick one; never put an application the user did not pick into `uipath.json`. Check the one picked with `get <ID>`: it must be non-confidential, and its scopes and redirect URIs must already cover what this app needs (no redirect URIs for action apps). Put its `Id` in `uipath.json` → `clientId`.
 > 4. **Otherwise stop and report.** Write the intended scopes and redirect URI(s) into `uipath.json`, give the admin the exact `uip admin external-apps create …` command plus the [manual portal steps](#manual-portal-fallback). `uip codedapp deploy` rejects a placeholder `clientId` (`The clientId '<GUID>' provided in the package is not valid`), so the build cannot deploy until a real client ID is in place.
 
 ## Manual portal fallback
@@ -109,7 +109,7 @@ Fall back to the [Manual portal steps](#manual-portal-fallback) only when:
 3. Set **Application name** to `<app name>`
 4. Select **"Non-Confidential application"** (required for browser/PKCE flow)
 5. For each resource, click **"Add scopes"**, pick the resource, check the required scopes, confirm
-6. Add the localhost redirect URIs (with and without trailing slash) in **Redirect URL**, pressing Enter after each. Production URIs are registered by `uip codedapp deploy`.
+6. Add the localhost redirect URIs (with and without trailing slash) in **Redirect URL**, pressing Enter after each. Production URIs are registered by `uip codedapp deploy` or a solution deploy.
 7. Click **"Add"** and copy the generated **Application ID** (a UUID) — this is the Client ID
 8. Write the Client ID into `uipath.json` → `clientId`
 
