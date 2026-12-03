@@ -169,7 +169,7 @@ The consequence for labelling: **an `Occurrence` value is only valid for the rea
 
 ### Removing a document from the project
 
-If a document is unusable (wrong document type, corrupted, duplicate), delete it instead of confirming or skipping:
+Never confirm an unusable document (wrong document type, corrupted, duplicate), and never delete it on your own: leave it unconfirmed and list it in your report as a deletion candidate. Delete it only after the user approves (SKILL.md Critical Rule 24):
 
 ```bash
 uip ixp documents delete <project-name> <document-id> -y --output json
