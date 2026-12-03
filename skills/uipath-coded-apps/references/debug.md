@@ -4,7 +4,7 @@ Diagnoses and fixes failures in UiPath coded apps and coded action apps — auth
 
 **AUTONOMY PRINCIPLE**: Do everything you can with your tools. Only ask the user for things the agent physically cannot do: entering passwords or 2FA codes during login, confirming a destructive portal action. Never ask the user to "let you know" when something is done if you can detect it yourself.
 
-**Specifically, External Application configuration changes (adding scopes, adding redirect URIs) are one `uip admin external-apps update` CLI call — see [oauth-client-setup.md](oauth-client-setup.md).** When a fix requires an app change, run the CLI — do not:
+**Specifically, External Application configuration changes (adding scopes, adding redirect URIs) are one `uip admin external-apps update` CLI call — see [oauth-client-setup.md](oauth-client-setup.md).** When a fix requires an app change, run the CLI. For an External Application not created for this app in this session, say what you would add and wait for a yes first, unless the user already asked for that exact change: it may be shared with other apps. Do not:
 - Say *"I can't make that change from here"* (you can — the CLI updates the app directly)
 - Run `open <portal URL>` to hand the browser to the user
 - List manual click-through steps for the user to perform
@@ -15,6 +15,8 @@ The only time to fall back to the [manual portal steps](oauth-client-setup.md#ma
 **SDK-FIRST PRINCIPLE**: When fixing code, always check what methods `@uipath/uipath-typescript` already provides before writing custom code.
 
 **HARD RULE**: Do not edit any file, env var, or external config until **Step 0** has produced a concrete observation — a specific URL, console error, HTTP status, or on-page error text. Guessing at fixes when you don't know the failing layer wastes tool calls and introduces regressions.
+
+**No sign-in by design**: an app whose `uipath.json` has a blank `clientId` and whose `src/App.tsx` has no sign-in screen calls no UiPath service. Its missing login is not a failure: skip the auth steps here. To give it sign-in, follow [create-web-app.md § Adding Sign-In Later](create-web-app.md#adding-sign-in-later).
 
 ---
 
@@ -76,8 +78,9 @@ const USER_DATA_DIR = join(homedir(), '.uipath-playwright-profile');
 const SCRIPT_NAME = 'reproduce';
 
 // Regex used to locate the login trigger on an app that renders an explicit
-// login screen (the scaffold template uses "Sign in with UiPath"). Adjust
-// if your app uses different text (e.g., "Continue", "Authenticate").
+// login screen. Scaffolded apps sign in automatically on load and show no
+// button; older ones use "Sign in with UiPath". Adjust if your app uses
+// different text (e.g., "Continue", "Authenticate").
 const LOGIN_BUTTON_REGEX = /sign in|log in|login|continue|authenticate/i;
 
 // Hoisted so the unhandledRejection handler can snapshot page state and close
@@ -157,9 +160,9 @@ async function checkDevServer() {
 
   await page.goto(APP_URL);
 
-  // If the app renders a landing page with a login button (scaffolded apps
-  // do, since they use explicit login), click it to trigger the OAuth flow.
-  // If no button is visible within 2s, assume auto-redirect and continue.
+  // If the app renders a landing page with a login button (older scaffolds
+  // and custom apps do), click it to trigger the OAuth flow. If no button is
+  // visible within 2s, assume auto-redirect (current scaffold) and continue.
   try {
     const btn = page.getByRole('button', { name: LOGIN_BUTTON_REGEX });
     if (await btn.isVisible({ timeout: 2000 })) await btn.click();
@@ -224,7 +227,7 @@ Read the `screenshot` path with the `Read` tool — it often diagnoses the failu
 
 **When to customize the script:**
 - **Login trigger text is different.** Adjust `LOGIN_BUTTON_REGEX` if the app's button doesn't match `sign in | log in | login | continue | authenticate`.
-- **Auto-redirect apps.** If the app calls `sdk.initialize()` in a top-level `useEffect` and there's no login button, leave the click block in place — `isVisible` times out in 2s and the script continues.
+- **Auto-redirect apps (current scaffold).** If the app calls `sdk.initialize()` in a top-level `useEffect` and there's no login button, leave the click block in place — `isVisible` times out in 2s and the script continues.
 - **Interaction-driven failure.** If the bug only reproduces after a specific UI action (*"fails when I click Approve on a task"*), add `await page.click(...)` / `await page.fill(...)` steps **after** Phase 2 and **before** the final 5s settle.
 
 **Clean up (mandatory).** Once you've captured enough evidence to classify the failure (Step 0d below), delete the script and any failure screenshots immediately:
@@ -431,18 +434,28 @@ if (params.has('code')) {
 }
 ```
 
-**Correct code:**
+**Correct code** (what the scaffold's `useAuth.tsx` does — see [web-app-template.md](../assets/templates/web-app-template.md#srchooksuseauthtsx)):
 ```typescript
 // isInOAuthCallback() checks for ?code= in the URL
 if (sdk.isInOAuthCallback()) {
-  await sdk.completeOAuth();  // exchange code for tokens
+  const completed = await sdk.completeOAuth();  // exchange code for tokens
+  if (!completed || !sdk.isAuthenticated()) {
+    throw new Error('Sign-in did not complete');  // surface it — never re-initialize() here
+  }
 }
-if (!sdk.isAuthenticated()) {
-  await sdk.initialize();     // start new OAuth flow
-  return;
-}
+await sdk.initialize();  // no-op when authenticated; otherwise redirects to UiPath
 // Now safe to use SDK services
 ```
+
+### Sign-in Screen on Every Visit / Redirect Loop
+
+**Symptom A:** app shows its own "Sign in" screen every time it opens, though the user is already signed in to UiPath.
+**Cause:** app calls `sdk.initialize()` only from a button. The SDK keeps the token in the tab's `sessionStorage`, so a new tab or visit starts unauthenticated.
+**Fix:** call `sdk.initialize()` on load when not authenticated, as the scaffold's `useAuth.tsx` does. The redirect returns without a prompt when the UiPath session is live.
+
+**Symptom B:** browser bounces between the app and UiPath endlessly.
+**Cause:** app calls `sdk.initialize()` again after `completeOAuth()` failed — `initialize()` itself retries the flow when the callback exchange fails.
+**Fix:** on a failed callback — including a return with `?error=` (e.g. `invalid_scope`, `access_denied`) instead of `?code=`, which the SDK ignores — show the error and stop; only a user click may retry. Before showing it, strip `?code=` from the URL and call `sdk.logout()` — the SDK keeps the stale PKCE state after a failed exchange, and without both the retry reuses the dead code and fails again. Then fix the underlying callback error (usually [redirect_uri_mismatch](#redirect_uri_mismatch--login-loop)).
 
 ### App Shows "Loading..." / Init Hangs
 
