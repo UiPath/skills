@@ -34,6 +34,8 @@ uip df choice-sets list --local --output json
 
 A value authored locally has no `NumberId` until the solution deploys, which assigns them 0-based in creation order — so order still matters, but do not read `NumberId` before deploy.
 
+**The field's entity decides the set's home.** A local entity's choice-set field names a set *in the same solution* — so when the entity is `--local`, create the set `--local` too. A tenant set has only an `Id`, which a local field cannot carry. Do not ask tenant-vs-folder here; neither applies (Rule 19 bypass clauses in [`data-fabric.md`](data-fabric.md)).
+
 Bind the set to a local entity field with `choiceSetName`, never `choiceSetId` — see [`local-entities.md` → Authorable field types](local-entities.md#authorable-field-types).
 
 ## Folder scope

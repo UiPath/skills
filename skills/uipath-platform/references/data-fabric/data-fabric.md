@@ -130,6 +130,7 @@ Do not change field types or write federated records. Do not work around rejecte
     - Prompt names a folder inline or supplies a folder GUID / `folder_a_id`-style variable — proceed with that folder.
     - Prompt explicitly states tenant scope (*"tenant level"*, *"no folder"*, *"at the root"*).
     - Pure tenant-wide discovery read — default to `--include-folders` and announce.
+    - Target is solution-local (`--local`), or the field's entity is. Folder scope does not exist on that path — `--folder-key` is **refused** with `--local` — so both answers are wrong. Author into the solution and announce that. See [`local-entities.md`](local-entities.md).
 
 20. **`records import` supports Basic types only.** `CHOICE_SET_*`, `RELATIONSHIP`, `FILE`, `AUTO_NUMBER` columns are ignored on import — optional columns land as `null`; **`isRequired` columns without a `defaultValue` fail the whole row** (`ErrorFileLink` entry per row). Sequence: (1) `entities get` → list unsupported columns; (2) tell the user which columns will be skipped, and which rows will fail because a required unsupported column has no default; (3) offer `records insert --file <json>` (+ `files upload` for FILE) as the alternative; (4) invoke only after explicit confirmation. See [`bulk-import.md` → Complex Field Types Not Supported](bulk-import.md#complex-field-types-not-supported).
 
