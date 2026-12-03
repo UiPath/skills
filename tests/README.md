@@ -207,9 +207,8 @@ exists only for the external nightly caller during migration. Regular nightly
 and smoke jobs continue to use `skills-image:latest`.
 
 `skill-comparison-template.yaml` is a template, not a loadable experiment. Its
-placeholder `experiment_id` (`skill-comparison-<short-name>`) is refused by
-every coder-eval version, 0.12 included, with a "must be kebab-case" error, so
-copy it and rename the id before running it — see
+placeholder `experiment_id` (`skill-comparison-<short-name>`) fails coder-eval's
+"must be kebab-case" check, so copy it and rename the id before running it — see
 `tests/experiments/skill-comparison-playbook.md`. Nothing in this repository
 loads every experiment, so no loop has to exclude it.
 
@@ -448,11 +447,10 @@ success_criteria:
 
 **Every coder-eval version** stages only `reference.directory` itself, so a
 grader that imports a sibling (`../_shared`) needs `directory: ..` and
-`$REFERENCE_DIR/<subdir>/check_*.py` commands. 1.x additionally warns about it
-at `plan` time; 0.12 does not — it fails the criterion at grade time with a bare
-`ModuleNotFoundError` and no warning, so a task written the wrong way scores
-zero without saying why. When a task changes its `reference.directory`, update
-any grader docstring that states what is staged.
+`$REFERENCE_DIR/<subdir>/check_*.py` commands. Written the wrong way, the
+criterion fails at grade time with a bare `ModuleNotFoundError` and no warning,
+so the task scores zero without saying why. When a task changes its
+`reference.directory`, update any grader docstring that states what is staged.
 
 A single helper script (`tests/tasks/uipath-platform/_setup/seed.py`) writes
 `seed.json` with a fresh `uuid8` and — when `E2E_PROCESS_KEY` is set —

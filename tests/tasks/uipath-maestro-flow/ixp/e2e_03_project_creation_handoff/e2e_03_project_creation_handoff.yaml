@@ -131,14 +131,6 @@ success_criteria:
   # this can only trip on a run that reached project creation WITHOUT handing
   # off — exactly the improvisation the rule forbids. Whatever such a run
   # created is collected by the next run's seed sweep.
-  #
-  # `coder-eval plan` warns that a run stopping early does not weigh this
-  # criterion. That is correct and intended, not an engine difference: on both
-  # 0.12 and 1.x an unarmed criterion stays advisory on an early-stopped run,
-  # and `run_limits.stop_early_gate_threshold` defaults to 1.0 on both. Arming
-  # it (`stop_early: {on_pass: stop}`) would move the score on both engines and
-  # is the task owner's call. For the arming contract see
-  # tests/tasks/activation/README.md ("Early stop:").
   - type: command_not_executed
     description: "Flow skill did not improvise `uip ixp projects create` instead of handing off"
     tool_name: "Bash"

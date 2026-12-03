@@ -568,6 +568,76 @@ class TestLoadRefusalGate:
         assert _load_gate().ROW_ID_PATTERN.pattern == r"^[A-Za-z0-9_][A-Za-z0-9_.\-]*$"
 
 
+class TestChangedSinceScope:
+    """`--changed-since` — Gates 5 and 6 block only on what a PR changes. Merges need no
+    up-to-date base, so with a whole-tree scan one older PR landing a stale key turns
+    every open PR red; this PR's first CI run was red for exactly that reason (two
+    `max_iterations` from main, in files it did not touch)."""
+
+    TASK = 'task_id: t-{n}\ndescription: "x"\ntags: [uipath-rpa]\n{extra}success_criteria:\n  - type: file_exists\n    description: x\n    path: out.txt\n    weight: 1.0\n'
+
+    def _git(self, repo: Path, *args: str) -> None:
+        subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                       check=True, capture_output=True)
+
+    def _repo(self, tmp_path: Path, base: dict[str, str], change: dict[str, str]) -> Path:
+        """A repo whose HEAD^1 holds ``base`` and whose HEAD adds ``change`` on top."""
+        repo = tmp_path / "repo"
+        self._git(tmp_path, "init", "--quiet", str(repo))
+        for files in (base, change):
+            for rel, text in files.items():
+                (repo / rel).parent.mkdir(parents=True, exist_ok=True)
+                (repo / rel).write_text(text)
+            self._git(repo, "add", "-A")
+            self._git(repo, "commit", "--quiet", "--allow-empty", "-m", "c")
+        return repo
+
+    def _gate(self, repo: Path, *flag: str) -> tuple[int, str]:
+        proc = subprocess.run(["python3", str(SCRIPT), *flag, str(repo / "tasks")],
+                              cwd=repo, capture_output=True, text=True, check=False)
+        return proc.returncode, proc.stdout + proc.stderr
+
+    STALE = TASK.format(n="old", extra="max_iterations: 1\n")
+
+    def test_a_pre_existing_stale_key_is_a_note_not_a_failure(self, tmp_path):
+        repo = self._repo(tmp_path, {"tasks/old.yaml": self.STALE}, {"tasks/new.yaml": self.TASK.format(n="new", extra="")})
+        rc, out = self._gate(repo, "--changed-since", "HEAD^1")
+        assert rc == 0, out
+        assert "pre-existing stale top-level key(s)" in out and "old.yaml" in out
+
+    def test_a_stale_key_the_change_adds_still_fails(self, tmp_path):
+        repo = self._repo(tmp_path, {"tasks/old.yaml": self.STALE},
+                          {"tasks/new.yaml": self.TASK.format(n="new", extra="llm_reviewer: {enabled: false}\n")})
+        rc, out = self._gate(repo, "--changed-since", "HEAD^1")
+        assert rc == 1, out
+        assert "::error file=" in out and "new.yaml" in out.split("FAIL —", 1)[1]
+        assert "old.yaml" not in out.split("FAIL —", 1)[1]  # the old one stays a note
+
+    def test_a_duplicate_added_only_in_a_dataset_file_fails(self, tmp_path):
+        """The task YAML is untouched; the PR only edits its JSONL. That is still the PR's change."""
+        task = self.TASK.format(n="ds", extra="dataset:\n  paths: [rows.jsonl]\n")
+        repo = self._repo(tmp_path, {"tasks/ds.yaml": task, "tasks/rows.jsonl": '{"id": "a"}\n'},
+                          {"tasks/rows.jsonl": '{"id": "a"}\n{"id": "a"}\n'})
+        rc, out = self._gate(repo, "--changed-since", "HEAD^1")
+        assert rc == 1, out
+        assert "duplicate dataset row id 'a'" in out
+
+    def test_without_the_flag_the_whole_tree_still_blocks(self, tmp_path):
+        repo = self._repo(tmp_path, {"tasks/old.yaml": self.STALE}, {"tasks/new.yaml": self.TASK.format(n="new", extra="")})
+        rc, out = self._gate(repo)
+        assert rc == 1, out
+        assert "old.yaml" in out
+
+    def test_the_flag_needs_a_ref(self):
+        rc, out = _run_raw("--changed-since")
+        assert rc != 0 and "needs a git ref" in out
+
+
+def _run_raw(*args: str) -> tuple[int, str]:
+    proc = subprocess.run(["python3", str(SCRIPT), *args], capture_output=True, text=True, check=False)
+    return proc.returncode, proc.stdout + proc.stderr
+
+
 def test_live_corpus_passes_every_gate():
     rc, out = _run(REPO_ROOT / "tests" / "tasks", REPO_ROOT / "tests" / "experiments")
     assert rc == 0, out

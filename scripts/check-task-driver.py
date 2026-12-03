@@ -122,9 +122,24 @@ either changes. Rows are checked as the engines check them, with ``id_field``
 (default ``id``) naming the identifier, but every bad row is reported, not only
 the first.
 
+Scope of Gates 5 and 6
+----------------------
+
+``--changed-since <ref>`` makes Gates 5 and 6 block only on files changed since
+``<ref>`` (the PR's own task YAMLs and dataset files); a finding elsewhere is
+printed as a pre-existing note. The required check runs this way on a pull
+request, against its merge commit's first parent. Merges do not need an
+up-to-date base, so a whole-tree scan would let one older PR that lands a stale
+key turn every open PR red. Without the flag both gates scan everything, as
+Gates 1-4 always do.
+
+Gate 5 is a stopgap: the engines already flag unknown top-level keys but only
+warn. Delete Gate 5 once the pinned engine refuses unknown top-level keys.
+
 Usage:
     python3 scripts/check-task-driver.py                              # tests/tasks
     python3 scripts/check-task-driver.py tests/tasks tests/experiments  # all gates
+    python3 scripts/check-task-driver.py --changed-since HEAD^1 tests/tasks tests/experiments
 
 Exit codes:
     0 — every gate passes
@@ -487,8 +502,56 @@ def _dataset_refusals(path: Path, doc: dict) -> list[tuple[Path, int, str]]:
     return refusals
 
 
-def _report_load_refusals(refusals: list[tuple[Path, int, str]]) -> int:
-    """Gate 6. Print the result; return 1 on any refusal."""
+def _changed_files(ref: str) -> set[Path]:
+    """Resolved paths of files changed between ``ref`` and HEAD (``--changed-since``)."""
+    def git(*args: str) -> str:
+        return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
+    try:  # the repository the gate runs in (CI runs it from the checkout root)
+        top = Path(git("rev-parse", "--show-toplevel").strip())
+        out = git("diff", "--name-only", ref, "HEAD")
+    except (OSError, subprocess.CalledProcessError) as exc:
+        sys.exit(f"--changed-since {ref!r}: git failed: {getattr(exc, 'stderr', exc)}")
+    return {(top / line).resolve() for line in out.splitlines() if line}
+
+
+def _note_pre_existing(what: str, items: list[tuple[Path, int, str]]) -> None:
+    """Print findings in files the change does not touch, as a non-blocking note."""
+    if not items:
+        return
+    print(f"note: {len(items)} pre-existing {what} in files this change does not touch (not blocked):")
+    for where, line, message in items:
+        print(f"  {_rel(where)}:{line}  {message}" if line else f"  {_rel(where)}  {message}")
+    print()
+
+
+def _report_stale_keys(stale: list[tuple[Path, int, str]], pre_existing: list[tuple[Path, int, str]]) -> int:
+    """Gate 5. Print the result; return 1 on a stale key in scope."""
+    _note_pre_existing("stale top-level key(s)", [(p, n, f"({k})") for p, n, k in pre_existing])
+    if not stale:
+        print("OK — no task carries a stale top-level key.")
+        return 0
+    files = len({path for path, _, _ in stale})
+    print(f"FAIL — {len(stale)} stale top-level key(s) in {files} task file(s):\n")
+    for path, line, key in stale:
+        rel = _rel(path)
+        print(f"::error file={rel},line={line}::Task carries the stale top-level key {key}")
+        print(f"  {rel}:{line}  ({key})" if line else f"  {rel}  ({key})")
+    print()
+    print(
+        "None of these is a field of any coder-eval TaskDefinition, so the key has\n"
+        "never had an effect: 0.12 warns and drops it, and 1.x refuses the file\n"
+        "outright (environment_notes) or under --strict (max_iterations,\n"
+        "llm_reviewer). Delete the key. For a turn or time budget use `run_limits`\n"
+        "(task_timeout, max_turns, turn_timeout); for agent-facing instructions use\n"
+        "`initial_prompt`. See Gate 5 in scripts/check-task-driver.py."
+    )
+    print()
+    return 1
+
+
+def _report_load_refusals(refusals: list[tuple[Path, int, str]], pre_existing: list[tuple[Path, int, str]]) -> int:
+    """Gate 6. Print the result; return 1 on any refusal in scope."""
+    _note_pre_existing("load refusal(s)", pre_existing)
     if not refusals:
         print("OK — no task carries a construct a coder-eval engine refuses at load.")
         return 0
@@ -583,12 +646,17 @@ def _report_slow_patterns(graded: list[tuple[Path, int, str, str]]) -> int:
 
 
 def main(argv: list[str]) -> int:
+    changed: set[Path] | None = None
+    if argv[:1] == ["--changed-since"]:
+        if len(argv) < 2:
+            sys.exit("--changed-since needs a git ref")
+        changed, argv = _changed_files(argv[1]), argv[2:]
     offenders: list[tuple[Path, int]] = []
     docker_pins: list[Path] = []
     multi_line: list[tuple[Path, int, str]] = []
     staged_skills: list[tuple[Path, str]] = []
     stale_keys: list[tuple[Path, int, str]] = []  # (path, line, key)
-    load_refusals: list[tuple[Path, int, str]] = []  # (file, line, message)
+    load_refusals: list[tuple[Path, Path, int, str]] = []  # (task, file, line, message)
     hooks_checked = 0
     graded: list[tuple[Path, int, str, str]] = []  # (path, index, description, pattern)
 
@@ -604,9 +672,9 @@ def main(argv: list[str]) -> int:
 
         graded.extend((path, i, desc, pat) for i, desc, pat in _iter_graded_patterns(doc))
 
-        load_refusals.extend(_system_prompt_file_refusals(path, doc))
+        load_refusals.extend((path, *r) for r in _system_prompt_file_refusals(path, doc))
         if "task_id" in doc:
-            load_refusals.extend(_dataset_refusals(path, doc))
+            load_refusals.extend((path, *r) for r in _dataset_refusals(path, doc))
 
         # Only a task document's own top level; an experiment may legitimately
         # own a field with one of these names.
@@ -697,32 +765,16 @@ def main(argv: list[str]) -> int:
     if not staged_skills:
         print("OK — no task stages a skill directory via template_sources.")
 
-    if stale_keys:
-        rc = 1
-        files = len({path for path, _, _ in stale_keys})
-        print(
-            f"FAIL — {len(stale_keys)} stale top-level key(s) in {files} task file(s):\n"
-        )
-        for path, line, key in stale_keys:
-            rel = _rel(path)
-            loc = f"{rel}:{line}" if line else rel
-            print(f"::error file={rel},line={line}::Task carries the stale top-level key {key}")
-            print(f"  {loc}  ({key})")
-        print()
-        print(
-            "None of these is a field of any coder-eval TaskDefinition, so the key has\n"
-            "never had an effect: 0.12 warns and drops it, and 1.x refuses the file\n"
-            "outright (environment_notes) or under --strict (max_iterations,\n"
-            "llm_reviewer). Delete the key. For a turn or time budget use `run_limits`\n"
-            "(task_timeout, max_turns, turn_timeout); for agent-facing instructions use\n"
-            "`initial_prompt`. See Gate 5 in scripts/check-task-driver.py."
-        )
-        print()
+    def in_scope(*files: Path) -> bool:
+        return changed is None or any(f.resolve() in changed for f in files)
 
-    if not stale_keys:
-        print("OK — no task carries a stale top-level key.")
-
-    rc |= _report_load_refusals(load_refusals)
+    rc |= _report_stale_keys(
+        [s for s in stale_keys if in_scope(s[0])], [s for s in stale_keys if not in_scope(s[0])]
+    )
+    rc |= _report_load_refusals(
+        [(w, n, m) for task, w, n, m in load_refusals if in_scope(task, w)],
+        [(w, n, m) for task, w, n, m in load_refusals if not in_scope(task, w)],
+    )
     rc |= _report_slow_patterns(graded)
 
     if not offenders:
