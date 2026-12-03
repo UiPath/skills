@@ -26,9 +26,7 @@ Every workflow producing a required check therefore carries a comment on its `on
 
 ## Rule 2 — no two jobs share a check name
 
-A context matching two jobs is ambiguous about which run satisfied it. One collision was resolved in this repo; keep it distinct:
-
-- `Detect changed skills` (`smoke-skills.yml`) vs `Detect changed skills (CLI verb gate)` (`verb-gate.yml`)
+A context matching two jobs is ambiguous about which run satisfied it. Keep every job name distinct.
 
 ## Rule 3 — a required job must not be skippable by its own `needs:` failing
 
@@ -43,7 +41,7 @@ So a required job needs one of:
 - every job in its `needs:` also required (what `detect` is for in the two smoke
   workflows), or
 - `if: ${{ !cancelled() }}` plus an explicit check of each `needs.<job>.result`
-  (what the two `gate-summary` aggregators do).
+  (what the `gate-summary` aggregator in `activation-gate.yml` does).
 
 `test_required_job_needs_are_covered` in
 `tests/scripts/test_required_checks_contract.py` enforces this — including that
@@ -99,7 +97,7 @@ edit: re-run that run (`gh run rerun <id>`) and its fresh result replaces the
 
 ### Why `!cancelled()` and not `always()`
 
-Both aggregators use `if: ${{ !cancelled() }}`. The `${{ }}` wrapper is not
+The aggregator uses `if: ${{ !cancelled() }}`. The `${{ }}` wrapper is not
 optional — a bare `!` starts a YAML tag.
 
 Be clear about what this does **not** do. It does not make a cancelled run
@@ -149,9 +147,9 @@ This table is machine-read. `scripts/parse-required-checks.py` is its only parse
 | `Build and inspect every skill package` | `validate-skill-flavors.yml` |
 | `Checker and repo script tests` | `test-helpers.yml` |
 | `Skill activation gate` | `activation-gate.yml` (aggregator) |
-| `CLI verb gate` | `verb-gate.yml` (aggregator) |
+| `CLI verb gate` | `verb-gate.yml` |
 
-Deliberately **not** required: `Detect changed skills (CLI verb gate)` and `detect` in `activation-gate.yml`. Both are rolled up by their workflow's `!cancelled()` aggregator (Rule 3), so requiring them adds nothing.
+Deliberately **not** required: `detect` in `activation-gate.yml`. Its workflow's `!cancelled()` aggregator rolls it up (Rule 3), so requiring it adds nothing.
 
 ## Applying a change
 
