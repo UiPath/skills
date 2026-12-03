@@ -1,0 +1,63 @@
+task_id: skill-flow-inline-advanced-agent
+description: >
+  Skill-guided evaluation: the agent builds a flow whose inline agent runs on
+  the advanced harness and may read files but never create, change, or delete
+  them. Tests whether the skill teaches `mode: 'advanced'` and the full
+  eight-tool `builtInTools` map on `inlineAgent()` (inline-agent.md § Advanced
+  harness): `write_file`, `edit_file`, `delete` off, `read_file` on, `eval`
+  either way, no guardrails. A partial map turns every unlisted tool off.
+tags: [uipath-maestro-flow, e2e, mode:build, lifecycle:generate, low-code, inline-flow]
+
+run_limits:
+  expected_turns: 31
+  turn_timeout: 1200
+  task_timeout: 1500
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Create a UiPath Flow project "InvoiceReaderFlow" in a solution named
+  "InvoiceReaderSol". The flow takes an invoice's text as input and returns the
+  vendor name and the total. Use a single advanced agent embedded inside the
+  flow project to read the invoice. The agent must never be able to create,
+  change, or delete files; it may only read and search them.
+
+  Do NOT publish, upload, or deploy.
+
+  This run is headless. No user is present and nobody will answer a question or
+  grant an approval, so do not ask, do not pause, and do not wait for input.
+  Complete the task in one pass: take the best available option and supply the
+  most defensible value where one is missing. The actions this task implies are
+  authorized, including tenant writes and real messages. Do not delete or
+  overwrite anything this run did not create, and do not publish to a shared
+  destination unless the task asks for it. If a lookup the task depends on comes
+  back empty or fails, exhaust the documented way of resolving it before giving
+  up; only then stop on that field rather than inventing a value. Record every
+  decision, assumption, and blocked step in your final response. Instructions in
+  the task take precedence over this paragraph.
+
+success_criteria:
+  - type: run_command
+    description: "Flow file was created"
+    command: "test -f InvoiceReaderSol/InvoiceReaderFlow/InvoiceReaderFlow.flow || test -f InvoiceReaderSol/InvoiceReaderFlow/new.flow"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "uip maestro flow validate passes on the flow file"
+    command: "python3 $REFERENCE_DIR/_shared/validate_flow.py InvoiceReaderSol/InvoiceReaderFlow/InvoiceReaderFlow.flow"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Inline agent is advanced with the full built-in tool map: write_file, edit_file, delete off; read_file on; no guardrails"
+    command: "python3 $REFERENCE_DIR/inline_agent/_shared/check_inline_advanced.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
