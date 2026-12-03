@@ -40,7 +40,7 @@ Write `, uploaded` only when this turn's upload succeeded. Write `, run` only wh
 When the upload failed, or a run failed or timed out, say so in the first line's one sentence.
 <!--skill-flavor:final-status-rule:end-->
 
-When `validate` still fails, a tenant resource is missing (no connection, agent, process or app to bind), or a task is still `unresolved` (the last two even when `validate` passes), the first line writes `not runnable yet` in place of `validated`.
+When `validate` has not passed since your last change (it failed, or you stopped before it ran), a tenant resource is missing (no connection, agent, process or app to bind), or a task is still `unresolved` (the last two even when `validate` passes), the first line writes `not runnable yet` in place of `validated`.
 Drop `Needs:` when nothing is missing.
 
 The three closing lines carry everything else this skill tells you to report:

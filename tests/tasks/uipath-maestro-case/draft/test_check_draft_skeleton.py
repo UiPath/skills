@@ -149,3 +149,36 @@ def test_skeleton_checker_validates_against_its_warning_list(tmp_path, monkeypat
     monkeypatch.setattr(check_draft_skeleton, "validate", lambda path, allowed=None: seen.append(allowed) or 0)
     assert check_draft_skeleton.main(["--trigger", "manual", "--routed"]) == 0
     assert seen == [draft_case.SKELETON_WARNINGS]
+
+
+def test_validate_fails_when_the_plan_is_not_valid(monkeypatch):
+    def result(status, code):
+        out = json.dumps({"Data": {"Status": status, "Issues": []}})
+        monkeypatch.setattr(draft_case.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, code, out, ""))
+        return draft_case.validate("caseplan.case")
+
+    assert result("Invalid", 0) == 1
+    assert result("Valid", 1) == 1
+
+
+def test_checkers_fail_on_the_wrong_plan_before_they_validate(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    seen = []
+    monkeypatch.setattr(check_draft_skeleton, "validate", lambda path, allowed=None: seen.append(path) or 0)
+    monkeypatch.setattr(check_draft_word_build, "validate", lambda path: seen.append(path) or 0)
+    write_project(tmp_path, SKELETON)
+    assert check_draft_word_build.main() == 1
+    write_project(tmp_path, built(SKELETON))
+    assert check_draft_skeleton.main([]) == 1
+    assert seen == []
+    assert check_draft_word_build.main() == 0
+    assert len(seen) == 1
+
+
+def test_no_blank_boxes_fails_on_a_plan_with_no_task(tmp_path, monkeypatch):
+    doc = built(SKELETON)
+    for node in doc["nodes"][1:]:
+        node["data"]["tasks"] = []
+    write_project(tmp_path, doc)
+    monkeypatch.chdir(tmp_path)
+    assert check_no_blank_boxes.main() == 1
