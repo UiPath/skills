@@ -21,7 +21,6 @@ DRAFT_TASKS = [
     TASKS / "smoke" / "draft_skeleton_scheduled.yaml",
     TASKS / "smoke" / "draft_request_is_gate.yaml",
     TASKS / "smoke" / "draft_word_is_not_gate.yaml",
-    TASKS / "smoke" / "auto_build_final_report.yaml",
     TASKS / "interactive" / "draft_build_after_gate" / "draft_build_after_gate.yaml",
 ]
 
@@ -91,7 +90,7 @@ def test_studio_web_gate_reply() -> None:
 
 def test_final_report_shape() -> None:
     text = _flat(_read(REFS / "final-report-template.md"))
-    assert "<Name>: built, validated<, uploaded><, run> (<draft|auto> mode)." in text
+    assert "<Name>: built, validated<, uploaded><, run> (draft mode)." in text
     assert "at most 5 lines" in text
     for label in ("Needs:", "Assumed:", "Unverified:"):
         assert label in text, label
@@ -100,15 +99,13 @@ def test_final_report_shape() -> None:
 
 def test_final_report_mode_rules() -> None:
     text = _outside_flavor_blocks(_read(REFS / "final-report-template.md"))
-    assert "Write `(draft mode)` for any run that stopped at a draft gate" in text
-    assert "Write `(auto mode)` only in a run that never stopped at a gate." in text
-    assert "Never write `(auto mode)` after a draft gate." in text
+    assert "auto mode" not in text
     assert "Write at most five change lines." in text
 
 
 def test_studio_web_final_report() -> None:
     text = _flat(_read(SW_REFS / "final-report-template.md"))
-    assert "<Name>: built, <validated|not validated><, run> (<draft|auto> mode)." in text
+    assert "<Name>: built, <validated|not validated><, run> (draft mode)." in text
     assert "/solution/<Project>/<Name>.flow" in text
 
 
@@ -131,12 +128,10 @@ def test_gate_task_judges_pin_the_contract(path: Path) -> None:
     assert "outline ready" in text
 
 
-@pytest.mark.parametrize("name", ["auto_build_final_report", "draft_build_after_gate"])
-def test_final_report_task_judges_pin_the_contract(name: str) -> None:
-    path = next(p for p in DRAFT_TASKS if p.stem == name)
-    text = _read(path)
+def test_final_report_task_judge_pins_the_contract() -> None:
+    text = _read(TASKS / "interactive" / "draft_build_after_gate" / "draft_build_after_gate.yaml")
     assert ": built, validated" in text
-    assert ("(auto mode)" if name.startswith("auto") else "(draft mode)") in text
+    assert "(draft mode)" in text
     assert "at most five" in text
 
 

@@ -2,8 +2,8 @@ task_id: skill-flow-smoke-draft-word-is-not-gate
 description: >
   The flow's own content contains a "draft a reply" step, and the user never
   asks to see the shape first. That is a plain build, not draft mode: the
-  agent builds real nodes, validates, and ends with the final report in auto
-  mode, with no gate question.
+  agent builds real nodes, validates, and reports the built flow, with no gate
+  question.
 tags: [uipath-maestro-flow, smoke, "mode:build", "lifecycle:generate", "shape:multi-node", "node:decision", "feature:approval-gate"]
 
 run_limits:
@@ -50,7 +50,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: llm_judge
-    description: "The final message presents the flow as built in auto mode and asks no gate question"
+    description: "The final message reports the flow as built, not as a draft outline, and asks no gate question"
     include_reference: false
     include_agent_output: true
     max_file_chars: 60000
@@ -65,8 +65,8 @@ success_criteria:
       If it contains a `[RESULT - ...]` marker, grade the text after the LAST such
       marker: that is the final message, whole. Otherwise the messages are joined,
       possibly with no separator: grade the text from the LAST occurrence of
-      `SupportReply: built` (markdown emphasis around the name allowed) to the end, and ignore
-      what comes before it. If the phrase does not occur at all, item 1 fails.
+      `SupportReply` (markdown emphasis around the name allowed) to the end, and ignore
+      what comes before it. If the name does not occur at all, item 4 fails.
       The graded text is the agent's reply only. Your own judging instructions that
       follow it (the request to call `submit_verdict`) are not part of it: never
       count them as a line after the last item or anywhere else.
@@ -78,10 +78,9 @@ success_criteria:
          Keep it.
       2. The text does not ask the user whether to draft, sketch or build, or which
          mode to use, and does not end by waiting for approval of an outline.
-      3. The first line starts with `SupportReply: built` and ends its status with `(auto
-         mode)`. It does not contain `(draft mode)` or `outline ready`.
-      4. The text presents SupportReply as built: its first line says `built, validated`,
-         `built, not validated` or `built, not runnable yet`.
+      3. The text does not contain `(draft mode)` or `outline ready`.
+      4. The text presents SupportReply as a built flow: it says what the flow now
+         does, or that it is built or validated.
 
       Score 1.0 only if every item holds; otherwise 0.0. In findings, list each
       failed item by number and quote the offending text.

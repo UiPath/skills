@@ -3,7 +3,7 @@ When the built flow validates, the canvas shows it, so there is nothing to uploa
 <!--skill-flavor:final-upload:end-->
 
 <!--skill-flavor:final-first-line:start-->
-<Name>: built, <validated|not validated><, run> (<draft|auto> mode). <One sentence if you kept the user's canvas edits.>
+<Name>: built, <validated|not validated><, run> (draft mode). <One sentence if you kept the user's canvas edits.>
 <!--skill-flavor:final-first-line:end-->
 
 <!--skill-flavor:final-path-line:start-->

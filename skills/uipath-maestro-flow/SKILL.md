@@ -14,10 +14,10 @@ A draft, or the shape before the build, goes to [Draft first](#draft-first).
 
 ## Critical Rules
 
-1. **Before writing or editing any flow source, read [`references/author.md`](references/author.md) in full.** It contains separately numbered critical rules and the scope gate. Builds end with the [final report](references/final-report-template.md).
+1. **Before writing or editing any flow source, read [`references/author.md`](references/author.md) in full.** It contains separately numbered critical rules, the scope gate, and the required completion report.
 2. Before writing a node, read its `Reference` in [Supported node types](#supported-node-types), including signature, example, and hazards.
 3. Choose every node from a registry search, never a brand name. A [draft skeleton](#draft-first) searches nothing.
-4. Ask when the request leaves a finite decision open, including an input value, range, or combination no stated rule covers; never fold it into a stated value. When the request says no one will answer (headless, CI), use the most defensible stated value and list it under Open questions (the report's `Assumed:`) as **[REQUIRED]**. *Build it* after a draft gate asks nothing.
+4. Ask when the request leaves a finite decision open, including an input value, range, or combination no stated rule covers; never fold it into a stated value. When the request says no one will answer (headless, CI), use the most defensible stated value and list it under Open questions as **[REQUIRED]**. *Build it* after a draft gate asks nothing.
 5. Handle an error only when the request specifies what should happen.
 6. Never re-run `flow debug` to inspect a failed run.
 7. Simulate every side-effecting component before an eval set; never `solution upload` in an eval workflow without asking.

@@ -1,6 +1,6 @@
-# Final report — the end of every build
+# Final report — the end of a draft build
 
-Every build ends its turn with this report: a plain request to build or edit a flow (`auto mode`), and *Build it* after a [draft gate](draft-skeleton.md#after-the-answer).
+*Build it* after a [draft gate](draft-skeleton.md#after-the-answer) ends its turn with this report.
 The skeleton's own gate reply is a different template ([gate reply](gate-reply-template.md)).
 Read this file in full once `validate` passes, or fails only because tenant resources are missing, before any upload or other closing tool call.
 When the request already named the next step (*publish it*, *debug it*), do it first, as [operate.md](operate.md) says, and report its result here.
@@ -21,7 +21,7 @@ Reply in this shape, dropping lines that do not apply:
 
 ```text
 <!--skill-flavor:final-first-line:start-->
-<Name>: built, validated<, uploaded><, run> (<draft|auto> mode). <One sentence when this file calls for it, or when you kept the user's Studio Web edits.>
+<Name>: built, validated<, uploaded><, run> (draft mode). <One sentence when this file calls for it, or when you kept the user's Studio Web edits.>
 <!--skill-flavor:final-first-line:end-->
 <!--skill-flavor:final-path-line:start-->
 <Data.DesignerUrl on its own line when the upload returned one, else the plain local <Project>/<Name>.flow path, never a link or in backticks>
@@ -33,9 +33,6 @@ Needs: <...>
 Assumed: <...>  Unverified: <...>
 ```
 
-The first line names the mode as literal text, in place of `<draft|auto>`.
-Write `(draft mode)` for any run that stopped at a draft gate, including after *Build it*. Write `(auto mode)` only in a run that never stopped at a gate.
-Never write `(auto mode)` after a draft gate.
 <!--skill-flavor:final-status-rule:start-->
 Write `, uploaded` only when this turn's upload succeeded. Write `, run` only when this turn ran the flow with the user's consent and it ended `Completed`.
 When the upload failed, or a run failed or timed out, say so in the first line's one sentence.
