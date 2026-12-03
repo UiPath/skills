@@ -242,6 +242,8 @@ Everything else blocks, including a rejection caused by a value you invented.
 for a list. Read it before writing your first script rather than inferring the
 signature from an example.
 
+When a change set mixes unrelated script edits, build each version from the original script and diff it, so only the intended lines move.
+
 ### 5. Author the min.json
 
 The **minimal-metadata file is the reviewable source of truth**; the activity

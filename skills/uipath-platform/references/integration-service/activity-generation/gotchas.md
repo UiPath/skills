@@ -14,8 +14,7 @@
   (`{ Authorization }` from `intsvc.connectionConfig.get`, with the missing-token 400
   guard) to act as the user, a body's `content-type`, or a vendor-specific header. Copy one
   inbound header by name only when the vendor really needs it (a locale). Fixing an answer
-  never changes the request. Keep one concern per change: build each version from the
-  original script and diff it against the original.
+  never changes the request.
 - **A URL the caller supplies on a second host needs that host declared, and checked.** The proxy
   confines a script to the connection's origin plus the `runtimeMetadata.allowedHosts` in the
   connector's `element.json`, and every allowed host receives the connection's credential. So when a
@@ -109,4 +108,4 @@
 - **An answer you build has no content type unless you set one.** Its object or array
   body then reaches the caller as a JSON string. Copy the vendor's `content-type` onto it,
   never `content-encoding` or `content-length` ([runtime.md](runtime.md#a-built-answer-carries-the-vendors-content-type)).
-- **Do not count on `validate` yet.** The CACHE and ANS rules are not in the current CLI; they arrive in the first CLI release that includes the rule engine with these rules, and the ANS rules then need `--checks rules` (preview builds). ANS-001 covers only a missing `content-type` or a literal `content-encoding` on a built answer, ANS-002 only a `throw` or `Promise.reject` that no `try … catch` encloses, ANS-003 (warn): a vendor call that sends `context.request?.headers`, directly, spread or through a helper. Check the rest by hand ([runtime.md](runtime.md#what-validate-checks-and-when)): `ok` on every answer, body-level failures included; failure statuses; no throws for vendor or input failures; `content-type` and fresh headers on a built answer; `s-maxage` only on reads; no request-header reads in a result-cached script.
+- **Do not count on `validate` yet.** The CACHE and ANS rules are not in the current CLI; they arrive in the first CLI release that includes the rule engine with these rules, and the ANS rules then need `--checks rules` (preview builds). ANS-001 covers only a missing `content-type` or a literal `content-encoding` on a built answer, ANS-002 only a `throw` or `Promise.reject` that no `try … catch` encloses, ANS-003 (warn): a vendor call that sends `context.request?.headers`, directly, spread or through a helper. Check the rest by hand ([runtime.md](runtime.md#what-validate-checks-and-when)): `ok` on every answer, body-level failures included; failure statuses; no throws for vendor or input failures; `content-type` and fresh headers on a built answer.

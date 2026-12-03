@@ -44,6 +44,8 @@ uip is connectors builder inspect --output json
 uip is connectors builder validate
 ```
 
+When a change set mixes unrelated script edits, build each version from the original script and diff it, so only the intended lines move.
+
 Then publish, with no import. Check the CLI, then what the tenant has, and pass the next version:
 
 ```bash

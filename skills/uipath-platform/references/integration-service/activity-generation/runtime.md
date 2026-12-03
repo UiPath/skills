@@ -85,8 +85,6 @@ Fixing an answer (a failure answer, `ok`, the content type, fresh headers on
 the answer) never changes the request: keep the method, url, query, body and headers as they
 were.
 
-**One concern per change.** When a change set mixes unrelated edits, build each version from the **original** script, never from another edited copy, and diff it against the original to confirm only the intended lines moved.
-
 | response field | rule |
 |---|---|
 | `ok` | `true` for a 2xx status. The script's answer must carry a boolean `ok`; an untouched result already does, and an answer the script builds sets it ([below](#the-answer-carries-ok)) |
@@ -155,8 +153,7 @@ use `'content-type': 'application/json'`
 Every script's `execute()` answer carries a boolean `ok`, and it must say whether the
 vendor really succeeded, not what the HTTP status was. A result's `ok` is the 2xx flag, so a
 vendor that fails with a 200 (Slack's `{ "ok": false, "error": "…" }`) hands the script
-`ok: true` for a failure. Returned as is, that answer is wrong as a contract, and any cache
-that keys on it would store the failure.
+`ok: true` for a failure. Returned as is, that answer is wrong as a contract.
 
 | the script returns | `ok` |
 |---|---|
@@ -174,7 +171,7 @@ Take the convention from the vendor's docs and derive the failure from it. Known
 
 | vendor | the failure in a 2xx body | failed when |
 |---|---|---|
-| Slack | `{ "ok": false, "error": "channel_not_found" }` | `body.ok === false` |
+| Slack | `{ "ok": false, "error": "channel_not_found" }` | `body.ok !== true` |
 | GraphQL APIs | an `errors` array, with or without `data` (the spec answers 2xx even for partial success) | `body.errors?.length` (decide per call whether `data` plus `errors` is a failure) |
 | Google Maps geocoding | `status: "OVER_QUERY_LIMIT"`, `"REQUEST_DENIED"`, `"INVALID_REQUEST"`, `"UNKNOWN_ERROR"`. `"ZERO_RESULTS"` is a success with no matches: answer an empty result | `body.status` is neither `'OK'` nor `'ZERO_RESULTS'` |
 | a `success` flag (exchangerates) | `{ "success": false, "error": { "code", "info" } }` | `body.success === false` |
@@ -208,7 +205,7 @@ if (failed) return failed;
 
 - **Why 400.** Slack answers 200, so `status` alone says success. v3's global postRequest hook
   turned `ok: false` into a 400 whose body is `{ message, providerMessage }`; set the same
-  status. A failure answer is never cached.
+  status.
 - **A non-2xx keeps the vendor's status.** Return a `429`, `5xx` or `403` as that status, with
   `Retry-After` copied when the vendor sent one, never thrown: a 429 must reach the caller as a
   429 so its retry logic works, and a throw becomes a proxy 422. If the body may be file bytes
