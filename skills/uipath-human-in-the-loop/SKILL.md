@@ -260,15 +260,7 @@ Every field in `inputs.schema.fields` must have a non-empty `label`. `flow valid
 
 ### Surface: Flow — QuickForm (inline schema only)
 
-Write the node JSON directly into `workflow.nodes`, add the definition to `workflow.definitions` (once), wire edges into `workflow.edges`, and regenerate `workflow.variables.nodes`. **Direct JSON is the default.**
-
-Node JSON, definition entry, edge format, `variables.nodes` algorithm, and four worked examples: **[How to write a QuickForm HITL node](references/hitl-node-quickform.md)**
-
-After writing, validate:
-
-```bash
-uip maestro flow validate <file> --output json
-```
+Never write it into the `.flow`, even when the project has no `.flow.ts`. The `uipath-maestro-flow` skill authors it per the Flow surface stop above. [The QuickForm reference](references/hitl-node-quickform.md) describes the compiled node, for reading only.
 
 ### Surface: Flow — Coded Action App (new inline)
 

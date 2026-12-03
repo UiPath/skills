@@ -5,7 +5,7 @@ The AppTask variant uses a deployed coded app (Studio Web) as the task form. Nod
 ---
 
 <!--skill-flavor:flow-sdk-apptask-gate:start-->
-**Builder-SDK Flow projects (`.flow.ts`) — the default:** author a human task with `hitl({...})` in `<Name>.flow.ts` through the `uipath-maestro-flow` skill — see [hitl.md](../../uipath-maestro-flow/references/hitl.md). `compile` emits the node and overwrites the compiled `.flow`, so never write the JSON below into it by hand; it applies to a JSON-authored `.flow`.
+**Builder-SDK Flow projects (`.flow.ts`) — the default:** author a human task with `hitl({...})` in `<Name>.flow.ts` through the `uipath-maestro-flow` skill — see [hitl.md](../../uipath-maestro-flow/references/hitl.md). `compile` emits the node and overwrites the compiled `.flow`, so never write the JSON below into it by hand. Edit every `.flow` that way, including one with no `.flow.ts`: that skill decompiles it first.
 
 <!--skill-flavor:flow-sdk-apptask-gate:end-->
 ## App Lookup and Solution Registration
