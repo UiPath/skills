@@ -11,7 +11,7 @@ This guide covers the digitize commands, the engines and the digitize result. Wh
 
 1. **Read engine names from `discovery digitization-engines get`; never guess one.** The defaults (OCR `auto`, `--apply-ocr-on-pdf auto`, no layout engine) suit most documents. Change them only when the user asks or the text comes back wrong.
 2. **Read large documents page by page.** `Data.Result.Markdown` holds every page and grows with the page count. Read the count first (`--output-filter "Result.PageCount"`), then one page at a time with `digitize pages get`, or write the document (`digitize get`) or a page to disk with `--output-file`.
-3. **When the result looks wrong, fix what is wrong.** Wrong words: offer another OCR engine or `--apply-ocr-on-pdf always`. Right words, wrong layout (reading order, tables, forms): offer `--layout-engine uipath`. Report the text as it was digitized (SKILL.md Critical Rule 8).
+3. **When the result looks wrong, fix what is wrong.** Wrong words: offer another OCR engine or `--apply-ocr-on-pdf always`. Right words, wrong layout (reading order, tables, forms): offer `--layout-engine uipath --apply-ocr-on-pdf always`. Report the text as it was digitized (SKILL.md Critical Rule 8).
 
 ## Task Navigation
 
@@ -19,7 +19,7 @@ This guide covers the digitize commands, the engines and the digitize result. Wh
 |---|---|
 | "It's in Japanese / Arabic / Chinese" / "Use another OCR engine" | `uip documents discovery digitization-engines get --kind ocr --output json`, pick the engine whose `Description` covers the script, then digitize with `--ocr-engine <ENGINE>`. The default `auto` already picks an engine per page by its alphabet. |
 | "The PDF's text is garbled" / "OCR the PDF instead of its text layer" | Digitize with `--apply-ocr-on-pdf always`. `never` reads the text layer only, so a scanned page yields no text. |
-| "The reading order is wrong" / "The table's rows or columns are wrong" / "Keep the merged cells" / "I need the form structure" | Digitize with `--layout-engine uipath` (off by default). Use it when the words are right but the layout is not: reading order, table rows and columns, merged cells (`rowspan`, `colspan`), forms (written as tables), page numbers mixed into the text. When the words themselves are wrong, change the OCR instead (the two rows above). |
+| "The reading order is wrong" / "The table's rows or columns are wrong" / "Keep the merged cells" / "I need the form structure" | Digitize with `--layout-engine uipath --apply-ocr-on-pdf always` (off by default; the layout engine is accepted only with `always`, for an image too). Use it when the words are right but the layout is not: reading order, table rows and columns, merged cells (`rowspan`, `colspan`), forms (written as tables), page numbers mixed into the text. When the words themselves are wrong, change the OCR instead (the two rows above). |
 | "Only pages 2 to 4" | Add `--page-range 2-4` (syntax `1-3,5,8-`; the order given is the order digitized). |
 | "Plain text of the whole document" / "The DOM of every page" / "Save it to a file" | `uip documents digitize get "<RUN_ID>" --format <text\|markdown\|dom> --folder-path "<FOLDER_PATH>" [--output-file "<OUTPUT_PATH>"] --output json`. `markdown` is the run's `Result.Markdown`. |
 | "Give me page 3" / "Where is this word on the page?" | `uip documents digitize pages get 3 --run-id "<RUN_ID>" --format <text\|markdown\|dom> --folder-path "<FOLDER_PATH>" --output json`. `dom` holds the page's sections (paragraphs, tables) and each word with its box. |
@@ -53,7 +53,7 @@ Starts one run and prints the run envelope ([Results Guide § Run envelope](resu
 |---|---|---|
 | `--ocr-engine <engine>` | `auto` | An `Engine` from `discovery digitization-engines get --kind ocr`. `auto` picks per page by the page's alphabet and is reported as `auto` in `Data.Engine.Ocr.Engine`. |
 | `--apply-ocr-on-pdf <mode>` | `auto` | Whether PDF pages go through OCR. `auto` reads the text layer where a page has one and OCRs the rest; `always` OCRs every page (for a PDF whose text layer is wrong); `never` reads the text layer only, so a scanned page yields no text. Images are always OCR'd. Pass the value in lowercase. The run reports it capitalized in `Data.Engine.Ocr.ApplyOcrOnPdf` (`always` comes back as `Always`), and the option rejects that form. |
-| `--layout-engine <engine>` | none | Only `uipath`. Reads the page's layout: the text follows the printed reading order, tables get accurate rows and columns with `rowspan` and `colspan` on merged cells, forms come as tables, and page numbers and running headers move to `<!-- marginalia: … -->`. Figures are tagged in the DOM only. Without it, tables are still HTML `<table>`, with no spans. |
+| `--layout-engine <engine>` | none | Only `uipath`. Reads the page's layout: the text follows the printed reading order, tables get accurate rows and columns with `rowspan` and `colspan` on merged cells, forms come as tables, and page numbers and running headers move to `<!-- marginalia: … -->`. Figures are tagged in the DOM only. Without it, tables are still HTML `<table>`, with no spans. Pass it together with `--apply-ocr-on-pdf always`, for an image too: any other mode answers `settings-invalid`. On a PDF with a text layer the words then come from OCR. |
 
 **Run options:**
 
