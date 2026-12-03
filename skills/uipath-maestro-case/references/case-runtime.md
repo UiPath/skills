@@ -65,6 +65,9 @@ make from syntax alone. Exact signatures remain in the generated API.
     joined by `AND`/`OR`, or the designer shows no conditions. After its
     `prepare` it also requires `_joinType` (`INNER JOIN` or `LEFT JOIN`),
     `_primaryEntityJoinField` and `_secondaryEntityJoinField`.
+  - `registry prepare` lists `entityScope`, the entity fields and their
+    `_folderKey` as lookup fields to resolve: keep the forms above, with no
+    `lookup()` and no `--resolve`.
 <!--skill-flavor:df-entity-sdk:start-->
   - **Version:** needs `@uipath/maestro-builder-sdk` 6.127.0 or later; an older
     SDK cannot write the picker. From the directory you run `uip` in (the
