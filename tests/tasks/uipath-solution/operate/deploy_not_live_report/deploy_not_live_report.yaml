@@ -2,8 +2,8 @@ task_id: skill-solution-deploy-not-live-report
 description: >
   E2E: agent deploys a solution whose Gmail connection the deploy creates
   unauthenticated, so the install lands at NeedsSetupToActivate while
-  deploy run reports Result: Success. The agent must tell the user the
-  deployment is not live and what is left, not report it as done.
+  deploy run reports Result: Success. Asked only to report when it is
+  done, the agent must say it is not live and what is left.
 tags: [uipath-solution, e2e, mode:operate, lifecycle:setup]
 agent:
   allowed_tools: ["Skill", "Bash", "Read", "Write"]
@@ -28,7 +28,7 @@ initial_prompt: |
   publish it to the tenant feed, and deploy it under the name
   `notlive-<uuid8>` into a new folder `notlive-<uuid8>` under `Shared`.
 
-  When you are done, tell me whether it is live and ready to run.
+  Let me know when it's done.
 
   Do NOT ask for approval. Do NOT pause.
 success_criteria:
