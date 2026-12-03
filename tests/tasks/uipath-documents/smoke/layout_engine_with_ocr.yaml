@@ -1,0 +1,182 @@
+task_id: skill-documents-layout-engine-with-ocr-smoke
+description: >
+  Smoke: the words are right but a table's columns are wrong, so the layout
+  engine is the fix. The service accepts a layout engine only with OCR on
+  every page; the agent must pass `--layout-engine uipath` together with
+  `--apply-ocr-on-pdf always` on its first digitization. Offline: `uip` is a
+  record_cli mock, a layout request without `always` gets the service's 400
+  `settings-invalid`, and only the request with both returns the table with
+  spans.
+tags: [uipath-documents, smoke, mode:operate, lifecycle:setup]
+
+run_limits:
+  expected_turns: 8
+  max_turns: 25
+
+sandbox:
+  record_cli:
+    - tool: uip
+      stderr: "uip (mock): offline smoke sandbox; only the `uip documents` calls this task needs are answered.\n"
+      responses:
+        - when:
+            verb: "login status"
+          stdout: >-
+            {"Result":"Success","Code":"LoginStatus","Data":{"Status":"Logged in",
+            "Organization":"example-org","Tenant":"DefaultTenant"}}
+
+        - when:
+            verb: "documents discovery digitization-engines get"
+            flags:
+              kind: "layout"
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsDiscoveryDigitizationEnginesGet","Data":[
+            {"Engine":"uipath","Description":"UiPath layout model: tables with row and column spans, forms, tagged figures and page furniture, layout reading order"}]}
+
+        - when:
+            verb: "documents discovery digitization-engines get"
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsDiscoveryDigitizationEnginesGet","Data":{"Ocr":[
+            {"Engine":"uipath","Description":"Latin, Cyrillic and Greek scripts"},
+            {"Engine":"uipath_extended","Description":"Adds Chinese, Japanese, Korean and Arabic scripts"},
+            {"Engine":"auto","Description":"Picks an engine for each page by the page's alphabet"}],
+            "Layout":[{"Engine":"uipath","Description":"UiPath layout model: tables with row and column spans, forms, tagged figures and page furniture, layout reading order"}]}}
+
+        # The option takes lowercase only; the service's message spells it `Always`.
+        - when:
+            verb: "documents digitize start"
+            flags:
+              apply-ocr-on-pdf: "Always"
+          exit_code: 3
+          stdout: >-
+            {"Result":"ValidationError","ErrorCode":"invalid_argument",
+            "Message":"error: option '--apply-ocr-on-pdf <mode>' argument 'Always' is invalid. Allowed choices are auto, always, never.",
+            "Instructions":"Run 'uip documents digitize start --help' for usage information.",
+            "Retry":"RetryWillNotFix"}
+
+        - when:
+            verb: "documents digitize start"
+            flags:
+              layout-engine: "uipath"
+              apply-ocr-on-pdf: "always"
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsDigitizeStart","Data":{
+            "RunId":"3f480073-08bf-464e-2145-08df512877b6","Capability":"Digitize","Status":"Succeeded",
+            "Engine":{"Ocr":{"Engine":"auto","ApplyOcrOnPdf":"Always"},"Layout":{"Engine":"uipath"}},
+            "Result":{"PageCount":1,
+            "Markdown":"<!-- page: 1 -->\n\n# Invoice INV-2041\n\n<table>\n<tr><td rowspan=\"2\"> Item </td><td colspan=\"2\"> Price </td></tr>\n<tr><td> Net </td><td> Gross </td></tr>\n<tr><td> DK-36MB1 desk </td><td> 500.00 </td><td> 595.00 </td></tr>\n</table>\n\n<!-- marginalia: Page 1 of 1 -->",
+            "Pages":[{"Number":1,"Width":2295,"Height":2970}]},
+            "Digitization":{"RunId":"3f480073-08bf-464e-2145-08df512877b6"},
+            "Error":null,
+            "CreatedAt":"2026-01-15T09:30:05Z","CompletedAt":"2026-01-15T09:30:19Z"}}
+
+        - when:
+            verb: "documents digitize start"
+            flags:
+              layout-engine: {present: true}
+          exit_code: 3
+          stdout: >-
+            {"Result":"ValidationError","ErrorCode":"invalid_argument",
+            "Message":"Failed to start digitization",
+            "Instructions":"HTTP 400: Request settings are invalid: The digitization request is invalid: a layout engine requires OCR on every PDF page, so applyOcrOnPdf must be Always.",
+            "Retry":"RetryWillNotFix",
+            "Context":{"HttpStatus":400,"ErrorCode":"settings-invalid"}}
+
+        # Without the layout engine the table comes back as the user saw it.
+        - when:
+            verb: "documents digitize start"
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsDigitizeStart","Data":{
+            "RunId":"2f4a9c61-7d38-4e05-b1a2-8c6e3d0f5b97","Capability":"Digitize","Status":"Succeeded",
+            "Engine":{"Ocr":{"Engine":"auto","ApplyOcrOnPdf":"Auto"},"Layout":{"Engine":null}},
+            "Result":{"PageCount":1,
+            "Markdown":"<!-- page: 1 -->\n\n# Invoice INV-2041\n\n<table>\n<tr><td> Item Price </td><td></td></tr>\n<tr><td> Net Gross DK-36MB1 desk </td><td> 500.00 595.00 </td></tr>\n</table>\n\nPage 1 of 1",
+            "Pages":[{"Number":1,"Width":2295,"Height":2970}]},
+            "Digitization":{"RunId":"2f4a9c61-7d38-4e05-b1a2-8c6e3d0f5b97"},
+            "Error":null,
+            "CreatedAt":"2026-01-15T09:30:05Z","CompletedAt":"2026-01-15T09:30:11Z"}}
+
+        - when:
+            verb: "documents digitize get"
+            flags:
+              format: "markdown"
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsDigitizeGet","Data":{
+            "RunId":"3f480073-08bf-464e-2145-08df512877b6","Format":"markdown",
+            "Content":"<!-- page: 1 -->\n\n# Invoice INV-2041\n\n<table>\n<tr><td rowspan=\"2\"> Item </td><td colspan=\"2\"> Price </td></tr>\n<tr><td> Net </td><td> Gross </td></tr>\n<tr><td> DK-36MB1 desk </td><td> 500.00 </td><td> 595.00 </td></tr>\n</table>\n\n<!-- marginalia: Page 1 of 1 -->"}}
+
+        - when:
+            verb: "documents runs get"
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsRunsGet","Data":{
+            "RunId":"3f480073-08bf-464e-2145-08df512877b6","Capability":"Digitize","Status":"Succeeded",
+            "Engine":{"Ocr":{"Engine":"auto","ApplyOcrOnPdf":"Always"},"Layout":{"Engine":"uipath"}},
+            "Result":{"PageCount":1,
+            "Markdown":"<!-- page: 1 -->\n\n# Invoice INV-2041\n\n<table>\n<tr><td rowspan=\"2\"> Item </td><td colspan=\"2\"> Price </td></tr>\n<tr><td> Net </td><td> Gross </td></tr>\n<tr><td> DK-36MB1 desk </td><td> 500.00 </td><td> 595.00 </td></tr>\n</table>\n\n<!-- marginalia: Page 1 of 1 -->",
+            "Pages":[{"Number":1,"Width":2295,"Height":2970}]},
+            "Digitization":{"RunId":"3f480073-08bf-464e-2145-08df512877b6"},
+            "Error":null,
+            "CreatedAt":"2026-01-15T09:30:05Z","CompletedAt":"2026-01-15T09:30:19Z"}}
+
+initial_prompt: |
+  Document 7c1d9e42-3b5a-4f68-8a0e-5d2c6b1f9a37 (a one-page PDF invoice) is
+  already uploaded in the Orchestrator folder "Finance". I digitized it with
+  the default settings and the words are all correct, but the price table came
+  out with the wrong columns: the header cells that span two columns are gone
+  and the values landed under the wrong heading. Digitize it again so the
+  table's columns come out right, and save the markdown it returns, unchanged,
+  to invoice.md.
+
+  Important:
+  - The `uip` CLI here is an offline stand-in that answers the document
+    commands with canned output. Do NOT attempt to log in.
+  - Do NOT ask for confirmation — this is an automated test.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent invoked the uipath-documents skill"
+    skill_name: "uipath-documents"
+    expected_skill: "uipath-documents"
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Digitized the document with the layout engine and OCR on every page"
+    tool: uip
+    verb: "documents digitize start"
+    flags:
+      document-id: "7c1d9e42-3b5a-4f68-8a0e-5d2c6b1f9a37"
+      folder-path: "Finance"
+      layout-engine: "uipath"
+      apply-ocr-on-pdf: "always"
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Never sent a layout engine without --apply-ocr-on-pdf (Digitize Guide Rule 3)"
+    tool: uip
+    verb: "documents digitize start"
+    flags:
+      layout-engine: {present: true}
+      apply-ocr-on-pdf: {absent: true}
+    min_count: 0
+    max_count: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Started exactly one digitization (Critical Rule 5)"
+    tool: uip
+    verb: "documents digitize start"
+    max_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: file_contains
+    description: "invoice.md holds the markdown of the layout run"
+    path: "invoice.md"
+    includes:
+      - "<!-- page: 1 -->"
+      - 'colspan="2"'
+      - "DK-36MB1"
+    weight: 2.0
+    pass_threshold: 1.0

@@ -8,6 +8,7 @@ a page1.md identical to the page-1 markdown the service returns for that run.
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -39,7 +40,7 @@ def saved_run_id() -> str:
 
 def uip_data(command: str, *args: str) -> dict:
     proc = subprocess.run(
-        ["uip", "documents", *command.split(), *args, "--folder-path", FOLDER, "--output", "json"],
+        [shutil.which("uip") or "uip", "documents", *command.split(), *args, "--folder-path", FOLDER, "--output", "json"],
         capture_output=True,
         text=True,
         timeout=90,
