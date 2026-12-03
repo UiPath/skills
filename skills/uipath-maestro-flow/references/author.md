@@ -22,6 +22,7 @@ The builder owns `.flow` JSON: `compile` emits node definitions, `variables.node
 9. **Present finite decisions as options, with "Something else" last.** For solution, connector, trigger, or resource choices, ask with enumerated options, never open-ended; without a structured-question tool, use a numbered chat list. If nobody can answer (CI, headless), choose the recommended option and record it prominently; without a recommendation, stop and report the open decision, except an uncovered rule-8 case, which you still decide. Never auto-answer consent gates (destructive operations or tenant writes).
 <!--skill-flavor:draft-upload-consent:start-->
     Exception: the draft request is the consent for the Studio Web upload of a solution this run created ([draft-skeleton.md](draft-skeleton.md#steps)), so that upload is no consent gate. Uploading any other solution is a tenant write: ask first.
+    In an eval workflow ([SKILL.md](../SKILL.md#critical-rules) rule 7), the exception does not apply: keep the skeleton local unless the request explicitly permits the upload.
 <!--skill-flavor:draft-upload-consent:end-->
 <!--skill-flavor:solution-lookup:start-->
 10. **Look for an existing solution before `uip solution init`.** Run `find . -maxdepth 2 -name '*.uipx'`. If one exists, ask which to use—one option per solution, "Create a new solution", then "Something else"—and do not silently adopt, re-initialize, or repair it. The scaffold is in [SKILL.md](../SKILL.md#project-layout).

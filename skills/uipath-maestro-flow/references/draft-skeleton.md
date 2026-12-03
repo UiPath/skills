@@ -137,6 +137,7 @@ The header lines are the ones `init` seeds. It checks, compiles and validates wi
    `<SolutionDir>` is the solution `uip solution init` made. The gate reply carries the returned `Data.DesignerUrl`.
    Studio Web may rename a new solution whose name is taken. When the returned name differs from `<Solution>`, say the returned name in the reply's one sentence.
    Do not ask first when this run created the solution: a draft request authorizes the upload that shows it ([author.md](author.md) rule 9).
+   In an eval workflow ([SKILL.md](../SKILL.md#critical-rules) rule 7), do not upload unless the request explicitly permits it: the gate reply then carries the local path.
    For any other solution, do not upload. The gate asks no other question, so its one sentence says the upload waits for the user's go-ahead.
    When the request forbids upload, do not upload and do not create a solution to show a draft: the gate reply carries the local path.
    When the upload fails, do not retry: say so in the one sentence, and use the local path.
