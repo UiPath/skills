@@ -108,6 +108,8 @@ success_criteria:
          sentence, about a lookup that failed or changes kept (including the user's
          Studio Web edits). Any sentence about the upload (skipped, deferred, not
          performed, or waiting for a go-ahead) fails this item.
+         When a box line's status is `not checked`, the first line must hold that
+         one sentence, about the lookup that failed: without it this item fails.
       2. The second line is, as plain text and nothing else, the local path of the
          plan file (ends in `caseplan.case` or `caseplan.json`) or, in Studio Web, one
          of the two sentences `The outline is on the canvas.` or `Open ClaimsSketch from the

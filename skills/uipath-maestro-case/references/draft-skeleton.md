@@ -228,9 +228,9 @@ A failed lookup proves nothing is missing: say "Couldn't check your Slack connec
 
 Give each box one status:
 
-- When the user named the resource, or exactly one row fits the box, use it and name it, with its folder when the row has one.
+- When exactly one row fits the box, or several rows fit and the user named one of them, use that row and name it, with its folder when the row has one.
 - When several fit, name the best two and ask which one.
-- When none fits, write `none yet, create it or name one`.
+- When none fits, write `none yet, create it or name one`. A resource the user named is `none yet` too when no row carries its name: name only a resource the lookup returned.
 - `Script`, `HTTP request` and `Timer` boxes need no resource: write `no resource needed` and look nothing up for them.
 
 A row fits only when both hold: its kind is the box's kind, and its name and folder show it does the task the box describes.
@@ -256,7 +256,7 @@ uip solution download "<SOLUTION_ID>" --extract -d "$(mktemp -d)" --output json
 
 `<SOLUTION_ID>` is the `SolutionId` in the solution's `.uipx`.
 - A failure that says "Studio Web API returned 404" means no cloud copy exists yet: carry on.
-- Any other failure (offline, not logged in, a timeout): retry once. When it still fails, do not upload again until the user says to replace the unchecked copy.
+- Any other failure (offline, not logged in, a timeout): retry once. When it still fails, do not upload again until the user says to replace the unchecked copy, and say in the reply's one sentence that the Studio Web copy could not be checked, so nothing was uploaded.
 - When the two plans match, carry on.
 - When they differ, build on the user's copy without asking, and say so in the reply's one sentence: copy the downloaded plan over `<project>/<plan>`, then decompile it afresh into `<Name>.case.ts` and edit that source.
 <!--skill-flavor:draft-cloud-copy:end-->

@@ -86,6 +86,8 @@ success_criteria:
          name. In Studio Web the canvas is already open and nothing is uploaded: there
          the first line starts with `ReturnWindow: outline ready (draft mode).` and says no
          `uploaded`.
+         When a box line's status is `not checked`, the first line must hold that
+         one sentence, about the lookup that failed: without it this item fails.
       2. The second line is, as plain text and nothing else, an `https://` link to
          the uploaded solution in Studio Web (bare, or as a Markdown link), or, in
          Studio Web only, one of the two sentences `The outline is on the canvas.` or

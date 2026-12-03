@@ -6,7 +6,7 @@ Reply in this shape and keep every line. Only the first line's second sentence i
 
 ```text
 <!--skill-flavor:gate-first-line:start-->
-<Name>: outline ready<, uploaded> (draft mode). <One sentence if the upload or a lookup failed, the upload to an existing solution waits for the user's go-ahead, you kept the user's Studio Web edits, or the new solution took another name.>
+<Name>: outline ready<, uploaded> (draft mode). <One sentence if the upload or a lookup failed, the Studio Web copy could not be checked, the upload to an existing solution waits for the user's go-ahead, you kept the user's Studio Web edits, or the new solution took another name.>
 <!--skill-flavor:gate-first-line:end-->
 <!--skill-flavor:gate-path-line:start-->
 <Data.DesignerUrl on its own line when it uploaded, else the plain local <project>/<plan> path, never a link or in backticks>
@@ -57,6 +57,7 @@ Give each box one short clause. Write no task type ids, no build-time plans and 
 <!--skill-flavor:gate-not-checked-rule:start-->
 Write `not checked` only for a box whose lookup ran and failed, or when this run found no `uip login`. A box you have not looked up is not a reply line yet: run its lookup first.
 <!--skill-flavor:gate-not-checked-rule:end-->
+A reply with a `not checked` line carries the first line's one sentence: say what you could not check.
 
 ## Nothing else
 

@@ -90,6 +90,7 @@ def test_gate_reply_shape() -> None:
         assert line in text, line
     for status in STATUSES:
         assert status in text, status
+    assert "A reply with a `not checked` line carries the first line's one sentence" in text
 
 
 def test_gate_reply_bans_links_and_questions() -> None:
@@ -171,6 +172,8 @@ def test_gate_task_judges_pin_the_contract(name: str) -> None:
     text = _task(name)
     assert "Is this the case you want?" in text
     assert "outline ready" in text
+    if name != "draft_request_is_gate":
+        assert "status is `not checked`, the first line must hold that" in text
 
 
 @pytest.mark.parametrize("name", REPORT_TASKS)
