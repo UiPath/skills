@@ -102,7 +102,7 @@ punctuation except `-` and `_`, and turn each space into a hyphen.
 Example: the heading `### Stage 1: Intake (`stage_1`)` links as `#stage-1-intake-stage_1`.
 -->
 
-1. [Case Definition](#section-1-case-definition) — Metadata, SLA, Triggers, Exit Conditions, Variables, Business Events
+1. [Case Definition](#section-1-case-definition) — Metadata, SLA, Triggers, Exit Conditions, Variables, Business Events, Business Rules
 2. [Stages & Tasks](#section-2-stages--tasks)
    - [Stage <N>: <STAGE_NAME>](#stage--stage_name-stage_id) — <N> tasks
    - [Secondary Stage: <SECONDARY_STAGE_NAME>](#secondary-stage-secondary_stage_name-stage_id) — <N> tasks
@@ -251,6 +251,63 @@ confirmed it, add a medium review item `Business events need canvas-enableCaseEv
 | Name | Description | Payload |
 |------|-------------|---------|
 | <event name, exactly as api-event cells quote it> | <what the event signals, or —> | <`{"type":"object","properties":{…}}` or —> |
+
+### Business Rules
+
+<!-- Every rule the case applies, numbered BR-01, BR-02, … in source order. Classification and shapes:
+[business-rules-guide.md](../../references/design/business-rules-guide.md) § 1 Classify every rule and
+§ 2 Shape the decision. A rule that gates a stage or a task is still a BR row here; the gate itself stays in
+that stage's or task's condition cells, which cite the BR ID. A role chosen by a value is the task's
+`**Recipient:**` expression, not a rule — see [case-product-guide.md](../../references/design/case-product-guide.md). -->
+
+#### Validation Rules
+
+<!-- One row per Case Variable the case validates. Empty: `None. No rule validates a value's form.` -->
+
+| ID | Rule Name | Description | Trigger Condition | Validation (regex / range / type / allowed values) | Affected Stages / Tasks |
+|---|---|---|---|---|---|
+| BR-01 | <RULE_NAME> | <DESCRIPTION> | <WHEN_DOES_IT_APPLY> | <REGEX_OR_RANGE_OR_TYPE_OR_ENUM> | <STAGE_OR_TASK_IDS> |
+
+#### Decisions
+
+<!-- business-rules-guide.md § 2a Decision tables and § 2b Decision requirements. Each decision runs in a
+`business-rule` task; one BusinessRules project per rule, whatever the number of decisions in it. Empty:
+`None. No rule decides an outcome.` -->
+
+##### Rule: <RULE_NAME>
+
+| Id | Decision | Reads | Output |
+|---|---|---|---|
+| <DT1_OR_F1> | <DECISION_NAME> | <INPUT_NAMES_AND_UPSTREAM_DECISIONS> | <OUTPUT_NAME> |
+
+**Shared calculation:** `<NAME>(<ARGS>)` — called by <DECISION_IDS>
+**Entry points:** <DECISION_NAMES_A_CONSUMER_BINDS_TO>
+
+###### DT1 — <DECISION_NAME>
+**Hit policy:** <UNIQUE / FIRST / COLLECT>
+**Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
+**Output:** `<OUTPUT_NAME>` (<TYPE_AND_ALLOWED_VALUES>)
+**Runs in:** `<BUSINESS_RULE_TASK_ID>`
+
+| # | <INPUT_NAME> | <INPUT_NAME> | → <OUTPUT_NAME> | Rule |
+|---|---|---|---|---|
+| 1 | <ENTRY> | <ENTRY> | <OUTPUT> | <BR_ID> |
+
+###### F1 — <DECISION_NAME>
+**Formula:** `<FEEL_EXPRESSION_OVER_THE_INPUTS>`
+**Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
+**Output:** `<OUTPUT_NAME>` (<TYPE>)
+**Runs in:** `<BUSINESS_RULE_TASK_ID>`
+**Rule:** <BR_ID>
+
+#### Rules That Need Reasoning
+
+<!-- business-rules-guide.md § 3. Agent: the agent task that applies it. Person: an action task, with its
+persona. Empty: `None. Every rule is deterministic.` -->
+
+| ID | Rule | Applied by | Inputs → Output | Where it runs |
+|---|---|---|---|---|
+| <BR_ID> | <RULE> | <Agent / Person> | <INPUTS> → <OUTPUT> | <TASK_ID_AND_PERSONA> |
 
 ---
 
@@ -452,6 +509,17 @@ Rule: case-data-and-time-guide.md § Layer 3 (External names). -->
 | Resource | Type | Folder | Resource ID (+version) | Used By Tasks |
 |----------|------|--------|------------------------|---------------|
 | <resource name> | <process \| rpa> | <folder path or <UNRESOLVED>> | <processOrchestrationId (+version) or <UNRESOLVED>> | <task names> |
+
+### Business Rules
+
+<!-- Every BusinessRules project the case evaluates. One row per project, not per decision: a rule holds one decision
+table or several linked decisions and its `.dmn` holds them all. `Entry point` is the decision the `business-rule`
+task binds to — `refresh` generates one per decision plus one for the whole rule. Decisions and their tables:
+Section 1 → Business Rules. Empty: `> None.` -->
+
+| Project | Decisions | Entry point called | Called from | Skill |
+|---|---|---|---|---|
+| <PROJECT_NAME> | <DECISION_IDS_AND_NAMES> | <ENTRY_POINT_NAME> | <BUSINESS_RULE_TASK_ID> | `uipath-rules` |
 
 ### Child Cases
 

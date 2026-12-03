@@ -264,6 +264,19 @@ flowchart LR
 |---|---|---|
 | <CALLER_NAME> | <RPA_PROCESS / FLOW / AGENT> | <WHEN_AND_WHY> |
 
+### Business Rules
+
+<!-- Every BusinessRules project the app evaluates. One row per project, not per decision: a rule holds one
+decision table or several linked decisions and its `.dmn` holds them all. `Entry point` is the decision a consumer
+binds to — a consumer binds to one entry point, and `refresh` generates one per decision plus one for the whole
+rule. This template has no Business Rules section, so write each decision under this family: its requirements block
+and its decision table or formula, per [Business Rules Guide](../../references/design/business-rules-guide.md)
+§ 2a and § 2b. Empty: `> None.` -->
+
+| Project | Decisions | Entry point called | Called from | Skill |
+|---|---|---|---|---|
+| <PROJECT_NAME> | <DECISION_IDS_AND_NAMES> | <ENTRY_POINT_NAME> | <CALLING_PAGE_OR_SERVICE> | `uipath-rules` |
+
 ### HITL Form Role
 
 <!-- If the coded app serves as a HITL form renderer for another product. -->

@@ -6,10 +6,10 @@ Business rules in an SDD: validation rules, deterministic decisions, and rules t
 
 | Type | Test | Lands in |
 |---|---|---|
-| **Deterministic: validation** | Checks a value's form: regex, range, type, allowed values. | RPA §4 validation table; BPMN §7 Data Objects & Variables |
-| **Deterministic: decision** | Explicit logic over structured data decides an outcome: thresholds, lists, lookups, dates, calculations. The same inputs always give the same output. | A decision of the shape [§ 2](#2-shape-the-decision) picks |
-| **Reasoning: agent** | It takes interpretation or unstructured input (free text, a document, a judgment call), and an agent can apply it from its inputs. | The reasoning list ([Rules that need reasoning](#3-rules-that-need-reasoning)), applied by an agent |
-| **Reasoning: person** | It needs a person's authority or accountability, or knowledge the inputs don't carry. | The reasoning list, applied by a person (HITL) |
+| **Deterministic: validation** | Checks a value's form: regex, range, type, allowed values. | The SDD's Business Rules section → Validation Rules ([§ 5](#5-where-each-home-is)) |
+| **Deterministic: decision** | Explicit logic over structured data decides an outcome: thresholds, lists, lookups, dates, calculations. The same inputs always give the same output. | The Business Rules section → Decisions, in the shape [§ 2](#2-shape-the-decision) picks |
+| **Reasoning: agent** | It takes interpretation or unstructured input (free text, a document, a judgment call), and an agent can apply it from its inputs. | The Business Rules section → Rules That Need Reasoning, applied by an agent |
+| **Reasoning: person** | It needs a person's authority or accountability, or knowledge the inputs don't carry. | The Business Rules section → Rules That Need Reasoning, applied by a person (HITL) |
 
 - **Take the type from the PDD.** A PDD may type each rule in its Business Rules table (`Deterministic`, `Reasoning: agent`, `Reasoning: person`, possibly in the document's language) and give its inputs and output as `inputs → output`. Keep that type. Never move a `Reasoning: person` rule to an agent on your own: that is an `[SME REVIEW]` item.
 - **Classify untyped rules with the test above.** When agent or person is unclear, choose person and raise an `[SME REVIEW]` item.
@@ -89,8 +89,8 @@ Cells (FEEL unary-test subset):
 - **Design intent, not proof.** Hit policy and completeness describe what the table must do. Do not certify a table overlap-free or complete by reading it: the build proves it (see Proof).
 - **Traceable.** Every row cites its BR in `Rule`; a row that only completes the table cites `[DEFAULT]` or `[SME REVIEW]` instead. Every decision BR appears in at least one row.
 - **Independent test cases.** Write one test case per row in the Testing Strategy (RPA §17; BPMN §13 Gateway / Branch Coverage). Take its inputs and expected output from a PDD example or an SME-confirmed value, never from the row itself: a case derived from the row passes even when the row is wrong. When neither source gives one, write the case with `[SME REVIEW]` in place of the expected output.
-- **Proof.** The genome component that hosts the decision (the BPMN or RPA component) carries its test cases as acceptance criteria, and the build proves the table with tools. For a `.dmn` business rule: `uip rules validate <PROJECT_DIR> --output json`, then `uip rules debug <PROJECT_DIR> --inputs '<INPUTS_JSON>' --output json` once per test case. For coded logic in an RPA process: one unit test per test case. A failing case is a defect in the row or in the test case's source; resolve it with the SME, never by editing the expected output to match.
-- **Runs in.** BPMN: the `businessRuleTask` node key; gateways route on its output. RPA: the step, and the coded logic or lookup that evaluates it. Placement: [Component Placement Guide → Per-task component placement](../shared/component-placement-guide.md#per-task-component-placement-the-to-be-per-step).
+- **Proof.** The genome component that *is* the rule — the `uipath-rules` component, one per rule project — carries one acceptance criterion per row as its own, and the build proves the table, or the formula, with tools. The calling component carries only the criteria of the route the answer drives (which branch a value takes), never a copy of the rows. For a decision built as coded logic inside a process rather than as a rule project, that process is the component and carries them. For a `.dmn` business rule: `uip rules validate <PROJECT_DIR> --output json`, then `uip rules debug <PROJECT_DIR> --inputs '<INPUTS_JSON>' --output json` once per test case. For coded logic in an RPA process: one unit test per test case. A failing case is a defect in the row or in the test case's source; resolve it with the SME, never by editing the expected output to match.
+- **Runs in.** What it names differs per template ([§ 5](#5-where-each-home-is)). A formula decision carries the same line.
 - **No decision rules:** write `None. No rule decides an outcome.`
 
 ## 2b. Decision requirements
@@ -148,9 +148,22 @@ List every `Reasoning` rule. Example:
 
 ## 4. Coverage
 
-Number BRs `BR-01`, `BR-02`, … in source order across every home. A decision-table row or reasoning row is the rule's definition; no separate register repeats it — so the definition carries the rule itself: the row's `Rule` cell reads `BR-12: a blocked vendor's invoice is rejected`, in the source's words, never the ID alone. A home's IDs skip the ones defined in another home; that gap is expected. In BPMN, a validation rule goes in the variable's `Description` in §7, prefixed with its BR ID.
+Number BRs `BR-01`, `BR-02`, … in source order across every home. A decision-table row or reasoning row is the rule's definition; no separate register repeats it — so the definition carries the rule itself: the row's `Rule` cell reads `BR-12: a blocked vendor's invoice is rejected`, in the source's words, never the ID alone. A home's IDs skip the ones defined in another home; that gap is expected.
 
 Before closing the section, run this mechanical check:
 1. List the BR IDs extracted from the PDD.
-2. List the BR IDs cited in each home from the [§1 table](#1-classify-every-rule). All decision-table rows together count as one home.
+2. List the BR IDs cited in each home from the [§1 table](#1-classify-every-rule). All decisions together count as one home, whatever their shape.
 3. Every extracted ID appears in exactly one home list, and no home cites an ID the extraction lacks.
+
+## 5. Where each home is
+
+Every SDD template carries one `Business Rules` section holding the three subsections — Validation Rules,
+Decisions, Rules That Need Reasoning. Where that section sits, and what `Runs in` names, differ per template:
+
+| Template | Section | `Runs in` names |
+|---|---|---|
+| RPA | §4 Business Rules | the step, and the coded logic or lookup that evaluates it |
+| Maestro BPMN | §5 Business Rules & Gateways | the `businessRuleTask` node key; gateways route on its output |
+| Maestro Case | Section 1 → Business Rules | the `business-rule` task id |
+| Agent | §2 → Business Rules | the agent step that applies it |
+| Flow, API workflow, Coded app | No rules section. A deterministic decision there is a BusinessRules project of its own, recorded in the template's Integrated Components (Flow §7, Coded app) or Connectors (API workflow §5) section, and the decision tables are written in the SDD of the BPMN or RPA component that calls it. A rule that only validates a value stays in that template's own validation surface. | — |

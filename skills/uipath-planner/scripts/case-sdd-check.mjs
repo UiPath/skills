@@ -23,7 +23,7 @@ const TASK_TYPES = new Set([
 const MEANT = { "connector-activity": "execute-connector-activity", "connector-trigger": "wait-for-connector", "wait-for-event": "wait-for-connector" };
 const HEADINGS = [
   "## Table of Contents", "## Section 1: Case Definition", "### Case Metadata", "### Case Triggers",
-  "### Case Exit Conditions", "### Case Variables", "## Section 2: Stages & Tasks", "## Section 3: Personas & App Views",
+  "### Case Exit Conditions", "### Case Variables", "### Business Rules", "## Section 2: Stages & Tasks", "## Section 3: Personas & App Views",
   "### Personas", "### Process App Views", "## Section 4: Integrations",
 ];
 const STAGE_MARKERS = ["**Type:**", "**Design Rationale:**", "#### Stage Entry Conditions", "#### Stage Exit Conditions", "#### Tasks"];
@@ -77,7 +77,7 @@ if (draftMode) {
   process.exit(0);
 }
 for (const h of HEADINGS) if (!has(h)) fails.push(`missing heading '${h}'`);
-const FAMILIES = ["Integration Service Connectors", "API Workflows", "Agents", "Processes & RPA", "Child Cases", "External Agents"];
+const FAMILIES = ["Integration Service Connectors", "API Workflows", "Agents", "Processes & RPA", "Business Rules", "Child Cases", "External Agents"];
 if (has("## Section 4: Integrations") && !FAMILIES.some((f) => has(`### ${f}`)) && !text.includes("> None.")) {
   fails.push(`Section 4 has none of its family headings (${FAMILIES.map((f) => `### ${f}`).join(", ")}) and no '> None.'`);
 }

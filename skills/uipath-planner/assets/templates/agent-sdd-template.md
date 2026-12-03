@@ -174,7 +174,7 @@ How to answer:
 
 ### Business Rules
 
-<!-- Every rule the agent applies, numbered BR-01, BR-02, …: the conditions, thresholds, mappings and limits its code applies, and the rules its instructions state. Classification and homes: [Business Rules Guide](../../references/design/business-rules-guide.md). -->
+<!-- Every rule the agent applies, numbered BR-01, BR-02, …: the conditions, thresholds, mappings and limits its code applies, and the rules its instructions state. Classification, shapes and homes: [Business Rules Guide](../../references/design/business-rules-guide.md). A deterministic decision the agent calls out to rather than reasons over is a BusinessRules project of its own — list it in the Tools table and write its decisions per § 2b Decision requirements. -->
 
 | ID | Rule Name | Applied by (code / instructions) | Description | Affected Steps |
 |---|---|---|---|---|
@@ -185,11 +185,14 @@ How to answer:
 ## 3. Tools
 
 <!-- List every tool the agent can call. Tools can be: Python functions, RPA processes, API Workflows,
-     Integration Service connectors, other agents. -->
+     Integration Service connectors, other agents, BusinessRules projects. A BUSINESS_RULE tool is one
+     BusinessRules project, not one decision: Repo / IS URL reads `BusinessRules — <PROJECT_NAME>`, and the
+     Input / Output Schema are the entry point's, as §2 → Business Rules writes its decisions. The planner reads
+     the rule project from this row. -->
 
 | Tool Name | Tool Type | Repo / IS URL | Purpose | Input Schema | Output Schema |
 |---|---|---|---|---|---|
-| `<TOOL_NAME>` | <PYTHON_FN / RPA_PROCESS / API_WORKFLOW / CONNECTOR / AGENT> | <REPO_URL_OR_IS_CONNECTOR_URL_OR_—> | <PURPOSE> | <JSON_SCHEMA_SUMMARY> | <JSON_SCHEMA_SUMMARY> |
+| `<TOOL_NAME>` | <PYTHON_FN / RPA_PROCESS / API_WORKFLOW / CONNECTOR / AGENT / BUSINESS_RULE> | <REPO_URL_OR_IS_CONNECTOR_URL_OR_—> | <PURPOSE> | <JSON_SCHEMA_SUMMARY> | <JSON_SCHEMA_SUMMARY> |
 
 ### Tool Invocation Policy
 

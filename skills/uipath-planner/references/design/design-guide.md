@@ -50,7 +50,7 @@ Exception: when the Constraint Gate blocks Solutions for standalone, Automation 
 | Phase 1 Step 2 | the source signals a non-scriptable interactive sign-in (hardware 2FA token, smart card, biometric) | [attended-reauth-pattern-guide.md](attended-reauth-pattern-guide.md) |
 | Phase 2 Step 1 | — | the SDD template(s) the Template Mapping names, in `../assets/templates/` |
 | Phase 2 Step 2 | filling §14 Packages or its equivalent | [package-selection-guide.md](package-selection-guide.md) |
-| Phase 2 Step 2 or Phase 3 | filling RPA §4 Business Rules or BPMN §5 Gateways | [business-rules-guide.md](business-rules-guide.md) |
+| Phase 2 Step 2 or Phase 3 | filling any template's Business Rules section (RPA §4, BPMN §5, Case Section 1, Agent §2) | [business-rules-guide.md](business-rules-guide.md) |
 | Phase 3 | Phase 2 Step 5 is approved (or skipped in autonomous mode) | [sdd-writing-guide.md](sdd-writing-guide.md) whole; its § Read Plan names Phase 3's reads |
 
 ## Anti-patterns
@@ -228,7 +228,7 @@ The SDD is automation-type-agnostic: include only in-scope type coverage. Soluti
 Generate the sections the template's `Phase 2 sections:` line names (the Case template: Sections 1–4). What they hinge on:
 
 - **RPA:** §10 applies Level 2.5 Part A ([rpa-product-guide.md](rpa-product-guide.md#level-25-part-a--rpa-decomposition-signals)) — Single vs Master Project, sub-projects, queue schema; §11 Project Structure is the most load-bearing section — the genome's components come from it; §13 applies Level 2 ([rpa-product-guide.md](rpa-product-guide.md#level-2--authoring-mode)); §14 infers NuGet packages from §9 and the process steps.
-- **Maestro BPMN:** §5 Gateways carries the decision tables and the reasoning list ([Business Rules Guide](business-rules-guide.md)).
+- **Maestro BPMN:** §5 Business Rules & Gateways carries the validation rules, the decisions and the reasoning list ([Business Rules Guide](business-rules-guide.md)); its Gateways and Sequence Flows subsections stay Phase 2.
 - **Agents:** §9 Project Structure states Coded vs Low-code. **API Workflows:** §4 Execution Flow is high-level steps, no JavaScript.
 - **Case Management:** Sections 1–4 per [case-product-guide.md](case-product-guide.md) and [case-data-and-time-guide.md](case-data-and-time-guide.md). Headings render in the template's long form (`## Section 1: Case Definition`, …): `uipath-maestro-case` parses the heading TEXT verbatim, and `§N` is notation in planner documents only.
 

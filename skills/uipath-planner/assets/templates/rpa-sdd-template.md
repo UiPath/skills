@@ -455,9 +455,10 @@ flowchart LR
 
 ### Solution / Project Breakdown
 
-<!-- Every buildable project in the solution: its product, source repo, Orchestrator folder, and run mode. Solution-wide — fill once. One row per project (single row for a single-project solution). -->
+<!-- Every buildable project in the solution: its product, source repo, Orchestrator folder, and run mode. Solution-wide — fill once. One row per project (single row for a single-project solution).
+     A decision §4 routes to a BusinessRules project is one row here, Product `BusinessRules`, Attended / Unattended `N-A` — the planner reads the rule project from this table. One row per rule, not per decision table. -->
 
-| Project | Product (RPA / API / Agent / …) | GitHub Repository | Folder | Attended / Unattended |
+| Project | Product (RPA / API / Agent / BusinessRules / …) | GitHub Repository | Folder | Attended / Unattended |
 |---|---|---|---|---|
 | <PROJECT_NAME> | <PRODUCT> | <GIT_URL_OR_REPO> | <FOLDER_PATH> | <ATTENDED / UNATTENDED / N-A> |
 
