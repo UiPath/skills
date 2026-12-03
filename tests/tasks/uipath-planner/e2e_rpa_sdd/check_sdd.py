@@ -259,10 +259,15 @@ def check_mermaid_diagram(content: str) -> list[str]:
 
 
 def check_workflow_inventory(content: str) -> list[str]:
-    """Verify the workflow inventory has entries."""
+    """Verify the workflow inventory has entries.
+
+    The RPA SDD template lists only the workflows the design adds, never the framework's own
+    files, so this one-transaction-per-employee process needs at least two: the read of the
+    intake rows (once, before the items) and the work on one employee (per item).
+    """
     rows = count_table_rows(content, r"^#{1,4}\s+.*Workflow Inventory")
-    if rows < 3:
-        return [f"Workflow inventory has {rows} rows (minimum 3)"]
+    if rows < 2:
+        return [f"Workflow inventory has {rows} rows (minimum 2)"]
     return []
 
 
