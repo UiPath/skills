@@ -241,6 +241,8 @@ Everything else blocks, including a rejection caused by a value you invented.
 for a list. Read it before writing your first script rather than inferring the
 signature from an example.
 
+When a change set mixes unrelated script edits, build each version from the original script and diff it, so only the intended lines move.
+
 ### 5. Author the min.json
 
 The **minimal-metadata file is the reviewable source of truth**; the activity
@@ -263,7 +265,7 @@ So: mark each identifier `primaryKey: true` and list it in `metadata.primaryKey`
 add any value that is the *purpose* of the operation (the download URL a get-file
 operation exists to return), and omit everything else the vendor happened to
 return. The envelope's own error signalling (`ok`, `error`) stays out — the
-script detects failure and raises it, so it never reaches a consumer as data.
+script detects failure and returns a failure answer, so it never reaches a consumer as data.
 
 For a **List**, the outputs are the fields of ONE ELEMENT of the returned array,
 flat (`id` with `primaryKey: true`, `name`, …), trimmed the same way. No
