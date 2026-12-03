@@ -40,11 +40,15 @@ what the rule project holds.
 - **Shape only — never DMN.** The SDD names the shape, the inputs, the output and which decision reads which. Ids,
   requirement edges, authoring surface and per-element types belong to `uipath-rules`; writing them here duplicates
   that skill and dates the SDD.
-- **Four shapes, and no fifth.** A deterministic decision is one of the four above. A knowledge source, a decision
-  service, a group, an import of another rule file, and every other expression kind — context, invocation, relation,
-  list, conditional — are outside what `uipath-rules` authors, so designing one produces a rule that cannot be built.
-  Express the logic as decision tables and formulas instead, and raise an `[SME REVIEW]` item when that loses something
-  the business needs.
+- **Four shapes of logic, and no fifth.** A decision service, a group, an import of another rule file, a knowledge
+  model written in Java or PMML, and every other expression kind — context, invocation, relation, list, conditional —
+  are outside what `uipath-rules` authors, so designing one produces a rule that cannot be built. Express the logic as
+  decision tables and formulas instead, and raise an `[SME REVIEW]` item when that loses something the business needs.
+- **Where a rule comes from is authority, not logic, and it is supported.** A policy, a regulation or a person who
+  signs off is recorded, not expressed: it holds no logic, gets no entry point and changes no answer. Carry the PDD's
+  `Source` for a rule as an `**Authority:**` line on the decision that follows it — the document or body, and what it
+  governs — and `uipath-rules` writes it as a knowledge source the decision cites. Several decisions may cite one
+  authority. Never turn an authority into a decision, an input or a shared calculation to make it fit a shape.
 
 ## 2a. Decision tables
 
@@ -103,12 +107,22 @@ consumer's own section does not have to read every table to find out.
 | DT2 | rate     | DT1 `risk`, `loanAmount`    | `interestRate` |
 | F1  | fee      | `loanAmount`                | `feeAmount`    |
 
-**Shared calculation:** `capacity(income, debt)` — called by DT1 and DT2
+**Shared calculation:** C1
 **Entry points:** risk, rate, fee
+
+##### C1 — capacity
+**Parameters:** `base` (number), `debt` (number) — matched by position, in this order
+**Returns:** number
+**Formula:** `(base - debt) / 12`
+**Called by:** DT1 with (`income`, `existingDebt`) · DT2 with (`coApplicantIncome`, `coApplicantDebt`)
 ```
 
 - **Reads** names an input argument by its name, and an upstream decision by that decision's name — never by the
   column name inside it. A decision the rule computes but no consumer calls is still listed.
+- **A shared calculation carries a definition, never a signature alone.** `C<n>` states its parameters with their
+  types in call order, its return type, its formula, and what each caller passes — a model matches arguments by
+  position, so a caller's argument list is part of the specification, not an implementation detail. Two callers
+  passing different values is the whole reason it is a shared calculation and not a decision.
 - **Entry points** are the decisions a consumer binds to. Every decision gets one; a shared calculation does not,
   which is the second reason not to make one out of a value computed once.
 - **One rule, one project.** Every decision in the block lives in the same BusinessRules project. Split into
