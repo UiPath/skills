@@ -91,6 +91,7 @@ def test_gate_reply_shape() -> None:
     for status in STATUSES:
         assert status in text, status
     assert "A reply with a `not checked` line carries the first line's one sentence" in text
+    assert "Then read [After the answer](draft-skeleton.md#after-the-answer)" in text
 
 
 def test_gate_reply_bans_links_and_questions() -> None:
@@ -117,6 +118,7 @@ def test_final_report_shape() -> None:
     for label in ("Needs:", "Assumed:", "Unverified:"):
         assert label in text, label
     assert "`not runnable yet` in place of `validated`" in text
+    assert "Do not compare again: the built plan always differs from the cloud copy" in text
 
 
 def test_final_report_mode_rules() -> None:

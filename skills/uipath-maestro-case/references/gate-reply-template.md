@@ -80,5 +80,5 @@ When a box is missing, run the [Steps](draft-skeleton.md#steps) loop into the ta
 Send this reply as your final message and end the turn.
 When a turn carries no new user instruction and only resumes after an interruption that came after you wrote this reply, send that reply again, unchanged and whole, as this turn's final message. Any new user message is a normal turn.
 Ask the gate question in the message, not with a pick-list or question tool: a pending question keeps the turn open, and Studio Web locks the canvas while a turn runs, so the user could not review the shape they are asked to approve.
-The user answers in their next message, with a number, an option name, or the change they want.
+The user answers in their next message, with a number, an option name, or the change they want. Then read [After the answer](draft-skeleton.md#after-the-answer).
 Never leave the outline only in your reasoning: a user who sees only the question cannot judge the shape.

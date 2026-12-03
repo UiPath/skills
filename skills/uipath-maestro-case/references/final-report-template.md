@@ -11,8 +11,8 @@ When the request already named the next step (*publish it*, *debug it*), do it f
 Upload only when the request asks for it, or after a draft gate that uploaded.
 Then run `uip solution resources refresh --solution-folder "<SolutionDir>" --output json` and `uip solution upload "<SolutionDir>" --output json`. The returned `Data.DesignerUrl` goes on the path line.
 When this run did not create the solution, the upload first needs the user's consent: a request to upload or publish that solution counts. When that consent is missing, do not ask in this reply: skip the upload and say in the first line's one sentence that it waits for the user's go-ahead.
-After a draft gate that uploaded, download the cloud copy and compare it again before the upload, as [After the answer](draft-skeleton.md#after-the-answer) says.
-When that check fails for a reason other than a missing cloud copy, retry once. When it still fails, skip the upload and say in the first line's one sentence that the Studio Web copy could not be checked, so nothing was uploaded.
+After a draft gate that uploaded, the cloud-copy check of [After the answer](draft-skeleton.md#after-the-answer) ran before the build. Do not compare again: the built plan always differs from the cloud copy.
+When that check failed, skip the upload and say in the first line's one sentence that the Studio Web copy could not be checked, so nothing was uploaded.
 <!--skill-flavor:final-upload:end-->
 
 ## The reply

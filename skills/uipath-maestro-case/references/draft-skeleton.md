@@ -191,7 +191,9 @@ Otherwise run every lookup in **one** Bash call.
 <!--skill-flavor:lookup-no-login:end-->
 The lookups only read the tenant, so a request that forbids upload or run does not forbid them.
 The lookup call is the turn's last tool call. Before it, read [gate-reply-template.md](gate-reply-template.md), search the target for each box's label as its [End the turn](gate-reply-template.md#end-the-turn) says, and send any progress note.
-When it returns, send the gate reply as your next and final message, starting with its first line.
+Give the call time to end: each lookup takes a few seconds, so set a longer timeout where the host's shell tool takes one.
+When the host cuts the call off, run the lookups that returned nothing in a second call: a lookup with no output has not failed, so its box is not `not checked`.
+When the last lookup returns, send the gate reply as your next and final message, starting with its first line.
 
 - **Processes and apps:** `uip solution resources list --kind <Process|App> --search "<TERM>" --output json`.
   It lists what the solution holds (`Source: Local`) and what the tenant has (`Source: Remote`).
@@ -212,6 +214,7 @@ When it returns, send the gate reply as your next and final message, starting wi
   Match each connector box on `Connector` only, since a connector's key can contain another service's name.
   Prefer `State: Enabled`; among those, the folder the task names, then `IsDefault: Yes`.
   An empty result for a box's service marks the box `none yet`. Never say the tenant has no such connection.
+  On the box line, name a connection by its `Connector`, then its `Connection`: `Slack finance-alerts in Finance`.
 - **Business rules:** `uip rules list --all-folders --limit 10000 --output-filter "[?contains(Name,'<KEYWORD>') || contains(Name,'<keyword>')].{Name:Name,FolderPath:FolderPath}" --output json`, matched on `Name` and `FolderPath`.
   `contains` is case-sensitive: test each keyword from the box's label capitalized and lowercase, joined with `||`.
 - **Document extraction:** `uip ixp projects list -l 10000 --output-filter "Projects[?contains(Name,'<KEYWORD>') || contains(Name,'<keyword>') || contains(Title,'<KEYWORD>') || contains(Title,'<keyword>')].{Name:Name,Title:Title}" --output json`, matched on `Title`, else `Name`.
@@ -230,7 +233,7 @@ Give each box one status:
 
 - When exactly one row fits the box, or several rows fit and the user named one of them, use that row and name it, with its folder when the row has one.
 - When several fit, name the best two and ask which one.
-- When none fits, write `none yet, create it or name one`. A resource the user named is `none yet` too when no row carries its name: name only a resource the lookup returned.
+- When none fits, write `none yet, create it or name one`, also for a resource the user named: name only a resource the lookup returned.
 - `Script`, `HTTP request` and `Timer` boxes need no resource: write `no resource needed` and look nothing up for them.
 
 A row fits only when both hold: its kind is the box's kind, and its name and folder show it does the task the box describes.
