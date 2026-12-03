@@ -40,7 +40,7 @@ sandbox:
           stdout: >-
             {"Result":"Success","Code":"DocumentsRunsGet","Data":{
             "RunId":"9a3f6c58-1e2d-4b7a-b0c4-6f8d2e5a7c13","Capability":"Digitize","Status":"Succeeded",
-            "Engine":{"Ocr":{"Engine":"auto","ApplyOnPdf":"Auto"},"Layout":{"Engine":null}},
+            "Engine":{"Ocr":{"Engine":"auto","ApplyOcrOnPdf":"Auto"},"Layout":{"Engine":null}},
             "Result":{"PageCount":1,
             "Markdown":"<!-- page: 1 -->\n\n# Service Agreement SA-7731\n\nBetween Northwind Traders and Contoso Ltd.",
             "Pages":[{"Number":1,"Width":1700,"Height":2200}]},

@@ -48,7 +48,7 @@ sandbox:
           stdout: >-
             {"Result":"Success","Code":"DocumentsDigitizeStart","Data":{
             "RunId":"5e8b1d07-4c26-4f9a-9d3e-7a1c0b6f2e84","Capability":"Digitize","Status":"Succeeded",
-            "Engine":{"Ocr":{"Engine":"uipath_extended","ApplyOnPdf":"Auto"},"Layout":{"Engine":null}},
+            "Engine":{"Ocr":{"Engine":"uipath_extended","ApplyOcrOnPdf":"Auto"},"Layout":{"Engine":null}},
             "Result":{"PageCount":1,
             "Markdown":"<!-- page: 1 -->\n\n# Service Agreement SA-7731\n\nBetween Northwind Traders and Contoso Ltd.",
             "Pages":[{"Number":1,"Width":1700,"Height":2200}]},
@@ -62,7 +62,7 @@ sandbox:
           stdout: >-
             {"Result":"Success","Code":"DocumentsDigitizeStart","Data":{
             "RunId":"2f4a9c61-7d38-4e05-b1a2-8c6e3d0f5b97","Capability":"Digitize","Status":"Succeeded",
-            "Engine":{"Ocr":{"Engine":"auto","ApplyOnPdf":"Auto"},"Layout":{"Engine":null}},
+            "Engine":{"Ocr":{"Engine":"auto","ApplyOcrOnPdf":"Auto"},"Layout":{"Engine":null}},
             "Result":{"PageCount":1,
             "Markdown":"<!-- page: 1 -->\n\n# 5ervice Agr33ment 5A-77E1\n\nB3tw33n N0rthw1nd Trad3rs",
             "Pages":[{"Number":1,"Width":1700,"Height":2200}]},

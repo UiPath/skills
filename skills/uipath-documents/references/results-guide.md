@@ -14,7 +14,7 @@ A capability's start command (`digitize start`) and `runs get` print the run as 
     "RunId": "<RUN_ID>",
     "Capability": "Digitize",
     "Status": "Succeeded",
-    "Engine": { "Ocr": { "Engine": "auto", "ApplyOnPdf": "Auto" }, "Layout": { "Engine": null } },
+    "Engine": { "Ocr": { "Engine": "auto", "ApplyOcrOnPdf": "Auto" }, "Layout": { "Engine": null } },
     "Result": { "PageCount": 2, "Markdown": "<MARKDOWN>", "Pages": [] },
     "Digitization": { "RunId": "<RUN_ID>" },
     "RunUrl": "<RUN_URL>",
