@@ -16,7 +16,7 @@ Build, debug, and deploy UiPath Coded Web Applications and Coded Action Apps usi
 - User wants to **build, debug, or deploy** a UiPath Coded Web App or Coded Action App
 - User asks about `uip codedapp` commands, `.uipath/` directory, `app.config.json`, or `action-schema.json`
 - User wants to **scaffold** a new React/Vue frontend for UiPath Cloud or an Action Center form
-- User asks for app UI that a **prebuilt UiPath widget** covers: review/correct Document Understanding extraction results (Validation Station), review how a DU file was split and classified (Classification Station), show a DU document with its words and references (Document Viewer), chat with a conversational agent, browse/edit a Data Fabric entity in a grid, upload files to a storage bucket, display a PDF, or sign in with an external IdP (Google/SAML)
+- User asks for app UI that a **prebuilt UiPath widget** covers: review/correct Document Understanding extraction results (Validation Station), chat with a conversational agent, browse/edit a Data Fabric entity in a grid, upload files to a storage bucket, display a PDF, or sign in with an external IdP (Google/SAML)
 - User wants a coded app where a reviewer confirms or corrects a proposal and each decision is captured in the Decision Ledger (preview, decisions-and-reasons widget, Decision written through `completeTask` or `decisions.create`)
 - User wants to **push/pull source** between local and Studio Web
 - User wants to use the `@uipath/uipath-typescript` SDK from a coded app
@@ -114,9 +114,7 @@ For the app's **JS/TS function backend** — authoring the `defineFunction` endp
 | **Push/pull code to Studio Web** | [references/file-sync.md](references/file-sync.md) |
 | **Package, deploy, and delete** | [references/pack-publish-deploy.md](references/pack-publish-deploy.md) |
 | **Full CLI command reference** | [references/commands-reference.md](references/commands-reference.md) |
-| **Embed the DU Validation Station widget** | [references/widgets/validation-station.md](references/widgets/validation-station.md) |
-| **Embed the DU Classification Station widget (split & classify review)** | [references/widgets/classification-station.md](references/widgets/classification-station.md) |
-| **Embed the DU document viewer widget** | [references/widgets/document-viewer.md](references/widgets/document-viewer.md) |
+| **Embed DU widgets: Validation/Classification Station, document viewer** | [references/widgets/validation-station.md](references/widgets/validation-station.md) |
 | **Embed the Conversational Agent chat widget** | [references/widgets/conversational-agent-chat.md](references/widgets/conversational-agent-chat.md) |
 | **Embed the Data Fabric DataTable widget** | [references/widgets/datatable.md](references/widgets/datatable.md) |
 | **Embed the multi-file bucket upload widget** | [references/widgets/multi-file-upload.md](references/widgets/multi-file-upload.md) |
