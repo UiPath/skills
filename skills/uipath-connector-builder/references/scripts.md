@@ -34,7 +34,7 @@ A lookup fills a dropdown for an input that is a vendor ID (`ownerId`, `channel`
   - `lookupValue` — the record key stored as the value (`id`)
   - `lookupNames` — the record keys shown to the user (`name`)
 - One list script can serve many fields, and can also be a list method's script.
-- A lookup whose choices come from the connection, not the vendor (which tokens it holds), makes no vendor call. It reads `intsvc.connectionConfig.get` and builds its answer: `{ ok: true, status: 200, headers: { 'content-type': 'application/json' }, body: records }`. Test whether each expected key is set: `get` gives a reference for a set secret and `undefined` for a key the connection does not have; an empty one reads `""` in the default policy, so `if (!cfg.get(k))` is the check. Where the operator withholds every key (`IPE_UIPATH_CONFIG_IN_SCRIPT_CONTEXT=false`; `base.url` then also reads as a reference), an empty token is a reference too, and the proxy sends the connection's default credential in its place. Before an identity-specific call, confirm the identity with the vendor using the selected token (Slack `auth.test`: a user token answers with a `user_id` and no `bot_id`), and return the missing-token 400 if it is not that identity. Never rely on the vendor rejecting the call. Never infer it from another setting, and never read a token's value.
+- A lookup whose choices come from the connection, not the vendor, makes no vendor call. Read them with `intsvc.connectionConfig.get` and return `{ ok: true, status: 200, headers: { 'content-type': 'application/json' }, body: records }`. A key the connection does not have gives `undefined` and an empty one reads `""`, so the check is `if (!cfg.get(k))`. For example, Slack keeps its bot and user tokens in the connection (`oauth.bot.token`, `oauth.user.token`), so a token picker lists the ones that are set and calls nothing.
 
 ## What is in scope
 
@@ -48,8 +48,6 @@ Use only what is listed here. Nothing else is available.
 | `context.request.body` | request fields, as the decoded JSON body |
 | `context.request.headers` | inbound headers, lower-cased names. Credentials are removed. They are the caller's: never forward them to the vendor wholesale |
 | `context.attachments` | uploaded files, by part name: `{ name, size, contentType }`. `{}` when none |
-
-Connection settings are not on `context`: there is no `context.connectionConfiguration`. Read them with `intsvc.connectionConfig.get`.
 
 **`intsvc` — what a script can call**
 
@@ -67,7 +65,7 @@ Connection settings are not on `context`: there is no `context.connectionConfigu
 | `url` | relative → resolved under the connection's base URL. Use the vendor's own path |
 | `query` | `{ k: v }`. Never hand-encode it into `url` |
 | `body` | object → JSON, string → text, an attachment → that file |
-| `headers` | only what the call needs: a token override `{ Authorization }`, a body's `content-type`, a vendor header. Never `context.request?.headers`; none on a multipart upload call |
+| `headers` | optional. Add a header the proxy does not already send, or override one (the connection's credential is injected): a token override `{ Authorization: 'Bearer ' + userToken }` to act as the user, a body's `content-type`, a vendor version header. Never `context.request?.headers`; none on a multipart upload call |
 | `ok` (response) | `true` for a 2xx status |
 | `status` | the vendor's status. **A 4xx/5xx is returned, not thrown** |
 | `headers` (response) | object, lower-cased names |
@@ -89,8 +87,8 @@ Await every call. A run allows 4.
    When the vendor's status is 200, set a status and `ok` first: `res.status = 400; res.ok = false; return res;`.
    Never `throw` for a vendor failure: it becomes a proxy 422 with the status lost and the message cut at 4 KiB.
    An invalid or missing input, and a connection without the token the activity needs, are returned too: `{ ok: false, status: 400, headers: { 'content-type': 'application/json' }, body: { message } }`, with `message` as `<problem>. <fix>.` naming the field and the values it accepts (no vendor code, no `providerMessage`), or `This connection has no <kind> token, so it cannot <action>. Create the connection again with <Kind> scopes, or <alternative>.` Never send `Bearer undefined`. Throw only for a real script bug.
-   To answer the v3 shape instead, return `{ ok: false, status, headers: { 'content-type': 'application/json', ...(retry ? { 'retry-after': String(retry) } : {}) }, body: { message, providerMessage: JSON.stringify(res.body) } }`:
-   - **Status.** A failure inside a 2xx body (Slack's `200 { ok: false }`) is answered as v3 did, `400`. Any non-2xx keeps the vendor's own status (`429`, `5xx`, `403`) and copies `Retry-After` when it is there, so a caller's retry logic still sees a 429 as a 429. If the body may be file bytes (a download), leave `providerMessage` out.
+   To answer a vendor failure with a message, return `{ ok: false, status, headers: { 'content-type': 'application/json', ...(retry ? { 'retry-after': String(retry) } : {}) }, body: { message, providerMessage: JSON.stringify(res.body) } }`:
+   - **Status.** A failure inside a 2xx body (Slack's `200 { ok: false }`) is answered `400`. Any non-2xx keeps the vendor's own status (`429`, `5xx`, `403`) and copies `Retry-After` when it is there, so a caller's retry logic still sees a 429 as a 429. If the body may be file bytes (a download), leave `providerMessage` out.
    - **`message` is specific and says how to fix it.** When the vendor's own message already says what went wrong and what to do (Microsoft Graph `error.message`, Salesforce `[{ message, errorCode }]`, Jira `errorMessages`), use it and keep the vendor's code in brackets, `(<code>)`. Write your own `<problem> (<vendor code>). <fix>.` only when the vendor sends a bare code (Slack's `error`) or text that is unclear or wrong for the activity, then append any human text it sends as ` <Vendor> said: …`. For example `Slack could not find a user with the email address 'x@y' (users_not_found). Check the email address.`
    - Name the object the activity works on (user, channel, user group, file, message), never another. A user lookup does not talk about a channel.
    - For a bare-code vendor, map the documented codes for the methods the script calls, plus the global ones: token invalid, revoked or expired means re-authenticate the connection; missing scope names the scope the vendor's body gives; rate limited says to wait for `retry-after`; vendor internal or unavailable says to try again. Unknown code: `<Vendor> returned an error (<code>).` No code: `<Vendor> did not answer as expected when asked to <action> (HTTP <status>).`
