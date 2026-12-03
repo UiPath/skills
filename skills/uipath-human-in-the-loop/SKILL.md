@@ -266,29 +266,17 @@ Never write it into the `.flow`, even when the project has no `.flow.ts`. The `u
 
 Step 4c must be completed first — app name confirmed, solution directory located, SDK tarball identified, schema designed and confirmed.
 
-Scaffold the project directory and all source files, add the project to the solution, write the solution resource files, then write the HITL node (type `uipath.human-in-the-loop.coded-action-app`) with `inputs.app` referencing the new app (`appSystemName: null` since the app has not been deployed yet).
+Scaffold the project directory and all source files, add the project to the solution, and write the solution resource files. Never write the HITL node into the `.flow`: the `uipath-maestro-flow` skill authors it per the Flow surface stop above.
 
-Full project template, UUID generation, solution CLI commands, resource file templates, node JSON, and post-creation build steps: **[How to scaffold a new Coded Action App](references/hitl-node-coded-action-app.md)**
-
-After writing, validate:
-
-```bash
-uip maestro flow validate <file> --output json
-```
+Full project template, UUID generation, solution CLI commands, resource file templates, and post-creation build steps: **[How to scaffold a new Coded Action App](references/hitl-node-coded-action-app.md)**
 
 ### Surface: Flow — AppTask (deployed action app only)
 
 Step 4b must be completed first — app resolved, configuration retrieved. Then:
 
-Resolve the solution context (`.uipx` file), write solution resource files, register the app reference, merge `debug_overwrites.json`, then write the node JSON (type `uipath.human-in-the-loop.coded-action-app`) with `inputs.app` populated from the Step 3b configuration.
+Resolve the solution context (`.uipx` file), write solution resource files, register the app reference, and merge `debug_overwrites.json`. Never write the node into the `.flow`: the `uipath-maestro-flow` skill authors it per the Flow surface stop above.
 
-App search/selection, retrieve-configuration, resource file writing, complete node JSON with `appInputBindings`: **[How to wire an existing deployed Action App](references/hitl-node-apptask.md)**
-
-After writing, validate:
-
-```bash
-uip maestro flow validate <file> --output json
-```
+App search/selection, retrieve-configuration, resource file writing: **[How to wire an existing deployed Action App](references/hitl-node-apptask.md)**
 
 ### Surface: Case
 
@@ -353,7 +341,7 @@ After completing the wiring:
 
 ## References
 
-- **[How to write a QuickForm HITL node](references/hitl-node-quickform.md)** — Read this after the user confirms QuickForm in Step 3. Covers the complete node JSON, definition entry, edge wiring, `variables.nodes` regeneration algorithm, and four worked schema examples.
+- **[QuickForm HITL node](references/hitl-node-quickform.md)** — The compiled node JSON, definition entry, edges, and four worked schema examples. Read-only: the `uipath-maestro-flow` skill authors the node.
 - **[How to wire an existing deployed Action App](references/hitl-node-apptask.md)** — Read this when the user selects an existing deployed app in Step 3. Covers app lookup via the Orchestrator API, `inputs.app` field mapping, `appInputBindings`, and solution resource files.
 - **[How to scaffold a new Coded Action App](references/hitl-node-coded-action-app.md)** — Read this when the user wants to build a new React app inside the solution. Covers full project template, UUID generation, solution CLI commands, and post-creation build steps.
 - **[Guided decision experience](references/decision-capture-guide.md)** — Read this only when the request asks to capture a decision or a reviewer corrects a proposal; it decides from the request whether the guided decision experience is on. Covers the toggle, how capture depth scales to stakes, the decision fields it adds beside the author's own, what the backend records, and the capture layout.
