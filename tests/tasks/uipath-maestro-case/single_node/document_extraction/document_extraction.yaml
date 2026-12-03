@@ -12,7 +12,6 @@ description: >
   `case debug` passes no case inputs, so `fileRef` would be empty and the task
   faults 430002.
 tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:single-node, feature:registry]
-max_iterations: 1
 sandbox:
   template_sources:
     - type: template_dir

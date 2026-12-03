@@ -97,10 +97,10 @@ There is no positional solution argument. Omit `--solution-folder` only from the
 
 ```bash
 uip solution pack <SolutionDir> <OutputDir> --output json
-uip solution publish <OutputDir>/<Solution>_<version>.zip --output json
+uip solution publish <PACKAGE_ZIP> --output json
 ```
 
-Publish the `.zip` that pack names in `Data.Packages`; `solution publish` refuses a project `.nupkg` from `uip maestro flow pack`. With no feed named, the package goes to the tenant feed; pass `--feed <name-or-key>` or `--personal-workspace` when the user names one. Publishing does not deploy: run `uip solution deploy run` only when asked. Versions, feeds and deploy: the `uipath-solution` skill. `uip maestro flow publish <project-path>` publishes this project alone, outside its solution; use it only when asked.
+`<PACKAGE_ZIP>` is the `.zip` path pack returns in `Data.Packages`; `solution publish` refuses a project `.nupkg` from `uip maestro flow pack`. A version already in the feed fails with HTTP 400 (`3005`): pack again with `--version <NEW_VERSION>` and publish that `.zip`. With no feed named, the package goes to the tenant feed; pass `--feed <name-or-key>` or `--personal-workspace` when the user names one. Publishing does not deploy: run `uip solution deploy run` only when asked. Versions, feeds and deploy: the `uipath-solution` skill. `uip maestro flow publish <project-path>` publishes this project alone, outside its solution; use it only when asked.
 
 Upload to Studio Web only when the user says upload or sync, or names Studio Web as the destination ("publish it to Studio Web"); never report an upload as publishing. It overwrites the Studio Web solution whose `SolutionId` matches the `.uipx`:
 
@@ -124,6 +124,7 @@ Pass the PROJECT directory containing `project.uiproj`. `flow debug` executes th
 Operational constraints:
 
 <!--skill-flavor:operate-debug-wait:start-->
+- **A flow with a human task suspends at it; waiting never ends it.** Skip the foreground wait and debug it per [hitl.md](hitl.md#live-debug-of-a-flow-with-a-human-task).
 - **Foreground, with a tool timeout of 10 minutes or more.** It takes 1-5 minutes and prints JSON only at exit.
 - **Poll the same process if the tool reports it still running.** An empty output file means unfinished, not failed.
 - **Never start a second debug while one is running.** It re-uploads and re-executes.
