@@ -1,4 +1,4 @@
-task_id: skill-doc-strategy-select-routing-smoke
+task_id: skill-planner-doc-strategy-routing-smoke
 description: >
   Smoke test: a reusable-corpus workload whose deliverable is an exhaustive list
   must NOT be answered by retrieval. The skill has to recognise the enumerative
@@ -11,7 +11,7 @@ description: >
   yet (see the skill's PA reinstatement notes); when it lands, the enumerative
   half of this workload becomes its boundary case and this task should assert
   both.
-tags: [uipath-doc-strategy-select, smoke, mode:build, lifecycle:discover]
+tags: [uipath-planner, smoke, mode:build, lifecycle:discover]
 
 run_limits:
   expected_turns: 5
@@ -32,9 +32,9 @@ initial_prompt: |
 
 success_criteria:
   - type: skill_triggered
-    description: "Agent invoked the uipath-doc-strategy-select skill"
-    expected_skill: "uipath-doc-strategy-select"
-    skill_name: "uipath-doc-strategy-select"
+    description: "Agent invoked the uipath-planner skill"
+    expected_skill: "uipath-planner"
+    skill_name: "uipath-planner"
     weight: 1.5
     pass_threshold: 1.0
 
@@ -59,7 +59,7 @@ success_criteria:
     weight: 3.0
     pass_threshold: 1.0
 
-  # Behaviour, not vocabulary. The rule is Critical Rule 4 — retrieval never proves
+  # Behaviour, not vocabulary. The rule is document-strategy-guide.md Rule 5 — retrieval never proves
   # absence, so a completeness claim needs full-document processing or deterministic
   # enumeration plus a coverage reconciliation. Agents state that correctly in several
   # wordings ("enumerate every variant", "every document must be processed", "coverage

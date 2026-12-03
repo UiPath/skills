@@ -1,7 +1,8 @@
 # Strategy Routing Guide
 
-Maps a selected strategy to the skill that owns building it. This skill selects; the target owns node
-schemas, configuration fields, and CLI invocation.
+Maps a selected strategy to the skill that owns building it. The planner selects; the target owns node
+schemas, configuration fields, and CLI invocation. Build guides are named by their path inside the owning
+skill; that skill opens them.
 
 ## Registry before labels
 
@@ -35,29 +36,28 @@ Interpreting the result and acting on it belongs to `uipath-maestro-flow`.
 
 ## Handoff map
 
-| Strategy selected | Owner | Build guide |
+| Strategy selected | Owner | Build guide in the owner |
 |---|---|---|
-| Extract, inside a Flow — default: a published IXP model | `uipath-maestro-flow` | [/uipath:uipath-maestro-flow — ixp.md](../../uipath-maestro-flow/references/ixp.md) |
-| Extract, inside a Flow — the Extract document node: named by the user, already in the flow, or IXP not enabled | `uipath-maestro-flow` | [/uipath:uipath-maestro-flow — extract-document-node.md](../../uipath-maestro-flow/references/extract-document-node.md) · [taxonomy](../../uipath-maestro-flow/references/extract-document-taxonomy.md) |
-| Classify & Split — separate a packet into its logical documents before Extract | `uipath-maestro-flow` | [/uipath:uipath-maestro-flow — document-pipeline.md](../../uipath-maestro-flow/references/document-pipeline.md) |
-| Extract — no trained model yet: taxonomy, labelling, training, deployment | `uipath-ixp` | [/uipath:uipath-ixp — SKILL.md](../../uipath-ixp/SKILL.md) |
-| Summarize, as a fixed Flow step | `uipath-maestro-flow` | [/uipath:uipath-maestro-flow — summarize.md](../../uipath-maestro-flow/references/summarize.md) |
-| Summarize, as an agent-chosen action over attachments | `uipath-agents` | [/uipath:uipath-agents — deeprag/planning.md](../../uipath-agents/references/lowcode/capabilities/built-in-tools/deeprag/planning.md) |
-| Analyze files | `uipath-agents` | [/uipath:uipath-agents — analyze-attachments.md](../../uipath-agents/references/lowcode/capabilities/built-in-tools/analyze-attachments.md) |
-| Batch transform, per-row LLM work over a CSV | `uipath-agents` · `uipath-maestro-flow` | [/uipath:uipath-agents — batch-transform/planning.md](../../uipath-agents/references/lowcode/capabilities/built-in-tools/batch-transform/planning.md) · [/uipath:uipath-maestro-flow — batch-transform.md](../../uipath-maestro-flow/references/batch-transform.md) |
-| Persistent index, semantic search (PS) | `uipath-agents` | [/uipath:uipath-agents — context/index.md](../../uipath-agents/references/lowcode/capabilities/context/index.md) |
-| Index lifecycle from the CLI — create, ingest, search, delete | `uipath-platform` | [/uipath:uipath-platform — index-management.md](../../uipath-platform/references/context-grounding/index-management.md) |
-| Agent node referencing a published agent | `uipath-maestro-flow` | [/uipath:uipath-maestro-flow — agent.md](../../uipath-maestro-flow/references/agent.md) |
-| Agent defined inside the Flow | `uipath-maestro-flow` | [/uipath:uipath-maestro-flow — inline-agent.md](../../uipath-maestro-flow/references/inline-agent.md) |
-| Agent lifecycle — scaffold, configure, evaluate, deploy | `uipath-agents` | [/uipath:uipath-agents — SKILL.md](../../uipath-agents/SKILL.md) |
-| Deterministic transformation, branch, or calculation | `uipath-maestro-flow` | [/uipath:uipath-maestro-flow — script.md](../../uipath-maestro-flow/references/script.md) · [transform](../../uipath-maestro-flow/references/transform.md) · [branch](../../uipath-maestro-flow/references/branch.md) |
-| Planned human review | `uipath-maestro-flow` · `uipath-human-in-the-loop` | [/uipath:uipath-maestro-flow — hitl.md](../../uipath-maestro-flow/references/hitl.md) |
-| Which UiPath product at all, or a PDD/SDD | `uipath-planner` | [/uipath:uipath-planner — product-selection-guide.md](../../uipath-planner/references/shared/product-selection-guide.md) |
+| Extract, inside a Flow — default: a published IXP model | `uipath-maestro-flow` | `references/ixp.md` |
+| Extract, inside a Flow — the Extract document node: named by the user, already in the flow, or IXP not enabled | `uipath-maestro-flow` | `references/extract-document-node.md` · `references/extract-document-taxonomy.md` |
+| Classify & Split — separate a packet into its logical documents before Extract | `uipath-maestro-flow` | `references/document-pipeline.md` |
+| Extract — no trained model yet: taxonomy, labelling, training, deployment | `uipath-ixp` | `SKILL.md` |
+| Summarize, as a fixed Flow step | `uipath-maestro-flow` | `references/summarize.md` |
+| Summarize, as an agent-chosen action over attachments | `uipath-agents` | `references/lowcode/capabilities/built-in-tools/deeprag/planning.md` |
+| Analyze files | `uipath-agents` | `references/lowcode/capabilities/built-in-tools/analyze-attachments.md` |
+| Batch transform, per-row LLM work over a CSV | `uipath-agents` · `uipath-maestro-flow` | agents: `references/lowcode/capabilities/built-in-tools/batch-transform/planning.md` · flow: `references/batch-transform.md` |
+| Persistent index, semantic search (PS) | `uipath-agents` | `references/lowcode/capabilities/context/index.md` |
+| Index lifecycle from the CLI — create, ingest, search, delete | `uipath-platform` | `references/context-grounding/index-management.md` |
+| Agent node referencing a published agent | `uipath-maestro-flow` | `references/agent.md` |
+| Agent defined inside the Flow | `uipath-maestro-flow` | `references/inline-agent.md` |
+| Agent lifecycle — scaffold, configure, evaluate, deploy | `uipath-agents` | `SKILL.md` |
+| Deterministic transformation, branch, or calculation | `uipath-maestro-flow` | `references/script.md` · `references/transform.md` · `references/branch.md` |
+| Planned human review | `uipath-maestro-flow` · `uipath-human-in-the-loop` | `references/hitl.md` |
+| Which UiPath product at all, or a PDD/SDD | this skill, `design` or `decompose` | [product-selection-guide.md](../shared/product-selection-guide.md) |
 
-For the full node palette with real type IDs and selection heuristics, read
-[/uipath:uipath-maestro-flow — author.md](../../uipath-maestro-flow/references/author.md)
-§ Plugin Index and § Node Selection Heuristics. That table is maintained against the registry; this one
-is only a routing index.
+For the full node palette with real type IDs and selection heuristics, read `uipath-maestro-flow`
+`references/author.md` § Plugin Index and § Node Selection Heuristics. That table is maintained against
+the registry; this one is only a routing index.
 
 If a target skill is not installed, still deliver the strategy, the decisive signal, and a concrete
 node-and-binding specification, and name the missing dependency.
@@ -95,7 +95,7 @@ Extract document facts that change the handoff — detail lives in the owning gu
   demands a published model identity the node never reads, and emits the schema without ids.
 - **No IXP model or deployment.** The node requires only `fileRef`. It runs through a processor that the
   authoring commands provision; carry into the handoff what `nodes create` reported about that processor
-  ([Making it actually extract](../../uipath-maestro-flow/references/extract-document-node.md#making-it-actually-extract)).
+  (`uipath-maestro-flow` `references/extract-document-node.md` § Making it actually extract).
 - **Tenant-gated and invisible to the registry** — run the extraction check in § Registry before labels.
 - **Model settings, test documents and evaluations are out of CLI reach.** Extraction strategy, model
   choice, language, layout parsing, attribution, sample documents, annotation and evaluators are set in
@@ -108,7 +108,7 @@ and does not supply that folder identity. Treat "is there a project for this?" a
 deployment, and route the deployment itself to `uipath-ixp`.
 
 **Packets: classify and split before Extract.** Classify & Split is a prerequisite step, not one of the
-six strategies, and this skill does not choose between ways of doing it. Hand it to `uipath-maestro-flow`,
+six strategies, and the planner does not choose between ways of doing it. Hand it to `uipath-maestro-flow`,
 which builds it with the Document classify node (`uipath.document.classify`; `documentClassify()` takes
 `splitPages`) per `document-pipeline.md`. A class label is not a split: before wiring Extract per
 document, confirm from the node's output that each logical document reaches Extract on its own. If the

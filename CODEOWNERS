@@ -323,5 +323,5 @@
 /skill-flavors/studioweb/uipath-vertical-solutions/ @sandeeprao-uipath @UiPath/vertical-service-approvers
 
 # File handling strategy selection (Extract / Summarize / Analyze files / batch transform / search / harness)
-/skills/uipath-doc-strategy-select/ @SummerWangUiPath
-/tests/tasks/uipath-doc-strategy-select/ @SummerWangUiPath
+/skills/uipath-planner/references/document-strategy/ @SummerWangUiPath @RaduAna-Maria @roberts-cliff
+/tests/tasks/uipath-planner/document_strategy/ @SummerWangUiPath @RaduAna-Maria @roberts-cliff

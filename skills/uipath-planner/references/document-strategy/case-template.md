@@ -1,6 +1,7 @@
 # Case Template
 
-How to add, replace, or revise a case in [case-library-guide.md](case-library-guide.md).
+How to add, replace, or revise a case in [cases-agent-guide.md](cases-agent-guide.md) (AH, AF, SU) or
+[cases-data-guide.md](cases-data-guide.md) (PS, EX, BT).
 
 ## Rules
 
@@ -18,7 +19,7 @@ How to add, replace, or revise a case in [case-library-guide.md](case-library-gu
 This repository is public. Every case must pass the provenance scrub before it lands:
 
 ```bash
-grep -rniE "FOR-[0-9]{3,4}|LAW-[0-9]{3}|20[0-9]{2}-[0-9]{2}-[0-9]{2}" references/case-library-guide.md
+grep -rniE "FOR-[0-9]{3,4}|LAW-[0-9]{3}|20[0-9]{2}-[0-9]{2}-[0-9]{2}" skills/uipath-planner/references/document-strategy/cases-*-guide.md
 ```
 
 | Never include | Use instead |
@@ -79,8 +80,8 @@ was the one used.
   For EX: are extraction strategies kept separate from harness selection?
 - Are calculations and known data operations in deterministic components? Are evidence gaps preserved?
 - Does every surviving number change the design rather than report a result?
-- Do the links, the fast-routing table in [../SKILL.md](../SKILL.md), the boundary lookup, and the
-  18-case distribution all still agree?
+- Do the links, the fast-routing table in [document-strategy-guide.md](document-strategy-guide.md), the
+  boundary lookup, and the 18-case distribution all still agree?
 
 After editing, run `npm run skills:check-links` from the repository root — the library is heavily
 cross-linked and anchors break easily.

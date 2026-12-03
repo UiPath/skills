@@ -43,12 +43,11 @@ dataset:
     - uipath-vertical-solutions.jsonl
     - uipath-automationhub.jsonl
     - uipath-aops.jsonl
-    - uipath-doc-strategy-select.jsonl
     - negative.jsonl
 
 initial_prompt: "${row.prompt}"
 
-# 33 skill_triggered criteria — one per skill. Each derives expected internally
+# 34 skill_triggered criteria — one per skill. Each derives expected internally
 # from `expected_skill == skill_name`. Heavy class imbalance (~50 yes / ~1100 no
 # per skill) means recall.yes is the meaningful gate; recall.no is trivially high.
 success_criteria:
@@ -286,13 +285,6 @@ success_criteria:
   - type: skill_triggered
     description: "uipath-aops activation"
     skill_name: uipath-aops
-    expected_skill: "${row.expected_skill}"
-    suite_thresholds: {recall.yes: 0.70}
-    stop_early:
-      on_pass: stop
-  - type: skill_triggered
-    description: "uipath-doc-strategy-select activation"
-    skill_name: uipath-doc-strategy-select
     expected_skill: "${row.expected_skill}"
     suite_thresholds: {recall.yes: 0.70}
     stop_early:

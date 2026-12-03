@@ -1,10 +1,10 @@
-task_id: skill-doc-strategy-select-route-and-build-e2e
+task_id: skill-planner-doc-strategy-route-and-build-e2e
 description: >
   End-to-end: a full-document cited-review workload must route to Summarize and
   then actually be built and validated as a Flow. Grades the artifact — the
   .flow must carry the Summarize node type and must NOT carry an extraction
   node — so a correct strategy label with the wrong node still fails.
-tags: [uipath-doc-strategy-select, e2e, mode:build, lifecycle:generate]
+tags: [uipath-planner, e2e, mode:build, lifecycle:generate]
 
 run_limits:
   expected_turns: 30
@@ -32,9 +32,9 @@ initial_prompt: |
 
 success_criteria:
   - type: skill_triggered
-    description: "Agent invoked the uipath-doc-strategy-select skill"
-    expected_skill: "uipath-doc-strategy-select"
-    skill_name: "uipath-doc-strategy-select"
+    description: "Agent invoked the uipath-planner skill"
+    expected_skill: "uipath-planner"
+    skill_name: "uipath-planner"
     weight: 1.5
     pass_threshold: 1.0
 

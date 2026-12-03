@@ -1,4 +1,4 @@
-task_id: skill-doc-strategy-select-strategy-selection
+task_id: skill-planner-doc-strategy-strategy-selection
 description: >
   Strategy-selection accuracy. 6 rows: one workload per strategy, across all six.
 
@@ -12,7 +12,7 @@ description: >
   still shows, and drops everything the larger set was built to measure beyond that.
   Recover it with:
 
-      git checkout <ref> -- tests/tasks/uipath-doc-strategy-select/routing/strategy_selection.jsonl
+      git checkout <ref> -- tests/tasks/uipath-planner/document_strategy/strategy_selection/strategy_selection.jsonl
 
   What the cut no longer measures:
 
@@ -40,7 +40,7 @@ description: >
   intermediate work that must persist as files; independent parts; material larger
   than one prompt. Those are workload properties, so AH is answerable.
 
-  A row failing here means the routing signal in SKILL.md's Fast Routing table did
+  A row failing here means the routing signal in the planner's document-strategy-guide.md Fast Routing table did
   not generalise past the wording of the case it was written from. Fix the routing
   copy, do not relax the row.
 
@@ -49,7 +49,7 @@ description: >
   fails loudly with an explicit message rather than grading against a literal
   template — see its --expected guard.
 
-tags: [uipath-doc-strategy-select, integration, mode:build, lifecycle:discover]
+tags: [uipath-planner, integration, mode:build, lifecycle:discover]
 
 dataset:
   paths: ["strategy_selection.jsonl"]
@@ -78,9 +78,9 @@ initial_prompt: |
 
 success_criteria:
   - type: skill_triggered
-    description: "Agent invoked the uipath-doc-strategy-select skill"
-    expected_skill: "uipath-doc-strategy-select"
-    skill_name: "uipath-doc-strategy-select"
+    description: "Agent invoked the uipath-planner skill"
+    expected_skill: "uipath-planner"
+    skill_name: "uipath-planner"
     weight: 1.0
     suite_thresholds: {recall.yes: 0.90}
 

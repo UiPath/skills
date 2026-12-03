@@ -34,6 +34,7 @@ Rules:
    - (a) the host's surface cannot express the logic or call (low-code Integration Service-only surface, custom auth the host cannot do);
    - (b) 2+ consumers share it;
    - (c) it needs a lifecycle independent of the host — separate versioning, scaling, or ownership.
+7. **A document step takes its strategy before its product.** The `Collect` and `Create / author / summarize` rows are the coarse defaults. A step that collects from, summarizes, reads or searches documents — or an autonomous agent whose harness is in question — is placed by [document-strategy-guide.md](../document-strategy/document-strategy-guide.md): Extract on an IXP model, Summarize, Analyze files, Batch transform, persistent-index search, or the advanced harness, each with its owning skill. Its choice is the step's executor.
 
    One consumer + host-capable → keep it in the host; no new project or component. A call to a third-party system is not subject to this test: it follows the [Integration Service](#integration-service) tiers, so a system with no catalog connector gets a custom connector even for one consumer. Inverse guard: a headless deterministic compute step needing no UI, no activities, and no attended context prefers a Coded Function over minting an RPA process — RPA is not the default home for pure code.
 

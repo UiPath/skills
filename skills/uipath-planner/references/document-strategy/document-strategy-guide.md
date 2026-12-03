@@ -1,28 +1,34 @@
----
-name: uipath-doc-strategy-select
-description: "UiPath file handling strategy selection — choose Extract vs Summarize vs Analyze files vs batch transform vs persistent-index semantic search, and standard vs advanced autonomous-agent harness, before any node is authored. Matches a workload's output contract, corpus lifetime, evidence scope and review needs to the cheapest strategy that meets them, then hands off. For authoring or wiring the chosen node in a `.flow`→uipath-maestro-flow. For IXP project/taxonomy/model work→uipath-ixp. For building the agent or its context resource→uipath-agents. For which UiPath product to use at all, or PDD/SDD work→uipath-planner. For the context-grounding index CLI (`uip context-grounding`)→uipath-platform."
----
+# Document Strategy Guide
 
-# UiPath File Handling Strategy Selection
+Pick the cheapest strategy that satisfies a document workload's output contract, evidence scope and review
+requirements, then name the skill that builds it. The planner selects; it does not author.
 
-Pick the cheapest strategy that satisfies a document workload's output contract, evidence scope, and review
-requirements — then hand off to the skill that owns building it. This skill selects; it does not author.
+## When It Applies
 
-## When to Use This Skill
-
-- A document workload needs a strategy decision: extract fields, summarize, read a file
-  inline, or search a knowledge corpus.
+- A document workload needs a strategy decision: extract fields, summarize, read a file inline, or search
+  a knowledge corpus.
 - A routing choice went wrong — an agent was used for arithmetic, a retrieval result was presented as
   complete coverage, a long document was sent to the wrong processor.
-- An autonomous agent needs a harness, context, tools, or memory decision before it is built.
+- An autonomous agent needs a harness, context, tools or memory decision before it is built.
 - Someone asks "which strategy / which node should this be?" before any file exists.
 
-Skip it when the strategy is already decided and the task is authoring, running, or debugging — go straight
-to the owning skill.
+Two ways in, one procedure:
 
-## Critical Rules
+- **Inside `design`** — a step reads, extracts from, summarizes or searches documents, or an autonomous
+  agent's harness is in question ([design-guide.md § Read Plan](../design/design-guide.md#read-plan)).
+  The chosen strategy is that step's executor in the step→executor map and the component inventory, and
+  the report line below goes into the step's placement rationale. The build handoff is the SDD's
+  (SKILL.md Critical Rule 5); a question rule 2 raises joins the phase's structured question within
+  SKILL.md § Prompt Budget.
+- **A standalone question** — no PDD, SDD or genome (SKILL.md § Choosing the Verb). No verb runs and no
+  file is written: answer with the report line, and on a build request hand off to the owning skill.
 
-1. **Select, then delegate. Never author from this skill.** Output a strategy, the decisive signal, a case
+Skip it when the strategy is already decided and the task is authoring, running or debugging — that is
+the owning skill's work.
+
+## Rules
+
+1. **Select, then delegate. Never author.** Output a strategy, the decisive signal, a case
    ID, and a boundary. Node schemas, `.flow` JSON, `agent.json`, and CLI invocation belong to the owning
    skill. A strategy label alone does not complete a build request — carry the handoff through.
 2. **When the decisive signal is absent, ask — do not guess.** If the workload as stated does not
@@ -37,7 +43,7 @@ to the owning skill.
    node type, tool name, or configuration field. One exception: the Extract document node is in no
    tenant registry, so a miss there proves nothing — confirm it with
    `uip maestro flow extraction check --output json` instead, per
-   [strategy-routing-guide.md § Registry before labels](references/strategy-routing-guide.md#registry-before-labels).
+   [strategy-routing-guide.md § Registry before labels](strategy-routing-guide.md#registry-before-labels).
 4. **Keep calculations, keyed lookups, and known branches deterministic.** Exact arithmetic, row
    iteration, and fixed mappings go to Data nodes or Tool → script. A long input or a multi-step chain is
    not by itself a reason to use an agent.
@@ -89,9 +95,9 @@ chart turned into a cited assessment that has to hold up on appeal is SU. Depth 
 move AF to SU — the citation and coverage obligation does. Reach for it last, because it costs more: billing is per LLM
 call and an advanced run makes more calls than a standard one. Count the signals before you do, and name
 which two you counted. Full capability matrix, preview limits and the destructive-migration warning:
-[agent-harness-guide.md](references/agent-harness-guide.md).
+[agent-harness-guide.md](agent-harness-guide.md).
 
-## Quick Start / Workflow
+## Workflow
 
 1. **Establish the contract.** Output shape, trigger, evidence scope, corpus lifetime (transient vs
    reusable), document size and density, deterministic work, human review, latency. Infer the routine
@@ -104,16 +110,17 @@ which two you counted. Full capability matrix, preview limits and the destructiv
 3. **Check document boundaries before extraction.** A file holding several logical documents must be
    classified and split into separate documents before EX runs. That separation is Classify & Split — a
    prerequisite step, not one of the six strategies. Hand it to `uipath-maestro-flow` per
-   [strategy-routing-guide.md § Packets](references/strategy-routing-guide.md#which-extract-node--published-model-or-extract-document)
+   [strategy-routing-guide.md § Which Extract node — published model or Extract document](strategy-routing-guide.md#which-extract-node--published-model-or-extract-document)
    and report it as its own step, so the dependency is visible rather than silently skipped. Never
    extract a packet as one document — it merges unrelated headers and produces fields from the wrong
    form. Route each step separately, and name one primary strategy for the requested deliverable.
-4. **Match the nearest case** in [case-library-guide.md](references/case-library-guide.md) using the table
-   above. Read one boundary case only if the decisive signals conflict.
+4. **Match the nearest case** in [cases-agent-guide.md](cases-agent-guide.md) (AH, AF, SU) or
+   [cases-data-guide.md](cases-data-guide.md) (PS, EX, BT) using the table above. Read one boundary case only if the decisive signals
+   conflict.
 5. **Pick the corpus lifetime.** Transient per-run files → a bounded read. Reused corpus → a persistent
    index. Temporary retrieval is a lifetime setting, not an extra strategy.
-6. **Resolve the real placement** in [strategy-routing-guide.md](references/strategy-routing-guide.md), then hand
-   off to the owning skill and carry the build through.
+6. **Resolve the real placement** in [strategy-routing-guide.md](strategy-routing-guide.md), then hand
+   off as § When It Applies states for the way in.
 
 **Report as:** `strategy → actual placement | decisive signal | case ID | boundary or fallback`
 
@@ -125,11 +132,12 @@ For AH, name the two signals you counted: `AH → autonomous agent, advanced har
 
 | Need | Read |
 |---|---|
-| Which skill owns the strategy I picked, and where its build guide is | [strategy-routing-guide.md](references/strategy-routing-guide.md) |
-| The advanced-harness capability matrix, its two-signal rule, preview limits and cost | [agent-harness-guide.md](references/agent-harness-guide.md) |
-| What retrieval can and cannot establish, and the completeness boundary | [search-strategy-guide.md](references/search-strategy-guide.md) |
-| The 21 worked cases, with failure mechanisms and boundaries | [case-library-guide.md](references/case-library-guide.md) |
-| Adding or replacing a case | [case-template.md](references/case-template.md) |
+| Which skill owns the strategy I picked, and where its build guide is | [strategy-routing-guide.md](strategy-routing-guide.md) |
+| The advanced-harness capability matrix, its two-signal rule, preview limits and cost | [agent-harness-guide.md](agent-harness-guide.md) |
+| What retrieval can and cannot establish, and the completeness boundary | [search-strategy-guide.md](search-strategy-guide.md) |
+| How to read a case; the AH, AF and SU cases; the Boundary Lookup | [cases-agent-guide.md](cases-agent-guide.md) |
+| The PS, EX and BT cases | [cases-data-guide.md](cases-data-guide.md) |
+| Adding or replacing a case | [case-template.md](case-template.md) |
 
 ## Anti-patterns
 

@@ -77,7 +77,6 @@ export const OPERATE_SKILLS = new Set([ // allowed in Platform Dependencies / De
   "uipath-troubleshoot", "uipath-governance", "uipath-review", "uipath-planner", "uipath-aops",
   "uipath-automationhub", "uipath-feedback",
   "uipath-activity-migrator", "uipath-bundles", "uipath-extension", "uipath-vertical-solutions",
-  "uipath-doc-strategy-select",
 ]);
 // build skills that never own a Build With or Components row (skill-mapping-guide.md § Build Skills)
 const NOT_A_ROW_SKILL = {

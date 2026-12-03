@@ -55,9 +55,9 @@ Where the needed metadata was never ingested, no amount of querying recovers it 
 
 | Need | Read |
 |---|---|
-| Wiring the index context resource itself | [/uipath:uipath-agents — context/index.md](../../uipath-agents/references/lowcode/capabilities/context/index.md) |
-| Creating, ingesting, and inspecting the index | [/uipath:uipath-platform — index-management.md](../../uipath-platform/references/context-grounding/index-management.md) |
-| Choosing among the context-grounding patterns | [/uipath:uipath-agents — context-grounding-patterns.md](../../uipath-agents/references/context-grounding-patterns.md) |
+| Wiring the index context resource itself | `uipath-agents` `references/lowcode/capabilities/context/index.md` |
+| Creating, ingesting, and inspecting the index | `uipath-platform` `references/context-grounding/index-management.md` |
+| Choosing among the context-grounding patterns | `uipath-agents` `references/context-grounding-patterns.md` |
 
-Cases: [PS1–PS3](case-library-guide.md#ps-persistent-index--semantic-search). For a dependent chain,
-[AH1–AH3](case-library-guide.md#ah-advanced-harness).
+Cases: [PS1–PS3](cases-data-guide.md#ps-persistent-index--semantic-search). For a dependent chain,
+[AH1–AH3](cases-agent-guide.md#ah-advanced-harness).

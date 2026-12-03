@@ -33,6 +33,7 @@ Paths are relative to the skill folder.
 | Interview: the offer, the gap list and its coverage, asking order, where answers go (inside `design`, `author`, `extract`, and the `interview` verb) | `references/interview/interview-guide.md` |
 | Skill mapping: Build With names, Decision Tree, target choice (a refactor's targets included), operate-only skills, common combinations | `references/shared/skill-mapping-guide.md` |
 | `design`: SDD phases, products, packages, solution composition, caller requests | `references/design/design-guide.md`; Phase 3: `references/design/sdd-writing-guide.md`; the rest of `references/design/` per subject |
+| Document strategy: which strategy a document step uses (Extract, Summarize, Analyze files, Batch transform, persistent-index search, advanced harness), inside `design` or as a standalone question; its case library | `references/document-strategy/document-strategy-guide.md`; the rest of `references/document-strategy/` per subject |
 | SDD and genome fingerprints | `scripts/sdd-fingerprint.mjs` |
 | `check` and the strict check after `author`, `extract` and `edit`; genome checker: what it checks | `SKILL.md`; checker: `scripts/check-genome.mjs` header comment |
 | `decompose`: dated plan and tasks | `references/decompose/decompose-guide.md`; format: `references/decompose/plan-and-tasks-format-guide.md` |

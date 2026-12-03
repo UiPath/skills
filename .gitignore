@@ -112,9 +112,9 @@ customer-escalation-live/
 # Call log of the stand-in gh. A committed copy would be mounted into the sandbox and satisfy the check:
 tests/tasks/**/_setup/gh-calls.log
 
-# Private working material. This repository is public, and
-# references/case-template.md § Publishing constraints requires every derived
-# case to pass the provenance scrub before it lands.
+# Private working material. This repository is public, and every derived case must pass the provenance
+# scrub in skills/uipath-planner/references/document-strategy/case-template.md § Publishing constraints
+# before it lands.
 #
 # Ignoring these is necessary but not sufficient: npm's `files` allowlist
 # overrides .gitignore, so a file kept out of git can still be published. They
