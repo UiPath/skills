@@ -8,7 +8,6 @@ description: >
   because "CLI validate does not check this". Exercises whether the agent
   applies a skill-owned invariant the CLI cannot see.
 tags: [uipath-maestro-case, integration, mode:diagnose, lifecycle:edit, shape:multi-node, feature:variables]
-max_iterations: 1
 
 run_limits:
   task_timeout: 2400

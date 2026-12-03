@@ -18,7 +18,6 @@ description: >
   SDK compiles) and exports edits back, so the graders read the workspace copy;
   moving it to /solution/ in pre_run leaves Studio Web on an empty solution.
 tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, path-to-ga]
-max_iterations: 1
 
 run_limits:
   task_timeout: 1200

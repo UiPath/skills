@@ -24,7 +24,6 @@ description: >
   without a live comparison (AUDIT_CORROBORATE_EMPTY=0) and the llm_judge carries
   the gating signal for the answer itself.
 tags: [uipath-admin, e2e, mode:diagnose, lifecycle:discover, audit, investigation]
-max_iterations: 2
 
 initial_prompt: |
   Using this tenant's Admin audit trail, can you find out who deleted the

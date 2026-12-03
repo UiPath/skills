@@ -17,8 +17,6 @@ description: >
   covers the tenant-independent entry points instead.
 tags: [uipath-aops, e2e, mode:build, lifecycle:setup]
 
-max_iterations: 2
-
 initial_prompt: |
   Create a UiPath CICD pipeline that targets the "DummyPipeline" published
   Orchestrator process on my StudioAdmin tenant. Persist the resulting
