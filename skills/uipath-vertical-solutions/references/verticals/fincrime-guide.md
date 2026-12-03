@@ -61,6 +61,45 @@ From the package manifests and test deploys. None has a default unless stated.
 
 The provider links (`linkFolder`) are kept on upgrade, so an upgrade asks for them only once. This needs a CLI with VSS's `linkFolder` support (S206, 1.206); an older CLI does not know the key.
 
+### Pass the values in files
+
+The FinCrime packages ask for many values. Put them in two files instead of on the command line, so the user can check them before the deploy and use them again for an upgrade. The FinCrime team's own deploys work this way. Seen.
+
+- **`--config-file <path>`**: a flat JSON object of the `--config` values. Keep the real Secrets out of it. Pass each of them as `--config <KEY>=env.<ENV_VAR>`: a `--config` value wins over the file. Placeholders, such as `not-used` for a Secret the package does not use, can go in the file. For Evan, `evan-config.json`:
+
+  ```json
+  {
+    "GOOGLE_SEARCH_ENGINE_ID": "<CX>",
+    "BRAVE_SEARCH_API_KEY": "not-used",
+    "GOOGLE_TRANSLATE_API_KEY": "not-used",
+    "SERPER_DEV_API_KEY": "not-used",
+    "SEARCHAPI_IO_API_KEY": "not-used",
+    "SCRAPE_DO_API_KEY": "not-used",
+    "BROWSER_USE_API_KEY": "not-used"
+  }
+  ```
+
+- **`--resource-config <path>`**: the per-resource values (`deploy-config.json`). For Isaac, `isaac-deploy-config.json`:
+
+  ```json
+  { "version": 1, "resources": [
+      { "name": "IsaacConfigurationApp", "configuration": { "routingName": "<ROUTING_NAME>", "externalClientId": "<CLIENT_ID>" } },
+      { "name": "ActionTaskApp", "configuration": { "externalClientId": "<CLIENT_ID>" } },
+      { "name": "OpenWebSearchFlow", "configuration": { "linkFolder": "<TARGET_FOLDER>/<OWS_DEPLOYMENT>" } },
+      { "name": "EvanAmmBatchFlow", "configuration": { "linkFolder": "<TARGET_FOLDER>/<EVAN_DEPLOYMENT>" } },
+      { "name": "OrganisationIndustryClassificationFlow", "configuration": { "linkFolder": "<TARGET_FOLDER>/<ORGCLAS_DEPLOYMENT>" } } ] }
+  ```
+
+The dry run, then the same command with `--yes`:
+
+```bash
+uip vss deploy --package-name fincrime.evan --package-version <VERSION> --folder-path "<TARGET_FOLDER>" \
+  --config-file evan-config.json --config GOOGLE_SEARCH_API_KEY=env.GOOGLE_SEARCH_API_KEY \
+  --no-seed --no-interactive --output json
+```
+
+**On upgrade**, pass the same `--config-file` and the real Secrets again: every Secret is set again. Do not send the per-resource values again. The deployment keeps them from its install, and an Isaac upgrade that sent them again was refused with `400`. Pass a file with no resources: `{ "version": 1, "resources": [] }`. Without `--resource-config`, the deploy reads `./deploy-config.json` if it exists, so do not leave the install's file there. Seen.
+
 ## Before the first deploy
 
 An administrator does these once. The deploy does not:
