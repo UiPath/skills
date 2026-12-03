@@ -124,18 +124,20 @@ uip solution deploy list --output json --output-filter "[].{Name:Name,PackageNam
 | Package | Step | How | Without it |
 |---------|------|-----|------------|
 | All | Give the deployment folder the robot account that runs its jobs | Orchestrator, the folder, **Manage access**. Needs folder administration | Jobs do not start |
-| Isaac | Sign in the `Email connection` (Outlook 365). The deploy pauses at `activation_setup` until it is done | **Integration Service** → **Connections** → the Isaac deployment's folder → `Email connection` → **Authenticate**. Then resume: press Enter in the CLI, or `uip vss deploy resume <JOB_ID>`. The setup page the deploy prints may redirect to `restricted-access`: use Integration Service instead | The deploy stays paused. A connection needs a person to sign in, so the deploy cannot do it |
-| Evan, Isaac | Activate the coded apps | Open the `solutions-activation` link the deploy prints | The apps do not open |
+| Isaac | Sign in the `Email connection` (Outlook 365). The deploy pauses at `activation_setup` until it is done | On the deployment's setup page: the link the deploy prints, or **Orchestrator** → **Tenant** → **Solutions** → **Deployments** → the Isaac deployment. Sign in `Email connection` there and finish the step. Then resume: press Enter in the CLI, or `uip vss deploy resume <JOB_ID>`. A sign-in only on the **Integration Service** connections page is not enough: the deployment keeps reporting `CNS1072`, and its activation is refused (`4007`) | The deploy stays paused. A connection needs a person to sign in, so the deploy cannot do it |
 | Evan | Upload the model files and the Defuddle runtime to the deployment's `EvanInputBucket` | The package does not carry them: get them from the FinCrime team. Bucket upload. One file is over the CLI's 2 GiB limit, so it goes through a presigned URL | Scoring fails |
-| Evan | Seed the reference entities | `uip vss deploy seed`. See the known issue in [Not yet known](#not-yet-known) | Evan reads a copy of the same data bundled in its Function, so runs still work |
+| Evan | Seed the reference entities | The deploy does not seed. At its end it writes 9 seed templates and prints the `uip vss deploy seed` command: fill in the templates, then run it. See the known issue in [Not yet known](#not-yet-known). Seen | Evan reads a copy of the same data bundled in its Function, so runs still work |
 | OrgClas | Upload the four NER model files (about 1.16 GB) to the deployment's `OrganisationClassificationModels` | The package does not carry them: get them from the FinCrime team. Bucket upload | No error: every name is classified as an organisation (`ORG`), also the names of persons. Check the result of a test run with a person's name |
-| Isaac | Check that Evan's `EvanOutputBucket` and OWS's `OpenWebSearchReports` are linked into Isaac's folder | Done by the deploy's post-deployment hook. When it cannot, the deploy still succeeds and its log prints `WARNING: bucket … was not linked`. Then link it by hand: the provider's folder, **Storage buckets**, the bucket, **Share to folders**, Isaac's folder | Isaac's output package has no research files from Evan and OWS |
 | Isaac | Check that the provider links work | Run Isaac, then look for jobs in the OWS, Evan and OrgClas deployment folders: they show that Isaac called them. Isaac's own folder also lists `OpenWebSearchFlow`, `EvanAmmBatchFlow` and `OrganisationIndustryClassificationFlow` from Isaac's own package, whether or not the links are set, so that list proves nothing. Seen | Isaac calls placeholders, and the counterparty screening does not run |
 | EDE | The folder's robot account (step "All") matters here too: one process drives Chrome on the folder's robot | As "All" | Six states' registry searches fail |
 | TR Clear | Only for live searches: upload the keystore to `TrClearConfig`, give the real Secrets, and switch on the paid calls | Ask the user first: every search costs money | Stays on the mock |
 | Edward | Upload the case's transaction files and documents to the deployment's `EdwardTransactionSource` | Bucket upload. An uninstall deletes the bucket and its files | Edward has no case data |
 
-Robot sizes are set by each package's post-deployment hook: nothing to do.
+**Done by the deploy, nothing to do:**
+
+- It activates the deployment and its coded apps. Its log prints `Deployment is active.` in the SOLUTION step. Seen.
+- Each package's post-deployment hook sets the robot sizes.
+- Isaac's post-deployment hook links Evan's `EvanOutputBucket` and OWS's `OpenWebSearchReports` into Isaac's folder, from the folders given for its `linkFolder` values. When it cannot, the deploy still succeeds and its log prints `WARNING: bucket … was not linked`. Then link the bucket by hand: the provider's folder, **Storage buckets**, the bucket, **Share to folders**, Isaac's folder. Or run `uip or buckets share <BUCKET_KEY> --folder-path "<ISAAC_FOLDER>"`. Without the links, Isaac's output package has no research files from Evan and OWS.
 
 ## Access
 
@@ -188,6 +190,6 @@ Integration Service, **Isaac only**: create the `Email connection` in the soluti
 
 ## Not yet known
 
-- **Seeding Evan fails.** Its entities are tenant-level, while `uip vss deploy seed` looks for them in the solution folder, so it reports "Seeding did not complete … shows none of these entities". The Vertical Solutions team is working on it. On a tenant where the `Amm*` entities already exist, the deploy binds to them and there is nothing to seed.
+- **Seeding Evan fails.** Its entities are tenant-level, while `uip vss deploy seed` looks for them in the solution folder, so it reports "Seeding did not complete … shows none of these entities". A CLI with the fix UiPath/cli#5804 seeds the tenant-level entities: run `uip vss deploy seed --package-name fincrime.evan --package-version <VERSION>` with no folder option (*FinCrime docs*). An older CLI prints a seed command with `--folder-key`: update the CLI first. The seed adds rows only (`insert`). On a tenant where the `Amm*` entities already exist, the deploy binds to them and there is nothing to seed.
 - No deploy has run yet as a user holding only the access above: every line is inferred.
 - EDE, IDP, TR Clear and Edward have no release yet. No case has run through an Edward installed with `uip vss deploy`, so Edward's bucket links are unproven.
