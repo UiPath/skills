@@ -13,7 +13,6 @@ A Business Rules project holds one `.dmn` rule of one or more decisions. DMN and
 - Create a business rule from a policy, spreadsheet, or description — one decision, or a graph of several
 - Edit the rows, columns, or hit policy of a `.dmn` in a BusinessRules project
 - Validate or debug a rule that returns the wrong output
-- Write or run a rule's evaluation sets and read their results
 - List deployed rules or read a deployed rule's inputs and outputs
 
 ## Critical Rules
@@ -23,7 +22,7 @@ A Business Rules project holds one `.dmn` rule of one or more decisions. DMN and
 3. **A decision's logic is a decision table or a literal expression.** `<uipath:authoring surface="…" />` picks the editor: keep the `decision-table` surface `init` scaffolds while the rule is one table, and switch to `decision-graph` only when the file gains a second decision, a knowledge model, a knowledge source, or a text annotation; `validate` checks neither. Read the [Decision Graphs Guide](references/drd-guide.md) before authoring or editing a graph. A decision reads an upstream one by that one's name when it has one output, as `name.column` when it has several, never by a bare column name. Critical Rule 16 lists what a rule never holds.
 4. **No DOCTYPE, XML comments, or processing instructions.** Put notes in the annotation column, a `<description>` element, or a `<textAnnotation>` tied to the element it is about.
 5. **Use the designer's types.** `string`, `number`, `boolean`, `Any`, `date`, `time`, `date and time`, `days and time duration`, `years and months duration`, for both columns and input arguments.
-6. **Scaffold a new project with `init`; after every edit, `format`, `refresh` then `validate`.** An existing project needs no `init`: edit its `.dmn` and run `refresh`. Fix what `validate` reports. Never hand-write or delete `project.uiproj`, `entry-points.json`, or `bindings_v2.json`; keep the scaffolded `.dmn` file and its root element.
+6. **Scaffold a new project with `init`; after every edit, `format`, `refresh` then `validate`.** An existing project needs no `init`: edit its `.dmn` and run `refresh`. Fix what `validate` reports, then recreate each `evals/rule/` data point the edit changes (Evaluate Guide step 3). Never hand-write or delete `project.uiproj`, `entry-points.json`, or `bindings_v2.json`; keep the scaffolded `.dmn` file and its root element.
 7. **A rule is done when `validate` passes and `debug` returns the reviewed design's outputs for every decision.** One run covers every decision; each case the request names gets at most one run. Never write a cases file, loop or script `debug`, or run it per row or decision; tests the user asks for are an evaluation set (Evaluate Guide), and a create or edit request asks for none. Never re-run `debug` to inspect a wrong or failed run: read the trace (`uip traces spans get <TRACE_ID>`), fix, run once more. Error retries follow Critical Rule 12. After 3 fix rounds, stop and show the user the tables and the failing inputs.
 8. **Stop on a tenant without Business Rules; publish through `uip solution`.** When a `uip rules` command says Business Rules is not available on the tenant, or not enabled for the organization, stop and relay the CLI's instruction (its [Failure Modes Guide](references/failure-modes-guide.md) row). Pack, publish, and deploy belong to the uipath-solution skill.
 9. **Name every rule.** After each table's last `<output>`, declare one `<annotation name="Annotation" />`, and give each `<rule>` one `<annotationEntry>` naming its case: the review table's Annotation column. A literal-expression decision has neither.
@@ -136,7 +135,6 @@ Binding a rule into a process, workflow, or case belongs to that artifact's skil
 
 - Keep the decision's `id` and `name` and the `.dmn` file name. Consumers bind to the entry point `/<file>.dmn#<decisionId>`, and renaming either points them at an entry point that no longer exists.
 - Change only what the request names; every other row keeps its entries, annotation, and position.
-- When the edit changes what a data point under `evals/rule/` expects, recreate that data point ([Evaluate Guide](references/evaluate-guide.md) step 3); add or run sets only when asked.
 
 ## Reference Navigation
 

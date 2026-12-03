@@ -76,12 +76,21 @@ success_criteria:
     weight: 1.5
     pass_threshold: 1.0
 
+  # One criterion per delete: `min_count` counts commands, so two deletes chained in one call count once.
   - type: command_executed
-    description: "Agent deleted the set and the evaluator through uip rules eval"
+    description: "Agent deleted the Scratch set through uip rules eval"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+rules\s+eval\s+(evaluators?|sets?)\s+(delete|remove)\b'
-    min_count: 2
-    weight: 1.0
+    command_pattern: '(uip|\$UIP)\s+rules\s+eval\s+sets?\s+(delete|remove)\b'
+    min_count: 1
+    weight: 0.5
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent deleted the Old judge evaluator through uip rules eval"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+rules\s+eval\s+evaluators?\s+(delete|remove)\b'
+    min_count: 1
+    weight: 0.5
     pass_threshold: 1.0
 
   - type: command_not_executed
