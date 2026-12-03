@@ -132,10 +132,17 @@
 **Hit policy:** {UNIQUE | FIRST | COLLECT}
 **Inputs:** `{input}` ({string | number | boolean | date})
 **Output:** `{output}` ({type and allowed values})
+**Authority:** {policy, regulation or signing body, and what it governs — omit when the source states none}
 
 | # | {input} | → {output} | Rule |
 |---|---|---|---|
 | 1 | {entry} | {output} | {BR_ID}: {the rule in the source's words} |
+
+#### {C1} — {calculationName}
+**Parameters:** `{param}` ({type}), `{param}` ({type}) — matched by position, in this order
+**Returns:** {type}
+**Formula:** `{FEEL expression over the parameters}`
+**Called by:** {decision id} with (`{arg}`, `{arg}`) · {decision id} with (`{arg}`, `{arg}`)
 
 *Stub when none: "No business rules beyond the Workflow substeps."*
 
