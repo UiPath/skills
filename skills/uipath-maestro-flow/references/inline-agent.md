@@ -71,13 +71,14 @@ entities: {
 
 This gives the agent structured records to query. To read or write records in a flow step, use the Data Fabric steps instead ([data-fabric.md](data-fabric.md)).
 
-Record each entity before `check` or `compile`: compile makes no network call and resolves an item from the row `prepare` wrote.
+Record each entity before `compile`; `check` prints the `prepare` to run. Compile makes no network call and resolves an item from the row `prepare` wrote.
 
 ```bash
 uip maestro registry prepare --entity Ticket --folder-path Shared --output json
 ```
 
-- Omit `folder` for an entity the solution authors (`uip df entities create <Name> --local`) or a tenant-level one. Without `--folder-path`, `prepare` searches every folder and records the entity only when exactly one matches.
+- Omit `folder` for a tenant-level entity. Without `--folder-path`, `prepare` searches every folder and records the entity only when exactly one matches.
+- An entity the solution authors (`uip df entities create <Name> --local`): write `{ name: '<Name>' }` and run the `prepare` that `check` prints from the Flow project folder. It records the entity from the solution; do not look it up on the tenant. See [An entity the solution authors itself](data-fabric.md#an-entity-the-solution-authors-itself).
 - `RESOURCE_UNRESOLVED`: no recorded row, or one older than 24 hours. Run the `prepare` command the message prints.
 - `FLOW_AGENT_ENTITY_ROW_INCOMPLETE`: the row has no entity type, because it predates `prepare` recording one or `prepare` warned that it could not read the entity. Run `prepare` again.
 - A federated entity (one that reads an external source) needs a value for each required input, or compile refuses with `FLOW_AGENT_ENTITY_INPUT_MISSING` naming them. A string is literal text, sent as written: `inputs: { account_id: '42' }`. A flow reference binds an agent input, which compile declares for you: `inputs: { account_id: input('accountId') }`. `FLOW_AGENT_ENTITY_INPUT_UNKNOWN` means the entity does not take that input. `FLOW_AGENT_ENTITY_INPUT_VARIABLE` means the reference is not a single one (compute the value in a script step and reference that), or the agent is a voice or conversational agent, which takes literal text only.

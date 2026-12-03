@@ -8,7 +8,9 @@ description: >
   the entity with a key to bind it by, and that a
   `uipath.agent.resource.context.datafabricentityset` flow node is wired
   to the autonomous agent node's `context` handle. The entity is local to
-  the solution, so no tenant entity is needed. Needs
+  the solution, so no tenant entity is needed. Validate-only, like the
+  sibling inline_agent tasks: the agent's read needs deployed records, and a
+  debug run uploads a solution that holds an Entity project. Needs
   `@uipath/maestro-builder-sdk` 6.128.0 or later (the `entities` option).
 tags: [uipath-maestro-flow, e2e, mode:build, lifecycle:generate, low-code, inline-flow, feature:entities, resource]
 
@@ -61,10 +63,17 @@ success_criteria:
   - type: command_executed
     description: "Advisory: agent recorded the entity with uip maestro registry prepare --entity (informational, non-gating)"
     tool_name: "Bash"
-    command_pattern: 'uip\s+maestro\s+registry\s+prepare\b.*--entity\b'
+    command_pattern: 'uip\s+maestro\s+registry\s+prepare\b[^;&|\n]*--entity\b'
     min_count: 1
     weight: 0.5
     pass_threshold: 0.0
+
+  - type: command_not_executed
+    description: "Agent did not create the entity on the tenant"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+df\s+entities\s+create\b(?![^;&|\n]*--local)'
+    weight: 1.5
+    pass_threshold: 1.0
 
   # Outcome-based check (auto-registration via `uip <kind> init` OR explicit
   # `uip solution project add` both populate Projects[] in the .uipx).
@@ -98,7 +107,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Inline Data Fabric entities: resource.json shape + entity set flow node + context-handle edge"
+    description: "Inline Data Fabric entities: resource.json shape + entity set flow node + context-handle edge + the solution's own Ticket entity, bound by its key"
     command: "python3 $REFERENCE_DIR/inline_agent/_shared/check_inline_datafabric_entities.py"
     timeout: 30
     expected_exit_code: 0

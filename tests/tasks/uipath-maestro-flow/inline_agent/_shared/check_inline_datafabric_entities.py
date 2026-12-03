@@ -16,8 +16,13 @@ Validates:
        - entitySet is a list of 1 to 5 entities
        - one entity is named "Ticket" and has a key to bind it by
          (`referenceKey`, or `id` when there is none)
+  5. The solution authors that entity: one
+     `resources/solution_folder/entity/**/Ticket.json` under the
+     solution, with a `Subject` column, whose resource key is the key
+     the entity set binds `Ticket` by.
 """
 
+import json
 import os
 import re
 import sys
@@ -40,7 +45,33 @@ ENTITY_SET_NODE_TYPE = "uipath.agent.resource.context.datafabricentityset"
 UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 
 EXPECTED_ENTITY_NAME = "Ticket"
+EXPECTED_COLUMN = "Subject"
 MAX_ENTITIES = 5
+
+
+def solution_entity(solution_dir: Path) -> tuple[Path, str, list[str]]:
+    """The entity the solution authors: its resource file, key and column names."""
+    paths = [
+        p
+        for p in solution_dir.glob(f"resources/solution_folder/entity/**/{EXPECTED_ENTITY_NAME}.json")
+        if "node_modules" not in p.parts
+    ]
+    if len(paths) != 1:
+        sys.exit(
+            f"FAIL: expected the solution to author one {EXPECTED_ENTITY_NAME!r} entity "
+            f"(resources/solution_folder/entity/**/{EXPECTED_ENTITY_NAME}.json under "
+            f"{solution_dir.name}), found {[str(p) for p in paths]}"
+        )
+    resource = load_json(paths[0]).get("resource") or {}
+    key = resource.get("key")
+    try:
+        document = json.loads((resource.get("spec") or {}).get("resourceJson") or "{}")
+    except ValueError:
+        document = {}
+    if not isinstance(key, str) or not key.strip():
+        key = document.get("Id") if isinstance(document.get("Id"), str) else ""
+    columns = [f.get("Name") for f in document.get("Fields") or [] if isinstance(f, dict)]
+    return paths[0], key, [c for c in columns if isinstance(c, str)]
 
 
 def binding_key(entity: dict) -> str:
@@ -123,6 +154,24 @@ def main() -> None:
         f'OK: resource.json is $resourceType="context", contextType="datafabricentityset", '
         f"with {len(entity_set)} entit{'y' if len(entity_set) == 1 else 'ies'} including "
         f"{EXPECTED_ENTITY_NAME!r} bound by {binding_key(ticket)!r}"
+    )
+
+    entity_path, entity_key, columns = solution_entity(FLOW_PATH.parent.parent)
+    if EXPECTED_COLUMN.lower() not in [c.lower() for c in columns]:
+        sys.exit(
+            f"FAIL: the solution's {EXPECTED_ENTITY_NAME!r} entity has no {EXPECTED_COLUMN!r} column, "
+            f"got {columns!r} ({entity_path})"
+        )
+    if binding_key(ticket).lower() != entity_key.lower():
+        sys.exit(
+            f"FAIL: the entity set binds {EXPECTED_ENTITY_NAME!r} by {binding_key(ticket)!r}, but the "
+            f"entity the solution authors has the key {entity_key!r} ({entity_path}). Record the "
+            f"solution's entity with `uip maestro registry prepare --entity {EXPECTED_ENTITY_NAME}` "
+            "from the Flow project folder."
+        )
+    print(
+        f"OK: the solution authors {EXPECTED_ENTITY_NAME!r} with a {EXPECTED_COLUMN!r} column, "
+        f"and the entity set binds it by that entity's key"
     )
 
 
