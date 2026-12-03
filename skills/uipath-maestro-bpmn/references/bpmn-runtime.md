@@ -201,16 +201,15 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 - Replace every `{name}` or `<NAME>` in an HTTP URL before compile with a discovered/given value or `=js:` expression; never invent one. `/repos/{owner}/{repo}` passes static checks but is sent literally.
 
 <!-- RULE:bpmn.orchestrator.business-rule -->
-- A deployed rule is `.businessRule(id, { process, folder, input, outputs })`, nothing else (one exception follows); the builder writes version, `BusinessRule` bindings, and `output`/`Error` rows. Results are decision-keyed: use `=result.<decisionKey>.<column>`, as in `outputs: { tier: '=result.eligibility.tier' }`, or `vars.<id>_businessRuleResponse.eligibility.tier`, never `=result.tier` or `=response.tier`. `releaseKey` is refused; rules are not addressed by process key.
+- A deployed rule is `.businessRule(id, { process, folder, input, outputs })`, nothing else (`updates` for a process `.var()` is the one exception, below); the builder writes version, `BusinessRule` bindings, and `output`/`Error` rows. Results are decision-keyed: use `=result.<decisionKey>.<column>`, as in `outputs: { tier: '=result.eligibility.tier' }`, or `vars.<id>_businessRuleResponse.eligibility.tier`, never `=result.tier` or `=response.tier`. `releaseKey` is refused; rules are not addressed by process key.
 <!--skill-flavor:business-rule-key:start-->
   `<decisionKey>` is the property name under `OutputArguments.properties` from `uip rules describe <RULE_NAME> --folder-path <FOLDER_PATH> --output json` (e.g. `decision1`), not the entry point's `DisplayName`: a display name reads null. Whole `=result` mapping also works. Only a decision-keyed rule with `x-uipath-decision-keyed` fits this row.
 <!--skill-flavor:business-rule-key:end-->
-  The exception: writing a rule result into a process `.var()`, such as `.var('tier', 'string')`. `outputs` then warns `UNMARKED_VARIABLE_UPDATE`, and an update row (`updates` on a builder call) that compiles to a second `BPMN.Variables` mapping fails `validate` and `refresh` on a `bpmn:businessRuleTask`. Studio Web keeps the update inside the task as a custom row that reads the task's result variable:
-  1. Compile the `.businessRule()` without that output, then `decompile` the `.bpmn`; the node comes back as `.activity(id, 'Orchestrator.BusinessRules', { ..., outputRows })`.
-  2. Add `{ name: 'tier', type: 'string', var: 'tier', source: '=vars.<id>_businessRuleResponse.eligibility.tier', custom: true }` to its `outputRows`, keeping the decision key from above.
-  3. Compile again (brownfield: edit as in `bpmn.brownfield.merge`).
-
-  `=result.…` is fine in `outputs` but fails a custom row with `VARIABLE_DOES_NOT_EXIST`.
+  The exception: writing a rule result into a process `.var()`, such as `.var('tier', 'string')`. `outputs` then warns `UNMARKED_VARIABLE_UPDATE`. Write it as a variable update that reads the task's result variable, `updates: { tier: '=vars.<id>_businessRuleResponse.eligibility.tier' }`, where `<id>` is the `.businessRule()` id, keeping the decision key from above. A current SDK writes it inside the task as a custom row, as Studio Web does. `=result.…` is fine in `outputs` but not in `updates`: `validate` reports `VARIABLE_DOES_NOT_EXIST`, and a current `check` refuses it.
+  An older SDK writes the update as a second mapping instead: `validate` and `refresh` report `BPMN.Variables cannot be attached to bpmn:businessRuleTask`. Then write the row by hand:
+  1. Remove `updates` from the `.businessRule()` call (keep the `.var()`), compile, then `decompile` the `.bpmn`; the node comes back as `.activity(id, 'Orchestrator.BusinessRules', { ..., outputRows })`.
+  2. Add `{ name: 'tier', type: 'string', var: 'tier', source: '=vars.<id>_businessRuleResponse.eligibility.tier', custom: true }` to its `outputRows`.
+  3. Compile the decompiled source (brownfield: edit as in `bpmn.brownfield.merge`).
 
 <!-- RULE:bpmn.runtime.metadata -->
 - `metadata.*` is empty in local `flow-debug`; for offline checks use literals or `vars.*`.
