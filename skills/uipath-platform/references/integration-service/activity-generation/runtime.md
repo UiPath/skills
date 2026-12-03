@@ -220,12 +220,8 @@ if (failed) return failed;
   to accept it and return the failure otherwise; for a vendor with no in-body flag, keep `ok`
   as the status gives it.
 
-Once shipped ([What `validate` checks](#what-validate-checks-and-when)), CACHE-009
-(`answer-ok-missing`, error) fails a script whose return provably lacks `ok` (an object literal
-with no `ok` and no spread of an `intsvc.http` result, a bare `return;`, a primitive or an array,
-or an `execute()` that can end without returning). CACHE-010 (`answer-ok-unknown`, warn) flags a
-return the checker cannot classify; make sure it carries `ok`, or return the object inline.
-Neither checks that `ok` follows the vendor's real outcome: that stays a manual check.
+No `validate` rule checks that `ok` follows the vendor's real outcome: check it by hand
+([What `validate` checks](#what-validate-checks-and-when)).
 
 ### A vendor failure's message says what failed for the activity
 
@@ -306,18 +302,10 @@ return { ok: false, status: 400, headers: { 'content-type': 'application/json' }
   `<problem>. <fix>.`, naming the field and the values it accepts, with no vendor code and no
   `providerMessage`. For example `Send as must be "bot" or "user", not "admin". Choose bot or user.`
 - **A missing token.** Read the key before you use it. A key the connection does not have reads
-  `undefined`, and in the default policy an empty one reads `""`, so test it and answer
+  `undefined` and an empty one reads `""`, so test it and answer
   `This connection has no <kind> token, so it cannot <action>. Create the connection again with
   <Kind> scopes, or <alternative>.` Never send `Bearer undefined`, and never throw.
-  That is the default policy, so `if (!cfg.get(k))` is the whole check.
-  Where the operator withholds **every** key (`IPE_UIPATH_CONFIG_IN_SCRIPT_CONTEXT=false`;
-  a non-secret key such as `base.url` then also reads as an `ipe-ref-…` reference), an empty
-  token is a reference too, so presence proves nothing, and for a blank token the proxy falls
-  back to the connection's default credential. Before an identity-specific call (send as the
-  user), confirm the identity with the vendor using the selected token: Slack `auth.test`
-  answers a user token with a `user_id` and no `bot_id` (matching `slack.authed_user.id` when it
-  is readable). If it is not that identity, return the missing-token 400. Never read or inspect
-  the secret, and never rely on the vendor rejecting the call.
+  `if (!cfg.get(k))` is the whole check; never read or inspect the secret.
 
   ```js
   const token = intsvc.connectionConfig.get(sendAs === 'bot' ? 'oauth.bot.token' : 'oauth.user.token');
@@ -406,7 +394,7 @@ if (search.status >= 400) {
 
 ## What `validate` checks, and when
 
-The CACHE and ANS rules are not in the current CLI yet; they arrive in the first CLI release that includes the rule engine with these rules. There, CACHE-009 and CACHE-010 (`ok` on every answer) run on any `validate`. The ANS rules run only with `--checks rules`, which preview builds offer (the default is `legacy`), and check only this: ANS-001, a built answer whose object or array body has no `content-type`, or whose literal headers set `content-encoding`; ANS-002, a `throw` or `Promise.reject` that no `try … catch` encloses; ANS-003 (warn): a vendor call that sends `context.request?.headers`, directly, spread or through a helper. Until then, and for what the rules do not cover, check by hand:
+The ANS rules are not in the current CLI yet; they arrive in the first CLI release that includes the rule engine with them. They run only with `--checks rules`, which preview builds offer (the default is `legacy`), and check only this: ANS-001, a built answer whose object or array body has no `content-type`, or whose literal headers set `content-encoding`; ANS-002, a `throw` or `Promise.reject` that no `try … catch` encloses; ANS-003 (warn): a vendor call that sends `context.request?.headers`, directly, spread or through a helper. Until then, and for what the rules do not cover, check by hand:
 - every answer carries a boolean `ok` that follows the vendor's real outcome, a failure inside a 2xx body included;
 - a failure has the right status: 400 for a failure inside a 2xx body or a bad input, the vendor's own (and `Retry-After`) for a non-2xx;
 - no throw for a vendor failure or an invalid input;

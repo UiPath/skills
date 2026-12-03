@@ -53,12 +53,7 @@ The procedure, per lookup field:
    reference, not its value. Check each expected key with
    `intsvc.connectionConfig.get(key)` and test only whether it is set: a non-empty
    secret reads as a reference (truthy), a key the connection does not have as
-   `undefined`, and in the default policy an empty one as `""`. Where the operator
-   withholds every key (`IPE_UIPATH_CONFIG_IN_SCRIPT_CONTEXT=false`; `base.url` then
-   also reads as a reference), presence proves only that the key exists: an empty
-   token is a reference too, and the proxy sends the connection's default
-   credential in its place. Confirm an identity before relying on it
-   ([runtime.md](runtime.md#an-invalid-input-or-a-missing-token-is-returned)). Never infer the token kind from another setting (a
+   `undefined`, and an empty one as `""`. Never infer the token kind from another setting (a
    bot-only Slack connection has the same base URL as one with both tokens), and
    never read the token's value. Where the proxy could not load the connection's
    details, `get` throws `connectionConfig is unavailable`: let it fail the lookup
