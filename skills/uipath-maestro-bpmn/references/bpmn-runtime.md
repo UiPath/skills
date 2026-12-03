@@ -202,10 +202,15 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 
 <!-- RULE:bpmn.orchestrator.business-rule -->
 - A deployed rule is `.businessRule(id, { process, folder, input, outputs })`, nothing else (one exception follows); the builder writes version, `BusinessRule` bindings, and `output`/`Error` rows. Results are decision-keyed: use `=result.<decisionKey>.<column>`, as in `outputs: { tier: '=result.eligibility.tier' }`, or `vars.<id>_businessRuleResponse.eligibility.tier`, never `=result.tier` or `=response.tier`. `releaseKey` is refused; rules are not addressed by process key.
-  The exception: setting a process `.var()`, such as `.var('tier', 'string')`. `outputs` then warns `UNMARKED_VARIABLE_UPDATE`. An `updates` that compiles to a second `BPMN.Variables` mapping fails `validate` and `refresh` on a `bpmn:businessRuleTask`. Studio Web keeps the update inside the task as a custom row reading the task's result variable. Compile, `decompile`, and add `{ name: 'tier', type: 'string', var: 'tier', source: '=vars.<id>_businessRuleResponse.eligibility.tier', custom: true }` to the `outputRows` of the decompiled `.activity()`, which replaces the `.businessRule()` call; the decision-key rules above still apply. `=result.…` is fine in `outputs` but fails a custom row with `VARIABLE_DOES_NOT_EXIST`.
 <!--skill-flavor:business-rule-key:start-->
   `<decisionKey>` is the property name under `OutputArguments.properties` from `uip rules describe <RULE_NAME> --folder-path <FOLDER_PATH> --output json` (e.g. `decision1`), not the entry point's `DisplayName`: a display name reads null. Whole `=result` mapping also works. Only a decision-keyed rule with `x-uipath-decision-keyed` fits this row.
 <!--skill-flavor:business-rule-key:end-->
+  The exception: writing a rule result into a process `.var()`, such as `.var('tier', 'string')`. `outputs` then warns `UNMARKED_VARIABLE_UPDATE`, and an update row (`updates` on a builder call) that compiles to a second `BPMN.Variables` mapping fails `validate` and `refresh` on a `bpmn:businessRuleTask`. Studio Web keeps the update inside the task as a custom row that reads the task's result variable:
+  1. Compile the `.businessRule()` without that output, then `decompile` the `.bpmn`; the node comes back as `.activity(id, 'Orchestrator.BusinessRules', { ..., outputRows })`.
+  2. Add `{ name: 'tier', type: 'string', var: 'tier', source: '=vars.<id>_businessRuleResponse.eligibility.tier', custom: true }` to its `outputRows`, keeping the decision key from above.
+  3. Compile again (brownfield: edit as in `bpmn.brownfield.merge`).
+
+  `=result.…` is fine in `outputs` but fails a custom row with `VARIABLE_DOES_NOT_EXIST`.
 
 <!-- RULE:bpmn.runtime.metadata -->
 - `metadata.*` is empty in local `flow-debug`; for offline checks use literals or `vars.*`.
