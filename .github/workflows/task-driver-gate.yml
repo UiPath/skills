@@ -1,10 +1,15 @@
 name: Task Driver Gate
 
-# Three gates over the task/experiment corpus:
+# Six gates over the task/experiment corpus:
 #   1. no coder-eval task YAML pins `sandbox.driver: tempdir`
 #   2. every Windows-reachable `pre_run`/`post_run` command is a single line
 #   3. no task stages a `skills/<name>` directory via `sandbox.template_sources`
 #   4. no `command_pattern` backtracks catastrophically on a failing search
+#   5. no task carries a stale top-level key
+#   6. no task carries a construct a coder-eval engine refuses at load
+# On a pull request, Gates 5 and 6 block only on files the PR changes
+# (`--changed-since HEAD^1`): merges need no up-to-date base, so a whole-tree
+# scan would let one older PR turn every open PR red. Gates 1-4 scan everything.
 #
 # Gate 1:
 # The sandbox driver is chosen by the run environment, never by the task:
@@ -46,10 +51,22 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          # On a pull_request event this checks out refs/pull/N/merge, whose
+          # first parent (HEAD^1) is the base commit — the same contract
+          # check-task-host-paths uses.
+          fetch-depth: 2
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
         with: { python-version: '3.13' }
       - name: Install PyYAML
         run: pip install --quiet pyyaml
       # One step, so the required-check job name above stays byte-identical.
       - name: Check task drivers and experiment hook portability
-        run: python3 scripts/check-task-driver.py tests/tasks tests/experiments
+        env:
+          IS_PR: ${{ github.event_name == 'pull_request' }}
+        run: |
+          if [ "$IS_PR" = "true" ]; then
+            python3 scripts/check-task-driver.py --changed-since HEAD^1 tests/tasks tests/experiments
+          else
+            python3 scripts/check-task-driver.py tests/tasks tests/experiments
+          fi

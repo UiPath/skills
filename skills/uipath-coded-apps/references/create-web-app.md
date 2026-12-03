@@ -182,13 +182,13 @@ The SDK is now installed, so the version-exact scope reference is on disk.
 
   With no user to ask, do not create or pick a client: fill `scope`, leave `clientId` blank, and report that the app cannot sign in until one is set.
 
-**If the user picks from the list,** list the org's non-confidential External Applications in one call:
+**If the user picks from the list,** show the org's non-confidential External Applications 20 at a time, sorted by name. An org can have hundreds. Fetch each page with one call: for page *n* (counting from 1), `<FROM>` is `20 × (n − 1)` and `<TO>` is `<FROM> + 20`.
 
 ```bash
-uip admin external-apps list --output json --output-filter "sort_by([?!IsConfidential], &Name)[].{Id:Id,Name:Name}"
+uip admin external-apps list --output json --output-filter "{Total: length([?!IsConfidential]), Apps: sort_by([?!IsConfidential], &Name)[<FROM>:<TO>].{Id:Id,Name:Name}}"
 ```
 
-Show them as a numbered list, each with its name and the first eight characters of its `Id`, and let the user pick a number, or type a client ID or name. The command needs the admin tool ([oauth-client-setup.md](oauth-client-setup.md) § Prerequisites). A `403` means the user cannot create a client either: ask for a client ID, or say an org admin has to create one.
+Show the page's `Apps` as a numbered list, each with its name and the first eight characters of its `Id`. Number across pages, so page 2 starts at 21, and head the page with its range, `Total` and its first and last names, such as "21–40 of 149 (Billing … Invoices)". When `Total` is 20 or less, show the one page without a header. Let the user pick a number from any page shown, type a client ID or name, or ask for the next or previous page in any wording (Critical Rule 18); fetch that page with the same command. The command needs the admin tool ([oauth-client-setup.md](oauth-client-setup.md) § Prerequisites). A `403` means the user cannot create a client either: ask for a client ID, or say an org admin has to create one.
 
 **Before you create or use a client,** check that `uip login status --output json` still shows the org and host from Step 1: a client works only in the org it was created in. If it doesn't, stop. Don't create anything, don't change the org or host to match the session, and don't switch the login yourself. Tell the user both, wait, then read the status again, take the org, tenant and host from it, and state them.
 

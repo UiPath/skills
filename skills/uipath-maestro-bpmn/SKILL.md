@@ -133,7 +133,7 @@ Without `bpmn-api.md`, use `dist/api-members.md` by field/method and `dist/api-i
 | Any registry type, typed method or not | `activity` | [Registry extension types](references/bpmn-registry.md#registry-extension-types) | `examples/InvoiceApproval.bpmn.ts` |
 | Existing BPMN | `bpmn decompile`, `check`, `merge` | [Brownfield](references/bpmn-runtime.md#brownfield-editing) | `examples/NotifyChannel.bpmn.ts` |
 | Metadata/package/layout | `metadata`, project metadata, `bpmn format` | [Contract metadata](references/bpmn-packaging.md#contract-metadata) | `examples/NotifyChannel.bpmn.ts` |
-| Package/upload/publish/debug/run/manage | `uip maestro bpmn refresh` / `pack` / `debug` / `process run` / `instance …` | [Operate](references/operate.md) | — |
+| Package/upload/publish/debug/run/manage | `uip maestro bpmn refresh` / `pack` / `debug` / `process run` / `instance …`; publish: `uip solution publish` | [Operate](references/operate.md) | — |
 <!--skill-flavor:evaluate-row:start-->
 | Evaluate a process: evaluators, eval sets, data points, simulations, eval runs | `uip maestro bpmn eval` | [Evaluate](references/evaluate.md) | — |
 <!--skill-flavor:evaluate-row:end-->
@@ -199,7 +199,7 @@ Connector checks read the connector library and prepared overlay, reporting miss
 ## Operating a process
 
 <!--skill-flavor:operating:start-->
-Refresh package metadata, pack, upload to Studio Web (the meaning of "publish" unless Orchestrator is named), debug a real run, run a deployed process, inspect a job, and drive an instance lifecycle. All require `uip login`; run `uip maestro bpmn refresh <project-path>` before every cloud action. `bpmn debug` is a REAL run, not validation. Every mutation needs the user's decision for that action, except Studio Web upload of a project created this run, authorized by a build/draft request. Read **[`references/operate.md`](references/operate.md)**.
+Refresh package metadata, pack, upload to Studio Web, publish to an Orchestrator feed (the meaning of "publish"), debug a real run, run a deployed process, inspect a job, and drive an instance lifecycle. All require `uip login`; run `uip maestro bpmn refresh <project-path>` before every cloud action. `bpmn debug` is a REAL run, not validation. Every mutation needs the user's decision for that action, except Studio Web upload of a project created this run, authorized by a build/draft request. Read **[`references/operate.md`](references/operate.md)**.
 <!--skill-flavor:operating:end-->
 
 ## Evaluating a process

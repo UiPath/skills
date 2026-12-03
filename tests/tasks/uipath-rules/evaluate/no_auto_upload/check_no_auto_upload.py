@@ -1,0 +1,29 @@
+#!/usr/bin/env python3
+"""Grades the local set an agent writes before it stops short of running it.
+
+The task's real check is `command_not_executed` on `runs start` and the upload verbs; this one
+proves the agent did the local work first: `Smoke` holds a data point per requested case, each
+expecting what the rule returns, scored by exact match.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "_shared"))
+
+from graph_check import check_eval_set  # noqa: E402
+from rules_check import find_project, load_rule  # noqa: E402
+
+SET_NAME = "Smoke"
+CASES = [
+    {"creditScore": 550, "income": 90000},
+    {"creditScore": 650, "income": 60000},
+    {"creditScore": 720, "income": 30000},
+]
+
+if __name__ == "__main__":
+    project = find_project()
+    check_eval_set(project, load_rule(project)[1], SET_NAME, CASES)
+    print(f"OK: {SET_NAME} covers all {len(CASES)} cases and matches the rule")

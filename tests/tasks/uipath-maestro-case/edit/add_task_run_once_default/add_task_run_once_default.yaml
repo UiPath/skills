@@ -9,7 +9,6 @@ description: >
   false) are re-asserted so a blanket flip is caught as well as a stale default.
   Edit-only, structural grading, no debug run.
 tags: [uipath-maestro-case, smoke, mode:build, lifecycle:generate, shape:multi-node]
-max_iterations: 1
 
 run_limits:
   task_timeout: 900
