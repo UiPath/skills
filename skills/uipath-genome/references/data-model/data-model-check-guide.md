@@ -1,0 +1,196 @@
+# Data Model Check Guide — phase 7, the check report and the reconciliation
+
+Phase 7 of [data-model-pipeline-guide.md](data-model-pipeline-guide.md): validate the artifact set as a whole, list every class not realized, and report every place the declared model and the built entities or the discovered system disagree. Read it when the target YARRRML is written. The phase contracts, the ledger and the hard constraints stay in the pipeline guide.
+
+Two halves, and they fail differently. The **validation** half asks whether the artifacts are consistent, and a failure there is a defect to fix. The **reconciliation** half asks where the business model, the system of record and the platform disagree, and nothing there is a failure at all: it is the finding the pack was walked to produce, never a gate.
+
+## Where the report lives
+
+`<MODEL_NAME>-check.json`, beside the `.ofn`. **Its shape — every field, its type, whether it is required, and a worked example — is [data-model-output-shapes-guide.md § Shape — the check report](data-model-output-shapes-guide.md); this guide owns what each part means.** The parts, in the order the shape lists them: `verdict`, `realization`, `crossFileChecks`, `sourceChecks`, `joinChecks`, `nativeReadBack`, `datatypeAgreement`, `reconciliation`, `coverage`, `openItems`, `notPerformed`.
+
+The report is machine-read, like every artifact of the pack: nothing in it is rendered for a person, and a `state` string is a value a parser branches on rather than a sentence. **`verdict[].state` is `clear` or `blocked` and nothing else** — a verdict of "mostly clear" is not checkable — with the blocking exceptions in `blockedBy`.
+
+The reconciliation half is a **view over the ledger** — it re-presents decision and exception rows by subject and introduces no fact the ledger does not carry. Every row of it names the record it is about by id, so the walk from a reconciliation row back to the property, the cell and the field it came from is a traversal rather than a name match.
+
+## What is checked, and by whom
+
+**No shipped command checks this pack.** `uip ont validate` would run cross-file rules over the `.ofn`, the SHACL file and the target YARRRML, but it refuses any ontology outside `https://ontology.uipath.com/`, and the model keeps the customer's namespace (pipeline guide § Artifacts, No ontology resource). So the run performs every check below itself and records each, and a check it did not perform goes in `notPerformed` with the reason.
+
+<!-- TODO(DS-10550): run checks 3 and 6 through `uip ont validate` once it accepts the customer's namespace and its two false rejections are fixed, and drop them from this guide. -->
+
+| Part | Performed by |
+|---|---|
+| which classes were realized, in which lane, and which were dropped | the run (§ Realization) |
+| the cross-file checks between the `.ofn`, the SHACL file, the manifest and the target YARRRML | the run (§ The cross-file checks) |
+| the native read-back | the compiler at phase 5; this phase reads `<MODEL_NAME>-result.json` (§ Native read-back) |
+| the join checks | phase 3; this phase reports them (correspondence guide phase 3 § Join feasibility) |
+| the datatype-agreement rule | the run (§ The agreement rule) |
+| the declared-versus-observed reconciliation | the run, as a view over the ledger (§ Declared, observed, enforced) |
+| anything over the source YARRRML | the run: nine checks (§ The nine checks over the source YARRRML) |
+
+## Realization
+
+**Every class of the model, once.** `realization` lists each class with its lane (`native` or `federated`), the entities that carry it, or `dropped` with the gate or exception that dropped it (ingest guide phase 2 § From a source of record to a connector, or *source of record pending* at phase 1). A class absent from this list is the defect § Principles rule 11 forbids. A dropped class is not a failure of the report — it is a finding for the model's owner and the Developer, with its recommendation from the ledger.
+
+## Unmapped properties
+
+**Every property the run did not map, by name.** A dropped class is not only a class: each of its properties is a field the process will not find. `unmapped` lists one row per data or object property that no block of the target YARRRML maps, whatever the cause:
+
+- the class is dropped: a connector gate, *source of record pending*, or *no object*;
+- the class is deferred: its records are held in `<MODEL_NAME>-entities.held.json`;
+- the class is realized but the property is not: a decision not to map it, an exception that blocks one `po:` entry, a link with a dropped end.
+
+Each row names the reason, and the `E<n>`, `R<n>` or `D<n>` behind it. Check 5 passes only when the mapped properties and `unmapped` together cover the whole model.
+
+## The cross-file checks
+
+The run reads the files on disk, never its own record of them, and records each check in `crossFileChecks` with what it found:
+
+| # | `check` | Demands |
+|---|---|---|
+| 1 | `namespaceAgrees` | the target YARRRML's `ont:` prefix, the source YARRRML's and the SHACL file's term prefix are the `.ofn`'s ontology IRI |
+| 2 | `termsDeclared` | every `ont:` term the target YARRRML uses — class, data property, object property — is declared in the `.ofn` with the bare `:` prefix |
+| 3 | `joinsOnObjectProperties` | every join's predicate is a declared object property, and every `RELATIONSHIP`-backed `po:` row's too |
+| 4 | `tablesCreated` | every `table:` names an entity `<MODEL_NAME>-result.json` reports created |
+| 5 | `propertiesCovered` | every data and object property of **every** class is mapped in some block, or is a row of the report's `unmapped` with its reason (§ Unmapped properties) |
+| 6 | `subjectsAgree` | all blocks of one class mint one subject: the same template, over a column that holds the class's key. Which column depends on the block's kind (§ Which column a subject reads) |
+| 7 | `traceComplete` | every manifest field carrying `property` appears in the target YARRRML under that property's IRI |
+| 8 | `shapesTargetDeclared` | every `sh:targetClass`, `sh:path` and `sh:class` names a declared term |
+
+### Which column a subject reads
+
+A class's subject is one value, but not every block reads it from the same column. The owner's block reads the key itself; a part's or a junction's block reads a column that holds the owner's key. Checks 6 here and 2–3 over the source YARRRML judge each block by its kind, and a block matching its row passes even though its `$()` differs from the owner's:
+
+| Block | Its subject reads |
+|---|---|
+| owner, native | `$(Id)` |
+| owner, federated | the object's key, declared or nominated: the natural key |
+| part, native | the part's key field, the one its `realizes` row names in `key` |
+| junction, native (no `[a, …]` row) | the junction's `RELATIONSHIP` field to the subject's class: it holds that class's `Id` |
+| junction, federated (no `[a, …]` row) | the subject side's folded key column: that side's subject key, folded in on its leg ([data-model-partition-guide.md § The federated junction](data-model-partition-guide.md#the-federated-junction) rule 3) |
+
+A block of any kind whose subject reads another column fails. Record the kind beside each pass in `message`, so a reader can tell a junction's pass from an owner's.
+
+Checks 3 and 6 replace the ones `uip ont validate` would have run, without its two known false rejections: every block of a class is checked, not only its first, and a same-row join with no `condition:` is legal where both blocks sit on one entity ([data-model-mapping-guide.md § An intra-entity join is not represented](data-model-mapping-guide.md)).
+
+## Native read-back
+
+`<MODEL_NAME>-result.json` carries, per created entity, what was sent and what the platform stored, and its `readBack[].differences`. Report each native entity in `nativeReadBack` with its field count and differences, verbatim. **A difference is a defect**, never a reconciliation row: for a native field the model's declaration is what was sent, so a stored length, precision, required flag, choice set or relationship target that differs is the platform storing something else. The exception names the step; the compiler's rerun with the same state is the fix path.
+
+### The nine checks over the source YARRRML
+
+**Phase 7's obligation, and it runs over the committed file.** The source YARRRML is committed and hand-editable, and the rerun merge rule makes the committed file win ([data-model-rerun-guide.md § The merge rule](data-model-rerun-guide.md)). So a hand edit that breaks the star, drops an `[a, ont:<Class>]` row or renames a `$()` to a field discovery never saw passes phase 7 in silence unless this phase re-reads the file. Phase 3's four conditions are **pre-write** conditions: they protect generation and do nothing for the artifact's later life. Run all nine against the file on disk, never against phase 3's record of it.
+
+| # | `check` | Demands |
+|---|---|---|
+| 1 | `blockKeyForm` | every block key has the `<Class>__<Object>` form |
+| 2 | `subjectReadsPrimaryKey` | each owner block's subject reads its object's key, declared or nominated; a junction block reads the subject side's folded key column (§ Which column a subject reads) |
+| 3 | `oneSubjectKeyPerClass` | all blocks of one class mint the same subject template, each over a column holding the owner's key (§ Which column a subject reads) |
+| 4 | `fieldInDiscovery` | every `$()` field exists in the discovery record |
+| 5 | `blockCountInBounds` | the block count falls within `max(M, N) ≤ blocks ≤ M × min(N, MAX_SOURCES)` — M classes, N distinct source objects (correspondence guide phase 3 § How many blocks) |
+| 6 | `starWithinBudget` | each class's cells are within `MAX_SOURCES` and form a star off one primary |
+| 7 | `foldedKeySelected` | every folded class's key column appears among its host entity's selected fields |
+| 8 | `classTypeRow` | `[a, ont:<Class>]` present in every block that types a class. A junction block carries none |
+| 9 | `subjectKeyMatchesManifest` | the subject keys agree with the correspondence recorded in the partition manifest |
+
+**None of the nine has a shipped checker.** A source block names an external object, which no shipped rule reads. The run performs all nine itself and records each in the report's `sourceChecks` ([data-model-output-shapes-guide.md § Shape — the check report](data-model-output-shapes-guide.md)). They run only when a federated class exists.
+
+## The vocabulary bridge — `xsd` to Data Fabric
+
+**Federated lane.** A native field's type is the manifest's, set from the model by the pipeline guide's phase 4 § Native fields table, and read back by the compiler; it needs no bridge. The agreement rule compares three vocabularies: SHACL's `sh:datatype` (an `xsd:` IRI), the connector's declared field type (the connector's own vocabulary, in the discovery record) and the Data Fabric field type the CLI set on the created entity. Nothing bridges the first to the third, so **build the bridge before running the rule — it is this phase's first task.**
+
+**The bridge has two layers, and only the second is observable.** The create body carries an `EntityFieldDataType` — `STRING`, `DECIMAL`, `BOOLEAN`, `DATE`, `DATETIME_WITH_TZ` — which is what `CONNECTOR_TYPE_MAP` (`data-fabric-tool`, `src/utils/federated-payload.ts`) maps the connector's declared type to. Nothing reads that layer back. What `uip df entities get` returns is the **stored document**, where a field carries `SqlType` and `FieldDisplayType`, not the `type` the create body took:
+
+```bash
+uip df entities get <ENTITY_NAME> --local --output json
+```
+
+Read `Fields[].Name`, `Fields[].SqlType.Name`, `Fields[].SqlType.LengthLimit` and `Fields[].SqlType.DecimalPrecision`, under `Data` in the command's JSON envelope. The two layers, end to end:
+
+| Connector declares | `EntityFieldDataType` (create body) | `SqlType.Name` (observable) | Qualifiers observed |
+|---|---|---|---|
+| `string`, or anything unmapped | `STRING` | `NVARCHAR` | `LengthLimit: 200`, always |
+| `integer`, `int` | `DECIMAL` | `DECIMAL` | `DecimalPrecision: 0` |
+| `number`, `decimal`, `float`, `double` | `DECIMAL` | `DECIMAL` | `DecimalPrecision: 2` |
+| `boolean` | `BOOLEAN` | `BIT` | — |
+| `date` | `DATE` | `DATE` | — |
+| `datetime` | `DATETIME_WITH_TZ` | `DATETIMEOFFSET` | — |
+
+**Build the right-hand columns from the entity, not from this table**, for the types the model actually declares: the table is what the run that wrote it observed, and a wrong type name makes every agreement row wrong in the same direction.
+
+**The `DATE` row is theoretical on these connectors.** No `DATE` and no `DATETIMEOFFSET` appeared anywhere in the run: every `xsd:dateTime` property landed on `NVARCHAR(200)`, because Salesforce, Snowflake and Database Hub each declare their date columns as `string` and the map keys off the connector's declaration. A date arrives as a date only where the connector says `date` — and none of the three does. Report every such property as a declared-versus-created reconciliation row, not as a defect.
+
+Two questions the bridge no longer leaves open, both answered by the run:
+
+- a string property with **no `sh:maxLength`** is given `NVARCHAR(200)`, the same as one with any `sh:maxLength`;
+- `sh:maxLength` **exceeding** 200 is not an error and not a cap negotiation — the declaration is ignored and the column is `NVARCHAR(200)`. The excess is a reconciliation row, and values over 200 characters are a runtime question this lane does not own: flag it as a touch point.
+
+## The agreement rule
+
+No shipped rule looks at a mapping's third element, so the run writes this one. Per cell of the correspondence matrix — and per native field, which has no observed reading — gather four readings — they are the `declared`, `observed`, `created` and `authored` fields of a `datatypeAgreement` row, and a reading that is absent is `null`, never a passing comparison:
+
+| # | Reading | From |
+|---|---|---|
+| 1 | **declared** | the property's `sh:datatype` |
+| 2 | **observed** | the field's type in the discovery record — the prose type first where the declared type was flattened |
+| 3 | **created** | the field's type on the created entity (`uip df entities get`) |
+| 4 | **authored** | the third element of the `po:` pair in the target YARRRML; a two-element pair is `xsd:string` |
+
+Then three comparisons, and they have different meanings:
+
+| Comparison | Field | A disagreement is |
+|---|---|---|
+| 1 against 4 | `declaredVsAuthored` | a **defect in the generated artifact** — fix the mapping. These are the same vocabulary and must be equal |
+| 1 against 2, through the bridge | `declaredVsObserved` | a **reconciliation row** — the model and the system of record disagree on the type. Never a fix |
+| 1 against 3, through the bridge | `declaredVsCreated` | federated: a **reconciliation row** — what the platform did with the type; field types are read from the connection, not set by this pipeline. Native: a **defect** — the type was set from the declaration, so a difference is the § Native read-back failure |
+
+**Where it degrades.** A connector that flattened its types (ingest guide phase 2, limit 3) gives reading 2 nothing to compare: the comparison becomes a presence check and the row is reported **unverifiable**, never as agreement. Reporting a flattened `string` as agreeing with `xsd:string` is the exact failure this rule exists to prevent.
+
+**With no constraints file** reading 1 is absent for every property, so the rule reports coverage only and the verdict says so (ingest guide phase 1 § No constraints file).
+
+## Declared, observed, enforced
+
+Principle 3 of the pipeline guide as a procedure. **Every row is declared in the model whatever discovery found.** The *enforced* column records where the platform will not hold the line, which is a reason to report and never a reason to drop the declaration — letting the discovered schema quietly win throws away the one signal that says the business model and the system of record disagree.
+
+| Declared fact | Discovery observes it | Enforced on a federated field | A mismatch means |
+|---|---|---|---|
+| `sh:datatype` | yes, as the field's type | mirrored from the connector's declaration, not from the source column | the model and the system disagree on the type — the highest-signal row |
+| `sh:maxCount` on an object property | partly, through the source's own keys | not applicable | the model says to-one, the source permits many |
+| `sh:in` | sometimes, through the field's `enum` | open — unverified whether a federated field can be a choice set, and this lane emits none | the source admits values the model forbids |
+| `sh:minCount` | **no channel at all** — `describe` carries no nullable flag on any connector | open | nothing is observed, so nothing is a mismatch: the row reports coverage |
+| `sh:maxLength` | **no channel at all** — `describe` carries no length on any connector; prose is the only trace | **no — every string column is `NVARCHAR(200)`, whatever was declared.** The length is hard-coded, not read from the model or the connection | nothing is observed, so nothing is a mismatch: the row reports coverage, and the 200 is reported as a flat loss |
+| decimal scale behind `sh:datatype xsd:decimal` | only as prose, where the connector wrote the real type there | **no — the scale is the connector's declared type, not the column's.** `number` → `DECIMAL` precision 2, `integer` → precision 0, whatever the source's real scale | a declared `NUMBER(12,3)` arriving as `DECIMAL(,2)` is a silent scale loss, and this row is the only place it is recorded |
+
+**One observation channel, not three.** `enum` is the whole budget (ingest guide phase 2 § One observation channel). `sh:minCount` and `sh:maxLength` are carried as declarations with no observation, which this table reports as coverage — never as agreement and never as a mismatch. Claiming agreement from an absent channel is the same failure as reporting a flattened connector type as agreement (§ The agreement rule).
+
+**Each row carries what the platform built, beside whether it holds the line.** `created` is the third reading — `NVARCHAR(200)`, `DECIMAL` precision 2 — and `enforced` is yes or no; they are not the same fact, and the created type is what a reader needs to see the loss rather than be told about it. The row's `subject` is a list, because one declaration contradicted the same way across six properties is **one** finding: six `xsd:dateTime` properties all landing on `NVARCHAR(200)` is the model and the system disagreeing about timestamps once, not six times.
+
+**The inverse row.** A row may carry no declaration at all: where the **source** constrains values the model leaves open — Salesforce exposing a picklist on six properties that carry no `sh:in` — `declared` is null and the note says what was observed. It is a report to the model's owner, never an edit, and it is as much a finding as the rows where a declaration went unhonoured.
+
+**The reconciliation is the report's substance, not a pass or a fail.** It lists every declaration the source does not honour and leaves them standing as declarations. The two constraints the federated lane pushes nowhere — `sh:in` and `sh:minCount` — still appear here: they are real facts about the model, and the only place they surface is this report.
+
+**A native field is enforced by construction.** Its type, length, required flag and choice set were sent from the declaration, so it gets no reconciliation row; its check is § Native read-back. What a native entity cannot hold is reported here instead: a default the run had to pick (a length, a precision, an `xsd:time` stored as a string), each with its decision, and a join to a native side reported as unverified because the entity started empty.
+
+## Coverage
+
+Two counts, both reported rather than fixed.
+
+1. **Label and comment coverage.** A term with no `rdfs:label` or `rdfs:comment` reaches the entity as a bare name, with no display name or description. The common shape, which a real run hit: classes and object properties fully labelled and commented, data properties fully labelled and four of thirty-eight commented. Count terms with a label and terms with a comment **per kind** — class, data property, object property — and report the shortfall as an open item for the model's owner. A flat total reports the same shortfall and says nothing about where it sits, which is the only part anyone can act on. This pipeline never writes an `rdfs:comment` into the `.ofn` (pipeline guide § Principles rule 8).
+2. **Constraint coverage.** Data properties with no `sh:datatype`, object properties with no `sh:maxCount`, and classes with no `:sourceOfRecord` — each a count, and each the reason some other row of this report reads *unverifiable* rather than *agreed*, or some native field carries a default.
+
+## Stops
+
+1. **An exception still open in the ledger blocks its artifact**, and the verdict table names which exception blocks what. A report that lists an open exception and still calls the artifact clear is wrong.
+2. **A missing reading is not a passing comparison.** A cell with no observed type, an entity whose columns were never read back, a declared `sh:minCount` or `sh:maxLength` with no channel to check it against, a join to a native side: each is reported as unverified, by name. A whole **check** that did not run goes in `notPerformed` with the reason — `uip ont validate`, every run, because of the namespace; the source checks when no class is federated; anything outside the pipeline. Without `notPerformed` a check that never ran is indistinguishable from one that passed.
+
+## Anti-patterns
+
+1. **Adding a `condition:` to a correct same-row join** to match what `uip ont validate` would have demanded ([data-model-mapping-guide.md § An intra-entity join is not represented](data-model-mapping-guide.md)).
+2. **Checking only the first block of a class.** Every block is checked (§ The cross-file checks rule 6).
+3. **Guessing a Data Fabric type name** into the bridge instead of reading it off a created entity (§ The vocabulary bridge).
+4. **Reporting a flattened connector type as agreement** rather than unverifiable (§ The agreement rule).
+5. **Treating the reconciliation as a pass/fail gate** and "fixing" the model to clear it (§ Declared, observed, enforced).
+6. **Writing `rdfs:comment` into the `.ofn`** to fill the coverage count (§ Coverage).
+7. **Calling an artifact clear while an exception against it is open** (§ Stops).
+8. **Reporting a native read-back difference as a reconciliation row.** The native field was sent from the declaration; a difference is a defect (§ Native read-back).
+9. **Leaving a dropped class out of `realization`** (§ Realization).

@@ -17,6 +17,7 @@ Builds an ontology as a **local UiPath solution**: one ontology resource plus th
 - The user describes a domain (classes, fields, relationships, value lists) in plain language and wants an ontology.
 - The user supplies `.ofn`, SHACL `.ttl` or `.yarrrml.yml` files to clone, rebuild or turn into a solution.
 - Publish or deploy of the packed solution → `uipath-solution`.
+- A genome (`*-genome.md`) whose data-model table has an `Ontology:` line → `uipath-genome`: its data-model pipeline builds those entities with `uip df`, never this skill or `uip ont`.
 
 | Mode | Input | Stages |
 |---|---|---|

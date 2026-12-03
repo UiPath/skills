@@ -115,6 +115,7 @@ Fill in all sections of the chosen template not covered in Phase 1 or Phase 2. S
 - Deployment Environment (RPA — Orchestrator, Studio/Robot versions, environments, scalability; robot type lives in §11 Project Mode Decision). Fill the Orchestrator row from the Step 1 delivery model (Cloud / Automation Suite + version / standalone); fill `[SME REVIEW]` for the rest when the PDD does not specify — these fields typically come from the deployment team, not the PDD. Never invent VM names, version pins, or robot types.
 - Triggers (Flow)
 - Evaluation Criteria (Agents)
+- **Data model — optional, every template:** [§ Data model](#data-model)
 - **Non-Functional Requirements — always.** Each worded per [§ Writing Rules](#writing-rules) rule 2:
   - security — which credentials and data must be protected and from whom; each part reaches only the systems and data it needs; the fields that must not be shown or kept, and where;
   - performance — how fast each path must respond and how much it must handle;
@@ -293,6 +294,24 @@ An SDD change is either a `design` revise (a `revise:` caller request, a design 
 1. **The SDD's `Genome` handoff row names a genome on disk** (the root's row, for a solution) → end the same run with `edit` "The SDD was revised: update the genome" ([edit-guide.md](../edit/edit-guide.md)) and its strict check ([SKILL.md](../../SKILL.md) § Check).
 2. **A caller's request with `stop-after: sdd`** → end at its result instead.
 3. **The `Genome` row is missing, or names no file on disk** → no genome to update; one is written only on demand (Step 5 item 3).
+
+## Data model
+
+Optional: the `### Data model` section of every template, written when the input carries a data model and omitted otherwise. It is an informative copy and never a blocking item. Which entities exist, their lane (native or federated), connections, keys and joins are decided at build, from the model's own files ([genome-format-guide.md § Platform Dependencies](../shared/genome-format-guide.md)).
+
+1. **Reproduce, never re-infer.** Sources, highest first: the signed-off wiki `to-be/data-model.md` when the hand-off carries it; the ontology files when they ship (`schema.ofn` with `constraints-shapes.ttl`); the PDD's data model section ([pdd-analysis-guide.md § Data Model](../shared/pdd-analysis-guide.md#data-model)). A name, type, bound or source of record a source gives is copied; one no source gives is left empty, never guessed.
+2. **One row per business object**, never per entity, named as the model names it; the first column is `Object`. When the ontology ships, the rows are its classes: every class, and no other row. An object only another source names (a BPMN data store such as an approval task, an incident record) is no row; if it needs keeping, that is an Action Required item. Fields: the object's fields with the model's types (an ontology's `sh:datatype`). Links: each link to another object, to-one when the model bounds it to one record (an ontology's `sh:maxCount 1`), to-many otherwise.
+3. **Source of record** is the value the build finds the connector by. The connector is the one the system's Application Inventory row names (`Integration Service — <connector>`), taken from the map's application page `Connector:` line or the PDD's systems section; that line outranks the system's name. Take the model's value through this order, first match wins:
+   1. `UiPath` or `UiPath Data Fabric` → `UiPath`, never `UiPath Data Fabric`.
+   2. The value is the connector's catalog name (`Salesforce`, `Workday REST`) → copy it.
+   3. The value names the system and a connector is known → both, connector first, the value copied as the model has it: `Workday` with `Connector: Workday REST` → `Workday REST (Workday)`. A system's name never stands in for a different connector's name: the build would match a connector of that name.
+   4. No connector known → the system's name alone, and a non-blocking Action Required item *"Which Integration Service connector reads the <OBJECT> records?"*.
+
+   Never a connection, an object or a field of that system. No `[SME REVIEW]` for a writer of a row.
+   - **A pending source** (the PDD's `Not confirmed`, or an ontology class with no `:sourceOfRecord`) → the cell is `pending`, the word alone (in the genome, at most with its `*[Inferred: D<n>]*` mark): a proposed system goes into the question's options, never into the cell. Each pending row gets its own non-blocking Action Required item: *"Which system keeps the <OBJECT> records?"* ([open-questions-guide.md](../shared/open-questions-guide.md)), its options the systems the sources propose plus a built-now *pending*. A general item about entity schemas does not stand in for it. The build creates nothing for the row until it is answered.
+4. **Nothing is discovered here.** The system's objects, keys and field bindings, the joins, and how many entities the objects become are found at build ([design-guide.md](design-guide.md) rule 7).
+5. **The `Ontology:` line** names the model's `schema.ofn` and its namespace as the model declares it (`https://<customer-domain>/ontology/<process-slug>#`), never rewritten. No ontology ships: the section has no `Ontology:` line.
+6. **An entity already on the tenant** (the Level 0 estate sweep) is adopted by name, its row marked `reuse`.
 
 ## Design Handed Over by a Build Skill
 

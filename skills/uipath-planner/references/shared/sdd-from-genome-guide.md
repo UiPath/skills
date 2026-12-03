@@ -62,7 +62,7 @@ A genome designed from an SDD (one with a `Designed in:` line) keeps that SDD as
    | 2 Process Map | the Process Map diagram, or the Workflow's steps for a component; the As-is process map when the genome holds one |
    | 3 Detailed Process Steps | Workflow, step by step, with its substeps |
    | 4 Business Rules; 6 Value Mappings | Business Rules: the rules that map one value to another go to § 6 |
-   | 5 Data Definitions | Interface, the queues' item fields, the Data Fabric entities |
+   | 5 Data Definitions | Interface, the queues' item fields, the Data model objects |
    | 7 Exception Handling; 8 Error Handling | Error Handling, business exceptions to § 7 and system errors to § 8; the Transactional Shape's outcomes |
    | 9 Application Inventory | Target Applications or Actors and Systems, Connections, Credentials |
    | 10 Master Project Architecture; 11 Project Structure; 12 Queue Architecture | Components or Build With; the Transactional Shape; Queues |

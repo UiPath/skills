@@ -1,0 +1,312 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "entities.json (version 2): an approved Data Fabric entity set for scripts/entities-compile.mjs",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "entities"
+  ],
+  "properties": {
+    "version": {
+      "const": 2
+    },
+    "model": {
+      "type": "string",
+      "description": "Artifact stem of the data model."
+    },
+    "namespace": {
+      "type": "string",
+      "pattern": "[#/]$",
+      "description": "Namespace IRI of the model; a trace row gets iri = namespace + property."
+    },
+    "choiceSets": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[A-Za-z0-9]+$"
+      },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "values"
+        ],
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "values": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z][A-Za-z0-9]*$"
+                },
+                "displayName": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "entities": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "realizes"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "native",
+              "federated",
+              "review"
+            ]
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "decisions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[DER][0-9]+$"
+            },
+            "description": "Decision-ledger ids; listed beside the step body, never inside it."
+          },
+          "realizes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "class",
+                "role"
+              ],
+              "properties": {
+                "class": {
+                  "type": "string"
+                },
+                "role": {
+                  "enum": [
+                    "owner",
+                    "part",
+                    "copy",
+                    "junction",
+                    "view",
+                    "extension"
+                  ]
+                },
+                "key": {
+                  "type": "string",
+                  "description": "part: key shared with the owner. extension: the field holding the external key value; must be a field of the entity (required)."
+                }
+              }
+            }
+          },
+          "fields": {
+            "type": "object",
+            "propertyNames": {
+              "pattern": "^[A-Za-z][A-Za-z0-9_]{0,99}$"
+            },
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "type"
+              ],
+              "properties": {
+                "type": {
+                  "enum": [
+                    "STRING",
+                    "MULTILINE_TEXT",
+                    "DECIMAL",
+                    "BOOLEAN",
+                    "DATE",
+                    "DATETIME_WITH_TZ",
+                    "CHOICE_SET_SINGLE",
+                    "CHOICE_SET_MULTIPLE",
+                    "RELATIONSHIP"
+                  ]
+                },
+                "displayName": {
+                  "type": "string"
+                },
+                "length": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10000,
+                  "description": "STRING 1-4000; MULTILINE_TEXT 1-10000."
+                },
+                "precision": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "required": {
+                  "type": "boolean"
+                },
+                "unique": {
+                  "type": "boolean"
+                },
+                "choiceSet": {
+                  "type": "string"
+                },
+                "target": {
+                  "type": "string"
+                },
+                "display": {
+                  "type": "string",
+                  "description": "RELATIONSHIP only, required: the field of the target shown for the related record (sent as referenceFieldId). The Developer chooses it."
+                },
+                "property": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string",
+                  "description": "Sent as the field description."
+                },
+                "decisions": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[DER][0-9]+$"
+                  },
+                  "description": "Decision-ledger ids; listed beside the step body, never inside it."
+                }
+              }
+            }
+          },
+          "primary": {
+            "$ref": "#/$defs/source"
+          },
+          "sources": {
+            "type": "array",
+            "description": "Joined to the primary. Omitted or empty only when the primary is a connector source: a single-source federated entity carries no joins.",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/$defs/source"
+                }
+              ],
+              "required": [
+                "join"
+              ],
+              "properties": {
+                "join": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "primaryField",
+                        "field"
+                      ],
+                      "properties": {
+                        "primaryField": {
+                          "type": "string"
+                        },
+                        "field": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "maxItems": 5
+          }
+        }
+      },
+      "propertyNames": {
+        "pattern": "^[A-Za-z][A-Za-z0-9]{2,99}$"
+      }
+    }
+  },
+  "$defs": {
+    "source": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "entity",
+            "fields"
+          ],
+          "properties": {
+            "entity": {
+              "type": "string"
+            },
+            "fields": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "join": true
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "connection",
+            "connector",
+            "object",
+            "fields"
+          ],
+          "properties": {
+            "connection": {
+              "type": "string",
+              "minLength": 1
+            },
+            "connector": {
+              "type": "string",
+              "minLength": 1
+            },
+            "object": {
+              "type": "string",
+              "minLength": 1
+            },
+            "fields": {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "properties": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Selected field -> Class.prop; keys must be in fields."
+            },
+            "join": true
+          }
+        }
+      ]
+    }
+  }
+}

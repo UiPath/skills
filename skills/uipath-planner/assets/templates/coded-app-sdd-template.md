@@ -217,6 +217,18 @@ How to answer:
 |---|---|---|---|
 | <CONNECTOR_NAME> | <SYSTEM> | <ACCESS_METHOD> | <PAGES_OR_COMPONENTS> |
 
+### Data model
+
+<!-- Optional: keep the section only when the input carries a data model, an informative copy of it; otherwise delete the section. Never a blocking item. Rules: sdd-writing-guide.md § Data model. -->
+
+Ontology: `<SCHEMA_OFN_PATH>` · namespace `https://<CUSTOMER_DOMAIN>/ontology/<PROCESS_SLUG>#`
+
+| Object | Source of record | Fields | Links | Written by | Read by |
+|---|---|---|---|---|---|
+| <OBJECT_NAME> | <UiPath / CONNECTOR_NAME / CONNECTOR_NAME (SYSTEM_NAME) / pending> | <FIELD>: <TYPE>, … | <FIELD> → <OBJECT_NAME> (<to-one / to-many>) | <PROJECT or —> | <PROJECT> |
+
+Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
+
 ---
 
 ## 7. User Flows
