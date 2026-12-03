@@ -303,3 +303,23 @@ def test_case_milestone_and_ing_case_entered_with_review_fails(tmp_path):
     plan = case_milestone_plan()
     plan["metadata"]["milestones"][0]["rules"][0].insert(0, {"rule": "case-entered", "id": "r7"})
     bad(run(tmp_path, plan), "none is recorded only when Review finishes")
+
+
+def test_case_milestone_with_dead_case_entered_alternative_passes(tmp_path):
+    """An OR alternative that never fires cannot record early, so the Review alternative decides."""
+    plan = case_milestone_plan()
+    plan["metadata"]["milestones"][0]["rules"].append([
+        {"rule": "case-entered", "id": "r8"},
+        {"rule": "selected-stage-completed", "id": "r9", "selectedStageIds": [REVIEW_ID]},
+    ])
+    ok(run(tmp_path, plan))
+
+
+def test_gate_also_waits_on_milestone_that_never_records_fails(tmp_path):
+    plan = case_milestone_plan()
+    plan["metadata"]["milestones"].append({"id": "cNever", "displayName": "Never", "rules": [[
+        {"rule": "case-entered", "id": "r10"},
+        {"rule": "selected-stage-completed", "id": "r11", "selectedStageIds": ["Stage_Kp3mRx"]},
+    ]]})
+    gate(plan, MS_ID, "cNever")
+    bad(run(tmp_path, plan), "never records")

@@ -17,16 +17,18 @@ Two modelings are correct, and both pass:
 
 A milestone's ``rules`` are OR groups of AND rules: it counts only when *every* group
 has such a rule, since one group without it can record the milestone before Review
-finishes, and no group ANDs ``case-entered`` (true only at case start) with another
-rule, since that group never fires.
+finishes. A group that never fires (empty, or ``case-entered``, true only at case
+start, ANDed with another rule) is dead and ignored; at least one live group must
+remain.
 
 Decision gates on it: every rule group of every Decision entry condition carries a
 ``milestones-recorded`` rule whose ``selectedMilestoneIds`` names such a milestone.
 A group without it would let Decision start before the moment is recorded. No
-milestone a group waits on may be one that records only once Decision has started
-(a Decision stage milestone, or a case milestone whose every group names Decision, its
-tasks or its SLA, or waits on ``required-stages-completed`` while Decision is a primary stage marked
-``isRequired``), or one the plan does not declare: that group could never open.
+milestone a group waits on may be undeclared, have no live group (it never records),
+or record only once Decision has started (a Decision stage milestone, or a case
+milestone whose every live group names Decision, its tasks or its SLA, or waits on
+``required-stages-completed`` while Decision is a primary stage marked
+``isRequired``): that group could never open.
 The plan keeps its three stages, Intake, Review and Decision.
 """
 
@@ -55,20 +57,23 @@ def groups_of(rules: object) -> list[list[dict]]:
     ]
 
 
-def every_group(rules: object, test) -> bool:
-    """True when ``rules`` has a group and each group holds a rule passing ``test``."""
-    groups = groups_of(rules)
-    return bool(groups) and all(any(test(r) for r in group) for group in groups)
-
-
 def can_fire(group: list[dict]) -> bool:
-    """False for an AND group that joins ``case-entered`` (case start only) with a later event."""
+    """False for an AND group that never fires: an empty one, or one that joins
+    ``case-entered`` (true only at case start) with a later event."""
+    if not group:
+        return False
     return not (any(r.get("rule") == "case-entered" for r in group) and len(group) > 1)
 
 
-def every_group_records(rules: object, test) -> bool:
-    """``every_group``, where each group must also be able to fire."""
-    return every_group(rules, test) and all(can_fire(g) for g in groups_of(rules))
+def viable_groups(rules: object) -> list[list[dict]]:
+    """The OR alternatives of ``rules`` that can fire; a dead one records nothing."""
+    return [g for g in groups_of(rules) if can_fire(g)]
+
+
+def every_viable_group(rules: object, test) -> bool:
+    """True when ``rules`` has a viable group and each viable group holds a rule passing ``test``."""
+    groups = viable_groups(rules)
+    return bool(groups) and all(any(test(r) for r in group) for group in groups)
 
 
 def tasks_of(stage: dict) -> list[dict]:
@@ -110,11 +115,11 @@ def approval_milestones(plan: dict, review: dict) -> dict[str, str]:
     out: dict[str, str] = {}
     review_id = review.get("id")
     for ms in (plan.get("metadata") or {}).get("milestones") or []:
-        if ms.get("id") and every_group_records(ms.get("rules"), lambda r: ties_case_milestone_to_review(r, review_id)):
+        if ms.get("id") and every_viable_group(ms.get("rules"), lambda r: ties_case_milestone_to_review(r, review_id)):
             out[ms["id"]] = f"case milestone {ms.get('displayName')!r}"
     ids, required = task_ids(review), required_task_ids(review)
     for ms in (review.get("data") or {}).get("milestones") or []:
-        if ms.get("id") and every_group_records(ms.get("rules"), lambda r: ties_stage_milestone_to_review(r, ids, required)):
+        if ms.get("id") and every_viable_group(ms.get("rules"), lambda r: ties_stage_milestone_to_review(r, ids, required)):
             out[ms["id"]] = f"Review stage milestone {ms.get('displayName')!r}"
     return out
 
@@ -157,7 +162,7 @@ def blocked_by_decision(owner: str | None, ms: dict, decision: dict) -> bool:
             return True
         return mentions(rule, ids)
 
-    return every_group(ms.get("rules"), waits_on_decision)
+    return every_viable_group(ms.get("rules"), waits_on_decision)
 
 
 def all_milestones(plan: dict) -> list[str]:
@@ -217,6 +222,11 @@ def main() -> None:
                 if mid not in declared:
                     fail(f"Decision entry condition {name!r} waits on milestone id {mid!r}, which the plan does not declare")
                 owner, ms = declared[mid]
+                if not viable_groups(ms.get("rules")):
+                    fail(
+                        f"Decision entry condition {name!r} also waits on milestone {ms.get('displayName')!r}, "
+                        f"which never records (no rule group that can fire), so Decision can never start"
+                    )
                 if blocked_by_decision(owner, ms, decision):
                     fail(
                         f"Decision entry condition {name!r} also waits on milestone {ms.get('displayName')!r}, "
