@@ -8,7 +8,12 @@ This script undoes ONLY what the compliance-pack tests create:
 
   1. Disables the `iso-42001-2023` compliance pack state on the login tenant
      (what the full-apply / `state enable` tasks turn on). Skipped silently if
-     the pack is not active.
+     the pack is not active. With mode selection on for the org, the service
+     refuses a single-pack disable (`disable_all_required`), so the script
+     falls back to `state disable-all`, which turns off EVERY active standard
+     on the tenant — the service offers nothing narrower. It then re-reads the
+     state and logs an error if the pack is still active: a pack left on keeps
+     its policies deployed for every other run on the tenant.
   2. Deletes AOps policies whose name starts with `iso-42001` (the deterministic
      `iso-42001-2023-<clause>-<product>` namespace the removed partial-apply
      flow created; kept to clear leftovers on the tenant). Scoped by that prefix so it never
@@ -91,28 +96,49 @@ def get_tenant_id():
     return None
 
 
+def pack_active(tenant_id):
+    """Live read of the pack state: True / False, or None when it could not be read."""
+    state = run_cli(["gov", "compliance-packs", "state", "get", "tenant", tenant_id, PACK_ID])
+    if state is None:
+        return None
+    data = state.get("Data") or {}
+    return bool(data.get("Active") or data.get("active"))
+
+
 def disable_pack():
     tenant_id = get_tenant_id()
     if not tenant_id:
         logger.warning("No tenant ID found — skipping pack disable")
         return
 
-    state = run_cli(["gov", "compliance-packs", "state", "get", "tenant", tenant_id, PACK_ID])
-    if state is None:
+    active = pack_active(tenant_id)
+    if active is None:
         logger.info("state get returned no result (pack likely not enabled) — skipping disable")
         return
-
-    data = state.get("Data") or {}
-    if not (data.get("Active") or data.get("active")):
+    if not active:
         logger.info("Pack %s not active on tenant %s — nothing to disable", PACK_ID, tenant_id)
         return
 
     logger.info("Pack %s IS active on tenant %s — disabling", PACK_ID, tenant_id)
     result = run_cli(["gov", "compliance-packs", "state", "disable", "tenant", tenant_id, PACK_ID])
-    if result and result.get("Result") == "Success":
-        logger.info("Pack disabled")
+    if not (result and result.get("Result") == "Success"):
+        # Mode selection on: the service answers `disable_all_required` and
+        # accepts only disable-all. Mode selection off: disable-all answers
+        # `disable_all_not_enabled` and changes nothing.
+        logger.warning("Single-pack disable failed — falling back to disable-all "
+                       "(turns off every active standard on the tenant)")
+        run_cli(["gov", "compliance-packs", "state", "disable-all", tenant_id])
+
+    active = pack_active(tenant_id)
+    if active is None:
+        logger.warning("Could not re-read the pack state — cannot confirm the pack is off")
+    elif active:
+        logger.error("Pack %s is STILL ACTIVE on tenant %s — its policies stay deployed for every "
+                     "run on this tenant. Turn it off by hand: "
+                     "uip gov compliance-packs state disable-all %s",
+                     PACK_ID, tenant_id, tenant_id)
     else:
-        logger.warning("Pack disable returned unexpected result: %s", result)
+        logger.info("Pack disabled")
 
 
 def list_policies():
@@ -205,5 +231,6 @@ def main():
                 len(matches), deleted, len(failed), remaining)
 
 
-main()
-sys.exit(0)
+if __name__ == "__main__":
+    main()
+    sys.exit(0)
