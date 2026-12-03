@@ -44,7 +44,7 @@ uip admin external-apps create "<APP_NAME>" \
 ```
 
 - Register the redirect **with and without** the trailing slash — the SDK may send either.
-- Production redirect URIs are registered automatically by `uip codedapp deploy` — do not add them here.
+- Production redirect URIs are registered automatically by `uip codedapp deploy` or a solution deploy — do not add them here.
 - Parse `id` from the JSON response — that is the **Client ID**. Write it to `uipath.json` as `clientId`.
 
 ## Add redirect URIs to an existing app
@@ -109,7 +109,7 @@ Fall back to the [Manual portal steps](#manual-portal-fallback) only when:
 3. Set **Application name** to `<app name>`
 4. Select **"Non-Confidential application"** (required for browser/PKCE flow)
 5. For each resource, click **"Add scopes"**, pick the resource, check the required scopes, confirm
-6. Add the localhost redirect URIs (with and without trailing slash) in **Redirect URL**, pressing Enter after each. Production URIs are registered by `uip codedapp deploy`.
+6. Add the localhost redirect URIs (with and without trailing slash) in **Redirect URL**, pressing Enter after each. Production URIs are registered by `uip codedapp deploy` or a solution deploy.
 7. Click **"Add"** and copy the generated **Application ID** (a UUID) — this is the Client ID
 8. Write the Client ID into `uipath.json` → `clientId`
 
