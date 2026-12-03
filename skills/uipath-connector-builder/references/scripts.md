@@ -2,6 +2,7 @@
 
 A script is one JavaScript file that makes the vendor call for a method or a lookup.
 It replaces hooks on the community route. You write it; the CLI only links it.
+The runtime does not cache script results or vendor reads for custom connectors or inline scripts.
 
 - File: `app/element/v4/scripts/<name>.js`. The name (letters, digits, `-`, `_`) is the `scriptRef`.
 - One top-level function named `execute`. No imports, no TypeScript.
@@ -146,9 +147,7 @@ Await every call. A run allows 4.
 - every answer carries a boolean `ok` that follows the vendor's real outcome, a failure inside a 2xx body included;
 - a failure has the right status: 400 for a failure inside a 2xx body or a bad input, the vendor's own (and `Retry-After`) for a non-2xx;
 - no throw for a vendor failure or an invalid input;
-- a built answer sets `content-type` and only fresh headers: no stale `content-length` or `content-encoding` from the vendor;
-- `cache-control: s-maxage` only on reads (GET, HEAD, OPTIONS, a POST with `read: true`);
-- a script whose answer is cached never reads `context.request.headers`.
+- a built answer sets `content-type` and only fresh headers: no stale `content-length` or `content-encoding` from the vendor.
 
 ## Patterns
 

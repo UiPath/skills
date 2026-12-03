@@ -92,9 +92,7 @@ After `publish --wait` succeeds, ask the user whether to submit it to the commun
    - every answer carries a boolean `ok` that follows the vendor's real outcome, a failure inside a 2xx body included;
    - a failure has the right status: 400 for a failure inside a 2xx body or a bad input, the vendor's own (and `Retry-After`) for a non-2xx;
    - no throw for a vendor failure or an invalid input;
-   - a built answer sets `content-type` and only fresh headers: no stale `content-length` or `content-encoding` from the vendor;
-   - `cache-control: s-maxage` only on reads (GET, HEAD, OPTIONS, a POST with `read: true`);
-   - a script whose answer is cached never reads `context.request.headers`.
+   - a built answer sets `content-type` and only fresh headers: no stale `content-length` or `content-encoding` from the vendor.
 
    Use `inspect` (the `V4` block) and `activity script get <SCRIPT_NAME>` to confirm every script is linked.
 7. **The CLI writes each method `path`; leave it as written.** It keeps a placeholder's name as a plain segment, with no braces:
