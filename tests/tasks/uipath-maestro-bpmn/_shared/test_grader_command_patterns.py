@@ -936,6 +936,7 @@ NOT_SHOWN = [
     # The CLI's target is `<Name>.bpmn`: a CLI arm still needs real uploads.
     "uip maestro bpmn compile ShippingQuote.bpmn.ts -o ShippingQuoteSolution/ShippingQuote/ShippingQuote.bpmn",
     "uip maestro bpmn compile s.bpmn.ts -o Process.bpmn.bak",
+    "uip maestro bpmn compile s.bpmn.ts -o Process.bpmn~",
     "uip maestro bpmn validate Process.bpmn --output json",
     "uip maestro bpmn merge e.bpmn --original Process.bpmn --baseline b.bpmn -o /tmp/merged.bpmn",
     # The undo copy and a relative scratch copy are not the target either.
