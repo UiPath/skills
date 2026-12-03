@@ -33,7 +33,7 @@ With modes on, standards are turned off together: `state disable` on an active s
 uip gov compliance-packs state disable-all $TENANT_ID --dry-run --output json
 ```
 
-The `--dry-run` preview writes nothing. `<N>` = the number of `Data.PackIds[]` entries; it picks the wording and the choice below. Show it:
+The `--dry-run` preview writes nothing. `<N>` = the number of `Data.PackIds[]` entries; it picks the wording and the choice below. Show it as plain text, not in a code block ([output.md](../output.md)):
 
 ```
 <N == 1:>  Disabling turns off every active standard on <tenantName>. <packName> is the only one active, so only it is turned off.
@@ -43,7 +43,8 @@ The `--dry-run` preview writes nothing. `<N>` = the number of `Data.PackIds[]` e
 Policies leaving your tenant:
   "<PolicyName>"  <ProductDisplayName> · <license type>  →  back to your policy "<RestoredPolicyName>"
   "<PolicyName>"  <ProductDisplayName> · <license type>  →  no policy
-  … one line per policy (group Data.UndeployedPolicies[] by PolicyId; list its license types)
+  … one line per policy (group Data.UndeployedPolicies[] by PolicyId; list its license types).
+  More than 5 policies: one line per product instead, `<ProductDisplayName>: <n> policies → <k> back to your own policies, <n − k> to no policy`.
 
 The standards' policies stay in Policy Library, so applying a standard later reuses them.
 
@@ -70,8 +71,7 @@ Report from this response (it reads the tenant again, so it can differ from the 
 ```
 This will remove all <packName> recommended settings from <tenantName>.
 
-Policies that will be removed:
-  <list Data.policies[].policyType: Data.policies[].externalPolicyId>
+Policies that will be removed: <n> (<ProductDisplayName of each, joined by ", ">)
 
 ```
 
