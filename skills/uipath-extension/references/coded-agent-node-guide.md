@@ -16,7 +16,9 @@ These parts of SKILL.md describe a function node. For a coded agent, read them a
 
 - **Critical Rule 3 and the `contract` gate (Workflow step 4).** A coded agent has no `defineFunction` and no `contract` gate. The `agent-shape` gate reads `operate.json` and `entry-points.json`, and `uip codedagent init` writes both from the input and output models in `main.py`.
 - **Skipped gates (Workflow step 4).** A local `validate` runs `uv-lockfile`, `pack-options` and `agent-shape`, and skips `pypi-dependency-tree` and `package-id`, so `Data.Gates.Skipped` is 2. The index CI runs all five.
-- **The version and `--bump` (Workflow step 5).** `submit` sends `[project].version` of `pyproject.toml`. `--bump` is for connectors only and fails for an agent, so set the next version in `pyproject.toml` yourself.
+- **Adopt deletes generated helper files (Workflow step 2).** SKILL.md says adopt never deletes a file. For a coded agent, adopt removes the copies of `AGENTS.md`, `CLAUDE.md` and the `.agent/` files that `uip codedagent init` wrote, when they match what `uipath` ships. It never removes a `.mermaid` diagram or a file the user changed. Show the removals with the plan.
+- **Fixtures (Workflow step 4).** A coded agent takes no `fixtures/`. Its source folders are `src`, `maestro` and `assets`, so `submit` fails with `fixtures/ is not on the allow list`. Skip the fixtures step.
+- **The version and `--bump` (Workflow step 5).** `submit` sends `[project].version` of `pyproject.toml`. `--bump` does not work for a coded agent yet. Set `[project].version`, run `uv lock`, then run `submit` without `--bump`.
 - **Dependencies (What NOT to Do).** The npm allow list is for function nodes. An agent's dependencies are the packages in `uv.lock`: `uv-lockfile` needs each one from `https://pypi.org/simple`, with a wheel, and `pypi-dependency-tree` checks them against PyPI in the index CI. The agent framework, such as `uipath-langchain`, is fine.
 
 ## Workflow
@@ -30,15 +32,19 @@ These parts of SKILL.md describe a function node. For a coded agent, read them a
    uip codedagent new <NAME>
    ```
 
-2. Adopt it. Preview first, as for a function (Critical Rule 5), then write after the user agrees. Adopt runs `uip codedagent init` when `uipath.json` or `entry-points.json` is missing.
+2. Write the entry points and the lock, then adopt. Preview first, as for a function (Critical Rule 5), then write after the user agrees.
 
    ```bash
+   uip codedagent init
+   uv lock
    uip extension init uipath.<NAME> --no-interactive --output json
    uip extension init uipath.<NAME> --yes --output json
    uv lock
    ```
 
-   Run `uv lock` right after `init`. `init` renames the project after the lock was written, and an `init` from SDK 0.1.25 or older does not lock again, so `validate` then fails `uv-lockfile` with `uv.lock must hold the project "<PACKAGE_NAME>" once as a local source, found 0` and `pack-options` with `the packed uv.lock differs from the source uv.lock`. A later `init` relocks by itself, and the extra `uv lock` changes nothing then.
+   Run `uip codedagent init` and `uv lock` before the preview. On a fresh `uip codedagent new` project the preview otherwise stops with `ConfirmationRequired` and empty `writes`, and the `--yes` run then writes the adopt files and removes the generated helper files unseen. After them, the plan lists the adopt writes and the helper files it removes. Show both to the user.
+
+   Run `uv lock` again right after `init --yes`. `init` renames the project after the lock was written, and an `init` from SDK 0.1.27 or older does not lock again, so `validate` then fails `uv-lockfile` with `uv.lock must hold the project "<PACKAGE_NAME>" once as a local source, found 0` and `pack-options` with `the packed uv.lock differs from the source uv.lock`. `validate` reports the SDK as `Data.GateLibraryVersion`. SDK 0.1.28 relocks by itself, and the extra `uv lock` changes nothing then.
 
 3. Ask the user for the icon, the name and the description, as in Workflow step 3 of the skill. The template is `uipath-extensions.json`, and the icon is the PNG in the project's `assets` folder that `display.icon` names.
 
@@ -59,6 +65,8 @@ These parts of SKILL.md describe a function node. For a coded agent, read them a
    uip extension run --input '<INPUT_JSON>' --output json
    ```
 
+   A `uip` without `run` (1.207.0 and older) takes `uip extension upload --run --input '<INPUT_JSON>' --output json` instead of the last two commands.
+
    `upload` puts `<VERSION>-dev.<TIMESTAMP>` in the personal workspace feed and creates the process `uipath__<NAME>__dev`. `run` starts that process as a job and waits for it. `Data.Job.Output` holds the agent's output.
 
    Studio Web treats any release of a `uipath-extensions.*` package as the installed node, the dev release included. Before the user installs the node from the catalog in the same workspace, offer to delete the dev process with `uip or processes delete <PROCESS_KEY> --folder-key <FOLDER_KEY> --yes`, and delete it only after the user agrees. The `upload` result holds the keys: `Data.ReleaseKey` is the dev process, `Data.StrayProcessKey` is a second process `upload` leaves named after the package, and `Data.FolderKey` is the workspace folder. Delete both processes.
@@ -69,7 +77,7 @@ These parts of SKILL.md describe a function node. For a coded agent, read them a
    uip extension submit --security-contact "<SECURITY_CONTACT_EMAIL>" --dry-run --output json
    ```
 
-   When `uip codedagent init` wrote its helper files again after `init`, an SDK 0.1.25 `submit` stops with `ConfirmationRequired`, because its adopt step plans to remove them. Show the user the plan, then repeat with `--yes`. A later SDK leaves the files alone and does not ask.
+   When `uip codedagent init` wrote its helper files again after `init`, a `submit` on SDK 0.1.27 or older stops with `ConfirmationRequired`, because its adopt step plans to remove them. Show the user the plan, then repeat with `--yes`. SDK 0.1.28 leaves the files alone and does not ask.
 
 ## Common Failures
 

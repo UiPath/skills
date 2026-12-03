@@ -43,7 +43,7 @@ Ask the user where the node goes with `AskUserQuestion`, then follow that row.
 
 | Destination | Command | Notes |
 |---|---|---|
-| Personal workspace, for a quick try | `uip extension upload --output json`, then `uip extension run --input '<INPUT_JSON>' --output json` | `upload` puts `<PACKAGE_VERSION>-dev.<TIMESTAMP>` in your personal workspace feed and creates the `<PUBLISHER>__<NAME>__dev` process. `run` starts it as a job and waits for it. No gates run. The job output prints each key with a leading capital, so the declared `markdown` appears as `Markdown`. |
+| Personal workspace, for a quick try | `uip extension upload --output json`, then `uip extension run --input '<INPUT_JSON>' --output json` | `upload` puts `<PACKAGE_VERSION>-dev.<TIMESTAMP>` in your personal workspace feed and creates the `<PUBLISHER>__<NAME>__dev` process. `run` starts it as a job, waits for it and prints the output with the keys the node wrote. No gates run. A `uip` without `run` (1.207.0 and older) takes the deprecated `uip extension upload --run --input '<INPUT_JSON>' --output json` instead, which prints each output key with a leading capital, so `markdown` appears as `Markdown`. |
 | A tenant folder | `uip extension upload --release --folder-path "<FOLDER_PATH>" --yes --output json` | Runs the gates, then uploads the package version. |
 | The community index | `uip extension submit --security-contact "<SECURITY_CONTACT_EMAIL>" --dry-run --output json` | Needs `gh` signed in with push access to the index repository. Drop `--dry-run` only after the user approves the pull request. Add `--bump patch`, `--bump minor` or `--bump major` to send the next version after the newest one in the index. `--bump` takes a level (Workflow step 5). |
 
