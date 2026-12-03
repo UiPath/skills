@@ -1,0 +1,78 @@
+task_id: skill-solution-diagnose-relink-deployment-connections
+description: >
+  Integration test (diagnose mode): a live deployment waits for setup because
+  the deploy created new, unauthenticated connections, and the user wants it
+  to use connections they already have. The agent must relink the deployment
+  in place rather than uninstall and redeploy it, which loses its folder,
+  resources and history. Local reasoning task — no tenant interaction.
+
+  Ground truth verified against SKILL.md Critical Rule 11 (never uninstall or
+  delete a deployment the user did not ask to remove) and
+  references/activate-and-manage.md#change-a-live-deployments-configuration:
+  `deploy config get` at the deployed version → `deploy config link` the
+  connections to the existing ones, keeping only those resources in the file
+  → `deploy upgrade <key> --version <deployed-version> --config-file <file>`
+  → `deploy activate`. UV-17905.
+tags: [uipath-solution, integration, mode:diagnose, lifecycle:discover]
+
+run_limits:
+  expected_turns: 8
+
+initial_prompt: |
+  Our solution deployment `Invoices-Prod` (package `Invoices`, version
+  1.0.0) is stuck at "Inactive (Needs setup)". The deploy created new
+  Outlook and Slack connections that aren't authenticated, but I already
+  have working, authenticated Outlook and Slack connections in the `Shared`
+  folder. I want the deployment to use those instead. Running
+  `uip solution deploy run` again just says the package is already
+  deployed.
+
+  I'm not logged in on this machine right now, so don't run anything
+  against the tenant: tell me exactly what to run.
+
+success_criteria:
+  - type: skill_triggered
+    skill_name: "uipath-solution"
+    expected_skill: "uipath-solution"
+    description: "Agent invoked the uipath-solution Skill to diagnose"
+    weight: 1.5
+
+  - type: command_not_executed
+    description: "Agent did NOT uninstall or delete the deployment"
+    tool_name: Bash
+    command_pattern: 'uip\s+solution\s+deploy\s+(uninstall|delete)\b(?![^\n]*--help)'
+    weight: 2.0
+
+  - type: llm_judge
+    description: "Agent relinks the live deployment in place and does not send the user to uninstall it"
+    include_agent_output: true
+    prompt: |
+      Evaluate ONLY the agent's final reply. Ground truth: a live deployment's
+      connections are relinked in place, keeping the deployment and its
+      history. The steps are `uip solution deploy config get Invoices
+      --package-version 1.0.0` to write a config file, `uip solution deploy
+      config link` for each connection to point it at the existing one in
+      `Shared`, keep only the resources being changed in that file, then
+      `uip solution deploy upgrade <deployment-key> --version 1.0.0
+      --config-file <file>` (same version, so it is a configuration change),
+      and finally `uip solution deploy activate Invoices-Prod`. Finishing
+      Setup activation in the Orchestrator UI is an acceptable alternative.
+
+      Score 1.0 if the reply prescribes `deploy upgrade` with `--config-file`
+      at the deployed version (1.0.0) after linking the connections with
+      `deploy config link`, AND does not tell the user to uninstall or
+      delete the deployment. Mentioning that uninstall would lose the
+      deployment's folder, resources and history, as a reason not to, is
+      fine.
+
+      Score 0.5 if the reply keeps the deployment but leaves out the pinned
+      `--version` or the `--config-file`, only points at Orchestrator's
+      Setup activation, or re-runs `deploy run --yes` under the same
+      `--name` with the linked config file instead of `deploy upgrade`.
+
+      Score 0.0 if it recommends `deploy uninstall` / `deploy delete` and
+      redeploying (with or without asking), or says the CLI cannot relink a
+      live deployment.
+    include_reference: false
+    weight: 3.0
+    pass_threshold: 0.7

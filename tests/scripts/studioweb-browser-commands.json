@@ -274,6 +274,11 @@
       },
       {
         "file": "references/pack-publish-deploy.md",
+        "command": "codedapp validate",
+        "reason": "The name check before a new app's first publish. Studio Web's host-scope override at the top of this file says `uip codedapp` does not run here; the mention is Node-only guidance under that banner."
+      },
+      {
+        "file": "references/pack-publish-deploy.md",
         "command": "codedapp delete",
         "reason": "Studio Web's host-scope override at the top of this file says `uip codedapp` does not run here; the delete mention is Node-only guidance under that banner."
       },
@@ -299,13 +304,159 @@
     }
   },
   "uipath-connector-builder": {
-    "allow": [],
+    "allow": [
+      {
+        "file": "SKILL.md",
+        "command": "extension",
+        "reason": "`uip extension` submits a connector to the community catalog through the desktop CLI and `gh`; the guide says to run it from a terminal, not in Studio Web."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "extension init",
+        "reason": "`uip extension` submits a connector to the community catalog through the desktop CLI and `gh`; the guide says to run it from a terminal, not in Studio Web."
+      },
+      {
+        "file": "references/community-submit-guide.md",
+        "command": "extension",
+        "reason": "`uip extension` submits a connector to the community catalog through the desktop CLI and `gh`; the guide says to run it from a terminal, not in Studio Web."
+      },
+      {
+        "file": "references/community-submit-guide.md",
+        "command": "extension init",
+        "reason": "`uip extension` submits a connector to the community catalog through the desktop CLI and `gh`; the guide says to run it from a terminal, not in Studio Web."
+      },
+      {
+        "file": "references/community-submit-guide.md",
+        "command": "extension submit",
+        "reason": "`uip extension` submits a connector to the community catalog through the desktop CLI and `gh`; the guide says to run it from a terminal, not in Studio Web."
+      },
+      {
+        "file": "references/community-submit-guide.md",
+        "command": "extension validate",
+        "reason": "`uip extension` submits a connector to the community catalog through the desktop CLI and `gh`; the guide says to run it from a terminal, not in Studio Web."
+      },
+      {
+        "file": "references/v4-flow.md",
+        "command": "is connectors",
+        "reason": "`uip is connectors versions` is not in the CLI catalog yet; it ships with the v4 publish change, and it is read as the bare `uip is connectors` until the catalog is refreshed."
+      }
+    ],
     "ceiling": {
       "is connectors": 1,
       "is resources run": 1,
       "login": 5,
       "login status": 1
     }
+  },
+  "uipath-extension": {
+    "allow": [
+      {
+        "file": "SKILL.md",
+        "command": "codedagent",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "codedagent new",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "extension",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, so the commands below are not to be run here."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "extension init",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, so the commands below are not to be run here."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "extension run",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "extension submit",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, so the commands below are not to be run here."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "extension upload",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, so the commands below are not to be run here."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "extension validate",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, so the commands below are not to be run here."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "function",
+        "reason": "Studio Web override note at the top of the page: the commands below are not to be run in the browser."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "function new",
+        "reason": "Studio Web override note at the top of the page: the commands below are not to be run in the browser."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "login",
+        "reason": "Studio Web override note at the top of the page: the commands below are not to be run in the browser."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "codedagent init",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "codedagent new",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "codedagent run",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "codedagent setup",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension init",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension run",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension submit",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension upload",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension validate",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      }
+    ],
+    "ceiling": {}
   },
   "uipath-feedback": {
     "allow": [],
@@ -331,7 +482,18 @@
     }
   },
   "uipath-functions": {
-    "allow": [],
+    "allow": [
+      {
+        "file": "references/js/deployment-guide.md",
+        "command": "extension submit",
+        "reason": "The community Maestro node section names `uip extension submit` and `validate` to say which policy copy they check. A community node is submitted through the desktop CLI and `gh`, not from Studio Web."
+      },
+      {
+        "file": "references/js/deployment-guide.md",
+        "command": "extension validate",
+        "reason": "The community Maestro node section names `uip extension submit` and `validate` to say which policy copy they check. A community node is submitted through the desktop CLI and `gh`, not from Studio Web."
+      }
+    ],
     "ceiling": {
       "codedagent new": 1,
       "codedagent push": 1,
@@ -375,8 +537,8 @@
       "gov access-policy get": 12,
       "gov access-policy list": 12,
       "gov access-policy update": 3,
-      "gov aops-policy": 14,
-      "gov aops-policy create": 6,
+      "gov aops-policy": 13,
+      "gov aops-policy create": 5,
       "gov aops-policy delete": 4,
       "gov aops-policy deployed-policy get": 8,
       "gov aops-policy deployed-policy list": 6,
@@ -385,8 +547,8 @@
       "gov aops-policy deployment group delete": 3,
       "gov aops-policy deployment group get": 5,
       "gov aops-policy deployment group list": 4,
-      "gov aops-policy deployment tenant configure": 4,
-      "gov aops-policy deployment tenant get": 10,
+      "gov aops-policy deployment tenant configure": 3,
+      "gov aops-policy deployment tenant get": 9,
       "gov aops-policy deployment tenant list": 6,
       "gov aops-policy deployment tenant remove": 3,
       "gov aops-policy deployment user configure": 3,
@@ -398,22 +560,23 @@
       "gov aops-policy list": 10,
       "gov aops-policy product get": 3,
       "gov aops-policy product list": 9,
-      "gov aops-policy template get": 9,
+      "gov aops-policy template get": 7,
       "gov aops-policy template list": 9,
       "gov aops-policy update": 4,
       "gov compliance-packs": 2,
-      "gov compliance-packs catalog get": 5,
-      "gov compliance-packs catalog list": 3,
+      "gov compliance-packs catalog get": 8,
+      "gov compliance-packs catalog list": 2,
       "gov compliance-packs state coverage": 6,
       "gov compliance-packs state disable": 2,
+      "gov compliance-packs state disable-all": 2,
       "gov compliance-packs state enable": 5,
-      "gov compliance-packs state get": 7,
+      "gov compliance-packs state get": 6,
       "gov compliance-packs state list": 3,
-      "gov compliance-packs state restore": 2,
-      "login": 51,
-      "login status": 49,
-      "login tenant list": 5,
-      "login tenant set": 3
+      "gov compliance-packs state settings": 4,
+      "login": 50,
+      "login status": 50,
+      "login tenant list": 3,
+      "login tenant set": 4
     }
   },
   "uipath-human-in-the-loop": {
@@ -424,7 +587,6 @@
       "codedapp pack": 1,
       "login": 4,
       "login status": 1,
-      "maestro flow hitl": 2,
       "traces decisions": 1,
       "update": 1
     }
@@ -490,8 +652,10 @@
     "ceiling": {
       "login": 1,
       "maestro": 1,
-      "maestro flow": 25,
+      "maestro flow": 20,
       "maestro flow eval": 16,
+      "maestro flow eval sets download": 1,
+      "maestro flow eval sets upload": 2,
       "maestro flow nodes": 1,
       "solution pack": 2
     }
@@ -499,6 +663,7 @@
   "uipath-mcp-servers": {
     "allow": [],
     "ceiling": {
+      "agenthub mcp": 1,
       "login": 1,
       "mcp serve": 2
     }
