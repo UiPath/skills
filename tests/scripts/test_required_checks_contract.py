@@ -382,10 +382,9 @@ def test_every_test_helpers_job_is_required():
     every test still passed.
 
     test-helpers.yml is the one workflow where the rule is unconditional —
-    it exists to hold cheap, deterministic, always-run guards, and each is a
-    checkout plus a sub-30s pytest. Anything nondeterministic or advisory
-    belongs in another workflow (Rule 4), so there is no legitimate reason for
-    a job here to sit outside the required set.
+    it exists to hold cheap, deterministic, always-run guards. Anything
+    nondeterministic or advisory belongs in another workflow (Rule 4), so there
+    is no legitimate reason for a job here to sit outside the required set.
     """
     data, _ = load_workflow("test-helpers.yml")
     names = check_names(data)

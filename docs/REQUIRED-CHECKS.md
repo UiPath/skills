@@ -153,31 +153,7 @@ This table is machine-read. `scripts/parse-required-checks.py` is its only parse
 | `Validate skills.sh.json against skills/` | `validate-skills-sh.yml` |
 | `Build and inspect every skill package` | `validate-skill-flavors.yml` |
 | `Scan shipped content for customer-blocked data` | `validate-sensitive-content.yml` |
-| `maestro-flow checker unit tests` | `test-helpers.yml` |
-| `maestro-bpmn checker unit tests` | `test-helpers.yml` |
-| `maestro-case checker unit tests` | `test-helpers.yml` |
-| `uipath-agents checker unit tests` | `test-helpers.yml` |
-| `uipath-review checker unit tests` | `test-helpers.yml` |
-| `uipath-planner checker unit tests` | `test-helpers.yml` |
-| `uipath-coded-apps checker unit tests` | `test-helpers.yml` |
-| `uipath-ixp checker unit tests` | `test-helpers.yml` |
-| `uipath-automationhub checker unit tests` | `test-helpers.yml` |
-| `uipath-rules checker unit tests` | `test-helpers.yml` |
-| `uipath-functions checker unit tests` | `test-helpers.yml` |
-| `uipath-genome checker unit tests` | `test-helpers.yml` |
-| `uipath-admin verify negative controls` | `test-helpers.yml` |
-| `runtime-payload key-casing contract guard` | `test-helpers.yml` |
-| `access-token flag contract guard` | `test-helpers.yml` |
-| `maestro-bpmn contract guards` | `test-helpers.yml` |
-| `ontology skill contract guards` | `test-helpers.yml` |
-| `catalog build integrity guards` | `test-helpers.yml` |
-| `CLI declaration refresh unit tests` | `test-helpers.yml` |
-| `skills.sh grouping checker unit tests` | `test-helpers.yml` |
-| `sensitive-content checker unit tests` | `test-helpers.yml` |
-| `telemetry hook contract guard` | `test-helpers.yml` |
-| `task/experiment gate unit tests` | `test-helpers.yml` |
-| `repo script checker unit tests` | `test-helpers.yml` |
-| `required-check contract guard` | `test-helpers.yml` |
+| `Checker and repo script tests` | `test-helpers.yml` |
 | `Skill activation gate` | `activation-gate.yml` (aggregator) |
 | `CLI verb gate` | `verb-gate.yml` (aggregator) |
 
