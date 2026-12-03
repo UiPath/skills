@@ -103,7 +103,7 @@ find . -maxdepth 4 \( -name "*.bpmn" -o -name "*.bpmn.ts" \) | head -3
 <!--skill-flavor:bpmn-sdk-surface-row:end-->
 
 <!--skill-flavor:flow-sdk-hitl-stop:start-->
-**Flow surface (a `.flow.ts`, a `.flow`, or a new flow) — the default: stop here.** Hand the HITL request to the `uipath-maestro-flow` skill: it authors `hitl(...)` in `<Name>.flow.ts` — decompiling an existing `.flow` first — and compiles ([hitl.md](../uipath-maestro-flow/references/hitl.md)). Never read or hand-edit the compiled `.flow`; the next `compile` overwrites it. Steps 2–6 below cover the Low-Code Agent surface; Case and Maestro have their own stops below.
+**Flow surface (a `.flow.ts`, a `.flow`, or a new flow) — the default: stop here.** Load the `uipath-maestro-flow` skill now and make the whole edit with it: it authors `hitl(...)` in `<Name>.flow.ts` — decompiling an existing `.flow` first, even one with no `.flow.ts` — and compiles ([hitl.md](../uipath-maestro-flow/references/hitl.md)). Read no further in this skill for a Flow request. Never read or hand-edit the compiled `.flow`; the next `compile` overwrites it. Steps 2–6 below cover the Low-Code Agent surface; Case and Maestro have their own stops below.
 
 <!--skill-flavor:flow-sdk-hitl-stop:end-->
 <!--skill-flavor:case-sdk-hitl-stop:start-->
