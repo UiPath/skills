@@ -96,6 +96,7 @@ Every skill's maturity is tracked in [`assets/skill-status.json`](assets/skill-s
 | `uipath-bundles` | Preview |
 | `uipath-coded-apps` | Stable |
 | `uipath-connector-builder` | In-development |
+| `uipath-extension` | Preview |
 | `uipath-feedback` | Stable |
 | `uipath-functions` | Preview |
 | `uipath-genome` | Preview |
@@ -238,4 +239,4 @@ For questions, ideas, or feedback, please [open an issue](https://github.com/UiP
 
 ## License
 
-[MIT](LICENSE)
+[Apache License 2.0](LICENSE)

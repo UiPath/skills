@@ -98,6 +98,7 @@ Inputs, outputs, and vars take one of the six types the Flow CLI and Workbench o
 End every build with the report in [`final-report-template.md`](final-report-template.md). It is the one source for the report's shape.
 
 For each connector, report the connection and its folder from the `connection: <Name> (<id>)` line `prepare` printed, or from `uip is connections list <connector-key> --all-folders --output json`. A guessed connection ([bindings.md](bindings.md#where-both-values-come-from)) also goes under Open questions as **[REQUIRED]**. Put it on the report's `Assumed:` line.
+Report a flow output value only as observed in a completed `flow debug` or run, naming that run, or label it "expected, not run" on the `Unverified:` line. Never say the flow returned or reached anything without one.
 
 ## Narration and progress
 

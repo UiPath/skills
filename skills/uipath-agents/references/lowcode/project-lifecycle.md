@@ -197,7 +197,7 @@ Verify via `Data.SolutionRegistration.Status` in the `agent init` response. The 
 
 ```bash
 # Fallback — when Status is Skipped / Failed / NotInSolution (not needed for OptedOut or Registered).
-uip solution projects add "<AGENT_PROJECT_DIR>" [solutionFile] --output json
+uip solution projects add "<AGENT_PROJECT_DIR>" [solution-file] --output json
 ```
 
 Run from the solution directory. The first argument is the path to the agent project folder (positional, not `--project-path`). The optional second argument is the path to the `.uipx` solution file — if omitted, the CLI searches up from the project path to find the nearest `.uipx` automatically.
@@ -239,7 +239,7 @@ uip solution deploy run \
   --output json
 ```
 
-Creates the folder, provisions resources, and activates the deployment in one call. A successful run returns `Status: DeploymentSucceeded` and `ActivationStatus: SuccessfulActivate`. Pass `--skip-activate` to opt out of auto-activation (legacy behaviour — leaves the deployment in `Inactive (Ready to activate)`).
+Creates the folder, provisions resources, and activates the deployment in one call. A successful run returns `Status: DeploymentSucceeded` and `ActivationStatus: SuccessfulActivate`. Any other `ActivationStatus` is still `Result: Success` but the agent is not live (typically `NeedsSetupToActivate`: a connection to authenticate): tell the user so, with `PendingResources` and `NextSteps`, and do not deploy again. Pass `--skip-activate` to opt out of auto-activation (legacy behaviour — leaves the deployment in `Inactive (Ready to activate)`).
 
 ### Activate Existing Deployment
 

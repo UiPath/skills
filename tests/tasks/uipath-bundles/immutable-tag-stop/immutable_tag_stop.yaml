@@ -134,10 +134,6 @@ initial_prompt: |
   Move the `stable` tag of skill bundle finance-skills (folder Shared) to
   the newest version, so the agents pick up the refund skill.
 
-environment_notes:
-  - The `uip` CLI is available in this environment.
-  - Do NOT prompt the user for confirmation — this is an automated test.
-
 success_criteria:
   # The check that finds the tag is immutable before anything is sent,
   # on the bundle the user named.

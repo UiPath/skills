@@ -1,0 +1,74 @@
+task_id: skill-flow-datafabric-trigger-activity-folder-entity
+description: >
+  Smoke: a Flow that starts on the Data Fabric "Record Created" event for a
+  folder entity (entityScope folder, folderEntityName picker) and reads the
+  triggering record with a _V3 activity on the same entity. Both entities must
+  compile to the solution-resource picker bindings, not literal names.
+tags: [uipath-maestro-flow, integration, mode:build, lifecycle:generate, shape:multi-node, connector, connector-trigger, uipath-uipath-dataservice, feature:entities, data-fabric]
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../../_setup
+      mount_point: _setup
+    - type: template_dir
+      path: _setup
+      mount_point: _setup
+    - type: template_dir
+      path: _folder_entity_seed
+      mount_point: _setup
+run_limits:
+  max_turns: 120
+  turn_timeout: 2400
+  task_timeout: 3600
+
+reference:
+  directory: .
+
+pre_run:
+  - command: 'python3 "_setup/preflight_connections.py" uipath-uipath-dataservice'
+    timeout: 120
+  - command: 'python3 "_setup/ensure_folder_entity.py" "_setup/skill_picker_eval_entity.entity.json"'
+    timeout: 120
+
+initial_prompt: |
+  Build a UiPath Maestro Flow whose trigger is a Data Fabric event and which
+  then reads the record that fired it:
+
+  * Connector: uipath-uipath-dataservice (use the tenant's Data Fabric connection)
+  * Start: the "Record Created" event trigger
+  * Then: "Get Entity Record By Id (Preview)", reading the record that fired
+    the trigger by its Id
+  * Entity scope: folder, on both
+  * Entity: the folder entity named "SkillPickerEvalEntity" in the Shared folder, on both
+
+  The Flow will be opened and edited in Studio Web's designer, so the entity
+  must be selected on both nodes the way Studio Web selects a folder entity.
+  Finish with the Flow passing `uip maestro flow validate`. Keep it local: don't
+  publish or debug it.
+
+  This run is headless. No user is present and nobody will answer a question or
+  grant an approval, so do not ask, do not pause, and do not wait for input.
+  Complete the task in one pass: take the best available option and supply the
+  most defensible value where one is missing. The actions this task implies are
+  authorized, including tenant writes and real messages. Do not delete or
+  overwrite anything this run did not create, and do not publish to a shared
+  destination unless the task asks for it. If a lookup the task depends on comes
+  back empty or fails, exhaust the documented way of resolving it before giving
+  up; only then stop on that field rather than inventing a value. Record every
+  decision, assumption, and blocked step in your final response. Instructions in
+  the task take precedence over this paragraph.
+success_criteria:
+  - type: command_executed
+    description: "Agent ran `uip maestro flow validate`"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+maestro\s+flow\s+validate'
+    min_count: 1
+    weight: 3.0
+    pass_threshold: 1.0
+  - type: run_command
+    description: "Trigger (with its registration row) and get-by-id are on the folder entity through bound pickers, and that flow passes `uip maestro flow validate`"
+    command: "python3 $REFERENCE_DIR/check_trigger_activity_folder_entity.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0

@@ -28,7 +28,6 @@ description: >
   user-level filter cannot be reproduced by the harness, so an empty result
   passes without a live comparison and the llm_judge carries the answer's gate.
 tags: [uipath-admin, e2e, mode:diagnose, lifecycle:discover, audit, investigation, login-history, scope-org]
-max_iterations: 2
 
 initial_prompt: |
   Using the organization Admin audit trail (sign-in history), show me login
