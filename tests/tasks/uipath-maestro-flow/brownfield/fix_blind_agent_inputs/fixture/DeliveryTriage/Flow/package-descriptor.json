@@ -1,0 +1,11 @@
+{
+  "$schema": "https://cloud.uipath.com/draft/2024-12/package-descriptor",
+  "files": {
+    "operate.json": "content/operate.json",
+    "entry-points.json": "content/entry-points.json",
+    "bindings.json": "content/bindings_v2.json",
+    "new.bpmn": "content/new.bpmn",
+    "new.flow": "flow_files/new.flow",
+    "ba3f642a-5b09-48ea-8048-5ea220077a22/agent.json": "content/ba3f642a-5b09-48ea-8048-5ea220077a22/agent.json"
+  }
+}

@@ -1,0 +1,307 @@
+{
+  "nodeType": "uipath.connector.uipath-microsoft-outlook365.send-email",
+  "version": "1.0.0",
+  "category": "connector.72473",
+  "tags": [
+    "connector",
+    "activity",
+    "API.File.Upload.Optional"
+  ],
+  "sortOrder": 520,
+  "supportsErrorHandling": true,
+  "description": "Send an email message based on the input parameters",
+  "display": {
+    "label": "Send Email",
+    "description": "Send an email message based on the input parameters",
+    "icon": "https://staging.uipath.com/5b3a4090-9e0c-4906-a5ed-6c3071610d27/studio_/typecache/icons/160499b52f7cea190b530fe6f40da7ee03455a8d3fb72dd7f4f68d61e7865a3a.svg",
+    "sourceDisplayName": "Microsoft Outlook 365"
+  },
+  "handleConfiguration": [
+    {
+      "position": "left",
+      "handles": [
+        {
+          "id": "input",
+          "type": "target",
+          "handleType": "input",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "position": "right",
+      "handles": [
+        {
+          "id": "output",
+          "type": "source",
+          "handleType": "output",
+          "label": ""
+        },
+        {
+          "id": "error",
+          "label": "Error",
+          "type": "source",
+          "handleType": "output",
+          "visible": "{inputs.errorHandlingEnabled}",
+          "constraints": {
+            "maxConnections": 1
+          }
+        }
+      ]
+    },
+    {
+      "position": "top",
+      "customPositionAndOffsets": {
+        "right": 36,
+        "width": 22
+      },
+      "handles": [
+        {
+          "id": "timeout",
+          "label": "Timeout",
+          "type": "source",
+          "handleType": "output",
+          "visible": "{inputs.timeLimitEnabled}",
+          "labelVisibility": "hover"
+        }
+      ],
+      "visible": true
+    }
+  ],
+  "model": {
+    "type": "bpmn:SendTask",
+    "serviceType": "Intsvc.ActivityExecution",
+    "bindings": {
+      "resource": "connection",
+      "resourceKey": "",
+      "values": [
+        {
+          "name": "uipath-microsoft-outlook365 connection",
+          "propertyAttribute": "ConnectionId"
+        },
+        {
+          "name": "FolderKey",
+          "propertyAttribute": "FolderKey"
+        }
+      ]
+    },
+    "context": [
+      {
+        "name": "connectorKey",
+        "type": "string",
+        "value": "uipath-microsoft-outlook365"
+      },
+      {
+        "name": "operation",
+        "type": "string"
+      },
+      {
+        "name": "objectName",
+        "value": "send-mail-v2",
+        "type": "string"
+      },
+      {
+        "name": "method",
+        "type": "string",
+        "value": "POST"
+      },
+      {
+        "name": "connection",
+        "type": "string",
+        "value": "<bindings.uipath-microsoft-outlook365 connection>"
+      },
+      {
+        "name": "folderKey",
+        "type": "string",
+        "value": "<bindings.FolderKey>"
+      },
+      {
+        "name": "activityConfigurationVersion",
+        "type": "string",
+        "value": "v1"
+      },
+      {
+        "name": "metadata",
+        "body": {
+          "telemetryData": {
+            "connectorKey": "uipath-microsoft-outlook365",
+            "connectorName": "Send Email"
+          },
+          "inputMetadata": {},
+          "errorState": {
+            "hasError": true
+          }
+        },
+        "type": "json"
+      }
+    ]
+  },
+  "form": {
+    "id": "connector-properties",
+    "title": "Connector configuration",
+    "sections": [
+      {
+        "id": "connector",
+        "title": "Connector",
+        "collapsible": true,
+        "defaultExpanded": true,
+        "fields": [
+          {
+            "label": "",
+            "name": "inputs.detail",
+            "type": "custom",
+            "component": "dap-config",
+            "componentProps": {
+              "connectorDetail": {
+                "isAppActivity": false,
+                "packageId": "72473",
+                "svgIconUrl": "icons/160499b52f7cea190b530fe6f40da7ee03455a8d3fb72dd7f4f68d61e7865a3a.svg",
+                "displayName": "Send Email",
+                "assemblyQualifiedName": "UiPath.IntegrationService.Activities.Runtime.Activities.ConnectorActivity, UiPath.IntegrationService.Activities.Runtime, Version=1.37.0.0, Culture=neutral, PublicKeyToken=null",
+                "description": "Send an email message based on the input parameters",
+                "category": "",
+                "activityColor": "#E56D5C",
+                "configuration": "{\"connectorKey\":\"uipath-microsoft-outlook365\",\"objectName\":\"send-mail-v2\",\"httpMethod\":\"POST\",\"activityType\":\"Curated\",\"version\":\"1.0.0\",\"supportsStreaming\":false,\"subType\":\"standard\"}",
+                "uiPathActivityTypeId": "c7ce0a96-2091-3d94-b16f-706ebb1eb351",
+                "isExperimental": false,
+                "helpUrlTemplate": "https://docs.uipath.com/{0}/activities/other/latest/integration-service/uipath-microsoft-outlook365-Send-Email",
+                "isEnabled": true,
+                "targetPlatform": "CrossPlatform",
+                "isAdvanced": false,
+                "isRestricted": false,
+                "hasWpfOnlyDesigner": false,
+                "tags": [
+                  "API.File.Upload.Optional"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "inputDefinition": {
+    "fields": [
+      {
+        "name": "message.importance",
+        "type": "string",
+        "displayName": "Importance",
+        "description": "The importance of the email",
+        "enum": [
+          "high",
+          "normal",
+          "low"
+        ],
+        "required": false
+      },
+      {
+        "name": "message.ccRecipients",
+        "type": "string",
+        "displayName": "CC",
+        "description": "The secondary recipients of the email, separated by comma (,)",
+        "required": false
+      },
+      {
+        "name": "message.body.contentType",
+        "type": "string",
+        "displayName": "Message body content type",
+        "description": "Specifies the format of the email body, such as plain text or HTML.",
+        "required": false
+      },
+      {
+        "name": "message.bccRecipients",
+        "type": "string",
+        "displayName": "BCC",
+        "description": "The hidden recipients of the email, separated by comma (,)",
+        "required": false
+      },
+      {
+        "name": "message.body.content",
+        "type": "string",
+        "displayName": "Body",
+        "description": "The body of the email",
+        "required": false
+      },
+      {
+        "name": "saveToSentItems",
+        "type": "boolean",
+        "displayName": "Save to sent items",
+        "description": "Indicates if the email should be saved in the sent items folder.",
+        "required": false
+      },
+      {
+        "name": "message.toRecipients",
+        "type": "string",
+        "displayName": "To",
+        "description": "The main recipients of the email, separated by comma(,)",
+        "required": true
+      },
+      {
+        "name": "message.subject",
+        "type": "string",
+        "displayName": "Subject",
+        "description": "The subject of the email",
+        "required": false
+      },
+      {
+        "name": "message.replyTo",
+        "type": "string",
+        "displayName": "Reply to",
+        "description": "The email addresses to use when replying, separated by comma (,)",
+        "required": false
+      }
+    ]
+  },
+  "inputDefaults": {},
+  "outputDefinition": {
+    "output": {
+      "type": "object",
+      "description": "The return value of the connector.",
+      "source": "=result.response",
+      "var": "output"
+    },
+    "error": {
+      "type": "object",
+      "description": "Error information if the node fails",
+      "source": "=Error",
+      "var": "error",
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "required": [
+          "code",
+          "message",
+          "detail",
+          "category",
+          "status"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Error code as a string"
+          },
+          "message": {
+            "type": "string",
+            "description": "High-level error message"
+          },
+          "detail": {
+            "type": "string",
+            "description": "Detailed error description"
+          },
+          "category": {
+            "type": "string",
+            "description": "Error category"
+          },
+          "status": {
+            "type": "integer",
+            "description": "HTTP status code"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "debug": {
+    "runtime": "bpmnEngine"
+  }
+}
