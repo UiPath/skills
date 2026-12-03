@@ -7,8 +7,8 @@ description: >
   the only one, the literal-expression decision intact, the note still tied to
   an element, the placed shapes where the user left them, the published entry
   points kept, and the new decision calling the model that was already there
-  rather than declaring a second. The freight figure is a call, so the engine
-  grades it, not this.
+  rather than declaring a second. The freight is graded for every tier from
+  the row that fires, through the fixture's pinned `discounted` body.
 tags: [uipath-rules, integration, "mode:build", "lifecycle:generate"]
 
 sandbox:

@@ -715,6 +715,35 @@ def sub_outside(pattern: str, replacement, text: str) -> str:
     return "".join(out) + text[last:]
 
 
+def split_if(text: str) -> tuple[str, str, str] | None:
+    """`if c then a else b` as (c, a, b), pairing each `else` with its own `if`.
+
+    A regex splits at the first `else`, which belongs to an `if` nested in the `then` branch
+    whenever there is one, so both halves stop parsing. Parentheses and nested `if`s are counted.
+    """
+    scan = outside_strings(text, "_")
+    start = re.match(r"\s*if\b", scan)
+    if not start:
+        return None
+    parens, nested, then = 0, 0, None
+    for token in re.finditer(r"[()]|\b(?:if|then|else)\b", scan[start.end():]):
+        at, word = token.start() + start.end(), token.group()
+        if word in "()":
+            parens += 1 if word == "(" else -1
+        elif parens:
+            continue
+        elif word == "if":
+            nested += 1
+        elif word == "then" and not nested and then is None:
+            then = (at, at + 4)
+        elif word == "else":
+            if nested:
+                nested -= 1
+            elif then:
+                return text[start.end():then[0]], text[then[1]:at], text[at + 4:]
+    return None
+
+
 def feel_value(root: ET.Element, text: str, context: dict) -> object:
     """The value of a FEEL expression that calls the rule's knowledge models, or UNEVALUABLE.
 
@@ -727,13 +756,12 @@ def feel_value(root: ET.Element, text: str, context: dict) -> object:
     """
     # ponytail: a FEEL subset run through Python's ast, not a FEEL parser.
     text = unwrapped(text)
-    branch = re.fullmatch(r"if\s+(.+?)\s+then\s+(.+?)\s+else\s+(.+)", outside_strings(text, "_"), re.S)
+    branch = split_if(text)
     if branch:
-        test = feel_value(root, text[branch.start(1):branch.end(1)], context)
+        test = feel_value(root, branch[0], context)
         if test is UNEVALUABLE:
             return UNEVALUABLE
-        chosen = branch.span(2) if test is True else branch.span(3)
-        return feel_value(root, text[chosen[0]:chosen[1]], context)
+        return feel_value(root, branch[1] if test is True else branch[2], context)
     functions: dict[str, tuple[str, object]] = {name: ("round", mode) for name, mode in ROUNDING.items()}
     functions.update({m.get("name") or "": ("model", m) for m in knowledge_models(root)})
     calls, source = {}, text
@@ -751,6 +779,14 @@ def feel_value(root: ET.Element, text: str, context: dict) -> object:
         return Decimal(str(value)) if isinstance(value, (int, float)) and not isinstance(value, bool) else value
 
     def run(node: ast.AST) -> object:
+        value = step(node)
+        # A model call that cannot be evaluated must not be read as a value: truthy in `and`,
+        # False under `not`, or an AttributeError inside `decimal(...)`.
+        if value is UNEVALUABLE:
+            raise _OutsideSubset
+        return value
+
+    def step(node: ast.AST) -> object:
         if isinstance(node, ast.Expression):
             return run(node.body)
         if isinstance(node, ast.Constant):
@@ -801,7 +837,7 @@ def feel_value(root: ET.Element, text: str, context: dict) -> object:
 
     try:
         value = run(ast.parse(source.strip(), mode="eval"))
-    except (SyntaxError, _OutsideSubset, KeyError, TypeError):
+    except (SyntaxError, _OutsideSubset, KeyError, TypeError, ValueError, AttributeError):
         return UNEVALUABLE
     return float(value) if isinstance(value, Decimal) else value
 

@@ -38,7 +38,7 @@ CLAIMS = [({"claimAmount": amount, "customerYears": years},
 
 
 def member(price: str) -> float:
-    """The price less 10%, to 2 places. Each test price avoids a half cent, so any rounding mode agrees."""
+    """The price less 10%, to the nearest cent. No test price lands on a half cent, so every round-half mode agrees."""
     return float((Decimal(price) * Decimal("0.9")).quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN))
 
 

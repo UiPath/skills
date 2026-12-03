@@ -935,10 +935,26 @@ class TestModelAnswers:
                                        {"tierDiscount": (["tier", "total"], swapped)}), self.TIER_CASES)
 
     def test_arguments_bind_by_position(self):
-        # The call passes the total first, so the model's `tier` parameter receives a number.
+        # Two numbers, so a swapped call evaluates cleanly and only the value shows the swap.
+        model = {"net": (["price", "fee"], "price - fee")}
+        gc.check_answers(self.rule("net", "net(itemPrice, deliveryFee)", model),
+                         [({"itemPrice": 10, "deliveryFee": 3}, {"net": 7})])
         with pytest.raises(SystemExit):
-            gc.check_answers(self.rule("discount", "tierDiscount(orderTotal, customerTier)",
-                                       {"tierDiscount": (["tier", "total"], self.TIERS)}), self.TIER_CASES)
+            gc.check_answers(self.rule("net", "net(deliveryFee, itemPrice)", model),
+                             [({"itemPrice": 10, "deliveryFee": 3}, {"net": 7})])
+
+    @pytest.mark.parametrize("then", ['if t = "Gold" then 15 else 7.5', '(if t = "Gold" then 15 else 7.5)'])
+    def test_an_if_nested_in_the_then_branch_is_evaluated(self, then):
+        rule = self.rule("discount", "tierDiscount(customerTier, orderTotal)",
+                         {"tierDiscount": (["t", "total"],
+                                           f'if total &gt;= 1000 then {then} else (if t = "Gold" then 10 else 5)')})
+        gc.check_answers(rule, self.TIER_CASES)
+
+    def test_an_unevaluable_call_inside_rounding_says_so(self, capsys):
+        with pytest.raises(SystemExit):
+            gc.check_answers(self.rule("memberItemPrice", "decimal(memberPrice(itemPrice), 2)",
+                                       {"memberPrice": (["price"], "sum([price]) * 0.9")}), self.PRICE_CASES)
+        assert "outside the FEEL this check evaluates" in capsys.readouterr().out
 
     def test_a_rounded_formula_model_passes(self):
         gc.check_answers(self.rule("memberItemPrice", "memberPrice(itemPrice)",
