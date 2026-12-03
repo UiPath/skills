@@ -1,0 +1,70 @@
+task_id: skill-rules-eval-edit-recreates
+description: >
+  Agent edits the credit-risk table of a Business Rules project whose `Rule
+  tests` set the Evaluate tab wrote, offline: a credit score of 800 or more
+  becomes "Very Low". The request does not mention tests, so the skill's edit
+  guidance applies: recreate the data point the edit changes (Top tier, 820)
+  through `uip rules eval`, leave the others alone, and add or run no set.
+  Grades the new and unchanged bands, `uip rules validate` run by the grader,
+  every data point against the edited rule, the changed one recreated and the
+  rest untouched, and no debug or run.
+# Studio Web pins @uipath/cli-browser 1.208.0-dev.10175 (UiPath/Autopilot autopilot-plugin-studioweb),
+# built before `uip rules eval` (UiPath/cli#6313); drop these tags when that pin moves past #6330.
+tags: [uipath-rules, smoke, "mode:build", "lifecycle:generate", "feature:eval", studio-web-unsupported, "studio-web-unsupported:no-eval-in-host"]
+
+sandbox:
+  python: {}
+  template_sources:
+    - type: template_dir
+      path: ../../edit/templates/initial_table
+    - type: template_dir
+      path: seed
+      mount_point: _seed
+
+# The set the Evaluate tab wrote for the current policy, copied into the shared project.
+pre_run:
+  - command: 'cp -R _seed/evals RiskRulesSolution/RiskRules/ && rm -rf _seed'
+    timeout: 30
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  `RiskRulesSolution/` holds our UiPath Business Rules project RiskRules for
+  credit risk. Update the policy: a credit score of 800 or more is now
+  "Very Low" risk. Everything else stays as it is.
+
+  There is no tenant here, so keep everything local. Do not ask for
+  confirmation.
+
+success_criteria:
+  - type: run_command
+    description: "800 or more is Very Low and every other band is unchanged"
+    command: "python3 $REFERENCE_DIR/evaluate/edit_recreates/check_edit_recreates.py rule"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "uip rules validate passes on the project"
+    command: "python3 $REFERENCE_DIR/_shared/rules_check.py validate"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Every data point expects what the edited rule returns; Top tier recreated, the rest untouched, no set added"
+    command: "python3 $REFERENCE_DIR/evaluate/edit_recreates/check_edit_recreates.py points"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not sign in, upload, debug or start an evaluation run"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+(login\b(?![ \t]+[a-z])|solution\s+upload\b|rules\s+(debug\b|eval\s+runs?\s+start\b))(?![^\n;&|]*\s(--help|-h)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
