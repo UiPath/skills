@@ -209,7 +209,7 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 <!--skill-flavor:business-rule-update-merge:start-->
   Write it as `updates: { tier: '=js:vars.<id>_businessRuleResponse.eligibility.tier' }`. `compile` that source to a scratch `.bpmn` outside the project and `validate` the scratch file.
   `Valid`: keep `updates` and compile a new process to `<Project>/<Name>.bpmn`.
-  `BPMN.Variables cannot be attached to bpmn:businessRuleTask`: `decompile` the scratch file with `--style nested`, move the `tier` row from `updateRows` into `outputRows`, delete `updateRows`, and leave `updates` off. Compiling `updateRows` writes the same mapping. Compile that corrected source to `<Project>/<Name>.bpmn`.
+  `BPMN.Variables cannot be attached to bpmn:businessRuleTask`: `decompile` the scratch file with `--style nested`, move the `tier` row from `updateRows` into `outputRows`, delete `updateRows`, and leave `updates` off. Compiling `updateRows` writes the same mapping. A new process compiles that corrected source to `<Project>/<Name>.bpmn`.
   An existing process is a brownfield edit (`bpmn.brownfield.merge`): `decompile --style nested`, apply that same `updates` or corrected `outputRows` on the stamp, and `merge`. Do not `compile` into that file, and do not replace the stamp with the scratch decompile (`MERGE_ORIGINAL_CHANGED`). Copy any `.binding()` the activity reads that the stamp does not declare (`EXPR_UNDECLARED_REF`).
 <!--skill-flavor:business-rule-update-merge:end-->
 
