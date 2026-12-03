@@ -58,7 +58,7 @@
           },
           {
             "Response_1": {
-              "response": "${{ usersUrl: $assets.baseUrl + '/users', retries: $assets.config.retries }}",
+              "response": "${{ usersUrl: $assets.baseUrl + '/users', retries: $assets.config?.retries }}",
               "markJobAsFailed": false,
               "then": "end",
               "export": {

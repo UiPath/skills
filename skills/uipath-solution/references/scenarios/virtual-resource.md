@@ -34,7 +34,7 @@ resources/solution_folder/asset/stringAsset/ApiBaseUrl.json
 
 A Text or JSON stub has `value: ""`; an Integer stub starts at `0` and a Bool stub at `false`.
 
-A JSON asset is created atomically, before any refresh: `uip solution resources add --source local --kind Asset --name ApiConfig --type Json --output json`. Its stub is `resources/solution_folder/asset/jsonAsset/ApiConfig.json` (`type: jsonAsset`, `spec.type: "Json"`, empty value); set its value with [`resources edit`](../develop-solution.md#step-11-edit-a-resource). If `refresh` reconciles a binding for it first, the asset is created as Text instead.
+Create a JSON asset with `add --type Json` ([develop-solution.md Step 9](../develop-solution.md#step-9-add-a-resource-atomically)) before any `refresh`. Its stub is `resources/solution_folder/asset/jsonAsset/ApiConfig.json` (`type: jsonAsset`, `spec.type: "Json"`, empty value); set its value with [`resources edit`](../develop-solution.md#step-11-edit-a-resource). If `refresh` reconciles a binding for it first, the asset is created as Text instead.
 
 ## Idempotency on re-refresh
 
