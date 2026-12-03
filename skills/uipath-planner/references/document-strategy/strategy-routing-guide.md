@@ -14,7 +14,7 @@ uip maestro flow registry search "<keyword>" --output json
 uip maestro flow registry get <node-type> --output json
 ```
 
-Tenant-specific nodes (IxP models, connectors) appear only after `uip login`. Registry reads are cached
+Tenant-specific nodes (IxP models, connectors) appear only for a signed-in tenant. Registry reads are cached
 for 30 minutes, so an empty search is not proof of absence until you have run
 `uip maestro flow registry pull --force` once and searched again.
 
