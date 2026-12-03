@@ -163,7 +163,7 @@ vendor that fails with a 200 (Slack's `{ "ok": false, "error": "…" }`) hands t
 | a failure it answers on purpose | `ok: false` with the failure's status; assigning `res.ok = false` on a result is honoured |
 
 This is the answer's `ok`, not the vendor body's: Jira has no body `ok`, and its answers
-still carry one. `ok` never reaches the caller's envelope.
+still carry one. `ok` never reaches the caller's envelope; it is the runtime's signal of whether the run succeeded, which the HTTP status alone can't give when a vendor fails inside a 200, so keep it true to the vendor's outcome.
 
 #### A vendor that fails with a 2xx
 
@@ -238,7 +238,7 @@ reading it; never the vendor's raw JSON body.
   another: a user lookup must not talk about a channel.
 - **Form: `<problem> (<vendor code>). <fix>.`, then ` Details: …` when the vendor sends its own
   text** (Slack `response_metadata.messages`, joined with a space, verbatim). For example
-  `Slack could not find a user with the email address 'x@y' (users_not_found). Check the email address.`
+  `Slack could not find that user (users_not_found). Check the email address and that it belongs to a member of this workspace.`
 - **For a bare-code vendor, map the documented error codes for the methods this script calls.** Global codes
   read the same in every script: a token that is invalid, revoked or expired means
   re-authenticate the connection; a missing scope names the scope the vendor's body gives
@@ -257,8 +257,9 @@ reading it; never the vendor's raw JSON body.
 
 ```js
 const slackRows = [   // [codes, problem, fix]
-  [['users_not_found'], 'Slack could not find a user with that email address', 'Check the email address'],
-  [['token_revoked', 'token_expired'], 'The Slack token for this connection is no longer valid', 'Re-authenticate the connection'],
+  [['users_not_found'], 'Slack could not find that user', 'Check the email address and that it belongs to a member of this workspace'],
+  [['token_revoked'], 'The Slack token for this connection was revoked', 'Re-authenticate the connection to get a new token'],
+  [['token_expired'], 'The Slack token for this connection has expired', 'Re-authenticate the connection to get a new token'],
   [['ratelimited'], 'Slack is rate limiting this connection', 'Wait {retry} and try again'],
 ];
 
@@ -268,7 +269,7 @@ const slackFailure = (res) => {
   const row = slackRows.find(([codes]) => codes.includes(code));
   const fill = (s) => s.replace('{retry}', retry ? `${retry} seconds` : 'a moment');
   let message = !code
-    ? `Slack did not answer as expected when asked to look up the user (HTTP ${res.status}).`
+    ? `Slack did not answer as expected when asked to look up a user (HTTP ${res.status}).`
     : row ? `${fill(row[1])} (${code}). ${fill(row[2])}.` : `Slack returned an error (${code}).`;
   const detail = Array.isArray(res.body?.response_metadata?.messages) ? ` Details: ${res.body.response_metadata.messages.join(' ')}` : '';
   message += detail;
@@ -286,7 +287,7 @@ const slackFailure = (res) => {
 const slackCheck = (res) => (res.body?.ok === true ? undefined : slackFailure(res));
 ```
 
-The status and headers are the ones the shipped Slack connector returns. The full version,
+The messages, status and headers are the ones the shipped Slack connector returns for these codes. The full version,
 with the `missing_scope` branch, is in `example-action.js.txt` and `example-list-action.js.txt`.
 
 ### An invalid input or a missing token is returned
@@ -304,14 +305,17 @@ return { ok: false, status: 400, headers: { 'content-type': 'application/json' }
 - **A missing token.** Read the key before you use it. A key the connection does not have reads
   `undefined` and an empty one reads `""`, so test it and answer
   `This connection has no <kind> token, so it cannot <action>. Create the connection again with
-  <Kind> scopes, or <alternative>.` Never send `Bearer undefined`, and never throw.
+  <Kind> scopes, or send as <other kind>.` Never send `Bearer undefined`, and never throw.
   `if (!cfg.get(k))` is the whole check; never read or inspect the secret.
 
   ```js
+  const doing = 'send a message to a channel';
   const token = intsvc.connectionConfig.get(sendAs === 'bot' ? 'oauth.bot.token' : 'oauth.user.token');
   if (!token) {
     return { ok: false, status: 400, headers: { 'content-type': 'application/json' },
-             body: { message: `This connection has no ${sendAs} token, so it cannot send as the ${sendAs}. Create the connection again with ${sendAs === 'bot' ? 'Bot' : 'User'} scopes, or send as the ${sendAs === 'bot' ? 'user' : 'bot'}.` } };
+             body: { message: sendAs === 'bot'
+               ? `This connection has no bot token, so it cannot ${doing}. Create the connection again with Bot scopes, or send as user.`
+               : `This connection has no user token, so it cannot ${doing}. Create the connection again with User scopes, or send as bot.` } };
   }
   ```
 - **Throw only for a real script bug**: a state the script's own code should never reach.
@@ -394,7 +398,7 @@ if (search.status >= 400) {
 
 ## What `validate` checks, and when
 
-The ANS rules are not in the current CLI yet; they arrive in the first CLI release that includes the rule engine with them. They run only with `--checks rules`, which preview builds offer (the default is `legacy`), and check only this: ANS-001, a built answer whose object or array body has no `content-type`, or whose literal headers set `content-encoding`; ANS-002, a `throw` or `Promise.reject` that no `try … catch` encloses; ANS-003 (warn): a vendor call that sends `context.request?.headers`, directly, spread or through a helper. Until then, and for what the rules do not cover, check by hand:
+The ANS rules are not in the current CLI yet; they arrive in the first CLI release that includes the rule engine with them. They run only with `--checks rules`, which preview builds offer (the default is `legacy`), and check only this: ANS-001 (warn), a built answer whose object or array body has no `content-type`, or whose literal headers set `content-encoding`; ANS-002 (warn), a `throw` or `Promise.reject` that no `try … catch` encloses; ANS-003 (warn): a vendor call that sends `context.request?.headers`, directly, spread or through a helper. Until then, and for what the rules do not cover, check by hand:
 - every answer carries a boolean `ok` that follows the vendor's real outcome, a failure inside a 2xx body included;
 - a failure has the right status: 400 for a failure inside a 2xx body or a bad input, the vendor's own (and `Retry-After`) for a non-2xx;
 - no throw for a vendor failure or an invalid input;
