@@ -261,7 +261,7 @@ Operation choice and the author → check → prepare → check → compile loop
   .sequenceFlow('nextPage', 'page')
   ```
   Change `100000` to a multiple of 1000 at or above the most records the design expects: the loop stops at that page boundary, so a service that ignores `start` and keeps returning the same full page cannot loop forever. Sort on a field that never changes, such as `Id`, or a page repeats or skips records; records added or deleted during the read can still shift pages. Keep the `where` the design gives on `page`. The gateway is the loop's join: without it `check` warns `FAKE_JOIN`.
-  When the design needs only a count or total, replace `rows` with that variable and set it in `collect`, e.g. `total: '=js:vars.total + vars.page_response.length'`.
+  When the design needs only a count or total, drop `rows`: declare `.var('total', 'integer', { default: 0 })` and set `total: '=js:vars.total + vars.page_response.length'` in `collect` instead.
   The loop is the design's one read. Name the loop, its cut-off, and any table that changes during the read on the final report's `Assumed:` line (Critical Rule 8).
 <!--skill-flavor:sdk-df-query-paging:start-->
   Needs `@uipath/maestro-builder-sdk` 6.120.0 or later; an older `check` refuses `start: '=js:vars.pageStart'` with `TS2322`, so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest` and check again.
