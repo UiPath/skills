@@ -29,7 +29,7 @@ Failures `uip rules` reports, with the fix for each. DMN or FEEL syntax errors f
 
 ## `uip rules validate`
 
-Errors exit 1 with `Validation failed for <DIR>`; warnings are reported and do not fail. Each finding is a row in `Data.Diagnostics` with `File`, `Code`, `Severity`, `Message`, and, where the CLI names a fix, `Instructions`. Apply each fix, then run `refresh` and `validate` again. `RULES_ENTRY_POINTS_STALE` means `entry-points.json` no longer matches the `.dmn`; run `uip rules refresh <PROJECT_DIR>`.
+Errors exit 1 with `Validation failed for <DIR>`; warnings are reported and do not fail, but fix them too ([SKILL.md step 4](../SKILL.md#4-format-refresh-and-validate)). Each finding is a row in `Data.Diagnostics` with `File`, `Code`, `Severity`, `Message`, and, where the CLI names a fix, `Instructions`. Apply each fix, then run `refresh` and `validate` again. `RULES_ENTRY_POINTS_STALE` means `entry-points.json` no longer matches the `.dmn`; run `uip rules refresh <PROJECT_DIR>`.
 
 ## `uip rules debug`
 
