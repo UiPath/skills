@@ -191,8 +191,8 @@ Infer the right option from the signals below and state your choice — do not p
 |---|---|
 | Guided decision experience (the request asks to capture a decision, or a reviewer corrects a proposal) | Read [Guided decision experience](references/decision-capture-guide.md) to add the decision fields and guided layout, then wire it as a New Coded Action App |
 | QuickForm | The `uipath-maestro-flow` skill authors it per the Flow surface stop; the [compiled QuickForm node](references/hitl-node-quickform.md) is read-only |
-| New Coded Action App | Read [How to scaffold a new Coded Action App](references/hitl-node-coded-action-app.md) for the app setup, then continue with Step 4 |
-| Existing Deployed App — the request must already name the app | Read [How to wire an existing deployed Action App](references/hitl-node-apptask.md) for the app lookup, then continue with Step 4 |
+| New Coded Action App | Read [How to scaffold a new Coded Action App](references/hitl-node-coded-action-app.md) for the app setup, then continue with Step 4b |
+| Existing Deployed App — the request must already name the app | Read [How to wire an existing deployed Action App](references/hitl-node-apptask.md) for the app lookup, then continue with Step 4b |
 
 **Fallback rules — never block on these, fall back and state what you did:**
 
@@ -246,7 +246,7 @@ Use the JS/JSON type that fits the field: `string`, `number`, `boolean`, `date`,
 
 If the user says something like "just add some fields" or "use whatever makes sense":
 
-1. Infer sensible defaults from the upstream data and downstream needs: on Flow, in the decompiled `.flow.ts`, never the compiled `.flow`; on Case, in `caseplan.case` upstream task `outputs[]` and `root.data.uipath.variables`.
+1. Infer sensible defaults from the upstream data and downstream needs: on Flow, in the request and in the `.flow.ts` once the flow skill has decompiled it, never the compiled `.flow`; on Case, in `caseplan.case` upstream task `outputs[]` and `root.data.uipath.variables`.
 2. Show the proposed schema explicitly before writing: "Here's what I'm proposing — let me know if you want to change anything."
 3. If there is nothing upstream to bind to (Flow with only a trigger; Case with this as the first task), use output-direction fields only and note: "There are no upstream values to pull data from, so the reviewer will fill in all fields from scratch."
 
