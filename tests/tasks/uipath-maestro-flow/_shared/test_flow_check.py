@@ -1381,7 +1381,6 @@ def _stub_guard_debug(monkeypatch, tmp_path, results):
 
 
 def test_guard_new_import(monkeypatch, tmp_path, capsys):
-    """Run debug meets the upload guard with a new import."""
     sol, calls = _stub_guard_debug(monkeypatch, tmp_path, [_cp(1, _UPLOAD_GUARD), _cp(0, _COMPLETED)])
     payload = run_debug(retries=1)
     assert calls["n"] == 2
@@ -1400,7 +1399,6 @@ def test_guard_new_import(monkeypatch, tmp_path, capsys):
 
 
 def test_guard_never_forces(monkeypatch, tmp_path):
-    """Run debug never forces the upload."""
     _, calls = _stub_guard_debug(
         monkeypatch, tmp_path, [_cp(1, _UPLOAD_GUARD), _cp(1, _TRANSIENT_504), _cp(0, _COMPLETED)]
     )
@@ -1411,7 +1409,7 @@ def test_guard_never_forces(monkeypatch, tmp_path):
 
 
 def test_guard_one_extra_attempt(monkeypatch, tmp_path):
-    """Run debug guard retry adds exactly one attempt."""
+    """Guard, 504, 504: the run stops after three calls, the guard retry and two transient attempts."""
     _, calls = _stub_guard_debug(
         monkeypatch,
         tmp_path,
@@ -1423,7 +1421,6 @@ def test_guard_one_extra_attempt(monkeypatch, tmp_path):
 
 
 def test_guard_rotates_once(monkeypatch, tmp_path):
-    """Run debug rotates only once for the upload guard."""
     sol, calls = _stub_guard_debug(
         monkeypatch, tmp_path, [_cp(1, _UPLOAD_GUARD), _cp(1, _UPLOAD_GUARD), _cp(0, _COMPLETED)]
     )
@@ -1497,6 +1494,40 @@ def test_cleanup_skips_guarded(monkeypatch, tmp_path):
     assert _run_cleanup(monkeypatch, tmp_path) == ["11111111-1111-4111-8111-111111111111"]
 
 
+def test_cleanup_guard_other_dir(monkeypatch, tmp_path):
+    """A backup manifest in another directory names the guarded id, in another letter case."""
+    original = "79cda3cb-5a10-4f37-e091-08df08c2afbe"
+    sol, _ = _stub_guard_debug(monkeypatch, tmp_path, [_cp(1, _UPLOAD_GUARD), _cp(0, _COMPLETED)])
+    run_debug(retries=1)
+    backup = tmp_path / "backup"
+    backup.mkdir()
+    (backup / "Sol.uipx").write_text('{"SolutionId": "%s"}' % original.upper(), encoding="utf-8")
+    (backup / flow_check.ROTATED_SOLUTION_IDS_SIDECAR).write_text(original + "\n", encoding="utf-8")
+
+    assert _run_cleanup(monkeypatch, tmp_path) == [_current_id(sol)]
+
+
+def test_cleanup_two_guard_lists(monkeypatch, tmp_path):
+    """Two directories each hold a guarded list, and a third manifest names both ids."""
+    first, second = "22222222-2222-4222-8222-222222222222", "33333333-3333-4333-8333-333333333333"
+    for name, guarded in (("a", first), ("b", second)):
+        directory = tmp_path / name
+        directory.mkdir()
+        (directory / flow_check.GUARDED_SOLUTION_IDS_SIDECAR).write_text(guarded + "\n", encoding="utf-8")
+    sol, _ = _uipx_project(tmp_path, solution_id="11111111-1111-4111-8111-111111111111")
+    (sol / flow_check.ROTATED_SOLUTION_IDS_SIDECAR).write_text(f"{first}\n{second}\n", encoding="utf-8")
+
+    assert _run_cleanup(monkeypatch, tmp_path) == ["11111111-1111-4111-8111-111111111111"]
+
+
+def test_cleanup_guard_unreadable(monkeypatch, tmp_path):
+    """A guarded list that cannot be read leaves the protected set unknown: nothing is deleted."""
+    sol, _ = _uipx_project(tmp_path, solution_id="11111111-1111-4111-8111-111111111111")
+    (sol / flow_check.GUARDED_SOLUTION_IDS_SIDECAR).write_bytes(b"\xff\xfe\n")
+
+    assert _run_cleanup(monkeypatch, tmp_path) == []
+
+
 def test_overwrite_still_cleaned(monkeypatch, tmp_path):
     """The Overwrite rotation still sends the id it moved away from to cleanup."""
     original = "79cda3cb-5a10-4f37-e091-08df08c2afbe"
@@ -1509,7 +1540,6 @@ def test_overwrite_still_cleaned(monkeypatch, tmp_path):
 
 
 def test_guard_without_uipx(monkeypatch, tmp_path):
-    """Run debug upload guard without a uipx fails plainly."""
     proj = tmp_path / "Proj"
     proj.mkdir()
     calls = _stub_debug(monkeypatch, [_cp(1, _UPLOAD_GUARD)])
@@ -1521,7 +1551,7 @@ def test_guard_without_uipx(monkeypatch, tmp_path):
 
 
 def test_guard_then_poll_timeout(monkeypatch, tmp_path):
-    """Run debug guard retry is not a poll timeout attempt."""
+    """Guard, poll timeout, success: the guard retry is not one of the poll-timeout attempts."""
     _, calls = _stub_guard_debug(
         monkeypatch, tmp_path, [_cp(1, _UPLOAD_GUARD), _cp(1, _POLL_TIMEOUT), _cp(0, _COMPLETED)]
     )
@@ -1530,7 +1560,7 @@ def test_guard_then_poll_timeout(monkeypatch, tmp_path):
 
 
 def test_guard_poll_cap(monkeypatch, tmp_path):
-    """Run debug caps poll timeouts after a guard retry."""
+    """Guard, poll timeout, poll timeout: the second poll timeout stops the run."""
     _, calls = _stub_guard_debug(
         monkeypatch,
         tmp_path,

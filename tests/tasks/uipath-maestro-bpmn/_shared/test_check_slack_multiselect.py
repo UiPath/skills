@@ -136,7 +136,6 @@ def _record(tmp_path, connection_id: str = CONNECTION_ID):
 
 
 def test_recorded_accepted(tmp_path, monkeypatch) -> None:
-    """Require recorded connection accepts the recorded connection."""
     (tmp_path / "P.bpmn").write_text(_process([]), encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     _record(tmp_path)
@@ -144,7 +143,6 @@ def test_recorded_accepted(tmp_path, monkeypatch) -> None:
 
 
 def test_recorded_case_ignored(tmp_path, monkeypatch) -> None:
-    """Require recorded connection ignores the case of the id."""
     (tmp_path / "P.bpmn").write_text(_process([]), encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     _record(tmp_path, CONNECTION_ID.upper())
@@ -152,7 +150,6 @@ def test_recorded_case_ignored(tmp_path, monkeypatch) -> None:
 
 
 def test_recorded_other_rejected(tmp_path, monkeypatch) -> None:
-    """Require recorded connection rejects another connection."""
     (tmp_path / "P.bpmn").write_text(_process([]), encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     _record(tmp_path, OTHER_CONNECTION_ID)
@@ -162,7 +159,6 @@ def test_recorded_other_rejected(tmp_path, monkeypatch) -> None:
 
 @pytest.mark.parametrize("content", [None, "not json", "[]", "{}", '{"sha256": ""}'])
 def test_record_unusable(tmp_path, monkeypatch, content) -> None:
-    """Require recorded connection fails without a usable record."""
     (tmp_path / "P.bpmn").write_text(_process([]), encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     if content is not None:
@@ -172,7 +168,6 @@ def test_record_unusable(tmp_path, monkeypatch, content) -> None:
 
 
 def test_recorded_no_tenant_call(tmp_path, monkeypatch) -> None:
-    """Require recorded connection makes no tenant call."""
     (tmp_path / "P.bpmn").write_text(_process([]), encoding="utf-8")
     monkeypatch.chdir(tmp_path)
     _record(tmp_path)
@@ -185,7 +180,6 @@ def test_recorded_no_tenant_call(tmp_path, monkeypatch) -> None:
 
 
 def test_record_hides_id(tmp_path) -> None:
-    """The record does not hold the connection id."""
     assert CONNECTION_ID not in _record(tmp_path).read_text(encoding="utf-8")
 
 

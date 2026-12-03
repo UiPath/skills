@@ -72,7 +72,6 @@ def _run(tmp_path: Path) -> tuple[int, Path]:
 
 
 def test_records_hash(tenant, tmp_path) -> None:
-    """It records the hash of the one enabled connection of the folder."""
     status, record = _run(tmp_path)
 
     assert status == 0
@@ -91,7 +90,6 @@ def test_same_fingerprint() -> None:
 
 @pytest.mark.parametrize("state", [1, "1", "Enabled", "enabled", " ENABLED "])
 def test_enabled_state_forms(tenant, tmp_path, state) -> None:
-    """Each form of the enabled state is accepted."""
     _listing(tenant, [_row(state=state)])
 
     assert _run(tmp_path)[0] == 0
@@ -99,7 +97,6 @@ def test_enabled_state_forms(tenant, tmp_path, state) -> None:
 
 @pytest.mark.parametrize("state", [0, 2, "2", "Disabled", "Failed", "", None, True])
 def test_other_state_rejected(tenant, tmp_path, capsys, state) -> None:
-    """Another state is not enabled."""
     _listing(tenant, [_row(state=state)])
 
     status, record = _run(tmp_path)
@@ -110,7 +107,6 @@ def test_other_state_rejected(tenant, tmp_path, capsys, state) -> None:
 
 
 def test_same_leaf_not_counted(tenant, tmp_path) -> None:
-    """A folder with the same leaf name is not counted."""
     _listing(tenant, [_row(), _row(OTHER_CONNECTION_ID, folder_key=OTHER_FOLDER_KEY)])
 
     status, record = _run(tmp_path)
@@ -120,7 +116,6 @@ def test_same_leaf_not_counted(tenant, tmp_path) -> None:
 
 
 def test_same_leaf_only_refused(tenant, tmp_path, capsys) -> None:
-    """A connection only in a folder with the same leaf name is refused."""
     _listing(tenant, [_row(OTHER_CONNECTION_ID, folder_key=OTHER_FOLDER_KEY)])
 
     status, record = _run(tmp_path)
@@ -145,7 +140,6 @@ def test_same_leaf_only_refused(tenant, tmp_path, capsys) -> None:
     ids=["two-in-folder", "none", "another-connector", "blank-id", "no-folder-key", "not-a-list"],
 )
 def test_needs_one_candidate(tenant, tmp_path, capsys, rows) -> None:
-    """It refuses without exactly one candidate."""
     _listing(tenant, rows)
 
     status, record = _run(tmp_path)
@@ -179,7 +173,7 @@ def test_needs_one_candidate(tenant, tmp_path, capsys, rows) -> None:
     ],
 )
 def test_tenant_not_ready(tenant, tmp_path, capsys, call, answer, message) -> None:
-    """A tenant that does not answer is an environment failure."""
+    """Each tenant answer that is not usable: exit 1, the TENANT NOT READY text and no record file."""
     tenant[call] = answer
 
     status, record = _run(tmp_path)
@@ -192,6 +186,5 @@ def test_tenant_not_ready(tenant, tmp_path, capsys, call, answer, message) -> No
 
 
 def test_wrong_argument_count(tmp_path, capsys) -> None:
-    """A wrong argument count prints the usage."""
     assert recorder.main([CONNECTOR, FOLDER]) == 2
     assert "Usage:" in capsys.readouterr().err

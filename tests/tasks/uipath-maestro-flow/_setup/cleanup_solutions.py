@@ -6,9 +6,10 @@ after evaluation completes; finds every ``.uipx`` file under it, reads
 ``SolutionId``, and best-effort deletes each via ``uip solution delete``.
 ``.uipx`` files without a ``SolutionId`` are skipped. Ids that the INTERIM
 Overwrite rotation in ``flow_check.py`` moved away from are read from the
-``.rotated-solution-ids`` sidecar beside each ``.uipx`` and deleted too. Ids in
-the ``.guarded-solution-ids`` sidecar are never deleted: the CLI's upload guard
-protected those solutions, so their Studio Web copy can hold a real edit.
+``.rotated-solution-ids`` sidecar beside each ``.uipx`` and deleted too. An id
+in any ``.guarded-solution-ids`` sidecar under the CWD is never deleted, also
+when a manifest in another directory names it: the CLI's upload guard protected
+that solution, so its Studio Web copy can hold a real edit.
 
 Cleanup policy is controlled by the ``FLOW_E2E_CLEANUP`` env var:
 
@@ -54,15 +55,28 @@ def _solution_ids(uipx_path: str) -> list[tuple[str, str]]:
                 rotated = line.strip()
                 if rotated and all(rotated != known for known, _ in ids):
                     ids.append((rotated, sidecar))
-    guarded_path = os.path.join(os.path.dirname(uipx_path), GUARDED_SOLUTION_IDS_SIDECAR)
+    return ids
+
+
+def _guarded_ids(root: str = ".") -> set[str] | None:
+    """The ids of every ``.guarded-solution-ids`` under ``root``, in lower case.
+
+    ``None`` when one of those files cannot be read: the protected set is then
+    unknown, and the caller deletes nothing."""
     guarded: set[str] = set()
-    if os.path.isfile(guarded_path):
-        with open(guarded_path, encoding="utf-8") as f:
-            guarded = {line.strip() for line in f if line.strip()}
-    for sid, _ in ids:
-        if sid in guarded:
-            logger.info("keeping %s: the upload guard protected its Studio Web copy", sid)
-    return [(sid, source) for sid, source in ids if sid not in guarded]
+    for directory, subdirs, files in os.walk(root):
+        if "node_modules" in subdirs:
+            subdirs.remove("node_modules")
+        if GUARDED_SOLUTION_IDS_SIDECAR not in files:
+            continue
+        path = os.path.join(directory, GUARDED_SOLUTION_IDS_SIDECAR)
+        try:
+            with open(path, encoding="utf-8") as f:
+                guarded.update(line.strip().casefold() for line in f if line.strip())
+        except (OSError, UnicodeDecodeError) as e:
+            logger.warning("could not read %s: %s", path, e)
+            return None
+    return guarded
 
 
 def _resolve_policy() -> str:
@@ -100,6 +114,16 @@ def main() -> int:
         if not ids:
             skipped.append(uipx_path)
         targets.extend(ids)
+
+    # One protected set for the whole run: a backup manifest in another
+    # directory can name an id that the upload guard protected.
+    guarded = _guarded_ids()
+    if guarded is None:
+        logger.warning("the list of guarded solutions is not readable; deleting nothing.")
+        return 0
+    for sid in sorted({sid for sid, _ in targets if sid.casefold() in guarded}):
+        logger.info("keeping %s: the upload guard protected its Studio Web copy", sid)
+    targets = [(sid, path) for sid, path in targets if sid.casefold() not in guarded]
 
     for sid, path in targets:
         if policy == "never":

@@ -237,7 +237,7 @@ def _is_overwrite_stuck(result: subprocess.CompletedProcess) -> bool:
 _UPLOAD_GUARD_CODE = "confirmation_required"
 _UPLOAD_GUARD_STAGE = "upload-solution"
 # Ids the upload guard protected, one per line, beside the `.uipx`. Cleanup
-# never deletes them: the copy can hold a real edit.
+# reads this list and never deletes its ids: the copy can hold a real edit.
 GUARDED_SOLUTION_IDS_SIDECAR = ".guarded-solution-ids"
 # Ids a rotation created, one per line. This run owns those solutions, so a
 # guard on one of them still sends it to cleanup.
@@ -277,7 +277,8 @@ def _rotate_solution_id(project_dir: str, *, guarded: bool = False) -> tuple[str
     ``cleanup_solutions.py`` can delete the solution it still names on the tenant.
 
     With ``guarded``, the previous id goes to :data:`GUARDED_SOLUTION_IDS_SIDECAR`
-    instead, which cleanup does not read, unless an earlier rotation created it."""
+    instead, unless an earlier rotation created it. ``cleanup_solutions.py`` reads
+    that sidecar and deletes none of its ids."""
     import uuid
 
     here = os.path.abspath(project_dir)
