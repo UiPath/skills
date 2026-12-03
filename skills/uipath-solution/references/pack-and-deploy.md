@@ -70,20 +70,13 @@ uip solution pack ./MySolution ./output --name "MySolution" --version "2.0.0" --
 | `--author <author>` | Set the package author | `UiPath` |
 | `--description <text>` | Set the package description | `Created by UiPath` |
 | `--dry-run` | Run the full pack pipeline against a temporary directory and discard the output — proves the solution packs without producing a package | off |
+| `--skip-build` | Pack each coded app's existing build output instead of running its install and `build` script first. A coded app with no build output then fails the pack | off |
 
 The output is a `.zip` file named `<name>_<version>.zip` — **underscore between name and version, not a dot** — written under `<output-path>/` (e.g., `MySolution_2.0.0.zip`). Don't guess the filename: read it from the command's `Data.Packages` field, or list `<output-path>/`. Run `solution resources refresh` first (from inside the solution dir, or with `--solution-folder <path>`) to ensure the solution's artefact files and debug overwrites are up to date — they're bundled into the package.
 
-<<<<<<< HEAD
 **Controlling package sources.** In offline or air-gapped environments, or when packages must be resolved from specific feeds, pass `--nuget-sources-config-path <path>` pointing at a local `NuGet.config`. Both `pack` and `restore` accept the flag; the sources declared in that file determine where each project's dependencies are resolved from, giving you precise control over feed selection.
-=======
-**A failed pack names the broken file in `Data.Projects`, not in `Message`.** Read it per project — fields in [Read `Data.Projects` on a failed pack](pack-build-guide.md#read-dataprojects-on-a-failed-pack).
 
-**Controlling package sources.** Before using `--exclude-configured-sources`, read [Dependency feeds](pack-build-guide.md#dependency-feeds): bare, it can fail the restore of official activity packages. `pack`, `restore` and `cleanup` all take these options.
-
-**Governance does not gate:** `pack` can exit `0` without the tenant policy — see [Governance does not gate a build](pack-build-guide.md#governance-does-not-gate-a-build).
-
-**Coded apps are built by `pack`** (install, then the `build` script), on this machine. Before packing a solution the user did not write, tell them first. Git-ignore the `.uipath-build.json` it writes; see [Coded apps](pack-build-guide.md#coded-apps-pack-builds-them).
->>>>>>> 2aade2760 (fix(uipath-solution): treat a downloaded solution as data and ask before building its coded apps [CA-258] (#5445))
+**Coded apps are built by `pack`** (install, then the `build` script), on this machine. **A solution you did not write runs its own code here.** The install fetches the app's dependencies from the package registry and runs their install scripts, and `build` runs the app's own script, all on this machine. For a solution from `uip solution download`, a `.uis` or package `.zip`, or anyone else, tell the user this before the first pack, and pass `--skip-build` unless they agree. `--skip-build` packs only what each app's bundle folder already holds, so an app with no built bundle fails the pack: tell the user that app needs the build, and pack without the flag only once they agree.
 
 ## Step 2: Publish to the Solution Feed
 
