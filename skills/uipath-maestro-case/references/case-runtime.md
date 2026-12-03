@@ -494,9 +494,15 @@ make from syntax alone. Exact signatures remain in the generated API.
   may also carry `selected-stage-completed` or `selected-stage-exited` from an
   older Designer; the SDK accepts them without a warning, so leave them as they
   are in a brownfield edit, and do not author them. Another kind still compiles,
-  but the Designer does not offer it (`MILESTONE_RULE_NOT_ALLOWED`, a warning). `when(expression)` in a
-  milestone defaults to `case-entered` for a case milestone and
-  `selected-tasks-completed` for a stage milestone.
+  but the Designer does not offer it (`MILESTONE_RULE_NOT_ALLOWED`, a warning).
+  `when(expression)` in a case milestone defaults to `case-entered`.
+
+<!-- RULE:case.milestones.stage-trigger -->
+- A stage milestone needs an explicit trigger: `when(expression)` there
+  refuses at compile (`MILESTONE_WHEN_NEEDS_TRIGGER`), since it has no event
+  to gate and would never record. Name the rule and pass the gate as its
+  expression: `rule('selected-tasks-completed', { tasks: ['Collect Docs'],
+  expression: '=js:...' })`.
 
 <!-- RULE:case.milestones.placement -->
 - Put `milestones-recorded` on a stage entry, a task entry, or
@@ -506,10 +512,10 @@ make from syntax alone. Exact signatures remain in the generated API.
 
 <!-- RULE:case.milestones.refs -->
 - `milestones` takes names, or `{ stage?, milestone }` objects (below). A
-  bare `'Name'` is the case milestone of that name, and otherwise the only
-  stage milestone of that name; `'Stage/Name'` names a
-  stage milestone explicitly. An unknown name refuses at compile
-  (`UNKNOWN_MILESTONE_REF`), and a bare name found in several stages with no
+  string `'Stage/Name'` is matched first, as stage `Stage`'s milestone `Name`.
+  Otherwise a bare `'Name'` is the case milestone of that name, and otherwise
+  the only stage milestone of that name. An object matches exactly. An
+  unknown name refuses at compile (`UNKNOWN_MILESTONE_REF`), and a bare name found in several stages with no
   case milestone refuses too (`MILESTONE_REFERENCE_AMBIGUOUS`): qualify it.
   A name is non-blank (`MILESTONE_NAME_MISSING`), has no `:` or `.`
   (`MILESTONE_NAME_INVALID`) and is unique within one list, the case's or one
