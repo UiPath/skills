@@ -281,7 +281,7 @@ Response_1          → reads any $context data, ends workflow
 
 ```json
 "url":      "${$assets.baseUrl + \"/users\"}"
-"response": "${{ retries: $assets.config.retries }}"
+"response": "${{ retries: $assets.config?.retries }}"
 ```
 
 - Works in expressions, If conditions and `run.script` code, where `$assets` is a global like `$context`: `return { url: $assets.baseUrl };`.

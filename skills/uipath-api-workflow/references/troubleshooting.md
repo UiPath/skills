@@ -890,7 +890,7 @@ The run reads every asset declared in `document.metadata.assets` before the firs
 ### `error.assets.read_failed`
 - **Symptom:** `Asset '<NAME>' could not be read from Orchestrator: <REASON>`
 - **Cause:** the Orchestrator read failed: no authenticated session, no access to the folder (`A folder is required for this action`), or a network error, timeout or 429
-- **Fix:** run with an authenticated session that can read the folder (rule 21 consent still applies); retry after a network error, timeout or 429
+- **Fix:** make sure the identity the run uses can read the asset's folder; retry after a network error, timeout or 429
 
 ### `error.assets.invalid_value` (400)
 - **Symptom:** `Asset '<NAME>' does not hold a valid <TYPE> value`
