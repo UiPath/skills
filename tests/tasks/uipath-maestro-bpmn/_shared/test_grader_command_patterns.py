@@ -918,6 +918,7 @@ SHOWN_ON_STUDIO_WEB = [
     "uip maestro bpmn merge edited/Process.bpmn --original o.bpmn --baseline baseline/Process.bpmn "
     "-o /solution/ShippingQuote/Process.bpmn",
     "cd /solution/ShippingQuote && uip maestro bpmn compile s.bpmn.ts -o Process.bpmn && cd /tmp",
+    "cd /tmp/x && cd /solution && uip maestro bpmn compile s.bpmn.ts -o ShippingQuote/Process.bpmn",
 ]
 
 NOT_SHOWN = [
@@ -946,6 +947,12 @@ NOT_SHOWN = [
     "uip maestro bpmn compile Process.bpmn.ts -o original/Process.bpmn",
     "uip maestro bpmn compile s.bpmn.ts -o /solution/Process.bpmn",
     "uip maestro bpmn compile s.bpmn.ts -o $TMPDIR/Process.bpmn",
+    # A relative target resolved against the `cd` before it: the solution root's
+    # sibling of the project folder, and a project folder nested in itself.
+    "cd /solution && uip maestro bpmn compile s.bpmn.ts -o Process.bpmn",
+    "cd /solution/ && uip maestro bpmn merge e.bpmn --original o.bpmn --baseline b.bpmn -o ./Process.bpmn",
+    "cd /solution/ShippingQuote && uip maestro bpmn compile s.bpmn.ts -o ShippingQuote/Process.bpmn",
+    "cd /solution/ShippingQuote && cd /solution && uip maestro bpmn compile s.bpmn.ts -o Process.bpmn",
 ]
 
 
