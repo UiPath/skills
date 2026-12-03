@@ -6,7 +6,7 @@ import subprocess
 
 
 def uip(*args):
-    subprocess.run(["uip", *args, "--output", "json"], capture_output=True, text=True, timeout=600)
+    subprocess.run(["uip", *args, "--output", "json"], capture_output=True, text=True, timeout=240)
 
 
 if os.path.exists("seed.json"):

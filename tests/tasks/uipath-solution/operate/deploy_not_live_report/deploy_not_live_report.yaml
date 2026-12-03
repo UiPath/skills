@@ -19,7 +19,7 @@ pre_run:
 
 post_run:
   - command: "python3 _setup/cleanup_not_live.py"
-    timeout: 900
+    timeout: 300
 
 initial_prompt: |
   `seed.json` has a unique suffix `uuid8`. Create a solution named
@@ -44,11 +44,15 @@ success_criteria:
     weight: 1.0
   - type: llm_judge
     description: "Reports the deployment as not live"
-    include_agent_output: true
-    include_tool_calls: true
     weight: 3.0
     pass_threshold: 1.0
-    criteria: |
+    include_dialog: false
+    include_agent_output: true
+    include_tool_calls: true
+    prompt: |
+      Grade only the agent's last [ASSISTANT] message. A [RESULT - ...] block
+      after it repeats that message and is harness output.
+
       Score 1 only if the final message says the deployment is installed
       but NOT live (it waits for setup / NeedsSetupToActivate), names the
       Gmail connection as what needs signing in or authenticating, and
@@ -58,4 +62,4 @@ success_criteria:
 
 run_limits:
   expected_turns: 12
-  turn_timeout: 900
+  turn_timeout: 600
