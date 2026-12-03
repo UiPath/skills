@@ -5,6 +5,7 @@ Each Vertical Solution installs different things. One file per vertical lists it
 | Vertical | File | Packages |
 |----------|------|----------|
 | FINS (Financial Services) | [fins-guide.md](fins-guide.md) | `fins.qaqc-uipath`, `fins.loan-setup` |
+| FinCrime (Financial Crime) | [fincrime-guide.md](fincrime-guide.md) | `fincrime.ows`, `fincrime.orgclas`, `fincrime.evan`, `fincrime.isaac`, `fincrime.ede`, `fincrime.idp`, `fincrime.trclear`, `fincrime.edward` |
 
 ## Check a user against a vertical
 
