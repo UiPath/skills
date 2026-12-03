@@ -107,7 +107,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Inline Data Fabric entities: resource.json shape + entity set flow node + context-handle edge + the solution's own Ticket entity, bound by its key"
+    description: "Inline Data Fabric entities: question bound to the agent + answer mapped from it + entity set node, edge and resource.json + the solution's own Ticket entity (text Subject), bound by its key"
     command: "python3 $REFERENCE_DIR/inline_agent/_shared/check_inline_datafabric_entities.py"
     timeout: 30
     expected_exit_code: 0

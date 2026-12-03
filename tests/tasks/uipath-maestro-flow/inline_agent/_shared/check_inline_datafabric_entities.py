@@ -1,25 +1,9 @@
 #!/usr/bin/env python3
 """Inline agent + Data Fabric entities check.
 
-Validates:
-  1. Flow has a `uipath.agent.autonomous` node whose `inputs.source`
-     matches the sub-folder UUID of the inline agent under the flow
-     project.
-  2. Flow has exactly one
-     `uipath.agent.resource.context.datafabricentityset` node whose
-     `inputs.source` matches the sub-folder name of the entity set
-     under `<inline-agent-uuid>/resources/`.
-  3. Edge wires agent.context -> entities.input.
-  4. That sub-folder's resource.json is the agent's entity set:
-       - $resourceType == "context"
-       - contextType == "datafabricentityset"
-       - entitySet is a list of 1 to 5 entities
-       - one entity is named "Ticket" and has a key to bind it by
-         (`referenceKey`, or `id` when there is none)
-  5. The solution authors that entity: one
-     `resources/solution_folder/entity/**/Ticket.json` under the
-     solution, with a `Subject` column, whose resource key is the key
-     the entity set binds `Ticket` by.
+The flow passes its `question` to the inline agent and returns the agent's
+`answer`, and the agent's entity set binds `Ticket` by the key of the entity
+the solution authors.
 """
 
 import json
@@ -32,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from _shared.inline_wiring import (  # noqa: E402
     main_flow_path,
     assert_edge,
+    assert_inline_agent_definition,
     find_autonomous_agent_node,
     find_inline_resource,
     find_resource_node,
@@ -46,11 +31,15 @@ UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]
 
 EXPECTED_ENTITY_NAME = "Ticket"
 EXPECTED_COLUMN = "Subject"
+# What `uip df entities create --local` stores for STRING, MULTILINE_TEXT and MULTILINE_MAX.
+TEXT_SQL_TYPES = {"NVARCHAR", "MULTILINE", "MULTILINE_MAX"}
 MAX_ENTITIES = 5
+FLOW_INPUT = "question"
+FLOW_OUTPUT = "answer"
 
 
-def solution_entity(solution_dir: Path) -> tuple[Path, str, list[str]]:
-    """The entity the solution authors: its resource file, key and column names."""
+def solution_entity(solution_dir: Path) -> tuple[Path, str, dict[str, str | None]]:
+    """The entity the solution authors: its resource file, key, and each column's SQL type by name."""
     paths = [
         p
         for p in solution_dir.glob(f"resources/solution_folder/entity/**/{EXPECTED_ENTITY_NAME}.json")
@@ -70,8 +59,76 @@ def solution_entity(solution_dir: Path) -> tuple[Path, str, list[str]]:
         document = {}
     if not isinstance(key, str) or not key.strip():
         key = document.get("Id") if isinstance(document.get("Id"), str) else ""
-    columns = [f.get("Name") for f in document.get("Fields") or [] if isinstance(f, dict)]
-    return paths[0], key, [c for c in columns if isinstance(c, str)]
+    columns: dict[str, str | None] = {}
+    for field in document.get("Fields") or []:
+        if not isinstance(field, dict) or not isinstance(field.get("Name"), str):
+            continue
+        sql_type = field.get("SqlType")
+        sql_name = sql_type.get("Name") if isinstance(sql_type, dict) else None
+        columns[field["Name"]] = sql_name if isinstance(sql_name, str) else None
+    return paths[0], key, columns
+
+
+def declared_variable(flow: dict, direction: str, name: str) -> dict:
+    """The flow variable `name` declared in `direction`, as a string."""
+    globals_ = (flow.get("variables") or {}).get("globals") or []
+    declared = [v for v in globals_ if isinstance(v, dict) and v.get("direction") == direction]
+    match = next((v for v in declared if str(v.get("id") or "").lower() == name), None)
+    kind = "input" if direction == "in" else "output"
+    if match is None:
+        sys.exit(f"FAIL: the flow declares no {kind} {name!r}, got {[v.get('id') for v in declared]!r}")
+    if match.get("type") != "string":
+        sys.exit(f"FAIL: the flow's {kind} {name!r} must be a string, got {match.get('type')!r}")
+    return match
+
+
+def assert_question_reaches_agent(agent_node: dict, agent: dict) -> None:
+    """The agent takes the flow's question as an input, and a prompt reads it."""
+    reads_question = re.compile(rf"\$vars\.[\w.]*\b{FLOW_INPUT}\b", re.IGNORECASE)
+    variables = (agent_node.get("inputs") or {}).get("agentInputVariables") or []
+    bound = [
+        v.get("id")
+        for v in variables
+        if isinstance(v, dict) and isinstance(v.get("id"), str) and reads_question.search(json.dumps(v.get("binding")))
+    ]
+    if not bound:
+        sys.exit(
+            f"FAIL: no agent input is bound to the flow's {FLOW_INPUT!r} "
+            f"(inputs.agentInputVariables: {variables!r}). Pass it with "
+            f"`inputs: {{ {FLOW_INPUT}: input('{FLOW_INPUT}') }}`."
+        )
+    prompts = json.dumps([m for m in agent.get("messages") or [] if isinstance(m, dict)])
+    if not any(f"input.{name}" in prompts for name in bound):
+        sys.exit(
+            f"FAIL: the agent takes {bound!r} but no prompt reads it "
+            f"(`{{{{input.{FLOW_INPUT}}}}}`), so the question never reaches the model"
+        )
+    print(f"OK: the flow's {FLOW_INPUT!r} is bound to agent input {bound[0]!r} and a prompt reads it")
+
+
+def assert_answer_from_agent(flow: dict, agent_node: dict) -> None:
+    """The agent returns `answer`, and the flow's `answer` is mapped from that node's output."""
+    returned = [
+        v.get("id")
+        for v in (agent_node.get("inputs") or {}).get("agentOutputVariables") or []
+        if isinstance(v, dict)
+    ]
+    if not returned:
+        sys.exit("FAIL: the agent declares no output (`returns`), so it has no answer to return")
+    from_agent = re.compile(rf"\$vars\.{re.escape(agent_node['id'])}\.output\b")
+    mappings = [
+        json.dumps((n.get("outputs") or {}).get(name))
+        for n in flow.get("nodes", [])
+        for name in (n.get("outputs") or {})
+        if name.lower() == FLOW_OUTPUT
+    ]
+    mappings.append(json.dumps((flow.get("variables") or {}).get("variableUpdates") or {}))
+    if not any(from_agent.search(m) for m in mappings):
+        sys.exit(
+            f"FAIL: the flow's {FLOW_OUTPUT!r} is not mapped from the agent's output "
+            f"($vars.{agent_node['id']}.output…); a constant answer does not come from ticket records"
+        )
+    print(f"OK: the flow's {FLOW_OUTPUT!r} is mapped from the agent's output {returned!r}")
 
 
 def binding_key(entity: dict) -> str:
@@ -107,6 +164,17 @@ def main() -> None:
             f"the inline agent sub-folder name {agent_dir.name!r}"
         )
     print(f"OK: autonomous node inputs.source={agent_source!r} matches inline agent sub-folder")
+
+    agent = assert_inline_agent_definition(agent_dir)
+    declared_variable(flow, "in", FLOW_INPUT)
+    declared_variable(flow, "out", FLOW_OUTPUT)
+    edges = flow.get("edges") or []
+    if not any(e.get("targetNodeId") == agent_node["id"] and e.get("targetPort") == "input" for e in edges):
+        sys.exit(f"FAIL: agent node {agent_node['id']!r} has no incoming edge on 'input'; the flow never runs it")
+    if not any(e.get("sourceNodeId") == agent_node["id"] and e.get("sourcePort") == "success" for e in edges):
+        sys.exit(f"FAIL: agent node {agent_node['id']!r} has no outgoing edge on 'success'; nothing follows it")
+    assert_question_reaches_agent(agent_node, agent)
+    assert_answer_from_agent(flow, agent_node)
 
     assert_edge(
         flow,
@@ -157,20 +225,27 @@ def main() -> None:
     )
 
     entity_path, entity_key, columns = solution_entity(FLOW_PATH.parent.parent)
-    if EXPECTED_COLUMN.lower() not in [c.lower() for c in columns]:
+    column_types = {name.lower(): sql for name, sql in columns.items()}
+    if EXPECTED_COLUMN.lower() not in column_types:
         sys.exit(
             f"FAIL: the solution's {EXPECTED_ENTITY_NAME!r} entity has no {EXPECTED_COLUMN!r} column, "
-            f"got {columns!r} ({entity_path})"
+            f"got {sorted(columns)!r} ({entity_path})"
+        )
+    if column_types[EXPECTED_COLUMN.lower()] not in TEXT_SQL_TYPES:
+        sys.exit(
+            f"FAIL: the {EXPECTED_COLUMN!r} column of {EXPECTED_ENTITY_NAME!r} must be text "
+            f"(SqlType {sorted(TEXT_SQL_TYPES)!r}), got {column_types[EXPECTED_COLUMN.lower()]!r} ({entity_path})"
         )
     if binding_key(ticket).lower() != entity_key.lower():
         sys.exit(
             f"FAIL: the entity set binds {EXPECTED_ENTITY_NAME!r} by {binding_key(ticket)!r}, but the "
             f"entity the solution authors has the key {entity_key!r} ({entity_path}). Record the "
-            f"solution's entity with `uip maestro registry prepare --entity {EXPECTED_ENTITY_NAME}` "
+            f"solution's entity with `uip maestro registry prepare --entity {EXPECTED_ENTITY_NAME} "
+            "--resource-source local` "
             "from the Flow project folder."
         )
     print(
-        f"OK: the solution authors {EXPECTED_ENTITY_NAME!r} with a {EXPECTED_COLUMN!r} column, "
+        f"OK: the solution authors {EXPECTED_ENTITY_NAME!r} with a text {EXPECTED_COLUMN!r} column, "
         f"and the entity set binds it by that entity's key"
     )
 
