@@ -33,7 +33,7 @@ Every capability shares `discovery capabilities list`, `uploads create` and `run
 ## Critical Rules
 
 1. **Verify `uip documents` syntax before running a command**: `digitize` commands and `discovery digitization-engines get` in the [Digitize Guide](references/digitize-guide.md); `discovery capabilities list`, `uploads create` and `runs get` in the [CLI Reference](references/cli-reference.md). Copy the exact subcommand and options; never guess. Do NOT call the REST API with curl, and do NOT read CLI source. The tool ships in **preview builds of `uip` only**: if `uip documents` answers `unknown command`, report that this `uip` build has no Documents tool and stop.
-2. **Always pass `--output json`** and parse the envelope: `Result`, `Code`, `Data`, plus `Message`, `Instructions`, `ErrorCode`, `Retry` and `Context` when present. `Data` keeps the API's PascalCase keys and values (`RunId`, `Result.Markdown`, `Status: "Succeeded"`), so `--output-filter` expressions use those exact names.
+2. **Always pass `--output json`** and parse the envelope: `Result`, plus `Code`, `Data`, `Message`, `Instructions`, `ErrorCode`, `Retry` and `Context` when present (a rejected request has no `Code` and no `Data`). `Data` keeps the API's PascalCase keys and values (`RunId`, `Result.Markdown`, `Status: "Succeeded"`), so `--output-filter` expressions use those exact names.
 3. **Name the folder on every folder-scoped call, and keep it the same.** `uploads create`, `runs get` and every capability command (`digitize start`, `digitize get`, `digitize pages get`) need `--folder-path "<FOLDER_PATH>"` or `--folder-key "<FOLDER_KEY>"` (one, never both); without it they fail locally with `ValidationError` (`No folder given.`). An upload and its runs are visible only from their folder. When the user has not named a folder, ask; do not guess one.
 4. **Upload a file once and reuse its `DocumentId`.** Another page range, engine or capability is a new run on the same `DocumentId`, in the same folder. An upload cannot be read back or deleted from the CLI.
 5. **Start a run once, with `--wait`, and resume it with `runs get`. Never start it again.** Every start command (`digitize start`) starts a new run; `runs get` and the read commands (`digitize get`, `digitize pages get`) only read. On `Result: TimeoutError` the run is still going on the server: run the `runs get` command printed in `Instructions`, which already carries the folder.
@@ -71,7 +71,7 @@ uip documents digitize pages get <PAGE_NUMBER> --run-id "<RUN_ID>" --format mark
 |---|---|---|
 | `ValidationError`: `No folder given.` | A folder-scoped command ran without a folder | Add `--folder-path` or `--folder-key` (Critical Rule 3). |
 | `--output-filter "result.markdown"` returns nothing | `Data` keys are PascalCase | Use `Result.Markdown`, `Result.PageCount`, … as printed. |
-| `Result: Failure` with a code in `Context.ErrorCode` (`run-not-found`, `document-not-found`, `settings-invalid`, …) | The API rejected the request or failed the run | Look the code up in [Results Guide § Errors](references/results-guide.md#errors). |
+| `Result: Failure` or `ValidationError` with a code in `Context.ErrorCode` (`run-not-found`, `document-not-found`, `settings-invalid`, …) | The API rejected the request or failed the run | Look the code up in [Results Guide § Errors](references/results-guide.md#errors). |
 
 ## Unsupported Capabilities
 

@@ -45,7 +45,7 @@ Starts one run and prints the run envelope ([Results Guide § Run envelope](resu
 | Option | Document |
 |---|---|
 | `--document-id <id>` (required) | A file from `uploads create`, in the same folder |
-| `--page-range <range>` (optional) | Pages to read, `1-3,5,8-` syntax; default every page. Order matters: `1,3,2` reads the pages in that order |
+| `--page-range <range>` (optional) | Pages to read, `1-3,5,8-` syntax; default every page. Order matters: `1,3,2` reads the pages in that order; a descending range (`3-1`) is refused. A range past the last page is not refused at the start: the run fails with `digitization-failed` |
 
 **Digitization options:**
 
@@ -129,4 +129,4 @@ Use `text` or `markdown` to read, `dom` to locate a word on a page or to walk th
 |---|---|---|
 | `digitize pages get` shows the wrong page after `--page-range 5-6` | Page numbers count within the digitization, from 1 in the order digitized | Page `1` is the file's page 5; map back from the range you passed. |
 | `digitize get` or `digitize pages get` answers `run-not-final` | The run is still going | Add `--wait` to `digitize get`, or run `runs get --wait` first (SKILL.md Critical Rule 5). |
-| `settings-invalid` on `digitize start` | An unknown engine | Use the `Allowed` values in the error; re-read `discovery digitization-engines get` (Rule 1). |
+| `settings-invalid` on `digitize start` | An unknown engine, `--layout-engine` without `--apply-ocr-on-pdf always`, or a malformed `--page-range` | The detail in `Instructions` names which. For an engine, re-read `discovery digitization-engines get` (Rule 1). |

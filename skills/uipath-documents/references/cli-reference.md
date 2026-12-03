@@ -57,7 +57,7 @@ uip documents runs get "<RUN_ID>" --folder-path "<FOLDER_PATH>" [--wait] [--time
 | Exit | `Result` | When |
 |---|---|---|
 | 0 | `Success` | Includes a not-yet-final run printed without `--wait` |
-| 1 | `Failure` | A `Failed` run, or an API error other than the ones below |
-| 2 | `AuthenticationError` | Not logged in, or the token was refused: run `uip login` |
+| 1 | `Failure` | A `Failed` run, or an error other than the ones below: an API error, a folder that does not resolve, a file that cannot be read, no login (`ErrorCode: authentication_required`: log in first) |
+| 2 | `AuthenticationError` | The API answered 401 or 403. With `Context.ErrorCode: folder-access-denied` the folder is not the caller's to use: report it. Otherwise the token was refused: run `uip login` |
 | 3 | `ValidationError` | Bad or missing options, a missing folder included, caught locally (nothing sent), or the API rejected the request as invalid |
 | 4 | `TimeoutError` | `--wait` ran out; the run keeps going: read it with `runs get --wait` |
