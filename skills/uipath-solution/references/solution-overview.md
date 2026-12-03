@@ -8,7 +8,7 @@ Create, pack, publish, deploy, and manage UiPath solution packages.
 
 ## What is a Solution?
 
-A UiPath Solution is a container that groups multiple automation projects (processes, tests, agents, API workflows, apps) into a single deployable unit — not libraries ([develop-solution.md § Step 2](develop-solution.md#step-2-add-existing-projects)). Solutions enable:
+A UiPath Solution is a container that groups multiple automation projects (processes, tests, agents, API workflows, apps) into a single deployable unit — not libraries ([develop-solution.md § Step 2](develop-solution.md#step-2-add-existing-projects)). A deploy does not install a Tests project ([pack-and-deploy.md § Step 4](pack-and-deploy.md#step-4-deploy-to-orchestrator)). Solutions enable:
 
 - **Bundled deployment** -- Deploy multiple projects together as one package
 - **Version management** -- Track and version the entire solution as a single entity
@@ -59,7 +59,8 @@ MySolution/
 ├── <AppV2ProjectName>/                   <- AppV2 coded app (Coded or CodedAction).
 │   ├── project.uiproj                    <- ProjectType: "AppV2".
 │   ├── webAppManifest.json               <- Coded / CodedAction discriminator + bundlePath.
-│   └── source/dist/                      <- Build output (bundlePath: "source/dist").
+│   └── source/                           <- The app's sources: package.json, src/, uipath.json.
+│       └── dist/                         <- Build output (bundlePath: "source/dist").
 ├── resources/                            <- Auto-generated on add/import. NEVER hand-edit.
 │   └── solution_folder/
 │       ├── package/<name>.json           <- Auto-created on add. NOT cleaned by `projects remove`.
@@ -72,7 +73,7 @@ MySolution/
 >
 > The `.uipx` also carries a `StudioMinVersion` field (e.g. `2025.10.0`). If users hit a version-mismatch when opening the solution, that's the constraint to check.
 
-> **AppV2 coded apps are first-class solution members when authored inside a `.uipx`.** They emit under `resources/solution_folder/app/{Coded,CodedAction}/`, pack / publish / deploy via `uip solution`, and are registered by `uip codedapp init` (run from inside the solution — auto-registers), `uip solution projects add`, or `uip solution projects import`. `uip codedapp init` is the solution-side entry point; standalone coded apps are scaffolded with `npx create-vite` instead and deploy through `uip codedapp pack` / `publish` / `deploy`. See [SKILL.md Rule 7](../SKILL.md#critical-rules) and [/uipath:uipath-coded-apps](/uipath:uipath-coded-apps).
+> **AppV2 coded apps are first-class solution members when authored inside a `.uipx`.** They emit under `resources/solution_folder/app/{Coded,CodedAction}/`, pack / publish / deploy via `uip solution`, and are registered by `uip codedapp init` (run from inside the solution — auto-registers), `uip solution projects add`, or `uip solution projects import`. `uip codedapp init` is the solution-side entry point, and it writes the app's React + Vite starter under `source/`, which pack installs and builds. Standalone coded apps skip init: they are created outside any solution and deploy through `uip codedapp pack` / `publish` / `deploy`. See [SKILL.md Rule 7](../SKILL.md#critical-rules) and [/uipath:uipath-coded-apps](/uipath:uipath-coded-apps).
 
 > **`.uis` bundles and the `pack` `.zip` are plain zip archives — unzip to inspect bundled contents.**
 
@@ -111,8 +112,8 @@ uip solution
   ├── pack <solution> <output>            Pack into a deployable .zip package
   ├── publish <package>                   Upload packed solution to UiPath
   ├── projects                              (`project` still works as a hidden, deprecated alias)
-  │     ├── add <project-path> [solutionFile]   Register an existing subfolder in .uipx
-  │     ├── remove <project-path> [solutionFile] Unregister a project from .uipx
+  │     ├── add <project-path> [solution-file]   Register an existing subfolder in .uipx
+  │     ├── remove <project-path> [solution-file] Unregister a project from .uipx
   │     ├── import <path>                       Copy external project into solution and register
   │     ├── list                                List projects registered in the local .uipx (no backend call)
   │     ├── publish                             Publish a cloud solution project as a package (--project-name, --package-name, --package-version)
@@ -130,7 +131,7 @@ uip solution
   │     ├── list                          List deployments
   │     ├── activate <name>               Activate a deployment (only needed after --skip-activate or to retry a failed auto-activation)
   │     ├── upgrade <deployment-key>      Move a deployment to another published version in place (newer or older), keeping its existing configuration; or --name <n> --package-name <p>
-  │     ├── uninstall <name>              Uninstall a deployment — removes its resources and folder, leaves the deployment
+  │     ├── uninstall <name>              Uninstall a deployment — removes its resources and folder, leaves the deployment (--yes; --force past uncompleted jobs / permanent deletion, with consent)
   │     ├── delete <name>                 Delete what uninstall leaves behind, a superseded version, or a failed install (--yes)
   │     └── config
   │           ├── get <package-name>      Fetch default deploy config
@@ -145,9 +146,11 @@ uip solution
         └── delete <name> <version>       Delete a specific package version
 ```
 
+<!--skill-flavor:feed-flags-pointer:start-->
 `publish`, `deploy run`, `deploy list`, `packages list` and `packages delete` all take
 `--feed <name-or-key>` or `--personal-workspace` to target a feed other than the
 tenant's. See [Pack and Deploy — Publishing to a non-tenant feed](pack-and-deploy.md#publishing-to-a-non-tenant-feed).
+<!--skill-flavor:feed-flags-pointer:end-->
 
 ---
 

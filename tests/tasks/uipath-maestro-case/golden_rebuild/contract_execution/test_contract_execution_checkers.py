@@ -343,10 +343,12 @@ def fieldname_caseplan() -> dict:
     }
 
 
-def run_checker(checker: Path, plan: dict) -> subprocess.CompletedProcess:
+def run_checker(
+    checker: Path, plan: dict, name: str = "caseplan.json"
+) -> subprocess.CompletedProcess:
     with tempfile.TemporaryDirectory() as temporary:
         caseplan = (
-            Path(temporary) / "ContractExecution" / "ContractExecution" / "caseplan.json"
+            Path(temporary) / "ContractExecution" / "ContractExecution" / name
         )
         caseplan.parent.mkdir(parents=True)
         caseplan.write_text(json.dumps(plan), encoding="utf-8")
@@ -373,6 +375,28 @@ class TopologyCheckerTests(unittest.TestCase):
         result = self._run(copy.deepcopy(expected_caseplan()))
 
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_accepts_a_plan_saved_as_caseplan_case(self) -> None:
+        result = run_checker(TOPOLOGY_CHECKER, expected_caseplan(), "caseplan.case")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_accepts_a_studio_web_plan_without_activity_config(self) -> None:
+        """Studio Web's case scaffold has no intsvcActivityConfig key."""
+        plan = expected_caseplan()
+        plan["metadata"].pop("intsvcActivityConfig")
+
+        result = self._run(plan)
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_rejects_another_activity_config(self) -> None:
+        plan = expected_caseplan()
+        plan["metadata"]["intsvcActivityConfig"] = "v1"
+
+        result = self._run(plan)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("intsvcActivityConfig must be 'v2'", result.stdout + result.stderr)
 
     def test_rejects_missing_stage(self) -> None:
         plan = expected_caseplan()
@@ -475,14 +499,15 @@ class TopologyCheckerTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("run-once task set differs", result.stdout + result.stderr)
 
-    def test_rejects_dropped_direct_task_output_passing(self) -> None:
+    def test_accepts_a_plan_without_the_retired_direct_output_key(self) -> None:
+        # Retired in PO.Frontend 15cd541e9: outputs always pass directly and the
+        # designer drops the key on open, so a plan without it is the current shape.
         plan = expected_caseplan()
-        plan["metadata"]["caseDirectlyPassTaskOutputs"] = False
+        del plan["metadata"]["caseDirectlyPassTaskOutputs"]
 
         result = self._run(plan)
 
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("caseDirectlyPassTaskOutputs", result.stdout + result.stderr)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_rejects_wrong_case_identifier(self) -> None:
         plan = expected_caseplan()
@@ -542,6 +567,19 @@ class SemanticsHelperTests(unittest.TestCase):
         )
         cls.mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(cls.mod)
+
+    def test_action_labels_compare_as_a_label_list(self) -> None:
+        """Studio Web wrote `contract,intake` for the SDD's `contract, intake`."""
+        envelope = {"priority": "High", "taskTitle": "Check the contract request",
+                    "labels": "contract, intake"}
+        task = {"data": {"priority": "High", "taskTitle": "Check the contract request",
+                         "labels": "contract,intake"}}
+        self.mod._assert_envelope(("Checking the request", "Validate Request Details"),
+                                  task, envelope)
+        task["data"]["labels"] = "contract"
+        with self.assertRaises(SystemExit):
+            self.mod._assert_envelope(("Checking the request", "Validate Request Details"),
+                                      task, envelope)
 
     def test_reference_accepts_both_guard_forms(self) -> None:
         for value in (
@@ -682,6 +720,20 @@ class FieldNameCheckerTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("the SDD declares 'riskFlags'", result.stdout + result.stderr)
 
+    def test_accepts_an_extra_output_the_sdd_does_not_declare(self) -> None:
+        """The agent task's own `analysisResult` output
+        is extra, not a re-cased SDD field."""
+        plan = fieldname_caseplan()
+        decision = plan["nodes"][0]["data"]["tasks"][1][0]
+        decision["data"]["outputs"].append(
+            {"name": "analysisResult", "id": "analysisResult", "var": "analysisResult",
+             "source": "=response.analysisResult"}
+        )
+
+        result = self._run(plan)
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_rejects_pascal_cased_event_schema_keys(self) -> None:
         plan = fieldname_caseplan()
         webhook = plan["nodes"][0]["data"]["tasks"][0][0]
@@ -695,6 +747,30 @@ class FieldNameCheckerTests(unittest.TestCase):
 
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("event output schema property keys differ", result.stdout + result.stderr)
+
+    def test_accepts_extra_live_connector_event_field(self) -> None:
+        """The live HTTP Webhook connector now also returns
+        `request_query_parameters`; a verbatim splice of it is correct."""
+        plan = fieldname_caseplan()
+        webhook = plan["nodes"][0]["data"]["tasks"][0][0]
+        webhook["data"]["outputs"][0]["body"]["properties"]["request_query_parameters"] = {
+            "title": "Query parameter",
+            "type": "string",
+        }
+
+        result = self._run(plan)
+
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_rejects_recased_duplicate_event_schema_key(self) -> None:
+        plan = fieldname_caseplan()
+        webhook = plan["nodes"][0]["data"]["tasks"][0][0]
+        webhook["data"]["outputs"][0]["body"]["properties"]["RequestBody"] = {"type": "string"}
+
+        result = self._run(plan)
+
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("recased=['RequestBody']", result.stdout + result.stderr)
 
     def test_rejects_dropped_gate_expression(self) -> None:
         plan = fieldname_caseplan()

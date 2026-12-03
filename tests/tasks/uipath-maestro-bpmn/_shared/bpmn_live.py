@@ -3,9 +3,7 @@
 
 Plays the role `uipath-maestro-flow/_shared/flow_check.py` plays for the flow
 suite: the CLI-surface plumbing every live BPMN grader needs, so a task
-checker holds only its own contract. Extracted after the same helpers had been
-written three times — here, in the escalation grader, and privately inside
-`debug/live_debug_e2e/check_live_debug.py`.
+checker holds only its own contract.
 
 Cannot reuse `flow_check.py` itself: the CLI surface differs. `uip maestro
 flow debug` returns variables inline and addresses outputs by name, whereas
@@ -24,11 +22,20 @@ import json
 import math
 import re
 import subprocess
+import time
 import xml.etree.ElementTree as ET
 from collections.abc import Collection, Iterator
 from dataclasses import dataclass
+from enum import Enum
 from pathlib import Path
 from typing import Any
+
+try:
+    from _shared.bpmn_check import vars_ref
+    from _shared.uip_auth import grader_env
+except ImportError:  # imported with _shared itself on sys.path (unit tests; stage_shared.sh pass 2)
+    from bpmn_check import vars_ref
+    from uip_auth import grader_env
 
 BPMN_NS = "http://www.omg.org/spec/BPMN/20100524/MODEL"
 UIPATH_NS = "http://uipath.org/schema/bpmn"
@@ -138,9 +145,9 @@ def sha256(path: Path) -> str:
 
 # Worst-case wall clock for one `run_debug` call, mirroring
 # flow_check.debug_budget so test_criterion_budgets.py can hold both suites to
-# the same arithmetic. BPMN's run_debug makes a single attempt with no backoff,
-# so the budget is the call's own timeout; the retries/backoff parameters exist
-# to keep the two signatures interchangeable if that changes.
+# the same arithmetic. BPMN's run_debug retries within its own timeout, so the
+# budget is that timeout; the retries/backoff parameters exist to keep the two
+# signatures interchangeable.
 # Headroom a criterion needs beyond the calls it makes, for process start and
 # teardown. Mirrors flow_check.CRITERION_MARGIN_SECONDS; test_criterion_budgets
 # enforces the pair.
@@ -163,6 +170,7 @@ def run_cli(
     *,
     timeout: int,
     log_file: Path | None = None,
+    cwd: Path | None = None,
 ) -> subprocess.CompletedProcess[str]:
     effective_timeout: float = timeout
     command = [*arguments, "--output", "json"]
@@ -173,6 +181,8 @@ def run_cli(
         capture_output=True,
         text=True,
         timeout=effective_timeout,
+        cwd=cwd,
+        env=grader_env(),
     )
 
 
@@ -267,6 +277,95 @@ def _element_output_records(
     return records
 
 
+def declarations(process: ET.Element) -> list[ET.Element]:
+    """The process's own `uipath:variables` entries (inputs, outputs, inOuts)."""
+    variables = process.find(f"./{q(BPMN_NS, 'extensionElements')}/{q(UIPATH_NS, 'variables')}")
+    return [] if variables is None else list(variables)
+
+
+BOOLEAN_WORDS = {"true": True, "yes": True, "false": False, "no": False}
+
+
+def norm_value(value: Any) -> Any:
+    """Comparable form: strings case-folded, true/yes/false/no read as booleans,
+    numbers kept apart from booleans (1 is not True)."""
+    if isinstance(value, str):
+        text = value.strip().casefold()
+        return BOOLEAN_WORDS.get(text, text)
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return ("number", value)
+    return value
+
+
+def named_values(process: ET.Element, variables_data: Any, name: str) -> list[Any]:
+    """Every non-null runtime value of the output called `name`: its declared
+    ids in Globals (the runtime may re-case them), any Globals key whose
+    GlobalDefinitions Name is `name`, and the `name` output of the element the
+    declaration belongs to (an end event; a branch that did not run reads back
+    null and is skipped)."""
+    wanted = normalized_identifier(name)
+    decls = [d for d in declarations(process) if normalized_identifier(d.attrib.get("name", "")) == wanted]
+    scope = root_scope(variables_data)
+    globals_ = get_ci(scope, "Globals", {}) or {}
+    definitions = get_ci(scope, "GlobalDefinitions", {}) or {}
+    ids = {normalized_identifier(d.attrib.get("id", "")) for d in decls} | {wanted}
+    keys = {k for k in globals_ if normalized_identifier(k) in ids}
+    keys |= {k for k, d in definitions.items() if normalized_identifier(get_ci(d, "Name", "")) == wanted}
+    values = [globals_[k] for k in sorted(keys) if globals_.get(k) is not None]
+    owners = tuple(d.attrib["elementId"] for d in decls if d.attrib.get("elementId"))
+    for record in element_output_records(variables_data, owners) if owners else []:
+        value = get_ci(record, name)
+        if value is not None:
+            values.append(value)
+    return values
+
+
+def completed_ids(debug_data: Any) -> list[str]:
+    """Element ids whose execution completed, in run order, repeats kept."""
+    return [
+        get_ci(item, "ElementId")
+        for item in get_ci(debug_data, "ElementExecutions", []) or []
+        if isinstance(item, dict) and str(get_ci(item, "Status") or "").casefold() == "completed"
+    ]
+
+
+SEVERITIES = ("Sev1", "Sev2", "Sev3")
+_CODE_TAGS = frozenset({q(BPMN_NS, "script"), q(BPMN_NS, "conditionExpression")})
+_UIPATH_VALUE_TAGS = frozenset(q(UIPATH_NS, name) for name in ("input", "output", "expression"))
+_UIPATH_VALUE_ATTRIBUTES = ("value", "source", "expression")
+COMMENT = re.compile(r"""('(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|`(?:\\.|[^`\\])*`)|/\*.*?\*/|//[^\n]*""", re.S)
+KEEP_LITERAL = r"\1"
+
+
+def _encoded_text(root: ET.Element) -> str:
+    chunks: list[str] = []
+    for element in root.iter():
+        if element.tag in _CODE_TAGS:
+            chunks.append(element.text or "")
+        if element.tag not in _UIPATH_VALUE_TAGS:
+            continue
+        chunks.append(element.text or "")
+        chunks.extend(element.attrib.get(name, "") for name in _UIPATH_VALUE_ATTRIBUTES)
+    return "\n".join(COMMENT.sub(KEEP_LITERAL, chunk) for chunk in chunks)
+
+
+def assert_rule_encoded(bpmn_text: str) -> None:
+    """A single seeded case cannot tell a classifier from a constant, so the
+    scripts and uipath values must name every severity. Element names and
+    documentation do not count."""
+    try:
+        root = ET.fromstring(bpmn_text.encode("utf-8"))
+    except ET.ParseError as error:
+        raise CheckFailure(f"the BPMN is not well-formed XML: {error}") from error
+
+    encoded = _encoded_text(root)
+    folded = encoded.casefold()
+    missing = [s for s in SEVERITIES if s.casefold() not in folded]
+    if missing:
+        raise CheckFailure(
+            f"the process never names {missing}: it returns the seeded case's answer "
+            "instead of classifying by the stated rule"
+        )
 
 
 def connector_response_values(outputs: list[Any], name: str) -> list[Any]:
@@ -433,50 +532,59 @@ def _write_debug_log(log_file, text: str) -> None:
         pass
 
 
+class DebugRetry(Enum):
+    NONE = "none"
+    TRANSIENT = "transient"
+
+
+# A gateway 5xx while polling kills the CLI before it reports an instance id,
+# labelled RetryWillNotFix. skill-bpmn-jira-get-issue 2026-10-09:
+# "Failed during poll-instance-status: 504 Gateway Timeout".
+_TRANSIENT_DEBUG = re.compile(
+    r'failed during poll-instance-status: 5\d\d|"retry": "retrylater"|"errorcode": "server_error"'
+)
+DEBUG_RETRY_BACKOFF_SECONDS = 5
+_DEBUG_RETRY_ATTEMPTS = 2
+_MIN_RETRY_SECONDS = 60
+
+
+def _is_transient_debug(completed: subprocess.CompletedProcess[str]) -> bool:
+    if completed.returncode == 0:
+        return False
+    return _TRANSIENT_DEBUG.search(f"{completed.stdout}\n{completed.stderr}".lower()) is not None
+
+
 def run_debug(
     project_dir,
     inputs: dict,
     log_file,
     *,
     timeout: int = DEBUG_BUDGET_DEFAULT_TIMEOUT,
+    retry: DebugRetry = DebugRetry.NONE,
 ) -> tuple:
-    """Run one `uip maestro bpmn debug`; return (debug_data, instance_id).
+    """Run `uip maestro bpmn debug`; return (debug_data, instance_id).
 
     Lives here rather than in a task checker so test_criterion_budgets.py can
     price it, the same way flow_check.run_debug is priced in the flow suite.
+
+    `DebugRetry.TRANSIENT` re-runs the whole debug after a transient CLI
+    failure, so pass it only from a checker whose process has no side effects.
+    At most `_DEBUG_RETRY_ATTEMPTS`, all sharing the one `timeout` deadline, so
+    the budget is unchanged.
     """
 
     poll_ms = poll_interval_ms(timeout)
-    try:
-        completed = run_cli(
-            [
-                "uip",
-                "maestro",
-                "bpmn",
-                "debug",
-                str(project_dir),
-                "--poll-interval",
-                str(poll_ms),
-                "--inputs",
-                json.dumps(inputs, separators=(",", ":")),
-            ],
-            timeout=timeout,
-            # Not passed through as the CLI's own --log-file: the CLI buffers
-            # that file and a SIGKILL on timeout leaves it empty (run
-            # 35524004307). The poll log (instance id, per-poll status) is
-            # streamed to stderr instead, survives on the TimeoutExpired
-            # exception, and is written to `log_file` from here.
-            log_file=None,
-        )
-    except subprocess.TimeoutExpired as exc:
-        out, err = _as_text(exc.stdout), _as_text(exc.stderr)
-        _write_debug_log(log_file, out + err)
-        partial = err or out
-        raise CheckFailure(
-            f"bpmn debug did not reach a terminal status within the {timeout}s budget "
-            f"(the instance is still running or stuck); CLI log tail: {partial[-3000:]}"
-        ) from None
-    _write_debug_log(log_file, (completed.stdout or "") + (completed.stderr or ""))
+    deadline = time.monotonic() + timeout
+    for attempt in range(1, _DEBUG_RETRY_ATTEMPTS + 1):
+        completed = _debug_attempt(project_dir, inputs, log_file, poll_ms, timeout, deadline)
+        if retry is not DebugRetry.TRANSIENT or not _is_transient_debug(completed):
+            break
+        if attempt == _DEBUG_RETRY_ATTEMPTS:
+            break
+        if deadline - time.monotonic() - DEBUG_RETRY_BACKOFF_SECONDS < _MIN_RETRY_SECONDS:
+            break
+        time.sleep(DEBUG_RETRY_BACKOFF_SECONDS)
+
     payload = parse_json_output(completed.stdout or completed.stderr, "debug")
     debug_data = get_ci(payload, "Data", {})
     if str(get_ci(payload, "ErrorCode", "")).casefold() == "timeout":
@@ -496,10 +604,148 @@ def run_debug(
     return debug_data, instance_id
 
 
+def _debug_attempt(
+    project_dir, inputs: dict, log_file, poll_ms: int, timeout: int, deadline: float
+) -> subprocess.CompletedProcess[str]:
+    try:
+        completed = run_cli(
+            [
+                "uip",
+                "maestro",
+                "bpmn",
+                "debug",
+                str(project_dir),
+                "--poll-interval",
+                str(poll_ms),
+                "--inputs",
+                json.dumps(inputs, separators=(",", ":")),
+            ],
+            timeout=max(1, math.floor(deadline - time.monotonic())),
+            # Not passed through as the CLI's own --log-file: the CLI buffers
+            # that file and a SIGKILL on timeout leaves it empty (run
+            # 35524004307). The poll log (instance id, per-poll status) is
+            # streamed to stderr instead, survives on the TimeoutExpired
+            # exception, and is written to `log_file` from here.
+            log_file=None,
+        )
+    except subprocess.TimeoutExpired as exc:
+        out, err = _as_text(exc.stdout), _as_text(exc.stderr)
+        _write_debug_log(log_file, out + err)
+        partial = err or out
+        raise CheckFailure(
+            f"bpmn debug did not reach a terminal status within the {timeout}s budget "
+            f"(the instance is still running or stuck); CLI log tail: {partial[-3000:]}"
+        ) from None
+    _write_debug_log(log_file, (completed.stdout or "") + (completed.stderr or ""))
+    return completed
+
+
+DEPLOYED_POLL_SECONDS = 5
+DEPLOYED_MAX_FAILED_POLLS = 3
+DEPLOYED_TERMINAL_STATES = frozenset({"Successful", "Faulted", "Stopped"})
+
+
+def run_deployed(
+    folder_path: str,
+    inputs: dict,
+    log_file,
+    *,
+    timeout: int = DEBUG_BUDGET_DEFAULT_TIMEOUT,
+) -> tuple:
+    """Start the one Maestro process deployed in `folder_path` and wait for its
+    job; return (run_data, instance_id, folder_key).
+
+    `process run` returns only the job key, which is also the Maestro instance
+    id, so it addresses `instances ...` directly. Every call shares the one
+    `timeout` deadline, so test_criterion_budgets.py prices this like
+    `run_debug`.
+    """
+
+    deadline = time.monotonic() + timeout
+    log: list[str] = []
+
+    def call(arguments: list[str], label: str, *, quiet: bool = False) -> Any:
+        remaining = math.floor(deadline - time.monotonic())
+        if remaining <= 0:
+            raise CheckFailure(f"{label}: the {timeout}s deployed-run budget ran out")
+        try:
+            completed = run_cli(arguments, timeout=remaining)
+        except subprocess.TimeoutExpired:
+            raise CheckFailure(f"{label} did not answer within the {timeout}s budget") from None
+        if not quiet:
+            log.append(f"$ {' '.join(arguments)}\n{completed.stdout or ''}{completed.stderr or ''}")
+        return payload_data(completed, label)[1]
+
+    try:
+        folder_key = get_ci(call(["uip", "or", "folders", "get", folder_path], "folders get"), "Key")
+        if not isinstance(folder_key, str) or not folder_key:
+            raise CheckFailure(f"folder {folder_path} has no Key")
+
+        listed = call(
+            ["uip", "maestro", "bpmn", "process", "list", "--folder-key", folder_key], "process list"
+        )
+        rows = [row for row in listed or [] if isinstance(row, dict)]
+        if len(rows) != 1:
+            names = [get_ci(row, "Name") for row in rows]
+            raise CheckFailure(f"{folder_path} should hold one Maestro process to run, found {names}")
+        release = rows[0]
+        command = [
+            "uip", "maestro", "bpmn", "process", "run",
+            f"{get_ci(release, 'ProcessKey')}:{get_ci(release, 'ProcessVersion')}",
+            "--folder-key", folder_key,
+            "--release-key", str(get_ci(release, "ReleaseKey")),
+            "--inputs", json.dumps(inputs, separators=(",", ":")),
+        ]
+        if get_ci(release, "FeedId"):
+            command += ["--feed-id", str(get_ci(release, "FeedId"))]
+        job_key = get_ci(call(command, "process run"), "JobKey")
+        if not isinstance(job_key, str) or not job_key:
+            raise CheckFailure("process run returned no job key")
+
+        failed_polls = 0
+        while True:
+            try:
+                job = call(
+                    ["uip", "or", "jobs", "get", job_key, "--folder-key", folder_key], "jobs get", quiet=True
+                )
+                failed_polls = 0
+            except CheckFailure as error:
+                failed_polls += 1
+                log.append(f"job {job_key}: poll failed ({error})")
+                if failed_polls >= DEPLOYED_MAX_FAILED_POLLS or deadline - time.monotonic() <= DEPLOYED_POLL_SECONDS:
+                    raise
+                time.sleep(DEPLOYED_POLL_SECONDS)
+                continue
+            state = get_ci(job, "State")
+            log.append(f"job {job_key}: {state}")
+            if state in DEPLOYED_TERMINAL_STATES:
+                break
+            if deadline - time.monotonic() <= DEPLOYED_POLL_SECONDS:
+                raise CheckFailure(
+                    f"deployed job {job_key} was still {state!r} when the {timeout}s budget ran out"
+                    f"; {get_ci(job, 'Info') or ''}".rstrip("; ")
+                )
+            time.sleep(DEPLOYED_POLL_SECONDS)
+        log.append(json.dumps(job, indent=2, default=str))
+    finally:
+        _write_debug_log(log_file, "\n".join(log))
+
+    run_data = {
+        "FinalStatus": state,
+        "InstanceId": job_key,
+        "ProcessName": get_ci(release, "Name"),
+        "CreationTime": get_ci(job, "CreationTime"),
+        "Info": get_ci(job, "Info"),
+    }
+    return run_data, job_key, folder_key
+
+
 SOLUTION_INIT_TIMEOUT = 90
 SOLUTION_IMPORT_TIMEOUT = 180
 VARIABLES_ALL_TIMEOUT = 120
 INCIDENTS_TIMEOUT = 120
+ASSET_TIMEOUT = 120
+ELEMENT_EXECUTIONS_TIMEOUT = 120
 
 COMPLETED_STATUSES = frozenset({"Completed", "Successful"})
 
@@ -529,10 +775,9 @@ def import_exact(bpmn_path: Path, project_dir: Path, solution_dir: Path) -> Path
             "projects",
             "import",
             str(project_dir.resolve()),
-            "--solutionFile",
-            str(solution_files[0]),
         ],
         timeout=SOLUTION_IMPORT_TIMEOUT,
+        cwd=solution_dir,
     )
     payload_data(imported, "import exact BPMN project")
 
@@ -551,35 +796,69 @@ class DebugEvidence:
     incidents_raw: Any
 
 
-def fetch_variables(instance_id: str) -> tuple[Any, str]:
-    """`debug-instance variables-all`: (data, raw stdout)."""
+def _instance_command(verb: str, instance_id: str, folder_key: str | None) -> list[str]:
+    """A debug instance lives under `debug-instance`; a deployed one under
+    `instances`, which needs its folder."""
+    if folder_key is None:
+        return ["uip", "maestro", "bpmn", "debug-instance", verb, instance_id]
+    return ["uip", "maestro", "bpmn", "instances", verb, instance_id, "-f", folder_key]
+
+
+def fetch_variables(instance_id: str, folder_key: str | None = None) -> tuple[Any, str]:
+    """`variables-all`: (data, raw stdout)."""
 
     variables = run_cli(
-        ["uip", "maestro", "bpmn", "debug-instance", "variables-all", instance_id],
+        _instance_command("variables-all", instance_id, folder_key),
         timeout=VARIABLES_ALL_TIMEOUT,
     )
     _payload, variables_data = payload_data(variables, "variables-all")
     return variables_data, variables.stdout or ""
 
 
-def fetch_incidents(instance_id: str) -> tuple[list[Any] | None, Any]:
-    """`debug-instance incidents`: (records, raw data)."""
+def fetch_incidents(instance_id: str, folder_key: str | None = None) -> tuple[list[Any] | None, Any]:
+    """`incidents`: (records, raw data)."""
 
     incidents = run_cli(
-        ["uip", "maestro", "bpmn", "debug-instance", "incidents", instance_id],
+        _instance_command("incidents", instance_id, folder_key),
         timeout=INCIDENTS_TIMEOUT,
     )
     _payload, incidents_data = payload_data(incidents, "incidents")
     return incident_records(incidents_data), incidents_data
 
 
-def debug_evidence(instance_id: str) -> DebugEvidence:
+def debug_evidence(instance_id: str, folder_key: str | None = None) -> DebugEvidence:
     """Variables then incidents. A grader with side effects calls the two
-    fetches itself, journaling between them."""
+    fetches itself, journaling between them. `folder_key` reads a deployed
+    instance instead of a debug one."""
 
-    variables_data, variables_text = fetch_variables(instance_id)
-    incidents, incidents_data = fetch_incidents(instance_id)
+    variables_data, variables_text = fetch_variables(instance_id, folder_key)
+    incidents, incidents_data = fetch_incidents(instance_id, folder_key)
     return DebugEvidence(variables_data, variables_text, incidents, incidents_data)
+
+
+def fetch_asset(instance_id: str, folder_key: str) -> str:
+    """The BPMN XML a deployed instance ran (`instances asset`)."""
+
+    completed = run_cli(
+        _instance_command("asset", instance_id, folder_key), timeout=ASSET_TIMEOUT
+    )
+    _payload, data = payload_data(completed, "instances asset")
+    if not isinstance(data, str) or not data.strip():
+        raise CheckFailure(f"instances asset returned no BPMN for {instance_id}: {data!r}")
+    return data
+
+
+def fetch_element_executions(instance_id: str, folder_key: str) -> list[Any]:
+    """`instances element-executions`: one row per element, each with its runs
+    and the `JobKey` of any job a run started."""
+
+    completed = run_cli(
+        _instance_command("element-executions", instance_id, folder_key),
+        timeout=ELEMENT_EXECUTIONS_TIMEOUT,
+    )
+    _payload, data = payload_data(completed, "instances element-executions")
+    rows = get_ci(data, "ElementExecutions", [])
+    return rows if isinstance(rows, list) else []
 
 
 def require_clean_run(debug_data: Any, evidence: DebugEvidence) -> str:
@@ -693,10 +972,10 @@ def input_echo_ids(process: ET.Element) -> set[str]:
         if extensions is None:
             continue
         for mapping in extensions.iter(q(UIPATH_NS, "output")):
-            source = (mapping.attrib.get("source") or "").strip()
+            source = vars_ref(mapping.attrib.get("source"))
             var = mapping.attrib.get("var")
-            if source.startswith("=vars.") and var:
-                copies.append((source.removeprefix("=vars."), var, mapping.attrib.get("name")))
+            if source and var:
+                copies.append((source, var, mapping.attrib.get("name")))
 
     grew = True
     while grew:

@@ -57,16 +57,16 @@
       },
       "last_synced": null
     },
-    "uipath-automation-discovery": {
-      "status": "preview",
+    "uipath-automationhub": {
+      "status": "stable",
       "confluence": {
         "page_id": null,
         "url": null
       },
       "last_synced": null
     },
-    "uipath-automationhub": {
-      "status": "stable",
+    "uipath-bundles": {
+      "status": "preview",
       "confluence": {
         "page_id": null,
         "url": null
@@ -91,6 +91,14 @@
     },
     "uipath-feedback": {
       "status": "stable",
+      "confluence": {
+        "page_id": null,
+        "url": null
+      },
+      "last_synced": null
+    },
+    "uipath-extension": {
+      "status": "preview",
       "confluence": {
         "page_id": null,
         "url": null
@@ -145,16 +153,8 @@
       },
       "last_synced": null
     },
-    "uipath-knowledge-bundles": {
-      "status": "preview",
-      "confluence": {
-        "page_id": null,
-        "url": null
-      },
-      "last_synced": null
-    },
     "uipath-maestro-bpmn": {
-      "status": "in-development",
+      "status": "stable",
       "confluence": {
         "page_id": null,
         "url": null
@@ -162,7 +162,7 @@
       "last_synced": null
     },
     "uipath-maestro-case": {
-      "status": "preview",
+      "status": "stable",
       "confluence": {
         "page_id": null,
         "url": null
@@ -177,7 +177,23 @@
       },
       "last_synced": null
     },
+    "uipath-a2a-agents": {
+      "status": "in-development",
+      "confluence": {
+        "page_id": null,
+        "url": null
+      },
+      "last_synced": null
+    },
     "uipath-mcp-servers": {
+      "status": "preview",
+      "confluence": {
+        "page_id": null,
+        "url": null
+      },
+      "last_synced": null
+    },
+    "uipath-ontology": {
       "status": "preview",
       "confluence": {
         "page_id": null,
@@ -258,7 +274,7 @@
       "last_synced": null
     },
     "uipath-troubleshoot": {
-      "status": "preview",
+      "status": "stable",
       "confluence": {
         "page_id": null,
         "url": null

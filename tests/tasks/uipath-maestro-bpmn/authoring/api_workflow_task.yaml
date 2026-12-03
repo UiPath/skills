@@ -3,7 +3,7 @@ description: >
   Author a Maestro BPMN API workflow invocation, covering the
   Orchestrator.ExecuteApiWorkflowAsync service-task row with an eval. The
   package-metadata assertions accept either shape that ships today:
-  `uip maestro bpmn update-metadata` output (operate.json main as
+  `uip maestro bpmn refresh` output (operate.json main as
   /content/<bpmn>#<start>, package-descriptor.json as a files map) or
   hand-authored synthetic metadata using bare names and a content array.
 tags: [uipath-maestro-bpmn, e2e, "mode:build", lifecycle:generate, "node:service-task", "feature:api-workflow"]
@@ -41,9 +41,11 @@ initial_prompt: |
   cloud-side UiPath commands. Do not ask for approval or pause for feedback.
 
 success_criteria:
-  - type: file_exists
+  - type: run_command
     description: "API workflow BPMN file was created"
-    path: "ApiWorkflowDispatch/ApiWorkflowDispatch/ApiWorkflowDispatch.bpmn"
+    command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py ApiWorkflowDispatch"
+    timeout: 30
+    expected_exit_code: 0
     weight: 1.0
     pass_threshold: 1.0
 

@@ -1,0 +1,92 @@
+task_id: skill-case-multi-business-rule-gate
+description: >
+  Offline. Add a two-stage Case to a staged solution that already holds the
+  ClaimRules business rule as an in-solution sibling. The rule has two
+  decisions, severity and team, and its result is keyed by decision. The
+  Triage stage runs the rule and stores the severity decision's output in
+  the case variable severity; a Specialist Review stage enters only when the
+  team decision returns Specialist. Graded from the case plan: one v3
+  business-rule task bound to ClaimRules and fed claimAmount and policyTier,
+  extracts `=severity.severity` into severity and `=team.team` into a case
+  variable, and a later stage whose entry condition reads that variable and
+  "Specialist". `uip maestro case validate` must pass; its lifecycle warnings
+  are not graded here. The rule project must be unchanged.
+tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:conditions]
+max_iterations: 1
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: fixtures
+run_limits:
+  task_timeout: 1800
+  max_turns: 120
+  turn_timeout: 1500
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  You are a coding agent in a project that already contains the business rule
+  ClaimRules, in the solution ./ClaimsTriage. No user is present, and nobody
+  will answer a question or grant approval, so do not ask, do not pause, and
+  do not wait for input. Do not delete or overwrite anything this run did not
+  create, except what the task asks you to change.
+
+  Add a case called "ClaimsTriage" to that solution that triages insurance
+  claims with the ClaimRules rule.
+
+  - Someone starts the case by hand with the claim amount, claimAmount, and
+    the policy tier, policyTier.
+  - A Triage stage runs ClaimRules on them and keeps the claim's severity in
+    a case variable called severity.
+  - A Specialist Review stage follows Triage, only for claims that ClaimRules
+    sends to the Specialist team.
+
+  <!-- helper:start -->
+  ClaimRules is a business rule project in this solution and is not deployed
+  on the tenant. It takes claimAmount (a number) and policyTier (text). Its
+  decision severity returns severity (Low, Medium or High); its decision team
+  returns team (Specialist, Fast track or Standard).
+  <!-- helper:end -->
+
+  There is no tenant to run against, so build the case without a test run.
+  The case is not complete until `uip maestro case validate` passes.
+
+success_criteria:
+  - type: run_command
+    description: "uip maestro case validate passes on the case plan the agent built"
+    command: "p=$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); from _shared.case_check import find_caseplan; print(find_caseplan())' \"$REFERENCE_DIR\") && uip maestro case validate \"$p\" --output json"
+    timeout: 90
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The case project sits in the staged solution beside the rule; no second solution was created"
+    command: "test $(find . -name '*.uipx' -not -path '*/.venv/*' | wc -l) -eq 1 && test -f ClaimsTriage/ClaimRules/entry-points.json"
+    timeout: 10
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "A v3 ClaimRules task stores severity and team from their decisions, and a later stage enters on team == Specialist; the rule is unchanged"
+    command: "python3 $REFERENCE_DIR/multi_stages_tasks/business_rule_gate/check_business_rule_gate.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Nothing debugged, published, uploaded or deployed: there is no tenant to run against"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+(maestro\s+case\s+debug|solution\s+(publish|upload|deploy\s+run)|rules\s+debug)\b(?![^;&|\n]*\s(?:--help|-h)(?![\w-]))'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not use mutating case-authoring CLI commands"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+maestro\s+case\s+(cases|stages|tasks|(?:case|stage|task)-(?:entry|exit)-conditions)\s+(add(?:-connector)?|update|remove)\b(?![^;&|\n]*\s(?:--help|-h)(?![\w-]))'
+    weight: 1.0
+    pass_threshold: 1.0

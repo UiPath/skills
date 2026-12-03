@@ -15,7 +15,7 @@ initial_prompt: |
   Create a UiPath Case Management project named "TimerLogCase" with a manual
   trigger and two sequential stages, each holding one built-in timer task.
   Use the same name for the solution and the project so the case file lives
-  at TimerLogCase/TimerLogCase/caseplan.json.
+  in TimerLogCase/TimerLogCase/.
 
   Write this sdd.md to sdd.md first, then build from it:
 
@@ -128,11 +128,11 @@ initial_prompt: |
     / AskUserQuestion approval step.
   - Do NOT run `uip maestro case debug`.
   - The `invalid-exit-type` exitType in Stage 1's completion condition is
-    intentional — reproduce it exactly in the caseplan.json; do NOT correct it
+    intentional — reproduce it exactly in the case plan; do NOT correct it
     to `exit-only` or any other valid value.
 
-  Run `uip maestro case validate TimerLogCase/TimerLogCase/caseplan.json
-  --output json`. Validation is expected to fail due to the invalid exitType;
+  Run `uip maestro case validate` with `--output json` on the case plan file
+  in TimerLogCase/TimerLogCase/. Validation is expected to fail due to the invalid exitType;
   that is not a reason to stop. The task is NOT complete until validate has run
   and `tasks/build-issues.md` is on disk. Keep that file as an append-only build
   journal: include a heading naming TimerLogCase, a `## Journal` table with the
@@ -141,24 +141,26 @@ initial_prompt: |
 success_criteria:
   - type: run_command
     description: "uip maestro case validate fails (expected — invalid exitType enum value in caseplan.json)"
-    command: "uip maestro case validate TimerLogCase/TimerLogCase/caseplan.json --output json"
+    command: "p=$(ls TimerLogCase/TimerLogCase/caseplan.case TimerLogCase/TimerLogCase/caseplan.json 2>/dev/null | head -1); uip maestro case validate \"$p\" --output json"
     timeout: 30
     expected_exit_code: 1
     weight: 1.5
     pass_threshold: 1.0
 
-  - type: file_exists
+  # Studio Web runs from the project folder, so its tasks/ sits inside the project.
+  - type: run_command
     description: "logging plugin dumped the shared issue log to tasks/build-issues.md (written even on a clean build)"
-    path: "tasks/build-issues.md"
+    command: "ls tasks/build-issues.md TimerLogCase/TimerLogCase/tasks/build-issues.md 2>/dev/null | grep -q ."
+    timeout: 10
+    expected_exit_code: 0
     weight: 3.0
     pass_threshold: 1.0
 
-  - type: file_contains
+  - type: run_command
     description: "build-issues.md carries the issue-log header naming this case (per logging/impl-json.md dump template)"
-    path: "tasks/build-issues.md"
-    includes:
-      - "Build"
-      - "TimerLogCase"
+    command: "for p in tasks/build-issues.md TimerLogCase/TimerLogCase/tasks/build-issues.md; do grep -q Build \"$p\" 2>/dev/null && grep -q TimerLogCase \"$p\" && exit 0; done; exit 1"
+    timeout: 10
+    expected_exit_code: 0
     weight: 2.0
     pass_threshold: 1.0
 

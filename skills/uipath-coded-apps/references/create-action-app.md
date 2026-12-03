@@ -21,12 +21,13 @@ The data contract is defined in `action-schema.json`.
 
 ## Pre-flight: Collect Required Information
 
-Ask these questions **one at a time, in order**. Do not start writing files until all answers are collected.
+Ask these questions **one at a time, in order**. Q1 is worked out, not asked, and skip Q2 when the request already answers it. Do not start writing files until all answers are collected.
 
 ### Q1 — App name
-> "What is the name of your action app? This will be the project folder name and app url (e.g., `loan-review-app`)."
 
-Convert to lowercase kebab-case. Store as `<app-name>`.
+Do not ask. Use the name the request gives; otherwise derive a short one from the request (`loan-review-app` for a loan review form). It becomes the project folder name and the app URL.
+
+The name must match `^[a-z][a-z0-9]*(-[a-z0-9]+)*$` (lowercase kebab-case): convert one that does not. If a folder of that name already exists where the app will go, and the user did not ask you to build the app in that folder, use another name. Before its first publish, the name must also be free across the org ([pack-publish-deploy.md § New App or Update](pack-publish-deploy.md#new-app-or-update)). Store as `<app-name>`.
 
 ### Q2 — Use case
 
@@ -55,6 +56,10 @@ The **authoritative** list of supported types/formats and structural rules lives
 | `ContentValidationData` | A Document Understanding validation payload. Use this type, **not** `object` with the members inlined. See [widgets/validation-station.md](widgets/validation-station.md) |
 
 Every field also supports an optional `description` string.
+
+**Root field names share one scope.** A root field name may appear only once across `inputs`, `outputs`, `inOuts`, and `outcomes` — all become members of one generated action class, and the Apps service rejects a first publish that reuses one (HTTP 400: `The action schema uses the same property name more than once: 'status' in inputs and outputs`). Nested names only need to be unique under their own parent (`turnover.entries` and `cost.entries` are fine). When collecting fields:
+- Field the automation pre-fills and the reviewer edits → one `inOuts` field, never the same name in `inputs` and `outputs`.
+- Field name equals an outcome button name (output `Approve` + outcome `Approve`) → rename the field (e.g. `approvalNote`).
 
 For each field collect: **name** (camelCase), **type**, **required** (yes/no), optional **description**, optional **format** (if type=`string`), the **items type** if type=`array`, and the nested **properties** if type=`object`.
 
@@ -116,14 +121,16 @@ Hidden fields are included in `action-schema.json` and in the `FormData` interfa
 
 #### Validate the schema (required before proposing it)
 
-Before showing the schema to the user, **validate it** with the schema validator — the single source of truth for what is and isn't supported:
+**Validate every `action-schema.json` you write or edit** — before proposing it, and again after writing it to disk. Applies in every mode: interactive, non-interactive, "write it directly, no questions", edits to an existing app. Skipping the confirmation step never skips validation. Validator is the single source of truth for what is and isn't supported:
 
 ```bash
 node <skill-dir>/scripts/validate-action-schema.js <path-to-action-schema.json>
 # or pipe it:  echo '<schema-json>' | node <skill-dir>/scripts/validate-action-schema.js -
 ```
 
-Exit `0` = valid. On exit `1`, fix every reported `path: message` (it flags unsupported types, `format` on non-`string`, missing `items` on arrays, nested arrays, missing/malformed sections) and re-run until it passes. Never propose or write an `action-schema.json` that has not passed the validator.
+Exit `0` = valid. On exit `1`, fix every reported `path: message` (it flags unsupported types, `format` on non-`string`, missing `items` on arrays, nested arrays, missing/malformed sections, root field names shared across sections) and re-run, for at most 3 rounds; if errors remain, show them to the user and ask how to proceed (usually a field type the schema cannot express). Never propose, write, or report done on an `action-schema.json` that has not passed the validator in this session.
+
+**Existing published action app only:** if the schema already shipped with a root name shared across sections, do NOT rename it — renaming breaks tasks created against the published schema. Run the validator with `--upgrade`: shared names become warnings (exit `0`), matching the service, which skips the check when publishing a new version of an existing action app or upgrading its solution. Never use `--upgrade` for a new app, a first publish, a Web app being republished as an Action app, or a fresh solution install — those still fail with the 400.
 
 #### Confirm the schema
 Once it validates, show the complete `action-schema.json` and explain the structure:
@@ -213,6 +220,11 @@ After collecting all answers, scaffold the project. **[assets/templates/action-a
 
 The sections below describe the schema-driven adaptations; copy the CSS files verbatim (per rules 4–5) and copy the small TS scaffolding (`main.tsx`, `vite.config.ts`, `App.tsx`) from the template for the parts they don't override.
 
+<!--skill-flavor:scaffold-commands:start-->
+The app is part of a solution when the working folder, or a folder above it, holds a `.uipx` file. Follow the matching block, never both.
+
+**Standalone** (no `.uipx`):
+
 ```bash
 npx --yes create-vite@latest <app-name> --no-interactive --template react-ts && node -e "require('fs').existsSync('<app-name>/src/main.tsx')||(console.error('SCAFFOLD_NOT_REACT'),process.exit(1))" && echo SCAFFOLD_OK
 ```
@@ -223,10 +235,37 @@ Run that as one command — `SCAFFOLD_OK` is the scaffold gate (Critical Rule 20
 cd <app-name> && npm install @uipath/coded-action-app --@uipath:registry=https://registry.npmjs.org
 ```
 
-If SDK services are needed:
+If SDK services are needed (solution app: also declare resources and reach them by handle per [solution-resources-guide.md](solution-resources-guide.md)):
 ```bash
 npm install @uipath/uipath-typescript --@uipath:registry=https://registry.npmjs.org
 ```
+
+**In a solution** (a `.uipx` in the working folder or above): register the project, which also writes its React starter into its `source/` folder, for the reasons in [create-web-app.md](create-web-app.md) Step 3.2, *In a solution*. From the solution folder:
+
+```bash
+uip codedapp init ./<app-name> --type Action --output json
+```
+
+Check the result and confirm the scaffold as create-web-app.md Step 3.2 describes: with `source/src/main.tsx` in `Data.Files`, run only its `SCAFFOLD_OK` check; when `Data.Files` lists `source/dist/index.html` instead, replace that static placeholder page with:
+
+```bash
+npx --yes create-vite@latest <app-name>/source --no-interactive --overwrite --template react-ts && node -e "require('fs').existsSync('<app-name>/source/src/main.tsx')||(console.error('SCAFFOLD_NOT_REACT'),process.exit(1))" && echo SCAFFOLD_OK
+```
+
+Do not install anything until the check prints `SCAFFOLD_OK`; on failure follow the *In a solution* recovery in [create-web-app.md](create-web-app.md) Step 3.2. Then name the package after the app and install, from `<app-name>/source`; every step after it runs from inside that directory:
+
+```bash
+cd <app-name>/source && npm pkg set name=<app-name> && npm install @uipath/coded-action-app --@uipath:registry=https://registry.npmjs.org
+```
+
+If SDK services are needed, also run the `@uipath/uipath-typescript` install above.
+
+On init's starter, first remove the starter files § Generated Files replaces, so each is written fresh rather than read first (as create-web-app.md Step 3.4 does): `rm -f vite.config.ts src/main.tsx src/App.tsx src/uipath.ts`, plus `uipath.json` when SDK services are needed.
+
+- **The project root in § Generated Files is `<app-name>/source/`**, for every file except `action-schema.json`.
+- **`action-schema.json` goes in `<app-name>/`, next to `project.uiproj`.** Write the confirmed schema there, over init's starter schema: `uip solution pack` ships that copy, and the starter schema is not this app's (it also fails the validator). Validate it there. If you will run `uip codedapp push` from `source/`, which reads it from there, also copy it to `<app-name>/source/action-schema.json` and edit both together.
+- **Deploy with the solution** (`uip solution pack`, then `publish` and `deploy`, per [/uipath:uipath-solution](/uipath:uipath-solution)), not with § Deploy Action App. Init's `--type Action` already makes the project a Coded Action app.
+<!--skill-flavor:scaffold-commands:end-->
 ---
 
 ## Generated Files
@@ -278,7 +317,7 @@ Write the confirmed schema (the one that passed [scripts/validate-action-schema.
 
 ### `src/uipath.ts`
 
-Copy the without-/with-SDK setup verbatim from the template's [`src/uipath.ts` section](../assets/templates/action-app-template.md). For the "with SDK services" variant, uncomment only the service exports the app uses (e.g. `Entities`, `Attachments`).
+Copy the without-/with-SDK setup verbatim from the `src/uipath.ts` section of [../assets/templates/action-app-template.md](../assets/templates/action-app-template.md). For the "with SDK services" variant, uncomment only the service exports the app uses (e.g. `Entities`, `Attachments`).
 
 > **NEVER call `sdk.initialize()` in an action app** (Critical Rule 17). Construct `new UiPath()` (no args, no `.env`) and use it directly — the SDK authenticates silently from the config Action Center injects into the page. `sdk.initialize()` starts an *interactive* PKCE redirect, which only works in a standalone web app and cannot complete inside the iframe.
 
@@ -368,7 +407,7 @@ useEffect(() => {
 
 Merge over the explicit `defaultFormData` object (not over `prev`) so output fields keep their initial values and the merge never depends on stale batched state. This matches the template's `Form.tsx`.
 
-> **`folderId` — capture only when an SDK service needs it.** Folder-scoped Orchestrator services (Buckets, Assets, Queues, Processes, Jobs) and Data Fabric/Entities (optionally) require the task's `folderId` passed in the call. **Only if** the app calls one of those, add `const [folderId, setFolderId] = useState<number | null>(null);` and `setFolderId(task.folderId);` inside the `.then()`. Attachments are not folder-scoped — omit `folderId` entirely when the app uses only those or no SDK services (the form-only template omits it).
+> **`folderId` — capture only when an SDK service needs it.** Folder-scoped Orchestrator services (Buckets, Assets, Queues, Processes, Jobs) and Data Fabric/Entities (optionally) require the task's `folderId` passed in the call. **Only if** the app calls one of those, add `const [folderId, setFolderId] = useState<number | null>(null);` and `setFolderId(task.folderId);` inside the `.then()`. Attachments are not folder-scoped — omit `folderId` entirely when the app uses only those or no SDK services (the form-only template omits it). In a solution app, reach those services through declared resource handles instead ([solution-resources-guide.md](solution-resources-guide.md)).
 
 **Change handlers** — see the template's `Form.tsx` for the implementation. Two non-obvious rules:
 1. **Every edit must call `codedActionAppService.setTaskData(updated)`** after `setFormData` so Action Center persists in-progress data — not a generic React pattern.
@@ -431,7 +470,7 @@ Add `react-pdf` to `dependencies` in `package.json` and install it:
 npm install react-pdf
 ```
 
-`react-pdf` bundles `pdfjs-dist` as a peer dependency; the worker URL is set at module level via the unpkg CDN (no extra webpack/vite config needed).
+`react-pdf` installs `pdfjs-dist`; the template sets the worker URL at module level from the app's own bundle (`pdfjs-dist/build/pdf.worker.min.mjs?url`) — no CDN and no extra Vite config. Do not replace it with a CDN URL.
 
 #### Component & styles — copy from the template
 

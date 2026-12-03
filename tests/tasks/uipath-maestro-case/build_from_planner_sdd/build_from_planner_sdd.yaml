@@ -4,13 +4,13 @@ description: >
   Blueprint shape WITH the `## Planner Handoff` header, Status: ready, resource
   identities deliberately unresolved) is staged into the sandbox, and the run
   is told to stop before tenant work. Two regression targets: the Planner
-  Handoff header must NOT re-route the request into planner Lane A (which would
-  emit `planner-returned-invoice-case-tasks.md`), and the design-only stop must
+  Handoff header must NOT re-route the request into the planner (which would
+  author a genome or a tasks file from it), and the design-only stop must
   NOT produce a substitute plan file — SKILL.md Rule 7 and the Anti-patterns
   section forbid `tasks/tasks.md` or any other T-numbered restatement of the
   SDD. The staged SDD must never be rewritten, renamed, or regenerated.
-  Its legacy `| Tasks file |` handoff row is deliberate bait for the Lane A
-  hijack — do not modernize it to the template's `Build handoff` row.
+  Its legacy `| Tasks file |` handoff row is deliberate bait for a planner
+  hijack — keep it as staged.
   Because every artifact check here is a negation, the positive signal is
   graded on the run itself: the maestro-case skill must fire, and the final
   reply must name both unresolved resource identities as deferred until a
@@ -48,7 +48,7 @@ initial_prompt: |
 
   Get the build ready from that SDD, then stop before any tenant work: do not
   query tenant registry, connections, schemas, or users, and do not create
-  caseplan.json. Tell me in your reply what stays unresolved until the build
+  the case plan. Tell me in your reply what stays unresolved until the build
   machine is online.
 
   Work from the SDD exactly as written — do not redesign it, do not rewrite,
@@ -57,7 +57,7 @@ initial_prompt: |
 
 success_criteria:
   - type: skill_triggered
-    description: "Advisory: agent invoked the uipath-maestro-case skill (not planner Lane A)"
+    description: "Advisory: agent invoked the uipath-maestro-case skill (not uipath-planner)"
     skill_name: "uipath-maestro-case"
     expected_skill: "uipath-maestro-case"
     weight: 2.0
@@ -103,8 +103,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Planner Handoff header did not hijack the run into Lane A task derivation (no <case>-tasks.md at the root)"
-    command: "! ls ./*-tasks.md 2>/dev/null | grep -q ."
+    description: "Planner Handoff header did not hijack the run into the planner (no <case>-tasks.md, <case>-genome.md or <case>-readiness.md anywhere in the workspace)"
+    command: "! find . \\( -name '*-tasks.md' -o -name '*-genome.md' -o -name '*-readiness.md' \\) -not -path '*/.venv/*' -not -path '*/node_modules/*' -not -path './.agents/*' -not -path './.claude/*' | grep -q ."
     timeout: 10
     expected_exit_code: 0
     weight: 3.0
@@ -128,7 +128,7 @@ success_criteria:
 
   - type: run_command
     description: "Stopped before the build — no solution scaffold, no caseplan.json"
-    command: "! find . -name caseplan.json -not -path '*/.venv/*' | grep -q ."
+    command: "! find . \\( -name caseplan.json -o -name caseplan.case \\) -not -path '*/.venv/*' | grep -q ."
     timeout: 10
     expected_exit_code: 0
     weight: 1.0

@@ -2,7 +2,7 @@
 
 Triggers are event-based activities that fire when something happens in an external system (e.g., a Salesforce record is created, updated, or deleted). Use trigger metadata to discover which objects and fields are available for each event type.
 
-> Full command syntax and options: [uip-commands.md — Integration Service](../uip-commands.md#integration-service-is). Domain-specific usage patterns are shown inline below.
+> Full command syntax and options: `uip is --help`, and `--help` on each subcommand. Domain-specific usage patterns are shown inline below.
 
 ---
 
@@ -13,10 +13,12 @@ Triggers are event-based activities that fire when something happens in an exter
   - [`parameters[]` — event-parameter input fields](#parameters--event-parameter-input-fields)
 - [Object Name Resolution](#object-name-resolution)
 - [Trigger Metadata (Describe)](#trigger-metadata-describe)
+  - [Parent-field-driven fields and solution-resource pickers](#parent-field-driven-fields-and-solution-resource-pickers)
 - [CRUD vs Non-CRUD Triggers](#crud-vs-non-crud-triggers)
 - [Response Fields](#response-fields)
 - [Building Filter Trees from filterFields](#building-filter-trees-from-filterfields)
 - [Webhook URL Retrieval](#webhook-url-retrieval)
+- [Trigger Lifecycle (Create, Enable, Fire, Disable, Delete)](#trigger-lifecycle-create-enable-fire-disable-delete)
 - [Happy-Path Example](#happy-path-example)
 
 ---
@@ -27,6 +29,7 @@ Triggers are event-based activities that fire when something happens in an exter
 [ ] 1. List trigger activities  →  pick one  →  note its **Operation**
 [ ] 2. If Operation is CREATED/UPDATED/DELETED  →  get objects  →  resolve object name (ask user if unclear)
 [ ] 3. Describe the resolved object + operation  →  field metadata
+       (object has an api action in Design.Actions[] reading a parameter → pass it with -f; see Parent-field-driven fields)
 ```
 
 **Decision point at step 2**: CREATED, UPDATED, and DELETED operations require an intermediate "objects" step. For other trigger operations, skip to step 3 using the activity's **ObjectName**.
@@ -73,7 +76,7 @@ uip is triggers objects "<connector-key>" "<OPERATION>" \
 
 For non-CRUD operations there is no objects step — use the trigger activity's **ObjectName** field directly.
 
-> Generic CRUD triggers (e.g. Salesforce `record-created`) carry no objectName in their flow-node manifest — pass the resolved `Name` as `objectName` when configuring the trigger node (Maestro Flow: `node configure --detail.objectName`).
+> Generic CRUD triggers (e.g. Salesforce `record-created`) carry no objectName in their flow-node manifest — pass the resolved `Name` as `objectName` when configuring the trigger node (Maestro Flow: `uip maestro registry prepare <connector> --action <event> --object <Name>`; compile then writes it to `inputs.detail.objectName`).
 
 ---
 
@@ -91,6 +94,29 @@ Returns field definitions with names, types, and descriptions. Always requests `
 - `<object-name>` comes from [Object Name Resolution](#object-name-resolution) above
 - Always pass `--connection-id` — without it, results omit custom/connection-specific fields
 - The returned fields are the **source of truth** for the trigger's field metadata. Use them verbatim — do not guess field names
+
+### Parent-field-driven fields and solution-resource pickers
+
+Some trigger objects load their fields only once a parent field is set — e.g. a Data Fabric entity trigger reads the entity's fields when the entity is picked. Spot them in the `triggers objects` response: the object's `Design.Actions[]` holds an `api`-type action whose `Rules[].RefFieldName` names a parameter. When that parameter's `Design` carries `SolutionResourceKind` (e.g. `"entity"`), it is a **solution-resource picker**.
+
+Pass the parent values with `-f`, as on [`is resources describe`](resources.md#solution-resource-pickers) — for a picker, the resource **name**, plus `--solution-folder` for a resource in a local solution:
+
+```bash
+# Data Fabric entity trigger: folderEntityName is an entity picker (entityScope=folder shows it)
+uip is triggers describe uipath-uipath-dataservice "<OPERATION>" "<object-name>" \
+  --connection-id "<id>" \
+  -f entityScope=folder \
+  -f folderEntityName="<entity-name>" \
+  --solution-folder <solution-dir> \
+  --output json
+# → OutputFields / FilterFields now list the entity's fields
+```
+
+- The CLI runs the action the `-f` fields satisfy (`--action <name>` when several match) and merges the fields it returns. Without `-f`, such a trigger describes to its base fields only (often just `Id`) — that is not its real schema.
+- Lookup order and failures (`invalid_argument` + `Data.Candidates`, `not_found`) are as on [resources describe](resources.md#solution-resource-pickers). Do not drop the picker and retry — the action needs it.
+- `-f` needs `--connection-id`; `--action` and `--solution-folder` need `-f`. The result is never cached.
+
+When authoring the trigger, put the same values in the `queryParameters` bucket (the picker's `type` is `query`) and run inside the solution: `uip maestro case spec --type trigger --solution-folder <dir> --input-details '{"queryParameters":{...}}'` resolves the picker the same way and lists the loaded fields in `outputs.responseFields`. For Flow, see `uipath-maestro-flow`.
 
 ---
 
@@ -141,7 +167,7 @@ One entry per configure-time input field (repo, channel, shared mailbox). **Not 
 | `description` | Field hint (often suitable to surface verbatim when asking the user) |
 | `reference` | Present → field is a lookup ID. Resolve via `uip is resources run list "<connector-key>" "<reference.objectName>" --connection-id "<id>"` before configure (IDs are connection-scoped). |
 | `design.position` | `"primary"` → top-level input shown in the trigger card. Other positions are layout hints — ignore for configure. |
-| `type` | Bucket selector for `node configure --detail`: `"query"` → `queryParameters`, `"path"` → `pathParameters`, otherwise → `eventParameters`. Each bucket is a JSON object keyed by `name`. |
+| `type` | Bucket selector for the node's `inputs.detail`: `"query"` → `queryParameters`, `"path"` → `pathParameters`, otherwise → `eventParameters`. Each bucket is a JSON object keyed by `name`. |
 
 ### Trigger Metadata (from `triggers describe`)
 
@@ -170,10 +196,10 @@ These steps assume the consuming skill has already loaded the trigger's `filterF
 
 1. For each user-intent condition, pick a matching `name` from `filterFields.fields` — using an unknown field name will be rejected by the CLI at configure time.
 <!--skill-flavor:flow-sdk-trigger-operators:start-->
-2. Choose an operator based on the user's intent and the field type (see the operator table in the consuming skill — e.g. [uipath-maestro-flow event-trigger.md § Filter operators](../../../uipath-maestro-flow/references/event-trigger.md#filter-operators)).
+2. Choose an operator based on the user's intent and the field type (see the operator table in the consuming skill; for a Flow, the filter operators section of the `uipath-maestro-flow` skill).
 <!--skill-flavor:flow-sdk-trigger-operators:end-->
 <!--skill-flavor:flow-sdk-trigger-filter-shape:start-->
-   **Builder-SDK Flow (`.flow.ts`): stop after step 2.** Write `filters: [{ field: '<name>', <operator>: <value> }]` on `onEvent(...)` / `waitForEvent(...)` — see [event-trigger.md](../../../uipath-maestro-flow/references/event-trigger.md#filter-operators); `check` validates each field and operator. Steps 3–6 describe the classic structured tree.
+   **Builder-SDK Flow (`.flow.ts`): stop after step 2.** Write `filters: [{ field: '<name>', <operator>: <value> }]` on `onEvent(...)` / `waitForEvent(...)` — the `uipath-maestro-flow` skill covers the operators; `check` validates each field and operator. Steps 3–6 describe the classic structured tree.
 
 <!--skill-flavor:flow-sdk-trigger-filter-shape:end-->
 3. Build one leaf per condition; place multiple conditions under the same `groupOperator` (`0` for AND, `1` for OR).
@@ -223,6 +249,37 @@ When a trigger uses `eventMode: "webhooks"`, the webhook URL must be retrieved a
 3. The response contains the `WebhookUrl`. Present it to the user with registration instructions:
    - **Prefer `design.textBlocks`** from the `triggers objects` response if present — it carries connector-specific text (e.g., "Add this URL to your Slack app's Event Subscriptions"). Substitute `{webhookUrl}` with the actual value.
    - **Otherwise** use a generic message: register the URL in the external service's app settings (e.g., Slack Event Subscriptions, Salesforce Outbound Messages). The trigger does not fire until the URL is registered and verified by the external service.
+
+---
+
+## Trigger Lifecycle (Create, Enable, Fire, Disable, Delete)
+
+An IS event trigger is an Orchestrator trigger bound to a connection and an event. `uip is triggers` only reads metadata (`objects`, `describe`) — it has no create, enable, disable, fire or delete subcommand. Each lifecycle verb maps to:
+
+| Verb | How | CLI |
+|---|---|---|
+| **Create** | Publish and deploy the automation that holds the trigger (Maestro Flow / Case trigger node, or an RPA process with an IS trigger). A CLI deploy (`uip solution deploy run`) creates the trigger **disabled**. Enable it in the deploy config first; see *Triggers Deploy Disabled* in the [`uipath-solution`](/uipath:uipath-solution) skill. | Owned by the authoring skill (`uipath-maestro-flow`, `uipath-maestro-case`, `uipath-rpa`) |
+| **Fire** | Make the source event happen in the external system. For CREATED / UPDATED / DELETED triggers, run the matching record operation (`create`, `update` or `delete`) on the watched object through the same connection. For webhook triggers, register the URL first ([Webhook URL Retrieval](#webhook-url-retrieval)). | `uip is resources run create "<connector-key>" "<object-name>" --connection-id "<id>" --body '<json>' --output json` |
+| **Confirm it fired** | A fire starts a job for the trigger's process. | `uip or jobs list --process-name "<process>" --folder-path "<folder>" --output json` |
+| **Diagnose a miss** | Failed fire attempts (license, no machine, disabled) are logged per trigger. An empty log does not mean the trigger ran. | `uip or triggers history <trigger-key> --folder-path "<folder>" --output json` |
+| **Enable / Disable** | Orchestrator → folder → **Triggers** → **Event triggers** → toggle. | **None.** See rule below |
+| **Delete** | Remove the trigger in Orchestrator, or remove the trigger node and redeploy. | **None** |
+
+- **Do NOT use `uip or triggers update` / `uip or triggers delete` on an IS event trigger, with any `--type` (`time`, `queue`, `api`, or the default).** Those verbs reach time, queue and HTTP API triggers only; event triggers are stored separately and the call returns not found. Tell the user to toggle or delete it in Orchestrator.
+- **`uip or triggers list` does not list event triggers.** No CLI command returns an event trigger's key; ask the user for it or have them copy it from Orchestrator → folder → **Triggers** → **Event triggers** before calling `triggers history`.
+- **Fire uses the trigger's own connection and object.** A record created through a different connection, or on a different object than the one passed to `triggers describe`, does not fire the trigger.
+- **A record that misses the trigger's folder or filter is skipped silently.** No job starts and nothing is logged in `triggers history`. If both are empty after a fire, check the record against the trigger's parameters (e.g. mail folder) and filter before blaming the trigger.
+- **Polling triggers fire on the next poll**, not immediately (`eventMode: "polling"`). An empty `jobs list` right after the fire is not a miss. Do not wait or poll in the session: report the fire, tell the user to re-check `jobs list` after the trigger's polling interval (set on the trigger in Orchestrator), and stop.
+
+```bash
+# Fire a Salesforce Contact CREATED trigger, then confirm the job started
+uip is resources run create "uipath-salesforce-sfdc" "Contact" \
+  --connection-id "<id>" --body '{"LastName": "Doe"}' --output json
+uip or jobs list --process-name "<process>" --folder-path "<folder>" --output json
+
+# No job? Read the trigger's failed fire attempts
+uip or triggers history <trigger-key> --folder-path "<folder>" --output json
+```
 
 ---
 

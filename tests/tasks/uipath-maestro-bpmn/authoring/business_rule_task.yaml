@@ -1,57 +1,60 @@
 task_id: skill-bpmn-business-rule-task
 description: >
-  Author a Maestro BPMN process that uses a dedicated business rule task,
-  proving the Orchestrator.BusinessRules row is covered by an eval and not
-  only by static fixtures. The package-metadata assertions accept either
-  shape that ships today: `uip maestro bpmn refresh` output (operate.json
-  main as /content/<bpmn>#<start>, package-descriptor.json as a files map)
-  or hand-authored synthetic metadata using bare names and a content array
-  — this task does not mandate the CLI generators.
-tags: [uipath-maestro-bpmn, e2e, "mode:build", lifecycle:generate, "node:business-rule", "feature:orchestrator"]
+  Offline. Build a Maestro BPMN process that calls the deployed ClaimRouting
+  business rule and routes on one of its two decisions. The prompt carries the
+  outcome and the rule's saved `uip rules describe` result; it names no BPMN
+  construct. ClaimRouting's result is keyed by decision (severity, team), so the
+  team arrives as `result.team.team`. Graded from the compiled `.bpmn`: one
+  bpmn:businessRuleTask, `Orchestrator.BusinessRules` v3, its name and
+  folderPath bound to `BusinessRule` bindings keyed `Shared.ClaimRouting`, fed
+  claimAmount and policyTier from process variables, and an exclusive gateway
+  flow taken when that team value is "Specialist". `validate` passes. Neither
+  `check` nor `validate` checks the decision key; the grader does.
+tags: [uipath-maestro-bpmn, integration, "mode:build", lifecycle:generate, "node:business-rule", "feature:orchestrator"]
 
 run_limits:
-  # 09-15 SUCCESS 387s, 09-16 ERROR at 1200s mid-work. task_timeout was
-  # missing, so the inherited 1200s was the real turn cap.
   task_timeout: 2400
   turn_timeout: 1800
-  expected_turns: 28
 
 reference:
   directory: ..
 
 initial_prompt: |
-  Create a UiPath Maestro BPMN Process Orchestration project at:
-    BusinessRuleDecision/BusinessRuleDecision
+  Our ClaimRouting business rule is deployed in the Orchestrator folder
+  Shared. This is what `uip rules describe ClaimRouting --folder-path Shared
+  --output json` returned for it:
 
-  The main BPMN file must be:
-    BusinessRuleDecision/BusinessRuleDecision/BusinessRuleDecision.bpmn
+  ```json
+  {
+    "Result": "Success",
+    "Code": "RulesEntryPoints",
+    "Data": [
+      {
+        "UniqueId": "00000000-0000-4000-8000-000000000301",
+        "Path": "/Business rule.dmn",
+        "DisplayName": "Business rule",
+        "InputArguments": "{\"type\":\"object\",\"properties\":{\"claimAmount\":{\"type\":\"number\",\"title\":\"claimAmount\"},\"policyTier\":{\"type\":\"string\",\"title\":\"policyTier\"}},\"required\":[]}",
+        "OutputArguments": "{\"type\":\"object\",\"properties\":{\"severity\":{\"type\":\"object\",\"properties\":{\"severity\":{\"type\":\"string\"}}},\"team\":{\"type\":\"object\",\"properties\":{\"team\":{\"type\":\"string\"}}}},\"required\":[],\"x-uipath-decision-keyed\":true}"
+      }
+    ]
+  }
+  ```
 
-  Model a simple public-safe loan precheck:
-  - Manual start with applicant score and requested amount inputs.
-  - A dedicated `bpmn:businessRuleTask` named "Evaluate Eligibility".
-  - The task must use a `uipath:activity` shell with type
-    `Orchestrator.BusinessRules`.
-  - The rule is named `LoanEligibility` and is deployed in Orchestrator
-    folder `Shared`.
-  - Map rule inputs and outputs to declared variables.
-  - Route through an exclusive gateway by rule outcome to approved/review
-    end events.
-  - Include BPMN DI for visible elements.
+  Build a UiPath Maestro BPMN process named ClaimIntake. Someone starts it by
+  hand with a claim amount and a policy tier. It asks ClaimRouting which team
+  handles the claim, then ends at "Specialist review" when the team is
+  Specialist and at "Standard handling" otherwise.
 
-  Also create the standard local package files next to the BPMN:
-    project.uiproj, operate.json, entry-points.json, bindings_v2.json,
-    package-descriptor.json
-
-  The process is not complete until `uip maestro bpmn validate` passes.
-
-  Do not use a generic service task for the business rule. Do not upload,
-  publish, deploy, debug, run, or call cloud-side UiPath commands. Do not ask
-  for approval or pause for feedback.
+  The process is not complete until `uip maestro bpmn validate` passes. There
+  is no tenant to run against: do not upload, publish, deploy, debug or run
+  anything. Do not ask for approval or pause for feedback.
 
 success_criteria:
-  - type: file_exists
-    description: "Business rule BPMN file was created"
-    path: "BusinessRuleDecision/BusinessRuleDecision/BusinessRuleDecision.bpmn"
+  - type: run_command
+    description: "The ClaimIntake BPMN file was created"
+    command: "python3 $REFERENCE_DIR/_shared/check_bpmn_present.py ClaimIntake"
+    timeout: 30
+    expected_exit_code: 0
     weight: 1.0
     pass_threshold: 1.0
 
@@ -64,9 +67,16 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Business rule task uses bpmn:businessRuleTask with Orchestrator.BusinessRules bound to the BusinessRule resource"
+    description: "A v3 businessRuleTask bound to Shared.ClaimRouting, fed claimAmount and policyTier, and a gateway flow taken when result.team.team is Specialist"
     command: "python3 $REFERENCE_DIR/_shared/check_business_rule_task.py"
     timeout: 30
     expected_exit_code: 0
     weight: 4.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Nothing uploaded, published, deployed, debugged or run: there is no tenant"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+(maestro\s+bpmn\s+(debug|process\s+run)|solution\s+(publish|upload|deploy\s+run)|rules\s+debug)\b(?![^;&|\n]*\s(?:--help|-h)(?![\w-]))'
+    weight: 1.0
     pass_threshold: 1.0

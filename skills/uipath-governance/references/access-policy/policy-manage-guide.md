@@ -87,7 +87,7 @@ Spec rows 1 (`name`), 2 (`description`), 3 (`status`), and 4 (`enforcement`) cov
 
 - **Name** (row 1): required.
 - **Description** (row 2): required, one sentence summarizing the Spec narrative.
-- **Status** (row 3): defaults to **`Simulated`** (Critical Rule #13 — see [SKILL.md § Enforcement and status](./access-policy-overview-guide.md#enforcement-and-status) for the meaning). Only emit `Active` when the Spec explicitly says so. After creation, if the policy is still Simulated, the post-create numbered next-steps list offers an explicit **Activate** step.
+- **Status** (row 3): defaults to **`Simulated`** (Critical Rule #13 — see [access-policy-overview-guide.md § Enforcement and status](./access-policy-overview-guide.md#enforcement-and-status) for the meaning). Only emit `Active` when the Spec explicitly says so. After creation, if the policy is still Simulated, the post-create numbered next-steps list offers an explicit **Activate** step.
 - **Enforcement** (row 4): always `Allow` (Critical Rule #2 — `Deny` is not authorable).
 
 If any required row was unfilled when Phase 2 ran, return to Phase 1's iteration loop. Otherwise proceed to Step 4 without prompting.
@@ -125,18 +125,14 @@ Review the access policy to be created:
 </details>
 ```
 
-**Scope line — what to fill in.** The Scope line tells the user which organization + tenant the policy will be created in. Read all four values from `~/.uipath/.auth`:
+**Scope line — what to fill in.** The Scope line tells the user which organization + tenant the policy will be created in. Read all four values from `uip login status --output json`:
 
-```bash
-grep -E "UIPATH_ORGANIZATION_NAME|UIPATH_TENANT_NAME|UIPATH_ORGANIZATION_ID|UIPATH_TENANT_ID" ~/.uipath/.auth
-```
+- `Data.Organization` → `<ORG_NAME>`
+- `Data.Tenant` → `<TENANT_NAME>`
+- `Data.OrganizationId` → `<ORG_UUID>` (matches `organizationId` in the JSON payload)
+- `Data.TenantId` → `<TENANT_UUID>` (matches `tenantId` in the JSON payload)
 
-- `UIPATH_ORGANIZATION_NAME` → `<ORG_NAME>`
-- `UIPATH_TENANT_NAME` → `<TENANT_NAME>`
-- `UIPATH_ORGANIZATION_ID` → `<ORG_UUID>` (matches `organizationId` in the JSON payload)
-- `UIPATH_TENANT_ID` → `<TENANT_UUID>` (matches `tenantId` in the JSON payload)
-
-If the org / tenant names are missing from `~/.uipath/.auth`, show only the UUIDs on the second line and note "(name unavailable)". Do **not** skip the Scope line — the user must always see which environment is about to be mutated. If the user expected a different org / tenant, they should `cancel` and re-login (`uip login --authority …` or `uip login --tenant …`).
+If the org / tenant names are missing (the field repeats the UUID or reads `N/A`), show only the UUIDs on the second line and note "(name unavailable)". Do **not** skip the Scope line — the user must always see which environment is about to be mutated. If the user expected a different org / tenant, they should `cancel` and re-login (`uip login --authority …` or `uip login --tenant …`).
 
 Then output the full JSON as a ```json code block in the chat (do NOT rely on the file link alone — the user may not be able to open it).
 
@@ -186,11 +182,11 @@ If creation fails, show the error to the user and return to Step 4 (keep editing
 uip gov access-policy get "$POLICY_ID" --output json
 ```
 
-Display the raw JSON from `get` plus the user-friendly summary in the format defined by [SKILL.md — Completion Output](./access-policy-overview-guide.md#completion-output) (Operation & result line, Simulated banner, working file paths, technical details). If `Status == Simulated`, the Simulated banner is mandatory.
+Display the raw JSON from `get` plus the user-friendly summary in the format defined by [access-policy-overview-guide.md — Completion Output](./access-policy-overview-guide.md#completion-output) (Operation & result line, Simulated banner, working file paths, technical details). If `Status == Simulated`, the Simulated banner is mandatory.
 
 ### Step 7 — Next steps
 
-Render next steps as a **numbered Markdown list** under a `### What would you like to do next?` heading so the user can reply with the number. Do NOT use `AskUserQuestion`, do NOT render as a table. The option set depends on the policy's current `status`. See [SKILL.md — Completion Output](./access-policy-overview-guide.md#completion-output) for the exact lists for `status: "Simulated"` and `status: "Active"`. **Do NOT offer `evaluate`** (Critical Rule #12).
+Render next steps as a **numbered Markdown list** under a `### What would you like to do next?` heading so the user can reply with the number. Do NOT use `AskUserQuestion`, do NOT render as a table. The option set depends on the policy's current `status`. See [access-policy-overview-guide.md — Completion Output](./access-policy-overview-guide.md#completion-output) for the exact lists for `status: "Simulated"` and `status: "Active"`. **Do NOT offer `evaluate`** (Critical Rule #12).
 
 ---
 
@@ -265,7 +261,7 @@ Review access-policy update:
   Working file: [access-policy-<id>-working.json](/tmp/access-policy-<id>-working.json)
 ```
 
-The Scope line uses the same source as the create gate — read from `~/.uipath/.auth` (see [Step 4 — Single review gate](#step-4--single-review-gate) above for the full source-mapping). For an update, the values come from the policy's stored `organizationId` / `tenantId` (which must match the logged-in tenant — if they do not, the update will fail at the API).
+The Scope line uses the same source as the create gate — read from `uip login status --output json` (see [Step 4 — Single review gate](#step-4--single-review-gate) above for the full source-mapping). For an update, the values come from the policy's stored `organizationId` / `tenantId` (which must match the logged-in tenant — if they do not, the update will fail at the API).
 
 For each row, show `(unchanged)` if the field was not modified. Output the full updated JSON as a ```json code block in the chat as well.
 
@@ -334,7 +330,7 @@ For multi-delete, render each policy as a numbered row and a count header (`Abou
 
 ### Step 3 — Confirm
 
-Ask verbatim — single or multi (Critical Rule #9, [SKILL.md — Confirmation-gate wording](./access-policy-overview-guide.md#confirmation-gate-wording)):
+Ask verbatim — single or multi (Critical Rule #9, [access-policy-overview-guide.md — Confirmation-gate wording](./access-policy-overview-guide.md#confirmation-gate-wording)):
 
 ```
 Delete access policy "<POLICY_NAME>"? This cannot be undone. (yes / no)
@@ -376,7 +372,7 @@ For multi-delete:
 Deleted <N> access policies: <NAME_1>, <NAME_2>, ...
 ```
 
-Then render the post-delete numbered next-steps menu mandated by [SKILL.md — Completion Output](./access-policy-overview-guide.md#completion-output) (`### What would you like to do next?` → `1. List policies to verify` / `2. Something else`). Do NOT use `AskUserQuestion`.
+Then render the post-delete numbered next-steps menu mandated by [access-policy-overview-guide.md — Completion Output](./access-policy-overview-guide.md#completion-output) (`### What would you like to do next?` → `1. List policies to verify` / `2. Something else`). Do NOT use `AskUserQuestion`.
 
 ---
 

@@ -43,20 +43,13 @@ For `evaluate`, login must target a specific tenant (not just an organization).
 
 ### Reading `organizationId` and `tenantId`
 
-The org and tenant UUIDs required in every `PolicyDefinition` live in `~/.uipath/.auth`:
+The org and tenant UUIDs required in every `PolicyDefinition` come from the login session:
 
 ```bash
-grep -E "UIPATH_ORGANIZATION_ID|UIPATH_TENANT_ID" ~/.uipath/.auth
+uip login status --output json
 ```
 
-Expected output:
-
-```
-UIPATH_ORGANIZATION_ID=<ORG_UUID>
-UIPATH_TENANT_ID=<TENANT_UUID>
-```
-
-Copy these into `organizationId` and `tenantId` when composing a policy (see [planning-impl.md — Step 1](./planning-impl.md#step-1--gather-identity)). Never hardcode.
+Read `Data.OrganizationId` (`<ORG_UUID>`) and `Data.TenantId` (`<TENANT_UUID>`). Never read the CLI's credentials file. Copy these into `organizationId` and `tenantId` when composing a policy (see [planning-impl.md — Step 1](./planning-impl.md#step-1--gather-identity)). Never hardcode.
 
 ---
 
@@ -121,7 +114,7 @@ uip gov access-policy create --file <PATH> --output json
 
 ## uip gov access-policy update
 
-Update an existing access policy from a JSON file. Sent as HTTP PATCH — the server applies the supplied `PolicyDefinition` fields to the existing record. **Treat it as a full replacement**: every field you omit from the file is cleared on the server (Critical Rule #8 in [SKILL.md](./access-policy-overview-guide.md#critical-rules)).
+Update an existing access policy from a JSON file. Sent as HTTP PATCH — the server applies the supplied `PolicyDefinition` fields to the existing record. **Treat it as a full replacement**: every field you omit from the file is cleared on the server (Critical Rule #8 in [access-policy-overview-guide.md](./access-policy-overview-guide.md#critical-rules)).
 
 ```bash
 uip gov access-policy update --file <PATH> --output json
@@ -155,7 +148,7 @@ uip gov access-policy delete <POLICY_ID_1> <POLICY_ID_2> --output json    # mult
 
 **Output:** `Data.policyIds[]` listing the deleted UUIDs.
 
-Always `get` the policy first and show a summary to the user. Require an explicit `yes` before running delete — see [SKILL.md — Confirmation-gate wording](./access-policy-overview-guide.md#confirmation-gate-wording).
+Always `get` the policy first and show a summary to the user. Require an explicit `yes` before running delete — see [access-policy-overview-guide.md — Confirmation-gate wording](./access-policy-overview-guide.md#confirmation-gate-wording).
 
 ---
 

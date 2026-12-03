@@ -50,7 +50,7 @@ graph LR
     D --> E[Key UUID → policy JSON]
 ```
 
-**Step 1 — list folders.** See [§ 2 Folders](#2-folders) for the command and filter patterns. Grab `FullyQualifiedName` (e.g. `"Shared"`, `"Prod/Agents"`) for the next step.
+**Step 1 — list folders.** See [§ 2 Folders](#2-folders) for the command and filter patterns. Grab `Path` (e.g. `"Shared"`, `"Prod/Agents"`) for the next step.
 
 **Step 2 — list processes in that folder:**
 
@@ -65,7 +65,7 @@ uip or processes list \
 
 | Flag | Required? | Purpose |
 |------|-----------|---------|
-| `--folder-path "<PATH>"` **or** `--folder-key "<UUID>"` | **Yes (one of)** | Mandatory. Processes are folder-scoped; the command fails without it. Use `FullyQualifiedName` from `uip or folders list` for `--folder-path`. |
+| `--folder-path "<PATH>"` **or** `--folder-key "<UUID>"` | **Yes (one of)** | Mandatory. Processes are folder-scoped; the command fails without it. Use `Path` from `uip or folders list` for `--folder-path`. |
 | `--process-type "<TYPE>"` | Recommended | Filters server-side by Orchestrator `ProcessType` — narrows to the right access-policy block (see mapping below). Note the Orchestrator value is **different** from the access-policy enum. |
 | `--name "<SUBSTRING>"` | Optional | Case-insensitive substring match on the process name. Use whenever the user named the process ("the Invoice agent" → `--name "Invoice"`). |
 
@@ -145,14 +145,14 @@ Folders are **tenant-scoped**. Run this first when the user names a folder ("the
 uip or folders list --output json
 ```
 
-Parse `.Data[]` for `FullyQualifiedName` (e.g. `"Shared"`, `"Prod/Agents"`) and `Key` (the UUID). Either value works as `--folder-path` / `--folder-key` on subsequent calls. Prefer `--folder-path` in chat transcripts — it is human-readable.
+Parse `.Data[]` for `Path` (e.g. `"Shared"`, `"Prod/Agents"`) and `Key` (the UUID). Either value works as `--folder-path` / `--folder-key` on subsequent calls. Prefer `--folder-path` in chat transcripts — it is human-readable.
 
-Filter client-side with `--output-filter` when the tenant has many folders:
+Filter client-side with `--output-filter` and an explicit `--limit`. If `Pagination.HasMore` is true, repeat with `--offset 1000`, `--offset 2000`, and so on before treating the lookup as complete:
 
 ```bash
-uip or folders list \
+uip or folders list --limit 1000 \
   --output json \
-  --output-filter "[?contains(FullyQualifiedName, 'Prod')]"
+  --output-filter "[?contains(Path, 'Prod')]"
 ```
 
 ---
@@ -220,7 +220,7 @@ Resource Catalog tags are tenant-scoped labels that feed `selectors[].tags.value
 uip admin rcs tag list --output json
 ```
 
-With no `--tenant`, the command targets the tenant in the current `uip login` context — and that is **also** the tenant the access policy will be authored in (the policy's `tenantId` is read from `~/.uipath/.auth`). This default is the only mode that proves a tag will resolve at evaluation time. Run it before approving any Spec or update that introduces a tag the user named; if the tag is missing from `Data.value[].displayName`, prompt the user to pick a returned tag, or to add the missing one to the Resource Catalog of the policy's tenant before retrying. Never invent a tag, and never silently substitute a near-match.
+With no `--tenant`, the command targets the tenant in the current `uip login` context — and that is **also** the tenant the access policy will be authored in (the policy's `tenantId` is read from `uip login status --output json`). This default is the only mode that proves a tag will resolve at evaluation time. Run it before approving any Spec or update that introduces a tag the user named; if the tag is missing from `Data.value[].displayName`, prompt the user to pick a returned tag, or to add the missing one to the Resource Catalog of the policy's tenant before retrying. Never invent a tag, and never silently substitute a near-match.
 
 | Flag | Required? | Purpose |
 |------|-----------|---------|
@@ -250,16 +250,12 @@ With no `--tenant`, the command targets the tenant in the current `uip login` co
 
 ### Tenant alignment
 
-The access-policy `tenantId` is read from `~/.uipath/.auth` (`UIPATH_TENANT_ID`) and pinned at `create` time — the policy can only ever resolve tags from **that** tenant at evaluation.
+The access-policy `tenantId` is read from `uip login status --output json` (`Data.TenantId`) and pinned at `create` time — the policy can only ever resolve tags from **that** tenant at evaluation.
 
 - **Default (no `--tenant`)** — verify tags for the in-flight policy. Use this for every Phase 1 / Phase 2 confirmation prompt.
 - **`--tenant <OTHER_NAME>`** — comparison only (e.g. "do these tag names also exist in our staging tenant?"). Never use a result from another tenant as evidence that a tag will work in the policy's tenant. If the user explicitly asks to check a different tenant, run the call but surface a one-line warning: `Tags from <OTHER_NAME> do not affect a policy authored in <POLICY_TENANT>; copy the tag in the Resource Catalog of <POLICY_TENANT> if it is missing there.`
 
-To recover the policy's tenant name (for the warning above) without echoing the bearer token:
-
-```bash
-grep "^UIPATH_TENANT_NAME=" ~/.uipath/.auth | cut -d= -f2
-```
+The policy's tenant name (for the warning above) is `Data.Tenant` in `uip login status --output json`.
 
 ---
 
@@ -277,7 +273,7 @@ grep "^UIPATH_TENANT_NAME=" ~/.uipath/.auth | cut -d= -f2
 
 | I need to find... | Command |
 |-------------------|---------|
-| A folder path / UUID by display name | `uip or folders list --output json` → filter on `FullyQualifiedName` |
+| A folder path / UUID by display name | `uip or folders list --output json` → filter on `Path` |
 | A process / agent / flow / case-management UUID by name | `uip or processes list --folder-path "<PATH>" --process-type "<ORCHESTRATOR_TYPE>" --name "<SUBSTR>" --output json` — paste the response's `Key` into `values[]`. Do not use `ProcessKey` (dotted string), `ProcessVersion`, or the folder UUID. |
 | All processes of a given access-policy type in a folder | `uip or processes list --folder-path "<PATH>" --process-type "<ORCHESTRATOR_TYPE>" --output json` — paste each row's `Key` into `values[]`. |
 | Details on a specific process UUID | `uip or processes get "<UUID>" --output json` |

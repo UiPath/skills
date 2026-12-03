@@ -4,6 +4,8 @@ The manual trigger is the default start node. It represents an on-demand call
 from a person, test, API, or parent automation; there is no factory call.
 
 Signature: omit `.trigger(...)` and declare caller values with `.input(...)`.
+Pass `.trigger(manual(), { updates })` only when the default root needs its own
+variable rows ([below](#other-variable-updates-on-a-trigger)).
 
 ```ts
 export default flow('lookup').input({ id: types.string }).output({ value: types.string })
@@ -50,11 +52,27 @@ Choose it when a caller, test, or another process should start each run.
 ## Multiple entry points
 
 A flow may have more than one root. `.trigger()` / `.input()` stay the DEFAULT
-root; `.entryPoint(id, trigger, { inputs?, version? }, prefixFn?)` adds another
+root unless an entry point says `default: true`;
+`.entryPoint(id, trigger, { inputs?, version?, updates?, default? }, prefixFn?)` adds another
 — its own trigger node, its own scoped inputs (read them with
 `entryInput('<id>', '<name>')`, i.e. `$vars.<id>.output.<name>`), and an
 optional prefix that runs before the root joins the first shared step. A prefix
 that ends terminally (or hands off with `.stepToRef(...)`) joins nothing.
+
+`{ default: true }` on one `.entryPoint()` makes that root the default
+(`isDefaultEntryPoint`) instead of `.trigger()`. `.trigger()` keeps its id, its
+inputs and every `input()` read. Decompile writes it when the `.flow` has a root
+named `start` and marks a different root as the default, for instance a trigger
+added to the `.flow` outside the SDK source. A `.flow` with no root named
+`start` opens with its marked root as `.trigger()` and needs no `default`. Keep
+the option when you edit the source. Two entry points with `default: true` are
+refused (`ENTRY_POINT_DEFAULT`).
+
+The option needs an SDK that lists the `flow-entry-point-default` capability.
+An older SDK refuses the option when it compiles. Do not delete it to get
+past that: without it, `.trigger()` becomes the default and the flow starts
+from a different trigger. Leave the original `.flow` unchanged and report that
+the SDK in use is too old for this flow.
 
 Every root's inputs need their own names. Inputs, outputs and vars share one
 namespace, `uip maestro flow validate` refuses two globals with the same id even
@@ -62,9 +80,11 @@ on different triggers, and each entry point's caller-facing input is keyed by
 that id. So two roots cannot both take `amount`; `check` reports
 `ENTRY_POINT_INPUT_COLLISION`.
 
+<!--skill-flavor:manual-trigger-entry-point:start-->
 To run a root other than the default, pass `--entry-point <id>` (the `id` you
 gave `.entryPoint`; the default root's trigger is `start` unless the flow sets
 `.triggerId(...)`) to `uip maestro flow debug` or `uip maestro flow process run`.
+<!--skill-flavor:manual-trigger-entry-point:end-->
 
 ### One input, whichever root fired: `{ shared }`
 
@@ -85,11 +105,12 @@ export default flow('refund-intake')
 ```
 
 `manual()` is the factory `.entryPoint` takes for an on-demand root; the
-default root still omits `.trigger(...)`.
+default root still omits `.trigger(...)` unless it needs its own `{ updates }`.
 
 - **The SDK declares the variable** once, unless a `.var('refundAmount', …)` or
   `.output({ refundAmount })` already exists. Declare the `.var()` yourself to give
-  it a default.
+  it a default. When the input feeds an output, the copy writes the output's
+  backing Variable, `refundAmountValue` ([return.md](return.md)).
 - **The copy is one row per root on its TRIGGER node**, in
   `variables.variableUpdates[<triggerId>]`. This is the same construct `{ updates }`
   writes for a step. Here `start` gets `refundAmount ← $vars.start.output.amount`
@@ -97,8 +118,9 @@ default root still omits `.trigger(...)`.
 - **The copy runs before that root's prefix**, so a prefix can read
   `$vars.refundAmount` too.
 - **Read it as a var:** `v('refundAmount')` in an Expr slot, `$vars.refundAmount`
-  in script code. Do not write a copy step or a `.var()` + `entryInput(...)`
-  `{ updates }` by hand; the default root has no prefix to hold one.
+  in script code. For a plain copy use `shared`, not a copy step or a
+  hand-written trigger `{ updates }` row: decompile gives back only the copy
+  shape as `{ shared }`.
 - **A root that feeds nothing** leaves the variable at its default, or null.
 
 `check` codes (`compile` throws on the errors even when its `check` pass is skipped):
@@ -112,7 +134,40 @@ default root still omits `.trigger(...)`.
 | `SHARED_INPUT_ROOT_MISSING` | warning | some root feeds nothing and the variable has no default |
 
 Decompile turns a trigger-level copy of exactly this shape back into
-`{ shared }`; any other update on a trigger node is reported, not dropped.
+`{ shared }`; any other update on a trigger node comes back as that trigger's
+own `{ updates }` (below).
+
+### Other variable updates on a trigger
+
+<!--skill-flavor:trigger-updates-sdk-version:start-->
+Needs `@uipath/maestro-builder-sdk` 6.85.7 or later: check that
+`entryPoint(` in `dist/flow-sdk.d.ts` of the SDK copy in use takes
+`'version' | 'label' | 'updates'`. An older SDK refuses `.trigger(spec, { updates })`
+(`UPDATES_NOT_SUPPORTED`) and compiles `.entryPoint(id, spec, { updates })`
+with no row at all. Upgrade the copy in use: `npm install
+@uipath/maestro-builder-sdk@latest` in a workspace that has its own
+`node_modules` copy (it is used before the global one), else `npm install -g
+@uipath/maestro-builder-sdk@latest`. If you can't upgrade, set the variable in
+the first step's `{ updates }` instead.
+<!--skill-flavor:trigger-updates-sdk-version:end-->
+
+`.trigger(spec, { updates })` and `.entryPoint(id, spec, { updates })` write any
+other row on that root's trigger node. The rows run when the root fires, after
+its `{ shared }` copies, in the order written, and can read what the trigger
+published. For instance, take a field of the payload and keep the variable's
+own value when the field is missing:
+
+```ts
+flow('investigate')
+  .input({ payload: types.object })
+  .var('doc', types.object)
+  .trigger(manual(), { updates: { doc: js`${input('payload')}.document ?? ${v('doc')}` } })
+```
+
+This writes `doc ← $vars.start.output.payload.document ?? $vars.doc` under
+`variableUpdates.start`. `check` judges the targets as it does a step's
+(`UPDATE_INPUT_READONLY`, `UPDATE_UNKNOWN_VAR`). A subflow child's
+`.trigger(manual(), { updates })` writes the rows on its Start node.
 
 ### Reshaping per root: a prefix
 

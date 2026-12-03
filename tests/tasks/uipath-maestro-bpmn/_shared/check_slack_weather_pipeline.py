@@ -7,7 +7,7 @@ channel description, extracts the city, fetches weather for that city from
 open-meteo, and decides warm/cold), translated from a JSON node walk + inline
 `flow debug` payload to an XML walk over the registry-driven
 `Intsvc.ActivityExecution`/`Intsvc.HttpExecution` connector shells (see
-skills/uipath-maestro-bpmn/references/registry-workflow.md §3-4) plus the
+classic/skills/uipath-maestro-bpmn/references/registry-workflow.md §3-4) plus the
 BPMN live-debug surface (`_shared/bpmn_live.py`, per LIVE-ADDENDUM's canonical
 pattern: ephemeral solution import, `bpmn debug`, `debug-instance
 variables-all`/`incidents`). Mirrors the structure of the CI-passing
@@ -157,7 +157,8 @@ def find_connector_nodes(root: ET.Element, connector_key: str) -> list[ET.Elemen
 def find_weather_node(root: ET.Element) -> list[ET.Element]:
     """Every element that is an API-capable node actually targeting open-meteo.
 
-    Mirrors Flow's assert_flow_has_api_node_targeting: an API-capable node is
+    Mirrors Flow's assert_flow_has_api_node_targeting, except Flow also follows a
+    ``$vars`` url to a Script node's URL host and BPMN does not: an API-capable node is
     one carrying Intsvc.HttpExecution (a manual/connectionless HTTP call) or
     Intsvc.ActivityExecution (a curated connector, in case the skill's
     node-selection ladder picks one for the weather call instead), and it

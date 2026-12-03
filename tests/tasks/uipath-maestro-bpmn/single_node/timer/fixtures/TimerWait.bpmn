@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="TimerWait" name="TimerWait" isExecutable="true">
+    <bpmn:startEvent id="start">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="5aedb600-763b-f89f-7c56-74e2ecccb7d3" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_start_wait</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:intermediateCatchEvent id="wait" name="Wait 20s">
+      <bpmn:incoming>Flow_start_wait</bpmn:incoming>
+      <bpmn:outgoing>Flow_wait_done</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT20S</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="done">
+      <bpmn:incoming>Flow_wait_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_start_wait" sourceRef="start" targetRef="wait" />
+    <bpmn:sequenceFlow id="Flow_wait_done" sourceRef="wait" targetRef="done" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="TimerWait">
+      <bpmndi:BPMNShape id="S_done" bpmnElement="done"><dc:Bounds x="424" y="192" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_start" bpmnElement="start"><dc:Bounds x="252" y="192" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_wait" bpmnElement="wait"><dc:Bounds x="338" y="192" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_start_wait" bpmnElement="Flow_start_wait"><di:waypoint x="288" y="210" /><di:waypoint x="338" y="210" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_wait_done" bpmnElement="Flow_wait_done"><di:waypoint x="374" y="210" /><di:waypoint x="424" y="210" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

@@ -2,7 +2,7 @@
 
 How to resolve reference fields — fields whose values must be looked up from another resource before create/update operations.
 
-> Full command syntax and options: [uip-commands.md — Integration Service](../uip-commands.md#integration-service-is). Domain-specific usage patterns are shown inline below.
+> Full command syntax and options: `uip is --help`, and `--help` on each subcommand. Domain-specific usage patterns are shown inline below.
 
 ## Contents
 - Reference IDs Are Connection-Scoped (CRITICAL)
@@ -25,7 +25,7 @@ Every reference ID resolves only within the account authenticated by the connect
 **Never carry a reference ID from one flow, one connection, or one session into another.** Always re-run the lookup — `uip is resources run list`, or `uip is resources run script` for a `4.0.0` activity (see [Script References](#400-activities--script-references-scriptref)) — against the `--connection-id` bound to the current flow — even if you believe you already know the ID from a prior task or earlier in the same session.
 
 A reused reference ID:
-- Passes `uip is resources describe` / `node configure` / `flow validate` cleanly (no API call checks the value against the connection).
+- Passes `uip is resources describe` / `flow compile` / `flow validate` cleanly (no API call checks the value against the connection).
 - Faults at runtime when the connector tries to use the ID against a mailbox/workspace/site that does not contain it.
 - Surfaces as a silent fault or generic "no matching resource" error — hard to diagnose without tracing back to the authoring step.
 
@@ -44,7 +44,7 @@ The rules above assume the lookup call (`uip is resources run list`, or `uip is 
 | The display name you searched by | `reference.lookupValue` names the field to write; `lookupNames` only names the fields to match *against*. |
 | A vendor "well-known" alias | Accepted by some vendor APIs directly, but the connector stores what you write and the field is typed as an ID. |
 | An ID from context, memory, or another connection | See [Reference IDs Are Connection-Scoped](#reference-ids-are-connection-scoped-critical). |
-| A plausible-looking placeholder | Passes `describe` / `node configure` / `flow validate`; faults at runtime. |
+| A plausible-looking placeholder | Passes `describe` / `compile` / `flow validate`; faults at runtime. |
 
 Every one of these produces an artifact that validates clean and fails later, with the original cause no longer visible.
 
@@ -158,23 +158,21 @@ Reference fields on `4.0.0` activities (the activity's `configuration` JSON repo
 
 `run list` cannot resolve these — there is no object to list. Run the script instead:
 
-
+```bash
 # 1. Describe with --activity-version 4.0.0 AND --operation <verb> — without --operation the
 #    response is an operation summary and carries no requestFields/reference blocks
-```bash
 uip is resources describe "<connector-key>" "<object-name>" \
   --activity-version 4.0.0 --operation <METHOD> --output json
-```
+
 # 2. For each reference field, run its script against the bound connection
-```bash
 uip is resources run script --connection-id "<id>" \
   --connector-key "<connector-key>" --script-ref "<reference.scriptRef>" --output json
-```
 
 # 3. Match the user's input against reference.lookupNames in the returned rows
 #    Extract reference.lookupValue as the resolved ID
 
 # 4. Write the resolved ID (never the display name) into the node / --body
+```
 
 `--connection-id` and `--connector-key` are both required with `--script-ref`. The metadata itself is not connection-scoped, but the **lookup is**: the script runs with the connection's credential, so the same connection-scoping rules apply ([Reference IDs Are Connection-Scoped](#reference-ids-are-connection-scoped-critical)).
 

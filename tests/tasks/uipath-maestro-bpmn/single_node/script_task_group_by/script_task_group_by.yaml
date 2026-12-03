@@ -3,12 +3,21 @@ description: >
   Skill-guided evaluation: agent uses the uipath-maestro-bpmn skill to author a
   Jint-safe script task that runs a group-by with aggregation (grouping rows by
   a field and producing an aggregate value). Script tasks are how BPMN processes
-  reshape data. Authoring only — no cloud effects.
-tags: [uipath-maestro-bpmn, smoke, "mode:build", "lifecycle:generate", "shape:single-node", "node:script"]
+  reshape data. The agent only authors; the grader imports the project into its
+  own solution, debug-runs it with an `employees` list it picks, and asserts
+  `departmentCounts`.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:single-node", "node:script", outcome-graded]
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../../_setup
+      mount_point: _setup
 
 run_limits:
   expected_turns: 20
   max_turns: 55
+  # turn 900 (experiment default) + criteria 30 + 30 + 30 + 870, plus margin.
+  task_timeout: 1930
 
 reference:
   directory: ../..
@@ -16,19 +25,24 @@ reference:
 initial_prompt: |
   Load and follow the uipath-maestro-bpmn skill.
 
-  Author a single Maestro BPMN file `ScriptTaskGroupByDemo.bpmn` in the working
-  directory with the shape: start -> scriptTask -> end. The script task groups a
-  small static collection of records by a field (e.g. employees by department)
-  and computes at least one aggregation (e.g. a count per group).
+  Create a Maestro BPMN project in the working directory whose process file is
+  `ScriptTaskGroupByDemo.bpmn`, with the shape: start -> scriptTask -> end. The
+  script task groups a list of employees by department and counts each group.
+
+  Process contract (the process will be run with other lists):
+  - Input `employees` (array), rows like `{"name": "ana", "department": "ops"}`.
+  - Output `departmentCounts` (object): one key per department present in the
+    input, whose value is the number of employees in it, e.g.
+    `{"ops": 2, "sales": 1}`.
 
   Requirements:
   - The scriptTask sets scriptFormat="JavaScript" and uipath:scriptVersion v3,
     and its Jint-safe JavaScript groups the rows by a field and produces an
     aggregation (e.g. Array.prototype.reduce building groups plus a count/sum).
     No Node.js/browser/network/filesystem APIs.
-  - Map a declared input (the collection) into the script and map the grouped
-    result to a declared output variable, per the skill's BPMN.ScriptTask
-    contract; do not invent uipath:* XML from prose.
+  - Map the `employees` input into the script and map the grouped result to the
+    `departmentCounts` output, per the skill's BPMN.ScriptTask contract; do not
+    invent uipath:* XML from prose.
   - The emitted `.bpmn` must carry a complete bpmndi:BPMNDiagram — a shape for
     every node and an edge for every sequence flow.
   - Validate the file locally before finishing by running
@@ -51,12 +65,11 @@ success_criteria:
     weight: 1.0
     pass_threshold: 1.0
 
-  - type: file_contains
+  - type: run_command
     description: "BPMN file has a diagram and a JavaScript script task"
-    path: "ScriptTaskGroupByDemo.bpmn"
-    includes:
-      - "bpmndi:BPMNDiagram"
-      - "scriptTask"
+    command: 'python3 $REFERENCE_DIR/_shared/check_bpmn_present.py ScriptTaskGroupByDemo --contains bpmndi:BPMNDiagram --contains scriptTask'
+    timeout: 30
+    expected_exit_code: 0
     weight: 1.0
     pass_threshold: 1.0
 
@@ -66,4 +79,23 @@ success_criteria:
     timeout: 30
     expected_exit_code: 0
     weight: 5.0
+    pass_threshold: 1.0
+
+  # Same guard and pattern as switch.yaml, pinned in _shared/test_grader_command_patterns.py.
+  - type: command_not_executed
+    description: "Agent did not run any cloud-side or packaging Maestro BPMN lifecycle command"
+    tool_name: "Bash"
+    command_pattern: '(?:\buip|\$UIP)\s+(?:maestro\s+bpmn\s+(?:upload|publish|deploy|debug|run|pack|process\s+(?:run|publish))|solution\s+(?:upload|publish|delete|packages\s+delete|projects\s+publish|deploy\b(?!\s+(?:list|status|config\s+get)\b)|pack))\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  # 240 (debug) + 90 (solution init) + 180 (solution import)
+  # + 120 (variables-all) + 120 (incidents) + 30 (evidence retries) + 30 (solution delete)
+  # + 60 margin = 870.
+  - type: run_command
+    description: "Effects: one debug run with grader-picked employees completes with no incidents, a script task completes, and the end event returns departmentCounts mapping each department to its head count"
+    command: "python3 $REFERENCE_DIR/single_node/script_task_group_by/check_script_task_group_by_run.py"
+    timeout: 870
+    expected_exit_code: 0
+    weight: 6.0
     pass_threshold: 1.0

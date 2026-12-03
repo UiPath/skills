@@ -110,6 +110,8 @@ uip admin organizations regions list --output json
 
 Render a numbered Markdown list (`1. Europe`, `2. UnitedStates`, ...) and ask the user to reply with a digit. Do not assume a default region.
 
+On Automation Suite this command fails because there is no region list. Don't stop or retry: [use the organization's `Region`](organizations-commands.md#regions-list), tell the user that's the region the tenant goes in, and continue to Step 3.
+
 ### Step 3 — Environment (optional)
 
 Ask the user to pick an environment tag — numbered list of `Production`, `NonProduction`, `Development`, or "skip". If the user skips, omit the field from the body.
@@ -120,7 +122,7 @@ Fetch the region-specific catalog and apply the **default-provision filter** (`p
 
 ```bash
 uip admin tenants services list-available --region "<REGION>" --output json \
-  --output-filter "[?provisioningMode=='Implicit' && isVisible==\`true\` && isAlwaysProvision==\`false\`].name"
+  --output-filter "[?ProvisioningMode=='Implicit' && IsVisible==\`true\` && IsAlwaysProvision==\`false\`].Name"
 ```
 
 > Filter root is the `Data` array itself — start the expression with `[?...]`, NOT `Data[?...]`.
@@ -245,10 +247,10 @@ uip admin tenants services list --tenant-id <TENANT_ID> --output json
 Or, when you need a single service's status, filter the tenant record:
 
 ```bash
-uip admin tenants get <TENANT_ID> --output-filter "tenantServiceInstances[?serviceType=='<SVC>']" --output json
+uip admin tenants get <TENANT_ID> --output-filter "TenantServiceInstances[?ServiceType=='<SVC>']" --output json
 ```
 
-Surface the resulting `status` to the user. For `disable`, confirm the row now reads `Disabled`; for `remove`, confirm it reads `Disabled` / `Deleted` rather than disappearing silently. See [tenants-commands.md — Concepts](tenants-commands.md#concepts-and-safety-rules) for the list of services where `disable` / `remove` is a no-op despite the Success code.
+Surface the resulting `Status` to the user. For `disable`, confirm the row now reads `Disabled`; for `remove`, confirm it reads `Disabled` / `Deleted` rather than disappearing silently. See [tenants-commands.md — Concepts](tenants-commands.md#concepts-and-safety-rules) for the list of services where `disable` / `remove` is a no-op despite the Success code.
 
 ## Workflow: Soft-Remove Tenant Services
 

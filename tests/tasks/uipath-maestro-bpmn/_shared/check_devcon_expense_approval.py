@@ -7,8 +7,8 @@ details, an Actions.HITL user task lets a manager approve/reject with an
 optional reason, a downstream script logs the outcome), translated from a
 JSON node/edge walk to an XML walk over the registry-driven Actions.HITL
 ``uipath:activity`` shell (see
-skills/uipath-maestro-bpmn/references/registry-workflow.md and
-skills/uipath-maestro-bpmn/SKILL.md's Actions.HITL routing rule).
+classic/skills/uipath-maestro-bpmn/references/registry-workflow.md and
+classic/skills/uipath-maestro-bpmn/SKILL.md's Actions.HITL routing rule).
 
 Assertion map (Flow -> BPMN). One row per Flow assertion: the head line names the
 Flow-side assertion, the `->` line its BPMN re-homing, and any further indented line
@@ -35,7 +35,7 @@ continues the row above.
          (T1, per-field form) a context input naming/presenting "amount" references a declared
             vars.<id> whose <uipath:variables> type is numeric
          (T2, real Actions.HITL registry-template form --
-            skills/uipath-maestro-bpmn/validator/bpmn-spec.json extensionTypes["Actions.HITL"]) the
+            classic/skills/uipath-maestro-bpmn/validator/bpmn-spec.json extensionTypes["Actions.HITL"]) the
             single <uipath:input name="HitlTaskArguments" type="json" target="bodyField"> JSON body
             has a key naming "amount" whose value is an `=vars.<V>.<field>` (or bare `=vars.<V>`)
             expression, resolved against either a numeric-typed declared variable V, or V's declared
@@ -82,9 +82,9 @@ run 35501830119 (ExpenseApproval/ExpenseApproval/ExpenseApproval.bpmn -- grade
 that copy, not the stray ExpenseApprovalSolution/ scaffold alongside it in
 that artifact -- form fields nested one level down under `fields`, decision
 and reason expressed as boolean/string literal defaults instead of pointer
-keys). Both match skills/uipath-maestro-bpmn/validator/bpmn-spec.json's
+keys). Both match classic/skills/uipath-maestro-bpmn/validator/bpmn-spec.json's
 Actions.HITL extensionType: `contextFields` are fixed app-identity metadata
-(appId, appVersion, actions, key, taskTitle) -- NOT the reviewer-facing form
+(app `name` and `folderPath` bindings, taskTitle) -- NOT the reviewer-facing form
 fields. Form fields live at any depth inside the ONE `HitlTaskArguments` JSON
 body, and the single `<uipath:output type="Actions.HITL" var="...">` is
 opaquely typed; downstream code reads its fields as `vars.<var>.<field>`.
@@ -122,6 +122,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from _shared.bpmn_assertions import has_source  # noqa: E402
 from _shared.bpmn_check import (  # noqa: E402
     declared_variable_elements,
     NS,
@@ -131,6 +132,7 @@ from _shared.bpmn_check import (  # noqa: E402
     has_uipath_extension,
     parse_bpmn,
     text_content,
+    vars_ref,
 )
 
 AMOUNT_RE = re.compile(r"amount", re.IGNORECASE)
@@ -196,14 +198,15 @@ def _vars_match(expr) -> re.Match | None:
     if not isinstance(expr, str):
         return None
     text = expr.strip()
-    if text.startswith("="):
-        text = text[1:]
-    return _VARS_EXPR.match(text)
+    if not text.startswith("="):
+        text = "=" + text
+    path = vars_ref(text, fields=True)
+    return _VARS_EXPR.match(f"vars.{path}") if path else None
 
 
 def expr_var_ref(expr) -> str | None:
-    """The base variable id an `=vars.<id>` or `=vars.<id>.<field>` value
-    expression references, or None."""
+    """The base variable id an `=vars.<id>` / `=js:vars.<id>` or
+    `=vars.<id>.<field>` value expression references, or None."""
     match = _vars_match(expr)
     return match.group(1) if match else None
 
@@ -334,10 +337,10 @@ def main() -> None:
     outputs = [
         o
         for o in hitl.findall("bpmn:extensionElements/uipath:activity/uipath:output", NS)
-        if o.attrib.get("var")
+        if o.attrib.get("var") and has_source(o)
     ]
     if not outputs:
-        fail("HITL activity has no output mapping (var=) capturing the reviewer's returned fields")
+        fail("HITL activity has no output mapping (var= and a source) capturing the reviewer's returned fields")
     if not any(o.attrib.get("type") for o in outputs):
         fail("HITL output mappings are untyped (no type= on any captured field)")
 
@@ -351,7 +354,7 @@ def main() -> None:
         # -- T2: real Actions.HITL registry-template form -------------------
         # Form fields live as keys of the single merged HitlTaskArguments
         # JSON body, not as separate context inputs / typed outputs (see
-        # skills/uipath-maestro-bpmn/validator/bpmn-spec.json). Walked
+        # classic/skills/uipath-maestro-bpmn/validator/bpmn-spec.json). Walked
         # recursively: CI run 35501830119 nested them one level down under a
         # "fields" object instead of putting them at the top level.
         body = parse_body_json(body_input)

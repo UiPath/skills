@@ -1,6 +1,6 @@
 ---
 name: uipath-automationhub
-description: "Publish and read business processes in UiPath Automation Hub via the Open API, using the user's cloud login — no admin OpenAPI token needed. PUBLISH an approved process and its PDD/SDD documents (schema-driven payload, base64 file upload or link) to AH as the system of record — e.g. a process captured/approved by Process Scribe. GET a process back by id or search, list its attached documents, and DOWNLOAD their file bytes (e.g. for dedup / related-idea lookups or retrieving a published PDD). Authenticates with the user's cloud bearer token and NEVER sends the admin `x-ah-openapi-auth` header. CLI-first: when the installed `uip` has the `ah` commands, flows run through them (`references/*-cli-guide.md`); otherwise the raw Open API flows apply. Routes by intent to publish (create/upload) or get (read/fetch/download) references over the shared catalogs. Structured to extend to more Automation Hub operations."
+description: "Publish and read business processes in UiPath Automation Hub via the Open API, using the user's cloud login — no admin OpenAPI token needed. PUBLISH an approved process and its PDD/SDD documents (schema-driven payload, base64 file upload or link) to AH as the system of record — e.g. a process captured/approved by Process Scribe. GET a process back by id or search, list its attached documents, and DOWNLOAD their file bytes (e.g. for dedup / related-idea lookups or retrieving a published PDD). CHANGE an automation's idea flow (convert an idea into a Business Process; fix a wrong-flow publish). READ, POST, EDIT and DELETE comments on an automation. Authenticates with the user's cloud bearer token and NEVER sends the admin `x-ah-openapi-auth` header. CLI-first: when the installed `uip` has the `ah` commands, flows run through them (`references/*-cli-guide.md`); otherwise the raw Open API flows apply. Routes by intent to publish (create/upload) or get (read/fetch/download) references over the shared catalogs."
 allowed-tools: Bash, Read, AskUserQuestion
 user-invocable: true
 ---
@@ -25,10 +25,15 @@ Never mix the two transports in one run. The domain contract — required fields
 Resolve the cloud token + base URL + org + tenant in this **priority order**:
 
 1. **Runtime env-auth (preferred — how UiPath Delegate provides it).** If `UIPATH_CLI_AUTH_TOKEN` is set (with `UIPATH_CLI_ENABLE_ENV_AUTH=true`), use it as the bearer and take org/tenant from `UIPATH_CLI_ORGANIZATION_NAME` / `UIPATH_CLI_TENANT_NAME` (and the `..._ID` variants). Base URL defaults to `https://cloud.uipath.com`. *(If a parent `uip` process instead exported `UIPATH_ACCESS_TOKEN` + `UIPATH_URL` — the `{base}/{org}/{tenant}` shape — use those.)*
-2. **Logged-in `uip` session.** Otherwise, if the user has run `uip login`, read `~/.uipath/.auth` (JSON: `accessToken`, `baseUrl`, `organizationName`, `tenantName`).
-3. **User-provided (last resort).** Ask the user to paste a cloud bearer token plus their **org** and **tenant** slugs (the two path segments after the host in their AH URL).
+2. **Logged-in `uip` session.** Otherwise take `$BASE_URL`, `$ORG`, `$TENANT` from `uip login status --output json` (`Data.BaseUrl`, `Data.Organization`, `Data.Tenant`; `Data.Status` must be `Logged in`) and the token from `uip login refresh --output json` (`Data.AccessToken`). Never read the CLI's credentials file.
 
-Use whatever you resolved as `$ACCESS_TOKEN`, `$BASE_URL`, `$ORG`, `$TENANT` in the flows.
+Set `$ACCESS_TOKEN` in the **same shell invocation** as each request, and never print it:
+
+```bash
+ACCESS_TOKEN=${UIPATH_CLI_AUTH_TOKEN:-$(uip login refresh --output json | sed -n 's/.*"AccessToken": *"\([^"]*\)".*/\1/p')}
+```
+
+Never run `uip login refresh --output json` on its own: its output includes the token. If neither source yields a token, stop and ask the user to run `uip login`. Never ask the user to paste a token.
 
 **Gateway URL** (every request):
 
@@ -43,7 +48,7 @@ The platform injects tenant-routing headers from the `{org}/{tenant}` segments �
 - Send `Authorization: Bearer <cloud access token>` on every request (and `Content-Type: application/json` on POSTs).
 - **NEVER** send `x-ah-openapi-auth` or `x-ah-openapi-app-key`. Those route to the admin-token path and reject a cloud token with **401** — never add them to "fix" a 401.
 - Never fall back to an admin OpenAPI token. If no token resolves, stop and explain the skill needs the user's cloud session (`uip login`) or a host-provided token.
-- Cloud tokens are short-lived. On a **401**, if the token came from `~/.uipath/.auth`, tell the user to run `uip login` again, re-resolve, and retry.
+- Cloud tokens are short-lived. On a **401** with a `uip login` session, re-run the request (its `uip login refresh` renews the token); if it still fails, tell the user to run `uip login` again.
 
 ## Routing — pick the flow by intent
 
@@ -53,8 +58,12 @@ Classify what the user wants, then follow the matching reference. The **raw-API 
 |---|---|---|
 | **Publish / create / upload** a process (+ its PDD/SDD documents) to AH | [`references/publish-process-cli-guide.md`](references/publish-process-cli-guide.md) | [`references/publish-process.md`](references/publish-process.md) |
 | **Get / read / fetch / download** a process (+ its documents) from AH | [`references/get-process-cli-guide.md`](references/get-process-cli-guide.md) | [`references/get-process.md`](references/get-process.md) |
+| **Change / convert** an automation's idea flow (e.g. idea → Business Process, or a publish that landed in the wrong flow) | [`references/change-idea-flow-cli-guide.md`](references/change-idea-flow-cli-guide.md) | CLI only — tell the user to update `uip`; don't automate the UI |
+| **Read / post comments** on an automation (idea or Business Process), reply to one, or **edit / delete** one the caller posted | [`references/comments-cli-guide.md`](references/comments-cli-guide.md) | CLI only — tell the user to update `uip`; don't automate the UI |
 | Shared **command / endpoint catalog** | [`references/cli-commands.md`](references/cli-commands.md) | [`references/api-endpoints.md`](references/api-endpoints.md) |
 | _(future AH Open API operation — add a row here)_ <!-- uip-check-skip --> | _add `references/<operation>.md` and route to it_ |
+
+**Out of scope — stop without writing.** Any other change to an automation — moving it to another phase/status *within* its flow, archiving, deleting, editing fields outside the flows above — has no guide or guards here. Don't improvise it with other `uip ah` write commands (e.g. `uip ah phases set`) or raw API calls, even when the CLI has them. Tell the user it isn't covered, and point them to the automation's profile page or name the command for them to run themselves. Read-only lookups are fine.
 
 **Extending this skill** (new AH operation, new field, new integration like the Studio Web link) — keep the shape, and put each kind of change in exactly one home:
 

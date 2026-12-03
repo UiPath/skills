@@ -1,6 +1,6 @@
 ---
 name: uipath-functions
-description: "UiPath Coded Functions — deterministic Python or TypeScript/JavaScript units built with the `uip function` CLI (`new -l py|ts|js`, `init`, `serve`, `run`, `pack`, `publish`); the `functions` map in `uipath.json` marks the project. Python: Pydantic Input/Output models, lazy `UiPath()` SDK singleton. JS/TS: `defineFunction` + `defineSchema<T>()` contracts, HTTP endpoints for Coded App backends or run-as-job, `FunctionError`. Rule-based logic, data transforms, ERP/Integration Service calls — invoked as Maestro Service Tasks, from agents, via Orchestrator `POST /Jobs/StartJobs`, or HTTP triggers; no LLM reasoning or agent loop. For LLM/agentic projects (LangGraph, LlamaIndex, OpenAI Agents, `agent.json`)→uipath-agents. For the Coded App frontend itself (React app code, PKCE setup, app deploy)→uipath-coded-apps."
+description: "UiPath Coded Functions — deterministic Python or TypeScript/JavaScript units built with the `uip function` CLI (`new -l py|ts|js`, `init`, `serve`, `run`, `pack`, `publish`); the `functions` map in `uipath.json` marks the project. Python: Pydantic Input/Output models, lazy `UiPath()` SDK singleton. JS/TS: `defineFunction` + `defineSchema()` contracts typed by a TS interface, HTTP endpoints for Coded App backends or run-as-job, `FunctionError`. Rule-based logic, data transforms, ERP/Integration Service calls — invoked as Maestro Service Tasks, from agents, via Orchestrator `POST /Jobs/StartJobs`, or HTTP triggers; no LLM reasoning or agent loop. For LLM/agentic projects (LangGraph, LlamaIndex, OpenAI Agents, `agent.json`)→uipath-agents. For the Coded App frontend itself (React app code, PKCE setup, app deploy)→uipath-coded-apps."
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
 ---
 
@@ -18,7 +18,7 @@ Atomic, deterministic units of business logic — no LLM reasoning, no agent loo
 - Error handling: returned error fields (Python), `FunctionError`/status codes and job fault semantics (JS/TS)
 - Call UiPath platform APIs from inside a function (Python SDK; `@uipath/uipath-typescript` with `ctx` tokens)
 - Wire a Coded App frontend to a JS/TS function backend (tokens, CORS, timeout budget, local dev loop)
-- Pack, publish, invoke in production; register in a solution; resource bindings
+- Pack, publish, invoke in production; register in a solution; derive `bindings.json` resource bindings from SDK calls
 - Debug deployed failures: cold-start hangs, errorCode 4801/4804/1623, missing tokens, entrypoint errors
 
 Do NOT use this skill for:
@@ -48,15 +48,18 @@ Job-startable functions are invoked from Maestro BPMN/Flow (Service Task), coded
 1. **No LLM calls inside a Coded Function.** LLM reasoning breaks the deterministic contract — that project is an agent → `uipath-agents`.
 2. **The `functions` map in `uipath.json` identifies the project as a Coded Function** — it is the marker every tool reads.
 3. **Cloud-backed work needs auth**: `uip login --organization "<ORG>" --tenant "<TENANT>" --output json`.
+4. **Reach third-party systems through an Integration Service connection, or build a connector with `uip is connectors builder`.** A direct call with a key from an Orchestrator asset is allowed (custom-auth API calls are in scope) but needs a stated reason: the asset keeps the secret safe, but the integration stays out of `uip is connections list` and cannot be re-pointed per environment.
 
 ### Python
 
 1. **`UiPath()` must never be instantiated at module level** — lazy singleton inside a getter.
 2. **Errors are returned, not raised**: populate `error_type`/`error_message` output fields; never let exceptions bubble out of the entrypoint.
-3. **`uip function init` must run before `pack` or `push`** — it generates `entry-points.json`, `bindings.json`, `project.uiproj`; re-run after any schema or entrypoint change.
+3. **`uip function init` must run before `pack` or `push`** — it generates `entry-points.json` and `project.uiproj` and creates `bindings.json` as an empty skeleton when the file is absent; re-run after any schema or entrypoint change. It never derives bindings from code (Rule 7).
 4. **Typed I/O is mandatory** — Pydantic `BaseModel`, `pydantic.dataclasses.dataclass`, stdlib `@dataclass`, or a thin typed class; apply `@traced(name=..., run_type="uipath")` to the entrypoint for LLM Ops Traces.
 5. **`pyproject.toml` needs `authors`** (else `pack` rejects: `Project authors cannot be empty`) and no `[build-system]` section.
 6. **`uip function new -l py` produces a function scaffold** — `uipath.json` with a `functions` map, no `langgraph.json` — regardless of any agent framework package (`uipath-langchain`, `uipath-llamaindex`, `uipath-openai-agents`) installed in the venv.
+7. **Bindings are derived from `uipath` SDK calls — never left empty, never guessed.** `init` leaves `"resources": []`. Every `sdk().assets` / `queues` / `processes` / `buckets` / `context_grounding` / `connections` / `mcp` / `tasks` call needs a matching `bindings.json` entry, produced by the sync workflow in [references/python/bindings-reference.md](references/python/bindings-reference.md). Without it the project packs and publishes cleanly, surfaces no resource for mapping at deploy time, and fails at runtime. `uip function push` resolves the entries against the Resource Catalog exactly as `uip codedagent push` does.
+8. **Community Maestro node: a package that is not on the Python allow list is a question for the user, not a stop.** The index checks every PyPI package in `uv.lock`, and only its CI reads that list. Lock the package, run the pre-check, then ask once with `AskUserQuestion`. Open no pull request without a yes. A yes covers the policy pull request only. If `gh` or Python is not available, as in Studio Web, name the package, tell the user to run the pre-check and follow the pull request and `submit` steps of the guide on a developer machine, and do not offer the pull request. See [community-node-dependencies-guide](references/python/community-node-dependencies-guide.md).
 
 ### JS/TS
 
@@ -73,6 +76,7 @@ Job-startable functions are invoked from Maestro BPMN/Flow (Service Task), coded
 11. **No `Buffer`.** Use `Uint8Array`, `TextEncoder`, `TextDecoder`.
 12. **After `uip function publish`, manually update the Function Release** in Orchestrator (Automations → Processes) — triggers only sync to the new version once the release is updated.
 13. **`uip function run` is a one-shot job execution, not an HTTP call.** To exercise the HTTP surface locally, curl/fetch against the `serve` server — no CLI subcommand invokes a route for you.
+14. **Community Maestro node (`uipath-extensions.json` at the project root): a runtime package that fails the dependency policy is a question for the user, not a stop.** The submit-time `dependency-policy` gate blocks a runtime dependency unless its name is on the allow list, or it is an `@uipath/` package and the node's publisher is trusted. An ordinary Function can still use any public npm package (a private package fails at cold start). Tell the user before you write code around the package, then ask once with `AskUserQuestion`: open a draft policy pull request (recommended), write the logic without the library, or stop. Open no pull request and edit no allow list file without a yes. A yes covers the policy pull request only. If `gh` is not available, as in Studio Web, name the package, tell the user to follow the pull request and `submit` steps of the deployment guide on a developer machine, and do not offer the pull request. Never move the package to `devDependencies` (production skips it). See [deployment-guide](references/js/deployment-guide.md#community-maestro-nodes--dependency-allow-list).
 
 ## Quick Start
 
@@ -81,10 +85,15 @@ Job-startable functions are invoked from Maestro BPMN/Flow (Service Task), coded
 ```bash
 uip function new <NAME> -l py    # scaffold a Python function project
 # author: Pydantic Input/Output + @traced entrypoint, lazy UiPath() singleton, errors returned not raised
-uip function init                # generate entry-points.json / bindings.json / project.uiproj
+uip function init                # generate entry-points.json / project.uiproj; bindings.json starts empty
+# sync bindings.json from the SDK resource calls — references/python/bindings-reference.md
 uip function run <ENTRYPOINT> '{"document_id": "42"}'
 uip function pack && uip function publish
 ```
+
+<!--skill-flavor:python-scaffold-location:start-->
+From a solution root (directory holding a `.uipx`), `new` creates `<NAME>/` — `cd <NAME>` before `init`. Elsewhere it scaffolds into the current directory. `init`, `run` and `pack` run through the Python environment `uip function setup` bound: that environment needs `uipath` installed; re-run `uip function setup --force` after switching venv.
+<!--skill-flavor:python-scaffold-location:end-->
 
 Full workflow (schema, template, `uipath.json` registration, `pyproject.toml`, SDK capabilities, attachments, packOptions): [references/python/workflow-guide.md](references/python/workflow-guide.md).
 
@@ -130,12 +139,12 @@ Authoring detail, local dev, HTTP semantics, deployment, bindings, Coded App wir
 
 ```bash
 uip function new <NAME> -l py|ts|js [--empty]   # scaffold (TypeScript default; --empty is JS/TS only)
-uip function init                    # Python only — entry-points.json, bindings.json, project.uiproj
+uip function init                    # Python only — entry-points.json, project.uiproj, empty bindings.json skeleton
 uip function serve [--port 7070] [--runtime node|deno]   # JS/TS only — local HTTP server, hot reload
 uip function run                     # both languages — one-shot local execution
 uip function pack [--nolock]         # build the .nupkg
 uip function publish [--feed-id <FEED_ID>]      # upload package to a process feed
-uip function push --project-id <PROJECT_ID>     # sync sources to a Studio Web project
+uip function push --project-id <PROJECT_ID> [--ignore-resources]   # sync sources to Studio Web and import bindings.json resources
 uip function runtime-install         # JS/TS — one-time runtime pre-install (otherwise downloaded on first serve/run)
 ```
 
@@ -146,6 +155,8 @@ uip function runtime-install         # JS/TS — one-time runtime pre-install (o
 | I need to… | Read |
 |---|---|
 | Python: full workflow — scaffold, schema, template, registration, dependencies, init, SDK calls, attachments, pack | [python/workflow-guide.md](references/python/workflow-guide.md) |
+| Python: derive and sync `bindings.json` from SDK resource calls — per-resource schema, SubType, entrypoint binding, what `push` does | [python/bindings-reference.md](references/python/bindings-reference.md) |
+| Python: community node — allow list pre-check, ask before you add a package | [python/community-node-dependencies-guide.md](references/python/community-node-dependencies-guide.md) |
 | JS/TS: write handlers, contracts, ctx, errors, logging | [js/authoring-guide.md](references/js/authoring-guide.md) |
 | JS/TS: run and test locally (serve, run, env, tokens) | [js/local-dev-guide.md](references/js/local-dev-guide.md) |
 | JS/TS: routing, status codes, deployed limits | [js/http-semantics-guide.md](references/js/http-semantics-guide.md) |
@@ -162,6 +173,8 @@ uip function runtime-install         # JS/TS — one-time runtime pre-install (o
 1. **Instantiating `UiPath()` at module level** — always a lazy singleton inside a getter (Python Rule 1).
 2. **Raising exceptions from the entrypoint** — populate the error output fields and return (Python Rule 2).
 3. **Skipping `uip function init` after a schema change** — stale `entry-points.json` ships wrong contracts (Python Rule 3).
+4. **Shipping `bindings.json` with `"resources": []` while the code calls SDK resources** — `init` only creates the skeleton; derive the entries (Python Rule 7).
+5. **Adding a package to a community node without the pre-check** — only the index CI reads the Python list, so the miss appears after the node pull request is open — Python Rule 8.
 
 ### JS/TS
 
@@ -176,3 +189,4 @@ uip function runtime-install         # JS/TS — one-time runtime pre-install (o
 9. **`console.log` for production diagnostics** — never reaches job logs — JS Rule 10.
 10. **Building the invoke URL from the trigger's own Id** — 404 errorCode 1623; the URL takes the folder Key GUID + package id + slug.
 11. **Expecting a caller to recover a result after 25 s** — keep HTTP functions under 20 s, move longer work to a run-as-job function — JS Rule 6.
+12. **Writing a community node around a library the submit allow list blocks, without asking the user** — JS Rule 14.

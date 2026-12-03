@@ -151,6 +151,19 @@ def test_a_trigger_envelope_key_is_not_graded_as_a_contract_field():
     assert chk.FAILURES == []
 
 
+def test_a_compiled_trigger_filter_is_not_graded_as_a_request_field():
+    """The filter envelope carries `expression`, which no contract declares."""
+    body = {"filters": {"expression": "(contains(Title,'x'))"}}
+    chk.check_inputs("T", block(inputs=[{"body": body}]), ["calendarID"])
+    assert chk.FAILURES == []
+
+
+def test_a_filter_operand_written_as_a_request_field_is_reported():
+    body = {"filters": {"expression": "(contains(Title,'x'))"}, "Title": "x"}
+    chk.check_inputs("T", block(inputs=[{"body": body}]), ["calendarID"])
+    assert "input key 'Title' matches no field" in only()
+
+
 def test_a_request_that_wrote_nothing_is_reported():
     chk.check_inputs("T", block(inputs=[{"body": {}}]), ["message.subject"])
     assert "no request field was written at all" in only()
@@ -171,6 +184,63 @@ def test_a_field_the_sdd_declares_and_the_build_omits_is_reported():
 
 def payload(props: dict, name: str = "response") -> dict:
     return {"name": name, "body": {"type": "object", "properties": props}}
+
+
+# --- check_input_containers ---------------------------------------------------
+
+SLACK_INPUTS = {
+    "Inputs": {
+        "PathParameters": [],
+        "QueryParameters": [{"Name": "send_as"}],
+        "BodyFields": [{"Name": "channel"}, {"Name": "attachment.title"}],
+    }
+}
+
+
+def test_a_query_parameter_written_into_the_body_is_reported():
+    chk.check_input_containers(
+        "T",
+        block(inputs=[
+            {"name": "queryParameters", "body": {}},
+            {"name": "body", "body": {"channel": "C1", "send_as": "bot"}},
+        ]),
+        SLACK_INPUTS,
+    )
+    assert "'send_as' is in body, but the connector contract declares it under queryParameters" in only()
+
+
+def test_each_input_key_in_its_declared_container_passes():
+    chk.check_input_containers(
+        "T",
+        block(inputs=[
+            {"name": "pathParameters", "body": {}},
+            {"name": "queryParameters", "body": {"send_as": "bot"}},
+            {"name": "body", "body": {"channel": "C1", "attachment": {"title": "t"}}},
+        ]),
+        SLACK_INPUTS,
+    )
+    assert chk.FAILURES == []
+
+
+def test_a_name_two_sections_declare_passes_in_either():
+    both = {"Inputs": {"QueryParameters": [{"Name": "channel"}], "BodyFields": [{"Name": "channel"}]}}
+    for container in ("queryParameters", "body"):
+        chk.check_input_containers(
+            "T", block(inputs=[{"name": container, "body": {"channel": "C1"}}]), both,
+        )
+    assert chk.FAILURES == []
+    # ...and still not in a container neither section maps to.
+    chk.check_input_containers(
+        "T", block(inputs=[{"name": "pathParameters", "body": {"channel": "C1"}}]), both,
+    )
+    assert "'channel' is in pathParameters, but the connector contract declares it under body / queryParameters" in only()
+
+
+def test_a_key_no_section_declares_is_left_to_check_inputs():
+    chk.check_input_containers(
+        "T", block(inputs=[{"name": "body", "body": {"nope": 1}}]), SLACK_INPUTS
+    )
+    assert chk.FAILURES == []
 
 
 def test_a_payload_property_set_that_differs_from_the_contract_is_reported():
@@ -301,9 +371,21 @@ def roots() -> list:
     return [binding("b1", "ConnectionId"), binding("b2", "folderKey")]
 
 
-def test_a_task_that_copies_root_bindings_onto_itself_is_reported():
+def test_a_task_that_copies_its_connection_binding_onto_itself_is_reported():
     chk.check_bindings("T", block(bindings=[{"id": "b1"}]), roots())
-    assert "data.bindings must be empty or omitted" in only()
+    assert "must not copy the connection or folder binding" in only()
+
+
+def test_a_copied_connection_row_under_another_id_is_reported():
+    chk.check_bindings("T", block(bindings=[{"id": "bX", "resource": "Connection"}]), roots())
+    assert "must not copy the connection or folder binding" in only()
+
+
+def test_the_picker_rows_splice_lists_on_the_task_are_allowed():
+    picker = [{"id": "bE1", "resource": "entity", "propertyAttribute": "name"},
+              {"id": "bE2", "resource": "entity", "propertyAttribute": "folderKey"}]
+    chk.check_bindings("T", block(bindings=picker), roots())
+    assert chk.FAILURES == []
 
 
 def test_an_empty_data_bindings_array_is_allowed():
@@ -521,7 +603,8 @@ def test_two_nodes_that_both_fail_to_fetch_exit_one_and_still_print_the_infra_li
     nodes = [graded_node("A", "aaaaaaaa-0000-0000-0000-000000000001"),
              graded_node("B", "bbbbbbbb-0000-0000-0000-000000000002")]
     monkeypatch.setattr(sys, "argv", ["check", plan_file(tmp_path, nodes)])
-    monkeypatch.setattr(chk.subprocess, "run", run_returning("not json"))
+    # The grader's own catalog pull succeeds; only the two contract fetches fail.
+    _uip(monkeypatch, {"pull": json.dumps({"Result": "Success"}), "spec": "not json"})
     assert chk.main() == 1
     out = capsys.readouterr().out
     assert out.count("INFRA:") == 2
@@ -538,3 +621,102 @@ def test_a_run_where_every_name_matches_exits_zero(tmp_path, monkeypatch, capsys
     )
     assert chk.main() == 0
     assert "PASS: connector field names match" in capsys.readouterr().out
+
+
+MISPLACED = "'send_as' is in body, but the connector contract declares it under queryParameters"
+
+
+def run_with_misplaced_key(tmp_path, monkeypatch, capsys, service_type: str | None) -> str:
+    """Two nodes that write `send_as` into `body`, against a contract that declares it a
+    query parameter. `service_type` turns both into triggers."""
+    nodes = [graded_node("A", "aaaaaaaa-0000-0000-0000-000000000001"),
+             graded_node("B", "bbbbbbbb-0000-0000-0000-000000000002")]
+    for node in nodes:
+        node["data"]["inputs"] = [{"name": "body", "body": {"send_as": "bot"}}]
+        if service_type:
+            node["data"]["serviceType"] = service_type
+    monkeypatch.setattr(sys, "argv", ["check", plan_file(tmp_path, nodes)])
+    monkeypatch.setattr(
+        chk.subprocess, "run",
+        run_returning(json.dumps({"Result": "Success", "Data": {"Identity": {}, **SLACK_INPUTS}})),
+    )
+    chk.main()
+    return capsys.readouterr().out
+
+
+def test_an_activity_with_a_misplaced_key_is_reported_by_main(tmp_path, monkeypatch, capsys):
+    assert MISPLACED in run_with_misplaced_key(tmp_path, monkeypatch, capsys, None)
+
+
+def test_a_trigger_is_not_graded_on_containers(tmp_path, monkeypatch, capsys):
+    # A trigger keeps every bucket inside one `body` envelope, so the same plan is not a
+    # container defect there.
+    out = run_with_misplaced_key(tmp_path, monkeypatch, capsys, "Intsvc.WaitForEvent")
+    assert MISPLACED not in out
+    assert "is in body, but the connector contract declares it" not in out
+
+
+def test_the_default_path_also_finds_a_plan_saved_as_caseplan_case(tmp_path, monkeypatch, capsys):
+    project = tmp_path / "ConnectorNaming" / "ConnectorNaming"
+    project.mkdir(parents=True)
+    (project / "caseplan.case").write_text(json.dumps({"bindings": [], "nodes": []}))
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["check"])
+    assert chk.main() == 1
+    out = capsys.readouterr().out
+    assert "not found" not in out
+    assert "expected 2 connector tasks" in out
+
+
+# -- the grader's own catalog pull and its lookup diagnostics -------------------
+
+class _Done:
+    def __init__(self, stdout: str) -> None:
+        self.stdout = stdout
+
+
+def _uip(monkeypatch, replies: dict[str, str]) -> list[list[str]]:
+    """Answer `uip maestro case <verb>` from `replies` and record each call."""
+    calls: list[list[str]] = []
+
+    def run(argv, **_kwargs):
+        calls.append(argv)
+        return _Done(replies["pull" if "pull" in argv else "spec"])
+
+    monkeypatch.setattr(chk.subprocess, "run", run)
+    monkeypatch.setattr(chk, "INFRA", [])
+    return calls
+
+
+def test_the_grader_pulls_the_catalog_itself(monkeypatch):
+    calls = _uip(monkeypatch, {"pull": json.dumps({"Result": "Success"})})
+
+    chk.pull_registry()
+
+    assert calls == [["uip", "maestro", "case", "registry", "pull", "--output", "json"]]
+    assert chk.INFRA == []
+
+
+def test_a_failed_pull_is_reported_as_infra(monkeypatch):
+    _uip(monkeypatch, {"pull": json.dumps({"Result": "Failure", "Message": "Not logged in"})})
+
+    chk.pull_registry()
+
+    assert chk.INFRA == ["case registry pull failed: Not logged in — the connector catalog may be missing"]
+
+
+def test_a_failed_spec_reports_the_cli_instructions(monkeypatch):
+    _uip(monkeypatch, {"spec": json.dumps({
+        "Result": "Failure",
+        "Message": "Error fetching connector task spec for typeId t1",
+        "Instructions": "No resource index found. Run registry pull first.",
+    })})
+
+    assert chk.spec("activity", "t1", "c1") == {}
+    assert chk.INFRA == [
+        (
+            "case spec --type activity t1 failed: Error fetching connector task spec for typeId t1 "
+            "(No resource index found. Run registry pull first.) — naming was NOT graded"
+        )
+    ]
+

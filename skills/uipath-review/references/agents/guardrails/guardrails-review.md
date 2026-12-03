@@ -60,6 +60,7 @@ else:
 - On **CACHE_HIT**, read `.guardrails-catalog-cache.json` directly.
 - On **CACHE_MISS**, run `uip agent guardrails catalog --output json > .guardrails-catalog-cache.json` and save its output. The CLI writes success and error JSON to stdout; do not add `2>&1`.
 - Never invoke `uip agent guardrails catalog` a second time in the same review. Read `.guardrails-catalog-cache.json` for every later look, parse, or re-check.
+- Entries are at `Data.Guardrails[]` in the saved JSON — the CLI re-cases the catalog's snake_case keys to PascalCase, so the catalog fields this guide names appear as `ValidatorId`, `WhenToUse`, `WhenNotToUse`, `UseCases`, `SecurityRiskAddressed`, `SecurityCategory`, `Examples[].Config` (with `ActionType`). `Data.guardrails` or `when_to_use` match nothing.
 
 ### Guardrails List (NEVER cached — tenant-specific)
 
@@ -75,7 +76,7 @@ Build `{ validatorId: status }` from the `Data` array, using only `Status == "Av
 
 ### If the catalog is unavailable
 
-If output contains `"Code": "GuardrailCatalogUnavailable"` or the CLI is unavailable, do not guess:
+Unavailable means the **fetch itself failed**: the output contains `"Code": "GuardrailCatalogUnavailable"`, any non-`Success` `Result` (e.g. `"Message": "Failed to fetch guardrail catalog"` from an auth or network fault), or the `uip` binary is missing — all of these MUST be declared under **Rules Skipped**. An empty parse or unexpected keys **after a successful fetch** is NOT unavailability — it means you parsed the wrong path (see the PascalCase/`Data.Guardrails[]` note in Step 0); re-read the raw JSON before declaring the catalog unavailable. A report claiming the catalog was unavailable when it was reachable is a defect, and so is staying silent about a failed fetch. When the fetch failed, do not guess:
 
 - **Audit Mode:** put catalog-dependent `LC_GUARDRAIL_ACTION_INEFFECTIVE` and `LC_GUARDRAIL_MISAPPLIED` under the report's **Rules Skipped** subsection with reason `"guardrails catalog unavailable"` (SKILL.md Critical Rule 9 — Rules Skipped). Emit no catalog-grounded effectiveness/relevance verdict.
 - **Recommend Mode:** continue `agent.json`-only schema/prompt/tool inference; use generic scope/action wording and note `catalog-limited`.
@@ -94,8 +95,11 @@ Relevant catalog-driven cases include:
 - A security-critical guardrail (`security_category` `adversarial_input` / `content_safety`) using `log` where the catalog example uses `block`.
 - `pii_detection` using `Block` / `Filter` at `Tool` scope for a tool that legitimately requires PII; match the catalog's `when_not_to_use` clause.
 - `pii_detection` using `Log` at `Agent` / `Llm` scope, which does not prevent PII entering or reaching the LLM.
+- A guardrail protecting a `job-attachment` input or output (`$ref: "#/definitions/job-attachment"` in `inputSchema` / `outputSchema`) whose `validatorParameters` omits `detectionScope` or sets it to `"Text"`, while the tenant list entry's `Parameters` offers `detectionScope` — the file contents are never inspected, so the action cannot act on them. Fix: `{"$parameterType": "enum", "id": "detectionScope", "value": "Files"}` (or `"Both"`). Cite the schema path and the catalog `when_to_use` clause for the validator. Not applicable to BYO-pinned guardrails (no file support).
 
 ### Relevance Check → `LC_GUARDRAIL_MISAPPLIED`
+
+Also emit when `detectionScope` is `"Files"` or `"Both"` on an agent with no `job-attachment` field and no file tool (`properties.toolType` `analyze-attachments` / `create-file`) — the guardrail has nothing to evaluate. Leave schema validity of `detectionScope` (unknown parameter, bad value) to the CLI format pass.
 
 Read system prompt, `inputSchema`, `outputSchema`, and tool resources to establish real context. Read catalog `when_not_to_use` / `NOT_recommended_for`. Emit when the agent matches a disqualifying condition, such as a generate-only agent with no user input carrying a PII guardrail when PII output is the intended product. Cite the matched catalog clause.
 
@@ -105,7 +109,7 @@ Reuse recommend reasoning but emit findings instead of writing configuration. Em
 
 ### R1 — Read agent context
 
-Read from `agent.json`: system prompt; `inputSchema` / `outputSchema` property names and descriptions; tool resource names and descriptions (`resources/`); and existing `guardrails[]`.
+Read from `agent.json`: system prompt; `inputSchema` / `outputSchema` property names and descriptions, including `job-attachment` fields (file surfaces); tool resource names and descriptions (`resources/`), including file tools (`analyze-attachments`, `create-file`); and existing `guardrails[]`.
 
 ### R2 — Catalog-driven analysis
 
@@ -117,7 +121,7 @@ Group matches by `security_category` + scope + stage. If a group has multiple ca
 
 ### R4 — Recommended scope (block as early as possible)
 
-Recommend the outermost PRE scope allowed by the validator's `AllowedScopes` for input protection (**Agent** > Llm > Tool), Agent · POST for output protection, and Tool scope only for a genuinely tool-specific concern.
+Recommend the outermost PRE scope allowed by the validator's `AllowedScopes` for input protection (**Agent** > Llm > Tool), Agent · POST for output protection, and Tool scope only for a genuinely tool-specific concern. For attached input files recommend Agent · PRE with `detectionScope: "Files"`; for produced output files Agent · POST with `detectionScope: "Files"` — only when the tenant list entry's `Parameters` contains `Id: "detectionScope"`; otherwise state that file inspection is not enabled for that validator. BYO-pinned guardrails never get `detectionScope` (no file support).
 
 ### R5 — Recommended action (protection vs audit)
 

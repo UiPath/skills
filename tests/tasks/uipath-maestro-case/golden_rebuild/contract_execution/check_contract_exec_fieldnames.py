@@ -23,9 +23,11 @@ own ``fixtures/sdd.md``:
   - no dotted access off a ``vars.`` reference is unguarded
   - every extract output's ``=<root>.<field>`` source path uses an SDD field
     name, with the SDD's exact casing
-  - the webhook response output's JSON-schema property keys are exactly the
-    SDD's declared event output fields (this is where a PascalCasing
-    ``--output json`` serializer leaks its key casing into the artifact)
+  - the webhook response output's JSON-schema property keys include every
+    SDD-declared event output field with its exact casing, and no key is a
+    re-cased SDD field (this is where a PascalCasing ``--output json``
+    serializer leaks its key casing into the artifact); extra keys the live
+    connector adds are allowed
   - every SDD-declared dotted access is actually present, so the checker
     cannot pass by the build simply dropping the expressions
 """
@@ -40,7 +42,7 @@ import sys
 sys.path.insert(
     0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 )
-from _shared.case_check import find_stages, iter_tasks, read_caseplan  # noqa: E402
+from _shared.case_check import existing_caseplan, find_stages, iter_tasks, read_caseplan  # noqa: E402
 
 EXPECTED_CASEPLAN = os.path.join("ContractExecution", "ContractExecution", "caseplan.json")
 FIXTURE_SDD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "sdd.md")
@@ -82,9 +84,7 @@ def _norm(value: str) -> str:
 def _read_plan() -> dict:
     if len(sys.argv) > 1:
         return read_caseplan(sys.argv[1])
-    if os.path.exists(EXPECTED_CASEPLAN):
-        return read_caseplan(EXPECTED_CASEPLAN)
-    return read_caseplan()
+    return read_caseplan(existing_caseplan(EXPECTED_CASEPLAN))
 
 
 def parse_fixture() -> dict:
@@ -223,10 +223,18 @@ def _check_output_sources(plan: dict, fixture: dict):
             continue
         path = f"{root}.{field}"
         if path not in allowed_paths:
-            _fail(
-                f"{where}: extract source `={path}` is not an SDD extract path; "
-                f"{_casing_hint(field, allowed_fields)}"
+            # An output the SDD never declares (e.g. the agent's own
+            # `response.analysisResult`) is extra, not a casing defect; only a
+            # re-cased SDD path or field is.
+            recased = any(_norm(path) == _norm(p) for p in allowed_paths) or any(
+                _norm(field) == _norm(f) for f in allowed_fields
             )
+            if recased:
+                _fail(
+                    f"{where}: extract source `={path}` is not an SDD extract path; "
+                    f"{_casing_hint(field, allowed_fields)}"
+                )
+            continue
         seen.add(path)
     missing = sorted(allowed_paths - seen)
     if missing:
@@ -257,13 +265,21 @@ def _check_event_schema(plan: dict, fixture: dict):
     if not isinstance(properties, dict) or not properties:
         _fail("the webhook event output schema declares no properties")
     actual = set(properties)
-    if actual != fixture["event_fields"]:
+    declared = fixture["event_fields"]
+    # The live connector may add fields the SDD never declared; only a missing
+    # declared field or a re-cased copy of one is a defect.
+    missing = declared - actual
+    recased = {
+        key for key in actual - declared if any(_norm(key) == _norm(name) for name in declared)
+    }
+    if missing or recased:
         _fail(
             "webhook event output schema property keys differ from the SDD's declared "
             "event output fields - a PascalCasing `--output json` serializer leaks its "
             "own key casing here\n"
-            f"  actual={sorted(actual)}\n"
-            f"  expected={sorted(fixture['event_fields'])}"
+            f"  missing={sorted(missing)}\n"
+            f"  recased={sorted(recased)}\n"
+            f"  actual={sorted(actual)}"
         )
 
 
@@ -277,7 +293,7 @@ def main():
         "OK: every task-output dereference is null-guarded and uses the SDD's exact "
         f"property casing ({sorted(fixture['dotted'])}), every extract source path "
         f"matches the SDD ({sorted(fixture['extract_paths'])}), and the webhook event "
-        f"schema keys are {sorted(fixture['event_fields'])}"
+        f"schema keys include {sorted(fixture['event_fields'])}"
     )
 
 

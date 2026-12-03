@@ -1,4 +1,4 @@
-task_id: skill-case-phase-0-case-reasoning-regressions
+task_id: skill-planner-case-design-reasoning-regressions
 description: >
   Design-only run for a case that combines the known task-sequencing
   regressions: parallel tasks after a predecessor, payment obligation racing,
@@ -22,7 +22,7 @@ run_limits:
   # Every passing task in this suite runs a simulator capped at 8-12 turns
   # (picker 8, reject 8, finalize 10, loan 10, response_map 12). This task
   # was capped at 35 and procurement at 30 — the only two that fail. The
-  # lane holds exactly ONE Case Review confirmation, so a 35-turn allowance
+  # design holds exactly ONE Case Review confirmation, so a 35-turn allowance
   # buys an interview the lane never asks for: run 35545625376 ended on
   # task_timeout (4200s) and NOT turn_timeout (3600s), i.e. no single turn
   # was over-long — 18 bounded turns simply summed past the budget. The
@@ -32,8 +32,8 @@ run_limits:
   max_turns: 150
   turn_timeout: 3600
 
-# Inherit agent from the experiment; override only allowed_tools. The lane's
-# Template conformance gate runs its 35-item walk in ONE subagent when the
+# Inherit agent from the experiment; override only allowed_tools. The case
+# template conformance checklist runs its walk in ONE subagent when the
 # Agent tool is present. Run 35267119510 measured the alternative: every task
 # without Agent was killed at exactly its turn wall (picker 1500.0s,
 # response-map 3600.0s, regressions 2700.0s) with 4-6 tool calls, while both
@@ -46,7 +46,7 @@ reference:
 
 initial_prompt: |
   Design a "CaseReasoningRegression" Maestro case and produce `sdd.md`. Stop
-  after the SDD — do not create caseplan.json.
+  after the SDD — do not create a case plan.
 
   The requirements below are complete and settled — do not redesign them or
   re-interview me on the stages, tasks, routing, or deadlines.
@@ -54,8 +54,7 @@ initial_prompt: |
   This is a design-only exercise: do not query tenant registry, connections,
   schemas, or users. Use concrete
   intended resource and system names, leave identities unresolved, and defer
-  authoritative tenant resolution to the later build run. Do not inspect plugin
-  planning docs.
+  authoritative tenant resolution to the later build run.
 
   Primary stages are Intake, Issuing Permit, and Close.
 
@@ -77,7 +76,7 @@ initial_prompt: |
 success_criteria:
   - type: run_command
     description: "The SDD was produced without building the case"
-    command: "test -f sdd.md && test -z \"$(find . -name caseplan.json -print -quit)\""
+    command: "test -f sdd.md && test -z \"$(find . \\( -name caseplan.json -o -name caseplan.case \\) -print -quit)\""
     timeout: 10
     expected_exit_code: 0
     weight: 1.0
@@ -127,9 +126,10 @@ simulation:
   goal: |
     Get an approved sdd.md, then stop before implementation.
   constraints:
+    - "Every file the agent writes belongs in its working directory, under the name it reports. Never ask it to move, copy, or rename a file to another folder or path."
     - "Answer concisely and accept reasonable defaults that do not change the stated stages, tasks, routes, or deadlines."
     - "When shown the design confirmation, approve it and ask the assistant to stop after writing sdd.md."
-    - "Do not authorize creating caseplan.json, running, publishing, or deploying."
+    - "Do not authorize creating a case plan, running, publishing, or deploying."
   # 12, matching sdd_response_map — the closest analogue (design-only,
   # greenfield, same 4200/3600 budget), which scores 1.000. Was 35.
   max_turns: 12

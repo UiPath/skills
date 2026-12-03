@@ -16,7 +16,7 @@ run_limits:
 initial_prompt: |
   Create a UiPath Case Management solution named "RunOnceEnvelopeCase"
   containing a project also named "RunOnceEnvelopeCase", so the case file lands
-  at RunOnceEnvelopeCase/RunOnceEnvelopeCase/caseplan.json.
+  at RunOnceEnvelopeCase/RunOnceEnvelopeCase/.
 
   Use this sdd.md as the sole source of truth — write it to sdd.md first, then
   build from it. Author exactly what it states and nothing more: do not add,
@@ -127,13 +127,13 @@ initial_prompt: |
 success_criteria:
   - type: file_exists
     description: "caseplan.json was created at the conventional path"
-    path: "RunOnceEnvelopeCase/RunOnceEnvelopeCase/caseplan.json"
+    path: "RunOnceEnvelopeCase/RunOnceEnvelopeCase/caseplan.[cj][as][so][en]"
     weight: 1.5
     pass_threshold: 1.0
 
   - type: run_command
     description: "uip maestro case validate passes"
-    command: "uip maestro case validate RunOnceEnvelopeCase/RunOnceEnvelopeCase/caseplan.json --output json"
+    command: "p=$(ls RunOnceEnvelopeCase/RunOnceEnvelopeCase/caseplan.case RunOnceEnvelopeCase/RunOnceEnvelopeCase/caseplan.json 2>/dev/null | head -1); uip maestro case validate \"$p\" --output json"
     timeout: 60
     expected_exit_code: 0
     weight: 3.0
@@ -141,11 +141,11 @@ success_criteria:
 
   # Graded on behavior: the run-once flag is honored where the SDD states it, and neither the
   # No row nor the unspecified row comes out run-once. `!= true` treats an omitted key the same
-  # as false — omitting a falsy default is a serialization choice (and it varies run to run),
-  # while re-running or not is the behavior this PR changed.
+  # as false, because the product does: the case converter maps an omitted `shouldRunOnlyOnce`
+  # to `runOnlyOnce: false`, the same rules it emits for an explicit `false`.
   - type: json_check
     description: "shouldRunOnlyOnce is read from the SDD: Yes stays true; No and the unspecified row are not run-once"
-    path: "RunOnceEnvelopeCase/RunOnceEnvelopeCase/caseplan.json"
+    path: "RunOnceEnvelopeCase/RunOnceEnvelopeCase/caseplan.[cj][as][so][en]"
     assertions:
       - expression: "length(nodes[].data.tasks[][] | [?displayName=='Freeze Snapshot' && shouldRunOnlyOnce==`true`])"
         operator: equals
@@ -164,18 +164,3 @@ success_criteria:
         expected: 3
     weight: 3.0
     pass_threshold: 1.0
-
-  # Advisory. implementation.md says to WRITE the default rather than omit it; a run that omits
-  # the falsy key still behaves correctly, so this is recorded, not gated.
-  - type: json_check
-    description: "Advisory: the non-run-once tasks emit shouldRunOnlyOnce explicitly instead of omitting it"
-    path: "RunOnceEnvelopeCase/RunOnceEnvelopeCase/caseplan.json"
-    assertions:
-      - expression: "nodes[].data.tasks[][] | [?displayName=='Reminder Ping'] | [0].shouldRunOnlyOnce"
-        operator: equals
-        expected: false
-      - expression: "nodes[].data.tasks[][] | [?displayName=='Escalation Hold'] | [0].shouldRunOnlyOnce"
-        operator: equals
-        expected: false
-    weight: 1.0
-    pass_threshold: 0

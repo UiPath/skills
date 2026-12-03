@@ -24,7 +24,13 @@ def local(tag: str) -> str:
 def load_bpmn(path: str) -> ET.Element:
     bpmn_path = Path(path)
     if not bpmn_path.is_file():
-        fail(f"missing BPMN file: {path}")
+        # The pinned path is the CLI layout. A project created in a Studio Web
+        # solution exports as <Solution>/<Project>/<Name>.bpmn or
+        # <Project>/Process.bpmn, so find it by name the way bpmn_check does.
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from bpmn_check import find_bpmn_file
+
+        bpmn_path = Path(find_bpmn_file(bpmn_path.stem))
     try:
         return ET.parse(bpmn_path).getroot()
     except ET.ParseError as exc:
@@ -70,6 +76,11 @@ def mapping_outputs(element: ET.Element) -> list[ET.Element]:
     )
 
 
+def has_source(output: ET.Element) -> bool:
+    """The engine drops an output with no `source` and no CDATA body when it parses the file."""
+    return bool(output.attrib.get("source") or (output.text or "").strip())
+
+
 def mapping_inputs(element: ET.Element) -> list[ET.Element]:
     # The canonical wrapper is `<uipath:activity>`; `<uipath:mapping>` is
     # the script-task / variables shape. Match either. Only top-level
@@ -108,7 +119,7 @@ def assert_has_shape(root: ET.Element, bpmn_id: str) -> None:
 
 def descriptor_file_names(descriptor: dict) -> set[str]:
     # Two descriptor shapes are legal. `uip maestro bpmn init` and
-    # `uip maestro bpmn update-metadata` write a `files` name -> path map
+    # `uip maestro bpmn refresh` write a `files` name -> path map
     # (`"bindings.json": "bindings_v2.json"`); hand-authored synthetic metadata
     # uses a top-level `content` array of `content/<file>` paths. Compare
     # basenames so either shape satisfies the same requirement.
@@ -147,7 +158,7 @@ def assert_package_lifecycle(project_dir: Path, bpmn_name: str, start_id: str) -
     if project.get("main") not in (None, bpmn_name):
         fail("project.uiproj main does not reference the BPMN file")
 
-    # `update-metadata` always rewrites operate.json `main` to the entry-point
+    # `refresh` always rewrites operate.json `main` to the entry-point
     # path `/content/<file>#<start-event-id>`; hand-authored metadata uses the
     # bare filename. Accept both.
     operate_main = str(operate.get("main") or "")
