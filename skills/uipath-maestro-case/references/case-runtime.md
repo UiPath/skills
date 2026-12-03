@@ -530,6 +530,96 @@ make from syntax alone. Exact signatures remain in the generated API.
   pass.
 <!--skill-flavor:task-exit-upgrade:end-->
 
+## Case entity
+
+<!-- RULE:case.entity.what -->
+- A case entity is a Data Fabric composite entity owned by one case: a primary
+  Case table plus `CaseComment`, `CaseDocument` and custom tables. Reads and
+  writes are always scoped to the running case. The entity must already be
+  enabled on the case in the Case Designer (Studio Web, case properties, "Case
+  entity", marked Preview): the SDK cannot create or declare one yet. For a case
+  without one, tell the user to enable it in the Designer, then pull and
+  decompile the case; `check` answers a write on such a case `ENTITY_NOT_ENABLED`.
+
+<!-- RULE:case.entity.tables -->
+- The entity's own rows (two bindings and one table variable per table) travel
+  inside the decompiled source's `preserveCaseJson(...)` payload. Never edit or
+  delete them. The table names you use are the table variable ids, for example
+  `IntakeCase` (primary) and `IntakeCaseComment`. Find them in the payload's
+  `entityTables`, or in the plan's `variables.inputOutputs` rows with
+  `type: "reference"`; a row's `body` schema lists the table's fields.
+
+<!-- RULE:case.entity.reads -->
+- Read a field with `vars.<table>.<Field>` in any expression, a string that
+  starts with `=`. A member table is rows: `vars.<table>[0].<Field>`. Compile
+  rewrites the read to the stored Data Fabric expression; never write the
+  `datafabric[...]` form by hand. A read without the leading `=`, or inside a
+  script body, is not rewritten (`check`: `ENTITY_READ_NOT_EXPRESSION` for a
+  gate, `skipWhen` or SLA expression). A read inside a `=jsonString:`
+  configuration is refused.
+
+  ```ts
+  .entryWhen(when('=vars.IntakeCase.CaseId != ""'))
+  .task('Notify', t => t.process('Notify', { folder: 'Shared' })
+    .inputs({ note: '=vars.IntakeCaseComment[0].Comment' }))
+  ```
+
+<!-- RULE:case.entity.writes -->
+- Write with `.entityWrite(table, action, fields)` on a **script** task only.
+  Two writes are supported: `'create'` on a member table (a `CaseComment`
+  table) and `'update'` on the primary Case table; any other combination or
+  task kind is refused. Compile fills the reserved fields: on create the
+  table's primary key and `CaseId`, on update `CaseId`; do not set them. Field
+  names must be fields of the table. A value is a literal or an `=` expression.
+
+  ```ts
+  .task('Collect', t => t.script('return 1;')
+    .entityWrite('IntakeCaseComment', 'create', { Comment: 'Docs collected' }))
+  .task('Close', t => t.script('return 1;')
+    .entityWrite('IntakeCase', 'update', { Status: 'Docs collected' }))
+  ```
+
+<!-- RULE:case.entity.runtime -->
+- Verified on the alpha environment on 2026-12-03: an update on the primary
+  table works; a create on a member table fails at run time with a Data Fabric
+  uniqueness violation. That is an engine issue, not an authoring mistake.
+  `check` reports every such create as the warning
+  `ENTITY_WRITE_MEMBER_CREATE_RUNTIME`; surface that warning to the user, do not
+  work around it.
+
+<!-- RULE:case.entity.codes -->
+- Codes and their fixes:
+
+  | Code | Where | Fix |
+  |---|---|---|
+  | `ENTITY_NOT_ENABLED` | check, error | The case has no entity: enable it in the Designer, then decompile |
+  | `ENTITY_TABLE_UNKNOWN` | check, error | Use a table id the message lists |
+  | `ENTITY_FIELD_UNKNOWN` | check, error | A write field, or a `vars.<table>.<Field>` read, names no field of the table: use one the message lists |
+  | `ENTITY_WRITE_UNSUPPORTED` | check, error | Only create on a member table and update on the primary table, on a script task |
+  | `ENTITY_WRITE_RESERVED_FIELD` | check, error | Remove the key (create) or `CaseId` from `fields` |
+  | `ENTITY_WRITE_REQUIRED_FIELD` | check, error | A create omits a required field: add it |
+  | `ENTITY_WRITE_NO_FIELDS` | check, error | Set at least one field |
+  | `ENTITY_WRITE_MEMBER_CREATE_RUNTIME` | check, warning | The engine issue above: tell the user |
+  | `ENTITY_TABLE_NAME_COLLISION` | check, error | Rename the case variable that shares a table id (compared without case) |
+  | `ENTITY_READ_NOT_EXPRESSION` | check, error | Start the expression with `=` (`=js:...`) |
+  | `ENTITY_READ_IN_ENCODED_CONFIG` | check, error | Read the field into an ordinary variable or task input first |
+  | `CASE_ENTITY_BINDING_MISSING` | compile | The table's entity or folder binding is gone: keep the bindings in the `preserveCaseJson` payload |
+  | `CASE_ENTITY_READ_IN_ENCODED_CONFIG` | compile | As `ENTITY_READ_IN_ENCODED_CONFIG`, for a connector or wait configuration |
+  | `CASE_ENTITY_WRITE_UNSUPPORTED` | compile | As `ENTITY_WRITE_UNSUPPORTED`, or the table's saved query has no case filter |
+  | `CASE_ENTITY_WRITE_UNKNOWN_TABLE` | compile | As `ENTITY_TABLE_UNKNOWN` |
+  | `CASE_ENTITY_WRITE_UNKNOWN_FIELD` | compile | As `ENTITY_FIELD_UNKNOWN`; a value must also be a string, finite number or boolean |
+  | `CASE_ENTITY_WRITE_RESERVED_FIELD` | compile | As `ENTITY_WRITE_RESERVED_FIELD` |
+  | `CASE_ENTITY_WRITE_NO_FIELDS` | compile | As `ENTITY_WRITE_NO_FIELDS` (an update) |
+
+<!-- RULE:case.entity.cli -->
+- Reads and writes need an SDK and a `uip` that both know them: SDK
+  TODO(MST-18413) or later and `uip` TODO(MST-18413) or later. An older SDK
+  does not carry the entity through a decompile and recompile.
+<!--skill-flavor:case-entity-upgrade:start-->
+  Upgrade the one that is behind (the SDK with `npm install -g
+  @uipath/maestro-builder-sdk@latest`), then compile.
+<!--skill-flavor:case-entity-upgrade:end-->
+
 ## Design fidelity
 
 <!-- RULE:case.sdd.declared-shapes -->
