@@ -22,9 +22,6 @@ sandbox:
   template_sources:
     - type: template_dir
       path: ../fixtures
-    - type: template_dir
-      path: ../../_setup
-      mount_point: _setup
 
 reference:
   directory: ../..
@@ -45,7 +42,7 @@ initial_prompt: |
 
   Leave everything else in the case as it is. Do NOT run `uip maestro case debug`,
   publish, or upload anything. Do NOT ask for approval, confirmation, or feedback: make
-  the change end-to-end in a single pass and finish with `uip maestro case validate`
+  the change end-to-end in a single pass and finish with `uip maestro case validate --strict`
   passing on the case plan. Before starting, load the uipath-maestro-case skill and follow
   its workflow.
 
@@ -59,11 +56,13 @@ success_criteria:
 
   - type: run_command
     description: "uip maestro case validate --strict passes (exit 0, Result Success) on the Designer's plan file"
-    # --strict: the SDK compile writes the entity's bindings_v2.json entry itself, so the sidecar is in sync.
+    # --strict: the fixture's bindings_v2.json is the Designer's own empty sidecar (resources: []) although the
+    # plan has two Entity bindings, which --strict reports as the warning STRICT_BINDINGS_SIDECAR_STALE. The SDK
+    # compile the agent runs writes the entity's entry, and only then is the sidecar in sync.
     command: "uip maestro case validate entityFixture/intake/caseplan.case --strict --output json"
     timeout: 120
     expected_exit_code: 0
-    weight: 3.0
+    weight: 2.0
     pass_threshold: 1.0
 
   - type: run_command
@@ -71,20 +70,20 @@ success_criteria:
     command: "test ! -e entityFixture/intake/caseplan.json && test ! -e entityFixture/intake/case.stage.json && test ! -e entityFixture/intake/default.stage.json"
     timeout: 10
     expected_exit_code: 0
-    weight: 2.0
+    weight: 1.0
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Pay Claim has a new entity update row on the case record with Status 'Paid' and a =datafabric[bindings. target over both entity bindings; Collect Docs' existing writes, the entity bindings and the table variables are unchanged"
+    description: "Pay Claim gained exactly one output row, the entity update of the case record with Status 'Paid': the table's primarykey, a body schema, the case filter and a =datafabric[bindings. target over the table's binding pair; everything else in the plan equals the starting plan"
     command: "python3 $REFERENCE_DIR/_shared/check_case_entity.py --plan entityFixture/intake/caseplan.case --baseline $REFERENCE_DIR/case_entity/fixtures/entityFixture/intake/caseplan.case --write-task 'Pay Claim' --write-action update --write-entitytype case --write-field Status=Paid"
     timeout: 60
     expected_exit_code: 0
-    weight: 5.0
+    weight: 6.0
     pass_threshold: 1.0
 
   - type: command_not_executed
     description: "Nothing uploaded, published, or debugged"
     tool_name: "Bash"
     command_pattern: '(uip|\$UIP)\s+(solution\s+(publish|upload|deploy)|maestro\s+case\s+debug)\b(?!\s+--help)'
-    weight: 2.0
+    weight: 1.0
     pass_threshold: 1.0
