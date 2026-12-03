@@ -878,6 +878,58 @@ These are issues that surface only when a workflow is opened or run in **StudioW
 
 ---
 
+## Solution Asset Errors
+
+The run reads every asset declared in `document.metadata.assets` before the first task, so these errors fail it before any task runs. In a workflow called through `run.workflow`, they fail the calling `run.workflow` task instead. The run reports the message, not the `error.assets.*` key; `<NAME>` is the asset name. Declaration and binding: [workflow-file-format.md § Solution Assets](workflow-file-format.md#solution-assets). Creating an asset with the right type and value: [cli-reference.md § Add a solution asset](cli-reference.md#add-a-solution-asset).
+
+### `error.assets.not_found` (404)
+- **Symptom:** `Asset '<NAME>' was not found in the folder the workflow reads it from. Check the asset name and its folder.`
+- **Cause:** no asset with the declared `name` exists in the folder the run reads from: the job's folder, or the folder a solution override points at
+- **Fix:** fix `name`, or create the asset in that folder; check the solution's name and folder override
+
+### `error.assets.read_failed`
+- **Symptom:** `Asset '<NAME>' could not be read from Orchestrator: <REASON>`
+- **Cause:** the Orchestrator read failed: no authenticated session, no access to the folder (`A folder is required for this action`), or a network error, timeout or 429
+- **Fix:** run with an authenticated session that can read the folder (rule 21 consent still applies); retry after a network error, timeout or 429
+
+### `error.assets.invalid_value` (400)
+- **Symptom:** `Asset '<NAME>' does not hold a valid <TYPE> value`
+- **Cause:** the stored value does not match its type. Integer must be a whole safe integer (`3.8`, `1e3` and `3oops` fail), Bool only `true` or `false`, JSON must be valid JSON
+- **Fix:** correct the asset's value
+
+### `error.assets.type_mismatch` (400)
+- **Symptom:** `Asset '<NAME>' is a <TYPE> asset, but the workflow reads it as <DECLARED_TYPE>`
+- **Cause:** the declared `valueType` differs from the asset's type in Orchestrator. Typical causes: the asset was created as Text (see how to create it with its type in [cli-reference.md § Add a solution asset](cli-reference.md#add-a-solution-asset)), or an override points at an asset of another type
+- **Fix:** recreate the asset with the declared type, or change `valueType` to the asset's type
+
+### `error.assets.unsupported_type` (400)
+- **Symptom:** `Asset '<NAME>' is a <TYPE> asset, which $assets cannot read`
+- **Cause:** the asset is a Secret or Credential; `$assets` never exposes these
+- **Fix:** remove the declaration and read the asset with the Orchestrator Get Asset activity
+
+### Declaration errors (`error.assets.declarations_not_a_list`, `declaration_malformed`, `declaration_invalid_alias`, `declaration_duplicate_alias`, `declaration_missing_name`, `declaration_unsupported_type`)
+- **Symptom:** one of these messages, in key order:
+  - `The assets of workflow '<WORKFLOW>' must be a list of asset declarations`
+  - `Asset declaration <POSITION> of workflow '<WORKFLOW>' is not an object`
+  - `Asset declaration <POSITION> of workflow '<WORKFLOW>' has the alias '<ALIAS>', which is not a valid name: …`
+  - `The alias '<ALIAS>' is declared for more than one asset in workflow '<WORKFLOW>'`
+  - `The asset declared as '<ALIAS>' in workflow '<WORKFLOW>' has no asset name`
+  - `The asset declared as '<ALIAS>' in workflow '<WORKFLOW>' has the type '<TYPE>', which $assets cannot read. The supported types are …`
+- **Cause:** `document.metadata.assets` is not an array, or an entry is malformed, has an alias that is not a JavaScript identifier, repeats an alias, has no `name`, or has a `valueType` other than `text`, `integer`, `bool` or `json`
+- **Fix:** fix `document.metadata.assets` to the shape in [workflow-file-format.md § Solution Assets](workflow-file-format.md#solution-assets)
+
+### `ReferenceError: $assets is not defined`
+- **Symptom:** an expression or script reading `$assets.<alias>` fails with this error
+- **Cause:** this workflow declares no assets, so the global is not installed (each workflow invoked through `run.workflow` needs its own declarations), or the executor is older than `@uipath/api-workflow-executor` 14.3.0
+- **Fix:** declare the asset in this workflow's `document.metadata.assets`, or guard optional reads with `typeof $assets !== 'undefined'`; use a runtime with executor 14.3.0 or later
+
+### Designer flags `$assets` reads
+- **Symptom:** the Studio Web designer reports `$assets` reads as errors (unknown name or property) or offers no `$assets` completion
+- **Cause:** the `FE.ApiWfAssets` feature flag is off, or the declared asset does not exist in the solution
+- **Fix:** add the asset to the solution. The flag affects only the designer's typing; the run is unaffected, so do not remove valid reads
+
+---
+
 ## Debugging Strategy
 
 <!--skill-flavor:runtime-debugging-strategy:start-->
