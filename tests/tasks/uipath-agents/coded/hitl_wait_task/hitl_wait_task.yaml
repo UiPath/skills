@@ -10,7 +10,6 @@ description: >
   accepted; the choice is not graded. Distinct from `CreateTask` /
   `CreateEscalation` (those make a new task).
 tags: [uipath-agents, e2e, mode:build, coded, lifecycle:generate, feature:framework-langgraph, feature:hitl-coded, studio-web-unsupported, studio-web-unsupported:coded-agent]
-max_iterations: 1
 
 reference:
   directory: ../..

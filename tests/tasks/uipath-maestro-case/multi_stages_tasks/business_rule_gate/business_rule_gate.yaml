@@ -12,7 +12,6 @@ description: >
   "Specialist". `uip maestro case validate` must pass; its lifecycle warnings
   are not graded here. The rule project must be unchanged.
 tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:conditions]
-max_iterations: 1
 sandbox:
   template_sources:
     - type: template_dir

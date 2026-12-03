@@ -10,7 +10,6 @@ description: >
   predecessor must share the next task set with `runs-sequentially`, not become
   separate gated tasks each naming the predecessor.
 tags: [uipath-maestro-case, e2e, mode:build, lifecycle:generate, shape:multi-node]
-max_iterations: 1
 
 run_limits:
   task_timeout: 1500
