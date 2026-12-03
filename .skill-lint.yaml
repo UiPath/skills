@@ -122,7 +122,7 @@ rules:
     safe_paths: ["~/.uipath-skills/**", ".flow-work/*", ".flow-work/**", "**/.venv", "**/__pycache__",
                  "**/node_modules", "**/dist"]
     # Local, reversible edits of eval files in the user's project (git-tracked), not tenant deletes.
-    safe_commands: ["uip maestro flow eval *remove *"]
+    safe_commands: ["uip maestro flow eval *remove *", "uip rules eval *delete *", "uip rules eval *remove *"]
   UIP-EVAL-COVERAGE:
     tasks_dir: tests/tasks
     required_tiers: [smoke, e2e]
