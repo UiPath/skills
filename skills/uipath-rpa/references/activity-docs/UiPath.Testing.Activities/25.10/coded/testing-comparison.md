@@ -31,8 +31,8 @@ ComparisonResult ComparePdfDocuments(
 ```csharp
 // Simple comparison
 ComparisonResult result = testing.ComparePdfDocuments(
-    @"C:\Docs\baseline.pdf",
-    @"C:\Docs\target.pdf"
+    "C:\\Docs\\baseline.pdf",
+    "C:\\Docs\\target.pdf"
 );
 
 if (result.AreEquivalent)
@@ -42,11 +42,11 @@ if (result.AreEquivalent)
 
 // With options
 ComparisonResult result = testing.ComparePdfDocuments(
-    @"C:\Docs\baseline.pdf",
-    @"C:\Docs\target.pdf",
+    "C:\\Docs\\baseline.pdf",
+    "C:\\Docs\\target.pdf",
     ComparisonType.Word,
     TestingOptions.CompareDocuments()
-        .WithIgnoreRegexRule("dates", @"\d{2}/\d{2}/\d{4}")
+        .WithIgnoreRegexRule("dates", "\\d{2}/\\d{2}/\\d{4}")
         .WithIgnoreIdenticalItems(true)
         .WithIncludeWidgets(true)
         .WithGenerateHtml(@"C:\Output\diff.html")
@@ -233,8 +233,8 @@ new WildcardRule(string name, string pattern, bool usePlaceholder = true)
 
 ```csharp
 var options = TestingOptions.CompareDocuments()
-    .WithIgnoreRegexRule("dates", @"\d{2}/\d{2}/\d{4}")
-    .WithIgnoreRegexRule("guids", @"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+    .WithIgnoreRegexRule("dates", "\\d{2}/\\d{2}/\\d{4}")
+    .WithIgnoreRegexRule("guids", "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
     .WithIgnoreWildcardRule("timestamps", "*:*:* *M");
 ```
 

@@ -90,9 +90,9 @@ namespace MyProject
 
             var vm = await vmService.CreateVM(
                 name: "TestServer01",
-                vhdFile: @"C:\VMs\Disks\server.vhdx",
+                vhdFile: "C:\\VMs\\Disks\\server.vhdx",
                 description: "Test server for automation",
-                location: @"C:\VMs\TestServer01",
+                location: "C:\\VMs\\TestServer01",
                 generation: VMGeneration.Generation2,
                 powerOnAfterCreation: true,
                 startupMemory: 4096,
@@ -307,17 +307,17 @@ namespace MyProject
                 null, null, false);
             var vm = vms[0];
 
-            await vmService.ExportVM(vm, @"C:\Exports\ProductionServer");
+            await vmService.ExportVM(vm, "C:\\Exports\\ProductionServer");
             Log($"Exported {vm.Name}");
 
             // Import a VM (Copy mode — copies files to new location)
             var imported = await vmService.ImportVM(
-                sourceVMFile: @"C:\Exports\ProductionServer\Virtual Machines\config.vmcx",
+                sourceVMFile: "C:\\Exports\\ProductionServer\\Virtual Machines\\config.vmcx",
                 snapshotFolder: null,
                 importType: VMImportType.Copy,
-                vhdFolder: @"C:\VMs\ImportedDisks",
-                configurationFolder: @"C:\VMs\ImportedConfig",
-                storageFolder: @"C:\VMs\ImportedStorage",
+                vhdFolder: "C:\\VMs\\ImportedDisks",
+                configurationFolder: "C:\\VMs\\ImportedConfig",
+                storageFolder: "C:\\VMs\\ImportedStorage",
                 vmName: "ImportedServer");
 
             Log($"Imported VM: {imported.Name} (ID: {imported.Id})");
@@ -461,9 +461,9 @@ namespace MyProject
             // 1. Create VM
             var vm = await vmService.CreateVM(
                 name: "AutoBot-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"),
-                vhdFile: @"C:\Templates\windows-server-template.vhdx",
+                vhdFile: "C:\\Templates\\windows-server-template.vhdx",
                 description: "Auto-provisioned robot VM",
-                location: @"C:\VMs\AutoBots",
+                location: "C:\\VMs\\AutoBots",
                 generation: VMGeneration.Generation2,
                 powerOnAfterCreation: true,
                 startupMemory: 8192,

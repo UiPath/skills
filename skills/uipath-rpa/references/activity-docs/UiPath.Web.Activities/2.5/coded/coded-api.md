@@ -558,7 +558,7 @@ public void Execute()
 {
     var response = http.DownloadFileAsync(
             "https://example.com/files/data.csv",
-            @"C:\\Temp\\Downloads",
+            "C:\\\\Temp\\\\Downloads",
             "data.csv")
         .GetAwaiter()
         .GetResult();

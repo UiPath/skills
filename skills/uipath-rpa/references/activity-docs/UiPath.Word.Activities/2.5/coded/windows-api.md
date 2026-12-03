@@ -251,7 +251,7 @@ void ReplacePicture(this IWordDocument wordDocument, string findPicturesWithAltT
 | `replaceWithPicture` | `string` | File path of the replacement image |
 
 ```csharp
-doc.ReplacePicture("company_logo", @"C:\Images\new_logo.png");
+doc.ReplacePicture("company_logo", "C:\\Images\\new_logo.png");
 ```
 
 ---
@@ -370,8 +370,8 @@ void SaveDocumentAs(this IWordDocument wordDocument, WordSaveAsType saveAsType, 
 | `PlainText` | .txt |
 
 ```csharp
-doc.SaveDocumentAs(WordSaveAsType.XmlDocument, @"C:\Output\report_copy.docx");
-doc.SaveDocumentAs(WordSaveAsType.RichText, @"C:\Output\report.rtf");
+doc.SaveDocumentAs(WordSaveAsType.XmlDocument, "C:\\Output\\report_copy.docx");
+doc.SaveDocumentAs(WordSaveAsType.RichText, "C:\\Output\\report.rtf");
 ```
 
 ### SaveAsPDF

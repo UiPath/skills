@@ -26,7 +26,7 @@ namespace MyProject
             Log($"Created folder: {folder.FullPath}");
 
             // Create a file
-            ILocalResource file = system.CreateFile("report.txt", @"C:\Output\Reports");
+            ILocalResource file = system.CreateFile("report.txt", "C:\\Output\\Reports");
             Log($"Created file: {file.FullPath}");
 
             // Write text to the file
@@ -41,7 +41,7 @@ namespace MyProject
             system.AppendLine("Additional line.", file);
 
             // Copy file to another location
-            system.CopyFile(@"C:\Output\Reports\report.txt", @"C:\Backup", true);
+            system.CopyFile(@"C:\Output\Reports\report.txt", "C:\\Backup", true);
 
             // Check if a path exists
             bool exists = system.FileExists(@"C:\Backup\report.txt");
@@ -68,7 +68,7 @@ namespace MyProject
         public void Execute()
         {
             // Copy entire folder with subfolders
-            system.CopyFolder(@"C:\Source\Data", @"C:\Backup\Data", overwrite: true, includeSubfolder: true);
+            system.CopyFolder(@"C:\Source\Data", "C:\\Backup\\Data", overwrite: true, includeSubfolder: true);
 
             // Check folder exists
             if (system.FolderExists(@"C:\Backup\Data"))
@@ -117,14 +117,14 @@ namespace MyProject
             // Compress files into a zip
             ILocalResource zipFile = system.CompressZipFiles(
                 new List<IResource> { file1, file2 },
-                @"C:\Archives\reports.zip"
+                "C:\\Archives\\reports.zip"
             );
             Log($"Archive created: {zipFile.FullPath}");
 
             // Compress with password and options
             ILocalResource secureZip = system.CompressZipFiles(
                 new List<IResource> { file1, file2 },
-                @"C:\Archives\secure_reports.zip",
+                "C:\\Archives\\secure_reports.zip",
                 password: "MyPassword123",
                 compressionLevel: ArchiveCompressionLevel.Optimal,
                 codePage: CodePages.UTF8,
@@ -133,13 +133,13 @@ namespace MyProject
 
             // Extract a zip file
             IResource zipResource = system.GetResourceForLocalPath(@"C:\Archives\reports.zip", PathType.File);
-            ILocalResource[] extracted = system.ExtractUnzipFiles(zipResource, @"C:\Extracted");
+            ILocalResource[] extracted = system.ExtractUnzipFiles(zipResource, "C:\\Extracted");
             Log($"Extracted {extracted.Length} files.");
 
             // Extract with password to a dedicated subfolder
             ILocalResource[] secureExtracted = system.ExtractUnzipFiles(
                 system.GetResourceForLocalPath(@"C:\Archives\secure_reports.zip", PathType.File),
-                @"C:\Extracted",
+                "C:\\Extracted",
                 extractToADedicatedFolder: true,
                 password: "MyPassword123",
                 codePage: CodePages.UTF8
@@ -285,7 +285,7 @@ namespace MyProject
             string sampleText = "Contact us at support@example.com or sales@example.com. Visit https://example.com for more info.";
 
             // Regex replace
-            string replaced = system.Replace(sampleText, @"\b\w+@\w+\.\w+\b", "[REDACTED]");
+            string replaced = system.Replace(sampleText, "\\b\\w+@\\w+\\.\\w+\\b", "[REDACTED]");
             Log($"Redacted: {replaced}");
 
             // Find and replace (simple)
@@ -669,7 +669,7 @@ namespace MyProject
             var (jobData, outputJson) = system.RunJob(
                 processName: "DataProcessor",
                 orchestratorFolderPath: null,
-                inputArguments: new { FilePath = @"C:\Data\input.xlsx", BatchSize = 100 }
+                inputArguments: new { FilePath = "C:\\Data\\input.xlsx", BatchSize = 100 }
             );
             Log($"Job completed. Output: {outputJson}");
 
@@ -746,7 +746,7 @@ namespace MyProject
                 "2026/February/monthly.pdf",
                 "ReportsBucket",
                 folderPath: null,
-                destination: @"C:\Downloads"
+                destination: "C:\\Downloads"
             );
             Log($"Downloaded to: {downloaded.FullPath}");
 

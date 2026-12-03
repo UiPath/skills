@@ -63,7 +63,7 @@ namespace MyProject
 
             // Regex match
             string email = "user@example.com";
-            testing.VerifyIsRegexMatch(email, @"^[\w.-]+@[\w.-]+\.\w+$", "Should be a valid email");
+            testing.VerifyIsRegexMatch(email, "^[\\w.-]+@[\\w.-]+\\.\\w+$", "Should be a valid email");
         }
     }
 }
@@ -145,7 +145,7 @@ namespace MyProject
             testing.VerifyExpressionWithOperator(
                 "test",
                 Comparison.RegexMatch,
-                @"^\w+$",
+                "^\\w+$",
                 "Should match word pattern",
                 continueOnFailure: true,
                 alternativeVerificationTitle: "Regex validation",
@@ -272,8 +272,8 @@ namespace MyProject
         {
             // Simple PDF comparison
             ComparisonResult result = testing.ComparePdfDocuments(
-                @"C:\Docs\baseline.pdf",
-                @"C:\Docs\actual.pdf"
+                "C:\\Docs\\baseline.pdf",
+                "C:\\Docs\\actual.pdf"
             );
 
             testing.VerifyExpression(result.AreEquivalent, "PDFs should match");
@@ -289,11 +289,11 @@ namespace MyProject
 
             // PDF comparison with options — ignore dates and generate HTML diff
             ComparisonResult detailedResult = testing.ComparePdfDocuments(
-                @"C:\Docs\baseline.pdf",
-                @"C:\Docs\actual.pdf",
+                "C:\\Docs\\baseline.pdf",
+                "C:\\Docs\\actual.pdf",
                 ComparisonType.Word,
                 TestingOptions.CompareDocuments()
-                    .WithIgnoreRegexRule("dates", @"\d{2}/\d{2}/\d{4}")
+                    .WithIgnoreRegexRule("dates", "\\d{2}/\\d{2}/\\d{4}")
                     .WithIgnoreWildcardRule("timestamps", "??:??:??")
                     .WithIgnoreIdenticalItems(true)
                     .WithGenerateHtml(@"C:\Output\diff.html")
@@ -331,7 +331,7 @@ namespace MyProject
                 actual,
                 ComparisonType.Word,
                 TestingOptions.CompareText()
-                    .WithIgnoreRegexRule("dates", @"\d{2}/\d{2}/\d{4}")
+                    .WithIgnoreRegexRule("dates", "\\d{2}/\\d{2}/\\d{4}")
                     .WithIgnoreIdenticalItems(true)
             );
 

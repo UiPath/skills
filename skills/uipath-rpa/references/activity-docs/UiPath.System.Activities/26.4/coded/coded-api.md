@@ -1229,10 +1229,10 @@ public void Execute()
 
     // Process: extract emails and replace sensitive data
     var emails = system.ExtractEmails(content, ignoreDuplicates: true);
-    string sanitized = system.Replace(content, @"\d{4}-\d{4}-\d{4}-\d{4}", "****-****-****-****");
+    string sanitized = system.Replace(content, "\\d{4}-\\d{4}-\\d{4}-\\d{4}", "****-****-****-****");
 
     // Write to output
-    var outputFile = system.CreateFile("output.txt", @"C:\Data");
+    var outputFile = system.CreateFile("output.txt", "C:\\Data");
     system.WriteTextFile(sanitized, outputFile);
 
     Log($"Found {emails.Count()} email addresses. Output written.");

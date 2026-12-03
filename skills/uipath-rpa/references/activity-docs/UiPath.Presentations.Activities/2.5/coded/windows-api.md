@@ -13,7 +13,7 @@ Opens or creates a PowerPoint file with full configuration.
 ```csharp
 IPresentation presentation = powerpoint.UsePowerPointPresentation(new UseOptions
 {
-    Path = @"C:\Reports\report.pptx",
+    Path = "C:\\Reports\\report.pptx",
     CreateIfNotExist = true,
     AutoSave = true,
     ReadOnly = false,
@@ -51,7 +51,7 @@ Opens or creates a file with explicit save and create settings.
 
 ```csharp
 IPresentation presentation = powerpoint.UsePowerPointPresentation(
-    @"C:\Reports\report.pptx", saveChanges: true, createIfNotExist: true);
+    "C:\\Reports\\report.pptx", saveChanges: true, createIfNotExist: true);
 ```
 
 ---

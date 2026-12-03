@@ -23,7 +23,7 @@ namespace MyProject
         {
             var presentation = powerpoint.UsePowerPointPresentation(new UseOptions
             {
-                Path = @"C:\Reports\quarterly_report.pptx",
+                Path = "C:\\Reports\\quarterly_report.pptx",
                 CreateIfNotExist = true,
                 AutoSave = true
             });
@@ -157,14 +157,14 @@ namespace MyProject
             presentation.AddImageOrVideoToSlide(
                 slideNumber: 1,
                 contentPlaceholder: "Picture Placeholder 1",
-                imageOrVideoPath: @"C:\Images\company_logo.png"
+                imageOrVideoPath: "C:\\Images\\company_logo.png"
             );
 
             // Insert image with specific position and size (in points)
             presentation.AddImageOrVideoToSlide(
                 slideNumber: 2,
                 contentPlaceholder: "Content Placeholder 2",
-                imageOrVideoPath: @"C:\Images\chart.png",
+                imageOrVideoPath: "C:\\Images\\chart.png",
                 left: 100f, top: 150f, width: 400f, height: 300f,
                 newShapeName: "SalesChart"
             );
@@ -173,7 +173,7 @@ namespace MyProject
             presentation.AddImageOrVideoToSlide(
                 slideNumber: 3,
                 contentPlaceholder: "Media Placeholder 1",
-                imageOrVideoPath: @"C:\Videos\product_demo.mp4"
+                imageOrVideoPath: "C:\\Videos\\product_demo.mp4"
             );
 
             Log("Media inserted into presentation.");
@@ -202,14 +202,14 @@ namespace MyProject
             // Insert a file as an icon (simple)
             presentation.AddFileToSlide(
                 slideNumber: 3,
-                fileToAdd: @"C:\Data\raw_data.xlsx"
+                fileToAdd: "C:\\Data\\raw_data.xlsx"
             );
 
             // Insert a file into a specific placeholder with a custom label
             presentation.AddFileToSlide(
                 slideNumber: 3,
                 contentPlaceholder: "Content Placeholder 2",
-                fileToAdd: @"C:\Data\analysis.xlsx",
+                fileToAdd: "C:\\Data\\analysis.xlsx",
                 iconLabel: "Detailed Analysis"
             );
 
@@ -243,7 +243,7 @@ namespace MyProject
             var source = powerpoint.UsePowerPointPresentation(@"C:\Templates\master_slides.pptx");
             var destination = powerpoint.UsePowerPointPresentation(new UseOptions
             {
-                Path = @"C:\Output\combined.pptx",
+                Path = "C:\\Output\\combined.pptx",
                 CreateIfNotExist = true
             });
 
@@ -321,7 +321,7 @@ namespace MyProject
         {
             var presentation = powerpoint.UsePowerPointPresentation(new UseOptions
             {
-                Path = @"C:\Reports\macro_enabled.pptm",
+                Path = "C:\\Reports\\macro_enabled.pptm",
                 AutoSave = true
             });
 
@@ -456,7 +456,7 @@ namespace MyProject
             // Open with sensitivity label applied
             var presentation = powerpoint.UsePowerPointPresentation(new UseOptions
             {
-                Path = @"C:\Reports\confidential.pptx",
+                Path = "C:\\Reports\\confidential.pptx",
                 SensitivityOperation = PptLabelOperation.Add,
                 SensitivityLabel = new PptLabelObject
                 {
@@ -515,7 +515,7 @@ namespace MyProject
             Log($"Replaced {replacements} occurrences.");
 
             // Add an image
-            doc.AddImageOrVideoToSlide(2, "Picture Placeholder 1", @"C:\Images\chart.png");
+            doc.AddImageOrVideoToSlide(2, "Picture Placeholder 1", "C:\\Images\\chart.png");
 
             // Delete the last slide
             doc.DeleteSlide(5);
@@ -600,7 +600,7 @@ namespace MyProject
             // Open template
             var presentation = powerpoint.UsePowerPointPresentation(new UseOptions
             {
-                Path = @"C:\Templates\monthly_template.pptx",
+                Path = "C:\\Templates\\monthly_template.pptx",
                 AutoSave = false
             });
 
@@ -630,11 +630,11 @@ namespace MyProject
 
             // Insert chart image
             presentation.AddImageOrVideoToSlide(4, "Picture Placeholder 1",
-                @"C:\Reports\Charts\revenue_chart.png");
+                "C:\\Reports\\Charts\\revenue_chart.png");
 
             // Insert company logo on title slide
             presentation.AddImageOrVideoToSlide(1, "Picture Placeholder 3",
-                @"C:\Assets\company_logo.png",
+                "C:\\Assets\\company_logo.png",
                 left: 50f, top: 30f, width: 120f, height: 60f,
                 newShapeName: "CompanyLogo");
 
@@ -642,7 +642,7 @@ namespace MyProject
             int appendixSlide = presentation.AddNewSlide("Title and Content");
             presentation.AddTextToSlide(appendixSlide, "Title 1", "Appendix — Raw Data");
             presentation.AddFileToSlide(appendixSlide, "Content Placeholder 2",
-                @"C:\Reports\Data\raw_sales_data.xlsx", "Raw Sales Data");
+                "C:\\Reports\\Data\\raw_sales_data.xlsx", "Raw Sales Data");
 
             // Batch replace in a specific slide
             presentation.SlideOperations.ReplaceInSlide(5, new Dictionary<string, string>
