@@ -14,3 +14,5 @@
 {"id": "uipath-extension-014", "prompt": "uip extension validate stops and tells me to run uip extension init, what does that mean?", "expected_skill": "uipath-extension"}
 {"id": "uipath-extension-015", "prompt": "Publish a custom node for Maestro Flow built from a TypeScript coded function", "expected_skill": "uipath-extension"}
 {"id": "uipath-extension-016", "prompt": "Why does my node package have to be named uipath-extensions.publisher.name?", "expected_skill": "uipath-extension"}
+{"id": "uipath-extension-017", "prompt": "Turn my LangGraph coded agent from uip codedagent new into a Maestro community node and submit it to the index", "expected_skill": "uipath-extension"}
+{"id": "uipath-extension-018", "prompt": "uip extension validate fails uv-lockfile on my coded agent node, fix it", "expected_skill": "uipath-extension"}

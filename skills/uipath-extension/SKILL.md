@@ -1,32 +1,34 @@
 ---
 name: uipath-extension
-description: "UiPath Maestro Extensions community nodes (`uip extension init|validate|upload|submit`; a JavaScript job function with a `uipath-extensions.json` template). Adopt a `uip function new` project, run the community-index gates, upload a dev build or a release to Orchestrator, and open the pull request that registers the node in the community index. For a plain coded function with no node →uipath-functions. For LLM or agent projects →uipath-agents. For authoring or running a `.flow` →uipath-maestro-flow."
+description: "UiPath Maestro Extensions community nodes (`uip extension init|validate|upload|run|submit`; a JavaScript job function or a Python coded agent, with a `uipath-extensions.json` template). Adopt a `uip function new` or `uip codedagent new` project, run the community-index gates, upload and run a dev build or upload a release to Orchestrator, and open the pull request that registers the node in the community index. For a plain coded function with no node →uipath-functions. For building, evaluating or debugging the agent itself →uipath-agents. For authoring or running a `.flow` →uipath-maestro-flow."
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
 ---
 
 # UiPath Extension
 
-A Maestro community node is a JavaScript job function that Maestro Flow can call as a node. You build it with `uip function` and add the Maestro Extensions parts when you run `init`.
+A Maestro community node is a JavaScript job function or a Python coded agent that Maestro Flow can call as a node. You build a function with `uip function` or an agent with `uip codedagent`, and add the Maestro Extensions parts when you run `init`. For a coded agent, follow [the coded agent node guide](references/coded-agent-node-guide.md) alongside this file.
 
 <!--skill-flavor:host-scope:start-->
 <!--skill-flavor:host-scope:end-->
 ## When to Use This Skill
 
 - Turn a plain `uip function new` project into a node (`uip extension init`)
+- Turn a `uip codedagent new` coded agent into a node ([coded agent node guide](references/coded-agent-node-guide.md))
 - Check a function project against the community-index gates (`uip extension validate`)
 - Upload a dev build to a personal workspace, or a release to a tenant folder (`uip extension upload`)
+- Run the dev build, or a released node, as a job (`uip extension run`)
 - Register a node in the community index by opening the pull request (`uip extension submit`)
 - Read a gate report or an adopt plan and fix what it names
 
 Do NOT use this skill for:
 - Writing or debugging the function itself, or a function that is not a node → `uipath-functions`
-- LLM or agent projects → `uipath-agents`
+- Writing, evaluating or debugging the agent itself → `uipath-agents`
 
 ## Critical Rules
 
-1. **Create the project with `uip function new` first.** `init` adopts a project, and it does not create one.
-2. **Run `init` before `validate`.** `validate` does not adopt and leaves the adopt files untouched, but its pack step can write build artifacts. When adopt would change the project, it stops with `Failed`, names `uip extension init` and runs no gate. `upload` and `submit` adopt a project that is not adopted yet in their own run, with the same plan. Run `init` first when the user wants to review the files on their own.
-3. **A node is one job function.** The gates fail a package whose `operate.json` `targetRuntime` is not `javascript`, one with more than one entry point, and one whose `bindings_v2.json` holds an `HttpTrigger` resource.
+1. **Create the project first.** `init` adopts a project, and it does not create one. Use `uip function new` for a function node and `uip codedagent new` for a coded agent node.
+2. **Run `init` before `validate`.** `validate` does not adopt and leaves the adopt files untouched, but its pack step can write build artifacts. When adopt would change the project, it stops with `Failed`, names `uip extension init` and runs no gate. `upload` and `submit` adopt a project that is not adopted yet in their own run, with the same plan. Run `init` first when the user wants to review the files on their own. `run` never adopts and asks nothing: it starts a process that `upload` created, or a released one.
+3. **A node has one entry point.** For a function node, the gates fail a package whose `operate.json` `targetRuntime` is not `javascript`, one with more than one entry point, and one whose `bindings_v2.json` holds an `HttpTrigger` resource. For a coded agent node, the `agent-shape` gate needs `contentType` `agent`, `targetRuntime` `python`, an agent that is not conversational, and exactly one entry point of type `agent` whose input and output are object schemas. The index takes coded agents only under the `uipath` publisher.
 4. **Pass the identity as `<PUBLISHER>.<NAME>`.** Each part uses lowercase letters, digits and single hyphens, for example `acme.word-count`. The full package name, `uipath-extensions.<PUBLISHER>.<NAME>`, is at most 100 characters. `init` and `submit` take it as the `[id]` argument, and all of `init`, `upload` and `submit` take `--id <PUBLISHER>.<NAME>`. On a terminal they ask for it when the package name does not hold it yet, and `init --yes` asks as well. Off a terminal, pass it, or the run fails and shows the plan.
 5. **Show the adopt plan before you write it.** Preview with `init --no-interactive`. Without `--yes` it prints the files it would write and stops with `ConfirmationRequired`. A terminal run without `--no-interactive` can prompt for the node fields and write after the last answer, with no confirmation step. Show the plan to the user. Run `init --yes` only after the user agrees. `upload` and `submit` do the same when they have to adopt.
 6. **Review the generated defaults.** Adopt writes `license` (`MIT` when `package.json` declares none), a label taken from the name, a sentence for each description, an empty tag list and a default `display.icon`. The `Generated` list of the result names the defaults adopt chose, and a field the user answered in a terminal prompt is not in it. Right after `init --yes`, ask the user for the icon, the name and the description (Workflow step 3). Replace the tags with real values before the node is submitted. A field that still holds `TODO` fails the gates.
@@ -42,7 +44,7 @@ Ask the user where the node goes with `AskUserQuestion`, then follow that row.
 
 | Destination | Command | Notes |
 |---|---|---|
-| Personal workspace, for a quick try | `uip extension upload --run --input '<INPUT_JSON>' --output json` | Uploads `<PACKAGE_VERSION>-dev.<TIMESTAMP>` to your personal workspace feed and runs a job. No gates run. The job output prints each key with a leading capital, so the declared `markdown` appears as `Markdown`. |
+| Personal workspace, for a quick try | `uip extension upload --output json`, then `uip extension run --input '<INPUT_JSON>' --output json` | `upload` puts `<PACKAGE_VERSION>-dev.<TIMESTAMP>` in your personal workspace feed and creates the `<PUBLISHER>__<NAME>__dev` process. `run` starts it as a job, waits for it and prints the output with the keys the node wrote. No gates run. A `uip` without `run` (1.207.0 and older) takes the deprecated `uip extension upload --run --input '<INPUT_JSON>' --output json` instead, which prints each output key with a leading capital, so `markdown` appears as `Markdown`. |
 | A tenant folder | `uip extension upload --release --folder-path "<FOLDER_PATH>" --yes --output json` | Runs the gates, then uploads the package version. |
 | The community index | `uip extension submit --security-contact "<SECURITY_CONTACT_EMAIL>" --dry-run --output json` | Needs `gh` signed in with push access to the index repository. Drop `--dry-run` only after the user approves the pull request. Add `--bump patch`, `--bump minor` or `--bump major` to send the next version after the newest one in the index. `--bump` takes a level (Workflow step 5). |
 
@@ -133,7 +135,7 @@ Every command takes `--path <PROJECT_DIR>`. The default is the current folder.
 
 ## Outcome Codes
 
-A success prints an envelope with the code `ExtensionInit`, `ExtensionValidate`, `ExtensionUpload` or `ExtensionSubmit`. Any other outcome prints a failure envelope and exits 1. Read the envelope. On a terminal, prompts or a summary can share the stream, so do not parse the whole stdout as one JSON document.
+A success prints an envelope with the code `ExtensionInit`, `ExtensionValidate`, `ExtensionUpload`, `ExtensionRun` or `ExtensionSubmit`. Any other outcome prints a failure envelope and exits 1. Read the envelope. On a terminal, prompts or a summary can share the stream, so do not parse the whole stdout as one JSON document.
 
 | Code | Meaning | Next step |
 |---|---|---|
