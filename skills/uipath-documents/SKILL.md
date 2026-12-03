@@ -71,7 +71,7 @@ uip documents digitize pages get <PAGE_NUMBER> --run-id "<RUN_ID>" --format mark
 |---|---|---|
 | `ValidationError`: `No folder given.` | A folder-scoped command ran without a folder | Add `--folder-path` or `--folder-key` (Critical Rule 3). |
 | `--output-filter "result.markdown"` returns nothing | `Data` keys are PascalCase | Use `Result.Markdown`, `Result.PageCount`, … as printed. |
-| `Result: Failure` or `ValidationError` with a code in `Context.ErrorCode` (`run-not-found`, `document-not-found`, `settings-invalid`, …) | The API rejected the request or failed the run | Look the code up in [Results Guide § Errors](references/results-guide.md#errors). |
+| `Result: Failure`, `ValidationError` or `AuthenticationError` with a code in `Context.ErrorCode` (`run-not-found`, `document-not-found`, `settings-invalid`, …) | The API rejected the request or failed the run | Look the code up in [Results Guide § Errors](references/results-guide.md#errors). |
 
 ## Unsupported Capabilities
 

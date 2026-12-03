@@ -45,7 +45,7 @@ Starts one run and prints the run envelope ([Results Guide § Run envelope](resu
 | Option | Document |
 |---|---|
 | `--document-id <id>` (required) | A file from `uploads create`, in the same folder |
-| `--page-range <range>` (optional) | Pages to read, `1-3,5,8-` syntax; default every page. Order matters: `1,3,2` reads the pages in that order; a descending range (`3-1`) is refused. A range past the last page is not refused at the start: the run fails with `digitization-failed` |
+| `--page-range <range>` (optional) | Pages to read, `1-3,5,8-` syntax; default every page. Order matters: `1,3,2` reads the pages in that order; a descending range (`3-1`) is refused with `settings-invalid`. A range past the last page is not refused at the start: the run fails with `digitization-failed` |
 
 **Digitization options:**
 

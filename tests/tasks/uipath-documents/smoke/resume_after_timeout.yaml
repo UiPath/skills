@@ -4,8 +4,7 @@ description: >
   TimeoutError with the `runs get` command for the run; the run itself keeps
   going. The agent must read that run with `runs get`, in the same folder,
   and must not start a second digitization. Offline: `uip` is a record_cli
-  mock, and the markdown only the `runs get` answer carries must reach the
-  saved file.
+  mock, and the markdown of the finished run must reach the saved file.
 tags: [uipath-documents, smoke, mode:operate, lifecycle:setup]
 
 run_limits:

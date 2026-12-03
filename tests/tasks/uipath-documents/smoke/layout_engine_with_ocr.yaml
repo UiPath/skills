@@ -140,7 +140,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: cli_called
-    description: "Digitized the document with the layout engine and OCR on every page"
+    description: "Digitized the document with the layout engine and OCR on every page, waiting for the result"
     tool: uip
     verb: "documents digitize start"
     flags:
@@ -148,6 +148,7 @@ success_criteria:
       folder-path: "Finance"
       layout-engine: "uipath"
       apply-ocr-on-pdf: "always"
+      wait: {present: true}
     weight: 3.0
     pass_threshold: 1.0
 
