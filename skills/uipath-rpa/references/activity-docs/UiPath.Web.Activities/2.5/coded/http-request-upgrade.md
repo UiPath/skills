@@ -359,8 +359,8 @@ if (response.HasFile())
 var parts = new List<FormDataPart>
 {
     new TextFormDataPart(metadataJson, "metadata", "application/json"),
-    new FileFormDataPart(@"C:\docs\a.pdf", "file1"),
-    new FileFormDataPart(@"C:\docs\b.pdf", "file2"),
+    new FileFormDataPart("C:\\docs\\a.pdf", "file1"),
+    new FileFormDataPart("C:\\docs\\b.pdf", "file2"),
 };
 
 var response = await http.PostMultipartAsync("https://api.example.com/upload", parts);

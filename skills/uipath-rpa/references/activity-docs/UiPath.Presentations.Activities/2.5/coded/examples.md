@@ -64,7 +64,7 @@ namespace MyProject
         [Workflow]
         public void Execute()
         {
-            var presentation = powerpoint.UsePowerPointPresentation(@"C:\Templates\template.pptx");
+            var presentation = powerpoint.UsePowerPointPresentation("C:\\Templates\\template.pptx");
 
             // Replace placeholders with actual values
             int count1 = presentation.ReplaceTextInPresentation("{{CompanyName}}", "Acme Corp");
@@ -74,7 +74,7 @@ namespace MyProject
             Log($"Replaced {count1 + count2 + count3} text occurrences.");
 
             // Save as a new file
-            presentation.SavePresentationAs(@"C:\Output\filled_report.pptx");
+            presentation.SavePresentationAs("C:\\Output\\filled_report.pptx");
         }
     }
 }
@@ -96,7 +96,7 @@ namespace MyProject
         [Workflow]
         public void Execute()
         {
-            var presentation = powerpoint.UsePowerPointPresentation(@"C:\Templates\report_template.pptx");
+            var presentation = powerpoint.UsePowerPointPresentation("C:\\Templates\\report_template.pptx");
 
             // Build a DataTable
             var dt = new DataTable();
@@ -151,7 +151,7 @@ namespace MyProject
         [Workflow]
         public void Execute()
         {
-            var presentation = powerpoint.UsePowerPointPresentation(@"C:\Reports\media_report.pptx");
+            var presentation = powerpoint.UsePowerPointPresentation("C:\\Reports\\media_report.pptx");
 
             // Replace a placeholder shape with an image
             presentation.AddImageOrVideoToSlide(
@@ -197,7 +197,7 @@ namespace MyProject
         [Workflow]
         public void Execute()
         {
-            var presentation = powerpoint.UsePowerPointPresentation(@"C:\Reports\report.pptx");
+            var presentation = powerpoint.UsePowerPointPresentation("C:\\Reports\\report.pptx");
 
             // Insert a file as an icon (simple)
             presentation.AddFileToSlide(
@@ -240,7 +240,7 @@ namespace MyProject
         [Workflow]
         public void Execute()
         {
-            var source = powerpoint.UsePowerPointPresentation(@"C:\Templates\master_slides.pptx");
+            var source = powerpoint.UsePowerPointPresentation("C:\\Templates\\master_slides.pptx");
             var destination = powerpoint.UsePowerPointPresentation(new UseOptions
             {
                 Path = "C:\\Output\\combined.pptx",
@@ -277,25 +277,25 @@ namespace MyProject
         [Workflow]
         public void Execute()
         {
-            var presentation = powerpoint.UsePowerPointPresentation(@"C:\Reports\report.pptx");
+            var presentation = powerpoint.UsePowerPointPresentation("C:\\Reports\\report.pptx");
 
             // Save as PDF
-            presentation.SavePresentationAsPDF(@"C:\Output\report.pdf");
+            presentation.SavePresentationAsPDF("C:\\Output\\report.pdf");
 
             // Save as .pptx (modern format)
-            presentation.SavePresentationAs(@"C:\Output\report_copy.pptx",
+            presentation.SavePresentationAs("C:\\Output\\report_copy.pptx",
                 PresentationSaveAsType.XmlPresentation, replaceExisting: true);
 
             // Save as .ppt (legacy format)
-            presentation.SavePresentationAs(@"C:\Output\report_legacy.ppt",
+            presentation.SavePresentationAs("C:\\Output\\report_legacy.ppt",
                 PresentationSaveAsType.OldPresentation);
 
             // Save as macro-enabled
-            presentation.SavePresentationAs(@"C:\Output\report_macros.pptm",
+            presentation.SavePresentationAs("C:\\Output\\report_macros.pptm",
                 PresentationSaveAsType.MacroEnabledPresentation);
 
             // Export a range of slides to PDF via SlideOperations
-            presentation.SlideOperations.ExportToPdf(@"C:\Output\slides_2_to_5.pdf", 2, 5);
+            presentation.SlideOperations.ExportToPdf("C:\\Output\\slides_2_to_5.pdf", 2, 5);
 
             Log("Presentation saved in multiple formats.");
         }
@@ -357,7 +357,7 @@ namespace MyProject
         [Workflow]
         public void Execute()
         {
-            var presentation = powerpoint.UsePowerPointPresentation(@"C:\Reports\report.pptx");
+            var presentation = powerpoint.UsePowerPointPresentation("C:\\Reports\\report.pptx");
 
             // Change font size of a shape
             presentation.FormatSlideContent(
@@ -412,7 +412,7 @@ namespace MyProject
         [Workflow]
         public void Execute()
         {
-            var presentation = powerpoint.UsePowerPointPresentation(@"C:\Reports\report.pptx");
+            var presentation = powerpoint.UsePowerPointPresentation("C:\\Reports\\report.pptx");
 
             // Get text from a specific shape
             string titleText = presentation.SlideOperations.GetText(1, "Title 1");
@@ -500,7 +500,7 @@ namespace MyProject
         [Workflow]
         public void Execute()
         {
-            using var doc = powerpoint.UsePresentationDocument(@"C:\Templates\template.pptx");
+            using var doc = powerpoint.UsePresentationDocument("C:\\Templates\\template.pptx");
 
             // Add a new slide at the end
             int? slideIndex = doc.AddNewSlide("Title and Content");
@@ -544,7 +544,7 @@ namespace MyProject
         [Workflow]
         public void Execute()
         {
-            using var doc = powerpoint.UsePresentationDocument(@"C:\Templates\data_template.pptx");
+            using var doc = powerpoint.UsePresentationDocument("C:\\Templates\\data_template.pptx");
 
             // Build a DataTable
             var dt = new DataTable();
@@ -670,8 +670,8 @@ namespace MyProject
             );
 
             // Save as new file and export PDF
-            presentation.SavePresentationAs(@"C:\Output\Monthly_Report_Feb2026.pptx");
-            presentation.SavePresentationAsPDF(@"C:\Output\Monthly_Report_Feb2026.pdf");
+            presentation.SavePresentationAs("C:\\Output\\Monthly_Report_Feb2026.pptx");
+            presentation.SavePresentationAsPDF("C:\\Output\\Monthly_Report_Feb2026.pdf");
 
             Log($"Report generated with {presentation.NumberOfSlides} slides.");
         }

@@ -392,7 +392,7 @@ public void Execute()
     using var ppt = powerpoint.UsePowerPointPresentation("deck.pptx");
     ppt.AddImageOrVideoToSlide(1, "Picture Placeholder 1", "C:\\images\\chart.png");
     ppt.AddTextToSlide(1, "Title 1", "Monthly Metrics");
-    ppt.SavePresentationAsPDF(@"C:\output\deck.pdf", replaceExisting: true);
+    ppt.SavePresentationAsPDF("C:\\output\\deck.pdf", replaceExisting: true);
 }
 ```
 

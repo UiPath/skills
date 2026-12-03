@@ -22,7 +22,7 @@ namespace MyProject
         public void Execute()
         {
             // Create a folder
-            ILocalResource folder = system.CreateFolder(@"C:\Output\Reports");
+            ILocalResource folder = system.CreateFolder("C:\\Output\\Reports");
             Log($"Created folder: {folder.FullPath}");
 
             // Create a file
@@ -33,7 +33,7 @@ namespace MyProject
             system.WriteTextFile("Hello, World!", file);
 
             // Read the file back
-            IResource fileResource = system.GetResourceForLocalPath(@"C:\Output\Reports\report.txt", PathType.File);
+            IResource fileResource = system.GetResourceForLocalPath("C:\\Output\\Reports\\report.txt", PathType.File);
             string content = system.ReadTextFile(fileResource);
             Log($"File content: {content}");
 
@@ -41,10 +41,10 @@ namespace MyProject
             system.AppendLine("Additional line.", file);
 
             // Copy file to another location
-            system.CopyFile(@"C:\Output\Reports\report.txt", "C:\\Backup", true);
+            system.CopyFile("C:\\Output\\Reports\\report.txt", "C:\\Backup", true);
 
             // Check if a path exists
-            bool exists = system.FileExists(@"C:\Backup\report.txt");
+            bool exists = system.FileExists("C:\\Backup\\report.txt");
             Log($"Backup exists: {exists}");
 
             // Delete the original
@@ -68,21 +68,21 @@ namespace MyProject
         public void Execute()
         {
             // Copy entire folder with subfolders
-            system.CopyFolder(@"C:\Source\Data", "C:\\Backup\\Data", overwrite: true, includeSubfolder: true);
+            system.CopyFolder("C:\\Source\\Data", "C:\\Backup\\Data", overwrite: true, includeSubfolder: true);
 
             // Check folder exists
-            if (system.FolderExists(@"C:\Backup\Data"))
+            if (system.FolderExists("C:\\Backup\\Data"))
             {
                 Log("Folder copied successfully.");
             }
 
             // Move a file using IResource references
-            IResource source = system.GetResourceForLocalPath(@"C:\Backup\Data\temp.csv", PathType.File);
-            IResource destination = system.GetResourceForLocalPath(@"C:\Archive", PathType.Folder);
+            IResource source = system.GetResourceForLocalPath("C:\\Backup\\Data\\temp.csv", PathType.File);
+            IResource destination = system.GetResourceForLocalPath("C:\\Archive", PathType.Folder);
             system.MoveFile(source, destination, overwrite: true);
 
             // PathExists with out parameter
-            bool found = system.PathExists(@"C:\Archive\temp.csv", PathType.File, out ILocalResource resource);
+            bool found = system.PathExists("C:\\Archive\\temp.csv", PathType.File, out ILocalResource resource);
             if (found)
             {
                 Log($"Moved file found at: {resource.FullPath}");
@@ -111,8 +111,8 @@ namespace MyProject
         public void Execute()
         {
             // Get file references
-            IResource file1 = system.GetResourceForLocalPath(@"C:\Reports\report1.pdf", PathType.File);
-            IResource file2 = system.GetResourceForLocalPath(@"C:\Reports\report2.pdf", PathType.File);
+            IResource file1 = system.GetResourceForLocalPath("C:\\Reports\\report1.pdf", PathType.File);
+            IResource file2 = system.GetResourceForLocalPath("C:\\Reports\\report2.pdf", PathType.File);
 
             // Compress files into a zip
             ILocalResource zipFile = system.CompressZipFiles(
@@ -132,13 +132,13 @@ namespace MyProject
             );
 
             // Extract a zip file
-            IResource zipResource = system.GetResourceForLocalPath(@"C:\Archives\reports.zip", PathType.File);
+            IResource zipResource = system.GetResourceForLocalPath("C:\\Archives\\reports.zip", PathType.File);
             ILocalResource[] extracted = system.ExtractUnzipFiles(zipResource, "C:\\Extracted");
             Log($"Extracted {extracted.Length} files.");
 
             // Extract with password to a dedicated subfolder
             ILocalResource[] secureExtracted = system.ExtractUnzipFiles(
-                system.GetResourceForLocalPath(@"C:\Archives\secure_reports.zip", PathType.File),
+                system.GetResourceForLocalPath("C:\\Archives\\secure_reports.zip", PathType.File),
                 "C:\\Extracted",
                 extractToADedicatedFolder: true,
                 password: "MyPassword123",
@@ -733,7 +733,7 @@ namespace MyProject
         public void Execute()
         {
             // Upload a file to storage bucket
-            IResource localFile = system.GetResourceForLocalPath(@"C:\Reports\monthly.pdf", PathType.File);
+            IResource localFile = system.GetResourceForLocalPath("C:\\Reports\\monthly.pdf", PathType.File);
             system.UploadStorageFile(
                 "2026/February/monthly.pdf",
                 localFile,
@@ -912,7 +912,7 @@ namespace MyProject
 
             foreach (string fileName in fileNames)
             {
-                string filePath = $@"{inputFolder}\{fileName}";
+                string filePath = $"{inputFolder}\\{fileName}";
 
                 if (!system.FileExists(filePath))
                 {

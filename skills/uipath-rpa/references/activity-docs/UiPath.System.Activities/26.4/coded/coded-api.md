@@ -1218,13 +1218,13 @@ public void Execute()
 public void Execute()
 {
     // Check if the source file exists
-    if (!system.FileExists(@"C:\Data\input.txt"))
+    if (!system.FileExists("C:\\Data\\input.txt"))
     {
         Log("Input file not found");
         return;
     }
 
-    var resource = system.GetResourceForLocalPath(@"C:\Data\input.txt", PathType.File);
+    var resource = system.GetResourceForLocalPath("C:\\Data\\input.txt", PathType.File);
     string content = system.ReadTextFile(resource);
 
     // Process: extract emails and replace sensitive data

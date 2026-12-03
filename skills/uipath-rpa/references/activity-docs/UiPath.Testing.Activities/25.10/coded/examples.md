@@ -296,7 +296,7 @@ namespace MyProject
                     .WithIgnoreRegexRule("dates", "\\d{2}/\\d{2}/\\d{4}")
                     .WithIgnoreWildcardRule("timestamps", "??:??:??")
                     .WithIgnoreIdenticalItems(true)
-                    .WithGenerateHtml(@"C:\Output\diff.html")
+                    .WithGenerateHtml("C:\\Output\\diff.html")
                     .WithContinueOnError(true)
             );
         }
@@ -356,7 +356,7 @@ namespace MyProject
             string result = "Test passed with 100% accuracy";
 
             // Attach a file to the test results in Orchestrator
-            testing.AttachDocument(@"C:\Output\test_report.pdf", "Test Report PDF");
+            testing.AttachDocument("C:\\Output\\test_report.pdf", "Test Report PDF");
 
             // Verify the result
             testing.VerifyExpression(result.Contains("passed"), "Test should pass");
@@ -377,7 +377,7 @@ namespace MyProject
         {
             // Generate test data
             string testName = testing.GivenName() + " " + testing.LastName();
-            string testEmail = $"test_{testing.RandomNumber(1000, 9999)}@example.com";
+            string testEmail = "test_" + testing.RandomNumber(1000, 9999) + "@example.com";
 
             // Open app and fill form
             var app = uiAutomation.Open(Descriptors.MyApp.Registration);
@@ -386,8 +386,8 @@ namespace MyProject
             app.Click(Descriptors.MyApp.Registration.SubmitButton);
 
             // Attach screenshot
-            uiAutomation.TakeScreenshot(Options.TakeScreenshotToFile(@"C:\temp\registration.png"));
-            testing.AttachDocument(@"C:\temp\registration.png", "Registration Screenshot");
+            uiAutomation.TakeScreenshot(Options.TakeScreenshotToFile("C:\\temp\\registration.png"));
+            testing.AttachDocument("C:\\temp\\registration.png", "Registration Screenshot");
 
             // Verify success
             var confirmScreen = uiAutomation.Attach(Descriptors.MyApp.Confirmation);

@@ -568,11 +568,11 @@ Many activities (O365, GSuite, Mail, file operations) require `IResource` or `IL
 
 ```csharp
 // Direct conversion — preferred when you know the file exists
-IResource file = system.GetResourceForLocalPath(@"C:\Reports\report.pdf", PathType.File);
-IResource folder = system.GetResourceForLocalPath(@"C:\Archive", PathType.Folder);
+IResource file = system.GetResourceForLocalPath("C:\\Reports\\report.pdf", PathType.File);
+IResource folder = system.GetResourceForLocalPath("C:\\Archive", PathType.Folder);
 
 // With existence check
-if (system.PathExists(@"C:\Reports\report.pdf", PathType.File, out ILocalResource localFile))
+if (system.PathExists("C:\\Reports\\report.pdf", PathType.File, out ILocalResource localFile))
 {
     // use localFile
 }

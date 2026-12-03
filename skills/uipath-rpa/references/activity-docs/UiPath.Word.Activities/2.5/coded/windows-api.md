@@ -192,7 +192,7 @@ void AddPicture(this IWordDocument wordDocument, string pictureToInsert);
 ```
 
 ```csharp
-doc.AddPicture(@"C:\Images\logo.png");
+doc.AddPicture("C:\\Images\\logo.png");
 ```
 
 #### At start or end of document
@@ -202,7 +202,7 @@ void AddPicture(this IWordDocument wordDocument, string pictureToInsert, Positio
 ```
 
 ```csharp
-doc.AddPicture(@"C:\Images\header.png", Position.Start);
+doc.AddPicture("C:\\Images\\header.png", Position.Start);
 ```
 
 #### Relative to a bookmark
@@ -217,7 +217,7 @@ void AddPicture(this IWordDocument wordDocument, string pictureToInsert, string 
 | `positionWhereToInsert` | `Position` | `Before`, `After`, or `Replace` (replaces the bookmark with the image) |
 
 ```csharp
-doc.AddPicture(@"C:\Images\signature.png", "SignatureBookmark", Position.Replace);
+doc.AddPicture("C:\\Images\\signature.png", "SignatureBookmark", Position.Replace);
 ```
 
 #### Relative to text
@@ -234,7 +234,7 @@ void AddPicture(this IWordDocument wordDocument, string pictureToInsert, string 
 | `positionWhereToInsert` | `Position` | `Before`, `After`, or `Replace` |
 
 ```csharp
-doc.AddPicture(@"C:\Images\chart.png", "Insert chart here", Occurrence.First, null, Position.Replace);
+doc.AddPicture("C:\\Images\\chart.png", "Insert chart here", Occurrence.First, null, Position.Replace);
 ```
 
 ### ReplacePicture
@@ -388,7 +388,7 @@ void SaveAsPDF(this IWordDocument wordDocument, string filePathToSaveAs, bool re
 | `replaceExisting` | `bool` | `true` | Replace existing file of the same name |
 
 ```csharp
-doc.SaveAsPDF(@"C:\Output\report.pdf");
+doc.SaveAsPDF("C:\\Output\\report.pdf");
 ```
 
 ---

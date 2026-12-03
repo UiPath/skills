@@ -42,7 +42,7 @@ IPresentation presentation = powerpoint.UsePowerPointPresentation(new UseOptions
 Opens or creates a file with defaults (auto-save on, create if not exists).
 
 ```csharp
-IPresentation presentation = powerpoint.UsePowerPointPresentation(@"C:\Reports\report.pptx");
+IPresentation presentation = powerpoint.UsePowerPointPresentation("C:\\Reports\\report.pptx");
 ```
 
 ### `UsePowerPointPresentation(string path, bool saveChanges, bool createIfNotExist)`

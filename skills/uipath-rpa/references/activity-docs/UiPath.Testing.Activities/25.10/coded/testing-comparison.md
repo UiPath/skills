@@ -49,7 +49,7 @@ ComparisonResult result = testing.ComparePdfDocuments(
         .WithIgnoreRegexRule("dates", "\\d{2}/\\d{2}/\\d{4}")
         .WithIgnoreIdenticalItems(true)
         .WithIncludeWidgets(true)
-        .WithGenerateHtml(@"C:\Output\diff.html")
+        .WithGenerateHtml("C:\\Output\\diff.html")
         .WithContinueOnError(true)
 );
 ```
@@ -93,7 +93,7 @@ ComparisonResult result = testing.CompareText(
         .WithWordSeparators(".,!?:\n ")
         .WithIgnoreWildcardRule("timestamps", "*:*:*")
         .WithGenerateSemanticResult(true)
-        .WithGenerateHtml(@"C:\Output\text-diff.html")
+        .WithGenerateHtml("C:\\Output\\text-diff.html")
 );
 
 if (!result.AreEquivalent)
