@@ -68,7 +68,9 @@
 <!--skill-flavor:business-rule-key:end-->
 
 <!--skill-flavor:business-rule-update-merge:start-->
-  3. In Studio Web, that edit is on `.flow-sdk/<Name>.bpmn.ts` from step 1 of the [Validation loop](../SKILL.md#validation-loop). Then run steps 2–4: `check`, compile only to `<Draft>/edited/<Name>.bpmn`, and `merge` that file. Do not rerun step 1, and do not merge until the custom row is in `outputRows` and `updateRows` is gone.
+  1. Edit `.flow-sdk/<Name>.bpmn.ts` from step 1 of the [Validation loop](../SKILL.md#validation-loop). Do not decompile again, and do not compile into the target `.bpmn`.
+  2. The node is `.activity(id, 'Orchestrator.BusinessRules', { ..., outputRows, updateRows })`. Append `{ name: 'tier', type: 'string', var: 'tier', source: '=vars.<id>_businessRuleResponse.eligibility.tier', custom: true }` to `outputRows` and delete `updateRows`.
+  3. Run validation-loop steps 2–4: `check`, compile only to `<Draft>/edited/<Name>.bpmn`, then `merge` that file. Do not rerun step 1, and do not merge until the custom row is in `outputRows` and `updateRows` is gone.
 <!--skill-flavor:business-rule-update-merge:end-->
 
 <!--skill-flavor:in-solution-debug:start-->

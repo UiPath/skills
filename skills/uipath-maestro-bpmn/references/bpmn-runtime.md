@@ -207,9 +207,9 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 <!--skill-flavor:business-rule-key:end-->
   The exception is writing a rule result into a process `.var()`, such as `.var('tier', 'string')`: an `outputs` row for it warns `UNMARKED_VARIABLE_UPDATE`. Write it as a variable update that reads the task's result variable, `updates: { tier: '=vars.<id>_businessRuleResponse.eligibility.tier' }`, where `<id>` is the `.businessRule()` id, keeping the decision key from above. An SDK newer than 6.128.5 writes it inside the task as a custom row, as Studio Web does. `=result.…` is fine in `outputs` but not in `updates`: `validate` reports `VARIABLE_DOES_NOT_EXIST`, and a newer `check` refuses it.
   `@uipath/maestro-builder-sdk` 6.128.5 and earlier write that `updates` as a second mapping, and `validate` and `refresh` report `BPMN.Variables cannot be attached to bpmn:businessRuleTask`. `decompile` then keeps the row as `updateRows` on the `.activity()`, and compiling that writes the same mapping. Move the row onto `outputRows` and drop `updateRows`:
+<!--skill-flavor:business-rule-update-merge:start-->
   1. `decompile` the `.bpmn` with `--style nested`. Do not `compile` into an existing project file first: that replaces the file and its layout. A new process compiled this session is the file to decompile.
   2. The node comes back as `.activity(id, 'Orchestrator.BusinessRules', { ..., outputRows, updateRows })`. Append `{ name: 'tier', type: 'string', var: 'tier', source: '=vars.<id>_businessRuleResponse.eligibility.tier', custom: true }` to `outputRows` and delete `updateRows`.
-<!--skill-flavor:business-rule-update-merge:start-->
   3. A new process: compile that source. An existing process: `merge` it (`bpmn.brownfield.merge`). Do not compile into the project `.bpmn`.
 <!--skill-flavor:business-rule-update-merge:end-->
 
