@@ -2,7 +2,7 @@
 
 What a first deploy of a FinCrime package needs, the access a **user login** needs to deploy and seed it with `uip vss deploy`, and the setup a deployed copy needs before it runs.
 
-Source for everything marked *FinCrime docs*: the FinCrime team's install guide (`pipelines/docs/vertical-solution-install.md`) and each package's `<Domain>/vertical-solution/README.md`, both in the `UiPath-WorkFusion` repository.
+Source for everything marked *FinCrime docs*: the FinCrime team's install guide and each package's own install notes. Ask the FinCrime team for anything this guide does not cover, and for the files a package does not carry.
 
 ## Packages
 
@@ -17,21 +17,16 @@ Source for everything marked *FinCrime docs*: the FinCrime team's install guide 
 | TR Clear | `fincrime.trclear` | Thomson Reuters CLEAR search, on a mock unless switched on | Not recorded |
 | Edward | `fincrime.edward` | Enhanced due diligence. Calls Isaac, OWS, Evan, EDE, IDP and TR Clear in their own folders | Not recorded |
 
-All eight have been deployed on a staging tenant. OWS, OrgClas and Evan are also installed as release candidates on a production tenant. The picker in `uip vss deploy` shows which are published.
+The picker in `uip vss deploy` shows which are published.
 
 ## Versions
 
-Which versions a Deployment Manager holds depends on where it is (*FinCrime docs*, `pipelines/README.md`, "Versions and targets"):
-
-| Where | Version | What it is |
+| Alias | Version | What it is |
 |-------|---------|------------|
-| Production, alias `stable` | `1.Y.Z`, for example `1.0.0` | A release. Install this for a customer |
-| Production, alias `dev` | `1.Y.Z-rc.<n>` | A release candidate, for testing before the release |
-| Staging, alias `dev` | `1.<n>.0-dev.<n>` | A build of `main`, for development only |
+| `stable` | `1.Y.Z`, for example `1.0.0` | A release. Install this for a customer |
+| `dev` | `1.Y.Z-rc.<n>` | A release candidate. Install it only when the FinCrime team asks for a test before a release |
 
-Older builds on staging are numbered `0.<date>.<n>`.
-
-**A lower version over a higher one is a downgrade.** The deploy refuses it unless you ask for it: `--action downgrade --package-version <version>`. Upgrading a staging deployment that runs `1.208.0-dev.<n>` to the release `1.0.0` is such a downgrade. So is upgrading a deployment that another pipeline installed as `1.0.<build id>`. For a release, install into a new deployment instead. Seen.
+**A lower version over a higher one is a downgrade.** The deploy refuses it unless you ask for it: `--action downgrade --package-version <version>`. If a deployment on the tenant already runs a higher version, for example a test build, install the release into a new deployment instead. Seen.
 
 **Install order matters.** Isaac links to the OWS, OrgClas and Evan folders, and Edward to all six others: install the providers first, and note each one's full folder path (`<TARGET_FOLDER>/<DEPLOYMENT_NAME>`). The deploy asks for those paths. Each package goes into its own child folder of the target folder.
 
@@ -39,11 +34,11 @@ Older builds on staging are numbered `0.<date>.<n>`.
 
 ## Values you will be asked for
 
-From the package manifests and the staging deploys. None has a default unless stated.
+From the package manifests and test deploys. None has a default unless stated.
 
 | Package | Value | How to pass it | What it is |
 |---------|-------|----------------|------------|
-| OWS, Evan | `GOOGLE_SEARCH_API_KEY`, `GOOGLE_SEARCH_ENGINE_ID` | `--config` | Google Custom Search key and engine id (cx). Real values: searches use them |
+| OWS, Evan | `GOOGLE_SEARCH_API_KEY`, `GOOGLE_SEARCH_ENGINE_ID` | `--config` | Google Custom Search key and engine id (cx). Real values: searches use them. See the quota note below the table |
 | OWS | `BRAVE_SEARCH_API_KEY`, `OPENFIGI_API_KEY` | `--config` | Placeholders are fine: Brave is off by default, and OpenFIGI works without a key |
 | Evan | `BRAVE_SEARCH_API_KEY`, `GOOGLE_TRANSLATE_API_KEY`, `SERPER_DEV_API_KEY`, `SEARCHAPI_IO_API_KEY`, `SCRAPE_DO_API_KEY`, `BROWSER_USE_API_KEY` | `--config` | Required Secrets, but the default configuration uses none of them: a placeholder such as `not-used` is fine. A Secret cannot be empty |
 | OrgClas | `VERTEXAI_SERVICE_ACCOUNT_JSON` | `--config` | Google Cloud service-account JSON with Vertex AI access |
@@ -59,6 +54,8 @@ From the package manifests and the staging deploys. None has a default unless st
 | TR Clear | `TR_CLEAR_CALL_TR_CLEAR` | `--config` | `false`. `true` turns on paid searches: ask the user, never choose it for them |
 | Edward | `ISAAC_FOLDER`, `OWS_FOLDER`, `EVAN_FOLDER`, `EDE_FOLDER`, `IDP_FOLDER`, `TRCLEAR_FOLDER` | `--config` | Full folder path of each provider's deployment |
 | Edward | `NAME_MATCHER_URL`, `ADDRESS_VERIFICATION_URL` | `--config` | Defaults are offered: keep them unless the tenant has its own services |
+
+**The Google quota.** When OWS and Evan get the same Google key, they share its daily query quota, which is set in the customer's Google Cloud project. When the quota is used up, the searches fail with `429` until Google resets it the next day. One Isaac run of a large workbook makes many searches. Ask the customer for a quota that fits their volume. Seen.
 
 **Every Secret is asked for again on every upgrade.** The deploy sets each Secret asset to the value given (its log prints `Asset '…' (Secret) value re-applied`). A placeholder given on upgrade replaces the real key, and the package then stops working. Give the real value of every Secret the deployment uses. Seen.
 
@@ -90,9 +87,9 @@ uip solution deploy list --output json --output-filter "[].{Name:Name,PackageNam
 | All | Give the deployment folder the robot account that runs its jobs | Orchestrator, the folder, **Manage access**. Needs folder administration | Jobs do not start |
 | Isaac | Sign in the `Email connection` (Outlook 365). The deploy pauses at `activation_setup` until it is done | **Integration Service** → **Connections** → the Isaac deployment's folder → `Email connection` → **Authenticate**. Then resume: press Enter in the CLI, or `uip vss deploy resume <JOB_ID>`. The setup page the deploy prints may redirect to `restricted-access`: use Integration Service instead | The deploy stays paused. A connection needs a person to sign in, so the deploy cannot do it |
 | Evan, Isaac | Activate the coded apps | Open the `solutions-activation` link the deploy prints | The apps do not open |
-| Evan | Upload the model files and the Defuddle runtime to the deployment's `EvanInputBucket` | Bucket upload. One file is over the CLI's 2 GiB limit, so it goes through a presigned URL | Scoring fails |
+| Evan | Upload the model files and the Defuddle runtime to the deployment's `EvanInputBucket` | The package does not carry them: get them from the FinCrime team. Bucket upload. One file is over the CLI's 2 GiB limit, so it goes through a presigned URL | Scoring fails |
 | Evan | Seed the reference entities | `uip vss deploy seed`. See the known issue in [Not yet known](#not-yet-known) | Evan reads a copy of the same data bundled in its Function, so runs still work |
-| OrgClas | Upload the four NER model files to the deployment's `OrganisationClassificationModels` | Bucket upload | Classification fails |
+| OrgClas | Upload the four NER model files (about 1.16 GB) to the deployment's `OrganisationClassificationModels` | The package does not carry them: get them from the FinCrime team. Bucket upload | No error: every name is classified as an organisation (`ORG`), also the names of persons. Check the result of a test run with a person's name |
 | Isaac | Check that Evan's `EvanOutputBucket` and OWS's `OpenWebSearchReports` are linked into Isaac's folder | Done by the deploy's post-deployment hook. When it cannot, the deploy still succeeds and its log prints `WARNING: bucket … was not linked`. Then link it by hand: the provider's folder, **Storage buckets**, the bucket, **Share to folders**, Isaac's folder | Isaac's output package has no research files from Evan and OWS |
 | Isaac | Check that the provider links work | Run Isaac, then look for jobs in the OWS, Evan and OrgClas deployment folders: they show that Isaac called them. Isaac's own folder also lists `OpenWebSearchFlow`, `EvanAmmBatchFlow` and `OrganisationIndustryClassificationFlow` from Isaac's own package, whether or not the links are set, so that list proves nothing. Seen | Isaac calls placeholders, and the counterparty screening does not run |
 | EDE | The folder's robot account (step "All") matters here too: one process drives Chrome on the folder's robot | As "All" | Six states' registry searches fail |
@@ -154,4 +151,4 @@ Integration Service, **Isaac only**: create the `Email connection` in the soluti
 
 - **Seeding Evan fails.** Its entities are tenant-level, while `uip vss deploy seed` looks for them in the solution folder, so it reports "Seeding did not complete … shows none of these entities". The Vertical Solutions team is working on it. On a tenant where the `Amm*` entities already exist, the deploy binds to them and there is nothing to seed.
 - No deploy has run yet as a user holding only the access above: every line is inferred.
-- EDE, IDP, TR Clear and Edward have been deployed on staging only, by the FinCrime pipelines. No case has run through an Edward deployed this way, so Edward's bucket links are unproven.
+- EDE, IDP, TR Clear and Edward have no release yet. No case has run through an Edward installed with `uip vss deploy`, so Edward's bucket links are unproven.
