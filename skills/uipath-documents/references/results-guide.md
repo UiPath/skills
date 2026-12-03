@@ -64,7 +64,7 @@ Common codes (an open set: expect others):
 | `settings-invalid` | An unknown OCR or layout engine, a layout engine without `--apply-ocr-on-pdf always`, or a malformed `--page-range` | `Detail` names the fault; for an engine, re-read `discovery digitization-engines get` |
 | `page-range-invalid` | A page outside the digitization on `digitize pages get` | `Detail` states the page count; fix the page number |
 | `digitization-failed` | The run failed in the digitizer; `Detail` names why: a password-protected PDF, an image under 50 x 50 px, a `--page-range` outside the document, a GIF or BMP, a file uploaded under a name that does not match its type | It carries `Retry: Never`: report it with `Detail`. A new run needs a changed input (another page range, the PDF without its password, the file converted or uploaded under its real extension) |
-| `document-not-found` | The upload expired, or it was uploaded to another folder | Use its folder; upload again only when it expired |
+| `document-not-found` | The upload expired (7 days after it was made), or it was uploaded to another folder | Use its folder; upload again only when it expired |
 | `run-not-found` | A wrong id, another folder, or a run whose output has expired | Pass the folder the run was started in |
 | `run-not-final` | `digitize get` or `digitize pages get` while the digitization is running | `digitize get --wait`, or `runs get --wait` and then read the page |
 | `run-failed` | `digitize get` or `digitize pages get` on a failed digitization | Read its error with `runs get`; start a new run only when the cause is fixed |
