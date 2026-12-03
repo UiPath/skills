@@ -5,18 +5,20 @@
 walks through an "oversized" step first. `shared`: ClaimsRules' approval and routing have
 separate owners and share one definition of the claim tier, so each answer is its own
 decision and the tier is a third both require, not a knowledge model. `model`: MemberPrices runs one price calculation on two different
-arguments, so the calculation is a knowledge model each answer calls. A call is FEEL the
-offline evaluator does not run, so `model` grades structure only.
+arguments, so the calculation is a knowledge model each answer calls; `check_answers` runs
+each price's call through the model, so a model holding the wrong discount or no rounding fails.
 """
 
 from __future__ import annotations
 
 import os
 import sys
+from decimal import ROUND_HALF_EVEN, Decimal
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "_shared"))
 
 from graph_check import (  # noqa: E402
+    check_answers,
     check_graph_cases,
     check_knowledge_models,
     decision_for_output,
@@ -33,6 +35,17 @@ SHIPPING = [({"weightKg": weight, "zone": zone},
 CLAIMS = [({"claimAmount": amount, "customerYears": years},
            {"approved": amount <= 10000 or years >= 5, "queue": "Senior" if amount > 10000 else "General"})
           for amount in (0, 10000, 10001, 250000) for years in (0, 4, 5, 20)]
+
+
+def member(price: str) -> float:
+    """The price less 10%, to 2 places. Each test price avoids a half cent, so any rounding mode agrees."""
+    return float((Decimal(price) * Decimal("0.9")).quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN))
+
+
+# 19.99 -> 17.991 and 3.33 -> 2.997: a model that skips the rounding answers a third decimal.
+MEMBER = [({"itemPrice": float(item), "deliveryFee": float(fee)},
+           {"memberItemPrice": member(item), "memberDeliveryFee": member(fee)})
+          for item, fee in (("19.99", "12.34"), ("100", "0"), ("7.77", "3.33"))]
 
 
 def no_models(root) -> None:
@@ -85,7 +98,9 @@ def grade_model() -> None:
              f"shared, so the calculation is written twice instead of once")
     if all(item[model] == fee[model] for model in shared):
         fail(f"both prices call {shared} with {item[shared[0]]}; each passes its own price")
-    print(f"OK: {shared} holds the calculation, and each price calls it with its own argument")
+    check_answers(root, MEMBER)
+    print(f"OK: {shared} holds the calculation, each price calls it with its own argument, "
+          f"and all {len(MEMBER)} cases return the member prices")
 
 
 if __name__ == "__main__":
