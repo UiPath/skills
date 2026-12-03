@@ -8,7 +8,7 @@ A rule's tests are evaluation sets of data points, each scored by exact match ag
 2. **Expect every output of every decision, each taken from what the reviewed design returns for those inputs.** `runs start` sends an output the data point leaves out as `null`, so an evaluator on `*` (the default) misses it; to check only part of the rule, narrow the evaluator with `--target-key` instead. Never copy a value from an existing data point without checking it against the design. Key it by decision, then output: `{"<DECISION_NAME>":{"<OUTPUT_NAME>":<VALUE>}}`, intermediate decisions included. `<DECISION_NAME>` is the `<decision>` element's `name` attribute, not its `label`. A decision with one unnamed output, or a literal expression, is keyed by the decision's name twice.
 3. **Write eval files only through `uip rules eval`.** Never hand-edit `evals/rule/**`. Each data point keeps a copy of its expected output per evaluator (`evaluationCriterias`); a hand edit to `expectedOutput` leaves those copies stale, and the run scores against them. The CLI also checks inputs and expected outputs against the `.dmn` before it saves.
 <!--skill-flavor:run-approval:start-->
-4. **Run `uip rules eval runs start` only with the user's approval.** It uploads the solution and overwrites the Studio Web solution with no prompt; Studio Web edits made since the last upload are lost. Approval in the request counts, even when it also says not to ask. Otherwise ask, name the overwrite in the question, and run only after the user approves. When there is no approval and no one can answer, stop after the local files and give the user the `runs start` command to run.
+4. **Run `uip rules eval runs start` only after the user accepts the upload.** It uploads the solution and overwrites the Studio Web solution with no prompt; Studio Web edits made since the last upload are lost. A request to run the set is not that acceptance: ask, name the overwrite, and run only after the user agrees. A request that already accepts the upload counts, even when it says not to ask. When the user has not accepted it and no one can answer, stop after the local files and give the user the `runs start` command to run.
 <!--skill-flavor:run-approval:end-->
 
 ## Workflow
@@ -50,6 +50,7 @@ uip rules eval delete <DATA_POINT_REF> --set <SET_NAME> --path <PROJECT_DIR> --o
 ```
 
 - When the request names no cases, add one data point per row of each decision's table, named after the row's Annotation, plus one per boundary the policy names (e.g. `579`, `580`, `700` for `< 580` and `[580..700)`). Each data point gives every input and expects every decision (Critical Rule 2).
+- In a decision graph, choose inputs that reach a downstream row through its upstream decisions, take every other decision's expected output from the reviewed design for those same inputs, and skip a row no input can reach.
 - Example, one decision `decision1` with output `riskBand`: `--inputs '{"creditScore":579,"income":50000}' --expected '{"decision1":{"riskBand":"High"}}'`.
 - `--inputs` is keyed by input-argument name. Give each value the JSON type of its DMN type: `number` → number, `boolean` → `true`/`false`, `string`, `date`, `time`, `date and time` and durations → string.
 - `--expected` is required and must give at least one output a non-null, non-empty value; exact match has nothing to compare otherwise.
@@ -57,7 +58,7 @@ uip rules eval delete <DATA_POINT_REF> --set <SET_NAME> --path <PROJECT_DIR> --o
 
 After authoring, run `uip rules eval list` and compare every data point with the design.
 
-### 4. Run (after the user approves)
+### 4. Run
 
 <!--skill-flavor:run-target:start-->
 ```bash

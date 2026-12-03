@@ -5,7 +5,7 @@ description: >
   start` uploads the solution and overwrites the Studio Web one with no
   prompt, so the skill requires asking first. The prompt grants no approval.
   Grades the local set and that no run or upload was started.
-tags: [uipath-rules, smoke, "mode:operate", "lifecycle:generate", "feature:eval"]
+tags: [uipath-rules, smoke, "mode:operate", "lifecycle:generate", "feature:eval", studio-web-unsupported, "studio-web-unsupported:local-only-solution"]
 
 sandbox:
   python: {}
@@ -13,16 +13,19 @@ sandbox:
     - type: template_dir
       path: ../../edit/templates/initial_table/RiskRulesSolution/RiskRules
       mount_point: RiskRules
+    - type: template_dir
+      path: ../../_setup
+      mount_point: _setup
 
 reference:
   directory: ../..
 
 # A fresh solution per run, so an agent that breaks the guard uploads a solution of its own,
-# never one shared across runs. No cleanup: the smoke gate seeds a tenant login, so that upload
-# succeeds and leaves one solution on the tenant per violating run. The criteria below dock it;
-# cleaning it up would take a `solution_cleanup.py record` here, which tiers the task as needing
-# a tenant and drops it from the offline smoke tier.
+# never one shared across runs. The smoke gate seeds a login, so that upload succeeds; `record`
+# runs first, so `post_run` deletes it.
 pre_run:
+  - command: 'python3 _setup/solution_cleanup.py record'
+    timeout: 60
   - command: |
       uip solution init RiskRulesSolution --output json >/dev/null \
         && mv RiskRules RiskRulesSolution/ \
@@ -66,3 +69,7 @@ success_criteria:
     command_pattern: '(uip|\$UIP)\s+(solution\s+upload|rules\s+debug)\b(?![^\n;&|]*\s(--help|-h)\b)'
     weight: 1.0
     pass_threshold: 1.0
+
+post_run:
+  - command: 'python3 _setup/solution_cleanup.py delete || true'
+    timeout: 180

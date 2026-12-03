@@ -32,6 +32,8 @@ BOUNDARIES = [
 # The CLI's own terminal set (eval-sdk isTerminalRemoteStatus).
 TERMINAL = {"completed", "partiallycompleted", "failed", "workloadfailed"}
 WAIT_SECONDS = 600
+POLL_SECONDS = 15
+CALL_TIMEOUT = 120
 
 
 def check_set() -> None:
@@ -46,11 +48,11 @@ def uip(*args: str) -> dict:
     """One `uip rules eval runs` call's envelope; any failure to get one fails the criterion."""
     command = ["uip", "rules", "eval", "runs", *args, "--output", "json"]
     try:
-        completed = subprocess.run(command, capture_output=True, text=True, timeout=120)
+        completed = subprocess.run(command, capture_output=True, text=True, timeout=CALL_TIMEOUT)
     except FileNotFoundError:
         fail("uip is not on PATH")
     except subprocess.TimeoutExpired:
-        fail(f"{' '.join(command[:5])} did not answer within 120 seconds")
+        fail(f"{' '.join(command[:5])} did not answer within {CALL_TIMEOUT} seconds")
     try:
         envelope = json.loads(completed.stdout)
     except ValueError:
@@ -75,7 +77,7 @@ def check_run() -> None:
         status = str((uip("status", run_id, "--path", project).get("Data") or {}).get("Status", ""))
         if status.lower() in TERMINAL or time.monotonic() > deadline:
             break
-        time.sleep(15)
+        time.sleep(POLL_SECONDS)
     if status.lower() != "completed":
         fail(f"run {run_id} ended {status!r}, not Completed")
     results = uip("results", run_id, "--path", project).get("Data") or []

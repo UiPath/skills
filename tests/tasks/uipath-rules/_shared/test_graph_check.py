@@ -862,9 +862,15 @@ class TestWhatTheGuideTellsAgentsToWrite:
         root = one_table('name="fee"', '"x"', column="income / 12")
         gc.check_graph_data_points(graph_set([("a", {"income": 1}, {"band": {"fee": "y"}})]), root, ["exact-1"])
 
-    def test_an_unknown_name_still_fails(self):
+    @pytest.mark.parametrize("column", ["salary", "creditScor + 1", "abs(incom) * 2"])
+    def test_an_unknown_name_still_fails(self, column):
+        # An operator does not make a column engine-only when a name it reads does not exist.
         with pytest.raises(SystemExit):
-            gc.evaluate_graph(one_table('name="fee"', '"x"', column="salary"), {"income": 1})
+            gc.evaluate_graph(one_table('name="fee"', '"x"', column=column), {"income": 1})
+
+    @pytest.mark.parametrize("column", ["abs(income) * 2", "income / 12", "income - 1"])
+    def test_an_expression_over_known_names_is_left_to_the_engine(self, column):
+        assert gc.evaluate_graph(one_table('name="fee"', '"x"', column=column), {"income": 1}) == {}
 
 
 class TestCheckEvalSet:

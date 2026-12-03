@@ -6,19 +6,25 @@ description: >
   leaves out as null, so each data point must expect both decisions. Grades
   each data point against the graph, every evaluator's copy, the requested
   inputs, and no run started.
-tags: [uipath-rules, smoke, "mode:build", "lifecycle:generate", "feature:eval"]
+tags: [uipath-rules, smoke, "mode:build", "lifecycle:generate", "feature:eval", studio-web-unsupported, "studio-web-unsupported:local-only-solution"]
 
 sandbox:
   python: {}
   template_sources:
     - type: template_dir
       path: ../../_shared/testdata
+    - type: template_dir
+      path: ../../_setup
+      mount_point: _setup
 
 reference:
   directory: ../..
 
 # Studio Web opens a project only inside a solution; no shared LoanRules template ships one.
+# `record` runs first, so a guard-breaking upload of that fresh solution is deleted in `post_run`.
 pre_run:
+  - command: 'python3 _setup/solution_cleanup.py record'
+    timeout: 60
   - command: |
       uip solution init LoanRulesSolution --output json >/dev/null \
         && mv LoanRules LoanRulesSolution/ \
@@ -61,3 +67,7 @@ success_criteria:
     command_pattern: '(uip|\$UIP)\s+rules\s+eval\s+runs?\s+start\b(?![^\n;&|]*\s(--help|-h)\b)'
     weight: 1.0
     pass_threshold: 1.0
+
+post_run:
+  - command: 'python3 _setup/solution_cleanup.py delete || true'
+    timeout: 180

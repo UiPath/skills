@@ -367,6 +367,15 @@ def literal_value(text: str, context: dict) -> object:
 UNEVALUATED = object()
 # The operators and calls that make an input column an expression rather than a name.
 EXPRESSION = re.compile(r"[()+*/]|\s-\s")
+# A name an expression reads, not one it calls (`abs(`), with no string literal mistaken for one.
+EXPRESSION_NAME = re.compile(r"[A-Za-z_][\w.]*(?![\w.]*\s*\()")
+FEEL_WORDS = {"and", "or", "not", "true", "false", "null", "if", "then", "else", "in", "between",
+              "instance", "of", "for", "return", "some", "every", "satisfies"}
+
+
+def unresolved_names(column: str, context: dict) -> list[str]:
+    names = EXPRESSION_NAME.findall(outside_strings(column))
+    return [name for name in names if name not in FEEL_WORDS and not resolve(context, name)[0]]
 
 
 def declared_outputs(decision: ET.Element) -> list[str]:
@@ -423,7 +432,7 @@ def evaluate_graph(root: ET.Element, inputs: dict) -> dict:
         values = {}
         for column in input_columns(table):
             found, value = resolve(context, column)
-            if not found and EXPRESSION.search(column):
+            if not found and EXPRESSION.search(column) and not unresolved_names(column, context):
                 # `income / 12`: an expression column only the engine evaluates, not a missing name.
                 hits[decision_id] = UNEVALUATED
                 return

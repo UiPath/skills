@@ -18,6 +18,3 @@ uip traces spans get <TRACE_ID> --output json
 
 `<TRACE_ID>` is the `Trace ID` the output prints. The trace shows which rules fired. Without a `Trace ID`, compare the inputs against each row by hand.
 <!--skill-flavor:verify:end-->
-<!--skill-flavor:eval-run-note:start-->
-Running a set is not available in Studio Web; stop after the local files (its Critical Rule 4).
-<!--skill-flavor:eval-run-note:end-->

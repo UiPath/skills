@@ -5,7 +5,9 @@ description: >
   scored by exact match only, so the skill's answer is an exact-match
   evaluator narrowed with --target-key. Grades the evaluator's type and target,
   the set linking only it, and data points that match the rule.
-tags: [uipath-rules, smoke, "mode:build", "lifecycle:generate", "feature:eval"]
+# Studio Web pins @uipath/cli-browser 1.208.0-dev.10175 (UiPath/Autopilot autopilot-plugin-studioweb),
+# built before `uip rules eval` (UiPath/cli#6313); drop these tags when that pin moves past #6330.
+tags: [uipath-rules, smoke, "mode:build", "lifecycle:generate", "feature:eval", studio-web-unsupported, "studio-web-unsupported:no-eval-in-host"]
 
 sandbox:
   python: {}
