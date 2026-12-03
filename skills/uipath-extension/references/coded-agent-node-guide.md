@@ -23,14 +23,19 @@ These parts of SKILL.md describe a function node. For a coded agent, read them a
 
 ## Workflow
 
-1. Create the environment and the project in an empty folder. `uip codedagent new` scaffolds into the current folder, so stay in it for the next steps. Ask the user for the framework with `AskUserQuestion` when the request does not name one. `uipath-langchain[bedrock,vertex]` is the default, and `uipath-llamaindex[bedrock,vertex]` is the other choice, with the same extras.
+1. For a coded agent the user already has (`pyproject.toml`, `uipath.json` and `main.py` from `uip codedagent new`), skip this step: activate its `.venv`, run `uip codedagent setup --force`, and go to step 2 in the project folder. Keep its `main.py` and do not run `uip codedagent new` there.
+
+   For a new agent, create the environment and the project in an empty folder. `uip codedagent new` scaffolds into the current folder, so stay in it for the next steps. Ask the user for the framework with `AskUserQuestion` when the request does not name one. `uipath-langchain[bedrock,vertex]` is the default, and `uipath-llamaindex[bedrock,vertex]` is the other choice, with the same extras.
 
    ```bash
    uv venv
    source .venv/bin/activate
    uv pip install "uipath-langchain[bedrock,vertex]"
+   uip codedagent setup --force
    uip codedagent new <NAME>
    ```
+
+   `uip codedagent setup --force` makes the CLI find the Python of this `.venv`. Without it, a CLI that ran in another project can keep that project's cached Python and fail with `uipath executable not found`.
 
 2. Write the entry points and the lock, then adopt. Preview first, as for a function (Critical Rule 5), then write after the user agrees.
 
