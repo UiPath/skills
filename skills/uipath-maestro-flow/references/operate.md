@@ -173,7 +173,7 @@ A wrong id exits 3 and lists valid trigger ids. `Data.entryPoint` names the star
 <!--skill-flavor:operate-debug-entry-point:end-->
 
 <!--skill-flavor:operate-debug-conversational:start-->
-**A conversational flow cannot be debugged headlessly.** If the start root is a `conversationTrigger()` (default or selected by `--entry-point`), debug uploads, returns `Code: FlowDebugStudioWebHandoff` with `Data.studioWebUrl`, and starts no run; `--timeout` does nothing. Chat from Studio Web (`--open-in-browser` opens it) or the Maestro VS Code extension.
+**A conversational flow cannot be debugged headlessly.** If the start root is a `conversationTrigger()` (default or selected by `--entry-point`), debug uploads, returns `Code: FlowDebugStudioWebHandoff` with `Data.studioWebUrl`, and starts no run; `--timeout` does nothing. Chat from Studio Web (`--open-in-browser` opens it) or the Maestro VS Code extension, or deploy it and chat from the CLI ([conversational.md](conversational.md#chat-with-a-deployed-flow)).
 <!--skill-flavor:operate-debug-conversational:end-->
 
 **An inbound voice flow cannot be debugged at all.** Do not run debug on a `voiceTrigger()` flow; [voice.md](voice.md#evidence-boundary) has the test loop.
