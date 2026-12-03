@@ -1003,3 +1003,27 @@ class TestModelAnswers:
                                        {"memberPrice": (["price"], "round(price * 0.9, 2)")}), self.PRICE_CASES)
         out = capsys.readouterr().out
         assert "calls ['round']" in out and "DMN_UNKNOWN_FUNCTION" in out
+
+    def test_a_table_column_that_calls_the_model_is_evaluated(self):
+        # Seen in CI: the decision's table reads the model's answer as a column, beside the total.
+        column_table = ('<decisionTable id="dt_dec" hitPolicy="UNIQUE">'
+                        '<input id="ci1"><inputExpression id="cie1"><text>tierDiscount(customerTier)</text></inputExpression></input>'
+                        '<input id="ci2"><inputExpression id="cie2"><text>orderTotal</text></inputExpression></input>'
+                        '<output id="co" name="discount" />'
+                        + "".join(f'<rule id="cr{n}"><inputEntry id="cx{n}"><text>{base}</text></inputEntry>'
+                                  f'<inputEntry id="cy{n}"><text>{test}</text></inputEntry>'
+                                  f'<outputEntry id="cz{n}"><text>{value}</text></outputEntry></rule>'
+                                  for n, (base, test, value) in enumerate([(10, "&lt; 1000", 10), (10, "&gt;= 1000", 15),
+                                                                           (5, "&lt; 1000", 5), (5, "&gt;= 1000", 7.5)]))
+                        + "</decisionTable>")
+        model = ('<decisionTable id="dt_bkm" hitPolicy="UNIQUE">'
+                 '<input id="i1"><inputExpression id="ie1"><text>tier</text></inputExpression></input>'
+                 '<output id="o1" name="base" />'
+                 '<rule id="r0"><inputEntry id="a0"><text>"Gold"</text></inputEntry><outputEntry id="c0"><text>10</text></outputEntry></rule>'
+                 '<rule id="r1"><inputEntry id="a1"><text>"Silver"</text></inputEntry><outputEntry id="c1"><text>5</text></outputEntry></rule>'
+                 "</decisionTable>")
+        rule = self.rule("discount", "x", {"tierDiscount": (["tier"], model)})
+        decision = rule.find(f"{{{rc.DMN_NS}}}decision")
+        decision.remove(decision.find(f"{{{rc.DMN_NS}}}literalExpression"))
+        decision.append(ET.fromstring(column_table.replace("<decisionTable ", f'<decisionTable xmlns="{rc.DMN_NS}" ', 1)))
+        gc.check_answers(rule, self.TIER_CASES)

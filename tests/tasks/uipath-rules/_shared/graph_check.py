@@ -892,6 +892,25 @@ def model_body(model: ET.Element) -> str:
     return f"{table.get('hitPolicy', 'UNIQUE')} table {input_columns(table)}: " + "; ".join(rows)
 
 
+def column_values(root: ET.Element, decision: ET.Element, inputs: dict) -> dict:
+    """`inputs`, plus the value of each of the decision table's input columns that is an expression.
+
+    A column may call the model itself — `tierDiscount(customerTier)` — and `answering_cell`
+    matches rows only on the columns it is given. Left out, that column was skipped and the first
+    row matching the other columns answered for every tier.
+    """
+    table = decision.find("dmn:decisionTable", NS)
+    values = dict(inputs)
+    for column in input_columns(table) if table is not None else []:
+        if column not in values:
+            value = feel_value(root, column, inputs)
+            if value is UNEVALUABLE:
+                fail(f"decision {decision.get('name')!r} reads the column {column!r}, which is outside the "
+                     f"FEEL this check evaluates")
+            values[column] = value
+    return values
+
+
 def check_answers(root: ET.Element, cases: list) -> None:
     """Each output, for each case, is what its decision's answering cell evaluates to.
 
@@ -901,7 +920,8 @@ def check_answers(root: ET.Element, cases: list) -> None:
     # ponytail: the cell reads only the case inputs, not an upstream decision; widen when a task needs it.
     for inputs, expected in cases:
         for output, want in expected.items():
-            cell = answering_cell(decision_for_output(root, output), inputs)
+            decision = decision_for_output(root, output)
+            cell = answering_cell(decision, column_values(root, decision, inputs))
             got = feel_value(root, cell, inputs)
             bodies = {m.get("name"): model_body(m) for m in knowledge_models(root)}
             if got is UNEVALUABLE:
