@@ -14,7 +14,7 @@ PATs provide scoped API authentication for users when user-context authenticatio
 
 ## Create a PAT
 
-The description, scopes, and expiration come from the user. If any of them is missing, ask for it; never fill one in from an example or a guess.
+The description, scopes, and expiration come from the user's request. Map a stated need to scope names from step 1 (for example, "read jobs" → `OR.Jobs.Read`). If the request does not determine a value, ask for it; never copy one from an example or invent one.
 
 1. Run `uip admin scopes list --output json` to discover available scopes.
 2. Run:
