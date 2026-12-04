@@ -237,4 +237,4 @@ For questions, ideas, or feedback, please [open an issue](https://github.com/UiP
 
 ## License
 
-[MIT](LICENSE)
+[Apache License 2.0](LICENSE)
