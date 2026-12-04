@@ -50,6 +50,8 @@ Optional: `groupControl`, `groupBy`, `options` (`[{"description","value"}]`),
 `"pre"` (must fill on creation), `"pre-optional"` (optional on creation), `"none"` (hidden).
 
 ## Templated (per-instance / per-region / per-workspace) hosts — NO script needed
+Legacy route only. On the community route the user enters the base URL ([v4-flow.md](v4-flow.md), rule 10).
+
 When the API host differs per connection (Zoho's region `https://desk.{environment}/api/v1`,
 Databricks `{workspace.url}`, Sugar `https://{siteUrl}/rest/v11`), put a `{placeholder}` in the
 URL and back it with a configuration entry **keyed exactly the same** as the placeholder. At

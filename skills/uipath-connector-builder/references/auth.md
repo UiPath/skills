@@ -257,11 +257,15 @@ get a `validate` warning when it is missing. OAuth/JWT flows (token exchange cat
 creds), `none` (no credentials), and the FPS family (platform identity) are exempt —
 `validate` does not ask for a probe there. Details: [system-resources.md](system-resources.md) §provisionAuthValidation.
 
+Community route with `basic`, `customApiKey` or `personalAccessToken`: do not pass `--validation-vendor-path`; it is refused. For auth, follow [auth-script.md](auth-script.md). The `validate` warning about a missing probe is expected there.
+
 ## System (lifecycle) resources — `auth system`
 
 Lifecycle/auth-flow endpoints with no SR file (provisionAuthValidation, onProvision,
 oauthOnTokenRefresh, …) are wired with `auth system create --type <type>` / `auth system list`.
 The full type list, override-path rules, and flags: [system-resources.md](system-resources.md).
+
+Community route with `basic`, `customApiKey` or `personalAccessToken`: do not run `auth system create`; it is refused. For auth, follow [auth-script.md](auth-script.md).
 
 ## Base URL derived from a token response
 
