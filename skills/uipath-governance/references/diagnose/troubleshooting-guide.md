@@ -135,3 +135,5 @@ After completing the relevant steps, present:
 2. **Evidence** — which CLI commands confirmed the diagnosis
 3. **Fix ownership** — whether the fix requires redeployment, policy editing, scope change, or policy creation
 4. **Recommended action** — specific next step (do not execute; present for user approval)
+
+Every diagnosis has all four parts, and a written diagnosis (for example a `diagnosis.md` file) has them too. A request such as "do not change any deployment" stops you from running the fix. It does not stop you from naming the fix. A policy can be in the registry with no deployment. Then say that no deployment assigns it to a user, group or tenant. Also say that the fix is to deploy it ([aops-policy-deploy-guide.md](../aops-policy/aops-policy-deploy-guide.md)).
