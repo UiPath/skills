@@ -20,6 +20,8 @@ Each step depends on the previous one:
 - **Publish** needs the `.nupkg` file (from pack)
 - **Deploy** needs the app registration (from publish)
 
+Before publishing or deploying, show the user the summary in Critical Rule 26 of [SKILL.md](../SKILL.md) and wait for a yes. One summary covers a publish and the deploy that follows it.
+
 ## Pack
 
 Package the app build output into a `.nupkg` file with UiPath metadata.
@@ -64,13 +66,15 @@ The `.nupkg` includes auto-generated UiPath metadata files:
 |------|---------|
 | `operate.json` | Runtime configuration and app settings |
 | `bindings.json` | Resource bindings for connections, assets |
-| `bindings_v2.json` | V2 resource bindings format |
+| `bindings_v2.json` | V2 resource bindings, derived from `uipath_resources.ts` declarations — never hand-written |
 | `entry-points.json` | API entry point definitions |
 | `package-descriptor.json` | Package file mapping and manifest |
 
 ### OAuth Client ID
 
 `pack` **copies `uipath.json` verbatim** into the package — it does **not** create, mint, or modify the OAuth client ID. The `clientId` is set once at **scaffold time** (from the External Application) and carried through unchanged by every pack. `uipath.json` is the single source of truth — ensure its `clientId` is correct before packing.
+
+An app that calls no UiPath service has a blank `clientId`. It packs and publishes as it is. Where the org allows a blank client, `deploy` prints `No OAuth client could be resolved for this app`, which is expected for it. Many orgs refuse it with `clientId not found` instead: choose a client as [create-web-app.md](create-web-app.md) Step 4.2 says, run the same deploy command again with `--client-id <id>` added (it overrides the package's client, so no rebuild or new version is needed), and set it in `uipath.json` so the next pack carries it. Creating a client needs at least one scope: for an app that calls no UiPath service, tell the user and ask which scope to grant.
 
 ### Dry Run
 
@@ -153,6 +157,19 @@ After publish, `.uipath/app.config.json` stores the registration:
 ```
 
 This file is consumed by `deploy` to resolve the app name automatically. **Do not delete `.uipath/` between publish and deploy.**
+
+### New App or Update
+
+An app is **the same app** (its re-publish bumps the version, and its deploy upgrades it) when the request asks to update or redeploy an existing app, or when `.uipath/app.config.json` in its folder names it. Anything else is **a new app**. Before a new app's first publish, check that its name is free across the org:
+
+```bash
+uip codedapp validate --path-name <name> --output json
+```
+
+- `Data.Available` is `true`: publish under that name.
+- `false`: another app holds it, and `Data.OccupiedBy` gives its `Title`, `DateDeployed` and `DeploymentFolder`. A matching name says nothing about whose app it is, so ask the user whether to update that app (it is then the same app) or to publish this one as `<name>-2`. With no user to ask, use `<name>-2`. Pack, publish and deploy under the chosen name.
+
+Never bump a new app's version to get past `already exists`: that adds a version to another app's package, and its deploy would upgrade that app.
 
 ### Multiple Packages
 
@@ -259,12 +276,9 @@ That second read happens only when a Personal Workspace could be the target: a p
 
 Resolve it with the **server-side `--name` filter** — do **not** fetch the full list and match client-side. The plain list is **paginated at 50 per page**, so a folder beyond the first page is silently missed. `--name` (contains match), `--path` (prefix), and `--type` all **require `--all`**.
 
-> **Prerequisite:** `uip or ...` commands require the Orchestrator tool. Run `uip tools list` first; if `orchestrator-tool` is missing, install it once: `uip tools install @uipath/orchestrator-tool`.
+> **Prerequisite:** `uip or ...` commands need the Orchestrator tool. If it is missing, `uip` installs it on first use. If that fails with `automatic tool installation is disabled`, the user turned automatic installs off (`UIPATH_CLI_DISABLE_AUTOINSTALL`): show them the message and ask before running `uip tools install @uipath/orchestrator-tool` (if the `Message` also mentions a pin, ask before running the `uip update` its `Instructions` name instead; see Critical Rule 24).
 
 ```bash
-# 0. Ensure the Orchestrator tool is installed (idempotent — skip if already present)
-uip tools list --output json | grep -q '"orchestrator-tool"' || uip tools install @uipath/orchestrator-tool
-
 # 1. Filter by name server-side (--name is a CONTAINS match, and requires --all)
 uip or folders list --all --name "Shared" --output json > /tmp/folders.json
 
@@ -295,13 +309,18 @@ Each folder JSON object includes: `Key` (GUID — pass this to `--folder-key`), 
 your account. Re-check the key with 'uip or folders list --output json'."
 ```
 
-**Only on `uip` older than 1.204.0.** That release dropped the client-side pre-check behind this error: `--folder-key` is no longer rejected for a folder the CLI cannot list, so a current CLI never reports it. Upgrade (`npm i -g @uipath/cli`). Until then, move the key into the env-var prefix and drop the flag — the pre-check ran only for `--folder-key`, and the deploy request still carries the key, so a genuinely wrong key still fails at the server:
+**Only on `uip` older than 1.204.0.** That release dropped the client-side pre-check behind this error: `--folder-key` is no longer rejected for a folder the CLI cannot list, so a current CLI never reports it. To upgrade: that CLI predates the freeze and ignores `versions`, so if the nearest `.uipath/config.json` (the folder you run `uip` in or a parent, else `~/.uipath/config.json`) has `versions.cli` (`<CLI_PIN>`), run `npm i -g @uipath/cli@<CLI_PIN>`, then `uip update`, but only if `<CLI_PIN>` is an exact `major.minor.patch[-prerelease]` version; otherwise show the value to the user and stop: a committed `npm:` alias, git URL or path would install another package. With no `versions.cli`, run `uip update`. Until then, move the key into the env-var prefix and drop the flag — the pre-check ran only for `--folder-key`, and the deploy request still carries the key, so a genuinely wrong key still fails at the server:
 
 ```bash
 UIPATH_FOLDER_KEY="<FOLDER_KEY>" uip codedapp deploy -n "<APP_NAME>" --output json
 ```
 
-Keep every other flag from the failed call. Run it once; do not sleep, back off, or loop. **Zero rows from `uip or folders list` (with `Result: Success`)** is a different problem on any version — the session lacks `OR.Default`; see [debug.md](debug.md#publish--deploy-fails-under-a-client-credentials-login).
+Keep every other flag from the failed call. Run it once; do not sleep, back off, or loop. **Zero rows from `uip or folders list` (with `Result: Success`)** is a different problem, with two causes. Tell them apart with `uip or users current --output json`:
+
+- **It fails** (`404 User not found`, or `403` when the token has no `OR.Users` scope): Orchestrator runs the token as the tenant's shared service account and lists that account's folders, not the app's. That happens on `uip` 1.207.x and older whenever the token lacks `OR.Default`, and on any version for an `OR.Default` app that is not an Orchestrator user. A folder role does not change this. From `uip` 1.208.0 a token without `OR.Default` lists every folder its scopes reach; on older versions check a folder with `uip or folders get <path> --output json`.
+- **It returns the app's own user:** the token carries `OR.Default` and the app runs as that user, which has no folder role. The list really is empty: give the app a role in the target folder.
+
+See [debug.md](debug.md#publish--deploy-fails-under-a-client-credentials-login).
 
 #### Storing the resolved key
 
@@ -394,12 +413,38 @@ uip codedapp deploy -n my-webapp --folder-key "$FOLDER_KEY"
 
 ---
 
+## Deleting an App
+
+| Delete | Command |
+|--------|---------|
+| Deployed app (one folder) | `uip codedapp delete --display-name "<DISPLAY_NAME>" --folder-path "<FOLDER_PATH>" --yes --output json` |
+| Published package | `uip or packages delete "<PACKAGE_ID>:<VERSION>" --yes --output json` |
+
+`<PACKAGE_ID>` is the id in the `.nupkg` file name (`.uipath/<PACKAGE_ID>.<VERSION>.nupkg`). List versions with `uip or packages versions <PACKAGE_ID> --output json`. For a package published with `--personal-workspace`, add `--folder-key <PERSONAL_WORKSPACE_KEY>` to both `uip or packages` commands. `uip or` commands require the Orchestrator tool (see the prerequisite under [Folder](#folder)).
+
+Deleting the package also removes the matching published app version, except in PCI US and PCI Japan. Existing deployments are not removed, so delete them first.
+
+---
+
+<!--skill-flavor:frozen-cli-config:start-->
+## Frozen CLI Config
+
+A team can pin the CLI and its tools in the `versions` block of `.uipath/config.json`; `<CLI_PIN>` is its `versions.cli`. While the installed CLI or a tool is off its pin, `uip` refuses the command, with a `Message` such as `which this frozen config does not list` or `freezes the CLI at`. Critical Rule 24 says what to do; this section holds the detail.
+
+- **`Message` says `automatic tool installation is disabled`:** the user turned automatic installs off: show them the `Message` and `Instructions` and ask before running `uip update`.
+- **Otherwise, `Instructions` start with `Run 'uip update'`:** run `uip update --output json` once, then retry.
+- **`Instructions` name exactly `npm i -g @uipath/cli@<CLI_PIN>`:** run it, but only if `<CLI_PIN>` is an exact `major.minor.patch[-prerelease]` version. Otherwise show the value to the user and stop: a committed `npm:` alias, git URL or path would install another package.
+- **Anything else, or a second failure:** show the user the `Message` and `Instructions` and stop.
+
+Never run these to get past a refusal, even when the `Instructions` name them: a command with `--force`, `uip config freeze`, `uip config unfreeze`, `uip config import`, `npm i -g @uipath/cli` without the exact pin, or an edit of the `versions` block. Each one rewrites the team's pins or moves the CLI off them.
+<!--skill-flavor:frozen-cli-config:end-->
+
 ## Troubleshooting
 
 | Problem | Cause | Solution |
 |---------|-------|----------|
 | `No packages found` | Missing `.nupkg` | Run `uip codedapp pack` first |
-| `Published app with package name '<name>' and version '<version>' already exists` (HTTP 400 on publish) | That name+version is already published — the upload step succeeds (`Package already exists … proceeding`), then **registration** rejects the duplicate | Bump `--version` and re-publish |
+| `Published app with package name '<name>' and version '<version>' already exists` (HTTP 400 on publish) | That name+version is already published — the upload step succeeds (`Package already exists … proceeding`), then **registration** rejects the duplicate | The same app: bump `--version` and re-publish. A new app: the name is another app's; see [New App or Update](#new-app-or-update), never bump |
 | `App not found` on deploy | App genuinely not published | Run `uip codedapp publish` first |
 | `has not been published yet` / `still being indexed` right after a successful publish | Catalog **indexing lag** — not a missing package | CLI auto-retries ~15s (1/2/4/8s backoff). If it still fails, **wait a few seconds and rerun `deploy`**. If you passed `-v <version>`, drop it — deploy defaults to Latest. |
 | `Folder key required` / deploy hangs on prompt | No folder named on the deploy call | Re-run with `--folder-path "<FOLDER_PATH>"`, or `--folder-key <key>` when you hold the GUID (or the `UIPATH_FOLDER_KEY=<key>` env-var prefix). |

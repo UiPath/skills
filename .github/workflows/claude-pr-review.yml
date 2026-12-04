@@ -55,6 +55,9 @@ jobs:
         with:
           use_bedrock: "true"
           github_token: ${{ secrets.GITHUB_TOKEN }}
+          # skill-doctor (GitHub App) opens draft PRs from in-repo branches and marks them
+          # ready; without this the action refuses its ready_for_review ("non-human actor").
+          allowed_bots: "skill-doctor"
           track_progress: true
           # Comment-source allowlist (public repo). Only comments authored by
           # these actors are passed to Claude as context; everyone else's
@@ -64,7 +67,7 @@ jobs:
           # diff, changed-file contents, PR body and title are still ingested,
           # so this stacks on the tool allowlist below, it does not replace it.
           # Keep this list in sync with the global CODEOWNERS maintainers.
-          include_comments_by_actor: "gabrielavaduva,AlvinStanescu,marius-bughiu,RaduAna-Maria,uipreliga,dmetzgar,rockymadden,gozhang2,smflorentino,bai-uipath,akshaylive"
+          include_comments_by_actor: "gabrielavaduva,AlvinStanescu,RaduAna-Maria,uipreliga,dmetzgar,rockymadden,gozhang2,smflorentino,bai-uipath,akshaylive"
           # Drop all bot comments (dependabot, renovate, etc.). Exclusion wins
           # over the include list if an actor somehow matches both.
           exclude_comments_by_actor: "*[bot]"

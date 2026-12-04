@@ -6,17 +6,37 @@
   Run `uip maestro bpmn refresh .` after the merge: it turns the two bindings into the entity's row in `bindings_v2.json`. Do not run `uip solution resources refresh`: it fails in Studio Web. Check with `uip solution resources list --source local --output json` that the solution declares the entity; when it does not, tell the user.
 <!--skill-flavor:folder-entity-resources:end-->
 
+<!--skill-flavor:sdk-df-query-paging:start-->
+  Needs `@uipath/maestro-builder-sdk` 6.120.0 or later. Studio Web ships its own SDK: when `check` refuses `start: '=js:vars.pageStart'` with `TS2322`, tell the user that this Studio Web build cannot page a Data Fabric query, so the read returns only its first 1,000 records.
+<!--skill-flavor:sdk-df-query-paging:end-->
+
+<!--skill-flavor:sdk-df-folder-v2:start-->
+  Needs `@uipath/maestro-builder-sdk` 6.122.0 or later. Studio Web ships its own SDK: when it writes `create`, `update`, `get` or `query` on a folder entity with a literal folder key as a V1 task (one `target="query"` row per parameter), the task still runs. Tell the user that this Studio Web build writes V1 Data Fabric tasks for folder entities; do not hand-convert its rows. A `delete`, or a folder key written as an `=`-expression, is a V1 task on every SDK: say nothing about it.
+<!--skill-flavor:sdk-df-folder-v2:end-->
+
+<!--skill-flavor:sdk-folder-key:start-->
+  Studio Web ships its own `uip` and SDK: when `prepare` answers `unknown option '--folder-key'`, or says `--folder-key` needs a builder SDK release that supports it, name the folder by path with `{ name, folder }` instead, which needs no `--folder-key`.
+<!--skill-flavor:sdk-folder-key:end-->
+
 <!--skill-flavor:sdk-v2-connector:start-->
   Needs `@uipath/maestro-builder-sdk` 6.84.0 or later. Studio Web ships its own SDK: when it writes a new `.connector()` task with one `target="path"` / `target="query"` row per parameter and an `operation` context row, the task is V1 and still runs. Tell the user that this Studio Web build writes V1 connector tasks; do not hand-convert its rows.
 <!--skill-flavor:sdk-v2-connector:end-->
 
-<!--skill-flavor:sdk-inline-spec:start-->
-  Needs `@uipath/maestro-builder-sdk` 6.85.7 or later. Studio Web ships its own SDK: when `decompile` refuses the type with `BPMN_TYPE_UNKNOWN`, tell the user that this Studio Web build cannot decompile that type yet.
-<!--skill-flavor:sdk-inline-spec:end-->
-
 <!--skill-flavor:sdk-palette-elements:start-->
   Needs `@uipath/maestro-builder-sdk` 6.88.1 or later. Studio Web ships its own SDK: when `decompile` refuses one of these elements with "has no builder equivalent", tell the user that this Studio Web build cannot edit that element yet.
 <!--skill-flavor:sdk-palette-elements:end-->
+
+<!--skill-flavor:sdk-typed-element:start-->
+  Needs `@uipath/maestro-builder-sdk` 6.122.9 or later. Studio Web ships its own SDK: if a decompiled `Orchestrator.StartFlowProcess` `.activity()` has no `element`, tell the user that editing that node turns it into a call activity.
+<!--skill-flavor:sdk-typed-element:end-->
+
+<!--skill-flavor:sdk-variable-updates:start-->
+  Needs `@uipath/maestro-builder-sdk` 6.122.9 or later. Studio Web ships its own SDK, and an older one writes no `updateRows`: merge the edit (`bpmn.brownfield.merge`), which keeps the original's mapping on every node you did not edit, and do not compile the source bare.
+<!--skill-flavor:sdk-variable-updates:end-->
+
+<!--skill-flavor:sdk-no-message:start-->
+  Needs `@uipath/maestro-builder-sdk` 6.122.5 or later. Studio Web ships its own SDK: when a decompiled source carries `message: ''` instead of `message: NO_MESSAGE`, this Studio Web build compiles it to one nameless `Message_1` that `validate` rejects; tell the user that this Studio Web build cannot round-trip a message event with no message chosen yet. Do not invent a message name or drop `message` to get past it: either changes what the event waits for.
+<!--skill-flavor:sdk-no-message:end-->
 
 <!--skill-flavor:sdk-script-result:start-->
   Needs `@uipath/maestro-builder-sdk` 6.93.7 or later. Studio Web ships its own SDK, and an older `check` does not report it: read `=result.response` yourself.
@@ -55,3 +75,11 @@
   Debug runs the open solution, so it starts the child project; before reporting that the pair
   works, read the child's returned values from the parent run (`debug-instances variables-all`).
 <!--skill-flavor:in-solution-debug:end-->
+
+<!--skill-flavor:sdk-job-outputs:start-->
+  Map a job result field with `outputs` (`outputs: { summary: '=result.summary' }`). A custom `updates` or `updateRows` row on `.startProcess()`, `.startAgent()`, and `.executeApiWorkflow()` needs `@uipath/maestro-builder-sdk` 6.129.2 or later. Studio Web ships its own SDK: an older one writes a second `BPMN.Variables` mapping that `validate` refuses on a service task (`BPMN.Variables cannot be attached to bpmn:serviceTask`), so tell the user that this Studio Web build cannot write that custom row yet. Read that row as `=js:vars.<id>_processResponse.<field>`, not `=result.<id>_processResponse.<field>`: that id is the job's own output variable, not a field of `result`.
+<!--skill-flavor:sdk-job-outputs:end-->
+
+<!--skill-flavor:sdk-check-baseline:start-->
+  Needs `@uipath/maestro-builder-sdk` 6.98.0 or later. Studio Web ships its own SDK and `uip`: when `check` refuses `--baseline` (a ConfigError naming `--baseline on bpmn check`, or `unknown option '--baseline'`), this Studio Web build does not have it yet. Run `check --source` without `--baseline` and fix only the errors on elements you changed. For a probable SDK defect, stop and tell the user, as above.
+<!--skill-flavor:sdk-check-baseline:end-->

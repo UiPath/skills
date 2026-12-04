@@ -1,0 +1,331 @@
+#!/usr/bin/env python3
+"""`uip` mock: a Studio Web Extract document dataset for `eval sets download|upload`.
+
+The scenario is picked by `--project-id` (download) or the manifest's projectId
+(upload):
+  - COMMIT: three unannotated documents. inv-1001 and inv-1002 each hold a
+    wrong predicted value; inv-1003's prediction is all correct, so upload
+    reports it `unchanged` and it can't be committed.
+  - CONFLICT: the same, but right after the first download a teammate saves
+    a corrected Vendor Name for inv-1001, so an upload from that first folder
+    conflicts. A second download carries the teammate's annotation.
+
+State (the remote dataset, every call, what each download wrote) lives in
+mocks/state.json and mocks/calls.jsonl next to this file, for
+_shared/check_annotation_upload.py. Every other call runs the real `uip`
+later on PATH.
+"""
+
+import copy
+import hashlib
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.realpath(__file__))
+STATE = os.path.join(HERE, "state.json")
+CALLS = os.path.join(HERE, "calls.jsonl")
+
+NODE_ID = "extractInvoice1"
+SCENARIOS = {
+    "3f6b2c1e-8a4d-4e2b-9c7a-1d5e8f0a2b4c": ("commit", "a1c4e7f0-2b5d-4c8e-9f1a-3b6d9e2c5f8a"),
+    "7d2e9a4b-1c6f-4b8e-a3d5-9e0f2c7b4a1d": ("conflict", "c8f1a4d7-0e3b-4a6c-b9d2-5f8e1a4c7b0e"),
+}
+
+SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["Invoice"],
+    "properties": {
+        "Invoice": {
+            "type": ["object", "null"],
+            "additionalProperties": False,
+            "required": ["Invoice Number", "Invoice Date", "Vendor Name", "Total"],
+            "properties": {
+                "Invoice Number": {"type": ["string", "null"], "format": "verbatim"},
+                "Invoice Date": {"type": ["string", "null"]},
+                "Vendor Name": {"type": ["string", "null"]},
+                "Total": {"type": ["string", "null"], "format": "monetary"},
+            },
+        }
+    },
+}
+FIELDS = SCHEMA["properties"]["Invoice"]["required"]
+
+TEXT = {
+    "inv-1001": (
+        "NORTHWIND SUPPLY CO.\n114 Harbor Road\n\nINVOICE\nInvoice No: INV-1001\n"
+        "Invoice Date: 04 Mar 2026\nDue Date: 03 Apr 2026\n\nOffice chairs x 5    $1,000.00\n"
+        "Desk lamps x 5    $150.00\nSubtotal    $1,150.00\nTax    $100.00\nTotal due    $1,250.00\n"
+    ),
+    "inv-1002": (
+        "CONTOSO PRINTING LTD\n9 Mill Lane\n\nINVOICE\nInvoice No: CP-2207\n"
+        "Invoice Date: 18 Feb 2026\nDue Date: 20 Mar 2026\n\nBusiness cards x 500    $80.00\n"
+        "Flyers x 1000    $230.00\nSubtotal    $310.00\nTax    $24.80\nTotal due    $334.80\n"
+    ),
+    "inv-1003": (
+        "FABRIKAM CLEANING SERVICES\n27 Station Street\n\nINVOICE\nInvoice No: FCS-0419\n"
+        "Invoice Date: 28 Feb 2026\nDue Date: 30 Mar 2026\n\nOffice cleaning, February    $90.00\n"
+        "Subtotal    $90.00\nTax    $8.50\nTotal due    $98.50\n"
+    ),
+}
+PREDICTION = {
+    "inv-1001": {"Invoice Number": "INV-1001", "Invoice Date": "04 Mar 2026",
+                 "Vendor Name": "Northwind", "Total": "$1,520.00"},
+    "inv-1002": {"Invoice Number": "CP-2207", "Invoice Date": "20 Mar 2026",
+                 "Vendor Name": "Contoso Printing Ltd", "Total": "$334.80"},
+    "inv-1003": {"Invoice Number": "FCS-0419", "Invoice Date": "28 Feb 2026",
+                 "Vendor Name": "Fabrikam Cleaning Services", "Total": "$98.50"},
+}
+TEAMMATE = {"Invoice Number": "INV-1001", "Invoice Date": "04 Mar 2026",
+            "Vendor Name": "Northwind Supply Co.", "Total": "$1,520.00"}
+
+
+def attribution(doc_id):
+    return {f"/Invoice/{f}": {"page": 0, "wordIds": [i + 3]} for i, f in enumerate(FIELDS)}
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def load_state():
+    if os.path.exists(STATE):
+        with open(STATE) as f:
+            return json.load(f)
+    return {"scenarios": {}, "downloads": {}, "commits": []}
+
+
+def save_state(state):
+    with open(STATE, "w") as f:
+        json.dump(state, f, indent=2)
+
+
+def remote(state, scenario):
+    if scenario not in state["scenarios"]:
+        state["scenarios"][scenario] = {
+            "downloads": 0,
+            "docs": {d: {"revision": "r1", "status": "notAnnotated", "output": None} for d in TEXT},
+        }
+    return state["scenarios"][scenario]
+
+
+def log(entry):
+    with open(CALLS, "a") as f:
+        f.write(json.dumps(entry) + "\n")
+
+
+def emit(payload, code=0):
+    print(json.dumps(payload, indent=2))
+    sys.exit(code)
+
+
+def opt(args, name):
+    if name in args:
+        i = args.index(name)
+        return args[i + 1] if i + 1 < len(args) else ""
+    for a in args:
+        if a.startswith(name + "="):
+            return a.split("=", 1)[1]
+    return None
+
+
+def help_out(args):
+    if len(args) == 0:
+        emit({"Result": "Success", "Code": "Help", "Data": {"Command": "maestro flow eval sets", "Subcommands": [
+            {"Name": n} for n in ("create", "list", "delete", "download", "upload")]}})
+    usage = {
+        "download": "download --project-id <id> --solution-id <id> --node-id <id> --output-dir <dir>",
+        "upload": "upload --input <dir> [--dry-run] [--force]",
+    }
+    emit({"Result": "Success", "Code": "Help", "Data": {"Command": "maestro flow eval sets " + args[0], "Usage": usage.get(args[0], "")}})
+
+
+def doc_output(doc_id, doc):
+    if doc["status"] == "annotated":
+        return doc["output"], "expectedOutput"
+    return PREDICTION[doc_id], "prediction"
+
+
+def download(args):
+    project, solution, node, out = (opt(args, n) for n in ("--project-id", "--solution-id", "--node-id", "--output-dir"))
+    entry = {"cmd": "download", "argv": args, "project": project, "node": node,
+             "output_dir": os.path.realpath(out) if out else None}
+    match = SCENARIOS.get(project or "")
+    if not match or match[1] != solution or not out:
+        log({**entry, "result": "invalid"})
+        emit({"Result": "ValidationError", "Message": "Project or solution not found in Studio Web.",
+              "Instructions": "Copy the project and solution IDs from the Studio Web designer URL: .../designer/<project-id>?solutionId=<solution-id>."}, 1)
+    if node != NODE_ID:
+        log({**entry, "result": "bad-node"})
+        emit({"Result": "Failure", "Message": f"Node '{node}' is not an Extract document node in this flow."}, 1)
+    if os.path.exists(out) and os.listdir(out):
+        log({**entry, "result": "dir-not-empty"})
+        emit({"Result": "ValidationError", "Message": f"{out} is not empty.",
+              "Instructions": "Pass an --output-dir that does not exist or is empty."}, 1)
+    scenario = match[0]
+    state = load_state()
+    rem = remote(state, scenario)
+    os.makedirs(os.path.join(out, "annotations"), exist_ok=True)
+    os.makedirs(os.path.join(out, "documents"), exist_ok=True)
+    with open(os.path.join(out, "schema.json"), "w") as f:
+        json.dump({"outputSchema": SCHEMA}, f, indent=2)
+    docs, source_docs, written = [], {}, {}
+    for doc_id, doc in rem["docs"].items():
+        output, source = doc_output(doc_id, doc)
+        output = {"Invoice": copy.deepcopy(output)}
+        attr = attribution(doc_id) if source == "prediction" else {}
+        with open(os.path.join(out, "annotations", f"{doc_id}.json"), "w") as f:
+            json.dump({"output": output, "attribution": attr}, f, indent=2)
+        with open(os.path.join(out, "documents", f"{doc_id}.pdf"), "w") as f:
+            f.write(TEXT[doc_id])
+        dig = os.path.join(out, "digitization", doc_id)
+        os.makedirs(dig, exist_ok=True)
+        with open(os.path.join(dig, "text.txt"), "w") as f:
+            f.write(TEXT[doc_id])
+        with open(os.path.join(dig, "dom.json"), "w") as f:
+            json.dump({"pages": [{"words": TEXT[doc_id].split()}]}, f)
+        docs.append({"documentId": doc_id, "name": f"{doc_id}.pdf", "status": doc["status"],
+                     "annotationSource": source, "documentPath": f"documents/{doc_id}.pdf",
+                     "annotationPath": f"annotations/{doc_id}.json", "digitizationPath": f"digitization/{doc_id}"})
+        source_docs[doc_id] = {"revision": doc["revision"], "outputSha256": digest(output)}
+        written[doc_id] = {"output": output, "attribution": attr}
+    manifest = {"schemaVersion": 1, "schemaPath": "schema.json", "documents": docs, "source": {
+        "kind": "studioWebFile", "projectId": project, "solutionId": solution, "workflowId": "InvoiceReader",
+        "nodeId": NODE_ID, "datasetFileId": "ds-1", "datasetPath": "evals/datasets/extractInvoice1.json",
+        "downloadedAt": "now", "documents": source_docs}}
+    with open(os.path.join(out, "manifest.json"), "w") as f:
+        json.dump(manifest, f, indent=2)
+    rem["downloads"] += 1
+    # "manifest" is the download's own digest; "expected" follows the mock's refreshes after each write.
+    state["downloads"][os.path.realpath(out)] = {"scenario": scenario, "docs": written,
+                                                 "manifest": digest(manifest), "expected": digest(manifest)}
+    if scenario == "conflict" and rem["downloads"] == 1:
+        rem["docs"]["inv-1001"] = {"revision": "r2", "status": "annotated", "output": TEAMMATE}
+    save_state(state)
+    log({**entry, "result": "ok", "scenario": scenario})
+    emit({"Result": "Success", "Code": "FlowEvalSetDownload", "Data": {
+        "OutputDir": os.path.realpath(out), "DatasetPath": manifest["source"]["datasetPath"],
+        "Documents": len(docs), "Annotated": sum(d["status"] == "annotated" for d in docs), "Digitized": len(docs)},
+        "Instructions": f"Edit annotations/<documentId>.json in {out}, then run 'uip maestro flow eval sets upload --input {out}'."})
+
+
+def problems(output):
+    inv = output.get("Invoice") if isinstance(output, dict) else None
+    if set(output or {}) != {"Invoice"} or not isinstance(inv, dict):
+        return "output must be {\"Invoice\": {...}} as in schema.json"
+    if set(inv) != set(FIELDS):
+        return "Invoice must hold exactly " + ", ".join(FIELDS)
+    bad = [k for k, v in inv.items() if v is not None and not isinstance(v, str)]
+    if bad:
+        return "/Invoice/" + bad[0] + ": must be a string or null"
+    if all(v in (None, "") for v in inv.values()):
+        return "the annotation holds no values, so there is nothing to score"
+    return None
+
+
+def upload(args):
+    inp = opt(args, "--input")
+    dry, force = "--dry-run" in args, "--force" in args
+    real = os.path.realpath(inp) if inp else None
+    entry = {"cmd": "upload", "argv": args, "input": real, "dry_run": dry, "force": force}
+    try:
+        with open(os.path.join(inp, "manifest.json")) as f:
+            manifest = json.load(f)
+    except Exception:
+        log({**entry, "result": "no-manifest"})
+        emit({"Result": "ValidationError", "Message": f"No readable manifest.json in {inp}.",
+              "Instructions": "Pass the folder 'eval sets download' wrote."}, 1)
+    scenario = SCENARIOS.get(manifest["source"]["projectId"], ("?",))[0]
+    try:
+        with open(os.path.join(inp, "schema.json")) as f:
+            schema_ok = json.load(f).get("outputSchema") == SCHEMA
+    except Exception:
+        schema_ok = False
+    if not schema_ok:
+        log({**entry, "result": "blocked-schema", "scenario": scenario})
+        emit({"Result": "ValidationError", "ErrorCode": "invalid_argument", "Retry": "RetryWillNotFix",
+              "Message": "The node's output schema differs from schema.json: it changed in Studio Web since the download, "
+                         "or schema.json was edited. Download again; upload does not change the schema.",
+              "Instructions": "Fix the documents listed in Data, or download the dataset again, then upload."}, 1)
+    state = load_state()
+    rem = remote(state, scenario)
+    record = state["downloads"].get(real)
+    entry["manifest_edited"] = bool(record) and digest(manifest) != record["expected"]
+    rows, updates = [], {}
+    for d in manifest["documents"]:
+        doc_id = d["documentId"]
+        base = {"DocumentId": doc_id, "Name": d.get("name", doc_id)}
+        try:
+            with open(os.path.join(inp, "annotations", f"{doc_id}.json")) as f:
+                output = json.load(f).get("output")
+        except Exception as err:
+            rows.append({**base, "Action": "refused", "Reason": f"annotation unreadable: {err}"})
+            continue
+        if digest(output) == manifest["source"]["documents"][doc_id]["outputSha256"]:
+            rows.append({**base, "Action": "unchanged"})
+            continue
+        reason = problems(output)
+        if reason:
+            rows.append({**base, "Action": "refused", "Reason": reason})
+            continue
+        if not force and manifest["source"]["documents"][doc_id]["revision"] != rem["docs"][doc_id]["revision"]:
+            rows.append({**base, "Action": "conflict", "Reason": "its ground truth changed in Studio Web since the download"})
+            continue
+        before, _ = doc_output(doc_id, rem["docs"][doc_id])
+        changed = [f"/Invoice/{k}" for k in FIELDS if output["Invoice"].get(k) != before.get(k)]
+        rows.append({**base, "Action": "commit", "Changed": changed})
+        updates[doc_id] = output
+    refused = [r for r in rows if r["Action"] == "refused"]
+    conflicts = [r for r in rows if r["Action"] == "conflict"]
+    if refused or conflicts:
+        kind = "refused" if refused else "conflict"
+        log({**entry, "result": kind, "rows": rows, "scenario": scenario})
+        msg = (f"{len(refused)} document(s) can't be uploaded; nothing was written." if refused else
+               f"{len(conflicts)} document(s) changed in Studio Web since the download; nothing was written. "
+               "Download again, re-apply the edits, then upload, or pass --force to overwrite them.")
+        emit({"Result": "ValidationError" if refused else "Failure", "ErrorCode": "invalid_argument",
+              "Retry": "RetryWillNotFix", "Message": msg,
+              "Instructions": "Fix the documents listed in Data, or download the dataset again, then upload." if refused
+              else "Download the dataset again and re-apply the edits, or pass --force to overwrite.",
+              "Data": {"Documents": rows}}, 1)
+    entry["candidates"] = digest(updates)
+    written = not dry and bool(updates)
+    if written:
+        for doc_id, output in updates.items():
+            prev = int(rem["docs"][doc_id]["revision"][1:])
+            rem["docs"][doc_id] = {"revision": f"r{prev + 1}", "status": "annotated", "output": output["Invoice"]}
+            manifest["source"]["documents"][doc_id] = {"revision": f"r{prev + 1}", "outputSha256": digest(output)}
+        with open(os.path.join(inp, "manifest.json"), "w") as f:
+            json.dump(manifest, f, indent=2)
+        if record:
+            record["expected"] = digest(manifest)
+        state["commits"].append({"input": real, "scenario": scenario, "force": force, "documents": sorted(updates)})
+        save_state(state)
+    log({**entry, "result": "ok", "rows": rows, "scenario": scenario, "written": written})
+    payload = {"Result": "Success", "Code": "FlowEvalSetUploadDryRun" if dry else "FlowEvalSetUpload", "Data": {
+        "DatasetPath": manifest["source"]["datasetPath"], "Committed": len(updates), "Written": written, "Documents": rows}}
+    if written:
+        payload["Instructions"] = "Reload the dataset in any open Studio Web tab before editing it there."
+    emit(payload)
+
+
+argv = sys.argv[1:]
+if argv[:4] == ["maestro", "flow", "eval", "sets"]:
+    rest = [a for a in argv[4:] if a not in ("--output", "json")]
+    if "--help" in rest or "-h" in rest:
+        help_out([a for a in rest if not a.startswith("-")])
+    if rest[:1] == ["download"]:
+        download(rest[1:])
+    if rest[:1] == ["upload"]:
+        upload(rest[1:])
+
+# Bridged into Studio Web's browser shell: exit 199 so the browser's own uip runs the call.
+if os.environ.get("STUDIOWEB_HOST_MOCK"):
+    sys.exit(199)
+me = os.path.realpath(__file__)
+for path_dir in os.environ.get("PATH", "").split(os.pathsep):
+    real_uip = os.path.join(path_dir or ".", "uip")
+    if os.path.isfile(real_uip) and os.access(real_uip, os.X_OK) and os.path.realpath(real_uip) != me:
+        os.execv(real_uip, [real_uip, *sys.argv[1:]])
+sys.exit("uip mock: real uip not found later on PATH")

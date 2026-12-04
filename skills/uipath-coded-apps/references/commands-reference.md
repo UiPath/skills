@@ -1,6 +1,6 @@
 # Coded App CLI Command Reference
 
-Complete reference for all `uip codedapp` subcommands.
+Reference for the `uip codedapp` app lifecycle subcommands. The `resources add|list|sync` subcommands, which declare solution resources, are in [solution-resources-guide.md](solution-resources-guide.md).
 
 <!--skill-flavor:host-scope:start-->
 <!--skill-flavor:host-scope:end-->
@@ -156,7 +156,7 @@ Package Details:
 
 **Generated metadata files** (inside `.nupkg`):
 - `operate.json` — Runtime configuration
-- `bindings.json` / `bindings_v2.json` — Resource bindings
+- `bindings.json` / `bindings_v2.json` — Resource bindings (`bindings_v2.json` derived from `uipath_resources.ts` from CLI 1.207 on)
 - `entry-points.json` — API entry point definitions
 - `package-descriptor.json` — Package file mapping
 
@@ -284,6 +284,25 @@ UIPATH_FOLDER_KEY=my-folder-key uip codedapp deploy -n my-webapp
 **API endpoints:**
 - New deploy: `POST /{org}/apps_/default/api/v1/default/models/{systemName}/publish/versions/1/deploy`
 - Upgrade: `POST /{org}/apps_/default/api/v1/default/models/deployed/apps/updateToLatestAppVersionBulk`
+
+---
+
+## `uip codedapp delete`
+
+Delete a **deployed** coded app from one folder. Published package and deployments in other folders are not affected.
+
+```bash
+uip codedapp delete --display-name "<DISPLAY_NAME>" --folder-path "<FOLDER_PATH>" --yes --output json
+```
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--display-name <name>` | Display name of the deployed app. Exact, case-sensitive match (required) | none |
+| `--folder-path <path>` | Folder path (`Shared`, `Finance/Invoicing`) or a unique folder display name, resolved to the folder key by the CLI. Mutually exclusive with `--folder-key` | none |
+| `--folder-key <key>` | Folder holding the deployment | From `UIPATH_FOLDER_KEY` env var |
+| `-y, --yes` | Confirm deletion (required — CLI never prompts) | none |
+
+To delete the **published package**, see [pack-publish-deploy.md](pack-publish-deploy.md#deleting-an-app).
 
 ---
 

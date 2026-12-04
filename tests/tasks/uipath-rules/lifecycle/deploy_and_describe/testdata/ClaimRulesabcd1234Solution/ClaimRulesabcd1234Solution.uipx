@@ -1,0 +1,12 @@
+{
+  "DocVersion": "1.0.0",
+  "StudioMinVersion": "2025.10.0",
+  "SolutionId": "03eeb4ff-f147-4b60-b9d8-f1449dc4af65",
+  "Projects": [
+    {
+      "Type": "BusinessRules",
+      "ProjectRelativePath": "ClaimRulesabcd1234/project.uiproj",
+      "Id": "a662484b-fe28-4f4b-bce2-5a327811a046"
+    }
+  ]
+}

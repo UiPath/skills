@@ -18,7 +18,6 @@ description: >
   escalation, UserGroup recipient scope, a task embedded inside a
   secondary stage, and the wait-for-timer plugin's timeDate branch.
 tags: [uipath-maestro-case, e2e, mode:build, lifecycle:generate, shape:multi-node, feature:exception-stage, feature:multi-exception, feature:conditions, feature:sla, feature:escalation, feature:wait-for-timer]
-max_iterations: 1
 
 run_limits:
   expected_turns: 81

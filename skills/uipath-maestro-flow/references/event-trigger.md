@@ -12,13 +12,13 @@ A subscription starts a Flow or pauses a running path:
 
 ## At a glance
 
-Use an Integration Service event subscription to start or pause a Flow. Every id-valued `where` parameter must be a `lookup()` token. Run `registry prepare <key> --action <event>` to resolve it, write bindings, and store the vocabulary validated by `check`. Wrong-case filter fields are errors because the platform silently drops them. Generic `record-created`/`record-updated` events require `object: '<Entity>'`, never `object` in `where`.
+Use an Integration Service event subscription to start or pause a Flow. Every id-valued `where` parameter must be a `lookup()` token, except on Data Fabric entity events: their scope fields are plain values (`entityScope` is `'tenant'` or `'folder'`, `tenantEntityName` the entity's name), and a resource picker field (`folderEntityName`, or any field with a `<FIELD>_folderKey` input beside it; see [connector-params.md](connector-params.md#resource-picker-fields)) takes `{ name, folder }`, even though `registry prepare` and `registry describe` list them as lookup fields; see [data-fabric.md](data-fabric.md#one-product-two-surfaces). Run `registry prepare <key> --action <event>` to resolve the others, write bindings, and store the vocabulary validated by `check`. Wrong-case filter fields are errors because the platform silently drops them. Generic `record-created`/`record-updated` events require `object: '<Entity>'`, never `object` in `where`.
 
 Follow the completion contract before debugging: an injected start payload tests downstream wiring, not subscription delivery.
 
 ## Tenant discovery — `check` names it, `prepare` does it
 
-Author the subscription with `lookup()` for every id-valued parameter, then run one `prepare`:
+Author the subscription with `lookup()` for every id-valued parameter except a resource picker field, which takes `{ name, folder }` ([Resource picker fields](connector-params.md#resource-picker-fields)), then run one `prepare`:
 
 ```ts
 .trigger(onEvent({
@@ -135,3 +135,7 @@ Unless the request explicitly requires a live subscription witness, a connector-
 At most one bounded direct-input debug may be used for a downstream behavior question; stop when answered; it is not subscription proof. Do not poll or sleep on debug instances, create a scratch solution, or upload seed content solely to manufacture a trigger event.
 
 If the stated acceptance bar requires live delivery, cause one real platform event and record that witness once. If the environment cannot provide it, report that boundary instead of repeating debug launches.
+
+## Testing a polling event live
+
+Apply this section only when the request needs a live event. A polling-mode event (any mode other than `webhooks`) checks for new events once per polling interval, often 5 minutes. Before you cause the event, offer to set the interval to 1 minute: `uip is connections update-polling-interval <connection-id> --polling-interval 1 --output json`. `uip is connections list` does not show the current value, so ask the user for it. When the test is done, set it back to that value, or to 5 if the user does not know it, and tell the user. If the connector rejects the value, keep the interval and tell the user how long one cycle takes.
