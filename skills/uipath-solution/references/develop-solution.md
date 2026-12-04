@@ -354,7 +354,9 @@ A local stub starts from the kind's defaults: a queue has automatic retry on, `m
 ### Package a bundle version
 
 1. Check `uip solution resources add --help` for `--version` before using it: the option is preview only. The tenant also needs packaged bundle support and the bundle kind's feature enabled. If the option is absent or the service reports unsupported, stop and report that requirement.
+<!--skill-flavor:bundle-version-discovery:start-->
 2. Pick the version with `uip or kb versions <BUNDLE_KEY> --folder-path <FOLDER_PATH> --output json` or `uip or skill-bundles versions <BUNDLE> --folder-path <FOLDER_PATH> --output json`. The selector can be a positive number, a tag, `latest`, or a `sha256:` digest. Tags keep their case; use up to 128 letters, digits, `_`, `.` or `-`, starting with a letter, digit or `_`.
+<!--skill-flavor:bundle-version-discovery:end-->
 3. Add it with a bare GUID in `--cloud-key` and the selector in `--version`, or use `--name <BUNDLE_NAME>` with the same version option:
 
 ```bash
@@ -362,7 +364,7 @@ uip solution resources add --source remote --kind skillBundle --cloud-key <BUNDL
 uip solution resources add --source remote --kind knowledgeBundle --name <BUNDLE_NAME> --version <SELECTOR> --folder-path <FOLDER_PATH> --output json
 ```
 
-Read `Data.Key` (the exported, normalised `<GUID>:sha256:<digest>` key) and `Data.VersionNumber` (the resolved number); do not infer them from a mutable tag or `latest`. Each solution carries one version per bundle. To pick another version, rerun `add` for the same bundle with the new `--version`: the SDK replaces the old bare or versioned resource and keeps its references connected, returning `Status: "Updated"` and `Data.ReplacedResourceKey` when the SDK provides the old key. Repeating a versioned add still calls export, so do not expect the local `Unchanged` shortcut. A CLI build with an older SDK fails with `not_supported` before replacing anything; update to a build with bundle version replacement support and retry. Do not remove and re-add the resource to work around that guard.
+Read `Data.Key` (the exported, normalised `<GUID>:sha256:<digest>` key) and `Data.VersionNumber` (the resolved number); do not infer them from a mutable tag or `latest`. Each solution carries one version per bundle. To replace the bundle's version, call `add` for that bundle with the new `--version`: the SDK replaces the old bare or versioned resource and keeps its references connected, returning `Status: "Updated"` and `Data.ReplacedResourceKey` when the SDK provides the old key. Repeating a versioned add still calls export, so do not expect the local `Unchanged` shortcut. A CLI build with an older SDK fails with `not_supported` before replacing anything; update to a build with bundle version replacement support and retry. Do not remove and re-add the resource to work around that guard.
 
 Omit `--version` when importing a new bundle to keep the reference-only flow: the key stays a bare GUID and bundle content is not packaged. If the bundle is already packaged in the solution, omitting `--version` returns that resource unchanged, including its digest key and version number; it does not convert it to a reference. `--version` for another kind or with `--source local` fails with `invalid_argument`. The CLI checks selector shape only; export checks the selected version, permissions and service features. If export does not return a digest key and a positive version number, the add fails with `not_supported` and names the resource to inspect or remove; do not assume content was packaged.
 
