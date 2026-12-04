@@ -134,3 +134,7 @@ Fix failures in category order — **Structure > Expression > Activity Config > 
 <!--skill-flavor:trigger-debug-contract:start-->
     - **Exercise a trigger by supplying the payload.** Pass an execution input shaped like the event's output fields through the host `RunProject` operation; the trigger passes it through. With no input the runtime fetches a recent event through the live connection (`polling` always, `webhooks` only where the connector supports debug polling) — side-effecting under rule 21.
 <!--skill-flavor:trigger-debug-contract:end-->
+
+<!--skill-flavor:assets-authoring-rule:start-->
+    - **In Studio Web the host owns the solution's assets.** The user adds one in Data Manager > Assets > Add asset (shown while `FE.ApiWfAssets` is on). The embedded `uip api-workflow assets create` writes only the declaration and binding (`Data.Solution: Pending`); add the asset to the solution through an exposed host resource capability, or ask the user to add it in Data Manager. Runs go through `RunProject`, which reads assets from the folder the debug run deploys into.
+<!--skill-flavor:assets-authoring-rule:end-->
