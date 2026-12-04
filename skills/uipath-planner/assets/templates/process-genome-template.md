@@ -35,7 +35,7 @@ Build order follows the table unless **Handoffs** requires otherwise.
 
 ## Process Map
 
-{Numbered high-level stages. Each names the component that runs it and the exit condition.}
+{Numbered high-level stages in execution order (process genome sections guide § Process Map stages).}
 
 1. **{Stage}** — {component #}: {what happens}; exits when {condition}.
 2. **{Stage}** — {component #}: …
