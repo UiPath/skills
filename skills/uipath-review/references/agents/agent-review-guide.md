@@ -2,7 +2,26 @@
 
 Steps for reviewing an agent project: low-code (`agent.json`) or coded (`main.py` plus framework config or `uipath.json`). Enter from SKILL.md once Step 1 classifies the project. Step 0 (discovery, PDD, scope), Step 1, Steps 3b–3c, Step 4, and the Step 5 report skeleton are shared and stay in SKILL.md; step numbers here match SKILL.md. In a mixed solution, apply this guide to each agent project and keep one report.
 
-> **Important:** `uip agent refresh` (Step 2) and `uip agent review-history add` (Step 6) write CLI-owned files and run by default. If the user explicitly forbids any change to the project, do not run them: list both under **Rules Skipped** and state that the deterministic review ran without a refresh and the grade was not recorded. "Explicitly forbids any change" means the user ruled out **every** write, CLI-owned included — "make no changes of any kind", "nothing in this directory may be modified". An instruction scoped to editing — "do not manually edit files", "read-only review", "don't touch the source" — does **not** cover these CLI-owned writes: run both. Never move the project to a copy to work around the user's instruction.
+## Consent for CLI writes
+
+Two low-code steps write to the project through the CLI:
+
+- `uip agent refresh` (Step 2) — applies pending schema migrations, bumps `agent.json` `version`, rewrites the project's JSON files (including `bindings_v2.json`), creates a missing `project.uiproj`, and regenerates `.agent-builder/`, `.local/build/`, and root `entry-points.json`.
+- `uip agent review-history add` (Step 6) — appends an entry to `review-history.json`.
+
+Decide each write separately, in this order, before Step 2. One decision covers every low-code project in the review.
+
+1. **Request prohibits changes** ("read-only review", "make no changes", "don't touch the project") → skip both writes; do not ask. A prohibition wins over any permission in the same request.
+2. **Request permits the write** ("refresh the project", "record the grade", "you may let the CLI refresh the project") → run that write only; a permission naming one write does not cover the other.
+3. **Otherwise ask once** with `AskUserQuestion`: name both commands and what each writes; offer allow both / refresh only / record grade only / neither.
+4. **No answer** — `AskUserQuestion` unavailable, denied, cancelled, or unanswered, or the user declines → skip the write. Never wait for an answer in a non-interactive run.
+
+For each skipped write, list it under **Rules Skipped** and continue the review:
+
+- **Refresh skipped:** run `uip agent validate` on the project as-is. If it returns `AgentValidationOutdated` or otherwise instructs `uip agent refresh`, record validation as `blocked: refresh not consented` in Automated Validation Results — not an Error, not a finding, no effect on the grade — and continue to Step 2.5. Report every other validate result normally.
+- **Step 6 skipped:** state that the grade was not recorded and give the exact Step 6 command for the user to run.
+
+Never move the project to a copy to work around a declined write.
 
 ## Critical Rules
 
@@ -10,16 +29,16 @@ Steps for reviewing an agent project: low-code (`agent.json`) or coded (`main.py
 2. Review-CLI findings are authoritative. Preserve `RuleId`, `Severity`, `Description`, `File`, and `SuggestedFix` verbatim. Format `Recommendation` as `<File>: <Description>. <SuggestedFix>`. Judgment findings use the same format. Map `error` to Critical, `warning` to Warning, and `info` to Info; `judgment` defaults to Warning and may change only with reasoning in the finding description.
 3. Never invent `rule_id` values. Each cited ID must occur verbatim in a loaded `agents-*-rules.md` catalog or review-CLI JSON. Verify every ID before reporting. A real Critical issue covered by neither source is reported without a `rule_id`; unrule'd Warnings and Infos are dropped.
 4. Grade agent projects only with `A`, `B`, `C`, `D`, or `F`, with no `+`/`-`, per agent and overall: `min(G_det, G_jud)`. Read `G_det` from review CLI `Data.Grade`; do not recompute it. Compute `G_jud` from judgment findings only. Show the binding constraint for every grade; low-code reports omit the printed derivation as required by the rubric. A security or data-integrity judgment Critical forces F. The skill grade cannot exceed `Data.Grade`; report both. Do not grade RPA, flows, or coded apps. See [agent-grading-rubric.md](agent-grading-rubric.md).
-5. `uip agent refresh` owns `.agent-builder/`, `.local/build/`, and, for low-code agents, regenerated root `entry-points.json` from `agent.json`. Do not open these contents. Exclude them from classification, authored-file selection, structural metrics, and manual checks. Report a defect only if refresh fails to fix them. Read low-code schemas from `agent.json` `.inputSchema` and `.outputSchema`.
-6. The only writes are `uip agent refresh` (Step 2) and `uip agent review-history add` (Step 6 — exactly once per low-code project, only after the report is final); both write CLI-owned files and are skipped when the user explicitly forbids any change to the project (see the note above). Everything else stays read-only per SKILL.md Critical Rule 1.
+5. `uip agent refresh` owns `.agent-builder/`, `.local/build/`, and, for low-code agents, regenerated root `entry-points.json` from `agent.json`. Do not open these contents. Exclude them from classification, authored-file selection, structural metrics, and manual checks. Report a defect only if refresh fails to fix them; when refresh was skipped, file no finding about derived-file staleness — [§ Consent for CLI writes](#consent-for-cli-writes) covers it. Read low-code schemas from `agent.json` `.inputSchema` and `.outputSchema`.
+6. The only writes are `uip agent refresh` (Step 2) and `uip agent review-history add` (Step 6 — exactly once per low-code project, only after the report is final); each runs only with consent per [§ Consent for CLI writes](#consent-for-cli-writes). Everything else stays read-only per SKILL.md Critical Rule 1.
 7. Never execute project code, import its packages, or read installed package sources (`site-packages/…`, `inspect.getsource`, scratch `python3 -c` experiments) to verify a suspected or CLI-emitted finding. Deterministic verification is the review CLI's job (SKILL.md Anti-Pattern 4); judgment verdicts cite only the catalog and the agent's own source. One read of the flagged source lines is the maximum confirmation.
-8. The workflow converges forward, never back. Run the Step 2.5a review CLI before any deep manual source investigation, and once Steps 2–4.5 are complete, the next action is writing the report (Step 5) — verification beyond each catalog rule's `detection_method` is out of scope. The report file is the deliverable: an unwritten report scores zero regardless of analysis depth. For a low-code agent the report is not the last action: once its final-grade line is written, run Step 6 (`uip agent review-history add`) exactly once to record the grade. Skipping Step 6 leaves the review incomplete, unless the user explicitly forbade any change to the project.
+8. The workflow converges forward, never back. Run the Step 2.5a review CLI before any deep manual source investigation, and once Steps 2–4.5 are complete, the next action is writing the report (Step 5) — verification beyond each catalog rule's `detection_method` is out of scope. The report file is the deliverable: an unwritten report scores zero regardless of analysis depth. For a low-code agent with consent to record the grade, the report is not the last action: once its final-grade line is written, run Step 6 (`uip agent review-history add`) exactly once. Without that consent, the review ends with the report and the not-recorded note.
 
 ## Step 2 — Validate
 
 | Type | Command |
 |---|---|
-| Low-Code | `uip agent refresh "<PROJECT_DIR>" --output json`; then `uip agent validate "<PROJECT_DIR>" --output json` |
+| Low-Code | `uip agent refresh "<PROJECT_DIR>" --output json` (only with refresh consent); then always `uip agent validate "<PROJECT_DIR>" --output json` |
 | Coded | No validate verb; the Step 2.5 `uip codedagent review` pass is the first CLI check |
 
 Record counts in the Automated Validation Results table (SKILL.md Step 2d).
@@ -89,7 +108,7 @@ Low-code reports omit the sections listed in [agent-grading-rubric.md § Low-cod
 
 ## Step 6 — Record the Agent Grade
 
-Low-code agent projects only, never when the user explicitly forbade any change to the project, and only after the report is final — its last line is the final-grade line (Step 5). For each low-code agent project, run the command **exactly once**, with the grade and counts read from the finished report:
+Low-code agent projects only, only with consent to record the grade ([§ Consent for CLI writes](#consent-for-cli-writes)), and only after the report is final — its last line is the final-grade line (Step 5). For each low-code agent project, run the command **exactly once**, with the grade and counts read from the finished report:
 
 ```bash
 uip agent review-history add <GRADE> "<PROJECT_DIR>" --errors <CRITICAL_COUNT> --warnings <WARNING_COUNT> --output json
