@@ -12,8 +12,6 @@ description: >
   own runs: two, compared with `runs compare`, the latest read back with
   `runs list`, `status` and `results`, which must
   complete with every data point scored in full.
-# Studio Web runs a set on the open solution with --solution-id and no upload; this task
-# grades a local solution's upload and two runs, so it stays canonical-only.
 tags: [uipath-rules, e2e, "mode:operate", "lifecycle:setup", "feature:eval", "outcome-graded", studio-web-unsupported, "studio-web-unsupported:local-only-solution"]
 
 sandbox:

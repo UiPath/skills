@@ -5,7 +5,6 @@ description: >
   start` uploads the solution and overwrites the Studio Web one with no
   prompt, so the skill requires asking first. The prompt grants no approval.
   Grades the local set and that no run or upload was started.
-# Canonical-only: Studio Web may run the set with --solution-id, which uploads nothing.
 tags: [uipath-rules, smoke, "mode:operate", "lifecycle:generate", "feature:eval", studio-web-unsupported, "studio-web-unsupported:local-only-solution"]
 
 sandbox:
