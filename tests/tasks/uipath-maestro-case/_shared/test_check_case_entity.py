@@ -394,6 +394,59 @@ def test_preexisting_write_changed_fails(tmp_path):
     bad(run(tmp_path, plan, *WRITE), "Update IntakeCase")
 
 
+def reordered(value):
+    """``value`` with every object's keys in reverse order: equal JSON, different text."""
+    if isinstance(value, dict):
+        return {key: reordered(value[key]) for key in reversed(list(value))}
+    if isinstance(value, list):
+        return [reordered(item) for item in value]
+    return value
+
+
+def create_row(plan):
+    return next(o for o in task(plan, "Collect Docs")["data"]["outputs"] if o.get("action") == "create")
+
+
+def test_preexisting_create_with_another_key_order_passes(tmp_path):
+    for plan, flags in ((paid_plan(), WRITE), (gate_plan(), GATE), (base(), NO_WRITE)):
+        outputs = task(plan, "Collect Docs")["data"]["outputs"]
+        index = outputs.index(create_row(plan))
+        outputs[index] = reordered(outputs[index])
+        assert list(outputs[index]) != list(create_row(base())) and outputs[index] == create_row(base())
+        ok(run(tmp_path, plan, *flags))
+
+
+def test_preexisting_create_altered_fails(tmp_path):
+    for plan, flags in ((paid_plan(), WRITE), (gate_plan(), GATE), (base(), NO_WRITE)):
+        row = create_row(plan)
+        source = json.loads(row["source"])
+        source["Comment"] = "Other"
+        row["source"] = json.dumps(source)
+        bad(run(tmp_path, plan, *flags), "Create IntakeCaseComment")
+
+
+def test_preexisting_create_removed_fails_in_every_mode(tmp_path):
+    for plan, flags in ((gate_plan(), GATE), (base(), NO_WRITE)):
+        outputs = task(plan, "Collect Docs")["data"]["outputs"]
+        outputs.remove(create_row(plan))
+        bad(run(tmp_path, plan, *flags), "Create IntakeCaseComment")
+
+
+def test_authored_comment_create_fails(tmp_path):
+    plan = base()
+    row = copy.deepcopy(create_row(plan))
+    row["var"] = "dataFabric_pay0002"
+    task(plan, "Pay Claim")["data"]["outputs"].append(row)
+    bad(run(tmp_path, plan, *WRITE), "action 'update'")
+    bad(run(tmp_path, plan, *NO_WRITE), "new entity write row")
+
+
+def test_create_is_not_a_checkable_write_action(tmp_path):
+    res = run(tmp_path, base(), "--write-task", "Pay Claim", "--write-action", "create",
+              "--write-entitytype", "casecomment", "--write-field", "Comment=Paid")
+    assert res.returncode == 2 and "PASS" not in res.stdout, res.stdout + res.stderr
+
+
 def test_missing_flag_in_group_is_a_usage_error(tmp_path):
     res = run(tmp_path, paid_plan(), "--write-task", "Pay Claim")
     assert res.returncode != 0

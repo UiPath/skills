@@ -5,18 +5,17 @@ Reads the compiled case plan the agent left in the workspace and compares it wit
 (the starting plan). Exactly what the mode allows may differ; everything else must equal the
 starting plan. One mode at least is required:
 
-- write (``--write-task``, ``--write-action``, ``--write-entitytype``, ``--write-field Name=value``):
-  the task gained exactly one output row, and it is the entity write. The row carries the action
-  and entitytype, a ``source`` that is a JSON object (for an update, of exactly the fields asked
-  for; a create also holds the key and case id compile fills), the table's ``primarykey``, a
-  non-empty ``body`` schema that declares the written fields, a ``name`` that names the table, and a
-  ``target`` equal to ``reference.expression`` that begins
+- write (``--write-task``, ``--write-action update``, ``--write-entitytype``, ``--write-field
+  Name=value``): the task gained exactly one output row, and it is the entity write. An update is the
+  only write code can author; a create (the comment table included) is not supported. The row carries
+  the action and entitytype, a ``source`` that is a JSON object of exactly the fields asked for, the
+  table's ``primarykey``, a non-empty ``body`` schema that declares the written fields, a ``name``
+  that names the table, and a ``target`` equal to ``reference.expression`` that begins
   ``=datafabric[bindings.<entity>?folderPath=bindings.<folder>]`` over the table's own binding pair
   (``reference.entity`` / ``reference.folder`` name the same pair) and ends with the table's member
-  projection. An update also carries the table's case filter (``filterGroup`` in
-  ``reference.query`` and in the target) and selects the written fields. A field value is the
-  literal, or the expression that is only that literal (``='Paid'``), which the SDK stores as
-  written.
+  projection. It also carries the table's case filter (``filterGroup`` in ``reference.query`` and in
+  the target) and selects the written fields. A field value is the literal, or the expression that is
+  only that literal (``='Paid'``), which the SDK stores as written.
 - gate (``--gate-stage``, ``--gate-table``, ``--gate-field``, ``--gate-value``): the stage's entry
   conditions equal the starting plan's in count and shape (conditions, rule groups, rules; compared
   ignoring ``conditionExpression``), and every rule group carries the gate as the
@@ -37,7 +36,9 @@ starting plan. One mode at least is required:
 
 "Equals the starting plan" is JSON equality of the whole plan once the mode's own edit is taken out,
 ignoring a trigger's ``entryPointId`` (the one field a no-op SDK round trip regenerates when the
-saved plan lacks it).
+saved plan lacks it). Plans are compared as parsed JSON, so key order never matters. In every mode on
+a case with an entity, a write row the starting plan already has (the Designer-saved comment create
+of the fixture is one) must still be there with equal content: removing or altering it fails.
 
 Exit status is 1 with a ``FAIL:`` line naming what was expected and what was found; a plan that is
 not shaped like a case plan is a ``FAIL:`` too, never a traceback.
@@ -267,7 +268,7 @@ def row_problems(row: dict, args: argparse.Namespace, fields: dict[str, object],
         if name not in source or not same_value(source[name], want):
             problems.append(f"expected source field {name} = {want!r}, found {source.get(name, '<absent>')!r}")
     extra = sorted(set(source) - set(fields))
-    if args.write_action == "update" and extra:
+    if extra:
         problems.append(f"an update writes only {sorted(fields)}; source also sets {extra}")
     member = table_ref.get("memberName")
     if not isinstance(row.get("name"), str) or not isinstance(member, str) or not re.search(rf"\b{re.escape(member)}$", row["name"]):
@@ -297,8 +298,7 @@ def row_problems(row: dict, args: argparse.Namespace, fields: dict[str, object],
     if reference.get("entity") != entity or reference.get("folder") != folder:
         problems.append(f"expected reference.entity {entity!r} and reference.folder {folder!r} (the table's binding pair), "
                         f"found {reference.get('entity')!r} and {reference.get('folder')!r}")
-    if args.write_action == "update":
-        problems += query_problems(row, fields, table)
+    problems += query_problems(row, fields, table)
     return problems
 
 
@@ -545,7 +545,7 @@ def main(argv: list[str] | None = None) -> None:
                                    "under the working directory")
     ap.add_argument("--baseline", required=True, help="the starting plan")
     ap.add_argument("--write-task")
-    ap.add_argument("--write-action")
+    ap.add_argument("--write-action", choices=["update"], help="update is the only write code can author")
     ap.add_argument("--write-entitytype")
     ap.add_argument("--write-field", action="append", default=[], metavar="Name=value")
     ap.add_argument("--gate-stage")
