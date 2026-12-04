@@ -90,6 +90,15 @@ def test_the_limit_check_takes_its_question_and_fails_an_invented_amount_or_anot
     assert reworded != text
     genome.write_text(reworded, encoding="utf-8")
     assert grade(sandbox, *args).returncode == 0
+    # the limit asked as the amount that needs approval, naming neither limit nor threshold
+    by_amount = re.sub(r"(?m)^3\. What is the approval limit, and in which currency is it stated\?",
+                       "3. What invoice amount and currency determine that approval is required?", text)
+    genome.write_text(by_amount, encoding="utf-8")
+    assert grade(sandbox, *args).returncode == 0
+    invented_by_amount = re.sub(r"(?m)^(3\. What invoice amount.*?\(constant; default: )[^)]*\)", r"\g<1>10,000 EUR)", by_amount)
+    assert invented_by_amount != by_amount
+    genome.write_text(invented_by_amount, encoding="utf-8")
+    assert grade(sandbox, *args).returncode == 1
 
 
 def test_entries_reads_open_and_decided(sandbox):
