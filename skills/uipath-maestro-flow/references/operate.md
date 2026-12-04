@@ -97,10 +97,10 @@ There is no positional solution argument. Omit `--solution-folder` only from the
 
 ```bash
 uip solution pack <SolutionDir> <OutputDir> --output json
-uip solution publish <OutputDir>/<Solution>_<version>.zip --output json
+uip solution publish <PACKAGE_ZIP> --output json
 ```
 
-Publish the `.zip` that pack names in `Data.Packages`; `solution publish` refuses a project `.nupkg` from `uip maestro flow pack`. With no feed named, the package goes to the tenant feed; pass `--feed <name-or-key>` or `--personal-workspace` when the user names one. Publishing does not deploy: run `uip solution deploy run` only when asked. Versions, feeds and deploy: the `uipath-solution` skill. `uip maestro flow publish <project-path>` publishes this project alone, outside its solution; use it only when asked.
+`<PACKAGE_ZIP>` is the `.zip` path pack returns in `Data.Packages`; `solution publish` refuses a project `.nupkg` from `uip maestro flow pack`. A version already in the feed fails with HTTP 400 (`3005`): pack again with `--version <NEW_VERSION>` and publish that `.zip`. With no feed named, the package goes to the tenant feed; pass `--feed <name-or-key>` or `--personal-workspace` when the user names one. Publishing does not deploy: run `uip solution deploy run` only when asked. Versions, feeds and deploy: the `uipath-solution` skill. `uip maestro flow publish <project-path>` publishes this project alone, outside its solution; use it only when asked.
 
 Upload to Studio Web only when the user says upload or sync, or names Studio Web as the destination ("publish it to Studio Web"); never report an upload as publishing. It overwrites the Studio Web solution whose `SolutionId` matches the `.uipx`:
 
@@ -118,12 +118,13 @@ Pass the solution root containing the `.uipx`, or `.` from inside it. From a nes
 UIP_LOG_LEVEL=info uip maestro flow debug <project-dir> --output json
 ```
 
-Pass the PROJECT directory containing `project.uiproj`. `flow debug` executes the flow for real; it is not validation (`validate` is). If the user can answer and did not request a run, ask once before the first run, even when the request is for a flow that works; that yes covers the fix-and-re-run loop on the flow the user asked to get working this turn. With nobody to ask, run it when the request is for a flow that works, unless a connection was guessed ([bindings.md](bindings.md#where-both-values-come-from)); otherwise report the flow as unverified rather than letting a passing `validate` stand as the result. Debug overwrites the Studio Web solution whose `SolutionId` matches local `.uipx`. A request to run or debug the flow covers that overwrite; when you ask before the first run on a solution not scaffolded this turn, the question names it. Headless, never debug a solution not scaffolded this turn.
+Pass the PROJECT directory containing `project.uiproj`. `flow debug` executes the flow for real; it is not validation (`validate` is). If the user can answer and did not request a run, ask once before the first run, even when the request is for a flow that works; that yes covers the fix-and-re-run loop on the flow the user asked to get working this turn. With nobody to ask, run it when the request is for a flow that works, unless a connection was guessed ([bindings.md](bindings.md#where-both-values-come-from)); otherwise report the flow as unverified rather than letting a passing `validate` stand as the result. Debug overwrites the Studio Web solution whose `SolutionId` matches local `.uipx`. A request to run or debug the flow covers that overwrite; when you ask before the first run on a solution not scaffolded this turn, the question names it. Headless, never debug a solution not scaffolded this turn. If the user says they edited it in Studio Web, or a debug refuses with `ErrorCode: confirmation_required`, run `uip solution download <SOLUTION_ID> -d <SCRATCH_DIR> --extract --output json` into a folder outside the solution, and bring the Studio Web changes into the `.flow.ts` source through [Editing an existing flow](../SKILL.md#editing-an-existing-flow), keeping both sides' edits. Only then debug; after that refusal, re-run with `uip maestro flow debug <project-dir> --force`.
 <!--skill-flavor:operate-debug:end-->
 
 Operational constraints:
 
 <!--skill-flavor:operate-debug-wait:start-->
+- **A flow with a human task suspends at it; waiting never ends it.** Skip the foreground wait and debug it per [hitl.md](hitl.md#live-debug-of-a-flow-with-a-human-task).
 - **Foreground, with a tool timeout of 10 minutes or more.** It takes 1-5 minutes and prints JSON only at exit.
 - **Poll the same process if the tool reports it still running.** An empty output file means unfinished, not failed.
 - **Never start a second debug while one is running.** It re-uploads and re-executes.
@@ -173,7 +174,7 @@ A wrong id exits 3 and lists valid trigger ids. `Data.entryPoint` names the star
 <!--skill-flavor:operate-debug-entry-point:end-->
 
 <!--skill-flavor:operate-debug-conversational:start-->
-**A conversational flow cannot be debugged headlessly.** If the start root is a `conversationTrigger()` (default or selected by `--entry-point`), debug uploads, returns `Code: FlowDebugStudioWebHandoff` with `Data.studioWebUrl`, and starts no run; `--timeout` does nothing. Chat from Studio Web (`--open-in-browser` opens it) or the Maestro VS Code extension.
+**A conversational flow cannot be debugged headlessly.** If the start root is a `conversationTrigger()` (default or selected by `--entry-point`), debug uploads, returns `Code: FlowDebugStudioWebHandoff` with `Data.studioWebUrl`, and starts no run; `--timeout` does nothing. Chat from Studio Web (`--open-in-browser` opens it) or the Maestro VS Code extension, or deploy it and chat from the CLI ([conversational.md](conversational.md#chat-with-a-deployed-flow)).
 <!--skill-flavor:operate-debug-conversational:end-->
 
 **An inbound voice flow cannot be debugged at all.** Do not run debug on a `voiceTrigger()` flow; [voice.md](voice.md#evidence-boundary) has the test loop.

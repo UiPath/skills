@@ -231,7 +231,7 @@ body.)
 
   Mark them `method.<VERB>.response = true`. Everything else the vendor returns
   is omitted — including the envelope's own error signalling (`ok`, `error`),
-  which the script detects and raises rather than surfacing as a bindable field.
+  which the script detects and returns as a failure answer rather than surfacing as a bindable field.
 - **LIST operations: the outputs describe ONE ELEMENT of the returned array.**
   A list action returns the bare records array with the envelope already
   stripped (the vendor's `{ ok, users: [] }` → the action returns `users`
