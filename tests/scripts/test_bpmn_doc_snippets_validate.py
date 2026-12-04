@@ -8,8 +8,8 @@ ships. This runs each complete `export default bpmn` program under
 `@uipath/maestro-builder-sdk` 6.129.1.
 
 Fragments (a gateway arm, a call with placeholders) are not programs and are
-left out. The suite skips when `uip` or `npm` is absent; the text locks below
-still run.
+left out. The contract job installs `@uipath/cli` and Node. A missing `uip` or `npm`
+fails the executable cases; they do not skip.
 """
 
 from __future__ import annotations
@@ -104,17 +104,15 @@ def _last_json(stdout: str) -> dict:
 
 @pytest.fixture(scope="module")
 def sdk_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    if shutil.which("uip") is None:
-        pytest.skip("uip is not installed")
-    if shutil.which("npm") is None:
-        pytest.skip("npm is not installed")
+    if shutil.which("uip") is None or shutil.which("npm") is None:
+        pytest.fail("uip and npm are required; the contract job installs @uipath/cli and Node")
     dest = tmp_path_factory.mktemp("maestro-sdk")
     (dest / "package.json").write_text(
         json.dumps({"private": True, "type": "module", "dependencies": {"@uipath/maestro-builder-sdk": SDK}}),
         encoding="utf-8",
     )
     subprocess.run(
-        ["npm", "install", "--silent", "--no-fund", "--no-audit"],
+        ["npm", "install", "--silent", "--no-fund", "--no-audit", "--registry=https://registry.npmjs.org"],
         cwd=dest,
         check=True,
     )
@@ -148,27 +146,47 @@ def _validate(sdk_dir: Path, name: str, source: str) -> None:
     payload = _last_json(validated.stdout)
     status = (payload.get("Data") or {}).get("Status")
     assert validated.returncode == 0 and status == "Valid", payload.get("Instructions") or payload
+    if "EligibilityRules" in source:
+        artifact = bpmn.read_text(encoding="utf-8")
+        for needle in (
+            'default="EligibilityRules"',
+            'default="Shared"',
+            'resource="BusinessRule"',
+            'propertyAttribute="folderPath"',
+            'version="v3"',
+            'name="folderPath"',
+        ):
+            assert needle in artifact, needle
 
 
 def test_snippet_set_is_nonempty() -> None:
-    assert len(_programs()) >= 8
+    assert len(_programs()) >= 10
     assert len(_inline_calls()) == 2
 
 
 def test_pattern_reads_the_rule_response() -> None:
     text = (PATTERNS / "ai-decision-review-guide.md").read_text(encoding="utf-8")
     assert "updates:" not in text
-    assert "vars.validate_businessRuleResponse.decision1.passed" in text
+    predicate = (
+        "vars.validate_businessRuleResponse && vars.validate_businessRuleResponse.decision1 "
+        "&& vars.validate_businessRuleResponse.decision1.passed === true"
+    )
+    assert text.count(predicate) == 2
+    assert "Work dispatch" not in text.split("## What to bind", 1)[1]
 
 
 def test_runtime_does_not_put_outputrows_on_business_rule() -> None:
     text = RUNTIME.read_text(encoding="utf-8")
     rule = text.split("<!-- RULE:bpmn.orchestrator.business-rule -->", 1)[1].split("<!-- RULE:", 1)[0]
     assert ".businessRule()` has no `outputRows`" in rule
-    assert "VARIABLE_DOES_NOT_EXIST" not in rule
-    assert "keep the node as written, with `updates`" not in rule
+    assert "Keep its existing `outputs`" in rule
+    assert "typeVersion: 'v3'" in rule
+    assert "process: 'EligibilityRules'" not in rule
+    assert "put those on that same `updates` map" not in rule
     updates = text.split("<!-- RULE:bpmn.brownfield.variable-updates -->", 1)[1].split("<!-- RULE:", 1)[0]
     assert ".task(id, { set })" in updates
+    assert ".subProcess(" in updates
+    assert "payload: { type: 'BPMN.Variables'" in updates
     assert "vars.sum" not in updates
 
 

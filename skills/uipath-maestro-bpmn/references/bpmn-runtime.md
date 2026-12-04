@@ -207,26 +207,35 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 <!--skill-flavor:business-rule-key:end-->
   The exception is writing a rule result into a process `.var()`, such as `.var('<var>', '<var type>')`: an `outputs` row for it warns `UNMARKED_VARIABLE_UPDATE`. On the custom row, read `=js:vars.<id>_businessRuleResponse.<decisionKey>.<column>`. `<id>` below is the business rule's id. Keep the decision key from above.
 <!--skill-flavor:business-rule-update-merge:start-->
-  `.businessRule()` has no `outputRows` option. Write the scratch as `.businessRule(...)` with `updates: { <var>: '=js:vars.<id>_businessRuleResponse.<decisionKey>.<column>' }`. When the node already has other assignments, put those on that same `updates` map, so the scratch node is the complete assignment. Run `mkdir -p /tmp/bpmn-scratch/<Name>`, `compile` that source to `/tmp/bpmn-scratch/<Name>/<Name>.bpmn`, `uip maestro bpmn format` that file, and `validate` it. A scratch compile has no diagram until `format`; without it `validate` reports `BPMN_PARSE_ERROR` (`No diagrams found`). On the released SDK that `validate` reports `BPMN.Variables cannot be attached to bpmn:businessRuleTask`.
-  `decompile /tmp/bpmn-scratch/<Name>/<Name>.bpmn -o /tmp/bpmn-scratch/<Name>/<Name>.out.bpmn.ts --style nested` (always pass `-o`; without it `decompile` writes into `.flow-sdk/`). The scratch call comes back as `.activity(...)`. On that call, move every `updateRows` row into `outputRows`, in that order, keeping each row's attributes. Then set the `<var>` row: `source` `=js:vars.<id>_businessRuleResponse.<decisionKey>.<column>`, `type` `<var type>`, `custom: true`, after the `output` and `Error` rows. When a row with that `var` is already there and is not `custom`, change that row instead of adding another. Delete `updateRows`. Do not pass `outputRows` to `.businessRule()`. `outputRows` replaces the builder's rows, so keep the `output` row (`source: '=result'`, `var: '<id>_businessRuleResponse'`) and the `Error` row. Compiling `updateRows` writes the same mapping. A new process compiles that corrected source to `<Project>/<Name>.bpmn`:
+  `.businessRule()` has no `outputRows` option, and `.activity()` does not read `process` or `folder`. Write the scratch as `.businessRule(...)`. Keep its existing `outputs`. Put the new variable, and any existing `updates`, in `updates: { <var>: '=js:vars.<id>_businessRuleResponse.<decisionKey>.<column>' }`. An `outputs` value that reads `=result…` is the activity result. The same text in `updates` is not, and `validate` reports `VARIABLE_DOES_NOT_EXIST`. If a result expression has to move onto a custom row, rewrite `=result.<path>` to `=js:vars.<id>_businessRuleResponse.<path>`. Run `mkdir -p /tmp/bpmn-scratch/<Name>`, `compile` that source to `/tmp/bpmn-scratch/<Name>/<Name>.bpmn`, `uip maestro bpmn format` that file, and `validate` it. A scratch compile has no diagram until `format`; without it `validate` reports `BPMN_PARSE_ERROR` (`No diagrams found`). On the released SDK that `validate` reports `BPMN.Variables cannot be attached to bpmn:businessRuleTask`.
+  `decompile /tmp/bpmn-scratch/<Name>/<Name>.bpmn -o /tmp/bpmn-scratch/<Name>/<Name>.out.bpmn.ts --style nested` (always pass `-o`; without it `decompile` writes into `.flow-sdk/`). The scratch call comes back as `.activity(...)` with `typeVersion: 'v3'`, `context: { name: '=bindings.<id>_name', folderPath: '=bindings.<id>_folderPath', _label: '<process>' }`, and the `.bindings()` entries those references use (`resource: 'BusinessRule'`, `propertyAttribute` `name` and `folderPath`). Keep that context and those bindings. On that call, move every `updateRows` row into `outputRows`, in that order, keeping each row's attributes, after the rows already there. Then set the `<var>` row: `source` `=js:vars.<id>_businessRuleResponse.<decisionKey>.<column>`, `type` `<var type>`, `custom: true`, after the `output` and `Error` rows. When a row with that `var` is already there and is not `custom`, change that row instead of adding another. Leave an existing output row whose source reads `=result` as it is. Delete `updateRows`. Do not pass `outputRows` to `.businessRule()`. `outputRows` replaces the builder's rows, so keep the `output` row (`source: '=result'`, `var: '<id>_businessRuleResponse'`) and the `Error` row. Compiling `updateRows` writes the same mapping. A new process compiles that corrected source to `<Project>/<Name>.bpmn`:
 
   ```ts
   import { bpmn } from '@uipath/maestro-builder-sdk/bpmn';
 
   export default bpmn('rule-rows')
     .name('RuleRows')
+    .bindings([
+      { id: 'rule_name', name: 'Business rule', value: 'EligibilityRules', resource: 'BusinessRule', resourceKey: 'Shared.EligibilityRules', propertyAttribute: 'name' },
+      { id: 'rule_folderPath', name: 'folderPath', value: 'Shared', resource: 'BusinessRule', resourceKey: 'Shared.EligibilityRules', propertyAttribute: 'folderPath' },
+    ])
+    .vars([
+      { id: 'tier', type: 'string' },
+      { id: 'auditId', type: 'string' },
+      { id: 'rule_businessRuleResponse', type: 'object', elementId: 'rule' },
+      { id: 'rule_Error', type: 'object', elementId: 'rule' },
+    ])
     .flowMode('sequence')
-    .var('tier', 'string')
-    .var('auditId', 'string')
     .startEvent('start')
     .activity('rule', 'Orchestrator.BusinessRules', {
-      process: 'EligibilityRules',
-      folder: 'Shared',
+      typeVersion: 'v3',
+      context: { name: '=bindings.rule_name', folderPath: '=bindings.rule_folderPath', _label: 'EligibilityRules' },
+      contextVerbatim: true,
       outputRows: [
-        { name: 'output', type: 'object', var: 'rule_businessRuleResponse', source: '=result' },
-        { name: 'Error', type: 'object', var: 'rule_Error', source: '=Error' },
+        { name: 'output', type: 'jsonSchema', var: 'rule_businessRuleResponse', source: '=result' },
+        { name: 'Error', type: 'jsonSchema', var: 'rule_Error', source: '=Error' },
+        { name: 'auditId', type: 'string', var: 'auditId', source: '=result.eligibility.id' },
         { name: 'tier', type: 'string', var: 'tier', source: '=js:vars.rule_businessRuleResponse.eligibility.tier', custom: true },
-        { name: 'auditId', type: 'string', var: 'auditId', source: '=js:vars.rule_businessRuleResponse.eligibility.id', custom: true },
       ],
     })
     .endEvent('done')
@@ -393,6 +402,24 @@ Operation choice and the author → check → prepare → check → compile loop
   for example `.task('sum', { set: { total: '=js:1' } })`.
   A script task keeps a `custom` row of that mapping in `outputRows`,
   for example `.scriptTask('sum', { script: 'return { total: 1 };', outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:1', custom: true }] })`.
+  A start event, an end event, and a subprocess keep that mapping in `payload`:
+  `.startEvent('start', { payload: { type: 'BPMN.Variables', outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:1' }] } })`,
+  `.endEvent('done', { payload: { type: 'BPMN.Variables', outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:vars.total' }] } })`,
+  `.subProcess('box', (sp) => sp.startEvent('boxStart').endEvent('boxEnd'), { payload: { type: 'BPMN.Variables', outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:vars.total' }] } })`.
+
+  ```ts
+  import { bpmn } from '@uipath/maestro-builder-sdk/bpmn';
+
+  export default bpmn('payloads')
+    .name('Payloads')
+    .flowMode('sequence')
+    .var('total', 'number')
+    .startEvent('start', { payload: { type: 'BPMN.Variables', outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:1' }] } })
+    .subProcess('box', (sp) => sp.startEvent('boxStart').endEvent('boxEnd'), { payload: { type: 'BPMN.Variables', outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:vars.total' }] } })
+    .endEvent('done', { payload: { type: 'BPMN.Variables', outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:vars.total' }] } })
+    .build();
+  ```
+
   `decompile` writes `updateRows` only for a second `BPMN.Variables` mapping after the payload.
   Any other activity, such as a business rule, keeps those rows as `custom` outputs of its
   `uipath:activity`, which `decompile` writes in `outputRows`.
