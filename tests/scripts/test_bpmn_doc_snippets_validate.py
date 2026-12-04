@@ -159,10 +159,11 @@ def _validate(sdk_dir: Path, name: str, source: str) -> None:
             'default="Shared"',
             'resource="BusinessRule"',
             'propertyAttribute="folderPath"',
-            'version="v3"',
+            'version="v2"',
             'name="folderPath"',
         ):
             assert needle in artifact, needle
+        assert 'version="v3"' not in artifact
         assert artifact.count('var="tier"') == 1
         assert artifact.count('var="auditId"') == 1
 
@@ -191,7 +192,11 @@ def test_runtime_does_not_put_outputrows_on_business_rule() -> None:
     assert "Each variable has exactly one row" in rule
     assert "=result.eligibility.id" in rule
     assert "The same text in `updates` is not" not in rule
-    assert "typeVersion: 'v3'" in rule
+    assert "typeVersion: 'v2'" in rule
+    assert "typeVersion: 'v3'" not in rule
+    assert "without decision-keyed outputs is v2" in rule
+    assert "does not change that version" in rule
+    assert "with its version unchanged" in rule
     assert "process: 'EligibilityRules'" not in rule
     assert "put those on that same `updates` map" not in rule
     updates = text.split("<!-- RULE:bpmn.brownfield.variable-updates -->", 1)[1].split("<!-- RULE:", 1)[0]
@@ -201,6 +206,11 @@ def test_runtime_does_not_put_outputrows_on_business_rule() -> None:
     assert "vars.sum" not in updates
     flavor = (ROOT / "skill-flavors/studioweb/uipath-maestro-bpmn/references/bpmn-runtime.md").read_text(encoding="utf-8")
     assert "Each variable has exactly one row" in flavor
+    assert "typeVersion: 'v2'" in flavor
+    assert "typeVersion: 'v3'" not in flavor
+    assert "without decision-keyed outputs is v2" in flavor
+    assert "does not change that version" in flavor
+    assert "with its version unchanged" in flavor
 
 
 # Built in two pieces so this file does not contain the contiguous flag.
