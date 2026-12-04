@@ -107,14 +107,15 @@ Fill in all sections of the chosen template not covered in Phase 1 or Phase 2. S
 
 **Phase 2 produces:** See [design-guide.md](design-guide.md) Phase 2 Step 2 (template-specific architectural core)
 
-**Phase 3 produces:** All remaining sections — typically:
+**Phase 3 produces:** All remaining sections, typically:
 - Business Rules (every template; its home per rule type: [Business Rules Guide § Homes per template](business-rules-guide.md#homes-per-template))
 - Value Mappings (RPA)
 - Exception / Error Handling (all)
 - Credentials & Assets (RPA)
-- Deployment Environment (RPA — Orchestrator, Studio/Robot versions, environments, scalability; robot type lives in §11 Project Mode Decision). Fill the Orchestrator row from the Step 1 delivery model (Cloud / Automation Suite + version / standalone); fill `[SME REVIEW]` for the rest when the PDD does not specify — these fields typically come from the deployment team, not the PDD. Never invent VM names, version pins, or robot types.
+- Deployment Environment (RPA — Orchestrator, Studio/Robot versions, environments, scalability; robot type lives in §11 Project Mode Decision). Fill the Orchestrator row from the Step 1 delivery model (Cloud / Automation Suite + version / standalone); fill `[SME REVIEW]` for the rest when the PDD does not specify. Never invent VM names, version pins, or robot types.
 - Triggers (Flow)
 - Evaluation Criteria (Agents)
+- Data model (optional, every template): [sdd-data-model-guide.md](sdd-data-model-guide.md)
 - **Non-Functional Requirements — always.** Each worded per [§ Writing Rules](#writing-rules) rule 2:
   - security — which credentials and data must be protected and from whom; each part reaches only the systems and data it needs; the fields that must not be shown or kept, and where;
   - performance — how fast each path must respond and how much it must handle;

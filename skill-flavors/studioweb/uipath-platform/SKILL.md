@@ -5,7 +5,7 @@
 <!--skill-flavor:freeze-bootstrap:end-->
 
 <!--skill-flavor:df-local-entities-surface:start-->
-  - **Solution entities** — `uip df entities <verb> --local` authors an entity into the open solution instead of in Data Fabric; it becomes a real entity at deploy. In Studio Web it is the default for entity work in a solution that has an Entity project, or one the user is building; Data Fabric (tenant level or a folder) stays right for an entity the user explicitly wants there. Same field types as Data Fabric entities minus choice sets and relationships. See [`solution-entities.md`](references/data-fabric/solution-entities.md).
+  - **Solution entities** — `uip df entities <verb> --local` authors an entity into the open solution instead of in Data Fabric; it becomes a real entity at deploy. In Studio Web it is the default for entity work in a solution that has an Entity project, or one the user is building; Data Fabric (tenant level or a folder) stays right for an entity the user explicitly wants there. Same field types as Data Fabric entities, choice sets and relationships included. See [`solution-entities.md`](references/data-fabric/solution-entities.md).
 <!--skill-flavor:df-local-entities-surface:end-->
 
 <!--skill-flavor:freeze-step0-install:start-->

@@ -154,6 +154,18 @@ flowchart LR
 |---|---|---|---|---|---|
 | <VAR_NAME> | <given at start / working / result> | <KIND_OF_VALUE> | `<NODE_KEY_OR_—>` | `<NODE_KEYS>` | <DESCRIPTION> |
 
+### Data model
+
+<!-- Optional: keep the section only when the input carries a data model, an informative copy of it; otherwise delete the section. Never a blocking item. Rules: sdd-data-model-guide.md. -->
+
+Ontology: `<SCHEMA_OFN_PATH>` · namespace `https://<CUSTOMER_DOMAIN>/ontology/<PROCESS_SLUG>#`
+
+| Object | Source of record | Fields | Links | Written by | Read by | Existing |
+|---|---|---|---|---|---|---|
+| <OBJECT_NAME> | <UiPath / CONNECTOR_NAME / CONNECTOR_NAME (SYSTEM_NAME) / pending> | <FIELD>: <TYPE>, … | <FIELD> → <OBJECT_NAME> (<to-one / to-many>) | <PROJECT or —> | <PROJECT> | <ENTITY_NAME or —> |
+
+Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
+
 ---
 
 ## 5. People and Human Tasks

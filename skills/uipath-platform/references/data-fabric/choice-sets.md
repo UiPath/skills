@@ -48,6 +48,8 @@ A choice-set value's `Name` must start with a letter and then contain letters an
 | Case match | **case-insensitive** (`Class`, `class`, `CLASS` all rejected) | **case-sensitive** (`class` rejected, `Class` may pass — empirically verified: `New` accepted while `new` would be rejected) |
 | Keyword list | full C#/VB reserved list — incl. `Select`, `Return`, `New`, `Internal`, … | partial list — some keywords missing (empirically `select` is NOT rejected as a choice-set value, but `Select` IS rejected as a field name) |
 
+> **Length differs by tenant.** Some tenants accept a `Name` of 1 to 250 characters; others reject one under 3 or over 64 with HTTP 400 *"Choiceset member name '<NAME>' should be between 3 and 64 characters"*, after the choice set itself is created. Keep every `Name` to 3–64 characters so it creates on any tenant, and put a shorter code (`F`, `br`) in `DisplayName`.
+
 Do not assume a name is legal in one place because it's legal in the other. Use a descriptive alphanumeric token that is not itself a language keyword, such as `internalAudit`, `newLead`, or `classOption`. Move the human label to `DisplayName`: `Name: "internalAudit"` with `DisplayName: "Internal"`. Lowercase tokens that the choice-value validator rejects include `internal`, `public`, `private`, `class`, `case`, `new`, `default`, `static`, `void`, `event`, `lock`, `object`, `string`, and `int`.
 
 ## Sourcing `NumberId` after batch value creates
