@@ -137,18 +137,19 @@ def paths_to(flow: dict, target: str) -> Iterator[list[str]]:
 
 
 def reads_source(
-    flow: dict, value: object, ran: list[str], source: re.Pattern, producers: set, visible: int | None = None
+    flow: dict, value: object, ran: list[str], source: re.Pattern, visible: int | None = None
 ) -> bool:
     """True when `value` reads `source`, given the nodes that `ran`, in order, before it is evaluated.
 
-    `source` counts only when one of its `producers` ran: on a path that skips
-    the producing node there is nothing to read. A flow variable is followed to
+    Group 1 of `source` is the id of the node that produces the value, and a
+    match counts only when that node ran: on a path that skips it, or that
+    starts at another trigger, there is nothing to read. A flow variable is followed to
     its last update among the first `visible` nodes of `ran` (all of them by
     default), and no further: an update on another branch never reached this
     point.
     """
     code = expression_code(value)
-    if source.search(code) and producers.intersection(ran):
+    if any(m.group(1) in ran for m in source.finditer(code)):
         return True
     updates = (flow.get("variables") or {}).get("variableUpdates") or {}
     visible = len(ran) if visible is None else visible
@@ -161,32 +162,33 @@ def reads_source(
             ]
             if assigned:
                 # A node's update sees its own output, and variables as they stood before the node.
-                if reads_source(flow, assigned[-1], ran[: index + 1], source, producers, visible=index):
+                if reads_source(flow, assigned[-1], ran[: index + 1], source, visible=index):
                     return True
                 break
     return False
 
 
-def on_every_path(flow: dict, target: str, value: object, source: re.Pattern, producers: set) -> list[str] | bool:
+def on_every_path(flow: dict, target: str, value: object, source: re.Pattern) -> list[str] | bool:
     """True when `value` reads `source` on every path to `target`; the first failing path; False for no path."""
     reached = False
     for path in paths_to(flow, target):
         reached = True
-        if not reads_source(flow, value, path, source, producers):
+        if not reads_source(flow, value, path, source):
             return path
     return reached
 
 
 def assert_question_reaches_agent(flow: dict, question: dict, agent_node: dict, agent: dict) -> None:
     """The agent takes the trigger's `question`, directly or through a variable, and a prompt interpolates it."""
-    triggers = {question.get("triggerNodeId")} | {
+    # The trigger that declares the question; a flow that names none may read it from any trigger.
+    declared = question.get("triggerNodeId")
+    triggers = [declared] if isinstance(declared, str) else [
         n.get("id") for n in flow.get("nodes", []) if str(n.get("type") or "").startswith("core.trigger.")
-    }
+    ]
     from_trigger = re.compile(
-        r"\$vars\.(?:%s)\.output\.%s(?![\w$])"
+        r"\$vars\.(%s)\.output\.%s(?![\w$])"
         % ("|".join(re.escape(t) for t in triggers if isinstance(t, str)), re.escape(question["id"]))
     )
-    producers = {t for t in triggers if isinstance(t, str)}
     if next(paths_to(flow, agent_node["id"]), None) is None:
         sys.exit(f"FAIL: no path leads from the trigger to agent node {agent_node['id']!r}; the flow never runs it")
     variables = (agent_node.get("inputs") or {}).get("agentInputVariables") or []
@@ -195,7 +197,7 @@ def assert_question_reaches_agent(flow: dict, question: dict, agent_node: dict, 
         for v in variables
         if isinstance(v, dict)
         and isinstance(v.get("id"), str)
-        and on_every_path(flow, agent_node["id"], v.get("binding"), from_trigger, producers) is True
+        and on_every_path(flow, agent_node["id"], v.get("binding"), from_trigger) is True
     ]
     if not bound:
         sys.exit(
@@ -217,7 +219,7 @@ def assert_answer_from_agent(flow: dict, agent_node: dict) -> None:
     """Every End the flow can reach returns `answer` from the agent's output, on every path to it."""
     if not (agent_node.get("inputs") or {}).get("agentOutputVariables"):
         sys.exit("FAIL: the agent declares no output (`returns`), so it has no answer to return")
-    from_agent = re.compile(r"\$vars\.%s\.output(?![\w$])" % re.escape(agent_node["id"]))
+    from_agent = re.compile(r"\$vars\.(%s)\.output(?![\w$])" % re.escape(agent_node["id"]))
     reached = 0
     for end in flow.get("nodes", []):
         if end.get("type") != "core.control.end":
@@ -230,7 +232,7 @@ def assert_answer_from_agent(flow: dict, agent_node: dict) -> None:
             sys.exit(f"FAIL: End {end.get('id')!r} maps no {FLOW_OUTPUT!r}; a run that ends there returns none")
         output = outputs[FLOW_OUTPUT]
         source = output.get("source") if isinstance(output, dict) else output
-        failing = on_every_path(flow, end.get("id"), source, from_agent, {agent_node["id"]})
+        failing = on_every_path(flow, end.get("id"), source, from_agent)
         if failing is not True:
             sys.exit(
                 f"FAIL: End {end.get('id')!r} maps {FLOW_OUTPUT!r} from {json.dumps(source)}, which on the path "

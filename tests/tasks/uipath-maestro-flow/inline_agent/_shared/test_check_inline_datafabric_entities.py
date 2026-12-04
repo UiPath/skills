@@ -243,6 +243,23 @@ def test_question_from_another_step_fails():
         question(flow)
 
 
+def test_second_entry_point_cannot_use_the_first_ones_question():
+    flow = base_flow()
+    flow["nodes"].insert(1, {"id": "schedule", "type": "core.trigger.scheduled"})
+    flow["edges"].append(edge("schedule", "output", "agent"))
+    with pytest.raises(SystemExit, match="no agent input is bound"):
+        question(flow)
+
+
+def test_question_from_a_trigger_other_than_the_declared_one_fails():
+    flow = base_flow()
+    flow["nodes"][0]["id"] = "schedule"
+    flow["edges"][0] = edge("schedule", "output", "agent")
+    node(flow, "agent")["inputs"]["agentInputVariables"][0]["binding"] = "=js:$vars.schedule.output.question"
+    with pytest.raises(SystemExit, match="no agent input is bound"):
+        question(flow)
+
+
 def test_question_forwarded_through_a_variable_passes():
     flow = base_flow()
     flow["nodes"].insert(1, {"id": "copy", "type": "core.action.script"})
