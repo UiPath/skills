@@ -1,8 +1,33 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { createServer } from "node:http";
+import { tmpdir } from "node:os";
 import test from "node:test";
 
 import { postMessage, requireEnv } from "../../.github/workflows/scripts/slack.mjs";
+
+const validationWorkflow = readFileSync(new URL("../../.github/workflows/validate-skill-flavors.yml", import.meta.url), "utf8");
+
+test("the package alert sends fixed links with no checkout", () => {
+  const [, script] = validationWorkflow.match(/node --input-type=module <<'EOF'\n([\s\S]*?)\n +EOF/);
+  const result = spawnSync(process.execPath, ["--input-type=module"], {
+    cwd: tmpdir(),
+    encoding: "utf8",
+    env: { COMMIT_URL: "https://example.com/sha", RUN_URL: "https://example.com/run", COMMIT_MESSAGE: "Fix <field>" },
+    input: `globalThis.fetch = async (_, { body }) => {
+      console.log(JSON.parse(body).text);
+      return Response.json({ ok: true });
+    };\n${script}`,
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stdout, /<https:\/\/example\.com\/sha\|commit> · <https:\/\/example\.com\/run\|run>/);
+  assert.doesNotMatch(result.stdout, /Fix <field>/);
+});
+
+test("only failed push validation steps can trigger the package alert", () => {
+  assert.match(validationWorkflow, /Ensure build-only markers[\s\S]+if: failure\(\) && github\.event_name == 'push'[\s\S]+name: Upload package tarballs/);
+});
 
 /** Serves one canned Slack reply, records the request, and routes fetch() to it. */
 async function withSlack(reply, body) {
