@@ -115,7 +115,6 @@ def sdk_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
         [
             "npm", "install", "--no-fund", "--no-audit",
             "--registry=https://registry.npmjs.org",
-            "--safe-chain-skip-minimum-package-age",
         ],
         cwd=dest,
         capture_output=True,
@@ -163,6 +162,8 @@ def _validate(sdk_dir: Path, name: str, source: str) -> None:
             'name="folderPath"',
         ):
             assert needle in artifact, needle
+        assert artifact.count('var="tier"') == 1
+        assert artifact.count('var="auditId"') == 1
 
 
 def test_snippet_set_is_nonempty() -> None:
@@ -185,7 +186,10 @@ def test_runtime_does_not_put_outputrows_on_business_rule() -> None:
     text = RUNTIME.read_text(encoding="utf-8")
     rule = text.split("<!-- RULE:bpmn.orchestrator.business-rule -->", 1)[1].split("<!-- RULE:", 1)[0]
     assert ".businessRule()` has no `outputRows`" in rule
-    assert "Keep its existing `outputs`" in rule
+    assert "Keep existing `outputs` whose variable is not `<var>`" in rule
+    assert "Each variable has exactly one row" in rule
+    assert "=result.eligibility.id" in rule
+    assert "The same text in `updates` is not" not in rule
     assert "typeVersion: 'v3'" in rule
     assert "process: 'EligibilityRules'" not in rule
     assert "put those on that same `updates` map" not in rule
@@ -194,6 +198,13 @@ def test_runtime_does_not_put_outputrows_on_business_rule() -> None:
     assert ".subProcess(" in updates
     assert "payload: { type: 'BPMN.Variables'" in updates
     assert "vars.sum" not in updates
+    flavor = (ROOT / "skill-flavors/studioweb/uipath-maestro-bpmn/references/bpmn-runtime.md").read_text(encoding="utf-8")
+    assert "Each variable has exactly one row" in flavor
+    age_bypass = "--" + "safe-chain-skip-minimum-package-age"
+    assert age_bypass not in Path(__file__).read_text(encoding="utf-8")
+    workflow = (ROOT / ".github/workflows/test-helpers.yml").read_text(encoding="utf-8")
+    assert age_bypass not in workflow.split("name: Run BPMN contract guards", 1)[1]
+    assert 'SAFE_CHAIN_MINIMUM_PACKAGE_AGE_EXCLUSIONS: "@uipath/maestro-builder-sdk"' in workflow
 
 
 _CASES = _programs() + _inline_calls()

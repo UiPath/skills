@@ -346,7 +346,12 @@ jobs:
       - name: Install the CLI
         run: npm install -g --registry=https://registry.npmjs.org @uipath/cli@1.207.0
 
+      # Same-day @uipath/maestro-builder-sdk only, the way the smoke workflow
+      # excludes one first-party package. Every other package stays under the
+      # age check. Do not pass --safe-chain-skip-minimum-package-age.
       - name: Run BPMN contract guards
+        env:
+          SAFE_CHAIN_MINIMUM_PACKAGE_AGE_EXCLUSIONS: "@uipath/maestro-builder-sdk"
         run: pytest tests/scripts/test_bpmn_connector_request_contract.py tests/scripts/test_bpmn_doc_examples_parse.py tests/scripts/test_bpmn_doc_snippets_validate.py tests/scripts/test_bpmn_draft_reply_contract.py tests/scripts/test_bpmn_project_scaffold_contract.py tests/scripts/test_bpmn_public_io_contract.py tests/scripts/test_bpmn_script_task_contract.py -v -rs
 
   catalog-build-guards:
