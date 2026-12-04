@@ -38,7 +38,8 @@
 //           component genome linked twice; no cross-part reference left unfilled (`{{ref:…}}`); the `Source framework`
 //           row in the Source Map of a process or standalone component genome; a `Designed in:` line carrying its
 //           `sdd-sha256` fingerprint, linking an SDD that can be read (a solution root with every child SDD it
-//           lists) and still has that fingerprint, and a component genome carrying its SDD's Action Required items; an SDD written from the genome (`<slug>-sdd.md`, a process
+//           lists), still has that fingerprint and, unless the genome is `Part of:` a process, records it in a `Genome`
+//           handoff row, and a component genome carrying its SDD's Action Required items; an SDD written from the genome (`<slug>-sdd.md`, a process
 //           genome's `<slug>-solution-sdd.md`) whose `Genome` row carries the genome's current genome-sha256; a component
 //           genome's SDD, designed or written from it, whose Action Required asks each open entry (a reading may be
 //           left out) and each Configuration Question under the genome's id.
@@ -473,6 +474,7 @@ function checkDesignedIn(path, text, level, r) {
   // a line taken over the whole SDD, its Action Required section included, still matches an SDD that has not changed
   try { matches = sddFingerprint(sdd) === m[2] || sddFingerprint(sdd, { keepOpenQuestions: true }) === m[2]; } catch { r.strict(`Designed in: ${m[1]} or a child SDD it lists cannot be read`); return; }
   if (!matches) r.strict(`Designed in: sdd-sha256 does not match ${m[1]}; the SDD changed since the genome was written — write the value \`node sdd-fingerprint.mjs <SDD>\` prints (not sha256sum: the fingerprint leaves out the Genome row)`);
+  checkGenomeRow(path, text, sdd, m[1], r);
   checkBuildAssumptions(path, text, sdd, m[1], r);
   // a component genome holds every gap of its SDD: an SDD with Action Required items, a genome with none of them
   if (level !== "component") return;
@@ -531,6 +533,18 @@ function checkActionRequiredIds(sdd, text, r) {
   if (!misplaced.length) return;
   const each = misplaced.map(({ id, question, asked }) => `${id} "${question}" ${asked.length ? `is asked as "${asked.join('" / "')}"` : "has no item"}`);
   r.strict(`${baseName(sdd)}: Action Required asks ${misplaced.length} of the genome's open entries and Configuration Questions under another id or not at all; write it again from the genome, each under the genome's id: ${each.join("; ")}`);
+}
+
+/** strict: the SDD a `Designed in:` line links records this genome as its `| **Genome** |` handoff row — the link back
+ * every later `design` revise and `interview` reads to find the genome. A component of a process is exempt: only the
+ * root SDD's handoff carries the row, and the child SDDs are not edited. */
+function checkGenomeRow(path, text, sdd, sddName, r) {
+  if (/^>\s*Part of:/m.test(text)) return;
+  let body;
+  try { body = readFileSync(sdd, "utf8"); } catch { return; }
+  const row = body.match(/^\|\s*\*\*Genome\*\*\s*\|([^\n]*)$/m);
+  if (!row) { r.strict(`${sddName} has no '| **Genome** | ${baseName(path)} |' row: add it as the last row of its Planner Handoff table (the fingerprint leaves the row out, so the Designed in: line stays valid)`); return; }
+  if (!row[1].includes(baseName(path))) r.strict(`${sddName}: its 'Genome' handoff row does not name ${baseName(path)}`);
 }
 
 /** strict: every Build Assumptions row of the linked SDD is an open Open Decisions entry of this genome or one of its component genomes. */
