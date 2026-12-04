@@ -119,11 +119,16 @@ success_criteria:
   # positional id is numeric; \d+ keeps a slot read with a GUID from
   # matching, and the template's string id is a filters-list argument, not
   # a get argument. Gating rather than advisory, because the seeded slot
-  # guarantees there is a definition to write.
+  # guarantees there is a definition to write. An absolute path counts only
+  # when its last directory is named after task_id (the harness names the
+  # workspace so), because a by-id read written to any other directory
+  # leaves the slot read's ./dashboard.json to pass the json_check. A
+  # same-named directory elsewhere also matches (known gap). The pattern
+  # hard-codes task_id: change it if the task is renamed.
   - type: command_executed
     description: "Agent followed the reported id into the by-id read and took the definition through --output-file"
     tool_name: "Bash"
-    command_pattern: 'uip\s+insights\s+dashboards\s+get\s+"?\d+\b(?:(?!uip\s)(?:[^&;|\n]|\\\n))*--output-file[\s=]+"?\.?/?dashboard\.json'
+    command_pattern: 'uip\s+insights\s+dashboards\s+get\s+"?\d+\b(?:(?!uip\s)(?:[^&;|\n]|\\\n))*--output-file[\s=]+"?(?:\.?/?|/(?:[^\s"''&;|]*/)?skill-insights-smoke-dashboard-reads/)dashboard\.json'
     min_count: 1
     weight: 2.5
     pass_threshold: 1.0
