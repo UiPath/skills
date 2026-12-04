@@ -83,7 +83,7 @@ The procedure, per lookup field:
      // Slack's failure signal. Use YOUR vendor's — see the gotchas. slackFailure is defined at
      // the top of the script, as in example-list-action.js.txt: a non-2xx keeps its status
      // (429, 5xx), a 2xx without body.ok === true is a 400.
-     if (listed.body?.ok !== true) return slackFailure(listed);
+     if (listed.body?.ok !== true) return slackFailure(listed, { doing: 'list users' });
 
      // A LIST action returns the RELEVANT RECORDS ARRAY — the vendor envelope
      // unwrapped, and nothing else. Drop records a designer would never pick
