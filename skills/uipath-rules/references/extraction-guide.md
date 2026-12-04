@@ -165,7 +165,7 @@ cases in the order below, as far as the testing level goes:
 
 | Level | Kinds | Limit |
 |---|---|---|
-| Basic | 1 and 4 | none needed |
+| Basic | 1 and 4 | 20 cases |
 | Standard (default) | 1 to 4 | 40 cases |
 | Thorough | 1 to 6 | 80 cases |
 
