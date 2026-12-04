@@ -1,8 +1,6 @@
 # Triggers
 
-Triggers are event-based activities that fire when something happens in an external system (e.g., a Salesforce record is created, updated, or deleted). Use trigger metadata to discover which objects and fields are available for each event type.
-
-> Full command syntax and options: `uip is --help`, and `--help` on each subcommand. Domain-specific usage patterns are shown inline below.
+Triggers fire on external events. Discover objects and fields from trigger metadata. For syntax, run `uip is --help` and each subcommand's `--help`.
 
 ---
 
@@ -26,108 +24,93 @@ Triggers are event-based activities that fire when something happens in an exter
 ## Trigger Discovery Flow
 
 ```
-[ ] 1. List trigger activities  →  pick one  →  note its **Operation**
-[ ] 2. If Operation is CREATED/UPDATED/DELETED  →  get objects  →  resolve object name (ask user if unclear)
-[ ] 3. Describe the resolved object + operation  →  field metadata
-       (object has an api action in Design.Actions[] reading a parameter → pass it with -f; see Parent-field-driven fields)
+[ ] 1. List trigger activities → select one → note **Operation**
+[ ] 2. For CREATED/UPDATED/DELETED, get objects → resolve object name (ask if unclear)
+[ ] 3. Describe the resolved object and operation → field metadata
+    (if Design.Actions[] has an api action reading a parameter, pass it with -f; see Parent-field-driven fields)
 ```
 
-**Decision point at step 2**: CREATED, UPDATED, and DELETED operations require an intermediate "objects" step. For other trigger operations, skip to step 3 using the activity's **ObjectName**.
-
-> **Source of truth — UNION of both calls.** Event-parameter inputs = `triggers objects → parameters[]` **∪** `triggers describe → EventParameters`. A required field can appear in `describe → EventParameters` while absent from `parameters[]`, so configure every field either source marks `required` — never read inputs from one call alone. `triggers describe` also supplies `FilterFields` (filter tree) and `OutputFields` (downstream `$vars`). Run **both** calls; do not invent parameters or fields, and do not substitute metadata from other commands.
-
----
+For CREATED, UPDATED, and DELETED, run the objects step; otherwise use the activity's **ObjectName**. Run both metadata calls: `triggers objects → parameters[]` **∪** `triggers describe → EventParameters`. Configure every field marked `required` by either source. `describe → EventParameters` may add required fields absent from `parameters[]`; it also supplies `FilterFields` and `OutputFields`. Treat returned metadata as authoritative: do not invent fields or substitute another command's metadata.
 
 ## List Trigger Activities
+
+Run:
 
 ```bash
 uip is activities list "<connector-key>" --triggers --output json
 ```
 
-Returns activities where `isTrigger=true`. The **Operation** field indicates the event type.
-
----
+Use activities where `isTrigger=true`; **Operation** is the event type.
 
 ## Trigger Objects
 
-List objects available for a specific trigger operation:
+For CRUD operations, run:
 
 ```bash
 uip is triggers objects "<connector-key>" "<OPERATION>" --output json
+```
 
-# With connection (includes custom objects):
+For custom objects, run:
+
+```bash
 uip is triggers objects "<connector-key>" "<OPERATION>" \
   --connection-id "<id>" --output json
 ```
 
-- `<OPERATION>` must be **uppercase**: CREATED, UPDATED, DELETED
-- Use `--connection-id` for custom/connection-specific objects
-- Use `--refresh` to bypass cache
-
----
+`<OPERATION>` must be uppercase: CREATED, UPDATED, DELETED. Use `--connection-id` for custom/connection-specific objects and `--refresh` to bypass cache.
 
 ## Object Name Resolution
 
-`triggers describe` requires an exact object name. Resolve it from the `triggers objects` response (`Data[].Name`):
+`triggers describe` requires an exact object name. From `triggers objects` response `Data[].Name`:
 
-1. Match the user's intent against each object's `Name` / `DisplayName` (case-insensitive).
-2. Exactly one match → use its `Name` verbatim.
-3. No match or ambiguous → **ask the user** — present candidate objects by `displayName`. Do NOT guess or fabricate an object name; `triggers describe` with a wrong name returns empty or wrong field metadata.
+1. Match intent against `Name` / `DisplayName` case-insensitively.
+2. If exactly one matches, use its `Name` verbatim.
+3. If none or ambiguous, **ask the user**, showing candidates by `displayName`; never guess or fabricate a name.
 
-For non-CRUD operations there is no objects step — use the trigger activity's **ObjectName** field directly.
-
-> Generic CRUD triggers (e.g. Salesforce `record-created`) carry no objectName in their flow-node manifest — pass the resolved `Name` as `objectName` when configuring the trigger node (Maestro Flow: `uip maestro registry prepare <connector> --action <event> --object <Name>`; compile then writes it to `inputs.detail.objectName`).
-
----
+For non-CRUD operations, use the activity's `ObjectName` without an objects call. Generic CRUD triggers (for example Salesforce `record-created`) lack `objectName` in the flow-node manifest. Configure the node with the resolved `Name` (Maestro Flow: `uip maestro registry prepare <connector> --action <event> --object <Name>`; compilation writes it to `inputs.detail.objectName`).
 
 ## Trigger Metadata (Describe)
 
-Get field metadata for a trigger object:
+Run:
 
 ```bash
 uip is triggers describe "<connector-key>" "<OPERATION>" "<object-name>" \
   --connection-id "<id>" --output json
 ```
 
-Returns field definitions with names, types, and descriptions. Always requests `allFields=true` from the API.
-
-- `<object-name>` comes from [Object Name Resolution](#object-name-resolution) above
-- Always pass `--connection-id` — without it, results omit custom/connection-specific fields
-- The returned fields are the **source of truth** for the trigger's field metadata. Use them verbatim — do not guess field names
+The API always requests `allFields=true`. `<object-name>` comes from [Object Name Resolution](#object-name-resolution). Always pass `--connection-id`; otherwise custom/connection-specific fields are omitted. Treat returned fields as authoritative; do not guess names.
 
 ### Parent-field-driven fields and solution-resource pickers
 
-Some trigger objects load their fields only once a parent field is set — e.g. a Data Fabric entity trigger reads the entity's fields when the entity is picked. Spot them in the `triggers objects` response: the object's `Design.Actions[]` holds an `api`-type action whose `Rules[].RefFieldName` names a parameter. When that parameter's `Design` carries `SolutionResourceKind` (e.g. `"entity"`), it is a **solution-resource picker**.
+In `triggers objects`, find an `api`-type `Design.Actions[]` action whose `Rules[].RefFieldName` names a parameter. If that parameter's `Design` has `SolutionResourceKind` (for example, `"entity"`), it is a solution-resource picker.
 
-Pass the parent values with `-f`, as on [`is resources describe`](resources.md#solution-resource-pickers) — for a picker, the resource **name**, plus `--solution-folder` for a resource in a local solution:
+Pass the parent values with `-f` as on [`is resources describe`](resources.md#solution-resource-pickers) — for a picker, the resource **name**, plus `--solution-folder` for a local-solution resource.
 
 ```bash
-# Data Fabric entity trigger: folderEntityName is an entity picker (entityScope=folder shows it)
 uip is triggers describe uipath-uipath-dataservice "<OPERATION>" "<object-name>" \
   --connection-id "<id>" \
   -f entityScope=folder \
   -f folderEntityName="<entity-name>" \
   --solution-folder <solution-dir> \
   --output json
-# → OutputFields / FilterFields now list the entity's fields
 ```
 
-- The CLI runs the action the `-f` fields satisfy (`--action <name>` when several match) and merges the fields it returns. Without `-f`, such a trigger describes to its base fields only (often just `Id`) — that is not its real schema.
-- Lookup order and failures (`invalid_argument` + `Data.Candidates`, `not_found`) are as on [resources describe](resources.md#solution-resource-pickers). Do not drop the picker and retry — the action needs it.
-- `-f` needs `--connection-id`; `--action` and `--solution-folder` need `-f`. The result is never cached.
+The CLI runs the action satisfied by `-f` and merges returned fields; pass `--action <name>` when several actions match. Without `-f`, only base fields (often `Id`) are described. Lookup order and failures (`invalid_argument` + `Data.Candidates`, `not_found`) match [resources describe](resources.md#solution-resource-pickers): do not drop the picker and retry. `-f` needs `--connection-id`; `--action` and `--solution-folder` need `-f`; the result is never cached.
 
-When authoring the trigger, put the same values in the `queryParameters` bucket (the picker's `type` is `query`) and run inside the solution: `uip maestro case spec --type trigger --solution-folder <dir> --input-details '{"queryParameters":{...}}'` resolves the picker the same way and lists the loaded fields in `outputs.responseFields`. For Flow, see `uipath-maestro-flow`.
+Author identical values in `queryParameters` (picker `type` is `query`) and run inside the solution:
 
----
+```bash
+uip maestro case spec --type trigger --solution-folder <dir> --input-details '{"queryParameters":{...}}'
+```
+
+This resolves the picker and lists loaded fields in `outputs.responseFields`. For Flow, see `uipath-maestro-flow`.
 
 ## CRUD vs Non-CRUD Triggers
 
 | Operation type | Objects step required? | How to get object name |
 |---|---|---|
-| **CREATED / UPDATED / DELETED** | Yes — run `triggers objects` first | From the objects list response |
-| **Other** (custom events) | No — skip objects step | From the trigger activity's **ObjectName** field |
-
----
+| **CREATED / UPDATED / DELETED** | Yes — run `triggers objects` first | Objects response |
+| **Other** (custom events) | No | Activity `ObjectName` |
 
 ## Response Fields
 
@@ -137,139 +120,129 @@ When authoring the trigger, put the same values in the `queryParameters` bucket 
 |---|---|
 | **`Name`** | Activity identifier |
 | `DisplayName` | Human-readable name |
-| **`ObjectName`** | Object this trigger operates on (use directly for non-CRUD triggers) |
-| **`Operation`** | Event type: CREATED, UPDATED, DELETED, or custom |
-| `IsCurated` | Whether this is a curated activity |
+| **`ObjectName`** | Operated-on object; use directly for non-CRUD |
+| **`Operation`** | CREATED, UPDATED, DELETED, or custom event |
+| `IsCurated` | Whether curated |
 
 ### Trigger Objects (from `triggers objects`)
 
-Array of objects — each has a **name** to use in the describe command. Also includes:
+Each object has a `name` for describe and may include:
 
 | Field | Description |
 |---|---|
-| `name` | Object name (use in describe command) |
+| `name` | Object name |
 | `displayName` | Human-readable name |
-| `byoaConnection` | `true` if this event requires a BYOA connection |
-| `isWebhookUrlVisible` | `true` if the webhook URL should be shown to the user |
-| `eventMode` | `"webhooks"` or `"polling"` — how the trigger receives events |
-| **`parameters[]`** | Object/query/path-scoped input fields for this trigger — see below. **Merge with `triggers describe → EventParameters`** for the complete set. |
+| `byoaConnection` | `true` if BYOA is required |
+| `isWebhookUrlVisible` | `true` if URL should be shown |
+| `eventMode` | `"webhooks"` or `"polling"` |
+| **`parameters[]`** | Object/query/path-scoped inputs; merge with `triggers describe → EventParameters` |
 
 #### `parameters[]` — event-parameter input fields
 
-One entry per configure-time input field (repo, channel, shared mailbox). **Not complete on its own** — `triggers objects → parameters[]` carries object/query/path-scoped inputs, while event-config inputs come from `triggers describe → EventParameters`. The full input set is the **union**; a field is required if either source marks it `required`. Never read inputs from `parameters[]` alone.
+`parameters[]` is incomplete: it carries object/query/path inputs; event-config inputs come from `EventParameters`. Use their union and require a field if either source marks `required`.
 
 | Field | Description |
 |---|---|
-| `name` | Field name — pass as a key inside the `--detail` bucket selected by `type` (see below) |
-| `displayName` | Human-readable label — use when prompting the user |
-| `dataType` | Value type (`string`, `number`, `boolean`, …) |
-| `required` | `true` → must be supplied before configure; `false` → optional |
-| `description` | Field hint (often suitable to surface verbatim when asking the user) |
-| `reference` | Present → field is a lookup ID. Resolve via `uip is resources run list "<connector-key>" "<reference.objectName>" --connection-id "<id>"` before configure (IDs are connection-scoped). |
-| `design.position` | `"primary"` → top-level input shown in the trigger card. Other positions are layout hints — ignore for configure. |
-| `type` | Bucket selector for the node's `inputs.detail`: `"query"` → `queryParameters`, `"path"` → `pathParameters`, otherwise → `eventParameters`. Each bucket is a JSON object keyed by `name`. |
+| `name` | Key in the `--detail` bucket selected by `type` |
+| `displayName` | Prompt label |
+| `dataType` | Type (`string`, `number`, `boolean`, …) |
+| `required` | `true` must be supplied before configure; `false` optional |
+| `description` | User-facing field hint |
+| `reference` | Lookup ID; resolve with `uip is resources run list "<connector-key>" "<reference.objectName>" --connection-id "<id>"` before configuring; IDs are connection-scoped |
+| `design.position` | `"primary"` is top-level card input; other values are layout hints — ignore for configure |
+| `type` | Bucket in the node's `inputs.detail`: `"query"` → `queryParameters`; `"path"` → `pathParameters`; otherwise → `eventParameters` |
+
+Each bucket is a JSON object keyed by `name`.
 
 ### Trigger Metadata (from `triggers describe`)
 
-Object with field definitions. Structure varies by connector but typically returns three arrays plus mode flags:
-
 | Field | Description |
 |---|---|
-| `EventParameters` | Event-config input fields. **First-class event parameters** — merge with `triggers objects → parameters[]`; configure every entry marked `required`. Resolve `reference` fields via `uip is resources run list` before configure. |
-| `FilterFields` | Fields usable in the optional `filter` tree |
-| `OutputFields` | Event payload schema — field names for downstream `$vars.{triggerId}.output.*` |
+| `EventParameters` | First-class event-config inputs; merge with `parameters[]`, configure all required entries, and resolve `reference` fields via `uip is resources run list` before configure |
+| `FilterFields` | Fields allowed in the optional `filter` tree |
+| `OutputFields` | Payload fields for `$vars.{triggerId}.output.*` |
 | `eventMode` | `"webhooks"` or `"polling"` |
-| `byoaConnection` | `true` if this trigger requires a BYOA connection |
-| `isWebhookUrlVisible` | `true` if the webhook URL should be shown |
+| `byoaConnection` | `true` if BYOA is required |
+| `isWebhookUrlVisible` | `true` if URL is exposed |
 
-> **`triggers describe → EventParameters` is NOT "output-only" metadata.** It carries required *input* parameters that `triggers objects → parameters[]` frequently omits. Always merge both responses and configure the union — see the Source-of-truth note above. `flow registry get`'s `eventParameters.fields` mirrors `describe` and is the offline fallback.
-
----
+`EventParameters` is not output-only. `flow registry get`'s `eventParameters.fields` mirrors it as an offline fallback.
 
 ## Building Filter Trees from filterFields
 
-Trigger filters narrow which events fire the trigger (e.g. only emails from a specific sender). They are authored as a **structured tree**, not a JMESPath string — the CLI compiles the tree into the runtime `filterExpression` using the same logic Studio Web does, and writes both forms into the workflow so the trigger round-trips cleanly when re-opened in SW. **Do not pass `filterExpression` directly** — the validator rejects it.
+Filters are structured trees, not JMESPath strings. The CLI compiles the tree into runtime `filterExpression` and writes both forms for Studio Web round-tripping. **Do not pass `filterExpression` directly**; validation rejects it.
 
 ### Steps
 
-These steps assume the consuming skill has already loaded the trigger's `filterFields.fields` array (the source command varies by surface — e.g. maestro-flow uses `flow registry get`).
+These steps assume `filterFields.fields` is loaded (the source varies by surface, e.g. maestro-flow uses `flow registry get`):
 
-1. For each user-intent condition, pick a matching `name` from `filterFields.fields` — using an unknown field name will be rejected by the CLI at configure time.
+1. For each condition, choose a matching `name`; unknown names are rejected at configure time.
 <!--skill-flavor:flow-sdk-trigger-operators:start-->
-2. Choose an operator based on the user's intent and the field type (see the operator table in the consuming skill; for a Flow, the filter operators section of the `uipath-maestro-flow` skill).
+2. Choose an operator from the consuming skill's operator table according to intent and field type (for Flow, see the filter operators section of `uipath-maestro-flow`).
 <!--skill-flavor:flow-sdk-trigger-operators:end-->
 <!--skill-flavor:flow-sdk-trigger-filter-shape:start-->
-   **Builder-SDK Flow (`.flow.ts`): stop after step 2.** Write `filters: [{ field: '<name>', <operator>: <value> }]` on `onEvent(...)` / `waitForEvent(...)` — the `uipath-maestro-flow` skill covers the operators; `check` validates each field and operator. Steps 3–6 describe the classic structured tree.
+   **Builder-SDK Flow (`.flow.ts`): stop after step 2.** Write `filters: [{ field: '<name>', <operator>: <value> }]` on `onEvent(...)` / `waitForEvent(...)`; `uipath-maestro-flow` covers operators and `check` validates fields/operators. Steps 3–6 are for the classic structured tree.
 
 <!--skill-flavor:flow-sdk-trigger-filter-shape:end-->
-3. Build one leaf per condition; place multiple conditions under the same `groupOperator` (`0` for AND, `1` for OR).
-4. If you need mixed AND/OR logic, use nested `groups` (same shape as the root tree).
-5. **Wrap string values in a `value` object** with `value`, `rawString` (verbatim user-entered text including quotes for strings), and `isLiteral` — passing a bare string fails validation. A filter-tree leaf operand may be dynamic (`isLiteral: false`, compiled to a `{var_…}` placeholder plus `filterVariables`), but `eventParameters` must be literals, because a trigger is evaluated before any flow run exists.
-6. If `filterFields` is empty or absent, the trigger does not support filtering — omit `filter` entirely. Do not invent an "empty" expression.
+3. Build one leaf per condition; put multiple conditions under one `groupOperator` (`0` AND, `1` OR).
+4. Use nested `groups` (same shape as the root tree) for mixed AND/OR logic.
+5. Wrap string values in a `value` object containing `value`, `rawString` (verbatim user text, including string quotes), and `isLiteral`; a bare string fails validation. A dynamic leaf may use `isLiteral: false`, compiling to `{var_…}` plus `filterVariables`, but `eventParameters` must be literals because evaluation precedes any flow run.
+6. If `filterFields` is empty or absent, omit `filter`; never invent an empty expression.
 
 ### Mandatory filter parameters
 
-Some triggers carry **mandatory event-parameter filters** the connector requires for subscription (e.g. Gmail Email Received always filters by folder; Slack message triggers filter by channel). These are **not** authored as freeform `filter` leaves. Set the value through `eventParameters` — the CLI runs it and AND-joins the result into the runtime `filterExpression` written at the **top level of the node's `inputs.detail`**. 
+Connector-required subscription filters (for example Gmail folder or Slack channel) are event parameters, not freeform `filter` leaves. Set them in `eventParameters`; the CLI runs them and AND-joins the result into runtime `filterExpression` at the top level of the node's `inputs.detail`.
 
 ### Array-shaped fields
 
-When `filterFields[].name` contains a `[*]` segment (e.g. `tags[*]`, `ParentFolders[*].ID`), the CLI emits filter-projection JMESPath instead of scalar comparison: `(tags[?@=='urgent'])`, `(ParentFolders[?ID=='INBOX'])`. Reference the field by its full schema name in the leaf `id` — the projection syntax is generated, not authored.
-
----
+For `filterFields[].name` containing `[*]` (for example `tags[*]`, `ParentFolders[*].ID`), use the full schema name in leaf `id`; the CLI generates projection JMESPath such as `(tags[?@=='urgent'])` or `(ParentFolders[?ID=='INBOX'])`.
 
 ## Webhook URL Retrieval
 
-When a trigger uses `eventMode: "webhooks"`, the webhook URL must be retrieved and registered on the customer's external service. Without this step, the trigger will never fire.
-
 ### When to retrieve the webhook URL
 
-- `eventMode: "webhooks"` (from `triggers describe` or `triggers objects`)
-- `isWebhookUrlVisible: true` for the matching event object. When `false`, **skip retrieval** — the connector manages webhook registration automatically and does not expose a URL.
-- Independent of `byoaConnection` — applies whether BYOA is required or not.
+For `eventMode: "webhooks"`, retrieve and register the URL only when `isWebhookUrlVisible: true`; when false, skip retrieval because the connector registers automatically. This is independent of `byoaConnection`.
 
 ### How to retrieve the webhook URL
 
-1. Get the `ElementInstanceId` from the connection:
+1. Get `ElementInstanceId`:
 
-   ```bash
-   uip is connections list "<connector-key>" --connection-id "<id>" --output json
-   ```
+```bash
+uip is connections list "<connector-key>" --connection-id "<id>" --output json
+```
 
-   Empty `ElementInstanceId` means the connection is the wrong type for webhooks. Check the `byoaConnection` flag on the matching event — if `true`, switch to a BYOA connection.
+An empty `ElementInstanceId` means the connection type is wrong. If matching-event `byoaConnection` is `true`, switch to a BYOA connection.
 
-2. Retrieve the webhook URL:
+2. Retrieve the URL:
 
-   ```bash
-   uip is webhooks config "<connector-key>" \
-     --connection-id "<connection-guid>" \
-     --element-instance-id <number> \
-     --output json
-   ```
+```bash
+uip is webhooks config "<connector-key>" \
+  --connection-id "<connection-guid>" \
+  --element-instance-id <number> \
+  --output json
+```
 
-3. The response contains the `WebhookUrl`. Present it to the user with registration instructions:
-   - **Prefer `design.textBlocks`** from the `triggers objects` response if present — it carries connector-specific text (e.g., "Add this URL to your Slack app's Event Subscriptions"). Substitute `{webhookUrl}` with the actual value.
-   - **Otherwise** use a generic message: register the URL in the external service's app settings (e.g., Slack Event Subscriptions, Salesforce Outbound Messages). The trigger does not fire until the URL is registered and verified by the external service.
-
----
+3. Present `WebhookUrl` with registration instructions. Prefer `design.textBlocks` from `triggers objects` and substitute `{webhookUrl}`; otherwise tell the user to register it in the external service's app settings (for example Slack Event Subscriptions or Salesforce Outbound Messages). The trigger fires only after registration and verification.
 
 ## Trigger Lifecycle (Create, Enable, Fire, Disable, Delete)
 
-An IS event trigger is an Orchestrator trigger bound to a connection and an event. `uip is triggers` only reads metadata (`objects`, `describe`) — it has no create, enable, disable, fire or delete subcommand. Each lifecycle verb maps to:
+`uip is triggers` only reads metadata (`objects`, `describe`); it cannot create, enable, disable, fire, or delete.
 
 | Verb | How | CLI |
 |---|---|---|
-| **Create** | Publish and deploy the automation that holds the trigger (Maestro Flow / Case trigger node, or an RPA process with an IS trigger). A CLI deploy (`uip solution deploy run`) creates the trigger **disabled**. Enable it in the deploy config first; see *Triggers Deploy Disabled* in the [`uipath-solution`](/uipath:uipath-solution) skill. | Owned by the authoring skill (`uipath-maestro-flow`, `uipath-maestro-case`, `uipath-rpa`) |
-| **Fire** | Make the source event happen in the external system. For CREATED / UPDATED / DELETED triggers, run the matching record operation (`create`, `update` or `delete`) on the watched object through the same connection. For webhook triggers, register the URL first ([Webhook URL Retrieval](#webhook-url-retrieval)). | `uip is resources run create "<connector-key>" "<object-name>" --connection-id "<id>" --body '<json>' --output json` |
+| **Create** | Publish and deploy the automation containing the trigger (Maestro Flow / Case trigger node, or RPA process with IS trigger). `uip solution deploy run` creates it **disabled**; enable it in deploy config first; see *Triggers Deploy Disabled* in [`uipath-solution`](/uipath:uipath-solution). | Owned by `uipath-maestro-flow`, `uipath-maestro-case`, or `uipath-rpa` |
+| **Fire** | Cause the external event. For CREATED / UPDATED / DELETED, run matching `create`, `update`, or `delete` on the watched object through the same connection. Register webhook URLs first. | `uip is resources run create "<connector-key>" "<object-name>" --connection-id "<id>" --body '<json>' --output json` |
 | **Confirm it fired** | A fire starts a job for the trigger's process. | `uip or jobs list --process-name "<process>" --folder-path "<folder>" --output json` |
-| **Diagnose a miss** | Failed fire attempts (license, no machine, disabled) are logged per trigger. An empty log does not mean the trigger ran. | `uip or triggers history <trigger-key> --folder-path "<folder>" --output json` |
-| **Enable / Disable** | Orchestrator → folder → **Triggers** → **Event triggers** → toggle. | **None.** See rule below |
-| **Delete** | Remove the trigger in Orchestrator, or remove the trigger node and redeploy. | **None** |
+| **Diagnose a miss** | Failed fire attempts (license, no machine, disabled) are logged per trigger; an empty log does not prove it ran. | `uip or triggers history <trigger-key> --folder-path "<folder>" --output json` |
+| **Enable / Disable** | Orchestrator → folder → **Triggers** → **Event triggers** → toggle. | **None.** |
+| **Delete** | Remove it in Orchestrator, or remove the node and redeploy. | **None** |
 
-- **Do NOT use `uip or triggers update` / `uip or triggers delete` on an IS event trigger, with any `--type` (`time`, `queue`, `api`, or the default).** Those verbs reach time, queue and HTTP API triggers only; event triggers are stored separately and the call returns not found. Tell the user to toggle or delete it in Orchestrator.
-- **`uip or triggers list` does not list event triggers.** No CLI command returns an event trigger's key; ask the user for it or have them copy it from Orchestrator → folder → **Triggers** → **Event triggers** before calling `triggers history`.
-- **Fire uses the trigger's own connection and object.** A record created through a different connection, or on a different object than the one passed to `triggers describe`, does not fire the trigger.
-- **A record that misses the trigger's folder or filter is skipped silently.** No job starts and nothing is logged in `triggers history`. If both are empty after a fire, check the record against the trigger's parameters (e.g. mail folder) and filter before blaming the trigger.
-- **Polling triggers fire on the next poll**, not immediately (`eventMode: "polling"`). An empty `jobs list` right after the fire is not a miss. Do not wait or poll in the session: report the fire, tell the user to re-check `jobs list` after the trigger's polling interval (set on the trigger in Orchestrator), and stop.
+**Do NOT use `uip or triggers update` / `uip or triggers delete` on an IS event trigger, with any `--type` (`time`, `queue`, `api`, or default); they address other trigger types and return not found. Tell the user to toggle or delete it in Orchestrator.**
+
+`uip or triggers list` does not list event triggers and no CLI command returns their key. Ask the user for it or have them copy it from Orchestrator → folder → **Triggers** → **Event triggers** before `triggers history`.
+
+Fire through the trigger's own connection and object; another connection or object does not fire it. Records missing the trigger's folder or filter are silently skipped: no job and no history entry. If both are empty, check parameters (for example mail folder) and filter.
+
+Polling triggers fire on the next poll, not immediately. An empty `jobs list` immediately after firing is not a miss: do not wait or poll; report the fire, tell the user to re-check `jobs list` after the trigger's polling interval (set on the trigger in Orchestrator), and stop.
 
 ```bash
 # Fire a Salesforce Contact CREATED trigger, then confirm the job started
@@ -280,8 +253,6 @@ uip or jobs list --process-name "<process>" --folder-path "<folder>" --output js
 # No job? Read the trigger's failed fire attempts
 uip or triggers history <trigger-key> --folder-path "<folder>" --output json
 ```
-
----
 
 ## Happy-Path Example
 
@@ -300,7 +271,6 @@ uip is triggers objects "uipath-salesforce-sfdc" CREATED \
 # 3. Get field metadata for AccountHistory
 uip is triggers describe "uipath-salesforce-sfdc" CREATED "AccountHistory" \
   --connection-id "228624" --output json
-# → Returns field definitions with types and descriptions
 ```
 
 ### Non-CRUD Trigger Example
@@ -313,5 +283,4 @@ uip is activities list "uipath-some-connector" --triggers --output json
 # 2. Skip objects step — go directly to describe using ObjectName
 uip is triggers describe "uipath-some-connector" "WEBHOOK" "WebhookPayload" \
   --connection-id "<id>" --output json
-# → Returns field definitions
 ```

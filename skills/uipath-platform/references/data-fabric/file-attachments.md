@@ -1,8 +1,8 @@
 # File Attachments Reference
 
-Data Fabric supports file-type fields on entities. Files are stored per-record per-field.
+Data Fabric stores FILE fields per entity record and field.
 
-> **⚠ Do NOT put FILE-typed keys in `records insert`, `records update`, or `records import` payloads.** Expected behavior: the platform silently strips FILE values — paths, base64, filenames, UUIDs, CSV cells, `null` — and returns `Result: Success` with the FILE column unchanged (data-fabric.md Rules 6 and 20). Do not interpret Success as "the file changed." `records update receipt:null` does **not** clear. `records update receipt:"<uuid>"` does **not** swap. Required write path: `records insert` (no FILE column) → capture `Data.Id` → `files upload <entity-id> <record-id> <field-name> --file <path>`. To clear: `files delete`. Never `records update`.
+> **⚠ Do NOT put FILE-typed keys in `records insert`, `records update`, or `records import` payloads.** The platform silently strips FILE values—paths, base64, filenames, UUIDs, CSV cells, and `null`—and returns `Result: Success` while leaving the FILE column unchanged (data-fabric.md Rules 6 and 20). Never interpret Success as a file change: `records update receipt:null` does **not** clear, and `records update receipt:"<uuid>"` does **not** swap. Required write path: `records insert` (without the FILE column) → capture `Data.Id` → `files upload <entity-id> <record-id> <field-name> --file <path>`. To clear, run `files delete`; never use `records update`.
 
 ## Creating a FILE field correctly
 
@@ -10,13 +10,13 @@ When creating a FILE field through the CLI, use only `{"name":"X","type":"FILE"}
 
 ## Prerequisites
 
-1. **The entity must have a FILE field.** Use `uip df entities get <entity-id> --output json` to identify file-type fields. A correctly-defined FILE field shows `FieldDataType.Name: "FILE"`, `FieldDisplayType: "File"`, `IsForeignKey: true`, and `ReferenceEntity.Name == "EntityAttachment"`.
-2. **The target record must already exist.** `files upload` writes against a `<record-id>` — create the row first with `records insert` (omit the FILE column — Rule 6) and capture `Data.Id` from the response.
-3. **All three `files` commands accept `--folder-key <GUID>`**. Pass it when the parent entity lives in a folder; omit it for tenant-scoped entities.
+1. **The entity must have a FILE field.** Run `uip df entities get <entity-id> --output json`; verify `FieldDataType.Name: "FILE"`, `FieldDisplayType: "File"`, `IsForeignKey: true`, and `ReferenceEntity.Name == "EntityAttachment"`.
+2. **The target record must already exist.** Run `records insert`, omit the FILE column (Rule 6), and capture `Data.Id`.
+3. **All three `files` commands accept `--folder-key <GUID>`.** Pass it when the parent entity is in a folder; omit it for tenant-scoped entities.
 
 ## Upload or Replace a File
 
-`files upload` is the only verb for writing a FILE field. It both **attaches** (when the field is currently empty) and **replaces in place** (when a file is already attached) — no `files delete` is needed first.
+Run `files upload` as the only verb for writing a FILE field. It attaches an empty field or replaces an existing file in place — no `files delete` is needed first.
 
 ```bash
 uip df files upload <entity-id> <record-id> <field-name> \
@@ -25,10 +25,7 @@ uip df files upload <entity-id> <record-id> <field-name> \
   --output json
 ```
 
-- `<field-name>` is **case-sensitive** — must match exactly the field name from `entities get`
-- The record must already exist before uploading
-- Pass `--folder-key` when the parent entity is folder-scoped
-- Replacing in place: the per-record-per-field UUID handle (the value at `expansionLevel: 0`, or `Document.Id` at level 1+) is preserved across the upload — only the bytes, filename, `Size`, `Type`, and `UpdateTime` change. Don't use the handle to detect content change — compare bytes or watch `UpdateTime`.
+`<field-name>` is case-sensitive and must exactly match `entities get`. The record must exist first; pass `--folder-key` for folder-scoped parents. Replacement preserves the per-record-per-field UUID handle (the value at `expansionLevel: 0`, or `Document.Id` at level 1+); only bytes, filename, `Size`, `Type`, and `UpdateTime` change. Do not use the handle to detect content changes—compare bytes or watch `UpdateTime`.
 
 Response: `{ Code: "FileUploaded", Data: { EntityId, RecordId, FieldName, FileName } }`
 
@@ -41,7 +38,7 @@ uip df files download <entity-id> <record-id> <field-name> \
   --output json
 ```
 
-- If `--destination` is omitted, the file is saved as `<record-id>_<field-name>.bin` in the current directory
+If `--destination` is omitted, the CLI saves the file as `<record-id>_<field-name>.bin` in the current directory.
 
 Response: `{ Code: "FileDownloaded", Data: { EntityId, RecordId, FieldName, OutputPath } }`
 
@@ -54,46 +51,30 @@ uip df files delete <entity-id> <record-id> <field-name> \
   --output json
 ```
 
-Response: `{ Code: "FileDeleted", Data: { EntityId, RecordId, FieldName, Reason } }` — `Reason` echoes the `--reason` value.
+Response: `{ Code: "FileDeleted", Data: { EntityId, RecordId, FieldName, Reason } }`; `Reason` echoes `--reason`.
 
 ## What records reads return for a FILE field
 
-The shape depends on the `expansionLevel` used by the call. `records get` and `records list` always run at level `0` (neither verb exposes a way to raise it). `records query` accepts an `expansionLevel` value inside `--body` (default `0`), so the same field can come back two ways:
+`records get` and `records list` always use `expansionLevel: 0` and cannot raise it. `records query` accepts `expansionLevel` inside `--body` (default `0`).
 
-**`expansionLevel: 0` (default)** — FILE field is a UUID string, or omitted / `null` when no file is attached:
+**`expansionLevel: 0` (default):** the FILE field is a UUID string, or omitted/`null` when unattached:
 
 ```json
 { "Id": "<record-uuid>", "Document": "16633BC7-F76A-F111-AC99-000D3A98AF8F" }
 ```
 
-**`expansionLevel: 1` or higher** — FILE field is an object with the attachment metadata:
+**`expansionLevel: 1` or higher:** it is attachment metadata:
 
 ```json
-{
-  "Id": "<record-uuid>",
-  "Document": {
-    "Id": "16633BC7-F76A-F111-AC99-000D3A98AF8F",
-    "Name": "file-upload-test.txt",
-    "Size": 123,
-    "Type": "application/octet-stream",
-    "Path": "<entity>/<record-id>/<field-name>",
-    "RecordId": "<record-uuid>",
-    "EntityId": "<entity-uuid>",
-    "FieldId": "<field-uuid>",
-    "CreatedBy": "<user-uuid>",
-    "UpdatedBy": "<user-uuid>",
-    "CreateTime": "<iso8601>",
-    "UpdateTime": "<iso8601>"
-  }
-}
+{"Id":"<record-uuid>","Document":{"Id":"16633BC7-F76A-F111-AC99-000D3A98AF8F","Name":"file-upload-test.txt","Size":123,"Type":"application/octet-stream","Path":"<entity>/<record-id>/<field-name>","RecordId":"<record-uuid>","EntityId":"<entity-uuid>","FieldId":"<field-uuid>","CreatedBy":"<user-uuid>","UpdatedBy":"<user-uuid>","CreateTime":"<iso8601>","UpdateTime":"<iso8601>"}}
 ```
 
-Parse by inspecting the field's runtime type (string vs object) — or pin the shape by always setting `expansionLevel` explicitly in the body. The FILE-field object shape is the same at level 1 and level 2; only *related* fields like `UpdatedBy` / `CreatedBy` keep expanding past level 1. Same write rules still apply — the value is read-only metadata:
+Inspect the runtime type (string or object), or explicitly set `expansionLevel` in `--body`. The FILE object shape is identical at levels 1 and 2; only related fields such as `UpdatedBy` and `CreatedBy` expand beyond level 1.
 
-- Do not use the UUID handle (or `Document.Id`) to detect content change. The handle stays identical across `files upload` calls — the bytes change, the UUID does not. Compare downloaded bytes or watch `UpdateTime` instead.
-- Do not try to set, swap, or clear the field via `records insert` / `records update`. Expected behavior: silently dropped (see warning above).
-- To check whether a file is attached, look for the field's presence and non-null value. To clear, call `files delete`.
+The value remains read-only metadata:
 
-To read the filename through the CLI, query with `expansionLevel: 1` and read
-`Data.Items[].<field-name>.Name`. `files upload` also returns it as
-`Data.FileName`; verify bytes with `files download` when content matters.
+- Do not set, swap, or clear it through `records insert` or `records update`; values are silently dropped (see the warning above). To clear, run `files delete`.
+- Do not use the UUID handle or `Document.Id` to detect content changes; it remains identical across `files upload` calls. Compare downloaded bytes or watch `UpdateTime`.
+- To check attachment, inspect the field's presence and non-null value.
+
+To read the filename through the CLI, query with `expansionLevel: 1` and read `Data.Items[].<field-name>.Name`. `files upload` also returns it as `Data.FileName`; verify bytes with `files download` when content matters.
