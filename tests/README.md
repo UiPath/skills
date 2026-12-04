@@ -110,6 +110,10 @@ Tags drive `make` targets, coverage reports, and evalboard drilldown. The `tags:
 | **path-to-ga** | flat, optional | Marks exhaustive, difficult, currently blocked, or historically fragile tasks that represent must-pass scenarios on the path to GA. | `path-to-ga` |
 | **autopilot-sw-ga** | flat, optional | Marks Studio Web Autopilot use-case tasks tracked for GA (the `uipath-agents` low-code use-case suite). | `autopilot-sw-ga` |
 | **outcome-graded** | flat, optional | Marks tasks whose primary criteria grade the live outcome of an executed run rather than authored file contents. | `outcome-graded` |
+| **regression** | flat, optional | Marks tasks that pin a fixed bug, so a failure means the bug is back. Describe the fixed bug in the task `description`; cite the issue or PR when one exists. | `regression` |
+| **simulation** | flat, optional | Marks tasks whose graded behavior depends on the simulated user's answers to the agent's clarifying questions. An enabled `simulation:` block alone does not qualify — many tasks enable one only to approve prompts so the run can finish. | `simulation` |
+| **studio-web-unsupported** | flat, plus `studio-web-unsupported:X` | Marks tasks the Studio Web host cannot run. Pair the flat marker with one reason tag. Propose a new reason in the PR. A reason may cover a single task — Rule 5's two-task bar does not apply. | `studio-web-unsupported` with a reason: `coded-agent`, `solution-selection`, `no-eval-in-host`, `operate-json-profile`, `no-testbench-publish`, `local-only-solution`, `local-package`, `solution-resource-remove`, `sdk-source-project`, `attachment-upload` |
+| **studio-web-only** | flat, optional | Marks a Studio Web variant of a task whose local version cannot serve both hosts. | `studio-web-only` |
 | **feature** | `feature:X`, repeatable | Cross-cutting capability orthogonal to node/resource/connector. Closed vocabulary: `http`, `trigger`, `registry`, `transform`, `eval`, `approval-gate`, `write-back`, `escalation`, `connections`, `activities`, `records`, `entities`, `api-workflow`, `compliance`, `test-case`, `hooks`, `conversational`. Do not invent leaf names like `feature:ceql-where` or directory-name markers like `feature:connector-feature` — those duplicate the file path. |
 
 ### Rules
@@ -117,7 +121,7 @@ Tags drive `make` targets, coverage reports, and evalboard drilldown. The `tags:
 1. **Required on every task: `skill` + `tier` + `mode:*` + `lifecycle:*`.** These drive `make` targets, coverage, and evalboard dashboards.
 2. **One value per singular dimension** (`tier`, `mode`, `shape`). A task doesn't have two tiers.
 3. **`node:` and `feature:` are repeatable.** A flow exercising decision and switch nodes gets both `node:decision` and `node:switch`.
-4. **`connector`, `resource`, `windows`, `path-to-ga`, `autopilot-sw-ga`, and `outcome-graded` are flat boolean markers**, not enumerations. Use them once per task; the specific connector/resource is identifiable from the file path, `task_id`, or YAML body. Adding `connector:slack` etc. is no longer the convention.
+4. **`connector`, `resource`, `windows`, `path-to-ga`, `autopilot-sw-ga`, `outcome-graded`, `regression`, `simulation`, `studio-web-unsupported`, and `studio-web-only` are flat boolean markers**, not enumerations. The one exception is the `studio-web-unsupported:X` reason tag that goes with its marker. Use them once per task; the specific connector/resource is identifiable from the file path, `task_id`, or YAML body. Adding `connector:slack` etc. is no longer the convention.
 5. **Use only the vocabularies above.** Propose new values in the PR — do not invent tags inline. New values should apply to at least two tasks in practice.
 6. **Don't repeat the skill name as a feature tag.** Don't tag a flow task with `rpa` (bare) or `uipath-rpa` as a feature.
 
