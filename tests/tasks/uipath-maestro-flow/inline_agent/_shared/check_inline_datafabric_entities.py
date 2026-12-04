@@ -82,53 +82,75 @@ def declared_variable(flow: dict, direction: str, name: str) -> dict:
     return match
 
 
-def assert_question_reaches_agent(agent_node: dict, agent: dict) -> None:
-    """The agent takes the flow's question as an input, and a prompt reads it."""
-    reads_question = re.compile(rf"\$vars\.[\w.]*\b{FLOW_INPUT}\b", re.IGNORECASE)
+def assert_question_reaches_agent(flow: dict, question: dict, agent_node: dict, agent: dict) -> None:
+    """The agent takes the trigger's `question` as an input, and a prompt interpolates it."""
+    triggers = {question.get("triggerNodeId")} | {
+        n.get("id") for n in flow.get("nodes", []) if str(n.get("type") or "").startswith("core.trigger.")
+    }
+    from_trigger = re.compile(
+        r"\$vars\.(?:%s)\.output\.%s(?![\w$])"
+        % ("|".join(re.escape(t) for t in triggers if isinstance(t, str)), re.escape(question["id"]))
+    )
     variables = (agent_node.get("inputs") or {}).get("agentInputVariables") or []
     bound = [
-        v.get("id")
+        v["id"]
         for v in variables
-        if isinstance(v, dict) and isinstance(v.get("id"), str) and reads_question.search(json.dumps(v.get("binding")))
+        if isinstance(v, dict) and isinstance(v.get("id"), str) and from_trigger.search(json.dumps(v.get("binding")))
     ]
     if not bound:
         sys.exit(
-            f"FAIL: no agent input is bound to the flow's {FLOW_INPUT!r} "
+            f"FAIL: no agent input is bound to the trigger's {FLOW_INPUT!r} "
             f"(inputs.agentInputVariables: {variables!r}). Pass it with "
             f"`inputs: {{ {FLOW_INPUT}: input('{FLOW_INPUT}') }}`."
         )
-    prompts = json.dumps([m for m in agent.get("messages") or [] if isinstance(m, dict)])
-    if not any(f"input.{name}" in prompts for name in bound):
+    contents = [m.get("content") for m in agent.get("messages") or [] if isinstance(m, dict)]
+    tokens = [re.compile(r"\{\{\s*input\.%s\s*\}\}" % re.escape(name)) for name in bound]
+    if not any(isinstance(c, str) and t.search(c) for c in contents for t in tokens):
         sys.exit(
-            f"FAIL: the agent takes {bound!r} but no prompt reads it "
+            f"FAIL: the agent takes {bound!r} but no prompt interpolates it "
             f"(`{{{{input.{FLOW_INPUT}}}}}`), so the question never reaches the model"
         )
-    print(f"OK: the flow's {FLOW_INPUT!r} is bound to agent input {bound[0]!r} and a prompt reads it")
+    print(f"OK: the trigger's {FLOW_INPUT!r} is bound to agent input {bound[0]!r} and a prompt interpolates it")
 
 
 def assert_answer_from_agent(flow: dict, agent_node: dict) -> None:
-    """The agent returns `answer`, and the flow's `answer` is mapped from that node's output."""
-    returned = [
-        v.get("id")
-        for v in (agent_node.get("inputs") or {}).get("agentOutputVariables") or []
-        if isinstance(v, dict)
-    ]
-    if not returned:
+    """Every End maps the flow's `answer` from the agent's output, directly or through the variable it reads."""
+    if not (agent_node.get("inputs") or {}).get("agentOutputVariables"):
         sys.exit("FAIL: the agent declares no output (`returns`), so it has no answer to return")
-    from_agent = re.compile(rf"\$vars\.{re.escape(agent_node['id'])}\.output\b")
+    from_agent = re.compile(r"\$vars\.%s\.output(?![\w$])" % re.escape(agent_node["id"]))
+    updates = [
+        u
+        for entries in ((flow.get("variables") or {}).get("variableUpdates") or {}).values()
+        for u in entries or []
+        if isinstance(u, dict)
+    ]
+
+    def comes_from_agent(expression: str, seen: frozenset = frozenset()) -> bool:
+        if from_agent.search(expression):
+            return True
+        # A flow variable the expression reads: only that variable's own updates count.
+        for variable in set(re.findall(r"\$vars\.([\w$]+)(?![\w$.])", expression)) - seen:
+            assigned = [json.dumps(u.get("expression")) for u in updates if u.get("variableId") == variable]
+            if assigned and all(comes_from_agent(e, seen | {variable}) for e in assigned):
+                return True
+        return False
+
     mappings = [
-        json.dumps((n.get("outputs") or {}).get(name))
+        (n.get("id"), json.dumps(output.get("source") if isinstance(output, dict) else output))
         for n in flow.get("nodes", [])
-        for name in (n.get("outputs") or {})
+        if n.get("type") == "core.control.end"
+        for name, output in (n.get("outputs") or {}).items()
         if name.lower() == FLOW_OUTPUT
     ]
-    mappings.append(json.dumps((flow.get("variables") or {}).get("variableUpdates") or {}))
-    if not any(from_agent.search(m) for m in mappings):
-        sys.exit(
-            f"FAIL: the flow's {FLOW_OUTPUT!r} is not mapped from the agent's output "
-            f"($vars.{agent_node['id']}.output…); a constant answer does not come from ticket records"
-        )
-    print(f"OK: the flow's {FLOW_OUTPUT!r} is mapped from the agent's output {returned!r}")
+    if not mappings:
+        sys.exit(f"FAIL: no End node maps the flow's {FLOW_OUTPUT!r}")
+    for end_id, expression in mappings:
+        if not comes_from_agent(expression):
+            sys.exit(
+                f"FAIL: End {end_id!r} maps {FLOW_OUTPUT!r} from {expression}, which does not come from the "
+                f"agent's output ($vars.{agent_node['id']}.output…); a constant answer is not read from ticket records"
+            )
+    print(f"OK: every End maps the flow's {FLOW_OUTPUT!r} from the agent's output")
 
 
 def binding_key(entity: dict) -> str:
@@ -166,14 +188,14 @@ def main() -> None:
     print(f"OK: autonomous node inputs.source={agent_source!r} matches inline agent sub-folder")
 
     agent = assert_inline_agent_definition(agent_dir)
-    declared_variable(flow, "in", FLOW_INPUT)
+    question = declared_variable(flow, "in", FLOW_INPUT)
     declared_variable(flow, "out", FLOW_OUTPUT)
     edges = flow.get("edges") or []
     if not any(e.get("targetNodeId") == agent_node["id"] and e.get("targetPort") == "input" for e in edges):
         sys.exit(f"FAIL: agent node {agent_node['id']!r} has no incoming edge on 'input'; the flow never runs it")
     if not any(e.get("sourceNodeId") == agent_node["id"] and e.get("sourcePort") == "success" for e in edges):
         sys.exit(f"FAIL: agent node {agent_node['id']!r} has no outgoing edge on 'success'; nothing follows it")
-    assert_question_reaches_agent(agent_node, agent)
+    assert_question_reaches_agent(flow, question, agent_node, agent)
     assert_answer_from_agent(flow, agent_node)
 
     assert_edge(
