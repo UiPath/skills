@@ -3,6 +3,7 @@ name: Claude PR Review
 on:
   pull_request:
     types: [opened, ready_for_review]
+  # `@claude` works only in a PR comment: review events are not triggers, because each skipped run adds a check row.
   issue_comment:
     types: [created]
 

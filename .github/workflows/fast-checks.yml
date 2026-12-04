@@ -32,7 +32,7 @@ jobs:
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
         with:
-          node-version: "22.x"
+          node-version-file: .node-version
 
       - name: Install PyYAML
         run: pip install --quiet pyyaml
@@ -53,7 +53,7 @@ jobs:
           if [ "$IS_PR" = "true" ]; then
             python3 scripts/check-task-host-paths.py --base-ref HEAD^1
           else
-            python3 scripts/check-task-host-paths.py --full
+            python3 scripts/check-task-host-paths.py
           fi
 
       # Same command as the `guard` job in publish.yml, so drift fails here instead of blocking every publish.

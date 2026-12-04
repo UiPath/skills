@@ -149,6 +149,8 @@ This table is machine-read. `scripts/parse-required-checks.py` is its only parse
 | `Skill activation gate` | `activation-gate.yml` (aggregator) |
 | `CLI verb gate` | `verb-gate.yml` |
 
+`Fast checks` also runs `No new task TASK_DIR/SKILLS_REPO_PATH references`, so that check now blocks merge. Before, its own workflow was not required.
+
 Deliberately **not** required: `detect` in `activation-gate.yml`. Its workflow's `!cancelled()` aggregator rolls it up (Rule 3), so requiring it adds nothing.
 
 ## Applying a change
