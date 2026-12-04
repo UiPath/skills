@@ -111,11 +111,17 @@ def sdk_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
         json.dumps({"private": True, "type": "module", "dependencies": {"@uipath/maestro-builder-sdk": SDK}}),
         encoding="utf-8",
     )
-    subprocess.run(
-        ["npm", "install", "--silent", "--no-fund", "--no-audit", "--registry=https://registry.npmjs.org"],
+    installed = subprocess.run(
+        [
+            "npm", "install", "--no-fund", "--no-audit",
+            "--registry=https://registry.npmjs.org",
+            "--safe-chain-skip-minimum-package-age",
+        ],
         cwd=dest,
-        check=True,
+        capture_output=True,
+        text=True,
     )
+    assert installed.returncode == 0, installed.stderr or installed.stdout
     return dest
 
 
