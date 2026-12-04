@@ -65,13 +65,6 @@ CANCEL_ON_SYNCHRONIZE_RE = re.compile(
     r"^\s*\$\{\{\s*github\.event\.action\s*==\s*'synchronize'\s*\}\}\s*$"
 )
 
-# activation-gate.yml is the one required workflow that must fire on
-# `ready_for_review`: its `gate` job is skipped on drafts, so a PR opened as a
-# draft records a passing (skipped) `Skill activation gate` and, without this
-# event, is never re-gated when it becomes ready. Activation changes would then
-# merge unmeasured.
-WORKFLOW_EXTRA_PR_TYPES = {"activation-gate.yml": {"ready_for_review"}}
-
 
 def check_names(data):
     """The check name GitHub reports for every job in a workflow.
@@ -210,24 +203,15 @@ def test_workflow_has_no_trigger_filter(workflow):
             f"pass. See docs/REQUIRED-CHECKS.md Rule 1."
         )
 
-        # A `types:` list is legitimate (activation-gate.yml and
-        # path-to-ga-approval.yml both add `ready_for_review`), but it must
-        # still cover the three events that open a PR and push to it —
-        # dropping `synchronize` in particular leaves a stale pass standing.
         types = cfg.get("types")
-        expected = REQUIRED_PR_TYPES | WORKFLOW_EXTRA_PR_TYPES.get(workflow, set())
         if types is None:
-            # The default set is `opened, synchronize, reopened` — fine unless
-            # this workflow needs an event outside it, which it can only get by
-            # listing `types:` explicitly.
-            missing = expected - REQUIRED_PR_TYPES
-        else:
-            missing = expected - set(types)
+            continue
+        missing = REQUIRED_PR_TYPES - set(types)
         assert not missing, (
             f"{workflow}'s `{name}.types:` omits {sorted(missing)}, so the "
             f"required check {'/'.join(c for c, w in TARGET_SET if w == workflow)!r} "
             f"would not report on those events. Keep at least "
-            f"{sorted(expected)}."
+            f"{sorted(REQUIRED_PR_TYPES)}."
         )
 
 

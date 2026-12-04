@@ -2,11 +2,11 @@
 
 Which PR checks gate a merge, why, and how to change the set.
 
-Enforcement lives in the **`main` ruleset** (id `14795269`), not in branch protection — `/branches/main/protection` returns 404 on purpose. Read the current set with:
+The **`main` ruleset** has ID `14795269`. Read its branch scope and required checks with:
 
 ```bash
 gh api repos/UiPath/skills/rulesets/14795269 \
-  --jq '[.rules[]|select(.type=="required_status_checks").parameters.required_status_checks[].context]'
+  --jq '{branches: .conditions.ref_name.include, checks: [.rules[]|select(.type=="required_status_checks").parameters.required_status_checks[].context]}'
 ```
 
 ## Rule 1 — a required check must run on every PR
@@ -84,8 +84,8 @@ re-audited every time GitHub adds an activity type. The allow-list needs no
 maintenance and costs at most one extra run per draft flip or reopen — cheap,
 since the gated jobs skip on drafts.
 
-All five required workflows carrying `cancel-in-progress` use this expression:
-`activation-gate.yml`, `verb-gate.yml`, `smoke-skills.yml`,
+All four workflows in the target set that carry `cancel-in-progress` use this expression:
+`verb-gate.yml`, `smoke-skills.yml`,
 `smoke-rpa-skills.yml`, `fast-checks.yml`.
 `test_concurrency_only_cancels_on_a_new_head_sha` enforces it, so a revert to
 `cancel-in-progress: true` fails the contract guard rather than surfacing as an
@@ -146,12 +146,21 @@ This table is machine-read. `scripts/parse-required-checks.py` is its only parse
 | `path-to-ga approval` | `path-to-ga-approval.yml` |
 | `Build and inspect every skill package` | `validate-skill-flavors.yml` |
 | `Checker and repo script tests` | `test-helpers.yml` |
-| `Skill activation gate` | `activation-gate.yml` (aggregator) |
 | `CLI verb gate` | `verb-gate.yml` |
 
-`Fast checks` also runs `No new task TASK_DIR/SKILLS_REPO_PATH references`, so that check now blocks merge. Before, its own workflow was not required.
+Requiring `Fast checks` makes all seven validators block merges. Five ran without enforcement before this change. They check host paths, `skills.sh` grouping, skill status, description length, and sensitive content.
 
-Deliberately **not** required: `detect` in `activation-gate.yml`. Its workflow's `!cancelled()` aggregator rolls it up (Rule 3), so requiring it adds nothing.
+`Skill activation gate` is advisory under Rule 4. It grades the result of a live model call.
+
+## Fast checks rollout
+
+The admin change for [#5507](https://github.com/UiPath/skills/pull/5507) replaces `No task pins sandbox.driver tempdir` and `Validate version sync` with `Fast checks` on `main` only.
+
+1. Copy `14795269` to a release-only ruleset before scoping the original to `main`. Preserve release protections and the existing check names.
+2. Get code-owner approval and confirm `Fast checks` and the other required checks pass. An admin uses the existing bypass to merge #5507 with the two old check names still required. Confirm `Fast checks` passes on a fresh PR against `main`.
+3. Replace the two old check names on `main` in one edit. Refresh open PRs against `main` so their current heads report `Fast checks`.
+
+Use the Rules UI to make this change. `apply-required-checks.sh` replaces the full list across the ruleset's branch scope. `Checker and repo script tests` and `CLI verb gate` stay in the target table for a separate decision. The package build requirement is part of [#5506](https://github.com/UiPath/skills/pull/5506).
 
 ## Applying a change
 
@@ -165,7 +174,7 @@ Adding a context before the job has reported once blocks every open PR. Sequence
      --jq '.check_runs[].name' | sort
    ```
 
-3. Only then add the context to the ruleset. `scripts/apply-required-checks.sh` reads the table above and PUTs the ruleset:
+3. Use the Rules UI to change individual checks. To apply the full target list, preview it against the live branch scope first:
 
    ```bash
    ./scripts/apply-required-checks.sh --dry-run   # print the payload (stdout is pipeable JSON)
@@ -191,7 +200,6 @@ Reading a ruleset needs admin on the repository, which the default `GITHUB_TOKEN
 
 ## Open items
 
-- **`release/*` has no required checks.** The ruleset condition is `["~DEFAULT_BRANCH"]`, so ~92 release-branch PRs per quarter (mostly cherry-picks — where a stale conflict resolution most easily breaks a checker) merge on review alone. Fix by extending the condition to `["~DEFAULT_BRANCH", "refs/heads/release/*"]`; `apply-required-checks.sh --with-release-branches` emits that payload.
 - **`strict_required_status_checks_policy` is `false`.** Branches may merge green against a stale base. Leave it off while `Run skill smoke tests` (p95 22 min) is required — forcing re-runs on base drift would serialize the merge queue.
 - **`Validate task schema (advisory)` is still advisory.** The tree is clean, and Gates 5 and 6 in `scripts/check-task-driver.py` — in the `No task pins sandbox.driver tempdir` step of the required `Fast checks` — keep stale top-level keys and load-time refusals out of it. To require it: drop `continue-on-error`, drop the `(advisory)` suffix, and add the row to § Current target set.
 - **`No new skill-lint errors` is not requirable yet.** It now fails on new errors and warnings (`--fail-on warning` in `skill-lint.yml`), and `Post the skill-lint result on the PR` only writes the PR comment. To promote it: once a week or two of PRs show no false alarms, add the context to § Current target set. Before requiring it, confirm the ruleset requires code-owner review, since a PR that edits the workflow can relax it. `PAT_LINTER`, the token that reads the internal linter, is a fine-grained token owned by @CarlesUIPath; renew it before it expires, or the check fails on every PR.
