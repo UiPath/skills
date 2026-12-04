@@ -78,7 +78,7 @@ Each of these is an entry:
 - every source defect with no `User ruling`, except one whose rebuild follows an intent the source states and that changes no business outcome, and one in a value a Configuration Question asks ([extracted-genome-guide.md § Source Defects](extracted-genome-guide.md));
 - a detail an evident intent leaves open, with the options the step lists;
 - each `Not covered` or `Unused` object of the Source Map, a business outcome since it decides what is built (`Builds now:` left out; `instead:` translate it now) and each `Resource discrepancies` row (`Builds now:` the source; `instead:` the resource);
-- each behaviour a reached step of the source has that the rebuild drops for want of a counterpart (a scheduler's own options, a reader's lookup order, a runner's selection switch), run behaviour (`Recommended:` the target's nearest counterpart, naming what it does not keep; `instead:` leave it out);
+- each behaviour a reached step of the source has that the rebuild drops for want of a counterpart (a scheduler's own options, a reader's lookup order, a runner's selection switch), run behaviour (`Recommended:` the target's nearest counterpart, naming what it does not keep; `instead:` leave it out). A behaviour a Configuration Question carries is no such entry: a value given at run time that replaces a file's key is the setting item 4 makes of it, which falls back to the file's value;
 - material.
 
 A value a Configuration Question asks is that question, never an entry. Points one answer settles — one defect repeated, one reading applied throughout — are one entry whose location names every place; two points on one line that one answer does not settle are two entries, each with its mark.
