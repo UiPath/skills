@@ -11,9 +11,9 @@ description: >
   checker and the final message by a judge. Asked the way a user would ask: the prompt never
   names the entity API, variables or table ids. Local only, not run under debug. Needs
   SDK 6.130.0+, `uip` 1.209.0+
-  (both unreleased; the task stays skipped until they exist). The task carries no version field.
+  (SDK 6.130.0 is released; `uip` 1.209.0 is not yet, and the task stays skipped until it is). The task carries no version field.
 tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:entities]
-skip: true  # MST-18413: until the SDK and uip versions with case entity support are released
+skip: true  # MST-18413: until uip 1.209.0, the first release with case entity validation, is out
 
 run_limits:
   max_turns: 60

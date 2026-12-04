@@ -101,7 +101,9 @@ case status or case comments, or a gate on one of its fields.
 
 <!-- RULE:case.entity.writes -->
 - The only write: `.entityWrite(table, 'update', fields)` on the primary Case
-  table, on a **script** task. Compile writes only the fields you set and
+  table, on a **script** task. When the task the user names is already a
+  script task, add the write to that task; never add a task for it. Compile
+  writes only the fields you set and
   scopes the row to the running case; setting the primary key or `CaseId` is
   refused. Field names must be fields of the table. A value is a string,
   finite number or boolean, an `=` expression that may read a table
