@@ -118,8 +118,8 @@ does match null, so test `false` or the listed values instead. Lay the table out
 3. **The approval row restates every criterion positively**, one column per criterion, each cell a simple test of its
    own input (`>= 18`, `true`). It never approves on a blank cell for a criterion the document requires of every
    request. A guarded criterion passes when its section does not apply: test it together with the guarding input,
-   with one approval row per combination of guards, or in an upstream decision per section (see the Decision Graphs
-   Guide).
+   with one approval row per combination of guards, or in an upstream decision per section (see the
+   [Decision Graphs Guide](drd-guide.md)).
 4. **The last row has no tests and returns the missing-information outcome.** A request reaches it only when some
    input was null or matched no row above.
 

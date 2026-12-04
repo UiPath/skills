@@ -48,8 +48,6 @@ Run `init` from the solution folder when one exists; outside a solution it creat
 
 ### 2. Design and review
 
-When the rule comes from a document, read the [Extraction Guide](references/extraction-guide.md) first: it sets the inputs, outcomes and table layout, and the tests the table must pass.
-
 Choose the shape first, from what the caller reads:
 
 | The policy | Shape |
