@@ -446,8 +446,12 @@ for (const [name, [mutate, reason]] of Object.entries(REFUSALS_V2)) {
   test(`refuses ${name}`, () => assert.match(refusedCrm(mutate), new RegExp(reason.replace(/[.*+?^${}()|[\]\\"]/g, '\\$&'))));
 }
 
-test('connector columns are not refused for a name a native source also selects', () => {
-  assert.deepEqual(refusedCrm((s) => { s.entities.memberCrm.primary.fields.push('memberKey'); }), '');
+test('a native selection under a connector column\'s name is refused, in any letter case and either order', () => {
+  assert.match(refusedCrm((s) => { s.entities.memberCrm.primary.fields.push('MemberKey'); }),
+    /"memberKey" names both a column of CRM\/Contact and a field selected from clubMemberExt, in any letter case/);
+  assert.match(refusedCrm((s) => {
+    s.entities.memberCrm.sources.push({ connection: 'CRM', connectionId: CID.CRM, connector: 'k', object: 'Score', fields: ['Id', 'Points'], join: 'Id' });
+  }), /"points" names both a column of CRM\/Score and a field selected from clubMemberExt/);
 });
 
 test('exactly six sources are accepted', () => {
@@ -839,7 +843,7 @@ test('--local is refused on the command line with exit 2', () => {
   assert.match(r.stderr, /--local is no longer accepted: create in a folder \(--folder-key\) and import with --solution/);
 });
 
-// ---- Windows: the body never rides the command line, and uip.cmd is not spawned without a shell -------------
+// ---- Windows: the body never rides the command line, and no command goes through cmd.exe ---------------------
 
 test('entity bodies go to uip in a file that is removed after the call', { skip: process.platform === 'win32' }, () => {
   withFake({}, (dir, log) => {
@@ -852,17 +856,16 @@ test('entity bodies go to uip in a file that is removed after the call', { skip:
   });
 });
 
-test('on Windows the uip.cmd shim\'s entry script is run with node, and cmd.exe only when the shim names none', () => {
+test('on Windows the uip.cmd shim\'s entry script is run with node, and nothing is run when the shim names none', () => {
   const dir = mkdtempSync(join(tmpdir(), 'df-entities-'));
   const bin = join(dir, 'npm');
   mkdirSync(bin);
   writeFileSync(join(bin, 'uip.cmd'), '@ECHO off\r\nendLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & "%_prog%"  "%dp0%\\node_modules\\@uipath\\cli\\dist\\index.js" %*\r\n');
   const how = uipCommand('win32', { PATH: `${join(dir, 'empty')};${bin}` });
   assert.equal(how.file, process.execPath);
-  assert.equal(how.shell, false);
   assert.equal(how.prefix[0], resolve(bin, 'node_modules/@uipath/cli/dist/index.js'));
   writeFileSync(join(bin, 'uip.cmd'), '@ECHO off\r\nsomething else\r\n');
-  assert.deepEqual(uipCommand('win32', { PATH: bin }), { file: 'uip.cmd', prefix: [], shell: true });
-  assert.deepEqual(uipCommand('linux', {}), { file: 'uip', prefix: [], shell: false });
+  assert.deepEqual(uipCommand('win32', { PATH: bin }), { file: null, prefix: [] });
+  assert.deepEqual(uipCommand('linux', {}), { file: 'uip', prefix: [] });
   assert.ok(existsSync(join(bin, 'uip.cmd')));
 });

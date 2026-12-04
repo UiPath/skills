@@ -382,7 +382,7 @@ function checkFederated(name, e, ents, why) {
     parts.push(...sourcesOf(e).map((p) => ({ p, role: 'source' })));
   }
   if (parts.length > MAX_SOURCES) why.push(`${at}: ${parts.length} sources counting the primary; at most ${MAX_SOURCES}`);
-  const seen = { natives: new Set(), pairs: new Set(), selected: new Map() };
+  const seen = { natives: new Set(), pairs: new Set(), selected: new Map(), external: new Map() };
   for (const { p, role } of parts) checkSource(at, p, role, { name, primary: e.primary, ents, seen }, why);
 }
 
@@ -406,8 +406,9 @@ function checkSource(at, p, role, ctx, why) {
 
 // A view's column takes the name a part selects it under. The tenant refuses two native sources selecting one
 // name, and the CLI renames the later of two in any letter case (uniqueName), so native names are checked here in
-// any case. A connector column keeps its external name and cannot be renamed in the manifest, and a string join
-// selects one name on both sides, so a connector collision is not refused: fillTrace matches it by external name.
+// any case. A connector column keeps its external name and cannot be renamed in the manifest, so two connector
+// sources may select one name (fillTrace matches each by external name). A native selection under a connector
+// column's name is refused: the rename would leave the view's trace row naming the connector's column.
 function selectOnce(at, as, label, seen, why) {
   const key = lower(as);
   const first = seen.selected.get(key);
@@ -415,6 +416,8 @@ function selectOnce(at, as, label, seen, why) {
   else if (first.label === label) why.push(`${at}: ${label} selects "${first.as}" and "${as}", one name in any letter case; rename one`);
   else why.push(`${at}: "${as}" is selected from both ${first.label} (as "${first.as}") and ${label}, in any letter case; rename one`);
 }
+
+const sharedColumn = (at, as, native, connector) => `${at}: "${as}" names both a column of ${connector} and a field selected from ${native}, in any letter case; select ${native}'s under another name`;
 
 /** Returns false when the source is too broken for its join to be checked. */
 function checkNativeSource(at, p, { name, ents, seen }, why) {
@@ -443,6 +446,7 @@ function checkNativeSource(at, p, { name, ents, seen }, why) {
     checkFieldName(`${at}: ${p.entity}.${from} as "${as}"`, as, 'view field', why);
     if (lower(as) === lower(name)) why.push(`${at}: ${p.entity}.${from} is selected as "${as}"; a field cannot share its entity's name, in any letter case`);
     selectOnce(at, as, p.entity, seen, why);
+    if (seen.external.has(lower(as))) why.push(sharedColumn(at, as, p.entity, seen.external.get(lower(as))));
   }
   return true;
 }
@@ -467,6 +471,9 @@ function checkConnectorSource(at, p, { name, seen }, why) {
   if (new Set(p.fields).size !== p.fields.length) why.push(`${at}: source ${label} selects a field twice`);
   for (const fld of p.fields) {
     if (lower(fld) === lower(name)) why.push(`${at}: source ${label} selects "${fld}"; a field cannot share its entity's name, in any letter case`);
+    const native = seen.selected.get(lower(fld));
+    if (native) why.push(sharedColumn(at, native.as, native.label, label));
+    if (!seen.external.has(lower(fld))) seen.external.set(lower(fld), label);
   }
   checkPrimaryKey(at, p, label, why);
   if (p.properties === undefined) return true;
@@ -748,31 +755,33 @@ const ENV = {
 };
 
 // On Windows npm installs uip as a uip.cmd shim, which spawnSync cannot start without a shell (ENOENT), and a shell
-// would read & % " inside an argument. So the shim's own entry script is run with this node; only when no shim entry
-// is found is the shim run through cmd.exe, each argument quoted. Entity bodies always travel in a file (--file).
+// would read % ! " inside an argument, quoted or not: names and display names come from the manifest. So the shim's
+// own entry script is run with this node, and when no shim entry is found nothing is run: cmd.exe is never used.
+// Entity bodies always travel in a file (--file).
 const SHIM_ENTRY = /"%dp0%\\([^"]+)"\s+%\*/;
 
-/** How to start uip on this platform: { file, prefix, shell }. Exported for its test. */
+/** How to start uip on this platform: { file, prefix }; file is null when Windows has no shim entry to run. Exported for its test. */
 export function uipCommand(platform = process.platform, env = process.env) {
-  if (platform !== 'win32') return { file: 'uip', prefix: [], shell: false };
+  if (platform !== 'win32') return { file: 'uip', prefix: [] };
   const dirs = (env.PATH ?? env.Path ?? '').split(';').filter(Boolean);
   for (const dir of dirs) {
     const shim = join(dir, 'uip.cmd');
     if (!existsSync(shim)) continue;
     const m = readFileSync(shim, 'utf8').match(SHIM_ENTRY);
-    if (m) return { file: process.execPath, prefix: [resolve(dir, m[1].replace(/\\/g, '/'))], shell: false };
+    if (m) return { file: process.execPath, prefix: [resolve(dir, m[1].replace(/\\/g, '/'))] };
     break;
   }
-  return { file: 'uip.cmd', prefix: [], shell: true };
+  return { file: null, prefix: [] };
 }
-
-const cmdQuote = (a) => `"${String(a).replace(/"/g, '""')}"`;
 
 function uip(args, { cwd, profile }) {
   const full = [...args, '--output', 'json', ...(profile ? ['--profile', profile] : [])];
   const how = uipCommand();
-  const argv = [...how.prefix, ...full].map((a) => (how.shell ? cmdQuote(a) : a));
-  const r = spawnSync(how.file, argv, { cwd, encoding: 'utf8', env: { ...process.env, ...ENV }, shell: how.shell });
+  if (!how.file) {
+    const Message = 'could not start uip: no uip.cmd on PATH names its entry script; install uip through npm';
+    return { ok: false, response: { Result: 'Failure', Message, Output: '' } };
+  }
+  const r = spawnSync(how.file, [...how.prefix, ...full], { cwd, encoding: 'utf8', env: { ...process.env, ...ENV }, shell: false });
   const out = r.stdout ?? '';
   try {
     const parsed = JSON.parse(out.slice(out.indexOf('{')));

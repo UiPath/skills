@@ -126,7 +126,7 @@ Format: [`entities.schema.json`](entities.schema.json). Unknown keys are refused
 | Relationships forming a cycle across two or more entities | Each target must exist before the field pointing at it. A relationship to the entity itself (an employee's manager) is no cycle: `apply` creates the entity without it, then adds it with `uip df entities update <ID> --file <addFields>` and reads the whole entity back; a failure there is step `<STEP_ID> add fields` |
 | `junction` role with fewer than two relationships | A junction links two sides |
 | Native federated source not a native of the file | `entity` must name a native of the file |
-| Same name selected twice by native sources, any case (`as` names; connector columns keep their external names and are matched by them on read-back) | Tenant refuses the create (`Failed to open all connection(s)`), and the CLI renames the later in any case; rename one |
+| Same name selected twice by native sources, or by a native source and a connector source, any case (`as` names; connector columns keep their external names and are matched by them on read-back) | Tenant refuses the create (`Failed to open all connection(s)`) for two natives, and the CLI renames the later in any case, which leaves the trace naming the wrong column; select the native's under another name |
 | Source with both `entity` and `connection`, or neither; unknown source key | A source is native or connector |
 | More than 6 sources; a (`connectionId`, `object`) pair or a native `entity` twice | Platform limit; one selection per source |
 | Connector source without `connectionId`, or one that is not a GUID | The folder create names the connection by id |
