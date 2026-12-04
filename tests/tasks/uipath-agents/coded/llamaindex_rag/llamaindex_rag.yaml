@@ -11,7 +11,6 @@ description: >
   the skill's framework-selection logic — the prompt names neither
   the framework nor the RAG primitive.
 tags: [uipath-agents, e2e, mode:build, coded, lifecycle:generate, feature:framework-llamaindex, feature:rag-coded, studio-web-unsupported, studio-web-unsupported:coded-agent]
-max_iterations: 1
 
 reference:
   directory: ../..

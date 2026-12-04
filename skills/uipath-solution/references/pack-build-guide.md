@@ -105,6 +105,8 @@ Pass the AutomationOps export **exactly as exported**, envelope included. The in
 | `bun.lock` | `bun install --frozen-lockfile` |
 | none | `npm install` (writes a `package-lock.json`) |
 
+**A solution you did not write runs its own code here.** The install fetches the app's dependencies from the package registry and runs their install scripts, and `build` runs the app's own script, all on this machine. For a solution from `uip solution download`, a `.uis` or package `.zip`, or anyone else, tell the user this before the first pack, and pass `--skip-build` unless they agree. `--skip-build` packs only what each app's bundle folder already holds, so an app with no built bundle fails the pack: tell the user that app needs the build, and pack without the flag only once they agree.
+
 Pack skips the build when the bundle folder exists and the app's files match the last build. It keeps a SHA-256 of the app's files (except `node_modules/`) in `.uipath-build.json` beside `package.json`. **Git-ignore `.uipath-build.json`.** An app with no `build` script, or no `package.json`, is packed from its existing folder as is. Coded-app init's default React starter has a `build` script and no bundle folder, so pack installs and builds it. Init's static pages (`--template form`, `dashboard`, `inline-automation`: a `dist/index.html` and a `package.json` with no scripts) are such apps, packed as that page. Where a React app was meant, scaffold it into `source/` first (uipath-coded-apps).
 
 The packed folder is `config.bundlePath` in `webAppManifest.json`, relative to the project: `source/dist` for an app registered with `uip codedapp init` in a solution, `dist` for a standalone one. The build must write there.

@@ -44,6 +44,7 @@
         "uipath-test",
         "uipath-governance",
         "uipath-insights",
+        "uipath-documents",
         "uipath-process-mining",
         "uipath-tasks",
         "uipath-a2a-agents",

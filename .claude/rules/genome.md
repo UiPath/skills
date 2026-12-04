@@ -22,7 +22,7 @@ Paths are relative to the skill folder.
 |---|---|
 | Genome format: levels, section rules, stubs, population matrix, write-then-offer-edits, provenance, Design Links (the `Preferences:` line, the SDD written from the genome) | `references/shared/genome-format-guide.md` |
 | Configuration Questions, Open Decisions, `*[Inferred]*` | `references/shared/genome-questions-guide.md` |
-| The sections only a process genome has: Process Map diagrams, Handoffs, Deployment | `references/shared/process-genome-sections-guide.md` |
+| The sections only a process genome has: Process Map stages and diagrams, Handoffs, Deployment | `references/shared/process-genome-sections-guide.md` |
 | Source Map, source values, source defects | `references/shared/extracted-genome-guide.md` |
 | Transactional Shape, the `Decided:` line and its project chain | `references/shared/transactional-shape-guide.md` |
 | Extraction pipeline, its questions (the refactor questions Retire, Fold and Target: § Step 10), sizing, reading plan | `references/extract/extract-guide.md`; UiPath source facts: `references/extract/uipath-source-guide.md` with `uipath-rpa-signals-guide.md` and `uipath-non-rpa-signals-guide.md`; framework pack resolution: `references/extract/source-frameworks-guide.md`; extraction in parts: `references/shared/extraction-parts-guide.md` |

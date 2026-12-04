@@ -209,6 +209,7 @@
 /tests/scripts/coded-apps-validate-action-schema.test.mjs @Raina451 @deepeshrai-tech @Sandeepan-Ghosh-0312 @swati354 @ninja-shreyash
 /tests/scripts/coded-apps-uipath-apps-preview.test.mjs @Raina451 @deepeshrai-tech @Sandeepan-Ghosh-0312 @swati354 @ninja-shreyash
 /tests/scripts/support/coded-apps-dashboards-fake-tools.mjs @Raina451 @deepeshrai-tech @Sandeepan-Ghosh-0312 @swati354 @ninja-shreyash
+/tests/tasks/activation/uipath-coded-apps.jsonl @Raina451 @deepeshrai-tech @Sandeepan-Ghosh-0312 @swati354 @ninja-shreyash
 
 # Connector Builder skill
 /skills/uipath-connector-builder/ @mukeshkumar-uipath @chandusailella @apoosarla-uipath
@@ -287,6 +288,10 @@
 # IXP skill
 /skills/uipath-ixp/ @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan
 /tests/tasks/uipath-ixp/ @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan
+# IDP document capabilities skill (uip documents)
+/skills/uipath-documents/ @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
+/tests/tasks/uipath-documents/ @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
+/tests/tasks/activation/uipath-documents.jsonl @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
 # MCP skill (UiPath AgentHub MCP server registration + tool authoring)
 /skills/uipath-mcp-servers/ @cristipufu @UiPath/team-coded-agents
 /tests/tasks/uipath-mcp-servers/ @cristipufu @UiPath/team-coded-agents

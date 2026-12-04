@@ -1,0 +1,350 @@
+{
+  "_source": "uip maestro case debug + instance variables-all for a ClaimsCase built against an in-solution two-decision ClaimRules (claimAmount 15000, policyTier Gold); recorded 2026-12-01, folder keys and URLs replaced; trimmed to the root scope and the rule task's element (full recording kept with the eval run)",
+  "debug": {
+    "Result": "Success",
+    "Code": "CaseDebug",
+    "Data": {
+      "jobKey": "bde37958-6379-4143-a255-3924f0f49c4a",
+      "instanceId": "bde37958-6379-4143-a255-3924f0f49c4a",
+      "runId": "01a23147-a22c-754c-8fe5-0828171461c3",
+      "finalStatus": "Completed",
+      "solutionId": "71690a76-ce4c-4fd8-40c4-08df4f991561",
+      "studioWebUrl": "https://cloud.uipath.com/<ORG>/studio_/designer/<PROJECT_ID>?solutionId=<SOLUTION_ID>",
+      "elementExecutions": [
+        {
+          "elementId": "trigger_1",
+          "elementType": "StartEvent",
+          "status": "Completed",
+          "startedAt": "2026-12-01T11:05:11.136Z",
+          "completedAt": "2026-12-01T11:05:11.438Z"
+        },
+        {
+          "elementId": "triggerActivatedVariableTask_trigger_1",
+          "elementType": "Task",
+          "status": "Completed",
+          "startedAt": "2026-12-01T11:05:13.287Z",
+          "completedAt": "2026-12-01T11:05:13.562Z"
+        },
+        {
+          "elementId": "CaseInitialVariablesSetupNode",
+          "elementType": "Task",
+          "status": "Completed",
+          "startedAt": "2026-12-01T11:05:13.648Z",
+          "completedAt": "2026-12-01T11:05:13.905Z"
+        },
+        {
+          "elementId": "CaseGlobalsVariablesSetupNode",
+          "elementType": "Task",
+          "status": "Completed",
+          "startedAt": "2026-12-01T11:05:13.991Z",
+          "completedAt": "2026-12-01T11:05:14.269Z"
+        },
+        {
+          "elementId": "caseLifecycleSplitGateway",
+          "elementType": "ParallelGateway",
+          "status": "Completed",
+          "startedAt": "2026-12-01T11:05:14.354Z",
+          "completedAt": "2026-12-01T11:05:14.468Z"
+        },
+        {
+          "elementId": "caseSLASendMessageEvent",
+          "elementType": "IntermediateThrowEvent",
+          "status": "Completed",
+          "startedAt": "2026-12-01T11:05:14.779Z",
+          "completedAt": "2026-12-01T11:05:15.179Z"
+        },
+        {
+          "elementId": "caseStartedSendMessageEvent",
+          "elementType": "IntermediateThrowEvent",
+          "status": "Completed",
+          "startedAt": "2026-12-01T11:05:14.820Z",
+          "completedAt": "2026-12-01T11:05:15.093Z"
+        },
+        {
+          "elementId": "caseSlaEventSubprocess",
+          "elementType": "SubProcess",
+          "status": "Completed",
+          "startedAt": "2026-12-01T11:05:15.235Z",
+          "completedAt": "2026-12-01T11:05:16.110Z"
+        },
+        {
+          "elementId": "adhocCaseEventSubProcess",
+          "elementType": "SubProcess",
+          "status": "Completed",
+          "startedAt": "2026-12-01T11:05:15.308Z",
+          "completedAt": "2026-12-01T11:05:44.127Z"
+        },
+        {
+          "elementId": "caseSLASendMessageEndEvent",
+          "elementType": "EndEvent",
+          "status": "Completed",
+          "startedAt": "2026-12-01T11:05:15.342Z",
+          "completedAt": "2026-12-01T11:05:15.590Z"
+        },
+        {
+          "elementId": "caseEndMessageCatchEvent",
+          "elementType": "IntermediateCatchEvent",
+          "status": "Completed",
+          "startedAt": "2026-12-01T11:05:15.472Z",
+          "completedAt": "2026-12-01T11:05:43.972Z"
+        },
+        {
+          "elementId": "CaseRulesEvaluatorNode",
+          "elementType": "Task",
+          "status": "Completed",
+          "startedAt": "2026-12-01T11:05:16.933Z",
+          "completedAt": "2026-12-01T11:05:41.357Z"
+        },
+        {
+          "elementId": "CaseManagerNode",
+          "elementType": "Task",
+          "status": "Completed",
+          "startedAt": "2026-12-01T11:05:17.378Z",
+          "completedAt": "2026-12-01T11:05:41.803Z"
+        },
+        {
+          "elementId": "Activity_Guardrails",
+          "elementType": "ServiceTask",
+          "status": "Completed",
+          "startedAt": "2026-12-01T11:05:17.780Z",
+          "completedAt": "2026-12-01T11:05:42.353Z"
+        },
+        {
+          "elementId": "Stage_Dueqsn",
+          "elementType": "CaseStage",
+          "status": "Completed",
+          "startedAt": "2026-12-01T11:05:17.977Z",
+          "completedAt": "2026-12-01T11:05:27.082Z"
+        },
+        {
+          "elementId": "stageSlaEventSubprocess_Stage_Dueqsn",
+          "elementType": "SubProcess",
+          "status": "Completed",
+          "startedAt": "2026-12-01T11:05:20.304Z",
+          "completedAt": "2026-12-01T11:05:21.959Z"
+        },
+        {
+          "elementId": "tasksEventSubProcess",
+          "elementType": "SubProcess",
+          "status": "Completed",
+          "startedAt": "2026-12-01T11:05:20.405Z",
+          "completedAt": "2026-12-01T11:05:39.604Z"
+        },
+        {
+          "elementId": "tHDtjgQMY",
+          "elementType": "BusinessRuleTask",
+          "status": "Completed",
+          "startedAt": "2026-12-01T11:05:22.003Z",
+          "completedAt": "2026-12-01T11:05:23.052Z"
+        },
+        {
+          "elementId": "Stage_u2Nbky",
+          "elementType": "CaseStage",
+          "status": "Completed",
+          "startedAt": "2026-12-01T11:05:27.153Z",
+          "completedAt": "2026-12-01T11:05:42.169Z"
+        },
+        {
+          "elementId": "stageSlaEventSubprocess_Stage_u2Nbky",
+          "elementType": "SubProcess",
+          "status": "Completed",
+          "startedAt": "2026-12-01T11:05:29.971Z",
+          "completedAt": "2026-12-01T11:05:30.906Z"
+        },
+        {
+          "elementId": "tjKiHKZgR_TaskSubprocess",
+          "elementType": "SubProcess",
+          "status": "Completed",
+          "startedAt": "2026-12-01T11:05:31.516Z",
+          "completedAt": "2026-12-01T11:05:38.415Z"
+        },
+        {
+          "elementId": "tjKiHKZgR",
+          "elementType": "IntermediateCatchEvent",
+          "status": "Completed",
+          "startedAt": "2026-12-01T11:05:32.472Z",
+          "completedAt": "2026-12-01T11:05:37.877Z"
+        },
+        {
+          "elementId": "caseEndMessageGraceTimer",
+          "elementType": "IntermediateCatchEvent",
+          "status": "Completed",
+          "startedAt": "2026-12-01T11:05:44.243Z",
+          "completedAt": "2026-12-01T11:05:46.536Z"
+        },
+        {
+          "elementId": "caseEndMessageTerminalEndEvent",
+          "elementType": "EndEvent",
+          "status": "Completed",
+          "startedAt": "2026-12-01T11:05:46.677Z",
+          "completedAt": "2026-12-01T11:05:46.920Z"
+        }
+      ]
+    },
+    "Instructions": "Debug completed with status: Completed"
+  },
+  "variables_all": {
+    "Result": "Success",
+    "Code": "InstanceVariablesAll",
+    "Data": {
+      "Variables": [
+        {
+          "Elements": [],
+          "Globals": {
+            "CaseLocalTriggerTypeActivated_trigger_1": "manual",
+            "team": "Specialist",
+            "vgzFT7sWr": {
+              "severity": {
+                "severity": "High"
+              },
+              "team": {
+                "team": "Specialist"
+              }
+            },
+            "stageHasRun_Triage": true,
+            "CaseGlobalsLastPrimaryStageExited": "",
+            "policyTier": "Gold",
+            "severity": "High",
+            "CaseGlobalsLastStageExited": "",
+            "stageHasRun_Specialist_Review": true,
+            "CaseLocalLatestCaseState": {
+              "stagesEntered": [],
+              "stagesExited": [],
+              "stagesCompleted": [
+                "Triage",
+                "Specialist Review"
+              ],
+              "tasksRunning": [],
+              "tasksExited": [],
+              "tasksCompleted": [
+                "Classify Claim",
+                "Hand Over"
+              ],
+              "tasksCompletedV2": [
+                {
+                  "identifier": "CaseEntered:Classify Claim",
+                  "name": "Classify Claim",
+                  "completedAt": "2026-12-01T11:05:23.5849811Z"
+                },
+                {
+                  "identifier": "CaseEntered:Hand Over",
+                  "name": "Hand Over",
+                  "completedAt": "2026-12-01T11:05:38.8071767Z"
+                }
+              ]
+            },
+            "CaseLocalLastStageExited": "",
+            "CaseId": "ClaimsDesk-85801560",
+            "vnSsiRKrv": null,
+            "CaseLocalTriggerActivated_trigger_1": "Trigger 1",
+            "CaseLocalLastPrimaryStageExited": "",
+            "caseEndMessageResponse": {},
+            "claimAmount": 15000
+          },
+          "InstanceId": "bde37958-6379-4143-a255-3924f0f49c4a",
+          "WorkflowId": "bde37958-6379-4143-a255-3924f0f49c4a/BpmnGenericWorkflow",
+          "ParentElementId": null,
+          "GlobalDefinitions": {
+            "CaseLocalTriggerTypeActivated_trigger_1": {
+              "name": "localTriggerTypeActivated_trigger_1",
+              "type": "string"
+            },
+            "team": {
+              "name": "team",
+              "type": "string"
+            },
+            "vgzFT7sWr": {
+              "name": "output",
+              "type": "jsonSchema"
+            },
+            "stageHasRun_Triage": {
+              "name": "Triage has run before",
+              "type": "boolean"
+            },
+            "CaseGlobalsLastPrimaryStageExited": {
+              "name": "globalLastPrimaryStageExited",
+              "type": "string"
+            },
+            "policyTier": {
+              "name": "policyTier",
+              "type": "string"
+            },
+            "severity": {
+              "name": "severity",
+              "type": "string"
+            },
+            "CaseGlobalsLastStageExited": {
+              "name": "globalLastStageExited",
+              "type": "string"
+            },
+            "stageHasRun_Specialist_Review": {
+              "name": "Specialist Review has run before",
+              "type": "boolean"
+            },
+            "CaseLocalLatestCaseState": {
+              "name": "latestCaseState",
+              "type": "json"
+            },
+            "CaseLocalLastStageExited": {
+              "name": "localLastStageExited",
+              "type": "string"
+            },
+            "CaseId": {
+              "name": "Case ID",
+              "type": "string"
+            },
+            "vnSsiRKrv": {
+              "name": "Error",
+              "type": "jsonSchema"
+            },
+            "CaseLocalTriggerActivated_trigger_1": {
+              "name": "localTriggerActivated_trigger_1",
+              "type": "string"
+            },
+            "CaseLocalLastPrimaryStageExited": {
+              "name": "localLastPrimaryStageExited",
+              "type": "string"
+            },
+            "caseEndMessageResponse": {
+              "name": "CaseEndMessageResponse",
+              "type": "json"
+            },
+            "claimAmount": {
+              "name": "claimAmount",
+              "type": "double"
+            }
+          }
+        },
+        {
+          "Elements": [
+            {
+              "ElementId": "tHDtjgQMY",
+              "ElementRunId": "ed07693b-24f7-4526-bb24-375e3e00e43a",
+              "IsMarker": false,
+              "Inputs": {
+                "BusinessRuleArguments": {
+                  "claimAmount": 15000,
+                  "policyTier": "Gold"
+                }
+              },
+              "InputDefinitions": {},
+              "Outputs": {
+                "team": {
+                  "team": "Specialist"
+                },
+                "severity": {
+                  "severity": "High"
+                }
+              }
+            }
+          ],
+          "Globals": {},
+          "InstanceId": "bde37958-6379-4143-a255-3924f0f49c4a",
+          "WorkflowId": "bde37958-6379-4143-a255-3924f0f49c4a/BpmnGenericWorkflow/tasksEventSubProcess",
+          "ParentElementId": "tasksEventSubProcess",
+          "GlobalDefinitions": {}
+        }
+      ]
+    }
+  }
+}

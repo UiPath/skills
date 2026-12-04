@@ -1,0 +1,27 @@
+{
+  "version": "2.0",
+  "resources": [
+    {
+      "resource": "BusinessRule",
+      "key": "Shared.ClaimRouting",
+      "id": "BusinessRuleShared.ClaimRouting",
+      "value": {
+        "folderPath": {
+          "defaultValue": "Shared",
+          "isExpression": false,
+          "displayName": "Folder path"
+        },
+        "name": {
+          "defaultValue": "ClaimRouting",
+          "isExpression": false,
+          "displayName": "Business rule"
+        }
+      },
+      "metadata": {
+        "ActivityName": "route",
+        "BindingsVersion": "2.2",
+        "DisplayLabel": "Business rule"
+      }
+    }
+  ]
+}

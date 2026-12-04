@@ -39,6 +39,9 @@ Verify by reading the files, not by running `npm run build`.
 Fix every gap before telling the user the scaffold is ready.
 <!--skill-flavor:scaffold-verify:end-->
 
+<!--skill-flavor:solution-app-resource:start-->
+<!--skill-flavor:solution-app-resource:end-->
+
 <!--skill-flavor:open-preview-step:start-->
 <!--skill-flavor:open-preview-step:end-->
 

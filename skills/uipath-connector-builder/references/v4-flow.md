@@ -44,6 +44,8 @@ uip is connectors builder inspect --output json
 uip is connectors builder validate
 ```
 
+When a change set mixes unrelated script edits, build each version from the original script and diff it, so only the intended lines move.
+
 Then publish, with no import. Check the CLI, then what the tenant has, and pass the next version:
 
 ```bash
@@ -88,7 +90,13 @@ After `publish --wait` succeeds, ask the user whether to submit it to the commun
 3. **Parameters are `query` or `multipart`.** A path value (`{id}`) is a `query` input; the script sends it the way the vendor accepts it (for `/contacts/{id}`, in the URL). Headers, body shaping and constants go in the script.
 4. **`--has-ceql` adds a `where` query input.** The script must apply it.
 5. **Hooks attach only to system resources** (`auth system create`). No hook on an activity, no `--global` hook.
-6. **`validate` does not check `v4/` files yet.** Use `inspect` (the `V4` block) and `activity script get <SCRIPT_NAME>` to confirm every script is linked.
+6. **`validate` does not check `v4/` files yet.** The ANS rules are not in the current CLI; they arrive in the first CLI release that includes the rule engine with them. They run only with `--checks rules`, which preview builds offer (the default is `legacy`), and check only this: ANS-001 (warn), a built answer whose object or array body has no `content-type`, or whose literal headers set `content-encoding`; ANS-002 (warn), a `throw` or `Promise.reject` that no `try … catch` encloses; ANS-003 (warn): a vendor call that sends `context.request?.headers`, directly, spread or through a helper. Until then, and for what the rules do not cover, check by hand:
+   - every answer carries a boolean `ok` that follows the vendor's real outcome, a failure inside a 2xx body included;
+   - a failure has the right status: 400 for a failure inside a 2xx body or a bad input, the vendor's own (and `Retry-After`) for a non-2xx;
+   - no throw for a vendor failure or an invalid input;
+   - a built answer sets `content-type` and only fresh headers: no stale `content-length` or `content-encoding` from the vendor.
+
+   Use `inspect` (the `V4` block) and `activity script get <SCRIPT_NAME>` to confirm every script is linked.
 7. **The CLI writes each method `path`; leave it as written.** It keeps a placeholder's name as a plain segment, with no braces:
 
    | Vendor path | Stored `path` |
@@ -130,7 +138,7 @@ Scripts are hand-written. Copy a script before removing its method or activity i
 2. Writing a hook for an activity. Put the logic in its script.
 3. Expecting `--root-key` or `--pagination-type` to shape a list. The script returns the array and pages.
 4. Passing `--reference-object`/`--reference-path` for a lookup.
-5. Reporting done on `validate` alone. It does not read `v4/`.
+5. Reporting done on `validate` alone. It does not read `v4/` yet, and even with the rules it does not check that every method's script is linked.
 6. Editing a method `path` in `v4/objects/<NAME>/metadata.json` by hand, or removing its plain segment (`/contacts/id` → `/contacts`). Rule 7.
 7. Passing a by-id vendor path without its `{placeholder}`.
 8. Publishing on a CLI where `uip is connectors versions --help` is an unknown command. Update the CLI; do not fall back to `import`.

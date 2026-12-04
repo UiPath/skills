@@ -8,7 +8,6 @@ description: >
   langgraph.types — passes is_ephemeral_index=True on CreateDeepRag,
   and does NOT instantiate UiPath() at module top level.
 tags: [uipath-agents, e2e, coded, lifecycle:generate, context-grounding, mode:build, studio-web-unsupported, studio-web-unsupported:coded-agent]
-max_iterations: 1
 
 reference:
   directory: .

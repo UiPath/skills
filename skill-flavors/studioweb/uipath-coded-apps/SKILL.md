@@ -9,6 +9,8 @@ Everything else in this skill applies. Read and edit the app's files directly â€
 
 **`npm install <package>` in any step:** add the package to `package.json` instead. A package the Studio Web base files list takes their range. Any other package takes the version the step pins (`<package>@x.y.z` or `--save-exact`), else `"latest"`.
 
+Every coded app here is in a solution, so Critical Rule 28 always applies â€” see [solution-resources-guide.md](references/solution-resources-guide.md).
+
 <!--skill-flavor:host-scope:end-->
 
 <!--skill-flavor:lifecycle-entry-points:start-->
