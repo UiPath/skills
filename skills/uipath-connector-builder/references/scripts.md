@@ -127,7 +127,7 @@ Await every call. A run allows 4.
    | an object it builds | set it: `ok: true` |
    | a failure it reports on purpose | `ok: false` |
 
-   This is the answer's `ok`, not a field of the vendor's body. It must follow the vendor's real outcome: an untouched result carries `ok: true` for any 2xx, so for a vendor that fails with a 2xx (Slack's `{ok:false}` on 200) set `res.ok = false` as in rule 1, never leave it true. `ok` never reaches the caller; it is the runtime's signal of whether the run succeeded, which the HTTP status alone can't give when a vendor fails inside a 200, so keep it true to the vendor's outcome. A success with warnings stays `ok: true`.
+   This is the answer's `ok`, not a field of the vendor's body. It must follow the vendor's real outcome: an untouched result carries `ok: true` for any 2xx, so for a vendor that fails with a 2xx (Slack's `{ok:false}` on 200) set `res.ok = false` as in rule 1, never leave it true. `ok` never reaches the caller, and nothing in the runtime reads it yet. Keep it true to the vendor's outcome anyway: it is the one field of the answer that says whether the run succeeded, which the HTTP status alone can't when a vendor fails inside a 200. A success with warnings stays `ok: true`.
 5. **An answer you build needs a `content-type`, and only fresh headers.** Without one, an object or array body reaches the caller as a JSON string. Copy the vendor's, falling back to JSON, in a plain `headers` object keyed by the lower-cased name:
    ```javascript
    return { ok: true, status: 200, headers: { 'content-type': res.headers?.['content-type'] ?? 'application/json' }, body: records };

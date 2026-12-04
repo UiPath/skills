@@ -163,7 +163,7 @@ vendor that fails with a 200 (Slack's `{ "ok": false, "error": "…" }`) hands t
 | a failure it answers on purpose | `ok: false` with the failure's status; assigning `res.ok = false` on a result is honoured |
 
 This is the answer's `ok`, not the vendor body's: Jira has no body `ok`, and its answers
-still carry one. `ok` never reaches the caller's envelope; it is the runtime's signal of whether the run succeeded, which the HTTP status alone can't give when a vendor fails inside a 200, so keep it true to the vendor's outcome.
+still carry one. `ok` never reaches the caller's envelope, and nothing in the runtime reads it yet. Keep it true to the vendor's outcome anyway: it is the one field of the answer that says whether the run succeeded, which the HTTP status alone can't when a vendor fails inside a 200.
 
 #### A vendor that fails with a 2xx
 
