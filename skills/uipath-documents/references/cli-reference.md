@@ -39,8 +39,7 @@ uip documents uploads create "<FILE_PATH>" --folder-path "<FOLDER_PATH>" --outpu
 `Data.DocumentId` is the document to pass to a capability's start command (`digitize start --document-id`); `Data` also carries the file's `Size`, and `CreatedAt` and `ExpiresAt`: an upload is kept for 7 days.
 
 - One file per call, up to 160 MB; a larger file fails locally with `ValidationError`.
-- Accepted: PDF, PNG, JPEG, TIFF, GIF, BMP. The upload reads the type from the file's bytes; anything else answers `unsupported-media-type`.
-- Digitize is stricter than the upload. It reads PDF, PNG, JPEG and TIFF, and a file with no extension or the wrong one fails although its upload passed. Upload a file under its real extension, and convert a GIF or BMP first; otherwise the run fails with `digitization-failed`.
+- Accepted: PDF, PNG, JPEG, TIFF. The type is read from the file's bytes; anything else answers `unsupported-media-type`.
 - No capability runs on upload.
 - The `DocumentId` works only in the folder it was uploaded to.
 - There is no command to read, list, download or delete an upload.
