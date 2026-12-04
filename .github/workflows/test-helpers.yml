@@ -1,8 +1,7 @@
 name: Test Helpers
 
 on:
-  # No `paths:` filter on purpose, for the same two reasons as
-  # validate-version-sync.yml, validate-skills-sh.yml and smoke-rpa-skills.yml:
+  # No `paths:` filter on purpose, for two reasons:
   #
   # 1. Required-check safety: this job is wired as a required status check.
   #    If `paths:` excluded a PR the workflow wouldn't run, no check would be
