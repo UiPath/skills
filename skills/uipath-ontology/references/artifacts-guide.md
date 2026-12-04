@@ -36,7 +36,7 @@ Every term in a later file must exist in the schema.
 
 ## Files the skill does not own
 
-- `operations/` is reserved and empty. Put nothing in it.
+- `operations/` inside the zip holds the compiled operations (`operations/<name>.js`). The CLI writes them from the `.ts` sources the skill authors under `.ontology-operations/` ([operations-guide.md](operations-guide.md)); never write into it. It is empty until the user asks for operations.
 - The CLI writes `ontology.json` and the zip. The skill never builds, reads or edits either one.
 
 ## Entity-backed facts

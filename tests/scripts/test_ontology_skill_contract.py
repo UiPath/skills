@@ -267,9 +267,9 @@ def fenced_block_starting(text: str, first_line: str) -> str:
 
 MODEL_FIELDS = ("ONTOLOGY_NAME", "ONTOLOGY_IRI", "DISPLAY_NAME", "DESCRIPTION", "WORKDIR", "SOLUTION_DIR",
                   "CLASS_MAP", "ENTITY_DEFINITIONS", "CHOICE_SETS", "RELATIONSHIPS", "FEDERATED_SOURCES",
-                  "MAPPING_STATUS", "DOMAIN_MODEL", "ANNOTATIONS")
+                  "MAPPING_STATUS", "DOMAIN_MODEL", "ANNOTATIONS", "OPERATIONS")
 REPORT_FIELDS = ("SOLUTION_DIR", "PACKAGE_PATH", "ONTOLOGY_NAME", "ENTITIES", "CHOICE_SETS", "CONNECTIONS",
-                 "PACKED_FILES", "VALIDATION", "UNRESOLVED_AMBIGUITIES")
+                 "PACKED_FILES", "OPERATIONS", "VALIDATION", "UNRESOLVED_AMBIGUITIES")
 # Source: the CLI plan's per-file ids, cross-file XF ids, service ids and error codes. XF-011 is retired
 # (MAP-012 replaces it); XF-016/XF-018 don't exist; the folder-scope and suffixed-name rules have no meaning
 # for local entities and are not listed.
@@ -284,13 +284,17 @@ C1_CODES = ("NoParentSolution", "OntologyNotFound", "OntologyNameTaken", "Invali
     "InvalidResourceArchive", "InvalidAttachedFile", "FileAttachNotSupported", "ResourceNotFound", "PackageNotFound",
     "OntologyNotInPackage", "OntologyManifestNotWritten", "ValidationFailed", "ServiceValidationUnavailable",
     "ServiceValidationFailed")
+# the `uip ont operations` codes the skill can meet (docs/tools/ontology.md of the CLI)
+OPERATION_CODES = ("InvalidOperationName", "OperationNameTaken", "OperationKindInvalid", "OperationNotFound",
+    "OperationSourceMissing", "OperationTypesFailed", "OperationCheckFailed", "OperationCompileFailed",
+    "OperationInputInvalid", "OperationRunFailed", "OperationSourceUnsafe")
 # local authoring codes of the `uip df … --local` commands the skill can meet
-DF_LOCAL_CODES = ("CONNECTION_NOT_FOUND", "REFERENCE_TARGET_NOT_FOUND", "CHOICE_SET_NOT_FOUND", "RELATIONSHIP_TARGET_FEDERATED",
+LOCAL_AUTHORING_CODES = ("CONNECTION_NOT_FOUND", "REFERENCE_TARGET_NOT_FOUND", "CHOICE_SET_NOT_FOUND", "RELATIONSHIP_TARGET_FEDERATED",
     "FEDERATED_UPDATE_NOT_SUPPORTED", "ENTITY_IN_USE", "CHOICE_SET_IN_USE", "CHOICE_SET_NAME_TAKEN", "CHOICE_SET_VALUE_NAME_TAKEN",
     "NAME_RESERVED", "RELATIONSHIP_CYCLE", "ENTITY_NAME_TAKEN", "INVALID_NAME", "INVALID_FEDERATED_SOURCE", "INVALID_JOIN",
     "UNSUPPORTED_SOURCE_COLUMN")
 RECOVERY_IDS = PER_FILE_RULES + ("MAP-012",) + tuple(f"XF-{n:03d}" for n in range(1, 16) if n != 11) + \
-    ("ZIP-001", "XF-017", "XF-019", "SVC-001", "ENTITY_ID_IGNORED") + C1_CODES + DF_LOCAL_CODES + \
+    ("ZIP-001", "XF-017", "XF-019", "SVC-001", "ENTITY_ID_IGNORED") + C1_CODES + OPERATION_CODES + LOCAL_AUTHORING_CODES + \
     ("Not logged in", "Ambiguous match", "Missing in the target folder", "InvalidArguments", "BLOCKED_AMBIGUITY")
 # Entities are created before the artifacts are written: ont probe < login < init < connection import
 # < choice sets / entities create < artifacts check < ont create < validate < pack.
@@ -653,3 +657,241 @@ def test_artifacts_only_has_no_solution():
 def test_handoff_warns_about_same_name_entities():
     s9 = section(read(SKILL_DIR / "SKILL.md"), "Stage 9")
     assert "check the target folder for same-name entities before deploying" in s9 and "EntityConflict" in s9
+
+
+# --- operations ---------------------------------------------------------------------------------------------
+
+def skill_md() -> str:
+    return read(SKILL_DIR / "SKILL.md")
+
+
+def operations_guide() -> str:
+    return read(SKILL_DIR / "references/operations-guide.md")
+
+
+def test_description_names_operations_within_the_limit():
+    m = frontmatter(skill_md())
+    assert "`uip ont operations`" in m["description"] and "TypeScript operations" in m["description"]
+    assert "operations" in m["when_to_use"] and "TRIGGER" not in m["when_to_use"]
+    assert len(m["description"]) <= 1024 and len(m["description"]) + len(m["when_to_use"]) + 1 <= 1536
+
+
+def test_operations_mode_is_asked_for_never_assumed():
+    t = skill_md()
+    row = next(l for l in t.splitlines() if l.startswith("| Operations |"))
+    assert "never unprompted" in row and "operations-guide.md" in row and "Stage 7b" in row
+    assert "Operations only when the user asks for them" in next(
+        l for l in section(t, "Critical Rules").splitlines() if l.startswith("15."))
+    rule = next(l for l in section(t, "Critical Rules").splitlines() if l.startswith("18."))
+    for needle in ("only when the user asks", "defineOperation", "`operations/<name>.js`", "key field", "Stop after pack",
+                   "the only operations file you write", "Every class declared in the schema"):
+        assert needle in rule, needle
+    assert "steps 2–3" in row and "only operations are added" in row
+
+
+def test_operations_stage_sits_between_validate_and_pack():
+    t = wf()
+    assert t.index("uip ont validate --local") < t.index("Stage 7b") < t.index("uip solution pack")
+    s = section(t, "Stage 7b")
+    for cmd in ("uip ont operations create", "uip ont operations update", "uip ont operations run",
+                "uip ont operations list"):
+        assert cmd in s, cmd
+    # the loop's order: scaffold, edit, update, mock run, then the list check
+    pos = [s.index(c) for c in ("operations create", "operations update", "operations run", "operations list")]
+    assert pos == sorted(pos)
+    assert "OperationCheckFailed" in s and "OperationCompileFailed" in s and "Data.problems" in s
+    assert "OperationTypesFailed" in s and "key" in s and "Skip this stage unless the user asked" in s
+    assert "uip solution pack" not in s  # numbered stages and pack stay where they were
+    # step 1 keys every declared class and returns to validate; the availability probe is not repeated here
+    step1 = next(l for l in s.splitlines() if l.startswith("1. "))
+    assert "operations --help" not in step1 and "OperationTypesFailed" in step1
+    assert "every class it declares" in step1 and "not only the classes an operation uses" in step1
+    assert "return to Stage 7 (validate) before Stage 8" in step1
+    for n in range(1, 10):
+        assert f"### Stage {n} " in t, n
+
+
+def test_operations_availability_is_probed_when_the_ask_is_classified():
+    t = skill_md()
+    probe = t.index("uip ont operations --help")
+    assert t.index("| Operations |") < probe < t.index("### Stage 1 ")
+    paragraph = t[probe - 200:t.index("In Files mode", probe)]
+    assert "unknown command 'operations'" in paragraph and "update `uip`" in paragraph
+    assert "write no operation source" in paragraph
+    assert "`.ontology-operations/` folder" in paragraph
+
+
+def test_update_flow_runs_operations_then_validate_then_pack():
+    up = section(skill_md(), "Updating an existing solution")
+    step = next(l for l in up.splitlines() if l.startswith("4. "))
+    assert step.index("Stage 7b") < step.index("Stage 7)") < step.index("Stage 8")
+    assert "key annotations" in step
+    # validate-then-pack is its own clause, not tied only to the key annotations
+    assert "After any change, validate (Stage 7), then pack (Stage 8)" in step
+
+
+def test_authoring_commands_run_locally_and_deployed_reads_use_a_folder_path():
+    cmds = section(operations_guide(), "Commands")
+    assert "All take `--ontology <name> --local --solution-folder" in cmds
+    deployed = section(operations_guide(), "After deploy")
+    assert "--folder-path" in deployed and "--local" not in deployed
+    stage = section(wf(), "Stage 7b")
+    assert "--ontology <Name> --local --solution-folder" in stage
+
+
+def test_operations_guide_covers_the_contract():
+    t = operations_guide()
+    for needle in ("defineOperation", '"READ"', '"WRITE"', "ctx.params", "ctx.objects", ".where(",
+                   "sample-records.json", ".ontology-operations/", "`.generated/`", "OperationTypesFailed",
+                   "has no key", 'AnnotationAssertion(:datatype :SalesOrder.orderNumber "key")',
+                   "Declaration(AnnotationProperty(:datatype))", "operations update <name>", "--yes",
+                   "limit()` above 200", "allRecords()", "`current`", "`stale`", "`not-compiled`", "`invalid`",
+                   "`no-source`", "`unchecked`", "ONTOLOGY.OPERATIONS.INPUT.INVALID"):
+        assert needle in t, needle
+    for heading in ("## Layout", "## Commands", "## The loop", "## Writing", "## What the platform refuses",
+                    "## Mock run", "## Do not"):
+        assert heading in t, heading
+
+
+def test_operations_guide_write_rules():
+    w = section(operations_guide(), "Writing")
+    assert "Target the record key" in w and "one record" in w
+    assert "AND" in w and "no `or`" in w
+    for form in ("`eq`", "`ne`", "`gt`", "`gte`", "`lt`", "`lte`", "`in`", "`notIn`", "`isNull`", "`isNotNull`",
+                 "no `not`", "`between`", "`contains`", "`startsWith`", "`endsWith`"):
+        assert form in w, form
+
+
+def test_operations_guide_states_what_the_platform_refuses():
+    t = operations_guide()
+    refuses = section(t, "What the platform refuses")
+    assert "`description`" in refuses and "`kind`" in refuses and "`label`" in refuses
+    assert "`allRecords()`" in refuses and "type-checks" in refuses and "refuses it" in refuses
+    before = section(t, "Before the first operation: every class needs a key")
+    assert "per declared class" in before and "no operation uses" in before and "validate it again" in before
+
+
+def test_operations_guide_explains_choice_set_numbers():
+    t = operations_guide()
+    assert "`NumberId`" in t and "multi-choice" in t and "`isNull` and `isNotNull`" in t
+    # a deployed choice set keeps its numbers; the agent reads them from the tenant, never assumes the declared order
+    assert "next free number at deploy" in t and "uip df choice-sets list-values <choice-set-id> --output json" in t
+    assert "--folder-key <key>" in t and "ask the user when they cannot be read" in t.replace("Ask", "ask")
+    assert "In a choice set this build creates" in t and "0, 1, 2" in t
+
+
+def test_external_operations_are_listed_and_exempt_from_the_current_check():
+    g = operations_guide()
+    assert "`unchecked`, `external`" in g and "leave it alone" in g
+    step6 = next(l for l in section(wf(), "Stage 7b").splitlines() if l.startswith("6. "))
+    assert "every operation `current`" in step6 and "except an `external` one" in step6 and "leave it alone" in step6
+
+
+def test_operations_guide_imports_only_define_operation():
+    imports = re.findall(r"^import .*$", operations_guide(), re.M)
+    assert imports and all(i == 'import { defineOperation } from "@uipath/ontology-operations";' for i in imports)
+
+
+def test_operations_guide_has_no_invented_or_unsafe_surface():
+    t = operations_guide()
+    # `--folder-key` belongs to the Data Fabric choice-set command; the operations commands take `--folder-path`
+    ops_only = "\n".join(l for l in t.splitlines() if "uip df " not in l)
+    assert not re.search(r"npm (install|i)\b|require\(|--folder-key|uip solution (publish|deploy)", ops_only)
+    assert "uip ont operations" in t and "--folder-path" in t
+
+
+def test_operations_are_in_navigation_errors_and_artifacts_guide():
+    t = skill_md()
+    assert "operations-guide.md" in section(t, "Reference Navigation")
+    errors = section(t, "Errors")
+    for code in ("OperationTypesFailed", "OperationCheckFailed", "OperationCompileFailed"):
+        assert code in errors, code
+    assert "operations/<name>.js" in read(SKILL_DIR / "references/artifacts-guide.md")
+    assert "reserved and empty" not in read(SKILL_DIR / "references/artifacts-guide.md")
+
+
+def test_operations_survive_the_update_and_pack_flow():
+    up = section(skill_md(), "Updating an existing solution")
+    assert "operations update" in up and "Stage 7b" in up
+    assert "operations" in section(skill_md(), "Stage 8")
+
+
+def test_recovery_rows_for_operations_are_actionable():
+    sec = errors_guide()
+    row = lambda key: next(l for l in sec.splitlines() if l.startswith(f"| `{key}`"))
+    assert "operations update" in row("OperationCheckFailed") and "Data.problems" in row("OperationCheckFailed")
+    assert "operations update" in row("OperationCompileFailed")
+    assert "has no key" in row("OperationTypesFailed") and "files add" in row("OperationTypesFailed")
+    assert "`Message`" in row("OperationTypesFailed") and "`Data.problems`" in row("OperationTypesFailed")
+    assert "update `uip`" in row("unknown command 'operations'")
+    skill_row = next(l for l in section(skill_md(), "Errors").splitlines() if l.startswith("| `unknown command 'operations'`"))
+    assert "update `uip`" in skill_row
+    assert "ONTOLOGY.OPERATIONS.INPUT.INVALID" in row("OperationRunFailed")
+    assert "operations delete" in row("ConfirmationRequired")
+
+
+def test_solution_skill_knows_operations_travel_in_the_zip():
+    t = read(SOLUTION_DIR_SKILL / "references/scenarios/ontology-solution.md")
+    assert "**Operations.**" in t and "operations/<name>.js" in t and "uipath-ontology" in t
+
+
+def test_studioweb_flavor_needs_no_operations_override():
+    # The flavor stops the whole skill; it has nothing to override for a stage it never reaches.
+    flavor = read(ROOT / "skill-flavors/studioweb/uipath-ontology/SKILL.md")
+    assert "operations" not in flavor.lower()
+
+
+def test_operations_eval_is_wired():
+    y = yaml.safe_load(read(ROOT / "tests/tasks/uipath-ontology/e2e_operations/e2e_operations.yaml"))
+    triggered = [c["skill_name"] for c in y["success_criteria"] if c["type"] == "skill_triggered"]
+    assert triggered == ["uipath-ontology"]
+    assert not any(t.startswith("feature:") for t in y["tags"])
+    assert "`uip ont operations` is unreleased" in y["description"] and "e2e tier" in y["description"]
+    assert "e2e" in y["tags"] and "smoke" not in y["tags"]
+    weights = {c["description"]: c["weight"] for c in y["success_criteria"]}
+    assert max(weights.values()) <= 3.0
+    runs = [c["command"] for c in y["success_criteria"] if c["type"] == "run_command"]
+    assert any("check_ontology.py oprun" in c and "ordersByStatus" in c for c in runs)
+    inputs = y["initial_prompt"]
+    assert all(name in inputs for name in ('"status"', '"orderNumber"'))
+    rows = [json.loads(l) for l in read(ROOT / "tests/tasks/activation/uipath-ontology.jsonl").splitlines() if l.strip()]
+    assert any(re.search(r"operation", r["prompt"], re.I) for r in rows)
+
+
+def not_executed_pattern() -> re.Pattern:
+    y = yaml.safe_load(read(ROOT / "tests/tasks/uipath-ontology/e2e_operations/e2e_operations.yaml"))
+    not_run = next(c for c in y["success_criteria"] if c["type"] == "command_not_executed")
+    return re.compile(not_run["command_pattern"], re.DOTALL)
+
+
+def test_not_executed_pattern_ignores_reading_the_compiled_output():
+    pattern = not_executed_pattern()
+    for command in ("unzip -p ontology/orders.zip operations/x.js",
+                    "unzip -l ontology/orders.zip",
+                    "unzip -o ontology/orders.zip -d /tmp/out",
+                    "cat operations/x.js",
+                    "cp operations/x.js /tmp/x.js",
+                    "cp a b\ncat operations/x.js",
+                    "unzip -p orders.zip operations/x.js > /tmp/x.js",
+                    "cp x.js operations/a.json",
+                    "cat > OrdersModel/.ontology-operations/orders/closeOrder.ts <<EOF",
+                    "uip ont operations update closeOrder --ontology orders --local",
+                    "uip solution pack OrdersModel out"):
+        assert not pattern.search(command), command
+
+
+def test_not_executed_pattern_catches_writes_to_the_compiled_output_and_publishing():
+    pattern = not_executed_pattern()
+    for command in ("cp x.js operations/a.js",
+                    "mv -f x.js OrdersModel/operations/a.js",
+                    "echo x > operations/a.js",
+                    "echo x >> operations/a.js",
+                    "echo x | tee operations/a.js",
+                    "echo x | tee -a operations/a.js",
+                    "cp x.zip OrdersModel/resources/files/ontology/orders.zip",
+                    "echo x > ontology/orders.zip",
+                    "zip ontology/orders.zip operations/a.js",
+                    "cd ontology && zip -r orders.zip .",
+                    "uip solution publish out",
+                    "$UIP solution deploy run"):
+        assert pattern.search(command), command

@@ -319,7 +319,7 @@ jobs:
       # The golden flow skips unless UIP_CLI points at a build with `uip ont`;
       # listing it here keeps it collected and import-clean.
       - name: Run contract guards
-        run: pytest tests/scripts/test_ontology_skill_contract.py tests/scripts/test_ontology_solution_golden.py tests/scripts/test_check_ontology_classes.py -v -rs
+        run: pytest tests/scripts/test_ontology_skill_contract.py tests/scripts/test_ontology_solution_golden.py tests/scripts/test_check_ontology_classes.py tests/scripts/test_check_ontology_operations.py -v -rs
 
   # One job for every BPMN contract guard, listed explicitly: a glob that stops
   # matching is a silently green job, and `-k` over the directory couples this

@@ -20,6 +20,16 @@
     check_ontology.py fieldtype <SOLUTION_DIR> <ENTITY> <FIELD:TYPE…>
                                                        offline: each FIELD of the built entity has display type TYPE
                                                        (File, ChoiceSetSingle, Relationship, Basic…)
+    check_ontology.py operations <SOLUTION_DIR> <NAME> <OPERATION:KIND…>
+                                                       offline: `uip ont operations list` shows each OPERATION with
+                                                       KIND (READ, WRITE) and state current, the ontology's zip holds
+                                                       operations/<OPERATION>.js, every source imports only
+                                                       defineOperation, and the schema marks a key for every class
+    check_ontology.py oprun <SOLUTION_DIR> <NAME> <OPERATION> <INPUT_JSON> <RECORDS_FILE> <FIELD> <KEY_FIELD> <KEY…>
+                                                       offline: a mock run of the READ OPERATION over the records in
+                                                       RECORDS_FILE (in a copy of the solution) issues a statement
+                                                       whose WHERE tests FIELD and returns exactly the rows whose
+                                                       KEY_FIELD is one of the KEYs
 
 Exit 0 on pass; exit 1 prints the reason. UIP_CLI overrides the `uip` binary (a JS entry point runs with node).
 """
@@ -27,8 +37,11 @@ Exit 0 on pass; exit 1 prints the reason. UIP_CLI overrides the `uip` binary (a 
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
+import zipfile
 from pathlib import Path
 
 GUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
@@ -229,7 +242,97 @@ def check_choiceset(solution: Path, choice_set: str, expected: list[str]):
     print(f"OK: {choice_set} holds {', '.join(expected)}")
 
 
+def classes_without_key(schema: str, name: str) -> list[str]:
+    """Declared classes the operation types cannot key: no `"key"` annotation, no HasKey, no `id` or `<class>Id` property."""
+    term = schema_term(name)
+    classes = sorted(set(re.findall(r"Declaration\(\s*Class\(\s*" + term + r"\s*\)\s*\)", schema)))
+    keyed = {m.split(".")[0] for m in re.findall(
+        r"AnnotationAssertion\(\s*(?::|<[^>]*#)datatype>?\s+" + term + r"\s+\"key\"\s*\)", schema)}
+    keyed |= set(re.findall(r"HasKey\(\s*(?:\(\s*\)\s*)?" + term, schema))
+    properties = re.findall(r"Declaration\(\s*DataProperty\(\s*" + term + r"\s*\)\s*\)", schema)
+    for prop in properties:
+        owner, _, column = prop.partition(".")
+        if column and column.lower() in ("id", f"{owner.lower()}id"):
+            keyed.add(owner)
+    return [c for c in classes if c not in keyed]
+
+
+def check_operations(solution: Path, name: str, wanted: list[str]):
+    listed = uip("ont", "operations", "list", "--ontology", name, "--local", "--solution-folder", str(solution))
+    rows = {field(r, "name"): r for r in listed.get("Data") or [] if isinstance(r, dict)}
+    if listed.get("Result") != "Success":
+        fail(f"operations list: {json.dumps(listed)[:2000]}")
+    zips = sorted((solution / "resources/files/ontology").glob(f"{name}*.zip"))
+    if len(zips) != 1:
+        fail(f"expected one {name} zip under resources/files/ontology, found {[z.name for z in zips]}")
+    with zipfile.ZipFile(zips[0]) as z:
+        entries = set(z.namelist())
+        schema = next((z.read(n).decode() for n in sorted(entries) if n.endswith(".ofn")), "")
+    for item in wanted:
+        operation, _, kind = item.partition(":")
+        row = rows.get(operation)
+        if row is None or field(row, "kind") != kind or field(row, "state") != "current":
+            fail(f"{operation}: expected {kind} and state current, got {row}")
+        if f"operations/{operation}.js" not in entries:
+            fail(f"{zips[0].name} has no operations/{operation}.js: {sorted(entries)}")
+    for source in sorted((solution / ".ontology-operations" / name).glob("*.ts")):
+        for line in re.findall(r"^import .*$", source.read_text(), re.M):
+            if not re.fullmatch(r"""import \{ defineOperation \} from ["']@uipath/ontology-operations["'];?""", line.strip()):
+                fail(f"{source.name} imports more than defineOperation: {line}")
+    unkeyed = classes_without_key(schema, name)
+    if unkeyed:
+        fail(f"the schema in the zip marks no key for {', '.join(unkeyed)}")
+    print(f"OK: {', '.join(wanted)} are current and compiled into {zips[0].name}")
+
+
+def where_clause(sql: str) -> str:
+    """The text of a statement's WHERE, up to its ORDER BY, GROUP BY or LIMIT; empty when it has none."""
+    found = re.search(r"\bwhere\b(.*?)(?=\border\s+by\b|\bgroup\s+by\b|\blimit\b|$)", sql, re.I | re.S)
+    return found.group(1) if found else ""
+
+
+def check_oprun(solution: Path, name: str, operation: str, input_json: str, records: Path, column: str,
+                key_field: str, expected: list[str]):
+    try:
+        json.loads(input_json)
+        json.loads(records.read_text())
+    except (OSError, json.JSONDecodeError) as error:
+        fail(f"input or records are not valid JSON: {error}")
+    with tempfile.TemporaryDirectory() as tmp:
+        copy = Path(tmp) / solution.name
+        shutil.copytree(solution, copy)
+        workspace = copy / ".ontology-operations" / name
+        if not workspace.is_dir():
+            fail(f"{workspace} does not exist")
+        (workspace / "sample-records.json").write_text(records.read_text())
+        run = uip("ont", "operations", "run", operation, "--ontology", name, "--local", "--solution-folder", str(copy),
+                  "--input", input_json)
+    data = run.get("Data") or {}
+    if run.get("Result") != "Success":
+        fail(f"operations run {operation}: {json.dumps(run)[:2000]}")
+    statements = [s for s in field(data, "statements") or [] if isinstance(s, dict)]
+    if not any(re.search(rf"\b{re.escape(column)}\b", where_clause(str(field(s, "sql") or ""))) for s in statements):
+        fail(f"no statement of {operation} filters on {column} in its WHERE: {json.dumps(statements)[:2000]}")
+    result = field(data, "result")
+    if not isinstance(result, list):
+        fail(f"{operation} did not return rows: {json.dumps(result)[:1000]}")
+    got = sorted(str(field(r, key_field)) for r in result if isinstance(r, dict))
+    if got != sorted(expected):
+        fail(f"{operation} {input_json} returned {key_field} {got}, expected {sorted(expected)}")
+    print(f"OK: {operation} {input_json} filters on {column} and returns {key_field} {', '.join(got)}")
+
+
 def main():
+    if sys.argv[1:2] == ["oprun"]:
+        if len(sys.argv) < 10:
+            fail(__doc__)
+        solution, name, operation, input_json, records, column, key_field = sys.argv[2:9]
+        check_oprun(Path(solution).resolve(), name, operation, input_json, Path(records).resolve(), column,
+                    key_field, sys.argv[9:])
+        return
+    if len(sys.argv) >= 5 and sys.argv[1] == "operations":
+        check_operations(Path(sys.argv[2]).resolve(), sys.argv[3], sys.argv[4:])
+        return
     if len(sys.argv) >= 4 and sys.argv[1] == "classes":
         folder, name, rest = Path(sys.argv[2]).resolve(), sys.argv[3], sys.argv[4:]
         count = None
