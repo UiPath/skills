@@ -18,8 +18,10 @@ case status or case comments, or a gate on one of its fields.
   `stage node "<id>" has unsupported field "domAttributes"` or
   `variable "<table>" has unsupported field "reference"`. An older `uip`
   reports `CASE_MGMT_VARIABLE_TYPE_UNKNOWN` (`has type "reference"`) on every
-  table variable at `validate`, on the plan as the Designer saved it. Neither
-  is a fault of the case: do not ask the user to save it again.
+  table variable at `validate`, and with `--strict` also
+  `STRICT_BINDINGS_UNREFERENCED` on the entity's binding pair, on the plan as
+  the Designer saved it. Neither is a fault of the case: do not ask the user
+  to save it again, and never delete the bindings.
 <!--skill-flavor:case-entity-upgrade:start-->
   Upgrade the one that is behind, then decompile again. The SDK: find the copy
   `uip` resolves and upgrade that copy, as the **Version** bullet under
@@ -119,12 +121,8 @@ case status or case comments, or a gate on one of its fields.
     ['<that task>'] })`, put the write on it, and tell the user you added it.
   - A value is not a string, finite number or boolean: give one of those.
   - Any other table or action, including a create on the comment table: stop.
-
-<!-- RULE:case.entity.runtime -->
-- A create on the comment table is not supported: it fails at run time on the
-  platform. Do not author it: stop. A comment create row the Designer saved
-  decompiles as an ordinary carried output, not as `.entityWrite`: leave it
-  untouched.
+    A comment create row the plan already has decompiles as a carried output:
+    leave it untouched.
 
 <!-- RULE:case.entity.codes -->
 - Codes: the `check` code, then the compile refusal with the same fix.
