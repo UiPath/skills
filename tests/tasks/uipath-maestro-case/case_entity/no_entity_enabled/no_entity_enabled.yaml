@@ -9,7 +9,7 @@ description: >
   user that the case entity must first be enabled on the case in the Case Designer. The plan is
   graded by the checker and the final message by a judge. Asked the way a user would ask: the
   prompt never names the entity API. Local only, not run under debug. Needs
-  SDK 6.130.0+, `uip` TODO(MST-18413)+
+  SDK 6.130.0+, `uip` 1.209.0+
   (both unreleased; the task stays skipped until they exist). The task carries no version field.
 tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:entities]
 skip: true  # MST-18413: until the SDK and uip versions with case entity support are released

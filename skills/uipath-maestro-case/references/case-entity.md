@@ -13,7 +13,7 @@ case status or case comments, or a gate on one of its fields.
   already has.
 
 <!-- RULE:case.entity.cli -->
-- Check the versions first: SDK 6.130.0+, `uip` TODO(MST-18413)+. An
+- Check the versions first: SDK 6.130.0+, `uip` 1.209.0+. An
   older SDK refuses a case that has an entity at `decompile`, with
   `stage node "<id>" has unsupported field "domAttributes"` or
   `variable "<table>" has unsupported field "reference"`. An older `uip`
@@ -140,6 +140,6 @@ case status or case comments, or a gate on one of its fields.
   | `ENTITY_TABLE_NAME_COLLISION` / `PRESERVATION_FIELD_COLLISION` | A case variable, task output id or trigger output equals a table id (compared without letter case): rename it |
   | `ENTITY_READ_NOT_EXPRESSION` | A rule `expression`, `skipWhen` or SLA `when` reads a table as a literal: start the expression with `=` (or `=js:`). Wait-for-connector filters never raise it |
   | `ENTITY_READ_IN_ENCODED_CONFIG` / `CASE_ENTITY_READ_IN_ENCODED_CONFIG` | A `=jsonString:` value reads a table: read the field into an ordinary variable or task input first |
-  | `ENTITY_VERBATIM_UNMATCHED` (warning) | An expression the Designer saved, listed in the payload's `entityVerbatim`, was edited, moved or removed: remove that entry from the payload |
+  | `ENTITY_VERBATIM_UNMATCHED` (warning; SDK newer than 6.130.0) | An expression the Designer saved, listed in the payload's `entityVerbatim`, was edited, moved or removed: remove that entry from the payload |
   | `CASE_ENTITY_BINDING_MISSING` | The table's entity or folder binding is gone: keep the bindings in the payload |
-  | `PRESERVATION_COLLISION` | An entity table row is not as the Designer writes it: the user saves the case in the Case Designer again (tables rule) |
+  | `PRESERVATION_COLLISION` | The message names `entityVerbatim`: the source was decompiled by an older SDK, so decompile the plan again. Otherwise an entity table row is not as the Designer writes it: the user saves the case in the Case Designer again (tables rule) |
