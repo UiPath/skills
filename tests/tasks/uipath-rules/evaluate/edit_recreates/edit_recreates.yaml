@@ -8,7 +8,9 @@ description: >
   Grades the new and unchanged bands, `uip rules validate` run by the grader,
   every data point against the edited rule, the changed one recreated and the
   rest untouched, and no debug or run.
-tags: [uipath-rules, smoke, "mode:build", "lifecycle:generate", "feature:eval"]
+# Studio Web's uipath-rules flavor verifies with `uip rules debug` (no upload there),
+# which the no-debug criterion below forbids for the canonical, tenant-uploading debug.
+tags: [uipath-rules, smoke, "mode:build", "lifecycle:generate", "feature:eval", studio-web-unsupported, "studio-web-unsupported:debug-is-host-verify"]
 
 sandbox:
   python: {}
