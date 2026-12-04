@@ -60,6 +60,24 @@ Never open with a yes/no question. Read the request and set the toggle yourself:
 
 When the toggle is on and the user did not ask for it by name, say in one line what you turned on and why, then proceed without waiting. When it is off but a proposal is close to the surface, mention it once in the final report as a one-line option.
 
+## Build from a genome Decision Capture block
+
+When the step's genome carries a `**Decision Capture:**` block, the block's three parts set the app, item by item. Build with the GA decision and reason widgets, through `uipath-coded-apps`; never rebuild them. The app is the step's task app: it opens from the step, never as an app of its own in the solution. Never drop an item the block gives, rename an outcome or action, or turn on an advanced control the block leaves off.
+
+| Block item | What the app does |
+|---|---|
+| Action app schema: Context fields | Read-only context, in the block's order |
+| Action app schema: Per line item | One decision and reason widget per line item: the proposal (marked Recommended, nothing pre-selected), the Reasons as that line's reason chips, the Decision outcomes in the block's terms |
+| Action app schema: For the whole task | Task-level controls, one per field, beside the line items (a field such as Call held is a task-level control, not a line-item field) |
+| Action app schema: Actions | The task's outcomes, each Action one outcome button named as the block names it |
+| Task reasoning capture: Always on | Confirm the agent's recommendation is the default path: agreeing costs one action, a change asks why |
+| Task reasoning capture: Advanced | Each toggle sets its widget option: reason weights on gives the weight menu, why a reason is not relevant gives the not relevant chips, own reasons gives the add-a-reason row, next-time rule gives the Next time card. An off toggle leaves its option off |
+| Task reasoning capture: Goal with baseline · Rule it improves | Recorded in the task data; the goal and baseline show as one line on the task |
+| Task metadata capture: What happens · BR ids | Recorded in the task data; What happens shows as the task title and subtitle |
+| Task metadata capture: if nobody acts · Notification channel | The task's timeout handling and notification setting, built through the host skill's task options |
+
+The widget option names come from the installed package's `preview.d.ts`, confirmed before use. Signals, `record`, `changeLog` and `timeOnTaskSeconds` stay on as the rest of this guide says.
+
 ## Pick the surface
 
 | Surface | Use when | Layout |

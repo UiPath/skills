@@ -10,6 +10,7 @@ The `###### ... Task Detail` blocks of [case-sdd-template.md](case-sdd-template.
 **actionType:** <dispatch code or —>
 **Recipient:** <Role:name \| User:uuid \| UserGroup:uuid \| Email:addr \| Expression:=vars.id — typed prefix only; the task's Tasks row names a persona → `Role:<that Persona>`, never `—`; no persona and no other identity known → drop the cell + high review item> <!-- `Role:` names THIS task's Persona (its Tasks-table row), never a role copied from another task's block. A Persona cell IS the assignment: a human task whose row names a persona is never left `—`. -->
 **Priority:** <Low \| Medium \| High \| Critical> · **Task Title:** <one-line Action Center prompt> · **Labels:** <csv or —>
+**Decision Capture:** <only for a task with a decision capture spec from the PDD; otherwise drop the line. The three parts word for word: Task metadata capture (What happens: Performed by, Takes, Needs, Leaves behind, Done in, Accountable; Human task: if nobody acts, Notification channel, BR ids); Task reasoning capture (Goal with baseline, Always on, Advanced toggles, Rule it improves); Action app schema (Context fields, Per line item, For the whole task, Actions)>
 
 **Input Schema:**
 
