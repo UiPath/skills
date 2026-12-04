@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1",
+  "bindings": [
+    {
+      "id": "outlook365",
+      "name": "outlook365",
+      "resource": "Connection",
+      "resourceKey": "e2fdd3d4-3beb-4cd0-87fb-6c17265305f1",
+      "default": "e2fdd3d4-3beb-4cd0-87fb-6c17265305f1",
+      "propertyAttribute": "ConnectionId"
+    },
+    {
+      "id": "shared",
+      "name": "shared",
+      "resource": "Connection",
+      "resourceKey": "236ef039-3540-4b72-945a-f5c8a0de8206",
+      "default": "236ef039-3540-4b72-945a-f5c8a0de8206",
+      "propertyAttribute": "FolderKey"
+    }
+  ]
+}

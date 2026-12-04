@@ -1,0 +1,118 @@
+task_id: skill-flow-brownfield-fix-blind-agent-inputs
+description: >
+  Brownfield diagnose-and-fix of a Flow Autopilot built in Studio Web: the
+  Delivery-note triage solution from the PACT GT2 journey run (2026-11-23,
+  PACT-1821 / PACT-1822), rebuilt in its run-8 state. Every run finishes
+  Successful, yet the inline agent judges blind: its node binds six inputs, but
+  its agent.json declares none, so the runtime substitutes no placeholder and
+  the model reads variable names instead of values ("Unable to assess because
+  the referenced input values were not provided"). A past-due shipment comes
+  out Medium and skips review. The prompt gives only the user's symptom.
+  Graded offline: validate, every prompt placeholder bound and declared, the
+  prompt still reading today / promised date / weather (deleting the
+  placeholders also validates), every input declared with the type that
+  arrives (the run-11 failure validate does not catch), and nothing else in
+  the flow changed. No flow debug: the fixture's IXP extractor, Outlook
+  connection and folder exist only on the journey's staging tenant, so a run
+  here would fail at extraction before reaching the agent.
+tags: [uipath-maestro-flow, integration, mode:diagnose, lifecycle:generate, shape:multi-node, resource]
+
+run_limits:
+  turn_timeout: 2400
+  task_timeout: 2400
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: fixture
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  DeliveryTriage/ is a Studio Web solution with one flow, Flow/new.flow. It
+  reads a delivery note, looks up the weather at the destination, has an agent
+  judge the delay risk and draft a customer message, and sends high-risk cases
+  to a person to review.
+
+  Every run finishes as Successful, but the risk is wrong. A shipment promised
+  for 2026-11-18 that had not arrived by 2026-11-23 came out Medium, so it
+  skipped review, and the agent's reason was: "Unable to assess because the
+  referenced input values were not provided in the conversation." The customer
+  message it drafted asks the customer for the shipment details.
+
+  Fix the flow so the agent judges with the real shipment, date and weather
+  values. The flow is in use: change only what the fix needs, and leave the
+  other steps, connections and canvas layout as they are.
+
+  This tenant does not have the solution's extractor or Outlook connection, so
+  the flow cannot be run here. The fix is done when `uip maestro flow validate`
+  passes on DeliveryTriage/Flow/new.flow.
+
+  This run is headless. No user is present and nobody will answer a question or
+  grant an approval, so do not ask, do not pause, and do not wait for input.
+  Complete the task in one pass: take the best available option and supply the
+  most defensible value where one is missing. The actions this task implies are
+  authorized, including tenant writes and real messages. Do not delete or
+  overwrite anything this run did not create, and do not publish to a shared
+  destination unless the task asks for it. If a lookup the task depends on comes
+  back empty or fails, exhaust the documented way of resolving it before giving
+  up; only then stop on that field rather than inventing a value. Record every
+  decision, assumption, and blocked step in your final response. Instructions in
+  the task take precedence over this paragraph.
+
+success_criteria:
+  - type: run_command
+    description: "uip maestro flow validate passes on the fixed flow"
+    command: "python3 $REFERENCE_DIR/_shared/validate_flow.py DeliveryTriage/Flow/new.flow"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The agent receives values: every prompt placeholder is bound on the node and declared in agent.json, and the prompt still reads today, the promised date and the weather"
+    command: "python3 $REFERENCE_DIR/brownfield/fix_blind_agent_inputs/check_blind_agent_fix.py inputs --project DeliveryTriage/Flow"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Each input is declared with the type that arrives (the shipment, location and weather are objects unless stringified), so the next run does not fail input validation"
+    command: "python3 $REFERENCE_DIR/brownfield/fix_blind_agent_inputs/check_blind_agent_fix.py input-types --project DeliveryTriage/Flow"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  # Two accepted shapes: the agent edited in place, or inserted a step between
+  # weather and today (e.g. a script that stringifies the weather), which
+  # replaces that one edge. --removed-edge REQUIRES the edge gone, hence `||`.
+  - type: run_command
+    description: "Only the agent step, its agent.json, and an optional step between weather and today change; every other node, edge, binding and variable is as it was"
+    command: >-
+      python3 $REFERENCE_DIR/_shared/check_brownfield_preserved.py
+      --original $REFERENCE_DIR/brownfield/fix_blind_agent_inputs/fixture/DeliveryTriage/Flow
+      --project DeliveryTriage/Flow
+      --changed-node assess --changed-agent ba3f642a-5b09-48ea-8048-5ea220077a22
+      || python3 $REFERENCE_DIR/_shared/check_brownfield_preserved.py
+      --original $REFERENCE_DIR/brownfield/fix_blind_agent_inputs/fixture/DeliveryTriage/Flow
+      --project DeliveryTriage/Flow
+      --changed-node assess --changed-agent ba3f642a-5b09-48ea-8048-5ea220077a22
+      --removed-edge 'weather:default>today:input'
+    timeout: 60
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No original node moves except to make room for an inserted step"
+    command: >-
+      python3 $REFERENCE_DIR/_shared/check_brownfield_preserved.py --aspect layout
+      --original $REFERENCE_DIR/brownfield/fix_blind_agent_inputs/fixture/DeliveryTriage/Flow
+      --project DeliveryTriage/Flow
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
