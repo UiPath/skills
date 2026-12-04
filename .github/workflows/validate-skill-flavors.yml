@@ -83,3 +83,22 @@ jobs:
           name: skill-flavor-packages
           path: build/npm/*.tgz
           if-no-files-found: error
+
+      # Skills Buddy (SLACK_BOT_TOKEN) must be a member of the channel.
+      - name: Alert #skills-monitoring that main is broken
+        if: failure() && github.event_name == 'push'
+        continue-on-error: true
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+          COMMIT_URL: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node --input-type=module <<'EOF'
+          import { postMessage } from "./.github/workflows/scripts/slack.mjs";
+          const e = process.env;
+          await postMessage(e.SLACK_BOT_TOKEN, {
+            channel: "C0CPC6KAQ21",
+            text: `:red_circle: *Build and inspect every skill package* failed on \`main\`\n<${e.COMMIT_URL}|${e.COMMIT_MESSAGE.split("\n")[0]}> · <${e.RUN_URL}|run>`,
+          });
+          EOF
