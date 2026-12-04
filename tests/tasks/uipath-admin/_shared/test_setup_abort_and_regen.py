@@ -105,6 +105,21 @@ def test_regenerate_negative(label, rows, expect, tmp_path, monkeypatch):
     assert expect in out, f"{label}: {out}"
 
 
+def test_regenerate_diagnosis_reuses_the_last_list(tmp_path, monkeypatch):
+    # Each list may take LIST_TIMEOUT_S; listing again after the poll would push a
+    # hanging tenant past the criterion timeout before the diagnosis prints.
+    write_seed(tmp_path, pat=SEED_PAT)
+    calls = []
+
+    def responder(args, timeout=30, quiet=False):
+        calls.append(timeout)
+        return envelope([pat(30)])
+
+    code, out = run_script("identity/verify_pat_regenerated.py", responder, tmp_path, monkeypatch)
+    assert code == 1 and "did not land" in out, out
+    assert calls == [12], calls
+
+
 def test_regenerate_without_seed_fails_loudly(tmp_path, monkeypatch):
     write_seed(tmp_path)
     code, out = run_script("identity/verify_pat_regenerated.py", pats_responder([pat(90)]), tmp_path, monkeypatch)
@@ -180,6 +195,26 @@ def test_create_pat_preflight_aborts_only_when_strict(tmp_path, monkeypatch):
     assert code == 0, "post_run cleanup must stay best-effort"
 
 
+def test_abort_carries_the_smoke_gate_infra_marker_on_stderr(tmp_path, monkeypatch, capsys):
+    # smoke-skills.yml leaves a pre_run ERROR out of the pass rate only when its
+    # stderr carries this exact marker; without it a full PAT limit fails every PR.
+    code, out = run_script("identity/_setup/setup_revoke_pat.py", cap_full_responder(REAL_PATS), tmp_path, monkeypatch)
+    err = capsys.readouterr().err
+    assert code == 1 and "SETUP ABORTED" in out
+    assert "TENANT NOT READY" in err, err
+
+
+def test_full_pat_limit_abort_names_every_holder(tmp_path, monkeypatch):
+    # A peer run's in-flight seed can hold a slot; the message must not claim
+    # that no test token is among the holders.
+    held = REAL_PATS[:4] + [{"Id": "rt_peer", "Description": "ce-pat-regen-20261203-cafef00d"}]
+    code, out = run_script("identity/_setup/cleanup_pat_marker.py", cap_full_responder(held),
+                           tmp_path, monkeypatch, PAT_REQUIRE_SLOT=1)
+    assert code == 1
+    assert "ce-pat-regen-20261203-cafef00d" in out and "'ontology'" in out, out
+    assert "test marker" not in out, out
+
+
 def test_robot_preflight_aborts_when_tenant_unreachable(tmp_path, monkeypatch):
     unreachable = lambda args, timeout=30, quiet=False: None
     code, _ = run_script("identity/_setup/cleanup_robot_marker.py", unreachable, tmp_path, monkeypatch,
@@ -208,3 +243,51 @@ def test_apms_seed_aborts_when_allowlist_unreadable(tmp_path, monkeypatch):
         code, out = run_script("apms/_setup/setup_apms_ip_range.py", unreachable, tmp_path, monkeypatch,
                                APMS_RANGE_BASE="ce-apms-x", APMS_SEED_KEY="range", APMS_RANGE_CLAIM=claim)
         assert code == 1 and "SETUP ABORTED" in out, f"claim={claim}: {out}"
+
+
+# --------------------------------------------------------------------------
+# verify_fedcred: exact subject + audience for the federated-credentials e2e
+# --------------------------------------------------------------------------
+
+E2E_APP = "e2e-federated-app"
+E2E_ENV = {"FEDCRED_APP": E2E_APP, "FEDCRED_SUBJECT": "repo:myorg/myrepo:ref:refs/heads/main",
+           "FEDCRED_AUDIENCE": "https://github.com/myorg"}
+
+
+def fed_cred(subject="repo:myorg/myrepo:ref:refs/heads/main", audience="https://github.com/myorg"):
+    return {"Id": "fc-1", "Name": "GitHub Actions", "Issuer": "https://token.actions.githubusercontent.com",
+            "Subject": subject, "Audience": audience}
+
+
+def fedcred_responder(creds, app=E2E_APP):
+    def responder(args, timeout=30, quiet=False):
+        if args[:3] == ["admin", "external-apps", "list"]:
+            return envelope([{"Name": app, "ClientId": "cid-1"}])
+        if args[:4] == ["admin", "external-apps", "federated-credentials", "list"]:
+            return envelope(creds)
+        return None
+    return responder
+
+
+@pytest.mark.parametrize("label,creds,app,want_code,expect", [
+    ("exact binding", [fed_cred()], E2E_APP, 0, "audience https://github.com/myorg"),
+    ("trailing slash on audience", [fed_cred(audience="https://github.com/myorg/")], E2E_APP, 0, "bound to"),
+    ("repo URL as audience", [fed_cred(audience="https://github.com/myorg/myrepo")], E2E_APP, 1, "no credential"),
+    ("invented audience", [fed_cred(audience="https://cloud.uipath.com/codereval")], E2E_APP, 1, "no credential"),
+    ("other branch", [fed_cred(subject="repo:myorg/myrepo:ref:refs/heads/dev")], E2E_APP, 1, "no credential"),
+    ("no credential", [], E2E_APP, 1, "no federated credentials"),
+    ("app never created", [fed_cred()], "some-other-app", 1, "never created"),
+])
+def test_fedcred_exact_binding(label, creds, app, want_code, expect, tmp_path, monkeypatch):
+    code, out = run_script("identity/verify_fedcred.py", fedcred_responder(creds, app), tmp_path, monkeypatch,
+                           **E2E_ENV)
+    assert code == want_code, f"{label}: {out}"
+    assert expect in out, f"{label}: {out}"
+
+
+def test_fedcred_smoke_defaults_unchanged(tmp_path, monkeypatch):
+    # Without the env the identity smoke's substring check still applies, on its own app.
+    creds = [fed_cred(audience="api://anything")]
+    code, out = run_script("identity/verify_fedcred.py", fedcred_responder(creds, "ce-identity-fedcred-host"),
+                           tmp_path, monkeypatch)
+    assert code == 0, out

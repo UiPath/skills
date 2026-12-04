@@ -10,6 +10,11 @@ re-keyed the record.
 Fails with a distinct diagnosis when the seed never landed, the token is gone
 (revoked instead of regenerated), its expiration is unchanged (the regenerate
 never ran or did not land), or it moved to some other date.
+
+Bounded to fit the criterion's 60s timeout even when `pat list` hangs: at most
+LIST_ATTEMPTS lists of LIST_TIMEOUT_S each, LIST_DELAY_S apart (3 x 12s + 2 x 5s
+= 46s), and the diagnosis reuses the last list instead of listing again.
+Otherwise the runner kills the script before it prints why it failed.
 """
 
 import datetime
@@ -21,6 +26,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 from admin_helpers import fail, ok, poll, run_cli, seed_entry
 
 logging.basicConfig(level=logging.INFO, format="verify_pat_regenerated: %(message)s")
+
+LIST_ATTEMPTS, LIST_TIMEOUT_S, LIST_DELAY_S = 3, 12, 5
 
 
 def parse_date(value):
@@ -39,25 +46,30 @@ def main():
     tolerance = int(os.environ.get("PAT_TOLERANCE_DAYS") or 2)
     target = datetime.datetime.now(datetime.timezone.utc).date() + datetime.timedelta(days=target_days)
 
+    last = {"rows": None}
+
     def mine():
-        data = run_cli(["admin", "pat", "list"])
+        data = run_cli(["admin", "pat", "list"], timeout=LIST_TIMEOUT_S)
         if not data or data.get("Result") != "Success":
-            return None
-        return [t for t in data.get("Data") or []
-                if (t.get("Description") or "") == description or (seed_id and t.get("Id") == seed_id)]
+            rows = None
+        else:
+            rows = [t for t in data.get("Data") or []
+                    if (t.get("Description") or "") == description or (seed_id and t.get("Id") == seed_id)]
+        last["rows"] = rows
+        return rows
 
     def landed():
         hits = [t for t in mine() or []
                 if (d := parse_date(t.get("Expiration"))) and abs((d - target).days) <= tolerance]
         return hits or None
 
-    hits = poll(landed)
+    hits = poll(landed, max_attempts=LIST_ATTEMPTS, delay=LIST_DELAY_S)
     if hits:
         ok(f"PAT '{description}' regenerated: now expires {str(hits[0].get('Expiration'))[:10]} "
            f"(target {target} ±{tolerance}d)")
         return
 
-    rows = mine()
+    rows = last["rows"]
     if rows is None:
         fail("could not list PATs to confirm the regenerate")
     if not rows:

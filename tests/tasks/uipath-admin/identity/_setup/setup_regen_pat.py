@@ -26,7 +26,7 @@ import os
 import re
 import sys
 
-from admin_helpers import abort_setup, run_cli, run_id, update_seed
+from admin_helpers import abort_setup, pat_holders, run_cli, run_id, update_seed
 
 logging.basicConfig(level=logging.INFO, format="setup_regen_pat: %(message)s")
 logger = logging.getLogger(__name__)
@@ -75,8 +75,8 @@ def main():
     res = run_cli(["admin", "pat", "create", "--description", description,
                    "--scope", "OR.Folders.Read", "--expiration", expiration])
     if not res or res.get("Result") != "Success":
-        abort_setup("seed PAT create failed — usually the per-user PAT limit is full of "
-                    "tokens that are not test markers; free slots on the bot account or raise the limit")
+        abort_setup(f"seed PAT create failed, usually because the per-user PAT limit is full "
+                    f"({pat_holders()}). Free a slot on the bot account or raise the limit")
 
     mine = next((t for t in (list_pats() or []) if (t.get("Description") or "") == description), None)
     if not mine or not mine.get("Id"):
