@@ -143,6 +143,8 @@ Add before delete; if add fails, source remains. Both groups must exist. If targ
 
 ## Labellings
 
+`--fields <ids>` (`confirm`, `unconfirm`, `mark-missing`) takes one comma-separated value: `--fields "<field_id_1>,<field_id_2>"`, never space-separated IDs.
+
 | Command | Contract |
 |---|---|
 | `uip ixp labellings get-predictions <project-name> <document-id> --output json` | Return `Data: { ProjectName, TotalDocuments, DocumentsWithPredictions, Predictions[] }`; each prediction document `{ DocumentId, Labels[] }`, label `{ Name, Occurrence, Fields[] }`, field `{ FieldId, FieldName, FormattedValue }`. This is prediction, not confirmed layer. `Occurrence` is 0-based but need not be contiguous or start at 0 — a single-occurrence group can come back as `Occurrence` 1 with no 0; use it, never a positional guess. Annotated occurrences sort first and renumber after writes; see [Occurrence numbering and read order](#occurrence-numbering-and-read-order). Capture document `ModelVersion` and pass it to `confirm -m/--model-version` to guard against retraining during review. |

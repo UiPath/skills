@@ -181,6 +181,9 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 <!-- RULE:bpmn.orchestrator.job-outputs -->
 - Job output arguments are `result` fields; map with node `outputs`, e.g. `.executeApiWorkflow('greet', { process, folder, input, outputs: { message: '=result.message' } })`. The same applies to `.startProcess()`, `.startAgent()`, and waited `.startAgenticProcess()`/`.startCaseProcess()` without `async`. These builders take no `outputRows`, and only `.startAgenticProcess()`/`.startCaseProcess()` take `async`: an older SDK drops either silently, a newer one refuses it (`BPMN_UNKNOWN_OPTION`). `outputVar` (default `<id>_processResponse`) holds the whole `result`, every output argument in one object: use it to pass them on together, and `outputs` for an argument a later node reads. Use the deployed workflow's own argument name; if no live run has shown it, say the mapping is unverified.
   The source is an expression, not a key: read a non-identifier name (`test-123`, a space, unicode) with brackets, `outputs: { test123: '=this["test-123"]' }`, written `source="=this[&quot;test-123&quot;]"`. Use the name exactly as declared, unescaped (a TypeScript string literal still needs its own escapes); an empty name or one containing `"` or `]` cannot be mapped: report it unsupported. Bare `=result.test-123` is subtraction: a wrong number (`27` when `result.test` is `150`) or an empty variable, with no error.
+<!--skill-flavor:sdk-job-outputs:start-->
+  Map a job result field with `outputs` (`outputs: { summary: '=result.summary' }`). A custom `updates` or `updateRows` row on `.startProcess()`, `.startAgent()`, and `.executeApiWorkflow()` needs `@uipath/maestro-builder-sdk` 6.129.2 or later; an older SDK writes a second `BPMN.Variables` mapping that `validate` refuses on a service task (`BPMN.Variables cannot be attached to bpmn:serviceTask`), so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`. Read that row as `=js:vars.<id>_processResponse.<field>`, not `=result.<id>_processResponse.<field>`: that id is the job's own output variable, not a field of `result`.
+<!--skill-flavor:sdk-job-outputs:end-->
 
 <!-- RULE:bpmn.http.manual -->
 - Manual no-connection HTTP is `.http(id, { url, method, parameters, headers, body })` with no `connection` (`ImplicitConnection`). `outputVar` defaults to `<id>_response`; `<id>_code`, `<id>_headers`, and `<id>_Error` hold the rest. Never put a credential (bearer token, API key, password) in `headers`/`url`: it is stored in plain text in `.bpmn` and Studio Web. Use a connection ([connectors](connectors.md)); ask the user when none exists; if they insist on a literal, say where it will be visible before upload. `check` warns `HTTP_MANUAL_V1` on the old manual form (`mode="manual"`, request as context rows), which faults 102018 `Body cannot be null`; rewrite it as `.http()` and compile.
@@ -243,6 +246,28 @@ Operation choice and the author → check → prepare → check → compile loop
 
 <!-- RULE:bpmn.connector.data-service -->
 - Data Fabric records/files use `.dataService(id, { entity, connection, folder, op, … })`, with exactly `create`, `update`, `get`, `query`, `delete`, `downloadFile`, `uploadFile`, `deleteFile`. It writes `Intsvc.ActivityExecution`, needs no connector library or `prepare`, and declares `<id>_response`/`<id>_Error`; read record id as `=js:vars.<id>_response.Id`. Map results at the end event (`payload: { type: 'BPMN.Variables', outputRows: [{ name, type, var, source: '=js:vars.<id>_response' }] }`). Do not hand-fill `.activity('Intsvc.ActivityExecution', …)` for these operations; the library ships one Data Service operation (`query-entity-records`), so `.connector()` cannot author the rest; keep `.dataService()` as the default. `examples/ContractRegistry.bpmn.ts` is the full lifecycle.
+
+<!-- RULE:bpmn.connector.data-service-paging -->
+- A `query` returns at most `limit` records (`100` when omitted), and `limit` stops at `1000`: the connector returns the first 1,000 and nothing says the rest were dropped.
+  When the design reads every record ("every row", "all open invoices"), page it unless the design caps the entity at 1,000 records; never one query:
+  ```ts
+  .var('pageStart', 'integer', { default: 0 })
+  .var('rows', 'array', { default: [] })
+  // …
+  .exclusiveGateway('nextPage')
+  .dataService('page', { ...df, op: 'query', sortBy: 'Id', ascending: true, start: '=js:vars.pageStart', limit: 1000 })
+  .task('collect', { set: { rows: '=js:vars.rows.concat(vars.page_response)', pageStart: '=js:vars.pageStart + 1000' } })
+  .choose('more', [
+    { when: '=js:vars.page_response.length === 1000', body: (b) => b.goto('nextPage') },
+    { otherwise: true, body: (b) => b },
+  ])
+  .sequenceFlow('nextPage', 'page')
+  ```
+  Sort on a field that never changes, such as `Id`, or a page repeats or skips records. Keep the `where` the design gives on `page`. The gateway is the loop's join: without it `check` warns `FAKE_JOIN`.
+  The loop is the design's one read; name it on the final report's `Assumed:` line (Critical Rule 8).
+<!--skill-flavor:sdk-df-query-paging:start-->
+  Needs `@uipath/maestro-builder-sdk` 6.120.0 or later; an older `check` refuses `start: '=js:vars.pageStart'` with `TS2322`, so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest` and check again.
+<!--skill-flavor:sdk-df-query-paging:end-->
 
 <!-- RULE:bpmn.connector.data-service-folder-entity -->
 - Folder entities (picker shows it under a folder; request says "folder entity" or "entity scope: folder") use `entity: { name, folder: '<folder path>' }`, not plain name/hand-found keys. On `bpmn check --source` `RESOURCE_UNRESOLVED`, run `uip maestro registry prepare --entity <name> --folder-path <path>` in the `bpmn check`/`compile` directory (records `./.flow-sdk/resources.json`), then `check` again. Without a folder, `prepare` searches all folders: it records one match and names the folder to pin, or lists several and records none. `entity.folder` holds the ENTITY; the `folder` option holds the CONNECTION: two options even when the same folder. Record operations use `_V3` (`CreateEntityRecord_V3`, …); `create`, `update`, `get`, `query` use V2 picker bindings; `delete` stays V1 with `entityScope=folder`, `folderEntityName`, `folderEntityName_folderKey`. Tenant entities use curated V2 operations (`CreateEntityRecordCurated`, `UpdateEntityRecordV2`, `GetEntityRecordByIdCurated`, `QueryEntityRecordsCurated`, `DeleteEntityRecordCurated`) with entity in `pathParameters`.

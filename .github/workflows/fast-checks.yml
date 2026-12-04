@@ -37,9 +37,15 @@ jobs:
       - name: Install PyYAML
         run: pip install --quiet pyyaml
 
+      # On a PR, Gates 5 and 6 scan only changed files: a whole-tree scan lets one older merge turn every open PR red.
       - name: No task pins sandbox.driver tempdir
         if: ${{ !cancelled() }}
-        run: python3 scripts/check-task-driver.py tests/tasks tests/experiments
+        run: |
+          if [ "$IS_PR" = "true" ]; then
+            python3 scripts/check-task-driver.py --changed-since HEAD^1 tests/tasks tests/experiments
+          else
+            python3 scripts/check-task-driver.py tests/tasks tests/experiments
+          fi
 
       - name: No new task TASK_DIR/SKILLS_REPO_PATH references
         if: ${{ !cancelled() }}

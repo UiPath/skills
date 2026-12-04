@@ -9,7 +9,6 @@ description: >
   for business-event findings; no debug, because nothing in the harness can
   send a business event to a running case, so the stage would wait forever.
 tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:single-node]
-max_iterations: 1
 sandbox:
   template_sources:
     - type: template_dir
