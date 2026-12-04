@@ -14,6 +14,8 @@ on:
   #    ships to consumers; a silent skip is the one outcome worth paying ~50s
   #    per PR to rule out.
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -74,6 +76,36 @@ jobs:
             echo 'Flavor marker leaked into a built tree or staged package.' >&2
             exit 1
           fi
+
+      # Skills Buddy (SLACK_BOT_TOKEN) must be a member of #skills-monitoring.
+      - name: "Alert #skills-monitoring of a main validation failure"
+        if: failure() && github.event_name == 'push'
+        continue-on-error: true
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          COMMIT_URL: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node --input-type=module <<'EOF'
+          const { SLACK_BOT_TOKEN, COMMIT_URL, RUN_URL } = process.env;
+          const response = await fetch("https://slack.com/api/chat.postMessage", {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${SLACK_BOT_TOKEN}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              channel: "C0CPC6KAQ21",
+              text: `:red_circle: Package validation failed on \`main\`\n<${COMMIT_URL}|commit> · <${RUN_URL}|run>`,
+              unfurl_links: false,
+            }),
+            signal: AbortSignal.timeout(15_000),
+          });
+          const result = await response.json();
+          if (!response.ok || result.ok !== true) {
+            throw new Error(`Slack post failed: ${result.error ?? response.status}`);
+          }
+          EOF
 
       - name: Upload package tarballs for inspection
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
