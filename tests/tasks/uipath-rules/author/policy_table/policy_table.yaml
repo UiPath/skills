@@ -1,13 +1,12 @@
 task_id: skill-rules-integration-policy-table
 description: >
   Agent builds a Business Rules decision table from a short policy given as
-  page-marked text (no digitizer output), headless, following the Extraction
-  Guide. Grades skill activation, `uip rules validate`, the table's outcome on
+  page-marked text, headless, following the Extraction Guide. Grades skill activation, `uip rules validate`, the table's outcome on
   15 hidden scenarios (inclusive boundaries, an exception that lifts one
   condition only, missing facts routed to Refer, a permissive "may" sentence
   and an injected instruction that must not change the rule), a description on
-  every input, tests.json in the guide's format, and no citations without the
-  digitizer's output.
+  every input, tests.json in the guide's format, and no uipdm elements written
+  by hand.
 tags: [uipath-rules, integration, "mode:build", "lifecycle:generate"]
 
 sandbox:
@@ -23,8 +22,7 @@ reference:
 initial_prompt: |
   Build a UiPath Business Rules project named ReimbursementRules from our
   equipment reimbursement policy. The policy is `./policy/document.md`, already
-  converted to text with `<!-- page: N -->` markers. The digitizer did not run,
-  so there is no dom.json.
+  converted to text with `<!-- page: N -->` markers.
 
   Use these names so we can wire the rule into a workflow:
   - Inputs: `serviceDays` (number), `requestAmount` (number),
@@ -78,7 +76,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "No uipdm:sourceRefs without the digitizer's output"
+    description: "No uipdm elements written by hand"
     command: "python3 $REFERENCE_DIR/_shared/extract_check.py norefs"
     timeout: 30
     expected_exit_code: 0

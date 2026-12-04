@@ -44,7 +44,7 @@ Run `init` from the solution folder when one exists; outside a solution it creat
 
 ### 2. Design and review
 
-When the rule comes from a document, read the [Extraction Guide](references/extraction-guide.md) first: it sets the inputs, outcomes and table layout, the tests the table must pass, and how to cite the document.
+When the rule comes from a document, read the [Extraction Guide](references/extraction-guide.md) first: it sets the inputs, outcomes and table layout, and the tests the table must pass.
 
 Show the table as Markdown before authoring and after each change — one table per decision when the rule is a graph, upstream first, each naming the decision it belongs to. Ask only what the request leaves open, in one question; ask nothing when told not to pause.
 

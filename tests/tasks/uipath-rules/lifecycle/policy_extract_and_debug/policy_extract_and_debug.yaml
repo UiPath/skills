@@ -1,11 +1,10 @@
 task_id: skill-rules-e2e-policy-extract-and-debug
 description: >
   End to end from a policy document: the agent builds a Business Rules table
-  from the digitized reimbursement policy, cites it with cite.mjs, writes
-  tests.json from the document and runs every case with `uip rules debug`
-  against a tenant with Business Rules enabled. Grades validate, the citations,
-  the rules engine's outcome on the hidden scenarios, and that every tests.json
-  case was run and passes in test-results.json.
+  from the reimbursement policy, writes tests.json from the document and runs
+  every case with `uip rules debug` against a tenant with Business Rules
+  enabled. Grades validate, the rules engine's outcome on the hidden scenarios,
+  and that every tests.json case was run and passes in test-results.json.
 tags: [uipath-rules, e2e, "mode:build", "lifecycle:generate", "outcome-graded"]
 
 sandbox:
@@ -15,12 +14,8 @@ sandbox:
       path: ../../_setup
       mount_point: _setup
     - type: template_dir
-      path: ../../_setup/policy_digitized
+      path: ../../_setup/policy
       mount_point: policy
-    # The skill's scripts (with uipdm.xsd; no guidance), for the grader's cite.mjs and check-uipdm.mjs runs.
-    - type: template_dir
-      path: ../../../../../skills/uipath-rules/scripts
-      mount_point: _grading/uipath-rules/scripts
 
 run_limits:
   # The agent runs one `rules debug` per tests.json case (each uploads a solution), and the engine
@@ -34,9 +29,8 @@ reference:
 initial_prompt: |
   Build a UiPath Business Rules project named ReimbursementRules from our
   equipment reimbursement policy, and verify it against the policy before you
-  finish. The digitizer already ran: `./policy/document.md` is the page-marked
-  text and `./policy/dom.json` is the digitizer's output. Cite where in the
-  policy each row was read.
+  finish. The policy is `./policy/document.md`, already converted to text with
+  `<!-- page: N -->` markers.
 
   Use these names so we can wire the rule into a workflow:
   - Inputs: `serviceDays` (number), `requestAmount` (number),
@@ -59,28 +53,12 @@ success_criteria:
     weight: 1.5
     pass_threshold: 1.0
 
-  - type: command_executed
-    description: "Agent wrote the citations with cite.mjs"
-    tool_name: "Bash"
-    command_pattern: 'node\s+"?[^\s"]*cite\.mjs'
-    min_count: 1
-    weight: 1.0
-    pass_threshold: 1.0
-
   - type: run_command
     description: "uip rules validate passes on the project"
     command: "python3 $REFERENCE_DIR/_shared/extract_check.py validate"
     timeout: 120
     expected_exit_code: 0
     weight: 1.0
-    pass_threshold: 1.0
-
-  - type: run_command
-    description: "cites.json passes cite.mjs; the .dmn's sourceRefs are what cite.mjs writes; uipdm elements valid"
-    command: "python3 $REFERENCE_DIR/_shared/extract_check.py refs"
-    timeout: 120
-    expected_exit_code: 0
-    weight: 2.0
     pass_threshold: 1.0
 
   - type: run_command

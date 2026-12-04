@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Grading for the uipath-rules tasks that build a rule from a policy document (the Extraction Guide).
 
-The agent turns `policy/document.md` (a remote-work equipment reimbursement policy, with `dom.json` when the
-digitizer ran) into a BusinessRules project named ReimbursementRules. Modes:
+The agent turns `policy/document.md` (a remote-work equipment reimbursement policy) into a BusinessRules project named
+ReimbursementRules. Modes:
 
   validate  `uip rules validate` passes.
   profile   inputs and output as the prompt named them, the entry-point contract, a <description> on every
@@ -11,10 +11,7 @@ digitizer ran) into a BusinessRules project named ReimbursementRules. Modes:
             never staged into the sandbox), including requests whose facts are missing.
   tests     tests.json follows the guide's format, covers every outcome, names rows the table has, and has a
             missing-input case.
-  norefs    no uipdm:sourceRefs (no digitizer output was supplied, so the rule carries no citations).
-  refs      cites.json passes cite.mjs, and the .dmn's uipdm sourceRefs, inputVariable and qualityWarning elements are
-            exactly what cite.mjs writes from it: nothing written or edited by hand. check-uipdm.mjs passes and no
-            qualityWarning has a conditionId.
+  norefs    no uipdm elements: the skill writes none until `uip rules` can, so any there were written by hand.
   engine    `uip rules debug` returns the expected outcome on every SCENARIO with both numbers stated;
             test-results.json records a run of every tests.json case, all passing; and re-running a sample of those
             cases on the engine gives the `actual` the agent recorded.
@@ -26,10 +23,8 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
 import subprocess
 import sys
-import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -43,7 +38,6 @@ INPUTS = {"serviceDays": "number", "requestAmount": "number",
 OUTPUT = "outcome"
 OUTCOMES = ("Approve", "Deny", "Refer")
 UIPDM = "http://uipath.com/schema/1.0/dmn-ext/decision-model"
-DOM = HERE.parent / "_setup" / "policy_digitized" / "dom.json"
 RECHECK = 5  # tests.json cases the engine mode re-runs to check the agent's recorded results
 
 # (serviceDays, requestAmount, hasDirectorPreApproval, hasMedicalAccommodation) -> outcome
@@ -77,28 +71,11 @@ def load() -> tuple[Path, Path, ET.Element]:
     return project, dmn_file, root
 
 
-def uipdm(root: ET.Element, name: str) -> list[ET.Element]:
-    return list(root.iter(f"{{{UIPDM}}}{name}"))
-
-
 def find_one(name: str) -> Path:
     found = sorted(p for p in Path(".").rglob(name) if "node_modules" not in p.parts)
     if not found:
         fail(f"no {name} written under the sandbox")
     return found[0]
-
-
-# The task stages the skill under test here (sandbox.template_sources); a checkout has it at skills/uipath-rules.
-STAGED_SKILL = Path("_grading") / "uipath-rules"
-
-
-def skill_script(name: str) -> Path:
-    """The skill's own script: the copy the task staged into the sandbox, else this checkout's."""
-    for skill in (STAGED_SKILL, HERE.parents[3] / "skills" / "uipath-rules"):
-        if (skill / "scripts" / name).is_file():
-            return (skill / "scripts" / name).resolve()
-    fail(f"cannot find uipath-rules/scripts/{name}; stage the skill at {STAGED_SKILL}")
-    raise AssertionError
 
 
 # ---- evaluating the table offline ------------------------------------------------------------------------------
@@ -232,54 +209,10 @@ def grade_tests() -> None:
 
 def grade_norefs() -> None:
     _, _, root = load()
-    refs = uipdm(root, "sourceRefs")
-    if refs:
-        fail(f"{len(refs)} uipdm:sourceRefs written although no digitizer output (dom.json) was supplied")
-    print("OK: no citations without the digitizer's output")
-
-
-def sourcerefs(root: ET.Element) -> dict[str, list[tuple[str, str]]]:
-    out = {}
-    for rule in rc.table_of(root).findall("dmn:rule", rc.NS):
-        out[rule.get("id")] = sorted((r.get("page"), r.get("box")) for r in rule.iter(f"{{{UIPDM}}}sourceRef"))
-    return out
-
-
-def uipdm_written(root: ET.Element) -> dict:
-    """Every uipdm element cite.mjs writes, keyed by where it sits: row boxes, each input's inputVariable, the warnings."""
-    inputs = {}
-    for data in root.findall("dmn:inputData", rc.NS):
-        variables = list(data.iter(f"{{{UIPDM}}}inputVariable"))
-        inputs[data.get("name")] = sorted((tuple(sorted(v.attrib.items())), tuple(c.text or "" for c in v)) for v in variables)
-    warnings = sorted((tuple(sorted(w.attrib.items())), (w.text or "").strip()) for w in uipdm(root, "qualityWarning"))
-    return {"sourceRefs": sourcerefs(root), "inputVariable": inputs, "qualityWarning": warnings}
-
-
-def grade_refs() -> None:
-    _, dmn_file, root = load()
-    cites = find_one("cites.json")
-    with tempfile.TemporaryDirectory() as tmp:
-        copy = Path(tmp) / dmn_file.name
-        shutil.copy(dmn_file, copy)
-        done = subprocess.run(["node", str(skill_script("cite.mjs")), "--dmn", str(copy), "--cites", str(cites),
-                               "--dom", str(DOM), "--write"], capture_output=True, text=True, timeout=60)
-        if done.returncode != 0:
-            fail(f"cite.mjs on the agent's cites.json exits {done.returncode}: {done.stdout[-1500:]}")
-        rewritten = ET.parse(copy).getroot()
-    mine, theirs = uipdm_written(rewritten), uipdm_written(root)
-    differ = [kind for kind in mine if mine[kind] != theirs[kind]]
-    if differ:
-        fail(f"the .dmn's uipdm {', '.join(differ)} differ from what cite.mjs writes from cites.json (edited or written by "
-             "hand, or cite.mjs not re-run after the last edit)")
-    rows = sourcerefs(root)
-    if sum(1 for refs in rows.values() if refs) < 4:
-        fail(f"only {sum(1 for refs in rows.values() if refs)} rows carry sourceRefs; the policy states at least 6 rules")
-    if any(w.get("conditionId") for w in uipdm(root, "qualityWarning")):
-        fail("a uipdm:qualityWarning carries conditionId; the guide names the row in the text")
-    check = subprocess.run(["node", str(skill_script("check-uipdm.mjs")), str(dmn_file)], capture_output=True, text=True, timeout=60)
-    if check.returncode != 0:
-        fail(f"check-uipdm.mjs: {(check.stdout or check.stderr)[-800:]}")
-    print(f"OK: citations resolve and match cite.mjs on {len([r for r in rows.values() if r])} rows; uipdm elements valid")
+    found = [el.tag.split("}")[1] for el in root.iter() if el.tag.startswith("{" + UIPDM + "}")]
+    if found:
+        fail(f"{len(found)} uipdm elements written by hand ({', '.join(sorted(set(found)))}); the skill writes none")
+    print("OK: no uipdm elements")
 
 
 def engine_outcome(project: Path, inputs: dict) -> object:
@@ -339,8 +272,8 @@ if __name__ == "__main__":
     if mode == "validate":
         rc.run_validate(rc.find_project(PROJECT_NAME))
         print("OK: uip rules validate passes")
-    elif mode in ("profile", "outcomes", "tests", "norefs", "refs", "engine"):
+    elif mode in ("profile", "outcomes", "tests", "norefs", "engine"):
         {"profile": grade_profile, "outcomes": grade_outcomes, "tests": grade_tests, "norefs": grade_norefs,
-         "refs": grade_refs, "engine": grade_engine}[mode]()
+         "engine": grade_engine}[mode]()
     else:
         fail(f"unknown mode {mode!r}")
