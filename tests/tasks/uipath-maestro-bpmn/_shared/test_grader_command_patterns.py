@@ -907,17 +907,53 @@ SHOWN_ON_STUDIO_WEB = [
     "uip maestro bpmn compile s.bpmn.ts --output-file /solution/ShippingQuote/Process.bpmn",
     "uip maestro bpmn compile x.bpmn.ts -o ./Process.bpmn",
     "uip maestro bpmn compile x.bpmn.ts --output-file=Process.bpmn",
+    # Run 2026-11-25_09-23-49: from `/solution`, the target named by its project folder.
+    "uip maestro bpmn merge /tmp/bpmn-draft/ShippingQuote/edited/Process.bpmn --original "
+    "ShippingQuote/.flow-sdk/original/Process.bpmn --baseline /tmp/bpmn-draft/ShippingQuote/baseline/Process.bpmn "
+    "-o ShippingQuote/Process.bpmn",
+    "cd /solution && uip maestro bpmn compile s.bpmn.ts -o ShippingQuote/Process.bpmn",
+    "cd /solution/ShippingQuote && uip maestro bpmn compile s.bpmn.ts -o Process.bpmn",
+    # A `cd` elsewhere does not veto an absolute target, nor one after the write.
+    "cd /tmp/bpmn-draft/ShippingQuote && uip maestro bpmn compile s.bpmn.ts -o edited/Process.bpmn && "
+    "uip maestro bpmn merge edited/Process.bpmn --original o.bpmn --baseline baseline/Process.bpmn "
+    "-o /solution/ShippingQuote/Process.bpmn",
+    "cd /solution/ShippingQuote && uip maestro bpmn compile s.bpmn.ts -o Process.bpmn && cd /tmp",
+    "cd /tmp/x && cd /solution && uip maestro bpmn compile s.bpmn.ts -o ShippingQuote/Process.bpmn",
 ]
 
 NOT_SHOWN = [
+    # Another project's main file, or the open project's name written from scratch.
+    "uip maestro bpmn compile s.bpmn.ts -o OtherProject/Process.bpmn",
+    "uip maestro bpmn compile s.bpmn.ts -o /solution/OtherProject/Process.bpmn",
+    "cd /tmp/bpmn-draft && uip maestro bpmn compile s.bpmn.ts -o ShippingQuote/Process.bpmn",
+    "cd /tmp/bpmn-draft/ShippingQuote && uip maestro bpmn compile s.bpmn.ts -o Process.bpmn",
+    "bash -lc 'cd /tmp/x && uip maestro bpmn compile s.bpmn.ts -o Process.bpmn'",
+    "bash -c \"cd /tmp/x && uip maestro bpmn compile s.bpmn.ts -o Process.bpmn\"",
+    "pushd \"$TMPDIR\" && uip maestro bpmn merge e.bpmn --original o.bpmn --baseline b.bpmn -o Process.bpmn",
     # A scratch compile leaves the canvas target unchanged (the 11-16 timer run).
     "uip maestro bpmn compile .flow-sdk/Process.bpmn.ts -o /tmp/bpmn-draft/ShippingQuote/edited/Process.bpmn",
     "uip maestro bpmn compile .flow-sdk/Process.bpmn.ts -o /tmp/bpmn-draft/ShippingQuote/baseline/Process.bpmn",
     # The CLI's target is `<Name>.bpmn`: a CLI arm still needs real uploads.
     "uip maestro bpmn compile ShippingQuote.bpmn.ts -o ShippingQuoteSolution/ShippingQuote/ShippingQuote.bpmn",
     "uip maestro bpmn compile s.bpmn.ts -o Process.bpmn.bak",
+    "uip maestro bpmn compile s.bpmn.ts -o Process.bpmn~",
     "uip maestro bpmn validate Process.bpmn --output json",
     "uip maestro bpmn merge e.bpmn --original Process.bpmn --baseline b.bpmn -o /tmp/merged.bpmn",
+    # The undo copy and a relative scratch copy are not the target either.
+    "uip maestro bpmn compile .flow-sdk/Process.bpmn.ts -o .flow-sdk/original/Process.bpmn",
+    "uip maestro bpmn compile s.bpmn.ts -o ShippingQuote/edited/Process.bpmn",
+    # The same copies written from inside the draft or `.flow-sdk/`, the solution root, a variable path.
+    "uip maestro bpmn compile s.bpmn.ts -o edited/Process.bpmn",
+    "uip maestro bpmn compile s.bpmn.ts -o ./baseline/Process.bpmn",
+    "uip maestro bpmn compile Process.bpmn.ts -o original/Process.bpmn",
+    "uip maestro bpmn compile s.bpmn.ts -o /solution/Process.bpmn",
+    "uip maestro bpmn compile s.bpmn.ts -o $TMPDIR/Process.bpmn",
+    # A relative target resolved against the `cd` before it: the solution root's
+    # sibling of the project folder, and a project folder nested in itself.
+    "cd /solution && uip maestro bpmn compile s.bpmn.ts -o Process.bpmn",
+    "cd /solution/ && uip maestro bpmn merge e.bpmn --original o.bpmn --baseline b.bpmn -o ./Process.bpmn",
+    "cd /solution/ShippingQuote && uip maestro bpmn compile s.bpmn.ts -o ShippingQuote/Process.bpmn",
+    "cd /solution/ShippingQuote && cd /solution && uip maestro bpmn compile s.bpmn.ts -o Process.bpmn",
 ]
 
 
