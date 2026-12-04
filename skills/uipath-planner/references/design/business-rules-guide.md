@@ -1,13 +1,13 @@
 # Business Rules Guide
 
-Business rules in an SDD: validation rules, DMN-style decision tables, and rules that need reasoning.
+Business rules in an SDD: validation rules, deterministic decisions, and rules that need reasoning. The SDD names each rule's shape and what feeds what; `uipath-rules` owns how the `.dmn` is authored.
 
 ## 1. Classify every rule
 
 | Type | Test | Lands in |
 |---|---|---|
 | **Deterministic: validation** | Checks a value's form: regex, range, type, allowed values. | The validation rules ([Homes per template](#homes-per-template)) |
-| **Deterministic: decision** | Explicit logic over structured data decides an outcome: thresholds, lists, lookups, dates, calculations. The same inputs always give the same output. | A decision table ([Decision tables](#2-decision-tables)) |
+| **Deterministic: decision** | Explicit logic over structured data decides an outcome: thresholds, lists, lookups, dates, calculations. The same inputs always give the same output. | A decision of the shape [§ 2](#2-shape-the-decision) picks |
 | **Deterministic: behaviour** | When a condition holds, the process does something set: a fallback when a system is down, a deadline or reminder, a route, what a screen shows, what is kept or sent. | The rules applied in the process, each naming the element that applies it |
 | **Reasoning: agent** | It takes interpretation or unstructured input (free text, a document, a judgment call), and an agent can apply it from its inputs. | The reasoning list ([Rules that need reasoning](#3-rules-that-need-reasoning)), applied by an agent |
 | **Reasoning: person** | It needs a person's authority or accountability, or knowledge the inputs don't carry. | The reasoning list, applied by a person (HITL) |
@@ -31,7 +31,41 @@ In the Case, Flow, API workflow and Coded app templates, the element that applie
 - **Extraction is a separate step.** A rule on an amount read from an email is still deterministic once the amount is extracted. The extraction (IXP, agent) is a step of its own; the rule is a decision table over its output.
 - **One rule, one outcome.** Split a PDD rule that decides two things before tabling it. Tiers ("under 1,000 … up to 10,000 … above") are rows of one decision table.
 
-## 2. Decision tables
+## 2. Shape the decision
+
+A deterministic decision is not always a table. Pick the shape before writing anything, because the shape decides
+what the rule project holds.
+
+| The logic is | Shape | SDD id |
+|---|---|---|
+| A set of cases — thresholds, tiers, lists, lookups | Decision table | `DT1`, `DT2`, … |
+| One formula over the inputs, with no cases to enumerate | Formula decision | `F1`, `F2`, … |
+| The same calculation run over **different** arguments in two or more places | A shared calculation, named once and called by each | `C1`, `C2`, … |
+| More than one answer, or one answer that feeds the next | Several decisions in **one** rule, each of the shapes above | the ids above, linked |
+
+- **A calculation that runs once over the rule's own inputs is a decision**, however many later decisions read the
+  answer: it is worked out once and every reader shares the one value. A shared calculation has no value until
+  something calls it, so making one out of a value computed once buys nothing and costs an entry point.
+- **Prefer a decision table whenever the logic is a set of cases.** A table shows its cases to a reviewer; a nested
+  `if` in one formula does not.
+- **Never split one answer across two decisions to make each table shorter.** Each decision is an entry point a
+  consumer binds to, so every split is part of the rule's public shape.
+- **The links must be acyclic.** Two decisions that each read the other cannot be evaluated, and neither can a
+  longer loop.
+- **Shape only — never DMN.** The SDD names the shape, the inputs, the output and which decision reads which. Ids,
+  requirement edges, authoring surface and per-element types belong to `uipath-rules`; writing them here duplicates
+  that skill and dates the SDD.
+- **Four shapes of logic, and no fifth.** A decision service, a group, an import of another rule file, a knowledge
+  model written in Java or PMML, and every other expression kind — context, invocation, relation, list, conditional —
+  are outside what `uipath-rules` authors, so designing one produces a rule that cannot be built. Express the logic as
+  decision tables and formulas instead, and raise an `[SME REVIEW]` item when that loses something the business needs.
+- **Where a rule comes from is authority, not logic, and it is supported.** A policy, a regulation or a person who
+  signs off is recorded, not expressed: it holds no logic, gets no entry point and changes no answer. Carry the PDD's
+  `Source` for a rule as an `**Authority:**` line on the decision that follows it — the document or body, and what it
+  governs — and `uipath-rules` writes it as a knowledge source the decision cites. Several decisions may cite one
+  authority. Never turn an authority into a decision, an input or a shared calculation to make it fit a shape.
+
+## 2a. Decision tables
 
 One decision per output decided from the same inputs: one table, one row per rule or tier, numbered `DT1`, `DT2`, … (`D<n>` is an open item of Action Required). Example:
 
@@ -64,7 +98,7 @@ Cells (FEEL unary-test subset):
 | `date("<CUTOFF_DATE>")`, `< date("<CUTOFF_DATE>")` | Dates, written ISO 8601 `YYYY-MM-DD` |
 
 - **Types** are `string`, `number`, `boolean` or `date`. Name inputs and outputs in camelCase, as the solution's variables or arguments name them. A string input or output lists its allowed values.
-- **Outputs** are literals, or a simple expression over the inputs (`invoiceAmount * 0.02`).
+- **Outputs** are literals. A decision whose answer is a calculation rather than a set of cases is a formula decision ([§ 2](#2-shape-the-decision)), not an expression in an output cell; an arithmetic output cell is allowed only where the cases are the rule and the arithmetic is incidental to them.
 - **Hit policy.** `UNIQUE` (default): exactly one row matches any input, so rows must not overlap. `FIRST`: rows are checked in order and the first match wins; use it only when the order is the rule. `COLLECT`: every matching row applies, for example a list of checks.
 - **Complete.** Aim for every combination of inputs to match a row. Under `UNIQUE`, cover the remaining combinations with rows of their own (`not(...)`, open ranges), because an all-`-` row would overlap every other row. A last all-`-` default row is valid only under `FIRST`, where order makes it the fallback.
 - **Design intent, not proof.** Hit policy and completeness describe what the table must do. Do not certify a table overlap-free or complete by reading it: the build proves it (see Proof).
@@ -73,6 +107,44 @@ Cells (FEEL unary-test subset):
 - **Proof.** The genome component that hosts the decision (the BPMN or RPA component) carries its test cases as acceptance criteria, and the build proves the table with tools. For a `.dmn` business rule: `uip rules validate <PROJECT_DIR> --output json`, then `uip rules debug <PROJECT_DIR> --inputs '<INPUTS_JSON>' --output json` once per test case. For coded logic in an RPA process: one unit test per test case. A failing case is a defect in the row or in the test case's source; resolve it with the SME, never by editing the expected output to match.
 - **Runs in.** BPMN: the Rule step's node key; gateways route on its output. RPA: the step, and the coded logic or lookup that evaluates it. Case: the `business-rule` task that evaluates it, or the `=js:` condition that routes on it. Flow: the Rule node, its table a Business Rules Projects row. API workflow: the step. Coded app: the page or component. Placement: [Component Placement Guide → Per-task component placement](../shared/component-placement-guide.md#per-task-component-placement-the-to-be-per-step).
 - **No decision rules:** write `None. No rule decides an outcome.`
+
+## 2b. Decision requirements
+
+One block per rule, above its decisions. It states what the rule answers and what a consumer can call, so the
+consumer's own section does not have to read every table to find out.
+
+```markdown
+#### Rule: LoanRules
+
+| Id  | Decision | Reads                       | Output         |
+|-----|----------|-----------------------------|----------------|
+| DT1 | risk     | `creditScore`, `income`     | `riskBand`     |
+| DT2 | rate     | DT1 `risk`, `loanAmount`    | `interestRate` |
+| F1  | fee      | `loanAmount`                | `feeAmount`    |
+
+**Shared calculation:** C1
+**Entry points:** risk, rate, fee
+
+##### C1 — capacity
+**Parameters:** `base` (number), `debt` (number) — matched by position, in this order
+**Returns:** number
+**Formula:** `(base - debt) / 12`
+**Called by:** DT1 with (`income`, `existingDebt`) · DT2 with (`coApplicantIncome`, `coApplicantDebt`)
+```
+
+- **Reads** names an input argument by its name, and an upstream decision by that decision's name — never by the
+  column name inside it. A decision the rule computes but no consumer calls is still listed.
+- **A shared calculation carries a definition, never a signature alone.** `C<n>` states its parameters with their
+  types in call order, its return type, its formula, and what each caller passes — a model matches arguments by
+  position, so a caller's argument list is part of the specification, not an implementation detail. Two callers
+  passing different values is the whole reason it is a shared calculation and not a decision.
+- **Entry points** are the decisions a consumer binds to. Every decision gets one; a shared calculation does not,
+  which is the second reason not to make one out of a value computed once.
+- **One rule, one project.** Every decision in the block lives in the same BusinessRules project. Split into
+  separate projects only when consumers bind to them separately or their lifecycles differ
+  ([Component Placement Guide → Per-task component placement](../shared/component-placement-guide.md#per-task-component-placement-the-to-be-per-step)).
+- **One decision, one block row and one table.** The block lists the decision; the table or formula below defines it.
+- **No decisions:** omit the block with the Decisions subsection.
 
 ## 3. Rules that need reasoning
 

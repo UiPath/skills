@@ -25,7 +25,7 @@ Content rules for every genome, however produced — `author`, `extract` and `ed
 
 | Level | File | Scope | Use when |
 |---|---|---|---|
-| **Component genome** | `<slug>-genome.md` | One buildable project (RPA process, Flow, BPMN, agent, API workflow, coded app, function, IXP model, decision table, case plan) | Automation is one project. Only file for a standalone automation. |
+| **Component genome** | `<slug>-genome.md` | One buildable project (RPA process, Flow, BPMN, agent, API workflow, coded app, function, IXP model, business rule, case plan) | Automation is one project. Only file for a standalone automation. |
 | **Process genome** | `<slug>-genome.md` plus `<slug>-genome/<component-slug>-genome.md` per component | Business process realised by two or more buildable projects | Solution with ≥2 projects, coordinator (Flow / BPMN / Case) invoking other automations, or described process clearly needing ≥2 components |
 
 Rules:
@@ -168,6 +168,28 @@ Plain language, no code syntax, specific fields and thresholds kept. A computati
 | `>` `<` `=` `<>` `==` `!=` | "exceeds", "is less than", "is", "is not" |
 
 `Amount > ApprovalLimit AndAlso Category = "Premium"` → "If the amount exceeds the approval limit (CQ3) and the category is Premium".
+
+**A business rule component states its decisions as tables, not as prose.** The no-code-syntax rule above is for behaviour a build authors as activities; a decision the build authors as a `.dmn` is specified, and prose loses what the `.dmn` needs. Under the step that evaluates it, write the decision as [business-rules-guide.md § 2a](../design/business-rules-guide.md) writes it in the SDD — the same block, carried over, not re-worded:
+
+```markdown
+### Step 2: Resolve the making-charge percentage
+
+#### DT1 — makingChargePolicy
+**Hit policy:** UNIQUE
+**Inputs:** `carat` (string: "22kt", "18kt", "14kt")
+**Output:** `makingChargePercent` (number)
+
+| # | carat | → makingChargePercent | Rule |
+|---|---|---|---|
+| 1 | "22kt" | 18 | BR-001: the making charge is 18% for 22kt gold |
+```
+
+- **Hit policy, types and cells are part of the specification**, not code syntax: without them the build picks a hit policy and a type itself, and `UNIQUE` versus `FIRST` changes which row answers.
+- **A formula decision carries its formula**, with the same inputs, output and `Rule` line — the formula is arithmetic, which § Business Rules already allows in prose.
+- **A shared calculation carries its `C<n>` definition** — parameters with their types in call order, return type, formula, and what each caller passes. A model matches arguments by position, so the caller's argument list is part of the build input.
+- **An authority carries its `Authority:` line** on the decision that follows it: the policy, regulation or signing body, and what it governs. It holds no logic and changes no answer, and the build writes it as a knowledge source the decision cites.
+- **A decision that reads an upstream one names that decision**, never the column inside it: a decision with one output answers under its own name, and only a decision with two or more answers as an object keyed by output name.
+- **Only a `uipath-rules` component writes tables here.** Every other component keeps the prose form: a rule it evaluates is a call, and the table lives in the rule's own component genome.
 
 ### Error Handling
 Same step-associated layout as Business Rules, plus `### Global`. Behavioural wording: "Retries 3× on timeout, then routes the item to the exception queue" — never "RetryScope with NumberOfRetries=3". An entry states the failure, the outcome and the level that handles it; a failure that every UI step shares ("expected element not found: screenshot, stop naming the step") is written once under `### Global`, not repeated per step, and a step entry exists only where that step's handling differs. A Workflow substep's "confirm …" is a post-condition of the action before it, not a separate check (execution builds it as that action's verification).

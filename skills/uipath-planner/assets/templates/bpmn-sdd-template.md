@@ -120,19 +120,45 @@ flowchart LR
 
 ## 3. Business Rules and Decisions
 
-### Decision Tables
+### Decisions
 
-<!-- references/design/business-rules-guide.md → Decision tables. Each decision runs in a Rule step (§2 Steps); gateways (§11) route on its output. Validation rules go in §4. Empty: `None. No rule decides an outcome.` -->
+<!-- references/design/business-rules-guide.md → § 2 Shape the decision, then § 2a Decision tables and
+     § 2b Decision requirements. Each decision runs in a Rule step (§2 Steps); gateways (§11) route on its output. Validation rules go in §4.
+     One BusinessRules project per rule, whatever the number of decisions in it. Validation rules go in §7.
+     Empty: `None. No rule decides an outcome.` -->
 
-#### DT1 — <DECISION_NAME>
+#### Rule: <RULE_NAME>
+
+| Id | Decision | Reads | Output |
+|---|---|---|---|
+| <DT1_OR_F1> | <DECISION_NAME> | <INPUT_NAMES_AND_UPSTREAM_DECISIONS> | <OUTPUT_NAME> |
+
+**Shared calculation:** <C1_OR_NONE>
+**Entry points:** <DECISION_NAMES_A_CONSUMER_BINDS_TO>
+
+##### C1 — <CALCULATION_NAME>
+**Parameters:** `<PARAM>` (<type>), `<PARAM>` (<type>) — matched by position, in this order
+**Returns:** <type>
+**Formula:** `<FEEL_EXPRESSION_OVER_THE_PARAMETERS>`
+**Called by:** <DECISION_ID> with (`<ARG>`, `<ARG>`) · <DECISION_ID> with (`<ARG>`, `<ARG>`)
+
+##### DT1 — <DECISION_NAME>
 **Hit policy:** <UNIQUE / FIRST / COLLECT>
 **Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
 **Output:** `<OUTPUT_NAME>` (<TYPE_AND_ALLOWED_VALUES>)
 **Runs in:** `<RULE_STEP_NODE_KEY>`
+**Authority:** <POLICY_OR_REGULATION_AND_WHAT_IT_GOVERNS, or omit>
 
 | # | <INPUT_NAME> | <INPUT_NAME> | → <OUTPUT_NAME> | Rule |
 |---|---|---|---|---|
 | 1 | <ENTRY> | <ENTRY> | <OUTPUT> | <BR_ID> |
+
+##### F1 — <DECISION_NAME>
+**Formula:** `<FEEL_EXPRESSION_OVER_THE_INPUTS>`
+**Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
+**Output:** `<OUTPUT_NAME>` (<TYPE>)
+**Runs in:** `<RULE_STEP_NODE_KEY>`
+**Rule:** <BR_ID>
 
 ### Rules That Need Reasoning
 
