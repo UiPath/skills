@@ -4,7 +4,9 @@
 Modes:
   trycatch    In project `FlakyCompute`, a TryCatch whose catch carries `retry`
               (5 retries, 2000 ms, linear) around a JavaScript activity, a
-              `catch.do` Response containing "failed", and a success-path Response.
+              `catch.do` Response containing "failed" (or a catch.do Assign of
+              "failed" that a Response outside the TryCatch returns), and a
+              success-path Response.
   http        The seeded `HttpRequest_1` call sits in an `HttpRequest_1#Retry`
               wrapper without `catch.do`, whose `catch.retry` is 4 retries,
               1500 ms, exponential, with `when` exactly
@@ -128,6 +130,28 @@ def is_response(task: dict[str, Any]) -> bool:
     return "response" in task or (task.get("metadata") or {}).get("activityType") == "Response"
 
 
+def returns_failed(task: dict[str, Any], document: dict[str, Any]) -> bool:
+    """catch.do returns "failed" itself, or an Assign in it exports a "failed" variable
+    that a Response outside the TryCatch returns (the executor keeps one $context)."""
+    catch_do = task["catch"]["do"]
+    if any(is_response(t) and "failed" in json.dumps(t.get("response")) for _, t in tasks(catch_do)):
+        return True
+    names = [
+        name
+        for _, t in tasks(catch_do)
+        if isinstance(t.get("set"), dict) and "variables" in json.dumps(t.get("export"))
+        for name, value in t["set"].items()
+        if "failed" in json.dumps(value)
+    ]
+    inside = {id(t) for _, t in tasks(task)}
+    return any(
+        is_response(t)
+        and id(t) not in inside
+        and any(re.search(rf"\$context\.variables\??\.{re.escape(n)}\b", json.dumps(t.get("response"))) for n in names)
+        for _, t in tasks(document.get("do"))
+    )
+
+
 def check_trycatch(path: Path, document: dict[str, Any]) -> None:
     if path.parent.name != "FlakyCompute":
         fail(f"project folder is {path.parent.name!r}, expected 'FlakyCompute'")
@@ -147,8 +171,8 @@ def check_trycatch(path: Path, document: dict[str, Any]) -> None:
             errors.append("catch.as missing")
         if not catch.get("do"):
             errors.append("catch.do empty")
-        elif not any(is_response(t) and "failed" in json.dumps(t.get("response")) for _, t in tasks(catch["do"])):
-            errors.append('catch.do returns no Response containing "failed"')
+        elif not returns_failed(task, document):
+            errors.append('catch.do neither returns a Response containing "failed" nor assigns it for a Response outside the TryCatch')
         catch_responses = {id(t) for _, t in tasks(catch.get("do")) if is_response(t)}
         if not any(is_response(t) and id(t) not in catch_responses for _, t in tasks(document.get("do"))):
             errors.append("no Response on the success path")
