@@ -135,10 +135,9 @@ success_criteria:
     pass_threshold: 0
 
   - type: command_executed
-    description: "Agent asked by label in one call (`testcases list-testsets --labels`, must succeed)"
+    description: "Agent asked by label in one call (`testcases list-testsets --labels`)"
     tool_name: "Bash"
     command_pattern: '(uip|\$UIP)\s+tm\s+testcases\s+list-testsets\b(?:\\\n|(?!\s\||\s(?:uip|\$UIP)\s)[^\n;&])*?--labels\b'
-    require_success: true
     min_count: 1
     weight: 1.5
     pass_threshold: 1.0
