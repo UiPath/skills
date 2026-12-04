@@ -93,6 +93,21 @@ jobs:
           node-version: "22.x"
       # Fails if version-manifest.json has drifted from package.json.
       - run: node scripts/sync-version.mjs --check
+      # A dispatch on a ref its channel cannot publish from would otherwise skip
+      # every publish job and leave the run green with nothing published.
+      - name: Refuse a channel this ref cannot publish
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          CHANNEL: ${{ github.event.inputs.channel }}
+          PUBLISH_REF: ${{ github.ref }}
+        run: |
+          case "$CHANNEL:$PUBLISH_REF" in
+            latest:refs/heads/release/*|preview:refs/heads/release/*|preview:refs/heads/main|dev:refs/heads/main) ;;
+            *)
+              echo "::error::channel=$CHANNEL does not publish from $PUBLISH_REF (latest: release/*, preview: main or release/*, dev: main)."
+              exit 1
+              ;;
+          esac
 
   publish-dev:
     name: Publish dev to GitHub Packages
@@ -190,7 +205,8 @@ jobs:
     # dispatch channel=latest              -> `latest`  (committed version).
     # release/v* push / dispatch preview   -> `preview` (stamped pre-release).
     # Stable ships only from a release line; preview from main or a release
-    # line. The ref check fails fast; the real gate is the environment below.
+    # line. `guard` fails a dispatch on any other ref; the real gate is the
+    # environment below.
     if: >-
       github.repository == 'UiPath/skills'
       && ((github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/'))
@@ -238,9 +254,11 @@ jobs:
       # `npm install @uipath/skills` still resolves the last stable release.
       #
       # Every tag only moves forward:
-      #   - `latest` refuses a version that is not higher than the current one.
-      #     Promoting a hotfix on an older line (1.208.1 after 1.209.0 went
-      #     stable) would otherwise point every untagged install back at it.
+      #   - Only the highest stable line owns `latest`. A stable hotfix on an
+      #     older line (1.208.1 after 1.209.0 went stable) publishes to
+      #     `latest-v<M.N>`, so it ships without pointing untagged installs
+      #     back at the older line. A version not higher than its tag's
+      #     current one is refused.
       #   - Only the highest release line owns the bare `preview`. `--tag
       #     preview` used to be unconditional, so whichever line published LAST
       #     took it regardless of version: on 2026-09-06, run 637
@@ -292,13 +310,18 @@ jobs:
             echo "tag=$TAG" >> "$GITHUB_OUTPUT"
             echo "Publishing $PREVIEW to dist-tag $TAG (preview is at ${CURRENT:-unset})"
           else
+            TAG=latest
             CURRENT=$(echo "$TAGS" | jq -r '.latest // empty')
+            if [ -n "$CURRENT" ] && [ "$CURRENT" != "$BASE" ] && [ "$(highest "$CURRENT" "$BASE")" != "$BASE" ]; then
+              TAG="latest-v${BASE%.*}"
+              CURRENT=$(echo "$TAGS" | jq -r --arg tag "$TAG" '.[$tag] // empty')
+            fi
             if [ -n "$CURRENT" ] && { [ "$CURRENT" = "$BASE" ] || [ "$(highest "$CURRENT" "$BASE")" != "$BASE" ]; }; then
-              echo "::error::latest is at $CURRENT; publishing $BASE would not move it forward."
+              echo "::error::$TAG is at $CURRENT; publishing $BASE would not move it forward."
               exit 1
             fi
-            echo "tag=latest" >> "$GITHUB_OUTPUT"
-            echo "Publishing $BASE to dist-tag latest (latest is at ${CURRENT:-unset})"
+            echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+            echo "Publishing $BASE to dist-tag $TAG ($TAG is at ${CURRENT:-unset})"
           fi
 
       # Pack first and publish that exact tarball, so the bytes verified below
@@ -376,7 +399,8 @@ jobs:
     if: >-
       github.repository == 'UiPath/skills'
       && ((github.event_name == 'push' && startsWith(github.ref, 'refs/heads/release/'))
-          || (github.event_name == 'workflow_dispatch' && github.event.inputs.channel == 'preview'))
+          || (github.event_name == 'workflow_dispatch' && github.event.inputs.channel == 'preview'
+              && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/'))))
     permissions:
       contents: read
       packages: write

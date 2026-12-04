@@ -91,10 +91,25 @@ test("the flavor publisher scans with its own copy of the gate, not the built co
 
 // A dispatch runs the workflow file from the chosen ref, so the ref checks are
 // what keep `latest` on a release line and `dev` on main.
-test("latest publishes only from a release line, dev only from main", () => {
+test("latest publishes only from a release line, preview from main or a release line, dev only from main", () => {
   assert.match(gate("publish-npmjs"), /channel == 'latest' && startsWith\(github\.ref, 'refs\/heads\/release\/'\)/);
+  const previewRefs = /channel == 'preview' && \(github\.ref == 'refs\/heads\/main' \|\| startsWith\(github\.ref, 'refs\/heads\/release\/'\)\)/;
+  assert.match(gate("publish-npmjs"), previewRefs);
+  assert.match(gate("publish-studioweb-preview"), previewRefs);
   assert.match(gate("publish-dev"), /github\.ref == 'refs\/heads\/main'/);
   assert.match(gate("publish-studioweb-dev"), /github\.ref == 'refs\/heads\/main'/);
+});
+
+// A skipped publish leaves the run green, so a mismatched dispatch must fail instead.
+test("a dispatch on a ref its channel cannot publish from fails the run", () => {
+  const step = job("guard").match(/case "\$CHANNEL:\$PUBLISH_REF" in\n\s*(\S+)\) ;;/)?.[1];
+  assert.ok(step, "guard checks the dispatch channel against the ref");
+  assert.deepEqual(step.split("|").sort(), [
+    "dev:refs/heads/main",
+    "latest:refs/heads/release/*",
+    "preview:refs/heads/main",
+    "preview:refs/heads/release/*",
+  ]);
 });
 
 test("the npmjs job runs in the npm-publish environment", () => {
@@ -105,6 +120,7 @@ test("the npmjs job runs in the npm-publish environment", () => {
 test("dist-tag resolution fails closed and never moves latest backwards", () => {
   assert.doesNotMatch(PUBLISH, /npm view[^\n]*\|\| true/);
   assert.match(PUBLISH, /would not move it forward/);
+  assert.match(PUBLISH, /TAG="latest-v\$\{BASE%\.\*\}"/, "an older stable line publishes under its own tag");
 });
 
 // npm 12 prints `npm view --json` as an array; `.preview` on it fails the publish.

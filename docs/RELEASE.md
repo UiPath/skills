@@ -124,20 +124,22 @@ Registry follows channel — you pick a channel, not a registry.
 | default | push to `release/v*` (normally a merge) | `preview` | npmjs | `preview`² | `<base>-preview.<run_number>` | yes |
 | default | `workflow_dispatch` (channel: `dev`) | `dev` | GitHub Packages | `dev` | `<base>-dev.<run_number>` | no¹ |
 | default | `workflow_dispatch` (channel: `preview`) | `preview` | npmjs | `preview`² | `<base>-preview.<run_number>` | yes |
-| default | `workflow_dispatch` (channel: `latest`) | `latest` | npmjs | `latest` | `package.json` version | yes |
+| default | `workflow_dispatch` (channel: `latest`) | `latest` | npmjs | `latest`³ | `package.json` version | yes |
 | Studio Web | push to `main` or dispatch `dev` | `dev` | GitHub Packages | `dev` | `<base>-dev.<run_number>` | no¹ |
 | Studio Web | dispatch `publish-studioweb-stable.yml` (commit, version) | `stable` | GitHub Packages | `stable` | `<base>-stable.<sprint>` | no¹ |
-| Studio Web | push to `release/v*` or dispatch `preview` | `preview` | GitHub Packages | `preview` | `<base>-preview.<run_number>` | no¹ |
+| Studio Web | push to `release/v*`, or dispatch `preview` from `main` or `release/*` | `preview` | GitHub Packages | `preview` | `<base>-preview.<run_number>` | no¹ |
 
 ¹ GitHub Packages does not support npm provenance attestations; only the npmjs channels are signed.
 
 ² Only the **highest** release line takes the bare `preview` tag. A lower line publishes to `preview-v<M.N>` instead — see [Which line owns `preview`](#which-line-owns-preview).
 
+³ Only the **highest** stable line takes `latest`. A stable hotfix on an older line publishes to `latest-v<M.N>` instead.
+
 **Two default-package channels publish automatically** (mirroring `UiPath/cli`): every push to `main` (normally a merge) publishes a default `dev` build to GitHub Packages, and every push to a `release/v*` branch publishes a default `preview` build to npmjs. When the custom-package gate is enabled after bootstrap, the same run invokes the isolated Studio Web publisher for its GitHub Packages `dev` or `preview` counterpart. `latest` (stable) is published **only** for the default package by an explicit `channel=latest` dispatch — there is no `release:` trigger, so creating a GitHub Release does not publish anything. `npm install @uipath/skills` (no tag, from npmjs) always resolves the last stable release. The `preview`/`dev` version suffix (`<base>-preview.<run_number>` / `<base>-dev.<run_number>`) matches the CLI's stamping scheme exactly.
 
 ### Cutting a preview
 
-**Every push to a `release/v*` branch auto-publishes a preview** (normally after a merge; see the tracks table) — this is the normal path, mirroring `UiPath/cli`. To cut one ad hoc from any ref, dispatch with channel `preview`:
+**Every push to a `release/v*` branch auto-publishes a preview** (normally after a merge; see the tracks table) — this is the normal path, mirroring `UiPath/cli`. To cut one ad hoc from `main` or a `release/*` branch, dispatch with channel `preview`:
 
 ```bash
 gh workflow run publish.yml --ref release/v<minor> -f channel=preview
@@ -160,7 +162,7 @@ The tag is chosen at publish time by comparing `package.json`'s base version aga
 
 Studio Web's GitHub Packages `preview` tag is still unconditional — it has the same ordering exposure between two live lines.
 
-`latest` follows the same rule: a `channel=latest` publish whose version is not higher than the current `latest` is refused, so promoting a hotfix on an older line never points untagged installs back at it. That hotfix stays on `preview-v<M.N>`.
+`latest` follows the same rule: a `channel=latest` publish on an older line than the current `latest` publishes to `latest-v<M.N>`, so a stable hotfix on that line ships (the CLI on `M.N` resolves it by version) without pointing untagged installs back at it. A version not higher than its tag's current one is refused.
 
 ### The `dev` channel (GitHub Packages)
 
@@ -184,7 +186,7 @@ Stable (`latest`) is **not** published automatically — the sprint cut publishe
    ```bash
    gh workflow run publish.yml --ref release/v<minor> -f channel=latest
    ```
-   This publishes the exact committed `package.json` version to npm `latest` via OIDC + `--provenance`. `latest` publishes only from a `release/*` branch, and only a version higher than the current `latest`. The run then waits until npmjs actually serves the version (`npm publish` returns as soon as the registry *accepts* the tarball; availability follows minutes later, or never if held for review) and posts the "Published to npm (stable)" announcement to `#team-coding-agents` as Skills Buddy (`announce-stable.yml`, skill list in the thread). A red `Announce stable publish` job means the version is still not installable — check npmjs before telling anyone. To (re)announce a line by hand: `gh workflow run announce-stable.yml --ref main -f ref=release/v<minor>` (the branch's committed `package.json` is the version).
+   This publishes the exact committed `package.json` version to npm `latest` via OIDC + `--provenance`. `latest` publishes only from a `release/*` branch. A version older than the current `latest` goes to `latest-v<M.N>` instead; a version not higher than its tag's current one is refused. A dispatch on a ref its channel cannot publish from (`latest` off `release/*`, `dev` off `main`, `preview` off both) fails the run rather than skipping every job. The run then waits until npmjs actually serves the version (`npm publish` returns as soon as the registry *accepts* the tarball; availability follows minutes later, or never if held for review) and posts the "Published to npm (stable)" announcement to `#team-coding-agents` as Skills Buddy (`announce-stable.yml`, skill list in the thread). A red `Announce stable publish` job means the version is still not installable — check npmjs before telling anyone. To (re)announce a line by hand: `gh workflow run announce-stable.yml --ref main -f ref=release/v<minor>` (the branch's committed `package.json` is the version).
 2. (Optional) Create a GitHub Release tagged `v<version>` as a durable changelog record. This is **just a record** — there is no `release:` trigger, so it does **not** publish anything to npm; the dispatch in step 1 is what publishes.
 
 > **Lockstep note.** The CLI resolves `@uipath/skills` from npm `latest` for its own minor line. Because stable is now manual, **promote the matching skills line to stable before the CLI cuts that minor**, or the CLI will resolve the previous skills minor.
