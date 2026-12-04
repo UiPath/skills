@@ -26,7 +26,10 @@ Nothing is deleted up-front: a same-named leftover cannot exist, because the nam
 carries this run's unique suffix. That also means a peer run's in-flight role is
 never touched.
 
-Always exits 0 — a seed failure surfaces as a failing criterion, not a harness error.
+Exits 1 (abort_setup) when there is no login or the tenant rejects the seed. A
+seed that never landed is an infra fault, not something the agent did, so it
+surfaces as a coder-eval ERROR instead of a failing criterion. Missing env
+configuration still only warns.
 """
 
 import json
@@ -35,7 +38,7 @@ import os
 import sys
 import tempfile
 
-from admin_helpers import run_cli, scoped, update_seed
+from admin_helpers import abort_setup, login_info, run_cli, scoped, update_seed
 
 logging.basicConfig(level=logging.INFO, format="setup_authz_role: %(message)s")
 logger = logging.getLogger(__name__)
@@ -57,6 +60,8 @@ def main():
     name = scoped(base)
 
     if (os.environ.get("AUTHZ_ROLE_PLAN_ONLY") or "").strip() in ("1", "true", "yes"):
+        if not login_info():
+            abort_setup("not logged in — the agent would have no tenant to create the role on")
         # Create-scenario: the agent authors the role, so only publish the name it
         # must use. Run-scoped, so two agents on this task build different roles.
         update_seed(**{seed_key: {"name": name, "description": description,
@@ -79,8 +84,7 @@ def main():
     res = run_cli(args)
     role_id = ((res or {}).get("Data") or {}).get("CreatedRoleId")
     if not role_id:
-        logger.warning("Seed create failed for role '%s': %s", name, res)
-        return
+        abort_setup(f"seed create failed for role '{name}' — see the CLI error above")
 
     logger.info("Seeded role '%s' (id=%s, scope=%s, service=%s)", name, role_id, scope or "-", service or "-")
     update_seed(**{seed_key: {"id": role_id, "name": name, "description": description,

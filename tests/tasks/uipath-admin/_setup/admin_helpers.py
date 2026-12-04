@@ -97,6 +97,46 @@ def ok(message: str):
     print(f"OK: {message}")
 
 
+# The PR smoke gate (smoke-skills.yml, "Enforce pass-rate threshold") leaves a task
+# out of the pass rate when its pre_run exits non-zero with this marker on stderr
+# and the agent never ran. Other skills' preflights print the same marker.
+TENANT_NOT_READY = "TENANT NOT READY"
+
+
+def abort_setup(message: str):
+    """Stop a pre_run step with exit 1 when it could not build the task's state.
+
+    coder-eval reports a failed pre_run as ERROR ("Pre-run command failed") and
+    never starts the agent. That is the honest outcome when the tenant is
+    unreachable, the login is gone, or a quota blocks the seed: carrying on would
+    hand the agent a broken scenario and record an infra fault as an agent
+    FAILURE. The TENANT_NOT_READY marker on stderr keeps that ERROR out of the
+    PR smoke pass rate. Use only in pre_run steps; post_run cleanup stays
+    best-effort.
+    """
+    print(f"SETUP ABORTED: {message}", flush=True)
+    print(f"{TENANT_NOT_READY}: this is an environment failure, not an agent failure. {message}",
+          file=sys.stderr, flush=True)
+    sys.exit(1)
+
+
+def pat_holders(rows=None) -> str:
+    """Name what holds the bot's PAT slots, for a setup abort message.
+
+    Lists descriptions only, never token values. A full limit can be the bot's own
+    tokens or another run's in-flight seed (ce-pat-regen-*, the revoke smoke's
+    marker), and each needs a different fix. Pass rows already listed, or None to
+    list them here.
+    """
+    if rows is None:
+        data = run_cli(["admin", "pat", "list"])
+        if not data or data.get("Result") != "Success":
+            return "the PAT list could not be read"
+        rows = data.get("Data") or []
+    names = ", ".join(sorted(repr(t.get("Description") or t.get("description") or "?") for t in rows))
+    return f"{len(rows)} PATs held: {names or 'none'}"
+
+
 def first_list(o):
     """Return the first list found anywhere in a nested dict/list structure.
 
