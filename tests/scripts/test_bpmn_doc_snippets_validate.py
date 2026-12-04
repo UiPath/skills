@@ -21,6 +21,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 SKILL = ROOT / "skills" / "uipath-maestro-bpmn"
@@ -200,11 +201,106 @@ def test_runtime_does_not_put_outputrows_on_business_rule() -> None:
     assert "vars.sum" not in updates
     flavor = (ROOT / "skill-flavors/studioweb/uipath-maestro-bpmn/references/bpmn-runtime.md").read_text(encoding="utf-8")
     assert "Each variable has exactly one row" in flavor
-    age_bypass = "--" + "safe-chain-skip-minimum-package-age"
-    assert age_bypass not in Path(__file__).read_text(encoding="utf-8")
+
+
+# Built in two pieces so this file does not contain the contiguous flag.
+_AGE_BYPASS = "--" + "safe-chain-skip-minimum-package-age"
+_CONTRACT_JOB = "bpmn-contract-guards"
+_AGE_EXCLUSION = "SAFE_CHAIN_MINIMUM_PACKAGE_AGE_EXCLUSIONS"
+
+
+def _contract_job(text: str) -> dict[str, object]:
+    loaded: object = yaml.safe_load(text)
+    if not isinstance(loaded, dict):
+        raise AssertionError("workflow is not a mapping")
+    jobs = loaded.get("jobs")
+    if not isinstance(jobs, dict) or _CONTRACT_JOB not in jobs:
+        raise AssertionError(f"missing jobs.{_CONTRACT_JOB}")
+    job = jobs[_CONTRACT_JOB]
+    if not isinstance(job, dict):
+        raise AssertionError(f"jobs.{_CONTRACT_JOB} is not a mapping")
+    return job
+
+
+def _step_surfaces(job: dict[str, object]) -> list[tuple[str, str]]:
+    steps = job.get("steps")
+    if not isinstance(steps, list):
+        raise AssertionError(f"jobs.{_CONTRACT_JOB} has no steps")
+    surfaces: list[tuple[str, str]] = []
+    for index, step in enumerate(steps):
+        if not isinstance(step, dict):
+            raise AssertionError(f"step {index} is not a mapping")
+        name = step.get("name")
+        label = name if isinstance(name, str) and name else f"step {index}"
+        run = step.get("run")
+        if isinstance(run, str):
+            surfaces.append((label, run))
+        elif run is not None:
+            raise AssertionError(f"{label} run is not a string")
+        env = step.get("env")
+        if env is None:
+            continue
+        if not isinstance(env, dict):
+            raise AssertionError(f"{label} env is not a mapping")
+        for key, value in env.items():
+            surfaces.append((label, f"{key}={value}"))
+    return surfaces
+
+
+def _age_bypass_steps(text: str) -> list[str]:
+    return [label for label, blob in _step_surfaces(_contract_job(text)) if _AGE_BYPASS in blob]
+
+
+def _age_exclusions(text: str) -> list[str]:
+    found: list[str] = []
+    steps = _contract_job(text).get("steps")
+    if not isinstance(steps, list):
+        raise AssertionError(f"jobs.{_CONTRACT_JOB} has no steps")
+    for step in steps:
+        if not isinstance(step, dict):
+            continue
+        env = step.get("env")
+        if isinstance(env, dict) and _AGE_EXCLUSION in env:
+            found.append(str(env[_AGE_EXCLUSION]))
+    return found
+
+
+def _sample_workflow(install_run: str, later_run: str) -> str:
+    return (
+        "jobs:\n"
+        "  bpmn-contract-guards:\n"
+        "    steps:\n"
+        "      - name: Install the CLI\n"
+        f"        run: {install_run}\n"
+        "      - name: Run BPMN contract guards\n"
+        "        env:\n"
+        f'          {_AGE_EXCLUSION}: "@uipath/maestro-builder-sdk"\n'
+        "        run: pytest tests/scripts/test_bpmn_doc_snippets_validate.py\n"
+        "  catalog-build-guards:\n"
+        "    steps:\n"
+        "      - name: Run catalog guard tests\n"
+        f"        run: {later_run}\n"
+    )
+
+
+def test_contract_job_scopes_the_package_age_exclusion() -> None:
     workflow = (ROOT / ".github/workflows/test-helpers.yml").read_text(encoding="utf-8")
-    assert age_bypass not in workflow.split("name: Run BPMN contract guards", 1)[1]
-    assert 'SAFE_CHAIN_MINIMUM_PACKAGE_AGE_EXCLUSIONS: "@uipath/maestro-builder-sdk"' in workflow
+    assert _age_bypass_steps(workflow) == []
+    assert _age_exclusions(workflow) == ["@uipath/maestro-builder-sdk"]
+    assert _AGE_BYPASS not in Path(__file__).read_text(encoding="utf-8")
+
+
+def test_age_bypass_in_the_install_step_is_caught() -> None:
+    caught = _sample_workflow(
+        f"npm install -g {_AGE_BYPASS} @uipath/cli@1.207.0",
+        f"echo {_AGE_BYPASS}",
+    )
+    assert _age_bypass_steps(caught) == ["Install the CLI"]
+    later_only = _sample_workflow(
+        "npm install -g --registry=https://registry.npmjs.org @uipath/cli@1.207.0",
+        f"echo {_AGE_BYPASS}",
+    )
+    assert _age_bypass_steps(later_only) == []
 
 
 _CASES = _programs() + _inline_calls()

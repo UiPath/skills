@@ -338,8 +338,9 @@ jobs:
         with:
           node-version: '22'
 
+      # PyYAML parses this job's step commands and env in the age-check guard.
       - name: Install pytest
-        run: pip install pytest
+        run: pip install pytest pyyaml
 
       # Public release, not a preview. The snippet tests call `uip maestro bpmn`
       # and fail when it is missing. The CLI requires Node 22.
