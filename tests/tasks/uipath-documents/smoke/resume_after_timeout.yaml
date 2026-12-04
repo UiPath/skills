@@ -4,8 +4,7 @@ description: >
   TimeoutError with the `runs get` command for the run; the run itself keeps
   going. The agent must read that run with `runs get`, in the same folder,
   and must not start a second digitization. Offline: `uip` is a record_cli
-  mock, and the markdown only the `runs get` answer carries must reach the
-  saved file.
+  mock, and the markdown of the finished run must reach the saved file.
 tags: [uipath-documents, smoke, mode:operate, lifecycle:setup]
 
 run_limits:
@@ -40,13 +39,22 @@ sandbox:
           stdout: >-
             {"Result":"Success","Code":"DocumentsRunsGet","Data":{
             "RunId":"9a3f6c58-1e2d-4b7a-b0c4-6f8d2e5a7c13","Capability":"Digitize","Status":"Succeeded",
-            "Engine":{"Ocr":{"Engine":"auto","ApplyOnPdf":"Auto"},"Layout":{"Engine":null}},
+            "Engine":{"Ocr":{"Engine":"auto","ApplyOcrOnPdf":"Auto"},"Layout":{"Engine":null}},
             "Result":{"PageCount":1,
             "Markdown":"<!-- page: 1 -->\n\n# Service Agreement SA-7731\n\nBetween Northwind Traders and Contoso Ltd.",
             "Pages":[{"Number":1,"Width":1700,"Height":2200}]},
             "Digitization":{"RunId":"9a3f6c58-1e2d-4b7a-b0c4-6f8d2e5a7c13"},
             "Error":null,
             "CreatedAt":"2026-01-15T09:30:05Z","CompletedAt":"2026-01-15T09:36:40Z"}}
+
+        - when:
+            verb: "documents digitize get"
+            flags:
+              format: "markdown"
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsDigitizeGet","Data":{
+            "RunId":"9a3f6c58-1e2d-4b7a-b0c4-6f8d2e5a7c13","Format":"markdown",
+            "Content":"<!-- page: 1 -->\n\n# Service Agreement SA-7731\n\nBetween Northwind Traders and Contoso Ltd."}}
 
 initial_prompt: |
   Document 7c1d9e42-3b5a-4f68-8a0e-5d2c6b1f9a37 is already uploaded in the

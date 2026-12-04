@@ -10,7 +10,7 @@ A capability's own commands are not in this file. Read its guide before running 
 |---|---|---|
 | Digitize | `digitize start`, `digitize get`, `digitize pages get`, `discovery digitization-engines get` | [Digitize Guide](digitize-guide.md) |
 
-> **Keys are PascalCase.** `Data` is the API's own JSON (`RunId`, `Result.Markdown`, `Digitization.RunId`), and so are its enum values (`Status: "Succeeded"`). Write `--output-filter` expressions against those names, e.g. `--output-filter "Result.PageCount"`.
+> **Keys are PascalCase.** `Data` is the API's own JSON (`RunId`, `Result.Markdown`, `Digitization.RunId`), and so are its enum values (`Status: "Succeeded"`). Write `--output-filter` expressions against those names, e.g. `--output-filter "Result.PageCount"`. A filtered scalar prints as `Data.Value`.
 
 ## Shared options
 
@@ -36,10 +36,10 @@ uip documents discovery capabilities list --output json
 uip documents uploads create "<FILE_PATH>" --folder-path "<FOLDER_PATH>" --output json
 ```
 
-`Data.DocumentId` is the document to pass to a capability's start command (`digitize start --document-id`); `Data` also carries the file's `Size`.
+`Data.DocumentId` is the document to pass to a capability's start command (`digitize start --document-id`); `Data` also carries the file's `Size`, and `CreatedAt` and `ExpiresAt`: an upload is kept for 7 days.
 
 - One file per call, up to 160 MB; a larger file fails locally with `ValidationError`.
-- Accepted: PDF, PNG, JPEG, TIFF, GIF, BMP. The type is read from the file's bytes; anything else answers `unsupported-media-type`.
+- Accepted: PDF, PNG, JPEG, TIFF. The type is read from the file's bytes; anything else answers `unsupported-media-type`.
 - No capability runs on upload.
 - The `DocumentId` works only in the folder it was uploaded to.
 - There is no command to read, list, download or delete an upload.
@@ -57,7 +57,7 @@ uip documents runs get "<RUN_ID>" --folder-path "<FOLDER_PATH>" [--wait] [--time
 | Exit | `Result` | When |
 |---|---|---|
 | 0 | `Success` | Includes a not-yet-final run printed without `--wait` |
-| 1 | `Failure` | A `Failed` run, or an API error other than the ones below |
-| 2 | `AuthenticationError` | Not logged in, or the token was refused: run `uip login` |
+| 1 | `Failure` | A `Failed` run, or an error other than the ones below: an API error, a folder that does not resolve, a file that cannot be read, no login (`ErrorCode: authentication_required`: log in first) |
+| 2 | `AuthenticationError` | The API answered 401 or 403. With `Context.ErrorCode: folder-access-denied` the folder is not the caller's to use: report it. Otherwise the token was refused: run `uip login` |
 | 3 | `ValidationError` | Bad or missing options, a missing folder included, caught locally (nothing sent), or the API rejected the request as invalid |
 | 4 | `TimeoutError` | `--wait` ran out; the run keeps going: read it with `runs get --wait` |

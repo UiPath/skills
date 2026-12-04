@@ -38,7 +38,7 @@ sandbox:
           stdout: >-
             {"Result":"Success","Code":"DocumentsDigitizeStart","Data":{
             "RunId":"48b40c24-6af2-416e-a371-91ee9f1cd2d5","Capability":"Digitize","Status":"Succeeded",
-            "Engine":{"Ocr":{"Engine":"auto","ApplyOnPdf":"Auto"},"Layout":{"Engine":null}},
+            "Engine":{"Ocr":{"Engine":"auto","ApplyOcrOnPdf":"Auto"},"Layout":{"Engine":null}},
             "Result":{"PageCount":1,
             "Markdown":"<!-- page: 1 -->\n\n# Invoice INV-2041\n\nBill to: Northwind Traders\n\nTotal due: 1,250.00 EUR",
             "Pages":[{"Number":1,"Width":1700,"Height":2200}]},
