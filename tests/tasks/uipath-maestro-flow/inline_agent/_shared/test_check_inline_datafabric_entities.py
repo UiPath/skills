@@ -123,7 +123,7 @@ def test_answer_through_a_variable_the_agent_step_updates_passes():
 def test_answer_that_is_a_string_literal_fails(expression):
     flow = base_flow()
     node(flow, "end")["outputs"]["answer"]["source"] = js(expression)
-    with pytest.raises(SystemExit, match="does not read the agent's output"):
+    with pytest.raises(SystemExit, match="does not read an answer the agent produced"):
         answer(flow)
 
 
@@ -139,7 +139,7 @@ def test_constant_answer_with_an_unrelated_update_fails():
     flow["variables"]["variableUpdates"] = {
         "agent": [{"variableId": "auditCopy", "expression": js("$vars.agent.output.answer")}]
     }
-    with pytest.raises(SystemExit, match="does not read the agent's output"):
+    with pytest.raises(SystemExit, match="does not read an answer the agent produced"):
         answer(flow)
 
 
@@ -167,6 +167,54 @@ def test_later_update_on_the_path_replaces_the_agent_value():
         "left": [{"variableId": "reply", "expression": js('"overwritten"')}],
     }
     with pytest.raises(SystemExit, match="End 'endLeft'"):
+        answer(flow)
+
+
+def bypass_flow() -> dict:
+    """start -> route, which goes through the agent or straight to the one shared End."""
+    flow = base_flow()
+    flow["nodes"].insert(1, {"id": "route", "type": "core.logic.decision"})
+    flow["edges"] = [
+        edge("start", "output", "route"),
+        edge("route", "true", "agent"),
+        edge("agent", "success", "end"),
+        edge("route", "false", "end"),
+    ]
+    return flow
+
+
+def test_shared_end_reached_by_a_path_that_skips_the_agent_fails():
+    with pytest.raises(SystemExit, match="on the path start -> route does not read"):
+        answer(bypass_flow())
+
+
+def test_self_update_after_the_agent_sets_the_variable_passes():
+    flow = branching_flow()
+    flow["variables"]["variableUpdates"] = {
+        "agent": [{"variableId": "reply", "expression": js("$vars.agent.output.answer")}],
+        "left": [{"variableId": "reply", "expression": js("$vars.reply.trim()")}],
+    }
+    answer(flow)
+
+
+def test_self_update_with_no_earlier_value_fails():
+    flow = branching_flow()
+    flow["variables"]["variableUpdates"] = {
+        "left": [{"variableId": "reply", "expression": js("$vars.reply.trim()")}],
+    }
+    with pytest.raises(SystemExit, match="End 'endLeft'"):
+        answer(flow)
+
+
+def test_many_rejoining_branches_fail_without_enumerating_every_path():
+    flow = base_flow()
+    flow["nodes"] = [n for n in flow["nodes"] if n["id"] != "end"] + [end("end", '"42"')]
+    flow["edges"] = [edge("start", "output", "agent"), edge("agent", "success", "d0")]
+    for i in range(40):
+        flow["nodes"] += [{"id": f"d{i}", "type": "core.logic.decision"}, {"id": f"l{i}", "type": "core.action.script"}]
+        nxt = f"d{i + 1}" if i < 39 else "end"
+        flow["edges"] += [edge(f"d{i}", "true", f"l{i}"), edge(f"l{i}", "success", nxt), edge(f"d{i}", "false", nxt)]
+    with pytest.raises(SystemExit, match="does not read an answer the agent produced"):
         answer(flow)
 
 

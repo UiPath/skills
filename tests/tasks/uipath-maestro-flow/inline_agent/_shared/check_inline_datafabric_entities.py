@@ -11,6 +11,7 @@ import os
 import re
 import sys
 from pathlib import Path
+from typing import Iterator
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from _shared.inline_wiring import (  # noqa: E402
@@ -85,7 +86,8 @@ def declared_variable(flow: dict, direction: str, name: str) -> dict:
 RESOURCE_NODE_PREFIX = "uipath.agent.resource."
 _QUOTED = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'')
 _TEMPLATE = re.compile(r"`(?:\\.|[^`\\])*`")
-_VARIABLE = re.compile(r"\$vars\.([\w$]+)(?![\w$.])")
+# A variable may be read whole or through a member (`$vars.reply.trim()`); a node id matches too and has no update.
+_VARIABLE = re.compile(r"\$vars\.([\w$]+)")
 
 
 def expression_code(value: object) -> str:
@@ -107,8 +109,12 @@ def expression_code(value: object) -> str:
     return _TEMPLATE.sub(lambda m: " ".join(re.findall(r"\$\{([^}]*)\}", m.group(0))), code)
 
 
-def paths_to(flow: dict, target: str) -> list[list[str]]:
-    """Every simple path of node ids from a trigger to `target`, `target` left out. Resource edges do not count."""
+def paths_to(flow: dict, target: str) -> Iterator[list[str]]:
+    """Each simple path of node ids from a trigger to `target`, `target` left out, one at a time.
+
+    Resource edges do not count. Lazy, so a caller that stops at the first
+    failing path never builds the rest.
+    """
     types = {n.get("id"): str(n.get("type") or "") for n in flow.get("nodes", [])}
     following: dict[str, list[str]] = {}
     for edge in flow.get("edges") or []:
@@ -116,45 +122,59 @@ def paths_to(flow: dict, target: str) -> list[list[str]]:
         if types.get(to, "").startswith(RESOURCE_NODE_PREFIX):
             continue
         following.setdefault(source, []).append(to)
-    found: list[list[str]] = []
 
-    def walk(node: str, path: list[str]) -> None:
+    def walk(node: str, path: list[str]) -> Iterator[list[str]]:
         if node == target:
-            found.append(path)
+            yield path
             return
         for nxt in following.get(node, []):
             if nxt not in path and nxt != node:
-                walk(nxt, path + [node])
+                yield from walk(nxt, path + [node])
 
     for node_id, node_type in types.items():
         if node_type.startswith("core.trigger."):
-            walk(node_id, [])
-    return found
+            yield from walk(node_id, [])
 
 
-def reads_source(flow: dict, value: object, path: list[str], source: re.Pattern) -> bool:
-    """True when `value`, evaluated after the nodes of `path` ran, reads `source`.
+def reads_source(
+    flow: dict, value: object, ran: list[str], source: re.Pattern, producers: set, visible: int | None = None
+) -> bool:
+    """True when `value` reads `source`, given the nodes that `ran`, in order, before it is evaluated.
 
-    A flow variable is followed to the last update of it on the path, and no
-    further: an update on another branch never reached this point.
+    `source` counts only when one of its `producers` ran: on a path that skips
+    the producing node there is nothing to read. A flow variable is followed to
+    its last update among the first `visible` nodes of `ran` (all of them by
+    default), and no further: an update on another branch never reached this
+    point.
     """
     code = expression_code(value)
-    if source.search(code):
+    if source.search(code) and producers.intersection(ran):
         return True
     updates = (flow.get("variables") or {}).get("variableUpdates") or {}
+    visible = len(ran) if visible is None else visible
     for variable in set(_VARIABLE.findall(code)):
-        for index in range(len(path) - 1, -1, -1):
+        for index in range(visible - 1, -1, -1):
             assigned = [
                 u.get("expression")
-                for u in updates.get(path[index]) or []
+                for u in updates.get(ran[index]) or []
                 if isinstance(u, dict) and u.get("variableId") == variable
             ]
             if assigned:
-                # The update reads values as they stood when its own node finished.
-                if reads_source(flow, assigned[-1], path[: index + 1], source):
+                # A node's update sees its own output, and variables as they stood before the node.
+                if reads_source(flow, assigned[-1], ran[: index + 1], source, producers, visible=index):
                     return True
                 break
     return False
+
+
+def on_every_path(flow: dict, target: str, value: object, source: re.Pattern, producers: set) -> list[str] | bool:
+    """True when `value` reads `source` on every path to `target`; the first failing path; False for no path."""
+    reached = False
+    for path in paths_to(flow, target):
+        reached = True
+        if not reads_source(flow, value, path, source, producers):
+            return path
+    return reached
 
 
 def assert_question_reaches_agent(flow: dict, question: dict, agent_node: dict, agent: dict) -> None:
@@ -166,8 +186,8 @@ def assert_question_reaches_agent(flow: dict, question: dict, agent_node: dict, 
         r"\$vars\.(?:%s)\.output\.%s(?![\w$])"
         % ("|".join(re.escape(t) for t in triggers if isinstance(t, str)), re.escape(question["id"]))
     )
-    paths = paths_to(flow, agent_node["id"])
-    if not paths:
+    producers = {t for t in triggers if isinstance(t, str)}
+    if next(paths_to(flow, agent_node["id"]), None) is None:
         sys.exit(f"FAIL: no path leads from the trigger to agent node {agent_node['id']!r}; the flow never runs it")
     variables = (agent_node.get("inputs") or {}).get("agentInputVariables") or []
     bound = [
@@ -175,7 +195,7 @@ def assert_question_reaches_agent(flow: dict, question: dict, agent_node: dict, 
         for v in variables
         if isinstance(v, dict)
         and isinstance(v.get("id"), str)
-        and all(reads_source(flow, v.get("binding"), path, from_trigger) for path in paths)
+        and on_every_path(flow, agent_node["id"], v.get("binding"), from_trigger, producers) is True
     ]
     if not bound:
         sys.exit(
@@ -202,8 +222,7 @@ def assert_answer_from_agent(flow: dict, agent_node: dict) -> None:
     for end in flow.get("nodes", []):
         if end.get("type") != "core.control.end":
             continue
-        paths = paths_to(flow, end.get("id"))
-        if not paths:
+        if next(paths_to(flow, end.get("id")), None) is None:
             continue
         reached += 1
         outputs = {str(name).lower(): output for name, output in (end.get("outputs") or {}).items()}
@@ -211,13 +230,13 @@ def assert_answer_from_agent(flow: dict, agent_node: dict) -> None:
             sys.exit(f"FAIL: End {end.get('id')!r} maps no {FLOW_OUTPUT!r}; a run that ends there returns none")
         output = outputs[FLOW_OUTPUT]
         source = output.get("source") if isinstance(output, dict) else output
-        for path in paths:
-            if not reads_source(flow, source, path, from_agent):
-                sys.exit(
-                    f"FAIL: End {end.get('id')!r} maps {FLOW_OUTPUT!r} from {json.dumps(source)}, which on the path "
-                    f"{' -> '.join(path)} does not read the agent's output ($vars.{agent_node['id']}.output…); "
-                    "a constant or unset answer is not read from ticket records"
-                )
+        failing = on_every_path(flow, end.get("id"), source, from_agent, {agent_node["id"]})
+        if failing is not True:
+            sys.exit(
+                f"FAIL: End {end.get('id')!r} maps {FLOW_OUTPUT!r} from {json.dumps(source)}, which on the path "
+                f"{' -> '.join(failing)} does not read an answer the agent produced "
+                f"($vars.{agent_node['id']}.output…); a constant, unset or skipped answer is not read from ticket records"
+            )
     if not reached:
         sys.exit("FAIL: the flow reaches no End node, so it returns no answer")
     print(f"OK: every End the flow reaches maps {FLOW_OUTPUT!r} from the agent's output")
