@@ -2,11 +2,11 @@
 
 Part of the posture check: read [impl.md](./impl.md) first (commands, parsing, which view to render). This file: the view shown when the admin asks to apply, enable or enforce the standard.
 
-**Output:** print the template filled in, in one fenced code block, with every section, box line and table row it defines ([SKILL.md Critical Rule 11](../../../SKILL.md#critical-rules)).
+**Output:** this file holds full views. By default the admin gets the short reply in [output.md](../output.md); print one section of a view from this file when the admin picks it under `Show details`, or a whole view only when the admin asks for it by name ([output.md § Show details](../output.md#show-details)); either way filled in, in one fenced code block, with every box line and table row that part defines ([SKILL.md Critical Rule 11](../../../SKILL.md#critical-rules)).
 
 ## Enable view
 
-Rendered in place of the template above when the admin asked to **apply, enable or enforce** the standard, modes are on, and the pack is not Enforced (not applied, in Observe, or Mode not chosen). It follows the admin portal's enable page: the two modes with what each covers, the admin's deployed policies, what happens to their AOps policies, then the conflicts **by requirement**, and the count of requirements with none. There is no REQUIREMENTS box, impact summary or per-status requirement list here: those are posture, and they stay in the template for a posture question or "show full details". Modes off, or a catalog without `CheckerSummary` (older server): use the template above.
+Rendered in place of the template above when the admin asked to **apply, enable or enforce** the standard, modes are on, and the pack is not Enforced (not applied, in Observe, or Mode not chosen). It follows the admin portal's enable page: the two modes with what each covers, the admin's deployed policies, what happens to their AOps policies, then the conflicts **by requirement**, and the count of requirements with none. There is no REQUIREMENTS box, impact summary or per-status requirement list here: those are posture, and they stay in the template for a posture question or the `Requirements by status` section of `Show details`. Modes off, or a catalog without `CheckerSummary` (older server): use the template above.
 
 **Read the checker view of the catalog** — it adds the requirements covered only by runtime checker rules (the portal's total), each clause's `Source` and `CheckerSummary`. Keep it in its own file: `catalog.json` stays the default view the template counts from. It is `catalog-checker.json`, written by the commands in [impl.md § Command](./impl.md#command) (and by [full-apply](../full-apply/impl.md)'s first command block).
 
@@ -86,7 +86,7 @@ NO CONFLICTS                                                                <T �
 OUTSIDE PLATFORM SCOPE — your auditor needs separate evidence for these         <U> requirements
 ```
 
-After the block, ask the mode with a selectable prompt: the question and options are in [full-apply § Step 1](../full-apply/impl.md#step-1--ask-how-the-standard-should-run) (Enforce, Observe, Show full details). Without the tool, end the block with `How should <packName> run on <tenantName>? Reply 1 (Enforce) or 2 (Observe).` When the admin already chose the mode (a posture next action, or a request that names it), print the view without the question and go on with full-apply.
+After the block, ask the mode with a selectable prompt: the question and options are in [full-apply § Step 1](../full-apply/impl.md#step-1--ask-how-the-standard-should-run) (Enforce, Observe, Show details). Without the tool, end the block with `How should <packName> run on <tenantName>? Reply 1 (Enforce) or 2 (Observe).` When the admin already chose the mode (a posture next action, or a request that names it), print the view without the question and go on with full-apply.
 
 Worked example — ISO 42001 on appsdevDefault (not applied; P1 is an AI Trust Layer policy with 9 conflicts):
 
