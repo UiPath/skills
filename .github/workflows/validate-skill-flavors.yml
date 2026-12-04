@@ -1,8 +1,7 @@
 name: Validate Skill Flavors
 
 on:
-  # No `paths:` filter on purpose, for the same two reasons as
-  # validate-version-sync.yml and validate-skills-sh.yml:
+  # No `paths:` filter on purpose, for two reasons:
   #
   # 1. Required-check safety: this job is wired as a required status check. If
   #    `paths:` excluded a PR the workflow wouldn't run, no check would be
@@ -28,7 +27,7 @@ jobs:
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
         with:
-          node-version: '22.x'
+          node-version-file: .node-version
 
       - name: Test the flavor composer and contributor contracts
         run: npm run skills:test
