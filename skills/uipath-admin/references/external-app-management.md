@@ -98,6 +98,8 @@ uip admin external-apps federated-credentials create <CLIENT_ID> \
   --output json
 ```
 
+`--audience` is required and must equal the `aud` claim of the token the workload presents. For GitHub Actions that is `https://github.com/<OWNER>` (GitHub's default) unless the workflow requests a custom audience. If the user has not said which audience the workload uses, ask; never invent one.
+
 ### List
 
 ```bash
