@@ -128,12 +128,10 @@ uip admin external-apps federated-credentials delete <CLIENT_ID> <CREDENTIAL_ID>
 
 ## Authenticate with an External App
 
-Run this for non-interactive login:
+Give the user this command for their CI/CD pipeline, external API integration, service-to-service call, or automated script. Never run it in this session: it replaces the stored login that every other session on the machine shares (Critical Rule 4), and it puts the client secret on your command line.
 ```bash
 uip login --client-id "<CLIENT_ID>" --client-secret "<CLIENT_SECRET>" --tenant "<TENANT_NAME>" --output json
 ```
-
-Use it for CI/CD pipelines, external API integrations, service-to-service calls, and automated scripts.
 
 ## Error Handling
 
