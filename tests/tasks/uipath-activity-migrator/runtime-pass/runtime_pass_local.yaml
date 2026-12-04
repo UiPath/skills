@@ -32,8 +32,7 @@ reference:
   directory: ../migrate-with-fixes/fixture
 
 initial_prompt: |
-  migrate activities in the StaffDirectoryAudit project. download the activity
-  migrator if it is not installed
+  migrate activities in the StaffDirectoryAudit project.
 
 simulation:
   enabled: true

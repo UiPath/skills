@@ -35,8 +35,7 @@ reference:
 initial_prompt: |
   Migrate the UiPath project in ./payment-review-edge with the Activity
   Migrator, targeting UIAutomation 26.10.4, and leave it ready to open in
-  Studio. Do not run the migrated project. Download the Activity Migrator if
-  it is not installed.
+  Studio. Do not run the migrated project.
 
   The `uip` CLI is available and authenticated in this sandbox.
 
