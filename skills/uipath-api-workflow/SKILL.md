@@ -136,6 +136,8 @@ Do not use for `.flow` Maestro flows (`uipath-maestro-flow`), `.xaml` or coded R
 
 24. **Per-activity retry lives in `catch.retry` of a `try` task, never on the activity.** A Try/Catch carries it beside `as` and `do`; Studio Web stores an HTTP Request's own Retry section as an `<id>#Retry` wrapper — preserve it and never add `catch.do`. A retrying `try` replaces `httpRetryConfig` for every call inside it. Task-level retry re-sends POST/PUT/DELETE; confirm idempotency first. Some `validate` releases reject a string `retry.when` and the wrapper; before treating those errors as real, read [references/http-retry-config.md](references/http-retry-config.md#validation-gap), which also holds the shapes and defaults.
 
+25. **Solution assets.** For constants or configuration stored as Text, Integer, Bool or JSON assets, declare the asset in `document.metadata.assets`, make sure the project has its `asset` binding, and read `$assets.<alias>`. Never hard-code the value or call the Orchestrator Get Asset activity for it; use Get Asset only for Credential or Secret assets, or when the asset name is known only at run time; resolve it like any activity ([references/connector-activity-discovery.md](references/connector-activity-discovery.md)). Steps: [references/cli-reference.md § Add a solution asset](references/cli-reference.md#add-a-solution-asset); shapes: [references/workflow-file-format.md § Solution Assets](references/workflow-file-format.md#solution-assets).
+
 ## Workflow Phases
 
 ### Phase 0: Discovery
@@ -208,7 +210,7 @@ uip solution publish ./build/<package>.zip --tenant <TenantName> --output json
 
 | File | Use |
 |---|---|
-| [references/workflow-file-format.md](references/workflow-file-format.md) | JSON skeleton, schemas, variables, `WorkflowStart`, Studio Web structure |
+| [references/workflow-file-format.md](references/workflow-file-format.md) | JSON skeleton, schemas, variables, solution assets (`document.metadata.assets`, `asset` binding), `WorkflowStart`, Studio Web structure |
 | [references/http-retry-config.md](references/http-retry-config.md) | Retries: task-level `catch.retry` (Try/Catch and HTTP Request `#Retry`), workflow-level `httpRetryConfig`, precedence, backoff |
 | [references/task-types.md](references/task-types.md) | Activity shapes, required fields, exports, mistakes |
 | [references/control-flow-patterns.md](references/control-flow-patterns.md) | Nested If, loops, TryCatch, Break, branching, key uniqueness |
@@ -234,6 +236,7 @@ uip solution publish ./build/<package>.zip --tenant <TenantName> --output json
 - [assets/templates/loop-aggregation-example.json](assets/templates/loop-aggregation-example.json) — loop aggregation.
 - [assets/templates/nested-control-flow-example.json](assets/templates/nested-control-flow-example.json) — deeply nested control flow.
 - [assets/templates/file-base64-roundtrip-example.json](assets/templates/file-base64-roundtrip-example.json) — **Files** — a `document` file input → File to Base64 → Base64 to File → Response returning both references. The exact `run.script` shape Studio Web writes for the two activities (rule 23). Verified end-to-end with a signed-in run: local file in → `.base64` reference → decoded file out, bytes identical.
+- [assets/templates/asset-read-example.json](assets/templates/asset-read-example.json) — **Solution assets** — declares a Text and a JSON asset in `document.metadata.assets`; Response reads `$assets.baseUrl` and `$assets.config.retries` (rule 25).
 - [assets/templates/trigger-workflow-template.json](assets/templates/trigger-workflow-template.json) — event-driven skeleton: `WorkflowStart` → `UiPath.IntSvcEvent` trigger → Response reading the payload. Its `<REPLACE_WITH_*>` connection UUID and trigger type id are sentinels; re-stub for real values (rules 16, 16a).
 <!--skill-flavor:template-execution-proof:start-->
 - [assets/templates/connector-call-example.json](assets/templates/connector-call-example.json) — registry-generated HTTP with `ImplicitConnection`.
@@ -254,6 +257,7 @@ uip solution publish ./build/<package>.zip --tenant <TenantName> --output json
 - **Do NOT** treat a file input or a File to Base64 result as a string — both are `JobAttachment` references. Inline a file's content only with `<ref>.serializeData()` inside an HTTP body / Response, never in an Assign or script — and inside a JSON body field only on the File to Base64 output (`$workflow.input.document.serializeData()` nested in a body fails with "Raw bytes cannot be embedded in JSON"). See rule 23.
 - **Do NOT** write `$helpers.fileToBase64(...)` / `$helpers.base64ToFile(...)` — the helpers live under `$helpers.file.`; `validate` rejects the task and the runtime says `is not a function`. See rule 23.
 - **Do NOT** wrap an HTTP Request JSON body in `JSON.stringify` — the activity encodes `body` itself; pass the object. See [references/connector-activity-discovery.md](references/connector-activity-discovery.md#http-kind).
+- **Do NOT** hard-code a configuration value or call the Get Asset activity for a Text, Integer, Bool or JSON asset — declare it and read `$assets.<alias>`. See rule 25.
 <!--skill-flavor:runtime-execution-antipattern:start-->
 - Do not run autonomously or authenticated vendor calls without consent.
 <!--skill-flavor:runtime-execution-antipattern:end-->

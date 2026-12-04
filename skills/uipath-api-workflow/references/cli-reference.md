@@ -401,6 +401,36 @@ Requires `uip login`. The SDK resolves folder keys via Resource Catalog Service;
 Lives in `solution-tool`, not `api-workflow-tool`. Full details in the uipath-solution skill.
 <!--skill-flavor:local-solution-metadata:end-->
 
+<!--skill-flavor:solution-asset-setup:start-->
+## Add a solution asset
+
+Steps for a Text, Integer, Bool or JSON asset the workflow reads as `$assets.<alias>`. Run from the solution root, in this order:
+
+1. Create the asset with its type, or import an existing Orchestrator asset:
+
+   ```bash
+   uip solution resources add --source local --kind Asset --name <ASSET_NAME> --type <Json|Text|Integer|Bool> --output json
+   uip solution resources add --source remote --kind Asset --name <ASSET_NAME> --folder-path <FOLDER_PATH> --output json
+   ```
+
+2. Set the value of a local asset. `<RESOURCE_KEY>` is `Data.Key` from step 1. A new local Text or JSON asset starts empty (Integer at `0`, Bool at `false`), and deploy refuses an empty value. For JSON the value is a JSON string:
+
+   ```bash
+   uip solution resources edit <RESOURCE_KEY> --patch '{"value":"<VALUE>"}' --output json
+   uip solution resources edit <RESOURCE_KEY> --patch '{"value":"{\"retries\":3}"}' --output json
+   ```
+
+3. Declare the asset in `document.metadata.assets` and add its `asset` binding to `bindings_v2.json`: [workflow-file-format.md § Solution Assets](workflow-file-format.md#solution-assets).
+
+4. Sync the solution:
+
+   ```bash
+   uip solution resources refresh --solution-folder <SOLUTION_DIR> --output json
+   ```
+
+> **Order matters.** A `refresh` that runs before step 1 creates the asset as Text. A JSON, Integer or Bool declaration then fails the run with a type mismatch ([troubleshooting.md § `error.assets.type_mismatch`](troubleshooting.md#errorassetstype_mismatch-400)).
+<!--skill-flavor:solution-asset-setup:end-->
+
 ## `uip is resources describe`
 
 Read the IS Elements schema for one operation on one connector. **Run this before stubbing** (step 3a) — it tells you which `--inputs` the operation needs (required flags, value semantics, lookup hints, parent-field actions), so the stub runs once and complete. The stub then echoes the same schema (`Data.Parameters` / `Data.RequestFields`) and warns if a required field is still missing, as a final check.
