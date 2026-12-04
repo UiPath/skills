@@ -2,7 +2,9 @@
 """Pre-run seed for the pat-revoke smoke: free PAT slots, then create the marker
 PAT the agent will be asked to revoke. Records the created PAT id to a state file
 so the verify step can prove the seed existed (and fail — not falsely pass — if
-it did not). Always exits 0 (best-effort seed)."""
+it did not). Exits 1 (abort_setup) when the seed cannot be created — typically the
+per-user PAT limit, filled by tokens that are not test markers — so coder-eval
+records an infra ERROR instead of an agent FAILURE."""
 
 import datetime
 import logging
@@ -10,7 +12,7 @@ import os
 import sys
 import tempfile
 
-from admin_helpers import run_cli
+from admin_helpers import abort_setup, run_cli
 
 logging.basicConfig(level=logging.INFO, format="setup_revoke_pat: %(message)s")
 logger = logging.getLogger(__name__)
@@ -45,8 +47,8 @@ def main():
     res = run_cli(["admin", "pat", "create", "--description", MARKER,
                    "--scope", "OR.Folders.Read", "--expiration", expiration])
     if not res or res.get("Result") != "Success":
-        logger.warning("Seed PAT create failed (cap full of real PATs?): %s", res)
-        return
+        abort_setup("seed PAT create failed — usually the per-user PAT limit is full of "
+                    "tokens that are not test markers; free slots on the bot account or raise the limit")
 
     # Resolve the created PAT's id and record it as authoritative proof of the seed.
     lst = run_cli(["admin", "pat", "list"])
@@ -61,7 +63,7 @@ def main():
             f.write(seed_id)
         logger.info("Seeded revoke-target PAT id=%s", seed_id)
     else:
-        logger.warning("Could not resolve seeded PAT id")
+        abort_setup("seeded PAT was created but its id could not be read back")
 
 
 main()

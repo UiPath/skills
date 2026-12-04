@@ -18,7 +18,10 @@ run. The state file is cleared up-front and written only after the grant is read
 back from the tenant — verify_authz_assignment_deleted.py treats a missing state
 file as an error, so a failed seed cannot make the revoke check pass for free.
 
-Always exits 0.
+Exits 1 (abort_setup) when the grant cannot be seeded — no login identity, the
+role is missing, or the tenant rejects the grant — so an infra fault is recorded
+as a coder-eval ERROR, not an agent FAILURE. Missing env configuration still
+only warns.
 """
 
 import logging
@@ -26,7 +29,7 @@ import os
 import sys
 
 from admin_helpers import (
-    assignments_at, login_info, poll, resolve_scope_path, roles_matching, run_cli,
+    abort_setup, assignments_at, login_info, poll, resolve_scope_path, roles_matching, run_cli,
     seed_entry, update_seed,
 )
 
@@ -45,8 +48,7 @@ def main():
     if role_key:
         entry = seed_entry(role_key)
         if not entry:
-            logger.warning("seed.json has no '%s' entry — skipping grant seed", role_key)
-            return
+            abort_setup(f"seed.json has no '{role_key}' entry — the role seed did not land")
         role_name = entry["name"]
     if not role_name or not seed_key:
         logger.warning("AUTHZ_SEED_KEY plus one of AUTHZ_ASSIGNMENT_ROLE_KEY / "
@@ -56,16 +58,14 @@ def main():
     identity = login_info()
     identity_id = identity.get("UserId")
     if not identity_id:
-        logger.warning("Could not resolve the login identity — skipping seed")
-        return
+        abort_setup("could not resolve the login identity (not logged in?)")
     scope_path = resolve_scope_path(
         os.environ.get("AUTHZ_ASSIGNMENT_SCOPE_PATH"), identity.get("TenantId")
     )
 
     roles = roles_matching(role_name, role_type=role_type)
     if not roles:
-        logger.warning("Role '%s' (%s) not found — skipping seed", role_name, role_type)
-        return
+        abort_setup(f"role '{role_name}' ({role_type}) not found on the tenant")
     role_id = roles[0].get("Id") or roles[0].get("id")
 
     for existing in assignments_at(identity_id, scope_path):
@@ -79,8 +79,7 @@ def main():
         "--identity-type", "User", "--scope-path", scope_path,
     ])
     if not res or res.get("Result") != "Success":
-        logger.warning("Seed grant failed for '%s' at %s: %s", role_name, scope_path, res)
-        return
+        abort_setup(f"seed grant of '{role_name}' at {scope_path} failed — see the CLI error above")
 
     def created():
         for a in assignments_at(identity_id, scope_path):
@@ -90,8 +89,7 @@ def main():
 
     grant = poll(created)
     if not grant:
-        logger.warning("Seed grant of '%s' not visible at %s after retries", role_name, scope_path)
-        return
+        abort_setup(f"seed grant of '{role_name}' not visible at {scope_path} after retries")
 
     logger.info("Seeded grant of '%s' to %s at %s (id=%s)", role_name, identity_id, scope_path, grant["Id"])
     update_seed(**{seed_key: {"id": grant["Id"], "role": role_name,
