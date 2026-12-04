@@ -204,10 +204,48 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 - Replace every `{name}` or `<NAME>` in an HTTP URL before compile with a discovered/given value or `=js:` expression; never invent one. `/repos/{owner}/{repo}` passes static checks but is sent literally.
 
 <!-- RULE:bpmn.orchestrator.business-rule -->
-- A deployed rule is `.businessRule(id, { process, folder, input, outputs })`, nothing else; the builder writes version, `BusinessRule` bindings, and `output`/`Error` rows. Results are decision-keyed: use `=result.<decisionKey>.<column>`, as in `outputs: { tier: '=result.eligibility.tier' }`, or `vars.<id>_businessRuleResponse.eligibility.tier`, never `=result.tier` or `=response.tier`. `releaseKey` is refused; rules are not addressed by process key.
+- A deployed rule is `.businessRule(id, { process, folder, input, outputs })`, nothing else (one exception follows); the builder writes version, `BusinessRule` bindings, and `output`/`Error` rows. Results are decision-keyed: use `=result.<decisionKey>.<column>`, as in `outputs: { decision: '=result.eligibility.tier' }`, or `vars.<id>_businessRuleResponse.eligibility.tier`, never `=result.tier` or `=response.tier`. `releaseKey` is refused; rules are not addressed by process key.
 <!--skill-flavor:business-rule-key:start-->
   `<decisionKey>` is the property name under `OutputArguments.properties` from `uip rules describe <RULE_NAME> --folder-path <FOLDER_PATH> --output json` (e.g. `decision1`), not the entry point's `DisplayName`: a display name reads null. Whole `=result` mapping also works. Only a decision-keyed rule with `x-uipath-decision-keyed` fits this row.
 <!--skill-flavor:business-rule-key:end-->
+  The exception is writing a rule result into a process `.var()`, such as `.var('<var>', '<var type>')`: an `outputs` row for it warns `UNMARKED_VARIABLE_UPDATE`. On the custom row, read `=js:vars.<id>_businessRuleResponse.<decisionKey>.<column>`. `<id>` below is the business rule's id. Keep the decision key from above.
+<!--skill-flavor:business-rule-update-merge:start-->
+  `.businessRule()` has no `outputRows` option, and `.activity()` does not read `process` or `folder`. Write the scratch as `.businessRule(...)`. Keep existing `outputs` whose variable is not `<var>`. Do not leave `<var>` in `outputs` and also put it in `updates`. Put `<var>`, and any existing `updates` for a different variable, in `updates: { <var>: '=js:vars.<id>_businessRuleResponse.<decisionKey>.<column>' }`. If `<var>` was an `outputs` entry, such as `outputs: { tier: '=result.eligibility.tier' }`, drop it from `outputs` and put the rewritten source in `updates` only. An `outputs` value that reads `=result.<path>` is the activity result. Moving `=result.eligibility.id` unchanged into `updates` made `validate` report `VARIABLE_DOES_NOT_EXIST` for `result.eligibility`. Rewrite a result expression that moves onto a custom row from `=result.<path>` to `=js:vars.<id>_businessRuleResponse.<path>`. Run `mkdir -p /tmp/bpmn-scratch/<Name>`, `compile` that source to `/tmp/bpmn-scratch/<Name>/<Name>.bpmn`, `uip maestro bpmn format` that file, and `validate` it. A scratch compile has no diagram until `format`; without it `validate` reports `BPMN_PARSE_ERROR` (`No diagrams found`). On the released SDK that `validate` reports `BPMN.Variables cannot be attached to bpmn:businessRuleTask`.
+  `decompile /tmp/bpmn-scratch/<Name>/<Name>.bpmn -o /tmp/bpmn-scratch/<Name>/<Name>.out.bpmn.ts --style nested` (always pass `-o`; without it `decompile` writes into `.flow-sdk/`). The scratch call comes back as `.activity(...)` with `typeVersion: 'v3'`, `context: { name: '=bindings.<id>_name', folderPath: '=bindings.<id>_folderPath', _label: '<process>' }`, and the `.bindings()` entries those references use (`resource: 'BusinessRule'`, `propertyAttribute` `name` and `folderPath`). Keep that context and those bindings. On that call, each `updateRows` row replaces the `outputRows` row with the same `var`, or is appended after `output` and `Error` when no row has that `var`. Each variable has exactly one row. Every row that writes a process variable is `source` `=js:vars.<id>_businessRuleResponse.<path>`, `type` that variable's type, `custom: true`, not only `<var>`. The `output` and `Error` rows stay. Delete `updateRows`. Do not pass `outputRows` to `.businessRule()`. `outputRows` replaces the builder's rows, so keep the `output` row (`source: '=result'`, `var: '<id>_businessRuleResponse'`) and the `Error` row. Compiling `updateRows` writes the same mapping. A new process compiles that corrected source to `<Project>/<Name>.bpmn`. In the program below, `tier` replaced `outputs: { tier: '=result.eligibility.tier' }` and `auditId` replaced an outputs-style `=result.eligibility.id` row. Both write a process variable, so both are `custom: true`. An outputs-style row for a process variable, left as `=result.<path>` without `custom: true`, is the `UNMARKED_VARIABLE_UPDATE` this removes:
+
+  ```ts
+  import { bpmn } from '@uipath/maestro-builder-sdk/bpmn';
+
+  export default bpmn('rule-rows')
+    .name('RuleRows')
+    .bindings([
+      { id: 'rule_name', name: 'Business rule', value: 'EligibilityRules', resource: 'BusinessRule', resourceKey: 'Shared.EligibilityRules', propertyAttribute: 'name' },
+      { id: 'rule_folderPath', name: 'folderPath', value: 'Shared', resource: 'BusinessRule', resourceKey: 'Shared.EligibilityRules', propertyAttribute: 'folderPath' },
+    ])
+    .vars([
+      { id: 'tier', type: 'string' },
+      { id: 'auditId', type: 'string' },
+      { id: 'rule_businessRuleResponse', type: 'object', elementId: 'rule' },
+      { id: 'rule_Error', type: 'object', elementId: 'rule' },
+    ])
+    .flowMode('sequence')
+    .startEvent('start')
+    .activity('rule', 'Orchestrator.BusinessRules', {
+      typeVersion: 'v3',
+      context: { name: '=bindings.rule_name', folderPath: '=bindings.rule_folderPath', _label: 'EligibilityRules' },
+      contextVerbatim: true,
+      outputRows: [
+        { name: 'output', type: 'jsonSchema', var: 'rule_businessRuleResponse', source: '=result' },
+        { name: 'Error', type: 'jsonSchema', var: 'rule_Error', source: '=Error' },
+        { name: 'auditId', type: 'string', var: 'auditId', source: '=js:vars.rule_businessRuleResponse.eligibility.id', custom: true },
+        { name: 'tier', type: 'string', var: 'tier', source: '=js:vars.rule_businessRuleResponse.eligibility.tier', custom: true },
+      ],
+    })
+    .endEvent('done')
+    .build();
+  ```
+  An existing process is a brownfield edit (`bpmn.brownfield.merge`): its source is the stamped `<Name>.bpmn.ts` from `decompile <Project>/<Name>.bpmn -o <Name>.bpmn.ts --style nested`. Replace the node's `.businessRule(...)` call with that scratch `.activity(...)` call. If the node is already `.activity(...)`, copy the moved rows onto its `outputRows` and do not replace the call. Add the `.bindings()` and `.vars()` entries that call uses and this file does not declare (`EXPR_UNDECLARED_REF`). Do not `compile` into `<Project>/<Name>.bpmn`, and do not replace this file with the scratch decompile (`MERGE_ORIGINAL_CHANGED`).
+<!--skill-flavor:business-rule-update-merge:end-->
 
 <!-- RULE:bpmn.runtime.metadata -->
 - `metadata.*` is empty in local `flow-debug`; for offline checks use literals or `vars.*`.
@@ -363,11 +401,34 @@ Operation choice and the author → check → prepare → check → compile loop
 <!--skill-flavor:sdk-typed-element:end-->
 
 <!-- RULE:bpmn.brownfield.variable-updates -->
-- A node whose canvas "update variables" rows assign variables after it runs (a second
-  `uipath:mapping` after its payload) decompiles with `updateRows`, e.g.
-  `.scriptTask('sum', { script, updateRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:vars.sum.output.total', custom: true }] })`.
-  Keep the rows when you edit the node; change a row only when the user asked to change that
-  assignment. A header comment that starts `// VARIABLE UPDATES LEFT TO THE ORIGINAL` names
+- A plain `bpmn:task` decompiles its primary `BPMN.Variables` rows as `.task(id, { set })`,
+  for example `.task('sum', { set: { total: '=js:1' } })`.
+  A script task keeps a `custom` row of that mapping in `outputRows`,
+  for example `.scriptTask('sum', { script: 'return { total: 1 };', outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:1', custom: true }] })`.
+  A start event, an end event, and a subprocess keep that mapping in `payload`.
+  A subprocess row that writes a process variable is `custom: true`; without it `validate` warns `UNMARKED_VARIABLE_UPDATE`. A plain start or end event does not.
+
+  ```ts
+  import { bpmn } from '@uipath/maestro-builder-sdk/bpmn';
+
+  export default bpmn('payloads')
+    .name('Payloads')
+    .flowMode('sequence')
+    .var('total', 'number')
+    .startEvent('start', { payload: { type: 'BPMN.Variables', outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:1' }] } })
+    .subProcess('box', (sp) => sp.startEvent('boxStart').endEvent('boxEnd'), { payload: { type: 'BPMN.Variables', outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:vars.total', custom: true }] } })
+    .endEvent('done', { payload: { type: 'BPMN.Variables', outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:vars.total' }] } })
+    .build();
+  ```
+
+  `decompile` writes `updateRows` only for a second `BPMN.Variables` mapping after the payload.
+  Any other activity, such as a business rule, keeps those rows as `custom` outputs of its
+  `uipath:activity`, which `decompile` writes in `outputRows`.
+  Keep the option `decompile` emitted. Do not move a payload row into `updateRows`.
+  Move a second-mapping row into the payload only when `validate` refused that mapping
+  (`bpmn.orchestrator.business-rule`). `validate` refuses a `BPMN.Variables` mapping on
+  any other activity and names the elements that can carry one.
+  Change a row only when the user asked to change that assignment. A header comment that starts `// VARIABLE UPDATES LEFT TO THE ORIGINAL` names
   a node whose extra mapping the source cannot state; keep it, and merge the edit
   (`bpmn.brownfield.merge`), which keeps that mapping from the original.
 

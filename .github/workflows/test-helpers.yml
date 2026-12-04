@@ -334,11 +334,26 @@ jobs:
         with:
           python-version: '3.13'
 
-      - name: Install pytest
-        run: pip install pytest
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
+        with:
+          node-version: '22'
 
+      # PyYAML parses this job's step commands and env in the age-check guard.
+      - name: Install pytest
+        run: pip install pytest pyyaml
+
+      # Public release, not a preview. The snippet tests call `uip maestro bpmn`
+      # and fail when it is missing. The CLI requires Node 22.
+      - name: Install the CLI
+        run: npm install -g --registry=https://registry.npmjs.org @uipath/cli@1.207.0
+
+      # Same-day @uipath/maestro-builder-sdk only, the way the smoke workflow
+      # excludes one first-party package. Every other package stays under the
+      # age check. Do not pass --safe-chain-skip-minimum-package-age.
       - name: Run BPMN contract guards
-        run: pytest tests/scripts/test_bpmn_connector_request_contract.py tests/scripts/test_bpmn_doc_examples_parse.py tests/scripts/test_bpmn_draft_reply_contract.py tests/scripts/test_bpmn_project_scaffold_contract.py tests/scripts/test_bpmn_public_io_contract.py tests/scripts/test_bpmn_script_task_contract.py -v
+        env:
+          SAFE_CHAIN_MINIMUM_PACKAGE_AGE_EXCLUSIONS: "@uipath/maestro-builder-sdk"
+        run: pytest tests/scripts/test_bpmn_connector_request_contract.py tests/scripts/test_bpmn_doc_examples_parse.py tests/scripts/test_bpmn_doc_snippets_validate.py tests/scripts/test_bpmn_draft_reply_contract.py tests/scripts/test_bpmn_project_scaffold_contract.py tests/scripts/test_bpmn_public_io_contract.py tests/scripts/test_bpmn_script_task_contract.py -v -rs
 
   catalog-build-guards:
     runs-on: uipath-ubuntu-latest
