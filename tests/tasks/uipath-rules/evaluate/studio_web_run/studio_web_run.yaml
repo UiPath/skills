@@ -20,6 +20,12 @@ sandbox:
 reference:
   directory: ../..
 
+# Studio Web keeps no .uipx: without it a run lacking --solution-id fails with `holds no .uipx`
+# instead of uploading a solution this task never cleans up.
+pre_run:
+  - command: 'rm RiskRulesSolution/RiskRulesSolution.uipx'
+    timeout: 30
+
 initial_prompt: |
   `RiskRulesSolution/` holds our UiPath Business Rules project RiskRules.
   Add an evaluation set `Smoke` with data points for credit score 550 with
