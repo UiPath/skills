@@ -10,8 +10,8 @@ the diagram.
 `kept` checks the rule still holds what it held. `wired` checks the new
 decision calls the model that was already there instead of declaring a second
 one. `diagram` checks the placed shapes stayed and the new element got one.
-The freight figure itself is not graded: a call is FEEL the offline evaluator
-does not run, and no engine task covers PricingRules.
+`wired` also grades the freight for every tier, from the row that fires,
+through the model body `kept` pins to the fixture (see `_freight_values`).
 """
 
 from __future__ import annotations

@@ -95,7 +95,7 @@ uip rules refresh <PROJECT_DIR> --output json
 uip rules validate <PROJECT_DIR> --output json
 ```
 
-Run `format` whenever the edit added or removed a drawn element; it writes only the files whose diagram changed. Fix every error in `Data.Diagnostics`, then run all three again.
+Run `format` whenever the edit added or removed a drawn element; it writes only the files whose diagram changed. Fix every error and warning in `Data.Diagnostics`, then run all three again.
 
 ### 5. Verify
 

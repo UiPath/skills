@@ -889,3 +889,141 @@ class TestCheckEvalSet:
         assert refs == ["exact-1"] and eval_set["name"] == "Loans"
         with pytest.raises(SystemExit):
             gc.check_eval_set(project, root, "Loans", [{**LOAN, "loanAmount": 1}])
+
+
+class TestModelAnswers:
+    """`check_answers` runs a decision's call through the knowledge model, so a wrong model fails."""
+
+    TIERS = ('<decisionTable id="dt_bkm" hitPolicy="UNIQUE">'
+             '<input id="i1"><inputExpression id="ie1"><text>tier</text></inputExpression></input>'
+             '<input id="i2"><inputExpression id="ie2"><text>total</text></inputExpression></input>'
+             '<output id="o1" name="percent" />'
+             + "".join(f'<rule id="r{n}"><inputEntry id="a{n}"><text>"{tier}"</text></inputEntry>'
+                       f'<inputEntry id="b{n}"><text>{test}</text></inputEntry>'
+                       f'<outputEntry id="c{n}"><text>{value}</text></outputEntry></rule>'
+                       for n, (tier, test, value) in enumerate([("Gold", "&lt; 1000", 10), ("Gold", "&gt;= 1000", 15),
+                                                                ("Silver", "&lt; 1000", 5), ("Silver", "&gt;= 1000", 7.5)]))
+             + "</decisionTable>")
+    TIER_CASES = [({"customerTier": tier, "orderTotal": total}, {"discount": want})
+                  for tier, total, want in [("Gold", 0, 10), ("Gold", 1000, 15), ("Silver", 999.99, 5), ("Silver", 2500, 7.5)]]
+    PRICE_CASES = [({"itemPrice": 19.99}, {"memberItemPrice": 17.99}), ({"itemPrice": 3.33}, {"memberItemPrice": 3.0})]
+
+    @staticmethod
+    def rule(decision_name, decision_text, models):
+        """One literal-expression decision and its models; `models` maps a name to (params, body)."""
+        bkms = "".join(
+            f'<businessKnowledgeModel id="bkm_{name}" name="{name}"><variable id="v_{name}" name="{name}" />'
+            f'<encapsulatedLogic id="el_{name}">'
+            + "".join(f'<formalParameter id="fp_{name}_{p}" name="{p}" />' for p in params)
+            + (body if body.startswith("<") else f'<literalExpression id="le_{name}"><text>{body}</text></literalExpression>')
+            + "</encapsulatedLogic></businessKnowledgeModel>"
+            for name, (params, body) in models.items())
+        return ET.fromstring(
+            f'<definitions xmlns="{rc.DMN_NS}" id="d" name="d" namespace="n">'
+            f'<decision id="dec" name="{decision_name}"><variable id="v" name="{decision_name}" />'
+            f'<literalExpression id="le"><text>{decision_text}</text></literalExpression></decision>'
+            f"{bkms}</definitions>")
+
+    def test_a_table_model_answers_through_the_call(self):
+        gc.check_answers(self.rule("discount", "tierDiscount(customerTier, orderTotal)",
+                                   {"tierDiscount": (["tier", "total"], self.TIERS)}), self.TIER_CASES)
+
+    def test_a_table_model_with_the_tiers_swapped_fails(self):
+        swapped = self.TIERS.replace("&quot;", '"').replace('"Gold"', '"tmp"').replace('"Silver"', '"Gold"').replace('"tmp"', '"Silver"')
+        with pytest.raises(SystemExit):
+            gc.check_answers(self.rule("discount", "tierDiscount(customerTier, orderTotal)",
+                                       {"tierDiscount": (["tier", "total"], swapped)}), self.TIER_CASES)
+
+    def test_arguments_bind_by_position(self):
+        # Two numbers, so a swapped call evaluates cleanly and only the value shows the swap.
+        model = {"net": (["price", "fee"], "price - fee")}
+        gc.check_answers(self.rule("net", "net(itemPrice, deliveryFee)", model),
+                         [({"itemPrice": 10, "deliveryFee": 3}, {"net": 7})])
+        with pytest.raises(SystemExit):
+            gc.check_answers(self.rule("net", "net(deliveryFee, itemPrice)", model),
+                             [({"itemPrice": 10, "deliveryFee": 3}, {"net": 7})])
+
+    @pytest.mark.parametrize("then", ['if t = "Gold" then 15 else 7.5', '(if t = "Gold" then 15 else 7.5)'])
+    def test_an_if_nested_in_the_then_branch_is_evaluated(self, then):
+        rule = self.rule("discount", "tierDiscount(customerTier, orderTotal)",
+                         {"tierDiscount": (["t", "total"],
+                                           f'if total &gt;= 1000 then {then} else (if t = "Gold" then 10 else 5)')})
+        gc.check_answers(rule, self.TIER_CASES)
+
+    def test_an_unevaluable_call_inside_rounding_says_so(self, capsys):
+        with pytest.raises(SystemExit):
+            gc.check_answers(self.rule("memberItemPrice", "decimal(memberPrice(itemPrice), 2)",
+                                       {"memberPrice": (["price"], "sum([price]) * 0.9")}), self.PRICE_CASES)
+        assert "outside the FEEL this check evaluates" in capsys.readouterr().out
+
+    def test_a_rounded_formula_model_passes(self):
+        gc.check_answers(self.rule("memberItemPrice", "memberPrice(itemPrice)",
+                                   {"memberPrice": (["price"], "decimal(price * 0.9, 2)")}), self.PRICE_CASES)
+
+    def test_a_model_without_the_rounding_fails(self):
+        with pytest.raises(SystemExit):
+            gc.check_answers(self.rule("memberItemPrice", "memberPrice(itemPrice)",
+                                       {"memberPrice": (["price"], "price * 0.9")}), self.PRICE_CASES)
+
+    def test_rounding_in_the_decision_around_the_call_passes(self):
+        gc.check_answers(self.rule("memberItemPrice", "round half up(memberPrice(itemPrice), 2)",
+                                   {"memberPrice": (["price"], "price - price * 0.1")}), self.PRICE_CASES)
+
+    def test_a_conditional_choosing_between_models_is_evaluated(self):
+        rule = self.rule("discount", 'if orderTotal &gt;= 1000 then large(customerTier) else small(customerTier)',
+                         {"large": (["t"], 'if t = "Gold" then 15 else 7.5'),
+                          "small": (["t"], 'if t = "Gold" then 10 else 5')})
+        gc.check_answers(rule, self.TIER_CASES)
+
+    def test_a_form_outside_the_subset_fails_and_says_so(self, capsys):
+        with pytest.raises(SystemExit):
+            gc.check_answers(self.rule("memberItemPrice", "memberPrice(itemPrice)",
+                                       {"memberPrice": (["price"], "sum([price]) * 0.9")}), self.PRICE_CASES)
+        assert "outside the FEEL this check evaluates" in capsys.readouterr().out
+
+    def test_a_call_with_the_wrong_arity_fails(self):
+        with pytest.raises(SystemExit):
+            gc.check_answers(self.rule("memberItemPrice", "memberPrice(itemPrice, 2)",
+                                       {"memberPrice": (["price"], "price * 0.9")}), self.PRICE_CASES)
+
+    def test_named_arguments_bind_by_name(self):
+        gc.check_answers(self.rule("memberItemPrice", "memberPrice(price: itemPrice)",
+                                   {"memberPrice": (["price"], "decimal(n: price * 0.9, scale: 2)")}), self.PRICE_CASES)
+
+    def test_the_failure_names_the_model_bodies(self, capsys):
+        with pytest.raises(SystemExit):
+            gc.check_answers(self.rule("memberItemPrice", "memberPrice(itemPrice)",
+                                       {"memberPrice": (["price"], "sum([price]) * 0.9")}), self.PRICE_CASES)
+        assert "sum([price]) * 0.9" in capsys.readouterr().out
+
+    def test_a_function_feel_does_not_define_is_named(self, capsys):
+        # Seen in CI: validate only warns DMN_UNKNOWN_FUNCTION, so the grader names the cause.
+        with pytest.raises(SystemExit):
+            gc.check_answers(self.rule("memberItemPrice", "memberPrice(itemPrice)",
+                                       {"memberPrice": (["price"], "round(price * 0.9, 2)")}), self.PRICE_CASES)
+        out = capsys.readouterr().out
+        assert "calls ['round']" in out and "DMN_UNKNOWN_FUNCTION" in out
+
+    def test_a_table_column_that_calls_the_model_is_evaluated(self):
+        # Seen in CI: the decision's table reads the model's answer as a column, beside the total.
+        column_table = ('<decisionTable id="dt_dec" hitPolicy="UNIQUE">'
+                        '<input id="ci1"><inputExpression id="cie1"><text>tierDiscount(customerTier)</text></inputExpression></input>'
+                        '<input id="ci2"><inputExpression id="cie2"><text>orderTotal</text></inputExpression></input>'
+                        '<output id="co" name="discount" />'
+                        + "".join(f'<rule id="cr{n}"><inputEntry id="cx{n}"><text>{base}</text></inputEntry>'
+                                  f'<inputEntry id="cy{n}"><text>{test}</text></inputEntry>'
+                                  f'<outputEntry id="cz{n}"><text>{value}</text></outputEntry></rule>'
+                                  for n, (base, test, value) in enumerate([(10, "&lt; 1000", 10), (10, "&gt;= 1000", 15),
+                                                                           (5, "&lt; 1000", 5), (5, "&gt;= 1000", 7.5)]))
+                        + "</decisionTable>")
+        model = ('<decisionTable id="dt_bkm" hitPolicy="UNIQUE">'
+                 '<input id="i1"><inputExpression id="ie1"><text>tier</text></inputExpression></input>'
+                 '<output id="o1" name="base" />'
+                 '<rule id="r0"><inputEntry id="a0"><text>"Gold"</text></inputEntry><outputEntry id="c0"><text>10</text></outputEntry></rule>'
+                 '<rule id="r1"><inputEntry id="a1"><text>"Silver"</text></inputEntry><outputEntry id="c1"><text>5</text></outputEntry></rule>'
+                 "</decisionTable>")
+        rule = self.rule("discount", "x", {"tierDiscount": (["tier"], model)})
+        decision = rule.find(f"{{{rc.DMN_NS}}}decision")
+        decision.remove(decision.find(f"{{{rc.DMN_NS}}}literalExpression"))
+        decision.append(ET.fromstring(column_table.replace("<decisionTable ", f'<decisionTable xmlns="{rc.DMN_NS}" ', 1)))
+        gc.check_answers(rule, self.TIER_CASES)

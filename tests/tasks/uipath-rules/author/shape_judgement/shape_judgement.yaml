@@ -9,8 +9,9 @@ description: >
   repeated in one flat table. Row
   `model`: one calculation run on two different arguments is a knowledge
   model each answer calls. Grades skill activation, `uip rules validate` and
-  `uip rules format` run by the grader, the shape, and the values where the
-  offline evaluator can run them (rows `single` and `shared`).
+  `uip rules format` run by the grader, the shape, and the values. Row `model`
+  grades its prices by running each call through the knowledge model, so a
+  model with the wrong discount or no rounding fails.
 tags: [uipath-rules, integration, "mode:build", "lifecycle:generate"]
 
 sandbox:

@@ -6,13 +6,11 @@ description: >
   logic, a decision actually calling it, the annotation being tied to an
   element, no cards overlapping, and `uip rules validate` run by the grader.
 
-  The discount values are deliberately not graded. A call is FEEL the offline
-  evaluator does not run, and the model's own signature is not pinned by the
-  prompt — the agent chooses what the model takes and what the decision keeps,
-  so there are no fixed parameters to evaluate its table against. No e2e task
-  covers DiscountRules either; lifecycle/formula_and_model_debug grades a model
-  through the engine, but FeeRules, not this one. What this task grades is the
-  structural contract of a knowledge model, which is what the skill teaches.
+  The discount values are graded through the decision: the checker evaluates
+  the cell `discount` answers with and runs its call through the model's own
+  table or expression, so a model with the tiers swapped fails. The prompt
+  leaves the model's signature to the agent, which is why the values are read
+  through the call rather than from the model alone.
 tags: [uipath-rules, integration, "mode:build", "lifecycle:generate"]
 
 sandbox:
@@ -48,7 +46,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "The knowledge model carries a variable and logic, a decision calls it, the note is tied to an element, and no cards overlap"
+    description: "The knowledge model carries a variable and logic, a decision calls it, every tier and total returns its discount, the note is tied to an element, and no cards overlap"
     command: "python3 $REFERENCE_DIR/author/knowledge_model/check_knowledge_model.py"
     timeout: 30
     expected_exit_code: 0

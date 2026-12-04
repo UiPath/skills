@@ -12,11 +12,13 @@ project; `graph_check.py names` checks every table's rule annotations;
 
 from __future__ import annotations
 
+import ast
 import json
 import re
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
+from decimal import ROUND_DOWN, ROUND_HALF_DOWN, ROUND_HALF_EVEN, ROUND_HALF_UP, ROUND_UP, Decimal, InvalidOperation
 from pathlib import Path
 
 from rules_check import (
@@ -693,6 +695,248 @@ def check_knowledge_models(root: ET.Element) -> None:
             walk(nxt, path + (model_id,))
     for model_id in models:
         walk(model_id, ())
+
+
+# FEEL's rounding functions, by the mode each one rounds with. `decimal` rounds half to even.
+ROUNDING = {"decimal": ROUND_HALF_EVEN, "round half even": ROUND_HALF_EVEN, "round half up": ROUND_HALF_UP,
+            "round half down": ROUND_HALF_DOWN, "round up": ROUND_UP, "round down": ROUND_DOWN}
+
+
+class _OutsideSubset(Exception):
+    """A FEEL form `feel_value` does not evaluate."""
+
+
+def sub_outside(pattern: str, replacement, text: str) -> str:
+    """`re.sub` that leaves FEEL string literals alone. `replacement` is a string or a function of the match."""
+    scan, out, last = outside_strings(text, "_"), [], 0
+    for match in re.finditer(pattern, scan):
+        out += [text[last:match.start()], replacement(match) if callable(replacement) else replacement]
+        last = match.end()
+    return "".join(out) + text[last:]
+
+
+def split_if(text: str) -> tuple[str, str, str] | None:
+    """`if c then a else b` as (c, a, b), pairing each `else` with its own `if`.
+
+    A regex splits at the first `else`, which belongs to an `if` nested in the `then` branch
+    whenever there is one, so both halves stop parsing. Parentheses and nested `if`s are counted.
+    """
+    scan = outside_strings(text, "_")
+    start = re.match(r"\s*if\b", scan)
+    if not start:
+        return None
+    parens, nested, then = 0, 0, None
+    for token in re.finditer(r"[()]|\b(?:if|then|else)\b", scan[start.end():]):
+        at, word = token.start() + start.end(), token.group()
+        if word in "()":
+            parens += 1 if word == "(" else -1
+        elif parens:
+            continue
+        elif word == "if":
+            nested += 1
+        elif word == "then" and not nested and then is None:
+            then = (at, at + 4)
+        elif word == "else":
+            if nested:
+                nested -= 1
+            elif then:
+                return text[start.end():then[0]], text[then[1]:at], text[at + 4:]
+    return None
+
+
+def feel_value(root: ET.Element, text: str, context: dict) -> object:
+    """The value of a FEEL expression that calls the rule's knowledge models, or UNEVALUABLE.
+
+    `evaluate_graph` leaves a call to the engine, so a model holding the wrong calculation passed
+    every offline check. This runs the call: arguments bind to the model's formal parameters by
+    position, as the engine binds them, and the model's body is its one literal expression or
+    decision table. Covers `if/then/else`, `+ - * /`, comparisons, `and`/`or`, the rounding
+    functions in ROUNDING, names in `context`, and literals. Numbers are decimal, as in FEEL, so
+    `19.99 * 0.9` is 17.991 and not a binary float near it.
+    """
+    # ponytail: a FEEL subset run through Python's ast, not a FEEL parser.
+    text = unwrapped(text)
+    branch = split_if(text)
+    if branch:
+        test = feel_value(root, branch[0], context)
+        if test is UNEVALUABLE:
+            return UNEVALUABLE
+        return feel_value(root, branch[1] if test is True else branch[2], context)
+    functions: dict[str, tuple[str, object]] = {name: ("round", mode) for name, mode in ROUNDING.items()}
+    functions.update({m.get("name") or "": ("model", m) for m in knowledge_models(root)})
+    calls, source = {}, text
+    # Longest first, so `round half up` is renamed before a model that happens to be called `round`.
+    for number, name in enumerate(sorted(functions, key=len, reverse=True)):
+        calls[f"_call{number}"] = functions[name]
+        source = sub_outside(rf"(?<![\w.]){re.escape(name)}\s*\(", f"_call{number}(", source)
+    source = sub_outside(r"(?<![<>!=])=(?!=)", "==", source)
+    # A named argument, `decimal(n: x, scale: 2)`, becomes a Python keyword argument.
+    source = sub_outside(r"(?<=[(,])(\s*)([A-Za-z_]\w*)\s*:(?!=)", lambda m: f"{m.group(1)}{m.group(2)}=", source)
+    for feel, python in (("true", "True"), ("false", "False"), ("null", "None")):
+        source = sub_outside(rf"\b{feel}\b", python, source)
+
+    def number(value: object) -> object:
+        return Decimal(str(value)) if isinstance(value, (int, float)) and not isinstance(value, bool) else value
+
+    def run(node: ast.AST) -> object:
+        value = step(node)
+        # A model call that cannot be evaluated must not be read as a value: truthy in `and`,
+        # False under `not`, or an AttributeError inside `decimal(...)`.
+        if value is UNEVALUABLE:
+            raise _OutsideSubset
+        return value
+
+    def step(node: ast.AST) -> object:
+        if isinstance(node, ast.Expression):
+            return run(node.body)
+        if isinstance(node, ast.Constant):
+            return number(node.value)
+        if isinstance(node, ast.Name) and node.id in context:
+            return number(context[node.id])
+        if isinstance(node, ast.UnaryOp) and isinstance(node.op, (ast.USub, ast.Not)):
+            value = run(node.operand)
+            return None if value is None else (-value if isinstance(node.op, ast.USub) else not value)
+        if isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Sub, ast.Mult, ast.Div)):
+            left, right = run(node.left), run(node.right)
+            if left is None or right is None:
+                return None
+            try:
+                return {ast.Add: lambda: left + right, ast.Sub: lambda: left - right,
+                        ast.Mult: lambda: left * right, ast.Div: lambda: left / right}[type(node.op)]()
+            except (ArithmeticError, InvalidOperation):
+                return None  # FEEL answers a division by zero with null
+        if isinstance(node, ast.Compare) and len(node.ops) == 1:
+            left, right = run(node.left), run(node.comparators[0])
+            op = type(node.ops[0])
+            if op in (ast.Eq, ast.NotEq):
+                return same_value(left, right) == (op is ast.Eq)
+            if left is None or right is None:
+                return None
+            return {ast.Lt: left < right, ast.LtE: left <= right, ast.Gt: left > right, ast.GtE: left >= right}[op]
+        if isinstance(node, ast.BoolOp):
+            values = [run(value) for value in node.values]
+            return all(values) if isinstance(node.op, ast.And) else any(values)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id in calls:
+            kind, target = calls[node.func.id]
+            args = [run(arg) for arg in node.args]
+            if node.keywords:
+                if args:
+                    raise _OutsideSubset  # FEEL takes positional or named arguments, never both
+                given = {k.arg: run(k.value) for k in node.keywords}
+                names = (["n", "scale"] if kind == "round" else
+                         [p.get("name") for p in target.findall("dmn:encapsulatedLogic/dmn:formalParameter", NS)])
+                if set(given) != set(names):
+                    raise _OutsideSubset
+                args = [given[name] for name in names]
+            if kind == "round":
+                if len(args) != 2 or None in args:
+                    raise _OutsideSubset
+                return args[0].quantize(Decimal(1).scaleb(-int(args[1])), rounding=target)
+            return number(call_model(root, target, args))
+        raise _OutsideSubset
+
+    try:
+        value = run(ast.parse(source.strip(), mode="eval"))
+    except (SyntaxError, _OutsideSubset, KeyError, TypeError, ValueError, AttributeError):
+        return UNEVALUABLE
+    return float(value) if isinstance(value, Decimal) else value
+
+
+def call_model(root: ET.Element, model: ET.Element, args: list) -> object:
+    """What the knowledge model answers for `args`, or UNEVALUABLE."""
+    logic = model.find("dmn:encapsulatedLogic", NS)
+    if logic is None:
+        fail(f"knowledge model {model.get('name')!r} has no <encapsulatedLogic>, so nothing to call")
+    params = [p.get("name") for p in logic.findall("dmn:formalParameter", NS)]
+    if len(params) != len(args):
+        fail(f"knowledge model {model.get('name')!r} takes {len(params)} arguments {params}; "
+             f"a call passes it {len(args)}")
+    # unary_test compares numbers as floats, and same_value treats a Decimal as a different type.
+    bound = {name: float(arg) if isinstance(arg, Decimal) else arg for name, arg in zip(params, args)}
+    body = logic.find("dmn:literalExpression", NS)
+    if body is not None:
+        return feel_value(root, body.findtext("dmn:text", default="", namespaces=NS) or "", bound)
+    table = logic.find("dmn:decisionTable", NS)
+    if table is None or any(column not in bound for column in input_columns(table)):
+        return UNEVALUABLE
+    hit = evaluate(table, bound, bound)
+    if hit is None:
+        return None
+    return next(iter(hit.values())) if len(hit) == 1 else hit
+
+
+def unknown_functions(root: ET.Element, texts: list[str]) -> list[str]:
+    """Names called in `texts` that this check does not evaluate: neither in ROUNDING nor one of the rule's models."""
+    known = set(ROUNDING) | {m.get("name") or "" for m in knowledge_models(root)}
+    found: set[str] = set()
+    for text in texts:
+        scan = outside_strings(text)
+        for name in sorted(known, key=len, reverse=True):
+            scan = re.sub(rf"(?<![\w.]){re.escape(name)}\s*\(", "(", scan)
+        found |= set(re.findall(r"(?<![\w.])([A-Za-z_]\w*)\s*\(", scan))
+    return sorted(found - {"not"})
+
+
+def model_body(model: ET.Element) -> str:
+    """A knowledge model's logic as one line: its expression, or its table's rows, for a failure message."""
+    logic = model.find("dmn:encapsulatedLogic", NS)
+    text = logic.findtext("dmn:literalExpression/dmn:text", namespaces=NS) if logic is not None else None
+    if text is not None:
+        return " ".join(text.split())
+    table = logic.find("dmn:decisionTable", NS) if logic is not None else None
+    if table is None:
+        return "<no body>"
+    rows = [" | ".join((e.findtext("dmn:text", default="", namespaces=NS) or "").strip()
+                       for e in [*rule.findall("dmn:inputEntry", NS), *rule.findall("dmn:outputEntry", NS)])
+            for rule in table.findall("dmn:rule", NS)]
+    return f"{table.get('hitPolicy', 'UNIQUE')} table {input_columns(table)}: " + "; ".join(rows)
+
+
+def column_values(root: ET.Element, decision: ET.Element, inputs: dict) -> dict:
+    """`inputs`, plus the value of each of the decision table's input columns that is an expression.
+
+    A column may call the model itself — `tierDiscount(customerTier)` — and `answering_cell`
+    matches rows only on the columns it is given. Left out, that column was skipped and the first
+    row matching the other columns answered for every tier.
+    """
+    table = decision.find("dmn:decisionTable", NS)
+    values = dict(inputs)
+    for column in input_columns(table) if table is not None else []:
+        if column not in values:
+            value = feel_value(root, column, inputs)
+            if value is UNEVALUABLE:
+                fail(f"decision {decision.get('name')!r} reads the column {column!r}, which is outside the "
+                     f"FEEL this check evaluates")
+            values[column] = value
+    return values
+
+
+def check_answers(root: ET.Element, cases: list) -> None:
+    """Each output, for each case, is what its decision's answering cell evaluates to.
+
+    `check_graph_cases` for an answer that calls a knowledge model, which `evaluate_graph` leaves
+    to the engine. The cell is the literal expression, or the output entry of the row that fires.
+    """
+    # ponytail: the cell reads only the case inputs, not an upstream decision; widen when a task needs it.
+    for inputs, expected in cases:
+        for output, want in expected.items():
+            decision = decision_for_output(root, output)
+            cell = answering_cell(decision, column_values(root, decision, inputs))
+            got = feel_value(root, cell, inputs)
+            bodies = {m.get("name"): model_body(m) for m in knowledge_models(root)}
+            if got is UNEVALUABLE:
+                unknown = unknown_functions(root, [cell, *bodies.values()])
+                if unknown:
+                    # `round(n, scale)` is the case seen in CI: `validate` only warns DMN_UNKNOWN_FUNCTION,
+                    # so the rule passes validation and the engine has no such function to call.
+                    fail(f"{output} answers with {cell!r}, which is outside the FEEL this check evaluates: "
+                         f"it calls {unknown}. If `uip rules validate` warns DMN_UNKNOWN_FUNCTION for one, "
+                         f"FEEL has no such function and the engine cannot run it (knowledge models: {bodies})")
+                fail(f"{output} answers with {cell!r}, which is outside the FEEL this check evaluates "
+                     f"(knowledge models: {bodies})")
+            if not same_value(got, want):
+                fail(f"{inputs} returned {output}={got!r} from {cell!r}, expected {want!r} "
+                     f"(knowledge models: {bodies})")
 
 
 def check_annotations_attached(root: ET.Element) -> None:
