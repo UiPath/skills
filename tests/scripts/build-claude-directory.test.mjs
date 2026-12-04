@@ -68,6 +68,21 @@ test("keeps only the allowed-tools grants the directory accepts", (t) => {
   assert.equal(read(out, "skills/uipath-b/SKILL.md"), skillMd("uipath-b"));
 });
 
+// Claude's plugin upload refused a whole edition for `evals/<scope>/eval-sets/`
+// in one skill's description.
+test("refuses an XML tag in a skill description, never one in a YAML comment", (t) => {
+  const repo = fixtureRepo(t, { "uipath-a": "stable", "uipath-b": "stable", "uipath-c": "stable" });
+  write(repo, "skills/uipath-a/SKILL.md", '---\nname: uipath-a\ndescription: "Project type \\"Api\\", tests in evals/<scope>/."\n---\n');
+  write(repo, "skills/uipath-b/SKILL.md", '---\nname: uipath-b\ndescription: "Tests in evals/*/."  # <!-- uip-check-skip -->\n---\n');
+  write(repo, "skills/uipath-c/SKILL.md", "---\nname: uipath-c\ndescription: >-\n  Folded.\n---\n");
+  assert.throws(() => build(t, repo), (error) => {
+    assert.match(error.message, /uipath-a\/SKILL\.md: the description holds <scope>, and Claude refuses an XML tag/);
+    assert.match(error.message, /uipath-c\/SKILL\.md: write the description as one double-quoted line/);
+    assert.doesNotMatch(error.message, /uipath-b/);
+    return true;
+  });
+});
+
 test("ships examples and templates as Markdown and rewrites their citations", (t) => {
   const repo = fixtureRepo(t, { "uipath-flow": "stable" });
   const source = "const doc = `\n```\n`;\nexport default doc;\n";
@@ -123,6 +138,41 @@ test("refuses a shipped file that starts with a shebang", (t) => {
   const repo = fixtureRepo(t);
   write(repo, "skills/uipath-stable/references/run.txt", "#!/bin/sh\n");
   assert.throws(() => build(t, repo), /run\.txt: files starting with #! are refused/);
+});
+
+// Claude Code reads a word-start @" as a quoted file attachment; the directory
+// refused four C# samples for it, one per validation run.
+test("refuses a word-start @\" in shipped Markdown, converted examples included", (t) => {
+  const repo = fixtureRepo(t);
+  write(repo, "skills/uipath-stable/references/fine.md", 'Path.Combine(@"C:\\a");\ns.TrimStart("@"c);\n');
+  write(repo, "skills/uipath-stable/references/paths.md", '# Paths\n\nvar p = @"C:\\a";\n');
+  write(repo, "skills/uipath-stable/examples/Sample.cs", 'var p = @"C:\\a";\n');
+  assert.throws(() => build(t, repo), (error) => {
+    assert.match(error.message, /references\/paths\.md:3: the directory refuses a word-start @"/);
+    assert.match(error.message, /examples\/Sample\.cs\.md:\d+: the directory refuses a word-start @"/);
+    assert.doesNotMatch(error.message, /fine\.md/);
+    return true;
+  });
+});
+
+test("warns about the size limits an appeal or Verified status can lift", (t) => {
+  const repo = fixtureRepo(t);
+  for (let i = 0; i < 510; i += 1) write(repo, `skills/uipath-stable/references/r${i}.md`, "# r\n");
+  write(repo, "skills/uipath-stable/references/big-a.md", "a".repeat(300 * 1024));
+  write(repo, "skills/uipath-stable/references/big-b.md", "b".repeat(300 * 1024));
+  const { edition } = build(t, repo);
+  assert.equal(edition.warnings.length, 4, edition.warnings.join("\n"));
+  assert.match(edition.warnings.join("\n"), /big-a\.md: 300 KiB; the directory holds a file over 256 KiB/);
+  assert.match(edition.warnings.join("\n"), /big-b\.md: 300 KiB/);
+  assert.match(edition.warnings.join("\n"), /edition: 517 files; the directory inspects 512/);
+  assert.match(edition.warnings.join("\n"), /edition: 60\d KiB of text; the directory accepts more than 500 KiB only from Verified/);
+  assert.deepEqual(build(t, fixtureRepo(t)).edition.warnings, []);
+});
+
+test("refuses more than 10,000 files and folders", (t) => {
+  const repo = fixtureRepo(t);
+  for (let i = 0; i < 5000; i += 1) write(repo, `skills/uipath-stable/references/d${i}/r.md`, "# r\n");
+  assert.throws(() => build(t, repo), /edition: 10,010 files and folders; the directory refuses more than 10,000/);
 });
 
 test("refuses a manifest that declares hooks or an agent it does not ship", (t) => {
