@@ -68,6 +68,21 @@ test("keeps only the allowed-tools grants the directory accepts", (t) => {
   assert.equal(read(out, "skills/uipath-b/SKILL.md"), skillMd("uipath-b"));
 });
 
+// Claude's plugin upload refused a whole edition for `evals/<scope>/eval-sets/`
+// in one skill's description.
+test("refuses an XML tag in a skill description, never one in a YAML comment", (t) => {
+  const repo = fixtureRepo(t, { "uipath-a": "stable", "uipath-b": "stable", "uipath-c": "stable" });
+  write(repo, "skills/uipath-a/SKILL.md", '---\nname: uipath-a\ndescription: "Project type \\"Api\\", tests in evals/<scope>/."\n---\n');
+  write(repo, "skills/uipath-b/SKILL.md", '---\nname: uipath-b\ndescription: "Tests in evals/*/."  # <!-- uip-check-skip -->\n---\n');
+  write(repo, "skills/uipath-c/SKILL.md", "---\nname: uipath-c\ndescription: >-\n  Folded.\n---\n");
+  assert.throws(() => build(t, repo), (error) => {
+    assert.match(error.message, /uipath-a\/SKILL\.md: the description holds <scope>, and Claude refuses an XML tag/);
+    assert.match(error.message, /uipath-c\/SKILL\.md: write the description as one double-quoted line/);
+    assert.doesNotMatch(error.message, /uipath-b/);
+    return true;
+  });
+});
+
 test("ships examples and templates as Markdown and rewrites their citations", (t) => {
   const repo = fixtureRepo(t, { "uipath-flow": "stable" });
   const source = "const doc = `\n```\n`;\nexport default doc;\n";

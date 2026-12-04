@@ -13,6 +13,9 @@
  *   and `LICENSE`: no `hooks/`, other hosts' manifests, or repository tooling.
  * - `allowed-tools` keeps only Read, Grep, Glob, and LS; a line left empty is
  *   removed.
+ * - A SKILL.md description holding an XML tag, such as `<scope>`, is refused
+ *   and fails the build. The description must be one double-quoted line so the
+ *   build can read it.
  * - A word-start `@"` in shipped Markdown, the shape of a C# verbatim string,
  *   is read as a quoted file attachment and the file is refused; it fails the
  *   build. Write a regular string, or wrap a multi-line one as `(@"...")`.
@@ -79,9 +82,11 @@ const CONVERSION_NOTE =
   "> **Claude directory edition:** each cited `<name>.md` wraps the file `<name>` in one fenced block. " +
   "To copy one, write only the block's contents to the destination; never copy the Markdown file.\n\n";
 
+const FRONTMATTER = /^---\r?\n[\s\S]*?\r?\n---\r?\n/;
+
 /** Insert `CONVERSION_NOTE` after the frontmatter and a leading `# ` title, if any. */
 function withConversionNote(text) {
-  const frontmatter = text.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n/)?.[0] ?? "";
+  const frontmatter = text.match(FRONTMATTER)?.[0] ?? "";
   const title = text.slice(frontmatter.length).match(/^(?:[ \t]*\r?\n)*# [^\n]*\n(?:[ \t]*\r?\n)*/)?.[0] ?? "";
   const at = frontmatter.length + title.length;
   const lead = title || !frontmatter ? "" : "\n";
@@ -149,7 +154,7 @@ function sizeWarnings(files, findings) {
 
 /** Keep only the `allowed-tools` grants the directory accepts. */
 function narrowToolGrants(text, file, findings) {
-  const frontmatter = text.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n/)?.[0];
+  const frontmatter = text.match(FRONTMATTER)?.[0];
   const line = frontmatter?.match(/^allowed-tools:[ \t]*(.*?)\r?\n/m);
   if (!line) return text;
   const value = line[1].trim().replace(/^\[(.*)\]$/, "$1").replace(/^(["'])(.*)\1$/, "$2");
@@ -163,6 +168,20 @@ function narrowToolGrants(text, file, findings) {
     .filter((tool) => ACCEPTED_TOOLS.has(tool));
   const replacement = kept.length ? `allowed-tools: ${kept.join(", ")}\n` : "";
   return text.slice(0, line.index) + replacement + text.slice(line.index + line[0].length);
+}
+
+const DESCRIPTION = /^description:[ \t]*"((?:[^"\\\n]|\\.)*)"/m;
+const XML_TAG = /<[^<>]*>/;
+
+/** Claude's plugin upload refuses a skill whose description holds an XML tag. */
+function checkDescription(text, file, findings) {
+  const description = text.match(FRONTMATTER)?.[0].match(DESCRIPTION)?.[1];
+  if (description === undefined) {
+    findings.push(`${file}: write the description as one double-quoted line, so the build can check it`);
+    return;
+  }
+  const tag = description.match(XML_TAG)?.[0];
+  if (tag) findings.push(`${file}: the description holds ${tag}, and Claude refuses an XML tag in a skill description`);
 }
 
 /** Relative link targets in Markdown, resolved against the file's directory. */
@@ -276,7 +295,10 @@ function planClaudeDirectory(repoRoot) {
       const rewritten = rewriteCitations(text, converted);
       if (rewritten !== text) text = withConversionNote(rewritten);
     }
-    if (path.posix.basename(relativePath) === "SKILL.md") text = narrowToolGrants(text, relativePath, findings);
+    if (path.posix.basename(relativePath) === "SKILL.md") {
+      text = narrowToolGrants(text, relativePath, findings);
+      checkDescription(text, relativePath, findings);
+    }
     for (const target of linkedPaths(text, relativePath)) {
       if (convertedSources.has(target)) findings.push(`${relativePath}: links ${target}, which ships as ${target}.md`);
     }

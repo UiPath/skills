@@ -221,6 +221,7 @@ The edition is the default plugin reduced to what the directory accepts from an 
 | Every skill | Skills marked `stable` in `assets/skill-status.json` |
 | `hooks/` (telemetry, session env, permission suggestion) | None |
 | `allowed-tools` grants | Read, Grep, Glob, LS only; an empty line is removed |
+| An XML tag in a SKILL.md description, such as `<scope>` | Fails the build: Claude refuses the skill and the plugin. Write the description as one double-quoted line |
 | Refused file types under `examples/` or `templates/` | Same content as `<name>.md` with one fenced block; citations gain `.md` |
 | Refused file types under `scripts/` or `fixtures/` | Omitted; skill steps that run them do not work |
 | Other repository files | None. The root is `.claude-plugin/plugin.json`, `commands/`, `README.md`, `LICENSE` |
