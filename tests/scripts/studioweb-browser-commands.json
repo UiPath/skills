@@ -492,6 +492,16 @@
         "file": "references/js/deployment-guide.md",
         "command": "extension validate",
         "reason": "The community Maestro node section names `uip extension submit` and `validate` to say which policy copy they check. A community node is submitted through the desktop CLI and `gh`, not from Studio Web."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "extension validate",
+        "reason": "Prose: says that `uip extension validate` refuses a resource binding in a Python function published as a community node. It is not a step to run in Studio Web; community nodes are validated and submitted with the desktop CLI."
+      },
+      {
+        "file": "references/python/workflow-guide.md",
+        "command": "extension validate",
+        "reason": "Prose: says that `uip extension validate` refuses a resource binding in a Python function published as a community node. It is not a step to run in Studio Web; community nodes are validated and submitted with the desktop CLI."
       }
     ],
     "ceiling": {
