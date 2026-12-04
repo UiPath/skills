@@ -1,15 +1,16 @@
 <!--skill-flavor:run-approval:start-->
-4. **Run `uip rules eval runs start` only when the request asks to run the set, and only on the open solution.** Pass `--solution-id <SOLUTION_ID>`, the open solution's id as the request or Studio Web gives it; Studio Web keeps no `.uipx`, so the id is not on disk. The CLI finds the rules project in that solution by the local project's name, and the run uses the rule as Studio Web holds it and uploads nothing, so there is nothing to approve. Never run it without `--solution-id`: it then packs a solution from a `.uipx` and fails with `holds no .uipx`. When the request does not ask to run the set, gives no solution id, or a Failures row says to stop, tell the user the set is ready to run from the Evaluate tab, and stop.
+4. **Run `uip rules eval runs start` only when the request asks to run the set and states the open solution's id.** Pass that id as `--solution-id <SOLUTION_ID>`. Never look it up, read it from a file, or pass a project or entry-point id in its place. The CLI finds the rules project in that solution by the local project's name, and the run uses the rule as Studio Web holds it and uploads nothing, so there is nothing to approve. Never run it without `--solution-id`: it then packs a solution from a `.uipx` and fails with `holds no .uipx`. When the request does not ask to run the set, gives no solution id, or a Failures row says to stop, tell the user the set is ready to run from the Evaluate tab, and stop.
 <!--skill-flavor:run-approval:end-->
-<!--skill-flavor:run-target:start-->
+<!--skill-flavor:run-command:start-->
 ```bash
 uip rules eval runs start --set <SET_NAME> --solution-id <SOLUTION_ID> --wait --path <PROJECT_DIR> --output json
 ```
 
-`<SOLUTION_ID>` is the open solution's id (Critical Rule 4). On `runs start`, never pass `--project-id` without it: alone, it reads the solution id from a `.uipx`. `--wait` polls until the run ends (default 600 seconds; `--timeout <SECONDS>`, at most 3600) and prints one envelope with `Code: RulesEvalRunCompleted` and each data point's result in `Data.Results`. The misses are what `runs results <RUN_ID> --only-failed` lists (step 5): a data point that errored or that any evaluator scored below full marks.
-
+`<SOLUTION_ID>` is the id the request states (Critical Rule 4). On `runs start`, never pass `--project-id` without it: alone, it reads the solution id from a `.uipx`.
+<!--skill-flavor:run-command:end-->
+<!--skill-flavor:run-folder:start-->
 Without a folder flag the rule is evaluated in the personal workspace; pass `--folder-path` or `--folder-key` (never both) for another folder.
-<!--skill-flavor:run-target:end-->
+<!--skill-flavor:run-folder:end-->
 <!--skill-flavor:runs-start-upload-row:start-->
 | `runs start`: `Studio Web has no solution <SOLUTION_ID>` | The id is not the open solution's. Never guess another id or drop `--solution-id`; stop (Critical Rule 4) |
 | `runs start`: `has no business rules project named '<NAME>'` | The local project's name does not match the one in Studio Web; the message lists the solution's projects. Stop (Critical Rule 4) |
