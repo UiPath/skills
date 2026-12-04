@@ -55,9 +55,10 @@ its key. See also
 - **Activities.** A `_V3` activity's inputs take the same
   `{ entityScope: 'folder', folderEntityName: { name, folder } }` or
   `{ entityScope: 'tenant', tenantEntityName: '<ENTITY_NAME>' }`.
-  `registry prepare` may list `entityScope`, the entity fields and their
-  `_folderKey` as lookup fields to resolve: keep them as written here, with
-  no `lookup()` and no `--resolve`.
+  `registry prepare` may list `entityScope` and `tenantEntityName` as lookup
+  fields to resolve; it puts the folder pickers on their own "resource picker
+  fields" line, and an older SDK lists those and their `_folderKey` as lookups
+  too. Keep them all as written here, with no `lookup()` and no `--resolve`.
 - **The picker.** `folderEntityName` is a solution-resource picker, so it
   follows the rule for every picker field
   ([connector-params.md](connector-params.md#resource-picker-fields)). It
@@ -93,6 +94,8 @@ its key. See also
   | Code | Meaning | Do |
   |---|---|---|
   | `RESOURCE_PICKER_COMPANION` | `folderEntityName_folderKey` written in source | remove it |
+  | `RESOURCE_PICKER_LOOKUP` | a `lookup()` on a folder picker or its `_folderKey` | write `{ name, folder }` |
+  | `RESOURCE_PICKER_UNBOUND` (warning) | a folder picker written as a plain name or runtime value, or its `_folderKey` alone | write `{ name, folder }` |
   | `EVENT_PARAMETER_CLEARED` | the other scope's field is set | remove it |
   | `RESOURCE_UNRESOLVED` | the folder entity's keys are not recorded | run the `uip maestro registry prepare --entity <ENTITY_NAME> --folder-path <FOLDER_PATH>` it prints |
   | `EVENT_RULES_UNPREPARED` (warning) | the event's field rules are missing | run the `uip maestro registry prepare uipath-uipath-dataservice --action <EVENT>` it prints |

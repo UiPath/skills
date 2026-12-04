@@ -40,7 +40,11 @@ make from syntax alone. Exact signatures remain in the generated API.
     `{ name, folder }`. Compile writes the picker, its folder key and the
     binding pair, so a deploy re-points it to the entity copy it provisions;
     test records go into that copy. Never write the `_folderKey` input in source
-    (`RESOURCE_PICKER_COMPANION`). A resource in a field that picks none is
+    (`RESOURCE_PICKER_COMPANION`). A `lookup()` on the picker or its
+    `_folderKey` is refused (`RESOURCE_PICKER_LOOKUP`); a plain name, a
+    runtime value or the `_folderKey` alone compiles with no binding
+    (`RESOURCE_PICKER_UNBOUND`, a warning). Both name the `{ name, folder }` to
+    write. A resource in a field that picks none is
     refused (`RESOURCE_PICKER_UNSUPPORTED`). Only entity pickers are written:
     on another kind (an Orchestrator asset, queue or process field), `check`
     refuses the object (`RESOURCE_PICKER_KIND_UNSUPPORTED`, or `CONNECTOR_INPUT`
@@ -66,9 +70,10 @@ make from syntax alone. Exact signatures remain in the generated API.
     joined by `AND`/`OR`, or the designer shows no conditions. After its
     `prepare` it also requires `_joinType` (`INNER JOIN` or `LEFT JOIN`),
     `_primaryEntityJoinField` and `_secondaryEntityJoinField`.
-  - `registry prepare` may list `entityScope`, the entity fields and their
-    `_folderKey` as lookup fields to resolve: keep the forms above, with no
-    `lookup()` and no `--resolve`.
+  - `registry prepare` may list `entityScope` and `tenantEntityName` as lookup
+    fields to resolve; it puts the folder pickers on their own "resource
+    picker fields" line, and an older SDK lists those and their `_folderKey` as
+    lookups too. Keep the forms above, with no `lookup()` and no `--resolve`.
 <!--skill-flavor:df-entity-sdk:start-->
   - **Version:** needs `@uipath/maestro-builder-sdk` 6.127.0 or later; an older
     SDK cannot write the picker. From the directory you run `uip` in (the
