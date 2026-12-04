@@ -43,6 +43,7 @@ An API workflow is a JSON object with required `document`, `do`, and `evaluate` 
 | `document.version` | string | yes | SemVer; independent of solution version. |
 | `document.namespace` | string | yes | Logical grouping; `"default"` is fine. |
 | `document.metadata.variables` | object | yes | Variables JSON Schema; see **Variables**. |
+| `document.metadata.assets` | array | optional | Assets the workflow reads as `$assets.<alias>`: `[{ "alias", "name", "valueType" }]`; see **Assets**. |
 | `input.schema` | object | optional | Workflow input JSON Schema. |
 | `output.schema` | object | optional | Workflow output JSON Schema. |
 | `evaluate.language` | string | yes | MUST be `"javascript"`. |
@@ -80,6 +81,19 @@ Inputs come from `--input-arguments` JSON or the calling workflow. Read them as 
 
 Outputs are read from the final `Response` task's `response` value.
 <!--skill-flavor:runtime-input-output:end-->
+
+## Assets
+
+`document.metadata.assets` lists the Orchestrator assets the workflow reads as `$assets.<alias>`, next to `variables`:
+
+```json
+"metadata": {
+  "variables": { "schema": { "format": "json", "document": { "type": "object", "properties": {} } } },
+  "assets": [ { "alias": "maxRetries", "name": "Max Retries", "valueType": "integer" } ]
+}
+```
+
+`alias` is a unique JavaScript identifier, `name` the asset's name, and `valueType` one of `text`, `integer`, `bool`, `json` in lowercase. Each declared name also needs an `asset` binding beside the workflow and the asset in the solution: add all three with the flow in [assets-guide.md](assets-guide.md), never the declaration alone. A workflow without assets omits the key.
 
 ## WorkflowStart — System Activity
 
