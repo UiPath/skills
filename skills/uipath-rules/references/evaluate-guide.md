@@ -8,7 +8,7 @@ A rule's tests are evaluation sets of data points, each scored by exact match ag
 2. **Expect every output of every decision, each taken from what the reviewed design returns for those inputs.** `runs start` sends an output the data point leaves out as `null`, so an evaluator on `*` (the default) misses it; to check only part of the rule, narrow the evaluator with `--target-key` instead. Never copy a value from an existing data point without checking it against the design. Key it by decision, then output: `{"<DECISION_NAME>":{"<OUTPUT_NAME>":<VALUE>}}`, intermediate decisions included. `<DECISION_NAME>` is the `<decision>` element's `name` attribute, not its `label`. A decision with one unnamed output, or a literal expression, is keyed by the decision's name twice.
 3. **Write eval files only through `uip rules eval`.** Never hand-edit `evals/rule/**`. Each data point keeps a copy of its expected output per evaluator (`evaluationCriterias`); a hand edit to `expectedOutput` leaves those copies stale, and the run scores against them. The CLI also checks inputs and expected outputs against the `.dmn` before it saves.
 <!--skill-flavor:run-approval:start-->
-4. **Run `uip rules eval runs start` only after the user accepts the upload.** It uploads the solution and overwrites the Studio Web solution with no prompt; Studio Web edits made since the last upload are lost. A request to run the set is not that acceptance: ask, name the overwrite, and run only after the user agrees. A request that already accepts the upload counts, even when it says not to ask. When the user has not accepted it and no one can answer, stop after the local files and give the user the `runs start` command to run. One run needs no acceptance: when the request asks to run the set, this turn created or changed the rule and its `uip rules debug` ran as that change's verification ([SKILL.md](../SKILL.md) Critical Rule 7), and the `.dmn` has not changed since (data points written after it do not count), pass that debug's `Data.solutionId` and `Data.projectId` as `--solution-id` and `--project-id`. The run then uses the copy debug uploaded, and uploads nothing. A turn that leaves the rule unchanged always asks. Never run `debug` to skip this question or to fill an expected output.
+4. **Run `uip rules eval runs start` only after the user accepts the upload.** It uploads the solution and overwrites the Studio Web solution with no prompt; Studio Web edits made since the last upload are lost. A request to run the set is not that acceptance: ask, name the overwrite, and run only after the user agrees. A request that already accepts the upload counts, even when it says not to ask. When the user has not accepted it and no one can answer, stop after the local files and give the user the `runs start` command to run.
 <!--skill-flavor:run-approval:end-->
 
 ## Workflow
@@ -70,8 +70,6 @@ uip rules eval runs start --set <SET_NAME> --wait --path <PROJECT_DIR> --output 
 
 <!--skill-flavor:run-folder:start-->
 Without a folder flag the rule is evaluated in the personal workspace, which needs a user login (`uip login`); pass `--folder-path` or `--folder-key` (never both) for another folder. `runs start` needs the project inside its solution folder, as `uip rules init` creates it.
-
-With `--solution-id` and `--project-id` (Critical Rule 4), the decisions each expected output is filled for still come from the local `.dmn`, so it must match the Studio Web copy.
 <!--skill-flavor:run-folder:end-->
 
 ### 5. Read results
@@ -118,5 +116,4 @@ A failing data point means a table or the expected output is wrong. Check the ro
 | `Business Rules is not available on tenant` / `is a preview feature and is not enabled` | Stop and relay the CLI's instruction ([SKILL.md](../SKILL.md) Critical Rule 8) |
 <!--skill-flavor:unknown-eval-command:start-->
 | `error: unknown command 'eval'` | The installed CLI predates `uip rules eval`. Update it as the `unknown command 'rules'` row of the [Failure Modes Guide](failure-modes-guide.md) says, then retry |
-| `runs start`: `unknown option '--solution-id'` | The installed CLI predates running without an upload. Drop both ids and follow Critical Rule 4: ask before the upload |
 <!--skill-flavor:unknown-eval-command:end-->
