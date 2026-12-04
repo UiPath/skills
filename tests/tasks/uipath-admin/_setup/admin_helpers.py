@@ -97,6 +97,20 @@ def ok(message: str):
     print(f"OK: {message}")
 
 
+def abort_setup(message: str):
+    """Stop a pre_run step with exit 1 when it could not build the task's state.
+
+    coder-eval reports a failed pre_run as ERROR ("Pre-run command failed") and
+    never starts the agent. That is the honest outcome when the tenant is
+    unreachable, the login is gone, or a quota blocks the seed: carrying on would
+    hand the agent a broken scenario and record an infra fault as an agent
+    FAILURE. Use only in pre_run steps; post_run cleanup stays best-effort.
+    """
+    logger.error("SETUP ABORTED: %s", message)
+    print(f"SETUP ABORTED: {message}")
+    sys.exit(1)
+
+
 def first_list(o):
     """Return the first list found anywhere in a nested dict/list structure.
 
