@@ -52,7 +52,6 @@ OWNERS = {
     "PSET": "project_settings_smoke.yaml",
     "RUNPKG": "run_package_ci_smoke.yaml",
     "RUNPKGFAIL": "run_package_failing_smoke.yaml",
-    "RUNPP": "run_project_path_library_smoke.yaml",
     "DPTC": "project_default_testcases_smoke.yaml",
     "PARAM": "testcase_parameters_bulk_add_smoke.yaml",
     "PARAMEDIT": "testcase_parameters_edit_integration.yaml",

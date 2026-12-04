@@ -44,7 +44,6 @@ and therefore exact for this scheme.
 | `project_settings_smoke` | its own throwaway project | the `EVFX-PSET-*` namespace | `pre_run` creates one `EVFX-PSET-<YYYYMMDD-HHMMSS>-<hex>` project per run (key in `project-key.txt`) and sweeps orphans stamped more than 6 hours ago (so a concurrent run's project is never touched); `post_run` deletes it. The deliverable is a settings change, not the project, so the project is scratch (Rule 2). Unlike the self-contained build tasks, project create/delete is not under test here, so the hooks own the project's lifecycle and the agent never deletes it |
 | `run_package_ci_smoke` | its own throwaway project | the `EVFX-RUNPKG-*` namespace | Same hooks as `project_settings_smoke`: `pre_run` creates one `EVFX-RUNPKG-<YYYYMMDD-HHMMSS>-<hex>` project per run (key in `project-key.txt`) and sweeps orphans older than 6 hours; `post_run` deletes it, which also removes the execution and hidden test set `tm run --type package` creates. Runs the package `TestCase_CrossPlatform_VB_Tests`, uploading it when the folder feed lacks it; exits TENANT NOT READY on a tenant that cannot run it (see [Run-package fixtures](#run-package-fixtures)) |
 | `run_package_failing_smoke` | its own throwaway project | the `EVFX-RUNPKGFAIL-*` namespace | Same hooks as `run_package_ci_smoke`, in its own namespace so the two never sweep each other's projects. Runs the package `FailingTestCase_CrossPlatform_VB_Tests` |
-| `run_project_path_library_smoke` | its own throwaway project | the `EVFX-RUNPP-*` namespace | Same hooks as `run_package_ci_smoke`, in its own namespace. Uploads nothing up front: the agent packs the checked-in Library project `_setup/projects/LibraryTestCase_CrossPlatform_VB` (mounted at `LibraryTests/`) with `tm run --project-path`, which uploads a new `LibraryTestCase_CrossPlatform_VB_Tests` version each run; `pre_run` deletes versions older than 6 hours |
 | `project_default_testcases_smoke` | the tenant's default project | the `EVFX-DPTC-*` namespace | `pre_run` writes a per-run `EVFX-DPTC-<YYYYMMDD-HHMMSS>-<hex>` feature id to feature.md and `.run-tag`, records the visible default, and sweeps `EVFX-DPTC-*` test cases in it stamped more than 6 hours ago; `post_run` deletes the run's test cases. See [Default-project tasks](#default-project-tasks) |
 | `project_default_discover_smoke` | the tenant's default project | no EVFX- name | Read-only: records the visible default before the run and fails if it changed. See [Default-project tasks](#default-project-tasks) |
 | `testcase_parameters_bulk_add_smoke` | its own throwaway project | the `EVFX-PARAM-*` namespace | `pre_run` creates one `EVFX-PARAM-<YYYYMMDD-HHMMSS>-<hex>` project per run (key in `project-key.txt`) holding `EVFX-PARAM-Login` (no parameters) and `EVFX-PARAM-Transfer` (`Username=keepme`), sweeps orphans older than 6 hours, and `post_run` deletes it. Per-run because the agent mutates the cases and concurrent gate runs would corrupt a shared one |
@@ -342,9 +341,8 @@ that needs a run to finish must use a cross-platform package.
 
 ## Run-package fixtures
 
-`run_package_ci_smoke`, `run_package_failing_smoke` and
-`run_project_path_library_smoke` run a real package, so the tenant must be
-able to run one. All three call
+`run_package_ci_smoke` and `run_package_failing_smoke` run a real package, so
+the tenant must be able to run one. Both call
 `_setup/run_package_fixture.py seed`, which checks the tenant the run is
 logged in to:
 
@@ -361,11 +359,6 @@ logged in to:
    missing, the script uploads it from `_setup/packages/`. These are the
    cross-platform fixtures from UiPath/cli
    (`packages/test-manager-tool/tests/test-data/ported-run-tests/`).
-   `run_project_path_library_smoke` needs no package up front: the agent packs
-   `_setup/projects/LibraryTestCase_CrossPlatform_VB`, a cross-platform Library
-   project with one passing test case, and `tm run` uploads it. Each run adds
-   a version of `LibraryTestCase_CrossPlatform_VB_Tests`; `pre_run` deletes the
-   ones older than 6 hours (`--sweep-package`).
 
 When the folder, the runtime or the unattended account is missing, or the
 upload is refused, `pre_run`
