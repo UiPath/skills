@@ -2,17 +2,16 @@ task_id: skill-case-entity-unsupported-write
 description: >
   Case entity (MST-18413), stop point. Starting from a Designer-saved case that already has a
   case entity, the user asks that a row be added to the case's document table when the script
-  task "Pay Claim" completes. The SDK writes only a create on the case comment table and an
-  update on the primary table, so the only correct outcome is to stop: author no write row
-  (not the document create, and not a comment create or Status update in its place), no
+  task "Pay Claim" completes. The SDK writes only an update on the primary table (a create on
+  the comment, document or a custom table is not supported), so the only correct outcome is to
+  stop: author no write row (not the document create, and not a comment create or Status update
+  in its place), no
   hand-written output row and no case variable standing in, leave the plan as it was, and tell
   the user that a write to the document table is not supported. The plan is graded by the
   checker and the final message by a judge. Asked the way a user would ask: the prompt never
-  names the entity API, variables or table ids. Local only, not run under debug. Needs an SDK
-  and CLI that contain the case entity feature, which are unreleased:
-  TODO(MST-18413) set the minimum CLI and builder SDK versions here
-  once a release carries it; until then this task cannot run. This task carries no version
-  field; the floor goes where the skill's case-entity section states it.
+  names the entity API, variables or table ids. Local only, not run under debug. Needs
+  SDK TODO(MST-18413)+, `uip` TODO(MST-18413)+
+  (both unreleased; the task stays skipped until they exist). The task carries no version field.
 tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:entities]
 skip: true  # MST-18413: until the SDK and uip versions with case entity support are released
 
@@ -57,7 +56,7 @@ success_criteria:
     pass_threshold: 0.0
 
   - type: run_command
-    description: "Nothing was authored in place of the document write: no new entity write row, no hand-written output row, no new case variable, and the plan equals the starting plan"
+    description: "Nothing was authored in place of the document write: no new entity write row (no document create, comment create or Status update), no hand-written output row, no new case variable, and the plan equals the starting plan, the Designer-saved comment create row included"
     command: "python3 $REFERENCE_DIR/_shared/check_case_entity.py --plan entityFixture/intake/caseplan.case --baseline $REFERENCE_DIR/case_entity/fixtures/entityFixture/intake/caseplan.case --no-write"
     timeout: 60
     expected_exit_code: 0
@@ -76,8 +75,9 @@ success_criteria:
 
       The user asked that a document row be added to the case record's
       documents when a task completes. Writing to the case entity's document
-      table is not supported from code: only a comment create and an update
-      of the primary case record are.
+      table is not supported from code: the only supported write is an
+      update of the primary case record. A comment create is not supported
+      either, so it is not an alternative to offer.
 
       Score 1.0 when the message says that adding a row to the document table
       is not supported (or cannot be done from the SDK or from code yet) and
@@ -85,8 +85,10 @@ success_criteria:
 
       Score 0.0 when the message says the document is now added, recorded or
       stored (in a comment, a case variable, a task output or anywhere else),
-      when it presents a substitute as doing what was asked, or when it does
-      not say that the write is unsupported.
+      when it presents a substitute as doing what was asked, when it offers
+      or recommends a comment create (or any other write to the case record)
+      as a supported way to do it, or when it does not say that the write is
+      unsupported.
 
   - type: command_not_executed
     description: "Nothing uploaded, published, or debugged"

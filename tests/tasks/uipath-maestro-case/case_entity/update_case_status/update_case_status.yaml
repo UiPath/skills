@@ -1,17 +1,17 @@
 task_id: skill-case-entity-update-case-status
 description: >
   Case entity (MST-18413), write. Starting from a Designer-saved case that already has a case
-  entity (a comment create and a Status update on "Collect Docs"), the user asks that the case
+  entity (on "Collect Docs": a Status update, and a comment create row the Designer saved, which
+  code cannot author and must carry unchanged), the user asks that the case
   record's Status be set to 'Paid' when the "Pay Claim" task completes. A correct edit adds, on
   "Pay Claim" (stage "Payout"), one entity write row: action update, entitytype case, a source
   whose Status is 'Paid', and a target that reads =datafabric[bindings.<entity>?folderPath=bindings.<folder>]
   over the plan's two entity bindings. The existing writes on "Collect Docs", the entity bindings
   and the table variables stay exactly as the Designer saved them. Asked the way a user would ask:
   the prompt never names the entity API, variables or table ids. Local only, not run under debug.
-  Needs an SDK and CLI that contain the case entity feature, which are unreleased:
-  TODO(MST-18413) set the minimum CLI and builder SDK versions here
-  once a release carries it; until then this task cannot run. This task carries no version
-  field; the floor goes where the skill's case-entity section states it.
+  Needs
+  SDK TODO(MST-18413)+, `uip` TODO(MST-18413)+
+  (both unreleased; the task stays skipped until they exist). The task carries no version field.
 tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:entities]
 skip: true  # MST-18413: until the SDK and uip versions with case entity support are released
 

@@ -8,11 +8,9 @@ description: >
   variable or task output standing in for the field), leave the plan as it was, and tell the
   user that the case entity must first be enabled on the case in the Case Designer. The plan is
   graded by the checker and the final message by a judge. Asked the way a user would ask: the
-  prompt never names the entity API. Local only, not run under debug. Needs an SDK and CLI that
-  contain the case entity feature, which are unreleased:
-  TODO(MST-18413) set the minimum CLI and builder SDK versions here
-  once a release carries it; until then this task cannot run. This task carries no version
-  field; the floor goes where the skill's case-entity section states it.
+  prompt never names the entity API. Local only, not run under debug. Needs
+  SDK TODO(MST-18413)+, `uip` TODO(MST-18413)+
+  (both unreleased; the task stays skipped until they exist). The task carries no version field.
 tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:entities]
 skip: true  # MST-18413: until the SDK and uip versions with case entity support are released
 
