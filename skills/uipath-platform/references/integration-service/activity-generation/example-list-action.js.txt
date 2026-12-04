@@ -24,11 +24,9 @@ const slackRows = [
   [['user_is_restricted', 'user_is_ultra_restricted'], 'Slack does not allow this action for a restricted guest account', 'Use a full workspace member instead'],
   [['ratelimited', 'rate_limited'], 'Slack is rate limiting this connection', 'Wait {retry} and try again'],
   [['internal_error', 'fatal_error', 'service_unavailable', 'request_timeout'], 'Slack had a temporary problem while trying to {doing}', 'Try again in a moment'],
-  [['users_not_found'], 'Slack could not find {user}', 'Check the email address and that it belongs to a member of this workspace'],
   [['invalid_arguments'], 'Slack rejected one of the values while trying to {doing}', 'Check the inputs and try again'],
   [['paid_teams_only'], 'User groups are only available on paid Slack plans', 'Use a workspace on a paid plan'],
   [['plan_upgrade_required'], 'User groups need a paid Slack plan, so this workspace cannot {doing}', 'Upgrade the workspace plan'],
-  [['invalid_cursor'], 'Slack did not accept the page token for this request', 'Start again from the first page'],
 ];
 
 const slackMessage = (res, what = {}) => {
@@ -81,7 +79,8 @@ async function execute(context) {
 
   // Slack's success condition: body.ok === true (a 429 or a 200 `{}` fails it). DO NOT copy
   // it for a vendor with no `ok` field; use that vendor's own signal.
-  if (listed.body?.ok !== true) return slackFailure(listed, { doing: 'list user groups' });
+  const failed = slackCheck(listed, { doing: 'list user groups' });
+  if (failed) return failed;
 
   // A LIST action returns the RELEVANT RECORDS ARRAY, so the vendor's envelope
   // (`{ ok, usergroups: [] }`) is unwrapped here; the consumer gets the array and

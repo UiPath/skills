@@ -29,7 +29,6 @@ const slackRows = [
   [['subteam_max_users_exceeded'], 'That user group would have more users than Slack allows', 'Remove some users'],
   [['paid_teams_only'], 'User groups are only available on paid Slack plans', 'Use a workspace on a paid plan'],
   [['plan_upgrade_required'], 'User groups need a paid Slack plan, so this workspace cannot {doing}', 'Upgrade the workspace plan'],
-  [['invalid_cursor'], 'Slack did not accept the page token for this request', 'Start again from the first page'],
 ];
 
 const slackMessage = (res, what = {}) => {
@@ -86,7 +85,8 @@ async function execute(context) {
   // Slack's success condition: body.ok === true (a 429 or a 200 `{}` fails it). DO NOT copy
   // it for a vendor with no `ok` field: use `resp.status >= 400` for REST-conventional,
   // `resp?.body?.error` for Graph-style.
-  if (listed.body?.ok !== true) return slackFailure(listed, { doing: 'read the members of a user group' });
+  const readFailed = slackCheck(listed, { doing: 'read the members of a user group' });
+  if (readFailed) return readFailed;
 
   // 2. Merge with new members.
   const current = listed.body.users ?? [];
@@ -100,6 +100,7 @@ async function execute(context) {
     url: '/usergroups.users.update',
     body: { usergroup, users: merged, include_count, team_id },
   });
-  if (updated.body?.ok !== true) return slackFailure(updated, { doing: 'add users to a user group' });
+  const writeFailed = slackCheck(updated, { doing: 'add users to a user group' });
+  if (writeFailed) return writeFailed;
   return updated;
 }

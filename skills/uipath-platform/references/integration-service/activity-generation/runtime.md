@@ -160,7 +160,7 @@ vendor that fails with a 200 (Slack's `{ "ok": false, "error": "…" }`) hands t
 | an `intsvc.http` result untouched (`return res`) | already set: true for a 2xx status. Right only when the vendor reports failure through the status; otherwise see the next rows |
 | a result from a vendor that reports an error in the body of a 2xx | return the failure: `res.status = 400; res.ok = false; return res;` ([below](#a-vendor-that-fails-with-a-2xx)) |
 | an answer it builds | set it from the outcome: `{ ok: true, status: 200, body }` after the failure check, and the vendor's content type ([below](#a-built-answer-carries-the-vendors-content-type)) |
-| a failure it answers on purpose | `ok: false` with the failure's status; assigning `res.ok = false` on a result is honoured |
+| a failure it answers on purpose | `ok: false` with the failure's status. On a result, assign both `res.status` and `res.ok`: `ok` is set once from the vendor's status and does not follow a changed `status` |
 
 This is the answer's `ok`, not the vendor body's: Jira has no body `ok`, and its answers
 still carry one. `ok` never reaches the caller's envelope, and nothing in the runtime reads it yet. Keep it true to the vendor's outcome anyway: it is the one field of the answer that says whether the run succeeded, which the HTTP status alone can't when a vendor fails inside a 200.
