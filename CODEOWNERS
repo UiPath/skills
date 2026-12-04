@@ -71,6 +71,7 @@
 /tests/scripts/test_ontology_skill_contract.py @diwakar-jha3110 @venkat202 @UiPath/DatafabricCodingAgent
 /tests/scripts/test_ontology_solution_golden.py @diwakar-jha3110 @venkat202 @UiPath/DatafabricCodingAgent
 /tests/scripts/test_check_ontology_classes.py @diwakar-jha3110 @venkat202 @UiPath/DatafabricCodingAgent
+/tests/scripts/ontology-manifest-contract.test.mjs @diwakar-jha3110 @venkat202 @UiPath/DatafabricCodingAgent
 
 # Agents skill (coded + low-code)
 /skills/uipath-agents/ @UiPath/team-coded-agents @AlexandruCGhimisi @andreibalas-uipath @al3xanndru @andreitava-uip @UiPath/team-agents-cli

@@ -211,7 +211,7 @@ Watch for:
 
 **What not to extract:** the objects, keys and fields of a source-of-record system other than UiPath. The data model names the system only; the build finds the rest from the connection.
 
-**Where it goes:** the SDD's `### Data model` ([sdd-writing-guide.md § Data model](../design/sdd-writing-guide.md#data-model)).
+**Where it goes:** the SDD's `### Data model` ([sdd-data-model-guide.md](../design/sdd-data-model-guide.md)).
 
 ### Environment & Constraint Signals
 

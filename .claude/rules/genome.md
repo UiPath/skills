@@ -57,7 +57,7 @@ Paths are relative to the skill folder.
 | Where a UI check goes, in every build | `references/ui-verification-guide.md` |
 | Test components at build | `references/test-execution-guide.md` |
 | Refactor of a UiPath source: contract, build questions, plan, run modes, cutover | `references/refactor-guide.md` |
-| Data Fabric entities from a logical data model (an ontology's `.ofn` schema in OWL 2 QL, for the VKG, and its SHACL constraints file): the pipeline, which routes every other data-model read | `references/data-model/data-model-pipeline-guide.md` |
+| Data Fabric entities from a logical data model (an `.ofn` in OWL 2 QL plus its SHACL constraints file, the process's data layer): what an `Ontology:` line means at build and the hand-off to `uipath-ontology`'s Data-model mode, which owns the pipeline (`skills/uipath-ontology/references/data-model/`) | `references/genome-reading-guide.md` § Platform Dependencies |
 | Open items for the target environment | `references/open-items-guide.md` |
 | Completion report and hand-off folder | `references/completion-report-guide.md` |
 | Package doc and tool errata (temporary) | `references/package-doc-errata-guide.md` |
@@ -121,7 +121,7 @@ One change, every file in its row, same PR.
 | New UiPath file kind or product | `SKILL.md` description; `references/extract/source-frameworks-guide.md` and `references/extract/uipath-source-guide.md` detection tables; `references/decompose/decompose-guide.md` scan list; `references/shared/skill-mapping-guide.md` § Decision Tree for Ambiguous Steps and § Refactor Targets; `scripts/check-genome.mjs` skill lists | `references/source-frameworks-guide.md`; `references/execution-guide.md` § 1.4 reuse list | — |
 | New building skill | `references/shared/skill-mapping-guide.md`; `scripts/check-genome.mjs` `VALID_SKILLS` / `OPERATE_SKILLS` | — | `tests/tasks/uipath-planner/_shared/test_genome_check.py` asserts both |
 | A subject of § Copies kept in both skills | its planner file | its builder file | — |
-| Data-model manifest format (the entity-set compiler's input) | — | `references/data-model/data-model-output-shapes-guide.md` § Shape — the manifest, and `uipath-platform`'s `scripts/entities-compile.mjs`, `references/data-fabric/entities.schema.json` and `references/data-fabric/entities-from-schema-guide.md` | `tests/scripts/genome-manifest-contract.test.mjs`; `tests/scripts/df-entities-compile.test.mjs` |
+| Data-model manifest format (the entity-set compiler's input) | — | none: `uipath-ontology`'s `references/data-model/data-model-output-shapes-guide.md` § Shape — the manifest, and `uipath-platform`'s `scripts/entities-compile.mjs`, `references/data-fabric/entities.schema.json` and `references/data-fabric/entities-from-schema-guide.md` | `tests/scripts/ontology-manifest-contract.test.mjs`; `tests/scripts/df-entities-compile.test.mjs` |
 | SDD fingerprint change | `scripts/sdd-fingerprint.mjs` (`check-genome.mjs` imports it) | — | `tests/tasks/uipath-planner/_shared/test_sdd_fingerprint.py` |
 | `Decided:` line form (option, unit, source, project chain) | `references/shared/transactional-shape-guide.md`; `assets/templates/component-genome-template.md`; `assets/templates/process-genome-template.md`; `scripts/check-genome.mjs` | `references/transactional-execution-guide.md` | `tests/tasks/uipath-planner/_shared/test_genome_check_findings.py` |
 
@@ -138,7 +138,7 @@ One change, every file in its row, same PR.
 | Fact about reading a UiPath source or its deployed state | planner `uipath-source-guide.md` (or its RPA / non-RPA signals guide); what the build re-reads of the source: builder `source-migration-guide.md` |
 | New scaffolding question | builder `configuration-questions-guide.md` |
 | New report line | builder `completion-report-guide.md` |
-| New field on a data-model pack artifact, or a new artifact's shape | builder `data-model-artifact-shapes-guide.md` (input artifacts) or `data-model-output-shapes-guide.md` (output artifacts); the rule that fills it: the data-model guide that writes the artifact, named in `data-model-pipeline-guide.md` § Artifacts |
+| New field on a data-model pack artifact, or a new artifact's shape | neither: `uipath-ontology`'s `references/data-model/data-model-artifact-shapes-guide.md` (input artifacts) or `data-model-output-shapes-guide.md` (output artifacts); the rule that fills it: the data-model guide that writes the artifact, named in `data-model-pipeline-guide.md` § Artifacts |
 | Rule for a build in parts | builder `execution-parts-guide.md` |
 | UiPath selector fact (what a tag or attribute holds, how the driver computes or matches it) or activity behaviour (what an activity waits for, how it matches its input) | the UI Automation package's Selector Reference, or the activity's doc and the package guide it links, as a docs change in the package's repository; until a released package carries it, a row of builder `package-doc-errata-guide.md` |
 | Selector translation rule | the builder's selector guide of its technology; `selector-translation-guide.md` when it holds for every technology |

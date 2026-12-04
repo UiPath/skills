@@ -1,18 +1,21 @@
 #!/usr/bin/env node
 // Compiles an approved entity schema (entities.json) into Data Fabric creates, and runs them.
 //
-//   node entities-compile.mjs plan  --schema entities.json --out plan.json [--local] [--ledger ledger.json]
-//   node entities-compile.mjs apply --plan plan.json --state state.json --out result.json \
-//     (--folder-key <key> [--profile <p>] | --local --solution <dir>)
+//   node entities-compile.mjs plan  --schema entities.json --out plan.json [--ledger ledger.json]
+//   node entities-compile.mjs apply --plan plan.json --state state.json --out result.json --folder-key <key> \
+//     [--solution <dir>] [--profile <p>]
 //
 // plan reads the schema, and the ledger when one is named, and touches no network. An exception id (E<n>) in
-// any decisions list is refused unless the ledger holds a resolution that closes it. apply runs `uip df` in the plan's order.
+// any decisions list is refused unless the ledger holds a resolution that closes it. apply runs `uip df` in the plan's
+// order in the folder, then, with --solution, imports every created resource into that solution by its key.
 // Exit codes: 0 ok; 1 the platform failed or stored something other than what was sent; 2 refused.
 // The format, the gates and both responses: references/data-fabric/entities-from-schema-guide.md.
 
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const FIELD_TYPES = [
@@ -24,17 +27,25 @@ export const MAX_SOURCES = 6;
 export const LENGTH_MAX = { STRING: 4000, MULTILINE_TEXT: 10000 };
 export const KINDS = ['native', 'federated', 'review'];
 export const ROLES = ['owner', 'part', 'copy', 'junction', 'view', 'extension'];
-const TOP_KEYS = ['version', 'model', 'namespace', 'choiceSets', 'entities'];
-const ENTITY_KEYS = ['kind', 'displayName', 'description', 'decisions', 'realizes', 'fields', 'primary', 'sources'];
-const FIELD_KEYS = [
+// The keys the format accepts at each level; uipath-ontology's output-shapes guide lists the same (contract test).
+export const TOP_KEYS = ['version', 'model', 'namespace', 'choiceSets', 'entities'];
+export const CHOICE_SET_KEYS = ['displayName', 'values'];
+export const ENTITY_KEYS = ['kind', 'displayName', 'description', 'decisions', 'realizes', 'fields', 'primary', 'sources'];
+export const FIELD_KEYS = [
   'type', 'displayName', 'description', 'decisions', 'length', 'precision',
   'required', 'unique', 'choiceSet', 'target', 'display', 'property',
 ];
-const NATIVE_SOURCE_KEYS = ['entity', 'fields', 'join'];
-const CONNECTOR_SOURCE_KEYS = ['connection', 'connector', 'object', 'fields', 'properties', 'join', 'primaryKey'];
+export const NATIVE_SOURCE_KEYS = ['entity', 'fields', 'join'];
+export const CONNECTOR_SOURCE_KEYS = [
+  'connection', 'connectionId', 'connector', 'object', 'fields', 'properties', 'join', 'primaryKey',
+];
 const DECISION_ID = /^[DER][0-9]+$/;
-// Fields every entity already has.
-const SYSTEM_FIELDS = ['Id', 'CreateTime', 'UpdateTime', 'CreatedBy', 'UpdatedBy', 'RecordOwner'];
+// Field names the platform reserves, in any letter case: "The following field names are reserved by the platform
+// (case-insensitive): Id, CreatedBy, CreateTime, UpdatedBy, UpdateTime, RecordOwner, Version."
+const SYSTEM_FIELDS = ['Id', 'CreateTime', 'UpdateTime', 'CreatedBy', 'UpdatedBy', 'RecordOwner', 'Version'];
+const RESERVED_FIELDS = new Set(SYSTEM_FIELDS.map((f) => f.toLowerCase()));
+// "Field 'x' 'displayName' exceeds 128 characters"; the same for an entity's and a choice set's display name.
+const DISPLAY_NAME_MAX = 128;
 // Data Fabric refuses C# and VB keywords as entity and field names, in any letter case (RESERVED_LANGUAGE_KEYWORDS).
 export const LANGUAGE_KEYWORDS = new Set(`abstract as base bool break byte case catch char checked class const continue decimal default
 delegate do double else enum event explicit extern false finally fixed float for foreach goto if implicit in int interface internal is
@@ -46,7 +57,8 @@ getxmlnamespace global gosub handles implements imports inherits integer let lib
 myclass narrowing next not nothing notinheritable notoverridable of on option optional or orelse overloads overridable overrides
 paramarray partial property raiseevent redim rem removehandler resume select set shadows shared single step stop sub synclock then to
 trycast until variant wend when widening with withevents writeonly xor`.split(/\s+/));
-const FIELD_NAME = /^[A-Za-z][A-Za-z0-9_]{0,99}$/;
+// "Field names must start with a letter, contain only letters and digits (no underscores), and be 3-100 characters long."
+const FIELD_NAME = /^[A-Za-z][A-Za-z0-9]{2,99}$/;
 // The platform's own refusal: "Entity name must start with a letter, use only letters and numbers, and be 3-100 characters."
 const ENTITY_NAME = /^[A-Za-z][A-Za-z0-9]{2,99}$/;
 // The platform refuses a reserved SQL word as an entity or field name ("'order' is a reserved SQL word"). This is the
@@ -62,14 +74,23 @@ raiserror read readtext reconfigure references replication restore restrict retu
 save schema securityaudit select semantickeyphrasetable semanticsimilaritydetailstable semanticsimilaritytable session_user set setuser
 shutdown some statistics system_user table tablesample textsize then to top tran transaction trigger truncate try_convert tsequal union
 unique unpivot update updatetext use user values varying view waitfor when where while with within writetext`.split(/\s+/));
-const CHOICE_SET_NAME = /^[A-Za-z0-9]+$/;
+// "Choice set names must start with a letter, contain only letters and digits (no underscores), and be 3-100 characters long."
+const CHOICE_SET_NAME = /^[A-Za-z][A-Za-z0-9]{2,99}$/;
 const VALUE_NAME = /^[A-Za-z][A-Za-z0-9]*$/;
+const GUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
 
 const hash = (text) => createHash('sha256').update(text).digest('hex').slice(0, 16);
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const names = (o) => Object.keys(o).sort();
 const sortedSet = (xs) => [...new Set(xs)].sort();
 const lower = (s) => s.toLowerCase();
+/** Refuses a displayName that is not a non-empty string of at most 128 characters. */
+const checkDisplayName = (at, item, why) => {
+  const dn = item.displayName;
+  if (dn === undefined) return;
+  if (typeof dn !== 'string' || !dn.trim()) why.push(`${at}: displayName must be a non-empty string`);
+  else if (dn.length > DISPLAY_NAME_MAX) why.push(`${at}: displayName has ${dn.length} characters; at most ${DISPLAY_NAME_MAX}`);
+};
 const isChoiceSet = (type) => type === 'CHOICE_SET_SINGLE' || type === 'CHOICE_SET_MULTIPLE';
 
 // A federated entity's parts: the primary, then its sources in file order.
@@ -100,8 +121,8 @@ export function check(schema) {
   for (const [name, cs] of Object.entries(ctx.sets)) checkChoiceSet(name, cs, why);
   for (const [name, e] of Object.entries(ents)) checkEntity(name, e, ctx, why);
   // A choice set is stored as an entity: both are rows of one table, with one unique index on the name and one
-  // on the display name per folder. Deploy refuses a clash ("An entity with the same name 'ZipCodeType' or
-  // display name 'Type' already exists"), though local create and validate accept it.
+  // on the display name per folder. The folder refuses a clash ("An entity with the same name 'ZipCodeType' or
+  // display name 'Type' already exists").
   uniqueFolderNames(ctx.sets, ents, why);
   const cycle = findCycle(ents);
   if (cycle) {
@@ -148,12 +169,17 @@ function checkDecisions(at, decisions, why) {
 
 function checkChoiceSet(name, cs, why) {
   const at = `choice set ${name}`;
-  if (!CHOICE_SET_NAME.test(name)) why.push(`${at}: a choice-set name is letters and digits only`);
+  if (!CHOICE_SET_NAME.test(name)) {
+    why.push(`${at}: a choice-set name starts with a letter and holds letters and digits only, 3-100 characters`);
+  }
+  // "Choice set name 'Class' is a reserved C# or VB keyword": any letter case, as for an entity.
+  if (LANGUAGE_KEYWORDS.has(lower(name))) why.push(`${at}: a C# or VB keyword, not a usable choice-set name`);
   if (!isObj(cs) || !Array.isArray(cs.values) || !cs.values.length) {
     why.push(`${at}: needs values`);
     return;
   }
-  for (const k of Object.keys(cs)) if (!['displayName', 'values'].includes(k)) why.push(`${at}: unknown key "${k}"`);
+  checkDisplayName(at, cs, why);
+  for (const k of Object.keys(cs)) if (!CHOICE_SET_KEYS.includes(k)) why.push(`${at}: unknown key "${k}"`);
   const seen = new Set();
   for (const v of cs.values) {
     if (!isObj(v) || typeof v.name !== 'string') {
@@ -161,6 +187,9 @@ function checkChoiceSet(name, cs, why) {
       continue;
     }
     if (!VALUE_NAME.test(v.name)) why.push(`${at}.${v.name}: a value name is letters and digits, starting with a letter`);
+    // The tenant refuses a shorter or longer name at create ("Choiceset member name 'b' should be between 3 and 64
+    // characters"), after the set itself exists.
+    else if (v.name.length < 3 || v.name.length > 64) why.push(`${at}.${v.name}: a value name is 3-64 characters; give a longer name and keep "${v.name}" as displayName`);
     // The platform refuses a C# or VB keyword as a value name, matched in its own letter case ("'true' is a reserved
     // C# keyword"); a suffix or another case passes, and the label keeps the model's word.
     if (LANGUAGE_KEYWORDS.has(v.name)) why.push(`${at}.${v.name}: a C# or VB keyword, not a usable value name; keep it as displayName`);
@@ -182,6 +211,7 @@ function checkEntity(name, e, ctx, why) {
     return;
   }
   for (const k of Object.keys(e)) if (!ENTITY_KEYS.includes(k)) why.push(`${at}: unknown key "${k}"`);
+  checkDisplayName(at, e, why);
   if (!KINDS.includes(e.kind)) {
     why.push(`${at}: kind must be one of ${KINDS.join(', ')}`);
     return;
@@ -220,9 +250,18 @@ function checkNative(name, e, ctx, why) {
     why.push(`${at}: has no fields`);
     return;
   }
+  // Create refuses two fields of one entity with one name, or one display name (the name when none is given),
+  // in any letter case: "Duplicate field name 'ABCD' (case-insensitive)", "Duplicate field display name 'same'".
+  const names = new Map();
+  const displayNames = new Map();
   for (const [fname, f] of Object.entries(e.fields)) {
     if (lower(fname) === lower(name)) why.push(`${at}.${fname}: a field cannot share its entity's name, in any letter case`);
     checkField(`${name}.${fname}`, fname, f, ctx, why);
+    if (names.has(lower(fname))) why.push(`${at}.${fname}: the name is already field ${names.get(lower(fname))}'s, in any letter case`);
+    else names.set(lower(fname), fname);
+    const dn = isObj(f) && typeof f.displayName === 'string' ? f.displayName : fname;
+    if (displayNames.has(lower(dn))) why.push(`${at}.${fname}: display name "${dn}" is already field ${displayNames.get(lower(dn))}'s, in any letter case`);
+    else displayNames.set(lower(dn), fname);
   }
   const junction = Array.isArray(e.realizes) && e.realizes.some((r) => r?.role === 'junction');
   const relationships = Object.values(e.fields).filter((f) => isObj(f) && f.type === 'RELATIONSHIP').length;
@@ -230,16 +269,15 @@ function checkNative(name, e, ctx, why) {
 }
 
 function checkField(at, fname, f, ctx, why) {
-  if (!FIELD_NAME.test(fname)) why.push(`${at}: a field name starts with a letter and holds letters, digits and _`);
-  if (SYSTEM_FIELDS.includes(fname)) why.push(`${at}: every entity already has a field of this name`);
-  if (LANGUAGE_KEYWORDS.has(lower(fname))) why.push(`${at}: a C# or VB keyword, not a usable field name`);
-  if (SQL_RESERVED.has(lower(fname))) why.push(`${at}: a reserved SQL word, not a usable field name`);
+  checkFieldName(at, fname, 'field', why);
   if (!isObj(f)) {
     why.push(`${at}: must be an object`);
     return;
   }
   for (const k of Object.keys(f)) if (!FIELD_KEYS.includes(k)) why.push(`${at}: unknown key "${k}"`);
+  checkDisplayName(at, f, why);
   if (f.description !== undefined && typeof f.description !== 'string') why.push(`${at}: description must be a string`);
+  if (f.property !== undefined && (typeof f.property !== 'string' || !f.property)) why.push(`${at}: property must be a Class.prop string`);
   checkDecisions(at, f.decisions, why);
   if (!FIELD_TYPES.includes(f.type)) {
     why.push(`${at}: type must be one of ${FIELD_TYPES.join(', ')}`);
@@ -251,6 +289,14 @@ function checkField(at, fname, f, ctx, why) {
   for (const b of ['required', 'unique']) {
     if (f[b] !== undefined && typeof f[b] !== 'boolean') why.push(`${at}: ${b} is true or false`);
   }
+}
+
+/** The platform's field-name gates, for a native field and for the name a native source selects into a view. */
+function checkFieldName(at, fname, what, why) {
+  if (!FIELD_NAME.test(fname)) why.push(`${at}: a ${what} name starts with a letter and holds only letters and digits, 3-100 characters`);
+  if (RESERVED_FIELDS.has(lower(fname))) why.push(`${at}: every entity already has a field of this name, in any letter case (${SYSTEM_FIELDS.join(', ')})`);
+  if (LANGUAGE_KEYWORDS.has(lower(fname))) why.push(`${at}: a C# or VB keyword, not a usable ${what} name`);
+  if (SQL_RESERVED.has(lower(fname))) why.push(`${at}: a reserved SQL word, not a usable ${what} name`);
 }
 
 function checkSize(at, f, why) {
@@ -294,9 +340,10 @@ function checkRelationship(at, f, ents, why) {
   }
 }
 
+// A relationship from an entity to itself (an employee's manager) is no cycle: apply adds it after the create.
 function findCycle(ents) {
   const edges = (e) => Object.values(isObj(ents[e]?.fields) ? ents[e].fields : {})
-    .filter((f) => f?.type === 'RELATIONSHIP' && ents[f.target])
+    .filter((f) => f?.type === 'RELATIONSHIP' && ents[f.target] && f.target !== e)
     .map((f) => f.target)
     .sort();
   const state = {};
@@ -325,7 +372,7 @@ function checkFederated(name, e, ents, why) {
   if (e.fields !== undefined) why.push(`${at}: a federated entity selects fields from its sources; it has no fields of its own`);
   const parts = [];
   if (isObj(e.primary)) parts.push({ p: e.primary, role: 'primary' });
-  else why.push(`${at}: needs primary: a native { entity, fields } or a connector { connection, connector, object, fields }`);
+  else why.push(`${at}: needs primary: a native { entity, fields } or a connector { connection, connectionId, connector, object, fields }`);
   // One connector object is a federated entity of its own (no joins); one native entity alone is not worth a view.
   if (e.sources !== undefined && !Array.isArray(e.sources)) {
     why.push(`${at}: sources must be a list`);
@@ -357,6 +404,18 @@ function checkSource(at, p, role, ctx, why) {
   if (usable && role === 'source') checkJoin(at, p, ctx.primary, why);
 }
 
+// A view's column takes the name a part selects it under. The tenant refuses two native sources selecting one
+// name, and the CLI renames the later of two in any letter case (uniqueName), so native names are checked here in
+// any case. A connector column keeps its external name and cannot be renamed in the manifest, and a string join
+// selects one name on both sides, so a connector collision is not refused: fillTrace matches it by external name.
+function selectOnce(at, as, label, seen, why) {
+  const key = lower(as);
+  const first = seen.selected.get(key);
+  if (first === undefined) seen.selected.set(key, { label, as });
+  else if (first.label === label) why.push(`${at}: ${label} selects "${first.as}" and "${as}", one name in any letter case; rename one`);
+  else why.push(`${at}: "${as}" is selected from both ${first.label} (as "${first.as}") and ${label}, in any letter case; rename one`);
+}
+
 /** Returns false when the source is too broken for its join to be checked. */
 function checkNativeSource(at, p, { name, ents, seen }, why) {
   const src = ents[p.entity];
@@ -371,13 +430,19 @@ function checkNativeSource(at, p, { name, ents, seen }, why) {
     return false;
   }
   for (const [from, as] of Object.entries(p.fields)) {
-    if (!(isObj(src.fields) && from in src.fields)) why.push(`${at}: ${p.entity} has no field "${from}"`);
-    if (typeof as !== 'string' || !FIELD_NAME.test(as)) why.push(`${at}: ${p.entity}.${from} needs a usable name in the view`);
-    else if (lower(as) === lower(name)) why.push(`${at}: ${p.entity}.${from} is selected as "${as}"; a field cannot share its entity's name, in any letter case`);
-    // The tenant refuses a view where two native sources select a field under one name. The CLI renames a
-    // connector column that collides, so only native names are checked here.
-    if (seen.selected.has(as)) why.push(`${at}: "${as}" is selected from both ${seen.selected.get(as)} and ${p.entity}; rename one`);
-    seen.selected.set(as, p.entity);
+    // Every native has the system field Id, its primary key, so a view may select it to join on.
+    if (!(from === 'Id' || (isObj(src.fields) && from in src.fields))) why.push(`${at}: ${p.entity} has no field "${from}"`);
+    if (typeof as !== 'string') {
+      why.push(`${at}: ${p.entity}.${from} needs a usable name in the view`);
+      continue;
+    }
+    if (from === 'Id' && lower(as) === 'id') {
+      why.push(`${at}: ${p.entity}.Id needs a name of its own in the view, which has its own Id (for example "${lower(p.entity[0])}${p.entity.slice(1)}Ref")`);
+      continue;
+    }
+    checkFieldName(`${at}: ${p.entity}.${from} as "${as}"`, as, 'view field', why);
+    if (lower(as) === lower(name)) why.push(`${at}: ${p.entity}.${from} is selected as "${as}"; a field cannot share its entity's name, in any letter case`);
+    selectOnce(at, as, p.entity, seen, why);
   }
   return true;
 }
@@ -388,7 +453,11 @@ function checkConnectorSource(at, p, { name, seen }, why) {
   for (const k of ['connection', 'connector', 'object']) {
     if (typeof p[k] !== 'string' || !p[k]) why.push(`${at}: a connector source needs ${k}, a non-empty string`);
   }
-  const pair = `${p.connection}\u0000${p.object}`;
+  // The tenant connection's id, from Integration Service discovery: the folder create names the connection by it.
+  if (typeof p.connectionId !== 'string' || !GUID.test(p.connectionId)) {
+    why.push(`${at}: source ${label} needs connectionId: the tenant connection's id, a GUID`);
+  }
+  const pair = `${p.connectionId ?? p.connection}\u0000${p.object}`;
   if (seen.pairs.has(pair)) why.push(`${at}: ${label} is a source twice`);
   seen.pairs.add(pair);
   if (!Array.isArray(p.fields) || !p.fields.length || p.fields.some((f) => typeof f !== 'string' || !f)) {
@@ -479,6 +548,7 @@ export function openExceptions(schema, ledger) {
   };
   for (const [name, cs] of Object.entries(isObj(schema.choiceSets) ? schema.choiceSets : {})) cite(`choice set ${name}`, cs?.decisions);
   for (const [name, e] of Object.entries(schema.entities)) {
+    if (!isObj(e)) continue;
     cite(`entity ${name}`, e.decisions);
     if (isObj(e.fields)) for (const [fname, f] of Object.entries(e.fields)) cite(`${name}.${fname}`, f?.decisions);
   }
@@ -496,9 +566,8 @@ export function openExceptions(schema, ledger) {
   });
 }
 
-export function plan(text, { local = false, ledger } = {}) {
-  const target = local ? 'local' : 'folder';
-  const response = { schemaHash: hash(text), target, order: [], steps: [], trace: [], refused: [] };
+export function plan(text, { ledger } = {}) {
+  const response = { schemaHash: hash(text), target: 'folder', order: [], steps: [], trace: [], refused: [] };
   let schema;
   try {
     schema = JSON.parse(text);
@@ -506,32 +575,31 @@ export function plan(text, { local = false, ledger } = {}) {
     response.refused.push(`not JSON: ${err.message}`);
     return response;
   }
-  response.refused = check(schema);
-  if (!response.refused.length && !local) response.refused = folderRefusals(schema);
-  // Open exceptions are reported beside every other refusal, so one plan shows the review all of its questions.
-  if (isObj(schema) && isObj(schema.entities)) response.refused.push(...openExceptions(schema, ledger));
-  if (response.refused.length) return response;
-  response.order = createOrder(schema);
-  response.connections = connectionsOf(schema);
-  response.steps = response.order.map((id) => stepOf(id, schema, local));
-  response.trace = traceOf(schema);
+  try {
+    response.refused = check(schema);
+    // Open exceptions are reported beside every other refusal, so one plan shows the review all of its questions.
+    if (isObj(schema) && isObj(schema.entities)) response.refused.push(...openExceptions(schema, ledger));
+    if (response.refused.length) return response;
+    response.order = createOrder(schema);
+    response.connections = connectionsOf(schema);
+    response.steps = response.order.map((id) => stepOf(id, schema));
+    response.trace = traceOf(schema);
+  } catch (err) {
+    // A shape check missed: refuse rather than throw, and name it as the compiler's defect.
+    Object.assign(response, { order: [], steps: [], trace: [], refused: [`the compiler could not read this file (${err.message}); report it with the file`] });
+    delete response.connections;
+  }
   return response;
 }
 
 const federatedEntries = (schema) => Object.entries(schema.entities).filter(([, e]) => e.kind === 'federated');
-
-function folderRefusals(schema) {
-  return federatedEntries(schema)
-    .filter(([, e]) => partsOf(e).some(isConnector))
-    .map(([name]) => `entity ${name}: a federated entity over a connection is compiled for --local only`);
-}
 
 function connectionsOf(schema) {
   const connectors = federatedEntries(schema).flatMap(([, e]) => partsOf(e).filter(isConnector));
   return sortedSet(connectors.map((p) => p.connection));
 }
 
-function stepOf(id, schema, local) {
+function stepOf(id, schema) {
   const [kind, name] = id.split(' ');
   if (kind === 'choiceSet') {
     const cs = schema.choiceSets[name];
@@ -539,14 +607,23 @@ function stepOf(id, schema, local) {
     return { id, kind, name, displayName: cs.displayName ?? name, values };
   }
   const e = schema.entities[name];
-  const body = e.kind === 'native' ? nativeBody(name, e, local) : federatedBody(name, e, local);
-  return { id, kind: 'entity', entityKind: e.kind, name, dependsOn: dependsOnOf(e), decisions: decisionsOf(e), body };
+  const body = e.kind === 'native' ? nativeBody(name, e) : federatedBody(name, e);
+  const step = { id, kind: 'entity', entityKind: e.kind, name, dependsOn: dependsOnOf(e, name), decisions: decisionsOf(e), body };
+  // A relationship to the entity itself needs the entity's own id, so it is added by an update after the create.
+  if (e.kind === 'native') {
+    const self = Object.entries(e.fields).filter(([, f]) => f.type === 'RELATIONSHIP' && f.target === name);
+    if (self.length) {
+      body.fields = body.fields.filter((f) => !self.some(([n]) => n === f.name));
+      step.addFields = self.map(([f, d]) => fieldBody(f, d));
+    }
+  }
+  return step;
 }
 
-function dependsOnOf(e) {
+function dependsOnOf(e, name) {
   if (e.kind !== 'native') return sortedSet(partsOf(e).filter((p) => !isConnector(p)).map((p) => `entity ${p.entity}`));
   return sortedSet(Object.values(e.fields).flatMap((f) => {
-    if (f.type === 'RELATIONSHIP') return [`entity ${f.target}`];
+    if (f.type === 'RELATIONSHIP') return f.target === name ? [] : [`entity ${f.target}`];
     return isChoiceSet(f.type) ? [`choiceSet ${f.choiceSet}`] : [];
   }));
 }
@@ -558,82 +635,73 @@ function decisionsOf(e) {
 }
 
 // ---- plan: bodies -------------------------------------------------------------------------------------------
-// On --local a body names what it references; on a folder it carries {{…}} placeholders that apply fills with ids.
+// A body carries {{…}} placeholders for what an earlier step creates; apply fills them with ids.
 
 const realizesText = (e) => sortedSet(e.realizes.map((r) => `:${r.class}`)).join(', ');
 
-function nativeBody(name, e, local) {
+function nativeBody(name, e) {
   return {
     displayName: e.displayName ?? name,
     description: e.description ?? `Realizes ${realizesText(e)} (native).`,
-    fields: Object.entries(e.fields).map(([f, d]) => fieldBody(f, d, local)),
+    fields: Object.entries(e.fields).map(([f, d]) => fieldBody(f, d)),
   };
 }
 
-function fieldBody(name, f, local) {
+function fieldBody(name, f) {
   const b = { name, type: f.type, displayName: f.displayName ?? name, isRequired: f.required === true };
   if (f.description !== undefined) b.description = f.description;
   if (f.unique) b.isUnique = true;
   if (f.type in LENGTH_MAX) b.lengthLimit = f.length;
   if (f.type === 'DECIMAL') b.decimalPrecision = f.precision;
-  if (isChoiceSet(f.type)) {
-    Object.assign(b, local ? { choiceSetName: f.choiceSet } : { choiceSetId: `{{choiceSet ${f.choiceSet}.id}}` });
-  }
+  if (isChoiceSet(f.type)) b.choiceSetId = `{{choiceSet ${f.choiceSet}.id}}`;
   if (f.type === 'RELATIONSHIP') {
-    Object.assign(b, local
-      ? { referenceEntityName: f.target, referenceFieldName: f.display }
-      : {
-        referenceEntityId: `{{entity ${f.target}.id}}`,
-        referenceFieldId: `{{entity ${f.target}.field ${f.display}}}`,
-        referenceFolderKey: '{{folderKey}}',
-      });
+    Object.assign(b, {
+      referenceEntityId: `{{entity ${f.target}.id}}`,
+      referenceFieldId: `{{entity ${f.target}.field ${f.display}}}`,
+      referenceFolderKey: '{{folderKey}}',
+    });
   }
   return b;
 }
 
-function federatedBody(name, e, local) {
+function federatedBody(name, e) {
   const body = {
     displayName: e.displayName ?? name,
     description: e.description ?? `Federated view over ${partsOf(e).map(labelOf).join(', ')}.`,
-    externalFields: partsOf(e).map((p) => externalFieldsOf(p, local)),
+    externalFields: partsOf(e).map(externalFieldsOf),
   };
   // A federated entity over one connector object has no joins at all.
-  if (sourcesOf(e).length) body.joins = sourcesOf(e).map((s) => joinBody(e.primary, s, local));
+  if (sourcesOf(e).length) body.joins = sourcesOf(e).map((s) => joinBody(e.primary, s));
   return body;
 }
 
-// A connector source is compiled for --local only (plan refuses it on a folder).
-function externalFieldsOf(p, local) {
+function externalFieldsOf(p) {
   if (isConnector(p)) {
     const key = p.primaryKey === undefined ? {} : { primaryKey: p.primaryKey };
-    return { connectionName: p.connection, object: p.object, ...key, fields: [...p.fields] };
+    return { connectionId: p.connectionId, object: p.object, ...key, fields: [...p.fields] };
   }
   const fields = Object.entries(p.fields).map(([from, as]) => (from === as ? from : { source: from, name: as }));
-  if (local) return { entityName: p.entity, fields };
   return { entityId: `{{entity ${p.entity}.id}}`, folderKey: '{{folderKey}}', fields };
 }
 
-// A join side is an object and its connection. A native side's object is its entity, and its connection is the
-// entity too: its name on --local, its id on a folder (the CLI: "the source's connection id, or entity id for a
-// native source").
-function joinSide(p, local) {
-  if (isConnector(p)) return { object: p.object, connection: p.connection };
-  return { object: p.entity, connection: local ? p.entity : `{{entity ${p.entity}.id}}` };
+// A join side is an object and its connection id. A native side's object is its entity, and its connection is the
+// entity's id (the CLI: "the source's connection id, or entity id for a native source").
+function joinSide(p) {
+  if (isConnector(p)) return { object: p.object, connection: p.connectionId };
+  return { object: p.entity, connection: `{{entity ${p.entity}.id}}` };
 }
 
-function joinBody(primary, source, local) {
+function joinBody(primary, source) {
   const { primaryField, field } = joinOf(source);
-  const from = joinSide(primary, local);
-  const to = joinSide(source, local);
-  const connections = local
-    ? { sourceConnectionName: from.connection, relatedConnectionName: to.connection }
-    : { sourceConnectionId: from.connection, relatedConnectionId: to.connection };
+  const from = joinSide(primary);
+  const to = joinSide(source);
   return {
     source: from.object,
     relatedSource: to.object,
     sourceField: primaryField,
     relatedField: field,
-    ...connections,
+    sourceConnectionId: from.connection,
+    relatedConnectionId: to.connection,
   };
 }
 
@@ -664,7 +732,7 @@ function connectorTrace(name, p, iri) {
 
 function viewTrace(name, p, ents, iri) {
   return Object.entries(p.fields).flatMap(([from, as]) => {
-    const { property } = ents[p.entity].fields[from];
+    const { property } = ents[p.entity].fields[from] ?? {};
     if (!property) return [];
     return [{ property, entity: name, field: as, role: 'view', from: `${p.entity}.${from}`, ...iri(property) }];
   });
@@ -672,24 +740,64 @@ function viewTrace(name, p, ents, iri) {
 
 // ---- apply: uip and placeholders ----------------------------------------------------------------------------
 
-// The run's uip must not update or install tools under it.
+// The run's uip must not update its tools under it. Autoinstall stays on: where `df` or `solution` is installed on
+// first use, disabling it fails every step ("Tool 'df' is not installed").
 const ENV = {
   UIPATH_CLI_DISABLE_VERSION_SYNC: '1',
-  UIPATH_CLI_DISABLE_AUTOINSTALL: '1',
   UIPATH_CLI_DISABLE_TOOL_LINE_CHECK: '1',
 };
 
+// On Windows npm installs uip as a uip.cmd shim, which spawnSync cannot start without a shell (ENOENT), and a shell
+// would read & % " inside an argument. So the shim's own entry script is run with this node; only when no shim entry
+// is found is the shim run through cmd.exe, each argument quoted. Entity bodies always travel in a file (--file).
+const SHIM_ENTRY = /"%dp0%\\([^"]+)"\s+%\*/;
+
+/** How to start uip on this platform: { file, prefix, shell }. Exported for its test. */
+export function uipCommand(platform = process.platform, env = process.env) {
+  if (platform !== 'win32') return { file: 'uip', prefix: [], shell: false };
+  const dirs = (env.PATH ?? env.Path ?? '').split(';').filter(Boolean);
+  for (const dir of dirs) {
+    const shim = join(dir, 'uip.cmd');
+    if (!existsSync(shim)) continue;
+    const m = readFileSync(shim, 'utf8').match(SHIM_ENTRY);
+    if (m) return { file: process.execPath, prefix: [resolve(dir, m[1].replace(/\\/g, '/'))], shell: false };
+    break;
+  }
+  return { file: 'uip.cmd', prefix: [], shell: true };
+}
+
+const cmdQuote = (a) => `"${String(a).replace(/"/g, '""')}"`;
+
 function uip(args, { cwd, profile }) {
   const full = [...args, '--output', 'json', ...(profile ? ['--profile', profile] : [])];
-  const r = spawnSync('uip', full, { cwd, encoding: 'utf8', env: { ...process.env, ...ENV } });
+  const how = uipCommand();
+  const argv = [...how.prefix, ...full].map((a) => (how.shell ? cmdQuote(a) : a));
+  const r = spawnSync(how.file, argv, { cwd, encoding: 'utf8', env: { ...process.env, ...ENV }, shell: how.shell });
   const out = r.stdout ?? '';
   try {
     const parsed = JSON.parse(out.slice(out.indexOf('{')));
     return { ok: parsed.Result === 'Success', response: parsed };
   } catch {
     const Output = `${out}${r.stderr ?? ''}`.slice(-600);
-    return { ok: false, response: { Result: 'Failure', Message: `uip gave no JSON (exit ${r.status})`, Output } };
+    const why = r.error ? `could not start uip (${r.error.code ?? r.error.message})` : `uip gave no JSON (exit ${r.status})`;
+    return { ok: false, response: { Result: 'Failure', Message: why, Output } };
   }
+}
+
+/** Runs a uip command with the body in a temporary file passed as --file, never on the command line. */
+function withBodyFile(name, body, argv, opts) {
+  const dir = mkdtempSync(join(tmpdir(), 'entities-compile-'));
+  const file = join(dir, `${name}.json`);
+  try {
+    writeFileSync(file, JSON.stringify(body));
+    return uip([...argv, '--file', file], opts);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function createEntity(name, body, scope, opts) {
+  return withBodyFile(name, body, ['df', 'entities', 'create', name, ...scope], opts);
 }
 
 function findId(data) {
@@ -721,36 +829,29 @@ function fill(value, ctx) {
 // ---- apply: read-back ---------------------------------------------------------------------------------------
 
 /** Field-by-field differences between what was sent and what the platform stored. */
-export function compare(body, stored, { local }) {
+export function compare(body, stored) {
   const byName = new Map((stored ?? []).map((f) => [f.Name, f]));
   const fields = (body.fields ?? []).flatMap((want) => (byName.has(want.name)
-    ? fieldDifferences(want, byName.get(want.name), local)
+    ? fieldDifferences(want, byName.get(want.name))
     : [`${want.name}: not stored`]));
   return [...fields, ...externalDifferences(body, stored ?? [], byName)];
 }
 
-function fieldDifferences(want, have, local) {
+function fieldDifferences(want, have) {
   const t = have.FieldDataType ?? {};
   const sql = have.SqlType ?? {};
   const out = [];
   const differs = (what, stored, sent) => {
     if (stored !== sent) out.push(`${want.name}: ${what} ${stored}, sent ${sent}`);
   };
-  // A local read-back gives the SQL type (NVARCHAR, DECIMAL, …), not the field type: type is compared on a tenant only.
-  if (!local) differs('type', t.Name, want.type);
+  differs('type', t.Name, want.type);
   if (want.type in LENGTH_MAX) differs('length', t.LengthLimit ?? sql.LengthLimit, want.lengthLimit);
   if (want.type === 'DECIMAL') differs('precision', t.DecimalPrecision ?? sql.DecimalPrecision, want.decimalPrecision);
   differs('required', Boolean(have.IsRequired), Boolean(want.isRequired));
   differs('unique', Boolean(have.IsUnique), Boolean(want.isUnique));
-  // Each reference is checked the way it was sent: by id on a folder, by name on --local.
   if (want.referenceEntityId) differs('points at', have.ReferenceEntity?.Id, want.referenceEntityId);
-  if (want.referenceEntityName) differs('points at', have.ReferenceEntity?.Name, want.referenceEntityName);
   if (want.referenceFieldId) differs('displays field', have.ReferenceField?.Id, want.referenceFieldId);
-  if (want.referenceFieldName) {
-    differs('displays field', have.ReferenceField?.Definition?.Name, want.referenceFieldName);
-  }
   if (want.choiceSetId) differs('choice set', have.ChoiceSetId, want.choiceSetId);
-  if (want.choiceSetName) differs('choice set', have.ReferenceChoiceSet?.Name, want.choiceSetName);
   return out;
 }
 
@@ -760,12 +861,24 @@ function externalDifferences(body, stored, byName) {
     // A connector source selects external field names and the CLI names the stored columns: only the mapping is
     // checked.
     if (ext.object !== undefined) {
-      const source = `${ext.connectionName ?? ext.connectionId}/${ext.object}`;
+      const source = `${ext.connectionId}/${ext.object}`;
       return mapped.has(f) ? [] : [`${source}.${f}: external field not stored`];
     }
     const name = typeof f === 'string' ? f : f.name;
     return byName.has(name) ? [] : [`${name}: not stored`];
   }));
+}
+
+/** The stored fields of a read-back, each mapped field with its ExternalFieldMappingDetail. A tenant read gives the
+ *  mapping under ExternalFields[].Fields[], keyed by the field's id, not on Fields[]. */
+export function storedFields(data) {
+  const fields = Array.isArray(data?.Fields) ? data.Fields : [];
+  const mappings = new Map((Array.isArray(data?.ExternalFields) ? data.ExternalFields : [])
+    .flatMap((x) => (Array.isArray(x?.Fields) ? x.Fields : []))
+    .filter((f) => f?.ExternalFieldMappingDetail && f.FieldMetaData?.Id)
+    .map((f) => [f.FieldMetaData.Id, f.ExternalFieldMappingDetail]));
+  return fields.map((f) => (f.ExternalFieldMappingDetail || !mappings.has(f.Id)
+    ? f : { ...f, ExternalFieldMappingDetail: mappings.get(f.Id) }));
 }
 
 /** What the platform stored for an entity, as columns: { name } for every stored field, with externalField and
@@ -792,27 +905,22 @@ export function fillTrace(trace, columnsByEntity) {
 
 // ---- apply --------------------------------------------------------------------------------------------------
 
-/** Runs a plan. Returns the result response and the exit code. */
-export function apply(planned, { state, folderKey, profile, local, solution }) {
-  const target = local ? 'local' : 'folder';
-  const where = local ? { solution } : { folderKey };
+/** Runs a plan in the folder, then imports what it created into the solution when one is named.
+ *  Returns the result response and the exit code. */
+export function apply(planned, { state, folderKey, profile, solution }) {
   const planHash = hash(JSON.stringify(planned));
-  const result = { planHash, target, ...where, created: state.created, readBack: {}, failed: null };
+  const result = { planHash, target: 'folder', folderKey, created: state.created, readBack: {}, failed: null };
   const stop = (failed) => ({ result: { ...result, failed }, code: failed.refused ? 2 : 1 });
-  if (planned.target !== target) {
-    return stop({ step: null, refused: `the plan was compiled for ${planned.target}; apply was asked for ${target}` });
+  if (planned.target !== 'folder') {
+    return stop({ step: null, refused: `the plan was compiled for ${planned.target}; plan it again for a folder` });
   }
   if (planned.refused?.length) return stop({ step: null, refused: 'the plan was refused; nothing to apply' });
   const run = {
-    local,
     folderKey,
     created: state.created,
-    scope: local ? ['--local'] : ['--folder-key', folderKey],
-    opts: { cwd: local ? solution : undefined, profile: local ? undefined : profile },
-    save: () => {
-      const saved = { target, folderKey, solution, created: state.created };
-      writeFileSync(state.path, `${JSON.stringify(saved, null, 2)}\n`);
-    },
+    scope: ['--folder-key', folderKey],
+    opts: { profile },
+    save: () => writeFileSync(state.path, `${JSON.stringify({ target: 'folder', folderKey, created: state.created }, null, 2)}\n`),
   };
   for (const step of planned.steps) {
     const failed = step.kind === 'choiceSet' ? applyChoiceSet(step, run) : applyEntity(step, run, result.readBack);
@@ -822,28 +930,27 @@ export function apply(planned, { state, folderKey, profile, local, solution }) {
     .filter((s) => result.readBack[s.id])
     .map((s) => [s.name, result.readBack[s.id].columns]));
   result.trace = fillTrace(planned.trace ?? [], columns);
-  if (local) {
-    const v = uip(['df', 'entities', 'validate', '--local'], run.opts);
-    result.validate = v.response;
-    if (!v.ok || v.response.Data?.Valid === false) return stop({ step: 'validate', platform: v.response });
-  }
-  const differences = Object.values(result.readBack).some((r) => r.differences.length);
-  return { result, code: differences ? 1 : 0 };
+  // What the folder stored differs from what was sent: nothing goes into the solution until that is fixed.
+  if (Object.values(result.readBack).some((r) => r.differences.length)) return { result, code: 1 };
+  if (solution === undefined) return { result, code: 0 };
+  result.solution = solution;
+  result.imported = {};
+  const failed = importAll(planned.steps, run, solution, result.imported);
+  return failed ? stop(failed) : { result, code: 0 };
 }
 
 /** Creates the choice set and each value the state does not hold yet. Returns the failure, or null. */
-function applyChoiceSet(step, { local, created, scope, opts, save }) {
+function applyChoiceSet(step, { created, scope, opts, save }) {
   if (!created[step.id]) {
     const r = uip(['df', 'choice-sets', 'create', step.name, '--display-name', step.displayName, ...scope], opts);
     if (!r.ok) return { step: step.id, platform: r.response };
-    created[step.id] = { id: local ? step.name : findId(r.response.Data), values: [] };
+    created[step.id] = { id: findId(r.response.Data), values: [] };
     save();
   }
   const made = created[step.id];
   for (const [value, display] of step.values) {
     if (made.values.includes(value)) continue;
-    const set = local ? step.name : made.id;
-    const r = uip(['df', 'choice-set-values', 'create', set, value, '--display-name', display, ...scope], opts);
+    const r = uip(['df', 'choice-set-values', 'create', made.id, value, '--display-name', display, ...scope], opts);
     if (!r.ok) return { step: `${step.id} value ${value}`, platform: r.response };
     made.values.push(value);
     save();
@@ -853,7 +960,7 @@ function applyChoiceSet(step, { local, created, scope, opts, save }) {
 
 /** Creates the entity unless the state holds it, then reads it back, so a resumed run reports every entity.
  *  Returns the failure, or null. */
-function applyEntity(step, { local, folderKey, created, scope, opts, save }, readBack) {
+function applyEntity(step, { folderKey, created, scope, opts, save }, readBack) {
   let body;
   try {
     body = fill(step.body, { folderKey, created });
@@ -862,27 +969,62 @@ function applyEntity(step, { local, folderKey, created, scope, opts, save }, rea
   }
   let id = created[step.id]?.id;
   if (!id) {
-    const r = uip(['df', 'entities', 'create', step.name, '--body', JSON.stringify(body), ...scope], opts);
+    const r = createEntity(step.name, body, scope, opts);
     if (!r.ok) return { step: step.id, platform: r.response };
-    id = local ? step.name : findId(r.response.Data);
+    id = findId(r.response.Data);
     // Saved before the read-back, so a run stopped there resumes without creating the entity twice.
     created[step.id] = { id, idField: null, fields: {} };
     save();
   }
-  const got = uip(['df', 'entities', 'get', id, ...scope], opts);
-  if (!got.ok) return { step: `${step.id} read back`, platform: got.response };
-  const stored = got.response.Data?.Fields ?? [];
-  created[step.id] = {
-    id,
-    idField: stored.find((f) => f.Name === 'Id')?.Id ?? null,
-    fields: Object.fromEntries(stored.filter((f) => f.Name && f.Id).map((f) => [f.Name, f.Id])),
+  const read = () => {
+    const got = uip(['df', 'entities', 'get', id, ...scope], opts);
+    if (!got.ok) return { failed: { step: `${step.id} read back`, platform: got.response } };
+    const stored = storedFields(got.response.Data);
+    created[step.id] = {
+      id,
+      idField: stored.find((f) => f.Name === 'Id')?.Id ?? null,
+      fields: Object.fromEntries(stored.filter((f) => f.Name && f.Id).map((f) => [f.Name, f.Id])),
+    };
+    save();
+    return { stored };
   };
-  save();
+  let { stored, failed } = read();
+  if (failed) return failed;
+  // Relationships to the entity itself, added once its id and fields exist; a resumed run adds only the missing.
+  const missing = (step.addFields ?? []).filter((f) => !stored.some((s) => s.Name === f.name));
+  if (missing.length) {
+    let addFields;
+    try {
+      addFields = fill(missing, { folderKey, created });
+    } catch (err) {
+      return { step: `${step.id} add fields`, refused: err.message };
+    }
+    const r = withBodyFile(step.name, { addFields }, ['df', 'entities', 'update', id, ...scope], opts);
+    if (!r.ok) return { step: `${step.id} add fields`, platform: r.response };
+    ({ stored, failed } = read());
+    if (failed) return failed;
+  }
+  const sent = step.addFields ? { ...body, fields: [...body.fields, ...fill(step.addFields, { folderKey, created })] } : body;
   readBack[step.id] = {
-    fields: (body.fields ?? body.externalFields.flatMap((x) => x.fields)).length,
-    differences: compare(body, stored, { local }),
+    fields: (sent.fields ?? sent.externalFields.flatMap((x) => x.fields)).length,
+    differences: compare(sent, stored),
     columns: columnsOf(stored),
   };
+  return null;
+}
+
+/** Imports every created resource into the solution by its key, in plan order. The import is idempotent and brings
+ *  each resource's own dependencies (choice sets, relationship targets, native sources, connections) along.
+ *  Returns the failure, or null. */
+function importAll(steps, { created, opts }, solution, imported) {
+  for (const step of steps) {
+    const kind = step.kind === 'choiceSet' ? 'ChoiceSet' : 'Entity';
+    const key = created[step.id]?.id;
+    const r = uip(['solution', 'resources', 'add', '--source', 'remote', '--kind', kind, '--cloud-key', key,
+      '--solution-folder', solution], opts);
+    if (!r.ok) return { step: `${step.id} import`, platform: r.response };
+    imported[step.id] = { key, status: r.response.Data?.Status ?? null };
+  }
   return null;
 }
 
@@ -899,9 +1041,9 @@ function args(argv) {
   return out;
 }
 
-const USAGE = 'usage: entities-compile.mjs plan --schema <entities.json> --out <plan.json> [--local] [--ledger <ledger.json>]\n'
-  + '       entities-compile.mjs apply --plan <plan.json> --state <state.json> --out <result.json> '
-  + '(--folder-key <key> [--profile <p>] | --local --solution <dir>)';
+const USAGE = 'usage: entities-compile.mjs plan --schema <entities.json> --out <plan.json> [--ledger <ledger.json>]\n'
+  + '       entities-compile.mjs apply --plan <plan.json> --state <state.json> --out <result.json> --folder-key <key> '
+  + '[--solution <dir>] [--profile <p>]';
 
 function runPlan(a) {
   let ledger;
@@ -909,29 +1051,51 @@ function runPlan(a) {
     try {
       ledger = JSON.parse(readFileSync(a.ledger, 'utf8'));
     } catch (err) {
-      process.stderr.write(`${a.ledger}: ${err.message}\n`);
-      return 2;
+      return refuse(a.out, { refused: [`${a.ledger}: ${err.message}`], steps: [] });
     }
   }
-  const response = plan(readFileSync(a.schema, 'utf8'), { local: a.local, ledger });
+  let text;
+  try {
+    text = readFileSync(a.schema, 'utf8');
+  } catch (err) {
+    return refuse(a.out, { refused: [`${a.schema}: ${err.message}`], steps: [] });
+  }
+  const response = plan(text, { ledger });
   writeFileSync(a.out, `${JSON.stringify(response, null, 2)}\n`);
   process.stdout.write(`${JSON.stringify({ out: a.out, steps: response.steps.length, refused: response.refused })}\n`);
   return response.refused.length ? 2 : 0;
 }
 
-function runApply(a) {
-  const target = a.local ? 'local' : 'folder';
-  const prior = existsSync(a.state) ? JSON.parse(readFileSync(a.state, 'utf8')) : null;
-  const sameTarget = a.local ? prior?.solution === a.solution : prior?.folderKey === a['folder-key'];
-  if (prior && (prior.target !== target || !sameTarget)) {
-    process.stderr.write(`${a.state} belongs to another target; use a new state file\n`);
-    return 2;
+/** Writes a refusal to the output file and to stdout, and returns exit 2: the input could not be read. */
+function refuse(out, response) {
+  writeFileSync(out, `${JSON.stringify(response, null, 2)}\n`);
+  process.stdout.write(`${JSON.stringify({ out, ...response })}\n`);
+  return 2;
+}
+
+const readJson = (path) => {
+  try {
+    return { value: JSON.parse(readFileSync(path, 'utf8')) };
+  } catch (err) {
+    return { error: `${path}: ${err.message}` };
   }
-  const { result, code } = apply(JSON.parse(readFileSync(a.plan, 'utf8')), {
+};
+
+function runApply(a) {
+  const failed = (refused) => refuse(a.out, { created: {}, failed: { step: null, refused } });
+  const state = existsSync(a.state) ? readJson(a.state) : { value: null };
+  if (state.error) return failed(state.error);
+  const prior = state.value;
+  if (prior && (prior.target !== 'folder' || prior.folderKey !== a['folder-key'])) {
+    return failed(`${a.state} belongs to another target; use a new state file`);
+  }
+  const planned = readJson(a.plan);
+  if (planned.error) return failed(planned.error);
+  if (!isObj(planned.value) || !Array.isArray(planned.value.steps)) return failed(`${a.plan}: not a plan written by entities-compile.mjs plan`);
+  const { result, code } = apply(planned.value, {
     state: { path: a.state, created: prior?.created ?? {} },
     folderKey: a['folder-key'],
     profile: a.profile,
-    local: a.local,
     solution: a.solution,
   });
   writeFileSync(a.out, `${JSON.stringify(result, null, 2)}\n`);
@@ -942,8 +1106,13 @@ function runApply(a) {
 
 function main(argv) {
   const a = args(argv);
+  // --local is gone: the folder holds what is created, and --solution imports it.
+  if (a.local) {
+    process.stderr.write(`--local is no longer accepted: create in a folder (--folder-key) and import with --solution\n${USAGE}\n`);
+    return 2;
+  }
   if (a._[0] === 'plan' && a.schema && a.out) return runPlan(a);
-  if (a._[0] === 'apply' && a.plan && a.state && a.out && (a.local ? a.solution : a['folder-key'])) return runApply(a);
+  if (a._[0] === 'apply' && a.plan && a.state && a.out && a['folder-key']) return runApply(a);
   process.stderr.write(`${USAGE}\n`);
   return 2;
 }

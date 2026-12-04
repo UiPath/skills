@@ -8,7 +8,7 @@ description: >
   fields and the links with their bound. The section is optional
   and never blocking; the SDD discovers nothing: the system's objects, keys,
   field bindings and joins are found at build. Guards
-  references/design/sdd-writing-guide.md § Data model and the Data Model topic
+  references/design/sdd-data-model-guide.md and the Data Model topic
   of references/shared/pdd-analysis-guide.md.
 tags: [uipath-planner, integration, mode:build, lifecycle:generate]
 

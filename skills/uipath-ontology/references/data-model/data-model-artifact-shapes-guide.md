@@ -37,7 +37,6 @@ Neither YARRRML file has a shape here. They are YARRRML, carry no `id` key and n
  "inputs":[{"path":"schema.ofn","sha256":"<SHA256>"},
            {"path":"constraints-shapes.ttl","sha256":"<SHA256>"}],
  "artifacts":{
-   "bootstrap":[{"path":"<CONNECTION_RESOURCE_PATH>","format":"json","sha256":"<SHA256>"}],
    "1":[{"path":"fieldservice-model.json","format":"json","sha256":"<SHA256>"}],
    "2":[{"path":"fieldservice-discovery.json","format":"json","sha256":"<SHA256>"}],
    "3":[{"path":"fieldservice-source.yarrrml","format":"yarrrml","sha256":"<SHA256>"}],
@@ -46,7 +45,8 @@ Neither YARRRML file has a shape here. They are YARRRML, carry no `id` key and n
    "5":[{"path":"fieldservice-plan.json","format":"json","sha256":"<SHA256>"},
         {"path":"fieldservice-result.json","format":"json","sha256":"<SHA256>"},
         {"path":"resources/solution_folder/entity/federated/ServiceWorkOrder.json","format":"json","sha256":"<SHA256>"},
-        {"path":"resources/solution_folder/entity/federated/PartReservation.json","format":"json","sha256":"<SHA256>"}],
+        {"path":"resources/solution_folder/entity/federated/PartReservation.json","format":"json","sha256":"<SHA256>"},
+        {"path":"<CONNECTION_RESOURCE_PATH>","format":"json","sha256":"<SHA256>"}],
    "6":[{"path":"fieldservice.yarrrml.yml","format":"yarrrml","sha256":"<SHA256>"}],
    "7":[{"path":"fieldservice-check.json","format":"json","sha256":"<SHA256>"}],
    "all":[{"path":"fieldservice-ledger.json","format":"json","sha256":"<SHA256>"}]}}
@@ -103,9 +103,11 @@ The run above shipped its model as `schema.ofn` beside a `constraints-shapes.ttl
 {"model":"fieldservice","ontologyIri":"https://ontology.example.org/fieldservice#",
  "classes":[
    {"id":"cls:ServiceWorkOrder","iri":"https://ontology.example.org/fieldservice#ServiceWorkOrder",
-    "label":"Service work order","comment":"One dispatched field job.","sourceOfRecord":null,"annotations":{}},
+    "label":"Service work order","comment":"One dispatched field job.","sourceOfRecord":"Salesforce","annotations":{}},
    {"id":"cls:InstalledAsset","iri":"https://ontology.example.org/fieldservice#InstalledAsset",
-    "label":"Installed asset","comment":"A serialised unit in the field.","sourceOfRecord":null,"annotations":{}}],
+    "label":"Installed asset","comment":"A serialised unit in the field.","sourceOfRecord":"Salesforce","annotations":{}},
+   {"id":"cls:ServiceContract","iri":"https://ontology.example.org/fieldservice#ServiceContract",
+    "label":"Service contract","comment":"The terms a customer is served under.","sourceOfRecord":null,"annotations":{}}],
  "dataProperties":[
    {"id":"dp:ServiceWorkOrder.grandTotal","iri":"https://ontology.example.org/fieldservice#ServiceWorkOrder.grandTotal",
     "domain":"cls:ServiceWorkOrder","label":"Grand total","comment":null,"range":"xsd:decimal","datatype":"xsd:decimal",
@@ -127,7 +129,7 @@ The run above shipped its model as `schema.ofn` beside a `constraints-shapes.ttl
              "reason":"builtInDatatype refuses xsd:boolean inside an axiom; the range stays in SHACL"}]}
 ```
 
-`isInternalAsset` carries `datatype` and no `range`: the grammar refuses `xsd:boolean` inside an axiom, so the axiom was skipped and SHACL is the only declaration left. `hasPartReservation` carries no `maxCount` — its absence is the to-many signal, and it is what forces `PartReservation` to stand alone at phase 4. `sourceOfRecord` is null on every class of this model, which is an exception at ingest and the reason its whole lane split rests on a decision.
+`isInternalAsset` carries `datatype` and no `range`: the grammar refuses `xsd:boolean` inside an axiom, so the axiom was skipped and SHACL is the only declaration left. `hasPartReservation` carries no `maxCount` — its absence is the to-many signal, and it is what forces `PartReservation` to stand alone at phase 4. `sourceOfRecord` names each class's system, except on `ServiceContract`: null is a pending source, asked at ingest and, unanswered, an open exception that blocks that class only.
 
 ## Shape — the discovery record
 
@@ -142,7 +144,7 @@ The run above shipped its model as `schema.ofn` beside a `constraints-shapes.ttl
 | Record | Field | Type | Required | Is |
 |---|---|---|---|---|
 | connection | `id` | id | yes | `con:<CONNECTION_RESOURCE_NAME>` |
-| | `resourceName` | string | yes | the connection resource's name — the tenant connection's own, which cannot be aliased (pipeline guide § Bootstrap) |
+| | `resourceName` | string | yes | the tenant connection's own name: the name phase 5's import gives the connection resource, and deploy resolves it by (pipeline guide § Bootstrap) |
 | | `connectorKey` | string | yes | e.g. `uipath-salesforce-sfdc`, never a display name |
 | | `connectorName` | string | yes | the connector's `Name` from `uip is connectors list`, e.g. `Salesforce`: what a `:sourceOfRecord` matches at gate 1 |
 | | `connectionId` | string | yes | the tenant connection id. It survives a tenant rename, so it is how a rerun tells a rename from a different connection |
@@ -198,7 +200,7 @@ The run above shipped its model as `schema.ofn` beside a `constraints-shapes.ttl
    "connectionId":"<SNOW_CONNECTION_ID>","allowListed":true,"state":"Enabled",
    "objects":[
     {"id":"obj:<SNOW_CONNECTION>/PARTS_RESERVATION","of":"con:<SNOW_CONNECTION>","object":"PARTS_RESERVATION",
-     "fieldsExposed":11,"primaryKey":"fld:<SNOW_CONNECTION>/PARTS_RESERVATION/RESERVATION_ID","stop":null,
+     "fieldsExposed":11,"primaryKey":null,"stop":"E2",
      "excluded":[],
      "fields":[
       {"id":"fld:<SNOW_CONNECTION>/PARTS_RESERVATION/RESERVATION_ID","of":"obj:<SNOW_CONNECTION>/PARTS_RESERVATION",
@@ -218,7 +220,7 @@ The run above shipped its model as `schema.ofn` beside a `constraints-shapes.ttl
        "referenceTargetDeclared":null,"referenceTarget":null,"values":null}]}]}]}
 ```
 
-Two readings the example carries. `WO_ID` and `WO_REFERENCE` are both `VARCHAR(64)`, neither name matches a Salesforce column and `referenceTargetDeclared` is null on both — which is why the work-order reference is a phase 3 exception rather than a binding. And every Snowflake field carries a `proseType`: the connector flattens every column to `string` or `number`, so the real type survives in `description` alone and every agreement row over this object reads **unverifiable**.
+Three readings the example carries. `PARTS_RESERVATION` has a null `primaryKey`: Snowflake declares none on any object, so `E2` stops `PartReservation` until a key is nominated (ingest guide phase 2 § A nominated key). The confirmed `RESERVATION_ID` goes on the manifest's connector source, never back into this record. `WO_ID` and `WO_REFERENCE` are both `VARCHAR(64)`, neither name matches a Salesforce column and `referenceTargetDeclared` is null on both — which is why the work-order reference is a phase 3 exception rather than a binding. And every Snowflake field carries a `proseType`: the connector flattens every column to `string` or `number`, so the real type survives in `description` alone and every agreement row over this object reads **unverifiable**.
 
 ## Shape — the partition manifest
 
@@ -231,7 +233,8 @@ Two readings the example carries. `WO_ID` and `WO_REFERENCE` are both `VARCHAR(6
 | `classification` | object[] | yes | one record per federated class: `class` (the `cls:`), `role` (`always-fact`, `always-dimension`, `isolated` or `hybrid` — **the whole vocabulary**) and `basis` (string, the edges it was classified on). **Only a hybrid was a choice**; the other three were decided by their edges, so a cover that cannot be re-derived from this table is not reproducible |
 | `federated` | object[] | yes | one record per group. **Every federated class appears in exactly one group** — two records naming the same class are the two-entity cover of phase 3, and both carry a `forcingSignal` |
 | `native` | object[] | yes, may be empty | one record per native entity. **Omitting it is how a class disappears** |
-| `dropped` | object[] | yes, may be empty | every class realized in neither lane |
+| `reused` | object[] | yes, may be empty | one record per class an existing tenant entity realizes (partition guide § Reused entities): `class` (the `cls:`), `entity` (string, its name), `folder` (string, the folder key; null at tenant level) and `exceptions` (the `E<n>` ids its comparison raised; may be empty) |
+| `dropped` | object[] | yes, may be empty | every class realized in neither lane and not reused |
 | `links` | object[] | yes, may be empty | one record per object property: how it is realized |
 
 | Record | Field | Type | Required | Is |
@@ -283,10 +286,10 @@ Two readings the example carries. `WO_ID` and `WO_REFERENCE` are both `VARCHAR(6
    "forcingSignal":{"signal":"to-many target","property":"op:hasPartReservation"},
    "tieBreak":null,
    "expectedCollisions":[]}],
- "native":[],"dropped":[],
+ "native":[],"reused":[],"dropped":[{"class":"cls:ServiceContract","reason":"source of record pending","exception":"E1"}],
  "links":[{"property":"op:concernsAsset","realization":"fold","on":null,"joinCheck":null,"decision":"D5"},
           {"property":"op:hasPartReservation","realization":"mapping join","on":null,"joinCheck":null,"decision":"D6"}]}
 ```
 
-Two groups over five classes, which is the entity floor — a star cover — against a ceiling of five, one per class. `ServiceWorkOrder` holds 3 sources and 2 joins, `PartReservation` 2 and 1; both are inside `MAX_SOURCES` 6. `PartReservation` could not be absorbed into the work-order star at all: `hasPartReservation` carries no `sh:maxCount`, which is the forcing signal recorded against it. `native` is empty because no class carried `:sourceOfRecord` — the split itself rests on a ledger decision, which is a different thing from a class annotated `UiPath`. A model with native classes adds one record per native entity, for example `{"id":"grp:Invoice","entityName":"Invoice","classes":["cls:Invoice"],"pattern":"native","sourceOfRecord":"UiPath","decision":null}`.
+Two groups over five classes, which is the entity floor — a star cover — against a ceiling of five, one per class. `ServiceWorkOrder` holds 3 sources and 2 joins, `PartReservation` 2 and 1; both are inside `MAX_SOURCES` 6. `PartReservation` could not be absorbed into the work-order star at all: `hasPartReservation` carries no `sh:maxCount`, which is the forcing signal recorded against it. `native` is empty because every class with a source names an external system; `ServiceContract`, whose source is pending, is `dropped` on its open exception, never put in a lane by default. A model with native classes adds one record per native entity, for example `{"id":"grp:Invoice","entityName":"Invoice","classes":["cls:Invoice"],"pattern":"native","sourceOfRecord":"UiPath","decision":null}`.
 

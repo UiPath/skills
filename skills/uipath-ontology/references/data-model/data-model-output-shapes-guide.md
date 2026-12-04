@@ -52,7 +52,7 @@ Illustrative values. A containment of 0.983 over 412 distinct references is a pa
 | `realizes` | object[] | yes | `class` (local name), `role` (`owner`, `part`, `copy`, `junction`, `view`, `extension`), `key` (the field a `part` or `extension` shares with its owner or external object). A junction, native or federated, names both sides with role `junction` |
 | `decisions` | string[] | no | the `D<n>` / `R<n>` / `E<n>` ids the entity rests on |
 | `fields` | object | native only | by field name: `type` (`STRING`, `MULTILINE_TEXT`, `DECIMAL`, `BOOLEAN`, `DATE`, `DATETIME_WITH_TZ`, `CHOICE_SET_SINGLE`, `CHOICE_SET_MULTIPLE`, `RELATIONSHIP`), `length`, `precision`, `required`, `unique`, `choiceSet`, `target` and `display` (a relationship), `displayName`, `description`, `property`, `decisions` |
-| `primary`, `sources` | object, object[] | federated only | each a source: a native `{entity, fields: {from: as}}` or a connector `{connection, connector, object, fields: [<FIELD>], properties: {<FIELD>: <property>}}`; each of `sources` has `join` — a field name on both sides, or `{primaryField, field}`; `sources` is omitted for a federated entity over one external object (`federated single-source`) |
+| `primary`, `sources` | object, object[] | federated only | each a source: a native `{entity, fields: {from: as}}` (`from` may be `Id`, the native's primary key, with an `as` other than `Id`) or a connector `{connection, connectionId, connector, object, fields: [<FIELD>], properties: {<FIELD>: <property>}, primaryKey}` (`connectionId`: the tenant connection's id from the physical layer, which the folder create names the connection by; `primaryKey`, optional: the external field, or fields joined by commas, keying a source whose connector reports no key; each part in `fields`); each of `sources` has `join` — a field name on both sides, or `{primaryField, field}`; `sources` is omitted for a federated entity over one external object (`federated single-source`) |
 
 ```json
 {"version":2,"model":"invoice-approval","namespace":"https://acme.example/ontology/invoice-approval#",
@@ -70,7 +70,7 @@ Illustrative values. A containment of 0.983 over 412 distinct references is a pa
    "fields":{"VendorId":{"type":"STRING","length":10,"required":true,"unique":true},
              "Rating":{"type":"DECIMAL","precision":0,"property":"Supplier.Rating"}}},
   "Supplier":{"kind":"federated","realizes":[{"class":"Supplier","role":"owner"}],
-   "primary":{"connection":"<SAP_CONNECTION>","connector":"<SAP_CONNECTOR_KEY>","object":"Vendor",
+   "primary":{"connection":"<SAP_CONNECTION>","connectionId":"<SAP_CONNECTION_ID>","connector":"<SAP_CONNECTOR_KEY>","object":"Vendor",
               "fields":["VendorId","Name","Country"],
               "properties":{"Name":"Supplier.Name","Country":"Supplier.Country"}},
    "sources":[{"entity":"SupplierRating","fields":{"VendorId":"RatingVendorId","Rating":"Rating"},
@@ -88,7 +88,7 @@ Illustrative. `Total`'s precision is a default (D7). `SupplierId` is a key field
 | `model` | string | yes | `<MODEL_NAME>` |
 | `run` | string | yes | the manifest's `run`, so a report is attributable to one run of the pack |
 | `verdict` | object[] | yes | one row per artifact **and per input**: `artifact` (its `path` as the pack manifest lists it — the `.ofn` and the constraints `.ttl` take a row of their own, because an exception against an input blocks every artifact derived from it), `state` (`clear` or `blocked` — **the whole vocabulary**), `blockedBy` (the `E<n>` ids, empty when clear) |
-| `realization` | object[] | yes | one row per class of the model: `class` (a `cls:`), `lane` (`native`, `federated` or `dropped`), `entities` (the entity names that carry it, empty when dropped), `reason` (string, **required when dropped**: the gate or exception, or `deferred on <issue>` for a deferral), `exception` (the `E<n>` when dropped). A class missing here is a defect |
+| `realization` | object[] | yes | one row per class of the model: `class` (a `cls:`), `lane` (`native`, `federated`, `reused` or `dropped`), `entities` (the entity names that carry it, empty when dropped), `reason` (string, **required when dropped**: the gate or exception, or `deferred on <issue>` for a deferral), `exception` (the `E<n>` when dropped). A class missing here is a defect |
 | `crossFileChecks` | object[] | yes | one row per check of [data-model-check-guide.md § The cross-file checks](data-model-check-guide.md): `check` (`namespaceAgrees`, `termsDeclared`, `joinsOnObjectProperties`, `tablesCreated`, `propertiesCovered`, `subjectsAgree`, `traceComplete`, `shapesTargetDeclared`), `subject` (the id or path it ran against), `result` (`pass` or `fail`), `message` (**required on a fail**) |
 | `sourceChecks` | object[] | yes, may be empty | one row per check of [data-model-check-guide.md § The nine checks over the source YARRRML](data-model-check-guide.md), run against the **committed** source YARRRML: `check` (`blockKeyForm`, `subjectReadsPrimaryKey`, `oneSubjectKeyPerClass`, `fieldInDiscovery`, `blockCountInBounds`, `starWithinBudget`, `foldedKeySelected`, `classTypeRow`, `subjectKeyMatchesManifest`), `subject`, `result`, `message`. Empty when no class is federated |
 | `joinChecks` | object[] | yes, may be empty | one row per join of `<MODEL_NAME>-joins.json`: `join` (a `jn:`), `verdict` (`pass`, `fail`, `review` or `unverified` — the last for a join with a native side), `exception` (the `E<n>` when it blocks) |
@@ -141,7 +141,7 @@ An illustrative report, trimmed, for a model with one native and one federated c
   {"check":"whether a file under resources/ is a registered solution resource","why":"pack, publish and deploy were not run"}]}
 ```
 
-Why `coverage.terms` is a list and not three numbers: a model whose properties carry labels and no comments is the common shape — a real run had 38 data properties labelled and 4 commented. Flat totals would report the same shortfall and say nothing about where it sits, and the shortfall is reported per kind or not usefully at all. The totals are the sum of the rows.
+Why `coverage.terms` is a list and not three numbers: a model whose properties carry labels and no comments is the common shape. Flat totals would report the same shortfall and say nothing about where it sits, and the shortfall is reported per kind or not usefully at all. The totals are the sum of the rows.
 
 ## Shape — a ledger row
 
@@ -165,14 +165,11 @@ Why `coverage.terms` is a list and not three numbers: a model whose properties c
 
 ```json
 {"rows":[
- {"id":"D1","phase":"1","kind":"decision","subject":[],
-  "chose":"every class federated","over":["every class native","stop the run"],
-  "why":"no class carries :sourceOfRecord, and the three systems holding them are external. Proceeding on E1's recommendation; the rule is to stop"},
  {"id":"E1","phase":"1","kind":"exception",
-  "subject":["cls:ServiceWorkOrder","cls:ServiceAccount","cls:InstalledAsset","cls:PartReservation","cls:PartStockPosition"],
-  "blocks":["fieldservice-partition.json"],
-  "needs":"which classes, if any, are UiPath system-of-record",
-  "recommends":"all five federated"},
+  "subject":["cls:ServiceContract"],
+  "blocks":["cls:ServiceContract"],
+  "needs":"which system keeps the ServiceContract records: UiPath, or the Name of a connector uip is connectors list returns",
+  "recommends":"none: neither the class's label nor its comment names a system"},
  {"id":"D2","phase":"3","kind":"decision",
   "subject":["cell:InstalledAsset__Asset","dp:InstalledAsset.installedOn"],
   "chose":"fld:<SF_CONNECTION>/Asset/InstallDate","over":["fld:<SF_CONNECTION>/Asset/CreatedDate"],
@@ -185,7 +182,7 @@ Why `coverage.terms` is a list and not three numbers: a model whose properties c
  {"id":"E3","phase":"3","kind":"exception",
   "subject":["op:drawsFromStock"],
   "blocks":["cell:PartReservation__PARTS_RESERVATION","ent:PartReservation"],
-  "needs":"whether MATERIAL_NO or UNIT_SERIAL matches WarehouseInventory.ProductSKU. The entity was created on the recommendation, so a different answer costs a delete and a recreate",
+  "needs":"whether MATERIAL_NO or UNIT_SERIAL matches WarehouseInventory.ProductSKU. The entity was created on the recommendation, so a different answer costs an update of the join and a new read-back",
   "recommends":"MATERIAL_NO"},
  {"id":"D9","phase":"5","kind":"decision","subject":["ent:ServiceWorkOrder","ent:PartReservation"],
   "chose":"LeftJoin","over":[],
@@ -196,4 +193,4 @@ Why `coverage.terms` is a list and not three numbers: a model whose properties c
 ]}
 ```
 
-`D1` carries an empty `subject` and names its classes in the exception instead, because the lane itself is not a record. `D9` is the one row with an empty `over`: a touch point had no alternative to weigh, and its value is the fallback in `why`. `E3` is the dangerous shape — an exception the run proceeded past, where the answer now costs a delete and a recreate, which is why that cost sits in `needs`.
+`E1` is a pending source of record: it blocks its one class, which phase 7 lists as not realized, and the run goes on with the rest. It recommends no system because the model names none, and no lane is ever taken by default. `D9` is the one row with an empty `over`: a touch point had no alternative to weigh, and its value is the fallback in `why`. `E3` is the dangerous shape — an exception the run proceeded past, where the answer now costs an update of a created entity, which is why that cost sits in `needs`.

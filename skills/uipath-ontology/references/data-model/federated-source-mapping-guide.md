@@ -8,7 +8,7 @@ Phase 3 of [data-model-pipeline-guide.md](data-model-pipeline-guide.md): write t
 
 Nothing in the platform reads it. Its shape is therefore a design choice, settled here, and its only hard requirements are that it parse as YARRRML and that it carry every binding fact exactly once.
 
-**It stays YARRRML. It is not converted to JSON, now or later.** Every other artifact of the pack is JSON because the pack is machine-read; these two are not an exception to that decision but a case of it. Both files are **already machine-parseable** — which is the whole of what the pack requires. And the two files are then the same language over different sources, so a diff between them is an account of what changed when the model met the platform. Rewriting either as a table or as JSON breaks what it is for ([data-model-pipeline-guide.md § Why the two YARRRML files stay YARRRML](data-model-pipeline-guide.md)).
+**It stays YARRRML** ([data-model-pipeline-guide.md § Why the two YARRRML files stay YARRRML](data-model-pipeline-guide.md)).
 
 **What it is authoritative for.** The bindings, the subject keys, the field names and the discovered types — everything it carries. It carries no declared constraint and never restates one: `sh:minCount`, `sh:maxLength` and `sh:in` stay in SHACL and are read from the typed model, which phases 6 and 7 read rather than re-parsing the `.ttl`. A hand edit to this file therefore changes a binding, never a declaration, the two files cannot drift, and a declaration changes only in the model, upstream.
 
@@ -36,9 +36,9 @@ mappings:
       - [ont:<ClassName>.<numericProp>, $(<FIELD>), xsd:decimal]
 ```
 
-1. **The block key is `<ClassName>__<ObjectName>`**, double underscore. A class with one object still carries the object in its key, so the key alone says which cell it is and two cells of one class never collide. **The key is also the cell's id** — `cell:<ClassName>__<ObjectName>` — which is how this file joins the pack's graph without carrying an `id` of its own. Where one class binds to same-named objects on two connections, the key takes the connection resource name as a third segment, `<ClassName>__<ObjectName>__<Connection>`, because a block key that repeats is a cell id that repeats ([data-model-pipeline-guide.md § Ids](data-model-pipeline-guide.md)).
+1. **The block key is `<ClassName>__<ObjectName>`**, double underscore. A class with one object still carries the object in its key, so the key alone says which cell it is and two cells of one class never collide. **The key is also the cell's id** — `cell:<ClassName>__<ObjectName>` — which is how this file joins the pack's graph without carrying an `id` of its own. Where one class binds to same-named objects on two connections, the key takes the connection's name as a third segment, `<ClassName>__<ObjectName>__<Connection>`, because a block key that repeats is a cell id that repeats ([data-model-pipeline-guide.md § Ids](data-model-pipeline-guide.md)).
 2. **`access: integrationservice`** distinguishes these blocks from the target's `access: datafabric` at a glance. It is this file's own convention, not a platform value.
-3. **`object:` is the external object name** exactly as `uip is resources list` returns it, and **`system:` is the connector key** — `uipath-salesforce-sfdc`, not "Salesforce". **`connection:` names a connection resource the solution already holds**, never a connection id: the bootstrap added it before phase 1 and phase 5 resolves the same name ([data-model-pipeline-guide.md § Bootstrap](data-model-pipeline-guide.md)). That name is the tenant connection's own and cannot be aliased, so whatever the tenant calls the connection is what this key carries.
+3. **`object:` is the external object name** exactly as `uip is resources list` returns it, and **`system:` is the connector key** — `uipath-salesforce-sfdc`, not "Salesforce". **`connection:` names the tenant connection**, never a connection id: the connection record's `resourceName`, under which phase 5's import adds the connection resource ([data-model-pipeline-guide.md § Bootstrap](data-model-pipeline-guide.md)). That name is the tenant connection's own, which deploy resolves the resource by, so whatever the tenant calls the connection is what this key carries.
 4. **`$()` names are the external field names** as `describe` returns them, case-sensitive. The entity's internal column names do not exist yet and must not appear; they arrive at phase 6, after create.
 5. **`[a, ont:<ClassName>]` in every block of a class.** A junction object is the exception: it carries no class, so its block has a subject and one `po:` entry and **no `[a, …]` row**.
 6. **Every upstream id a block needs is already in the block.** `connection:` mints the `con:`, `connection:` plus `object:` the `obj:`, each `$(<FIELD>)` an `fld:`, each `ont:<ClassName>.<propName>` names a `dp:` and `[a, ont:<ClassName>]` a `cls:`. A walker mints them from what the block says; nothing is indexed and no name is matched.
@@ -47,7 +47,7 @@ mappings:
 
 The subject template is the whole point of this file. It carries the key that `HasKey` cannot declare, and phase 7 checks it against the correspondence.
 
-1. **The subject key is the object's key**: its declared primary key, or the key nominated, proven over every row and confirmed ([data-model-ingest-guide.md § A nominated key](data-model-ingest-guide.md#a-nominated-key)). No other column may be used: uniqueness the run has not proven is invisible.
+1. **The subject key is the object's key**: its declared primary key, or the key the Developer nominated ([data-model-ingest-guide.md § A nominated key](data-model-ingest-guide.md#a-nominated-key)). No other column may be used: uniqueness is invisible to the metadata.
 2. **Every block of one class mints an identical subject.** A class drawing on three objects has three blocks, and all three read a column whose value is the same key for the same real-world thing. That is what makes them one object rather than three, and it is the same key the federated star will join on — one constraint seen from two sides.
 3. A class whose objects cannot produce a common key is a phase 3 exception, not a subject to approximate.
 
@@ -81,7 +81,7 @@ po:
 
 ## Worked example
 
-From a real run. Five classes over three Salesforce objects, a Snowflake table and a Database Hub table, one block each — `ServiceWorkOrder` from `WorkOrder` (primary key `Id`), `ServiceAccount` from `Account` (`Id`), `InstalledAsset` from `Asset` (`Id`), `PartReservation` from `PARTS_RESERVATION` (`RESERVATION_ID`) and `PartStockPosition` from `WarehouseInventory` (`ProductSKU`). `hasPartReservation` is the one to-many property; the other four carry `sh:maxCount 1`. Trimmed to the properties and joins that carry the shape.
+From a real run. Five classes over three Salesforce objects, a Snowflake table and a Database Hub table, one block each — `ServiceWorkOrder` from `WorkOrder` (primary key `Id`), `ServiceAccount` from `Account` (`Id`), `InstalledAsset` from `Asset` (`Id`), `PartReservation` from `PARTS_RESERVATION` (nominated key `RESERVATION_ID`) and `PartStockPosition` from `WarehouseInventory` (`ProductSKU`). `hasPartReservation` is the one to-many property; the other four carry `sh:maxCount 1`. Trimmed to the properties and joins that carry the shape.
 
 ```yaml
 prefixes:
@@ -203,7 +203,7 @@ What the example carries. For `servicedAccount` and `installedAtAccount`, `str2`
 
 1. **Attaching this file as the ontology's mapping artifact.** The type resolver claims `.yml` and `.yaml`, the mapping slot allows exactly one, and the target owns it (§ What this file is).
 2. **Writing internal column names.** They are derived at create and do not exist yet; a source block that carries them was written backwards from the target (§ Block shape rule 4).
-3. **A subject template on anything but the object's key**, declared or nominated. Unproven uniqueness is invisible to the metadata, and the query engine trusts the subject column as the table's primary key (§ Subject identity rule 1).
+3. **A subject template on anything but the object's key**, declared or nominated. Uniqueness is invisible to the metadata, and the query engine trusts the subject column as the table's primary key (§ Subject identity rule 1).
 4. **Two blocks of one class minting different subjects.** They then describe different objects, and the star they imply cannot join (§ Subject identity rule 2).
 5. **`str2` chosen by its name or its key role rather than by the values it holds.** A reference can hold a system id or a business id; only containment over the data says which column matches (§ Object properties rule 2).
 6. **Guessing a join column because only one candidate looks right.** No connector declares a foreign key, so every such choice is phase 3's and belongs in the ledger with what it was chosen over (§ Object properties rule 3).

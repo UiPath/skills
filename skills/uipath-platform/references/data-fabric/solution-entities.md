@@ -157,7 +157,7 @@ point at another resource:
 created first with `uip df choice-sets create --local`) and `RELATIONSHIP` with
 `referenceEntityName` (a local entity created first) and `referenceFieldName`
 (the target's display field; omitted, it is `Id`, so pass the one the user
-chose); `uip df entities validate --local` passes them. Deploying them has not been checked against a tenant. Do
+chose); `uip df entities validate --local` passes them. Do
 not substitute `STRING` for a relationship.
 
 The UI-broken types (`INTEGER`, `FLOAT`, `UUID`, `DATETIME`, …) that the tenant

@@ -32,7 +32,7 @@
 //           every `*[Inferred]*` mark naming an open entry or a Configuration Question that exists (`*[Inferred: D3]*`,
 //           `process D3`, `CQ2`), a withdrawn configuration question kept in place, an entry withdrawn as Configuration Question <n> with a line marked
 //           `*[Inferred: CQ<n>]*`; Platform Dependencies' tables
-//           in the kinds' order, the Data model objects table with its columns (the earlier four or six, or the current six) and
+//           in the kinds' order, the Data model objects table with its columns (the current seven, or the earlier four) and
 //           its `Ontology:` line when present (a `.ofn` schema, optionally a `.ttl` constraints file, each existing
 //           relative to the genome, the table's rows then the schema's classes and no other, a pending source of record
 //           reading `pending` alone or with its `*[Inferred: Dn]*` mark, a native one `UiPath`), and a process genome's Deployment with its four bullets; a process genome beside
@@ -109,9 +109,8 @@ export const DEPENDENCY_KINDS = ["Queues", "Assets", "Credentials", "Storage buc
 const KIND_ALIASES = { "Data Fabric entities": "Data model objects" };
 // the Data model objects table: one row per object of the model, never per entity; the earlier columns stay valid
 export const DF_OBJECT_COLUMNS = [
-  ["object", "source of record", "fields", "links", "written by", "read by"],
+  ["object", "source of record", "fields", "links", "written by", "read by", "existing"],
   ["entity", "fields", "written by", "read by"],
-  ["entity", "source of record", "fields", "links", "written by", "read by"],
 ];
 const NO_DEPENDENCIES = "No Orchestrator or Integration Service resources required";
 // a process genome's Deployment: what holds wherever it is deployed; the environments themselves are not the genome's
@@ -635,7 +634,7 @@ function checkPlatformDependencies(path, text, level, r) {
 /** strict: the Data model objects table has one of the format's column sets; its `Ontology:` line, when there is
  * one, names a `.ofn` schema and optionally a `.ttl` constraints file, each present relative to the genome, and the
  * table's rows are then the schema's classes, each once and no other; a pending source of record reads `pending`
- * alone, and a native one `UiPath`. */
+ * alone, and a native one `UiPath`; an Existing cell is `—` or one entity name. */
 function checkDataFabricEntities(path, dependencies, r) {
   const m = dependencies.match(/^### (?:Data model objects|Data Fabric entities)\s*$([\s\S]*?)(?=^#{2,3} |(?![\s\S]))/m);
   if (!m) return;
@@ -646,12 +645,17 @@ function checkDataFabricEntities(path, dependencies, r) {
   }
   const rows = lines(m[1]).filter((l) => l.trim().startsWith("|")).slice(2).map(cells).filter((c) => c.length > 1);
   const sourceAt = header ? cells(header).map((c) => c.toLowerCase()).indexOf("source of record") : -1;
+  const existingAt = header ? cells(header).map((c) => c.toLowerCase()).indexOf("existing") : -1;
   for (const row of rows) {
     const source = sourceAt < 0 ? "" : row[sourceAt].trim();
     if (/^pending\b/i.test(source) && !/^pending(\s+\*\[Inferred: [^\]]+\]\*)?$/i.test(source)) {
       r.strict(`Data model objects: '${row[0]}' source of record '${source}': a pending source reads 'pending' alone, or with the *[Inferred: Dn]* mark of its open decision; a proposed system goes into that decision`);
     }
     if (/^UiPath Data Fabric$/i.test(source)) r.strict(`Data model objects: '${row[0]}' source of record 'UiPath Data Fabric': write 'UiPath'`);
+    const existing = existingAt < 0 ? "" : (row[existingAt] ?? "").replace(/`/g, "").trim();
+    if (existing && existing !== "—" && !/^[A-Za-z][A-Za-z0-9_]*$/.test(existing)) {
+      r.strict(`Data model objects: '${row[0]}' existing '${existing}': the cell is '—', or the one name of the tenant entity the build reuses`);
+    }
   }
   const line = lines(m[1]).find((l) => /^Ontology:/i.test(l.trim()));
   if (!line) return;

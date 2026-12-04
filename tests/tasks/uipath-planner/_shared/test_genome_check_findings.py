@@ -1152,8 +1152,8 @@ def test_platform_dependencies_with_neither_tables_nor_stub_fails_strict(check):
     assert "Platform Dependencies: neither a table per kind" not in check(stub, profile="strict")[1]
 
 
-DF_HEADER = "| Object | Source of record | Fields | Links | Written by | Read by |\n|---|---|---|---|---|---|\n"
-DF_HEADER_EARLIER = "| Entity | Source of record | Fields | Links | Written by | Read by |\n|---|---|---|---|---|---|\n"
+DF_HEADER = "| Object | Source of record | Fields | Links | Written by | Read by | Existing |\n|---|---|---|---|---|---|---|\n"
+DF_HEADER_EARLIER = "| Entity | Fields | Written by | Read by |\n|---|---|---|---|\n"
 
 
 def with_entities(text, rows, header=DF_HEADER, heading="Data model objects"):
@@ -1161,8 +1161,8 @@ def with_entities(text, rows, header=DF_HEADER, heading="Data model objects"):
     return text.replace("### Triggers\n", table + "### Triggers\n", 1)
 
 
-NATIVE = "| Requisition | UiPath | Number: text, Total: number | Requisition.Supplier → Supplier (to-one) | step 3 | step 5 |\n"
-FEDERATED = "| Supplier | SAP S/4HANA | Name: text | — | — | step 3 |\n"
+NATIVE = "| Requisition | UiPath | Number: text, Total: number | Requisition.Supplier → Supplier (to-one) | step 3 | step 5 | — |\n"
+FEDERATED = "| Supplier | SAP S/4HANA | Name: text | — | — | step 3 | — |\n"
 
 
 def test_a_native_and_a_federated_entity_pass_strict(check):
@@ -1176,22 +1176,40 @@ def test_entities_in_the_earlier_columns_pass_strict(check):
     assert "Data model objects" not in check(text, profile="strict")[1]
 
 
-def test_the_earlier_heading_and_entity_column_still_pass_strict(check):
-    text = with_entities(COMPONENT, [NATIVE, FEDERATED], header=DF_HEADER_EARLIER, heading="Data Fabric entities")
+def test_the_earlier_heading_and_its_four_columns_still_pass_strict(check):
+    text = with_entities(COMPONENT, ["| Requisition | Number: text | step 3 | step 5 |\n"],
+                         header=DF_HEADER_EARLIER, heading="Data Fabric entities")
     out = check(text, profile="strict")[1]
     assert "Data model objects" not in out
-    assert "out of the kinds' order" not in out
+    assert "Platform Dependencies" not in out
+
+
+def test_an_existing_cell_names_one_entity_or_reads_a_dash(check):
+    reused = "| Requisition | UiPath | Number: text | — | step 3 | step 5 | Requisition |\n"
+    assert "Data model objects" not in check(with_entities(COMPONENT, [reused, FEDERATED]), profile="strict")[1]
+    marked = "| Requisition | UiPath | Number: text | — | step 3 | step 5 | reuse Requisition |\n"
+    rc, out = check(with_entities(COMPONENT, [marked]), profile="strict")
+    assert rc == 1
+    assert "'Requisition' existing 'reuse Requisition': the cell is '—', or the one name" in out
+
+
+def test_the_never_shipped_entity_six_columns_fail_strict(check):
+    six = "| Entity | Source of record | Fields | Links | Written by | Read by |\n|---|---|---|---|---|---|\n"
+    row = "| Requisition | UiPath | Number: text | — | step 3 | step 5 |\n"
+    rc, out = check(with_entities(COMPONENT, [row], header=six), profile="strict")
+    assert rc == 1
+    assert "Data model objects: columns" in out
 
 
 def test_a_native_source_written_uipath_data_fabric_fails_strict(check):
-    row = "| Requisition | UiPath Data Fabric | Number: text | — | step 3 | step 5 |\n"
+    row = "| Requisition | UiPath Data Fabric | Number: text | — | step 3 | step 5 | — |\n"
     rc, out = check(with_entities(COMPONENT, [row]), profile="strict")
     assert rc == 1
     assert "'Requisition' source of record 'UiPath Data Fabric': write 'UiPath'" in out
 
 
 def test_a_connector_paired_with_its_system_passes_strict(check):
-    row = "| Approver | Workday REST (Workday) | Name: text | — | — | step 4 |\n"
+    row = "| Approver | Workday REST (Workday) | Name: text | — | — | step 4 | — |\n"
     assert "Data model objects" not in check(with_entities(COMPONENT, [NATIVE, row]), profile="strict")[1]
 
 
@@ -1204,7 +1222,7 @@ def test_entities_in_other_columns_fail_strict_only(check):
 
 
 def test_a_row_with_no_source_of_record_or_a_written_federated_row_is_no_finding(check):
-    rows = ["| Requisition | — | Number: text | — | step 3 | step 5 |\n", "| Supplier | SAP S/4HANA | Name: text | — | step 4 | step 3 |\n"]
+    rows = ["| Requisition | — | Number: text | — | step 3 | step 5 | — |\n", "| Supplier | SAP S/4HANA | Name: text | — | step 4 | step 3 | — |\n"]
     assert "Data model objects" not in check(with_entities(COMPONENT, rows), profile="strict")[1]
 
 
@@ -1247,7 +1265,7 @@ def test_with_an_ontology_line_every_class_needs_a_row_and_no_other_row_passes(c
     rc, out = check(with_ontology(COMPONENT, "Ontology: schema.ofn"), profile="strict")
     assert rc == 1
     assert "no row for the schema's ['Supplier']" in out
-    extra = "| Incident | pending | Stage: text | — | step 6 | — |\n"
+    extra = "| Incident | pending | Stage: text | — | step 6 | — | — |\n"
     rc, out = check(with_ontology(COMPONENT, "Ontology: schema.ofn", rows=(NATIVE, FEDERATED, extra)), profile="strict")
     assert rc == 1
     assert "['Incident'] not a class of 'schema.ofn'" in out
@@ -1256,7 +1274,7 @@ def test_with_an_ontology_line_every_class_needs_a_row_and_no_other_row_passes(c
 
 def test_a_pending_source_reads_pending_alone_or_with_its_inferred_mark(check, tmp_path):
     (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
-    pending = lambda cell: "| Supplier | " + cell + " | Name: text | — | — | step 3 |\n"
+    pending = lambda cell: "| Supplier | " + cell + " | Name: text | — | — | step 3 | — |\n"
     for ok in ("pending", "pending *[Inferred: D3]*"):
         out = check(with_ontology(COMPONENT, "Ontology: schema.ofn", rows=(NATIVE, pending(ok))), profile="strict")[1]
         assert "a pending source reads" not in out, ok

@@ -16,8 +16,6 @@ The reconciliation half is a **view over the ledger** — it re-presents decisio
 
 **No shipped command checks this pack.** `uip ont validate` would run cross-file rules over the `.ofn`, the SHACL file and the target YARRRML, but it refuses any ontology outside `https://ontology.uipath.com/`, and the model keeps the customer's namespace (pipeline guide § Artifacts, No ontology resource). So the run performs every check below itself and records each, and a check it did not perform goes in `notPerformed` with the reason.
 
-<!-- TODO(DS-10550): run checks 3 and 6 through `uip ont validate` once it accepts the customer's namespace and its two false rejections are fixed, and drop them from this guide. -->
-
 | Part | Performed by |
 |---|---|
 | which classes were realized, in which lane, and which were dropped | the run (§ Realization) |
@@ -30,7 +28,7 @@ The reconciliation half is a **view over the ledger** — it re-presents decisio
 
 ## Realization
 
-**Every class of the model, once.** `realization` lists each class with its lane (`native` or `federated`), the entities that carry it, or `dropped` with the gate or exception that dropped it (ingest guide phase 2 § From a source of record to a connector, or *source of record pending* at phase 1). A class absent from this list is the defect § Principles rule 11 forbids. A dropped class is not a failure of the report — it is a finding for the model's owner and the Developer, with its recommendation from the ledger.
+**Every class of the model, once.** `realization` lists each class with its lane (`native` or `federated`, or `reused` for an existing entity: partition guide § Reused entities), the entities that carry it, or `dropped` with the gate or exception that dropped it (ingest guide phase 2 § From a source of record to a connector, or *source of record pending* at phase 1). A class absent from this list is the defect § Principles rule 11 forbids. A dropped class is not a failure of the report — it is a finding for the model's owner and the Developer, with its recommendation from the ledger.
 
 ## Unmapped properties
 
@@ -99,13 +97,13 @@ Checks 3 and 6 replace the ones `uip ont validate` would have run, without its t
 
 **Federated lane.** A native field's type is the manifest's, set from the model by the pipeline guide's phase 4 § Native fields table, and read back by the compiler; it needs no bridge. The agreement rule compares three vocabularies: SHACL's `sh:datatype` (an `xsd:` IRI), the connector's declared field type (the connector's own vocabulary, in the discovery record) and the Data Fabric field type the CLI set on the created entity. Nothing bridges the first to the third, so **build the bridge before running the rule — it is this phase's first task.**
 
-**The bridge has two layers, and only the second is observable.** The create body carries an `EntityFieldDataType` — `STRING`, `DECIMAL`, `BOOLEAN`, `DATE`, `DATETIME_WITH_TZ` — which is what `CONNECTOR_TYPE_MAP` (`data-fabric-tool`, `src/utils/federated-payload.ts`) maps the connector's declared type to. Nothing reads that layer back. What `uip df entities get` returns is the **stored document**, where a field carries `SqlType` and `FieldDisplayType`, not the `type` the create body took:
+**The bridge has two layers, and both are read back.** The create body carries an `EntityFieldDataType` — `STRING`, `DECIMAL`, `BOOLEAN`, `DATE`, `DATETIME_WITH_TZ` — which the CLI derives from the connector's declared type; the platform stores a SQL type beneath it. Read the created entity by the id `<MODEL_NAME>-result.json` records under `created`:
 
 ```bash
-uip df entities get <ENTITY_NAME> --local --output json
+uip df entities get <ENTITY_ID> --folder-key <FOLDER_KEY> --output json
 ```
 
-Read `Fields[].Name`, `Fields[].SqlType.Name`, `Fields[].SqlType.LengthLimit` and `Fields[].SqlType.DecimalPrecision`, under `Data` in the command's JSON envelope. The two layers, end to end:
+Under `Data` in the command's JSON envelope, `Fields[].FieldDataType.{Name,LengthLimit,DecimalPrecision}` is the first layer, by `Fields[].Name`. The SQL type of a federated field sits under its source: `ExternalFields[].Fields[].FieldMetaData.FieldDataType.Name`, matched to the column by `FieldMetaData.Name`. The imported resource file carries the SQL type as `Fields[].SqlType.{Name,LengthLimit,DecimalPrecision}`, after its `resourceJson` string is parsed (emission guide phase 5 § What the CLI adds). The two layers, end to end:
 
 | Connector declares | `EntityFieldDataType` (create body) | `SqlType.Name` (observable) | Qualifiers observed |
 |---|---|---|---|
@@ -118,7 +116,7 @@ Read `Fields[].Name`, `Fields[].SqlType.Name`, `Fields[].SqlType.LengthLimit` an
 
 **Build the right-hand columns from the entity, not from this table**, for the types the model actually declares: the table is what the run that wrote it observed, and a wrong type name makes every agreement row wrong in the same direction.
 
-**The `DATE` row is theoretical on these connectors.** No `DATE` and no `DATETIMEOFFSET` appeared anywhere in the run: every `xsd:dateTime` property landed on `NVARCHAR(200)`, because Salesforce, Snowflake and Database Hub each declare their date columns as `string` and the map keys off the connector's declaration. A date arrives as a date only where the connector says `date` — and none of the three does. Report every such property as a declared-versus-created reconciliation row, not as a defect.
+**A date arrives as a date only where the connector declares `date`.** The map keys off the connector's declaration, so a connector that declares its date columns as `string` (Salesforce, Snowflake and Database Hub do) lands every `xsd:dateTime` property on `NVARCHAR(200)`. Report every such property as a declared-versus-created reconciliation row, not as a defect.
 
 Two questions the bridge no longer leaves open, both answered by the run:
 
@@ -175,7 +173,7 @@ Principle 3 of the pipeline guide as a procedure. **Every row is declared in the
 
 Two counts, both reported rather than fixed.
 
-1. **Label and comment coverage.** A term with no `rdfs:label` or `rdfs:comment` reaches the entity as a bare name, with no display name or description. The common shape, which a real run hit: classes and object properties fully labelled and commented, data properties fully labelled and four of thirty-eight commented. Count terms with a label and terms with a comment **per kind** — class, data property, object property — and report the shortfall as an open item for the model's owner. A flat total reports the same shortfall and says nothing about where it sits, which is the only part anyone can act on. This pipeline never writes an `rdfs:comment` into the `.ofn` (pipeline guide § Principles rule 8).
+1. **Label and comment coverage.** A term with no `rdfs:label` or `rdfs:comment` reaches the entity as a bare name, with no display name or description. Count terms with a label and terms with a comment **per kind** — class, data property, object property — and report the shortfall as an open item for the model's owner. A flat total reports the same shortfall and says nothing about where it sits, which is the only part anyone can act on. This pipeline never writes an `rdfs:comment` into the `.ofn` (pipeline guide § Principles rule 8).
 2. **Constraint coverage.** Data properties with no `sh:datatype`, object properties with no `sh:maxCount`, and classes with no `:sourceOfRecord` — each a count, and each the reason some other row of this report reads *unverifiable* rather than *agreed*, or some native field carries a default.
 
 ## Stops

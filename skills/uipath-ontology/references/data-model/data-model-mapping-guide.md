@@ -8,7 +8,7 @@ Read this when the entities exist and their column names can be read back, not b
 
 **One file.** The target YARRRML is a single file holding every block of both lanes, named `<MODEL_NAME>.yarrrml.yml`. It is the trace from every created column back to an IRI of `schema.ofn`.
 
-**It stays YARRRML.** Every other artifact of the pack is JSON because the pack is machine-read; this file is not an exception to that decision but a case of it. It is already machine-parseable, and YARRRML is the language Data Fabric-side mappings are written in ([data-model-pipeline-guide.md § Why the two YARRRML files stay YARRRML](data-model-pipeline-guide.md)).
+**It stays YARRRML** ([data-model-pipeline-guide.md § Why the two YARRRML files stay YARRRML](data-model-pipeline-guide.md)).
 
 ## Conventions that carry over
 
@@ -22,7 +22,7 @@ The target YARRRML is the same language as the Data Fabric-side mappings already
 
 ## Column names
 
-**Read them back; never derive them.** The CLI derives an internal name per column at create (`deriveInternalName`, `data-fabric-tool`, `src/utils/federated-payload.ts`).
+**Read them back; never derive them.** The CLI derives an internal name per column at create, and renames a colliding one.
 
 **The derivation is not camelCase.** The external name is split on runs of non-alphanumerics, the separators are dropped, the **first segment is kept exactly as it came**, and each later segment has only its **first character upper-cased with the remainder preserved**. A lowercase input happens to come out camelCased; nothing else does.
 
@@ -59,15 +59,15 @@ A three-source entity over `WorkOrder`, `Account` and `Asset`, as observed:
 | `Asset.Name` | `AssetName` | step 2 alone — `Name` is valid, so no step 1 |
 | `Asset.Status` | `AssetStatus` | step 2 alone |
 
-None of that is derivable from the model, and steps 2 and 3 depend on source order. Read the created entity:
+None of that is derivable from the model, and steps 2 and 3 depend on source order. Read the created entity, by the id `<MODEL_NAME>-result.json` records under `created`:
 
 ```bash
-uip df entities get <ENTITY_NAME> --local --output json
+uip df entities get <ENTITY_ID> --folder-key <FOLDER_KEY> --output json
 ```
 
 The derived names are `Fields[].Name`, under `Data` in the command's JSON envelope. Every `$(...)` in the file is one of them, case-sensitive, or a system field. A column the correspondence matrix expects and the entity does not carry is an exception, not a name to guess ([data-model-pipeline-guide.md](data-model-pipeline-guide.md) phase 6 § Stops).
 
-**The entity also says which external field each derived name came from**, as `Fields[].ExternalFieldMappingDetail.ExternalFieldName` beside `.ExternalObjectId` — so the derived-to-external map is read off the entity rather than reconstructed from the correspondence matrix, and a column whose provenance surprises you is settled by the entity rather than argued.
+**The entity also says which external field each derived name came from**, as `ExternalFields[].Fields[].ExternalFieldMappingDetail.ExternalFieldName` beside `.ExternalObjectId`, matched to the column by `FieldMetaData.Name` under the same entry. The imported resource file carries the same detail on the column itself, as `Fields[].ExternalFieldMappingDetail`, once its `resourceJson` string is parsed — so the derived-to-external map is read off the entity rather than reconstructed from the correspondence matrix, and a column whose provenance surprises you is settled by the entity rather than argued.
 
 **Five system fields come back on every entity** and belong to none of the sources: `Id` (`UNIQUEIDENTIFIER`, the primary key), `CreateTime`, `CreatedBy`, `UpdateTime`, `UpdatedBy`. They are why `Id` is a reserved field name and why a source's own `Id` column is `IdField` on the first source that selects one.
 
@@ -324,8 +324,8 @@ Every reading the example is here for:
 
 - **Three blocks, one `table:`.** All three classes sit over `ServiceWorkOrder`, each minting its own subject from its own key column. `servicedAccount` and `concernsAsset` carry no `condition:` — both blocks are the same table and the joins ran at create.
 - **`IdField`, `AccountIdField`, `AssetIdField`** are step 1 then step 2: `Id` is a system field name, so every copy is suffixed before any collision is considered, and the first source keeps the suffixed name while the later two take their object-name prefix on top of it.
-- **`AccountId` and `AssetAccountId`** are step 2 alone, on a name step 1 leaves alone: `WorkOrder.AccountId` keeps the bare name, `Asset.AccountId` takes the prefix. `AssetAccountId` sits in the entity and gets no `po:` row — the model declares no property for it, and it was selected only to keep a later resolution from costing a delete and a recreate.
-- **`AssetName` and `AssetStatus`** are step 2 as well. `Account.Name` and `WorkOrder.Status` came first in `externalFields` order and kept their names; **source order decides which copy is renamed**, which is why a recreate whose order changed renames columns that did not change.
+- **`AccountId` and `AssetAccountId`** are step 2 alone, on a name step 1 leaves alone: `WorkOrder.AccountId` keeps the bare name, `Asset.AccountId` takes the prefix. `AssetAccountId` sits in the entity and gets no `po:` row — the model declares no property for it, and it was selected only to keep a later resolution from costing an update that adds it.
+- **`AssetName` and `AssetStatus`** are step 2 as well. `Account.Name` and `WorkOrder.Status` came first in `externalFields` order and kept their names; **source order decides which copy is renamed**, which is why an entity created with a different source order renames columns that did not change.
 - **`CustomerTierC`** is the derivation itself: `Customer_Tier__c` splits to `Customer`, `Tier`, `c`, the first segment is kept as it came and each later one has only its first character upper-cased.
 - **`AccountIdField` and `AssetIdField` exist in the entity** because the folded classes mint their subjects from them — a folded class whose key column was not selected has nothing to mint from, which phase 3 checks as its fourth condition.
 - **`installedAtAccount` has no block here.** It runs `InstalledAsset → ServiceAccount`, both of them spokes of this one star reaching the primary on different columns, which is § Open case: the run raised a ledger exception against that `po:` entry and emitted neither form, and every other block of both classes is written as above.
