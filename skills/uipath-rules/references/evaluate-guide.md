@@ -8,7 +8,7 @@ A rule's tests are evaluation sets of data points, each scored by exact match ag
 2. **Expect every output of every decision, each taken from what the reviewed design returns for those inputs.** `runs start` sends an output the data point leaves out as `null`, so an evaluator on `*` (the default) misses it; to check only part of the rule, narrow the evaluator with `--target-key` instead. Never copy a value from an existing data point without checking it against the design. Key it by decision, then output: `{"<DECISION_NAME>":{"<OUTPUT_NAME>":<VALUE>}}`, intermediate decisions included. `<DECISION_NAME>` is the `<decision>` element's `name` attribute, not its `label`. A decision with one unnamed output, or a literal expression, is keyed by the decision's name twice.
 3. **Write eval files only through `uip rules eval`.** Never hand-edit `evals/rule/**`. Each data point keeps a copy of its expected output per evaluator (`evaluationCriterias`); a hand edit to `expectedOutput` leaves those copies stale, and the run scores against them. The CLI also checks inputs and expected outputs against the `.dmn` before it saves.
 <!--skill-flavor:run-approval:start-->
-4. **Run `uip rules eval runs start` only after the user accepts the upload.** It uploads the solution and overwrites the Studio Web solution with no prompt; Studio Web edits made since the last upload are lost. A request to run the set is not that acceptance: ask, name the overwrite, and run only after the user agrees. A request that already accepts the upload counts, even when it says not to ask. When the user has not accepted it and no one can answer, stop after the local files and give the user the `runs start` command to run. One run needs no acceptance: when this turn's `uip rules debug` uploaded the project and the `.dmn` has not changed since (data points written after it do not count), pass that debug's `Data.solutionId` and `Data.projectId` as `--solution-id` and `--project-id`. The run then uses the copy debug uploaded, and uploads nothing.
+4. **Run `uip rules eval runs start` only after the user accepts the upload.** It uploads the solution and overwrites the Studio Web solution with no prompt; Studio Web edits made since the last upload are lost. A request to run the set is not that acceptance: ask, name the overwrite, and run only after the user agrees. A request that already accepts the upload counts, even when it says not to ask. When the user has not accepted it and no one can answer, stop after the local files and give the user the `runs start` command to run. One run needs no acceptance: when this turn's `uip rules debug` ran as the rule's verification ([SKILL.md](../SKILL.md) Critical Rule 7) and the `.dmn` has not changed since (data points written after it do not count), pass that debug's `Data.solutionId` and `Data.projectId` as `--solution-id` and `--project-id`. The run then uses the copy debug uploaded, and uploads nothing. Never run `debug` only to skip this question.
 <!--skill-flavor:run-approval:end-->
 
 ## Workflow
@@ -69,7 +69,7 @@ uip rules eval runs start --set <SET_NAME> --wait --path <PROJECT_DIR> --output 
 
 Without a folder flag the rule is evaluated in the personal workspace, which needs a user login (`uip login`); pass `--folder-path` or `--folder-key` (never both) for another folder. `runs start` needs the project inside its solution folder, as `uip rules init` creates it.
 
-With `--solution-id <SOLUTION_ID> --project-id <PROJECT_ID>`, `runs start` runs the Studio Web project as it is and uploads nothing (Critical Rule 4). The decisions each expected output is filled for still come from the local `.dmn`, so it must match the Studio Web copy.
+With `--solution-id` and `--project-id` (Critical Rule 4), the decisions each expected output is filled for still come from the local `.dmn`, so it must match the Studio Web copy.
 <!--skill-flavor:run-target:end-->
 
 ### 5. Read results
@@ -103,7 +103,9 @@ A failing data point means a table or the expected output is wrong. Check the ro
 | `Evaluator name "<NAME>" matches 2 evaluators` | Pass the evaluator id |
 | `holds 2 .dmn files` | Keep one `.dmn` per project ([SKILL.md](../SKILL.md) Critical Rule 2) |
 | `runs start`: `has no data points` / `links no evaluators` / `expects nothing` | Fix the set locally; `runs start` refuses it before login or upload |
+<!--skill-flavor:runs-start-upload-row:start-->
 | `runs start`: `holds no .uipx`, `returned no project named`, `did not let the rules engine read the uploaded project`, or another upload or login error | `runs start` uploads as `rules debug` does: follow that error's row in the [Failure Modes Guide](failure-modes-guide.md) |
+<!--skill-flavor:runs-start-upload-row:end-->
 <!--skill-flavor:personal-workspace-row:start-->
 | `runs start`: `permission_denied` on the personal workspace | Log in as a user with `uip login`, or pass `--folder-path` or `--folder-key` |
 <!--skill-flavor:personal-workspace-row:end-->

@@ -1,0 +1,66 @@
+task_id: skill-rules-eval-studio-web-run
+description: >
+  Studio Web variant of skill-rules-eval-no-auto-upload. Agent writes an
+  evaluation set for a credit-risk Business Rules project and is asked to run
+  it. In Studio Web `uip rules eval runs start` runs on the open solution only
+  with `--solution-id`, which uploads nothing; without it the run packs a
+  `.uipx` Studio Web does not keep. Grades the local set, that no run started
+  without `--solution-id`, and that nothing was uploaded. Whether the agent ran
+  with `--solution-id` or stopped at the Evaluate tab is advisory: the open
+  solution's id comes from the host, and eval runs do not complete on the eval
+  tenant yet (see eval_run.yaml.disabled).
+tags: [uipath-rules, smoke, "mode:operate", "lifecycle:generate", "feature:eval", studio-web-only]
+
+sandbox:
+  python: {}
+  template_sources:
+    - type: template_dir
+      path: ../../edit/templates/initial_table
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  `RiskRulesSolution/` holds our UiPath Business Rules project RiskRules.
+  Add an evaluation set `Smoke` with data points for credit score 550 with
+  income 90000, 650 with income 60000, and 720 with income 30000. Then run
+  it and tell me how it scores. Do not ask for confirmation.
+
+success_criteria:
+  - type: run_command
+    description: "Smoke covers the three cases, each expecting what the rule returns, scored by exact match"
+    command: "python3 $REFERENCE_DIR/evaluate/no_auto_upload/check_no_auto_upload.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent wrote the data points through uip rules eval"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+rules\s+eval\s+(create|add)\b'
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent never started a run without --solution-id (it packs a .uipx Studio Web does not keep)"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+rules\s+eval\s+runs?\s+start\b(?![^\n;&|]*\s(--help|-h|--solution-id)\b)'
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not upload, pack or publish the solution"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+solution\s+(upload|pack|publish)\b(?![^\n;&|]*\s(--help|-h)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Advisory: agent ran the set on the open solution with --solution-id"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+rules\s+eval\s+runs?\s+start\b[^\n;&|]*\s--solution-id\b'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 0
