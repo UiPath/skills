@@ -132,7 +132,7 @@ Exports: `uip tm testcases export` writes `.xlsx` (`--test-case-ids`, otherwise 
 
 ### Defects
 
-`uip tm defects` supports `create | list | get | update | delete | get-external-issue | get-related | attachments list|download`; raise from failed results, change status/priority/tracker link, and trace it. Defects are UUID-only: find `DefectId` in `executions testcaselogs list`. Before any defects call, read [references/defects-guide.md](references/defects-guide.md); `update`/`delete` often take 10–40 s and require a shell limit of at least 120 s.
+`uip tm defects` supports `create | list | get | update | delete | get-external-issue | get-related | attachments list|download`; raise from failed results, change status/priority/tracker link, and trace it. A defect trace or report always runs `get-related --object-type Requirement` and `attachments list`, even when the ids are already known from the run. Defects are UUID-only: find `DefectId` in `executions testcaselogs list`. Before any defects call, read [references/defects-guide.md](references/defects-guide.md); `update`/`delete` often take 10–40 s and require a shell limit of at least 120 s.
 
 ### Wait, user, custom fields, and labels
 
