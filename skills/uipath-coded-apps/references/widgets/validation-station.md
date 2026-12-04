@@ -152,7 +152,7 @@ Full table in the package README. Inside a coded app you usually only touch:
 | `theme` | No | `'light' \| 'dark' \| 'light-hc' \| 'dark-hc'`. Keep in sync with body class. |
 | `language` | No | `ValidationStationLanguage` enum exported from the package (e.g. `English`, `German`, `Japanese`, `ChineseSimplified`). |
 | `isReadonly` | No | `true` to render in read-only mode (e.g., audit view). |
-| `options` | No | `IValidationStationOptions` — fine-grained WC feature flags. Set `emitDtoStateChanges: true` to enable save-as-draft. |
+| `options` | No | `IValidationStationOptions` — fine-grained WC feature flags. Set `emitDtoStateChanges: true` to enable save-as-draft. `documentViewerOptions.floatingButtonsOptions.showDownloadButton: true` adds a download entry; see [Download document (opt-in)](#download-document-opt-in). |
 | `save` | No | Controlled trigger from a button. `{ validate: true }` = **submit** (validate, then save). `{ validate: false }` = **save as draft** (requires `options.emitDtoStateChanges: true`, else no-op). |
 | `discardChanges` | No | Controlled trigger: `{ value: true }` to discard pending edits. Pass a fresh object each time — the widget watches for the new reference, so repeated `{ value: true }` calls all fire. |
 | `onSubmit` | No | Fires after **submit** (`save={{ validate: true }}`): ProcessExtractedData + bucket upload. `(request, result?)` — `result` only when the widget owned the write-back. Complete the task here. |
@@ -160,6 +160,19 @@ Full table in the package README. Inside a coded app you usually only touch:
 | `onReportException` | No | Fires when the user reports an exception. Receives `(request)` — the reason is on `request.exceptionReport`, the document id on `request.documentId`. Widget makes **no API call**; persist via `OrchestratorDuModule.submitExceptionReport(...)`. Web apps only; see [Report as exception in an action app](#report-as-exception-in-an-action-app). |
 
 The widget surfaces three flows. **Submit** and **save as draft** are owned end-to-end by the widget and hand the host `(request, result?)`; `result` is a `SaveValidatedDataResult` — `{ success: true }` or `{ success: false, error: string }` — and is present only when the widget did the write-back itself. **Report as exception** is forwarded as a request object with no API call, and in an action app cannot be persisted at all (see [Report as exception in an action app](#report-as-exception-in-an-action-app)). The widget renders no failure UI for any flow — handle it in the callback yourself (toast, retry, log).
+
+### Download document (opt-in)
+
+To add **Download document** to the viewer's ☰ menu (it saves the original file), set the option below. It is off by default and needs:
+
+- `@uipath/ui-widgets-validation-station` at `1.3.0-rc.1` or later (including `1.3.0` stable onward).
+- The `@uipath/du-validation-station-wc` devDependency updated to at least `1.0.0-rc.6` (including `1.0.0` stable onward). The staged bundle comes from this devDependency, so a widget-only bump keeps the old viewer and the entry never appears.
+
+This file documents 1.1; check the package README's upgrade notes before moving to 1.3.
+
+```tsx
+options={{ documentViewerOptions: { floatingButtonsOptions: { showDownloadButton: true } } }}
+```
 
 ## Getting the validated result
 
