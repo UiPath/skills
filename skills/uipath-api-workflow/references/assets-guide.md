@@ -26,17 +26,19 @@ A workflow reads Orchestrator assets of the solution as `$assets.<alias>`. Use i
 - A declaration without its binding and solution asset deploys, then fails at run time. Add and remove all three together (see [Adding an asset](#adding-an-asset)); never hand-edit only one of them.
 
 ```json
-"document": {
-  "dsl": "1.0.0",
-  "name": "Workflow",
-  "version": "0.0.1",
-  "namespace": "default",
-  "metadata": {
-    "variables": { "schema": { "format": "json", "document": { "type": "object", "properties": {} } } },
-    "assets": [
-      { "alias": "baseUrl", "name": "Billing API URL", "valueType": "text" },
-      { "alias": "settings", "name": "Billing Settings", "valueType": "json" }
-    ]
+{
+  "document": {
+    "dsl": "1.0.0",
+    "name": "Workflow",
+    "version": "0.0.1",
+    "namespace": "default",
+    "metadata": {
+      "variables": { "schema": { "format": "json", "document": { "type": "object", "properties": {} } } },
+      "assets": [
+        { "alias": "baseUrl", "name": "Billing API URL", "valueType": "text" },
+        { "alias": "settings", "name": "Billing Settings", "valueType": "json" }
+      ]
+    }
   }
 }
 ```
@@ -53,8 +55,10 @@ A workflow reads Orchestrator assets of the solution as `$assets.<alias>`. Use i
 `$assets` is available in every expression, condition and script, like `$context`:
 
 ```json
-"url": "${$assets.baseUrl + '/invoices/' + $workflow.input.invoiceId}"
-"when": "${$assets.settings.retries > 0}"
+{
+  "url": "${$assets.baseUrl + '/invoices/' + $workflow.input.invoiceId}",
+  "when": "${$assets.settings.retries > 0}"
+}
 ```
 
 The runtime reads every declared asset before the first task, and each workflow a `run.workflow` task invokes reads its own declarations. A missing or unreadable asset fails the run before any task runs, naming the asset. Do not write to `$assets` (Studio Web flags a write to an asset's value); keep values that change during a run in `$context.variables`.

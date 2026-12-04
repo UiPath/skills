@@ -87,9 +87,13 @@ Outputs are read from the final `Response` task's `response` value.
 `document.metadata.assets` lists the Orchestrator assets the workflow reads as `$assets.<alias>`, next to `variables`:
 
 ```json
-"metadata": {
-  "variables": { "schema": { "format": "json", "document": { "type": "object", "properties": {} } } },
-  "assets": [ { "alias": "maxRetries", "name": "Max Retries", "valueType": "integer" } ]
+{
+  "document": {
+    "metadata": {
+      "variables": { "schema": { "format": "json", "document": { "type": "object", "properties": {} } } },
+      "assets": [ { "alias": "maxRetries", "name": "Max Retries", "valueType": "integer" } ]
+    }
+  }
 }
 ```
 
