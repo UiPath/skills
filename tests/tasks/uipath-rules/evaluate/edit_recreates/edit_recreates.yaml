@@ -8,9 +8,7 @@ description: >
   Grades the new and unchanged bands, `uip rules validate` run by the grader,
   every data point against the edited rule, the changed one recreated and the
   rest untouched, and no debug or run.
-# Studio Web pins @uipath/cli-browser 1.208.0-dev.10175 (UiPath/Autopilot autopilot-plugin-studioweb),
-# built before `uip rules eval` (UiPath/cli#6313); drop these tags when that pin moves past #6330.
-tags: [uipath-rules, smoke, "mode:build", "lifecycle:generate", "feature:eval", studio-web-unsupported, "studio-web-unsupported:no-eval-in-host"]
+tags: [uipath-rules, smoke, "mode:build", "lifecycle:generate", "feature:eval"]
 
 sandbox:
   python: {}

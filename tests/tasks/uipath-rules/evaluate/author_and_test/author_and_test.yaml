@@ -7,9 +7,7 @@ description: >
   `uip rules debug`. Grades the table on the policy cases, `uip rules validate`
   run by the grader, one exact-match set whose data points expect what the
   rule returns and cover the policy's boundaries, and no debug or run.
-# Studio Web pins @uipath/cli-browser 1.208.0-dev.10175 (UiPath/Autopilot autopilot-plugin-studioweb),
-# built before `uip rules eval` (UiPath/cli#6313); drop these tags when that pin moves past #6330.
-tags: [uipath-rules, integration, "mode:build", "lifecycle:generate", "feature:eval", studio-web-unsupported, "studio-web-unsupported:no-eval-in-host"]
+tags: [uipath-rules, integration, "mode:build", "lifecycle:generate", "feature:eval"]
 
 sandbox:
   python: {}
