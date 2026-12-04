@@ -26,7 +26,7 @@ Run every lookup in **one** Bash call.
 <!--skill-flavor:lookup-no-login:end-->
 
 <!--skill-flavor:lookup-not-checked-rule:start-->
-Mark a box `not checked` only when its lookup ran and exited non-zero. Never write it for a lookup you did not run.
+Mark a box `not checked` only when its lookup exited non-zero or was cut off in both calls, or when the request forbids tenant calls. Never write it for any other lookup you did not run.
 <!--skill-flavor:lookup-not-checked-rule:end-->
 
 <!--skill-flavor:draft-cloud-copy:start-->

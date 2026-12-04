@@ -14,7 +14,7 @@ Write the sentence word for word: no path, no link.
 <!--skill-flavor:gate-uploaded-rule:end-->
 
 <!--skill-flavor:gate-not-checked-rule:start-->
-Write `not checked` only for a box whose lookup ran and failed. A box you have not looked up is not a reply line yet: run its lookup first.
+Write `not checked` only for a box whose lookup ran and failed, or when the request forbids tenant calls. Any other box you have not looked up is not a reply line yet: run its lookup first.
 <!--skill-flavor:gate-not-checked-rule:end-->
 
 <!--skill-flavor:gate-retry:start-->

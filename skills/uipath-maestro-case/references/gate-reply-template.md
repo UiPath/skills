@@ -56,7 +56,7 @@ After the label, write `: ` and exactly one status:
 Write the fixed phrases word for word.
 Give each box one short clause. Write no task type ids, no build-time plans and no alternatives for the kind.
 <!--skill-flavor:gate-not-checked-rule:start-->
-Write `not checked` only for a box whose lookup ran and failed, or when this run found no `uip login`. A box you have not looked up is not a reply line yet: run its lookup first.
+Write `not checked` only for a box whose lookup ran and failed, when the request forbids tenant calls, or when this run found no `uip login`. Any other box you have not looked up is not a reply line yet: run its lookup first.
 <!--skill-flavor:gate-not-checked-rule:end-->
 A reply with a `not checked` line carries the first line's one sentence: say what you could not check.
 

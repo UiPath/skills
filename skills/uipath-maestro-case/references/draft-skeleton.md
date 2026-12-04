@@ -55,7 +55,7 @@ A skeleton is not a working case. Never report it as one.
    A blank box has no output, so `taskOutput(...)` on it fails `check` with `TASK_OUTPUT_REF_UNRESOLVED`.
    Declare the value a rule reads with `.var('<name>', '<type>')`, and read it as `vars.<name>` in the rule's `expression`.
    Name the box that produces a routing value in its label: `Adjuster review [Human task] → decision`.
-7. **Declare the inputs the request names**, with `.input({ <name>: '<type>' }, { from: <trigger> })`. Never draw a box whose only job is to receive or read an input.
+7. **Declare the inputs the request names**, with `.input({ <name>: '<type>' }, { from: <trigger> })`. Never draw a box whose only job is to receive or read an input: the step that opens the case (*someone submits a claim*) is the trigger and its inputs.
 8. **Ask nothing about the case before the outline.**
    A structure question (a threshold, an unnamed outcome) waits for the gate.
 
@@ -189,10 +189,10 @@ A box whose kind runs a deployed resource needs one: every kind in [Box kinds](#
 When this run already found no `uip login` (the upload failed for it), skip the lookup and mark each such box `not checked`.
 Otherwise run every lookup in **one** Bash call.
 <!--skill-flavor:lookup-no-login:end-->
-The lookups only read the tenant, so a request that forbids upload or run does not forbid them.
+The lookups only read the tenant, so a request that forbids upload or run does not forbid them. A request that forbids every tenant call does: run no lookup and mark each such box `not checked`.
 The lookup call is the turn's last tool call. Before it, read [gate-reply-template.md](gate-reply-template.md), search the target for each box's label as its [End the turn](gate-reply-template.md#end-the-turn) says, and send any progress note.
 Give the call time to end: each lookup takes a few seconds, so set a longer timeout where the host's shell tool takes one.
-When the host cuts the call off, run the lookups that returned nothing in a second call: a lookup with no output has not failed, so its box is not `not checked`.
+When the host cuts the call off, run the lookups that printed no output in a second call: a lookup with no output has not failed yet. A lookup that is cut off in both calls has failed.
 When the last lookup returns, send the gate reply as your next and final message, starting with its first line.
 
 - **Processes and apps:** `uip solution resources list --kind <Process|App> --search "<TERM>" --output json`.
@@ -219,12 +219,12 @@ When the last lookup returns, send the gate reply as your next and final message
 - **Document extraction:** `uip ixp projects list -l 10000 --output-filter "Projects[?contains(Name,'<KEYWORD>') || contains(Name,'<keyword>') || contains(Title,'<KEYWORD>') || contains(Title,'<keyword>')].{Name:Name,Title:Title}" --output json`, matched on `Title`, else `Name`.
   It reads IXP projects and is not a registry call. Name the project; do not claim it is deployed.
 
-Run each lookup as written and add no flag: `uip` rejects `--output-filter` on `uip solution resources list` without `--limit`, and rejects `--limit` on `uip is connections list`.
+Run each lookup as written and add no flag. Add no `--limit` and no `--output-filter` to `uip solution resources list`: its default page of 50 rows is the bound. Add no `--limit` to `uip is connections list`: `uip` rejects it.
 `--search` matches the name and the folder path only, and tenants hold thousands of processes, so never list a kind unfiltered, not even after a search came back empty.
 Put every search in the one lookup call: the user's own words for the resource, and one or two keywords from the box's label (`invoice`, `extract` for `Extract invoice data [RPA workflow]`).
 When a lookup fails, mark its boxes `not checked`, say why in the first line's one sentence, and do not retry.
 <!--skill-flavor:lookup-not-checked-rule:start-->
-Mark a box `not checked` only when its lookup ran and exited non-zero, or when this run already found no `uip login`. Never write it for a lookup you did not run.
+Mark a box `not checked` only when its lookup exited non-zero or was cut off in both calls, when the request forbids tenant calls, or when this run already found no `uip login`. Never write it for any other lookup you did not run.
 <!--skill-flavor:lookup-not-checked-rule:end-->
 A failed lookup proves nothing is missing: say "Couldn't check your Slack connections", never "No Slack connection in this tenant". Never name a connector key, a task type or a CLI term.
 
@@ -249,7 +249,7 @@ The reply is the template and nothing else: no line before it, between its parts
 ## After the answer
 
 <!--skill-flavor:draft-cloud-copy:start-->
-When you uploaded the skeleton, the user may have changed it on the canvas before answering. Studio Web can add project files when the page opens, so compare the plan files only.
+When the last gate reply said `, uploaded`, the user may have changed the skeleton on the canvas before answering. Studio Web can add project files when the page opens, so compare the plan files only.
 Before you edit again, download the cloud copy and compare its plan with `<project>/<plan>`:
 
 ```bash
@@ -261,6 +261,8 @@ uip solution download "<SOLUTION_ID>" --extract -d "$(mktemp -d)" --output json
 - Any other failure (offline, not logged in, a timeout): retry once. When it still fails, do not upload again until the user says to replace the unchecked copy, and say in the reply's one sentence that the Studio Web copy could not be checked, so nothing was uploaded.
 - When the two plans match, carry on.
 - When they differ, build on the user's copy without asking, and say so in the reply's one sentence: copy the downloaded plan over `<project>/<plan>`, then decompile it afresh into `<Name>.case.ts` and edit that source.
+
+When an earlier gate uploaded and the last one did not, skip this check: the local plan is the newer one. Do not upload again until the user says to replace the Studio Web copy.
 <!--skill-flavor:draft-cloud-copy:end-->
 
 <!--skill-flavor:draft-change-it:start-->

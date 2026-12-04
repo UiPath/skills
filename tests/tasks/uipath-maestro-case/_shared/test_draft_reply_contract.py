@@ -92,6 +92,7 @@ def test_gate_reply_shape() -> None:
         assert status in text, status
     assert "A reply with a `not checked` line carries the first line's one sentence" in text
     assert "Then read [After the answer](draft-skeleton.md#after-the-answer)" in text
+    assert "A connection's name is its `Connector`, then its `Connection`" in text
 
 
 def test_gate_reply_bans_links_and_questions() -> None:
@@ -159,6 +160,9 @@ def test_skeleton_states_the_validated_cli_facts() -> None:
     assert "keeps its whole label, suffix included" in text
     assert "uip rules list --all-folders --limit 10000 --output-filter" in text
     assert "matches the name and the folder path only" in text
+    assert "run the lookups that printed no output in a second call" in text
+    assert "name only a resource the lookup returned" in text
+    assert "skip this check: the local plan is the newer one" in text
 
 
 @pytest.mark.parametrize("name", DRAFT_TASKS)
