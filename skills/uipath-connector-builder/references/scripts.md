@@ -34,6 +34,7 @@ A lookup fills a dropdown for an input that is a vendor ID (`ownerId`, `channel`
   - `lookupValue` — the record key stored as the value (`id`)
   - `lookupNames` — the record keys shown to the user (`name`)
 - One list script can serve many fields, and can also be a list method's script.
+- A lookup is a design-time call: a failure carries a `providerMessage` ([Rules](#rules)).
 - A lookup whose choices come from the connection, not the vendor, makes no vendor call. Read them with `intsvc.connectionConfig.get` and return `{ ok: true, status: 200, headers: { 'content-type': 'application/json' }, body: records }`. A key the connection does not have gives `undefined` and an empty one reads `""`, so the check is `if (!cfg.get(k))`. For example, Slack keeps its bot and user tokens in the connection (`oauth.bot.token`, `oauth.user.token`), so a token picker lists the ones that are set and calls nothing.
 
 ## What is in scope
@@ -86,7 +87,8 @@ Await every call. A run allows 4.
    On failure, `return res;` before any reshaping. The caller then gets the vendor's status and body.
    When the vendor's status is 200, set a status and `ok` first: `res.status = 400; res.ok = false; return res;`. That relays the vendor's raw body; to answer with a `message` instead, use the full form below.
    Never `throw` for a vendor failure: it becomes a proxy 422 with the status lost and the message cut at 4 KiB.
-   An invalid or missing input, and a connection without the token the activity needs, are returned too: `{ ok: false, status: 400, headers: { 'content-type': 'application/json' }, body: { message } }`, with `message` as `<problem>. <fix>.` naming the field and the values it accepts (no vendor code, no `providerMessage`), or `This connection has no <kind> token, so it cannot <action>. Create the connection again with <Kind> scopes, or send as <other kind>.` Never send `Bearer undefined`. Throw only for a real script bug.
+   An invalid or missing input, and a connection without the token the activity needs, are returned too: `{ ok: false, status: 400, headers: { 'content-type': 'application/json' }, body: { message } }`, with `message` as `<problem>. <fix>.` naming the field and the values it accepts (no vendor code, and no `providerMessage` in a runtime script; a design-time script differs, below), or `This connection has no <kind> token, so it cannot <action>. Create the connection again with <Kind> scopes, or send as <other kind>.` Never send `Bearer undefined`. Throw only for a real script bug.
+   **A design-time script puts a human `providerMessage` on EVERY failure.** That is a `scriptRef` lookup, or any discovery, metadata or custom-fields script. Studio and Studio Web show only `providerMessage` for a failed design-time call and never fall back to `message`; without it the user sees a generic error with no reason. So a design-time script never ends with `return res;` on a failure, and an invalid input or a call with no vendor body (no records found) also gets one. Its `providerMessage` is the human reason, as in `message`, not the raw vendor JSON. A runtime activity keeps the rule above.
    To answer a vendor failure with a message, return `{ ok: false, status, headers: { 'content-type': 'application/json', ...(retry ? { 'retry-after': String(retry) } : {}) }, body: { message, providerMessage: JSON.stringify(res.body) } }`:
    - **Status.** A failure inside a 2xx body (Slack's `200 { ok: false }`) is answered `400`. Any non-2xx keeps the vendor's own status (`429`, `5xx`, `403`) and copies `Retry-After` when it is there, so a caller's retry logic still sees a 429 as a 429. If the body may be file bytes (a download), leave `providerMessage` out.
    - **`message` is specific and says how to fix it.** When the vendor's own message already says what went wrong and what to do (Microsoft Graph `error.message`, Salesforce `[{ message, errorCode }]`, Jira `errorMessages`), use it and keep the vendor's code in brackets, `(<code>)`. Write your own `<problem> (<vendor code>). <fix>.` only when the vendor sends a bare code (Slack's `error`) or text that is unclear or wrong for the activity, then append any human text it sends as ` Details: …`, to every message. For example `Slack could not find a user with the email address 'x@y' (users_not_found). Check the email address.`
@@ -145,6 +147,7 @@ Await every call. A run allows 4.
 **What `validate` checks, and when.** The ANS rules are not in the current CLI yet; they arrive in the first CLI release that includes the rule engine with them. They run only with `--checks rules`, which preview builds offer (the default is `legacy`), and check only this: ANS-001 (warn), a built answer whose object or array body has no `content-type`, or whose literal headers set `content-encoding`; ANS-002 (warn), a `throw` or `Promise.reject` that no `try … catch` encloses; ANS-003 (warn): a vendor call that sends `context.request?.headers`, directly, spread or through a helper. Until then, and for what the rules do not cover, check by hand:
 - every answer carries a boolean `ok` that follows the vendor's real outcome, a failure inside a 2xx body included;
 - a failure has the right status: 400 for a failure inside a 2xx body or a bad input, the vendor's own (and `Retry-After`) for a non-2xx;
+- a design-time script (a lookup) has a human `providerMessage` on every failure;
 - no throw for a vendor failure or an invalid input;
 - a built answer sets `content-type` and only fresh headers: no stale `content-length` or `content-encoding` from the vendor.
 
@@ -195,7 +198,7 @@ async function execute(context) {
 - The caller sends `pageSize` on the first call and `nextPage` after. Both arrive in the query.
 - The two helpers only carry the position in and out; the script makes one vendor call per page. Never loop over pages.
 - No paging on the vendor side: unwrap the array and return, without the two helpers.
-- A lookup script is this same list script ([Lookups](#lookups)).
+- A lookup script is this same list script ([Lookups](#lookups)), but a failure carries a `providerMessage` ([Rules](#rules)).
 
 **Upload** — the parameter is `type: multipart`, `dataType: file`
 ```javascript

@@ -93,6 +93,7 @@ After `publish --wait` succeeds, ask the user whether to submit it to the commun
 6. **`validate` does not check `v4/` files yet.** The ANS rules are not in the current CLI; they arrive in the first CLI release that includes the rule engine with them. They run only with `--checks rules`, which preview builds offer (the default is `legacy`), and check only this: ANS-001 (warn), a built answer whose object or array body has no `content-type`, or whose literal headers set `content-encoding`; ANS-002 (warn), a `throw` or `Promise.reject` that no `try … catch` encloses; ANS-003 (warn): a vendor call that sends `context.request?.headers`, directly, spread or through a helper. Until then, and for what the rules do not cover, check by hand:
    - every answer carries a boolean `ok` that follows the vendor's real outcome, a failure inside a 2xx body included;
    - a failure has the right status: 400 for a failure inside a 2xx body or a bad input, the vendor's own (and `Retry-After`) for a non-2xx;
+   - a design-time script (a lookup) has a human `providerMessage` on every failure;
    - no throw for a vendor failure or an invalid input;
    - a built answer sets `content-type` and only fresh headers: no stale `content-length` or `content-encoding` from the vendor.
 
