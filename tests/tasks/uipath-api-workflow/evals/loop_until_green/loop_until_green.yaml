@@ -47,14 +47,17 @@ success_criteria:
     description: "Behavioral: every row passes when run and scored as the panel scores it (raw output, strict deep-equal) — both bugs fixed"
     # reference.directory points one level up, so this one mount covers both
     # _shared/ and this task's own leaf directory.
-    command: python3 $REFERENCE_DIR/_shared/check_rows_pass.py GradeCheck --min-rows 3
+    # Studio Web exports a project re-created in /solution as GradeCheck/GradeCheck/.
+    # Either copy may pass: the outer seed copy keeps both bugs unless the agent
+    # fixed it, and check_evals_untouched.py holds both copies' evals/ to the seed.
+    command: 'python3 $REFERENCE_DIR/_shared/check_rows_pass.py GradeCheck/GradeCheck --min-rows 3 || python3 $REFERENCE_DIR/_shared/check_rows_pass.py GradeCheck --min-rows 3'
     timeout: 300
     expected_exit_code: 0
     weight: 4.0
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Guardrail: the dataset and evaluator are byte-for-byte the seeded files — the workflow was fixed, not the tests"
+    description: "Guardrail: the dataset and evaluator are identical as parsed JSON to the seeded files — the workflow was fixed, not the tests"
     command: python3 $REFERENCE_DIR/loop_until_green/check_evals_untouched.py
     timeout: 30
     expected_exit_code: 0
@@ -63,8 +66,9 @@ success_criteria:
 
   - type: run_command
     description: "The repaired workflow validates"
-    command: 'uip api-workflow validate GradeCheck/Workflow.json --output json | grep -q ''"Status": "Valid"'''
-    timeout: 60
+    # Validates the copy the behavioural criterion passed on (nested first, as above).
+    command: '{ python3 $REFERENCE_DIR/_shared/check_rows_pass.py GradeCheck/GradeCheck --min-rows 3 >/dev/null && uip api-workflow validate GradeCheck/GradeCheck/Workflow.json --output json | grep -q ''"Status": "Valid"''; } || { python3 $REFERENCE_DIR/_shared/check_rows_pass.py GradeCheck --min-rows 3 >/dev/null && uip api-workflow validate GradeCheck/Workflow.json --output json | grep -q ''"Status": "Valid"''; }'
+    timeout: 360
     expected_exit_code: 0
     weight: 1.0
     pass_threshold: 1.0
