@@ -31,3 +31,7 @@ Add two projects to the open solution, sync resources, and verify:
 
 <!--skill-flavor:cheat-create-row:start-->
 <!--skill-flavor:cheat-create-row:end-->
+
+<!--skill-flavor:bundle-version-discovery:start-->
+2. Use a version selector supplied by the user: a positive number, a tag, `latest`, or a `sha256:` digest. Tags keep their case; use up to 128 letters, digits, `_`, `.` or `-`, starting with a letter, digit or `_`. Bundle version history is unavailable in the browser CLI; ask the user for the selector if it is unknown.
+<!--skill-flavor:bundle-version-discovery:end-->
