@@ -41,10 +41,13 @@ Do not change field types, write federated records, or work around rejected name
 >
 > For `CHOICE_SET_*` / `RELATIONSHIP` field deletion, raise the Rule 11 dropdown: `Delete only the field` / `Also delete the referenced choice set / target entity` / `Stop`. Give each downstream delete its own confirmation cycle.
 
-0. **Ask liberally; never assume.** At unresolved scope, folder, entity, field, cascade, or multiple-match decisions, stop and raise an `AskUserQuestion` dropdown. Render every multi-option pick as a dropdown, not a markdown list. Destructive rows always require confirmation, even if the user says "do not ask"; Rule 19 bypasses only scope resolution.
+0. **Ask liberally — never assume at decision points.** When the request leaves any choice unresolved — scope, which folder, which entity, which field, whether to cascade, which of several name-matches — stop and raise an `AskUserQuestion` dropdown. Bias: *ask, then act*, not *act, then explain*. Render every multi-option pick as a dropdown, not a markdown list.
 
-    Specific confirmation for a resource and operation (for example, *"I approve creating CE_X and adding fields A, B, C"* or *"yes, delete X"*, or equivalent `--yes` authorization) satisfies the gate—do not re-ask; a general request or "do not ask" does not. Rule 14 preview → apply still holds. Never self-resolve scope or say "Assumption I will proceed with" / "defaulting to tenant." Halt and ask; "No reachable user," "single-turn," and "offline test" do not permit defaults.
+    **Destructive ops are non-bypassable.** For any row in the Destructive Operations block you MUST raise the AskUserQuestion confirmation **even if the user said "do not ask" / "no confirmation needed" / "proceed without confirmation"**. The Rule 19 bypass clauses apply only to *scope resolution*. Silence or "do not ask" alone does not clear the gate.
+
     **Pre-approval that satisfies the gate.** Do not re-ask when the user explicitly confirms a specific operation and resource, for example *"I approve creating CE_X and adding fields A, B, C"*, *"yes, delete X"*, or equivalent `--yes` authorization. A general request or *"do not ask"* is not confirmation. Preview → apply per Rule 14 still holds.
+
+    **Never self-resolve a scope question.** Phrases like *"Assumption I will proceed with:"*, *"defaulting to tenant"*, *"I'll assume …"* mean you're violating this rule. Halt the mutation, list the open question, STOP. *"No reachable user"* / *"single-turn"* / *"offline test"* is NOT permission to default.
 
 <!--skill-flavor:df-tool-install:start-->
 1. **The tool installs itself.** `uip df` installs `@uipath/data-fabric-tool` on first use. If it fails:
