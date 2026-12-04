@@ -14,7 +14,7 @@ Every command accepts:
 | `--log-file <path>` | Write logs instead of stderr |
 | `--login-validity <minutes>` | Force token refresh when expiry is within this window |
 
-Resolve the organization from the active login; no `--organization` flag exists. Run `uip login status --output json`; if not logged in, run `uip login`.
+Resolve the organization from the active login; no `--organization` flag exists. Run `uip login status --output json`; if not logged in, stop and ask the user to run `uip login`.
 
 ## Concepts
 
@@ -139,4 +139,4 @@ uip admin organizations services list-available --output json
 | `region not allowed` | `--region` is not available; relevant via `tenants create` | Run `regions list` and use a returned value; on Automation Suite, [use the organization's `Region`](#regions-list) |
 | Operation never completes | Async operation is stuck or failed | Inspect `Data` from `operation get <OPERATION_ID>`; retry or escalate |
 | Empty service list | Client-side filter mismatch | Drop a filter or try another value |
-| Auth error | Login expired | Run `uip login status`, then run `uip login` |
+| Auth error | Login expired | Run `uip login status`, then ask the user to run `uip login` |

@@ -81,7 +81,7 @@ Named failure patterns with symptom → cause → investigation → fix. Match t
 3. If the token is **absent from the list**, it was revoked (revocation is a hard delete — there is no `isRevoked` flag)
 4. Compare `scopes` against the API being called
 
-**Fix:** Cause 1 → regenerate: `pat regenerate "<PAT_ID>" --output json`. Cause 2 → create new token (revoked tokens are deleted, not recoverable). Cause 3 → create new token with correct scopes. Cause 4 → revoke unused tokens first: `pat revoke "<PAT_ID>" --output json`.
+**Fix:** Cause 1 → regenerate: `pat regenerate "<PAT_ID>" --output json`. Cause 2 → create new token (revoked tokens are deleted, not recoverable). Cause 3 → create new token with correct scopes. Cause 4 → list the tokens and ask the user which unused one to revoke, then `pat revoke "<PAT_ID>" --output json`; never pick one yourself.
 
 ---
 

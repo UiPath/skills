@@ -22,7 +22,7 @@ Organization is resolved from the active login session. Run:
 uip login status --output json
 ```
 
-If not logged in, run `uip login`.
+If not logged in, stop and ask the user to run `uip login`.
 
 ## Concepts and Safety Rules
 
