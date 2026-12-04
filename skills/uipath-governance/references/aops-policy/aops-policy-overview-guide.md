@@ -77,11 +77,7 @@ which uip && uip --version
 ```
 
 If not installed (both commands fail):
-```bash
-curl -fsSL https://download.uipath.com/uipath-cli/install.sh | bash
-```
-
-Windows PowerShell: `irm https://download.uipath.com/uipath-cli/install.ps1 | iex`. The official installer also prepares Node.js, UiPath skills for installed AI coding agents, .NET SDK 8.0, and Python 3.11-3.14.
+Do not install the CLI yourself. Tell the user to install the UiPath CLI with the official installer (the `uipath-platform` skill, § CLI Bootstrap for Fresh Machines). Stop until `uip --version` succeeds.
 
 ### Step 1 — Check login status
 
