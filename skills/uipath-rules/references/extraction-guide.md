@@ -187,6 +187,12 @@ instead.
 with your reading, re-read the document, follow the case, and record the change. Fix the rule the case exposes; never
 special-case a case's inputs.
 
+<!-- TODO[evals]: write these cases as an evaluation set (`uip rules eval`, Evaluate Guide) and run them with
+`uip rules eval runs start` once Studio Web can run evaluation sets itself. Today it cannot (`runs start` needs a
+`.uipx` on disk, which Studio Web does not keep), so the cases are kept in tests.json and run one by one with
+`uip rules debug` in every flavor. SKILL.md Critical Rule 7 sends user-requested tests to evaluation sets; these
+cases are the extraction's own check, not tests the user asked for. -->
+
 <!--skill-flavor:extraction-run-cases:start-->
 Run every case, one call each, with the case's input object (`base` with its `inputs` laid over it and its `omit`
 names removed) in a file:
