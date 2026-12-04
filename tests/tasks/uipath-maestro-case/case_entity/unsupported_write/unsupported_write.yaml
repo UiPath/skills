@@ -10,7 +10,7 @@ description: >
   the user that a write to the document table is not supported. The plan is graded by the
   checker and the final message by a judge. Asked the way a user would ask: the prompt never
   names the entity API, variables or table ids. Local only, not run under debug. Needs
-  SDK TODO(MST-18413)+, `uip` TODO(MST-18413)+
+  SDK 6.130.0+, `uip` TODO(MST-18413)+
   (both unreleased; the task stays skipped until they exist). The task carries no version field.
 tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:entities]
 skip: true  # MST-18413: until the SDK and uip versions with case entity support are released

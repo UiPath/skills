@@ -13,7 +13,7 @@ case status or case comments, or a gate on one of its fields.
   already has.
 
 <!-- RULE:case.entity.cli -->
-- Check the versions first: SDK TODO(MST-18413)+, `uip` TODO(MST-18413)+. An
+- Check the versions first: SDK 6.130.0+, `uip` TODO(MST-18413)+. An
   older SDK refuses a case that has an entity at `decompile`, with
   `stage node "<id>" has unsupported field "domAttributes"` or
   `variable "<table>" has unsupported field "reference"`. An older `uip`
