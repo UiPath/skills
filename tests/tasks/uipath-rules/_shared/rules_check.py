@@ -7,12 +7,14 @@ on a copy, changes no file. `rules_check.py policy` grades a freshly authored Ri
 rule: the authoring profile `validate` does not enforce, the entry-point
 contract `uip rules refresh` writes, and the table's risk band for each POLICY
 case. `rules_check.py names` passes when every rule carries a non-empty
-annotation. DMN files are authored by the agent under test and parsed with stdlib
-ElementTree.
+annotation. The eval helpers read the sets and evaluators `uip rules eval` keeps
+in `evals/rule/`; `graph_check.check_graph_data_points` grades each data point against the rule. DMN files are
+authored by the agent under test and parsed with stdlib ElementTree.
 """
 
 from __future__ import annotations
 
+import datetime
 import json
 import re
 import shutil
@@ -42,6 +44,25 @@ UIPATH_NS = "http://uipath.com/schema/1.0/dmn/authoring"
 # that is right for a rule that is one decision table: `decision-graph` opens it on the canvas
 # instead, a worse editor for the thing the user asked for. `validate` reports neither.
 TABLE_SURFACE, GRAPH_SURFACE = "decision-table", "decision-graph"
+DATE = r'date\(\s*"[^"]*"\s*\)'
+# One end of a comparison or a range: a number, or a FEEL date literal.
+ENDPOINT = rf"(?:{NUMBER}|{DATE})"
+
+
+def endpoint(text: str) -> float | datetime.date:
+    """A comparison end as the value it names. `date("2026-01-31")` is a calendar date."""
+    if re.fullmatch(NUMBER, text):
+        return float(text)
+    iso = re.fullmatch(r'date\(\s*"([^"]*)"\s*\)', text).group(1)
+    # fromisoformat also takes `20260131` and week dates on Python 3.11+, not on 3.9/3.10;
+    # the strict shape keeps the verdict the same on every interpreter.
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", iso):
+        fail(f"date({iso!r}) is not an ISO 8601 calendar date YYYY-MM-DD")
+    try:
+        return datetime.date.fromisoformat(iso)
+    except ValueError:
+        fail(f"date({iso!r}) is not an ISO 8601 calendar date YYYY-MM-DD")
+        raise AssertionError
 
 
 def fail(message: str) -> None:
@@ -218,12 +239,17 @@ def check_named_rules(table: ET.Element | None) -> None:
 
 def check_input_data(root: ET.Element, inputs: dict[str, str]) -> None:
     declared = {e.get("name"): e.find("dmn:variable", NS) for e in root.findall("dmn:inputData", NS)}
-    columns = input_columns(table_of(root))
+    table = table_of(root)
+    # A literal expression has no columns; it reads what its decision requires.
+    ids = {e.get("id"): e.get("name") for e in root.findall("dmn:inputData", NS)}
+    reads = input_columns(table) if table is not None else [
+        ids.get((r.get("href") or "").lstrip("#"))
+        for r in decision_of(root).findall("dmn:informationRequirement/dmn:requiredInput", NS)]
     for name, type_ref in inputs.items():
         variable = declared.get(name)
         if variable is None or variable.get("typeRef") != type_ref:
             fail(f"input argument {name} is missing or not typed {type_ref}")
-        if name not in columns:
+        if name not in reads:
             fail(f"no input column reads {name}")
 
 
@@ -260,8 +286,19 @@ def check_contract(project: Path, dmn_file: Path, root: ET.Element, inputs: dict
     return entry
 
 
+def comparable(cell: str, bound: float | datetime.date, value: object) -> None:
+    """Fails unless `value` is the kind of value `bound` is. FEEL compares a number only with a
+    number and a date only with a date; any other pair is null, never a match."""
+    if isinstance(bound, datetime.date):
+        # `datetime` is a `date` subclass, but FEEL keeps `date` and `date and time` apart.
+        if isinstance(value, datetime.datetime) or not isinstance(value, datetime.date):
+            fail(f"cell {cell!r} tests a non-date value {value!r}")
+    elif isinstance(value, bool) or not isinstance(value, (int, float)):
+        fail(f"cell {cell!r} tests a non-numeric value {value!r}")
+
+
 def unary_test(cell: str, value: object) -> bool:
-    """Evaluates the FEEL unary tests a numeric, boolean, or string column uses."""
+    """Evaluates the FEEL unary tests a numeric, date, boolean, or string column uses."""
     cell = cell.strip()
     if cell in ("", "-"):
         return True
@@ -278,16 +315,18 @@ def unary_test(cell: str, value: object) -> bool:
         return value is (cell == "true")
     if re.fullmatch(r'"[^"]*"', cell):
         return value == cell[1:-1]
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        fail(f"cell {cell!r} tests a non-numeric value {value!r}")
-    match = re.fullmatch(rf"(<=|>=|<|>|=)?\s*({NUMBER})", cell)
+    match = re.fullmatch(rf"(<=|>=|<|>|=)?\s*({ENDPOINT})", cell)
     if match:
-        op, number = match.group(1) or "=", float(match.group(2))
-        return {"<": value < number, "<=": value <= number, ">": value > number,
-                ">=": value >= number, "=": value == number}[op]
-    match = re.fullmatch(rf"([\[\(\]])\s*({NUMBER})\s*\.\.\s*({NUMBER})\s*([\]\)\[])", cell)
+        op, bound = match.group(1) or "=", endpoint(match.group(2))
+        comparable(cell, bound, value)
+        return {"<": value < bound, "<=": value <= bound, ">": value > bound,
+                ">=": value >= bound, "=": value == bound}[op]
+    match = re.fullmatch(rf"([\[\(\]])\s*({ENDPOINT})\s*\.\.\s*({ENDPOINT})\s*([\]\)\[])", cell)
     if match:
-        low, high = float(match.group(2)), float(match.group(3))
+        low, high = endpoint(match.group(2)), endpoint(match.group(3))
+        if type(low) is not type(high):
+            fail(f"range {cell!r} mixes a number and a date")
+        comparable(cell, low, value)
         above = value >= low if match.group(1) == "[" else value > low
         below = value <= high if match.group(4) == "]" else value < high
         return above and below
@@ -347,16 +386,23 @@ def read_name(names: dict, text: str) -> tuple[bool, object]:
 
 
 def evaluate(table: ET.Element, inputs: dict, names: dict | None = None) -> dict | None:
-    """The single result the table's hit policy returns, keyed by output name.
+    """The result the table's hit policy returns, keyed by output name.
 
     An output entry that is one of `names` returns that name's value, as a
     decision that passes an upstream result through does.
+
+    FIRST, UNIQUE and ANY answer with one row, or None when no row matches. COLLECT
+    answers with every matching row in rule order, so each output holds a list, empty
+    when no row matches. DMN leaves COLLECT order unspecified, so `check_cases`
+    compares those lists as multisets.
     """
     names = names or {}
     columns = input_columns(table)
     policy = table.get("hitPolicy", "UNIQUE")
-    if policy not in ("FIRST", "UNIQUE", "ANY"):
-        fail(f"hit policy {policy} is outside the single-result policies this check evaluates")
+    if policy not in ("FIRST", "UNIQUE", "ANY", "COLLECT"):
+        fail(f"hit policy {policy} is outside the policies this check evaluates")
+    if policy == "COLLECT" and table.get("aggregation"):
+        fail(f"COLLECT with aggregation {table.get('aggregation')} is outside what this check evaluates")
     hits = []
     for rule in table.findall("dmn:rule", NS):
         cells = [(e.findtext("dmn:text", default="", namespaces=NS) or "") for e in rule.findall("dmn:inputEntry", NS)]
@@ -378,16 +424,103 @@ def evaluate(table: ET.Element, inputs: dict, names: dict | None = None) -> dict
         fail(f"{inputs} matches {len(hits)} rows of a UNIQUE table")
     if policy == "ANY" and any(hit != hits[0] for hit in hits):
         fail(f"{inputs} matches rows of an ANY table with different outputs")
+    if policy == "COLLECT":
+        collected = {name: [hit[name] for hit in hits] for name in output_names(table)}
+        # One unreadable row makes the whole list unknown; callers test for UNEVALUABLE itself.
+        return {name: UNEVALUABLE if UNEVALUABLE in values else values for name, values in collected.items()}
     return hits[0] if hits else None
 
 
-def check_cases(table: ET.Element, output: str, cases: list) -> None:
+def check_cases(table: ET.Element | None, output: str, cases: list) -> None:
+    if table is None:
+        fail(f"the decision answering {output} is not a decision table; this check grades a table")
     for inputs, expected in cases:
         actual = (evaluate(table, inputs) or {}).get(output)
         if actual is UNEVALUABLE:
             fail(f"output {output} for {inputs} is a call or a formula; grade it with 'graph_check.py engine'")
+        # A list is a COLLECT result, whose order DMN leaves to the engine.
+        if isinstance(actual, list) and isinstance(expected, list):
+            actual, expected = sorted(actual, key=repr), sorted(expected, key=repr)
         if actual != expected:
             fail(f"{inputs} returned {actual!r}, expected {expected!r}")
+
+
+EXACT_MATCH = "uipath-exact-match"
+
+
+def read_json_dir(directory: Path) -> list[dict]:
+    docs = []
+    for path in sorted(directory.glob("*.json")):
+        try:
+            docs.append(json.loads(path.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            fail(f"{path} is not valid JSON")
+    return docs
+
+
+def eval_sets(project: Path) -> list[dict]:
+    """The sets `uip rules eval` keeps in `evals/rule/`, the folder the Evaluate tab reads."""
+    return read_json_dir(project / "evals" / "rule" / "eval-sets")
+
+
+def evaluators(project: Path) -> list[dict]:
+    return read_json_dir(project / "evals" / "rule" / "evaluators")
+
+
+def find_eval_set(project: Path, name: str) -> dict:
+    matches = [s for s in eval_sets(project) if s.get("name") == name]
+    if len(matches) != 1:
+        fail(f"expected one eval set named {name!r} in {project}/evals/rule/eval-sets/, found {len(matches)}")
+    return matches[0]
+
+
+def check_exact_match_only(project: Path) -> list[dict]:
+    """Every evaluator is exact match, the only type a business rule is scored by; returns them."""
+    found = evaluators(project)
+    if not found:
+        fail(f"no evaluators in {project}/evals/rule/evaluators/")
+    other = [e.get("name") or e.get("id") for e in found if e.get("evaluatorTypeId") != EXACT_MATCH]
+    if other:
+        fail(f"evaluators {other} are not {EXACT_MATCH}")
+    return found
+
+
+def check_scored_by_exact_match(project: Path, eval_set: dict) -> list[str]:
+    """The set links at least one evaluator, each on disk and exact match; returns their ids."""
+    by_id = {e.get("id"): e for e in evaluators(project)}
+    refs = eval_set.get("evaluatorRefs") or []
+    if not refs:
+        fail(f"eval set {eval_set.get('name')!r} links no evaluators")
+    missing = [ref for ref in refs if ref not in by_id]
+    if missing:
+        fail(f"eval set {eval_set.get('name')!r} links {missing}, which are not in evals/rule/evaluators/")
+    other = [ref for ref in refs if by_id[ref].get("evaluatorTypeId") != EXACT_MATCH]
+    if other:
+        fail(f"eval set {eval_set.get('name')!r} links {other}, which are not {EXACT_MATCH}")
+    return refs
+
+
+def check_point_shape(point: dict, input_names: set[str], refs: list[str]) -> dict:
+    """A data point gives every rule input and keeps one copy of its expected output per linked
+    evaluator; returns its expected output.
+
+    The engine reads an input a data point leaves out as null, and the run scores each evaluator
+    against its own copy, so a missing input or a missing or stale copy grades wrongly.
+    """
+    name, expected = point.get("name"), point.get("expectedOutput") or {}
+    given = set(point.get("inputs") or {})
+    if given != input_names:
+        fail(f"data point {name!r} gives inputs {sorted(given)}, the rule reads {sorted(input_names)}")
+    criterias = point.get("evaluationCriterias") or {}
+    for ref in refs:
+        copy = (criterias.get(ref) or {}).get("expectedOutput")
+        if copy != expected:
+            fail(f"data point {name!r}: evaluator {ref}'s expectedOutput {copy} differs from {expected}")
+    return expected
+
+
+def data_point_inputs(eval_set: dict) -> list[dict]:
+    return [point.get("inputs") or {} for point in eval_set.get("evaluations") or []]
 
 
 def grade_policy() -> None:

@@ -360,6 +360,13 @@ Only queues, assets, buckets and connections can be virtual (created by the depl
 
 Adding a name that already exists locally with a different `--type` fails; it does not return the existing resource.
 
+### Coded projects (TypeScript or Python SDK)
+
+A coded app or coded agent reaches a solution resource only when it is also declared in the project's `uipath_resources.ts` / `uipath_resources.py`; pack and push derive `bindings_v2.json` from that file.
+<!--skill-flavor:coded-project-declarations:start-->
+Run `uip <codedapp|function|codedagent> resources add <NAME> --kind <asset|bucket|queue|process|entity|connection> [--folder-path <FOLDER_PATH> | --skip-verify] --output json` (the tool that owns the project) from the folder holding `package.json` / `pyproject.toml`, or pass `--project-path <PROJECT_DIR>`. It writes the declaration and adds the resource to the solution, together with the resources it depends on; `--skip-verify` skips the tenant lookup for a resource the solution creates. A declaration written by hand works too: `uip solution pack` and `uip solution upload` add every declared resource the solution does not list yet. Both need `uip` 1.207.0 or newer. `uip solution resources add` alone leaves the code without a binding.
+<!--skill-flavor:coded-project-declarations:end-->
+
 ### Data Fabric kinds
 
 **Folder-scoped `Entity` / `ChoiceSet`** — standard solution-resource flow. Create with `uip df entities create --folder-key <key>` (or `uip df choice-sets create`), then `uip solution resources add --source remote --kind Entity --name <name> --folder-path <folder>`. Pack, publish, deploy, upgrade all work like any other resource. A repeated import returns `Unchanged`; it never overwrites. To pull a changed cloud definition, see [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote).
@@ -579,7 +586,7 @@ uip agent debug <PROJECT_DIR>                                          # Agent
 uip rpa debug start --file-path <FILE> --project-dir <PROJECT_DIR>    # RPA
 ```
 
-Flow, case and agent debugs upload to Studio Web and run in your Personal Workspace by default; the flow and case upload overwrites the Studio Web solution whose `SolutionId` the `.uipx` holds, so confirm with the user before debugging a solution downloaded from Studio Web. `rpa debug start` runs on this machine, in headless Studio by default (`--remote`: the configured unattended robot). None of them publishes a package or creates a deployment or folder. Use `pack` → `publish` → `deploy run` only when the user means to deploy.
+Flow, case and agent debugs upload to Studio Web and run in your Personal Workspace by default; the flow and case upload overwrites the Studio Web solution whose `SolutionId` the `.uipx` holds, so confirm with the user before debugging a solution downloaded from Studio Web. `rpa debug start` runs on this machine, in headless Studio by default (`--remote`: the configured unattended robot), so confirm with the user before running the workflows of a solution they did not write. None of them publishes a package or creates a deployment or folder. Use `pack` → `publish` → `deploy run` only when the user means to deploy.
 
 ## Step 12: Upload to Studio Web
 

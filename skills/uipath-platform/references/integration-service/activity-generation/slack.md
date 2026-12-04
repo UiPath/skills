@@ -65,16 +65,17 @@ async function execute(context) {
     url: '/usergroups.list',
     query: { include_disabled, team_id },
   });
-  if (!listed?.body?.ok) {
-    throw new Error('Failed to retrieve user groups' + JSON.stringify(listed?.body ?? listed?.raw));
-  }
-  // Swap the body on the vendor response and return it — Slack's content-type
-  // header stays on the response, so the caller receives parsed JSON, not a string.
-  listed.body = listed.body.usergroups ?? [];
-  return listed;
+  if (listed.body?.ok !== true) return slackFailure(listed);   // Slack fails with HTTP 200; return it, do not throw
+  // A fresh answer with fresh headers, so the caller receives parsed JSON, not a string.
+  return {
+    ok: true,
+    status: 200,
+    headers: { 'content-type': listed.headers?.['content-type'] ?? 'application/json' },
+    body: listed.body.usergroups ?? [],
+  };
 }
 ```
-This returns Slack's first page only; pagination is not handled. `usergroups.list`
+This returns Slack's first page only and sets no paging headers. `usergroups.list`
 returns the whole set for most workspaces, so that is enough for a lookup.
 The main action takes vendor-canonical IDs only. Its `usergroups.users.list`
 read is part of the OPERATION (read-merge-write), not a lookup, so it stays
@@ -88,25 +89,23 @@ async function execute(context) {
     method: 'GET',
     url: '/usergroups.users.list',
     query: { usergroup, team_id },                     // serialized for you
-    headers: context.request.headers,
   });
-  if (!listed?.body?.ok) {                             // Slack fails with HTTP 200
-    throw new Error('Failed to retrieve users list' + JSON.stringify(listed?.body ?? listed?.raw));
-  }
+  if (listed.body?.ok !== true) return slackFailure(listed);   // Slack fails with HTTP 200
 
   const current = listed.body.users ?? [];
   const merged = Array.from(new Set([...current, ...toAdd]));
 
-  return await intsvc.http({                           // UNTOUCHED ⇒ relayed verbatim
+  const updated = await intsvc.http({
     method: 'POST',
     url: '/usergroups.users.update',
     body: { usergroup, users: merged, include_count, team_id },
-    headers: context.request.headers,
   });
+  if (updated.body?.ok !== true) return slackFailure(updated);
+  return updated;                                      // UNTOUCHED ⇒ relayed verbatim, `ok` included
 }
 ```
-The full action scripts are `example-list-action.js.txt` and
-`example-action.js.txt`.
+`slackFailure` builds the failure's `message` and is defined at the top of each script. The
+full action scripts, with it, are `example-list-action.js.txt` and `example-action.js.txt`.
 
 ## 6. Run
 Lookup first (a read — safe to run automatically): run the list action, filter
@@ -140,5 +139,32 @@ returns the `intsvc.http` result untouched.
   400 with the body in `providerMessage`, so the action never saw it. Execution
   relays the vendor verbatim now — the 200 arrives
   as a 200 and an unguarded script treats failure as success.)
+  The guard is also what keeps the answer's `ok` honest: an untouched Slack result
+  carries `ok: true` for the 200, so a script that returns it without checking
+  `body.ok` answers `ok: true` for a failure. Return the failure: the examples use the full
+  `{ message, providerMessage }` form (`slackFailure`), and the minimal
+  `res.status = 400; res.ok = false; return res;` relays Slack's raw body instead (v3's global
+  hook made it a 400, and the caller read a vendor failure; a throw would reach it as a script
+  failure). A non-2xx from
+  Slack (`429` with `Retry-After`, `5xx`) keeps its own status and `Retry-After`, so a caller
+  can tell throttling from a bad request. Throw only for a real script bug. A `warning` on `ok: true` is a success and must stay one.
+- **A connection may hold only one of the two tokens.** An activity that picks the bot or user
+  token (`send_as`) reads `oauth.bot.token` or `oauth.user.token` with
+  `intsvc.connectionConfig.get` and, when it is unset, returns a 400
+  `This connection has no user token, so it cannot send as the user. Create the connection again
+  with User scopes, or send as the bot.` Never send `Bearer undefined`, never throw. A `send_as`
+  that is neither value is a 400 naming the two it accepts
+  ([runtime.md](runtime.md#an-invalid-input-or-a-missing-token-is-returned)).
+- **Say what failed for the activity.** Slack's `error` is a bare code (`no_such_subteam`), so,
+  unlike a vendor whose own message already says what to fix, the returned failure's `message` turns it into `<problem> (<code>). <fix>.` about the user
+  group, not about a channel or a user: `Slack could not find that user group (no_such_subteam).
+  Check the user group ID.` Map the codes of the methods the script calls
+  (`usergroups.users.list` / `.update`: `no_such_subteam`, `invalid_users`,
+  `subteam_max_users_exceeded`, `paid_teams_only`) plus the global ones: `token_revoked` /
+  `token_expired` (re-authenticate the connection), `missing_scope` (name `needed` from the
+  body), `ratelimited` (wait `retry-after`), `internal_error` / `service_unavailable` (try
+  again). Append Slack's own text, `response_metadata.messages`, as ` Details: …`, to every message. The
+  helper is in both example scripts
+  ([runtime.md](runtime.md#a-vendor-failures-message-says-what-failed-for-the-activity)).
 - `usergroups.users.update` REPLACES members — the action reads current members
   and writes the union `[...existing, ...new]`.
