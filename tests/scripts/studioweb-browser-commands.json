@@ -591,6 +591,21 @@
       "update": 1
     }
   },
+  "uipath-documents": {
+    "allow": [],
+    "ceiling": {
+      "documents": 7,
+      "documents digitize": 7,
+      "documents digitize get": 2,
+      "documents digitize pages get": 3,
+      "documents digitize start": 2,
+      "documents discovery capabilities list": 2,
+      "documents discovery digitization-engines get": 2,
+      "documents runs get": 2,
+      "documents uploads create": 2,
+      "login": 2
+    }
+  },
   "uipath-insights": {
     "allow": [],
     "ceiling": {

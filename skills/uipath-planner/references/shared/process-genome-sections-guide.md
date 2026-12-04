@@ -2,6 +2,10 @@
 
 Content rules for the sections only a process genome has, however the genome is produced; a component genome has none of them. The rules every section follows and the sections both levels share: [genome-format-guide.md](genome-format-guide.md).
 
+## Process Map stages (process)
+
+A Process Map stage is one component's work. It names the component that runs it, the component that invoked or started it when another did, and its exit condition. A process a caller invokes or starts as one step of its run is a stage of its own, in the order the caller runs it, so processes a caller runs alike on different subjects (a check per application) are as many stages. A start that picks one of several components doing the same work (one check, started on request) is one stage naming each. A retired component has no stage, nor has a process the rebuild calls but does not build, which stays in its caller's stage. A folded component's work is in the stages of the writer it was folded into.
+
 ## Process Map diagrams (process)
 
 One Mermaid component-view diagram (`flowchart TB`), kept under `## Process Map` after the numbered stage list, with no subheading above it. Sequence and order live in the stage list, never in the diagram.
