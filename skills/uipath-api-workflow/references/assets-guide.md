@@ -59,7 +59,15 @@ A workflow reads Orchestrator assets of the solution as `$assets.<alias>`. Use i
 
 The runtime reads every declared asset before the first task, and each workflow a `run.workflow` task invokes reads its own declarations. A missing or unreadable asset fails the run before any task runs, naming the asset. Do not write to `$assets` (Studio Web flags a write to an asset's value); keep values that change during a run in `$context.variables`.
 
-Prefer `$assets` over the Orchestrator connector's Get Asset activity for Text, Integer, Bool and JSON assets: no activity, no connection, typed values. Use the Get Asset activity only for Credential and Secret assets.
+Default to `$assets` for Text, Integer, Bool and JSON assets: no activity, no connection, typed values, and the asset ships with the solution. Use the Orchestrator connector's Get Asset activity (found with `uip api-workflow registry resolve`) when you need what an explicit step gives:
+
+| Need | Why `$assets` does not fit |
+|---|---|
+| A specific Orchestrator connection (another tenant or identity) | `$assets` reads with the run's own token and folder. |
+| An asset name or folder computed at run time | Declarations are static. |
+| The current value later in the run | `$assets` is read once, before the first task. |
+| A visible step in logs, traces and the designer, or its own error handling (Try/Catch, retry) | `$assets` is read before any task; a failed read fails the run. |
+| A Secret or Credential asset | `$assets` never exposes them. |
 
 ## Adding an asset
 
