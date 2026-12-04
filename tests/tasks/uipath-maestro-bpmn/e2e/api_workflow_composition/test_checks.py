@@ -23,6 +23,7 @@ be called. Exercises:
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 import tempfile
@@ -876,6 +877,55 @@ class TeardownTests(unittest.TestCase):
     def test_a_solution_without_a_creation_time_is_not_deleted(self):
         rows = [{"Id": "run-id", "Name": "GreetingPipelineab12cd34"}]
         self.assertEqual(self.delete_calls(rows), [])
+
+
+class TeardownSeedOwnershipTests(unittest.TestCase):
+    SEEDS = [
+        {"runId": "ab12cd34", "parentFolderPath": "Shared/uipath-maestro-bpmn-e2e",
+         "folderName": "api-workflow-composition-ab12cd34", "solutionName": "GreetingPipelineab12cd34"},
+        {"runId": "ab12cd34", "parentFolderPath": "Shared/uipath-maestro-bpmn-e2e",
+         "folderName": "agent-deploy-run-ab12cd34", "solutionName": "NameClassifierab12cd34"},
+        {"runId": "ab12cd34", "parentFolderPath": "Shared/uipath-maestro-bpmn-e2e",
+         "folderName": "rule-deploy-run-ab12cd34", "solutionName": "ClaimsRoutingab12cd34"},
+    ]
+
+    def teardown_calls(self, seed_text: str) -> list:
+        calls = []
+
+        def fake_run(args, timeout):
+            calls.append(args)
+            return {}
+
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "seed.json").write_text(seed_text, encoding="utf-8")
+            cwd = os.getcwd()
+            os.chdir(tmp)
+            try:
+                with mock.patch.object(teardown, "_run", fake_run), \
+                        mock.patch.object(teardown, "_list_all", lambda args, timeout: calls.append(args) or []):
+                    self.assertEqual(teardown.main(), 0)
+            finally:
+                os.chdir(cwd)
+        return [c for c in calls if c[:3] != ["uip", "login", "status"]]
+
+    def test_every_seeder_shape_is_owned(self):
+        for seed in self.SEEDS:
+            self.assertIsNone(teardown.seed_problem(seed), seed)
+            self.assertTrue(self.teardown_calls(json.dumps(seed)))
+
+    def test_a_damaged_seed_deletes_nothing(self):
+        good = self.SEEDS[2]
+        for damaged in (
+            "not json",
+            "[]",
+            json.dumps({**good, "parentFolderPath": "Shared"}),
+            json.dumps({**good, "folderName": "Production"}),
+            json.dumps({**good, "solutionName": "CustomerInvoices"}),
+            json.dumps({**good, "runId": ""}),
+            json.dumps({**good, "runId": "ab12cd34/../x"}),
+            json.dumps({k: v for k, v in good.items() if k != "solutionName"}),
+        ):
+            self.assertEqual(self.teardown_calls(damaged), [], damaged)
 
 
 if __name__ == "__main__":
