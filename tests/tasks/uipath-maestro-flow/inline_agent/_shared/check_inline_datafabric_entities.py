@@ -82,8 +82,83 @@ def declared_variable(flow: dict, direction: str, name: str) -> dict:
     return match
 
 
+RESOURCE_NODE_PREFIX = "uipath.agent.resource."
+_QUOTED = re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'')
+_TEMPLATE = re.compile(r"`(?:\\.|[^`\\])*`")
+_VARIABLE = re.compile(r"\$vars\.([\w$]+)(?![\w$.])")
+
+
+def expression_code(value: object) -> str:
+    """The code of a stored expression with its string literals emptied; "" for a literal value.
+
+    Takes the three stored forms: `{type, expression}`, `=js:<code>` and a bare
+    literal. A reference inside quotes is text, not a read; a template literal
+    keeps only its `${...}` parts.
+    """
+    if isinstance(value, dict):
+        value = value.get("expression")
+        if not isinstance(value, str):
+            return ""
+    elif isinstance(value, str) and value.startswith("="):
+        value = value[4:] if value.startswith("=js:") else value[1:]
+    else:
+        return ""
+    code = _QUOTED.sub('""', value)
+    return _TEMPLATE.sub(lambda m: " ".join(re.findall(r"\$\{([^}]*)\}", m.group(0))), code)
+
+
+def paths_to(flow: dict, target: str) -> list[list[str]]:
+    """Every simple path of node ids from a trigger to `target`, `target` left out. Resource edges do not count."""
+    types = {n.get("id"): str(n.get("type") or "") for n in flow.get("nodes", [])}
+    following: dict[str, list[str]] = {}
+    for edge in flow.get("edges") or []:
+        source, to = edge.get("sourceNodeId"), edge.get("targetNodeId")
+        if types.get(to, "").startswith(RESOURCE_NODE_PREFIX):
+            continue
+        following.setdefault(source, []).append(to)
+    found: list[list[str]] = []
+
+    def walk(node: str, path: list[str]) -> None:
+        if node == target:
+            found.append(path)
+            return
+        for nxt in following.get(node, []):
+            if nxt not in path and nxt != node:
+                walk(nxt, path + [node])
+
+    for node_id, node_type in types.items():
+        if node_type.startswith("core.trigger."):
+            walk(node_id, [])
+    return found
+
+
+def reads_source(flow: dict, value: object, path: list[str], source: re.Pattern) -> bool:
+    """True when `value`, evaluated after the nodes of `path` ran, reads `source`.
+
+    A flow variable is followed to the last update of it on the path, and no
+    further: an update on another branch never reached this point.
+    """
+    code = expression_code(value)
+    if source.search(code):
+        return True
+    updates = (flow.get("variables") or {}).get("variableUpdates") or {}
+    for variable in set(_VARIABLE.findall(code)):
+        for index in range(len(path) - 1, -1, -1):
+            assigned = [
+                u.get("expression")
+                for u in updates.get(path[index]) or []
+                if isinstance(u, dict) and u.get("variableId") == variable
+            ]
+            if assigned:
+                # The update reads values as they stood when its own node finished.
+                if reads_source(flow, assigned[-1], path[: index + 1], source):
+                    return True
+                break
+    return False
+
+
 def assert_question_reaches_agent(flow: dict, question: dict, agent_node: dict, agent: dict) -> None:
-    """The agent takes the trigger's `question` as an input, and a prompt interpolates it."""
+    """The agent takes the trigger's `question`, directly or through a variable, and a prompt interpolates it."""
     triggers = {question.get("triggerNodeId")} | {
         n.get("id") for n in flow.get("nodes", []) if str(n.get("type") or "").startswith("core.trigger.")
     }
@@ -91,11 +166,16 @@ def assert_question_reaches_agent(flow: dict, question: dict, agent_node: dict, 
         r"\$vars\.(?:%s)\.output\.%s(?![\w$])"
         % ("|".join(re.escape(t) for t in triggers if isinstance(t, str)), re.escape(question["id"]))
     )
+    paths = paths_to(flow, agent_node["id"])
+    if not paths:
+        sys.exit(f"FAIL: no path leads from the trigger to agent node {agent_node['id']!r}; the flow never runs it")
     variables = (agent_node.get("inputs") or {}).get("agentInputVariables") or []
     bound = [
         v["id"]
         for v in variables
-        if isinstance(v, dict) and isinstance(v.get("id"), str) and from_trigger.search(json.dumps(v.get("binding")))
+        if isinstance(v, dict)
+        and isinstance(v.get("id"), str)
+        and all(reads_source(flow, v.get("binding"), path, from_trigger) for path in paths)
     ]
     if not bound:
         sys.exit(
@@ -114,43 +194,33 @@ def assert_question_reaches_agent(flow: dict, question: dict, agent_node: dict, 
 
 
 def assert_answer_from_agent(flow: dict, agent_node: dict) -> None:
-    """Every End maps the flow's `answer` from the agent's output, directly or through the variable it reads."""
+    """Every End the flow can reach returns `answer` from the agent's output, on every path to it."""
     if not (agent_node.get("inputs") or {}).get("agentOutputVariables"):
         sys.exit("FAIL: the agent declares no output (`returns`), so it has no answer to return")
     from_agent = re.compile(r"\$vars\.%s\.output(?![\w$])" % re.escape(agent_node["id"]))
-    updates = [
-        u
-        for entries in ((flow.get("variables") or {}).get("variableUpdates") or {}).values()
-        for u in entries or []
-        if isinstance(u, dict)
-    ]
-
-    def comes_from_agent(expression: str, seen: frozenset = frozenset()) -> bool:
-        if from_agent.search(expression):
-            return True
-        # A flow variable the expression reads: only that variable's own updates count.
-        for variable in set(re.findall(r"\$vars\.([\w$]+)(?![\w$.])", expression)) - seen:
-            assigned = [json.dumps(u.get("expression")) for u in updates if u.get("variableId") == variable]
-            if assigned and all(comes_from_agent(e, seen | {variable}) for e in assigned):
-                return True
-        return False
-
-    mappings = [
-        (n.get("id"), json.dumps(output.get("source") if isinstance(output, dict) else output))
-        for n in flow.get("nodes", [])
-        if n.get("type") == "core.control.end"
-        for name, output in (n.get("outputs") or {}).items()
-        if name.lower() == FLOW_OUTPUT
-    ]
-    if not mappings:
-        sys.exit(f"FAIL: no End node maps the flow's {FLOW_OUTPUT!r}")
-    for end_id, expression in mappings:
-        if not comes_from_agent(expression):
-            sys.exit(
-                f"FAIL: End {end_id!r} maps {FLOW_OUTPUT!r} from {expression}, which does not come from the "
-                f"agent's output ($vars.{agent_node['id']}.output…); a constant answer is not read from ticket records"
-            )
-    print(f"OK: every End maps the flow's {FLOW_OUTPUT!r} from the agent's output")
+    reached = 0
+    for end in flow.get("nodes", []):
+        if end.get("type") != "core.control.end":
+            continue
+        paths = paths_to(flow, end.get("id"))
+        if not paths:
+            continue
+        reached += 1
+        outputs = {str(name).lower(): output for name, output in (end.get("outputs") or {}).items()}
+        if FLOW_OUTPUT not in outputs:
+            sys.exit(f"FAIL: End {end.get('id')!r} maps no {FLOW_OUTPUT!r}; a run that ends there returns none")
+        output = outputs[FLOW_OUTPUT]
+        source = output.get("source") if isinstance(output, dict) else output
+        for path in paths:
+            if not reads_source(flow, source, path, from_agent):
+                sys.exit(
+                    f"FAIL: End {end.get('id')!r} maps {FLOW_OUTPUT!r} from {json.dumps(source)}, which on the path "
+                    f"{' -> '.join(path)} does not read the agent's output ($vars.{agent_node['id']}.output…); "
+                    "a constant or unset answer is not read from ticket records"
+                )
+    if not reached:
+        sys.exit("FAIL: the flow reaches no End node, so it returns no answer")
+    print(f"OK: every End the flow reaches maps {FLOW_OUTPUT!r} from the agent's output")
 
 
 def binding_key(entity: dict) -> str:
