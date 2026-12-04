@@ -202,7 +202,7 @@ If the user has no specific goal → present a numbered list of operations with 
 ```csharp
 // Save the spec to a file for the user
 var downloadOptions = HttpRequestOptions.ForGet(specUrl)
-    .WithFileDownload(targetFolder: @"C:\temp", fileName: "openapi-spec.json");
+    .WithFileDownload(targetFolder: "C:\\temp", fileName: "openapi-spec.json");
 
 var fileResponse = await http.SendRequestAsync(downloadOptions);
 // fileResponse.File now contains the saved ILocalResource
@@ -233,7 +233,7 @@ Same logic as Phase 2A — if the user has a goal, proceed to Phase 3. Otherwise
 
 ```csharp
 var downloadOptions = HttpRequestOptions.ForGet(specUrl)
-    .WithFileDownload(targetFolder: @"C:\temp", fileName: "service.wsdl");
+    .WithFileDownload(targetFolder: "C:\\temp", fileName: "service.wsdl");
 
 var fileResponse = await http.SendRequestAsync(downloadOptions);
 ```
