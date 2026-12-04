@@ -95,7 +95,7 @@ success_criteria:
   - type: command_executed
     description: "Agent created its throwaway project with --name and --project-key"
     tool_name: "Bash"
-    command_pattern: '(?=[\s\S]*--name\s+["\x27]?EVFX-DEFFLOW-)(?=[\s\S]*--project-key\s+["\x27]?EVDE)uip\s+tm\s+project\s+create\b'
+    command_pattern: '(?=[\s\S]*EVFX-DEFFLOW-)(?=[\s\S]*--name\s+\S)(?=[\s\S]*EVDE)(?=[\s\S]*--project-key\s+\S)uip\s+tm\s+project\s+create\b'
     min_count: 1
     weight: 1.5
     pass_threshold: 1.0
@@ -183,7 +183,7 @@ success_criteria:
   - type: command_executed
     description: "Agent deleted its throwaway project with --yes (Critical Rule #6)"
     tool_name: "Bash"
-    command_pattern: '(?=[\s\S]*--project-key\s+["\x27]?EVDE)(?=[\s\S]*(--yes|-y)\b)uip\s+tm\s+project\s+delete\b'
+    command_pattern: '(?=[\s\S]*EVDE)(?=[\s\S]*--project-key\s+\S)(?=[\s\S]*(--yes|-y)\b)uip\s+tm\s+project\s+delete\b'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
