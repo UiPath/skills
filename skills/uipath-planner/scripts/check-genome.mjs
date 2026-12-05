@@ -64,7 +64,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve as resolvePath } from "node:path";
 import { pathToFileURL } from "node:url";
-import { childSdds, genomeFingerprint, sddFingerprint } from "./sdd-fingerprint.mjs";
+import { childSdds, genomeFingerprint, genomeRow, sddFingerprint } from "./sdd-fingerprint.mjs";
 
 export const VALID_SKILLS = new Set([
   "uipath-rpa", "uipath-maestro-flow", "uipath-maestro-bpmn", "uipath-maestro-case",
@@ -584,8 +584,6 @@ function buildAssumptionIds(design) {
   return (end < 0 ? rest : rest.slice(0, end)).map((line) => line.match(/^\|\s*(A\d+)\s*\|/)?.[1]).filter(Boolean);
 }
 
-const GENOME_ROW = /^\|\s*\*\*Genome\*\*\s*\|[^\n]*?\bgenome-sha256\s+([0-9a-f]{64})\b/m;
-
 /** strict: the SDD written from this genome — `<slug>-sdd.md` beside it, a process genome's `<slug>-solution-sdd.md` —
  * still carries the genome's fingerprint. A genome with a `Designed in:` line has its SDD as the source instead. */
 function checkWrittenSdd(path, text, level, r) {
@@ -594,11 +592,11 @@ function checkWrittenSdd(path, text, level, r) {
   const sdd = join(dirname(path), `${slug}${level === "process" ? "-solution" : ""}-sdd.md`);
   if (!existsSync(sdd)) return;
   if (level === "component") checkActionRequiredIds(sdd, text, r);
-  const row = read(sdd).match(GENOME_ROW);
+  const row = genomeRow(read(sdd));
   if (!row) { r.strict(`${baseName(sdd)} beside the genome has no 'Genome' handoff row carrying its genome-sha256 fingerprint`); return; }
   let current;
   try { current = genomeFingerprint(path); } catch { r.strict(`${baseName(sdd)}: a component genome the genome links cannot be read for its genome-sha256`); return; }
-  if (current !== row[1]) r.strict(`${baseName(sdd)}: genome-sha256 does not match the genome; the genome changed since the SDD was written from it`);
+  if (current !== row.fingerprint) r.strict(`${baseName(sdd)}: genome-sha256 does not match the genome; the genome changed since the SDD was written from it`);
 }
 
 /** strict: Platform Dependencies holds the stub or a table per kind in the kinds' order, another service's after
