@@ -6,6 +6,7 @@ Run: pytest tests/tasks/uipath-planner/interview/_shared/test_check_interview.py
 """
 
 import hashlib
+import os
 import re
 import shlex
 import shutil
@@ -52,6 +53,26 @@ def test_strict_runs_the_skill_checker_at_the_genome_level(sandbox):
     (sandbox / "supplier-invoice-entry-sdd.md").unlink()
     r = grade(sandbox, "strict")
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_strict_finds_the_checker_through_plugin_dirs(sandbox, tmp_path_factory):
+    """coder-eval 0.20 names the plugin folders in PLUGIN_DIRS; a grader copied out of the repository finds the
+    checker there, and fails without it."""
+    (sandbox / "supplier-invoice-entry-sdd.md").unlink()
+    root = next(d for d in HERE.parents if (d / "skills" / "uipath-planner" / "scripts" / "check-genome.mjs").is_file())
+    alone = tmp_path_factory.mktemp("grader") / GRADER.name
+    shutil.copy(GRADER, alone)
+    without = {k: v for k, v in os.environ.items() if k != "PLUGIN_DIRS"}
+
+    def run(env):
+        return subprocess.run(
+            ["node", str(alone), "strict"], cwd=sandbox, env=env, capture_output=True, text=True, encoding="utf-8"
+        )
+
+    found = run({**without, "PLUGIN_DIRS": os.pathsep.join([str(tmp_path_factory.getbasetemp()), str(root)])})
+    assert found.returncode == 0, found.stdout + found.stderr
+    missing = run(without)
+    assert missing.returncode == 2 and "not found" in missing.stdout + missing.stderr
 
 
 def test_strict_fails_with_no_genome_or_two(tmp_path):
