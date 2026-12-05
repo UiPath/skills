@@ -9,7 +9,14 @@ A function has exactly one calling mode, selected by its declaration:
 - **Run-as-job** — `method` + `path` omitted. Started by anything that can start an Orchestrator job on the function's release: the job-start API, a schedule or trigger, a Maestro process, an RPA process, an agent, or another coded function. This guide's subject.
 - **HTTP** — `method` + `path` declared: called synchronously through the Orchestrator HTTP trigger ([http-semantics-guide.md](http-semantics-guide.md)). Under the hood the trigger executes each call as a job (which is why the fault semantics below also apply), but the function's one caller surface is its trigger.
 
-Do not design a function for both modes. The runtime does not yet enforce the split (an HTTP-declared function can currently be started as a plain job) — that is an enforcement gap, never a supported pattern. Logic needed on both surfaces: two thin `defineFunction` entries sharing a `_`-prefixed helper module in one project — the `bindings_v2.json` HttpTrigger row exists only for the HTTP one ([bindings-guide.md](bindings-guide.md)).
+**The project's runtime decides which surfaces its package allows** — `targetRuntime` in `uipath.json`:
+
+| `targetRuntime` | Scaffold | Started as a job | Called through its HTTP trigger |
+|---|---|---|---|
+| `javascript` (a project without the field counts as it) | `--kind job`, the default | every function | each function with `method` + `path` |
+| `javascript-server` | `--kind http` | refused: `1015` "Functions with the javascript-server runtime run only from their API triggers and cannot be started as jobs." | every function; pack refuses one without `method` + `path` |
+
+A project any caller starts as a job — Maestro, an agent, another function, the job-start API — is `javascript`. Do not design a function for both modes, even in a `javascript` package. Logic needed on both surfaces: two thin `defineFunction` entries sharing a `_`-prefixed helper module in one `javascript` project — the `bindings_v2.json` HttpTrigger row exists only for the HTTP one ([bindings-guide.md](bindings-guide.md)).
 
 ### Picking the mode (a design-time choice)
 
