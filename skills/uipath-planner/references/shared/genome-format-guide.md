@@ -42,7 +42,7 @@ Rules:
 
 - Write to user's current working directory unless they name a location.
 - Slug: split CamelCase on capitals, lowercase, hyphens for spaces and underscores, strip other characters. "Invoice Processing" → `invoice-processing-genome.md`; "InvoiceIntake" → `invoice-intake-genome.md`; "Email Triage & Routing" → `email-triage-routing-genome.md`.
-- Extracted genomes take slug from source project or solution name; fall back to directory name.
+- Extracted genomes take slug from the source's solution or project name. Projects with no solution take the words all their names start with (`OrderIntakeDispatcher`, `OrderIntakePerformer` → `order-intake`), or the name of the folder holding them when they share none.
 - Process genome components: `<process-slug>-genome/<component-slug>-genome.md`; the process genome `<process-slug>-genome.md` sits beside that folder, never inside it. Component slug from project name; when two components would share a slug, each adds its kind (`-process`, `-model`, `-agent`).
 - A genome authored from an SDD is written beside it, named after it: `<process-slug>-sdd.md` → `<process-slug>-genome.md`. A solution SDD gets one genome, named after its root and written beside it: `<solution-slug>-solution-sdd.md` → `<solution-slug>-genome.md`, its component genomes in `<solution-slug>-genome/`.
 
@@ -157,7 +157,11 @@ Test: if a builder cannot rebuild the step from the text alone, add detail. Neve
 A source's workaround for its own platform, and an attach before acting, in an extracted genome: [extracted-genome-guide.md § Source Constructs](extracted-genome-guide.md).
 
 ### Business Rules
+The decisions the steps make about the work. A statement is a rule when an item's route, its outcome or who acts on it changes with it: a check that passes or rejects the item, a route, an eligibility, a threshold or limit, an agent's judgement with its instructions and limits. A rule opens with what it decides; how it is decided follows it (a match's rounds in order with their tie-break, a tolerance, a ranking). A condition that changes only how a step does its work is a substep of that step, with every value, never a rule: what a screen shows, orders, enables or warns of, how a record is read, written or linked, how a value is formatted or converted, how another system is asked. A rule a PDD, an SDD or the request states stays a rule whatever it governs.
+
 Plain language, no code syntax, specific fields and thresholds kept. A computation is written as its formula, in arithmetic with each operand named by what it holds, with its rounding and boundaries: "the share is paid amount ÷ open amount × 100, rounded half away from zero to a whole number, and 0 when the open amount is 0". Code syntax is the source's statements and calls, never its arithmetic: a formula and a boundary are not code syntax, and neither is a record's field name (§ Provenance). Group under `### Step N: {name}` headings for the step where the rule fires; a rule or handler several steps share goes once under a heading naming every step it covers and no other (`### Steps 4, 10 and 15: …`; a range such as `### Steps 7–13` names all seven), since the build applies an entry at each step its heading names; cross-step rules under `### General`.
+
+**An item's statuses are one rule.** When the item's record carries a status that several steps set or read, one rule lists every status: its name as people see it and its stored value, what it means for the item, the steps that set it, and whether it ends the work. It sits under `### General`, or in the process genome when those steps are in several components. A step that sets a status names it, and the rule stays the status's only definition.
 
 | Code construct | Genome wording |
 |---|---|
@@ -235,7 +239,7 @@ Every writing verb writes the file(s) to the working directory immediately — n
 
 ## Provenance
 
-The body of a genome reads as a specification, not a report: no "the project contains", no file paths in Workflow or Business Rules, no activity or variable names anywhere. Provenance lives only in the Source Map section. A message, log text, failure message or text shown to a person (a form's title, instruction or field label) the source writes is behaviour and is written in the body as the source spells it. Each value it inserts is named in braces by what it holds: "logs `Order {order number} posted ({line count} lines)`". A text that embeds an activity name, a path or one of the source project's own file names is described in the body instead ("the corrupt-register message") and quoted in full in its step's Source Map row. A field name of a record, event, request or response the run reads or writes is data, not a variable name, and is written as the source spells it.
+The body of a genome reads as a specification, not a report: no "the project contains", no file paths in Workflow or Business Rules, no activity or variable names anywhere. Provenance lives only in the Source Map section. A source construct the rebuild realises another way is stated in the body by the behaviour the two share ("an operator can stop the run once the item in hand is finished"); the construct and what replaces it ("the job's stop request replaces the source's stop switch") are its Source Map row. A message, log text, failure message or text shown to a person (a form's title, instruction or field label) the source writes is behaviour and is written in the body as the source spells it. Each value it inserts is named in braces by what it holds: "logs `Order {order number} posted ({line count} lines)`". A text that embeds an activity name, a path or one of the source project's own file names is described in the body instead ("the corrupt-register message") and quoted in full in its step's Source Map row. A field name of a record, event, request or response the run reads or writes is data, not a variable name, and is written as the source spells it.
 
 ## Design Links
 

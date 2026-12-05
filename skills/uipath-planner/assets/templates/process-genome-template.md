@@ -16,7 +16,7 @@
 
 ## Overview
 
-{2-4 paragraphs: business process, why it is automated, who owns it, volumes and cadence, what "done" means end to end.}
+{2-4 paragraphs: business process, why it is automated, who owns it, volumes and cadence, what "done" means end to end, naming every end an item can reach, failures included.}
 
 ## Actors and Systems
 
@@ -130,7 +130,7 @@ Legend: ⏰ time trigger · 🔔 queue trigger · ⚡ event or API trigger · �
 
 ## Business Rules
 
-{Cross-cutting rules of the work only (genome format guide § Two Levels rule 3). Rules scoped to one component stay in that component's genome.}
+{Cross-cutting rules of the work only (genome format guide § Two Levels rule 3), the item's statuses when several components set or read them included (§ Business Rules). Rules scoped to one component stay in that component's genome.}
 
 - {Rule}
 
