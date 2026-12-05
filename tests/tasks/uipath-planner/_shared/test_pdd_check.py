@@ -127,6 +127,13 @@ def test_a_value_people_see_passes(run, token):
     assert rc == 0, out
 
 
+@pytest.mark.parametrize("token", ["three robots", "the purchasing robot account", "The Robot"])
+def test_a_robot_in_the_body_fails(run, token):
+    rc, out = run(step=f"The automation signs in with {token}.")
+    assert rc == 1
+    assert "robot(s) named in the body" in out
+
+
 def test_a_process_map_node_id_passes(run):
     rc, out = run(node="D1{More refunds?}")
     assert rc == 0, out

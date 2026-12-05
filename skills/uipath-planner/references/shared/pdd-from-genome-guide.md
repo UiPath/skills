@@ -17,7 +17,7 @@ A PDD is written from a genome once the genome passes its strict check, only on 
 1. **Its reader** is the process owner or a business reviewer. That person has read neither the genome nor its SDD. Every sentence is one they could confirm or correct from their own work.
 2. **The work:** who acts, what starts the work, what happens to each item and why, the decisions with their values, the outcomes, the texts people receive, the systems and screens people use, and the settings a business person changes. A decision a model or an agent makes, and what it decides from, is the work's.
 3. **How the automation does it stays in the genome**, and in the SDD where the SDD designs it:
-   - how it is built and run: platform services, projects, components, queues, frameworks, packages, versions, robot accounts;
+   - how it is built and run: platform services, projects, components, queues, frameworks, packages, versions, how many robots run it and under which accounts;
    - which records it reads and writes, and in what order;
    - how it formats, cleans, converts or computes a value, and field-by-field mappings;
    - UI substeps: screens opened, fields typed, buttons pressed, waits for an element;
@@ -29,6 +29,7 @@ A PDD is written from a genome once the genome passes its strict check, only on 
    - the Source Map.
 
    Business settings are not environment values: thresholds, code lists, statuses, schedules and recipient lists that the rules read are rule values.
+5. **Only what the genome states.** A fact it lacks is asked in § Open Points, never inferred or filled in: a scope boundary, where a list is kept, what a change would take.
 
 ## Steps
 
@@ -93,14 +94,14 @@ A PDD is written from a genome once the genome passes its strict check, only on 
 2. **A statement is a rule when the item's route, its outcome or who acts on it changes with it.** When only how the automation gets there changes, it is the build's (§ What the PDD Holds item 3): how many tries it makes, what it logs, which folder or dialog it uses, which robot takes the item. A formula the decision tests stays in its rule.
 3. **The settings a rule reads are written into it:** "configurable; today <value>". An environment value is "configurable" alone.
 4. **Each rule has two levels.**
-   - A row in § Business Rules: `R<n>`, its name, one sentence a person confirms, and the steps that apply it.
+   - A row in § Business Rules' index: `R<n>`, its name and the steps that apply it.
    - Its own `### R<n> <name>` heading, holding the whole rule.
 5. **Every rule the genome states is in the PDD or in Appendix C.** That covers every Business Rules bullet and every rule a Workflow substep states. Either it is a rule here, or Appendix C lists it with the reason it is the build's.
 
 ## Exceptions
 
 1. **A business exception** states its step, what triggers it, what happens to the item, who is told and what they do.
-2. **A system failure** is one line per kind: what happens to the item, who is told and by which message, and how the work goes on.
+2. **A system failure** is one line per outcome the business tells apart: what happens to the item, who is told and by which message, and how the work goes on, never how often or how long the automation tries first. Failures that end the same way share a line ("a system cannot be reached when the run starts").
 
 ## Changes and Limitations
 
@@ -111,21 +112,24 @@ The PDD describes the process the automation runs once it is built. For an extra
    - a ruled defect that changes what a person notices;
    - a Source Map `Requested change` row.
 
-   A decision that changes only how the build works stays in the genome. An authored genome has no today: the section says so in one line.
-2. **§ Known Limitations** lists what the process will not do at sign-off, the most serious first: a material entry still open that stops the work, and a behaviour kept as today that a person notices, in plain words, never as mechanics inside a rule.
+   A decision that changes only how the build works stays in the genome. An authored genome's today is the work as its Overview describes it, often done by hand: one short paragraph, then one line per change a person notices (who no longer does a task, what they receive instead). A genome that describes no today says so in one line.
+2. **§ Known Limitations** lists what the process will not do at sign-off, the most serious first: a material entry still open that stops the work, and a behaviour kept as today that a person notices, in plain words, never as mechanics inside a rule. A kept behaviour names the date it was decided and, when the genome records it, who decided.
+3. **The sign-off confirms both sections.** A change or a kept behaviour decided for the process owner is theirs to confirm there; one they reject comes back with the answers (§ Open Points item 7) and reopens its entry.
 
 ## Open Points
 
-1. **Each open Open Decisions entry answered by the process owner or whoever knows the process** (its `answered by:`) is one item:
+1. **Each open Open Decisions entry about the work** (§ What the PDD Holds item 2) is one item, whichever role its `answered by:` names:
    - its genome id;
    - the question, in business words;
+   - for a choice, its options lettered, the one built now and the recommended one marked;
    - what happens until it is answered;
    - who answers.
 2. **A configuration value a business person sets** is one line: a threshold, a schedule, a recipient list. The line gives today's default.
-3. **The other questions are not listed:** the entries other roles answer and the environment values. One line gives their count and names the SDD's Action Required, or the genome's Open Decisions when no SDD is written.
+3. **The other questions are not listed:** the entries about how the automation is built or run (§ What the PDD Holds item 3: robots, accounts, packaging, environments) and the environment values. One line gives their count and names the SDD's Action Required, or the genome's Open Decisions when no SDD is written.
 4. **The defects the rebuild fixes** (the SDD's block of that name) are one item: how many there are, that the process owner names any to keep as today, and where they are listed.
-5. **Facts the template asks for that the genome never states** are written `Not recorded`, never filled in, and asked here of the process owner: volumes, handling time, owner, service levels, data classification, who watches for failed or stuck items, and how a failed item is done again.
-6. **Answers come back in a reply or a review meeting**, never by editing the PDD. The PDD names no tool command. The delivery team applies them with `edit` "Apply the answers" or an interview: the genome takes them, and the PDD is written again.
+5. **A gap the PDD finds in what the automation does is a genome edit first:** two genome statements that contradict, an outcome or a recipient the genome leaves out, a message whose wording it lacks, how a failed item is done again. Each becomes an Open Decisions entry, written as [genome-questions-guide.md § Open Decisions](genome-questions-guide.md) writes one, with what the genome builds now as its default. The strict check runs again, and the PDD lists the entry under its id.
+6. **Facts only the PDD asks for** are written `Not recorded` and asked here with no id: volumes, handling time, the owner's and contacts' names, service levels, data classification, who watches for failed or stuck items. An answer goes into the genome's Overview, and the PDD is written from it again.
+7. **Answers come back in a reply or a review meeting**, never by editing the PDD. The PDD names no tool command. The delivery team applies them with `edit` "Apply the answers" or an interview: the genome takes them, and the PDD is written again.
 
 ## Write the PDD
 
@@ -140,12 +144,12 @@ The PDD describes the process the automation runs once it is built. For an extra
 
    Take the genome's items from a search of its sections, never from memory, so the coverage can be counted.
 <!--skill-flavor:pdd-check:start-->
-4. **Check:** `node "<SKILL_DIR>/scripts/pdd-check.mjs" "<PDD_PATH>"`. Repair each `FAIL:` line in the PDD and run it again until it prints `OK`. It checks the template's sections, the fingerprint, and genome ids and build identifiers in the body.
+4. **Check:** `node "<SKILL_DIR>/scripts/pdd-check.mjs" "<PDD_PATH>"`. Repair each `FAIL:` line in the PDD and run it again until it prints `OK`. It checks the template's sections, the fingerprint, and genome ids, build identifiers and robots in the body.
 <!--skill-flavor:pdd-check:end-->
 5. **Then reread the body as its reader.** A sentence that only someone who knows the genome understands is reworded, or moved to Appendix C.
 6. **Written again on every write of the genome.** `edit` writes again the sections the edit changed, the Open Points and the fingerprint. A person's edit to the PDD is a change request: `edit` "The PDD was edited: update the genome". The genome takes the change, and the PDD is written from it again.
 <!--skill-flavor:pdd-word-copy:start-->
-7. **A Word copy** is made on request: `node "<SKILL_DIR>/scripts/sdd-to-docx.mjs" "<PDD_PATH>"`. It is for reading and sign-off; answers come back as § Open Points item 6 states.
+7. **A Word copy** is made on request: `node "<SKILL_DIR>/scripts/sdd-to-docx.mjs" "<PDD_PATH>"`. It is for reading and sign-off; answers come back as § Open Points item 7 states.
 <!--skill-flavor:pdd-word-copy:end-->
 
 ## A Genome Too Large for One Reader

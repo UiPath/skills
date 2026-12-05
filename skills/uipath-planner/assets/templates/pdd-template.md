@@ -111,9 +111,9 @@ flowchart TD
 
 ## 6. Business Rules
 
-| Rule | Name | In one sentence | Steps |
-|---|---|---|---|
-| R1 | <NAME> | <CONDITION_AND_OUTCOME> | <STEPS> |
+| Rule | Name | Steps |
+|---|---|---|
+| R1 | <NAME> | <STEPS> |
 
 ### R1 <NAME>
 
@@ -149,17 +149,17 @@ flowchart TD
 
 ## 9. Changes From Today's Process
 
-<!-- Extracted genome: one row per decided change. Authored genome: "A new process: there is no current automation to change." -->
+<!-- Extracted genome: one row per decided change. Authored genome: today's work as the genome's Overview describes it, one short paragraph, then one row per change a person notices, Decided "—". -->
 
 | # | Today | After the change | Decided |
 |---|---|---|---|
-| C1 | <TODAY> | <CHANGE> | <DATE> |
+| C1 | <TODAY> | <CHANGE> | <DATE_AND_WHO> |
 
 ---
 
 ## 10. Known Limitations
 
-- <LIMITATION_THE_MOST_SERIOUS_FIRST>
+- <LIMITATION_THE_MOST_SERIOUS_FIRST; A_KEPT_BEHAVIOUR_WITH_DATE_AND_WHO_DECIDED>
 
 ---
 
@@ -173,11 +173,13 @@ How to answer: by reply to the delivery team, or in the review meeting. The PDD 
 
 | Id | Question | Until it is answered | Answered by |
 |---|---|---|---|
-| <D<n> \| CQ<n>> | <QUESTION> | <WHAT_HAPPENS_MEANWHILE> | <ROLE> |
+| <D<n> \| CQ<n> \| — for a fact only this document asks> | <QUESTION; FOR A CHOICE, (a) … (built now) (b) … (recommended)> | <WHAT_HAPPENS_MEANWHILE> | <ROLE> |
 
 ---
 
 ## 12. Sign-off
+
+Signing confirms the process as this document describes it, the changes in § 9 and the behaviours kept as today in § 10.
 
 | Role | Name | Signature | Date |
 |---|---|---|---|

@@ -87,7 +87,7 @@ A genome designed from an SDD (one with a `Designed in:` line) keeps that SDD as
      - each `Decided:` split;
      - an implementation mode or package pin the Build With rationale states;
      - each decided Open Decisions entry that changes the design (a component, a queue, an application, a failure route) or a business outcome, in words, its genome id in the row;
-     - last, one row counting the other decided entries, which change only how the build works, and naming the genome's Open Decisions as their record.
+     - last, when any are left, one row counting the other decided entries, which change only how the build works, and naming the genome's Open Decisions as their record.
    - **Recommended Scope:** the genome's Components (or its one Build With product) as the recommendation.
    - **Action Required — SME Review Items:** [open-questions-guide.md](open-questions-guide.md).
 3. **The body: each template section written from the genome section that owns its subject**, at § Grain, in the template's words for people. The genome's ids stay where a reader looks them up: criteria and Configuration Questions by number, entries as `D<n>`, and each activity's genome steps in its `Genome steps` cell.
@@ -110,7 +110,7 @@ A genome designed from an SDD (one with a `Designed in:` line) keeps that SDD as
 
    The other templates take the same subjects into their own sections.
 
-   **What the genome leaves to the build** is written as its options, never as a pick of the SDD's own: a split with no `Decided:` line, the libraries' layout, the implementation mode, the packages, the template. Each option comes with what it requires and changes, and the line "Decided when the build is prepared". A section whose subject the genome does not have says so in one line. A template instruction to add an Action Required item for a fact the source leaves out is met by the genome's own entry for that fact. The SDD adds no question the genome lacks: a missing one is a genome edit first.
+   **What the genome leaves to the build** is written as its options, never as a pick of the SDD's own: a split with no `Decided:` line, the libraries' layout, the implementation mode, the packages, the template. Each option comes with what it requires and changes, and the line "Decided when the build is prepared". A section whose subject the genome does not have says so in one line; within a section, the rows the genome leaves to the build are named in one line, `Decided when the build is prepared: <rows>`, never one row each. A template instruction to add an Action Required item for a fact the source leaves out is met by the genome's own entry for that fact. The SDD adds no question the genome lacks: a missing one is a genome edit first.
 
    Length follows the content § Grain keeps, and the template-superset check passes ([sdd-writing-guide.md](../design/sdd-writing-guide.md) Step 4 items 5 and 8).
 

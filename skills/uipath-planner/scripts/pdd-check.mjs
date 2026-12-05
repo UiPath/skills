@@ -5,8 +5,9 @@
 // - the body (every section but Document Control, Open Points and the appendices) names no genome id
 //   (D12, CQ4) outside backticks, no build identifier in backticks (a camelCase or PascalCase name, a
 //   snake_case name with a lowercase letter, a code file) and no bare snake_case name. A code in capitals in
-//   backticks is a value a rule tests (`ON_HOLD`). In a fenced block (the process map) only the node and
-//   edge labels are read: `D1{More refunds?}` holds no genome id.
+//   backticks is a value a rule tests (`ON_HOLD`). Nor does it name a robot: its actor is "the automation".
+//   In a fenced block (the process map) only the node and edge labels are read: `D1{More refunds?}` holds
+//   no genome id.
 // Usage: node pdd-check.mjs <NAME>-pdd.md
 // Prints `OK: ...` (exit 0) or one `FAIL: ...` line per defect (exit 1); exit 2 is a usage error.
 import { readFileSync } from "node:fs";
@@ -39,6 +40,7 @@ const MERMAID_LABEL = /\[[^\]]*\]|\([^)]*\)|\{[^}]*\}|\|[^|]*\||"[^"]*"/g;
 // a snake_case name outside backticks and addresses: a field, a code, a file or folder name
 const BARE_SNAKE = /\b[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+\b/g;
 const URL = /https?:\/\/\S+/g;
+const ROBOT = /\brobots?\b/gi;
 const SHOWN = 3;
 
 const fails = [];
@@ -89,11 +91,13 @@ const shown = (hits) => hits.slice(0, SHOWN).map((h) => `line ${h.n} '${h.what}'
 
 const ids = [];
 const code = [];
+const robots = [];
 for (const section of all.filter((s) => s.title && !OUTSIDE_BODY.includes(s.title))) {
   for (const { n, line, fenced } of section.lines) {
     const text = fenced ? (line.match(MERMAID_LABEL) ?? []).join(" ") : line;
     const plain = text.replace(BACKTICKED, "");
     for (const m of plain.matchAll(GENOME_ID)) ids.push({ n, what: m[0] });
+    for (const m of plain.matchAll(ROBOT)) robots.push({ n, what: m[0] });
     for (const m of text.matchAll(BACKTICKED)) {
       const token = m[1].trim();
       if (/[\s{}]/.test(token)) continue; // a text with words or inserted values
@@ -104,9 +108,10 @@ for (const section of all.filter((s) => s.title && !OUTSIDE_BODY.includes(s.titl
 }
 if (ids.length) fails.push(`${ids.length} genome id(s) in the body: ${shown(ids)} — name the PDD's own step, rule (R<n>) or exception (X<n>); genome ids go in Open Points and Appendix C only`);
 if (code.length) fails.push(`${code.length} build identifier(s) in the body: ${shown(code)} — write what each means for the work; a name people see goes in Appendix B; a code in capitals a rule tests stays in the rule, in backticks`);
+if (robots.length) fails.push(`${robots.length} robot(s) named in the body: ${shown(robots)} — the actor is "the automation"; how many robots run it and under which account stay in the genome and the SDD`);
 
 if (fails.length) {
   for (const f of fails) console.log(`FAIL: ${f}`);
   process.exit(1);
 }
-console.log(`OK: ${REQUIRED.length} sections, genome fingerprint current, no genome id or build identifier in the body`);
+console.log(`OK: ${REQUIRED.length} sections, genome fingerprint current, no genome id, build identifier or robot in the body`);
