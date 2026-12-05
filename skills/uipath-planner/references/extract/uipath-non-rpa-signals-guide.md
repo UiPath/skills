@@ -106,7 +106,7 @@ Skip `bpmndi:` diagram elements.
 |---|---|---|
 | `functions` map (`"main": "main.py:my_function"`) | `uipath.json` | Entry points |
 | Pydantic `Input` / `Output` (Python) or `defineFunction({ input: defineSchema<Input>(), output: … })` (TS/JS) | entry module | Interface |
-| `uipath.json` `targetRuntime`; `method` + `path` on `defineFunction` | `uipath.json`; TS/JS | How each function is started. `javascript`, or no `targetRuntime`, runs each function as a job; `javascript-server` answers only HTTP calls and refuses a job start. `method` + `path` give a function an HTTP trigger, a Triggers row of kind API. A start by another component (a Maestro task, an agent) is that component's `start job` Handoffs row, never an HTTP trigger |
+| `uipath.json` `targetRuntime`; `method` + `path` on `defineFunction` | `uipath.json`; TS/JS | How each function is started. `javascript`, or no `targetRuntime`, runs each function as a job; `javascript-server` answers only HTTP calls and refuses a job start. `method` + `path` give a function an HTTP trigger, a Triggers row of kind API. A Maestro task or an agent that starts a function is that component's `start job` Handoffs row, never an HTTP trigger |
 | `UiPath()` SDK calls (Python), `ctx.platform.*` (TS/JS) | code | Platform side effects |
 | Body logic (conditions, calculations) | code | Business rules |
 | `entry-points.json` `entryPoints[].{type: "function", input, output}`, `bindings_v2.json` `HttpTrigger` | generated | Confirms interface and trigger; an `EventTrigger` is read as in § Signals — Coded Agent |

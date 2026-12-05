@@ -205,7 +205,7 @@ Legend: ⏰ time trigger · 🔔 queue trigger · ⚡ event or API trigger · �
 
 ## Deployment
 
-- **Packaging and route:** {single solution (`uipath-solution`) / several solutions, each with its projects, folder and place in the deploy order / independent packages} — {solution names}; {each library and the feed it is published to, before its consumers}
+- **Packaging and route:** {single solution (`uipath-solution`) / several solutions, each with its projects and place in the deploy order / independent packages} — {solution names}; {each library and the feed it is published to, before its consumers}
 - **Entry points:** {each process's entry point, and who or what starts it; how each starts: Platform Dependencies, Triggers}
 - **Runtime:** {Windows / cross-platform / serverless, and unattended or attended, per component}
 - **Kept out of the logs:** {the data a run must not log, or none}
