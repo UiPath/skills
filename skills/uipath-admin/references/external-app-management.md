@@ -98,6 +98,8 @@ uip admin external-apps federated-credentials create <CLIENT_ID> \
   --output json
 ```
 
+`--audience` is required and must equal the `aud` claim of the token the workload presents. For GitHub Actions, when the user names no audience, use GitHub's default, `https://github.com/<OWNER>` (the repository owner), and state in the result that the workflow must not request a custom audience. For any other identity provider, ask which audience the workload uses; never invent one.
+
 ### List
 
 ```bash
@@ -126,12 +128,10 @@ uip admin external-apps federated-credentials delete <CLIENT_ID> <CREDENTIAL_ID>
 
 ## Authenticate with an External App
 
-Run this for non-interactive login:
+Give the user this command for their CI/CD pipeline, external API integration, service-to-service call, or automated script. Never run it in this session: it replaces the stored login that every other session on the machine shares (Critical Rule 4), and it puts the client secret on your command line.
 ```bash
 uip login --client-id "<CLIENT_ID>" --client-secret "<CLIENT_SECRET>" --tenant "<TENANT_NAME>" --output json
 ```
-
-Use it for CI/CD pipelines, external API integrations, service-to-service calls, and automated scripts.
 
 ## Error Handling
 
