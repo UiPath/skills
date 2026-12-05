@@ -11,6 +11,7 @@ import shutil
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
+from datetime import date, datetime
 from pathlib import Path
 from xml.sax.saxutils import escape
 
@@ -18,6 +19,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import graph_check as gc  # noqa: E402
 import rules_check as rc  # noqa: E402
 
 TASKS = Path(__file__).resolve().parent.parent
@@ -88,6 +90,36 @@ class TestUnaryTest:
     def test_lists_negation_and_null(self, cell, value, expected):
         assert rc.unary_test(cell, value) is expected
 
+    @pytest.mark.parametrize("cell, value, expected", [
+        ('< date("2026-01-31")', date(2026, 1, 30), True),
+        ('< date("2026-01-31")', date(2026, 1, 31), False),
+        ('>= date( "2026-01-31" )', date(2026, 1, 31), True),
+        ('date("2026-01-31")', date(2026, 1, 31), True),
+        ('[date("2026-01-01")..date("2026-02-01"))', date(2026, 1, 1), True),
+        ('[date("2026-01-01")..date("2026-02-01"))', date(2026, 2, 1), False),
+        ('(date("2026-01-01")..date("2026-02-01")]', date(2026, 2, 1), True),
+        ('< date("2026-01-01"), > date("2026-12-31")', date(2027, 1, 1), True),
+        ('not(< date("2026-01-01"))', date(2025, 12, 31), False),
+        ('< date("2026-01-01")', None, False),
+    ])
+    def test_compares_dates(self, cell, value, expected):
+        assert rc.unary_test(cell, value) is expected
+
+    @pytest.mark.parametrize("cell, value", [
+        ('< date("2026-01-31")', 5),
+        ('< date("2026-01-31")', "2026-01-01"),
+        ('< date("2026-01-31")', datetime(2026, 1, 1, 12, 0)),
+        ("< 5", date(2026, 1, 1)),
+        ('[0..date("2026-01-01"))', date(2025, 1, 1)),
+        ('< date("2026-02-30")', date(2026, 1, 1)),
+        # Compact and week forms: Python 3.11+ fromisoformat takes them, 3.9 does not.
+        ('< date("20260131")', date(2026, 1, 1)),
+        ('< date("2026-W05-6")', date(2026, 1, 1)),
+    ])
+    def test_date_mismatches_fail_loudly(self, cell, value):
+        with pytest.raises(SystemExit):
+            rc.unary_test(cell, value)
+
 
 class TestLiteral:
     @pytest.mark.parametrize("text, expected", [
@@ -124,10 +156,36 @@ class TestEvaluate:
         with pytest.raises(SystemExit):
             rc.evaluate(table("ANY", self.ROWS), {"creditScore": 500})
 
-    @pytest.mark.parametrize("policy", ["COLLECT", "PRIORITY", "RULE ORDER", "OUTPUT ORDER"])
-    def test_multi_result_policies_are_rejected(self, policy):
+    @pytest.mark.parametrize("policy", ["PRIORITY", "RULE ORDER", "OUTPUT ORDER"])
+    def test_unsupported_multi_result_policies_are_rejected(self, policy):
         with pytest.raises(SystemExit):
             rc.evaluate(table(policy, self.ROWS), {"creditScore": 500})
+
+    def test_collect_returns_every_matching_row_per_output(self):
+        rows = [(["< 580"], ['"High"', "10"]), (["< 700"], ['"Medium"', "20"]), ([">= 700"], ['"Low"', "30"])]
+        collect = table("COLLECT", rows, outputs=("riskBand", "fee"))
+        assert rc.evaluate(collect, {"creditScore": 500}) == {"riskBand": ["High", "Medium"], "fee": [10.0, 20.0]}
+        assert rc.evaluate(collect, {"creditScore": 800}) == {"riskBand": ["Low"], "fee": [30.0]}
+
+    def test_collect_with_no_match_is_empty_lists(self):
+        assert rc.evaluate(table("COLLECT", [(["< 580"], ['"High"'])]), {"creditScore": 600}) == {"riskBand": []}
+
+    def test_collect_with_an_unreadable_row_is_unevaluable(self):
+        rows = [(["< 580"], ['"High"']), (["< 700"], ["scoreModel(1)"])]
+        assert rc.evaluate(table("COLLECT", rows), {"creditScore": 500}) == {"riskBand": rc.UNEVALUABLE}
+
+    def test_collect_with_aggregation_is_rejected(self):
+        collect = table("COLLECT", self.ROWS)
+        collect.set("aggregation", "SUM")
+        with pytest.raises(SystemExit):
+            rc.evaluate(collect, {"creditScore": 500})
+
+    def test_check_cases_compares_collected_lists(self):
+        rows = [(["< 580"], ['"High"']), (["< 700"], ['"Medium"'])]
+        rc.check_cases(table("COLLECT", rows), "riskBand", [({"creditScore": 500}, ["High", "Medium"])])
+        rc.check_cases(table("COLLECT", rows), "riskBand", [({"creditScore": 500}, ["Medium", "High"])])
+        with pytest.raises(SystemExit):
+            rc.check_cases(table("COLLECT", rows), "riskBand", [({"creditScore": 500}, ["High"])])
 
     def test_row_with_wrong_cell_count_fails(self):
         with pytest.raises(SystemExit):
@@ -450,3 +508,135 @@ class TestAuthoringSurface:
             f'surface="{rc.TABLE_SURFACE}"', f'surface="{rc.GRAPH_SURFACE}"'), encoding="utf-8")
         with pytest.raises(SystemExit):
             rc.load_rule(project)
+
+
+POLICY_FIXTURE = TASKS / "edit" / "templates" / "initial_table" / "RiskRulesSolution" / "RiskRules"
+
+
+def data_point(name, inputs, band, copies=("exact-1",)):
+    expected = {"decision1": {"riskBand": band}}
+    return {"id": name, "name": name, "inputs": inputs, "expectedOutput": expected,
+            "evaluationCriterias": {c: {"expectedOutput": expected} for c in copies}}
+
+
+def write_evals(project, points, evaluator_type=rc.EXACT_MATCH):
+    """The files `uip rules eval` writes: one evaluator and one set, in the shapes the CLI saves."""
+    root = project / "evals" / "rule"
+    (root / "evaluators").mkdir(parents=True, exist_ok=True)
+    (root / "eval-sets").mkdir(parents=True, exist_ok=True)
+    (root / "evaluators" / "exact-1.json").write_text(json.dumps({
+        "version": "1.0", "id": "exact-1", "name": "exact", "evaluatorTypeId": evaluator_type,
+        "evaluatorConfig": {"name": "exact", "targetOutputKey": "*"}}), encoding="utf-8")
+    (root / "eval-sets" / "evaluation-set-smoke.json").write_text(json.dumps({
+        "version": "1.0", "id": "set-1", "name": "Smoke", "evaluatorRefs": ["exact-1"],
+        "evaluations": points}), encoding="utf-8")
+
+
+@pytest.fixture
+def policy_project(tmp_path, monkeypatch):
+    shutil.copytree(POLICY_FIXTURE, tmp_path / "RiskRules")
+    monkeypatch.chdir(tmp_path)
+    return tmp_path / "RiskRules"
+
+
+
+
+def smoke(project):
+    return rc.find_eval_set(project, "Smoke")
+
+
+def grade(project):
+    eval_set = smoke(project)
+    refs = rc.check_scored_by_exact_match(project, eval_set)
+    gc.check_graph_data_points(eval_set, rc.load_rule(project)[1], refs)
+    return refs
+
+
+class TestEvals:
+    def test_right_data_points_pass(self, policy_project):
+        write_evals(policy_project, [data_point("a", {"creditScore": 550, "income": 90000}, "High"),
+                                     data_point("b", {"creditScore": 700, "income": 0}, "Low")])
+        assert grade(policy_project) == ["exact-1"]
+        assert rc.data_point_inputs(smoke(policy_project))[1] == {"creditScore": 700, "income": 0}
+        assert [e["id"] for e in rc.check_exact_match_only(policy_project)] == ["exact-1"]
+
+    def test_wrong_band_fails(self, policy_project):
+        write_evals(policy_project, [data_point("a", {"creditScore": 720, "income": 30000}, "Medium")])
+        with pytest.raises(SystemExit):
+            grade(policy_project)
+
+    def test_stale_evaluator_copy_fails(self, policy_project):
+        point = data_point("a", {"creditScore": 720, "income": 30000}, "Low")
+        point["evaluationCriterias"]["exact-1"]["expectedOutput"] = {"decision1": {"riskBand": "Medium"}}
+        write_evals(policy_project, [point])
+        with pytest.raises(SystemExit):
+            grade(policy_project)
+
+    @pytest.mark.parametrize("criterias", [{}, {"exact-1": None}, {"exact-1": {}}])
+    def test_missing_evaluator_copy_fails(self, policy_project, criterias):
+        """A hand-written data point without the copy the run scores against."""
+        point = data_point("a", {"creditScore": 720, "income": 30000}, "Low")
+        point["evaluationCriterias"] = criterias
+        write_evals(policy_project, [point])
+        with pytest.raises(SystemExit):
+            grade(policy_project)
+
+    @pytest.mark.parametrize("expected", [{}, {"Decision": {"riskBand": "Low"}}, {"decision1": {}},
+                                          {"decision1": {"riskBand": "Low"}, "extra": {"riskBand": "Low"}},
+                                          {"decision1": {"riskBand": "Low", "score": 1}}])
+    def test_expected_not_every_output_of_the_decision_fails(self, policy_project, expected):
+        point = data_point("a", {"creditScore": 720, "income": 30000}, "Low")
+        point["expectedOutput"] = expected
+        point["evaluationCriterias"]["exact-1"]["expectedOutput"] = expected
+        write_evals(policy_project, [point])
+        with pytest.raises(SystemExit):
+            grade(policy_project)
+
+    @pytest.mark.parametrize("inputs", [{"creditScore": 650}, {}, {"creditScore": 650, "income": 1, "age": 3}])
+    def test_inputs_other_than_the_rules_fail(self, policy_project, inputs):
+        """The engine reads a left-out input as null; {"creditScore": 650} would return High, not Medium."""
+        write_evals(policy_project, [data_point("a", inputs, "Medium")])
+        with pytest.raises(SystemExit):
+            grade(policy_project)
+
+    def test_empty_set_fails(self, policy_project):
+        write_evals(policy_project, [])
+        with pytest.raises(SystemExit):
+            grade(policy_project)
+
+    @pytest.mark.parametrize("refs", [[], ["missing"]])
+    def test_set_not_linked_to_an_evaluator_on_disk_fails(self, policy_project, refs):
+        write_evals(policy_project, [data_point("a", {"creditScore": 700, "income": 0}, "Low")])
+        path = policy_project / "evals" / "rule" / "eval-sets" / "evaluation-set-smoke.json"
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        path.write_text(json.dumps({**doc, "evaluatorRefs": refs}), encoding="utf-8")
+        with pytest.raises(SystemExit):
+            grade(policy_project)
+
+    def test_other_evaluator_type_fails(self, policy_project):
+        write_evals(policy_project, [], evaluator_type="uipath-llm-judge-output-semantic-similarity")
+        with pytest.raises(SystemExit):
+            rc.check_exact_match_only(policy_project)
+        with pytest.raises(SystemExit):
+            rc.check_scored_by_exact_match(policy_project, smoke(policy_project))
+
+    def test_no_evaluators_fails(self, policy_project):
+        with pytest.raises(SystemExit):
+            rc.check_exact_match_only(policy_project)
+
+    def test_missing_set_fails(self, policy_project):
+        with pytest.raises(SystemExit):
+            smoke(policy_project)
+
+    def test_two_sets_of_one_name_fail(self, policy_project):
+        write_evals(policy_project, [])
+        sets = policy_project / "evals" / "rule" / "eval-sets"
+        (sets / "evaluation-set-copy.json").write_text((sets / "evaluation-set-smoke.json").read_text())
+        with pytest.raises(SystemExit):
+            smoke(policy_project)
+
+    def test_invalid_json_fails(self, policy_project):
+        write_evals(policy_project, [])
+        (policy_project / "evals" / "rule" / "eval-sets" / "broken.json").write_text("{", encoding="utf-8")
+        with pytest.raises(SystemExit):
+            rc.eval_sets(policy_project)
