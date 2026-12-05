@@ -181,5 +181,5 @@ An extracted genome states a source's defect at the step, rule or handler where 
 
 - The index row's Rebuild follows cell, or the step, decides which behaviour the rebuild follows. Where neither says, the rebuild follows the evident intent when the source states that intent. When only the step's purpose shows it (the intent marked `*[Inferred]*`), the rebuild carries the source's behaviour unless the user rules otherwise; a `User ruling ({date}): …` at the step, cited by the index row's Rebuild follows cell, decides.
 - A defect whose result only the source runtime's internals reproduce cannot be carried: the rebuild follows the evident intent.
-- An open ruling builds the option the genome names, marked `*[Inferred]*`, until the user rules.
+- An open ruling builds the option the genome names, marked `*[Inferred]*`, until the user rules; one a Configuration Question asks (`ruling open: CQ2`) builds that question's answer.
 - An **unresolved** behaviour (semantics nobody documents) builds the reading the genome marks `*[Inferred]*`.
