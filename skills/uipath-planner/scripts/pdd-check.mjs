@@ -3,8 +3,9 @@
 // - the `<!-- planner-pdd:v1 -->` marker and every section of assets/templates/pdd-template.md;
 // - the Document Control `Genome` row carries the genome's current genome-sha256;
 // - the body (every section but Document Control, Open Points and the appendices) names no genome id
-//   (D12, CQ4) outside backticks, no build identifier in backticks (a camelCase, PascalCase or snake_case
-//   name, a code file) and no bare snake_case name. In a fenced block (the process map) only the node and
+//   (D12, CQ4) outside backticks, no build identifier in backticks (a camelCase or PascalCase name, a
+//   snake_case name with a lowercase letter, a code file) and no bare snake_case name. A code in capitals in
+//   backticks is a value a rule tests (`ON_HOLD`). In a fenced block (the process map) only the node and
 //   edge labels are read: `D1{More refunds?}` holds no genome id.
 // Usage: node pdd-check.mjs <NAME>-pdd.md
 // Prints `OK: ...` (exit 0) or one `FAIL: ...` line per defect (exit 1); exit 2 is a usage error.
@@ -19,7 +20,7 @@ if (!path) {
 }
 let text;
 try {
-  text = readFileSync(path, "utf8").replace(/^﻿/, "").replace(/\r\n?/g, "\n");
+  text = readFileSync(path, "utf8").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
 } catch (e) {
   console.log(`usage: cannot read ${path}: ${e.message}`);
   process.exit(2);
@@ -96,13 +97,13 @@ for (const section of all.filter((s) => s.title && !OUTSIDE_BODY.includes(s.titl
     for (const m of text.matchAll(BACKTICKED)) {
       const token = m[1].trim();
       if (/[\s{}]/.test(token)) continue; // a text with words or inserted values
-      if (/[a-z][A-Z]|[A-Z]{2,}[a-z]|[A-Za-z0-9]_[A-Za-z0-9]|\.(?:xaml|cs|vb|py|ps1|json|js)$/.test(token)) code.push({ n, what: token });
+      if (/[a-z][A-Z]|[A-Z]{2,}[a-z]|^(?=.*[a-z]).*[A-Za-z0-9]_[A-Za-z0-9]|\.(?:xaml|cs|vb|py|ps1|json|js)$/.test(token)) code.push({ n, what: token });
     }
     for (const m of plain.replace(URL, "").matchAll(BARE_SNAKE)) code.push({ n, what: m[0] });
   }
 }
 if (ids.length) fails.push(`${ids.length} genome id(s) in the body: ${shown(ids)} — name the PDD's own step, rule (R<n>) or exception (X<n>); genome ids go in Open Points and Appendix C only`);
-if (code.length) fails.push(`${code.length} build identifier(s) in the body: ${shown(code)} — write what each means for the work; a name people see goes in Appendix B`);
+if (code.length) fails.push(`${code.length} build identifier(s) in the body: ${shown(code)} — write what each means for the work; a name people see goes in Appendix B; a code in capitals a rule tests stays in the rule, in backticks`);
 
 if (fails.length) {
   for (const f of fails) console.log(`FAIL: ${f}`);

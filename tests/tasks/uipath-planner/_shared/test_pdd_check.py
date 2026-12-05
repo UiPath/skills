@@ -120,9 +120,9 @@ def test_a_build_identifier_in_the_body_fails(run, token):
     assert "build identifier" in out
 
 
-@pytest.mark.parametrize("token", ["`Approved`", "`EUR`", "`100`", "`D12`", "`Refund paid - {request}`", "the eRefund portal", "https://example.com/a_b"])
+@pytest.mark.parametrize("token", ["`Approved`", "`EUR`", "`100`", "`D12`", "`ON_HOLD`", "`CC_1001`", "`Refund paid - {request}`", "the eRefund portal", "https://example.com/a_b"])
 def test_a_value_people_see_passes(run, token):
-    """A quoted value a rule tests stays in the rule, a code that looks like a genome id included."""
+    """A quoted value a rule tests stays in the rule, a code that looks like a genome id or a code in capitals included."""
     rc, out = run(step=f"The reply holds {token}.")
     assert rc == 0, out
 
