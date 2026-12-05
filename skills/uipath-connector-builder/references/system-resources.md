@@ -12,6 +12,8 @@ get NO method unless you pass `--method`. `--next-resource <selector>` chains a 
 `GET:/organization`); `--path <path>` must equal the type's override path when it declares one
 (see table). Use `activity create` for a NORMAL API endpoint.
 
+Community route with `basic`, `customApiKey` or `personalAccessToken`: none of this applies; `auth system create` is refused. For auth, follow [auth-script.md](auth-script.md).
+
 ```bash
 uip is connectors builder auth system create --type provisionAuthValidation --vendor-path /me
 ```

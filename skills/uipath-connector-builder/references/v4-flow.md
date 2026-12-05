@@ -1,7 +1,7 @@
 # Community Route (Flow only)
 
 Preview CLI only. Activities run a script instead of `element.json` rows and hooks.
-Auth, configuration, system resources and the icon work as on the legacy route.
+Configuration and the icon work as on the legacy route. So does auth, except `basic`, `customApiKey` and `personalAccessToken`, which use an auth script ([auth-script.md](auth-script.md)).
 
 ## What changes
 
@@ -26,20 +26,23 @@ Scripts first, then link. `activity create` fails if a method has no script or t
 uip is connectors builder init --name '<CONNECTOR_NAME>' --v4 \
   --base-url <BASE_URL> --auth <AUTH_TYPE>
 
-# 2. Write every script: one per method, one per lookup. Contract: scripts.md.
+# 2. If the auth type is basic, customApiKey or personalAccessToken, step 1 created
+#    app/element/v4/scripts/auth.js as a skeleton. Fill it in now: auth-script.md.
+
+# 3. Write every script: one per method, one per lookup. Contract: scripts.md.
 #    app/element/v4/scripts/listContacts.js
 #    app/element/v4/scripts/getContact.js
 #    app/element/v4/scripts/createContact.js
 #    app/element/v4/scripts/listUsers.js        (lookup)
 
-# 3. Link each method to its script, with the field schema.
+# 4. Link each method to its script, with the field schema.
 uip is connectors builder activity create --name contacts --vendor-path /v1/contacts \
   --methods GET,GETBYID,POST --primary-key id --fields-file ./contacts-fields.json \
   --method-script-ref GET=listContacts \
   --method-script-ref GETBYID=getContact \
   --method-script-ref POST=createContact
 
-# 4. Check what was written, then validate.
+# 5. Check what was written, then validate.
 uip is connectors builder inspect --output json
 uip is connectors builder validate
 ```
@@ -109,6 +112,14 @@ After `publish --wait` succeeds, ask the user whether to submit it to the commun
    When a method's vendor path differs from the object's, pass it whole, placeholder included: `--method-vendor-path 'GETBYID=/v1/voices/{voice_id}'`, never `GETBYID=/v1/voices`.
 8. **A method that returns a file needs `--response-type file`**, on `activity create` or `activity method set`. It adds the response field `Response` (`type: octet-stream`, display name `File`) that makes the output a file; the script returns the vendor result unchanged ([scripts.md](scripts.md), "Download"). On `activity create` it needs `--methods` and applies to every method named there.
 
+9. **`basic`, `customApiKey` and `personalAccessToken` authenticate through `v4/scripts/auth.js`.** `auth set` creates the skeleton; fill it in before publishing ([auth-script.md](auth-script.md)). For these types `--validation-vendor-path` and `auth system create` are refused.
+10. **The base URL has no `{placeholder}`.** Scripts get `base.url` as written; nothing fills a placeholder in. When the host differs per account (`https://acme.atlassian.net`), the user enters the whole base URL. Query `element.json/configuration/base.url`, then patch it back with:
+   ```json
+   { "defaultValue": "", "required": true, "hide": false, "hideFromConsole": false,
+     "configScreenType": "pre", "hintText": "For example <EXAMPLE_BASE_URL>" }
+   ```
+   Do not add a separate config for the varying part, and do not build the host in a script: that call is blocked, since the host is not `base.url`.
+
 ## Options that do nothing here
 
 `activity create` warns and ignores: `--pagination-type`, `--root-key`, `--next-page-key`,
@@ -144,3 +155,5 @@ Scripts are hand-written. Copy a script before removing its method or activity i
 8. Publishing on a CLI where `uip is connectors versions --help` is an unknown command. Update the CLI; do not fall back to `import`.
 9. Publishing without `--wait`. A version the tenant already has is skipped and reported as `SUCCESS`.
 10. A download method created without `--response-type file`. Rule 8.
+11. Publishing with `auth.js` still a skeleton. Rule 9.
+12. A templated base URL (`https://{site}.atlassian.net`) with a `site` config. Rule 10.
