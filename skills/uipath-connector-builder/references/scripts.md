@@ -47,13 +47,13 @@ Use only what is listed here. Nothing else is available.
 | `context.request.query` | parameters declared `type: query`. Values are strings |
 | `context.request.body` | request fields, as the decoded JSON body |
 | `context.request.headers` | inbound headers, lower-cased names. Credentials are removed. They are the caller's: never forward them to the vendor wholesale |
-| `context.attachments` | uploaded files, by part name: `{ name, size, contentType }`. `{}` when none |
+| `context.attachments` | uploaded files, by parameter name: `{ name, size, contentType, filename }`. `{}` when none. `filename` is the file's own name and is often missing: fall back to an input or to `name` |
 
 **`intsvc` — what a script can call**
 
 | call | use |
 |---|---|
-| `intsvc.http({ method, url, query?, headers?, body? })` | one vendor call, credential injected. Returns `{ ok, status, headers, body }` |
+| `intsvc.http({ method, url, query?, headers?, body?, form? })` | one vendor call, credential injected. Returns `{ ok, status, headers, body }` |
 | `intsvc.connectionConfig.get(key)` | a connection setting. A non-secret key (`base.url`) gives its value; a secret key gives an opaque reference you can send in a call but not read; a key the connection does not have gives `undefined`. Throws only for a key Connection Service owns, or when the proxy could not load the connection's details (`unavailable`). Costs no call |
 | `intsvc.decodePageToken(text)` | reads the `nextPage` token → `{ next, pageSize }`, or `null` |
 | `intsvc.setPaginationHeaders(result, { current, next, pageSize, hasMore })` | writes the paging headers onto `result` |
@@ -65,7 +65,8 @@ Use only what is listed here. Nothing else is available.
 | `url` | relative → resolved under the connection's base URL. Use the vendor's own path |
 | `query` | `{ k: v }`. Never hand-encode it into `url` |
 | `body` | object → JSON, string → text, an attachment → that file |
-| `headers` | optional. Add a header the proxy does not already send, or override one (the connection's credential is injected): a token override `{ Authorization: 'Bearer ' + userToken }` to act as the user, a body's `content-type`, a vendor version header. Never `context.request?.headers`; none on a multipart upload call |
+| `form` | a `multipart/form-data` body, used instead of `body`: an array of parts. Each part has a `name` and exactly one of `text` (string), `json` (any JSON value) or `attachment` (a `context.attachments` value). One `attachment` per form. Never set `content-type` with it |
+| `headers` | optional. Add a header the proxy does not already send, or override one (the connection's credential is injected): a token override `{ Authorization: 'Bearer ' + userToken }` to act as the user, a body's `content-type`, a vendor version header. Never `context.request?.headers`. On an upload, set a `content-type` only when the vendor needs one the file did not come with (`text/csv`), and never with `form` |
 | `ok` (response) | `true` for a 2xx status |
 | `status` | the vendor's status. **A 4xx/5xx is returned, not thrown** |
 | `headers` (response) | object, lower-cased names |
@@ -197,16 +198,47 @@ async function execute(context) {
 - No paging on the vendor side: unwrap the array and return, without the two helpers.
 - A lookup script is this same list script ([Lookups](#lookups)).
 
-**Upload** — the parameter is `type: multipart`, `dataType: file`
+**Upload** — the parameter is `type: multipart`, `dataType: file` ([v4-flow.md](v4-flow.md) Rule 9)
+
+The file is `context.attachments.<parameter name>`. The method's request fields arrive next to it in `context.request.body`. Send the file the way the vendor takes it:
+
+| vendor takes | send |
+|---|---|
+| the file as the whole body (`PUT` of raw bytes, a CSV) | `body: file` |
+| a form with the file and other fields | `form: [...]` |
+
 ```javascript
+// The file is the whole body.
 async function execute(context) {
   const file = context.attachments?.file;
+  if (!file) {
+    return { ok: false, status: 400, headers: { 'content-type': 'application/json' },
+      body: { message: 'No file was sent. Send the file in the "file" input.' } };
+  }
   return await intsvc.http({ method: 'POST', url: '/v1/files', body: file });
 }
 ```
+```javascript
+// The file is one part of a form, next to the other inputs.
+async function execute(context) {
+  const file = context.attachments?.file;
+  if (!file) { /* the same 400 as above */ }
+  const input = context.request?.body ?? {};
+  return await intsvc.http({
+    method: 'POST',
+    url: '/v1/files',
+    form: [
+      { name: 'metadata', json: { ...input, title: input.title || file.filename || file.name } },
+      { name: 'content', attachment: file },
+    ],
+  });
+}
+```
+- Name the form parts as the vendor's API names them.
 - You get the file's details, never its bytes.
 - Use each file once, in the order sent, and use all of them.
-- Do not set `content-length` or `transfer-encoding`.
+- Do not set `content-length` or `transfer-encoding`. With `form`, do not set `content-type` either.
+- A vendor that needs a call before the file (create a job, then send the rows) makes both calls in the one script.
 
 **Download**
 ```javascript
@@ -228,7 +260,7 @@ async function execute(context) {
 | memory | 64 MiB |
 | one request you send | 1 MiB |
 | script file | 512 KiB |
-| upload | 100 MiB per file, 4 files |
+| upload | 100 MiB per file, 4 files, one file per form |
 
 ## Not available
 
