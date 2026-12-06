@@ -46,6 +46,9 @@ Optional: `groupControl`, `groupBy`, `options` (`[{"description","value"}]`),
 `TEXTAREA` (keys/certs/JSON), `PASSWORD` (masked, auto-encrypt), `BOOLEAN`,
 `COMBO` (single-select), `MULTISELECT` (OAuth scopes), `CODE_EDITOR`.
 
+`COMBO` renders as a **closed select**: the user can only pick one of `options`, never type a
+value. Use it only when the list is complete — see "Fixed hosts plus a customer-specific host" below.
+
 ## Config Screen Types
 `"pre"` (must fill on creation), `"pre-optional"` (optional on creation), `"none"` (hidden).
 
@@ -70,6 +73,13 @@ scriptless way to handle dynamic hosts — do NOT reach for a hook.
   `base.url` placeholder has no global path parameter binding it — so an unresolvable host can never ship.
 - To upgrade the seeded TEXTFIELD into a **picker** (Zoho's datacenter dropdown), `state patch` the
   entry to `type: COMBO` with `options: [{"value":"zoho.com","description":"zoho.com"}, …]`.
+- **Fixed hosts plus a customer-specific host → keep ONE TEXTFIELD, not a COMBO.** A COMBO cannot
+  accept a typed value, so a vendor with a few shared hosts AND per-customer hosts (a dedicated or
+  self-hosted instance) cannot be modelled as "pick one or type your own". Leave the seeded
+  `TEXTFIELD_1000`, `state patch` its `defaultValue` to the most common host, and list the known
+  hosts in `hintText` (e.g. `"api.vendor.com (US), api.eu.vendor.com (EU), or your dedicated host"`).
+  Do NOT add an "Other" option that reveals a second free-text field for a `base.url` placeholder —
+  that pattern is unverified.
 - `${configuration.x}` (dollar-brace) is a value-REFERENCE into an existing config (e.g. an API-key
   header param), NOT a host placeholder — it is not seeded.
 
