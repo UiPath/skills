@@ -87,7 +87,7 @@ After `publish --wait` succeeds, ask the user whether to submit it to the commun
      --reference '{"scriptRef":"listUsers"}' --lookup-value id --lookup-names name
    ```
    `--reference-object` and `--reference-path` are legacy only.
-3. **Parameters are `query` or `multipart`.** A path value (`{id}`) is a `query` input; the script sends it the way the vendor accepts it (for `/contacts/{id}`, in the URL). Headers, body shaping and constants go in the script. A `multipart` parameter is a file input (Rule 9).
+3. **Parameters are `query` or `multipart`.** A path value (`{id}`) is a `query` input, named as the method declares it, not always `id` ([scripts.md](scripts.md) rule 6); the script sends it the way the vendor accepts it (for `/contacts/{id}`, in the URL). Headers, body shaping and constants go in the script. A `multipart` parameter is a file input (Rule 9).
 4. **`--has-ceql` adds a `where` query input.** The script must apply it.
 5. **Hooks attach only to system resources** (`auth system create`). No hook on an activity, no `--global` hook.
 6. **`validate` does not check `v4/` files yet.** The ANS rules are not in the current CLI; they arrive in the first CLI release that includes the rule engine with them. They run only with `--checks rules`, which preview builds offer (the default is `legacy`), and check only this: ANS-001 (warn), a built answer whose object or array body has no `content-type`, or whose literal headers set `content-encoding`; ANS-002 (warn), a `throw` or `Promise.reject` that no `try … catch` encloses; ANS-003 (warn): a vendor call that sends `context.request?.headers`, directly, spread or through a helper. Until then, and for what the rules do not cover, check by hand:
@@ -105,7 +105,7 @@ After `publish --wait` succeeds, ask the user whether to submit it to the commun
    | `/contacts/{id}` (`GETBYID`) | `/contacts/id` |
    | `/orgs/{orgId}/contacts` | `/orgs/orgId/contacts` |
 
-   The plain segment is correct, not a leftover: it keeps `GET` and `GETBYID` apart, and two methods of one object with the same verb and path fail to publish (`Duplicate key GET`). The value still arrives as a `query` input.
+   The plain segment is correct, not a leftover: it keeps `GET` and `GETBYID` apart, and two methods of one object with the same verb and path fail to publish (`Duplicate key GET`). The value still arrives as a `query` input, under that segment's name.
    When a method's vendor path differs from the object's, pass it whole, placeholder included: `--method-vendor-path 'GETBYID=/v1/voices/{voice_id}'`, never `GETBYID=/v1/voices`.
 8. **A method that returns a file needs `--response-type file`**, on `activity create` or `activity method set`. It adds the response field `Response` (`type: octet-stream`, display name `File`) that makes the output a file; the script returns the vendor result unchanged ([scripts.md](scripts.md), "Download"). On `activity create` it needs `--methods` and applies to every method named there.
 9. **A method that takes a file needs a `multipart` parameter.** Create the method first, then add the file input:
