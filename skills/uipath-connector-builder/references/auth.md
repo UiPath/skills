@@ -24,7 +24,9 @@ encrypted — e.g. an OAuth user token (`TEXTFIELD`) or a Google service-account
 ## Auth types (`auth set --auth-type`)
 
 All 19 types are supported. `init --auth <type>` accepts any of them inline at create
-time (handy for `none`); type-specific flags beyond init's OAuth sugar go through `auth set`.
+time (handy for `none`). `init` carries the oauth2 flags, the customApiKey flags
+(`--api-key-param-name` is required — see [customApiKey](#customapikey)) and
+`--validation-vendor-path` / `--validation-method`; other type-specific flags go through `auth set`.
 
 | auth-type               | Use when                                        |
 |-------------------------|-------------------------------------------------|
@@ -222,6 +224,19 @@ uip is connectors builder auth set --auth-type customApiKey \
   prepended to the value (e.g. `Bearer `).
 - `--key-config-name`: internal config key (default `custom.api.key`). `--key-config-display-name`:
   UI label (default `API Key`).
+
+Inline at create time — `init` takes the same customApiKey flags and the validation flags:
+
+```bash
+uip is connectors builder init --name 'Acme Widgets' --base-url https://api.acme.com \
+  --auth customApiKey --api-key-param-name X-API-Key \
+  --validation-vendor-path /me
+```
+- `init --auth customApiKey` without `--api-key-param-name` fails with `Code: missingArg` before
+  anything is written — add the flag and re-run; there is no folder to clean up.
+- `Data.AuthConfigured.AuthValidationCreated: true` confirms the probe was seeded.
+- `--validation-vendor-path` on `init` needs `--auth` (create mode); on an existing connector use
+  `auth set`.
 
 What it writes (the PASSWORD secret entry + the `type:"value"` parameter mapping
 `${configuration.<name>}` into the vendor header/query): [configuration.md](configuration.md) §"Auth as configuration".
