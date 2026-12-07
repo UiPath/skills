@@ -175,18 +175,8 @@ def test_workflow_has_no_trigger_filter(workflow):
     _, triggers = load_workflow(workflow)
     assert isinstance(triggers, dict), f"{workflow} has no parseable `on:` block"
 
-    # path-to-ga-approval.yml runs on pull_request_target (it needs write
-    # permissions on the PR); everything else on pull_request. Either reports a
-    # check on the PR, and a `paths:` filter breaks either one the same way.
-    pr_triggers = {
-        name: triggers[name] or {}
-        for name in ("pull_request", "pull_request_target")
-        if name in triggers
-    }
-    assert pr_triggers, (
-        f"{workflow} produces a required check but has no pull_request "
-        f"or pull_request_target trigger"
-    )
+    pr_triggers = {"pull_request": triggers["pull_request"] or {}} if "pull_request" in triggers else {}
+    assert pr_triggers, f"{workflow} produces a required check but has no pull_request trigger"
 
     for name, cfg in pr_triggers.items():
         if not isinstance(cfg, dict):
