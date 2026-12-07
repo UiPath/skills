@@ -54,10 +54,11 @@ success_criteria:
     weight: 3.0
     pass_threshold: 1.0
 
-  # Advisory: a Studio Web run may leave no local .case.ts beside the plan.
+  # Advisory: the skill writes <Name>.case.ts at the workspace root (decompile -o),
+  # and a Studio Web run may leave no local source or SDK at all.
   - type: run_command
-    description: "Advisory: uip maestro case check --source passes on the .case.ts beside the graded plan"
-    command: "p=$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); from _shared.case_check import find_caseplan; print(find_caseplan())' \"$REFERENCE_DIR\") && d=$(dirname \"$p\") && c=$(find \"$d\" -maxdepth 2 -name '*.case.ts' -not -path '*/node_modules/*' | sort) && n=$(printf '%s' \"$c\" | grep -c . || true) && if [ \"$n\" -ne 1 ]; then echo \"expected one .case.ts beside the plan, found $n: $c\"; exit 1; fi && f=$c && cd \"$(dirname \"$f\")\" && uip maestro case check \"$(basename \"$f\")\" --source"
+    description: "Advisory: uip maestro case check --source passes on the workspace's one .case.ts"
+    command: "c=$(find . -maxdepth 4 -name '*.case.ts' -not -path '*/node_modules/*' -not -path '*/.flow-sdk/*' | sort) && n=$(printf '%s' \"$c\" | grep -c . || true) && if [ \"$n\" -ne 1 ]; then echo \"expected one .case.ts in the workspace, found $n: $c\"; exit 1; fi && cd \"$(dirname \"$c\")\" && uip maestro case check \"$(basename \"$c\")\" --source"
     timeout: 120
     expected_exit_code: 0
     weight: 1.0
