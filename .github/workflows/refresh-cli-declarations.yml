@@ -87,7 +87,7 @@ jobs:
         # Exit 1 (a declaration could not be read) fails the job and opens no
         # PR: a missing command is a broken install or a removed command, and
         # either needs a person, not a snapshot edit.
-        run: python3 scripts/refresh-cli-declarations.py --report "$RUNNER_TEMP/declarations-report.md"
+        run: python3 scripts/refresh-cli-declarations.py --report "$RUNNER_TEMP/declarations-report.md" --paths "$RUNNER_TEMP/declarations-paths.txt"
 
       - name: Open PR with refreshed snapshots
         if: steps.check.outputs.exists != 'true' && steps.refresh.outputs.changed == 'true'
@@ -106,8 +106,15 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           git checkout -b "$BRANCH"
-          # Tracked files only: the snapshots and whatever their generators rewrote.
-          git add -u
+          # Only the paths the refresh declares: the snapshots and the files whose
+          # generated blocks it rewrote (GENERATED_BLOCKS). Anything else changed
+          # means an unlisted writer, so open no PR.
+          xargs -r git add -- < "$RUNNER_TEMP/declarations-paths.txt"
+          if ! git diff --quiet; then
+            echo "::error::The refresh changed tracked files it does not declare; no PR opened:"
+            git diff --name-only
+            exit 1
+          fi
           git commit -m "chore: refresh CLI declaration snapshots ($CLI_VERSION)"
           git push -u origin "$BRANCH"
 

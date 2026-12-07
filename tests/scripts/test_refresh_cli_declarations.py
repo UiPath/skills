@@ -201,3 +201,76 @@ def test_a_failing_notes_hook_is_reported_and_the_refresh_still_reports(tmp_path
     assert result["passed"]
     assert result["notes"] == ["- notes unavailable: KeyError: 'Stage exit'"]
     assert "Moved: fake kinds." in refresh.report([result], "1.0.0-dev.1")
+
+
+# A generator owns one marked block of a guide; the nightly job stages only
+# the snapshot and that guide, and fails if the generator wrote outside it.
+START, END = "<!-- gen:start -->", "<!-- gen:end -->"
+GUIDE_TEXT = f"# Guide\n\nHand-written intro.\n\n{START}\nold block\n{END}\n\nHand-written outro.\n"
+
+
+def make_generated_decl(tmp_path, new_guide):
+    decl = make_decl(tmp_path, {**SNAPSHOT_DATA, "Kinds": [{"Type": "a"}]})
+    guide = tmp_path / "guide.md"
+    guide.write_text(GUIDE_TEXT)
+    with (tmp_path / "decl_mod.py").open("a") as f:
+        f.write(f"GENERATED_BLOCKS = ((Path(__file__).with_name('guide.md'), {START!r}, {END!r}),)\n")
+    gen = tmp_path / "gen.py"
+    gen.write_text(f"from pathlib import Path\nPath({str(guide)!r}).write_text({new_guide!r})\n")
+    (tmp_path / "test_copy.py").write_text("def test_nothing_restated():\n    pass\n")
+    return refresh.Declaration(**{**decl.__dict__, "generators": ((sys.executable, str(gen)),)}), guide
+
+
+def test_a_generator_that_writes_inside_its_block_lists_snapshot_and_guide(tmp_path):
+    decl, guide = make_generated_decl(tmp_path, GUIDE_TEXT.replace("old block", "new block"))
+    result = refresh.refresh(decl, write=True)
+    assert "new block" in guide.read_text()
+    assert result["paths"] == [refresh.rel(decl.snapshot), refresh.rel(guide)]
+
+
+@pytest.mark.parametrize(
+    "new_guide",
+    [
+        GUIDE_TEXT.replace("Hand-written intro.", "Rewritten intro."),
+        GUIDE_TEXT.replace("old block", "new block").replace("outro", "edited outro"),
+        GUIDE_TEXT.replace(END, ""),
+    ],
+    ids=["outside-only", "inside-and-outside", "marker-removed"],
+)
+def test_a_generator_that_writes_outside_its_block_stops_the_refresh(tmp_path, new_guide):
+    decl, _ = make_generated_decl(tmp_path, new_guide)
+    with pytest.raises(SystemExit, match="outside its generated block"):
+        refresh.refresh(decl, write=True)
+
+
+def test_main_writes_the_paths_it_changed(tmp_path, monkeypatch):
+    decl, guide = make_generated_decl(tmp_path, GUIDE_TEXT.replace("old block", "new block"))
+    monkeypatch.setattr(refresh, "DECLARATIONS", (decl,))
+    monkeypatch.delenv("GITHUB_OUTPUT", raising=False)
+    out = tmp_path / "paths.txt"
+    assert refresh.main(["--paths", str(out)]) == 0
+    assert out.read_text().splitlines() == sorted([refresh.rel(decl.snapshot), refresh.rel(guide)])
+
+
+def test_no_drift_lists_no_paths(tmp_path, monkeypatch):
+    monkeypatch.setattr(refresh, "DECLARATIONS", (make_decl(tmp_path, SNAPSHOT_DATA),))
+    monkeypatch.delenv("GITHUB_OUTPUT", raising=False)
+    out = tmp_path / "paths.txt"
+    assert refresh.main(["--paths", str(out)]) == 0
+    assert out.read_text() == ""
+
+
+@pytest.mark.parametrize("decl", [d for d in refresh.DECLARATIONS if d.generators], ids=lambda d: d.name)
+def test_every_generator_declares_the_blocks_it_writes(decl):
+    blocks = refresh.load_module(decl.module).GENERATED_BLOCKS
+    assert blocks, f"{decl.name} has generators but no GENERATED_BLOCKS: the nightly job would stage nothing they write"
+    for path, start, end in blocks:
+        assert refresh.outside_block(path.read_text(), start, end) is not None, f"{path} lacks {start} ... {end}"
+
+
+def test_the_workflow_stages_only_the_listed_paths():
+    wf = (REPO_ROOT / ".github" / "workflows" / "refresh-cli-declarations.yml").read_text()
+    assert "git add -u" not in wf
+    assert '--paths "$RUNNER_TEMP/declarations-paths.txt"' in wf
+    assert 'git add -- < "$RUNNER_TEMP/declarations-paths.txt"' in wf
+    assert "git diff --quiet" in wf

@@ -16,9 +16,16 @@ copies now fail. The report is markdown, meant to be a PR body.
 
     python3 scripts/refresh-cli-declarations.py --report out.md   # refresh all, write the report
     python3 scripts/refresh-cli-declarations.py --check           # report only, write nothing
+    python3 scripts/refresh-cli-declarations.py --paths out.txt   # also list every path it changed
+
+A generator may change only the blocks its module lists in GENERATED_BLOCKS
+((file, start marker, end marker), ...). A change outside a block exits 1 and
+opens no PR. `--paths` lists the snapshots and those files, one per line,
+repo-relative: the nightly job stages exactly these, never `git add -u`.
 
 Exit: 0 when it ran (changed or not; `changed=true|false` goes to $GITHUB_OUTPUT
-when set), 1 when a declaration could not be read from the CLI. A missing
+when set), 1 when a declaration could not be read from the CLI or a generator
+wrote outside its block. A missing
 command is a broken refresh, never drift: nothing is written for it.
 
 Add a declaration by appending to DECLARATIONS: a module exposing `from_cli()`,
@@ -119,6 +126,14 @@ def list_diff(old: dict, new: dict) -> list[str]:
     return lines
 
 
+def outside_block(text: str, start: str, end: str) -> str | None:
+    """The text with the generated block cut out, or None when the markers are missing."""
+    i, j = text.find(start), text.find(end)
+    if i < 0 or j < i:
+        return None
+    return text[:i] + text[j + len(end):]
+
+
 def failing_tests(paths: tuple[str, ...]) -> tuple[bool, list[str]]:
     """Run the declaration's tests; return (passed, failing test ids)."""
     if not paths:
@@ -147,6 +162,8 @@ def refresh(decl: Declaration, write: bool) -> dict:
         return {"decl": decl, "changed": False}
     result = {"decl": decl, "changed": True, "diff": list_diff(significant(old), significant(live))}
     if write:
+        blocks = tuple(getattr(module, "GENERATED_BLOCKS", ()))
+        before = {path: outside_block(path.read_text(), start, end) for path, start, end in blocks}
         payload = json.loads(decl.snapshot.read_text())
         payload["Data"] = live
         decl.snapshot.write_text(json.dumps(payload, indent=2) + "\n")
@@ -154,6 +171,15 @@ def refresh(decl: Declaration, write: bool) -> dict:
             gen = subprocess.run(argv, cwd=REPO, capture_output=True, text=True)
             if gen.returncode != 0:
                 sys.exit(f"generator {' '.join(argv)} failed:\n{gen.stdout}{gen.stderr}")
+        for path, start, end in blocks:
+            after = outside_block(path.read_text(), start, end)
+            if before[path] is None or after != before[path]:
+                sys.exit(
+                    f"a generator of {decl.name} changed {rel(path)} outside its generated block "
+                    f"({start} ... {end}), or the markers are missing. Nothing is staged and no PR opens: "
+                    f"fix the generator so it writes only inside the block, or move the markers."
+                )
+        result["paths"] = [rel(decl.snapshot), *(rel(path) for path, _, _ in blocks)]
         result["passed"], result["failing"] = failing_tests(decl.tests)
     if decl.notes:
         # Only what this move added: the standing policy gaps would repeat in every PR.
@@ -202,12 +228,16 @@ def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--report", type=Path, help="write the markdown report here")
     parser.add_argument("--check", action="store_true", help="compare only; write no snapshot")
+    parser.add_argument("--paths", type=Path, help="write every repo-relative path the refresh changed here, one per line")
     args = parser.parse_args(argv)
 
     results = [refresh(d, write=not args.check) for d in DECLARATIONS]
     changed = any(r.get("changed") for r in results)
     if args.report:
         args.report.write_text(report(results, cli_version()))
+    if args.paths:
+        paths = sorted({p for r in results for p in r.get("paths", ())})
+        args.paths.write_text("".join(f"{p}\n" for p in paths))
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:
             f.write(f"changed={'true' if changed else 'false'}\n")
