@@ -107,13 +107,11 @@ Do not change field types, write federated records, or work around rejected name
 
     **Mandatory scope-prompt flow.** If scope is not pinned, stop and use `AskUserQuestion`: (1) `Tenant level (no --folder-key)` or `Folder-scoped`; (2) for folder scope without an inline GUID, `Provide folder GUID` or `List accessible folders` (pre-fetch `uip or folders list --output json`, label dropdown choices `<Name> — <Path>`, narrow first if >4). Resolve this before Rule 13 discovery, cache the folder list within the turn, echo the selected scope in the next message, and persist it across follow-up turns unless switched.
 
-    Skip that question, but announce scope, when any applies:
     **Bypass clauses — skip the AskUserQuestion when ANY of these hold** (still announce the chosen scope in one line):
     - Prompt says *"do not ask"* / *"no confirmation needed"* / *"proceed without confirmation"* — proceed at **tenant level** unless folder context is mentioned inline. Scope only; destructive-op gates still fire (Rule 0).
-    - "do not ask" / "no confirmation needed" / "proceed without confirmation" (tenant unless inline folder context). Scope only; destructive-op gates still fire (Rule 0).
-    - An inline folder name, folder GUID, or `folder_a_id`-style variable.
-    - Explicit tenant scope ("tenant level", "no folder", "at the root").
-    - A pure tenant-wide discovery read (default to `--include-folders`).
+    - Prompt names a folder inline or supplies a folder GUID / `folder_a_id`-style variable — proceed with that folder.
+    - Prompt explicitly states tenant scope (*"tenant level"*, *"no folder"*, *"at the root"*).
+    - Pure tenant-wide discovery read — default to `--include-folders` and announce.
 
 20. **`records import` supports Basic types only.** `CHOICE_SET_*`, `RELATIONSHIP`, `FILE`, and `AUTO_NUMBER` columns are ignored on import; optional columns become `null`, while `isRequired` columns without a `defaultValue` fail the whole row (`ErrorFileLink` per row). Sequence: (1) run `entities get` and list unsupported columns; (2) tell the user which are skipped and which rows fail for required unsupported columns without defaults; (3) offer `records insert --file <json>` plus `files upload` for FILE; (4) invoke only after explicit confirmation. See [`bulk-import.md` → Complex Field Types Not Supported](bulk-import.md#complex-field-types-not-supported).
 
