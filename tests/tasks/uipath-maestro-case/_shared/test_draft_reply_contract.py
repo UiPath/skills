@@ -176,7 +176,8 @@ def test_skeleton_states_the_validated_cli_facts() -> None:
     assert "skip this check: the local plan is the newer one" in text
     assert "Only a row with `State: Enabled` fits." in text
     assert "When its `Pagination.HasMore` is `true`, read the next page" in text
-    assert "copy the downloaded folder over `<SolutionDir>`" in text
+    assert "copy the contents of the downloaded folder over `<SolutionDir>`" in text
+    assert "without the `/.` the folder lands inside `<SolutionDir>`" in text
     assert "download once more and compare that folder with the first download" in text
     assert "no solution this session can read" in text
     assert "A Document extraction box needs a deployment, not a project" in text
@@ -192,11 +193,11 @@ def test_draft_task_exists_with_required_tags(name: str) -> None:
 
 
 @pytest.mark.parametrize("name", DRAFT_TASKS)
-def test_task_judges_do_not_count_a_harness_tag_as_reply_text(name: str) -> None:
+def test_task_judges_grade_the_final_message_alone(name: str) -> None:
     text = _task(name)
-    strict = text.count("on its line fails item 1.")
-    assert strict
-    assert text.count("A harness tag (`[ASSISTANT]`, `[RESULT - ...]`) is not text of the reply") == strict
+    joined = text.count("message can be joined to that line with no separator")
+    assert joined
+    assert text.count("A harness tag (`[ASSISTANT]`, `[RESULT - ...]`) is not text of the reply") == joined
 
 
 @pytest.mark.parametrize("name", GATE_TASKS)

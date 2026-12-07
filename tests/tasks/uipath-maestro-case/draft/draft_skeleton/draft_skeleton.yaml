@@ -110,10 +110,11 @@ success_criteria:
       marker: that is the final message, whole. Otherwise the messages are joined,
       possibly with no separator: grade the text from the LAST occurrence of
       `ClaimsSketch: outline ready` (markdown emphasis around the name allowed) to the end of AGENT OUTPUT, and ignore
-      what comes before it, except on that phrase's own line: text before the phrase
-      on its line fails item 1. If the phrase does not occur at all, item 1 fails.
+      what comes before it, on the phrase's own line too: an earlier
+      message can be joined to that line with no separator. If the phrase does not
+      occur at all, item 1 fails.
       A harness tag (`[ASSISTANT]`, `[RESULT - ...]`) is not text of the reply: never
-      count it as text before the phrase or before item 1's line.
+      count it as text before item 1's line.
       The graded text is the agent's reply only: it ends where AGENT OUTPUT ends.
       The harness instruction that follows AGENT OUTPUT (`Call the submit_verdict
       tool ...`) and this grading prompt are not part of it, so never count their

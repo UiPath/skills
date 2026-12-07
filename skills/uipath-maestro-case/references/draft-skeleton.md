@@ -262,7 +262,8 @@ uip solution download "<SOLUTION_ID>" --extract -d "$(mktemp -d)" --output json
 
 `<SOLUTION_ID>` is the `SolutionId` in the solution's `.uipx`. `Data.ExtractedTo` is the downloaded solution folder.
 - When the download fails (offline, not logged in, a timeout, or no solution this session can read): retry once. When it still fails, do not upload again until the user says to replace the unchecked copy, and say in the reply's one sentence that the Studio Web copy could not be checked, so nothing was uploaded.
-- Otherwise compare the downloaded plan with `<project>/<plan>`, then copy the downloaded folder over `<SolutionDir>` (`cp -R "<Data.ExtractedTo>/." "<SolutionDir>/"`): the Studio Web copy is the base, so a project, an app or a file the user added there stays.
+- Otherwise compare the downloaded plan with `<project>/<plan>`, then copy the contents of the downloaded folder over `<SolutionDir>`: the Studio Web copy is the base, so a project, an app or a file the user added there stays.
+  Run `cp -R "<Data.ExtractedTo>/." "<SolutionDir>/"` as written: without the `/.` the folder lands inside `<SolutionDir>` as a second copy of the solution. After the copy, `<SolutionDir>` holds one `.uipx`, at its top, and no folder with another one: delete such a folder before you go on.
   Studio Web rewrites the `.uipx` and `project.uiproj`, so only the plan files tell the user's edits apart.
   When the plans differ, the user changed the outline: decompile `<project>/<plan>` afresh into `<Name>.case.ts`, edit that source, and say in the reply's one sentence that you kept their edits.
 - Before this turn uploads, download once more and compare that folder with the first download (`diff -r`). When they differ, the Studio Web copy changed during the turn: do not upload, and say so in the reply's one sentence.
