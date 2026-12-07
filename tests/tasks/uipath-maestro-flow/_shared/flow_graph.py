@@ -41,6 +41,7 @@ _OPERATOR = re.compile(r"(?<![=!<>])(<=|<|>=|>)(?!=?>)")
 _CLAUSE = re.compile(r"&&|\|\||(?<!\?)\?(?![?.])|:")
 _NEGATION = re.compile(r"!\s*\(")
 _CONFIDENCE = re.compile(r"confid", re.I)
+_SCORE_LIMIT = re.compile(r"[\s()]*[01](?:\.0*)?[\s()]*")
 _LOW_WHEN_TRUE = {"<": True, "<=": True, ">": False, ">=": False}
 
 
@@ -179,29 +180,43 @@ class FlowGraph:
 
         def below(expression: str) -> bool | None:
             """Direction of the comparison on the subject. Prefer an operand that
-            names a confidence, then the last comparison (a ternary or a guard
-            comes first). A ``!( ... )`` around it flips it."""
+            names a confidence, then one whose bound is not the score's own range
+            limit (``<= 1``, ``>= 0`` only check the value is valid), then the last
+            comparison (a ternary or a guard comes first). A ``!( ... )`` flips
+            every comparison up to its matching ``)``."""
+            negated = []  # (start, end) of each ``!( ... )``, to its matching ``)``
+            for negation in _NEGATION.finditer(expression):
+                depth, end = 1, len(expression)
+                for i in range(negation.end(), len(expression)):
+                    depth += {"(": 1, ")": -1}.get(expression[i], 0)
+                    if depth == 0:
+                        end = i
+                        break
+                negated.append((negation.end(), end))
             found = []
-            for clause in _CLAUSE.split(expression):
+            starts = [0, *(m.end() for m in _CLAUSE.finditer(expression))]
+            ends = [*(m.start() for m in _CLAUSE.finditer(expression)), len(expression)]
+            for start, stop in zip(starts, ends):
+                clause = expression[start:stop]
                 match = _OPERATOR.search(clause)
                 if match is None:
                     continue
                 left, right = clause[:match.start()], clause[match.end():]
                 if reads.search(left):
-                    low, operand = _LOW_WHEN_TRUE[match.group(1)], left
+                    low, operand, bound = _LOW_WHEN_TRUE[match.group(1)], left, right
                 elif reads.search(right):
-                    low, operand = not _LOW_WHEN_TRUE[match.group(1)], right
+                    low, operand, bound = not _LOW_WHEN_TRUE[match.group(1)], right, left
                 else:
                     continue
-                for negation in _NEGATION.finditer(left):
-                    inner = left[negation.end():]
-                    if inner.count("(") >= inner.count(")"):
-                        low = not low
-                found.append((bool(_CONFIDENCE.search(operand)), low))
+                at = start + match.start()
+                if sum(begin <= at < end for begin, end in negated) % 2:
+                    low = not low
+                found.append((bool(_CONFIDENCE.search(operand)), bool(_SCORE_LIMIT.fullmatch(bound)), low))
             if not found:
                 return None
-            named = [low for is_named, low in found if is_named]
-            return (named or [low for _, low in found])[-1]
+            pool = [f for f in found if f[0]] or found
+            pool = [f for f in pool if not f[1]] or pool
+            return pool[-1][2]
 
         inputs = self.nodes.get(gate, {}).get("inputs") or {}
         if self.type_of(gate) == DECISION:
