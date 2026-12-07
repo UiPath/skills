@@ -301,6 +301,29 @@ def test_generators_without_declared_blocks_stop_the_refresh(tmp_path):
         refresh.refresh(decl, write=True)
 
 
+def test_a_missing_block_file_is_named_before_anything_is_written(tmp_path):
+    decl, guide = make_generated_decl(tmp_path, GUIDE_TEXT)
+    guide.unlink()
+    snapshot_before = decl.snapshot.read_text()
+    with pytest.raises(SystemExit, match=r"names .*guide\.md, which does not exist: fix the path in GENERATED_BLOCKS"):
+        refresh.refresh(decl, write=True)
+    assert decl.snapshot.read_text() == snapshot_before
+
+
+def test_an_outside_write_says_how_to_discard_the_working_tree(tmp_path):
+    decl, guide = make_generated_decl(tmp_path, GUIDE_TEXT.replace("Hand-written intro.", "Rewritten intro."))
+    with pytest.raises(SystemExit, match=r"git checkout -- \S+ \S*guide\.md"):
+        refresh.refresh(decl, write=True)
+
+
+def test_check_with_paths_is_refused(tmp_path, monkeypatch):
+    monkeypatch.setattr(refresh, "DECLARATIONS", (make_decl(tmp_path, SNAPSHOT_DATA),))
+    with pytest.raises(SystemExit) as exc:
+        refresh.main(["--check", "--paths", str(tmp_path / "paths.txt")])
+    assert exc.value.code == 2
+    assert not (tmp_path / "paths.txt").exists()
+
+
 WORKFLOW = REPO_ROOT / ".github" / "workflows" / "refresh-cli-declarations.yml"
 
 

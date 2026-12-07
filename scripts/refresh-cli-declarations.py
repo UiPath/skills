@@ -22,6 +22,8 @@ A generator may change only the blocks its module lists in GENERATED_BLOCKS
 ((file, start marker, end marker), ...). A change outside a block exits 1 and
 opens no PR. `--paths` lists the snapshots and those files, one per line,
 repo-relative: the nightly job stages exactly these, never `git add -u`.
+The check covers only text outside each block. The text inside is the
+generator's output from the CLI under test, so a reviewer reads that diff.
 
 Exit: 0 when it ran (changed or not; `changed=true|false` goes to $GITHUB_OUTPUT
 when set), 1 when a declaration could not be read from the CLI or a generator
@@ -174,6 +176,12 @@ def refresh(decl: Declaration, write: bool) -> dict:
                 f"{decl.name} runs generators but {rel(decl.module)} declares no GENERATED_BLOCKS, "
                 f"so nothing they write could be checked or staged: add (file, start marker, end marker) for each block."
             )
+        missing = [path for path, _, _ in blocks if not path.is_file()]
+        if missing:
+            sys.exit(
+                f"{decl.name}: GENERATED_BLOCKS in {rel(decl.module)} names "
+                f"{', '.join(rel(p) for p in missing)}, which does not exist: fix the path in GENERATED_BLOCKS."
+            )
         before = {path: outside_block(path.read_text(), start, end) for path, start, end in blocks}
         payload = json.loads(decl.snapshot.read_text())
         payload["Data"] = live
@@ -188,7 +196,9 @@ def refresh(decl: Declaration, write: bool) -> dict:
                 sys.exit(
                     f"a generator of {decl.name} changed {rel(path)} outside its generated block "
                     f"({start} ... {end}), or its markers are missing or appear more than once. Nothing is staged and no PR opens: "
-                    f"fix the generator so it writes only inside the block, or move the markers."
+                    f"fix the generator so it writes only inside the block, or move the markers. "
+                    f"The working tree still holds the generator's output; discard it with "
+                    f"`git checkout -- {rel(decl.snapshot)} {' '.join(rel(p) for p, _, _ in blocks)}`."
                 )
         result["paths"] = [rel(decl.snapshot), *(rel(path) for path, _, _ in blocks)]
         result["passed"], result["failing"] = failing_tests(decl.tests)
@@ -241,6 +251,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--check", action="store_true", help="compare only; write no snapshot")
     parser.add_argument("--paths", type=Path, help="write every repo-relative path the refresh changed here, one per line")
     args = parser.parse_args(argv)
+    if args.check and args.paths:
+        parser.error("--paths lists what a refresh wrote; --check writes nothing, so drop one of them")
 
     results = [refresh(d, write=not args.check) for d in DECLARATIONS]
     changed = any(r.get("changed") for r in results)
