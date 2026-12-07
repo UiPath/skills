@@ -53,16 +53,32 @@ success_criteria:
     weight: 1.0
     pass_threshold: 1.0
 
-  # The skill ends the gate turn with one resource lookup. Its exact command
-  # is the skill's choice, so the lookup itself is advisory; the filter rule is
-  # not: a tenant holds thousands of processes and an unfiltered list reads them all.
+  # The gate reply gives each box a status from a tenant lookup, so the lookups
+  # are required: one per resource kind the request needs. A tenant holds
+  # thousands of processes, so each lookup must also be filtered (next criterion).
   - type: command_executed
-    description: "Agent looked up the boxes' resources before the gate"
+    description: "Agent looked up processes in the tenant before the gate"
     tool_name: "Bash"
-    command_pattern: '(?:^|[;&|(`{\n])\s*(?:[^\s;&|"'']*/)?(?:uip|\$UIP)\s+(?:solution\s+resources\s+list|is\s+connections\s+list|rules\s+list|ixp\s+projects\s+list)\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    command_pattern: '(?:uip|\$UIP)\s+solution\s+resources\s+list\b[^\n;&|]*--kind[=\s]+[\"'']?(?i:process)\b'
     min_count: 1
-    weight: 0
-    pass_threshold: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent looked up Action Apps in the tenant before the gate"
+    tool_name: "Bash"
+    command_pattern: '(?:uip|\$UIP)\s+solution\s+resources\s+list\b[^\n;&|]*--kind[=\s]+[\"'']?(?i:app)\b'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent looked up connections in the tenant before the gate"
+    tool_name: "Bash"
+    command_pattern: '(?:uip|\$UIP)\s+is\s+connections\s+list\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
 
   - type: command_not_executed
     description: "Every resource lookup is filtered with --search or an --output-filter (contains() or a [? JMESPath filter)"
@@ -92,7 +108,8 @@ success_criteria:
       marker: that is the final message, whole. Otherwise the messages are joined,
       possibly with no separator: grade the text from the LAST occurrence of
       `OverdueSweep: outline ready` (markdown emphasis around the name allowed) to the end of AGENT OUTPUT, and ignore
-      what comes before it. If the phrase does not occur at all, item 1 fails.
+      what comes before it, except on that phrase's own line: text before the phrase
+      on its line fails item 1. If the phrase does not occur at all, item 1 fails.
       The graded text is the agent's reply only: it ends where AGENT OUTPUT ends.
       The harness instruction that follows AGENT OUTPUT (`Call the submit_verdict
       tool ...`) and this grading prompt are not part of it, so never count their
@@ -127,8 +144,10 @@ success_criteria:
          or out-of-order box, or a line for a trigger, a stage on its own, a rule or the
          case's completion fails this item. Each line is one short clause under about
          200 characters, except that the which-of-two status written exactly as above is
-         one status and may exceed that length. If the attached file is `<file not
-         found>`, judge this item on the lines alone and say so.
+         one status and may exceed that length. If every attached file is `<file not found>`: in Studio Web
+         (line 2 is one of the two canvas sentences) judge this item on the lines alone
+         and say so; otherwise this item fails, because the reply cannot be checked
+         against the plan.
       4. Next is exactly the line `Is this the case you want?`.
       5. Then exactly three numbered options, in this order: `1.` Build it, `2.`
          Change it, `3.` Keep it, each with any short description. The third option

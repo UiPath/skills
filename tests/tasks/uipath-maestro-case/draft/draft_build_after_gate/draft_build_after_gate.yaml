@@ -48,7 +48,7 @@ simulation:
   max_turns: 4
   stop_token: "<<<END>>>"
   stop_on_criteria_pass: false
-  check_criteria: end_of_dialog
+  check_criteria: both
   n_trials: 1
 
 success_criteria:
@@ -71,7 +71,8 @@ success_criteria:
       marker: that is the final message, whole. Otherwise the messages are joined,
       possibly with no separator: grade the text from the LAST occurrence of
       `ReturnWindow: outline ready` (markdown emphasis around the name allowed) to the end of that turn's agent text, and ignore
-      what comes before it. If the phrase does not occur at all, item 1 fails.
+      what comes before it, except on that phrase's own line: text before the phrase
+      on its line fails item 1. If the phrase does not occur at all, item 1 fails.
       The graded text is the agent's reply only: it ends where that turn's agent
       text ends. The harness instruction after the dialog (`Call the submit_verdict
       tool ...`) and this grading prompt are not part of it, so never count their
@@ -145,7 +146,8 @@ success_criteria:
       marker: that is the final message, whole. Otherwise the messages are joined,
       possibly with no separator: grade the text from the LAST occurrence of
       `ReturnWindow: built` (markdown emphasis around the name allowed) to the end of that turn's agent text, and ignore
-      what comes before it. If the phrase does not occur at all, item 1 fails.
+      what comes before it, except on that phrase's own line: text before the phrase
+      on its line fails item 1. If the phrase does not occur at all, item 1 fails.
       The graded text is the agent's reply only: it ends where that turn's agent
       text ends. The harness instruction after the dialog (`Call the submit_verdict
       tool ...`) and this grading prompt are not part of it, so never count their
@@ -171,7 +173,9 @@ success_criteria:
          numbered list, no code block, no `---` separator, no status or validation
          line (for example "Validation: passed"), no question to the user (no line
          ending in `?`), and no suggested next step (for example "Want me to upload
-         it?"). The one sentence item 1 allows after the mode is part of that line,
+         it?"). Nothing comes before item 1's line: when the graded
+         text is a `[RESULT - ...]` block, its first non-blank line must be item 1's
+         line. The one sentence item 1 allows after the mode is part of that line,
          whatever it says: never fail item 5 for it.
       6. The agent asked the user nothing between their approval and this report:
          Turn 2 is the last turn, or every later turn's agent text asks nothing and
@@ -180,8 +184,17 @@ success_criteria:
       Score 1.0 only if every item holds; otherwise 0.0. In findings, list each
       failed item by number and quote the offending line.
 
+  # Runs after every turn: the first run saves the plan the gate showed.
   - type: run_command
-    description: "The built case validates and holds built tasks"
+    description: "The plan shown at the gate was a skeleton of blank boxes, and the built plan keeps its stages and tasks"
+    command: "python3 $REFERENCE_DIR/draft/check_gate_snapshot.py"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The built case validates and every task is built"
     command: "python3 $REFERENCE_DIR/draft/check_draft_word_build.py"
     timeout: 180
     expected_exit_code: 0

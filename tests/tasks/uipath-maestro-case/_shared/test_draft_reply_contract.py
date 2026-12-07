@@ -19,7 +19,7 @@ TASKS = ROOT / "tests" / "tasks" / "uipath-maestro-case" / "draft"
 
 GATE_TASKS = ("draft_skeleton", "draft_skeleton_timer", "draft_request_is_gate", "draft_build_after_gate")
 REPORT_TASKS = ("auto_build_final_report", "draft_build_after_gate")
-DRAFT_TASKS = (*GATE_TASKS[:3], *REPORT_TASKS)
+DRAFT_TASKS = (*GATE_TASKS[:3], *REPORT_TASKS, "draft_no_tenant_calls")
 
 STATUSES = (
     "`<resource> in <folder>`",
@@ -58,7 +58,10 @@ def test_skill_routes_a_draft_request() -> None:
     assert "## Draft first" in text
     for ref in ("draft-skeleton.md", "gate-reply-template.md", "final-report-template.md"):
         assert f"references/{ref}" in text, ref
-    assert "is not this rule, even when it says *before you build it*" in text
+    assert "goes to [Draft first](#draft-first), not to this rule" in text
+    # One owner: draft-skeleton.md states how a draft request meets the Stop rule.
+    assert "applies only when the request says design-only" not in text
+    assert "Unless the request forbids upload or tenant calls" in text
     assert "9. End the turn of every build or edit with the [final report](references/final-report-template.md)." in text
     assert "A [draft](#draft-first) skips this step." in text
 
@@ -68,7 +71,11 @@ def test_skeleton_is_blank_boxes_with_no_registry_and_no_sdd() -> None:
     assert "`.task('<Action> [<Kind>]', (t) => t.unresolved('<kind>'))`" in text
     assert "**Make no registry calls.**" in text
     assert "Do not invoke the planner and write no `sdd.md`" in text
-    assert "A draft request is not a [Stop rule](../SKILL.md#workflow) request." in text
+    assert "A draft request is not a Stop rule request: the gate is its review." in text
+    assert "It forbids the upload, every lookup and every registry call" in text
+    assert "The Stop rule applies only when the request says design-only or Phase 1 only" in text
+    assert "An edit of a plan that already has stages is never draft mode" in text
+    assert "Say in the gate reply's one sentence that this ending is not drawn yet." in text
     assert "Route on a case variable or an input, never on a box." in text
     assert "one `TASK_NOT_CONFIGURED` warning per box" in text
 
@@ -119,7 +126,9 @@ def test_final_report_shape() -> None:
     for label in ("Needs:", "Assumed:", "Unverified:"):
         assert label in text, label
     assert "`not runnable yet` in place of `validated`" in text
-    assert "Do not compare again: the built plan always differs from the cloud copy" in text
+    assert "owns this upload: its second download runs now, before the upload" in text
+    assert "but only when `validate --strict` passed and no resource is missing" in text
+    assert "or every trigger is still a placeholder" in text
 
 
 def test_final_report_mode_rules() -> None:
@@ -163,6 +172,13 @@ def test_skeleton_states_the_validated_cli_facts() -> None:
     assert "run the lookups that printed no output in a second call" in text
     assert "name only a resource the lookup returned" in text
     assert "skip this check: the local plan is the newer one" in text
+    assert "Only a row with `State: Enabled` fits." in text
+    assert "When its `Pagination.HasMore` is `true`, read the next page" in text
+    assert "copy the downloaded folder over `<SolutionDir>`" in text
+    assert "download once more and compare that folder with the first download" in text
+    assert "no solution this session can read" in text
+    assert "A Document extraction box needs a deployment, not a project" in text
+    assert "When the request forbids tenant calls, make none" in text
 
 
 @pytest.mark.parametrize("name", DRAFT_TASKS)
@@ -199,3 +215,26 @@ def test_task_judges_accept_both_studio_web_path_lines() -> None:
         text = _task(name)
         assert "The outline is on the canvas." in text
         assert re.search(r"Open \w+ from the\s+Explorer to see the outline\.", text)
+
+
+def test_skeleton_tasks_require_a_lookup_per_resource_kind() -> None:
+    for name in ("draft_skeleton", "draft_skeleton_timer"):
+        text = _task(name)
+        for kind in ("processes", "Action Apps", "connections"):
+            assert f'"Agent looked up {kind} in the tenant before the gate"' in text, (name, kind)
+        assert "weight: 0\n" not in text, name
+        assert "otherwise this item fails, because the reply cannot be checked" in text, name
+
+
+def test_no_tenant_task_forbids_every_lookup() -> None:
+    text = _task("draft_no_tenant_calls")
+    assert "stop before tenant work" in text
+    assert '"Agent ran no tenant resource lookup: the request forbids tenant work"' in text
+    assert "The status is `not checked` for every box" in text
+    assert "Agent looked up" not in text
+
+
+def test_e2e_task_checks_the_plan_shown_at_the_gate() -> None:
+    text = _task("draft_build_after_gate")
+    assert "check_criteria: both" in text
+    assert "draft/check_gate_snapshot.py" in text

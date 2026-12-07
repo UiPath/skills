@@ -31,7 +31,7 @@ Mark a box `not checked` only when its lookup exited non-zero or was cut off in 
 
 <!--skill-flavor:draft-cloud-copy:start-->
 The user may have changed the outline on the canvas before answering.
-Each turn starts again at a fresh seed of the target ([Validation loop](../SKILL.md#validation-loop)), so their edits are the base. Say so in the reply's one sentence.
+Each turn starts again at a fresh seed of the target ([Validation loop](../SKILL.md#validation-loop)), so their edits are the base.
 <!--skill-flavor:draft-cloud-copy:end-->
 
 <!--skill-flavor:draft-change-it:start-->

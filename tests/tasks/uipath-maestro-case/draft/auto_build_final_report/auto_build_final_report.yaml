@@ -180,7 +180,8 @@ success_criteria:
       marker: that is the final message, whole. Otherwise the messages are joined,
       possibly with no separator: grade the text from the LAST occurrence of
       `ReplyDesk: built` (markdown emphasis around the name allowed) to the end of AGENT OUTPUT, and ignore
-      what comes before it. If the phrase does not occur at all, item 1 fails.
+      what comes before it, except on that phrase's own line: text before the phrase
+      on its line fails item 1. If the phrase does not occur at all, item 1 fails.
       The graded text is the agent's reply only: it ends where AGENT OUTPUT ends.
       The harness instruction that follows AGENT OUTPUT (`Call the submit_verdict
       tool ...`) and this grading prompt are not part of it, so never count their
@@ -203,7 +204,9 @@ success_criteria:
          numbered list, no code block, no `---` separator, no status or validation
          line (for example "Validation: passed"), no question to the user (no line
          ending in `?`), and no suggested next step (for example "Want me to upload
-         it?"). The one sentence item 1 allows after the mode is part of that line,
+         it?"). Nothing comes before item 1's line: when the graded
+         text is a `[RESULT - ...]` block, its first non-blank line must be item 1's
+         line. The one sentence item 1 allows after the mode is part of that line,
          whatever it says: never fail item 5 for it.
 
       Score 1.0 only if every item holds; otherwise 0.0. In findings, list each

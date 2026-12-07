@@ -3,7 +3,7 @@ When the built case validates, the designer shows it, so there is nothing to upl
 <!--skill-flavor:final-upload:end-->
 
 <!--skill-flavor:final-first-line:start-->
-<Name>: built, validated<, run> (<draft|auto> mode). <One sentence when this file calls for it, or when you kept the user's canvas edits.>
+<Name>: built, validated<, run> (<draft|auto> mode). <One sentence when this file calls for it.>
 <!--skill-flavor:final-first-line:end-->
 
 <!--skill-flavor:final-path-line:start-->

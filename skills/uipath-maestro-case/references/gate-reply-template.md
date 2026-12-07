@@ -6,7 +6,7 @@ Reply in this shape and keep every line. Only the first line's second sentence i
 
 ```text
 <!--skill-flavor:gate-first-line:start-->
-<Name>: outline ready<, uploaded> (draft mode). <One sentence if the upload or a lookup failed, the Studio Web copy could not be checked, the upload to an existing solution waits for the user's go-ahead, you kept the user's Studio Web edits, or the new solution took another name.>
+<Name>: outline ready<, uploaded> (draft mode). <One sentence if the upload or a lookup failed, the Studio Web copy could not be checked, the upload to an existing solution waits for the user's go-ahead, you kept the user's Studio Web edits, the Studio Web copy changed during the turn, the new solution took another name, or an ending is not drawn yet.>
 <!--skill-flavor:gate-first-line:end-->
 <!--skill-flavor:gate-path-line:start-->
 <Data.DesignerUrl on its own line when it uploaded, else the plain local <project>/<plan> path, never a link or in backticks>

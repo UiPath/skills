@@ -7,8 +7,10 @@ It makes no registry calls and needs no `sdd.md`.
 Judge intent, not the word: a task or value named "draft" inside the case (*draft a reply email* as a task) is not draft mode.
 A request for a draft, an outline or a sketch always gates, even when it describes the whole case. When nobody can answer (CI, headless), still stop at the gate: the outline is the result.
 Wording that only leans toward a draft (*a rough version*, *a first pass*, *a quick mock-up*) gates unless the request also says outright to build the whole case.
-A request with none of these cues is a build. So is an edit of a plan that already has stages, and so is a "draft project" that asks for source files to hand off later, with no upload or run.
-A draft request is not a [Stop rule](../SKILL.md#workflow) request. *Before you build it*, *don't build it yet* and *don't upload, publish or run anything* ask for the skeleton file and forbid only what they name.
+A request with none of these cues is a build. So is a "draft project" that asks for source files to hand off later, with no upload or run.
+An edit of a plan that already has stages is never draft mode: a skeleton would replace its built tasks. When that request asks to see the change first, it is a *review first* request under the [Stop rule](../SKILL.md#workflow): describe the change and edit nothing.
+A draft request is not a Stop rule request: the gate is its review. *Before you build it*, *don't build it yet*, *review first* and *don't upload, publish or run anything* ask for the skeleton file and forbid only what they name.
+*Stop before tenant work*, and any other wording that forbids tenant calls, also asks for the skeleton file. It forbids the upload, every lookup and every registry call, at the gate, on *Change it* and on *Build it*, until the user says otherwise.
 The Stop rule applies only when the request says design-only or Phase 1 only, or forbids the case plan or the project. Then write no skeleton, and say so in the reply.
 An `sdd.draft.md`, or a request to draft or finalize an SDD, is the planner's design work, not draft mode.
 Never ask the user whether to draft or build. Default to build.
@@ -49,6 +51,8 @@ A skeleton is not a working case. Never report it as one.
    - End with `.completeWhen(rule('required-stages-completed'), { displayName: '<OUTCOME>' })`.
      When the last required stage also opens an optional stage, the case closes before that stage starts. Add a required closing stage after the alternatives.
      [Completion and optionality](case-runtime.md#completion-and-optionality) owns every other ending.
+   - An outcome that ends the case with no work of its own (*rejected claims just close*) has no skeleton shape: an empty stage fails `validate`, and a case exit for it draws a warning. Draw no stage, no box and no exit for it, and add no task the request does not name.
+     Say in the gate reply's one sentence that this ending is not drawn yet. *Build it* adds it.
 5. **Name every condition with the outcome it carries**: `{ displayName: 'Approved' }` on the `entryWhen` or `exitWhen` call.
    Each name is unique in the case: `check` warns `DUP_RULE_NAME` on a repeat and `compile` renames it.
 6. **Route on a case variable or an input, never on a box.**
@@ -165,7 +169,7 @@ The header lines, the trigger and the last line are the ones the decompiled seed
    Pass no `--sdd`, even when an `sdd.md` exists: its audit compares resources a skeleton does not have.
    Do not reply after `validate`. Steps 4 and 5 come first: the gate reply needs the lookups.
 <!--skill-flavor:draft-upload:start-->
-4. **Upload it, so the user sees it on the canvas**, unless the request forbids upload:
+4. **Upload it, so the user sees it on the canvas**, unless the request forbids upload or tenant calls:
 
    ```bash
    uip solution resources refresh --solution-folder "<SolutionDir>" --output json
@@ -176,7 +180,7 @@ The header lines, the trigger and the last line are the ones the decompiled seed
    Studio Web renames a new solution whose name is taken. When `Data.Response.Name` differs from `<Solution>`, say that name in the reply's one sentence.
    Do not ask first when this run created the solution: a draft request authorizes the upload that shows it. A skeleton names no assignee, so the [recipient list](case-runtime.md#action-recipients-and-the-go-live-trap) is empty.
    For any other solution, do not upload. The gate asks no other question, so its one sentence says the upload waits for the user's go-ahead.
-   When the request forbids upload, do not upload: the gate reply carries the local path.
+   When the request forbids upload or tenant calls, do not upload: the gate reply carries the local path.
    When the upload fails, do not retry: say so in the one sentence, and use the local path.
    Do not publish, debug or run anything. Those are separate decisions, and the user has not approved the shape yet.
 <!--skill-flavor:draft-upload:end-->
@@ -212,14 +216,15 @@ When the last lookup returns, send the gate reply as your next and final message
   For a box that names no provider, such as "send an email", use exact names, never `contains(...,'Mail')` (it also matches Mailchimp and Mailgun): `ConnectorName=='Gmail'`, `ConnectorName=='Microsoft Outlook 365'`, `ConnectorName=='Mail'`, `ConnectorName=='Exchange Server'`.
   For a Data Fabric box, add `ConnectorName=='UiPath Data Fabric'`.
   Match each connector box on `Connector` only, since a connector's key can contain another service's name.
-  Prefer `State: Enabled`; among those, the folder the task names, then `IsDefault: Yes`.
-  An empty result for a box's service marks the box `none yet`. Never say the tenant has no such connection.
+  Only a row with `State: Enabled` fits. Among those, prefer the folder the task names, then `IsDefault: Yes`.
+  A box with no `Enabled` row for its service is `none yet`. Never say the tenant has no such connection.
 - **Business rules:** `uip rules list --all-folders --limit 10000 --output-filter "[?contains(Name,'<KEYWORD>') || contains(Name,'<keyword>')].{Name:Name,FolderPath:FolderPath}" --output json`, matched on `Name` and `FolderPath`.
   `contains` is case-sensitive: test each keyword from the box's label capitalized and lowercase, joined with `||`.
 - **Document extraction:** `uip ixp projects list -l 10000 --output-filter "Projects[?contains(Name,'<KEYWORD>') || contains(Name,'<keyword>') || contains(Title,'<KEYWORD>') || contains(Title,'<keyword>')].{Name:Name,Title:Title}" --output json`, matched on `Title`, else `Name`.
-  It reads IXP projects and is not a registry call. Name the project; do not claim it is deployed.
+  It reads IXP projects and is not a registry call. Name the project; do not claim it is deployed. A project is not a deployment: *Build it* finds the deployment.
 
-Run each lookup as written and add no flag. Add no `--limit` and no `--output-filter` to `uip solution resources list`: its default page of 50 rows is the bound. Add no `--limit` to `uip is connections list`: `uip` rejects it.
+Run each lookup as written and add no flag. Add no `--limit` and no `--output-filter` to `uip solution resources list`, and no `--limit` to `uip is connections list`: `uip` rejects it.
+A `uip solution resources list` result is one page of 50 rows. When its `Pagination.HasMore` is `true`, read the next page in a further call, with the same flags plus `--next-page "<Pagination.NextPage>"`, until `HasMore` is `false`. Give no box a status from a search that still has more pages.
 `--search` matches the name and the folder path only, and tenants hold thousands of processes, so never list a kind unfiltered, not even after a search came back empty.
 Put every search in the one lookup call: the user's own words for the resource, and one or two keywords from the box's label (`invoice`, `extract` for `Extract invoice data [RPA workflow]`).
 When a lookup fails, mark its boxes `not checked`, say why in the first line's one sentence, and do not retry.
@@ -244,23 +249,23 @@ This gate is the one round for structure and resource questions.
 ## Show the shape and stop
 
 Read [gate-reply-template.md](gate-reply-template.md) in full before you write the gate reply. End the turn with the reply exactly as it shows.
-The reply is the template and nothing else: no line before it, between its parts or after it.
 
 ## After the answer
 
 <!--skill-flavor:draft-cloud-copy:start-->
-When the last gate reply said `, uploaded`, the user may have changed the skeleton on the canvas before answering. Studio Web can add project files when the page opens, so compare the plan files only.
-Before you edit again, download the cloud copy and compare its plan with `<project>/<plan>`:
+When the last gate reply said `, uploaded`, the user may have changed the solution in Studio Web before answering, and an upload replaces the whole Studio Web copy.
+Before you edit again, download that copy:
 
 ```bash
 uip solution download "<SOLUTION_ID>" --extract -d "$(mktemp -d)" --output json
 ```
 
-`<SOLUTION_ID>` is the `SolutionId` in the solution's `.uipx`.
-- A failure that says "Studio Web API returned 404" means no cloud copy exists yet: carry on.
-- Any other failure (offline, not logged in, a timeout): retry once. When it still fails, do not upload again until the user says to replace the unchecked copy, and say in the reply's one sentence that the Studio Web copy could not be checked, so nothing was uploaded.
-- When the two plans match, carry on.
-- When they differ, build on the user's copy without asking, and say so in the reply's one sentence: copy the downloaded plan over `<project>/<plan>`, then decompile it afresh into `<Name>.case.ts` and edit that source.
+`<SOLUTION_ID>` is the `SolutionId` in the solution's `.uipx`. `Data.ExtractedTo` is the downloaded solution folder.
+- When the download fails (offline, not logged in, a timeout, or no solution this session can read): retry once. When it still fails, do not upload again until the user says to replace the unchecked copy, and say in the reply's one sentence that the Studio Web copy could not be checked, so nothing was uploaded.
+- Otherwise compare the downloaded plan with `<project>/<plan>`, then copy the downloaded folder over `<SolutionDir>` (`cp -R "<Data.ExtractedTo>/." "<SolutionDir>/"`): the Studio Web copy is the base, so a project, an app or a file the user added there stays.
+  Studio Web rewrites the `.uipx` and `project.uiproj`, so only the plan files tell the user's edits apart.
+  When the plans differ, the user changed the outline: decompile `<project>/<plan>` afresh into `<Name>.case.ts`, edit that source, and say in the reply's one sentence that you kept their edits.
+- Before this turn uploads, download once more and compare that folder with the first download (`diff -r`). When they differ, the Studio Web copy changed during the turn: do not upload, and say so in the reply's one sentence.
 
 When an earlier gate uploaded and the last one did not, skip this check: the local plan is the newer one. Do not upload again until the user says to replace the Studio Web copy.
 <!--skill-flavor:draft-cloud-copy:end-->
@@ -277,6 +282,9 @@ When an earlier gate uploaded and the last one did not, skip this check: the loc
   An unanswered which-of-two takes the first resource named. Report it under `Assumed:`.
   A box the gate marked `none yet` stays `unresolved('<kind>')` and keeps its whole label, suffix included: the label is the only place its kind shows. The final report lists it under `Needs:`, and its first line says `not runnable yet`.
   A `not checked` box is looked up now, with `uip maestro case registry pull` and its index files ([Registry resolution](registry-resolution.md#index-files-by-task-type)).
+  A Document extraction box needs a deployment, not a project: find it as [Document extraction](case-runtime.md#document-extraction) says. When the project has no deployment, or several and the request names none, the box stays `unresolved`, as a `none yet` box does.
+  When the request forbids tenant calls, make none: no registry pull, no step 0, no upload. Each box that needs a resource stays `unresolved`, as a `none yet` box does.
+  Add an ending the gate said is not drawn, as [Completion and optionality](case-runtime.md#completion-and-optionality) says.
 <!--skill-flavor:draft-build-loop:start-->
   Finish with the [Validation loop](../SKILL.md#validation-loop): `check`, `compile` into the same `<project>/<plan>`, then `validate --strict`, with `--sdd` when an `sdd.md` exists.
 <!--skill-flavor:draft-build-loop:end-->

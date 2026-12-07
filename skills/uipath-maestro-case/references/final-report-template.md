@@ -3,7 +3,7 @@
 Every build ends its turn with this report: a plain request to build or edit a case (`auto mode`), and *Build it* after a [draft gate](draft-skeleton.md#after-the-answer).
 The skeleton's own gate reply is a different template ([gate reply](gate-reply-template.md)). A turn the [Stop rule](../SKILL.md#workflow) ends is not a build and sends no report.
 Read this file in full once `validate --strict` passes, fails only because tenant resources are missing, or you stop on a finding you cannot fix, before any upload or other closing tool call.
-When the request already named the next step (*publish it*, *debug it*), do it first and report its result here.
+When the request already named the next step (*publish it*, *debug it*), do it first and report its result here, but only when `validate --strict` passed and no resource is missing. Otherwise skip that step and say in the first line's one sentence what stopped it.
 
 ## Upload the built case
 
@@ -11,8 +11,8 @@ When the request already named the next step (*publish it*, *debug it*), do it f
 Upload only when the request asks for it, or when the last draft gate reply said `, uploaded`.
 Then run `uip solution resources refresh --solution-folder "<SolutionDir>" --output json` and `uip solution upload "<SolutionDir>" --output json`. The returned `Data.DesignerUrl` goes on the path line.
 When this run did not create the solution, the upload first needs the user's consent: a request to upload or publish that solution counts. When that consent is missing, do not ask in this reply: skip the upload and say in the first line's one sentence that it waits for the user's go-ahead.
-After a gate reply that said `, uploaded`, the cloud-copy check of [After the answer](draft-skeleton.md#after-the-answer) ran before the build. Do not compare again: the built plan always differs from the cloud copy.
-When that check told you not to upload again, skip the upload and say in the first line's one sentence that the Studio Web copy could not be checked, so nothing was uploaded.
+After a gate reply that said `, uploaded`, the cloud-copy check of [After the answer](draft-skeleton.md#after-the-answer) owns this upload: its second download runs now, before the upload.
+When that check tells you not to upload, skip the upload and say why in the first line's one sentence.
 <!--skill-flavor:final-upload:end-->
 
 ## The reply
@@ -40,7 +40,7 @@ Write `, uploaded` only when this turn's upload succeeded. Write `, run` only wh
 When the upload failed, or a run failed or timed out, say so in the first line's one sentence.
 <!--skill-flavor:final-status-rule:end-->
 
-When `validate` has not passed since your last change (it failed, or you stopped before it ran), a tenant resource is missing (no connection, agent, process or app to bind), or a task is still `unresolved` (the last two even when `validate` passes), the first line writes `not runnable yet` in place of `validated`.
+When `validate` has not passed since your last change (it failed, or you stopped before it ran), a tenant resource is missing (no connection, agent, process or app to bind), a task is still `unresolved`, or every trigger is still a placeholder, which cannot start the case (the last three even when `validate` passes), the first line writes `not runnable yet` in place of `validated`.
 Drop `Needs:` when nothing is missing.
 
 The three closing lines carry everything else this skill tells you to report:
@@ -65,6 +65,5 @@ Write no task type ids, connector keys, object or operation names, binding or pl
 This reply is your whole final message. Its first characters are the case name: write no status sentence or introduction before the `<Name>:` line.
 When a turn carries no new user instruction and only resumes after an interruption that came after you wrote this report, send that report again, unchanged and whole, as this turn's final message. Any new user message is a normal turn.
 Send nothing beyond these lines: no extra sections, headings, tables, numbered lists, questions or suggested next steps.
-**Write at most five change lines. A sixth line is a defect, not a judgment call.**
-Count the `-` change lines before you send. When there are more than five, merge related stages into one line each, and fold anything else the user must act on into `Needs:`, `Assumed:` or `Unverified:`.
+**Write at most five change lines. A sixth line is a defect, not a judgment call.** When there are more, merge related stages into one line each, and fold anything else the user must act on into `Needs:`, `Assumed:` or `Unverified:`.
 Before sending, check the message against the template line by line and delete every line the template does not have.

@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.join(_HERE, "..", "_shared"))
 
 import check_draft_skeleton  # noqa: E402
 import check_draft_word_build  # noqa: E402
+import check_gate_snapshot  # noqa: E402
 import check_no_blank_boxes  # noqa: E402
 import draft_case  # noqa: E402
 from draft_fixtures import SKELETON, TIMER_SKELETON, built, write_project  # noqa: E402
@@ -74,9 +75,12 @@ def test_tasks_reads_lanes_in_plan_order_with_stage_labels():
     assert draft_case.label_of(rows[0][1]) == "Extract claim data [Agent]"
 
 
-def test_word_build_wants_a_built_task_and_no_outline_name():
+def test_word_build_wants_every_task_built_and_no_outline_name():
     assert check_draft_word_build.problems(built(SKELETON)) == []
-    assert any("no built task" in p for p in check_draft_word_build.problems(SKELETON))
+    assert any("blank tasks" in p for p in check_draft_word_build.problems(SKELETON))
+    one_blank = built(SKELETON)
+    one_blank["nodes"][1]["data"]["tasks"][0][0]["data"] = {}
+    assert any("blank tasks" in p for p in check_draft_word_build.problems(one_blank))
     doc = built(SKELETON)
     doc["nodes"][1]["data"]["tasks"][0][0]["displayName"] = "Extract claim data [Agent]"
     assert any("outline boxes" in p for p in check_draft_word_build.problems(doc))
@@ -182,3 +186,32 @@ def test_no_blank_boxes_fails_on_a_plan_with_no_task(tmp_path, monkeypatch):
     write_project(tmp_path, doc)
     monkeypatch.chdir(tmp_path)
     assert check_no_blank_boxes.main() == 1
+
+
+def _gate_run(tmp_path, monkeypatch, doc) -> int:
+    for old in tmp_path.glob("**/caseplan.case"):
+        old.unlink()
+    write_project(tmp_path, doc)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("DRAFT_GATE_SNAPSHOT", str(tmp_path.parent / f"{tmp_path.name}-gate.json"))
+    return check_gate_snapshot.main()
+
+
+def test_gate_snapshot_passes_a_skeleton_then_its_build(tmp_path, monkeypatch):
+    assert _gate_run(tmp_path, monkeypatch, SKELETON) == 0
+    assert _gate_run(tmp_path, monkeypatch, built(SKELETON)) == 0
+
+
+def test_gate_snapshot_fails_a_plan_built_before_the_gate(tmp_path, monkeypatch):
+    assert _gate_run(tmp_path, monkeypatch, built(SKELETON)) == 1
+    assert _gate_run(tmp_path, monkeypatch, built(SKELETON)) == 1
+
+
+def test_gate_snapshot_fails_a_build_that_drops_or_renames_a_task(tmp_path, monkeypatch):
+    assert _gate_run(tmp_path, monkeypatch, SKELETON) == 0
+    renamed = built(SKELETON)
+    renamed["nodes"][1]["data"]["tasks"][0][0]["displayName"] = "Something else"
+    assert _gate_run(tmp_path, monkeypatch, renamed) == 1
+    dropped = built(SKELETON)
+    dropped["nodes"][1]["data"]["tasks"] = dropped["nodes"][1]["data"]["tasks"][1:]
+    assert _gate_run(tmp_path, monkeypatch, dropped) == 1
