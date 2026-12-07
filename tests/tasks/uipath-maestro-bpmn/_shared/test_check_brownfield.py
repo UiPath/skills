@@ -95,6 +95,11 @@ def test_validation_step_is_not_a_scorer(tmp_path, monkeypatch, task) -> None:
         _sdk_task("Score claim rules", *_RULE, _RULE_RESPONSE),
         _sdk_task("Score claim again", *_SCRIPT, _SCRIPT_RESPONSE),
         _sdk_task("Score claim (AI)", *_AGENT, [_AGENT_RESPONSE, ("aiDecision", "string", "=Decision")]),
+        # The other agent task types, each with only a non-numeric response row.
+        _sdk_task("Score claim (agent)", "serviceTask", "Intsvc.SyncAgentExecution", [("x_response", "custom", ".")]),
+        _sdk_task("Score claim (agent)", "serviceTask", "Intsvc.AsyncAgentExecution", [("x_response", "custom", ".")]),
+        _sdk_task("Score claim (A2A)", "serviceTask", "A2A.AgentExecution", [("x_response", "custom", ".")]),
+        _sdk_task("Score claim process", "serviceTask", "Orchestrator.StartAgenticProcess", [_AGENT_RESPONSE]),
     ],
 )
 def test_second_scoring_step_is_still_counted(tmp_path, monkeypatch, task) -> None:

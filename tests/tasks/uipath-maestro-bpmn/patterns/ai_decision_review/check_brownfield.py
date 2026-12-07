@@ -40,7 +40,8 @@ WHOLE_RESPONSE_SOURCES = {"=result", "=result.response", "=Error"}
 
 
 def _is_validator(task) -> bool:
-    if any(t.get("value", "").endswith("AgentJob") for t in task.iter(f"{{{UIPATH_NS}}}type")):
+    # An agent call is an analyzer, never a validator.
+    if any("agent" in (t.get("value") or "").lower() for t in task.iter(f"{{{UIPATH_NS}}}type")):
         return False
     outputs = [
         o for o in task.iter(f"{{{UIPATH_NS}}}output")
