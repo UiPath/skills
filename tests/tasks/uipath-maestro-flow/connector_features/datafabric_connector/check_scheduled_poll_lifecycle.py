@@ -30,7 +30,9 @@ def text(value):
 
 
 def entity_name(d):
-    return d.get("entityName") or (d.get("pathParameters") or {}).get("entityName")
+    query = d.get("queryParameters") or {}
+    tenant = query.get("tenantEntityName") if query.get("entityScope") != "folder" else None
+    return d.get("entityName") or (d.get("pathParameters") or {}).get("entityName") or tenant
 
 
 def query_params(node):
@@ -65,7 +67,7 @@ def main():
             print(f"FAIL: {path} has no {SCHEDULED} node", file=sys.stderr)
             return 1
         for node in doc.get("nodes", []):
-            t = node.get("type", "")
+            t = node.get("type", "").removesuffix("-preview-")
             if t.endswith(".query-entity-records"):
                 queries.append((path, node))
             elif t.endswith(".get-entity-record-by-id"):

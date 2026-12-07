@@ -14,9 +14,10 @@ Format: `N. {Question}? ({setting | constant}; default: {value})` — every ques
    - hosts and URLs, paths, shares and folders, mailboxes, recipients and senders, domains, system and client entries;
    - the browser, credential, asset, queue, bucket and Data Fabric entity names, schedules;
    - the language model an AI step uses (the tenant decides which models exist);
-   - the reach of a clean-up that acts beyond what the run set up (every window of the session, every certificate of the user, every mapped drive).
+   - the reach of a clean-up that acts beyond what the run set up (every window of the session, every certificate of the user, every mapped drive);
+   - the id of an object in the source's own tenant that a value names (an identity group, an external application's client id, a folder key), and a value a project takes when it is built (an app's build variables), which the source often defaults to its development tenant's ids. A connection is the Platform Dependencies row the build declares, never its id.
 
-   Default: the source's value.
+   Default: the source's value; for an id of the source tenant's own objects, that value in the source's tenant and `none` in any other.
 2. **Missing from the export** — a value the build needs that the export does not hold:
    - a setting the source reads from a configuration file, table or vault left out of the export;
    - a caption the source picks only by its key;
@@ -74,7 +75,7 @@ Only what nothing else answers is an entry. A point the source, an agreed SDD, t
 Each of these is an entry:
 
 - every `*[Inferred]*` point;
-- every source defect with no `User ruling`, except one whose rebuild follows an intent the source states and that changes no business outcome ([extracted-genome-guide.md § Source Defects](extracted-genome-guide.md));
+- every source defect with no `User ruling`, except one whose rebuild follows an intent the source states and that changes no business outcome, and one in a value a Configuration Question asks ([extracted-genome-guide.md § Source Defects](extracted-genome-guide.md));
 - a detail an evident intent leaves open, with the options the step lists;
 - each `Not covered` or `Unused` object of the Source Map, a business outcome since it decides what is built (`Builds now:` left out; `instead:` translate it now) and each `Resource discrepancies` row (`Builds now:` the source; `instead:` the resource);
 - material.
