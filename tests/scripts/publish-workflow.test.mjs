@@ -97,11 +97,16 @@ test("the Claude directory edition follows the stable npmjs publish", () => {
 
 // `release/*` rulesets require a pull request, so a generated commit pushed
 // there is refused; and no other job needs to write repository contents.
-test("only the directory push job writes contents, and never to a release branch", () => {
-  assert.equal(PUBLISH.match(/contents: write/g)?.length, 1);
+test("only the two push jobs write contents, and never to a release branch", () => {
+  assert.equal(PUBLISH.match(/contents: write/g)?.length, 2);
   const push = job("publish-claude-directory");
   assert.match(push, /contents: write/);
   assert.match(push, /BRANCH: dist\/claude-directory/);
+  const bump = job("open-release-bump");
+  assert.match(bump, /contents: write/);
+  assert.match(bump, /PR_BRANCH: auto\/release-bump-/);
+  assert.match(bump, /git push --force origin "\$COMMIT:refs\/heads\/\$PR_BRANCH"/);
+  assert.equal(bump.match(/git push/g)?.length, 1);
 });
 
 // The edition is public the moment it is pushed, so it passes the npmjs
@@ -123,6 +128,40 @@ test("the directory edition is scanned, and the write token never meets reposito
 
   const push = job("publish-claude-directory");
   assert.match(push, /actions\/download-artifact@/);
+  assert.doesNotMatch(push, /actions\/checkout@|\b(node|python3|npm|npx)\s/);
+  assert.equal(push.match(/github\.token|secrets\.GITHUB_TOKEN/g)?.length, 1);
+});
+
+// npm never accepts a version twice. A release line left at the version it
+// just published fails its next stable publish at `npm publish`, after the
+// gate and the pack have already run.
+test("a stable publish from a release branch opens the next patch bump", () => {
+  assert.match(job("build-release-bump"), /needs: \[publish-npmjs\]/);
+  assert.match(
+    gate("build-release-bump"),
+    /github\.event_name == 'workflow_dispatch' && github\.event\.inputs\.channel == 'latest' && startsWith\(github\.ref, 'refs\/heads\/release\/'\)$/,
+  );
+  assert.match(job("open-release-bump"), /needs: \[build-release-bump\]/);
+});
+
+// Same split as the directory edition: sync-version.mjs is repository code, so
+// it runs under a read-only token and hands the manifests over as an artifact.
+test("the bump is built without a write token and pushed without repository code", () => {
+  const build = job("build-release-bump");
+  assert.match(build, /contents: read/);
+  assert.match(build, /persist-credentials: false/);
+  assert.match(build, /include-hidden-files: true/);
+  const order = [
+    "npm version patch --no-git-tag-version",
+    "node scripts/sync-version.mjs --list-paths",
+    "actions/upload-artifact@",
+  ].map((step) => build.indexOf(step));
+  assert.ok(order[0] !== -1 && order[0] < order[1] && order[1] < order[2], "bump, list, then upload");
+  assert.doesNotMatch(build, /github\.token|secrets\.GITHUB_TOKEN/);
+
+  const push = job("open-release-bump");
+  assert.match(push, /actions\/download-artifact@/);
+  assert.match(push, /pull-requests: write/);
   assert.doesNotMatch(push, /actions\/checkout@|\b(node|python3|npm|npx)\s/);
   assert.equal(push.match(/github\.token|secrets\.GITHUB_TOKEN/g)?.length, 1);
 });
