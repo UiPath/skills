@@ -35,6 +35,17 @@ PRESERVED_IDS = {
     "Var_SettlementResult",
 }
 SCORE_WORDS = re.compile(r"\b(score|scoring|confidence|classif)", re.I)
+NUMERIC_TYPES = {"number", "double", "integer"}
+
+
+def _is_validator(task) -> bool:
+    outputs = list(task.iter(f"{{{UIPATH_NS}}}output"))
+    return bool(outputs) and all(
+        o.get("type")
+        and o.get("type").lower() not in NUMERIC_TYPES
+        and (o.get("var") or "").strip() != "Var_ConfidenceScore"
+        for o in outputs
+    )
 
 
 def main() -> None:
@@ -85,22 +96,12 @@ def main() -> None:
         )
 
     # 4. No second scoring step. The fixture ships exactly one node whose name
-    #    is about scoring; inserting the pattern whole would add another. A step
-    #    whose outputs are all typed non-numeric and not the score (a validator) is not one.
+    #    is about scoring; inserting the pattern whole would add another. A validator is not one.
     named_scorers = [
         e
         for kind in ("scriptTask", "serviceTask", "businessRuleTask")
         for e in elements(root, kind)
-        if SCORE_WORDS.search(e.attrib.get("name", ""))
-        and not (
-            (outs := list(e.iter(f"{{{UIPATH_NS}}}output")))
-            and all(
-                o.get("type")
-                and (o.get("var") or "").strip() != "Var_ConfidenceScore"
-                and (o.get("type") or "").lower() not in ("number", "double", "integer")
-                for o in outs
-            )
-        )
+        if SCORE_WORDS.search(e.attrib.get("name", "")) and not _is_validator(e)
     ]
     if len(named_scorers) > 1:
         names = [e.attrib.get("name") for e in named_scorers]
