@@ -68,13 +68,12 @@ Manage supplier onboarding.
 """
     issues = _sdd_template_shape_issues(text)
     assert any("first heading must be '# SDD" in issue for issue in issues)
-    assert any("missing required heading '## Section 1: Case Definition'" in issue for issue in issues)
+    assert any("missing required heading '## 1. Solution Overview'" in issue for issue in issues)
     assert any("summary-only heading '## Source'" in issue for issue in issues)
     assert any("summary-only heading '## Task Plan'" in issue for issue in issues)
 
 
-def test_template_shaped_sdd_is_accepted_by_shape_check():
-    text = """
+TEMPLATE_SHAPED_SDD = """
 # SDD — SupplierOnboarding
 
 Case Definition Blueprint.
@@ -182,7 +181,45 @@ Case Definition Blueprint.
 
 > None.
 """
+
+
+def test_template_shaped_sdd_is_accepted_by_shape_check():
+    assert _sdd_template_shape_issues(TEMPLATE_SHAPED_SDD) == []
+
+
+CHAPTERS = {
+    "## Section 1: Case Definition": "## 1. Solution Overview",
+    "## Section 2: Stages & Tasks": "## 2. Design Decisions\n\nNone.\n\n## 3. Solution Flow",
+    "## Section 3: Personas & App Views": "## 4. Business Rules\n\nNone.\n\n## 5. Data\n\nNone.\n\n## 6. People and Human Tasks",
+    "## Section 4: Integrations": "## 7. Systems and Integrations",
+}
+TAIL = "".join(f"\n## {h}\n\nNone.\n" for h in (
+    "8. Exceptions and Error Handling", "9. Running the Solution", "10. Testing and Acceptance",
+    "11. Build Specification", "12. Next Steps"))
+
+
+def _on_the_chapters(text: str) -> str:
+    for old, new in CHAPTERS.items():
+        text = text.replace(old, new, 1)
+    return text + TAIL
+
+
+def test_an_sdd_on_the_twelve_chapters_is_accepted_by_shape_check():
+    text = _on_the_chapters(TEMPLATE_SHAPED_SDD)
+    assert "## Section" not in text
     assert _sdd_template_shape_issues(text) == []
+
+
+def test_an_sdd_on_the_chapters_missing_one_is_rejected():
+    text = _on_the_chapters(TEMPLATE_SHAPED_SDD).replace("## 5. Data\n", "", 1)
+    assert any("missing required heading '## 5. Data'" in issue for issue in _sdd_template_shape_issues(text))
+
+
+def test_the_last_stage_block_ends_at_the_next_chapter():
+    # a Tasks heading under §4 does not satisfy the stage's own Tasks marker
+    text = _on_the_chapters(TEMPLATE_SHAPED_SDD.replace("#### Tasks\n", "", 1))
+    text = text.replace("## 4. Business Rules\n", "## 4. Business Rules\n\n#### Tasks\n", 1)
+    assert any("missing '#### Tasks'" in issue for issue in _sdd_template_shape_issues(text))
 
 
 def test_stage_names_must_be_unique_and_present():

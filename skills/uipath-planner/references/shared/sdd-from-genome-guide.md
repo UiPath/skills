@@ -58,19 +58,19 @@ A genome designed from an SDD (one with a `Designed in:` line) keeps that SDD as
 
    | RPA template section | Written from |
    |---|---|
-   | 1 Process Overview | Overview, and Actors and Systems. In Scope: the steps built. Out of Scope: the Source Map's `Not covered` and `Unused` rows and retired targets. Assumptions: each open reading, marked `[SME REVIEW]` |
-   | 2 Process Map | the Process Map diagram, or the Workflow's steps for a component; the As-is process map when the genome holds one |
-   | 3 Detailed Process Steps | Workflow, step by step, with its substeps |
-   | 4 Business Rules; 6 Value Mappings | Business Rules: the rules that map one value to another go to § 6 |
-   | 5 Data Definitions | Interface, the queues' item fields, the Data Fabric entities |
-   | 7 Exception Handling; 8 Error Handling | Error Handling, business exceptions to § 7 and system errors to § 8; the Transactional Shape's outcomes |
-   | 9 Application Inventory | Target Applications or Actors and Systems, Connections, Credentials |
-   | 10 Master Project Architecture; 11 Project Structure; 12 Queue Architecture | Components or Build With; the Transactional Shape; Queues |
-   | 13 Implementation Mode; 14 Packages | the Build With rationale, where it decides them |
-   | 15 Credentials & Assets | Assets, Credentials, and the Configuration Questions by number |
-   | 16 Deployment Environment | Deployment, Interface and the Triggers table; the environments themselves as decided when the build is prepared |
-   | 17 Testing Strategy | Acceptance Criteria, by number |
-   | 18 Next Steps | preparing the build (optional) and building with `uipath-genome` |
+   | 1 Solution Overview | Overview, and Actors and Systems. In Scope: the steps built. Out of Scope: the Source Map's `Not covered` and `Unused` rows and retired targets. Assumptions: each open reading, marked `[SME REVIEW]` |
+   | 3 Solution Flow: Process Map | the Process Map diagram, or the Workflow's steps for a component; the As-is process map when the genome holds one |
+   | 3 Solution Flow: Detailed Process Steps | Workflow, step by step, with its substeps |
+   | 4 Business Rules; 5 Data: Value Mappings | Business Rules: the rules that map one value to another go to § 5 Value Mappings |
+   | 5 Data: Data Definitions | Interface, the queues' item fields, the Data Fabric entities |
+   | 8 Exceptions and Error Handling: Exception Handling; Error Handling | Error Handling, business exceptions to § 8 Exception Handling and system errors to § 8 Error Handling; the Transactional Shape's outcomes |
+   | 7 Systems and Integrations: Application Inventory | Target Applications or Actors and Systems, Connections, Credentials |
+   | 11 Build Specification: Master Project Architecture; Project Structure; Queue Architecture | Components or Build With; the Transactional Shape; Queues |
+   | 11 Build Specification: Implementation Mode; Packages | the Build With rationale, where it decides them |
+   | 11 Build Specification: Credentials & Assets | Assets, Credentials, and the Configuration Questions by number |
+   | 9 Running the Solution; 11 Build Specification: Deployment Environment; Environments (DEV / UAT / PROD) | Deployment, Interface and the Triggers table; the environments themselves as decided when the build is prepared |
+   | 10 Testing and Acceptance | Acceptance Criteria, by number |
+   | 12 Next Steps | preparing the build (optional) and building with `uipath-genome` |
 
    The other templates take the same subjects into their own sections.
 

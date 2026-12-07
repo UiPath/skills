@@ -14,6 +14,27 @@ REPO = HERE.parents[3]
 SCRIPT = REPO / "skills" / "uipath-planner" / "scripts" / "case-sdd-check.mjs"
 SOUND = REPO / "tests" / "tasks" / "uipath-maestro-case" / "sla_from_sdd" / "fixtures" / "sdd.md"
 START_TASK = "| stage: Intake | Intake SLA | Breached | start-task | Chase Missing Paperwork | — |"
+CHAPTERS = [
+    "## 1. Solution Overview", "## 2. Design Decisions", "## 3. Solution Flow", "## 4. Business Rules", "## 5. Data",
+    "## 6. People and Human Tasks", "## 7. Systems and Integrations", "## 8. Exceptions and Error Handling",
+    "## 9. Running the Solution", "## 10. Testing and Acceptance", "## 11. Build Specification", "## 12. Next Steps",
+]
+EARLIER = {"## Section 1: Case Definition": 0, "## Section 2: Stages & Tasks": 2,
+           "## Section 3: Personas & App Views": 5, "## Section 4: Integrations": 6}
+
+
+def on_the_chapters(text):
+    """The fixture is on the earlier `## Section N:` layout: rename its four H2s and add the chapters it lacks, in order."""
+    for old, i in EARLIER.items():
+        assert f"\n{old}\n" in text, old
+        text = text.replace(f"\n{old}\n", f"\n{CHAPTERS[i]}\n", 1)
+    for i, chapter in enumerate(CHAPTERS):
+        if f"\n{chapter}\n" in text:
+            continue
+        block = f"{chapter}\n\nNone.\n\n"
+        following = next((c for c in CHAPTERS[i + 1:] if f"\n{c}\n" in text), None)
+        text = text.replace(f"\n{following}\n", f"\n{block}{following}\n", 1) if following else text.rstrip("\n") + f"\n\n{block}"
+    return text
 
 
 @pytest.fixture
@@ -43,13 +64,34 @@ PERSONAS = """| Persona | Scope | Stages | Permissions | Description | Notes |
 def sound():
     text = SOUND.read_text(encoding="utf-8").replace("\r\n", "\n")
     assert PERSONAS_IN in text
-    return text.replace(PERSONAS_IN, PERSONAS)
+    return on_the_chapters(text.replace(PERSONAS_IN, PERSONAS))
 
 
 def test_a_sound_case_sdd_prints_ok(check, sound):
     rc, out = check(sound)
     assert rc == 0, out
     assert out.startswith("OK:")
+
+
+def test_a_final_on_the_earlier_section_layout_fails(check):
+    text = SOUND.read_text(encoding="utf-8").replace("\r\n", "\n").replace(PERSONAS_IN, PERSONAS)
+    rc, out = check(text)
+    assert rc == 1
+    assert "the SDD is on the earlier '## Section N:' layout" in out
+    assert "missing heading '## 3. Solution Flow'" in out
+
+
+def test_chapters_out_of_order_fail(check, sound):
+    moved = sound.replace("## 2. Design Decisions\n", "", 1).rstrip("\n") + "\n\n## 2. Design Decisions\n"
+    rc, out = check(moved)
+    assert rc == 1
+    assert "the chapters are out of order" in out
+
+
+def test_a_stage_block_ends_at_the_next_chapter(check, sound):
+    # the last stage's block stops at §4: a Tasks heading after it does not belong to the stage
+    rc, out = check(sound.replace("## 4. Business Rules\n", "## 4. Business Rules\n\n#### Tasks\n", 1))
+    assert rc == 0, out
 
 
 def test_a_start_task_row_marked_interrupting_no_fails(check, sound):
@@ -134,12 +176,19 @@ def test_a_template_draft_passes_draft_mode(draft):
     assert done.stdout.startswith("OK (draft):")
 
 
+def test_a_draft_on_the_chapters_passes_draft_mode(tmp_path, sound):
+    draft = tmp_path / "sdd.draft.md"
+    draft.write_text(sound, encoding="utf-8")
+    done = subprocess.run(["node", str(SCRIPT), "--draft", str(draft)], capture_output=True, text=True, encoding="utf-8", check=False)
+    assert done.returncode == 0, done.stdout
+
+
 def test_a_draft_off_the_template_fails_draft_mode(tmp_path):
     draft = tmp_path / "sdd.draft.md"
     draft.write_text("# Sample — Solution Design Draft\n\n## Stages & Tasks\n\n### 1. Intake\n\n### 2. Review\n", encoding="utf-8")
     done = subprocess.run(["node", str(SCRIPT), "--draft", str(draft)], capture_output=True, text=True, encoding="utf-8", check=False)
     assert done.returncode == 1
-    for line in ("first line is not '# SDD — <Case Name>'", "missing heading '## Section 2: Stages & Tasks'",
+    for line in ("first line is not '# SDD — <Case Name>'", "missing heading '## 3. Solution Flow'",
                  "no '### Stage <N>: <Name>' block", "a stage heading reads '### <N>. <Name>'"):
         assert line in done.stdout
 

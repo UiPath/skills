@@ -1,7 +1,8 @@
 # Solution Design Document — <APP_NAME>
 
 <!-- Template: Coded Apps (web applications). When the PDD lacked UI details, Phase 1 gap-filling Q&A fills framework, app type, pages/routes and the data the app keeps.
-     Phase 2 sections: §2, §3, §4, §5, §6, §11. Phase 3 sections: all others. -->
+     Layout: the shared SDD skeleton (sdd-writing-guide.md § SDD Skeleton). Chapters 1–10 state the design for the people who approve it; chapter 11 holds the coded app build specification the build reads. Each fact has one home: a later chapter names an earlier one's rows, never restates them.
+     Phase 2 sections: §5, §7, §9, §11. Phase 3 sections: all others. -->
 
 ---
 
@@ -23,7 +24,7 @@
 | **Execution autonomy** | <autonomous \| interactive> |
 | **Delivery model** | <cloud \| automation-suite <VERSION_IF_KNOWN> \| standalone \| unspecified> |
 | **SDD scope** | <single-product \| solution> |
-| **Project list section** | §11 Project Structure + §10 Integrated Components |
+| **Project list section** | §11 Project Structure + §7 Systems and Integrations |
 | **Solution root SDD** | <PATH_TO_SOLUTION_ROOT_SDD — solution scope only; for single-product omit this row and the three below it (Solution ID, Project SDD role, Independently executable) — every other row stays> |
 | **Solution ID** | <SOLUTION_NAME_KEBAB> |
 | **Project SDD role** | child |
@@ -35,88 +36,25 @@
 
 ---
 
-<!--
-EMIT THIS BLOCK ONLY in an autonomous run or a caller's design request (sdd-writing-guide.md Step 4 item 3).
-Non-RPA scope: Platform constraints, Scope and the product row.
--->
-## Decisions Made
-
-> The architectural decisions below were picked without a user checkpoint. Override by editing the relevant SDD section, or rerun in Interactive mode.
-
-| # | Decision | Picked | One-sentence reason |
-|---|---|---|---|
-| 1 | **Platform constraints** (Constraint Gate) | <DELIVERY_MODEL; BLOCKED_PRODUCTS_OR_NONE> | <REASON> |
-| 2 | **Scope** (Level 1) | <SINGLE_PRODUCT_OR_SOLUTION_COMPOSITION> | <REASON> |
-| 3 | **App type & framework** | <WEB_OR_ACTION + REACT_OR_ANGULAR_OR_VUE> | <REASON_FROM_PDD> |
-
----
-
-<!--
-EMIT THIS BLOCK ALWAYS (both execution modes).
-Durable copy of the Phase 1 Recommended Scope summary — the SDD record of the
-Constraint Gate outcome. See scope-recommendation-guide.md → Summary block for the full format.
--->
-## Recommended Scope
-
-**Recommendation:** <SINGLE_PRODUCT | SOLUTION(<PRODUCT_1>, ...)>
-**Delivery model:** <cloud | automation-suite <version-if-known> | standalone | unspecified — assumed cloud [SME REVIEW]>
-**Blocked by platform:** <PRODUCT → ALTERNATIVE_APPLIED (matrix | user exclusion), ... — every product the source signals that the gate blocks, the picked design's or not (on Automation Suite older than 2.2510.2 the line always names Maestro — Flow, BPMN and Case — with the alternative the design applies, even when no Maestro project was ever a candidate) | none>
-**Need profile:** <ONE_LINE_CORE_NEED_AND_TARGET_KPI>
-
----
-
-<!--
-EMIT THIS BLOCK ONLY when at least one [SME REVIEW] item remains after Step 3 resolution.
-Skip entirely when no review items are open. Once the genome is written, uipath-planner writes this
-section again from it, with every open question. See open-questions-guide.md for the item form.
-Build prerequisites: sdd-writing-guide.md § Writing Rules.
--->
-## Action Required — SME Review Items
-
-<COUNT> questions are open: <COUNT_NEEDED> needed before the genome is written, the rest with a default applied in its section. By role: <ROLE> <COUNT>; <ROLE> <COUNT>.
-
-How to answer:
-1. After an item's `Answer`, write the letter of the option you choose, a value, `default` to keep a value's default, or your own words. An item left blank stays open.
-2. Then ask `uipath-planner` to interview you on the rest: "Interview me on the open questions", adding a role to be asked only that person's. The interview writes your answers into this document.
-
-**D1. <QUESTION>**
-- **Context:** <WHAT_IS_UNKNOWN>
-- **See:** <SECTION>
-- **Options:**
-  - a. <DEFAULT_APPLIED> (built now)
-  - b. <ANOTHER_OPTION>
-- **Answer (by <ROLE>):**
-
-**D2. <QUESTION_WITH_NO_DEFENSIBLE_DEFAULT>**
-- **Context:** <WHAT_IS_UNKNOWN>
-- **See:** <SECTION>
-- **Until answered:** the SDD stays `draft` and no genome is written
-- **Answer (by <ROLE>):**
-
-> Each item is marked `[SME REVIEW] D<n>` in its section. A default-carried item blocks neither the genome nor the build: the automation is built on the option marked `(built now)`, or a value item's `Default:`, which must be verified before production sign-off. An item with an `Until answered:` line keeps the handoff at `Status: draft`.
-
----
-
 ## Table of Contents
 
-1. App Overview
-2. App Type & Tech Stack
-3. Pages & Routes
-4. Components
-5. State Management
-6. API Integration
-7. User Flows
-8. Error Handling
-9. Business Rules
-10. Integrated Components
-11. Project Structure
-12. Testing Strategy
-13. Next Steps
+1. Solution Overview
+2. Design Decisions
+3. Solution Flow
+4. Business Rules
+5. Data
+6. People and Human Tasks
+7. Systems and Integrations
+8. Exceptions and Error Handling
+9. Running the Solution
+10. Testing and Acceptance
+11. Build Specification
+12. Next Steps
 
 ---
 
 <!-- planner-sdd-body:v1 -->
-## 1. App Overview
+## 1. Solution Overview
 
 | Field | Value |
 |---|---|
@@ -145,85 +83,52 @@ How to answer:
 
 ---
 
-## 2. App Type & Tech Stack
+## 2. Design Decisions
 
-### App Type
+<!-- Written in every execution mode: the architectural picks a reviewer checks first (sdd-writing-guide.md Step 4 item 3). -->
 
-- [ ] **Web** — standalone web app users navigate to
-- [ ] **Action** — triggered by an automation, receives and returns data
+### Decisions Made
 
-### Tech Stack
+| # | Decision | Picked | One-sentence reason |
+|---|---|---|---|
+| 1 | **Platform constraints** (Constraint Gate) | <DELIVERY_MODEL; BLOCKED_PRODUCTS_OR_NONE> | <REASON> |
+| 2 | **Scope** (Level 1) | <SINGLE_PRODUCT_OR_SOLUTION_COMPOSITION> | <REASON> |
+| 3 | **App type & framework** | <WEB_OR_ACTION + REACT_OR_ANGULAR_OR_VUE> | <REASON_FROM_PDD> |
 
-<!-- The framework only: build tooling, UI libraries and state libraries are uipath-coded-apps's. -->
+### Recommended Scope
 
-**Framework:** <React / Angular / Vue>
+<!-- Durable copy of the Phase 1 Recommended Scope summary — the SDD record of the Constraint Gate outcome. See scope-recommendation-guide.md → Summary block for the full format. -->
 
-**Justification:** <2_TO_3_SENTENCES_ON_WHY_IT_FITS>
+**Recommendation:** <SINGLE_PRODUCT | SOLUTION(<PRODUCT_1>, ...)>
+**Delivery model:** <cloud | automation-suite <version-if-known> | standalone | unspecified — assumed cloud [SME REVIEW]>
+**Blocked by platform:** <PRODUCT → ALTERNATIVE_APPLIED (matrix | user exclusion), ... — every product the source signals that the gate blocks, the picked design's or not (on Automation Suite older than 2.2510.2 the line always names Maestro — Flow, BPMN and Case — with the alternative the design applies, even when no Maestro project was ever a candidate) | none>
+**Need profile:** <ONE_LINE_CORE_NEED_AND_TARGET_KPI>
+
+### Alternatives Considered
+
+<!-- Each alternative the design weighed and why it was not picked. OPTIONAL subsection — omit entirely when none was weighed (exempt from the template-superset check); a caller's `traceability: required` fills it from its facts (caller-request-guide.md). -->
+
+| Alternative | Why not picked |
+|---|---|
+| <ALTERNATIVE> | <REASON> |
+
+### Requirements Traceability
+
+<!-- Each requirement or business rule, from its source to the decision, data contract, NFR and test it leads to. OPTIONAL subsection — written only for a caller's `traceability: required` (caller-request-guide.md), omitted otherwise (exempt from the template-superset check). -->
+
+| Requirement / rule | Source section | Decision or interface | Data contract / NFR | Acceptance criterion | Open gap |
+|---|---|---|---|---|---|
+| <ID_AND_REQUIREMENT> | <SOURCE_HEADING_LINK> | <DECISION> | <CONTRACT_OR_NFR> | <TEST_OR_CRITERION> | <GAP_OR_—> |
 
 ---
 
-## 3. Pages & Routes
+## 3. Solution Flow
 
-| Route | Page Name | Purpose | Who Sees It |
-|---|---|---|---|
-| `/` | <PAGE_NAME> | <PURPOSE> | <ROLE> |
-| `/<PATH>` | <PAGE_NAME> | <PURPOSE> | <ROLE> |
-
----
-
-## 4. Components
-
-<!-- List major components. Keep it architectural, not implementation-level. -->
-
-| Component Name | Type | Used On Pages | Purpose |
-|---|---|---|---|
-| `<COMPONENT_NAME>` | <LAYOUT / FORM / TABLE / MODAL / etc.> | <PAGE_NAMES> | <PURPOSE> |
-
----
-
-## 5. State Management
-
-<!-- The data the app keeps while it is used, in business terms: what it is, how long it is kept, and which pages read it. How it is stored is uipath-coded-apps's. -->
-
-| Data | Kept For (one page / the session / across sessions) | Read On Pages | Description |
-|---|---|---|---|
-| <DATA_NAME> | <HOW_LONG> | <PAGE_NAMES> | <WHAT_IT_HOLDS> |
-
----
-
-## 6. API Integration
-
-<!-- Which backends the app calls. -->
-
-<!-- Calls As: the identity each call is made with (the signed-in user or a service identity). How the app authenticates is uipath-coded-apps's. -->
-
-| Backend | Type | Purpose | Calls As |
-|---|---|---|---|
-| <BACKEND_NAME> | <UIPATH_API_WORKFLOW / REST / GRAPHQL> | <PURPOSE> | <USER_OR_SERVICE_IDENTITY> |
-
-### UiPath API Workflow Calls
-
-<!-- If the app calls API Workflows, list them. -->
-
-| API Workflow | Called From | Input | Output |
-|---|---|---|---|
-| `<API_WORKFLOW_NAME>` | <COMPONENT_OR_PAGE> | <INPUT_SCHEMA> | <OUTPUT_SCHEMA> |
-
-### Integration Service Connections
-
-<!-- Every Integration Service connection the app relies on and how it is provisioned: reuse an existing Integration Service connector, custom-build a connector, or call the system over direct HTTP. Access Method values: `Integration Service — <CONNECTOR_SLUG>`, `Custom connector — <CONNECTOR_SLUG>`, or `Direct HTTP`. Build prerequisites: sdd-writing-guide.md § Writing Rules. -->
-
-| Connector | System | Access Method | Used By |
-|---|---|---|---|
-| <CONNECTOR_NAME> | <SYSTEM> | <ACCESS_METHOD> | <PAGES_OR_COMPONENTS> |
-
----
-
-## 7. User Flows
+### User Flows
 
 <!-- Describe key user journeys through the app. One diagram per flow. -->
 
-### Flow: <FLOW_NAME>
+#### Flow: <FLOW_NAME>
 
 ```mermaid
 flowchart LR
@@ -239,19 +144,7 @@ flowchart LR
 
 ---
 
-## 8. Error Handling
-
-<!-- Failure wording: sdd-writing-guide.md § Writing Rules. -->
-
-| Error Scenario | User-Facing Behavior | Logging |
-|---|---|---|
-| API call fails | <ATTEMPTS_AND_WAIT_THEN_WHAT_THE_USER_SEES> | <LOG_TO_WHERE> |
-| Validation error | <INLINE_ERROR_MESSAGE> | <YES/NO> |
-| Session expired | <REDIRECT_TO_LOGIN> | <YES/NO> |
-
----
-
-## 9. Business Rules
+## 4. Business Rules
 
 <!-- Every rule the source states has one home here: [Business Rules Guide](../../references/design/business-rules-guide.md) § Homes per template.
      - Keep the source's rule IDs verbatim (`BR-001`, `BR-F01`); only a source that numbers none gets `BR-01`, `BR-02`, …. A rule the design adds takes the next free ID and its `[DEFAULT]` or `[SME REVIEW]` marker.
@@ -307,7 +200,21 @@ flowchart LR
 
 ---
 
-## 10. Integrated Components
+## 5. Data
+
+### State Management
+
+<!-- The data the app keeps while it is used, in business terms: what it is, how long it is kept, and which pages read it. How it is stored is uipath-coded-apps's. -->
+
+| Data | Kept For (one page / the session / across sessions) | Read On Pages | Description |
+|---|---|---|---|
+| <DATA_NAME> | <HOW_LONG> | <PAGE_NAMES> | <WHAT_IT_HOLDS> |
+
+---
+
+## 6. People and Human Tasks
+
+<!-- A Web app with no caller and no human step of another product: write `None. The app's users are §1's Primary users.` in place of both subsections. -->
 
 ### Called By (if Action app)
 
@@ -325,6 +232,119 @@ flowchart LR
 |---|---|---|---|
 | `<NODE_KEY>` | <ROLE> | <DECISION_1> → <NEXT>; <DECISION_2> → <NEXT> | <DATA_SHOWN> / <DATA_ENTERED> |
 
+---
+
+## 7. Systems and Integrations
+
+### API Integration
+
+<!-- Which backends the app calls. -->
+
+<!-- Calls As: the identity each call is made with (the signed-in user or a service identity). How the app authenticates is uipath-coded-apps's. -->
+
+| Backend | Type | Purpose | Calls As |
+|---|---|---|---|
+| <BACKEND_NAME> | <UIPATH_API_WORKFLOW / REST / GRAPHQL> | <PURPOSE> | <USER_OR_SERVICE_IDENTITY> |
+
+### UiPath API Workflow Calls
+
+<!-- If the app calls API Workflows, list them. -->
+
+| API Workflow | Called From | Input | Output |
+|---|---|---|---|
+| `<API_WORKFLOW_NAME>` | <COMPONENT_OR_PAGE> | <INPUT_SCHEMA> | <OUTPUT_SCHEMA> |
+
+### Integration Service Connections
+
+<!-- Every Integration Service connection the app relies on and how it is provisioned: reuse an existing Integration Service connector, custom-build a connector, or call the system over direct HTTP. Access Method values: `Integration Service — <CONNECTOR_SLUG>`, `Custom connector — <CONNECTOR_SLUG>`, or `Direct HTTP`. Build prerequisites: sdd-writing-guide.md § Writing Rules. -->
+
+| Connector | System | Access Method | Used By |
+|---|---|---|---|
+| <CONNECTOR_NAME> | <SYSTEM> | <ACCESS_METHOD> | <PAGES_OR_COMPONENTS> |
+
+---
+
+## 8. Exceptions and Error Handling
+
+### Error Handling
+
+<!-- Failure wording: sdd-writing-guide.md § Writing Rules. -->
+
+| Error Scenario | User-Facing Behavior | Logging |
+|---|---|---|
+| API call fails | <ATTEMPTS_AND_WAIT_THEN_WHAT_THE_USER_SEES> | <LOG_TO_WHERE> |
+| Validation error | <INLINE_ERROR_MESSAGE> | <YES/NO> |
+| Session expired | <REDIRECT_TO_LOGIN> | <YES/NO> |
+
+---
+
+## 9. Running the Solution
+
+### Non-Functional Requirements
+
+<!-- Consolidated NFRs for the app. Fill each row with the concrete design decision; use [SME REVIEW] where unconfirmed. -->
+
+| Dimension | Requirement / Design decision |
+|---|---|
+| **Security** | <who may open the app and which data each role sees (§11 Pages & Routes). The identity each backend call is made with (§7). No secrets in the client bundle. Least-privilege scopes on UiPath API / Integration Service calls. Do not expose API calls with sensitive data in the network trace> |
+| **Performance** | <bundle size and code-splitting; API latency and caching; avoid over-fetching; webhooks vs polling for live data> |
+| **Scalability** | <expected concurrent users (§1); stateless client; CDN / static hosting> |
+| **Availability / Resilience** | <what the user sees when a backend call fails (§8); degraded / offline behavior; session-expiry handling> |
+| **Logging & Monitoring** | <client-side error logging and sink; usage / error dashboards; alerting> |
+| **Compliance** | <REGULATION_OR_—> |
+
+---
+
+## 10. Testing and Acceptance
+
+### Canonical Test Cases
+
+| Test ID | User Flow | Input | Expected Outcome |
+|---|---|---|---|
+| T-01 | <FLOW_NAME> | <INPUT> | <EXPECTED_UI_STATE> |
+
+### Unit Tests
+
+- <UNIT_TEST_DESCRIPTION>
+
+### E2E Tests
+
+- <E2E_TEST_DESCRIPTION>
+
+---
+
+## 11. Build Specification
+
+### App Type & Tech Stack
+
+#### App Type
+
+- [ ] **Web** — standalone web app users navigate to
+- [ ] **Action** — triggered by an automation, receives and returns data
+
+#### Tech Stack
+
+<!-- The framework only: build tooling, UI libraries and state libraries are uipath-coded-apps's. -->
+
+**Framework:** <React / Angular / Vue>
+
+**Justification:** <2_TO_3_SENTENCES_ON_WHY_IT_FITS>
+
+### Pages & Routes
+
+| Route | Page Name | Purpose | Who Sees It |
+|---|---|---|---|
+| `/` | <PAGE_NAME> | <PURPOSE> | <ROLE> |
+| `/<PATH>` | <PAGE_NAME> | <PURPOSE> | <ROLE> |
+
+### Components
+
+<!-- List major components. Keep it architectural, not implementation-level. -->
+
+| Component Name | Type | Used On Pages | Purpose |
+|---|---|---|---|
+| `<COMPONENT_NAME>` | <LAYOUT / FORM / TABLE / MODAL / etc.> | <PAGE_NAMES> | <PURPOSE> |
+
 ### Build Assumptions
 
 <!-- What this design needs a product to be able to do, beyond what this template states (sdd-writing-guide.md § Writing Rules). One row per capability; its owning skill confirms it at build, before the steps that rely on it are built. `None.` when the design relies on nothing unconfirmed. -->
@@ -333,9 +353,7 @@ flowchart LR
 |---|---|---|---|---|
 | A1 | <CAPABILITY_IN_PLAIN_WORDS> | <STEPS_OR_COMPONENTS> | `<OWNING_SKILL>` | <FALLBACK_STEP_OR_COMPONENT> |
 
----
-
-## 11. Project Structure
+### Project Structure
 
 <!-- The app project is scaffolded by uipath-coded-apps, which owns its files and folders: never draw a file tree here. -->
 
@@ -371,41 +389,9 @@ flowchart LR
 |---|---|---|---|---|
 | Orchestrator + Tenant/Service | <URL_OR_TENANT> | <URL_OR_TENANT> | <URL_OR_TENANT> | <PROJECTS_OR_ALL> |
 | Folder | <FOLDER_PATH> | <FOLDER_PATH> | <FOLDER_PATH> | <PROJECTS_OR_ALL> |
-
-### Non-Functional Requirements
-
-<!-- Consolidated NFRs for the app. Fill each row with the concrete design decision; use [SME REVIEW] where unconfirmed. -->
-
-| Dimension | Requirement / Design decision |
-|---|---|
-| **Security** | <who may open the app and which data each role sees (§3). The identity each backend call is made with (§6). No secrets in the client bundle. Least-privilege scopes on UiPath API / Integration Service calls. Do not expose API calls with sensitive data in the network trace> |
-| **Performance** | <bundle size and code-splitting; API latency and caching; avoid over-fetching; webhooks vs polling for live data> |
-| **Scalability** | <expected concurrent users (§1); stateless client; CDN / static hosting> |
-| **Availability / Resilience** | <what the user sees when a backend call fails (§8); degraded / offline behavior; session-expiry handling> |
-| **Logging & Monitoring** | <client-side error logging and sink; usage / error dashboards; alerting> |
-| **Compliance** | <REGULATION_OR_—> |
-
 ---
 
-## 12. Testing Strategy
-
-### Canonical Test Cases
-
-| Test ID | User Flow | Input | Expected Outcome |
-|---|---|---|---|
-| T-01 | <FLOW_NAME> | <INPUT> | <EXPECTED_UI_STATE> |
-
-### Unit Tests
-
-- <UNIT_TEST_DESCRIPTION>
-
-### E2E Tests
-
-- <E2E_TEST_DESCRIPTION>
-
----
-
-## 13. Next Steps
+## 12. Next Steps
 
 This SDD captures architecture and decisions. To build it, load `uipath-planner` with this SDD path:
 
@@ -414,6 +400,38 @@ This SDD captures architecture and decisions. To build it, load `uipath-planner`
 **Build from the genome.** Once this SDD is approved, ask `uipath-planner` for its genome or for the build: it writes the genome beside this SDD (`author`), and `uipath-genome` builds every component from that genome through each component's owning skill. Without `uipath-genome` installed, the genome stays on disk for a later build.
 
 Implementation steps **do not live in this SDD** — the genome carries them.
+
+---
+
+<!--
+EMIT THIS BLOCK ONLY when at least one [SME REVIEW] item remains after Step 3 resolution.
+Skip entirely when no review items are open. Once the genome is written, uipath-planner writes this
+section again from it, with every open question. See open-questions-guide.md for the item form.
+Build prerequisites: sdd-writing-guide.md § Writing Rules.
+-->
+## Action Required — SME Review Items
+
+<COUNT> questions are open: <COUNT_NEEDED> needed before the genome is written, the rest with a default applied in its section. By role: <ROLE> <COUNT>; <ROLE> <COUNT>.
+
+How to answer:
+1. After an item's `Answer`, write the letter of the option you choose, a value, `default` to keep a value's default, or your own words. An item left blank stays open.
+2. Then ask `uipath-planner` to interview you on the rest: "Interview me on the open questions", adding a role to be asked only that person's. The interview writes your answers into this document.
+
+**D1. <QUESTION>**
+- **Context:** <WHAT_IS_UNKNOWN>
+- **See:** <SECTION>
+- **Options:**
+  - a. <DEFAULT_APPLIED> (built now)
+  - b. <ANOTHER_OPTION>
+- **Answer (by <ROLE>):**
+
+**D2. <QUESTION_WITH_NO_DEFENSIBLE_DEFAULT>**
+- **Context:** <WHAT_IS_UNKNOWN>
+- **See:** <SECTION>
+- **Until answered:** the SDD stays `draft` and no genome is written
+- **Answer (by <ROLE>):**
+
+> Each item is marked `[SME REVIEW] D<n>` in its section. A default-carried item blocks neither the genome nor the build: the automation is built on the option marked `(built now)`, or a value item's `Default:`, which must be verified before production sign-off. An item with an `Until answered:` line keeps the handoff at `Status: draft`.
 
 ---
 

@@ -109,7 +109,7 @@ Emit this block as the Phase 1 summary content:
 `node "<SKILL_DIR>/scripts/scope-check.mjs" "<SDD_PATH>"` fails an SDD on Automation Suite older than 2.2510.2 whose line does not name Maestro.
 <!--skill-flavor:scope-check-fails:end-->
 
-**Durable home.** This block is conversation output at the Phase 1 checkpoint, but the `## Recommended Scope` lines (`Recommendation:`, `Delivery model:`, `Blocked by platform:`, `Need profile:`) must also survive into the SDD, in BOTH execution modes, where the template places the Recommended Scope block ([sdd-writing-guide.md](sdd-writing-guide.md) Step 4 item 3). Autonomous mode skips the checkpoint presentation, so the SDD copy is the only durable record of the Constraint Gate outcome.
+**Durable home.** This block is conversation output at the Phase 1 checkpoint, but the `## Recommended Scope` lines (`Recommendation:`, `Delivery model:`, `Blocked by platform:`, `Need profile:`) must also survive into the SDD, in BOTH execution modes, as §2 Design Decisions' `### Recommended Scope` ([sdd-writing-guide.md](sdd-writing-guide.md) Step 4 item 3). Autonomous mode skips the checkpoint presentation, so the SDD copy is the only durable record of the Constraint Gate outcome.
 
 ### Confirmation question
 

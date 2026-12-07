@@ -56,7 +56,7 @@ Scan every surface for concrete values — sample IDs, names, codes, dates, amou
 
 ### What to extract and where it goes
 
-For every value: its source location (page or section, which screenshot), its data role (input, expected output, validation example, error text), the §5 field it maps to, and the value exactly as the PDD shows it. Write them into §17 Testing Strategy → Canonical Test Case (inputs as field/value rows, an Expected Output subsection for outputs). They are the oracles of §4 business rules (`BR-04: SHA1(<input>) == <expected hash>`), the first happy-path row and the output-format checks.
+For every value: its source location (page or section, which screenshot), its data role (input, expected output, validation example, error text), the §5 field it maps to, and the value exactly as the PDD shows it. Write them into §10 Testing and Acceptance → Canonical Test Case (inputs as field/value rows, an Expected Output subsection for outputs). They are the oracles of §4 business rules (`BR-04: SHA1(<input>) == <expected hash>`), the first happy-path row and the output-format checks.
 
 **A canonical example in the PDD is fact, not an `[SME REVIEW]` item.** The fallback applies only when the whole PDD — screenshots, embedded files, tables, steps, appendices — has been scanned and no value exists for the field. A pair the agent cannot reproduce (the stated output does not follow from the stated input by the stated rule) is recorded as the PDD gives it, with an `[SME REVIEW]` item naming the mismatch. An unreadable figure (EMF, an illegible render) that carries values is an `[SME REVIEW]` item naming the figure; an icon or decoration is not.
 
@@ -80,7 +80,7 @@ Extract:
 - **Process name** — the official name used in the PDD title and overview
 - **Objective** — what the automation achieves (faster processing, error reduction, etc.)
 - **Department/function** — who owns the process
-- **Key contacts** — SME / Process Owner, Solution Architect, Business Analyst, Developer(s), Project Manager (only roles the PDD explicitly names). **Destination:** §1 Delivery Team table in the RPA SDD. Omit rows for roles the PDD does not name; do not invent.
+- **Key contacts** — SME / Process Owner, Solution Architect, Business Analyst, Developer(s), Project Manager (only roles the PDD explicitly names). **Destination:** §6 Delivery Team table in the RPA SDD. Omit rows for roles the PDD does not name; do not invent.
 - **Master project / process full name** — if the PDD names the Master Project explicitly (e.g., a "Process Full Name" cell such as `PurchaseOrders_DataExtraction`), capture it verbatim. **This literal name becomes the project-name prefix** used in Level 2.5 sub-project naming — it overrides any PascalCase short-name derived from the process title.
 
 Watch for:
@@ -219,7 +219,7 @@ Watch for:
 Destinations:
 
 - Delivery model + product exclusions → the skip rule of [platform-availability-guide.md § Resolving the Delivery Model](platform-availability-guide.md#resolving-the-delivery-model) and the [Constraint Gate](product-selection-guide.md#constraint-gate).
-- Signing modality, document storage, robot attendance → §9 Application Inventory / §16 Deployment Environment (or product equivalents); `[SME REVIEW]` when the PDD handles documents or signatures but leaves the modality ambiguous.
+- Signing modality, document storage, robot attendance → §7 Application Inventory / §11 Deployment Environment (or product equivalents); `[SME REVIEW]` when the PDD handles documents or signatures but leaves the modality ambiguous.
 
 ### Development Details
 
