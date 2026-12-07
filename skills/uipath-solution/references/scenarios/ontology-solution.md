@@ -20,6 +20,8 @@ uip solution deploy config set <config.json> <Ontology> name <NewName>
 
 `Replace` keeps the existing ontology's id and replaces its artifacts. `RenameInSolution` creates a new ontology under the new name. In the solution's resource editor and in Studio Web, every ontology property is read only while authoring; only the `uipath-ontology` skill's `uip ont update --local` and `uip ont files` commands change them. In the deployment configuration a deployer can change `name`, `displayName` and `description`; `entities`, the attached file and `ontologyManifest` stay read only. The ontology service never offers `UseExisting`, `MergeConfiguration` or `RenameExisting` for an ontology: never set them, and never set an ontology's action with `--all`.
 
+**Operations.** An ontology's zip can carry compiled operations (`operations/<name>.js`) the `uipath-ontology` skill authors when the user asks for them. They ship inside the ontology's file, so they need no deployment configuration and no extra step. To change one, hand back to `uipath-ontology`, then pack and upgrade in place. `uip ont operations list` and `get`, with the same folder flag as the check below, read the deployed ones.
+
 **Post-deploy check.** After `deploy run`, confirm the ontology landed with two read-only calls in the deployment folder:
 
 ```bash

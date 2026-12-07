@@ -50,3 +50,6 @@
 {"id": "uipath-ontology-050", "prompt": "Create an ontology from our product information specification and pack it into a solution", "expected_skill": "uipath-ontology"}
 {"id": "uipath-ontology-051", "prompt": "Here is the SDD for loan servicing. Model its loans, borrowers and payments as an ontology solution", "expected_skill": "uipath-ontology"}
 {"id": "uipath-ontology-052", "prompt": "Model the entities and relationships from this PDD as an ontology so agents can query the process data", "expected_skill": "uipath-ontology"}
+{"id": "uipath-ontology-053", "prompt": "Add a query operation to my orders ontology that lists sales orders by status, and a write operation that closes one order", "expected_skill": "uipath-ontology"}
+{"id": "uipath-ontology-054", "prompt": "uip ont operations create fails with 'SalesOrder has no key' on my ontology solution, fix it", "expected_skill": "uipath-ontology"}
+{"id": "uipath-ontology-055", "prompt": "Write a TypeScript defineOperation for the customer ontology and mock run it before I pack the solution", "expected_skill": "uipath-ontology"}

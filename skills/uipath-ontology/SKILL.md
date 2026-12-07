@@ -1,7 +1,7 @@
 ---
 name: uipath-ontology
-description: "UiPath Ontology (.ofn, .yarrrml.yml, optional summary/context .json and SHACL .ttl). Always invoke to build or update an ontology, even from an SDD or PDD. Models a domain and builds the ontology and its local entities as a UiPath solution with the local (`--local`) `uip ont` and `uip df entities` commands, validates with the ontology service, then packs; also reads a deployed ontology (`uip ont get|list --folder-path`). Input: an SDD, PDD or design document, a plain-language domain, or existing artifact files to clone or rebuild. For publish/deploy/activate of the packed solution→uipath-solution. For PDD→automation SDD design→uipath-planner. For Data Fabric entity or record work outside an ontology→uipath-platform."
-when_to_use: "User provides an SDD, PDD or design/domain specification and wants an ontology from it; describes classes, fields, and relationships and wants an ontology; or supplies .ofn/.ttl/.yarrrml.yml files to clone or turn into a solution. Also: 'list the ontologies in folder X', 'show the deployed ontology Y'."
+description: "UiPath Ontology (.ofn, .yarrrml.yml, optional summary/context .json and SHACL .ttl). Always invoke to build or update an ontology, even from an SDD or PDD. Models a domain and builds the ontology and its local entities as a UiPath solution with the local (`--local`) `uip ont` and `uip df entities` commands, validates with the ontology service, then packs; also authors the ontology's TypeScript operations (`uip ont operations`) and reads a deployed ontology (`uip ont get|list --folder-path`). Input: an SDD, PDD or design document, a plain-language domain, or existing artifact files to clone or rebuild. For publish/deploy/activate of the packed solution→uipath-solution. For PDD→automation SDD design→uipath-planner. For Data Fabric entity or record work outside an ontology→uipath-platform."
+when_to_use: "User provides an SDD, PDD or design/domain specification and wants an ontology from it; describes classes, fields, and relationships and wants an ontology; or supplies .ofn/.ttl/.yarrrml.yml files to clone or turn into a solution; asks for named queries or updates (operations) over an ontology. Also: 'list the ontologies in folder X', 'show the deployed ontology Y'."
 allowed-tools: Bash, Read, Write, Edit
 user-invocable: true
 ---
@@ -16,6 +16,7 @@ Builds an ontology as a **local UiPath solution**: one ontology resource plus th
 - The user supplies an SDD, PDD, design document or domain specification and wants an ontology built from it.
 - The user describes a domain (classes, fields, relationships, value lists) in plain language and wants an ontology.
 - The user supplies `.ofn`, SHACL `.ttl` or `.yarrrml.yml` files to clone, rebuild or turn into a solution.
+- The user asks for named queries or updates (operations) over an ontology, new or already built.
 - Publish or deploy of the packed solution → `uipath-solution`.
 
 | Mode | Input | Stages |
@@ -23,7 +24,10 @@ Builds an ontology as a **local UiPath solution**: one ontology resource plus th
 | Document | An SDD, PDD, design document or domain specification (file, Confluence URL or pasted text) | Stages 1–9 in order; Stage 2 confirms the model one table at a time per [document-guide.md](references/document-guide.md) |
 | Standalone | Plain-language domain description | Stages 1–9 in order |
 | Files | The user supplies the artifact files (clone or rebuild) | Copy the supplied files into `WORKDIR`, derive the entity definitions from the mapping (Stage 2), then Stages 3 and 4, then `artifacts check` on the supplied files (Stage 5), then Stages 6–9 |
+| Operations | The user asks for named queries or updates over the ontology, in a new build or an existing solution (never unprompted) | A new ontology: Stages 1–7, then Stage 7b, then Stages 8–9. A built one: [Updating an existing solution](#updating-an-existing-solution) (its steps 2–3 are skipped when only operations are added), with Stage 7b, then Stage 7, before its pack. Details in [operations-guide.md](references/operations-guide.md) |
 | Artifacts only | The user wants the artifact files, no solution. The input may be a document, a description or files; a document is confirmed table by table as in Document mode | Stages 1, 2 and 5. The artifacts are written from the confirmed entity definitions; no solution and no entities (Stages 3–4 are skipped). Stops after Stage 5 |
+
+When the ask mentions operations, or the solution already has a `.ontology-operations/` folder, run `uip ont operations --help` right after Stage 1's `uip ont --help`, before anything is built. When it fails with `unknown command 'operations'`, the installed `uip` predates this feature: stop, tell the user to update `uip` and re-run, and write no operation source (Critical Rule 18).
 
 In Files mode, copy only artifact files (`.ofn`, `.ttl`, `.yarrrml.yml`, `.json`), never symlinks or subfolders. When cloning, rename `{oldName}` to `{name}` in file names, IRIs and `PREFIX ont:` lines, and remove every Data Fabric id from the mapping (keep `table: <Entity>`).
 
@@ -46,9 +50,10 @@ In Files mode, copy only artifact files (`.ofn`, `.ttl`, `.yarrrml.yml`, `.json`
 12. **Stop after pack.** The skill ends with `uip solution pack` and `uip ont files list --package`; publish and deploy belong to `uipath-solution`.
 13. **Save the confirmed model to `<WORKDIR>/input/model.md`** after each confirmation, and save every later fix to it before the next step ([Saved model](#saved-model)). It survives a compacted or ended session.
 14. **Ontology names are unique per folder.** Never rename the ontology resource while authoring; a new name means a new resource. Change its display name, description and entities only with `uip ont update --local`, and its files only with `uip ont files add|remove`.
-15. **What the user gives is authoritative.** Ask before changing anything the user stated. Produce the schema, the mapping and the optional summary and context; no business rules, functions or actions.
+15. **What the user gives is authoritative.** Ask before changing anything the user stated. Produce the schema, the mapping and the optional summary and context; no business rules or actions. Operations only when the user asks for them (Stage 7b).
 16. **Constraints are optional.** The ontology service stores a SHACL constraints file without using it, so write one only when the user supplies one or asks for it. Record required, range and value-list rules in the schema's `rdfs:comment` text ([owl-patterns-guide.md](references/owl-patterns-guide.md)).
 17. **No `uip ont`, no build.** When a `uip ont` command fails with `unknown command 'ont'` (Stage 1 checks this before anything else), the installed `uip` predates the ontology tool. Stop, tell the user to update `uip` and re-run, and report what is done so far (the saved model, the local entities). Never pack, refresh or import resources to work around it: a package without the ontology is not the result.
+18. **Operations are TypeScript sources the CLI builds.** `<SOLUTION_DIR>/.ontology-operations/<ontology>/<name>.ts` (with its `sample-records.json`) is the only operations file you write; use `uip ont operations`, and only when the user asks for them. Never edit the compiled `operations/<name>.js`, the zip or `.generated/`; import nothing but `defineOperation`. Every class declared in the schema needs a key field ([operations-guide.md](references/operations-guide.md#before-the-first-operation-every-class-needs-a-key)). The availability check (`uip ont operations --help`) runs when the ask is classified, before anything is built. Stop after pack (Rule 12).
 
 ## Paths
 
@@ -79,7 +84,8 @@ RELATIONSHIPS: [{ property, from, to, relationshipField, toColumn }] ([] when no
 FEDERATED_SOURCES: entityName -> { sources: [ { connector: <connectorKey>, connectionName, object, fields } | { entityName, fields } ], joins: [ { source, relatedSource, sourceField, relatedField, sourceConnectionName, relatedConnectionName } ] } by name ({} when none); a join's sourceConnectionName/relatedConnectionName is the side's connectionName, or its entityName for a native source. A { entityName } source is a local entity in the same solution. fields entries are external field names or { source, name?, type?, direction?, searchable?, sortable?, requiredForRead? } (field options as in uipath-platform's federated entities). Each connectionName is imported into the solution with uip solution resources add --source remote --kind Connection --name <connectionName> --folder-path <CONNECTION_FOLDER>; no id is stored anywhere
 MAPPING_STATUS: supplied | generate
 DOMAIN_MODEL: confirmed classes, properties, relationships, constraints
-ANNOTATIONS: confirmed labels, comments, synonyms, value domains, grain, and class domains (groups): class -> domain label
+ANNOTATIONS: confirmed labels, comments, synonyms, value domains, grain, class domains (groups): class -> domain label, and class keys: class -> key field
+OPERATIONS: operationName -> { kind: READ | WRITE, purpose }; [] when the user asked for none
 ```
 
 `MAPPING_STATUS: supplied` means check and use the supplied mapping (Files mode); `generate` means write it, and is invalid while a class-to-entity, field, join or identifier choice is ambiguous.
@@ -102,6 +108,7 @@ ENTITIES: entityName -> native | federated, authored locally in the solution
 CHOICE_SETS: choiceSetName -> [value names], authored locally in the solution
 CONNECTIONS: connectionName -> folder it was imported from; each needs sign-in after deploy (NeedsSetupToActivate)
 PACKED_FILES: fileName -> type, from uip ont files list --package
+OPERATIONS: operationName -> READ | WRITE, with its state from uip ont operations list (current when packed); [] when none
 VALIDATION: Done, with any remaining WARNING
 UNRESOLVED_AMBIGUITIES: [] or the open items
 ```
@@ -211,7 +218,7 @@ uip ont create <Name> --local --entity <E1> --entity <E2> [--display-name "<DISP
 uip ont files add <Name> <FILES…> --local --solution-folder "<SOLUTION_DIR>" --output json
 ```
 
-`files add` checks every file again; one ERROR attaches nothing. Re-adding a file name replaces it (`Replaced`). The cross-file rules (`XF-…`) run at validate.
+`files add` checks every file again; one ERROR attaches nothing. Re-adding a file name replaces it (`Replaced`). The cross-file rules (`XF-…`) run at validate. `files add|remove` keep the operations already attached; when the user will want operations, mark each class's key field in the schema now ([operations-guide.md](references/operations-guide.md#before-the-first-operation-every-class-needs-a-key)).
 
 ### Stage 7 — Validate until clean
 
@@ -225,6 +232,19 @@ Clean means no ERROR and `ServiceValidation` is `"Done"`. Validation always call
 - An artifact fix: edit the file in `WORKDIR`, `artifacts check`, `files add`, then validate.
 - Stop after 5 validate rounds with ERRORs left, or 2 rounds that report the same ERROR unchanged. Show the remaining ERRORs and return them in `UNRESOLVED_AMBIGUITIES`; never pack.
 
+### Stage 7b — Operations (only when the user asks)
+
+Skip this stage unless the user asked for named queries or updates. After the ontology is created and validated, author each operation from [operations-guide.md](references/operations-guide.md); run every command with `--ontology <Name> --local --solution-folder "<SOLUTION_DIR>"`:
+
+1. Check the schema (the availability check already ran when the ask was classified): every class it declares needs a key, not only the classes an operation uses, because the types are generated for the whole schema. Without one `create` fails `OperationTypesFailed` (`<Class> has no key`): mark the key of each class that lacks one (ask which field identifies a record when unclear), `artifacts check`, `files add`, then retry. A key annotation changes the schema, so return to Stage 7 (validate) before Stage 8.
+2. `uip ont operations create <name> --kind read|write --local ...` scaffolds `<name>.ts` and attaches it.
+3. Edit `<SOLUTION_DIR>/.ontology-operations/<Name>/<name>.ts` to do what was asked, then `uip ont operations update <name> --local ...`.
+4. `uip ont operations run <name> --local --input '<json>' ...` against `sample-records.json`; check the SQL and the result.
+5. On `OperationCheckFailed` or `OperationCompileFailed`, fix the lines in `Data.problems` and update again. Stop after 5 rounds on the same operation and show the problems.
+6. `uip ont operations list --local ...` must show every operation `current`, except an `external` one (a `.ttl` operation in the zip that the CLI does not author): leave it alone, do not try to fix it.
+
+Rules: a name is a letter, then letters, digits, `-` or `_`; `READ` queries only, `WRITE` changes records; a write's `where()` names the record key; no imports besides `defineOperation`. After any later change to the schema, mapping or entities, run `operations update <name>` for each operation. Then continue to Stage 8.
+
 ### Stage 8 — Pack and confirm the contents
 
 ```bash
@@ -233,7 +253,7 @@ uip solution pack "<SOLUTION_DIR>" "<SOLUTION_DIR>/out" --output json
 uip ont files list <Name> --package "<PACKAGE_PATH>" --output json
 ```
 
-Show the dry-run listing first. `PACKAGE_PATH` is the zip the real pack reports in `Data.Packages` (one path for this solution). The packed listing must equal the validated set; a mismatch means a file changed after validation (see the recovery table).
+The listing shows the ontology zip; its `operations/<name>.js` entries are inside it, not separate files. Show the dry-run listing first. `PACKAGE_PATH` is the zip the real pack reports in `Data.Packages` (one path for this solution). The packed listing must equal the validated set; a mismatch means a file changed after validation (see the recovery table).
 
 ### Stage 9 — Stop after pack and hand off to `uipath-solution`
 
@@ -259,12 +279,12 @@ The saved model is the record of what was built. When `<WORKDIR>/input/model.md`
    cd "<SOLUTION_DIR>" && uip df entities create <E> --local --body '<BODY>' --output json   # or: entities update <E>
    uip ont update <Name> --local --add-entity <E> --solution-folder "<SOLUTION_DIR>" --output json   # or: --remove-entity <E>
    ```
-3. Attach new or changed files, and remove dropped ones:
+3. Attach new or changed files, and remove dropped ones (the operations stay attached):
    ```bash
    uip ont files add <Name> <FILES…> --local --solution-folder "<SOLUTION_DIR>" --output json
    uip ont files remove <Name> <FILE> --local --solution-folder "<SOLUTION_DIR>" --output json
    ```
-4. Validate (Stage 7), then pack (Stage 8) with a version above the deployed one: `uip solution pack "<SOLUTION_DIR>" "<SOLUTION_DIR>/out" --version <NEXT_VERSION> --output json`. Without `--version` the pack is `1.0.0` again, which the feed already holds.
+4. Operations (Stage 7b): re-run `uip ont operations update <name>` for each after a schema, mapping or entity change, and author new ones when the user asks. Stage 7b can add key annotations to the schema. After any change, validate (Stage 7), then pack (Stage 8) with a version above the deployed one: `uip solution pack "<SOLUTION_DIR>" "<SOLUTION_DIR>/out" --version <NEXT_VERSION> --output json`. Without `--version` the pack is `1.0.0` again, which the feed already holds.
 5. Hand off to `uipath-solution` to publish the new version and upgrade the existing deployment in place (its *deploy upgrade* flow, by deployment name and `<NEXT_VERSION>`). The upgrade keeps the deployment's folder, its entity data and its resource links (a linked connection stays linked). A new `deploy run` would create a second folder instead.
 6. A solution whose entity has a `FILE` field is rejected on every upgrade with `TypeIncompatible`. Tell `uipath-solution` when handing off; its local-entity `FILE`-field scenario finishes the upgrade.
 
@@ -282,6 +302,10 @@ Act on each violation's `rule`, `file` and `suggestion` (`Rule`, `File`, `Sugges
 | `XF-019` | Copy the choice-set value names exactly into `sh:in`, or add the missing value locally |
 | `NAME_RESERVED` (in `Instructions`) | Rename the entity (`SalesOrder`, not `Order`), confirm, and use the name everywhere |
 | `BLOCKED_AMBIGUITY` | A class-to-entity, join or identifier has no unique answer: stop and ask |
+| `OperationTypesFailed` (`<Class> has no key`) | Mark the class's key field in the schema, `files add`, retry ([operations-guide.md](references/operations-guide.md#before-the-first-operation-every-class-needs-a-key)) |
+| `OperationCheckFailed`, `OperationCompileFailed` | Fix each line in `Data.problems` (`file`, `line`, `reason`) in the `.ts`, then `operations update` |
+| `LocalFlagRequired`, `ConfirmationRequired` | Add `--local` (or `--yes` to `operations delete`) |
+| `unknown command 'operations'` | The installed `uip` has no `uip ont operations`: stop and ask the user to update `uip` (same as Rule 17); write no operation source |
 | `unknown command 'ont'` | The installed `uip` has no ontology tool: stop and ask the user to update `uip` (Critical Rule 17); never pack without the ontology |
 
 ## Inspecting a deployed ontology
@@ -293,7 +317,7 @@ uip ont list --folder-path "<FOLDER_PATH>" --output json
 uip ont get <Name> --folder-path "<FOLDER_PATH>" --output json
 ```
 
-`list` takes `--limit` and `--offset` and then reports `Pagination`. A deployed ontology is changed only by changing its solution locally (§ Updating an existing solution) and upgrading through `uipath-solution`; never edit it on the tenant.
+`list` takes `--limit` and `--offset` and then reports `Pagination`. `uip ont operations list|get <name> --ontology <Name> --folder-path "<FOLDER_PATH>"` shows a deployed ontology's operations; `operations run` on a deployed one runs for real (a `WRITE` changes records), so only when the user asks and confirms the input. A deployed ontology is changed only by changing its solution locally (§ Updating an existing solution) and upgrading through `uipath-solution`; never edit it on the tenant.
 
 ## Reference Navigation
 
@@ -307,6 +331,7 @@ uip ont get <Name> --folder-path "<FOLDER_PATH>" --output json
 | SHACL constraint shapes, only when the user supplies or asks for constraints | [shacl-patterns-guide.md](references/shacl-patterns-guide.md) |
 | YARRRML mapping, joins, typed literals, USAGE POLICY | [mapping-yarrrml-guide.md](references/mapping-yarrrml-guide.md) |
 | Optional summary and context files | [summary-context-guide.md](references/summary-context-guide.md) |
+| Operations: `uip ont operations`, the `.ts` shape, READ and WRITE patterns, what the platform refuses, mock run | [operations-guide.md](references/operations-guide.md) |
 | Every rule and error code, and its recovery | [errors-guide.md](references/errors-guide.md) |
 
 ## Anti-patterns
@@ -317,4 +342,5 @@ uip ont get <Name> --folder-path "<FOLDER_PATH>" --output json
 - A second `RELATIONSHIP` field for an inverse (Critical Rule 7).
 - A data property mapped without its xsd range when the range is not `xsd:string` ([mapping-yarrrml-guide.md](references/mapping-yarrrml-guide.md#property-object-pairs-po)).
 - Packing after `ServiceValidationFailed`, or reporting the solution as validated when `ServiceValidation` is not `"Done"`.
+- Adding operations the user did not ask for, or editing the compiled `operations/*.js` (Critical Rule 18).
 - Publishing or deploying: hand off to `uipath-solution` (Critical Rule 12).

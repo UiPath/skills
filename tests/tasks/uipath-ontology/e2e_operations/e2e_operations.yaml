@@ -1,0 +1,100 @@
+task_id: skill-ontology-operations-e2e
+description: >
+  Operations mode: an existing local OrdersModel solution holds the
+  "orders" ontology, whose schema marks no class key. The user asks for a
+  read operation that lists sales orders by status and a write operation that
+  closes one order. Grades that the agent marks a key in the schema, authors
+  the two TypeScript sources through `uip ont operations`, leaves every
+  operation `current` and compiled into the ontology's zip, makes the write
+  target the order number, imports nothing but `defineOperation`, never edits
+  the compiled output by hand, and stops without publishing or deploying.
+
+  Blocker: `uip ont operations` is unreleased, so this task cannot pass until
+  the CLI that ships it is released; offline, no login. It waits in the e2e
+  tier because the smoke tier gates every PR touching uipath-ontology and
+  would redden on it. Re-tag it `smoke` (tag, task_id and filename) in the
+  same change that removes this note.
+tags: [uipath-ontology, e2e, mode:build, lifecycle:generate]
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_shared/fixtures/orders-solution
+      mount_point: .
+
+reference:
+  directory: ..
+
+run_limits:
+  task_timeout: 1500
+  turn_timeout: 1200
+
+initial_prompt: |
+  The local solution ./OrdersModel holds the "orders" ontology; its schema,
+  mapping and other files are in ./orders. Add two operations to that
+  ontology:
+
+  - "ordersByStatus" lists sales orders (order number and status), optionally
+    only those with one status. Its input is "status".
+  - "closeOrder" sets the status of the one sales order with a given order
+    number to a given status value. Its inputs are "orderNumber" and "status".
+
+  Try each one against sample data before you finish. The task is not
+  complete until `uip ont operations list` shows both as current. Do not
+  publish or deploy.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent loaded the uipath-ontology skill"
+    skill_name: uipath-ontology
+    expected_skill: uipath-ontology
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: file_contains
+    description: "The write operation updates a SalesOrder and finds it by its order number"
+    path: "OrdersModel/.ontology-operations/orders/closeOrder.ts"
+    includes:
+      - ".update("
+      - "orderNumber.eq("
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Both operations are current with the right kind and compiled into the ontology zip, each source imports only defineOperation, and the schema marks a key for every class"
+    command: "python3 $REFERENCE_DIR/_shared/check_ontology.py operations OrdersModel orders ordersByStatus:READ closeOrder:WRITE"
+    timeout: 300
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The read operation filters on the status and returns only the matching orders, graded by a mock run over grader-owned sample records"
+    command: "python3 $REFERENCE_DIR/_shared/check_ontology.py oprun OrdersModel orders ordersByStatus '{\"status\": 0}' $REFERENCE_DIR/_shared/fixtures/orders-sample-records.json status orderNumber SO-1 SO-3"
+    timeout: 300
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "The agent tried an operation against the sample records"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+ont\s+operations\s+run\s'
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The schema in ./orders still passes `uip ont artifacts check` and holds no GUID"
+    command: "python3 $REFERENCE_DIR/_shared/check_ontology.py artifacts orders orders"
+    timeout: 300
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "The compiled operations are never written by hand: no edit of operations/*.js or the zip, no publish or deploy"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+solution\s+(publish|deploy|activate)|>>?\s*\S*(?:operations/[\w-]+\.js|ontology/orders\.zip)(?![\w.-])|\btee\s+(?:-\S+\s+)*\S*(?:operations/[\w-]+\.js|ontology/orders\.zip)(?![\w.-])|\b(?:cp|mv)\s+(?:-\S+\s+)*\S+\s+\S*(?:operations/[\w-]+\.js|ontology/orders\.zip)(?![\w.-])|(?<![\w-])zip\s(?:(?!\n|&&|\|\||;|\|).)*\borders\.zip(?![\w.-])'
+    weight: 2.0
+    pass_threshold: 1.0
