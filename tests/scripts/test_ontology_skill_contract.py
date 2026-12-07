@@ -185,7 +185,7 @@ def test_artifacts_guide_matches_zip_contract():
 
 def test_mapping_guide_maps_choice_sets_by_name():
     t = read(SKILL_DIR / "references/mapping-yarrrml-guide.md")
-    assert "## Choice-set columns" in t and "xsd:string" in t and "CHOICE_SET_MULTIPLE" in t
+    assert "## Choice-set columns" in t and "value name" in t and "CHOICE_SET_MULTIPLE" in t
     assert "table:" in t and "access: datafabric" in t
     assert "equal(str1=$(customer), str2=$(Id))" in t and "## Joins" in t
 
@@ -707,11 +707,12 @@ def test_operations_stage_sits_between_validate_and_pack():
     # step 1 states what each operation uses, asks before writable and returns to validate; no probe repeated here
     step1 = next(l for l in s.splitlines() if l.startswith("1. "))
     assert "operations --help" not in step1
-    for needle in ("`ont:filter`", "`ont:sort`", "`ont:group`", "`ont:aggregate`", "`ont:writable`", "an `s` built from",
+    for needle in ("`ont:filter`", "`ont:sort`", "`ont:group`", "`ont:aggregate`", "`ont:writable`", "a business column in `s`",
                    "Add only what the operations use", "Ask the user before marking a field writable",
                    "`artifacts check`", "`files add`", "return to Stage 7 (validate) before Stage 8"):
         assert needle in step1.replace("returns", "return"), needle
-    assert "the columns of the mapping's `s`" in s and "names the annotation, axiom or mapping line to add" in s
+    assert "filters by what identifies the record" in s and "names the annotation, axiom or mapping line to add" in s
+    assert "the columns of the mapping's `s`" not in s
     for n in range(1, 10):
         assert f"### Stage {n} " in t, n
 
@@ -760,7 +761,8 @@ def test_operations_guide_covers_the_contract():
 
 def test_operations_guide_write_rules():
     w = section(operations_guide(), "Writing")
-    assert "Target the record identity" in w and "one record" in w and "`s` template" in w
+    assert "Filter by what identifies the record" in w and "one record" in w and "`ont:filter` with `eq`" in w
+    assert "names the identity columns" not in w and "`s` template" not in w
     assert "only a field with `ont:writable`" in w.lower()
     assert "AND" in w and "no `or`" in w
     for form in ("`eq`", "`ne`", "`gt`", "`gte`", "`lt`", "`lte`", "`in`", "`notIn`", "`isNull`", "`isNotNull`",
@@ -787,7 +789,7 @@ def test_operations_guide_needs_no_key_annotation_and_no_entity_metadata():
 def test_operations_guide_says_what_each_operation_needs():
     sec = section(operations_guide(), "What each operation needs from the schema and mapping")
     for needle in ("ont:filter", "ont:sort", "ont:group", "ont:aggregate", "ont:writable", "DataMinCardinality",
-                   "DatatypeRestriction", "DataOneOf", "`s: ont:<Class>/$(<column>)`", "operations: [select, ...]",
+                   "DatatypeRestriction", "DataOneOf", "`s: ont:SalesOrder/$(orderNumber)`", "map `Id` to a field", "operations: [select, ...]",
                    "Ask before marking a field writable", "Add nothing else unprompted", "A refusal names its fix",
                    "artifacts check", "files add", "owl-patterns-guide.md#field-metadata-for-operations"):
         assert needle in sec, needle
@@ -843,11 +845,18 @@ def test_recovery_rows_for_operations_are_actionable():
     assert "operations update" in row("OperationCheckFailed") and "Data.problems" in row("OperationCheckFailed")
     assert "operations update" in row("OperationCompileFailed")
     assert "has no key" not in row("OperationTypesFailed") and "files add" in row("OperationTypesFailed")
+    assert "Data.problems" not in row("OperationTypesFailed") and "annotation to add" in row("OperationTypesFailed")
+    for code, what in (("OntologySchemaInvalid", "`.ofn`"), ("OntologyMappingInvalid", "mapping")):
+        r = row(code)
+        assert what in r and "`Message`" in r and "no `Data.problems`" in r.replace("There is no", "no")
+        assert "`WORKDIR`" in r and "`artifacts check`" in r and "`files add`" in r and "retry" in r
+    skill_errors = section(skill_md(), "Errors")
+    assert "`OntologySchemaInvalid`, `OntologyMappingInvalid`" in skill_errors
     assert "ont:writable" in row("OperationCheckFailed") and "ask the user first" in row("OperationCheckFailed")
     compile_row = row("OperationCompileFailed")
     for needle in ("`operations`", "`maxLength`", "`DataOneOf`", "parent key", "parent's link", "missing a required field"):
         assert needle in compile_row, needle
-    assert "`Message`" in row("OperationTypesFailed") and "`Data.problems`" in row("OperationTypesFailed")
+    assert "instructions name the annotation" in row("OperationTypesFailed")
     assert "update `uip`" in row("unknown command 'operations'")
     skill_row = next(l for l in section(skill_md(), "Errors").splitlines() if l.startswith("| `unknown command 'operations'`"))
     assert "update `uip`" in skill_row
@@ -941,3 +950,28 @@ def test_mapping_guide_requires_s_and_one_source_and_documents_operations():
 def test_errors_guide_allows_the_field_metadata_constructs_under_xf_005():
     row = next(l for l in errors_guide().splitlines() if l.startswith("| `XF-005`"))
     assert "field metadata" in row.lower()
+
+
+def test_operations_guide_states_the_method_names_and_value_rules_once():
+    t = operations_guide()
+    needs = section(t, "What each operation needs from the schema and mapping")
+    assert "`nin` is `notIn()`" in needs and "`isNotNull()`" in needs and "`between()`" in needs
+    assert "takes a `string` parameter in `update`, `insert`, `eq` and `in`" in needs
+    assert "refused when the operation runs" in needs and "as text for now" in needs
+    assert "`s: ont:<Class>/$(Id)` with no field mapped to `Id` is valid" in needs
+    assert "keep `$(Id)`" not in t and "system `Id` the schema does not hold" not in t
+
+
+def test_mapping_field_entries_are_column_only():
+    t = read(SKILL_DIR / "references/mapping-yarrrml-guide.md")
+    assert "Do not add a third element" in t
+    assert not re.search(r"\[ont:[\w.]+, \$\([\w]+\), xsd:\w+\]", t.replace("[ont:X.amount, $(amount), xsd:decimal]", ""))
+    assert "keep `$(Id)`" not in t and "`Id` is a system field the schema does not hold" not in t
+    assert "map `Id` to a field" in section(t, "Subject template") or "map `Id` to a field" in t
+
+
+def test_xf_005_dependency_is_a_cli_update_not_a_stop():
+    owl = section(read(SKILL_DIR / "references/owl-patterns-guide.md"), "Field metadata for operations")
+    assert "update `uip`" in owl and "predates" not in owl
+    row = next(l for l in errors_guide().splitlines() if l.startswith("| `XF-005`"))
+    assert "update `uip`" in row and "stop and tell" not in row

@@ -71,7 +71,7 @@ AnnotationAssertion(rdfs:comment :placedBy "Each sales order is placed by exactl
 
 ## Field metadata for operations
 
-Operations are typed from these constructs alone (no Data Fabric entity metadata), so the schema states what a field allows. Write a construct only where an operation uses it or the user asked for it ([operations-guide.md](operations-guide.md#what-each-operation-needs-from-the-schema-and-mapping)). In the schema `ont:` is the platform namespace `https://ontology.uipath.com/ont#`; it is not the ontology's own `ont:` prefix of the mapping.
+Operations are typed from these constructs alone, so the schema states what a field allows. Write a construct only where an operation uses it or the user asked for it ([operations-guide.md](operations-guide.md#what-each-operation-needs-from-the-schema-and-mapping)). In the schema `ont:` is the platform namespace `https://ontology.uipath.com/ont#`; it is not the ontology's own `ont:` prefix of the mapping.
 
 Declare the prefix and each annotation property you use, once:
 
@@ -98,7 +98,7 @@ Declaration(AnnotationProperty(ont:filter))
 
 A `DataPropertyRange` is one axiom per property: put the datatype restriction or value list in the property's single range, not in a second one.
 
-If `uip ont validate --local` rejects one of these with `XF-005`, the installed `uip` or the service predates them: stop and tell the user, never drop the construct to pass.
+These need a `uip` that accepts them under `XF-005`. If `uip ont validate --local` still rejects one, tell the user to update `uip`; never drop the construct to pass.
 
 ---
 

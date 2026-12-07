@@ -27,7 +27,6 @@ mappings:
     po:
       - [a, ont:<ClassName>]
       - [ont:<ClassName>.<propName>, $(<columnName>)]
-      - [ont:<ClassName>.<numericProp>, $(<columnName>), xsd:decimal]
       - p: ont:<objectProperty>
         o:
           mapping: <TargetClassName>
@@ -76,9 +75,9 @@ The viewer shows each class with the icon of the system its values come from. It
 
 ### Subject template (`s:`)
 - **Required in every block.** It states the record identity: the column, or columns, whose values identify one row. They must be unique per row, not necessarily a declared primary key. Rows with the same `s` value become one record.
-- Pattern: `ont:{ClassName}/$(Id)`. `$(Id)` is the subject key.
+- Pattern: `ont:{ClassName}/$(Id)`. `$(Id)` is a valid identity even though no schema field is mapped to `Id`.
 - Several columns: `ont:Enrollment/$(schoolId)/$(year)`.
-- A class an operation updates or deletes by a business value (an order number) takes that column in `s`: `ont:SalesOrder/$(orderNumber)`. A write's `where()` names the identity columns, and `Id` is a system field the schema does not hold. Use a column only when it is unique per row; when none is, keep `$(Id)` and tell the user such a class cannot be written one record at a time.
+- A class an operation writes (update, delete) needs a way to find one record: a business column that identifies it (an order number) in `s`, as `ont:SalesOrder/$(orderNumber)`, mapped to a field with `ont:filter "eq"` in the schema. Or map `Id` to a field. Reads need neither. Use a column only when it is unique per row.
 - A federated entity over a **connector source** is keyed by the connector object's primary-key field, not by `$(Id)`: `ont:Invoice/$(invoiceId)`. Use the same column its joins target as `str2`. A federated entity over local native sources only keeps `$(Id)`.
 - Field names are case-sensitive.
 
@@ -92,12 +91,12 @@ The viewer shows each class with the icon of the system its values come from. It
 **Data property** (a column to an ontology data property):
 ```yaml
 - [ont:<ClassName>.<propName>, $(<columnName>)]
-- [ont:SalesOrder.totalAmount, $(totalAmount), xsd:decimal]
-- [ont:SalesOrder.orderDate, $(orderDate), xsd:dateTime]
+- [ont:SalesOrder.totalAmount, $(totalAmount)]
+- [ont:SalesOrder.orderDate, $(orderDate)]
 ```
 The column is a field of the entity named in this block's `table:`, written exactly as it is spelled there.
 
-**The third element is the property's range.** The ontology service reads a two-element pair as `xsd:string`. Every data property whose `DataPropertyRange` in `{name}.ofn` is not `xsd:string` carries that same xsd type as the third element (`xsd:decimal`, `xsd:integer`, `xsd:dateTime`, `xsd:date`, `xsd:boolean`, `xsd:anyURI`). Otherwise the mapped range disagrees with the schema and with the constraints' `sh:datatype`. A `DataOneOf` range (a value list) is `xsd:string`.
+**A field entry is the property and its column, nothing more.** The property's type (`xsd:decimal`, `xsd:dateTime`, a length or a value list) is its `DataPropertyRange` in `{name}.ofn`, never repeated here. Do not add a third element.
 
 **System fields.** `Id`, `CreateTime`, `UpdateTime`, `CreatedBy` and `UpdatedBy` exist on every entity. `Id` is the subject key and the join target. Never map the others as domain properties; they are not in the schema.
 
@@ -167,10 +166,10 @@ The `SalesOrder` and `Product` blocks stay unchanged. Check each side's column c
 
 ## Choice-set columns
 
-A choice-set field is mapped by its **value name**, as a literal `xsd:string`. Never map a value identifier.
+A choice-set field is mapped by its **value name**, by text. Never map a value identifier.
 
 ```yaml
-- [ont:SalesOrder.status, $(status), xsd:string]
+- [ont:SalesOrder.status, $(status)]
 ```
 
 - The value names in the column are the ones the schema comment lists (and a constraints file, when written, lists with `sh:in`; see [shacl-patterns-guide.md](shacl-patterns-guide.md#value-list-from-a-choice-set)).
@@ -213,7 +212,7 @@ Fill in only the sections that apply. The join graph and routing sections matter
 
 ## Common mistakes
 
-- **Missing range on a typed property.** `[ont:X.amount, $(amount)]` is read as `xsd:string`; add `xsd:decimal` (the schema's range) as the third element.
+- **A type in the mapping.** `[ont:X.amount, $(amount), xsd:decimal]` repeats what the schema's `DataPropertyRange` states; write `[ont:X.amount, $(amount)]`.
 - **Wrong column name.** Names in `$()` must match field names in the entity exactly (case-sensitive), or be a system field.
 - **Join casing mismatch.** `str1` is a field of this entity; `str2` is a field of the target entity. Check each side against its own entity.
 - **No `s`, or two entries under `sources`.** Every block has one `s` and one source.
@@ -246,8 +245,8 @@ mappings:
     po:
       - [a, ont:SalesOrder]
       - [ont:SalesOrder.orderId, $(orderId)]
-      - [ont:SalesOrder.totalAmount, $(totalAmount), xsd:decimal]
-      - [ont:SalesOrder.status, $(status), xsd:string]
+      - [ont:SalesOrder.totalAmount, $(totalAmount)]
+      - [ont:SalesOrder.status, $(status)]
       - p: ont:placedBy
         o:
           mapping: Customer

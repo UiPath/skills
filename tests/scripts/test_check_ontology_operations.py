@@ -16,8 +16,9 @@ RECORDS = ROOT / "tests/tasks/uipath-ontology/_shared/fixtures/orders-sample-rec
 GOLDEN = ROOT / "tests/tasks/uipath-ontology/_shared/fixtures/orders-golden/orders.ofn"
 
 ANNOTATIONS = ('AnnotationAssertion(ont:filter :SalesOrder.status "eq,in")\n'
+               'AnnotationAssertion(ont:filter :SalesOrder.orderNumber "eq")\n'
                'AnnotationAssertion(ont:writable :SalesOrder.status "update")\n')
-NEEDED = ["filter@SalesOrder.status=eq", "writable@SalesOrder.status=update"]
+NEEDED = ["filter@SalesOrder.status=eq", "filter@SalesOrder.orderNumber=eq", "writable@SalesOrder.status=update"]
 SOURCE = 'import { defineOperation } from "@uipath/ontology-operations";\nexport default defineOperation({});\n'
 OPERATIONS = ["ordersByStatus:READ", "closeOrder:WRITE"]
 
@@ -93,9 +94,18 @@ def test_operations_fail_when_the_status_has_no_filter(tmp_path):
     assert "no ont:filter with eq on SalesOrder.status" in result.stdout
 
 
+def test_operations_fail_when_the_order_number_has_no_filter(tmp_path):
+    schema = golden_with('AnnotationAssertion(ont:filter :SalesOrder.status "eq")\n'
+                         'AnnotationAssertion(ont:writable :SalesOrder.status "update")\n')
+    result = run_operations(tmp_path, solution(tmp_path, schema), listing())
+    assert result.returncode == 1
+    assert "no ont:filter with eq on SalesOrder.orderNumber" in result.stdout
+
+
 def test_operations_fail_when_the_status_is_not_writable_on_update(tmp_path):
     for index, writable in enumerate(("", 'AnnotationAssertion(ont:writable :SalesOrder.status "insert")\n')):
-        schema = golden_with('AnnotationAssertion(ont:filter :SalesOrder.status "eq")\n' + writable)
+        schema = golden_with('AnnotationAssertion(ont:filter :SalesOrder.status "eq")\n'
+                             'AnnotationAssertion(ont:filter :SalesOrder.orderNumber "eq")\n' + writable)
         case = tmp_path / str(index)
         case.mkdir()
         result = run_operations(case, solution(case, schema), listing())
@@ -112,6 +122,7 @@ def test_operations_fail_when_an_annotation_sits_on_another_field(tmp_path):
 
 def test_operations_read_an_annotation_written_with_the_full_iri_and_a_value_list(tmp_path):
     schema = golden_with('AnnotationAssertion(<https://ontology.uipath.com/ont#filter> <https://ontology.uipath.com/orders#SalesOrder.status> "ne, eq")\n'
+                         'AnnotationAssertion(ont:filter :SalesOrder.orderNumber "eq")\n'
                          'AnnotationAssertion(ont:writable :SalesOrder.status "insert,update")\n')
     result = run_operations(tmp_path, solution(tmp_path, schema), listing())
     assert result.returncode == 0, result.stdout

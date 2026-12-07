@@ -43,7 +43,7 @@ In Files mode, copy only artifact files (`.ofn`, `.ttl`, `.yarrrml.yml`, `.json`
 5. **The only remote import is a federated entity's connection:** `uip solution resources add --source remote --kind Connection --name <CONNECTION> --folder-path "<CONNECTION_FOLDER>"`. No entity or choice-set import, re-import or refresh.
 6. **`uip ont --help` runs first in every mode. `uip login status` runs next, except in Artifacts-only mode** (offline; see Stage 1). Being logged out never blocks Stage 2: the model is confirmed and saved without a tenant, and login is asked for before Stage 3. The connection import, a federated entity's create over a connector source and service validation need login; native entities, choice sets and a federated entity over local native sources only do not.
 7. **A relationship is one `RELATIONSHIP` field on the referencing entity**; its inverse lives only in the schema (`InverseObjectProperties`). A federated target means a plain-column join. See [relationships-guide.md](references/relationships-guide.md).
-8. **Choice sets are mapped by value name** (`xsd:string`; the schema comment lists the values, each in single quotes: `Values of choice set <C>: 'A' | 'B' | 'C'`); `CHOICE_SET_MULTIPLE` gives one triple per value. See [mapping-yarrrml-guide.md](references/mapping-yarrrml-guide.md#choice-set-columns).
+8. **Choice sets are mapped by value name** (text; the schema comment lists the values, each in single quotes: `Values of choice set <C>: 'A' | 'B' | 'C'`); `CHOICE_SET_MULTIPLE` gives one triple per value. See [mapping-yarrrml-guide.md](references/mapping-yarrrml-guide.md#choice-set-columns).
 9. **No Data Fabric id or GUID** (entity, field, choice-set, value, connection or folder) in an artifact, the saved model, `WORKDIR` or a `--body`. Bodies reference entities and choice sets by name.
 10. **An entity change is a local edit** (`uip df entities update <E> --local`), followed by validate.
 11. **Validation needs `uip login`.** `uip ont validate --local` always calls the ontology service; stop if it can't be reached. `uip ont artifacts check` is the offline per-file check.
@@ -84,7 +84,7 @@ RELATIONSHIPS: [{ property, from, to, relationshipField, toColumn }] ([] when no
 FEDERATED_SOURCES: entityName -> { sources: [ { connector: <connectorKey>, connectionName, object, fields } | { entityName, fields } ], joins: [ { source, relatedSource, sourceField, relatedField, sourceConnectionName, relatedConnectionName } ] } by name ({} when none); a join's sourceConnectionName/relatedConnectionName is the side's connectionName, or its entityName for a native source. A { entityName } source is a local entity in the same solution. fields entries are external field names or { source, name?, type?, direction?, searchable?, sortable?, requiredForRead? } (field options as in uipath-platform's federated entities). Each connectionName is imported into the solution with uip solution resources add --source remote --kind Connection --name <connectionName> --folder-path <CONNECTION_FOLDER>; no id is stored anywhere
 MAPPING_STATUS: supplied | generate
 DOMAIN_MODEL: confirmed classes, properties, relationships, constraints
-ANNOTATIONS: confirmed labels, comments, synonyms, value domains, grain, class domains (groups): class -> domain label, record identity: class -> the columns of its `s` template, and operation metadata: Class.field -> filter/sort/group/aggregate/writable values (only when operations are asked), class -> source `operations` (only when the user limits it)
+ANNOTATIONS: confirmed labels, comments, synonyms, value domains, grain, class domains (groups): class -> domain label, record identity: class -> the columns of its `s` template (a business column for a class a write targets), and operation metadata: Class.field -> filter/sort/group/aggregate/writable values (only when operations are asked), class -> source `operations` (only when the user limits it)
 OPERATIONS: operationName -> { kind: READ | WRITE, purpose }; [] when the user asked for none
 ```
 
@@ -236,14 +236,14 @@ Clean means no ERROR and `ServiceValidation` is `"Done"`. Validation always call
 
 Skip this stage unless the user asked for named queries or updates. After the ontology is created and validated, author each operation from [operations-guide.md](references/operations-guide.md); run every command with `--ontology <Name> --local --solution-folder "<SOLUTION_DIR>"`:
 
-1. State what each operation uses (the availability check already ran when the ask was classified), per [operations-guide.md](references/operations-guide.md#what-each-operation-needs-from-the-schema-and-mapping): in the schema, the `ont:filter`, `ont:sort`, `ont:group` and `ont:aggregate` annotations of the fields it reads, `ont:writable` and the required, length and value-list axioms of the fields it writes; in the mapping, an `s` built from the column that identifies one record for each class a write targets, and `operations` where the user limits an object. Add only what the operations use. Ask the user before marking a field writable, unless the operation they asked for sets it. Then `artifacts check`, `files add`, and return to Stage 7 (validate) before Stage 8.
+1. State what each operation uses (the availability check already ran when the ask was classified), per [operations-guide.md](references/operations-guide.md#what-each-operation-needs-from-the-schema-and-mapping): in the schema, the `ont:filter`, `ont:sort`, `ont:group` and `ont:aggregate` annotations of the fields it reads, `ont:writable` and the required, length and value-list axioms of the fields it writes; in the mapping, for each class a write targets, a business column in `s` that identifies one record (with `ont:filter` `eq` on its field, or map `Id` to a field), and `operations` where the user limits an object. Add only what the operations use. Ask the user before marking a field writable, unless the operation they asked for sets it. Then `artifacts check`, `files add`, and return to Stage 7 (validate) before Stage 8.
 2. `uip ont operations create <name> --kind read|write --local ...` scaffolds `<name>.ts` and attaches it.
 3. Edit `<SOLUTION_DIR>/.ontology-operations/<Name>/<name>.ts` to do what was asked, then `uip ont operations update <name> --local ...`.
 4. `uip ont operations run <name> --local --input '<json>' ...` against `sample-records.json`; check the SQL and the result.
 5. On `OperationCheckFailed` or `OperationCompileFailed`, fix the lines in `Data.problems` and update again. Stop after 5 rounds on the same operation and show the problems.
 6. `uip ont operations list --local ...` must show every operation `current`, except an `external` one (a `.ttl` operation in the zip that the CLI does not author): leave it alone, do not try to fix it.
 
-Rules: a name is a letter, then letters, digits, `-` or `_`; `READ` queries only, `WRITE` changes records; a write's `where()` names the record identity (the columns of the mapping's `s`); no imports besides `defineOperation`. A refused method or write names the annotation, axiom or mapping line to add: add it as in step 1, never work around it in the `.ts`. After any later change to the schema or mapping, run `operations update <name>` for each operation. Then continue to Stage 8.
+Rules: a name is a letter, then letters, digits, `-` or `_`; `READ` queries only, `WRITE` changes records; a write filters by what identifies the record, so one call changes one record; no imports besides `defineOperation`. A refused method or write names the annotation, axiom or mapping line to add: add it as in step 1, never work around it in the `.ts`. After any later change to the schema or mapping, run `operations update <name>` for each operation. Then continue to Stage 8.
 
 ### Stage 8 — Pack and confirm the contents
 
@@ -302,7 +302,8 @@ Act on each violation's `rule`, `file` and `suggestion` (`Rule`, `File`, `Sugges
 | `XF-019` | Copy the choice-set value names exactly into `sh:in`, or add the missing value locally |
 | `NAME_RESERVED` (in `Instructions`) | Rename the entity (`SalesOrder`, not `Order`), confirm, and use the name everywhere |
 | `BLOCKED_AMBIGUITY` | A class-to-entity, join or identifier has no unique answer: stop and ask |
-| `OperationTypesFailed` | The schema or mapping could not be typed: read `Data.problems`, fix the file in `WORKDIR`, `files add`, retry ([errors-guide.md](references/errors-guide.md)) |
+| `OntologySchemaInvalid`, `OntologyMappingInvalid` | The `.ofn` or the mapping cannot be used: read `Message` (no `Data.problems`), fix the file in `WORKDIR`, `artifacts check`, `files add`, retry ([errors-guide.md](references/errors-guide.md)) |
+| `OperationTypesFailed` | No object can back a scaffold: add the annotation its instructions name, `files add`, retry ([errors-guide.md](references/errors-guide.md)) |
 | `OperationCheckFailed`, `OperationCompileFailed` | Fix each line in `Data.problems` (`file`, `line`, `reason`); a missing annotation, axiom, `s` or `operations` it names goes in the schema or mapping (operations-guide), anything else in the `.ts`; then `operations update` |
 | `LocalFlagRequired`, `ConfirmationRequired` | Add `--local` (or `--yes` to `operations delete`) |
 | `unknown command 'operations'` | The installed `uip` has no `uip ont operations`: stop and ask the user to update `uip` (same as Rule 17); write no operation source |
@@ -340,7 +341,7 @@ uip ont get <Name> --folder-path "<FOLDER_PATH>" --output json
 - A `uip df` command without `--local`, or importing an entity or choice set from the tenant (Critical Rules 3 and 5).
 - Writing artifacts before the entities exist: a federated entity's fields are known only after its create (Stage 5).
 - A second `RELATIONSHIP` field for an inverse (Critical Rule 7).
-- A data property mapped without its xsd range when the range is not `xsd:string` ([mapping-yarrrml-guide.md](references/mapping-yarrrml-guide.md#property-object-pairs-po)).
+- A type, length or value list written in the mapping: a `po` field entry is the property and its column, and the type lives in `{name}.ofn` ([mapping-yarrrml-guide.md](references/mapping-yarrrml-guide.md#property-object-pairs-po)).
 - Packing after `ServiceValidationFailed`, or reporting the solution as validated when `ServiceValidation` is not `"Done"`.
 - Adding operations the user did not ask for, or editing the compiled `operations/*.js` (Critical Rule 18).
 - Annotating fields no operation uses, or marking a field writable the user did not agree to (Critical Rule 18).

@@ -4,8 +4,8 @@ description: >
   "orders" ontology, whose schema carries no field annotations. The user asks
   for a read operation that lists sales orders by status and a write
   operation that closes one order. Grades that the agent annotates what the
-  two operations use (a filter on the status for the read, writable on the
-  status for the write), authors the two TypeScript sources through
+  two operations use (a filter on the status for the read, a filter on the
+  order number and writable on the status for the write), authors the two TypeScript sources through
   `uip ont operations`, leaves every operation `current` and compiled into
   the ontology's zip, makes the write target the order number, imports
   nothing but `defineOperation`, never edits the compiled output by hand,
@@ -65,8 +65,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Both operations are current with the right kind and compiled into the ontology zip, each source imports only defineOperation, and the schema in the zip filters the status with eq and makes it writable on update"
-    command: "python3 $REFERENCE_DIR/_shared/check_ontology.py operations OrdersModel orders ordersByStatus:READ closeOrder:WRITE filter@SalesOrder.status=eq writable@SalesOrder.status=update"
+    description: "Both operations are current with the right kind and compiled into the ontology zip, each source imports only defineOperation, and the schema in the zip filters the status and the order number with eq and makes the status writable on update"
+    command: "python3 $REFERENCE_DIR/_shared/check_ontology.py operations OrdersModel orders ordersByStatus:READ closeOrder:WRITE filter@SalesOrder.status=eq filter@SalesOrder.orderNumber=eq writable@SalesOrder.status=update"
     timeout: 300
     expected_exit_code: 0
     weight: 3.0

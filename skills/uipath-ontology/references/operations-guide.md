@@ -34,8 +34,12 @@ And in `{name}-mapping.yarrrml.yml`:
 
 | The operation does | Write in the mapping |
 |---|---|
-| Updates or deletes a record of a class | `s: ont:<Class>/$(<column>)` built from the column that identifies one record, for example the order number. The write's `where()` names those columns, so a system `Id` the schema does not hold cannot be targeted. The column must be unique per row |
+| Updates or deletes a record of a class | a way to find one record by a field the write can filter: put the business column that identifies it in `s` (`s: ont:SalesOrder/$(orderNumber)`, unique per row) and give that field `ont:filter "eq"` in the schema; or map `Id` to a field. Reads need neither, and `s: ont:<Class>/$(Id)` with no field mapped to `Id` is valid |
 | Writes to a class the user wants limited | `operations: [select, ...]` on its source: only the listed operations may be compiled. Write it when the user says an object is read only (`[select]`) or cannot be deleted |
+
+Methods follow the annotation words: `nin` is `notIn()`, `isNull` also allows `isNotNull()`, and `gte` with `lte` allow `between()` in a query.
+
+A field with allowed values (`DataOneOf`), such as a choice-set field, takes a `string` parameter in `update`, `insert`, `eq` and `in`. A value outside the list is refused when the operation runs. The ontology service reads a `DatatypeRestriction` range (length, digits, min and max) as text for now; the SDK still enforces the limits at compile and run time.
 
 Rules:
 
@@ -107,7 +111,7 @@ export default defineOperation({
 A query is one SELECT built from steps, in any order: `where`, `select`, `orderBy`, `groupBy`, `having`, `join`, `leftJoin`, `limit`, `offset`, then `run()` (all rows), `first()` or `one()`.
 
 - Conditions combine with `a.and(b)`, `a.or(b)` and `a.not()`. `where()` skips `undefined` conditions, which suits optional inputs.
-- Field methods follow the field's annotations: the operators of `ont:filter` (`eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in`, `notIn` for `nin`, `isNull`, `contains`, `startsWith`, `endsWith`), `asc` and `desc` for `ont:sort`, `groupBy` for `ont:group`, and the totals of `ont:aggregate` (`count`, `sum`, `avg`, `min`, `max`).
+- Field methods follow the field's annotations: the operators of `ont:filter` (`eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in`, `notIn`, `isNull`, `contains`, `startsWith`, `endsWith`), `asc` and `desc` for `ont:sort`, `groupBy` for `ont:group`, and the totals of `ont:aggregate` (`count`, `sum`, `avg`, `min`, `max`).
 - A query with no `select()` returns every field, which the query service accepts only with a `where()` or a `limit()`. Use `limit()` of at most 200.
 - A field the generated comment marks `required in every query` needs an `eq()` in `where()` on every query that touches its class.
 - A contained object (a mapping source with `subObject`, reached through a link declared `ont:contains`) is read for its parent: filter the parent key with `eq` or `in`, or come through the parent's link. A read that does neither is refused, with the parent key to add. That parent key field needs `ont:filter` with `eq` or `in`.
@@ -165,9 +169,9 @@ export default defineOperation({
 });
 ```
 
-- Target the record identity. An `update` or `delete` names its records with `where()`, filtering the columns of the mapping's `s` template with `eq()` (and other fields only to narrow it), so one call changes one record. Never widen a write to every record.
+- Filter by what identifies the record, so one call changes one record (an `eq()` on the order number). The field needs `ont:filter` with `eq`. Never widen a write to every record.
 - A write's `where()` takes only conditions that compare a field of the class with a value, joined by AND: `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in`, `notIn`, `isNull` and `isNotNull`. It takes no `undefined` condition (so no optional input), no `or`, no `not`, no `between`, `contains`, `startsWith` or `endsWith`, and no comparison between two fields.
-- Only a field with `ont:writable` is written, and only by the operation it lists (`insert`, `update`). The identity is never updated, and a field the system fills itself is never written. `insert` sets every required field.
+- Only a field with `ont:writable` is written, and only by the operation it lists (`insert`, `update`). The field that identifies the record is never updated, and a field the system fills itself is never written. `insert` sets every required field.
 - Compile refuses a write the mapping's `operations` leaves out, an `insert` that misses a required field, and a constant that breaks the field's `maxLength` or value list.
 
 ## What the platform refuses
