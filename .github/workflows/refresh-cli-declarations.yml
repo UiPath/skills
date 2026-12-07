@@ -109,10 +109,10 @@ jobs:
           # Only the paths the refresh declares: the snapshots and the files whose
           # generated blocks it rewrote (GENERATED_BLOCKS). Anything else changed
           # means an unlisted writer, so open no PR.
-          git add --pathspec-from-file="$RUNNER_TEMP/declarations-paths.txt"
+          git --literal-pathspecs add --pathspec-from-file="$RUNNER_TEMP/declarations-paths.txt"
           UNDECLARED=$( { git diff --name-only; git ls-files --others --exclude-standard; } | sort -u)
           if [ -n "$UNDECLARED" ]; then
-            echo "::error::The refresh changed or created files it does not declare; no PR opened:"
+            echo "::error::The refresh changed or created files it does not declare; no PR opened. Add each to its generator's GENERATED_BLOCKS, or stop the writer from touching it:"
             echo "$UNDECLARED"
             exit 1
           fi

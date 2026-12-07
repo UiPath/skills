@@ -268,6 +268,11 @@ def test_every_generator_declares_the_blocks_it_writes(decl):
         assert refresh.outside_block(path.read_text(), start, end) is not None, f"{path} lacks {start} ... {end}"
 
 
+def test_an_end_marker_quoted_before_the_block_is_not_the_block_end():
+    text = f"Prose quoting {END} first.\n{START}\nblock\n{END}\ntail\n"
+    assert refresh.outside_block(text, START, END) == f"Prose quoting {END} first.\n\ntail\n"
+
+
 def test_markers_missing_before_the_generator_stop_the_refresh(tmp_path):
     decl, guide = make_generated_decl(tmp_path, GUIDE_TEXT)
     guide.write_text(GUIDE_TEXT.replace(START, ""))
@@ -286,14 +291,16 @@ WORKFLOW = REPO_ROOT / ".github" / "workflows" / "refresh-cli-declarations.yml"
 
 
 def _staging_snippet() -> str:
-    """The workflow's staging lines, from its `git add` through the closing fi, run as written."""
+    """The workflow's staging lines, from its `--pathspec-from-file` add through the closing fi, run as written."""
     import yaml
 
     steps = yaml.safe_load(WORKFLOW.read_text())["jobs"]
-    run = next(s["run"] for job in steps.values() for s in job["steps"] if "declarations-paths.txt" in s.get("run", "") and "git add" in s.get("run", ""))
+    run = next(s["run"] for job in steps.values() for s in job["steps"] if "--pathspec-from-file" in s.get("run", ""))
     lines = run.splitlines()
-    start = next(i for i, l in enumerate(lines) if l.strip().startswith("git add"))
+    start = next(i for i, l in enumerate(lines) if "--pathspec-from-file" in l)
     end = next(i for i in range(start, len(lines)) if lines[i].strip() == "fi")
+    following = next(l.strip() for l in lines[end + 1 :] if l.strip())
+    assert following.startswith("git commit"), f"the guard must sit right before the commit, found {following!r}"
     return "\n".join(lines[start : end + 1])
 
 
@@ -302,11 +309,19 @@ def _stage(tmp_path, listed, dirty, create=()):
 
     repo = tmp_path / "repo"
     repo.mkdir()
-    git = lambda *a: subprocess.run(["git", "-C", str(repo), *a], check=True, capture_output=True)
+    # A clean git environment: no host config (signing, hooks) and no inherited GIT_DIR.
+    env = {
+        "HOME": str(tmp_path),
+        "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin",
+        "GIT_CONFIG_GLOBAL": "/dev/null",
+        "GIT_CONFIG_SYSTEM": "/dev/null",
+        "GIT_CONFIG_NOSYSTEM": "1",
+    }
+    git = lambda *a: subprocess.run(["git", "-C", str(repo), *a], check=True, capture_output=True, env=env)
     git("init", "-q")
     git("config", "user.email", "t@example.invalid")
     git("config", "user.name", "t")
-    for name in ("snap.json", "guide.md", "other.md", "dir with space.md"):
+    for name in ("snap.json", "guide.md", "other.md", "dir with space.md", "[x].md"):
         (repo / name).write_text("v1\n")
     git("add", ".")
     git("commit", "-qm", "base")
@@ -317,18 +332,18 @@ def _stage(tmp_path, listed, dirty, create=()):
     (tmp_path / "declarations-paths.txt").write_text("".join(f"{p}\n" for p in listed))
     proc = subprocess.run(
         ["bash", "-euo", "pipefail", "-c", _staging_snippet()],
-        cwd=repo, env={"RUNNER_TEMP": str(tmp_path), "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin"},
+        cwd=repo, env={**env, "RUNNER_TEMP": str(tmp_path)},
         capture_output=True, text=True,
     )
-    staged = subprocess.run(["git", "-C", str(repo), "diff", "--cached", "--name-only"], capture_output=True, text=True).stdout.split("\n")
+    staged = subprocess.run(["git", "-C", str(repo), "diff", "--cached", "--name-only"], capture_output=True, text=True, env=env).stdout.split("\n")
     return proc, [s for s in staged if s]
 
 
 def test_the_workflow_stages_exactly_the_listed_paths(tmp_path):
     assert "git add -u" not in WORKFLOW.read_text()
-    proc, staged = _stage(tmp_path, ["snap.json", "dir with space.md"], dirty=["snap.json", "dir with space.md"])
+    proc, staged = _stage(tmp_path, ["snap.json", "dir with space.md", "[x].md"], dirty=["snap.json", "dir with space.md", "[x].md"])
     assert proc.returncode == 0, proc.stdout + proc.stderr
-    assert sorted(staged) == ["dir with space.md", "snap.json"]
+    assert sorted(staged) == ["[x].md", "dir with space.md", "snap.json"]
 
 
 @pytest.mark.parametrize(

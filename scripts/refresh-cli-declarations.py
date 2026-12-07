@@ -128,8 +128,9 @@ def list_diff(old: dict, new: dict) -> list[str]:
 
 def outside_block(text: str, start: str, end: str) -> str | None:
     """The text with the generated block cut out, or None when the markers are missing."""
-    i, j = text.find(start), text.find(end)
-    if i < 0 or j < i:
+    i = text.find(start)
+    j = text.find(end, i + len(start)) if i >= 0 else -1
+    if i < 0 or j < 0:
         return None
     return text[:i] + text[j + len(end):]
 
