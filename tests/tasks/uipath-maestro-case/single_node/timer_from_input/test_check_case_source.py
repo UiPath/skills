@@ -43,9 +43,10 @@ def _workspace(tmp_path: Path, *sources: str) -> Path:
         (["Sol/TimerHoldCase.case.ts", "Sol/TimerHoldCase/.flow-sdk/TimerHoldCase.case.ts"], "Sol/TimerHoldCase.case.ts"),
         (["Sol/TimerHoldCase.case.ts", "Sol/node_modules/x/Lib.case.ts", "Stray.case.ts"], "Sol/TimerHoldCase.case.ts"),
         (["Sol/TimerHoldCase.case.ts", "Sol/TimerHoldCase/TimerHoldCase.case.ts"], "Sol/TimerHoldCase.case.ts"),
+        (["Sol/TimerHoldCase.case.ts", "Sol/TimerHoldCaseOld.case.ts"], "Sol/TimerHoldCase.case.ts"),
     ],
     ids=["solution-folder", "project-folder", "only-candidate", "named-wins", "flow-sdk-ignored", "outside-ignored",
-         "named-in-both-solution-wins"],
+         "named-in-both-solution-wins", "exact-name-not-prefix"],
 )
 def test_the_source_behind_the_plan_is_picked(tmp_path: Path, sources: list[str], picked: str) -> None:
     plan = _workspace(tmp_path, *sources)
@@ -54,8 +55,9 @@ def test_the_source_behind_the_plan_is_picked(tmp_path: Path, sources: list[str]
 
 @pytest.mark.parametrize(
     "sources,found",
-    [([], 0), (["Sol/A.case.ts", "Sol/B.case.ts"], 2), (["Sol/TimerHoldCase/.flow-sdk/TimerHoldCase.case.ts"], 0)],
-    ids=["none", "two-unnamed", "only-a-flow-sdk-copy"],
+    [([], 0), (["Sol/A.case.ts", "Sol/B.case.ts"], 2), (["Sol/TimerHoldCase/.flow-sdk/TimerHoldCase.case.ts"], 0),
+     (["Sol/TimerHoldCaseOld.case.ts", "Sol/Other.case.ts"], 2)],
+    ids=["none", "two-unnamed", "only-a-flow-sdk-copy", "prefix-is-not-the-name"],
 )
 def test_no_single_source_fails_and_names_the_count(tmp_path: Path, capsys, sources: list[str], found: int) -> None:
     plan = _workspace(tmp_path, *sources)
@@ -117,3 +119,42 @@ def test_a_relative_plan_path_resolves_from_the_working_directory(tmp_path: Path
     monkeypatch.chdir(tmp_path)
     picked = source_check.pick_source(Path("Sol/TimerHoldCase/caseplan.case"))
     assert picked == (tmp_path / "Sol/TimerHoldCase.case.ts").resolve()
+
+
+def test_a_solution_folder_that_is_the_root_is_searched(tmp_path: Path) -> None:
+    root = tmp_path / "sandbox"
+    plan = root / "P" / "caseplan.case"
+    plan.parent.mkdir(parents=True)
+    plan.write_text("{}")
+    (root / "Source.case.ts").write_text("x")
+    (tmp_path / "Above.case.ts").write_text("x")
+    assert source_check.pick_source(plan, root) == (root / "Source.case.ts").resolve()
+
+
+def test_a_symlinked_root_still_bounds_the_search(tmp_path: Path) -> None:
+    real = tmp_path / "real"
+    plan = real / "Sol" / "TimerHoldCase" / "caseplan.case"
+    plan.parent.mkdir(parents=True)
+    plan.write_text("{}")
+    (real / "Sol" / "Other.case.ts").write_text("x")
+    link = tmp_path / "link"
+    link.symlink_to(real, target_is_directory=True)
+    linked_plan = link / "Sol" / "TimerHoldCase" / "caseplan.case"
+    assert source_check.pick_source(linked_plan, link) == (real / "Sol" / "Other.case.ts").resolve()
+
+
+def test_the_script_runs_as_the_task_runs_it(tmp_path: Path, monkeypatch) -> None:
+    import subprocess
+    import sys
+
+    plan = tmp_path / "Sol" / "TimerHoldCase" / "caseplan.json"
+    plan.parent.mkdir(parents=True)
+    plan.write_text('{"nodes": [{}, {}]}')
+    (tmp_path / "Sol" / "TimerHoldCase.case.ts").write_text("x")
+    _stub_uip(tmp_path, monkeypatch, 7)
+    out = subprocess.run(
+        [sys.executable, str(HERE / "check_case_source.py")], cwd=tmp_path, capture_output=True, text=True,
+        env={**os.environ},
+    )
+    assert out.returncode == 7, out.stdout + out.stderr
+    assert "checking" in out.stdout and "TimerHoldCase.case.ts" in out.stdout

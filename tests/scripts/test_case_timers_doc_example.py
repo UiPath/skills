@@ -34,20 +34,22 @@ def test_the_example_is_one_chain_from_import_to_build() -> None:
     chain = code[code.index("export default casePlan(") :]
     assert chain.rstrip().endswith(".build();")
     assert chain.count(";") == 1, "a semicolon inside the chain ends the statement early"
-    assert "const manual = manualTrigger();" in code
+    assert re.search(r"^const manual = manualTrigger\(\);$", code, re.MULTILINE), "the manual trigger is not declared on its own line"
+    imported = set(re.match(r"import \{([^}]*)\}", code).group(1).replace(" ", "").split(","))
+    called = set(re.findall(r"(?<![.\w])(\w+)\(", code)) - {"import"}
+    assert called <= imported, f"called but not imported: {sorted(called - imported)}"
     for part in (".trigger(manual)", "{ from: manual }", ".completeWhen("):
         assert part in chain
 
 
 def test_the_timer_reads_an_input_the_example_declares() -> None:
     chain = _example()
-    read = re.search(r"waitForTimer\(\{ duration: '=js:vars\.(\w+)' \}\)", chain)
-    assert read, "the timer does not read a variable as =js:vars.<id>"
-    declared = re.search(r"\.input\(\{\s*(\w+)\s*:", chain)
-    assert declared, "the example declares no input"
-    assert read.group(1) == declared.group(1), (
-        f"the timer reads vars.{read.group(1)} but the example declares input {declared.group(1)!r}"
-    )
+    read = re.search(r"waitForTimer\(\{\s*duration:\s*['\"]=js:vars\.(\w+)['\"]\s*,?\s*\}\)", chain)
+    assert read, "the timer does not read a variable as =js:vars.<id> (or its call shape changed)"
+    block = re.search(r"\.input\(\{(.*?)\}\s*,\s*\{\s*from:", chain, re.DOTALL)
+    assert block, "the example declares no input bound to a trigger"
+    declared = set(re.findall(r"(\w+)\s*:\s*\{\s*type\s*:", block.group(1)))
+    assert read.group(1) in declared, f"the timer reads vars.{read.group(1)} but the example declares {sorted(declared)}"
 
 
 @pytest.mark.skipif(shutil.which("case-check") is None, reason="no builder SDK case-check on PATH")
