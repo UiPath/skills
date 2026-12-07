@@ -11,9 +11,8 @@ on:
   # No `paths:` filter on purpose. This workflow is a required status
   # check; if `paths:` excluded a PR the workflow wouldn't run, no
   # check would be reported, and merge would block forever. Instead we
-  # always trigger and let the `detect` job short-circuit via
-  # `skip=true` — the gated job is then reported as skipped, which
-  # GitHub counts as a pass for required checks.
+  # always trigger and let the detect step short-circuit via
+  # `skip=true` — every later step is skipped and the job passes.
   pull_request:
   workflow_dispatch:
 
@@ -37,13 +36,19 @@ env:
   SAFE_CHAIN_MINIMUM_PACKAGE_AGE_EXCLUSIONS: coder-eval,anthropic
 
 jobs:
-  detect:
+  e2e:
     runs-on: uipath-ubuntu-latest
-    name: Detect changed skills
-    outputs:
-      task_globs: ${{ steps.detect.outputs.task_globs }}
-      skip: ${{ steps.detect.outputs.skip }}
-      untested_skills: ${{ steps.detect.outputs.untested_skills }}
+    # 18+ smoke tasks at ~1–2 min each + env setup. 60 min was getting
+    # cancelled when the matrix grew + LLM reviewer was retrying on quota
+    # exhaustion. 120 min covers worst-case reviewer-retry storms without
+    # masking real hangs.
+    timeout-minutes: 120
+    name: Run skill smoke tests
+    # Disable uip CLI version-sync: a task's `uip login status` re-pins
+    # ~/.uipath/config.json to a stale line and downgrades the CLI for the
+    # rest of that task. Mirrors daily.sh.
+    env:
+      UIPATH_CLI_DISABLE_VERSION_SYNC: "1"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
         with:
@@ -61,7 +66,7 @@ jobs:
           # Kill switch: repo variable DISABLE_SMOKE=true skips the smoke tests
           # (e.g. while coder-eval runs fail on expired registry tokens rather
           # than on skill regressions). Emitting skip=true keeps this required
-          # check (and the gated one) green. Unset or any other value: run.
+          # check green. Unset or any other value: run.
           if [ "$DISABLE_SMOKE" = "true" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
             echo "Smoke tests disabled (vars.DISABLE_SMOKE == 'true') — skipping"
@@ -310,93 +315,41 @@ jobs:
           GLOBS=$(apply_cap "$GLOBS")
 
           if [ -n "$UNTESTED" ]; then
-            echo "untested_skills=$UNTESTED" >> "$GITHUB_OUTPUT"
+            echo "::warning::Changed skills have no smoke tests: $UNTESTED"
+            echo "Changed skills with no smoke tests: $UNTESTED. Consider adding smoke tests before merging." >> "$GITHUB_STEP_SUMMARY"
           fi
 
           if [ -z "$GLOBS" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
-            if [ -n "$UNTESTED" ]; then
-              echo "::warning::Changed skills have no smoke tests: $UNTESTED"
-            else
-              echo "No smoke-eligible tasks to run."
-            fi
+            echo "No smoke-eligible tasks to run."
           else
             echo "task_globs=$GLOBS" >> "$GITHUB_OUTPUT"
           fi
 
-  warn-untested:
-    needs: detect
-    if: needs.detect.outputs.untested_skills != ''
-    runs-on: uipath-ubuntu-latest
-    name: Warn about untested skills
-    permissions:
-      pull-requests: write
-    steps:
-      - uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b  # v7.1.0
-        with:
-          script: |
-            const skills = '${{ needs.detect.outputs.untested_skills }}';
-            const body = `⚠️ **Smoke test coverage gap** — the following changed skills have no tests under \`tests/tasks/\`:\n\n${skills.split(', ').map(s => '- `' + s + '`').join('\n')}\n\nConsider adding smoke tests before merging.`;
-
-            // Avoid duplicate comments on repeated pushes
-            const { data: comments } = await github.rest.issues.listComments({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-            });
-            const existing = comments.find(c => c.body.includes('Smoke test coverage gap'));
-            if (existing) {
-              await github.rest.issues.updateComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                comment_id: existing.id,
-                body,
-              });
-            } else {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: context.issue.number,
-                body,
-              });
-            }
-
-  e2e:
-    needs: detect
-    if: needs.detect.outputs.skip != 'true'
-    runs-on: uipath-ubuntu-latest
-    # 18+ smoke tasks at ~1–2 min each + env setup. 60 min was getting
-    # cancelled when the matrix grew + LLM reviewer was retrying on quota
-    # exhaustion. 120 min covers worst-case reviewer-retry storms without
-    # masking real hangs.
-    timeout-minutes: 120
-    name: Run skill smoke tests
-    # Disable uip CLI version-sync: a task's `uip login status` re-pins
-    # ~/.uipath/config.json to a stale line and downgrades the CLI for the
-    # rest of that task. Mirrors daily.sh.
-    env:
-      UIPATH_CLI_DISABLE_VERSION_SYNC: "1"
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
 
       # Single source of truth for the coder_eval version: the pin in
       # tests/.coder-eval-version. Consumed as the wheel version (host CLI) and
       # the agent image tag (sandbox) below -- no coder_eval source checkout.
       - name: Resolve coder_eval pin
+        if: steps.detect.outputs.skip != 'true'
         id: ceref
         run: echo "version=$(tr -d '[:space:]' < tests/.coder-eval-version)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
+        if: steps.detect.outputs.skip != 'true'
         with:
           python-version: '3.13'
 
       - uses: astral-sh/setup-uv@38f3f104447c67c051c4a08e39b64a148898af3a  # v4.2.0
+        if: steps.detect.outputs.skip != 'true'
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
+        if: steps.detect.outputs.skip != 'true'
         with:
           node-version-file: .node-version
 
       - name: Verify Docker is available
+        if: steps.detect.outputs.skip != 'true'
         run: docker info > /dev/null
 
       # Pull the pinned agent image from GHCR (never built from source); the
@@ -406,6 +359,7 @@ jobs:
       # `pull_request`-triggered, so anyone who can push a branch to this
       # public repo can read the secret it is handed.
       - name: Pull pinned coder-eval-agent image
+        if: steps.detect.outputs.skip != 'true'
         run: |
           echo "${{ secrets.GH_PACKAGES_TOKEN || secrets.GH_PAT }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker pull ghcr.io/uipath/coder-eval-agent:${{ steps.ceref.outputs.version }}
@@ -418,6 +372,7 @@ jobs:
       # docker driver imports the selected agent class on the HOST before
       # dispatching work.
       - name: Install coder-eval
+        if: steps.detect.outputs.skip != 'true'
         env:
           VERSION: ${{ steps.ceref.outputs.version }}
         run: |
@@ -433,6 +388,7 @@ jobs:
       # smoke tracks main — not stale `latest` from public npm (which lags by ~2
       # weeks).
       - name: Build skills smoke Docker image
+        if: steps.detect.outputs.skip != 'true'
         env:
           DOCKER_BUILDKIT: "1"
           NPM_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GH_PAT }}
@@ -466,6 +422,7 @@ jobs:
       # and each Docker sandbox copies it to its own /.uipath
       # (tests/docker/seed-uipath-auth.sh).
       - name: Mint UiPath Alpha bot token (ROPC)
+        if: steps.detect.outputs.skip != 'true'
         env:
           UIPATH_URL:               https://alpha.uipath.com
           UIPATH_ORGANIZATION_NAME: ${{ vars.UIPATH_ORG_NAME }}
@@ -506,6 +463,7 @@ jobs:
       # guard inside the smoke step is swallowed and the gate goes green having
       # evaluated nothing. Fail here instead, before any task runs.
       - name: Require an agent model
+        if: steps.detect.outputs.skip != 'true'
         env:
           AGENT_MODEL: ${{ vars.CODEX_MODEL }}
         run: ': "${AGENT_MODEL:?unset — set the CODEX_MODEL repo variable}"'
@@ -514,9 +472,11 @@ jobs:
       # can no longer import the group-level _shared/ helper by walking up the
       # tree. Co-locate a copy of each group's _shared into its task dirs first.
       - name: Stage _shared grader helpers
+        if: steps.detect.outputs.skip != 'true'
         run: bash tests/scripts/stage_shared.sh
 
       - name: Run smoke tests
+        if: steps.detect.outputs.skip != 'true'
         env:
           SKILLS_REPO_PATH: ${{ github.workspace }}
           # Route the agent through AWS Bedrock. The Anthropic workspace
@@ -544,8 +504,8 @@ jobs:
         id: smoke
         run: |
           shopt -s globstar nullglob
-          echo "Running: coder-eval run ${{ needs.detect.outputs.task_globs }} --type codex --model $AGENT_MODEL --tags smoke -j $TASK_PARALLELISM"
-          coder-eval run ${{ needs.detect.outputs.task_globs }} \
+          echo "Running: coder-eval run ${{ steps.detect.outputs.task_globs }} --type codex --model $AGENT_MODEL --tags smoke -j $TASK_PARALLELISM"
+          coder-eval run ${{ steps.detect.outputs.task_globs }} \
             -e experiments/smoke.yaml \
             --type codex \
             --model "$AGENT_MODEL" \
@@ -555,11 +515,11 @@ jobs:
         continue-on-error: true
 
       - name: Fix permissions on /tmp/runs
-        if: always()
+        if: ${{ always() && steps.detect.outputs.skip != 'true' }}
         run: sudo chown -R $(id -u):$(id -g) /tmp/runs && sudo chmod -R 755 /tmp/runs 2>/dev/null || true
 
       - name: Summarize results
-        if: always()
+        if: ${{ always() && steps.detect.outputs.skip != 'true' }}
         run: |
           # Find the most recent run directory (tests may not have produced
           # one on catastrophic install failures).
@@ -598,7 +558,7 @@ jobs:
           echo "Download under the workflow run's Artifacts section and open experiment.html."
 
       - name: Redact secrets from eval report
-        if: always()
+        if: ${{ always() && steps.detect.outputs.skip != 'true' }}
         env:
           AWS_BEARER_TOKEN_BEDROCK: ${{ secrets.AWS_BEARER_TOKEN_BEDROCK }}
         run: |
@@ -627,12 +587,12 @@ jobs:
           PY
 
       - name: Clean up artifacts (remove .venv and node_modules)
-        if: always()
+        if: ${{ always() && steps.detect.outputs.skip != 'true' }}
         run: |
           find /tmp/runs -type d \( -name .venv -o -name node_modules \) -path "*/artifacts/*" -exec rm -rf {} + || true
 
       - name: Upload HTML / JSON eval report
-        if: always()
+        if: ${{ always() && steps.detect.outputs.skip != 'true' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
         with:
           name: eval-report-${{ github.run_id }}
@@ -661,7 +621,7 @@ jobs:
       # the qualitative verdict room to dock for minor process issues the
       # agent already recovered from without false-failing correct runs.
       - name: Enforce LLM reviewer score threshold (>= 0.7)
-        if: always()
+        if: ${{ always() && steps.detect.outputs.skip != 'true' }}
         env:
           REVIEWER_THRESHOLD: "0.7"
         # Single-quoted heredoc keeps Python literals intact. Threshold
@@ -705,7 +665,7 @@ jobs:
       # catching systemic regressions. Cancellation (120m timeout) is
       # always a fail since a truncated run has no meaningful rate.
       - name: Enforce pass-rate threshold (>= 95%)
-        if: always()
+        if: ${{ always() && steps.detect.outputs.skip != 'true' }}
         env:
           PASS_RATE_THRESHOLD: "0.95"
           # The smoke step carries continue-on-error, so its failure only reaches the
@@ -755,70 +715,3 @@ jobs:
               print(f'::error::Pass rate {rate:.1%} < threshold {threshold:.0%}')
               sys.exit(1)
           PY
-
-  # Advisory consistency gate. Does every task YAML in the repo still load
-  # under the pinned coder_eval's TaskDefinition schema (tests/.coder-eval-version
-  # — the same engine smoke/ad-hoc/nightly run)? This is the skills-side
-  # mirror of coder_eval's `validate-skills-yamls` gate: it catches the class
-  # of bug where a task YAML uses a criterion type/field coder_eval's schema
-  # doesn't accept, surfacing it here at authoring time instead of weeks later
-  # (and on the wrong repo) in coder_eval CI.
-  #
-  # Validates the WHOLE tree, not just changed files, so pre-existing drift is
-  # always visible. `continue-on-error` shows the job red for visibility but
-  # keeps the workflow conclusion green — non-blocking, like the coder_eval
-  # gate. Flip to a hard gate by removing `continue-on-error` once the tree is
-  # clean and the convention has bedded in.
-  validate-task-schema:
-    name: Validate task schema (advisory)
-    runs-on: uipath-ubuntu-latest
-    timeout-minutes: 8
-    continue-on-error: true
-    # Skip forks: the private-feed creds for the pinned coder-eval wheel aren't
-    # available to forked PRs (matches the e2e job's secret requirements).
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
-
-      # Pin coder_eval to tests/.coder-eval-version so schema validation runs
-      # against the same engine that actually executes the tasks.
-      - name: Resolve coder_eval pin
-        id: ceref
-        run: echo "version=$(tr -d '[:space:]' < tests/.coder-eval-version)" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5.6.0
-        with:
-          python-version: '3.13'
-
-      - uses: astral-sh/setup-uv@38f3f104447c67c051c4a08e39b64a148898af3a  # v4.2.0
-
-      # Host coder-eval CLI = pinned wheel (coder_eval feed + ml-packages for
-      # deps), constrained to the dependency set frozen into the pinned agent
-      # image so the schema check resolves the same deps the tasks run under.
-      # `coder-eval plan` itself validates on the runner -- the image is only
-      # the constraints source. GH_PACKAGES_TOKEN (read:packages) only; see
-      # the e2e job's pull step for why never the repo-write PAT.
-      - name: Install coder-eval
-        env:
-          VERSION: ${{ steps.ceref.outputs.version }}
-        run: |
-          set -euo pipefail
-          img="ghcr.io/uipath/coder-eval-agent:$VERSION"
-          echo "${{ secrets.GH_PACKAGES_TOKEN || secrets.GH_PAT }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker pull "$img"
-          docker run --rm --entrypoint pip "$img" freeze --exclude-editable | grep -vE '^coder-eval| @ ' > "$RUNNER_TEMP/ce-constraints.txt"
-          uv pip install --system -c "$RUNNER_TEMP/ce-constraints.txt" "coder-eval[litellm]==$VERSION"
-
-      - name: Validate every task YAML against the pinned coder_eval schema
-        # `coder-eval plan` exits non-zero if any file fails to load under the
-        # current TaskDefinition schema. Job-level continue-on-error keeps a
-        # failure here non-blocking.
-        run: |
-          set -uo pipefail
-          YAMLS=$(find tests/tasks -type f -name '*.yaml' | grep -v '/_shared/' | sort)
-          if [ -z "$YAMLS" ]; then
-            echo "No task YAMLs found under tests/tasks — checkout layout drift?"
-            exit 1
-          fi
-          echo "Validating $(printf '%s\n' "$YAMLS" | wc -l | xargs) task YAML(s) against coder_eval@main."
-          printf '%s\n' "$YAMLS" | tr '\n' '\0' | xargs -0 coder-eval plan

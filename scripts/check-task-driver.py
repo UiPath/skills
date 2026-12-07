@@ -102,7 +102,7 @@ Gate 6: no task carries a construct a coder-eval engine refuses at load
 ------------------------------------------------------------------------
 
 Some constructs pass 0.12's ``coder-eval plan`` yet fail when an engine LOADS the
-task, so neither the author nor ``validate-task-schema`` (which runs ``plan``) sees them:
+task, so neither the author nor ``coder-eval plan`` sees them:
 
   - ``agent.system_prompt_file``, on a task or on an experiment's ``defaults`` or
     ``variants``. 0.12 inlines the file; 0.20 removed the field and refuses the
