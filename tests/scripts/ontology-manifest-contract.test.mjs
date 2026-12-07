@@ -34,7 +34,7 @@ test('the guide names the kinds the compiler accepts, and review as refused', ()
 
 test("the guide's manifest example compiles for a folder", () => {
   // The guide writes each connection id as a placeholder; discovery puts the tenant's GUID there.
-  const example = section.match(/```json\n([\s\S]*?)\n```/)[1]
+  const example = section.match(/```json\r?\n([\s\S]*?)\r?\n```/)[1]
     .replace(/<[A-Z_]+_CONNECTION_ID>/g, '00000000-0000-4000-8000-000000000001');
   const response = plan(example);
   assert.deepEqual(response.refused, []);

@@ -46,6 +46,8 @@ const SYSTEM_FIELDS = ['Id', 'CreateTime', 'UpdateTime', 'CreatedBy', 'UpdatedBy
 const RESERVED_FIELDS = new Set(SYSTEM_FIELDS.map((f) => f.toLowerCase()));
 // "Field 'x' 'displayName' exceeds 128 characters"; the same for an entity's and a choice set's display name.
 const DISPLAY_NAME_MAX = 128;
+// "Entity 'description' exceeds 512 characters"; the same for a field's description.
+const DESCRIPTION_MAX = 512;
 // Data Fabric refuses C# and VB keywords as entity and field names, in any letter case (RESERVED_LANGUAGE_KEYWORDS).
 export const LANGUAGE_KEYWORDS = new Set(`abstract as base bool break byte case catch char checked class const continue decimal default
 delegate do double else enum event explicit extern false finally fixed float for foreach goto if implicit in int interface internal is
@@ -53,27 +55,17 @@ lock long namespace new null object operator out override params private protect
 stackalloc static string struct switch this throw true try typeof uint ulong unchecked unsafe ushort using virtual void volatile while
 addhandler addressof alias and andalso ansi auto boolean byref byval call cbool cbyte cchar cdate cdbl cdec cint clng cobj csbyte cshort
 csng cstr ctype cuint culng cushort date declare dim directcast each elseif end endif erase error exit friend function get gettype
-getxmlnamespace global gosub handles implements imports inherits integer let lib like loop me mod module mustinherit mustoverride mybase
+getxmlnamespace global gosub handles implements imports inherits integer isnot let lib like loop me mod module mustinherit mustoverride mybase
 myclass narrowing next not nothing notinheritable notoverridable of on option optional or orelse overloads overridable overrides
-paramarray partial property raiseevent redim rem removehandler resume select set shadows shared single step stop sub synclock then to
-trycast until variant wend when widening with withevents writeonly xor`.split(/\s+/));
+paramarray partial property raiseevent redim rem removehandler resume select set shadows shared single step stop structure sub synclock then to
+trycast uinteger until variant wend when widening with withevents writeonly xor`.split(/\s+/));
 // "Field names must start with a letter, contain only letters and digits (no underscores), and be 3-100 characters long."
 const FIELD_NAME = /^[A-Za-z][A-Za-z0-9]{2,99}$/;
 // The platform's own refusal: "Entity name must start with a letter, use only letters and numbers, and be 3-100 characters."
 const ENTITY_NAME = /^[A-Za-z][A-Za-z0-9]{2,99}$/;
-// The platform refuses a reserved SQL word as an entity or field name ("'order' is a reserved SQL word"). This is the
-// Transact-SQL reserved keyword list; any letter case.
-export const SQL_RESERVED = new Set(`add all alter and any as asc authorization backup begin between break browse bulk by cascade case check
-checkpoint close clustered coalesce collate column commit compute constraint contains containstable continue convert create cross
-current current_date current_time current_timestamp current_user cursor database dbcc deallocate declare default delete deny desc disk
-distinct distributed double drop dump else end errlvl escape except exec execute exists exit external fetch file fillfactor for foreign
-freetext freetexttable from full function goto grant group having holdlock identity identity_insert identitycol if in index inner insert
-intersect into is join key kill left like lineno load merge national nocheck nonclustered not null nullif of off offsets on open
-opendatasource openquery openrowset openxml option or order outer over percent pivot plan precision primary print proc procedure public
-raiserror read readtext reconfigure references replication restore restrict return revert revoke right rollback rowcount rowguidcol rule
-save schema securityaudit select semantickeyphrasetable semanticsimilaritydetailstable semanticsimilaritytable session_user set setuser
-shutdown some statistics system_user table tablesample textsize then to top tran transaction trigger truncate try_convert tsequal union
-unique unpivot update updatetext use user values varying view waitfor when where while with within writetext`.split(/\s+/));
+// The two SQL words the platform refuses as an entity or field name ("'order' is a reserved SQL word"), in any letter
+// case. Other SQL words are ordinary names: an entity `Transaction` and fields `key` and `percent` are created as named.
+export const SQL_RESERVED = new Set(['order', 'group']);
 // "Choice set names must start with a letter, contain only letters and digits (no underscores), and be 3-100 characters long."
 const CHOICE_SET_NAME = /^[A-Za-z][A-Za-z0-9]{2,99}$/;
 const VALUE_NAME = /^[A-Za-z][A-Za-z0-9]*$/;
@@ -90,6 +82,13 @@ const checkDisplayName = (at, item, why) => {
   if (dn === undefined) return;
   if (typeof dn !== 'string' || !dn.trim()) why.push(`${at}: displayName must be a non-empty string`);
   else if (dn.length > DISPLAY_NAME_MAX) why.push(`${at}: displayName has ${dn.length} characters; at most ${DISPLAY_NAME_MAX}`);
+};
+/** Refuses a description that is not a string of at most 512 characters. */
+const checkDescription = (at, item, why) => {
+  const d = item.description;
+  if (d === undefined) return;
+  if (typeof d !== 'string') why.push(`${at}: description must be a string`);
+  else if (d.length > DESCRIPTION_MAX) why.push(`${at}: description has ${d.length} characters; at most ${DESCRIPTION_MAX}`);
 };
 const isChoiceSet = (type) => type === 'CHOICE_SET_SINGLE' || type === 'CHOICE_SET_MULTIPLE';
 
@@ -219,7 +218,7 @@ function checkEntity(name, e, ctx, why) {
   if (e.kind === 'review') {
     why.push(`${at}: kind is still "review"; the review settles native or federated before anything is created`);
   }
-  if (e.description !== undefined && typeof e.description !== 'string') why.push(`${at}: description must be a string`);
+  checkDescription(at, e, why);
   checkDecisions(at, e.decisions, why);
   checkRealizes(name, e, why);
   if (e.kind === 'federated') checkFederated(name, e, ctx.ents, why);
@@ -276,7 +275,7 @@ function checkField(at, fname, f, ctx, why) {
   }
   for (const k of Object.keys(f)) if (!FIELD_KEYS.includes(k)) why.push(`${at}: unknown key "${k}"`);
   checkDisplayName(at, f, why);
-  if (f.description !== undefined && typeof f.description !== 'string') why.push(`${at}: description must be a string`);
+  checkDescription(at, f, why);
   if (f.property !== undefined && (typeof f.property !== 'string' || !f.property)) why.push(`${at}: property must be a Class.prop string`);
   checkDecisions(at, f.decisions, why);
   if (!FIELD_TYPES.includes(f.type)) {
@@ -289,6 +288,18 @@ function checkField(at, fname, f, ctx, why) {
   for (const b of ['required', 'unique']) {
     if (f[b] !== undefined && typeof f[b] !== 'boolean') why.push(`${at}: ${b} is true or false`);
   }
+}
+
+const usableFieldName = (n) => FIELD_NAME.test(n) && !RESERVED_FIELDS.has(lower(n)) && !LANGUAGE_KEYWORDS.has(lower(n));
+/** The column name the CLI derives for a connector field (data-fabric-tool `deriveInternalName`): the external name's
+ *  letter-and-digit runs joined in camel case (`first_name` gives `firstName`), then `Field` or `Col` appended when
+ *  that is not a usable field name. */
+export function derivedColumn(external) {
+  const runs = external.split(/[^A-Za-z0-9]+/).filter(Boolean);
+  let base = runs.length ? runs[0] + runs.slice(1).map((r) => r[0].toUpperCase() + r.slice(1)).join('') : 'field';
+  if (!/^[A-Za-z]/.test(base)) base = `f${base}`;
+  if (usableFieldName(base)) return base;
+  return usableFieldName(`${base}Field`) ? `${base}Field` : `${base}Col`;
 }
 
 /** The platform's field-name gates, for a native field and for the name a native source selects into a view. */
@@ -406,9 +417,10 @@ function checkSource(at, p, role, ctx, why) {
 
 // A view's column takes the name a part selects it under. The tenant refuses two native sources selecting one
 // name, and the CLI renames the later of two in any letter case (uniqueName), so native names are checked here in
-// any case. A connector column keeps its external name and cannot be renamed in the manifest, so two connector
-// sources may select one name (fillTrace matches each by external name). A native selection under a connector
-// column's name is refused: the rename would leave the view's trace row naming the connector's column.
+// any case. A connector column takes the name the CLI derives from its external name (derivedColumn) and cannot be
+// renamed in the manifest, so two connector sources may select one name: the CLI prefixes the later column with its
+// object, and fillTrace finds each by its source and external name. A native selection under a connector column's
+// derived or external name is refused: the rename would leave the view's trace row naming the connector's column.
 function selectOnce(at, as, label, seen, why) {
   const key = lower(as);
   const first = seen.selected.get(key);
@@ -471,9 +483,11 @@ function checkConnectorSource(at, p, { name, seen }, why) {
   if (new Set(p.fields).size !== p.fields.length) why.push(`${at}: source ${label} selects a field twice`);
   for (const fld of p.fields) {
     if (lower(fld) === lower(name)) why.push(`${at}: source ${label} selects "${fld}"; a field cannot share its entity's name, in any letter case`);
-    const native = seen.selected.get(lower(fld));
-    if (native) why.push(sharedColumn(at, native.as, native.label, label));
-    if (!seen.external.has(lower(fld))) seen.external.set(lower(fld), label);
+    for (const column of sortedSet([lower(fld), lower(derivedColumn(fld))])) {
+      const native = seen.selected.get(column);
+      if (native) why.push(sharedColumn(at, native.as, native.label, label));
+      if (!seen.external.has(column)) seen.external.set(column, label);
+    }
   }
   checkPrimaryKey(at, p, label, why);
   if (p.properties === undefined) return true;
@@ -645,11 +659,13 @@ function decisionsOf(e) {
 // A body carries {{…}} placeholders for what an earlier step creates; apply fills them with ids.
 
 const realizesText = (e) => sortedSet(e.realizes.map((r) => `:${r.class}`)).join(', ');
+// A description the compiler writes itself is cut at the platform's limit; one the manifest gives is refused by check.
+const ownDescription = (text) => (text.length > DESCRIPTION_MAX ? `${text.slice(0, DESCRIPTION_MAX - 1)}…` : text);
 
 function nativeBody(name, e) {
   return {
     displayName: e.displayName ?? name,
-    description: e.description ?? `Realizes ${realizesText(e)} (native).`,
+    description: e.description ?? ownDescription(`Realizes ${realizesText(e)} (native).`),
     fields: Object.entries(e.fields).map(([f, d]) => fieldBody(f, d)),
   };
 }
@@ -674,7 +690,7 @@ function fieldBody(name, f) {
 function federatedBody(name, e) {
   const body = {
     displayName: e.displayName ?? name,
-    description: e.description ?? `Federated view over ${partsOf(e).map(labelOf).join(', ')}.`,
+    description: e.description ?? ownDescription(`Federated view over ${partsOf(e).map(labelOf).join(', ')}.`),
     externalFields: partsOf(e).map(externalFieldsOf),
   };
   // A federated entity over one connector object has no joins at all.
@@ -734,7 +750,7 @@ function nativeTrace(name, e, iri) {
 // `field` stays null until apply reads back the column the CLI named.
 function connectorTrace(name, p, iri) {
   return Object.entries(p.properties ?? {}).map(([sourceField, property]) => (
-    { property, entity: name, role: 'federated', source: labelOf(p), sourceField, field: null, ...iri(property) }));
+    { property, entity: name, role: 'federated', source: labelOf(p), connectionId: p.connectionId, object: p.object, sourceField, field: null, ...iri(property) }));
 }
 
 function viewTrace(name, p, ents, iri) {
@@ -878,35 +894,42 @@ function externalDifferences(body, stored, byName) {
   }));
 }
 
-/** The stored fields of a read-back, each mapped field with its ExternalFieldMappingDetail. A tenant read gives the
- *  mapping under ExternalFields[].Fields[], keyed by the field's id, not on Fields[]. */
+/** The stored fields of a read-back, each mapped field with its ExternalFieldMappingDetail and the source it came
+ *  from (ExternalSource: { object, connectionId }). A tenant read gives the mapping under ExternalFields[].Fields[],
+ *  keyed by the field's id, not on Fields[]; the entry names its object and its connection. */
 export function storedFields(data) {
   const fields = Array.isArray(data?.Fields) ? data.Fields : [];
-  const mappings = new Map((Array.isArray(data?.ExternalFields) ? data.ExternalFields : [])
-    .flatMap((x) => (Array.isArray(x?.Fields) ? x.Fields : []))
-    .filter((f) => f?.ExternalFieldMappingDetail && f.FieldMetaData?.Id)
-    .map((f) => [f.FieldMetaData.Id, f.ExternalFieldMappingDetail]));
-  return fields.map((f) => (f.ExternalFieldMappingDetail || !mappings.has(f.Id)
-    ? f : { ...f, ExternalFieldMappingDetail: mappings.get(f.Id) }));
+  const mappings = new Map((Array.isArray(data?.ExternalFields) ? data.ExternalFields : []).flatMap((x) => {
+    const object = x?.ExternalObjectDetail?.ExternalObjectName;
+    const connectionId = x?.ExternalConnectionDetail?.ConnectionId;
+    const source = object && connectionId ? { ExternalSource: { object, connectionId } } : {};
+    return (Array.isArray(x?.Fields) ? x.Fields : [])
+      .filter((f) => f?.ExternalFieldMappingDetail && f.FieldMetaData?.Id)
+      .map((f) => [f.FieldMetaData.Id, { ExternalFieldMappingDetail: f.ExternalFieldMappingDetail, ...source }]);
+  }));
+  return fields.map((f) => (f.ExternalFieldMappingDetail || !mappings.has(f.Id) ? f : { ...f, ...mappings.get(f.Id) }));
 }
 
 /** What the platform stored for an entity, as columns: { name } for every stored field, with externalField and
- *  externalObjectId added for a field mapped from a connector. */
+ *  externalObjectId added for a field mapped from a connector, and object and connectionId when the read names its
+ *  source. */
 export function columnsOf(stored) {
   return (stored ?? []).filter((f) => f.Name).map((f) => {
     const mapping = f.ExternalFieldMappingDetail;
     if (!mapping) return { name: f.Name };
-    return { name: f.Name, externalField: mapping.ExternalFieldName, externalObjectId: mapping.ExternalObjectId };
+    return { name: f.Name, externalField: mapping.ExternalFieldName, externalObjectId: mapping.ExternalObjectId, ...f.ExternalSource };
   });
 }
 
 /** The plan's trace with `field` filled for connector rows from the stored columns of each entity
- *  ({ entityName: columns[] }). Two stored fields carrying the same external name leave `field` null and mark the
- *  row `ambiguous`. */
+ *  ({ entityName: columns[] }). A column is the row's when it carries the row's external name and comes from the
+ *  row's source; a column whose read names no source counts for any source. More than one such column leaves
+ *  `field` null and marks the row `ambiguous`. */
 export function fillTrace(trace, columnsByEntity) {
   return trace.map((row) => {
     if (row.role !== 'federated') return row;
-    const hits = (columnsByEntity[row.entity] ?? []).filter((c) => c.externalField === row.sourceField);
+    const hits = (columnsByEntity[row.entity] ?? []).filter((c) => c.externalField === row.sourceField
+      && (c.object === undefined || (c.object === row.object && lower(c.connectionId) === lower(row.connectionId ?? ''))));
     if (hits.length === 1) return { ...row, field: hits[0].name };
     return hits.length > 1 ? { ...row, field: null, ambiguous: true } : row;
   });

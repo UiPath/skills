@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const skill = resolve(here, '../../skills/uipath-platform');
 const script = join(skill, 'scripts/entities-compile.mjs');
-const { plan: compile, apply, check, compare, columnsOf, fillTrace, storedFields, uipCommand, FIELD_TYPES, KINDS, ROLES, MAX_SOURCES } = await import(pathToFileURL(script).href);
+const { plan: compile, apply, check, compare, columnsOf, derivedColumn, fillTrace, storedFields, uipCommand, FIELD_TYPES, KINDS, ROLES, MAX_SOURCES } = await import(pathToFileURL(script).href);
 // The fixtures cite E1 and E3; this ledger closes both, so every test below runs on a resolved manifest.
 const resolved = { rows: [
   { id: 'E1', kind: 'exception' }, { id: 'R1', kind: 'resolution', closes: 'E1' },
@@ -92,7 +92,7 @@ const REFUSALS = {
   'kind review': [(s) => { s.entities.clubMember.kind = 'review'; }, 'still "review"'],
   'an entity name with _': [(s) => { s.entities.club_extra = s.entities.clubMember; }, 'holds only letters and digits'],
   'a SQL reserved field name': [(s) => { s.entities.clubMember.fields.order = { type: 'BOOLEAN' }; }, 'reserved SQL word, not a usable field name'],
-  'a SQL reserved entity name': [(s) => { s.entities.select = s.entities.clubMember; }, 'reserved SQL word, not a usable entity name'],
+  'a SQL reserved entity name': [(s) => { s.entities.Group = s.entities.clubMember; }, 'entity Group: a reserved SQL word, not a usable entity name'],
   'a relationship with no display field': [(s) => { delete s.entities.clubAttendance.fields.member.display; }, 'needs display'],
   'a display field the target lacks': [(s) => { s.entities.clubAttendance.fields.member.display = 'nickname'; }, 'is not a field of clubMember'],
   'an unknown key': [(s) => { s.entities.clubMember.fields.email.maxLength = 3; }, 'unknown key "maxLength"'],
@@ -137,6 +137,12 @@ test('open exceptions are refused beside the other refusals, in one plan', () =>
   assert.ok(refused.some((r) => /^E7 \(cited by clubEvent\.type\): still open/.test(r)), refused.join('\n'));
 });
 
+test('a SQL word other than order and group is an ordinary name', () => {
+  const s = club();
+  s.entities.Transaction = { kind: 'native', realizes: [{ class: 'Transaction', role: 'owner' }], fields: { key: { type: 'BOOLEAN' }, percent: { type: 'BOOLEAN' } } };
+  assert.deepEqual(plan(JSON.stringify(s)).refused, []);
+});
+
 test('a manifest with no entities object is refused without a crash', () => {
   assert.ok(plan(JSON.stringify({ entities: 3 })).refused.length > 0);
 });
@@ -172,9 +178,12 @@ test('the documented format and the compiler agree on kinds, roles and field typ
 
 // ---- apply against a fake uip -----------------------------------------------------------------------------
 
-function fakeUip(dir, { failOn, failGetOn, failImport, storeRequired, duplicateExternal, dropExternal, dropDisplay } = {}) {
+function fakeUip(dir, { failOn, failGetOn, failImport, storeRequired, storePrecision, duplicateExternal, dropExternal, dropDisplay } = {}) {
   const log = join(dir, 'calls.log');
-  const bin = join(dir, 'uip');
+  // On Windows uip is an npm shim: uip.cmd naming its entry script, which the compiler runs with node.
+  const win = process.platform === 'win32';
+  const bin = join(dir, win ? 'uip.js' : 'uip');
+  if (win) writeFileSync(join(dir, 'uip.cmd'), '@ECHO off\r\n"%_prog%"  "%dp0%\\uip.js" %*\r\n');
   writeFileSync(bin, `#!/usr/bin/env node
 const fs = require('node:fs');
 const a = process.argv.slice(2);
@@ -186,7 +195,7 @@ const n = fs.readFileSync(${JSON.stringify(log)}, 'utf8').trim().split('\\n').le
 const id = (k) => (k.toString(16).padStart(8, '0') + '-0000-0000-0000-000000000000');
 const out = (o) => { process.stdout.write(JSON.stringify(o)); process.exit(0); };
 const stored = (f, key) => ({ Name: f.name, Id: 'fid-' + key + '-' + f.name, IsRequired: ${storeRequired === undefined ? 'f.isRequired' : JSON.stringify(storeRequired)}, IsUnique: !!f.isUnique,
-  FieldDataType: { Name: f.type, LengthLimit: f.lengthLimit, DecimalPrecision: f.decimalPrecision },
+  FieldDataType: { Name: f.type, LengthLimit: f.lengthLimit, DecimalPrecision: ${storePrecision === undefined ? 'f.decimalPrecision' : `f.type === 'DECIMAL' ? ${JSON.stringify(storePrecision)} : undefined`} },
   ReferenceEntity: f.referenceEntityId ? { Id: f.referenceEntityId } : null,
   ReferenceField: f.referenceFieldId ? { Id: ${dropDisplay ? "'other'" : 'f.referenceFieldId'} } : null,
   ChoiceSetId: f.choiceSetId });
@@ -239,13 +248,13 @@ function withFake(opts, run) {
   const dir = mkdtempSync(join(tmpdir(), 'df-entities-'));
   const log = fakeUip(dir, opts);
   const path = process.env.PATH;
-  process.env.PATH = `${dir}:${path}`;
+  process.env.PATH = `${dir}${delimiter}${path}`;
   try { return run(dir, log); } finally { process.env.PATH = path; }
 }
 
 const calls = (log) => readFileSync(log, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 
-test('apply creates in order, fills ids from earlier responses, and reads back with no differences', { skip: process.platform === 'win32' }, () => {
+test('apply creates in order, fills ids from earlier responses, and reads back with no differences', () => {
   withFake({}, (dir, log) => {
     const state = { path: join(dir, 'state.json'), created: {} };
     const { result, code } = apply(plan(fixture), { state, folderKey: 'fk-1' });
@@ -305,7 +314,7 @@ test('a relationship to its own entity is no cycle: planned as a field added aft
   assert.match(refusedBy((s) => { s.entities.clubMember.fields.lastEvent = { type: 'RELATIONSHIP', target: 'clubAttendance', display: 'Id' }; }), /form a cycle/);
 });
 
-test('apply adds a self-relationship by update once the entity exists, reads it back, and adds it once', { skip: process.platform === 'win32' }, () => {
+test('apply adds a self-relationship by update once the entity exists, reads it back, and adds it once', () => {
   withFake({}, (dir, log) => {
     const state = { path: join(dir, 'state.json'), created: {} };
     const { result, code } = apply(plan(withManager()), { state, folderKey: 'fk-1' });
@@ -329,7 +338,7 @@ test('apply adds a self-relationship by update once the entity exists, reads it 
 
 const savedState = (path) => ({ path, created: JSON.parse(readFileSync(path, 'utf8')).created });
 
-test('a rerun with the same state creates nothing and still reads every entity back', { skip: process.platform === 'win32' }, () => {
+test('a rerun with the same state creates nothing and still reads every entity back', () => {
   withFake({}, (dir, log) => {
     const state = { path: join(dir, 'state.json'), created: {} };
     apply(plan(fixture), { state, folderKey: 'fk-1' });
@@ -342,7 +351,7 @@ test('a rerun with the same state creates nothing and still reads every entity b
   });
 });
 
-test('an entity created before its read-back failed is not created again on resume', { skip: process.platform === 'win32' }, () => {
+test('an entity created before its read-back failed is not created again on resume', () => {
   withFake({ failGetOn: 'clubMember' }, (dir, log) => {
     const state = { path: join(dir, 'state.json'), created: {} };
     const first = apply(plan(fixture), { state, folderKey: 'fk-1' });
@@ -356,7 +365,7 @@ test('an entity created before its read-back failed is not created again on resu
   });
 });
 
-test('a platform failure stops the run and is passed through as returned', { skip: process.platform === 'win32' }, () => {
+test('a platform failure stops the run and is passed through as returned', () => {
   withFake({ failOn: 'clubEvent' }, (dir, log) => {
     const { result, code } = apply(plan(fixture), { state: { path: join(dir, 'state.json'), created: {} }, folderKey: 'fk-1' });
     assert.equal(code, 1);
@@ -366,11 +375,21 @@ test('a platform failure stops the run and is passed through as returned', { ski
   });
 });
 
-test('a stored value that differs from the body is reported and exits 1', { skip: process.platform === 'win32' }, () => {
+test('a stored value that differs from the body is reported and exits 1', () => {
   withFake({ storeRequired: false }, (dir) => {
     const { result, code } = apply(plan(fixture), { state: { path: join(dir, 'state.json'), created: {} }, folderKey: 'fk-1' });
     assert.equal(code, 1);
     assert.match(result.readBack['entity clubMember'].differences.join('\n'), /memberId: required false, sent true/);
+  });
+});
+
+test('a precision stored differently from the body is reported and exits 1', () => {
+  withFake({ storePrecision: 9 }, (dir) => {
+    const { result, code } = apply(plan(fixture), { state: { path: join(dir, 'state.json'), created: {} }, folderKey: 'fk-1' });
+    assert.equal(code, 1);
+    const sent = club().entities.clubEvent.fields.budget.precision;
+    assert.notEqual(sent, 9);
+    assert.deepEqual(result.readBack['entity clubEvent'].differences, [`budget: precision 9, sent ${sent}`]);
   });
 });
 
@@ -452,6 +471,19 @@ test('a native selection under a connector column\'s name is refused, in any let
   assert.match(refusedCrm((s) => {
     s.entities.memberCrm.sources.push({ connection: 'CRM', connectionId: CID.CRM, connector: 'k', object: 'Score', fields: ['Id', 'Points'], join: 'Id' });
   }), /"points" names both a column of CRM\/Score and a field selected from clubMemberExt/);
+});
+
+test('a connector column takes the name the CLI derives from its external name', () => {
+  assert.deepEqual(['first_name', 'Email', 'Id', 'class', '1st', 'a b-c', '__'].map(derivedColumn),
+    ['firstName', 'Email', 'IdField', 'classField', 'f1st', 'aBC', 'field']);
+});
+
+test('a native selection under a connector column\'s derived name is refused, in either order', () => {
+  assert.match(refusedCrm((s) => { s.entities.memberCrm.primary.fields.push('member_key'); }),
+    /"memberKey" names both a column of CRM\/Contact and a field selected from clubMemberExt, in any letter case/);
+  assert.match(refusedCrm((s) => {
+    s.entities.memberCrm.sources.push({ connection: 'CRM', connectionId: CID.CRM, connector: 'k', object: 'Score', fields: ['Id', 'member_key'], join: 'Id' });
+  }), /"memberKey" names both a column of CRM\/Score and a field selected from clubMemberExt/);
 });
 
 test('exactly six sources are accepted', () => {
@@ -545,7 +577,7 @@ test('trace rows carry iri when a namespace is set, for natives, native sources 
   assert.deepEqual(trace.find((r) => r.entity === 'memberCrm' && r.from),
     { property: 'Member.points', entity: 'memberCrm', field: 'points', role: 'view', from: 'clubMemberExt.points', iri: 'https://example.org/club#Member.points' });
   assert.deepEqual(trace.find((r) => r.role === 'federated'),
-    { property: 'Member.email', entity: 'memberCrm', role: 'federated', source: 'CRM/Contact', sourceField: 'Email', field: null, iri: 'https://example.org/club#Member.email' });
+    { property: 'Member.email', entity: 'memberCrm', role: 'federated', source: 'CRM/Contact', connectionId: CID.CRM, object: 'Contact', sourceField: 'Email', field: null, iri: 'https://example.org/club#Member.email' });
   const none = club();
   delete none.namespace;
   assert.ok(plan(JSON.stringify(none)).trace.every((r) => !('iri' in r)));
@@ -573,6 +605,22 @@ test('storedFields reads a tenant mapping from ExternalFields[].Fields[], keyed 
   assert.deepEqual(storedFields({}), []);
 });
 
+test('two connector sources selecting one external name each get their own column', () => {
+  const entry = (object, connectionId, id, name) => ({
+    ExternalObjectDetail: { ExternalObjectName: object }, ExternalConnectionDetail: { ConnectionId: connectionId },
+    Fields: [{ FieldMetaData: { Id: id, Name: name }, ExternalFieldMappingDetail: { ExternalFieldName: 'Id', ExternalObjectId: `o-${object}` } }],
+  });
+  const data = {
+    Fields: [{ Id: 'f1', Name: 'Id' }, { Id: 'f2', Name: 'IdField' }, { Id: 'f3', Name: 'scoreIdField' }],
+    ExternalFields: [entry('Contact', CID.CRM, 'f2', 'IdField'), entry('Score', CID.ERP, 'f3', 'scoreIdField')],
+  };
+  const columns = columnsOf(storedFields(data));
+  assert.deepEqual(columns[2], { name: 'scoreIdField', externalField: 'Id', externalObjectId: 'o-Score', object: 'Score', connectionId: CID.ERP });
+  const row = (object, connectionId) => ({ property: `A.${object}`, entity: 'v', role: 'federated', source: `C/${object}`, connectionId, object, sourceField: 'Id', field: null });
+  const filled = fillTrace([row('Contact', CID.CRM), row('Score', CID.ERP), row('Score', CID.CRM)], { v: columns });
+  assert.deepEqual(filled.map((r) => [r.field, r.ambiguous]), [['IdField', undefined], ['scoreIdField', undefined], [null, undefined]]);
+});
+
 test('columnsOf and fillTrace: fill by external name, ambiguous when two columns carry it', () => {
   const columns = columnsOf([{ Name: 'Id' }, { Name: 'Email1', ExternalFieldMappingDetail: { ExternalFieldName: 'Email', ExternalObjectId: 'o1' } }, { Name: 'Email2', ExternalFieldMappingDetail: { ExternalFieldName: 'Email', ExternalObjectId: 'o2' } },
     { Name: 'Tel', ExternalFieldMappingDetail: { ExternalFieldName: 'Phone', ExternalObjectId: 'o1' } }]);
@@ -598,7 +646,7 @@ const folderApply = (opts, planned, run, extra = {}) => withFake(opts, (dir, log
   return run(out, log, dir);
 });
 
-test('apply creates the connector view, fills columns and the trace from the read-back', { skip: process.platform === 'win32' }, () => {
+test('apply creates the connector view, fills columns and the trace from the read-back', () => {
   folderApply({}, plan(JSON.stringify(withCrm())), ({ result, code }, log) => {
     assert.equal(code, 0, JSON.stringify(result));
     const create = calls(log).find((a) => a[2] === 'create' && a[3] === 'memberCrm');
@@ -616,7 +664,7 @@ test('apply creates the connector view, fills columns and the trace from the rea
   });
 });
 
-test('a resumed run still fills the connector trace from the read-back', { skip: process.platform === 'win32' }, () => {
+test('a resumed run still fills the connector trace from the read-back', () => {
   folderApply({}, plan(JSON.stringify(withCrm())), (first, log, dir) => {
     assert.equal(first.code, 0, JSON.stringify(first.result.failed));
     const again = apply(plan(JSON.stringify(withCrm())), { state: savedState(join(dir, 'state.json')), folderKey: 'fk-1' });
@@ -627,7 +675,7 @@ test('a resumed run still fills the connector trace from the read-back', { skip:
   });
 });
 
-test('apply reports a relationship stored with another display field, and exits 1', { skip: process.platform === 'win32' }, () => {
+test('apply reports a relationship stored with another display field, and exits 1', () => {
   folderApply({ dropDisplay: true }, plan(fixture), ({ result, code }) => {
     assert.equal(code, 1);
     const member = result.created['entity clubMember'].fields.memberId;
@@ -637,14 +685,14 @@ test('apply reports a relationship stored with another display field, and exits 
   });
 });
 
-test('apply reports a selected external field that no stored column maps, and exits 1', { skip: process.platform === 'win32' }, () => {
+test('apply reports a selected external field that no stored column maps, and exits 1', () => {
   folderApply({ dropExternal: 'Phone' }, plan(JSON.stringify(withCrm())), ({ result, code }) => {
     assert.equal(code, 1);
     assert.deepEqual(result.readBack['entity memberCrm'].differences, [`${CID.CRM}/Contact.Phone: external field not stored`]);
   });
 });
 
-test('apply leaves field null and marks ambiguous when two stored columns carry the external name', { skip: process.platform === 'win32' }, () => {
+test('apply leaves field null and marks ambiguous when two stored columns carry the external name', () => {
   folderApply({ duplicateExternal: 'Email' }, plan(JSON.stringify(withCrm())), ({ result, code }) => {
     assert.equal(code, 0, JSON.stringify(result));
     const row = result.trace.find((r) => r.role === 'federated');
@@ -652,7 +700,7 @@ test('apply leaves field null and marks ambiguous when two stored columns carry 
   });
 });
 
-test('apply for a folder still carries the plan trace and native columns', { skip: process.platform === 'win32' }, () => {
+test('apply for a folder still carries the plan trace and native columns', () => {
   withFake({}, (dir) => {
     const { result } = apply(plan(fixture), { state: { path: join(dir, 'state.json'), created: {} }, folderKey: 'fk-1' });
     assert.deepEqual(result.trace, plan(fixture).trace);
@@ -719,11 +767,29 @@ const NAME_GATES = {
   'a view field that is a SQL word': [view({ email: 'Order' }), 'a reserved SQL word, not a usable view field name'],
   'one name selected from two natives in two letter cases': [view({ email: 'Mail' }, { member: 'MAIL' }), '"MAIL" is selected from both clubMember (as "Mail") and clubAttendance, in any letter case'],
   'one native selecting two names that differ only in case': [view({ email: 'Mail', memberId: 'mail' }), 'clubMember selects "mail" and "Mail"'],
+  'the VB keyword structure as a field': [(s) => { s.entities.clubMember.fields.structure = { type: 'BOOLEAN' }; }, 'clubMember.structure: a C# or VB keyword, not a usable field name'],
+  'the VB keyword UInteger as a field': [(s) => { s.entities.clubMember.fields.UInteger = { type: 'BOOLEAN' }; }, 'clubMember.UInteger: a C# or VB keyword'],
+  'the VB keyword IsNot as an entity': [(s) => { s.entities.IsNot = s.entities.clubMember; }, 'entity IsNot: a C# or VB keyword, not a usable entity name'],
+  'an entity description over 512 characters': [(s) => { s.entities.clubMember.description = long(513); }, 'entity clubMember: description has 513 characters; at most 512'],
+  'a field description over 512 characters': [(s) => { s.entities.clubMember.fields.email.description = long(513); }, 'clubMember.email: description has 513 characters; at most 512'],
   'a property that is not a string': [(s) => { s.entities.clubMember.fields.email.property = 7; }, 'clubMember.email: property must be a Class.prop string'],
 };
 for (const [name, [mutate, reason]] of Object.entries(NAME_GATES)) {
   test(`refuses ${name}`, () => assert.match(refusedBy(mutate), new RegExp(reason.replace(/[.*+?^${}()|[\]\\"]/g, '\\$&'))));
 }
+
+test('a 512-character description passes, and a description the compiler writes stays within 512', () => {
+  const s = club();
+  s.entities.clubMember.description = long(512);
+  s.entities.clubMember.fields.email.description = long(512);
+  s.entities.clubEvent.realizes = Array.from({ length: 60 }, (_, i) => ({ class: `Occasion${long(8)}${i}`, role: 'owner' }));
+  for (const f of Object.values(s.entities.clubEvent.fields)) delete f.property;
+  const p = plan(JSON.stringify(s));
+  assert.deepEqual(p.refused, []);
+  const written = p.steps.find((x) => x.name === 'clubEvent').body.description;
+  assert.equal(written.length, 512);
+  assert.match(written, /^Realizes :Occasion.*…$/);
+});
 
 test('three-character names pass every name gate', () => {
   const s = club();
@@ -799,7 +865,7 @@ test('compare reports a stored length, type, target, unique and choice set other
 
 const imports = (log) => calls(log).filter((a) => a[0] === 'solution');
 
-test('with --solution, every created resource is imported by its key, in plan order', { skip: process.platform === 'win32' }, () => {
+test('with --solution, every created resource is imported by its key, in plan order', () => {
   folderApply({}, plan(JSON.stringify(withCrm())), ({ result, code }, log, dir) => {
     assert.equal(code, 0, JSON.stringify(result.failed));
     const order = plan(JSON.stringify(withCrm())).order;
@@ -812,7 +878,7 @@ test('with --solution, every created resource is imported by its key, in plan or
   }, { solution: '' });
 });
 
-test('without --solution nothing is imported', { skip: process.platform === 'win32' }, () => {
+test('without --solution nothing is imported', () => {
   folderApply({}, plan(fixture), ({ result, code }, log) => {
     assert.equal(code, 0);
     assert.deepEqual(imports(log), []);
@@ -820,7 +886,7 @@ test('without --solution nothing is imported', { skip: process.platform === 'win
   });
 });
 
-test('a read-back difference stops the run before anything is imported', { skip: process.platform === 'win32' }, () => {
+test('a read-back difference stops the run before anything is imported', () => {
   folderApply({ storeRequired: false }, plan(fixture), ({ result, code }, log) => {
     assert.equal(code, 1);
     assert.deepEqual(imports(log), []);
@@ -828,7 +894,7 @@ test('a read-back difference stops the run before anything is imported', { skip:
   }, { solution: '' });
 });
 
-test('a failed import stops the run with exit 1 and the platform response', { skip: process.platform === 'win32' }, () => {
+test('a failed import stops the run with exit 1 and the platform response', () => {
   folderApply({ failImport: true }, plan(fixture), ({ result, code }) => {
     assert.equal(code, 1);
     assert.equal(result.failed.step, 'choiceSet EventType import');
@@ -845,7 +911,7 @@ test('--local is refused on the command line with exit 2', () => {
 
 // ---- Windows: the body never rides the command line, and no command goes through cmd.exe ---------------------
 
-test('entity bodies go to uip in a file that is removed after the call', { skip: process.platform === 'win32' }, () => {
+test('entity bodies go to uip in a file that is removed after the call', () => {
   withFake({}, (dir, log) => {
     apply(plan(fixture), { state: { path: join(dir, 'state.json'), created: {} }, folderKey: 'fk-1' });
     const creates = calls(log).filter((a) => a[1] === 'entities' && a[2] === 'create');
