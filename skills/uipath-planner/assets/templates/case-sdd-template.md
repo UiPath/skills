@@ -393,7 +393,8 @@ Config-as-In and `file`: case-data-and-time-guide.md § Category semantics.
      Summary: a literal or one `=js:` expression over case variables (`=js:vars.<id>`).
      AI Summary: On | Off (Off when the source is silent).
      Sections: one row per detail; consecutive rows with the same Section form one section, in
-     table order. A section holds at most six details. Label is the text shown; Value is a
+     table order. One to four sections, each at most six details (the Case Designer's limits).
+     Label is the text shown; Value is a
      literal (text, number, true, false) or one `=js:` expression; no nested objects or lists. -->
 
 | Property | Value |
