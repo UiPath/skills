@@ -9,8 +9,8 @@ A request for a draft, an outline or a sketch always gates, even when it describ
 Wording that only leans toward a draft (*a rough version*, *a first pass*, *a quick mock-up*) gates unless the request also says outright to build the whole case.
 A request with none of these cues is a build. So is a "draft project" that asks for source files to hand off later, with no upload or run.
 An edit of a plan that already has stages is never draft mode: a skeleton would replace its built tasks. When that request asks to see the change first, it is a *review first* request under the [Stop rule](../SKILL.md#workflow): describe the change and edit nothing.
-A draft request is not a Stop rule request: the gate is its review. *Before you build it*, *don't build it yet*, *review first* and *don't upload, publish or run anything* ask for the skeleton file and forbid only what they name.
-*Stop before tenant work*, and any other wording that forbids tenant calls, also asks for the skeleton file. It forbids the upload, every lookup and every registry call, at the gate, on *Change it* and on *Build it*, until the user says otherwise.
+A draft request is not a Stop rule request: the gate is its review. *Before you build it*, *don't build it yet*, *review first* and *don't upload, publish or run anything* ask for the skeleton file and forbid only what they name. The lookups still run for them: a lookup only reads the tenant.
+Only wording that names the tenant (*stop before tenant work*, *no tenant calls*) forbids more. It also asks for the skeleton file. It forbids the upload, every lookup and every registry call, at the gate, on *Change it* and on *Build it*, until the user says otherwise.
 The Stop rule applies only when the request says design-only or Phase 1 only, or forbids the case plan or the project. Then write no skeleton, and say so in the reply.
 An `sdd.draft.md`, or a request to draft or finalize an SDD, is the planner's design work, not draft mode.
 Never ask the user whether to draft or build. Default to build.
@@ -193,7 +193,7 @@ A box whose kind runs a deployed resource needs one: every kind in [Box kinds](#
 When this run already found no `uip login` (the upload failed for it), skip the lookup and mark each such box `not checked`.
 Otherwise run every lookup in **one** Bash call.
 <!--skill-flavor:lookup-no-login:end-->
-The lookups only read the tenant, so a request that forbids upload or run does not forbid them. A request that forbids every tenant call does: run no lookup and mark each such box `not checked`.
+The lookups only read the tenant, so a request that forbids upload, publish or run does not forbid them: run them. Only a request that names the tenant (*stop before tenant work*, *no tenant calls*) does: then run no lookup and mark each such box `not checked`.
 The lookup call is the turn's last tool call. Before it, read [gate-reply-template.md](gate-reply-template.md), search the target for each box's label as its [End the turn](gate-reply-template.md#end-the-turn) says, and send any progress note.
 Give the call time to end: each lookup takes a few seconds, so set a longer timeout where the host's shell tool takes one.
 When the host cuts the call off, run the lookups that printed no output in a second call: a lookup with no output has not failed yet. A lookup that is cut off in both calls has failed.
