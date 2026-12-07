@@ -1,0 +1,12 @@
+Usage: uip mobile sessions get [options] <session-name>
+
+Get one session from the state folder: its status, device platform, app, context
+and usage counts
+
+Arguments:
+  session-name        Session name: up to 64 letters, digits, '-' and '_'
+
+Options:
+  --state-dir <path>  Folder that holds the session folders (default:
+                      ~/.uipath/mobile)
+  -h, --help          display help for command

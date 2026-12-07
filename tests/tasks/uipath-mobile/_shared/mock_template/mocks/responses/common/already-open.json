@@ -1,0 +1,8 @@
+{
+  "Result": "ValidationError",
+  "Code": "SessionsCreate",
+  "ErrorCode": "invalid_argument",
+  "Message": "Session '__RE:name__' is already open.",
+  "Instructions": "Pick another name, or end it with 'uip mobile sessions delete __RE:name__ --yes'.",
+  "Retry": "RetryWillNotFix"
+}

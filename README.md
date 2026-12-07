@@ -110,6 +110,7 @@ Every skill's maturity is tracked in [`assets/skill-status.json`](assets/skill-s
 | `uipath-maestro-case` | Stable |
 | `uipath-maestro-flow` | Stable |
 | `uipath-mcp-servers` | Preview |
+| `uipath-mobile` | Preview |
 | `uipath-ontology` | Preview |
 | `uipath-planner` | Stable |
 | `uipath-platform` | Stable |

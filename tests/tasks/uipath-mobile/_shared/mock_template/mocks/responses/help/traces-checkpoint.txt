@@ -1,0 +1,13 @@
+Usage: uip mobile traces checkpoint [options]
+
+Close the open step of the trace with its result and write its step file; the
+next step is then open
+
+Options:
+  --session <name>    Session name: up to 64 letters, digits, '-' and '_'
+  --step <n>          Number of the test step to close, from 1
+  --result <result>   Result of the test step (choices: "Passed", "Failed")
+  --comment <text>    Why the step passed or failed
+  --state-dir <path>  Folder that holds the session folders (default:
+                      ~/.uipath/mobile)
+  -h, --help          display help for command

@@ -1,0 +1,8 @@
+{
+  "Result": "ValidationError",
+  "Code": "TracesCheckpoint",
+  "ErrorCode": "invalid_argument",
+  "Message": "Step __OPT:--step__ is not the open step: step __STATE:open__ is.",
+  "Instructions": "Close step __STATE:open__ first, with 'uip mobile traces checkpoint --session __OPT:--session__ --step __STATE:open__ --result <Passed|Failed>'.",
+  "Retry": "RetryWillNotFix"
+}

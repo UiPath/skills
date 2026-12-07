@@ -1,0 +1,25 @@
+{
+  "Result": "Success",
+  "Code": "TracesFinish",
+  "Data": {
+    "Session": "parcel",
+    "TraceId": "__STATE:trace_id__",
+    "StepCount": 3,
+    "ActionCount": "=__STATE:trace_actions__",
+    "UnassignedActions": "=__STATE:step_actions__",
+    "Steps": [
+      {
+        "Step": 1,
+        "Result": "__STATE:r1__",
+        "StepFile": "__SANDBOX__/mobile-state/parcel/traces/mobile-__STATE:trace_id__-step-1-execution-trace.json"
+      },
+      {
+        "Step": 2,
+        "Result": "__STATE:r2__",
+        "StepFile": "__SANDBOX__/mobile-state/parcel/traces/mobile-__STATE:trace_id__-step-2-execution-trace.json"
+      }
+    ],
+    "Manifest": "__SANDBOX__/mobile-state/parcel/traces/mobile-__STATE:trace_id__-execution-traces.json",
+    "FinishedAt": "2026-12-07T12:04:34.703Z"
+  }
+}
