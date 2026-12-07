@@ -22,7 +22,7 @@ from _shared.case_check import get_variables, iter_tasks, read_caseplan, run_deb
 
 INPUT = "holdFor"
 DEFAULT = "PT10S"
-JS_VAR = re.compile(r"^=js:\s*vars\.([A-Za-z_]\w*)\s*$")
+JS_VAR = re.compile(r"^=js:vars\.([A-Za-z_]\w*)$")
 
 
 def _hold_for_ids(plan: dict) -> set[str]:

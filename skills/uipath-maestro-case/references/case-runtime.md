@@ -331,17 +331,18 @@ make from syntax alone. Exact signatures remain in the generated API.
 ## Timers
 
 <!-- RULE:case.timer.variable-value -->
-1. Duration read from case input or variable: write `=js:vars.<id>`. Case
+1. Timer duration read from case input: write `=js:vars.<input name>`. Case
    Designer saves this form when variable picked.
    ```ts
    .input({ holdFor: { type: 'string', default: 'PT10S' } }, { from: manual })
-   waitForTimer({ duration: '=js:vars.holdFor' })
+   // ...
+   .task('Hold', (t) => t.waitForTimer({ duration: '=js:vars.holdFor' }))
    ```
-   `<id>` is case variable id: for an input, its name (`holdFor`). Never the
-   random id of plan's `inputs` row (that id names trigger argument, not
+   Never use random id of plan's `inputs` row (it names trigger argument, not
    variable).
-2. Write same `=js:` form as Designer, never bare `=vars.<id>`.
-3. Variable holds ISO-8601 duration string (`PT10S`).
+2. Timer durations take `=js:` form, never bare `=vars.<id>`. Other fields
+   keep their own form (recipient expression above stays `=vars.`).
+3. Input holds ISO-8601 duration string (`PT10S`).
 4. Give input a default so manual start or `case debug` has value. Never copy
    default into timer as literal: literal timer ignores value case starts with.
 5. Needs `uip` 1.207.0+. If `case validate` rejects expression duration, CLI

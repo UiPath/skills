@@ -2,8 +2,7 @@ task_id: skill-case-single-timer-from-input
 description: >
   A single-task Case whose wait-for-timer duration comes from a case input, not
   a literal (MST-18607). The Case Designer saves a variable-driven timer as
-  `"timeDuration": "=js:vars.<id>"`; a bare `=vars.<id>` is a C# expression the
-  Designer marks for removal. The grader checks the plan's timer reads the
+  `"timeDuration": "=js:vars.<id>"`. The grader checks the plan's timer reads the
   holdFor input through that JavaScript form and that holdFor defaults to PT10S,
   then runs the case once under `uip maestro case debug` and checks the timer
   task completed. The run uses the PT10S default, so a literal timer would

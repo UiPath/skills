@@ -46,15 +46,10 @@ def test_the_compiled_plan_passes() -> None:
     assert grader.timer_task(PLAN)["data"]["timeDuration"] == "=js:vars.holdFor"
 
 
-def test_spaces_inside_the_expression_pass() -> None:
-    """Checker-only leniency: no run has shown the engine accepts this spacing."""
-    assert grader.timer_task(_with_value("=js: vars.holdFor "))
-
-
 @pytest.mark.parametrize(
     "value",
-    ["=vars.holdFor", "PT10S", "=js:vars.other", "=js:vars.holdFor + 'S'", ""],
-    ids=["csharp", "literal", "other-variable", "expression-not-a-read", "empty"],
+    ["=vars.holdFor", "=js: vars.holdFor ", "PT10S", "=js:vars.other", "=js:vars.holdFor + 'S'", ""],
+    ids=["csharp", "spaced", "literal", "other-variable", "expression-not-a-read", "empty"],
 )
 def test_a_timer_that_does_not_read_hold_for_in_js_fails(value: str) -> None:
     with pytest.raises(SystemExit, match="no wait-for-timer reads holdFor"):
