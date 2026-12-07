@@ -54,11 +54,11 @@ success_criteria:
     weight: 3.0
     pass_threshold: 1.0
 
-  # Advisory: the skill writes <Name>.case.ts at the workspace root (decompile -o),
-  # and a Studio Web run may leave no local source or SDK at all.
+  # Advisory: a Studio Web run keeps its source only under .flow-sdk/ (not read),
+  # and its grader has no builder SDK, so this cannot gate.
   - type: run_command
-    description: "Advisory: uip maestro case check --source passes on the workspace's one .case.ts"
-    command: "c=$(find . -maxdepth 4 -name '*.case.ts' -not -path '*/node_modules/*' -not -path '*/.flow-sdk/*' | sort) && n=$(printf '%s' \"$c\" | grep -c . || true) && if [ \"$n\" -ne 1 ]; then echo \"expected one .case.ts in the workspace, found $n: $c\"; exit 1; fi && cd \"$(dirname \"$c\")\" && uip maestro case check \"$(basename \"$c\")\" --source"
+    description: "Advisory: uip maestro case check --source passes on the .case.ts behind the graded plan"
+    command: "python3 $REFERENCE_DIR/single_node/timer_from_input/check_case_source.py"
     timeout: 120
     expected_exit_code: 0
     weight: 1.0

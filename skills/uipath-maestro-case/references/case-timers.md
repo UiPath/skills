@@ -8,6 +8,8 @@ Wait-for-timer task values read from a case input. Exact signatures: `TimerSpecD
 1. New timer whose duration comes from case input: write `=js:vars.<id>`, form
    Case Designer saves when variable picked.
    ```ts
+   import { casePlan, manualTrigger, rule } from '@uipath/maestro-builder-sdk/case';
+
    const manual = manualTrigger();
    export default casePlan('timer-hold')
      .trigger(manual)
@@ -17,7 +19,8 @@ Wait-for-timer task values read from a case input. Exact signatures: `TimerSpecD
          .exitWhen(rule('required-tasks-completed'), { marksStageComplete: true })
          .task('Hold', (t) =>
            t.waitForTimer({ duration: '=js:vars.holdFor' }).required().entryWhen(rule('current-stage-entered'))))
-     .completeWhen(rule('required-stages-completed'));
+     .completeWhen(rule('required-stages-completed'))
+     .build();
    ```
 2. `<id>` is input's `inputOutputs` id (trigger output's `var`), not display
    name. New `.case.ts` with unique input names: id equals name. Two inputs
