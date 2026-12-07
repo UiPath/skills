@@ -74,7 +74,7 @@ Only what nothing else answers is an entry. A point the source, an agreed SDD, t
 Each of these is an entry:
 
 - every `*[Inferred]*` point;
-- every source defect with no `User ruling`, except one whose rebuild follows an intent the source states and that changes no business outcome ([extracted-genome-guide.md § Source Defects](extracted-genome-guide.md));
+- every source defect with no `User ruling`, except one whose rebuild follows an intent the source states and that changes no business outcome, and one in a value a Configuration Question asks ([extracted-genome-guide.md § Source Defects](extracted-genome-guide.md));
 - a detail an evident intent leaves open, with the options the step lists;
 - each `Not covered` or `Unused` object of the Source Map, a business outcome since it decides what is built (`Builds now:` left out; `instead:` translate it now) and each `Resource discrepancies` row (`Builds now:` the source; `instead:` the resource);
 - material.
