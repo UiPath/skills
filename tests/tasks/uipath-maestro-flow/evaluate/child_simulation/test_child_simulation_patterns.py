@@ -3,10 +3,10 @@
 Agents may put the shared flags, `--parent` included, in a bash array and pass it
 as `"${S[@]}"` (claude-opus-5-5 did on the 2026-11-16, 2026-12-04 and 2026-12-07
 runs; the CLI ran the calls on the parent). The patterns count that form only when
-an array defined earlier in the same Bash call holds `--parent` and the command
-expands that same array.
+an array defined on an earlier line of the same Bash call holds `--parent` and the
+command expands that same array.
 
-Matching mirrors `CommandExecutedChecker`: the pattern is tried against the raw
+For calls up to 2,000 characters, matching mirrors `CommandExecutedChecker`: the pattern is tried against the raw
 command and its shell-normalized form. The port is the one in
 tests/tasks/uipath-maestro-bpmn/_shared/test_fault_triage_mock_read_pattern.py
 (coder_eval criteria/command_executed.py, pinned in tests/.coder-eval-version).
@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import re
 import shlex
+import time
 from pathlib import Path
 
 import pytest
@@ -142,3 +143,12 @@ def test_local_normalizer_agrees_with_coder_eval() -> None:
         for command in (*ACCEPTED.values(), *REJECTED.values()):
             real = any(pattern.search(h) for h in module._match_haystacks(command, is_shell=True))
             assert real == _hits(description, command), f"verdict differs for {command!r}"
+
+
+def test_array_prefix_does_not_backtrack_on_a_long_line():
+    command = ("S=(--parent x)uip maestro flow eval simulations add " * 40)[:MAX_PATTERN_SEARCH_LEN]
+    for description in ALL:
+        pattern = _pattern(description)
+        start = time.perf_counter()
+        pattern.search(command)
+        assert time.perf_counter() - start < 0.05, description
