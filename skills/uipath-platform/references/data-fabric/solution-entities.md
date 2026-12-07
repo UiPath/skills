@@ -162,9 +162,14 @@ not exist until deploy assigns them, so the body carries names:
 
 These keys are `--local` only — the tenant path refuses them and takes
 `referenceEntityId` / `choiceSetId` instead. The target must live in the same
-solution: create a choice set with `uip df choice-sets create <NAME> --local`
-first, and author the referenced entity before the field that points at it.
-Never substitute `STRING` for a relationship.
+solution and must already be there: create a choice set with
+[`uip df choice-sets create <NAME> --local`](choice-sets.md#solution-local-choice-sets)
+first, and author the **target entity** before the field that points at it.
+A relationship's target is a *native* entity of the solution — one authored
+with `entities create --local`, or one pulled in with `uip solution resources
+add --source remote --kind Entity --name <NAME>`. A **federated** entity is
+refused as a target: its rows live in its sources, so nothing can point at
+them. Never substitute `STRING` for a relationship.
 
 The UI-broken types (`INTEGER`, `FLOAT`, `UUID`, `DATETIME`, …) that the tenant
 API accepts are **refused** by `--local`, with the substitution named in the

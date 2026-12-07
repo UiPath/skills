@@ -30,13 +30,24 @@ uip df choice-sets list-values OrderStatus --local --output json
 uip df choice-sets list --local --output json
 ```
 
+Deleting takes `--yes` and **no `--reason`** — the reason is a tenant audit field, refused here — and a local value is addressed by name, never by id:
+
+```bash
+uip df choice-sets delete OrderStatus --local --yes --output json
+uip df choice-set-values delete OrderStatus --local --names Open Closed --yes --output json
+```
+
+`--names` is variadic, so the set's name goes **before** it: a word after `--names` is read as a value name.
+
 `choice-sets update` has no `--local` form. `--folder-key` and the other tenant-only flags are refused with `--local`; the error names the offenders.
 
-A value authored locally has no `NumberId` until the solution deploys, which assigns them 0-based in creation order — so order still matters, but do not read `NumberId` before deploy.
+**The solution is the one you are standing in.** Every `--local` form walks up from the working directory for a `.uipx` and refuses with *Not inside a solution* when there is none — `cd` into the solution first. There is no `--project-name` here: a choice set is solution-scoped, one file at `resources/solution_folder/choiceSet/<Name>.json`, unlike an entity, which lives in a project.
+
+A value authored locally has no `NumberId` until the solution deploys, which assigns the numbers in creation order — `0, 1, 2…` for a set that is new, the next free number for a set already on the tenant, so a number already handed out is never reused. Order still matters; do not read `NumberId` before deploy.
 
 **The field's entity decides the set's home.** A local entity's choice-set field names a set *in the same solution* — so when the entity is `--local`, create the set `--local` too. A tenant set has only an `Id`, which a local field cannot carry. Do not ask tenant-vs-folder here; neither applies (Rule 19 bypass clauses in [`data-fabric.md`](data-fabric.md)).
 
-Bind the set to a local entity field with `choiceSetName`, never `choiceSetId` — see [`local-entities.md` → Authorable field types](local-entities.md#authorable-field-types).
+Bind the set to a local entity field with `choiceSetName`, never `choiceSetId` — see [`solution-entities.md` → Authorable field types](solution-entities.md#authorable-field-types).
 
 ## Folder scope
 
