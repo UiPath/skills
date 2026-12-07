@@ -2,7 +2,7 @@
 
 Part of the posture check: read [impl.md](./impl.md) first (commands, parsing, which view to render). This file: what an apply does to the admin's AOps policies, their deployed policies, and the conflicts.
 
-**Output:** this file holds full views. By default the admin gets the short reply in [output.md](../output.md); print one section of a view from this file when the admin picks it under `Show details`, or a whole view only when the admin asks for it by name ([output.md § Show details](../output.md#show-details)); either way filled in, in one fenced code block, with every box line and table row that part defines ([SKILL.md Critical Rule 11](../../../SKILL.md#critical-rules)).
+**Output:** this file holds full views. By default the admin gets the short reply in [output.md](../output.md); print one section of a view from this file when the admin picks it under `Show details`, or a whole view only when the admin picks `Show full details` or asks for it by name ([output.md § Show details](../output.md#show-details)); either way filled in, in one fenced code block, with every box line and table row that part defines ([SKILL.md Critical Rule 11](../../../SKILL.md#critical-rules)).
 
 ## If you apply / If you enforce
 
