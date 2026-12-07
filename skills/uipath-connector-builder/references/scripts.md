@@ -134,10 +134,10 @@ Await every call. A run allows 4.
    return { ok: true, status: 200, headers: { 'content-type': res.headers?.['content-type'] ?? 'application/json' }, body: records };
    ```
    Use `application/json` when you build JSON from a non-JSON response or make no vendor call. Add paging headers (`intsvc.setPaginationHeaders`) or `retry-after` as needed, nothing else: never copy `content-encoding` (the body is then sent as base64) or `content-length` (a stale length is a manual check: no rule sees it).
-6. **A path value is a query input, under the name the method declares.** There is no `context.request.path`: a path value reaches the script only in `query`. Never assume `query.id`. `activity create` makes every `{placeholder}` in the method's own path a query input under that placeholder's name:
+6. **A path value is a query input, under the name the method declares.** There is no `context.request.path`: a path value reaches the script only in `query`. Never assume `query.id`. `activity create` makes every `{placeholder}` in the method's own path, plus the by-id item token, a query input under that placeholder's name:
    - The method's path is its `--method-vendor-path` when one is given, else `--vendor-path`. For GETBYID, a `--vendor-path` that does not end in a `{placeholder}` gets `/{<primary key>}` appended.
    - The primary key is `--primary-key`, else the field marked `primaryKey: true` in `--fields-file`, else the key an earlier `activity create` stored, else `id`.
-   - A by-id path with no `{placeholder}` at all gets the input `id`, whatever the primary key.
+   - A by-id method also takes the item token (the trailing `{placeholder}` of `--vendor-path`, else the primary key), even when `--method-vendor-path` names no placeholder or a different one.
 
    | `activity create` flags | GETBYID inputs |
    |---|---|
@@ -145,8 +145,8 @@ Await every call. A run allows 4.
    | `--vendor-path /v1/contacts --primary-key contactId` | `query.contactId` |
    | `--vendor-path /v1/contacts`, no `--primary-key`, a `--fields-file` field `contact_id` with `primaryKey: true` | `query.contact_id` |
    | `--vendor-path /v1/contacts`, no `--primary-key` and no `primaryKey` field | `query.id` |
-   | `--vendor-path /v1/voices --primary-key id --method-vendor-path 'GETBYID=/v1/voices/{voice_id}'` | `query.voice_id` |
-   | `--vendor-path /v1/things --primary-key tid --method-vendor-path 'GETBYID=/v1/things.info'` | `query.id` |
+   | `--vendor-path /v1/voices --primary-key id --method-vendor-path 'GETBYID=/v1/voices/{voice_id}'` | `query.voice_id` and `query.id` |
+   | `--vendor-path /v1/things --primary-key tid --method-vendor-path 'GETBYID=/v1/things.info'` | `query.tid` |
    | `--vendor-path '/orgs/{orgId}/contacts' --primary-key cid` | `query.orgId` and `query.cid` |
 
    The table shows the rule; `activity param list` is the authority. Read the declared names before writing the script, and after any re-run of `activity create` that changes the path or the primary key:
