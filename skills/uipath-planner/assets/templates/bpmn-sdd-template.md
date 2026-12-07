@@ -470,7 +470,7 @@ This SDD captures architecture and decisions. To build it, load `uipath-planner`
 
 **Build from the genome.** Once this SDD is approved, ask `uipath-planner` for its genome or for the build: it writes the genome beside this SDD (`author`), and `uipath-genome` builds every component from that genome through each component's owning skill. Without `uipath-genome` installed, the genome stays on disk for a later build.
 
-Implementation steps **do not live in this SDD** — the genome carries them.
+Implementation steps **do not live in this SDD** — the genome carries them, with the skill that builds each component and the build order.
 
 ---
 

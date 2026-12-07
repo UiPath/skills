@@ -69,6 +69,18 @@
 | **Exception rate** | <ESTIMATED_RATE> |
 | **Source PDD** | <PATH_OR_LINK_TO_PDD> |
 
+### Delivery Team
+
+<!-- From the PDD's Key Contacts. Only roles the PDD names — never invent names; omit a row the PDD is silent on. Run mode: §11 Project Mode Decision; runtime: §11 Robot & Runtime. -->
+
+| Role | Name | Contact |
+|---|---|---|
+| Solution Architect | <NAME> | <EMAIL> |
+| Business Analyst | <NAME> | <EMAIL> |
+| Developer(s) | <NAME> | <EMAIL> |
+| Project Manager | <NAME> | <EMAIL> |
+| SME / Process Owner | <NAME> | <EMAIL> |
+
 ### In Scope
 
 - <ACTIVITY_1>
@@ -104,14 +116,11 @@
 | 5 | **Framework** | <REFRAMEWORK_OR_SEQUENCE> | <REASON> |
 | 6 | **Attendance / Initiation** (§11 Project Mode Decision) | <ATTENDED_OR_UNATTENDED> / <MANUAL_OR_SCHEDULED_OR_QUEUE_TRIGGER_OR_EVENT_OR_API> | <REASON — two separate answers: who runs it, and what starts it> |
 
-<!--
-EMIT THIS BLOCK ALWAYS (both execution modes).
-Durable copy of the Phase 1 Recommended Scope summary — the SDD record of the
-Constraint Gate outcome. See scope-recommendation-guide.md → Summary block for the full format.
-Blocked by platform: when platform-availability-guide.md blocks Solutions for this Delivery model
-(standalone, Automation Suite older than 2.2510, or a user exclusion), list `Solutions → standalone packages`.
--->
 ### Recommended Scope
+
+<!-- Durable copy of the Phase 1 Recommended Scope summary — the SDD record of the Constraint Gate outcome. See scope-recommendation-guide.md → Summary block for the full format.
+     Blocked by platform: when platform-availability-guide.md blocks Solutions for this Delivery model
+     (standalone, Automation Suite older than 2.2510, or a user exclusion), list `Solutions → standalone packages`. -->
 
 **Recommendation:** <SINGLE_PRODUCT | SOLUTION(<PRODUCT_1>, ...)>
 **Delivery model:** <cloud | automation-suite <version-if-known> | standalone | unspecified — assumed cloud [SME REVIEW]>
@@ -128,11 +137,11 @@ Blocked by platform: when platform-availability-guide.md blocks Solutions for th
 
 ### Requirements Traceability
 
-<!-- Every PDD step and business rule maps to at least one test below. Untested rules are an SDD defect. -->
+<!-- Each requirement or business rule, from its source to the decision, data contract, NFR and test it leads to. OPTIONAL subsection — written only for a caller's `traceability: required` (caller-request-guide.md), omitted otherwise (exempt from the template-superset check). -->
 
-| PDD Step / Rule | Covered By (test IDs) |
-|---|---|
-| <STEP_OR_RULE_REF> | <TEST_IDS> |
+| Requirement / rule | Source section | Decision or interface | Data contract / NFR | Acceptance criterion | Open gap |
+|---|---|---|---|---|---|
+| <ID_AND_REQUIREMENT> | <SOURCE_HEADING_LINK> | <DECISION> | <CONTRACT_OR_NFR> | <TEST_OR_CRITERION> | <GAP_OR_—> |
 
 ---
 
@@ -245,17 +254,13 @@ flowchart TD
 
 ## 6. People and Human Tasks
 
-### Delivery Team
+### Human Steps
 
-<!-- From the PDD's Key Contacts. Only roles the PDD names — never invent names; omit a row the PDD is silent on. Run mode: §11 Project Mode Decision; runtime: §11 Robot & Runtime. -->
+<!-- One row per §3 step a person performs or decides: an attended start, a review or approval in Action Center, a hand-back for missing data. Business intent only: who acts, every decision they can take and the step the process continues at after each, what they are shown and what they enter. Empty: `None. No person takes part in a run.` -->
 
-| Role | Name | Contact |
-|---|---|---|
-| Solution Architect | <NAME> | <EMAIL> |
-| Business Analyst | <NAME> | <EMAIL> |
-| Developer(s) | <NAME> | <EMAIL> |
-| Project Manager | <NAME> | <EMAIL> |
-| SME / Process Owner | <NAME> | <EMAIL> |
+| Step | Who Acts | Decisions → Next Step | Shown / Entered |
+|---|---|---|---|
+| <STEP_NUMBER> | <ROLE> | <DECISION_1> → <STEP_NUMBER>; <DECISION_2> → <STEP_NUMBER> | <DATA_SHOWN> / <DATA_ENTERED> |
 
 ---
 
@@ -384,6 +389,14 @@ flowchart TD
 
 ## 10. Testing and Acceptance
 
+### Test Coverage Map
+
+<!-- Every PDD step and business rule maps to at least one test below. Untested rules are an SDD defect. -->
+
+| PDD Step / Rule | Covered By (test IDs) |
+|---|---|
+| <STEP_OR_RULE_REF> | <TEST_IDS> |
+
 ### Canonical Test Case
 
 | Field | Value |
@@ -490,7 +503,7 @@ flowchart LR
 
 ### Queue Architecture
 
-<!-- Include whenever the design defines or consumes any Orchestrator queue: always for a Master Project (Option A in §11 Master Project Architecture), and for a Single Project that is queue-triggered, consumes an existing queue (owned by another team) or self-dispatches. Delete only when no queue is involved. For an existing external queue, fill Queue Configuration with the observed settings and mark rows the owning team controls `[SME REVIEW]`. How the consumer starts: §11 Initiation. -->
+<!-- Include whenever the design defines or consumes any Orchestrator queue: always for a Master Project (Option A in §11 Master Project Architecture), and for a Single Project that is queue-triggered, consumes an existing queue (owned by another team) or self-dispatches. Delete only when no queue is involved. For an existing external queue, fill Queue Configuration with the observed settings and mark rows the owning team controls `[SME REVIEW]`. How the consumer starts: the Initiation column of §11 Project Mode Decision. -->
 
 #### Queue Definitions
 
@@ -700,8 +713,9 @@ Implementation steps **do not live in this SDD** — the genome carries them, wi
 
 <!--
 EMIT THIS BLOCK ONLY when at least one [SME REVIEW] item remains after Step 3 resolution.
-Skip entirely when no review items are open. Once the genome is written, uipath-planner writes this
-section again from it, with every open question. See open-questions-guide.md for the item form.
+Skip entirely when no review items are open. Once the genome is written, uipath-planner writes this section again
+from it, with every open question and its count: no other section counts them, since the SDD's fingerprint covers
+every section but this one. See open-questions-guide.md for the item form.
 Build prerequisites: sdd-writing-guide.md § Writing Rules.
 -->
 ## Action Required — SME Review Items

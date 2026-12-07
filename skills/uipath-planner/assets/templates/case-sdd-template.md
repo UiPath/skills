@@ -127,7 +127,7 @@ Case App Disabled, Task-output passing Direct, SLA Type time-based, SLA Title `S
 
 ### Recommended Scope
 
-<!-- Durable copy of the Phase 1 Recommended Scope summary and platform constraint outcome. -->
+<!-- Durable copy of the Phase 1 Recommended Scope summary — the SDD record of the Constraint Gate outcome. See scope-recommendation-guide.md → Summary block for the full format. -->
 
 **Recommendation:** <SINGLE_PRODUCT | SOLUTION(<PRODUCT_1>, ...)>
 **Delivery model:** <cloud | automation-suite <version-if-known> | standalone | unspecified — assumed cloud [SME REVIEW]>
@@ -286,7 +286,7 @@ N 1-based per label kind — never invent a label otherwise. -->
      - Keep the source's rule IDs verbatim (`BR-001`, `BR-F01`); only a source that numbers none gets `BR-01`, `BR-02`, …. A rule the design adds takes the next free ID and its `[DEFAULT]` or `[SME REVIEW]` marker.
      - Each row carries the rule in the source's words, never the ID alone. The element that applies a rule (a task block, a condition row, an SLA rule) names its ID there; this row stays its one definition.
      - Every subsection but Rules Not Carried stays: an empty one holds its `None.` line.
-     - Before the ready flip, `br-coverage.mjs` prints `OK` against the source (business-rules-guide.md § 4). -->
+     - Before the ready flip, `br-coverage.mjs` prints `OK` against the source (business-rules-guide.md § 4. Coverage). -->
 
 ### Validation Rules
 

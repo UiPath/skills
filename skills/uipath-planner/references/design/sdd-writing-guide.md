@@ -53,7 +53,7 @@ Every sentence of an SDD obeys these. Step 2 writes by them; the Step 4 item 8 w
 
 ## SDD Skeleton
 
-Every SDD template shares one skeleton. Chapters 1–10 state the design for the people who approve it, in the same order and under the same headings in every template; chapter 11 holds what the product's build skill reads; only its subsections differ by product. The skeleton is the SDD's own, never the source's: a PDD's facts land in the chapter that owns their subject, whatever order the PDD gives them.
+Every SDD template shares one skeleton. Chapters 1–10 state the design for the people who approve it, in the same order and under the same headings in every template; chapter 11 holds the product's own build detail, and only its subsections differ by product. The skeleton is the SDD's own, never the source's: a PDD's facts land in the chapter that owns their subject, whatever order the PDD gives them.
 
 Front matter, in order: title, `## Document History`, `## Planner Handoff`, `## Table of Contents`, then the `<!-- planner-sdd-body:v1 -->` line. The body:
 
@@ -61,15 +61,15 @@ Front matter, in order: title, `## Document History`, `## Planner Handoff`, `## 
 |---|---|---|
 | `## 1. Solution Overview` | what the solution is and does; `### In Scope`, `### Out of Scope`, `### Assumptions` | — |
 | `## 2. Design Decisions` | `### Decisions Made`, `### Recommended Scope`; `### Alternatives Considered` and `### Requirements Traceability` when their notes hold | — |
-| `## 3. Solution Flow` | the diagram and the inventory of the product's unit of work (steps, nodes, stages and tasks, user flows) | — |
+| `## 3. Solution Flow` | the diagram where the template draws one, and the inventory of the product's unit of work (steps, nodes, stages and tasks, user flows) | — |
 | `## 4. Business Rules` | every business rule, in the homes of [business-rules-guide.md § Homes per template](business-rules-guide.md#homes-per-template) | `None. The source states no business rule.` with its `[SME REVIEW]` item (Step 4 item 8) |
 | `## 5. Data` | the values the solution receives, carries and returns | — |
-| `## 6. People and Human Tasks` | who takes part, and each human step | `None. No person takes part in a run.` |
+| `## 6. People and Human Tasks` | who takes part in a run, and each human step | `None. No person takes part in a run.`; a Coded App: `None. The app's users are §1's Primary users.` |
 | `## 7. Systems and Integrations` | every system, component, connector, connection, extraction model and function the solution calls or is called by | — |
 | `## 8. Exceptions and Error Handling` | each business exception and system failure, per § Writing Rules rule 7 | — |
 | `## 9. Running the Solution` | what starts it and how much it handles, where the template does not state them in §1, and `### Non-Functional Requirements` | — |
 | `## 10. Testing and Acceptance` | the tests that prove the design, each naming the criterion it proves | — |
-| `## 11. Build Specification` | the product's build detail, then, of `### Build Assumptions`, `### Project Structure`, the product's deployment target, `### Solution / Project Breakdown`, `### Reusable Components` and `### Environments (DEV / UAT / PROD)`, those the template defines, in that order | — |
+| `## 11. Build Specification` | the product's build detail first, then whichever of these the template defines, in this order: `### Build Assumptions`, `### Project Structure`, the product's deployment target, `### Solution / Project Breakdown`, `### Reusable Components`, `### Environments (DEV / UAT / PROD)` | — |
 | `## 12. Next Steps` | how to build it | — |
 
 `## Action Required — SME Review Items` follows §12 when an `[SME REVIEW]` item remains (Step 4 item 4). A chapter is never dropped or renumbered: one with nothing to record keeps its heading and says so.
@@ -120,7 +120,7 @@ Step 3 and the Step 4 superset check patch and verify the file already on disk; 
 
 Write every section by [§ Writing Rules](#writing-rules).
 
-Fill in all sections of the chosen template not covered in Phase 1 or Phase 2. Section assignments per phase:
+Fill in all sections of the chosen template not covered in Phase 1 or Phase 2. Section assignments per phase, unless the template's `Phase 2 sections:` line names the section — then Phase 2 writes it:
 
 **Phase 1 produces (for all templates):**
 - Header & Document History (process name, today's date, version 1.0; the title as the template writes it). When the Phase 1 Step 10 interview ran, a second Document History row, as [interview-guide.md](../interview/interview-guide.md) § Where Answers Go words it.
@@ -239,7 +239,7 @@ This step runs in BOTH Autonomous and Interactive modes — it is a hard blocker
    - an alternative the design did not pick ("Generate EITHER Option A OR Option B — delete the other");
    - a subsection whose own note sets a condition that does not hold ("Include only when…", "omit when…", "Master Project only").
 
-   A subsection the template repeats per sub-project ("repeat this section per sub-project") may sit one heading level deeper. Every other template H2 and H3 is required. An RPA SDD's §11 Project Structure always carries `#### Project Mode Decision` (its nine-column table, one row per project) and `#### Recommended Structure`, for a Single Project too;
+   A subsection the template repeats per sub-project ("repeat this section per sub-project") may sit one heading level deeper. Every other template H2 and H3 is required, and two H4s with them: an RPA SDD's §11 Project Structure always carries `#### Project Mode Decision` (its nine-column table, one row per project) and `#### Recommended Structure`, for a Single Project too;
 <!--skill-flavor:checks:start-->
    `scope-check.mjs` fails one whose Project Mode Decision is missing or compressed.
 
@@ -262,7 +262,7 @@ This step runs in BOTH Autonomous and Interactive modes — it is a hard blocker
 
    For any missing required H2:
    1. Regenerate that section from the template + Phase 1 extraction data + Phase 2 architecture.
-   2. If the template's contents for that section depend on a Phase 1 / Phase 2 input that is genuinely absent (e.g. §4 Business Rules but the PDD has zero rule signals), emit the section with an explicit "No business rules extracted from the PDD" note. With that note, add an `[SME REVIEW]` row asking the user to supply any.
+   2. If the template's contents for that section depend on a Phase 1 / Phase 2 input that is genuinely absent (e.g. §4 Business Rules but the PDD has zero rule signals), emit the section with the § SDD Skeleton line for it (`None. The source states no business rule.`). With that line, add an `[SME REVIEW]` item asking the user to supply any.
    3. Never silently drop a section.
 
 <!--skill-flavor:rules:start-->

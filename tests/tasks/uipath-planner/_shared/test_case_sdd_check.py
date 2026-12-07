@@ -19,22 +19,39 @@ CHAPTERS = [
     "## 6. People and Human Tasks", "## 7. Systems and Integrations", "## 8. Exceptions and Error Handling",
     "## 9. Running the Solution", "## 10. Testing and Acceptance", "## 11. Build Specification", "## 12. Next Steps",
 ]
+# where case-sdd-template.md places each section of the earlier `## Section N:` layout, by chapter index
 EARLIER = {"## Section 1: Case Definition": 0, "## Section 2: Stages & Tasks": 2,
            "## Section 3: Personas & App Views": 5, "## Section 4: Integrations": 6}
+HOMES = {
+    "Recommended Scope": 1, "Case Exit Conditions": 2, "Case Variables": 4,
+    "Case Triggers": 8, "Trigger Filter": 8, "Business Events": 8, "Case-Level SLA Escalation Rules": 8,
+    "SLA Response Map": 8, "Variable SLA Rules": 8,
+}
 
 
 def on_the_chapters(text):
-    """The fixture is on the earlier `## Section N:` layout: rename its four H2s and add the chapters it lacks, in order."""
-    for old, i in EARLIER.items():
-        assert f"\n{old}\n" in text, old
-        text = text.replace(f"\n{old}\n", f"\n{CHAPTERS[i]}\n", 1)
-    for i, chapter in enumerate(CHAPTERS):
-        if f"\n{chapter}\n" in text:
+    """Move an SDD on the earlier `## Section N:` layout onto the twelve chapters, each section where the template puts it."""
+    lines = text.split("\n")
+    start = next(i for i, line in enumerate(lines) if line in EARLIER)
+    front, body = lines[:start], lines[start:]
+    chapters = [[] for _ in CHAPTERS]
+    if "## Recommended Scope" in front:  # front matter on the earlier layout; §2 on the chapters
+        at = front.index("## Recommended Scope")
+        end = next((i for i in range(at + 1, len(front)) if front[i].startswith("## ")), len(front))
+        chapters[1] += ["### Recommended Scope"] + front[at + 1:end]
+        front = front[:at] + front[end:]
+    home = target = None
+    for line in body:
+        if line in EARLIER:
+            home = target = EARLIER[line]
             continue
-        block = f"{chapter}\n\nNone.\n\n"
-        following = next((c for c in CHAPTERS[i + 1:] if f"\n{c}\n" in text), None)
-        text = text.replace(f"\n{following}\n", f"\n{block}{following}\n", 1) if following else text.rstrip("\n") + f"\n\n{block}"
-    return text
+        if line.startswith("### "):
+            target = HOMES.get(line[4:].strip(), home)
+        chapters[target].append(line)
+    out = "\n".join(front).rstrip("\n") + "\n\n<!-- planner-sdd-body:v1 -->\n"
+    for heading, content in zip(CHAPTERS, chapters):
+        out += f"\n{heading}\n\n" + ("\n".join(content).strip("\n") or "None.") + "\n"
+    return out
 
 
 @pytest.fixture
@@ -88,10 +105,14 @@ def test_chapters_out_of_order_fail(check, sound):
     assert "the chapters are out of order" in out
 
 
-def test_a_stage_block_ends_at_the_next_chapter(check, sound):
-    # the last stage's block stops at §4: a Tasks heading after it does not belong to the stage
-    rc, out = check(sound.replace("## 4. Business Rules\n", "## 4. Business Rules\n\n#### Tasks\n", 1))
-    assert rc == 0, out
+def test_a_stage_block_ends_at_the_next_section(check, sound):
+    # the last stage's block stops at the next level 1-3 heading: a Tasks heading under §4 does not belong to it
+    last = [m for m in re.finditer(r"^### Secondary Stage: (.+?)\s*$", sound, re.M)][-1]
+    tasks = sound.index("#### Tasks\n", last.start())
+    text = sound[:tasks] + sound[tasks + len("#### Tasks\n"):]
+    rc, out = check(text.replace("## 4. Business Rules\n", "## 4. Business Rules\n\n#### Tasks\n", 1))
+    assert rc == 1
+    assert f"stage '{last.group(1)}': missing #### Tasks" in out
 
 
 def test_a_start_task_row_marked_interrupting_no_fails(check, sound):

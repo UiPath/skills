@@ -198,7 +198,7 @@ flowchart LR
 
 ### HITL Escalation
 
-<!-- One row per situation the agent hands to a person. Business intent only: who acts, every decision they can take and where the work goes after each, what they are shown and what they enter. How the escalation is built is uipath-agents's. -->
+<!-- One row per situation the agent hands to a person. Business intent only: who acts, every decision they can take and where the work goes after each, what they are shown and what they enter. How the escalation is built is uipath-agents's. Empty: `None. No person takes part in a run.` -->
 
 | Scenario | Who Acts | Decisions → Next | Shown / Entered |
 |---|---|---|---|
@@ -433,14 +433,15 @@ This SDD captures architecture and decisions. To build it, load `uipath-planner`
 
 **Build from the genome.** Once this SDD is approved, ask `uipath-planner` for its genome or for the build: it writes the genome beside this SDD (`author`), and `uipath-genome` builds every component from that genome through each component's owning skill. Without `uipath-genome` installed, the genome stays on disk for a later build.
 
-Implementation steps **do not live in this SDD** — the genome carries them.
+Implementation steps **do not live in this SDD** — the genome carries them, with the skill that builds each component and the build order.
 
 ---
 
 <!--
 EMIT THIS BLOCK ONLY when at least one [SME REVIEW] item remains after Step 3 resolution.
-Skip entirely when no review items are open. Once the genome is written, uipath-planner writes this
-section again from it, with every open question. See open-questions-guide.md for the item form.
+Skip entirely when no review items are open. Once the genome is written, uipath-planner writes this section again
+from it, with every open question and its count: no other section counts them, since the SDD's fingerprint covers
+every section but this one. See open-questions-guide.md for the item form.
 Build prerequisites: sdd-writing-guide.md § Writing Rules.
 -->
 ## Action Required — SME Review Items

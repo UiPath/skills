@@ -12,7 +12,7 @@ These supplement the Critical Rules in [SKILL.md](../../SKILL.md).
 Never put Task 1 / Task N templates or *implementation* tasks created with the task-list tool in the SDD. Its body ends with §12 Next Steps; only the Action Required section may follow it. Progress-tracking tasks created with the task-list tool are allowed separately.
 <!--skill-flavor:sdd-no-task-lists:end-->
 3. **Write both handoff signals into every SDD** ([sdd-writing-guide.md](sdd-writing-guide.md) Step 4 item 2).
-4. **Treat template structure as a hard superset.** Single-product output is `<PROCESS_NAME_KEBAB>-sdd.md`; Solution output is `<SOLUTION_NAME_KEBAB>-solution-sdd.md` plus `<PROJECT_NAME_KEBAB>-sdd.md` per project; if the user specifies an output path for the SDD, use it instead of these defaults. Read every selected template end to end before generating — never a head slice or a heading list; column contracts sit deep in the file. Copy every template heading and table column header verbatim. The template owns every product-specific layout — its title, its headings, where its front matter sits, which sections repeat per project, which it makes conditional — and a guide never restates it. After writing, diff generated H2/H3 headings against the template TOC: the generated set MUST be a superset. Missing required H2/H3 is an SDD defect, not `[SME REVIEW]`; regenerate it.
+4. **Treat template structure as a hard superset.** Single-product output is `<PROCESS_NAME_KEBAB>-sdd.md`; Solution output is `<SOLUTION_NAME_KEBAB>-solution-sdd.md` plus `<PROJECT_NAME_KEBAB>-sdd.md` per project; if the user specifies an output path for the SDD, use it instead of these defaults. Read every selected template end to end before generating — never a head slice or a heading list; column contracts sit deep in the file. Copy every template heading and table column header verbatim. The template owns every product-specific layout — its title, its headings, which sections repeat per project, which it makes conditional — and a guide never restates it. After writing, diff generated H2/H3 headings against the template TOC: the generated set MUST be a superset. Missing required H2/H3 is an SDD defect, not `[SME REVIEW]`; regenerate it.
 5. **Testing is mandatory and thorough — never offer "happy path only".** Cover happy path, edge cases, errors, and e2e for Master Projects. Implementation specialists may scope down during execution; the SDD may not.
 <!--skill-flavor:solution-terminal-artifact:start-->
 6. **Packing and publishing are the build's.** The SDD never says how the solution is packed or published, Next Steps included: `uipath-genome` settles it at the end of the build ([SKILL.md § Chaining](../../SKILL.md#chaining)), through `uipath-solution`, or per package when the Constraint Gate blocks Solutions.
@@ -72,7 +72,7 @@ Skip Question 1 symmetrically when the request states the mode ("autonomous", "d
 
 Record both in `## Planner Handoff` ([sdd-writing-guide.md](sdd-writing-guide.md) Step 4); they propagate to the genome: execution controls follow-up rounds and delivery model applies to every component.
 
-In **Autonomous** mode, skip presenting the Phase 1 summary and the Phase 2 review (generate both internally; do not wait for confirmation); write the Recommended Scope block under §2 Design Decisions ([sdd-writing-guide.md](sdd-writing-guide.md) Step 4 item 3). Ask only unresolved Step 1 questions, the Agent/Coded App gap question (Step 9), and one SME prompt for items without defensible defaults ([sdd-writing-guide.md](sdd-writing-guide.md) Step 3). Take recommended options for all other confirmations (RPA sub-type, scope, tenant library, revision), record them in Decisions Made. Never offer the interview (Step 10): every gap keeps its marker and default ([interview-guide.md](../interview/interview-guide.md) Verb Rule 1). Write the `Decisions Made` block where the template places it ([sdd-writing-guide.md](sdd-writing-guide.md) Step 4 item 3); never ask a structured question for it.
+In **Autonomous** mode, skip presenting the Phase 1 summary and the Phase 2 review (generate both internally; do not wait for confirmation); write the Recommended Scope block under §2 Design Decisions ([sdd-writing-guide.md](sdd-writing-guide.md) Step 4 item 3). Ask only unresolved Step 1 questions, the Agent/Coded App gap question (Step 9), and one SME prompt for items without defensible defaults ([sdd-writing-guide.md](sdd-writing-guide.md) Step 3). Take recommended options for all other confirmations (RPA sub-type, scope, tenant library, revision), record them in Decisions Made. Never offer the interview (Step 10): every gap keeps its marker and default ([interview-guide.md](../interview/interview-guide.md) Verb Rule 1). Write the `Decisions Made` block under §2 Design Decisions ([sdd-writing-guide.md](sdd-writing-guide.md) Step 4 item 3); never ask a structured question for it.
 
 In **Interactive** mode, present and await every checkpoint below.
 
@@ -130,7 +130,7 @@ Follow the [PDD Analysis Guide](../shared/pdd-analysis-guide.md) and build this 
 | Credentials and assets | Credentials and asset management | Yes |
 | Test data | Appendix | No |
 
-Put explicitly named Key Contacts (SA, BA, developers, PM, SME / Process Owner) in the template's Delivery Team section (RPA §1). Include only named roles; omit silent rows and do not invent or leave them `[SME REVIEW]`.
+Put explicitly named Key Contacts (SA, BA, developers, PM, SME / Process Owner) in the template's Delivery Team section (RPA §1 Solution Overview). Include only named roles; omit silent rows and do not invent or leave them `[SME REVIEW]`.
 
 ### Step 5: Tenant Library Discovery
 
@@ -253,7 +253,7 @@ Generate the sections the template's `Phase 2 sections:` line names. What they h
 | Case | §3 stages and tasks | Stage blocks plus task summary/detail blocks |
 | Agents | Tools | Python functions, RPA/API workflow bindings |
 | Coded Apps | Pages + Components | Routes and React/Angular/Vue components |
-| API Workflows | Execution Flow steps | Activities (HTTP, Connector, Script) |
+| API Workflows | §3 Step Details | Activities (HTTP, Connector, Script) |
 
 Each unit must have: **a concrete responsibility, specific PDD step references, and defined inputs/outputs.** Type and place each step using [Component Placement Guide → Per-task component placement](../shared/component-placement-guide.md#per-task-component-placement-the-to-be-per-step):
 
@@ -266,7 +266,7 @@ Each unit must have: **a concrete responsibility, specific PDD step references, 
 
 Record placement in the inventory; every non-primary placement becomes an integrated component in Step 4.
 
-For RPA Master Project, assign each PDD step to a §10 sub-project, then, within each sub-project, decompose its assigned steps into workflow files. In REFramework sub-projects, Init, GetTransactionData, Process, and SetTransactionStatus come from the framework; inventory only Process-specific workflows.
+For RPA Master Project, assign each PDD step to a §11 Master Project Architecture sub-project, then, within each sub-project, decompose its assigned steps into workflow files. In REFramework sub-projects, Init, GetTransactionData, Process, and SetTransactionStatus come from the framework; inventory only Process-specific workflows.
 
 ### Step 4: Flag Systems and Integrations
 

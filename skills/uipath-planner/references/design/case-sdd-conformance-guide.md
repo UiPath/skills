@@ -172,7 +172,7 @@ CONFORMANCE CHECKLIST — 21 items.
      launches the lane → keep what is authored.
 <!--skill-flavor:mechanical-gates:start-->
  Mechanical gate — the template markers, the task types and the SLA Response Map rows PASS only after
- `case-sdd-check.mjs` prints `OK`, and § Business Rules only after `br-coverage.mjs` prints `OK` against the
+ `case-sdd-check.mjs` prints `OK`, and §4 Business Rules only after `br-coverage.mjs` prints `OK` against the
  source; quote both lines
  Draft parity (finalizing a draft only) — items 16, 19 and 20 PASS only after `case-draft-parity.mjs` prints `OK`;
  quote that line

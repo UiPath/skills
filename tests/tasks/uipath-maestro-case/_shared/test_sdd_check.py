@@ -187,21 +187,44 @@ def test_template_shaped_sdd_is_accepted_by_shape_check():
     assert _sdd_template_shape_issues(TEMPLATE_SHAPED_SDD) == []
 
 
-CHAPTERS = {
-    "## Section 1: Case Definition": "## 1. Solution Overview",
-    "## Section 2: Stages & Tasks": "## 2. Design Decisions\n\nNone.\n\n## 3. Solution Flow",
-    "## Section 3: Personas & App Views": "## 4. Business Rules\n\nNone.\n\n## 5. Data\n\nNone.\n\n## 6. People and Human Tasks",
-    "## Section 4: Integrations": "## 7. Systems and Integrations",
+CHAPTERS = [
+    "## 1. Solution Overview", "## 2. Design Decisions", "## 3. Solution Flow", "## 4. Business Rules", "## 5. Data",
+    "## 6. People and Human Tasks", "## 7. Systems and Integrations", "## 8. Exceptions and Error Handling",
+    "## 9. Running the Solution", "## 10. Testing and Acceptance", "## 11. Build Specification", "## 12. Next Steps",
+]
+# where case-sdd-template.md places each section of the earlier `## Section N:` layout, by chapter index
+EARLIER = {"## Section 1: Case Definition": 0, "## Section 2: Stages & Tasks": 2,
+           "## Section 3: Personas & App Views": 5, "## Section 4: Integrations": 6}
+HOMES = {
+    "Recommended Scope": 1, "Case Exit Conditions": 2, "Case Variables": 4,
+    "Case Triggers": 8, "Trigger Filter": 8, "Business Events": 8, "Case-Level SLA Escalation Rules": 8,
+    "SLA Response Map": 8, "Variable SLA Rules": 8,
 }
-TAIL = "".join(f"\n## {h}\n\nNone.\n" for h in (
-    "8. Exceptions and Error Handling", "9. Running the Solution", "10. Testing and Acceptance",
-    "11. Build Specification", "12. Next Steps"))
 
 
 def _on_the_chapters(text: str) -> str:
-    for old, new in CHAPTERS.items():
-        text = text.replace(old, new, 1)
-    return text + TAIL
+    """Move an SDD on the earlier `## Section N:` layout onto the twelve chapters, each section where the template puts it."""
+    lines = text.split("\n")
+    start = next(i for i, line in enumerate(lines) if line in EARLIER)
+    front, body = lines[:start], lines[start:]
+    chapters = [[] for _ in CHAPTERS]
+    if "## Recommended Scope" in front:  # front matter on the earlier layout; §2 on the chapters
+        at = front.index("## Recommended Scope")
+        end = next((i for i in range(at + 1, len(front)) if front[i].startswith("## ")), len(front))
+        chapters[1] += ["### Recommended Scope"] + front[at + 1:end]
+        front = front[:at] + front[end:]
+    home = target = None
+    for line in body:
+        if line in EARLIER:
+            home = target = EARLIER[line]
+            continue
+        if line.startswith("### "):
+            target = HOMES.get(line[4:].strip(), home)
+        chapters[target].append(line)
+    out = "\n".join(front).rstrip("\n") + "\n\n<!-- planner-sdd-body:v1 -->\n"
+    for heading, content in zip(CHAPTERS, chapters):
+        out += f"\n{heading}\n\n" + ("\n".join(content).strip("\n") or "None.") + "\n"
+    return out
 
 
 def test_an_sdd_on_the_twelve_chapters_is_accepted_by_shape_check():

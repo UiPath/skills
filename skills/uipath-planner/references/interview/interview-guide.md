@@ -58,7 +58,7 @@ Give each entry:
 
 ## Coverage
 
-SDD homes use the RPA template's numbers; another product's template holds the same subject under its own heading. *Asked in*:
+SDD homes are the shared chapters ([sdd-writing-guide.md § SDD Skeleton](../design/sdd-writing-guide.md#sdd-skeleton)) with the RPA template's subsection names; another product's template holds the same subject under its own subsection. *Asked in*:
 - **before writing** — when P0, by `design`'s interview or by `author`'s with no SDD;
 - **after writing (genome)** — as an item of an authored genome;
 - **after writing (migration)** — as an item of an extracted genome.
@@ -68,7 +68,7 @@ SDD homes use the RPA template's numbers; another product's template holds the s
 | Trigger and schedule | the source names no start, or two | P0 | the process owner | § 1 Solution Overview | Workflow step 1; Deployment | before writing |
 | Volume, peaks, run window | no volume, or one that sits near a product threshold | P0 | the process owner | § 1 Solution Overview | Transactional Shape evidence | before writing |
 | Judgement steps | a step decides over free text or varied documents and the source gives no rule | P0 | the process owner | § 4 Business Rules, Rules That Need Reasoning | Business Rules | before writing |
-| Human steps | an approval, review or sign-off with no actor, no outcomes or no wait limit | P0 | the process owner | § 3 Step Details; § 8 | Actors and Systems; Workflow | before writing |
+| Human steps | an approval, review or sign-off with no actor, no outcomes or no wait limit | P0 | the process owner | § 3 Step Details; § 6 Human Steps; § 8 | Actors and Systems; Workflow | before writing |
 | Access route per system | no API, UI or file interface is known for an in-scope system | P0 | the system's owner | § 7 Application Inventory | Target Applications | before writing |
 | Scope boundaries | in-scope and out-of-scope statements conflict, or a step's side is unstated | P0 | the process owner | § 1 In Scope / Out of Scope | Overview | before writing |
 | Inputs | where items come from or their format is unstated | P1 | whoever knows the process | § 3; § 5 Data Definitions | Interface; Workflow | before writing |
