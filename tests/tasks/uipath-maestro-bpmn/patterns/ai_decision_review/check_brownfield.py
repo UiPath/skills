@@ -36,10 +36,17 @@ PRESERVED_IDS = {
 }
 SCORE_WORDS = re.compile(r"\b(score|scoring|confidence|classif)", re.I)
 NUMERIC_TYPES = {"number", "double", "integer"}
+WHOLE_RESPONSE_SOURCES = {"=result", "=result.response", "=Error"}
 
 
 def _is_validator(task) -> bool:
-    outputs = list(task.iter(f"{{{UIPATH_NS}}}output"))
+    # An agent call is an analyzer, never a validator.
+    if any("agent" in (t.get("value") or "").lower() for t in task.iter(f"{{{UIPATH_NS}}}type")):
+        return False
+    outputs = [
+        o for o in task.iter(f"{{{UIPATH_NS}}}output")
+        if (o.get("source") or "").strip() not in WHOLE_RESPONSE_SOURCES
+    ]
     return bool(outputs) and all(
         o.get("type")
         and o.get("type").lower() not in NUMERIC_TYPES
