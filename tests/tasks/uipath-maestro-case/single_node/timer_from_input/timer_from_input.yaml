@@ -8,7 +8,6 @@ description: >
   then runs the case once under `uip maestro case debug` and checks the timer
   task completed. That the agent ran its own test run is advisory.
 tags: [uipath-maestro-case, e2e, mode:build, lifecycle:generate, shape:single-node, outcome-graded]
-max_iterations: 1
 sandbox:
   template_sources:
     - type: template_dir
