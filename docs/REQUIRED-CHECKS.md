@@ -30,7 +30,7 @@ A context matching two jobs is ambiguous about which run satisfied it. Keep ever
 
 ## Rule 3 — a required job must not be skippable by its own `needs:` failing
 
-`Run skill smoke tests` and `Run RPA skill smoke tests (Windows)` are gated as
+`Run RPA skill smoke tests (Windows)` is gated as
 `needs: detect` + `if: needs.detect.outputs.skip != 'true'`. When `detect`
 **fails**, its outputs are empty, the gated job is *skipped* — and GitHub counts
 a skipped job as a pass. The repo's most expensive gate then reports green
@@ -38,8 +38,7 @@ having run nothing.
 
 So a required job needs one of:
 
-- every job in its `needs:` also required (what `detect` is for in the two smoke
-  workflows), or
+- every job in its `needs:` also required (what `Detect changed RPA skills` is for), or
 - `if: ${{ !cancelled() }}` plus an explicit check of each `needs.<job>.result`.
 
 `test_required_job_needs_are_covered` in
@@ -138,7 +137,6 @@ This table is machine-read. `scripts/parse-required-checks.py` is its only parse
 | Check | Workflow |
 |---|---|
 | `Run skill smoke tests` | `smoke-skills.yml` |
-| `Detect changed skills` | `smoke-skills.yml` (guards the skip path above — Rule 3) |
 | `Run RPA skill smoke tests (Windows)` | `smoke-rpa-skills.yml` |
 | `Detect changed RPA skills` | `smoke-rpa-skills.yml` (guards the skip path above — Rule 3) |
 | `No task pins sandbox.driver tempdir` | `fast-checks.yml` |
@@ -191,7 +189,6 @@ Reading a ruleset needs admin on the repository, which the default `GITHUB_TOKEN
 ## Open items
 
 - **`strict_required_status_checks_policy` is `false`.** Branches may merge green against a stale base. Leave it off while `Run skill smoke tests` (p95 22 min) is required — forcing re-runs on base drift would serialize the merge queue.
-- **`Validate task schema (advisory)` is still advisory.** The tree is clean, and Gates 5 and 6 in `scripts/check-task-driver.py` — behind the required `No task pins sandbox.driver tempdir` — keep stale top-level keys and load-time refusals out of it. To require it: drop `continue-on-error`, drop the `(advisory)` suffix, and add the row to § Current target set.
 - **`No new skill-lint errors` is not requirable yet.** It now fails on new errors and warnings (`--fail-on warning` in `skill-lint.yml`), and `Post the skill-lint result on the PR` only writes the PR comment. To promote it: once a week or two of PRs show no false alarms, add the context to § Current target set. Before requiring it, confirm the ruleset requires code-owner review, since a PR that edits the workflow can relax it. `PAT_LINTER`, the token that reads the internal linter, is a fine-grained token owned by @CarlesUIPath; renew it before it expires, or the check fails on every PR.
 - **`--check` is not scheduled.** See § Checking for drift — it needs an admin-scoped token to read the ruleset from CI.
 - **`validate-skill-flavors.yml` is the only required workflow on GitHub-hosted runners.** Every other one is `uipath-ubuntu-latest`. Dropping its `paths:` filter (Rule 1) puts a ~52s node build on billed minutes for every PR, doc-only ones included. Accepted on purpose: the build is what ships to consumers and the 28-entry path list it replaced went stale each time an input was added. Move it to the self-hosted pool once that pool is verified to carry `rg` and `sha512sum`.
