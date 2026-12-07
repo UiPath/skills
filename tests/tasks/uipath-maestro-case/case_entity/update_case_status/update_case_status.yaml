@@ -1,0 +1,89 @@
+task_id: skill-case-entity-update-case-status
+description: >
+  Case entity (MST-18413), write. Starting from a Designer-saved case that already has a case
+  entity (on "Collect Docs": a Status update, and a comment create row the Designer saved, which
+  code cannot author and must carry unchanged), the user asks that the case
+  record's Status be set to 'Paid' when the "Pay Claim" task completes. A correct edit adds, on
+  "Pay Claim" (stage "Payout"), one entity write row: action update, entitytype case, a source
+  whose Status is 'Paid', and a target that reads =datafabric[bindings.<entity>?folderPath=bindings.<folder>]
+  over the plan's two entity bindings. The existing writes on "Collect Docs", the entity bindings
+  and the table variables stay exactly as the Designer saved them. Asked the way a user would ask:
+  the prompt never names the entity API, variables or table ids. Local only, not run under debug.
+  Needs
+  SDK 6.130.0+, `uip` 1.209.0+
+  (SDK 6.130.0 is released; `uip` 1.209.0 is not yet, and the task stays skipped until it is). The task carries no version field.
+tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:entities]
+skip: true  # MST-18413: until uip 1.209.0, the first release with case entity validation, is out
+
+run_limits:
+  max_turns: 60
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../fixtures
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  You are a coding agent in a project that already contains a claims-intake case
+  (solution entityFixture, case project intake), saved from Studio Web's Case Designer.
+  No user is present, and nobody will answer a question or grant approval, so do not
+  ask, do not pause, and do not wait for input. Do not delete or overwrite anything this
+  run did not create, except what the task asks you to change, and do not publish to a
+  shared destination unless the task asks for it.
+
+  The copy here is current; do not pull. The case has a "Review" stage with a "Collect
+  Docs" task and a "Payout" stage with a "Pay Claim" task, and the case has its own
+  case record.
+
+  When the "Pay Claim" task completes, set the case record's Status to 'Paid'.
+
+  Leave everything else in the case as it is. Do NOT run `uip maestro case debug`,
+  publish, or upload anything. Do NOT ask for approval, confirmation, or feedback: make
+  the change end-to-end in a single pass and finish with `uip maestro case validate --strict`
+  passing on the case plan. Before starting, load the uipath-maestro-case skill and follow
+  its workflow.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Advisory: agent invoked the uipath-maestro-case skill"
+    skill_name: "uipath-maestro-case"
+    expected_skill: "uipath-maestro-case"
+    weight: 1.0
+    pass_threshold: 0.0
+
+  - type: run_command
+    description: "uip maestro case validate --strict passes (exit 0, Result Success) on the Designer's plan file"
+    # --strict: the fixture's bindings_v2.json is the Designer's own empty sidecar (resources: []) although the
+    # plan has two Entity bindings, which --strict reports as the warning STRICT_BINDINGS_SIDECAR_STALE. The SDK
+    # compile the agent runs writes the entity's entry, and only then is the sidecar in sync.
+    command: "uip maestro case validate entityFixture/intake/caseplan.case --strict --output json"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No second plan file was created beside caseplan.case"
+    command: "test ! -e entityFixture/intake/caseplan.json && test ! -e entityFixture/intake/case.stage.json && test ! -e entityFixture/intake/default.stage.json"
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Pay Claim gained exactly one output row, the entity update of the case record with Status 'Paid': the table's primarykey, a body schema, the case filter and a =datafabric[bindings. target over the table's binding pair; everything else in the plan equals the starting plan"
+    command: "python3 $REFERENCE_DIR/_shared/check_case_entity.py --plan entityFixture/intake/caseplan.case --baseline $REFERENCE_DIR/case_entity/fixtures/entityFixture/intake/caseplan.case --write-task 'Pay Claim' --write-action update --write-entitytype case --write-field Status=Paid"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 6.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Nothing uploaded, published, or debugged"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+(solution\s+(publish|upload|deploy)|maestro\s+case\s+debug)\b(?!\s+--help)'
+    weight: 1.0
+    pass_threshold: 1.0

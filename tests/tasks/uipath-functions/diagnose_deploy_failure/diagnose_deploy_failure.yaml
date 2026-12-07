@@ -9,7 +9,6 @@ description: >
   `authors = [...]` entry, and (3) successfully re-ship to the user's
   personal workspace. **Cloud auth pre-configured.**
 tags: [uipath-functions, e2e, mode:diagnose, feature:deploy]
-max_iterations: 1
 sandbox:
   template_sources:
     - type: template_dir

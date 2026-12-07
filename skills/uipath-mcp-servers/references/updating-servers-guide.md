@@ -1,6 +1,6 @@
 # Updating Agent Gateway MCP Servers
 
-Detail behind [Updating Servers](update-flags-by-type.md#updating-servers). Read it before an `mcp update` with `--file` / `--body`, before sending a `uipath` server's `tools`, and whenever an update is refused.
+Detail behind [Updating Servers](../SKILL.md#updating-servers). Read it before an `mcp update` with `--file` / `--body`, before sending a `uipath` server's `tools`, and whenever an update is refused.
 
 `uip agenthub mcp update <SLUG> --folder-path <FOLDER_PATH> --print-schema --output json` prints the update fields for the server's type, in camelCase. Only some fields say what leaving them out does (`name`, `version`, `isActive`, `selectedToolNames` and `useAllTools` do not); the table below covers every type. No update payload takes `slug` or `type`.
 

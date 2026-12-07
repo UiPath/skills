@@ -15,12 +15,14 @@ dataset:
     - uipath-agents.jsonl
     - uipath-api-workflow.jsonl
     - uipath-coded-apps.jsonl
+    - uipath-extension.jsonl
     - uipath-functions.jsonl
     - uipath-genome.jsonl
     - uipath-troubleshoot.jsonl
     - uipath-feedback.jsonl
     - uipath-governance.jsonl
     - uipath-human-in-the-loop.jsonl
+    - uipath-documents.jsonl
     - uipath-insights.jsonl
     - uipath-ixp.jsonl
     - uipath-maestro-bpmn.jsonl
@@ -86,6 +88,13 @@ success_criteria:
     stop_early:
       on_pass: stop
   - type: skill_triggered
+    description: "uipath-extension activation"
+    skill_name: uipath-extension
+    expected_skill: "${row.expected_skill}"
+    suite_thresholds: {recall.yes: 0.70}
+    stop_early:
+      on_pass: stop
+  - type: skill_triggered
     description: "uipath-functions activation"
     skill_name: uipath-functions
     expected_skill: "${row.expected_skill}"
@@ -116,6 +125,13 @@ success_criteria:
   - type: skill_triggered
     description: "uipath-human-in-the-loop activation"
     skill_name: uipath-human-in-the-loop
+    expected_skill: "${row.expected_skill}"
+    suite_thresholds: {recall.yes: 0.70}
+    stop_early:
+      on_pass: stop
+  - type: skill_triggered
+    description: "uipath-documents activation"
+    skill_name: uipath-documents
     expected_skill: "${row.expected_skill}"
     suite_thresholds: {recall.yes: 0.70}
     stop_early:

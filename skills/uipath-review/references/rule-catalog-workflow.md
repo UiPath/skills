@@ -1,6 +1,6 @@
 # Rule Catalog — Workflow (agent-review-guide.md Step 2.5)
 
-Step 2.5 runs after Step 2 (`uip agent refresh` then `uip agent validate` for low-code agents, plus related CLI validation) and before Step 3 (manual checklist review). It adds rule-ID findings from the review CLI, then the judgment catalog.
+Step 2.5 runs after Step 2 (`uip agent refresh`, when consented, then `uip agent validate` for low-code agents, plus related CLI validation) and before Step 3 (manual checklist review). It adds rule-ID findings from the review CLI, then the judgment catalog.
 
 ## Procedure
 
@@ -66,6 +66,6 @@ Sort findings by `(severity, category, rule_id, file, line)`, never discovery or
 1. Do not invent rule IDs. If a real critical issue is covered by neither the CLI nor catalog, report it under Critical Findings as a normal finding, not with a `rule_id`; only critical issues qualify (agent-review-guide.md Critical Rule 3 — never invent `rule_id`).
 2. Do not re-rank severities. CLI `Severity` and catalog `severity` are authoritative for `error` / `warning` / `info`. For `judgment` rows, log the reasoning used to select the report band.
 3. Do not silently skip rules. Record every skip in "Rules Skipped" with its reason.
-4. Do not run the catalog before the CLI. Run `uip agent review` / `uip codedagent review` first (2.5a). For low-code agents, run `uip agent refresh` then `uip agent validate` during Step 2; the catalog handles only reasoning the CLI cannot perform.
+4. Do not run the catalog before the CLI. Run `uip agent review` / `uip codedagent review` first (2.5a). For low-code agents, run `uip agent refresh` (only with consent — [agent-review-guide.md § Consent for CLI writes](agents/agent-review-guide.md#consent-for-cli-writes)) then `uip agent validate` during Step 2; the catalog handles only reasoning the CLI cannot perform.
 5. Do not load catalog files outside the detection table. Loading low-code rules for a non-agent project creates false positives.
 6. Do not re-implement deterministic checks inline. Counts, regex, schema-presence, and set-membership belong to the review CLI; the skill ships no executable code.

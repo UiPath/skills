@@ -10,7 +10,22 @@ Agent Gateway is Orchestrator's hub for MCP servers and A2A agents: [about](http
 
 ## When to Use This Skill
 
-Use for MCP server create, update, delete, list, get, refresh, check, and `McpUrl`; remote and per-user Integration Service connections; PII, prompt-injection, harmful-content, and LLM-as-judge guardrails; platform services/tools and selections; binding Orchestrator processes, agents, agentic processes, or API workflows to `uipath`; and tool list/get. Use `uipath-agents` for agents calling MCP tools, `uipath-platform` for `uip mcp serve`, `uipath-a2a-agents` for `uip agenthub remote-a2a-agent`, and [the uipath-mcp quick start](https://uipath.github.io/uipath-python/mcp/quick_start/) for writing an MCP server (`uipath-mcp` Python SDK, FastMCP, self-hosted runtime).
+**Servers — `uip agenthub mcp`, plus `uip agenthub platform-services` / `platform-tools` to look up `platform` names:**
+
+- Create, update, delete, list or get an MCP server of any type ([Server Types](#server-types) says when to use each), and refresh its tools.
+- Check whether a server works without changing it (`mcp check`), or its Integration Service connection and its tools ([Checking a Server](#checking-a-server)).
+- Get the `McpUrl` an MCP client connects to.
+- List, set or delete a user's own Integration Service connection on a `remote` server ([Per-User Connections](#per-user-connections)).
+- Add, change or remove a server's built-in guardrails: PII detection, prompt injection, harmful content, LLM as judge ([Guardrails](#guardrails)).
+- Find the UiPath services and tool names a `platform` server can expose.
+
+**Tools — `uip agenthub mcp-tools`:**
+
+- Bind Orchestrator processes, agents, agentic processes or API workflows as tools on a `uipath` server; edit or remove those tools.
+- Add or remove tools on a `platform` server.
+- List or get the tools of any server.
+
+**Not this skill:** an agent that calls MCP tools → `uipath-agents`; running the `uip` CLI itself as an MCP server (`uip mcp serve`) → `uipath-platform`; remote A2A agents (`uip agenthub remote-a2a-agent`) → `uipath-a2a-agents`. No skill covers writing the MCP server itself (`uipath-mcp` Python SDK, FastMCP, self-hosted runtime): see the [uipath-mcp quick start](https://uipath.github.io/uipath-python/mcp/quick_start/).
 
 ## Critical Rules
 
@@ -19,7 +34,7 @@ Use for MCP server create, update, delete, list, get, refresh, check, and `McpUr
 3. **Payloads are camelCase; everything else the CLI prints is PascalCase.** `--file`/`--body` use API keys such as `name`, `slug`, `uri`, `headers`, `processKey`, and `targetIdentifier`; wrong-case keys are rejected, including `--dry-run` (``Payload keys differ from their fields only in case: `Name` should be `name`, …``), while unknown keys are silently dropped. `mcp template`/`mcp-tools template` print a camelCase payload: edit the values and send it as it is; `--print-schema` describes the payload in camelCase; it is not one. `mcp get`, `mcp list`, create/update results, `mcp-tools list`, and dry-run plans use PascalCase; copy values under camelCase names from `--print-schema`. `mcp get` represents remote URI as `Arguments` and remote/swagger headers as `EnvironmentVariables`.
 4. **Set headers and environment variables with the flags.** Set remote/swagger headers with repeated `--header <NAME>=<VALUE>` and command variables with repeated `--env <KEY>=<VALUE>`. CLI sends newline-separated `Name:Value`/`KEY=VALUE` lines; repeated names and line breaks in values are refused. A header value of exactly `%ASSETS/<ASSET_NAME>%` is replaced at call time by the asset value in the server folder; the asset must contain the complete value (e.g. `Bearer <TOKEN>`), because `Bearer %ASSETS/<ASSET_NAME>%` is sent literally. Do NOT invent another syntax. Orchestrator gives the asset's value to Agent Gateway in the portal and to jobs, but not for a CLI login: `refresh-tools` from the CLI on such a server fails with 403 ([troubleshooting](references/troubleshooting-guide.md#refresh)). On `mcp update`, `--header` / `--env` replace every stored entry; preserve a secret with `"<NAME>=****"`, spelling the name exactly as `mcp get` prints it.
 5. **Confirm each mutation from its result.** Create/update return the stored server; `mcp-tools create-resource`/`create-raw`/`update` return the stored tool; delete reports `Deleted: true` only after all deletes succeed. `enable`/`disable` return a server without selection: confirm with `uip agenthub mcp-tools list --mcp <SLUG> --folder-path <FOLDER_PATH> --limit 1000 --output-filter "{Names: Items[].Name, Total: Total, Count: Count}" --output json` (unfiltered rows include schemas). `mcp get` masks secrets as `****` and cannot prove a masked value was preserved. Confirm refresh from `Data.Status` (Rule 7), not by re-listing.
-6. **Scalar flags keep; a payload replaces.** Payloads follow [the payload table](references/updating-servers-guide.md#what-a-payload-keeps-or-clears). Scalar `mcp update` reads the server and sends unchanged stored fields. `--file`/`--body` sends only its payload: omitted fields are kept/cleared as specified, omitted `description` always clears, and a `platform` payload omitting `selectedToolNames`/`useAllTools` clears selection and disables All tools. An update without `tools` keeps all `uipath` tools; payload `tools` replaces them. Read [references/update-flags-by-type.md](references/update-flags-by-type.md) before every `mcp update`.
+6. **Scalar flags keep; a payload replaces.** Payloads follow [the payload table](references/updating-servers-guide.md#what-a-payload-keeps-or-clears). Scalar `mcp update` reads the server and sends unchanged stored fields. `--file`/`--body` sends only its payload: omitted fields are kept/cleared as specified, omitted `description` always clears, and a `platform` payload omitting `selectedToolNames`/`useAllTools` clears selection and disables All tools. An update without `tools` keeps all `uipath` tools; payload `tools` replaces them. Read [Updating Servers](#updating-servers) before any `mcp update`.
 7. **`refresh-tools` depends on the server type.** It requires the folder, including `--dry-run`; run it after creating `coded`, `command`, or `remote`, and after changing remote `--uri` (the stored tools still come from the old URI). `coded`/`command` return `Data: {RuntimeId, Status: "Started"}`: Agent Gateway starts an Orchestrator job; run `uip or jobs get <RUNTIME_ID> --output json` if needed. Tools change only when that job registers them; report `RuntimeId` and never claim completion. `remote`/`swagger` return `Data: {Status: "Refreshed"}` with tools already stored; remote tools come from URI, swagger tools regenerate from `swaggerUrl` using stored headers or from stored spec without a URL. `platform` returns `Data: {Status: "Refreshed"}`; cached service definitions drop and selection remains. `uipath`/`selfhosted` are refused: `uipath` tools come from `mcp-tools create-resource`, `selfhosted` tools from its runtime.
 8. **Deletes take a slug, the folder and `--yes`.** `mcp delete`/`mcp-tools delete` refuse without `--yes`, including dry-run, and never prompt: confirm with the user before passing it. List what you will delete first (`mcp list --limit 1000`, `Total` equal to `Count`; a prefix is `--output-filter "Items[?starts_with(Slug, '<PREFIX>')].Slug"`), show each slug with its `Name`, and delete only the servers the user confirmed from that list. `mcp delete` takes one slug per call: run it for each, then list again. `mcp delete --dry-run` does not verify existence. `mcp-tools delete --name <SUBSTR>` is case-insensitive substring matching; exact name wins, and `--allow-multiple` deletes all matches. Prefer ids from `mcp-tools list`.
 9. **List platform names; never guess them.** Take `--service` exactly, including case, from `platform-services list`, and each `--tool` exactly from `platform-tools list`; use one `--tool` per name. Services vary; never assume `orchestrator`. Use either `--tool` or `--use-all-tools`, never both; neither gives no tools.
@@ -79,9 +94,27 @@ Automation Suite 26.10 supports `uipath`, `remote`, and `platform` plus Integrat
 
 ## Updating Servers
 
-**MUST read [references/update-flags-by-type.md](references/update-flags-by-type.md) § Updating Servers before running any `uip agenthub mcp update`.**
+`mcp update <SLUG>` reads the server, then sends that type's full update body. Scalar flags change only what they name and cannot be combined with `--file` / `--body`; a payload keeps or clears what it leaves out as the [payload table](references/updating-servers-guide.md#what-a-payload-keeps-or-clears) says, in camelCase, without `type`. Every type takes `--name`, `--description` and `--version`. A flag the type does not take is refused (`<FLAGS> apply only to <TYPES> servers; '<SLUG>' is a <TYPE> server.`, `applies` after a single flag), and so is `--service`.
+
+| Type | Change it with |
+|------|----------------|
+| `uipath` | No other flag; the tools are kept. Change tools with `mcp-tools`: a payload `tools` list replaces them all ([guide](references/updating-servers-guide.md#uipath-servers)). |
+| `coded` | `--process-key`; `folderKey` stays the server's own folder. |
+| `command` | `--command`, `--arg` (replaces all arguments), `--env` (replaces all variables; Rule 4). |
+| `remote` | `--uri`, `--header` (replaces all; Rule 4), `--use-relay` / `--no-use-relay`, `--connection-id <CONNECTION_ID>` or `--clear-connection` (with neither, the connection is kept). |
+| `swagger` | `--spec-url` (downloads the spec again, regenerates the tools), `--header` (replaces all), `--use-relay` / `--no-use-relay`. |
+| `platform` | `--tool` (replaces the whole selection), `--use-all-tools` / `--no-use-all-tools`; without them the selection and mode are kept. On an All tools server, `--tool` needs `--no-use-all-tools`. |
+| `selfhosted`, `process-assistant` | Refused. |
+
+Payload fields per type, the `uipath` tools list, masked values and moving a server to another host: [references/updating-servers-guide.md](references/updating-servers-guide.md).
 
 ## Checking a Server
+
+On a `remote` or `swagger` server, start with `uip agenthub mcp check <SLUG> --folder-path <FOLDER_PATH> --output json`. It reaches the server the way a tool call does (its connection, headers and Relay; for swagger, the spec URL and the API base URL) and changes nothing.
+
+- **Healthy** (exit 0): the server works. `Data.Connection.Source` says whose connection the check used: `UserServer` is the caller's own per-user connection, not the server's.
+- **Any other status** fails with `ErrorCode: execution_failed`, the status in `Data.Status` and the next step in `Instructions`: `Unreachable` (no answer: the URL, a public host or Relay), `Unauthorized` (the server refused the headers or the connection), `ConnectionFailed` (no token from the connection, so nothing reached the server: ping it, below), `Failed` (an answer that is not a working MCP server; for swagger, `Data.Spec` and `Data.Api` show which probe failed). Follow `Instructions` and say what you found.
+- **`not_supported`** (`MCP server check isn't supported on the connected environment.`): this environment has no check yet (Rule 11). **`The check covers Remote and Swagger servers, …`**: another type. Either way, use the steps below.
 
 Agent Gateway's **Check connection** tests a server's Integration Service connection; **Refresh tools** tests the server itself.
 
@@ -99,8 +132,9 @@ A `remote` server calls with its own Integration Service connection (`--connecti
 - `set` and `delete` take `--dry-run`: it looks up the name and email and prints the plan. A real `set` succeeds only once Agent Gateway stored the connection, which must be Enabled: its result (`UserId`, `UserName`, `ConnectionId`) confirms it (Rule 5). Confirm a real `delete` with `list`.
 - **Another user's connection in their personal workspace** is one you see only while you explore that workspace. Until then, `set` for them answers `You can see no connection of the UiPath MCP connector named '<NAME>'.`, and its id gets a 403. Exploring gives you the Personal Workspace Administrator role on everything in it, and Orchestrator notifies the owner and audits it: ask the user before you explore. Then:
   1. `uip or folders explore --owner <USER_EMAIL> --output json`, with the email you pass to `set --user-email` (`--owner` also takes the `--user-id`). `Data.Status` is `Exploring` or `Already exploring`. It needs a user login, not an external application, and Folders.Edit, Users.View and Roles.View on the tenant.
-  2. `set` again, as above.
-  3. `uip or folders stop-exploring --owner <USER_EMAIL> --output json`, unless the user wants to keep exploring. The per-user connection stays set.
+  2. `set` again, as above. For several users, explore each of them first, then set each. Exploring can take a minute to reach Integration Service: until then the connection's id is not found, and the real `set` answers `Forbidden (403)` although its `--dry-run` passed. Wait a minute and `set` again; do not explore again, and do not change the connection.
+  3. Confirm with `list` while you still explore. It looks each connection up with your access, so once you stop exploring a workspace, its owner's row shows `RequiresAuth`: that says only that you no longer see the connection.
+  4. `uip or folders stop-exploring --owner <USER_EMAIL> --output json`, unless the user wants to keep exploring. The per-user connection stays set.
 
 `Status`: `Active` — the connection is Enabled. `RequiresAuth` — it expired or failed, or Integration Service no longer finds it for that user: its owner re-authenticates it (`uip is connections edit <CONNECTION_ID>`, which hands back a link to finish in a browser), or `set` another. `Inactive` — the server or the connection is disabled. `Unavailable` — Agent Gateway could not reach Integration Service: list again. Errors: [troubleshooting](references/troubleshooting-guide.md#per-user-connections).
 
@@ -134,7 +168,7 @@ Edit tool fields with `mcp-tools update <TOOL_ID>`, not `mcp update`; take ids f
 
 ## Troubleshooting
 
-**MUST read [references/common-errors.md](references/common-errors.md) § Troubleshooting before acting on a failed `uip agenthub` command's error message.**
+**MUST read [references/troubleshooting-guide.md](references/troubleshooting-guide.md) § [Common errors](references/troubleshooting-guide.md#common-errors) before acting on a failed `uip agenthub` command's error message.**
 
 ## Reference Navigation
 
@@ -142,9 +176,7 @@ Edit tool fields with `mcp-tools update <TOOL_ID>`, not `mcp update`; take ids f
 - [references/connections-guide.md](references/connections-guide.md) — creating remote and per-user Integration Service connections.
 - [references/tools-guide.md](references/tools-guide.md) — `mcp-tools` binding/update/delete/target folders for `uipath`, selection for `platform`, and listing/reading all types.
 - [references/guardrails-guide.md](references/guardrails-guide.md) — validator choice, settings/defaults, entities, actions, models, and rule changes/removal.
-- [references/update-flags-by-type.md](references/update-flags-by-type.md) — per-type `mcp update` flags.
-- [references/common-errors.md](references/common-errors.md) — common `uip agenthub` errors and their fixes.
-- [references/troubleshooting-guide.md](references/troubleshooting-guide.md) — other `uip agenthub` errors, including per-user connections and guardrails.
+- [references/troubleshooting-guide.md](references/troubleshooting-guide.md) — every `uip agenthub` error message with its fix: the common ones first, then per-user connections and guardrails.
 
 ## What NOT to Do
 

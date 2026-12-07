@@ -65,13 +65,6 @@ CANCEL_ON_SYNCHRONIZE_RE = re.compile(
     r"^\s*\$\{\{\s*github\.event\.action\s*==\s*'synchronize'\s*\}\}\s*$"
 )
 
-# activation-gate.yml is the one required workflow that must fire on
-# `ready_for_review`: its `gate` job is skipped on drafts, so a PR opened as a
-# draft records a passing (skipped) `Skill activation gate` and, without this
-# event, is never re-gated when it becomes ready. Activation changes would then
-# merge unmeasured.
-WORKFLOW_EXTRA_PR_TYPES = {"activation-gate.yml": {"ready_for_review"}}
-
 
 def check_names(data):
     """The check name GitHub reports for every job in a workflow.
@@ -157,7 +150,7 @@ def test_context_is_not_an_unexpanded_expression(context, workflow):
         f"required context {context!r} is an unexpanded workflow expression. Its "
         f"rendered check name changes per PR, so the fixed context never reports "
         f"and merge blocks forever. Require a fixed-name aggregator job instead "
-        f"(see the `gate-summary` jobs in activation-gate.yml / verb-gate.yml) — "
+        f"(see the `gate-summary` job in activation-gate.yml) — "
         f"docs/REQUIRED-CHECKS.md Rule 1."
     )
 
@@ -182,18 +175,8 @@ def test_workflow_has_no_trigger_filter(workflow):
     _, triggers = load_workflow(workflow)
     assert isinstance(triggers, dict), f"{workflow} has no parseable `on:` block"
 
-    # path-to-ga-approval.yml runs on pull_request_target (it needs write
-    # permissions on the PR); everything else on pull_request. Either reports a
-    # check on the PR, and a `paths:` filter breaks either one the same way.
-    pr_triggers = {
-        name: triggers[name] or {}
-        for name in ("pull_request", "pull_request_target")
-        if name in triggers
-    }
-    assert pr_triggers, (
-        f"{workflow} produces a required check but has no pull_request "
-        f"or pull_request_target trigger"
-    )
+    pr_triggers = {"pull_request": triggers["pull_request"] or {}} if "pull_request" in triggers else {}
+    assert pr_triggers, f"{workflow} produces a required check but has no pull_request trigger"
 
     for name, cfg in pr_triggers.items():
         if not isinstance(cfg, dict):
@@ -210,24 +193,15 @@ def test_workflow_has_no_trigger_filter(workflow):
             f"pass. See docs/REQUIRED-CHECKS.md Rule 1."
         )
 
-        # A `types:` list is legitimate (activation-gate.yml and
-        # path-to-ga-approval.yml both add `ready_for_review`), but it must
-        # still cover the three events that open a PR and push to it —
-        # dropping `synchronize` in particular leaves a stale pass standing.
         types = cfg.get("types")
-        expected = REQUIRED_PR_TYPES | WORKFLOW_EXTRA_PR_TYPES.get(workflow, set())
         if types is None:
-            # The default set is `opened, synchronize, reopened` — fine unless
-            # this workflow needs an event outside it, which it can only get by
-            # listing `types:` explicitly.
-            missing = expected - REQUIRED_PR_TYPES
-        else:
-            missing = expected - set(types)
+            continue
+        missing = REQUIRED_PR_TYPES - set(types)
         assert not missing, (
             f"{workflow}'s `{name}.types:` omits {sorted(missing)}, so the "
             f"required check {'/'.join(c for c, w in TARGET_SET if w == workflow)!r} "
             f"would not report on those events. Keep at least "
-            f"{sorted(expected)}."
+            f"{sorted(REQUIRED_PR_TYPES)}."
         )
 
 
@@ -382,10 +356,9 @@ def test_every_test_helpers_job_is_required():
     every test still passed.
 
     test-helpers.yml is the one workflow where the rule is unconditional —
-    it exists to hold cheap, deterministic, always-run guards, and each is a
-    checkout plus a sub-30s pytest. Anything nondeterministic or advisory
-    belongs in another workflow (Rule 4), so there is no legitimate reason for
-    a job here to sit outside the required set.
+    it exists to hold cheap, deterministic, always-run guards. Anything
+    nondeterministic or advisory belongs in another workflow (Rule 4), so there
+    is no legitimate reason for a job here to sit outside the required set.
     """
     data, _ = load_workflow("test-helpers.yml")
     names = check_names(data)

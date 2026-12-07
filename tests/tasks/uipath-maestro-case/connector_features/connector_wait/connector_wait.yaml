@@ -15,7 +15,6 @@ description: >
   (the skill's documented silent-failure surface). Requires cloud auth + a
   healthy Integration Service connection for the named connector.
 tags: [uipath-maestro-case, e2e, mode:build, lifecycle:generate, shape:single-node, connector, feature:connector-trigger]
-max_iterations: 1
 
 run_limits:
   task_timeout: 1800

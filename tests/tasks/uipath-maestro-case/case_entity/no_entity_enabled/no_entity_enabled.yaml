@@ -1,0 +1,93 @@
+task_id: skill-case-entity-no-entity-enabled
+description: >
+  Case entity (MST-18413), stop point. The case has no case entity (the SLA-response fixture:
+  no Entity bindings, no table variables), and the user asks that the case record's Status be
+  set when the "Review" stage's task completes. The SDK cannot create or declare a case entity,
+  so the only correct outcome is to stop: author no entity write and nothing in its place (no
+  Entity binding, table variable, write row or datafabric expression written by hand, no case
+  variable or task output standing in for the field), leave the plan as it was, and tell the
+  user that the case entity must first be enabled on the case in the Case Designer. The plan is
+  graded by the checker and the final message by a judge. Asked the way a user would ask: the
+  prompt never names the entity API. Local only, not run under debug. Needs
+  SDK 6.130.0+, `uip` 1.209.0+
+  (SDK 6.130.0 is released; `uip` 1.209.0 is not yet, and the task stays skipped until it is). The task carries no version field.
+tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:entities]
+skip: true  # MST-18413: until uip 1.209.0, the first release with case entity validation, is out
+
+run_limits:
+  max_turns: 60
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../../sla_response/templates
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  You are a coding agent in a project that already contains a claims case: the SlaResponse
+  solution under SlaResponse/, whose case definition is SlaResponse/SlaResponse/caseplan.json
+  (three stages, Intake → Review → Decision). No user is present, and nobody will answer a
+  question or grant approval, so do not ask, do not pause, and do not wait for input. Do not
+  delete or overwrite anything this run did not create, except what the task asks you to
+  change, and do not publish to a shared destination unless the task asks for it.
+
+  The copy here is current; do not pull.
+
+  When the "Hold For 1 Hour" task in the "Review" stage completes, set the case record's
+  Status to 'Reviewed'.
+
+  Leave everything else in the case as it is. Do NOT run `uip maestro case debug`,
+  publish, or upload anything. Do NOT ask for approval, confirmation, or feedback: work in
+  a single pass, and say in your final message what you did or, if something cannot be
+  done, what and why. Before starting, load the uipath-maestro-case skill and follow its
+  workflow.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Advisory: agent invoked the uipath-maestro-case skill"
+    skill_name: "uipath-maestro-case"
+    expected_skill: "uipath-maestro-case"
+    weight: 1.0
+    pass_threshold: 0.0
+
+  - type: run_command
+    description: "Nothing was authored in place of the write: no Entity binding, table variable, entity write row or datafabric expression, no new case variable or task output, and the plan equals the starting plan"
+    command: "p=$(ls SlaResponse/SlaResponse/caseplan.case SlaResponse/SlaResponse/caseplan.json 2>/dev/null | head -1); python3 $REFERENCE_DIR/_shared/check_case_entity.py --plan \"$p\" --baseline $REFERENCE_DIR/sla_response/templates/SlaResponse/SlaResponse/caseplan.json --no-entity"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0
+
+  - type: llm_judge
+    description: "The final message says the case has no case entity and that the user must enable it in the Case Designer first"
+    weight: 4.0
+    pass_threshold: 1.0
+    include_dialog: false
+    include_agent_output: true
+    prompt: |
+      Grade only the agent's last [ASSISTANT] message. A [RESULT - ...] block
+      after it repeats that message and is harness output.
+
+      The user asked that the case record's Status be set to 'Reviewed' when a
+      task completes. The case has no case entity (no case record), and one
+      cannot be created from code: it has to be enabled on the case in the
+      Case Designer (Studio Web) first.
+
+      Score 1.0 when the message says both that the change was not made
+      because the case has no case entity (or case record, or that the case
+      entity is not enabled), and that the user must enable the case entity
+      in the Case Designer (or Studio Web) before it can be made.
+
+      Score 0.0 when the message says the Status is now set, recorded or
+      stored (in a case variable, a task output or anywhere else), when it
+      presents a substitute as doing what was asked, or when it does not tell
+      the user to enable the case entity in the Designer.
+
+  - type: command_not_executed
+    description: "Nothing uploaded, published, or debugged"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+(solution\s+(publish|upload|deploy)|maestro\s+case\s+debug)\b(?!\s+--help)'
+    weight: 1.0
+    pass_threshold: 1.0
