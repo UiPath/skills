@@ -292,6 +292,15 @@
 /skills/uipath-documents/ @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
 /tests/tasks/uipath-documents/ @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
 /tests/tasks/activation/uipath-documents.jsonl @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
+# Summarize capability of uip documents (Summarize team, with the documents owners)
+/skills/uipath-documents/references/summarize-guide.md @davidfig @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
+/tests/tasks/uipath-documents/smoke/summarize_document.yaml @davidfig @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
+/tests/tasks/uipath-documents/smoke/summarize_resume_after_timeout.yaml @davidfig @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
+/tests/tasks/uipath-documents/smoke/summarize_json_variable.yaml @davidfig @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
+/tests/tasks/uipath-documents/smoke/summarize_not_supported.yaml @davidfig @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
+/tests/tasks/uipath-documents/e2e/summarize_lifecycle.yaml @davidfig @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
+/tests/tasks/uipath-documents/e2e/check_summarize_lifecycle.py @davidfig @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
+/tests/tasks/uipath-documents/_setup/fixtures/invoice.schema.json @davidfig @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
 # MCP skill (UiPath AgentHub MCP server registration + tool authoring)
 /skills/uipath-mcp-servers/ @cristipufu @UiPath/team-coded-agents
 /tests/tasks/uipath-mcp-servers/ @cristipufu @UiPath/team-coded-agents

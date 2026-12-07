@@ -9,6 +9,7 @@ A capability's own commands are not in this file. Read its guide before running 
 | Capability | Commands | Guide |
 |---|---|---|
 | Digitize | `digitize start`, `digitize get`, `digitize pages get`, `discovery digitization-engines get` | [Digitize Guide](digitize-guide.md) |
+| Summarize | `summarize`, `summarize get`. Takes no upload and is not read by `runs get` | [Summarize Guide](summarize-guide.md) |
 
 > **Keys are PascalCase.** `Data` is the API's own JSON (`RunId`, `Result.Markdown`, `Digitization.RunId`), and so are its enum values (`Status: "Succeeded"`). Write `--output-filter` expressions against those names, e.g. `--output-filter "Result.PageCount"`. A filtered scalar prints as `Data.Value`.
 

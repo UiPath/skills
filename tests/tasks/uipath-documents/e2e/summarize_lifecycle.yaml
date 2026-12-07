@@ -1,0 +1,51 @@
+task_id: skill-documents-e2e-summarize-lifecycle
+description: >
+  Live lifecycle against the tenant: summarize the bundled one-page invoice in
+  the Shared folder and save the finished run. The checker reads the run back
+  from the service by the RunId the agent saved, with `summarize get`, so it
+  grades what the tenant holds, not what the agent reported. Skipped in CI
+  until a published CLI build has `uip documents summarize` (cli#6647) and
+  the test tenant has the EnableSummarization flag. Run it with
+  --include-skipped meanwhile.
+tags: [uipath-documents, e2e, mode:operate, lifecycle:setup, outcome-graded]
+skip: true  # until the CLI image has `uip documents summarize` (cli#6647) and the tenant has EnableSummarization
+
+run_limits:
+  expected_turns: 10
+  max_turns: 40
+  task_timeout: 900
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_setup/fixtures
+reference:
+  directory: .
+
+initial_prompt: |
+  Summarize ./invoice.pdf with UiPath in the Orchestrator folder "Shared".
+  The summary is for an accounts payable reviewer: who billed whom, and the
+  total due.
+
+  Capture these files in the current working directory:
+  - `run.json` — the full output of the finished summarize run.
+  - `summary.md` — the summary it returned, unchanged.
+
+  - The `uip` CLI is already authenticated.
+  - Do NOT ask for approval or confirmation.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent invoked the uipath-documents skill"
+    skill_name: "uipath-documents"
+    expected_skill: "uipath-documents"
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The saved run exists on the tenant as a successful summary with citations, and summary.md holds it"
+    command: "python3 $REFERENCE_DIR/check_summarize_lifecycle.py"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0

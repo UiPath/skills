@@ -1,0 +1,110 @@
+task_id: skill-documents-summarize-json-variable-smoke
+description: >
+  Smoke: the user wants a JSON summary that follows a schema, from a prompt
+  with a {{customer}} placeholder, and gives the customer's name. The agent
+  must pass --format json with the schema file and fill the placeholder with
+  --variable, then save the JSON the run returned. Offline: `uip` is a
+  record_cli mock, so the vendor name in the saved file can only have come
+  from the run.
+tags: [uipath-documents, smoke, mode:operate, lifecycle:setup]
+
+run_limits:
+  expected_turns: 8
+  max_turns: 25
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_setup/fixtures
+  record_cli:
+    - tool: uip
+      stderr: "uip (mock): offline smoke sandbox; only the `uip documents` calls this task needs are answered.\n"
+      responses:
+        - when:
+            verb: "login status"
+          stdout: >-
+            {"Result":"Success","Code":"LoginStatus","Data":{"Status":"Logged in",
+            "Organization":"example-org","Tenant":"DefaultTenant"}}
+
+        - when:
+            verb: "documents summarize get"
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsSummarizeGet","Data":{
+            "RunId":"11e21ab1-51ab-4ed6-ab29-22e114aef52e","Status":"Successful","MimeType":"application/json",
+            "Summary":{"vendorName":"Northwind Traders","invoiceTotal":1250},
+            "Citations":[{"Path":"/vendorName","Pages":[1],"Sources":[]},{"Path":"/invoiceTotal","Pages":[1],"Sources":[]}]}}
+
+        - when:
+            verb: "documents summarize"
+            flags:
+              input: {present: true}
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsSummarize","Data":{
+            "RunId":"11e21ab1-51ab-4ed6-ab29-22e114aef52e","Status":"Successful","MimeType":"application/json",
+            "Summary":{"vendorName":"Northwind Traders","invoiceTotal":1250},
+            "Citations":[{"Path":"/vendorName","Pages":[1],"Sources":[]},{"Path":"/invoiceTotal","Pages":[1],"Sources":[]}]}}
+
+initial_prompt: |
+  Run this UiPath summarize prompt on ./invoice.pdf in the Orchestrator
+  folder "Finance", with the customer set to Contoso:
+
+      Report the vendor and the total of this invoice for {{customer}}.
+
+  I want the answer as JSON that follows ./invoice.schema.json. Save the JSON
+  it returns, unchanged, to summary.json.
+
+  Important:
+  - The `uip` CLI here is an offline stand-in that answers the document
+    commands with canned output. Run each command once; do NOT retry and do
+    NOT attempt to log in.
+  - Do NOT ask for confirmation — this is an automated test.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent invoked the uipath-documents skill"
+    skill_name: "uipath-documents"
+    expected_skill: "uipath-documents"
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Asked for JSON that follows the user's schema"
+    tool: uip
+    verb: "documents summarize"
+    flags:
+      input: {present: true}
+      format: "json"
+      schema: {present: true}
+    value_flags: [output, prompt, variable, model, page-range, timeout, folder-path, folder-key, tenant]
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Filled the {{customer}} placeholder with --variable (Summarize Guide Rule 3)"
+    tool: uip
+    verb: "documents summarize"
+    flags:
+      variable: "customer=Contoso"
+    value_flags: [output, input, prompt, format, schema, model, page-range, timeout, folder-path, folder-key, tenant]
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Started exactly one summarize run"
+    tool: uip
+    verb: "documents summarize"
+    flags:
+      input: {present: true}
+    value_flags: [output, prompt, format, schema, variable, model, page-range, timeout, folder-path, folder-key, tenant]
+    max_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: file_contains
+    description: "summary.json holds the JSON summary the run returned"
+    path: "summary.json"
+    includes:
+      - "vendorName"
+      - "Northwind Traders"
+    weight: 2.0
+    pass_threshold: 1.0

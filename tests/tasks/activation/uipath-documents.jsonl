@@ -23,3 +23,11 @@
 {"id": "uipath-documents-023", "prompt": "My UiPath digitization run failed with settings-invalid — fix it", "expected_skill": "uipath-documents"}
 {"id": "uipath-documents-024", "prompt": "Digitize this bank statement with UiPath and keep the table structure", "expected_skill": "uipath-documents"}
 {"id": "uipath-documents-025", "prompt": "Get the markdown of every page of invoice.pdf through the UiPath Documents CLI", "expected_skill": "uipath-documents"}
+{"id": "uipath-documents-026", "prompt": "Summarize contract.pdf with UiPath and cite the pages behind each claim", "expected_skill": "uipath-documents"}
+{"id": "uipath-documents-027", "prompt": "Use uip documents summarize on report.pdf in my Finance folder", "expected_skill": "uipath-documents"}
+{"id": "uipath-documents-028", "prompt": "Give me a UiPath summary of this invoice with sections for parties, amounts and due dates", "expected_skill": "uipath-documents"}
+{"id": "uipath-documents-029", "prompt": "Summarize lease.pdf with UiPath as JSON that follows my lease.schema.json, with sources", "expected_skill": "uipath-documents"}
+{"id": "uipath-documents-030", "prompt": "My UiPath summarize run timed out — how do I get the summary?", "expected_skill": "uipath-documents"}
+{"id": "uipath-documents-031", "prompt": "Run my UiPath summarize prompt with {{customer}} set to Contoso on invoice.pdf", "expected_skill": "uipath-documents"}
+{"id": "uipath-documents-032", "prompt": "Check on UiPath summarize run 983dbbeb in the Shared folder", "expected_skill": "uipath-documents"}
+{"id": "uipath-documents-033", "prompt": "uip documents summarize says not_supported — what does that mean?", "expected_skill": "uipath-documents"}
