@@ -60,6 +60,7 @@ The path line, link or path, is flush-left: no space or indent before it.
 <!--skill-flavor:final-path-rule:end-->
 
 Write every line in the user's words: say what each stage or task now does.
+A change line never reports validation, a check or a command you ran: the first line already says `validated`.
 Write no task type ids, connector keys, object or operation names, binding or placeholder terms, and no file names other than the path line.
 
 This reply is your whole final message. Its first characters are the case name: write no status sentence or introduction before the `<Name>:` line.

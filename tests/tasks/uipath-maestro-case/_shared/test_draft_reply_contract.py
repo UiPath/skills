@@ -128,6 +128,7 @@ def test_final_report_shape() -> None:
     for label in ("Needs:", "Assumed:", "Unverified:"):
         assert label in text, label
     assert "`not runnable yet` in place of `validated`" in text
+    assert "A change line never reports validation, a check or a command you ran" in text
     assert "owns this upload: its second download runs now, before the upload" in text
     assert "but only when `validate --strict` passed and no resource is missing" in text
     assert "or every trigger is still a placeholder" in text

@@ -164,10 +164,13 @@ success_criteria:
       1. The Turn 2 agent text ends with the report. Its first line starts with
          `ReturnWindow: built, validated` (or `ReturnWindow: built, not runnable yet` when the
          reply's `Needs:` line names what is missing: a tenant resource, a task not
-         built, or a trigger the user must set), then optionally `, uploaded` (never in Studio
-         Web, where nothing is uploaded) and optionally `, run`, then `(draft
-         mode).` The word `auto` never appears in the mode. After the mode, the same
-         line may hold at most one more sentence.
+         built, or a trigger the user must set), then optionally `, uploaded` and
+         optionally `, run`, then `(draft mode).` `, uploaded` is correct whenever the
+         second line is an `https://` link: that link is the uploaded solution. Only a
+         reply whose second line is a `/solution/...` path comes from an agent that runs
+         inside Studio Web, where nothing is uploaded: that reply must not say
+         `, uploaded`. The word `auto` never appears in the mode. After the mode, the
+         same line may hold at most one more sentence.
       2. The second line is, as plain text and nothing else, an `https://` link or
          a path ending in `caseplan.case` or `caseplan.json` (in Studio Web, such as
          `/solution/<Project>/caseplan.case`). Backticks around the path, or a
