@@ -25,10 +25,14 @@ Per-file format rules:
 
 Check one file at a time with `uip ont artifacts check <PATH>`. The file name decides the type, as in `uip ont files add`; pass `--type` only for a `.json` name that ends in neither `-summary` nor `-context`. That check is offline. Whole-ontology validation (`uip ont validate --local`) calls the ontology service and needs `uip login`.
 
+## Operation metadata
+
+Operations are typed from the schema and the mapping alone. The schema carries each field's type, required flag, allowed values, lengths and the `ont:` annotations (filter, sort, group, aggregate, writable); the mapping carries each class's one source, its `s` record identity and, optionally, its `operations`. Write the annotations and axioms only where an operation or the user's data rules need them: [operations-guide.md](operations-guide.md#what-each-operation-needs-from-the-schema-and-mapping), [owl-patterns-guide.md](owl-patterns-guide.md#field-metadata-for-operations).
+
 ## Write order
 
 1. Schema (`{name}.ofn`): classes, properties, labels and comments.
-2. Mapping (`{name}-mapping.yarrrml.yml`): one block per class over the local entity, using the entity and field names exactly as created.
+2. Mapping (`{name}-mapping.yarrrml.yml`): one block per class, with one source over the local entity and an `s` record identity, using the entity and field names exactly as created.
 3. Summary and context, only when they add value.
 4. Constraints (`{name}-constraints.ttl`), only when supplied or asked for: one shape per rule, over terms the schema declares.
 
@@ -42,7 +46,7 @@ Every term in a later file must exist in the schema.
 ## Entity-backed facts
 
 - The mapping links a class to its entity by name only (`table: <EntityName>`). The service resolves the name in the deployment folder at install.
-- System fields are `Id`, `CreateTime`, `UpdateTime`, `CreatedBy` and `UpdatedBy`. Never model them as domain properties. `$(Id)` is the subject key.
+- System fields are `Id`, `CreateTime`, `UpdateTime`, `CreatedBy` and `UpdatedBy`. Never model them as domain properties. `$(Id)` is the default record identity in `s`; a business column replaces it where an operation writes one record at a time ([mapping-yarrrml-guide.md](mapping-yarrrml-guide.md#subject-template-s)).
 - A relationship is one `RELATIONSHIP` field on the referencing entity. The mapping joins it with `equal(str1=$(customer), str2=$(Id))`.
 - A choice-set field is mapped by value name (`xsd:string`), and the schema comment lists its values in this exact form: `Values of choice set <CHOICE_SET>: 'A' | 'B' | 'C' (case-sensitive; copy exactly).` Each value is in single quotes and the separator is ` | `, never a comma list or bare names (a constraints file, when written, lists them with `sh:in`).
 

@@ -20,11 +20,13 @@
     check_ontology.py fieldtype <SOLUTION_DIR> <ENTITY> <FIELD:TYPE…>
                                                        offline: each FIELD of the built entity has display type TYPE
                                                        (File, ChoiceSetSingle, Relationship, Basic…)
-    check_ontology.py operations <SOLUTION_DIR> <NAME> <OPERATION:KIND…>
+    check_ontology.py operations <SOLUTION_DIR> <NAME> <OPERATION:KIND|ANNOTATION@Class.field=VALUE…>
                                                        offline: `uip ont operations list` shows each OPERATION with
                                                        KIND (READ, WRITE) and state current, the ontology's zip holds
                                                        operations/<OPERATION>.js, every source imports only
-                                                       defineOperation, and the schema marks a key for every class
+                                                       defineOperation, and the schema in the zip carries each
+                                                       ANNOTATION (filter, sort, group, aggregate, writable) on
+                                                       Class.field with VALUE among its comma-separated values
     check_ontology.py oprun <SOLUTION_DIR> <NAME> <OPERATION> <INPUT_JSON> <RECORDS_FILE> <FIELD> <KEY_FIELD> <KEY…>
                                                        offline: a mock run of the READ OPERATION over the records in
                                                        RECORDS_FILE (in a copy of the solution) issues a statement
@@ -242,19 +244,16 @@ def check_choiceset(solution: Path, choice_set: str, expected: list[str]):
     print(f"OK: {choice_set} holds {', '.join(expected)}")
 
 
-def classes_without_key(schema: str, name: str) -> list[str]:
-    """Declared classes the operation types cannot key: no `"key"` annotation, no HasKey, no `id` or `<class>Id` property."""
-    term = schema_term(name)
-    classes = sorted(set(re.findall(r"Declaration\(\s*Class\(\s*" + term + r"\s*\)\s*\)", schema)))
-    keyed = {m.split(".")[0] for m in re.findall(
-        r"AnnotationAssertion\(\s*(?::|<[^>]*#)datatype>?\s+" + term + r"\s+\"key\"\s*\)", schema)}
-    keyed |= set(re.findall(r"HasKey\(\s*(?:\(\s*\)\s*)?" + term, schema))
-    properties = re.findall(r"Declaration\(\s*DataProperty\(\s*" + term + r"\s*\)\s*\)", schema)
-    for prop in properties:
-        owner, _, column = prop.partition(".")
-        if column and column.lower() in ("id", f"{owner.lower()}id"):
-            keyed.add(owner)
-    return [c for c in classes if c not in keyed]
+def field_annotations(schema: str, annotation: str) -> dict[str, set[str]]:
+    """`ont:<annotation>` values by `Class.field`: `AnnotationAssertion(ont:filter :SalesOrder.status "eq,in")`.
+
+    `ont:` is the platform namespace `https://ontology.uipath.com/ont#`, written with the prefix or in full."""
+    pattern = (r"AnnotationAssertion\(\s*(?:ont:|<https://ontology\.uipath\.com/ont#)" + re.escape(annotation)
+               + r">?\s+(?::|<[^>]*#)([A-Za-z_][\w.-]*)>?\s+\"([^\"]*)\"\s*\)")
+    found: dict[str, set[str]] = {}
+    for target, values in re.findall(pattern, schema):
+        found.setdefault(target, set()).update(v.strip() for v in values.split(",") if v.strip())
+    return found
 
 
 def check_operations(solution: Path, name: str, wanted: list[str]):
@@ -268,6 +267,8 @@ def check_operations(solution: Path, name: str, wanted: list[str]):
     with zipfile.ZipFile(zips[0]) as z:
         entries = set(z.namelist())
         schema = next((z.read(n).decode() for n in sorted(entries) if n.endswith(".ofn")), "")
+    annotations = [w for w in wanted if "@" in w]
+    wanted = [w for w in wanted if "@" not in w]
     for item in wanted:
         operation, _, kind = item.partition(":")
         row = rows.get(operation)
@@ -279,10 +280,13 @@ def check_operations(solution: Path, name: str, wanted: list[str]):
         for line in re.findall(r"^import .*$", source.read_text(), re.M):
             if not re.fullmatch(r"""import \{ defineOperation \} from ["']@uipath/ontology-operations["'];?""", line.strip()):
                 fail(f"{source.name} imports more than defineOperation: {line}")
-    unkeyed = classes_without_key(schema, name)
-    if unkeyed:
-        fail(f"the schema in the zip marks no key for {', '.join(unkeyed)}")
-    print(f"OK: {', '.join(wanted)} are current and compiled into {zips[0].name}")
+    for item in annotations:
+        annotation, _, rest = item.partition("@")
+        target, _, value = rest.partition("=")
+        if value not in field_annotations(schema, annotation).get(target, set()):
+            fail(f"the schema in the zip has no ont:{annotation} with {value} on {target}")
+    print(f"OK: {', '.join(wanted)} are current and compiled into {zips[0].name}"
+          + (f"; the schema carries {', '.join(annotations)}" if annotations else ""))
 
 
 def where_clause(sql: str) -> str:

@@ -1,8 +1,8 @@
 {
   "SalesOrder": [
-    { "orderNumber": "SO-1", "status": 0 },
-    { "orderNumber": "SO-2", "status": 1 },
-    { "orderNumber": "SO-3", "status": 0 }
+    { "orderNumber": "SO-1", "status": "Open" },
+    { "orderNumber": "SO-2", "status": "Shipped" },
+    { "orderNumber": "SO-3", "status": "Open" }
   ],
   "Customer": [
     { "customerName": "Acme" }

@@ -15,7 +15,9 @@ GRADER = ROOT / "tests/tasks/uipath-ontology/_shared/check_ontology.py"
 RECORDS = ROOT / "tests/tasks/uipath-ontology/_shared/fixtures/orders-sample-records.json"
 GOLDEN = ROOT / "tests/tasks/uipath-ontology/_shared/fixtures/orders-golden/orders.ofn"
 
-KEYS = 'AnnotationAssertion(:datatype :SalesOrder.orderNumber "key")\nAnnotationAssertion(:datatype :Customer.customerName "key")\n'
+ANNOTATIONS = ('AnnotationAssertion(ont:filter :SalesOrder.status "eq,in")\n'
+               'AnnotationAssertion(ont:writable :SalesOrder.status "update")\n')
+NEEDED = ["filter@SalesOrder.status=eq", "writable@SalesOrder.status=update"]
 SOURCE = 'import { defineOperation } from "@uipath/ontology-operations";\nexport default defineOperation({});\n'
 OPERATIONS = ["ordersByStatus:READ", "closeOrder:WRITE"]
 
@@ -61,39 +63,67 @@ def listing(state: str = "current") -> dict:
                                           {"Name": "closeOrder", "Kind": "WRITE", "State": "current"}]}
 
 
-def run_operations(tmp_path: Path, root: Path, response: dict) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, "-I", str(GRADER), "operations", str(root), "orders", *OPERATIONS],
+def run_operations(tmp_path: Path, root: Path, response: dict, needed: list[str] = NEEDED) -> subprocess.CompletedProcess:
+    return subprocess.run([sys.executable, "-I", str(GRADER), "operations", str(root), "orders", *OPERATIONS, *needed],
                           text=True, capture_output=True, env=stub(tmp_path, response))
 
 
-def golden_with(keys: str) -> str:
-    return GOLDEN.read_text().replace("\nDataPropertyDomain", "\n" + keys + "DataPropertyDomain", 1)
+def golden_with(annotations: str) -> str:
+    return GOLDEN.read_text().replace("\nDataPropertyDomain", "\n" + annotations + "DataPropertyDomain", 1)
 
 
-def test_operations_pass_when_current_compiled_and_every_class_is_keyed(tmp_path):
-    root = solution(tmp_path, golden_with(KEYS))
+def test_operations_pass_when_current_compiled_and_the_schema_carries_the_annotations(tmp_path):
+    root = solution(tmp_path, golden_with(ANNOTATIONS))
     result = run_operations(tmp_path, root, listing())
     assert result.returncode == 0, result.stdout
-    assert "OK:" in result.stdout
+    assert "OK:" in result.stdout and "filter@SalesOrder.status=eq" in result.stdout
 
 
-def test_operations_fail_when_a_declared_class_has_no_key(tmp_path):
-    keys = 'AnnotationAssertion(:datatype :SalesOrder.orderNumber "key")\n'
-    root = solution(tmp_path, golden_with(keys))
+def test_operations_need_no_key_annotation(tmp_path):
+    schema = golden_with(ANNOTATIONS)
+    assert ':datatype' not in schema and '"key"' not in schema
+    result = run_operations(tmp_path, solution(tmp_path, schema), listing())
+    assert result.returncode == 0, result.stdout
+
+
+def test_operations_fail_when_the_status_has_no_filter(tmp_path):
+    root = solution(tmp_path, golden_with('AnnotationAssertion(ont:writable :SalesOrder.status "update")\n'))
     result = run_operations(tmp_path, root, listing())
     assert result.returncode == 1
-    assert "no key for Customer" in result.stdout
+    assert "no ont:filter with eq on SalesOrder.status" in result.stdout
 
 
-def test_operations_fail_when_no_class_has_a_key(tmp_path):
-    root = solution(tmp_path, golden_with(""))
-    result = run_operations(tmp_path, root, listing())
+def test_operations_fail_when_the_status_is_not_writable_on_update(tmp_path):
+    for index, writable in enumerate(("", 'AnnotationAssertion(ont:writable :SalesOrder.status "insert")\n')):
+        schema = golden_with('AnnotationAssertion(ont:filter :SalesOrder.status "eq")\n' + writable)
+        case = tmp_path / str(index)
+        case.mkdir()
+        result = run_operations(case, solution(case, schema), listing())
+        assert result.returncode == 1
+        assert "no ont:writable with update on SalesOrder.status" in result.stdout
+
+
+def test_operations_fail_when_an_annotation_sits_on_another_field(tmp_path):
+    schema = golden_with('AnnotationAssertion(ont:filter :SalesOrder.orderNumber "eq")\n'
+                         'AnnotationAssertion(ont:writable :SalesOrder.orderNumber "update")\n')
+    result = run_operations(tmp_path, solution(tmp_path, schema), listing())
     assert result.returncode == 1
-    assert "Customer" in result.stdout and "SalesOrder" in result.stdout
+
+
+def test_operations_read_an_annotation_written_with_the_full_iri_and_a_value_list(tmp_path):
+    schema = golden_with('AnnotationAssertion(<https://ontology.uipath.com/ont#filter> <https://ontology.uipath.com/orders#SalesOrder.status> "ne, eq")\n'
+                         'AnnotationAssertion(ont:writable :SalesOrder.status "insert,update")\n')
+    result = run_operations(tmp_path, solution(tmp_path, schema), listing())
+    assert result.returncode == 0, result.stdout
+
+
+def test_operations_without_annotation_arguments_check_the_operations_only(tmp_path):
+    result = run_operations(tmp_path, solution(tmp_path, golden_with("")), listing(), needed=[])
+    assert result.returncode == 0, result.stdout
 
 
 def test_operations_fail_when_an_operation_is_not_current(tmp_path):
-    root = solution(tmp_path, golden_with(KEYS))
+    root = solution(tmp_path, golden_with(ANNOTATIONS))
     result = run_operations(tmp_path, root, listing("stale"))
     assert result.returncode == 1
     assert "ordersByStatus" in result.stdout
@@ -101,7 +131,7 @@ def test_operations_fail_when_an_operation_is_not_current(tmp_path):
 
 def test_operations_fail_when_a_source_imports_more_than_define_operation(tmp_path):
     source = 'import { defineOperation } from "@uipath/ontology-operations";\nimport fs from "fs";\n'
-    root = solution(tmp_path, golden_with(KEYS), source)
+    root = solution(tmp_path, golden_with(ANNOTATIONS), source)
     result = run_operations(tmp_path, root, listing())
     assert result.returncode == 1
     assert "imports more than defineOperation" in result.stdout
@@ -115,13 +145,13 @@ def run_oprun(tmp_path: Path, response: dict, records: Path = RECORDS) -> subpro
     root = tmp_path / "OrdersModel"
     (root / ".ontology-operations/orders").mkdir(parents=True)
     return subprocess.run([sys.executable, "-I", str(GRADER), "oprun", str(root), "orders", "ordersByStatus",
-                           '{"status": 0}', str(records), "status", "orderNumber", "SO-1", "SO-3"],
+                           '{"status": "Open"}', str(records), "status", "orderNumber", "SO-1", "SO-3"],
                           text=True, capture_output=True, env=stub(tmp_path, response))
 
 
 FILTERED = 'select "so"."orderNumber" from "SalesOrder" as "so" where ("so"."status" = :status) order by "so"."orderNumber" limit 100'
 UNFILTERED = 'select "so"."orderNumber", "so"."status" from "SalesOrder" as "so" where 1 = 1 order by "so"."orderNumber" limit 100'
-MATCHING = [{"OrderNumber": "SO-1", "Status": 0}, {"OrderNumber": "SO-3", "Status": 0}]
+MATCHING = [{"OrderNumber": "SO-1", "Status": "Open"}, {"OrderNumber": "SO-3", "Status": "Open"}]
 
 
 def test_oprun_passes_when_the_statement_filters_and_only_matching_rows_return(tmp_path):
@@ -137,7 +167,7 @@ def test_oprun_fails_when_the_statement_has_no_status_predicate(tmp_path):
 
 
 def test_oprun_fails_when_a_non_matching_row_returns(tmp_path):
-    rows = MATCHING + [{"OrderNumber": "SO-2", "Status": 1}]
+    rows = MATCHING + [{"OrderNumber": "SO-2", "Status": "Shipped"}]
     result = run_oprun(tmp_path, read_run(rows, FILTERED))
     assert result.returncode == 1
     assert "SO-2" in result.stdout
@@ -161,7 +191,7 @@ def test_oprun_issues_one_local_mock_run_with_the_expected_arguments(tmp_path):
     copy = argv[argv.index("--solution-folder") + 1]
     assert copy != str(tmp_path / "OrdersModel") and copy.endswith("/OrdersModel")
     assert argv == ["ont", "operations", "run", "ordersByStatus", "--ontology", "orders", "--local",
-                    "--solution-folder", copy, "--input", '{"status": 0}', "--output", "json"]
+                    "--solution-folder", copy, "--input", '{"status": "Open"}', "--output", "json"]
     assert "--yes" not in argv and "-y" not in argv  # a local mock run never needs confirmation
 
 
@@ -173,7 +203,7 @@ def test_oprun_without_enough_arguments_prints_the_usage(tmp_path):
 
 
 def test_operations_listing_is_read_locally_from_the_solution(tmp_path):
-    root = solution(tmp_path, golden_with(KEYS))
+    root = solution(tmp_path, golden_with(ANNOTATIONS))
     run_operations(tmp_path, root, listing())
     (argv,) = calls(tmp_path)
     assert argv[:3] == ["ont", "operations", "list"] and "--local" in argv

@@ -683,15 +683,17 @@ def test_operations_mode_is_asked_for_never_assumed():
     assert "Operations only when the user asks for them" in next(
         l for l in section(t, "Critical Rules").splitlines() if l.startswith("15."))
     rule = next(l for l in section(t, "Critical Rules").splitlines() if l.startswith("18."))
-    for needle in ("only when the user asks", "defineOperation", "`operations/<name>.js`", "key field", "Stop after pack",
-                   "the only operations file you write", "Every class declared in the schema"):
+    for needle in ("only when the user asks", "defineOperation", "`operations/<name>.js`", "Stop after pack",
+                   "the only operations file you write", "typed from the schema and mapping only",
+                   "Ask the user before marking a field writable"):
         assert needle in rule, needle
     assert "steps 2–3" in row and "only operations are added" in row
+    assert "key" not in rule.replace("keep", "")
 
 
 def test_operations_stage_sits_between_validate_and_pack():
     t = wf()
-    assert t.index("uip ont validate --local") < t.index("Stage 7b") < t.index("uip solution pack")
+    assert t.index("uip ont validate --local") < t.index("### Stage 7b") < t.index("uip solution pack")
     s = section(t, "Stage 7b")
     for cmd in ("uip ont operations create", "uip ont operations update", "uip ont operations run",
                 "uip ont operations list"):
@@ -700,13 +702,16 @@ def test_operations_stage_sits_between_validate_and_pack():
     pos = [s.index(c) for c in ("operations create", "operations update", "operations run", "operations list")]
     assert pos == sorted(pos)
     assert "OperationCheckFailed" in s and "OperationCompileFailed" in s and "Data.problems" in s
-    assert "OperationTypesFailed" in s and "key" in s and "Skip this stage unless the user asked" in s
+    assert "Skip this stage unless the user asked" in s and "has no key" not in s
     assert "uip solution pack" not in s  # numbered stages and pack stay where they were
-    # step 1 keys every declared class and returns to validate; the availability probe is not repeated here
+    # step 1 states what each operation uses, asks before writable and returns to validate; no probe repeated here
     step1 = next(l for l in s.splitlines() if l.startswith("1. "))
-    assert "operations --help" not in step1 and "OperationTypesFailed" in step1
-    assert "every class it declares" in step1 and "not only the classes an operation uses" in step1
-    assert "return to Stage 7 (validate) before Stage 8" in step1
+    assert "operations --help" not in step1
+    for needle in ("`ont:filter`", "`ont:sort`", "`ont:group`", "`ont:aggregate`", "`ont:writable`", "an `s` built from",
+                   "Add only what the operations use", "Ask the user before marking a field writable",
+                   "`artifacts check`", "`files add`", "return to Stage 7 (validate) before Stage 8"):
+        assert needle in step1.replace("returns", "return"), needle
+    assert "the columns of the mapping's `s`" in s and "names the annotation, axiom or mapping line to add" in s
     for n in range(1, 10):
         assert f"### Stage {n} " in t, n
 
@@ -725,8 +730,8 @@ def test_update_flow_runs_operations_then_validate_then_pack():
     up = section(skill_md(), "Updating an existing solution")
     step = next(l for l in up.splitlines() if l.startswith("4. "))
     assert step.index("Stage 7b") < step.index("Stage 7)") < step.index("Stage 8")
-    assert "key annotations" in step
-    # validate-then-pack is its own clause, not tied only to the key annotations
+    assert "annotations to the schema" in step and "`s` or `operations` to the mapping" in step
+    # validate-then-pack is its own clause
     assert "After any change, validate (Stage 7), then pack (Stage 8)" in step
 
 
@@ -742,20 +747,21 @@ def test_authoring_commands_run_locally_and_deployed_reads_use_a_folder_path():
 def test_operations_guide_covers_the_contract():
     t = operations_guide()
     for needle in ("defineOperation", '"READ"', '"WRITE"', "ctx.params", "ctx.objects", ".where(",
-                   "sample-records.json", ".ontology-operations/", "`.generated/`", "OperationTypesFailed",
-                   "has no key", 'AnnotationAssertion(:datatype :SalesOrder.orderNumber "key")',
-                   "Declaration(AnnotationProperty(:datatype))", "operations update <name>", "--yes",
+                   "sample-records.json", ".ontology-operations/", "`.generated/`", "`operations create`",
+                   "ont:filter", "ont:writable", "DataMinCardinality", "operations: [select", "operations update <name>", "--yes",
                    "limit()` above 200", "allRecords()", "`current`", "`stale`", "`not-compiled`", "`invalid`",
                    "`no-source`", "`unchecked`", "ONTOLOGY.OPERATIONS.INPUT.INVALID"):
         assert needle in t, needle
-    for heading in ("## Layout", "## Commands", "## The loop", "## Writing", "## What the platform refuses",
+    for heading in ("## Layout", "## What each operation needs from the schema and mapping", "## Commands", "## The loop",
+                    "## Writing", "## What the platform refuses",
                     "## Mock run", "## Do not"):
         assert heading in t, heading
 
 
 def test_operations_guide_write_rules():
     w = section(operations_guide(), "Writing")
-    assert "Target the record key" in w and "one record" in w
+    assert "Target the record identity" in w and "one record" in w and "`s` template" in w
+    assert "only a field with `ont:writable`" in w.lower()
     assert "AND" in w and "no `or`" in w
     for form in ("`eq`", "`ne`", "`gt`", "`gte`", "`lt`", "`lte`", "`in`", "`notIn`", "`isNull`", "`isNotNull`",
                  "no `not`", "`between`", "`contains`", "`startsWith`", "`endsWith`"):
@@ -767,17 +773,32 @@ def test_operations_guide_states_what_the_platform_refuses():
     refuses = section(t, "What the platform refuses")
     assert "`description`" in refuses and "`kind`" in refuses and "`label`" in refuses
     assert "`allRecords()`" in refuses and "type-checks" in refuses and "refuses it" in refuses
-    before = section(t, "Before the first operation: every class needs a key")
-    assert "per declared class" in before and "no operation uses" in before and "validate it again" in before
+    for refusal in ("the mapping's `operations` excludes", "required field", "`maxLength`", "parent key", "parent's link"):
+        assert refusal in refuses, refusal
 
 
-def test_operations_guide_explains_choice_set_numbers():
+def test_operations_guide_needs_no_key_annotation_and_no_entity_metadata():
     t = operations_guide()
-    assert "`NumberId`" in t and "multi-choice" in t and "`isNull` and `isNotNull`" in t
-    # a deployed choice set keeps its numbers; the agent reads them from the tenant, never assumes the declared order
-    assert "next free number at deploy" in t and "uip df choice-sets list-values <choice-set-id> --output json" in t
-    assert "--folder-key <key>" in t and "ask the user when they cannot be read" in t.replace("Ask", "ask")
-    assert "In a choice set this build creates" in t and "0, 1, 2" in t
+    assert "every class needs a key" not in t and "has no key" not in t and '"key"' not in t
+    assert "Data Fabric entity" not in t and "NumberId" not in t
+    assert "work offline" in t and "No login is needed" in t
+
+
+def test_operations_guide_says_what_each_operation_needs():
+    sec = section(operations_guide(), "What each operation needs from the schema and mapping")
+    for needle in ("ont:filter", "ont:sort", "ont:group", "ont:aggregate", "ont:writable", "DataMinCardinality",
+                   "DatatypeRestriction", "DataOneOf", "`s: ont:<Class>/$(<column>)`", "operations: [select, ...]",
+                   "Ask before marking a field writable", "Add nothing else unprompted", "A refusal names its fix",
+                   "artifacts check", "files add", "owl-patterns-guide.md#field-metadata-for-operations"):
+        assert needle in sec, needle
+    for operator in ("eq", "ne", "gt", "gte", "lt", "lte", "in", "nin", "contains", "startsWith", "endsWith", "isNull"):
+        assert operator in sec, operator
+
+
+def test_operations_guide_types_a_choice_field_as_its_value_name():
+    t = operations_guide()
+    assert "`DataOneOf`" in t and "value name" in t and '"Open"' in t
+    assert "`NumberId`" not in t and "list-values" not in t and "--folder-key" not in t
 
 
 def test_external_operations_are_listed_and_exempt_from_the_current_check():
@@ -821,7 +842,11 @@ def test_recovery_rows_for_operations_are_actionable():
     row = lambda key: next(l for l in sec.splitlines() if l.startswith(f"| `{key}`"))
     assert "operations update" in row("OperationCheckFailed") and "Data.problems" in row("OperationCheckFailed")
     assert "operations update" in row("OperationCompileFailed")
-    assert "has no key" in row("OperationTypesFailed") and "files add" in row("OperationTypesFailed")
+    assert "has no key" not in row("OperationTypesFailed") and "files add" in row("OperationTypesFailed")
+    assert "ont:writable" in row("OperationCheckFailed") and "ask the user first" in row("OperationCheckFailed")
+    compile_row = row("OperationCompileFailed")
+    for needle in ("`operations`", "`maxLength`", "`DataOneOf`", "parent key", "parent's link", "missing a required field"):
+        assert needle in compile_row, needle
     assert "`Message`" in row("OperationTypesFailed") and "`Data.problems`" in row("OperationTypesFailed")
     assert "update `uip`" in row("unknown command 'operations'")
     skill_row = next(l for l in section(skill_md(), "Errors").splitlines() if l.startswith("| `unknown command 'operations'`"))
@@ -895,3 +920,24 @@ def test_not_executed_pattern_catches_writes_to_the_compiled_output_and_publishi
                     "uip solution publish out",
                     "$UIP solution deploy run"):
         assert pattern.search(command), command
+
+
+def test_owl_patterns_guide_carries_the_field_metadata_constructs():
+    t = read(SKILL_DIR / "references/owl-patterns-guide.md")
+    sec = section(t, "Field metadata for operations")
+    for needle in ("https://ontology.uipath.com/ont#", "ont:writable", "ont:filter", "ont:sort", "ont:group", "ont:aggregate",
+                   "ont:role", "DataMinCardinality", "DataOneOf", "DatatypeRestriction", "ont:contains",
+                   "FunctionalObjectProperty", "InverseFunctionalObjectProperty", "XF-005"):
+        assert needle in sec, needle
+
+
+def test_mapping_guide_requires_s_and_one_source_and_documents_operations():
+    t = read(SKILL_DIR / "references/mapping-yarrrml-guide.md")
+    assert "No `s`, or two entries under `sources`" in t
+    assert "operations: [select" in t or "`operations`" in t
+    assert "read only" in t.lower().replace("read-only", "read only")
+
+
+def test_errors_guide_allows_the_field_metadata_constructs_under_xf_005():
+    row = next(l for l in errors_guide().splitlines() if l.startswith("| `XF-005`"))
+    assert "field metadata" in row.lower()

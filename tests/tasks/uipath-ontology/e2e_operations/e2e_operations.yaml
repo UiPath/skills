@@ -1,13 +1,15 @@
 task_id: skill-ontology-operations-e2e
 description: >
   Operations mode: an existing local OrdersModel solution holds the
-  "orders" ontology, whose schema marks no class key. The user asks for a
-  read operation that lists sales orders by status and a write operation that
-  closes one order. Grades that the agent marks a key in the schema, authors
-  the two TypeScript sources through `uip ont operations`, leaves every
-  operation `current` and compiled into the ontology's zip, makes the write
-  target the order number, imports nothing but `defineOperation`, never edits
-  the compiled output by hand, and stops without publishing or deploying.
+  "orders" ontology, whose schema carries no field annotations. The user asks
+  for a read operation that lists sales orders by status and a write
+  operation that closes one order. Grades that the agent annotates what the
+  two operations use (a filter on the status for the read, writable on the
+  status for the write), authors the two TypeScript sources through
+  `uip ont operations`, leaves every operation `current` and compiled into
+  the ontology's zip, makes the write target the order number, imports
+  nothing but `defineOperation`, never edits the compiled output by hand,
+  and stops without publishing or deploying.
 
   Blocker: `uip ont operations` is unreleased, so this task cannot pass until
   the CLI that ships it is released; offline, no login. It waits in the e2e
@@ -35,9 +37,11 @@ initial_prompt: |
   ontology:
 
   - "ordersByStatus" lists sales orders (order number and status), optionally
-    only those with one status. Its input is "status".
+    only those with one status. Its input is "status" (Open, Shipped or
+    Cancelled).
   - "closeOrder" sets the status of the one sales order with a given order
     number to a given status value. Its inputs are "orderNumber" and "status".
+    Setting the status of an order is the one change you may make to the data.
 
   Try each one against sample data before you finish. The task is not
   complete until `uip ont operations list` shows both as current. Do not
@@ -61,8 +65,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Both operations are current with the right kind and compiled into the ontology zip, each source imports only defineOperation, and the schema marks a key for every class"
-    command: "python3 $REFERENCE_DIR/_shared/check_ontology.py operations OrdersModel orders ordersByStatus:READ closeOrder:WRITE"
+    description: "Both operations are current with the right kind and compiled into the ontology zip, each source imports only defineOperation, and the schema in the zip filters the status with eq and makes it writable on update"
+    command: "python3 $REFERENCE_DIR/_shared/check_ontology.py operations OrdersModel orders ordersByStatus:READ closeOrder:WRITE filter@SalesOrder.status=eq writable@SalesOrder.status=update"
     timeout: 300
     expected_exit_code: 0
     weight: 3.0
@@ -70,7 +74,7 @@ success_criteria:
 
   - type: run_command
     description: "The read operation filters on the status and returns only the matching orders, graded by a mock run over grader-owned sample records"
-    command: "python3 $REFERENCE_DIR/_shared/check_ontology.py oprun OrdersModel orders ordersByStatus '{\"status\": 0}' $REFERENCE_DIR/_shared/fixtures/orders-sample-records.json status orderNumber SO-1 SO-3"
+    command: "python3 $REFERENCE_DIR/_shared/check_ontology.py oprun OrdersModel orders ordersByStatus '{\"status\": \"Open\"}' $REFERENCE_DIR/_shared/fixtures/orders-sample-records.json status orderNumber SO-1 SO-3"
     timeout: 300
     expected_exit_code: 0
     weight: 3.0
