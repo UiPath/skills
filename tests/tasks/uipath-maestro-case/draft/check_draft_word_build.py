@@ -14,7 +14,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "_shared"))
-from draft_case import KIND_SUFFIX, fail, is_blank, label_of, load_plan, tasks, validate  # noqa: E402
+from draft_case import KIND_SUFFIX, fail, is_blank, label_of, load_plan, tasks, trigger_kinds, validate  # noqa: E402
 
 
 def problems(doc: dict) -> list[str]:
@@ -36,7 +36,7 @@ def main() -> int:
     found = problems(doc)
     if found:
         return fail(f"{path}: " + "; ".join(found))
-    print(f"Build OK: built task(s) in {path}", flush=True)
+    print(f"Build OK: built task(s) in {path}, trigger(s): {trigger_kinds(doc)}", flush=True)
     return validate(path)
 
 
