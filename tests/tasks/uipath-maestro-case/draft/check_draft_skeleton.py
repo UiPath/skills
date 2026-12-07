@@ -20,6 +20,7 @@ passes too. A skeleton passes when:
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 
@@ -83,9 +84,13 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--routed", action="store_true")
     ap.add_argument("--min-stages", type=int, default=2)
     ap.add_argument("--min-boxes", type=int, default=3)
+    ap.add_argument("--export", help="write the plan this grader read to this path, for the task's judge")
     args = ap.parse_args(argv)
 
     path, doc = load_plan()
+    if args.export:
+        with open(args.export, "w", encoding="utf-8") as fh:
+            json.dump(doc, fh, indent=1)
     found = problems(doc, args.trigger, args.routed, args.min_stages, args.min_boxes)
     if found:
         return fail("; ".join(found))

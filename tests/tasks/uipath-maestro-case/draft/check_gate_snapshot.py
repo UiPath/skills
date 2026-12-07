@@ -5,8 +5,9 @@ Runs after every turn (`check_criteria: both`). The first run that finds a plan
 saves it outside the workspace: that is the plan the user saw at the gate.
 Every run fails unless the saved plan is a skeleton (every task a blank
 ` [Kind]` box) and the current plan keeps its stages and tasks: the same stage
-names in order, and in each stage the same task names once the ` [Kind]`
-suffix and any ` → variable` hint are dropped.
+names in order, and in each stage the same lanes in order. A task is its name
+(once the ` [Kind]` suffix and any ` → variable` hint are dropped), its required
+flag, and its entry rules with the names of the tasks each rule waits for.
 
 Usage (cwd = sandbox root): check_gate_snapshot.py
 """
@@ -35,12 +36,28 @@ def base_name(label: str) -> str:
     return HINT.sub("", KIND_SUFFIX.sub("", label)).strip()
 
 
-def shape(doc: dict) -> list[tuple[str, list[str]]]:
-    """Each stage's label with the sorted base names of its tasks, in plan order."""
-    by_stage = {stage_label(s): [] for s in stages(doc)}
-    for stage, task in tasks(doc):
-        by_stage[stage].append(base_name(label_of(task)))
-    return [(stage, sorted(names)) for stage, names in by_stage.items()]
+def entry_rules(task: dict, names: dict[str, str]) -> list[list]:
+    """Each entry rule of a task as [rule kind, the names of the tasks it waits for]."""
+    found = []
+    for cond in task.get("entryConditions") or []:
+        for group in cond.get("rules") or []:
+            for rule in group if isinstance(group, list) else [group]:
+                waits = sorted(names.get(i, str(i)) for i in rule.get("selectedTasksIds") or [])
+                found.append([str(rule.get("rule")), waits])
+    return sorted(found)
+
+
+def shape(doc: dict) -> list:
+    """Each stage in plan order: its label and its lanes in order, each task as [name, required, entry rules]."""
+    names = {task.get("id"): base_name(label_of(task)) for _, task in tasks(doc)}
+    out = []
+    for stage in stages(doc):
+        lanes = []
+        for lane in (stage.get("data") or {}).get("tasks") or []:
+            row = [t for t in (lane if isinstance(lane, list) else [lane]) if isinstance(t, dict)]
+            lanes.append([[base_name(label_of(t)), bool(t.get("isRequired")), entry_rules(t, names)] for t in row])
+        out.append([stage_label(stage), lanes])
+    return out
 
 
 def gate_problems(gate: dict) -> list[str]:
@@ -61,7 +78,7 @@ def main() -> int:
         gate = json.load(fh)
     found = gate_problems(gate)
     if shape(gate) != shape(doc):
-        found.append(f"{path} does not keep the stages and tasks of the gate: gate {shape(gate)}, now {shape(doc)}")
+        found.append(f"{path} does not keep the stages, task order, required flags and entry rules of the gate: gate {json.dumps(shape(gate))}, now {json.dumps(shape(doc))}")
     if found:
         return fail("; ".join(found))
     print(f"OK: {path} keeps the stages and tasks of the skeleton shown at the gate")

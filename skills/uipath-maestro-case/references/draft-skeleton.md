@@ -177,6 +177,7 @@ The header lines, the trigger and the last line are the ones the decompiled seed
    ```
 
    `<SolutionDir>` is the solution `uip solution init` made. The gate reply carries the returned `Data.DesignerUrl`.
+   After a gate reply that said `, uploaded`, upload the folder that [After the answer](#after-the-answer) names instead.
    Studio Web renames a new solution whose name is taken. When `Data.Response.Name` differs from `<Solution>`, say that name in the reply's one sentence.
    Do not ask first when this run created the solution: a draft request authorizes the upload that shows it. A skeleton names no assignee, so the [recipient list](case-runtime.md#action-recipients-and-the-go-live-trap) is empty.
    For any other solution, do not upload. The gate asks no other question, so its one sentence says the upload waits for the user's go-ahead.
@@ -254,6 +255,7 @@ Read [gate-reply-template.md](gate-reply-template.md) in full before you write t
 
 <!--skill-flavor:draft-cloud-copy:start-->
 When the last gate reply said `, uploaded`, the user may have changed the solution in Studio Web before answering, and an upload replaces the whole Studio Web copy.
+So `<SolutionDir>` is never uploaded again in this session: it can hold a file the user deleted in Studio Web, and it lacks what they added there.
 Before you edit again, download that copy:
 
 ```bash
@@ -261,12 +263,21 @@ uip solution download "<SOLUTION_ID>" --extract -d "$(mktemp -d)" --output json
 ```
 
 `<SOLUTION_ID>` is the `SolutionId` in the solution's `.uipx`. `Data.ExtractedTo` is the downloaded solution folder.
+Copy nothing from it into `<SolutionDir>` but the one plan file named below, and delete nothing in `<SolutionDir>`.
 - When the download fails (offline, not logged in, a timeout, or no solution this session can read): retry once. When it still fails, do not upload again until the user says to replace the unchecked copy, and say in the reply's one sentence that the Studio Web copy could not be checked, so nothing was uploaded.
-- Otherwise compare the downloaded plan with `<project>/<plan>`, then copy the contents of the downloaded folder over `<SolutionDir>`: the Studio Web copy is the base, so a project, an app or a file the user added there stays.
-  Run `cp -R "<Data.ExtractedTo>/." "<SolutionDir>/"` as written: without the `/.` the folder lands inside `<SolutionDir>` as a second copy of the solution. After the copy, `<SolutionDir>` holds one `.uipx`, at its top, and no folder with another one: delete such a folder before you go on.
-  Studio Web rewrites the `.uipx` and `project.uiproj`, so only the plan files tell the user's edits apart.
-  When the plans differ, the user changed the outline: decompile `<project>/<plan>` afresh into `<Name>.case.ts`, edit that source, and say in the reply's one sentence that you kept their edits.
-- Before this turn uploads, download once more and compare that folder with the first download (`diff -r`). When they differ, the Studio Web copy changed during the turn: do not upload, and say so in the reply's one sentence.
+- Otherwise compare the downloaded plan with `<project>/<plan>`. Studio Web rewrites the `.uipx` and `project.uiproj`, so only the plan files tell the user's edits apart.
+  When the plans differ, the user changed the outline: copy the downloaded plan file over `<project>/<plan>`, decompile it afresh into `<Name>.case.ts`, edit that source, and say in the reply's one sentence that you kept their edits.
+- Edit, compile and validate in `<SolutionDir>`, as every turn does. Upload only after `validate --strict` passed there.
+- To upload, download once more with the same command, and compare that folder with the first download (`diff -r`) before you run anything in either folder. When they differ, the Studio Web copy changed during the turn: do not upload, and say so in the reply's one sentence.
+  When they are the same, the second download is the upload folder: it holds every file of the Studio Web copy, and nothing the user deleted there. Compile the source into it and upload it:
+
+  ```bash
+  uip maestro case compile <Name>.case.ts -o "<Data.ExtractedTo>/<project>/<plan>"
+  uip solution resources refresh --solution-folder "<Data.ExtractedTo>" --output json
+  uip solution upload "<Data.ExtractedTo>" --output json
+  ```
+
+  This takes the place of the two commands of step 4 and of the [final report](final-report-template.md#upload-the-built-case).
 
 When an earlier gate uploaded and the last one did not, skip this check: the local plan is the newer one. Do not upload again until the user says to replace the Studio Web copy.
 <!--skill-flavor:draft-cloud-copy:end-->

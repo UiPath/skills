@@ -10,6 +10,7 @@ import re
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[4]
 SKILL = ROOT / "skills" / "uipath-maestro-case"
@@ -129,7 +130,8 @@ def test_final_report_shape() -> None:
         assert label in text, label
     assert "`not runnable yet` in place of `validated`" in text
     assert "A change line never reports validation, a check or a command you ran" in text
-    assert "owns this upload: its second download runs now, before the upload" in text
+    assert "owns this upload: it uploads its second download, not `<SolutionDir>`" in text
+    assert "only after `validate --strict` passed on the plan as it is now" in text
     assert "but only when `validate --strict` passed and no resource is missing" in text
     assert "or every trigger is still a placeholder" in text
 
@@ -138,7 +140,8 @@ def test_final_report_mode_rules() -> None:
     text = _outside_flavor_blocks(_read(REFS / "final-report-template.md"))
     assert "Write `(draft mode)` for any run that stopped at a draft gate" in text
     assert "Write `(auto mode)` only in a run that never stopped at a gate." in text
-    assert "Write at most five change lines." in text
+    assert "at most 5 lines in all" in text
+    assert "When there are more than five change lines, merge" in text
 
 
 def test_studio_web_final_report() -> None:
@@ -177,9 +180,12 @@ def test_skeleton_states_the_validated_cli_facts() -> None:
     assert "skip this check: the local plan is the newer one" in text
     assert "Only a row with `State: Enabled` fits." in text
     assert "When its `Pagination.HasMore` is `true`, read the next page" in text
-    assert "copy the contents of the downloaded folder over `<SolutionDir>`" in text
-    assert "without the `/.` the folder lands inside `<SolutionDir>`" in text
-    assert "download once more and compare that folder with the first download" in text
+    assert "`<SolutionDir>` is never uploaded again in this session" in text
+    assert "delete nothing in `<SolutionDir>`" in text
+    assert "the second download is the upload folder" in text
+    assert 'uip solution upload "<Data.ExtractedTo>" --output json' in text
+    assert "cp -R" not in text
+    assert "download once more with the same command, and compare that folder with the first download" in text
     assert "no solution this session can read" in text
     assert "A Document extraction box needs a deployment, not a project" in text
     assert "When the request forbids tenant calls, make none" in text
@@ -235,7 +241,23 @@ def test_skeleton_tasks_require_a_lookup_per_resource_kind() -> None:
         for kind in ("processes", "Action Apps", "connections"):
             assert f'"Agent looked up {kind} in the tenant before the gate"' in text, (name, kind)
         assert "weight: 0\n" not in text, name
-        assert "otherwise this item fails, because the reply cannot be checked" in text, name
+        for kind in ("process", "app"):
+            pattern = next(c["command_pattern"] for c in yaml.safe_load(text)["success_criteria"]
+                           if kind in c.get("command_pattern", "") and c["type"] == "command_executed")
+            assert re.search(pattern, f"uip solution resources list --kind {kind.title()} --search claim --output json")
+            assert not re.search(pattern, f"uip solution resources list --kind {kind.title()} --help")
+
+
+def test_gate_judges_read_the_plan_the_skeleton_grader_read() -> None:
+    for name in ("draft_skeleton", "draft_skeleton_timer", "draft_no_tenant_calls"):
+        criteria = yaml.safe_load(_task(name))["success_criteria"]
+        grader = next(i for i, c in enumerate(criteria) if "check_draft_skeleton.py" in c.get("command", ""))
+        judge = next(i for i, c in enumerate(criteria) if c["type"] == "llm_judge")
+        assert criteria[grader]["command"].endswith("--export draft-gate-plan.json"), name
+        assert grader < judge, name
+        assert criteria[judge]["files"] == ["draft-gate-plan.json"], name
+        assert "If the attached file is `<file not found>`,\n" in criteria[judge]["prompt"], name
+        assert "judge this item on the lines alone" not in criteria[judge]["prompt"], name
 
 
 def test_no_tenant_task_forbids_every_lookup() -> None:

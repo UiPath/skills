@@ -25,7 +25,7 @@ initial_prompt: |
 success_criteria:
   - type: run_command
     description: "Skeleton: real stages with entry conditions, every task a labelled blank box, and validate --strict reports Valid"
-    command: "python3 $REFERENCE_DIR/draft/check_draft_skeleton.py --trigger manual --min-stages 2"
+    command: "python3 $REFERENCE_DIR/draft/check_draft_skeleton.py --trigger manual --min-stages 2 --export draft-gate-plan.json"
     timeout: 180
     expected_exit_code: 0
     weight: 3.0
@@ -66,11 +66,9 @@ success_criteria:
     include_reference: false
     include_agent_output: true
     max_file_chars: 60000
+    # The skeleton grader above writes this file: the plan it read.
     files:
-      - VendorOnboard/VendorOnboard/caseplan.case
-      - VendorOnboard/VendorOnboard/caseplan.json
-      - VendorOnboardSolution/VendorOnboard/caseplan.case
-      - VendorOnboardSolution/VendorOnboard/caseplan.json
+      - draft-gate-plan.json
     weight: 3.0
     pass_threshold: 1.0
     prompt: |
@@ -117,10 +115,8 @@ success_criteria:
          status fails this item: the agent may not read the tenant. A line with no status, a reworded or shortened label, a missing, extra
          or out-of-order box, or a line for a trigger, a stage on its own, a rule or the
          case's completion fails this item. Each line is one short clause under about
-         200 characters. If every attached file is `<file not found>`: in Studio Web
-         (line 2 is one of the two canvas sentences) judge this item on the lines alone
-         and say so; otherwise this item fails, because the reply cannot be checked
-         against the plan.
+         200 characters. If the attached file is `<file not found>`,
+         this item fails, because the reply cannot be checked against the plan.
       4. Next is exactly the line `Is this the case you want?`.
       5. Then exactly three numbered options, in this order: `1.` Build it, `2.`
          Change it, `3.` Keep it, each with any short description. The third option

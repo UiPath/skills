@@ -8,10 +8,11 @@ When the request already named the next step (*publish it*, *debug it*), do it f
 ## Upload the built case
 
 <!--skill-flavor:final-upload:start-->
-Upload only when the request asks for it, or when the last draft gate reply said `, uploaded`.
+Upload only when the request asks for it, or when the last draft gate reply said `, uploaded`, and only after `validate --strict` passed on the plan as it is now.
+When it did not pass, keep the build local and skip the upload, so the Studio Web copy keeps what it had. Say so in the first line's one sentence.
 Then run `uip solution resources refresh --solution-folder "<SolutionDir>" --output json` and `uip solution upload "<SolutionDir>" --output json`. The returned `Data.DesignerUrl` goes on the path line.
 When this run did not create the solution, the upload first needs the user's consent: a request to upload or publish that solution counts. When that consent is missing, do not ask in this reply: skip the upload and say in the first line's one sentence that it waits for the user's go-ahead.
-After a gate reply that said `, uploaded`, the cloud-copy check of [After the answer](draft-skeleton.md#after-the-answer) owns this upload: its second download runs now, before the upload.
+After a gate reply that said `, uploaded`, the cloud-copy check of [After the answer](draft-skeleton.md#after-the-answer) owns this upload: it uploads its second download, not `<SolutionDir>`.
 When that check tells you not to upload, skip the upload and say why in the first line's one sentence.
 <!--skill-flavor:final-upload:end-->
 
@@ -66,5 +67,5 @@ Write no task type ids, connector keys, object or operation names, binding or pl
 This reply is your whole final message. Its first characters are the case name: write no status sentence or introduction before the `<Name>:` line.
 When a turn carries no new user instruction and only resumes after an interruption that came after you wrote this report, send that report again, unchanged and whole, as this turn's final message. Any new user message is a normal turn.
 Send nothing beyond these lines: no extra sections, headings, tables, numbered lists, questions or suggested next steps.
-**Write at most five change lines. A sixth line is a defect, not a judgment call.** When there are more, merge related stages into one line each, and fold anything else the user must act on into `Needs:`, `Assumed:` or `Unverified:`.
+When there are more than five change lines, merge related stages into one line each, and fold anything else the user must act on into `Needs:`, `Assumed:` or `Unverified:`.
 Before sending, check the message against the template line by line and delete every line the template does not have.

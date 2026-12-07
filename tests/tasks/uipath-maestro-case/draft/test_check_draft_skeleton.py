@@ -155,6 +155,15 @@ def test_skeleton_checker_validates_against_its_warning_list(tmp_path, monkeypat
     assert seen == [draft_case.SKELETON_WARNINGS]
 
 
+def test_skeleton_checker_exports_the_plan_it_read(tmp_path, monkeypatch):
+    write_project(tmp_path, SKELETON)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(check_draft_skeleton, "validate", lambda path, allowed=None: 0)
+    assert check_draft_skeleton.main(["--export", "draft-gate-plan.json"]) == 0
+    assert json.loads((tmp_path / "draft-gate-plan.json").read_text()) == SKELETON
+    assert check_draft_skeleton.main([]) == 0
+
+
 def test_validate_fails_when_the_plan_is_not_valid(monkeypatch):
     def result(status, code):
         out = json.dumps({"Data": {"Status": status, "Issues": []}})
@@ -215,3 +224,37 @@ def test_gate_snapshot_fails_a_build_that_drops_or_renames_a_task(tmp_path, monk
     dropped = built(SKELETON)
     dropped["nodes"][1]["data"]["tasks"] = dropped["nodes"][1]["data"]["tasks"][1:]
     assert _gate_run(tmp_path, monkeypatch, dropped) == 1
+
+
+def _waits(doc: dict) -> dict:
+    """The fixture with its second Intake task waiting for the first, as a compiled sequence does."""
+    out = copy.deepcopy(doc)
+    rule = {"rule": "selected-tasks-completed", "id": "Rule_x", "selectedTasksIds": ["t1"]}
+    out["nodes"][1]["data"]["tasks"][1][0]["entryConditions"] = [{"id": "Condition_x", "rules": [[rule]]}]
+    return out
+
+
+def test_gate_snapshot_passes_a_build_that_renumbers_tasks_and_rules(tmp_path, monkeypatch):
+    assert _gate_run(tmp_path, monkeypatch, _waits(SKELETON)) == 0
+    renumbered = built(_waits(SKELETON))
+    lanes = renumbered["nodes"][1]["data"]["tasks"]
+    lanes[0][0]["id"] = "n1"
+    lanes[1][0]["entryConditions"][0]["rules"][0][0].update(id="Rule_y", selectedTasksIds=["n1"])
+    assert _gate_run(tmp_path, monkeypatch, renumbered) == 0
+
+
+def test_gate_snapshot_fails_a_build_that_reverses_two_tasks(tmp_path, monkeypatch):
+    assert _gate_run(tmp_path, monkeypatch, _waits(SKELETON)) == 0
+    reversed_ = built(_waits(SKELETON))
+    reversed_["nodes"][1]["data"]["tasks"].reverse()
+    assert _gate_run(tmp_path, monkeypatch, reversed_) == 1
+
+
+def test_gate_snapshot_fails_a_build_that_drops_a_wait_or_a_required_flag(tmp_path, monkeypatch):
+    assert _gate_run(tmp_path, monkeypatch, _waits(SKELETON)) == 0
+    no_wait = built(_waits(SKELETON))
+    no_wait["nodes"][1]["data"]["tasks"][1][0]["entryConditions"] = []
+    assert _gate_run(tmp_path, monkeypatch, no_wait) == 1
+    optional = built(_waits(SKELETON))
+    optional["nodes"][1]["data"]["tasks"][0][0]["isRequired"] = False
+    assert _gate_run(tmp_path, monkeypatch, optional) == 1
