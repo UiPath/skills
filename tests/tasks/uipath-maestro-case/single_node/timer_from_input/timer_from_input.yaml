@@ -54,13 +54,14 @@ success_criteria:
     weight: 3.0
     pass_threshold: 1.0
 
+  # Advisory: a Studio Web run may leave no local .case.ts beside the plan.
   - type: run_command
-    description: "uip maestro case check --source passes on the .case.ts the agent wrote"
-    command: "f=$(find . -name '*.case.ts' -not -path '*/node_modules/*' | sort | head -1); test -n \"$f\" && cd \"$(dirname \"$f\")\" && uip maestro case check \"$(basename \"$f\")\" --source"
+    description: "Advisory: uip maestro case check --source passes on the .case.ts beside the graded plan"
+    command: "p=$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); from _shared.case_check import find_caseplan; print(find_caseplan())' \"$REFERENCE_DIR\") && d=$(dirname \"$p\") && f=$(find \"$d\" -maxdepth 2 -name '*.case.ts' -not -path '*/node_modules/*' | sort | head -1) && test -n \"$f\" && cd \"$(dirname \"$f\")\" && uip maestro case check \"$(basename \"$f\")\" --source"
     timeout: 120
     expected_exit_code: 0
     weight: 1.0
-    pass_threshold: 1.0
+    pass_threshold: 0.0
 
   - type: run_command
     description: "The plan's only task is a duration timer reading holdFor's variable, the trigger feeds that variable, and holdFor defaults to PT10S"

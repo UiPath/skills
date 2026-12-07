@@ -48,8 +48,8 @@ def test_the_compiled_plan_passes() -> None:
 
 @pytest.mark.parametrize(
     "value",
-    ["=js:vars.holdFor", "=js:(vars.holdFor)", "=vars.holdFor", "=js: ( vars.holdFor ) "],
-    ids=["designer-pick", "designer-editor", "bare-runs", "spaced"],
+    ["=js:vars.holdFor", "=js:(vars.holdFor)", "=vars.holdFor", "=js: ( vars.holdFor ) ", "=js:((vars.holdFor))"],
+    ids=["designer-pick", "designer-editor", "bare-runs", "spaced", "nested-parens"],
 )
 def test_every_direct_read_of_hold_for_passes(value: str) -> None:
     assert grader.timer_task(_with_value(value))
@@ -60,8 +60,8 @@ NOT_A_READ = "does not read holdFor's variable"
 
 @pytest.mark.parametrize(
     "value",
-    ["PT10S", "=js:vars.other", "=js:vars.holdFor + 'S'", "", "=js:(vars.holdFor", "=(vars.holdFor)"],
-    ids=["literal", "other-variable", "expression-not-a-read", "empty", "unbalanced", "parens-without-js"],
+    ["PT10S", "=js:vars.other", "=js:vars.holdFor + 'S'", "", "=js:(vars.holdFor", "=(vars.holdFor)", "=js:(vars.holdFor))", "=js:(vars.a)+(vars.holdFor)"],
+    ids=["literal", "other-variable", "expression-not-a-read", "empty", "unbalanced", "parens-without-js", "extra-close", "two-reads"],
 )
 def test_a_timer_that_does_not_read_hold_for_fails(value: str) -> None:
     with pytest.raises(SystemExit, match=NOT_A_READ):

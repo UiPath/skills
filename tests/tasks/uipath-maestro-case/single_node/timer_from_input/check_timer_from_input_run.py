@@ -27,15 +27,27 @@ DEFAULT = "PT10S"
 # the Designer produces: `=js:vars.x` (Designer pick), `=js:(vars.x)` (Designer
 # expression editor), and bare `=vars.x` (runs: a 10 s timer on PT10S, probe
 # runs 47904781504 and 47904788365). Anything else is not a plain read.
-READ = re.compile(
-    r"^=(?:js:\s*\(\s*vars\.([A-Za-z_]\w*)\s*\)|js:\s*vars\.([A-Za-z_]\w*)|vars\.([A-Za-z_]\w*))\s*$"
-)
+VAR = re.compile(r"vars\.([A-Za-z_]\w*)")
 
 
 def read_of(value: str) -> str | None:
-    """The variable id a value reads directly, or None for anything else."""
-    m = READ.match(value)
-    return next((g for g in m.groups() if g), None) if m else None
+    """The variable id a value reads directly, or None for anything else.
+
+    Accepts `=vars.x`, `=js:vars.x` and `=js:` with balanced parentheses around
+    the read (`=js:(vars.x)`, `=js:((vars.x))`); the parens are JS, so bare `=`
+    takes none.
+    """
+    text = value.strip()
+    if text.startswith("=js:"):
+        body = text[4:].strip()
+        while body.startswith("(") and body.endswith(")"):
+            body = body[1:-1].strip()
+    elif text.startswith("="):
+        body = text[1:].strip()
+    else:
+        return None
+    m = VAR.fullmatch(body)
+    return m.group(1) if m else None
 
 
 def _rows(plan: dict, group: str) -> list[dict]:

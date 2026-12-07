@@ -338,10 +338,11 @@ make from syntax alone. Exact signatures remain in the generated API.
    .stage('Wait', (s) => s.task('Hold', (t) => t.waitForTimer({ duration: '=js:vars.holdFor' })))
    ```
 2. `<id>` is input's `inputOutputs` id (trigger output's `var`), not display
-   name: usually equals name, but two inputs sharing a name get distinct ids
-   (`producer`, `producer2`). In existing plan, read id from
-   `variables.inputOutputs[]`. Never use random id of `inputs` row (trigger
-   argument slot).
+   name. New `.case.ts` with unique input names: id equals name. Two inputs
+   sharing a name get distinct ids (`producer`, `producer2`): give inputs
+   unique names, or compile and read id from `variables.inputOutputs[]`. Never
+   use random id of `inputs` row (trigger argument slot). Root `.var()` with no
+   trigger argument: not covered here.
 3. Existing timer that already reads variable directly (`=vars.<id>`,
    `=js:(vars.<id>)` from Designer expression editor): keep as is. All three
    forms run.
