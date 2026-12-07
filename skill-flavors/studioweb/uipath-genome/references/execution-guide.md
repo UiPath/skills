@@ -1,6 +1,6 @@
 <!--skill-flavor:process-genome-solution:start-->
-1. Studio Web works on one open solution, already scaffolded as the workspace root (`/solution`); never create another. Record `/solution` as `SOLUTION_DIR`.
-2. Each non-test component becomes one project inside it: create it through its owning skill with that component's scaffolding answers, from `/solution`, using the creation step that skill gives. The host registers every project it creates, so no registration command applies — `uip solution projects add` is Node-CLI-only. Studio Web cannot create function projects; a component owned by `uipath-functions` is listed in the report for the user to create with the local CLI.
+1. Studio Web works on one open solution, already scaffolded as the workspace root (`/solution`); never create another. Record `/solution` as `SOLUTION_DIR`. When the Deployment names several solutions, `/solution` takes the first, and the report lists each other solution with its projects for the user to create as a solution of its own.
+2. Each non-test component of that solution becomes one project inside it: create it through its owning skill with that component's scaffolding answers, from `/solution`, using the creation step that skill gives. The host registers every project it creates, so no registration command applies — `uip solution projects add` is Node-CLI-only. Studio Web cannot create function projects; a component owned by `uipath-functions` is listed in the report for the user to create with the local CLI.
 <!--skill-flavor:process-genome-solution:end-->
 
 <!--skill-flavor:process-genome-test-project:start-->
