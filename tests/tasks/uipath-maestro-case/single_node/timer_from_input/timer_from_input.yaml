@@ -1,14 +1,14 @@
 task_id: skill-case-single-timer-from-input
 description: >
   A single-task Case whose wait-for-timer duration comes from a case input, not
-  a literal (MST-18607). The Case Designer saves a variable-driven timer as
-  `"timeDuration": "=js:vars.<id>"`. The grader checks the plan's timer reads the
-  holdFor input through that JavaScript form and that holdFor defaults to PT10S,
+  a literal (MST-18607). The grader checks the plan's only task is a duration
+  timer that reads holdFor's variable directly (`=js:vars.<id>` as the Case
+  Designer saves it, `=js:(vars.<id>)`, or `=vars.<id>`, all of which run), that
+  the manual trigger copies the start value into that variable, and that holdFor
+  defaults to PT10S. It runs `case check --source` and `case validate --strict`,
   then runs the case once under `uip maestro case debug` and checks the timer
-  task completed. The run uses the PT10S default, so a literal timer would
-  complete too: the plan check is the gate for reading holdFor, and the run
-  proves the expression form executes. That the agent ran its own test run is
-  advisory.
+  completed. The run uses the PT10S default, so the plan check is the gate for
+  reading holdFor. That the agent ran its own test run is advisory.
 tags: [uipath-maestro-case, e2e, mode:build, lifecycle:generate, shape:single-node, outcome-graded]
 sandbox:
   template_sources:
@@ -16,7 +16,7 @@ sandbox:
       path: ../../_setup
       mount_point: _setup
 run_limits:
-  task_timeout: 6000  # turn 1500 + criteria 4200 (90 + 60 + 4050) + 300 margin
+  task_timeout: 6000  # turn 1500 + criteria 4320 (90 + 120 + 60 + 4050) + 180 margin
   max_turns: 120
   turn_timeout: 1500
 
@@ -47,15 +47,23 @@ initial_prompt: |
 success_criteria:
   # The plan is found wherever the agent put it (any solution or project name).
   - type: run_command
-    description: "uip maestro case validate passes on the case plan the agent built"
-    command: "p=$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); from _shared.case_check import find_caseplan; print(find_caseplan())' \"$REFERENCE_DIR\") && uip maestro case validate \"$p\" --output json"
+    description: "uip maestro case validate --strict passes on the case plan the agent built"
+    command: "p=$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); from _shared.case_check import find_caseplan; print(find_caseplan())' \"$REFERENCE_DIR\") && uip maestro case validate \"$p\" --strict --output json"
     timeout: 90
     expected_exit_code: 0
     weight: 3.0
     pass_threshold: 1.0
 
   - type: run_command
-    description: "The plan's wait-for-timer reads the holdFor input as =js:vars.<id>, and holdFor defaults to PT10S"
+    description: "uip maestro case check --source passes on the .case.ts the agent wrote"
+    command: "f=$(find . -name '*.case.ts' -not -path '*/node_modules/*' | sort | head -1); test -n \"$f\" && cd \"$(dirname \"$f\")\" && uip maestro case check \"$(basename \"$f\")\" --source"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The plan's only task is a duration timer reading holdFor's variable, the trigger feeds that variable, and holdFor defaults to PT10S"
     command: "python3 $REFERENCE_DIR/single_node/timer_from_input/check_timer_from_input_run.py --plan-only"
     timeout: 60
     expected_exit_code: 0

@@ -331,24 +331,31 @@ make from syntax alone. Exact signatures remain in the generated API.
 ## Timers
 
 <!-- RULE:case.timer.variable-value -->
-1. Timer duration read from case input: write `=js:vars.<input name>`. Case
-   Designer saves this form when variable picked.
+1. New timer whose duration comes from case input: write `=js:vars.<id>`, form
+   Case Designer saves when variable picked.
    ```ts
    .input({ holdFor: { type: 'string', default: 'PT10S' } }, { from: manual })
-   // ...
-   .task('Hold', (t) => t.waitForTimer({ duration: '=js:vars.holdFor' }))
+   .stage('Wait', (s) => s.task('Hold', (t) => t.waitForTimer({ duration: '=js:vars.holdFor' })))
    ```
-   Never use random id of plan's `inputs` row (it names trigger argument, not
-   variable).
-2. Timer durations take `=js:` form, never bare `=vars.<id>`. Other fields
-   keep their own form (recipient expression above stays `=vars.`).
-3. Input holds ISO-8601 duration string (`PT10S`).
-4. Give input a default so manual start or `case debug` has value. Never copy
+2. `<id>` is input's `inputOutputs` id (trigger output's `var`), not display
+   name: usually equals name, but two inputs sharing a name get distinct ids
+   (`producer`, `producer2`). In existing plan, read id from
+   `variables.inputOutputs[]`. Never use random id of `inputs` row (trigger
+   argument slot).
+3. Existing timer that already reads variable directly (`=vars.<id>`,
+   `=js:(vars.<id>)` from Designer expression editor): keep as is. All three
+   forms run.
+4. Input holds ISO-8601 duration string (`PT10S`).
+5. Give input a default so manual start or `case debug` has value. Never copy
    default into timer as literal: literal timer ignores value case starts with.
-5. Needs `uip` 1.207.0+. If `case validate` rejects expression duration, CLI
-   is older: report it. Never fall back to literal.
-6. Non-ISO value at runtime (number such as `10`, unknown variable) faults
-   timer with `TimerExpressionArgumentError`.
+6. Needs `uip` 1.207.0+. When `case validate` rejects timer, run
+   `uip --version` first. Below 1.207.0: report CLI is older. At 1.207.0+:
+   report actual error (e.g. `--strict --sdd` gives
+   `STRICT_SDD_TIMER_VALUE_MISMATCH` when expression differs from SDD's value).
+   Never fall back to literal.
+7. Timer parser rejecting resolved value at runtime faults timer with
+   `TimerExpressionArgumentError`. Failed variable lookup can fault with its
+   own error first.
 
 ## SLA and runtime semantics
 

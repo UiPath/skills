@@ -48,19 +48,69 @@ def test_the_compiled_plan_passes() -> None:
 
 @pytest.mark.parametrize(
     "value",
-    ["=vars.holdFor", "=js: vars.holdFor ", "PT10S", "=js:vars.other", "=js:vars.holdFor + 'S'", ""],
-    ids=["csharp", "spaced", "literal", "other-variable", "expression-not-a-read", "empty"],
+    ["=js:vars.holdFor", "=js:(vars.holdFor)", "=vars.holdFor", "=js: ( vars.holdFor ) "],
+    ids=["designer-pick", "designer-editor", "bare-runs", "spaced"],
 )
-def test_a_timer_that_does_not_read_hold_for_in_js_fails(value: str) -> None:
-    with pytest.raises(SystemExit, match="no wait-for-timer reads holdFor"):
+def test_every_direct_read_of_hold_for_passes(value: str) -> None:
+    assert grader.timer_task(_with_value(value))
+
+
+NOT_A_READ = "does not read holdFor's variable"
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["PT10S", "=js:vars.other", "=js:vars.holdFor + 'S'", "", "=js:(vars.holdFor", "=(vars.holdFor)"],
+    ids=["literal", "other-variable", "expression-not-a-read", "empty", "unbalanced", "parens-without-js"],
+)
+def test_a_timer_that_does_not_read_hold_for_fails(value: str) -> None:
+    with pytest.raises(SystemExit, match=NOT_A_READ):
         grader.timer_task(_with_value(value))
+
+
+def test_a_timer_reading_the_inputs_row_id_fails() -> None:
+    row_id = next(v["id"] for v in grader.get_variables(PLAN)["inputs"] if v["name"] == "holdFor")
+    assert row_id != "holdFor"
+    with pytest.raises(SystemExit, match=NOT_A_READ):
+        grader.timer_task(_with_value(f"=js:vars.{row_id}"))
 
 
 def test_a_date_timer_fails() -> None:
     plan = copy.deepcopy(PLAN)
-    data = _timer_data(plan)
-    data["timerType"] = "timeDate"
-    with pytest.raises(SystemExit, match="no wait-for-timer reads holdFor"):
+    _timer_data(plan)["timerType"] = "timeDate"
+    with pytest.raises(SystemExit, match=NOT_A_READ):
+        grader.timer_task(plan)
+
+
+def _trigger_outputs(plan: dict) -> list[dict]:
+    return next(n for n in plan["nodes"] if "trigger" in str(n.get("type", "")).lower())["data"]["inputs"]["outputs"]
+
+
+def test_a_start_value_that_never_reaches_the_variable_fails() -> None:
+    plan = copy.deepcopy(PLAN)
+    for out in _trigger_outputs(plan):
+        if out["var"] == "holdFor":
+            out["source"] = "PT10S"
+    with pytest.raises(SystemExit, match="no trigger output copies the holdFor start value"):
+        grader.timer_task(plan)
+
+
+def test_a_second_task_fails() -> None:
+    plan = copy.deepcopy(PLAN)
+    for node in plan["nodes"]:
+        lanes = (node.get("data") or {}).get("tasks")
+        if lanes:
+            lanes[0].append({**copy.deepcopy(lanes[0][0]), "id": "second", "displayName": "Second wait"})
+            break
+    with pytest.raises(SystemExit, match="exactly one task; found 2"):
+        grader.timer_task(plan)
+
+
+def test_an_only_task_that_is_not_a_timer_fails() -> None:
+    plan = copy.deepcopy(PLAN)
+    for t in grader.iter_tasks(plan):
+        t["type"] = "process"
+    with pytest.raises(SystemExit, match="not a wait-for-timer"):
         grader.timer_task(plan)
 
 
@@ -73,34 +123,19 @@ def test_a_wrong_default_fails() -> None:
         grader.timer_task(plan)
 
 
-def test_no_timer_fails() -> None:
-    plan = copy.deepcopy(PLAN)
-    for t in grader.iter_tasks(plan):
-        t["type"] = "process"
-    with pytest.raises(SystemExit, match="no wait-for-timer task"):
-        grader.timer_task(plan)
-
-
-def test_a_timer_reading_the_inputs_row_id_fails() -> None:
-    row_id = next(v["id"] for v in grader.get_variables(PLAN)["inputs"] if v["name"] == "holdFor")
-    assert row_id != "holdFor"
-    with pytest.raises(SystemExit, match="no wait-for-timer reads holdFor"):
-        grader.timer_task(_with_value(f"=js:vars.{row_id}"))
-
-
-def test_no_hold_for_input_fails() -> None:
-    plan = copy.deepcopy(_with_value("=js:vars.holdFor"))
-    variables = grader.get_variables(plan)
-    for group in ("inputOutputs", "inputs"):
-        variables[group] = [v for v in variables.get(group) or [] if v["name"] != "holdFor"]
-    with pytest.raises(SystemExit, match="no input named holdFor is declared"):
-        grader.timer_task(plan)
-
-
 def test_a_missing_default_fails() -> None:
     plan = copy.deepcopy(PLAN)
     for v in grader.get_variables(plan)["inputs"]:
         if v["name"] == "holdFor":
             v.pop("default", None)
     with pytest.raises(SystemExit, match="defaults to None.*declare holdFor with default PT10S"):
+        grader.timer_task(plan)
+
+
+def test_no_hold_for_input_fails() -> None:
+    plan = copy.deepcopy(PLAN)
+    variables = grader.get_variables(plan)
+    for group in ("inputOutputs", "inputs"):
+        variables[group] = [v for v in variables.get(group) or [] if v["name"] != "holdFor"]
+    with pytest.raises(SystemExit, match="no input named holdFor is declared"):
         grader.timer_task(plan)
