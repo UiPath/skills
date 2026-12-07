@@ -38,10 +38,18 @@ jobs:
       - name: Install pytest
         run: pip install pytest pyyaml jmespath
 
+      # Public release, not a preview. Off PATH: test_bpmn_doc_snippets_validate.py reads it from
+      # BPMN_SNIPPETS_UIP, and suites that skip when no `uip` is installed keep skipping.
+      - name: Install the CLI
+        run: npm install -g --prefix "$RUNNER_TEMP/uip" --registry=https://registry.npmjs.org @uipath/cli@1.207.0
+
       # One process per line: every tests/tasks/<skill>/_shared imports as `_shared`, so suites clash in one process.
+      # The package-age exclusion covers @uipath/maestro-builder-sdk only; every other package keeps the age check.
       - name: Run every suite in parallel
         env:
           PYTEST_ADDOPTS: -p no:cacheprovider
+          SAFE_CHAIN_MINIMUM_PACKAGE_AGE_EXCLUSIONS: "@uipath/maestro-builder-sdk"
+          BPMN_SNIPPETS_UIP: ${{ runner.temp }}/uip/bin/uip
         run: |
           cat > "$RUNNER_TEMP/suites" <<'EOF'
           pytest tests/tasks/uipath-maestro-flow/ -v
@@ -63,7 +71,7 @@ jobs:
           pytest tests/scripts/test_ontology_skill_contract.py tests/scripts/test_ontology_solution_golden.py tests/scripts/test_check_ontology_classes.py -v -rs
           pytest tests/scripts/test_check_sensitive_content.py -v
           pytest tests/scripts/test_required_checks_contract.py -v
-          pytest tests/scripts/test_bpmn_connector_request_contract.py tests/scripts/test_bpmn_doc_examples_parse.py tests/scripts/test_bpmn_draft_reply_contract.py tests/scripts/test_bpmn_project_scaffold_contract.py tests/scripts/test_bpmn_public_io_contract.py tests/scripts/test_bpmn_script_task_contract.py -v
+          pytest tests/scripts/test_bpmn_connector_request_contract.py tests/scripts/test_bpmn_doc_examples_parse.py tests/scripts/test_bpmn_doc_snippets_validate.py tests/scripts/test_bpmn_draft_reply_contract.py tests/scripts/test_bpmn_project_scaffold_contract.py tests/scripts/test_bpmn_public_io_contract.py tests/scripts/test_bpmn_script_task_contract.py -v
           pytest tests/tasks/uipath-admin/_shared/ -v
           pytest tests/scripts/test_check_skills_sh.py -v
           pytest tests/tasks/uipath-ixp/ -v
