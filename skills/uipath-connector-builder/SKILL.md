@@ -111,8 +111,8 @@ uip is connectors builder validate
 #    - Legacy: import (create-or-update the design connector), then publish.
 #    - Community (flags.v4Compatible: true): publish only. It zips the folder and
 #      publishes it; `import` is refused. First check the CLI has this route and
-#      the tenant's version, then pass --version; --wait is required
-#      (references/v4-flow.md, "Workflow").
+#      the tenant's version, ask the user before publishing, then pass
+#      --version; --wait is required (references/v4-flow.md, "Workflow").
 uip login
 uip is connectors import                # legacy route only
 uip is connectors publish --wait        # blocks until SUCCESS; live in Studio Web then

@@ -58,7 +58,7 @@ uip is connectors versions --help
 #    design- replaced by custom- (design-acme-widgets -> custom-acme-widgets).
 uip is connectors versions custom-<ORG>-<SLUG> --output json
 
-# 2. Publish.
+# 2. Ask the user, then publish.
 uip is connectors publish --wait                           # Data is []: first publish
 uip is connectors publish --wait --version <NEXT_VERSION>  # otherwise
 ```
@@ -67,6 +67,8 @@ uip is connectors publish --wait --version <NEXT_VERSION>  # otherwise
 |---|---|
 | `Data: []` | no `--version` (the folder's `latestVersion`, `1.0.0` from `init`) |
 | versions | `--version` one patch above the entry with `IsLatest: true` (`1.0.2` → `1.0.3`) |
+
+Before every `publish`, ask the user (`AskUserQuestion`): **Publish `custom-<ORG>-<SLUG>` `<VERSION>` to the tenant** or **Not now**. Never publish without a yes; a yes covers that one publish.
 
 `--wait` is required on this route. With it, publishing a version the tenant already has fails with `versionNotNewer`. Without it, that publish ends as `SUCCESS` and publishes nothing.
 
@@ -156,3 +158,4 @@ Scripts are hand-written. Copy a script before removing its method or activity i
 10. A download method created without `--response-type file`. Rule 8.
 11. An upload method with no `multipart` parameter, or one declared `--data-type string`: the activity has no file input. Rule 9.
 12. Sending a JSON body through a second `multipart` parameter (legacy's `payload_json`). Request fields arrive in `context.request.body`.
+13. Publishing without asking the user first. A request to build the connector is not a yes to publish it.
