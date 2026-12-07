@@ -4,8 +4,7 @@ description: >
   connector task on a folder entity. The entity is a solution-resource picker
   (folderEntityName), so the agent must describe or prepare the activity with
   the entity on the picker for the CLI to resolve it, then build a process
-  that validates. Validate-only: the request keeps the process local, and the
-  entity picker is graded from the compiled task.
+  that validates.
 tags: [uipath-maestro-bpmn, integration, mode:build, lifecycle:generate, shape:single-node, connector, uipath-uipath-dataservice, "feature:entities", data-fabric]
 
 sandbox:
@@ -61,8 +60,8 @@ success_criteria:
   - type: command_executed
     description: "Agent resolved the entity on the folderEntityName picker (describe -f, registry prepare -f, or the V2 element's --input-details)"
     tool_name: "Bash"
-    # prepare counts in the skill's picker form only: no -f entityScope=, no -f tenantEntityName= and no --resolve (runs that added them were refused)
-    command_pattern: '(?:uip\s+is\s+resources\s+describe(?:(?!uip\s)[^&;|])*CreateEntityRecord_V3(?:(?!uip\s)[^&;|])*folderEntityName=["'']?SkillPickerEvalEntity|uip\s+maestro\s+bpmn\s+registry\s+get\s+Intsvc\.ActivityExecution(?:(?!uip\s)[^&;|])*--input-details(?:(?!uip\s)[^&;|])*SkillPickerEvalEntity|uip\s+maestro\s+registry\s+prepare\b(?=(?:(?!uip\s)[^&;|])*create-entity-record-preview-)(?!(?:(?!uip\s)[^&;|])*(?:entityScope=|tenantEntityName=|--resolve))(?:(?!uip\s)[^&;|])*(?:-f|--field)[\s=]+["'']?folderEntityName=["'']?SkillPickerEvalEntity)'
+    # prepare counts without entityScope=, tenantEntityName= or --resolve in the call: prepare refuses the first two and the skill forbids --resolve on a picker
+    command_pattern: '(?:uip\s+is\s+resources\s+describe(?:(?!uip\s)[^&;|])*CreateEntityRecord_V3(?:(?!uip\s)[^&;|])*folderEntityName=["'']?SkillPickerEvalEntity|uip\s+maestro\s+bpmn\s+registry\s+get\s+Intsvc\.ActivityExecution(?:(?!uip\s)[^&;|])*--input-details(?:(?!uip\s)[^&;|])*SkillPickerEvalEntity|uip\s+maestro\s+registry\s+prepare(?!(?:(?!uip\s)[^&;|])*(?:entityScope=|tenantEntityName=|--resolve))(?:(?!uip\s)[^&;|])*create-entity-record-preview-(?:(?!uip\s)[^&;|])*folderEntityName=["'']?SkillPickerEvalEntity)'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
