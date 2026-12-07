@@ -30,8 +30,9 @@ def text(value):
 
 
 def entity_name(d):
-    return (d.get("entityName") or (d.get("pathParameters") or {}).get("entityName")
-            or (d.get("queryParameters") or {}).get("tenantEntityName"))
+    query = d.get("queryParameters") or {}
+    tenant = query.get("tenantEntityName") if query.get("entityScope") != "folder" else None
+    return d.get("entityName") or (d.get("pathParameters") or {}).get("entityName") or tenant
 
 
 def query_params(node):

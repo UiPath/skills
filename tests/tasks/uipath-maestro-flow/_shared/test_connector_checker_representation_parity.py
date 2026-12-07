@@ -224,6 +224,18 @@ def test_scheduled_poll_lifecycle_rejects_v3_multiple_entity_query(tmp_path: Pat
     assert "Query Entity Records on ContractRegistry missing" in result.stderr
 
 
+def test_scheduled_poll_lifecycle_rejects_v3_folder_scope(tmp_path: Path) -> None:
+    _write_poll_solution(tmp_path, "v3")
+    contract = _contract_poll_flow("v3")
+    contract["nodes"][1]["inputs"]["detail"]["queryParameters"]["entityScope"] = "folder"
+    _write_json(tmp_path / "contract.flow", contract)
+
+    result = _run(CHECK_POLL, tmp_path)
+
+    assert result.returncode != 0
+    assert "Query Entity Records on ContractRegistry missing" in result.stderr
+
+
 def test_scheduled_poll_lifecycle_rejects_both_entities_in_one_flow(tmp_path: Path) -> None:
     merged = _contract_poll_flow("sdk")
     merged["nodes"].extend(_file_poll_flow("sdk")["nodes"][1:])
