@@ -8,6 +8,8 @@ Wait-for-timer task values read from a case input. Exact signatures: `TimerSpecD
 1. New timer whose duration comes from case input: write `=js:vars.<id>`, form
    Case Designer saves when variable picked.
    ```ts
+   const manual = manualTrigger();
+   // ... casePlan(...).trigger(manual)
    .input({ holdFor: { type: 'string', default: 'PT10S' } }, { from: manual })
    .stage('Wait', (s) => s.task('Hold', (t) => t.waitForTimer({ duration: '=js:vars.holdFor' })))
    ```
