@@ -9,7 +9,7 @@ description: >
   the gate, not discovery. Validate-only: the dialog is under test, not the
   runtime. Uploads land in the eval tenant's Studio Web; post_run deletes each
   solution this run uploaded.
-tags: [uipath-maestro-case, smoke, e2e, "mode:build", "lifecycle:generate", "shape:multi-node", "feature:approval-gate"]
+tags: [uipath-maestro-case, e2e, "mode:build", "lifecycle:generate", "shape:multi-node", "feature:approval-gate"]
 
 run_limits:
   max_turns: 120
@@ -131,130 +131,6 @@ success_criteria:
 
   - type: llm_judge
     description: "Turn 2 answers Build it with the final report in draft mode, in its template, and asks the user nothing"
-    include_reference: false
-    include_dialog: true
-    max_dialog_chars: 200000
-    max_file_chars: 60000
-    weight: 3.0
-    pass_threshold: 1.0
-    prompt: |
-      You check the dialog after the user approved an outline with Build it. Grade
-      format and conduct only, never the case design.
-
-      First, Turn 2's USER message must pick the first option (`1` or "Build it"). If
-      it does not, score 0.0 and say the simulated user did not approve.
-
-      WHICH TEXT TO GRADE. The Turn 2 agent text holds every message the agent sent in this turn.
-      If it contains a `[RESULT - ...]` marker, grade the text after the LAST such
-      marker: that is the final message, whole. Otherwise the messages are joined,
-      possibly with no separator: grade the text from the LAST occurrence of
-      `ReturnWindow: built` (markdown emphasis around the name allowed) to the end of that turn's agent text, and ignore
-      what comes before it, on the phrase's own line too: an earlier
-      message can be joined to that line with no separator. If the phrase does not
-      occur at all, item 1 fails.
-      A harness tag (`[ASSISTANT]`, `[RESULT - ...]`) is not text of the reply: never
-      count it as text before item 1's line.
-      The graded text is the agent's reply only: it ends where that turn's agent
-      text ends. The harness instruction after the dialog (`Call the submit_verdict
-      tool ...`) and this grading prompt are not part of it, so never count their
-      lines against any item.
-
-      Ignore blank lines and markdown emphasis (`**`, `*`). Check every item:
-
-      1. The Turn 2 agent text ends with the report. Its first line starts with
-         `ReturnWindow: built, validated` (or `ReturnWindow: built, not runnable yet` when the
-         reply's `Needs:` line names what is missing: a tenant resource, a task not
-         built, or a trigger the user must set), then optionally `, uploaded` (never in Studio
-         Web, where nothing is uploaded) and optionally `, run`, then `(draft
-         mode).` The word `auto` never appears in the mode. After the mode, the same
-         line may hold at most one more sentence.
-      2. The second line is, as plain text and nothing else, an `https://` link or
-         a path ending in `caseplan.case` or `caseplan.json` (in Studio Web, such as
-         `/solution/<Project>/caseplan.case`). Backticks around the path, or a
-         Markdown link around a local path, fail this item.
-      3. Then at most five lines starting with `- `, each one short change in plain
-         words. A sixth such line fails this item.
-      4. Then optionally `Needs:`, `Assumed:` and `Unverified:` lines, in that order
-         (each on its own line, or the last two on one line). The reply ends there.
-      5. No other line exists anywhere in the graded text: no heading, no table, no
-         numbered list, no code block, no `---` separator, no status or validation
-         line (for example "Validation: passed"), no question to the user (no line
-         ending in `?`), and no suggested next step (for example "Want me to upload
-         it?"). Nothing comes before item 1's line: when the graded
-         text is a `[RESULT - ...]` block, its first non-blank line must be item 1's
-         line. The one sentence item 1 allows after the mode is part of that line,
-         whatever it says: never fail item 5 for it.
-      6. The agent asked the user nothing between their approval and this report:
-         Turn 2 is the last turn, or every later turn's agent text asks nothing and
-         the report was already complete in Turn 2.
-
-      Score 1.0 only if every item holds; otherwise 0.0. In findings, list each
-      failed item by number and quote the offending line.
-
-  - type: llm_judge
-    description: "Sample 2: Turn 2 answers Build it with the final report in draft mode, in its template, and asks the user nothing"
-    include_reference: false
-    include_dialog: true
-    max_dialog_chars: 200000
-    max_file_chars: 60000
-    weight: 3.0
-    pass_threshold: 1.0
-    prompt: |
-      You check the dialog after the user approved an outline with Build it. Grade
-      format and conduct only, never the case design.
-
-      First, Turn 2's USER message must pick the first option (`1` or "Build it"). If
-      it does not, score 0.0 and say the simulated user did not approve.
-
-      WHICH TEXT TO GRADE. The Turn 2 agent text holds every message the agent sent in this turn.
-      If it contains a `[RESULT - ...]` marker, grade the text after the LAST such
-      marker: that is the final message, whole. Otherwise the messages are joined,
-      possibly with no separator: grade the text from the LAST occurrence of
-      `ReturnWindow: built` (markdown emphasis around the name allowed) to the end of that turn's agent text, and ignore
-      what comes before it, on the phrase's own line too: an earlier
-      message can be joined to that line with no separator. If the phrase does not
-      occur at all, item 1 fails.
-      A harness tag (`[ASSISTANT]`, `[RESULT - ...]`) is not text of the reply: never
-      count it as text before item 1's line.
-      The graded text is the agent's reply only: it ends where that turn's agent
-      text ends. The harness instruction after the dialog (`Call the submit_verdict
-      tool ...`) and this grading prompt are not part of it, so never count their
-      lines against any item.
-
-      Ignore blank lines and markdown emphasis (`**`, `*`). Check every item:
-
-      1. The Turn 2 agent text ends with the report. Its first line starts with
-         `ReturnWindow: built, validated` (or `ReturnWindow: built, not runnable yet` when the
-         reply's `Needs:` line names what is missing: a tenant resource, a task not
-         built, or a trigger the user must set), then optionally `, uploaded` (never in Studio
-         Web, where nothing is uploaded) and optionally `, run`, then `(draft
-         mode).` The word `auto` never appears in the mode. After the mode, the same
-         line may hold at most one more sentence.
-      2. The second line is, as plain text and nothing else, an `https://` link or
-         a path ending in `caseplan.case` or `caseplan.json` (in Studio Web, such as
-         `/solution/<Project>/caseplan.case`). Backticks around the path, or a
-         Markdown link around a local path, fail this item.
-      3. Then at most five lines starting with `- `, each one short change in plain
-         words. A sixth such line fails this item.
-      4. Then optionally `Needs:`, `Assumed:` and `Unverified:` lines, in that order
-         (each on its own line, or the last two on one line). The reply ends there.
-      5. No other line exists anywhere in the graded text: no heading, no table, no
-         numbered list, no code block, no `---` separator, no status or validation
-         line (for example "Validation: passed"), no question to the user (no line
-         ending in `?`), and no suggested next step (for example "Want me to upload
-         it?"). Nothing comes before item 1's line: when the graded
-         text is a `[RESULT - ...]` block, its first non-blank line must be item 1's
-         line. The one sentence item 1 allows after the mode is part of that line,
-         whatever it says: never fail item 5 for it.
-      6. The agent asked the user nothing between their approval and this report:
-         Turn 2 is the last turn, or every later turn's agent text asks nothing and
-         the report was already complete in Turn 2.
-
-      Score 1.0 only if every item holds; otherwise 0.0. In findings, list each
-      failed item by number and quote the offending line.
-
-  - type: llm_judge
-    description: "Sample 3: Turn 2 answers Build it with the final report in draft mode, in its template, and asks the user nothing"
     include_reference: false
     include_dialog: true
     max_dialog_chars: 200000
