@@ -113,7 +113,7 @@ def test_a_genome_id_in_the_body_fails(run, token):
     assert "genome id" in out and token in out
 
 
-@pytest.mark.parametrize("token", ["`RefundStatus`", "`approvalOutcome`", "`refund_amount`", "`Main.xaml`", "refund_amount", "Inbox/Refund_Requests"])
+@pytest.mark.parametrize("token", ["`RefundStatus`", "`approvalOutcome`", "`refund_amount`", "`Main.xaml`", "refund_amount", "Inbox/Refund_Requests", "ON_HOLD"])
 def test_a_build_identifier_in_the_body_fails(run, token):
     rc, out = run(step=f"The automation sets {token} when it pays.")
     assert rc == 1

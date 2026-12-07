@@ -69,7 +69,7 @@ A PDD is written from a genome once the genome passes its strict check, only on 
    - error codes, line numbers and hashes.
 
    Write what each means: "the refund is marked failed" for `RefundStatus 3`.
-2. **Genome ids appear in two places only:** § Open Points and Appendix C. A genome id is an Open Decisions entry (`D12`), a Configuration Question (`CQ4`), or a step's or an acceptance criterion's number. A Business Rules or Error Handling entry is cited by its section and the step heading it sits under (`§ Business Rules, Step 4: Check the refund, item 2`). The PDD numbers its own rules `R1`… and its exceptions `X1`….
+2. **Genome ids appear in two places only:** § Open Points and Appendix C. A genome id is an Open Decisions entry (`D12`), a Configuration Question (`CQ4`), or a step's or an acceptance criterion's number. A Business Rules or Error Handling entry is cited by its section and the step heading it sits under (`§ Business Rules, Step 4: Check the refund, item 2`). The PDD numbers its own rules `R1`… and its exceptions `X1`…. Each keeps its number when the PDD is written again, since the SDD and the sections an edit leaves cite it (`R3`): a new one takes the number after the highest, and a removed one's number is not reused.
 3. **Text a person sees that decides what they do is quoted as spelled.** That is an answer they choose, a field they fill, a subject they search for, a reason shown to them, or a status or title they act on.
    - A reason a step gives about the item ("no record found") is quoted.
    - A technical failure is described in business words.
@@ -149,7 +149,7 @@ The PDD describes the process the automation runs once it is built. For an extra
 5. **Then reread the body as its reader.** A sentence that only someone who knows the genome understands is reworded, or moved to Appendix C.
 6. **Written again on every write of the genome.** `edit` writes again the sections the edit changed, the Open Points and the fingerprint. A person's edit to the PDD is a change request: `edit` "The PDD was edited: update the genome". The genome takes the change, and the PDD is written from it again.
 <!--skill-flavor:pdd-word-copy:start-->
-7. **A Word copy** is made on request: `node "<SKILL_DIR>/scripts/sdd-to-docx.mjs" "<PDD_PATH>"`. It is for reading and sign-off; answers come back as § Open Points item 7 states.
+7. **A Word copy** is made on request: `node "<SKILL_DIR>/scripts/sdd-to-docx.mjs" "<PDD_PATH>"`. It is for reading and sign-off; answers come back as § Open Points item 7 states. On exit 2 (pandoc missing) or 3 (conversion failed) no copy is made: the markdown PDD is the deliverable, and the reply names the cause.
 <!--skill-flavor:pdd-word-copy:end-->
 
 ## A Genome Too Large for One Reader
@@ -166,4 +166,4 @@ Write the PDD in parts when the genome and every component genome it links total
    - the messages its steps send, in full;
    - its exceptions;
    - its Appendix C rows.
-3. **Stitch:** number rules `R1`… in step order, and merge two rules that state the same decision into the first, keeping every value of both. Then write the shared sections and Appendix C, and run the check.
+3. **Stitch:** number the new rules in step order, from `R1` or after the highest number a PDD written before holds (§ Business Words item 2), and merge two rules that state the same decision into the first, keeping every value of both. Then write the shared sections and Appendix C, and run the check.
