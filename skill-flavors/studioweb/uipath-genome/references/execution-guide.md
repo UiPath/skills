@@ -22,3 +22,10 @@ What the Platform resources options give and rule out: created, the resources an
 <!--skill-flavor:deploy-on-answer:start-->
 Publishing the open solution (`uip solution publish`) is the user's call. Once the hand-off is written, the final message says so, and names `open-items.md` as what the tenant it is deployed to still needs.
 <!--skill-flavor:deploy-on-answer:end-->
+
+<!--skill-flavor:coded-app-local-run-done:start-->
+<!--skill-flavor:coded-app-local-run-done:end-->
+
+<!--skill-flavor:coded-app-local-run:start-->
+Studio Web runs no coded app. The README's Status says what each coded app needs before it shows real data (the external application, the deploy, the entities' records), and that it can be previewed with sample data from a local checkout through its owning skill.
+<!--skill-flavor:coded-app-local-run:end-->

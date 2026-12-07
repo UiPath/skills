@@ -12,6 +12,9 @@ Genome says *what* to build; build skills know *how*. Execution reads genome, co
 6. A migration with UI targets has its live checks written, and, where the Live application answer names a reachable application, its live healing pass done (§ 2.2b). An authored genome with UI steps has its targets captured live where that answer names a reachable application, placeholders otherwise ([live-application-guide.md § Authored genomes](live-application-guide.md)).
 7. A refactor also meets [refactor-guide.md § Done](refactor-guide.md).
 8. The deploy is settled as § 3.6 states.
+<!--skill-flavor:coded-app-local-run-done:start-->
+9. Each coded app runs locally, signed in on the resources created or on sample data (§ 1.6), and the README's Status says which.
+<!--skill-flavor:coded-app-local-run-done:end-->
 
 ## Phase 1 — Parse and configure
 
@@ -95,14 +98,18 @@ A component of type library is consumed by the other components as a package dep
 When the Platform resources answer creates them ([configuration-questions-guide.md](configuration-questions-guide.md)), the lead agent creates each resource the question covers in that answer's folder, or at tenant level for what lives there, once the solution or project exists and before the first group that uses it: each under the genome's name, through the skill that owns it, that skill's own questions and confirmations included, which an autonomous run answers with each one's Recommended option. The solution declares each through `uipath-solution`.
 
 - An asset takes the build's value; one with no value yet stays an open item, since an asset cannot be created empty and a made-up value is read without error, then fails where it is used.
-- A Data Fabric entity is loaded with the records the build holds for it (test data seeds).
+- A Data Fabric entity is loaded with the records the build holds for it (test data seeds). For an entity with no such records that a process of the build fills (a refresh, a sync, an import), the build offers to run that process locally once its group is built and validated, through its owning skill's local run. The question names what the run reads and what it writes, and the run goes ahead only on a yes. An autonomous run makes it only when its request allows writes to the tenant. If the entity is still empty after that, the README's Status says so.
 - A connection waits on the user's sign-in in the browser, and a credential or Secret asset on the user creating it in Orchestrator, its secret never passing through the session: the build names each, runs what needs it once the user says it exists, and goes on meanwhile with the groups that need neither. An autonomous run leaves both to the open items.
 - A coded app's external application takes the scopes its owning skill derives.
 
 A resource already there under its name is used as it stands, never changed. A resource the owning skill creates somewhere other than the answer's folder stays where it lands. The README's Status lists every resource created and where it is.
 
+<!--skill-flavor:coded-app-local-run:start-->
+**A coded app runs locally when the build ends.** It signs in through the external application created here and shows the entities' records. Where it cannot, the build has the owning skill add its sample-data preview. That applies when the Platform resources answer is None, when the external application could not be created (the signed-in user has no admin rights), and when an entity the app reads is still empty. The sample rows are the test data seeds, or, if there are none, rows written from the entity's fields in the genome. The README's Status says which data each coded app shows and what real data still needs.
+<!--skill-flavor:coded-app-local-run:end-->
+
 <!--skill-flavor:platform-resources-gain:start-->
-What the Platform resources options give and rule out: created, the resources serve local runs, tests and a coded app's local preview before any deploy, and an RPA workflow that reads or writes an entity gets the type the entity's install generates; under None no local run reads them, a coded app cannot sign in or show data before a deploy, and the RPA workflows that use an entity wait until it exists.
+What the Platform resources options give and rule out: created, the resources serve local runs, tests and a coded app's local preview before any deploy, and an RPA workflow that reads or writes an entity gets the type the entity's install generates; under None no local run reads them, a coded app previews on sample data only and signs no one in before a deploy, and the RPA workflows that use an entity wait until it exists.
 <!--skill-flavor:platform-resources-gain:end-->
 
 ## Phase 2 — Build

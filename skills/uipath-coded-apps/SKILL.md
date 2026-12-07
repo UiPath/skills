@@ -110,6 +110,7 @@ For the app's **JS/TS function backend** — authoring the `defineFunction` endp
 | **Create a new Coded Action App** | [references/create-action-app.md](references/create-action-app.md) |
 | **Create a public (no sign-in) coded app** (preview) | [references/public-coded-app.md](references/public-coded-app.md) |
 | **Preview or run a Coded Web App or dashboard** | [references/create-web-app.md § Run Locally](references/create-web-app.md#run-locally); for a dashboard, the PREVIEW intent in [references/dashboards/CAPABILITY.md](references/dashboards/CAPABILITY.md) |
+| **Preview a web app before it can sign in or before its data is in the tenant** (no client ID yet, resources not deployed, empty entities) | [references/sample-data-preview-guide.md](references/sample-data-preview-guide.md) |
 | **Debug auth or config issues** | [references/debug.md](references/debug.md) |
 | **Push/pull code to Studio Web** | [references/file-sync.md](references/file-sync.md) |
 | **Package, deploy, and delete** | [references/pack-publish-deploy.md](references/pack-publish-deploy.md) |
@@ -285,7 +286,7 @@ When you finish a task, report only what's applicable to the work actually done:
 <!--skill-flavor:completion-next-steps:end-->
 5. **Open issues** — any auth failures, scope mismatches, missing folder key, skipped steps, or errors left unresolved
 <!--skill-flavor:completion-preview:start-->
-6. **Preview** — for a Coded Web App you scaffolded or built, open its preview as [create-web-app.md § Step 6](references/create-web-app.md#step-6--open-the-preview) says, if you haven't yet. End the report with one line saying where the app is showing: the UiPath Apps preview tab, the dev server's URL if the user asked you to start one, or the two lines that run it.
+6. **Preview** — for a Coded Web App you scaffolded or built, open its preview as [create-web-app.md § Step 6](references/create-web-app.md#step-6--open-the-preview) says, if you haven't yet. End the report with one line saying where the app is showing: the UiPath Apps preview tab, the dev server's URL if the user asked you to start one, or the two lines that run it. If the app cannot sign in yet (blank `clientId`) or its data is not in the tenant yet, don't call it done with nothing to show: offer the [sample-data preview](references/sample-data-preview-guide.md), and say which data the preview shows.
 <!--skill-flavor:completion-preview:end-->
 
 If a later stage was requested but skipped (e.g., user asked to deploy but only `publish` succeeded), call it out explicitly in the next-steps section.
