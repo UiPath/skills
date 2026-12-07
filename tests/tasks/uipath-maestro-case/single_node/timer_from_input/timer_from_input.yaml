@@ -6,7 +6,10 @@ description: >
   Designer marks for removal. The grader checks the plan's timer reads the
   holdFor input through that JavaScript form and that holdFor defaults to PT10S,
   then runs the case once under `uip maestro case debug` and checks the timer
-  task completed. That the agent ran its own test run is advisory.
+  task completed. The run uses the PT10S default, so a literal timer would
+  complete too: the plan check is the gate for reading holdFor, and the run
+  proves the expression form executes. That the agent ran its own test run is
+  advisory.
 tags: [uipath-maestro-case, e2e, mode:build, lifecycle:generate, shape:single-node, outcome-graded]
 sandbox:
   template_sources:

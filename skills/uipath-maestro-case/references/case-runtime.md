@@ -331,17 +331,18 @@ make from syntax alone. Exact signatures remain in the generated API.
 ## Timers
 
 <!-- RULE:case.timer.variable-value -->
-- A `waitForTimer` value can come from a case variable or input. Write it as a
-  JavaScript expression, `=js:vars.<id>`, where `<id>` is the variable's id (an
-  input's id is its name): `waitForTimer({ duration: '=js:vars.holdFor' })`.
-  The Case Designer saves exactly this when a variable is picked. A bare
-  `=vars.<id>` is a C# expression, which the Designer marks for removal. The
-  variable holds the same shape as a literal: an ISO-8601 duration
-  (`PT10S`), date, or repeating cycle. Give an input a default so a manual
-  start or `case debug` has a value, and never copy that default into the
-  timer: a literal timer ignores the value the case is started with. A value
-  that is not an ISO string at runtime (a number such as `10`, an unknown
-  variable) faults the timer with `TimerExpressionArgumentError`.
+1. Duration read from case input or variable: write `=js:vars.<id>`, e.g.
+   `waitForTimer({ duration: '=js:vars.holdFor' })`. `<id>` is variable id;
+   input id is input name. Case Designer saves this form when variable picked.
+2. Never write bare `=vars.<id>`. It is C# expression; Designer marks it for
+   removal.
+3. Variable holds ISO-8601 duration string (`PT10S`).
+4. Give input a default so manual start or `case debug` has value. Never copy
+   default into timer as literal: literal timer ignores value case starts with.
+5. Needs `uip` 1.207.0+. Older `case validate` rejects expression duration:
+   check `uip --version`, then upgrade CLI.
+6. Non-ISO value at runtime (number such as `10`, unknown variable) faults
+   timer with `TimerExpressionArgumentError`.
 
 ## SLA and runtime semantics
 

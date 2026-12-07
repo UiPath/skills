@@ -26,15 +26,13 @@ JS_VAR = re.compile(r"^=js:\s*vars\.([A-Za-z_]\w*)\s*$")
 
 
 def _hold_for_ids(plan: dict) -> set[str]:
-    """Ids a timer may read for holdFor: its inputOutputs row id and its inputs row id."""
-    variables = get_variables(plan)
-    named = [
-        v
-        for group in ("inputOutputs", "inputs")
-        for v in variables.get(group) or []
-        if str(v.get("name") or "") == INPUT
-    ]
-    return {str(v["id"]) for v in named if v.get("id")}
+    """Ids `vars.` resolves for holdFor: its inputOutputs row id (the input's name).
+
+    The `inputs` row carries a separate random id that `vars.` does not resolve,
+    so a timer reading that id does not pass.
+    """
+    rows = get_variables(plan).get("inputOutputs") or []
+    return {str(v["id"]) for v in rows if str(v.get("name") or "") == INPUT and v.get("id")}
 
 
 def _hold_for_default(plan: dict) -> str | None:

@@ -83,3 +83,19 @@ def test_no_timer_fails() -> None:
         t["type"] = "process"
     with pytest.raises(SystemExit, match="no wait-for-timer task"):
         grader.timer_task(plan)
+
+
+def test_a_timer_reading_the_inputs_row_id_fails() -> None:
+    row_id = next(v["id"] for v in grader.get_variables(PLAN)["inputs"] if v["name"] == "holdFor")
+    assert row_id != "holdFor"
+    with pytest.raises(SystemExit, match="no wait-for-timer reads holdFor"):
+        grader.timer_task(_with_value(f"=js:vars.{row_id}"))
+
+
+def test_no_hold_for_input_fails() -> None:
+    plan = copy.deepcopy(_with_value("=js:vars.holdFor"))
+    variables = grader.get_variables(plan)
+    for group in ("inputOutputs", "inputs"):
+        variables[group] = [v for v in variables.get(group) or [] if v["name"] != "holdFor"]
+    with pytest.raises(SystemExit, match="no input named holdFor is declared"):
+        grader.timer_task(plan)
