@@ -51,6 +51,7 @@ jobs:
           python3 scripts/check-task-doc-citations.py
           pytest tests/tasks/uipath-genome/_shared/ tests/tasks/uipath-planner/_shared/test_genome_check.py tests/tasks/uipath-planner/_shared/test_genome_check_findings.py tests/tasks/uipath-planner/_shared/test_genome_contract.py tests/tasks/uipath-planner/_shared/test_sdd_fingerprint.py tests/tasks/uipath-planner/interview/_shared/test_check_interview.py -v
           pytest tests/tasks/uipath-maestro-case/ tests/scripts/test_tenant_catalog.py -v
+          pytest tests/scripts/test_case_timers_doc_example.py -rs -v
           pytest tests/tasks/uipath-planner/ -v --ignore=tests/tasks/uipath-planner/_shared/test_genome_check.py --ignore=tests/tasks/uipath-planner/_shared/test_genome_check_findings.py --ignore=tests/tasks/uipath-planner/_shared/test_genome_contract.py --ignore=tests/tasks/uipath-planner/_shared/test_sdd_fingerprint.py --ignore=tests/tasks/uipath-planner/interview/_shared/test_check_interview.py
           pytest tests/scripts/test_planner_sdd_contract.py -v
           pytest tests/tasks/uipath-rules/ -v

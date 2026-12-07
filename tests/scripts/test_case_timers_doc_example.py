@@ -2,8 +2,11 @@
 
 Agents paste it as their `.case.ts`. An earlier version started the chain after
 a semicolon with the builder inside a comment (skills#5579 review), and nothing
-caught it. The structural tier always runs; the SDK tier runs `case-check
---source` on the block verbatim when a builder SDK `case-check` is on PATH.
+caught it. The structural tier runs in CI (test-helpers.yml): one chain from
+import to `.build()`, and the timer reads an input the example declares. The SDK
+tier runs `case-check --source` on the block verbatim only where a builder SDK
+`case-check` is on PATH (not in CI); it proves the block parses and imports, not
+that it validates.
 """
 
 from __future__ import annotations
@@ -31,8 +34,20 @@ def test_the_example_is_one_chain_from_import_to_build() -> None:
     chain = code[code.index("export default casePlan(") :]
     assert chain.rstrip().endswith(".build();")
     assert chain.count(";") == 1, "a semicolon inside the chain ends the statement early"
-    for part in (".trigger(manual)", "{ from: manual }", "waitForTimer({ duration: '=js:vars.holdFor' })", ".completeWhen("):
+    assert "const manual = manualTrigger();" in code
+    for part in (".trigger(manual)", "{ from: manual }", ".completeWhen("):
         assert part in chain
+
+
+def test_the_timer_reads_an_input_the_example_declares() -> None:
+    chain = _example()
+    read = re.search(r"waitForTimer\(\{ duration: '=js:vars\.(\w+)' \}\)", chain)
+    assert read, "the timer does not read a variable as =js:vars.<id>"
+    declared = re.search(r"\.input\(\{\s*(\w+)\s*:", chain)
+    assert declared, "the example declares no input"
+    assert read.group(1) == declared.group(1), (
+        f"the timer reads vars.{read.group(1)} but the example declares input {declared.group(1)!r}"
+    )
 
 
 @pytest.mark.skipif(shutil.which("case-check") is None, reason="no builder SDK case-check on PATH")

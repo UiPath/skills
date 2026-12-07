@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Advisory: `uip maestro case check --source` on the .case.ts behind the graded plan.
 
-The skill writes `<Name>.case.ts` in the solution folder, the parent of the Case
-project folder that holds the plan (SKILL.md steps 1, 2 and 5). The source is
-looked for there and in the project folder itself; `.flow-sdk/` copies are not
-read. A source named after the project wins; otherwise exactly one candidate
-must exist, and several are named rather than guessed between.
+The skill (default flavor) writes `<Name>.case.ts` in the solution folder, the
+parent of the Case project folder that holds the plan (SKILL.md steps 2 and 5).
+The source is looked for there and in the project folder; `.flow-sdk/` copies
+are not read, and nothing outside the working directory is searched. A source
+named after the project wins (the solution-folder one when both folders have
+it); otherwise exactly one candidate must exist, and several are named.
 """
 
 from __future__ import annotations
@@ -24,12 +25,16 @@ def fail(message: str) -> None:
     sys.exit(1)
 
 
-def pick_source(plan: Path) -> Path:
+def pick_source(plan: Path, root: Path | None = None) -> Path:
+    root = (root or Path.cwd()).resolve()
     project = plan.resolve().parent
-    candidates = sorted({p for folder in (project.parent, project) for p in folder.glob("*.case.ts")})
+    folders = [project]
+    if project.parent == root or root in project.parent.parents:
+        folders.insert(0, project.parent)
+    candidates = sorted({p for folder in folders for p in folder.glob("*.case.ts")})
     named = [p for p in candidates if p.name == f"{project.name}.case.ts"]
-    if len(named) == 1:
-        return named[0]
+    if named:
+        return named[0] if len(named) == 1 else next(p for p in named if p.parent != project)
     if len(candidates) == 1:
         return candidates[0]
     fail(
@@ -39,10 +44,14 @@ def pick_source(plan: Path) -> Path:
     raise AssertionError("unreachable")
 
 
-def run_check(plan: Path) -> int:
-    source = pick_source(plan)
+def run_check(plan: Path, root: Path | None = None) -> int:
+    source = pick_source(plan, root)
     print(f"checking {source}")
-    return subprocess.run(["uip", "maestro", "case", "check", source.name, "--source"], cwd=source.parent).returncode
+    try:
+        done = subprocess.run(["uip", "maestro", "case", "check", source.name, "--source"], cwd=source.parent)
+    except FileNotFoundError:
+        fail("uip is not on PATH: install @uipath/cli (npm install -g @uipath/cli), then rerun")
+    return done.returncode
 
 
 if __name__ == "__main__":

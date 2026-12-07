@@ -42,12 +42,14 @@ def _workspace(tmp_path: Path, *sources: str) -> Path:
         (["Sol/TimerHoldCase.case.ts", "Sol/Scratch.case.ts"], "Sol/TimerHoldCase.case.ts"),
         (["Sol/TimerHoldCase.case.ts", "Sol/TimerHoldCase/.flow-sdk/TimerHoldCase.case.ts"], "Sol/TimerHoldCase.case.ts"),
         (["Sol/TimerHoldCase.case.ts", "Sol/node_modules/x/Lib.case.ts", "Stray.case.ts"], "Sol/TimerHoldCase.case.ts"),
+        (["Sol/TimerHoldCase.case.ts", "Sol/TimerHoldCase/TimerHoldCase.case.ts"], "Sol/TimerHoldCase.case.ts"),
     ],
-    ids=["solution-folder", "project-folder", "only-candidate", "named-wins", "flow-sdk-ignored", "outside-ignored"],
+    ids=["solution-folder", "project-folder", "only-candidate", "named-wins", "flow-sdk-ignored", "outside-ignored",
+         "named-in-both-solution-wins"],
 )
 def test_the_source_behind_the_plan_is_picked(tmp_path: Path, sources: list[str], picked: str) -> None:
     plan = _workspace(tmp_path, *sources)
-    assert source_check.pick_source(plan) == (tmp_path / picked).resolve()
+    assert source_check.pick_source(plan, tmp_path) == (tmp_path / picked).resolve()
 
 
 @pytest.mark.parametrize(
@@ -58,7 +60,7 @@ def test_the_source_behind_the_plan_is_picked(tmp_path: Path, sources: list[str]
 def test_no_single_source_fails_and_names_the_count(tmp_path: Path, capsys, sources: list[str], found: int) -> None:
     plan = _workspace(tmp_path, *sources)
     with pytest.raises(SystemExit):
-        source_check.pick_source(plan)
+        source_check.pick_source(plan, tmp_path)
     assert f"found {found}" in capsys.readouterr().err
 
 
@@ -71,7 +73,47 @@ def test_run_check_calls_uip_case_check_on_the_source(tmp_path: Path, monkeypatc
     stub.write_text(f'#!/bin/sh\necho "$PWD|$*" > "{log}"\nexit 0\n')
     stub.chmod(stub.stat().st_mode | stat.S_IXUSR)
     monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
-    assert source_check.run_check(plan) == 0
+    assert source_check.run_check(plan, tmp_path) == 0
     cwd, argv = log.read_text().strip().split("|")
     assert Path(cwd).resolve() == (tmp_path / "Sol").resolve()
     assert argv == "maestro case check TimerHoldCase.case.ts --source"
+
+
+def _stub_uip(tmp_path: Path, monkeypatch, code: int) -> Path:
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir(exist_ok=True)
+    stub = bin_dir / "uip"
+    stub.write_text(f"#!/bin/sh\nexit {code}\n")
+    stub.chmod(stub.stat().st_mode | stat.S_IXUSR)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    return stub
+
+
+def test_a_failing_case_check_is_reported(tmp_path: Path, monkeypatch) -> None:
+    plan = _workspace(tmp_path, "Sol/TimerHoldCase.case.ts")
+    _stub_uip(tmp_path, monkeypatch, 3)
+    assert source_check.run_check(plan, tmp_path) == 3
+
+
+def test_a_missing_uip_names_the_next_step(tmp_path: Path, monkeypatch, capsys) -> None:
+    plan = _workspace(tmp_path, "Sol/TimerHoldCase.case.ts")
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    with pytest.raises(SystemExit):
+        source_check.run_check(plan, tmp_path)
+    assert "uip is not on PATH: install @uipath/cli" in capsys.readouterr().err
+
+
+def test_a_plan_at_the_root_never_searches_above_it(tmp_path: Path) -> None:
+    root = tmp_path / "sandbox"
+    (root).mkdir()
+    (root / "caseplan.case").write_text("{}")
+    (tmp_path / "stray.case.ts").write_text("x")
+    (root / "Other.case.ts").write_text("x")
+    assert source_check.pick_source(root / "caseplan.case", root) == (root / "Other.case.ts").resolve()
+
+
+def test_a_relative_plan_path_resolves_from_the_working_directory(tmp_path: Path, monkeypatch) -> None:
+    _workspace(tmp_path, "Sol/TimerHoldCase.case.ts")
+    monkeypatch.chdir(tmp_path)
+    picked = source_check.pick_source(Path("Sol/TimerHoldCase/caseplan.case"))
+    assert picked == (tmp_path / "Sol/TimerHoldCase.case.ts").resolve()
