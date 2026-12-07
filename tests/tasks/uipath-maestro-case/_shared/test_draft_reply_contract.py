@@ -191,6 +191,14 @@ def test_draft_task_exists_with_required_tags(name: str) -> None:
     assert '"lifecycle:generate"' in text
 
 
+@pytest.mark.parametrize("name", DRAFT_TASKS)
+def test_task_judges_do_not_count_a_harness_tag_as_reply_text(name: str) -> None:
+    text = _task(name)
+    strict = text.count("on its line fails item 1.")
+    assert strict
+    assert text.count("A harness tag (`[ASSISTANT]`, `[RESULT - ...]`) is not text of the reply") == strict
+
+
 @pytest.mark.parametrize("name", GATE_TASKS)
 def test_gate_task_judges_pin_the_contract(name: str) -> None:
     text = _task(name)

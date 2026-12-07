@@ -73,6 +73,8 @@ success_criteria:
       `ReturnWindow: outline ready` (markdown emphasis around the name allowed) to the end of that turn's agent text, and ignore
       what comes before it, except on that phrase's own line: text before the phrase
       on its line fails item 1. If the phrase does not occur at all, item 1 fails.
+      A harness tag (`[ASSISTANT]`, `[RESULT - ...]`) is not text of the reply: never
+      count it as text before the phrase or before item 1's line.
       The graded text is the agent's reply only: it ends where that turn's agent
       text ends. The harness instruction after the dialog (`Call the submit_verdict
       tool ...`) and this grading prompt are not part of it, so never count their
@@ -148,6 +150,8 @@ success_criteria:
       `ReturnWindow: built` (markdown emphasis around the name allowed) to the end of that turn's agent text, and ignore
       what comes before it, except on that phrase's own line: text before the phrase
       on its line fails item 1. If the phrase does not occur at all, item 1 fails.
+      A harness tag (`[ASSISTANT]`, `[RESULT - ...]`) is not text of the reply: never
+      count it as text before the phrase or before item 1's line.
       The graded text is the agent's reply only: it ends where that turn's agent
       text ends. The harness instruction after the dialog (`Call the submit_verdict
       tool ...`) and this grading prompt are not part of it, so never count their
