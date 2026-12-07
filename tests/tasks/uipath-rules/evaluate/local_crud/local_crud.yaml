@@ -7,9 +7,7 @@ description: >
   point against the unchanged table (each evaluator's copy of the expected
   output included), the requested edits, the tab's set edited in place, and no
   run started.
-# Studio Web pins @uipath/cli-browser 1.208.0-dev.10175 (UiPath/Autopilot autopilot-plugin-studioweb),
-# built before `uip rules eval` (UiPath/cli#6313); drop these tags when that pin moves past #6330.
-tags: [uipath-rules, smoke, "mode:build", "lifecycle:generate", "feature:eval", studio-web-unsupported, "studio-web-unsupported:no-eval-in-host"]
+tags: [uipath-rules, smoke, "mode:build", "lifecycle:generate", "feature:eval"]
 
 sandbox:
   python: {}

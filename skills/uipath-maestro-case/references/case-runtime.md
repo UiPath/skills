@@ -27,7 +27,8 @@ make from syntax alone. Exact signatures remain in the generated API.
 
 <!-- RULE:case.connector.resource-picker -->
 - A Data Fabric entity on a trigger, a `waitForConnector` task or a `_V3`
-  connector task (`get-entity-record-by-id-preview-`, …):
+  connector task (`get-entity-record-by-id-preview-`, …); not the case's own
+  entity → [Case entity](case-entity.md):
   - **Scope fields** are plain values in the subscription `where` or the task
     inputs: `{ entityScope: 'tenant', tenantEntityName: '<ENTITY_NAME>' }`, or
     `{ entityScope: 'folder', folderEntityName: { name: '<ENTITY_NAME>',

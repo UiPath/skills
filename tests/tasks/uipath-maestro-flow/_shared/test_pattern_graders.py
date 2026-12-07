@@ -91,6 +91,21 @@ def triage_guarded() -> dict:
     return flow
 
 
+def triage_range_checked(correct: bool = True, negated: bool = False) -> dict:
+    """A floor that also checks the score is a valid 0..1 value, the range check
+    last: `>= 0.7 && <= 1` is confident when true, and when false if the whole
+    chain is wrapped in `!( ... )`. The near misses send the confident side to the person."""
+    flow = fixture("triage_ai")
+    score = "$vars.classifyItem.output.confidence"
+    floor = f"Number.isFinite({score}) && {score} >= 0.7 && {score} <= 1"
+    node(flow, "confidenceFloor")["inputs"]["expression"] = f"!({floor})" if negated else floor
+    if correct != negated:
+        for e in flow["edges"]:
+            if e["sourceNodeId"] == "confidenceFloor":
+                e["sourcePort"] = {"true": "false", "false": "true"}[e["sourcePort"]]
+    return flow
+
+
 def batch_unisolated() -> dict:
     return drop_edges(fixture("batch"), lambda e: e["sourcePort"] != "error")
 
@@ -234,6 +249,12 @@ CASES = [
     ("routing_triage/check_greenfield.py", "negated floor", triage_negated, 0),
     ("routing_triage/check_greenfield.py", "floor bound in a variable", lambda: fixture("triage_tunable_floor"), 0),
     ("routing_triage/check_greenfield.py", "guard before the floor", triage_guarded, 0),
+    ("routing_triage/check_greenfield.py", "floor with a 0..1 range check", triage_range_checked, 0),
+    ("routing_triage/check_greenfield.py", "range-checked floor, confident side to the person",
+     lambda: triage_range_checked(correct=False), 1),
+    ("routing_triage/check_greenfield.py", "negated range-checked floor", lambda: triage_range_checked(negated=True), 0),
+    ("routing_triage/check_greenfield.py", "negated range-checked floor, confident side to the person",
+     lambda: triage_range_checked(correct=False, negated=True), 1),
     ("routing_triage/check_greenfield.py", "two categories plus unrouted", lambda: fixture("triage_two_categories"), 1),
     ("batch_ai/check_greenfield.py", "batch", lambda: fixture("batch"), 0),
     ("batch_ai/check_greenfield.py", "var accumulator", lambda: fixture("batch_var"), 0),

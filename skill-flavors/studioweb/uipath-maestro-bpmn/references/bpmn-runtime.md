@@ -82,6 +82,10 @@
   works, read the child's returned values from the parent run (`debug-instances variables-all`).
 <!--skill-flavor:in-solution-debug:end-->
 
+<!--skill-flavor:sdk-job-outputs:start-->
+  Map a job result field with `outputs` (`outputs: { summary: '=result.summary' }`). A custom `updates` or `updateRows` row on `.startProcess()`, `.startAgent()`, and `.executeApiWorkflow()` needs `@uipath/maestro-builder-sdk` 6.129.2 or later. Studio Web ships its own SDK: an older one writes a second `BPMN.Variables` mapping that `validate` refuses on a service task (`BPMN.Variables cannot be attached to bpmn:serviceTask`), so tell the user that this Studio Web build cannot write that custom row yet. Read that row as `=js:vars.<id>_processResponse.<field>`, not `=result.<id>_processResponse.<field>`: that id is the job's own output variable, not a field of `result`.
+<!--skill-flavor:sdk-job-outputs:end-->
+
 <!--skill-flavor:sdk-check-baseline:start-->
   Needs `@uipath/maestro-builder-sdk` 6.98.0 or later. Studio Web ships its own SDK and `uip`: when `check` refuses `--baseline` (a ConfigError naming `--baseline on bpmn check`, or `unknown option '--baseline'`), this Studio Web build does not have it yet. Run `check --source` without `--baseline` and fix only the errors on elements you changed. For a probable SDK defect, stop and tell the user, as above.
 <!--skill-flavor:sdk-check-baseline:end-->

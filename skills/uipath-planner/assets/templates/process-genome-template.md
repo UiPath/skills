@@ -16,7 +16,7 @@
 
 ## Overview
 
-{2-4 paragraphs: business process, why it is automated, who owns it, volumes and cadence, what "done" means end to end.}
+{2-4 paragraphs: business process, why it is automated, who owns it, volumes and cadence, what "done" means end to end, naming every end an item can reach, failures included.}
 
 ## Actors and Systems
 
@@ -35,7 +35,7 @@ Build order follows the table unless **Handoffs** requires otherwise.
 
 ## Process Map
 
-{Numbered high-level stages. Each names the component that runs it and the exit condition.}
+{Numbered high-level stages in execution order (process genome sections guide § Process Map stages).}
 
 1. **{Stage}** — {component #}: {what happens}; exits when {condition}.
 2. **{Stage}** — {component #}: …
@@ -130,7 +130,7 @@ Legend: ⏰ time trigger · 🔔 queue trigger · ⚡ event or API trigger · �
 
 ## Business Rules
 
-{Cross-cutting rules of the work only (genome format guide § Two Levels rule 3). Rules scoped to one component stay in that component's genome.}
+{Cross-cutting rules of the work only (genome format guide § Two Levels rule 3), the item's statuses when several components set or read them included (§ Business Rules). Rules scoped to one component stay in that component's genome.}
 
 - {Rule}
 
@@ -205,7 +205,7 @@ Legend: ⏰ time trigger · 🔔 queue trigger · ⚡ event or API trigger · �
 
 ## Deployment
 
-- **Packaging and route:** {single solution (`uipath-solution`) / independent packages} — {solution name}; {each library and the feed it is published to, before its consumers}
+- **Packaging and route:** {single solution (`uipath-solution`) / several solutions, each with its projects and place in the deploy order / independent packages} — {solution names}; {each library and the feed it is published to, before its consumers}
 - **Entry points:** {each process's entry point, and who or what starts it; how each starts: Platform Dependencies, Triggers}
 - **Runtime:** {Windows / cross-platform / serverless, and unattended or attended, per component}
 - **Kept out of the logs:** {the data a run must not log, or none}
