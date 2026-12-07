@@ -1,5 +1,5 @@
 <!--skill-flavor:gate-first-line:start-->
-<Name>: outline ready (draft mode). <One sentence if a lookup failed or an ending is not drawn yet.>
+<Name>: outline ready (draft mode). <One sentence if a lookup failed, the request forbids tenant calls so nothing was looked up, or an ending is not drawn yet.>
 <!--skill-flavor:gate-first-line:end-->
 
 <!--skill-flavor:gate-path-line:start-->

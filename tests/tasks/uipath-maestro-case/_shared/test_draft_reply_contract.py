@@ -74,6 +74,7 @@ def test_skeleton_is_blank_boxes_with_no_registry_and_no_sdd() -> None:
     assert "A draft request is not a Stop rule request: the gate is its review." in text
     assert "It forbids the upload, every lookup and every registry call" in text
     assert "The lookups still run for them: a lookup only reads the tenant." in text
+    assert "say in the gate reply's one sentence that the tenant was not read" in text
     assert "The Stop rule applies only when the request says design-only or Phase 1 only" in text
     assert "An edit of a plan that already has stages is never draft mode" in text
     assert "Say in the gate reply's one sentence that this ending is not drawn yet." in text

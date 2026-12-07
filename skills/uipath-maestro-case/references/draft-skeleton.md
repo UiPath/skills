@@ -193,7 +193,7 @@ A box whose kind runs a deployed resource needs one: every kind in [Box kinds](#
 When this run already found no `uip login` (the upload failed for it), skip the lookup and mark each such box `not checked`.
 Otherwise run every lookup in **one** Bash call.
 <!--skill-flavor:lookup-no-login:end-->
-The lookups only read the tenant, so a request that forbids upload, publish or run does not forbid them: run them. Only a request that names the tenant (*stop before tenant work*, *no tenant calls*) does: then run no lookup and mark each such box `not checked`.
+The lookups only read the tenant, so a request that forbids upload, publish or run does not forbid them: run them. Only a request that names the tenant (*stop before tenant work*, *no tenant calls*) does: then run no lookup, mark each such box `not checked`, and say in the gate reply's one sentence that the tenant was not read.
 The lookup call is the turn's last tool call. Before it, read [gate-reply-template.md](gate-reply-template.md), search the target for each box's label as its [End the turn](gate-reply-template.md#end-the-turn) says, and send any progress note.
 Give the call time to end: each lookup takes a few seconds, so set a longer timeout where the host's shell tool takes one.
 When the host cuts the call off, run the lookups that printed no output in a second call: a lookup with no output has not failed yet. A lookup that is cut off in both calls has failed.
