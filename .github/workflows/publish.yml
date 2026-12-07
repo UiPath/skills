@@ -62,7 +62,6 @@ permissions:
 
 jobs:
   guard:
-    # Not `Validate version sync`: that is a required PR check, and a same-named push run makes it ambiguous.
     name: Validate version sync (publish guard)
     runs-on: uipath-ubuntu-latest
     steps:
