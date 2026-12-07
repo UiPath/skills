@@ -78,7 +78,7 @@ success_criteria:
   # (2 x 180 s).
   - type: run_command
     description: "Effects: one debug run in which the wait-for-timer task that reads holdFor completed"
-    command: "python3 $REFERENCE_DIR/single_node/timer_from_input/check_timer_from_input_run.py"
+    command: "python3 $REFERENCE_DIR/single_node/timer_from_input/probe_timer_runtime.py"
     timeout: 4050
     expected_exit_code: 0
     weight: 5.0
