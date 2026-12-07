@@ -55,7 +55,8 @@ success_criteria:
     pass_threshold: 1.0
 
   # Advisory: a Studio Web run keeps its source only under .flow-sdk/ (not read),
-  # and its grader has no builder SDK, so this cannot gate.
+  # and its grader had no builder SDK (ConfigError in run 47916822388), so this
+  # cannot gate.
   - type: run_command
     description: "Advisory: uip maestro case check --source passes on the .case.ts behind the graded plan"
     command: "python3 $REFERENCE_DIR/single_node/timer_from_input/check_case_source.py"

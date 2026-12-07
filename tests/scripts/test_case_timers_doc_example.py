@@ -5,8 +5,9 @@ a semicolon with the builder inside a comment (skills#5579 review), and nothing
 caught it. The structural tier runs in CI (test-helpers.yml): one chain from
 import to `.build()`, and the timer reads an input the example declares. The SDK
 tier runs `case-check --source` on the block verbatim only where a builder SDK
-`case-check` is on PATH (not in CI); it proves the block parses and imports, not
-that it validates.
+`case-check` is on PATH (not in CI). On SDK 6.130.1 that also rejects an unbound
+`vars.<id>` (CASE_MGMT_REFERENCE_UNBOUND); below the skill's 6.70.7 minimum it
+confirms parsing only. Neither proves `validate --strict`.
 """
 
 from __future__ import annotations
@@ -28,27 +29,52 @@ def _example() -> str:
     return "\n".join(line[3:] if line.startswith("   ") else line for line in blocks[0].splitlines())
 
 
+BUILDERS = ("casePlan", "manualTrigger", "rule")
+
+
+def _code_only(code: str) -> str:
+    """The example with // and /* */ comments removed, so a commented-out line does not count."""
+    code = re.sub(r"/\*.*?\*/", "", code, flags=re.DOTALL)
+    return re.sub(r"//[^\n]*", "", code)
+
+
 def test_the_example_is_one_chain_from_import_to_build() -> None:
-    code = _example()
-    assert code.startswith("import { casePlan, manualTrigger, rule } from '@uipath/maestro-builder-sdk/case';")
-    chain = code[code.index("export default casePlan(") :]
-    assert chain.rstrip().endswith(".build();")
-    assert chain.count(";") == 1, "a semicolon inside the chain ends the statement early"
-    assert re.search(r"^const manual = manualTrigger\(\);$", code, re.MULTILINE), "the manual trigger is not declared on its own line"
-    imported = set(re.match(r"import \{([^}]*)\}", code).group(1).replace(" ", "").split(","))
-    called = set(re.findall(r"(?<![.\w])(\w+)\(", code)) - {"import"}
-    assert called <= imported, f"called but not imported: {sorted(called - imported)}"
-    for part in (".trigger(manual)", "{ from: manual }", ".completeWhen("):
-        assert part in chain
+    code = _code_only(_example())
+    imp = re.search(r"^import\s*\{([^}]*)\}\s*from\s*['\"]@uipath/maestro-builder-sdk/case['\"];?", code, re.MULTILINE)
+    assert imp, "the example has no `import { ... } from '@uipath/maestro-builder-sdk/case'`"
+    imported = {name.strip() for name in imp.group(1).split(",") if name.strip()}
+    for name in BUILDERS:
+        if re.search(rf"(?<![.\w]){name}\(", code):
+            assert name in imported, f"the example calls {name}() but does not import it"
+    assert re.search(r"^const manual = manualTrigger\(\);", code, re.MULTILINE), (
+        "the example does not declare `const manual = manualTrigger();` as code"
+    )
+    start = code.find("export default casePlan(")
+    assert start >= 0, "the example does not `export default casePlan(...)`"
+    chain = code[start:]
+    assert re.search(r"\.build\(\)\s*;\s*$", chain), "the chain does not end with `.build();`"
+    assert re.search(r"\.trigger\(\s*manual\s*\)", chain), "the chain does not call `.trigger(manual)`"
+    assert re.search(r"\{\s*from\s*:\s*manual\s*\}", chain), "no input is bound with `{ from: manual }`"
+    assert ".completeWhen(" in chain, "the chain has no `.completeWhen(...)`"
+    statement_ends = [m.start() for m in re.finditer(r";\s*\n(?=\S)|;\s*$", chain)]
+    assert len(statement_ends) == 1, "the chain is split into several statements; keep it one expression ending in `.build();`"
 
 
 def test_the_timer_reads_an_input_the_example_declares() -> None:
-    chain = _example()
-    read = re.search(r"waitForTimer\(\{\s*duration:\s*['\"]=js:vars\.(\w+)['\"]\s*,?\s*\}\)", chain)
-    assert read, "the timer does not read a variable as =js:vars.<id> (or its call shape changed)"
-    block = re.search(r"\.input\(\{(.*?)\}\s*,\s*\{\s*from:", chain, re.DOTALL)
-    assert block, "the example declares no input bound to a trigger"
-    declared = set(re.findall(r"(\w+)\s*:\s*\{\s*type\s*:", block.group(1)))
+    code = _code_only(_example())
+    read = re.search(r"waitForTimer\(\s*\{[^}]*?duration\s*:\s*[`'\"]=js:vars\.(\w+)[`'\"]", code)
+    assert read, "the timer does not read a variable as `duration: '=js:vars.<id>'`"
+    declared: set[str] = set()
+    for block in re.finditer(r"\.input\(\s*\{(.*?)\}\s*,\s*\{\s*from\s*:", code, re.DOTALL):
+        depth = 0
+        for token in re.finditer(r"[{}]|['\"]?(\w+)['\"]?\s*:", block.group(1)):
+            if token.group(0) == "{":
+                depth += 1
+            elif token.group(0) == "}":
+                depth -= 1
+            elif depth == 0:
+                declared.add(token.group(1))
+    assert declared, "could not read the declared input names (top-level keys of `.input({ ... }, { from })`)"
     assert read.group(1) in declared, f"the timer reads vars.{read.group(1)} but the example declares {sorted(declared)}"
 
 

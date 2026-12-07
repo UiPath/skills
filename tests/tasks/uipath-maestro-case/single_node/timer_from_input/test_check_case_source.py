@@ -61,9 +61,14 @@ def test_the_source_behind_the_plan_is_picked(tmp_path: Path, sources: list[str]
 )
 def test_no_single_source_fails_and_names_the_count(tmp_path: Path, capsys, sources: list[str], found: int) -> None:
     plan = _workspace(tmp_path, *sources)
-    with pytest.raises(SystemExit):
+    with pytest.raises(SystemExit) as exc:
         source_check.pick_source(plan, tmp_path)
-    assert f"found {found}" in capsys.readouterr().err
+    assert exc.value.code == 1
+    err = capsys.readouterr().err
+    assert f"found {found}" in err
+    for rel in sources:
+        if "/.flow-sdk/" not in rel:
+            assert rel.rsplit("/", 1)[-1] in err, f"{rel} is not named in the failure"
 
 
 def test_run_check_calls_uip_case_check_on_the_source(tmp_path: Path, monkeypatch) -> None:
@@ -100,8 +105,9 @@ def test_a_failing_case_check_is_reported(tmp_path: Path, monkeypatch) -> None:
 def test_a_missing_uip_names_the_next_step(tmp_path: Path, monkeypatch, capsys) -> None:
     plan = _workspace(tmp_path, "Sol/TimerHoldCase.case.ts")
     monkeypatch.setenv("PATH", str(tmp_path / "empty"))
-    with pytest.raises(SystemExit):
+    with pytest.raises(SystemExit) as exc:
         source_check.run_check(plan, tmp_path)
+    assert exc.value.code == 1
     assert "uip is not on PATH: install @uipath/cli" in capsys.readouterr().err
 
 
@@ -158,3 +164,30 @@ def test_the_script_runs_as_the_task_runs_it(tmp_path: Path, monkeypatch) -> Non
     )
     assert out.returncode == 7, out.stdout + out.stderr
     assert "checking" in out.stdout and "TimerHoldCase.case.ts" in out.stdout
+
+
+def test_the_script_fails_with_exit_1_and_names_several_sources(tmp_path: Path, monkeypatch) -> None:
+    import subprocess
+    import sys
+
+    plan = tmp_path / "Sol" / "TimerHoldCase" / "caseplan.json"
+    plan.parent.mkdir(parents=True)
+    plan.write_text('{"nodes": [{}, {}]}')
+    for name in ("A.case.ts", "B.case.ts"):
+        (tmp_path / "Sol" / name).write_text("x")
+    _stub_uip(tmp_path, monkeypatch, 0)
+    out = subprocess.run([sys.executable, str(HERE / "check_case_source.py")], cwd=tmp_path, capture_output=True, text=True)
+    assert out.returncode == 1, out.stdout + out.stderr
+    assert "found 2" in out.stderr and "A.case.ts" in out.stderr and "B.case.ts" in out.stderr
+
+
+def test_the_task_runs_this_script() -> None:
+    import yaml
+
+    task = yaml.safe_load((HERE / "timer_from_input.yaml").read_text())
+    commands = [c["command"] for c in task["success_criteria"] if c.get("type") == "run_command"]
+    targets = [c.split("$REFERENCE_DIR/", 1)[1].split()[0] for c in commands if "$REFERENCE_DIR/" in c]
+    root = HERE.parents[1]
+    assert "single_node/timer_from_input/check_case_source.py" in targets
+    for rel in targets:
+        assert (root / rel).is_file(), f"the task runs $REFERENCE_DIR/{rel}, which does not exist"
