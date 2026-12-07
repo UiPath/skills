@@ -61,7 +61,7 @@ A genome designed from an SDD (one with a `Designed in:` line) keeps that SDD as
    | 1 Process Overview | Overview, and Actors and Systems. In Scope: the steps built. Out of Scope: the Source Map's `Not covered` and `Unused` rows and retired targets. Assumptions: each open reading, marked `[SME REVIEW]` |
    | 2 Process Map | the Process Map diagram, or the Workflow's steps for a component; the As-is process map when the genome holds one |
    | 3 Detailed Process Steps | Workflow, step by step, with its substeps |
-   | 4 Business Rules; 6 Value Mappings | Business Rules: the rules that map one value to another go to § 6 |
+   | 4 Business Rules; 6 Value Mappings | Business Rules; § 6 takes every mapping of one value to another, a rule's or a substep's |
    | 5 Data Definitions | Interface, the queues' item fields, the Data Fabric entities |
    | 7 Exception Handling; 8 Error Handling | Error Handling, business exceptions to § 7 and system errors to § 8; the Transactional Shape's outcomes |
    | 9 Application Inventory | Target Applications or Actors and Systems, Connections, Credentials |
