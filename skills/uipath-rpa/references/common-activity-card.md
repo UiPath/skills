@@ -116,7 +116,7 @@ Typed `String` example; change the outer, `ActivityAction`, and `DelegateInArgum
 <Assign DisplayName="Assign"><Assign.To><OutArgument x:TypeArguments="x:Int32"><VisualBasicReference x:TypeArguments="x:Int32" ExpressionText="counter" /></OutArgument></Assign.To><Assign.Value><InArgument x:TypeArguments="x:Int32"><VisualBasicValue x:TypeArguments="x:Int32" ExpressionText="counter + 1" /></InArgument></Assign.Value></Assign>
 ```
 
-Argument typing surfaces mismatches at `validate`. `To` must be writable (variable, argument, or indexer); use `VisualBasicReference`/`CSharpReference` for it and `VisualBasicValue`/`CSharpValue` for the readable side. Use one target per `Assign`. In a Windows project, put two or more consecutive assignments in one `Multiple Assign`.
+Argument typing surfaces mismatches at `validate`. `To` must be writable (variable, argument, or indexer); use `VisualBasicReference`/`CSharpReference` for it and `VisualBasicValue`/`CSharpValue` for the readable side. Use one target per `Assign`; consecutive assignments: Rule 25b.
 
 **Long-form:** [`activity-docs/UiPath.System.Activities/26.4/activities/Assign.md`](activity-docs/UiPath.System.Activities/26.4/activities/Assign.md)
 
