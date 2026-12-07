@@ -18,6 +18,7 @@ and the guide's not-authorable paragraph is written from it:
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -85,9 +86,38 @@ def from_cli() -> dict | None:
     return payload["Data"]
 
 
+# CLI output lands in skill prose that agents read. Each value must look like
+# what it names, so a stray newline, backtick, @mention or sentence stops the
+# refresh instead of reaching the guide.
+TYPE_ID = re.compile(r"[a-z][a-z0-9-]*")
+LAYER = re.compile(r"[A-Za-z0-9 .()-]{1,80}")
+
+
+def _checked(value: object, field: str, pattern: re.Pattern[str]) -> str:
+    text = str(value)
+    if not pattern.fullmatch(text):
+        sys.exit(
+            f"task-type list field {field}={text!r} does not match {pattern.pattern}; "
+            f"the guide block is not rendered. Check the CLI's `tasks list` output, "
+            f"or widen the pattern in {Path(__file__).name} if the new value is legitimate."
+        )
+    return text
+
+
+def _validated(data: dict) -> dict:
+    for t in studio_web_only(data):
+        _checked(t, "studio-web-only type", TYPE_ID)
+    for row in not_task_types(data):
+        _checked(row["Spelling"], "Spelling", TYPE_ID)
+        _checked(row["PlanType"], "PlanType", TYPE_ID)
+        _checked(row["Layer"], "Layer", LAYER)
+    return data
+
+
 def render_guide_block(data: dict | None = None) -> str:
     """The guide's not-authorable paragraphs: two lists, two reasons."""
     data = data or load()
+    data = _validated(data)
     real = ", ".join(f"`{t}`" for t in studio_web_only(data))
     wrong = [
         f"- `{row['Spelling']}` → write `{row['PlanType']}` (`{row['Spelling']}` is from `{row['Layer']}`)"

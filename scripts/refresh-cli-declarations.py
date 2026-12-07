@@ -110,6 +110,19 @@ def load_module(path: Path):
     return module
 
 
+def code(text: str) -> str:
+    """An inline code span that CLI text cannot break out of.
+
+    The fence is one backtick longer than any run inside the text, so a
+    backtick cannot end the span early; GitHub turns no @mention inside it
+    into a notification.
+    """
+    text = text.replace("\n", " ")
+    fence = "`" * (max((len(m) for m in re.findall(r"`+", text)), default=0) + 1)
+    pad = " " if text.startswith("`") or text.endswith("`") else ""
+    return f"{fence}{pad}{text}{pad}{fence}"
+
+
 def list_diff(old: dict, new: dict) -> list[str]:
     """One line per list: what entries were added and removed."""
     lines = []
@@ -121,10 +134,10 @@ def list_diff(old: dict, new: dict) -> list[str]:
         if added or removed:
             parts = []
             if added:
-                parts.append("added " + ", ".join(f"`{a}`" for a in added))
+                parts.append("added " + ", ".join(code(a) for a in added))
             if removed:
-                parts.append("removed " + ", ".join(f"`{r}`" for r in removed))
-            lines.append(f"- `{key}`: " + "; ".join(parts))
+                parts.append("removed " + ", ".join(code(r) for r in removed))
+            lines.append(f"- {code(key)}: " + "; ".join(parts))
     return lines
 
 
@@ -210,7 +223,7 @@ def refresh(decl: Declaration, write: bool) -> dict:
             before = set(notes_of(old))
             result["notes"] = [line for line in notes_of(live) if line not in before]
         except Exception as e:  # noqa: BLE001
-            result["notes"] = [f"- notes unavailable: {type(e).__name__}: {e}"]
+            result["notes"] = [f"- notes unavailable: {code(f'{type(e).__name__}: {e}')}"]
     return result
 
 
@@ -254,16 +267,31 @@ def main(argv: list[str]) -> int:
     if args.check and args.paths:
         parser.error("--paths lists what a refresh wrote; --check writes nothing, so drop one of them")
 
+    # A later declaration, a test or a notes hook can still edit a declared
+    # file after its own generator's check; staging takes whole files, so check
+    # every block once more after everything has run.
+    blocks = [] if args.check else [
+        b for d in DECLARATIONS if d.generators for b in getattr(load_module(d.module), "GENERATED_BLOCKS", ())
+    ]
+    start = {path: outside_block(path.read_text(), s, e) for path, s, e in blocks if path.is_file()}
     results = [refresh(d, write=not args.check) for d in DECLARATIONS]
     changed = any(r.get("changed") for r in results)
     if args.report:
         args.report.write_text(report(results, cli_version()))
+    late = [rel(path) for path, s, e in blocks if outside_block(path.read_text(), s, e) != start.get(path)]
+    if late:
+        sys.exit(
+            f"{', '.join(late)} changed outside its generated block after its generator's check "
+            f"(a later declaration, test or notes hook wrote it). No paths are listed and no PR opens: "
+            f"find that writer and stop it touching the file."
+        )
     if args.paths:
         paths = sorted({p for r in results for p in r.get("paths", ())})
         args.paths.write_text("".join(f"{p}\n" for p in paths))
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:
             f.write(f"changed={'true' if changed else 'false'}\n")
+            f.write(f"cli_version={cli_version()}\n")
     for r in results:
         state = "ERROR" if r.get("error") else ("moved" if r.get("changed") else "current")
         print(f"{r['decl'].name}: {state}" + (f" — {r['error']}" if r.get("error") else ""))

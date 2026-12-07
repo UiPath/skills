@@ -93,12 +93,14 @@ jobs:
         if: steps.check.outputs.exists != 'true' && steps.refresh.outputs.changed == 'true'
         # PAT, not GITHUB_TOKEN, so the PR triggers the `pull_request:` checks
         # that show which copies fail (see refresh-uip-catalog.yml).
+        # No `uip` call in this step: the CLI under test never runs beside the PAT.
+        # The refresh step, which holds no PAT, reports the version.
         env:
           GH_TOKEN: ${{ secrets.GH_PAT }}
+          RAW_VERSION: ${{ steps.refresh.outputs.cli_version }}
         run: |
           set -euo pipefail
 
-          RAW_VERSION=$(uip --version | tail -n 1 | awk '{print $NF}' | tr -d '\r\n')
           CLI_VERSION="${RAW_VERSION//[^a-zA-Z0-9._-]/_}"
           BRANCH="auto/refresh-cli-declarations-${CLI_VERSION}-$(date -u +%Y%m%d)"
 
