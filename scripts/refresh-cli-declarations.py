@@ -269,9 +269,6 @@ def main(argv: list[str]) -> int:
         parser.error("--paths lists what a refresh wrote; --check writes nothing, so drop one of them")
 
     # A later declaration, a test or a notes hook can still edit a declared
-    # file after its own generator's check; staging takes whole files, so check
-    # every block once more after everything has run.
-    # A later declaration, a test or a notes hook can still edit a declared
     # file after its own generator's check; staging takes whole files, so every
     # declared file is checked again after everything has run.
     blocks = [] if args.check else [

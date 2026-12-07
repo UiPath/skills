@@ -584,3 +584,89 @@ def test_ignored_untracked_files_do_not_block_the_pr(tmp_path):
     proc, staged = _stage(tmp_path, listed=["guide.md"], dirty=["guide.md"], create=["cache.pyc"], ignore="*.pyc\n")
     assert proc.returncode == 0, proc.stderr
     assert staged == ["guide.md"]
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("Layer", "a`b"), ("Layer", "a b`c"), ("Layer", "@x y"), ("Layer", "x @y"), ("Layer", "a_b"), ("Layer", "a  b"), ("Layer", "a\nb"),
+        ("Layer", "one two three four five six seven"), ("Layer", "x" * 49),
+        ("Spelling", "Aaa"), ("Spelling", "1aa"), ("Spelling", "a_b"), ("Spelling", "a" * 65),
+        ("PlanType", "Aaa"), ("PlanType", "a" * 65),
+    ],
+)
+def test_each_field_refuses_values_just_outside_its_shape(monkeypatch, field, value):
+    monkeypatch.setattr(TASK_TYPES, "studio_web_only", lambda data=None: [])
+    monkeypatch.setattr(TASK_TYPES, "not_task_types", lambda data=None: [{**CLEAN_ROW, field: value}])
+    with pytest.raises(SystemExit, match=f"field {field}="):
+        TASK_TYPES.render_guide_block({"x": 1})
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [("Spelling", "a" * 64), ("PlanType", "a" + "-b" * 31), ("Layer", "x" * 48), ("Layer", "a b c d e f"),
+     ("Layer", "data.serviceType (Intsvc.WaitForEvent)")],
+)
+def test_each_field_accepts_values_at_its_limits(monkeypatch, field, value):
+    monkeypatch.setattr(TASK_TYPES, "studio_web_only", lambda data=None: [])
+    monkeypatch.setattr(TASK_TYPES, "not_task_types", lambda data=None: [{**CLEAN_ROW, field: value}])
+    assert value in TASK_TYPES.render_guide_block({"x": 1})
+
+
+def _install_guard() -> str:
+    install = next(s for s in _workflow_steps() if "NODE_AUTH_TOKEN" in str(s.get("env", {})))
+    lines = install["run"].splitlines()
+    end = next(i for i, l in enumerate(lines) if l.strip() == "fi")
+    return "\n".join(lines[: end + 1])
+
+
+def test_the_empty_token_guard_really_stops_the_install():
+    import subprocess
+
+    for token, code in (("", 1), ("set", 0)):
+        out = subprocess.run(["bash", "-euo", "pipefail", "-c", _install_guard()], env={"PATH": "/usr/bin:/bin", "NODE_AUTH_TOKEN": token}, capture_output=True, text=True)
+        assert out.returncode == code, (token, out.stdout, out.stderr)
+    assert "::error::GH_PACKAGES_TOKEN is empty or unset" in subprocess.run(
+        ["bash", "-c", _install_guard()], env={"PATH": "/usr/bin:/bin", "NODE_AUTH_TOKEN": ""}, capture_output=True, text=True
+    ).stdout
+
+
+def test_cli_version_keeps_only_branch_safe_characters(monkeypatch):
+    class Done:
+        stdout = "uip 1.0;$(x)\n"
+
+    monkeypatch.setattr(refresh.subprocess, "run", lambda *a, **k: Done())
+    assert refresh.cli_version() == "1.0___x_"
+
+
+def test_the_pat_step_sanitizes_the_version_again():
+    import subprocess
+
+    pat = next(s for s in _workflow_steps() if "secrets.GH_PAT" in str(s.get("env", {})))
+    line = next(l.strip() for l in pat["run"].splitlines() if l.strip().startswith("CLI_VERSION="))
+    out = subprocess.run(["bash", "-c", f'{line}; printf %s "$CLI_VERSION"'], env={"PATH": "/usr/bin:/bin", "RAW_VERSION": "1.0;$(x) y"}, capture_output=True, text=True)
+    assert out.stdout == "1.0___x__y", out.stdout
+
+
+@pytest.mark.parametrize("target", ["guide", "snapshot"])
+def test_a_late_deletion_is_named_not_a_traceback(tmp_path, monkeypatch, target):
+    decl, guide = make_generated_decl(tmp_path, GUIDE_TEXT.replace("old block", "new block"))
+    monkeypatch.setattr(refresh, "DECLARATIONS", (decl,))
+    monkeypatch.delenv("GITHUB_OUTPUT", raising=False)
+    real = refresh.failing_tests
+
+    def tests_that_delete(tests):
+        (guide if target == "guide" else decl.snapshot).unlink()
+        return real(tests)
+
+    monkeypatch.setattr(refresh, "failing_tests", tests_that_delete)
+    with pytest.raises(SystemExit, match="changed after its generator's check"):
+        refresh.main(["--paths", str(tmp_path / "paths.txt")])
+
+
+def test_check_mode_skips_the_startup_block_check(tmp_path, monkeypatch):
+    decl, guide = make_generated_decl(tmp_path, GUIDE_TEXT)
+    guide.unlink()
+    monkeypatch.setattr(refresh, "DECLARATIONS", (decl,))
+    monkeypatch.delenv("GITHUB_OUTPUT", raising=False)
+    assert refresh.main(["--check"]) == 0
