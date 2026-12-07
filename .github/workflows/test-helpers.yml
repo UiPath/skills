@@ -77,7 +77,7 @@ jobs:
           while IFS= read -r cmd; do
             i=$((i + 1))
             while [ "$(jobs -rp | wc -l)" -ge "$(nproc)" ]; do wait -n; done
-            ( set +e; bash -c "$cmd" > "$RUNNER_TEMP/logs/$i.log" 2>&1; echo $? > "$RUNNER_TEMP/logs/$i.rc" ) &
+            ( set +e; timeout 8m bash -c "$cmd" > "$RUNNER_TEMP/logs/$i.log" 2>&1; echo $? > "$RUNNER_TEMP/logs/$i.rc" ) &
           done < "$RUNNER_TEMP/suites"
           wait
           fail=0

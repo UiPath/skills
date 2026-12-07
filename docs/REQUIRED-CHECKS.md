@@ -142,25 +142,16 @@ This table is machine-read. `scripts/parse-required-checks.py` is its only parse
 | `Detect changed skills` | `smoke-skills.yml` (guards the skip path above — Rule 3) |
 | `Run RPA skill smoke tests (Windows)` | `smoke-rpa-skills.yml` |
 | `Detect changed RPA skills` | `smoke-rpa-skills.yml` (guards the skip path above — Rule 3) |
-| `Fast checks` | `fast-checks.yml` |
+| `No task pins sandbox.driver tempdir` | `fast-checks.yml` |
+| `Validate version sync` | `fast-checks.yml` |
 | `path-to-ga approval` | `path-to-ga-approval.yml` |
 | `Build and inspect every skill package` | `validate-skill-flavors.yml` |
 | `Checker and repo script tests` | `test-helpers.yml` |
 | `CLI verb gate` | `verb-gate.yml` |
 
-Requiring `Fast checks` makes all seven validators block merges. Five ran without enforcement before this change. They check host paths, `skills.sh` grouping, skill status, description length, and sensitive content.
-
 `Skill activation gate` is advisory under Rule 4. It grades the result of a live model call.
 
-## Fast checks rollout
-
-The admin change for [#5507](https://github.com/UiPath/skills/pull/5507) replaces `No task pins sandbox.driver tempdir` and `Validate version sync` with `Fast checks` on `main` only.
-
-1. Copy `14795269` to a release-only ruleset before scoping the original to `main`. Preserve release protections and the existing check names.
-2. Get code-owner approval and confirm `Fast checks` and the other required checks pass. An admin uses the existing bypass to merge #5507 with the two old check names still required. Confirm `Fast checks` passes on a fresh PR against `main`.
-3. Replace the two old check names on `main` in one edit. Refresh open PRs against `main` so their current heads report `Fast checks`.
-
-Use the Rules UI to make this change. `apply-required-checks.sh` replaces the full list across the ruleset's branch scope. `Checker and repo script tests` and `CLI verb gate` stay in the target table for a separate decision. The package build requirement is part of [#5506](https://github.com/UiPath/skills/pull/5506).
+`No task pins sandbox.driver tempdir` and `Validate version sync` stay separate jobs, so release lines cut before #5507 still report both names. Requiring `Fast checks` would make every open PR push again: `strict` is off, and an old head has no run of a new check. That, and requiring `Checker and repo script tests` and `CLI verb gate`, is a separate decision.
 
 ## Applying a change
 
@@ -201,7 +192,7 @@ Reading a ruleset needs admin on the repository, which the default `GITHUB_TOKEN
 ## Open items
 
 - **`strict_required_status_checks_policy` is `false`.** Branches may merge green against a stale base. Leave it off while `Run skill smoke tests` (p95 22 min) is required — forcing re-runs on base drift would serialize the merge queue.
-- **`Validate task schema (advisory)` is still advisory.** The tree is clean, and Gates 5 and 6 in `scripts/check-task-driver.py` — in the `No task pins sandbox.driver tempdir` step of the required `Fast checks` — keep stale top-level keys and load-time refusals out of it. To require it: drop `continue-on-error`, drop the `(advisory)` suffix, and add the row to § Current target set.
+- **`Validate task schema (advisory)` is still advisory.** The tree is clean, and Gates 5 and 6 in `scripts/check-task-driver.py` — behind the required `No task pins sandbox.driver tempdir` — keep stale top-level keys and load-time refusals out of it. To require it: drop `continue-on-error`, drop the `(advisory)` suffix, and add the row to § Current target set.
 - **`No new skill-lint errors` is not requirable yet.** It now fails on new errors and warnings (`--fail-on warning` in `skill-lint.yml`), and `Post the skill-lint result on the PR` only writes the PR comment. To promote it: once a week or two of PRs show no false alarms, add the context to § Current target set. Before requiring it, confirm the ruleset requires code-owner review, since a PR that edits the workflow can relax it. `PAT_LINTER`, the token that reads the internal linter, is a fine-grained token owned by @CarlesUIPath; renew it before it expires, or the check fails on every PR.
 - **`--check` is not scheduled.** See § Checking for drift — it needs an admin-scoped token to read the ruleset from CI.
 - **`validate-skill-flavors.yml` is the only required workflow on GitHub-hosted runners.** Every other one is `uipath-ubuntu-latest`. Dropping its `paths:` filter (Rule 1) puts a ~52s node build on billed minutes for every PR, doc-only ones included. Accepted on purpose: the build is what ships to consumers and the 28-entry path list it replaced went stale each time an input was added. Move it to the self-hosted pool once that pool is verified to carry `rg` and `sha512sum`.
