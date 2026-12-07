@@ -39,7 +39,7 @@ And in `{name}-mapping.yarrrml.yml`:
 
 Methods follow the annotation words: `nin` is `notIn()`, `isNull` also allows `isNotNull()`, and `gte` with `lte` allow `between()` in a query.
 
-A field with allowed values (`DataOneOf`), such as a choice-set field, takes a `string` parameter in `update`, `insert`, `eq` and `in`. A value outside the list is refused when the operation runs. The ontology service reads a `DatatypeRestriction` range (length, digits, min and max) as text for now; the SDK still enforces the limits at compile and run time.
+A field with allowed values (`DataOneOf`), such as a choice-set field, takes a `string` parameter in `update`, `insert`, `eq` and `in`. A constant outside the list, or over a length, is refused when the operation compiles, and the mock run refuses a bad value with `CHECK constraint failed: <field>`. On the platform nothing refuses a bad value that comes from a parameter: the SDK binds parameter values unchecked and the ontology service does not read `DataOneOf` or `DatatypeRestriction` limits yet (it reads a range as text). So when a write takes a value from a parameter for a field with allowed values, the handler checks it against the list before writing.
 
 Rules:
 
@@ -94,7 +94,6 @@ export default defineOperation({
         return SalesOrder
             .where(status === undefined ? undefined : f.status.eq(status))
             .select(f.orderNumber, f.status)
-            .orderBy(f.orderNumber.asc())
             .limit(100)
             .run();
     },
@@ -115,7 +114,7 @@ A query is one SELECT built from steps, in any order: `where`, `select`, `orderB
 - A query with no `select()` returns every field, which the query service accepts only with a `where()` or a `limit()`. Use `limit()` of at most 200.
 - A field the generated comment marks `required in every query` needs an `eq()` in `where()` on every query that touches its class.
 - A contained object (a mapping source with `subObject`, reached through a link declared `ont:contains`) is read for its parent: filter the parent key with `eq` or `in`, or come through the parent's link. A read that does neither is refused, with the parent key to add. That parent key field needs `ont:filter` with `eq` or `in`.
-- Group and count (a handler body over the orders example):
+- Group and count (a handler body over the orders example; it needs `ont:group` and `ont:sort` on `status` and `ont:aggregate` with `count` on `orderNumber`):
 
 ```ts
 const { SalesOrder } = ctx.objects;
@@ -161,6 +160,9 @@ export default defineOperation({
         const { SalesOrder } = ctx.objects;
         const f = SalesOrder.fields;
 
+        const allowed = ["Open", "Shipped", "Cancelled"];
+        if (!allowed.includes(status)) throw new Error(`status must be one of ${allowed.join(", ")}`);
+
         return SalesOrder
             .update({ status })
             .where(f.orderNumber.eq(orderNumber))
@@ -172,7 +174,7 @@ export default defineOperation({
 - Filter by what identifies the record, so one call changes one record (an `eq()` on the order number). The field needs `ont:filter` with `eq`. Never widen a write to every record.
 - A write's `where()` takes only conditions that compare a field of the class with a value, joined by AND: `eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in`, `notIn`, `isNull` and `isNotNull`. It takes no `undefined` condition (so no optional input), no `or`, no `not`, no `between`, `contains`, `startsWith` or `endsWith`, and no comparison between two fields.
 - Only a field with `ont:writable` is written, and only by the operation it lists (`insert`, `update`). The field that identifies the record is never updated, and a field the system fills itself is never written. `insert` sets every required field.
-- Compile refuses a write the mapping's `operations` leaves out, an `insert` that misses a required field, and a constant that breaks the field's `maxLength` or value list.
+- Compile refuses a write the mapping's `operations` leaves out, an `insert` that misses a required field, and a constant that breaks the field's `maxLength` or value list. A value from a parameter is not checked there: check it in the handler, as `closeOrder` checks the status against the list the field's `DataOneOf` holds.
 
 ## What the platform refuses
 

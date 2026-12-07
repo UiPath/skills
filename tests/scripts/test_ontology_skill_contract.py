@@ -957,7 +957,9 @@ def test_operations_guide_states_the_method_names_and_value_rules_once():
     needs = section(t, "What each operation needs from the schema and mapping")
     assert "`nin` is `notIn()`" in needs and "`isNotNull()`" in needs and "`between()`" in needs
     assert "takes a `string` parameter in `update`, `insert`, `eq` and `in`" in needs
-    assert "refused when the operation runs" in needs and "as text for now" in needs
+    assert "`CHECK constraint failed: <field>`" in needs and "reads a range as text" in needs
+    assert "the handler checks it against the list before writing" in needs
+    assert "refused when the operation runs" not in t and "enforces the limits at compile and run time" not in t
     assert "`s: ont:<Class>/$(Id)` with no field mapped to `Id` is valid" in needs
     assert "keep `$(Id)`" not in t and "system `Id` the schema does not hold" not in t
 
@@ -975,3 +977,25 @@ def test_xf_005_dependency_is_a_cli_update_not_a_stop():
     assert "update `uip`" in owl and "predates" not in owl
     row = next(l for l in errors_guide().splitlines() if l.startswith("| `XF-005`"))
     assert "update `uip`" in row and "stop and tell" not in row
+
+
+def test_write_example_checks_a_parameter_value_against_the_allowed_values():
+    w = section(operations_guide(), "Writing")
+    assert 'const allowed = ["Open", "Shipped", "Cancelled"];' in w and "allowed.includes(status)" in w
+    assert "A value from a parameter is not checked there" in w
+
+
+def test_check_failed_row_names_both_kinds_of_reason_and_the_run_refusal():
+    sec = errors_guide()
+    row = next(l for l in sec.splitlines() if l.startswith("| `OperationCheckFailed`"))
+    assert "raw TypeScript" in row and "Property 'eq' does not exist on type" in row and "check that field's annotation in the `.ofn`" in row
+    assert "add AnnotationAssertion(...)" in row
+    run = next(l for l in sec.splitlines() if l.startswith("| `OperationRunFailed`"))
+    assert "CHECK constraint failed: <field>" in run
+
+
+def test_read_examples_sort_only_with_the_annotation_stated():
+    t = operations_guide()
+    anatomy = section(t, "Anatomy")
+    assert "orderBy" not in anatomy.split("- `kind`")[0]
+    assert "needs `ont:group` and `ont:sort` on `status`" in t
