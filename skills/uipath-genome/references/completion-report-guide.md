@@ -30,7 +30,7 @@ The README is the completion report. It is written for a reader who has this fol
 | Built | `<path to the solution or project folder>`: <projects, each with its type>; <n> files |
 | Source export | `<path>` (<identity>) | none — live capture or placeholders |
 | Built with | <skills, and the mandatory reads each performed> |
-| Run it | `<the owning skill's run command for each entry point>`, and a coded app's local address — <runs now, on the resources created | needs first: <what, and the open-items step that provides it>> |
+| Run it | `<the owning skill's run command for each entry point>`, and each coded app's local address |
 
 ## Status
 - Acceptance criteria: <n>/<total> met (§ Acceptance criteria).
@@ -41,6 +41,7 @@ The README is the completion report. It is written for a reader who has this fol
 - Tests: per test case, `Checkpoints: <source> / <asserted> / <not asserted: reasons> / <added>` (`parity/`).
 - Test data: <n> seed records, <variation files> filled from source rows, <n> credential assets declared | none.
 - Platform resources: <n> created in <the folder `<folder>` | the tenant> of `<tenant>` — <each by kind and name, an entity with whether its seed records are loaded>; <n> waiting on the user (a connection's sign-in, a credential or Secret asset) | none created — every one is an open item.
+- Runs locally: <per entry point and coded app: runs now, on the resources created | a coded app on sample data, until <what real data needs: an external application, a deploy, the entity's records> | needs first: <what, and the open-items step that provides it>> ([execution-guide.md § 1.6](execution-guide.md)).
 - Refactor: <the line of refactor-guide.md § Done> | not a refactor.
 - Before the first run: <n> setup steps (`open-items.md`).
 - Deployed: <version> into the folder `<folder>` of `<tenant>`; <each process and its folder, each app's address>; <n> steps left to a person | not deployed — `open-items.md` deploys it in any tenant.
