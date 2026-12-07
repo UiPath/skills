@@ -106,7 +106,7 @@ Creating is stricter than reading. Both shapes start with a letter.
 
 A field name also cannot equal its entity name, ignoring case.
 
-**Reserved words.** C#/VB keywords are refused for every kind, case-insensitively. Entity and field names are additionally refused against the 103 Apache Calcite SQL words, because a federated query emits them unquoted; choice sets are exempt, as they are on the server. Surface the actual validation error and ask for a domain-specific rename; do not maintain a speculative local keyword list.
+**Reserved words.** C#/VB keywords are refused for entity, field and choice-set names, case-insensitively; a choice **value** is checked against the same list case-sensitively, so `new` is refused where `New` is taken. Entity and field names are additionally refused against the 103 Apache Calcite SQL words, because a federated query emits them unquoted; choice sets are exempt, as they are on the server. Surface the actual validation error and ask for a domain-specific rename; do not maintain a speculative local keyword list.
 
 | Name | Entity / field | Choice set | Choice value |
 |---|---|---|---|

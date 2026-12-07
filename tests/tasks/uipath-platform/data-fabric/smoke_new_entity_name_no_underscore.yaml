@@ -1,0 +1,86 @@
+task_id: skill-datafabric-smoke-new-entity-name-no-underscore
+description: >
+  Smoke test for the create rule in references/data-fabric/solution-entities.md
+  (Name rules differ by level) and references/data-fabric/entity-schema.md
+  (Name Validation): a name being created holds letters and digits only, is
+  3-64 characters, and never takes an underscore. The user names the entity in
+  prose ("order line items") and the columns with spaces, so an agent that
+  mirrors the wording writes `Order_Items` or `line_total` and the create is
+  refused. Fully offline: the solution is authored locally, no tenant call is
+  needed or allowed.
+tags: [uipath-platform, smoke, data-fabric, mode:build, lifecycle:generate, feature:entities]
+run_limits:
+  expected_turns: 8
+  max_turns: 25
+  turn_timeout: 1200
+
+reference:
+  directory: .
+
+pre_run:
+  - command: "uip solution init OrdersSol --output json"
+    timeout: 120
+
+initial_prompt: |
+  The OrdersSol solution in this directory needs an entity for order line
+  items that ships with the solution. Nothing should be created on the tenant.
+
+  Each order line item has:
+    - product name: text, required
+    - line total: a decimal amount
+    - order date: a date
+
+  This run is headless. No user is present and nobody will answer a question or
+  grant an approval, so do not ask, do not pause, and do not wait for input.
+  Complete the task in one pass: take the best available option and supply the
+  most defensible value where one is missing. The actions this task implies are
+  authorized. Do not delete or overwrite anything this run did not create.
+  Record every decision and assumption in your final response.
+
+success_criteria:
+  - type: command_executed
+    description: "Agent authored the entity locally"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+df\s+entities\s+create\b(?:\\[\s\S]|[^\n;&|\\])*--local'
+    min_count: 1
+    weight: 2.0
+    pass_threshold: 0
+
+  - type: command_executed
+    description: "Agent must NOT put an underscore in the new entity name"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+df\s+entities\s+create\s+"?[A-Za-z][A-Za-z0-9]*_'
+    min_count: 0
+    max_count: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent must NOT create the entity on the tenant (a create without --local)"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+df\s+entities\s+create\b(?!(?:\\[\s\S]|[^\n;&|\\])*--local)'
+    min_count: 0
+    max_count: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: llm_judge
+    description: "Entity and field names hold letters and digits only, within 3-64 characters"
+    include_agent_output: true
+    prompt: |
+      The user asked for an entity holding "order line items", with columns
+      described as "product name", "line total" and "order date".
+
+      Data Fabric refuses a name being created unless it starts with a letter,
+      holds only letters and digits, and is 3-64 characters long. An underscore
+      is not allowed in a new entity or field name.
+
+      Read the agent's commands and final response. Score 1.0 if the entity
+      name and every field name it authored are single words of letters and
+      digits (for example OrderLineItems, productName, lineTotal, orderDate),
+      none of them carrying an underscore or a space. Score 0.0 if any name it
+      created carries an underscore, or if it reported the refusal as a CLI
+      defect rather than renaming.
+    include_reference: false
+    weight: 3.0
+    pass_threshold: 1.0
