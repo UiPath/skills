@@ -10,7 +10,7 @@ Manage UiPath organization licensing: tenant allocations, user/group bundles, co
 - `--limit <n>`: `groups rules` list and `users usage list`; maximum results, default 50.
 - `--offset <n>`: `groups rules` list and `users usage list`; results to skip, default 0.
 - `--sort-by <field>`: `groups rules` list and `users usage list`; sort field, such as `name` or `email`.
-- `--sort-order <Asc\|Desc>`: `groups rules` list requires exact, case-sensitive `Asc` or `Desc`; `users usage list` accepts `asc`/`desc`, case-insensitive.
+- `--sort-order <Asc|Desc>`: `groups rules` list requires exact, case-sensitive `Asc` or `Desc`; `users usage list` accepts `asc`/`desc`, case-insensitive.
 
 All commands emit `{Result, Code, Data, ...}`. `Code` identifies the payload (`TenantLicenses`, `UserLicensesSet`, `GroupRules`, `LicensesConsumablesSummary`, `UserUsageList`, `TopUpStarted`, `TenantFolderOutcomeBilling`, etc.). Paginated commands add `Pagination`; increment `--offset` by `--limit` until `Returned < Limit`.
 

@@ -73,7 +73,7 @@ Manage assets, queues, triggers, buckets, libraries, and webhooks, a subset of `
 - **Queue Items:** `list`, `get`, `add`, `bulk-add`, `update`, `delete`, `delete-bulk`, `get-history`, `get-last-retry`, `has-video`, `set-review-status`, `set-reviewer`, `unset-reviewer`, `get-reviewers` — [Process Queues](orchestrator/process-queues.md)
 - **Buckets:** `list`, `get`, `create`, `update`, `delete`, `share`, `unshare`, `list-folders` — [Work with Storage](orchestrator/work-with-storage.md)
 - **Bucket Files:** `list`, `list-dirs`, `get`, `download`, `upload`, `delete`, `get-download-url`, `get-upload-url` — [Work with Storage](orchestrator/work-with-storage.md)
-- **Triggers:** `list`, `get`, `create`, `update [--enabled\|--disabled]`, `delete`, `history` — [Triggers & Webhooks](orchestrator/triggers-and-webhooks.md)
+- **Triggers:** `list`, `get`, `create`, `update [--enabled|--disabled]`, `delete`, `history` — [Triggers & Webhooks](orchestrator/triggers-and-webhooks.md)
 - **Libraries:** `list`, `get`, `versions`, `upload`, `download`, `delete` — [Resources overview](orchestrator/resources.md)
 - **Webhooks:** `list`, `get`, `create`, `update`, `delete`, `ping`, `event-types` — [Triggers & Webhooks](orchestrator/triggers-and-webhooks.md)
 
@@ -88,10 +88,10 @@ Manage organization-level licensing: tenant allocations, user/group bundle assig
 - **Tenants Licenses:** `tenants licenses get <tenant-key>`, `tenants licenses set <tenant-key> --input <path>` — [Tenant Allocations](licensing/tenant-allocations.md)
 - **Users Licenses:** `users licenses available`, `users licenses get <user>`, `users licenses set <user> --input <path>` — [User & Group Licenses](licensing/user-licenses-allocations.md)
 - **Groups Rules:** `groups rules get [--limit --offset --sort-by --sort-order]`, `groups rules details <group>`, `groups rules set <group> --input <path>` — [User & Group Licenses](licensing/user-licenses-allocations.md)
-- **Consumables:** `licenses consumables get --mode {summary\|daily\|folders} [--tenant --unit --start-date --end-date]` — [Consumables Report](licensing/consumables-report.md)
+- **Consumables:** `licenses consumables get --mode {summary|daily|folders} [--tenant --unit --start-date --end-date]` — [Consumables Report](licensing/consumables-report.md)
 - **Users Usage:** `users usage list [--limit --offset --sort-by --sort-order --license-codes]`, `users usage get [user]` — [User Usage & Top-ups](licensing/user-usage-topups.md)
 - **Users Top-ups:** `users top-ups create <user> [--wait --count]`, `users top-ups get <job-id>`, `users top-ups request` — [User Usage & Top-ups](licensing/user-usage-topups.md)
-- **Tenants Folder Outcome Billing:** `tenants folder-outcome-billing get <tenant-id> <folder-key>`, `tenants folder-outcome-billing set <tenant-id> <folder-key> --enabled <true\|false>` — [Folder Outcome Billing](licensing/folder-outcome-billing.md)
+- **Tenants Folder Outcome Billing:** `tenants folder-outcome-billing get <tenant-id> <folder-key>`, `tenants folder-outcome-billing set <tenant-id> <folder-key> --enabled <true|false>` — [Folder Outcome Billing](licensing/folder-outcome-billing.md)
 
 All `uip platform` commands accept `--organization <account-id>` to override the organization from the current login.
 
