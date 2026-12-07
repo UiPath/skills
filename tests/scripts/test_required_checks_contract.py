@@ -149,8 +149,8 @@ def test_context_is_not_an_unexpanded_expression(context, workflow):
     assert "${{" not in context, (
         f"required context {context!r} is an unexpanded workflow expression. Its "
         f"rendered check name changes per PR, so the fixed context never reports "
-        f"and merge blocks forever. Require a fixed-name aggregator job instead "
-        f"(see the `gate-summary` job in activation-gate.yml) — "
+        f"and merge blocks forever. Loop over the values in one fixed-name job instead "
+        f"(see activation-gate.yml) — "
         f"docs/REQUIRED-CHECKS.md Rule 1."
     )
 
