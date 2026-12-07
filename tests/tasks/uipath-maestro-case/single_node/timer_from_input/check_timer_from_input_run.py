@@ -50,40 +50,54 @@ def read_of(value: str) -> str | None:
     return m.group(1) if m else None
 
 
-def _rows(plan: dict, group: str) -> list[dict]:
-    return [v for v in get_variables(plan).get(group) or [] if str(v.get("name") or "") == INPUT]
+def _bag(node: dict) -> dict:
+    """A trigger's settings: `data.inputs` on uipath.case.trigger, `data.uipath` on the legacy type.
 
-
-def companion_id(plan: dict) -> str:
-    """The id `vars.` resolves for holdFor, proven by the manual trigger's binding.
-
-    The input's `inputs` row is the trigger's formal slot; the trigger output
-    `{source: =vars.<slot id>, var: <companion id>}` copies the start value into
-    the `inputOutputs` variable. A matching name alone does not prove the start
-    value reaches the variable, so the binding is followed.
+    Mirrors the builder SDK's `triggerData` (decompile.ts at v6.120.17).
     """
-    slots = {str(v.get("id")) for v in _rows(plan, "inputs") if v.get("id")}
-    companions = {str(v.get("id")) for v in _rows(plan, "inputOutputs") if v.get("id")}
-    if not slots or not companions:
+    data = node.get("data") or {}
+    return (data.get("inputs") if node.get("type") == "uipath.case.trigger" else data.get("uipath")) or {}
+
+
+def _manual_triggers(plan: dict) -> list[dict]:
+    """Trigger nodes the SDK reads as manual: no serviceType, or the manual one ('None')."""
+    nodes = [n for n in plan.get("nodes") or [] if n.get("type") in ("uipath.case.trigger", "case-management:Trigger")]
+    return [n for n in nodes if _bag(n).get("serviceType") in (None, "", "None")]
+
+
+def hold_for_binding(plan: dict) -> tuple[str, dict]:
+    """(variable id, slot row) for the holdFor value a manual start supplies.
+
+    A manual starter's output `{source: =vars.<slot id>, var: <id>}` copies its
+    `inputs` slot into the `inputOutputs` variable; both rows must belong to that
+    starter (`elementId`). The default is read from that exact slot, so a second
+    input sharing the name cannot stand in for it.
+    """
+    variables = get_variables(plan)
+    named_slots = [v for v in variables.get("inputs") or [] if str(v.get("name") or "") == INPUT]
+    if not named_slots:
         fail(f"no input named {INPUT} is declared")
-    for node in plan.get("nodes") or []:
-        if "trigger" not in str(node.get("type") or "").lower():
-            continue
-        for out in ((node.get("data") or {}).get("inputs") or {}).get("outputs") or []:
-            src = read_of(str(out.get("source") or ""))
-            if src in slots and str(out.get("var") or "") in companions:
-                return str(out["var"])
+    manual = _manual_triggers(plan)
+    if not manual:
+        fail("the case has no manual starter, so nothing supplies holdFor when someone starts it by hand")
+    for trigger in manual:
+        tid = trigger.get("id")
+        slots = {str(v.get("id")): v for v in named_slots if v.get("elementId") == tid}
+        companions = {
+            str(v.get("id"))
+            for v in variables.get("inputOutputs") or []
+            if v.get("elementId") == tid and v.get("id")
+        }
+        for out in _bag(trigger).get("outputs") or []:
+            slot = slots.get(read_of(str(out.get("source") or "")) or "")
+            var = str(out.get("var") or "")
+            if slot is not None and var in companions:
+                return var, slot
     fail(
-        f"no trigger output copies the {INPUT} start value into its variable: expected "
-        f"source =vars.<one of {sorted(slots)}> and var <one of {sorted(companions)}>"
+        f"no manual starter copies the {INPUT} start value into a variable: expected an output "
+        f"with source =vars.<{INPUT} input slot id> and var <its inputOutputs id>, both on that starter"
     )
     raise AssertionError("unreachable")
-
-
-def _hold_for_default(plan: dict) -> str | None:
-    for v in _rows(plan, "inputs"):
-        return None if v.get("default") is None else str(v.get("default"))
-    return None
 
 
 def timer_task(plan: dict) -> dict:
@@ -94,8 +108,8 @@ def timer_task(plan: dict) -> dict:
     task = tasks[0]
     if task.get("type") != "wait-for-timer":
         fail(f"the case's only task is {task.get('type')!r}, not a wait-for-timer")
-    var_id = companion_id(plan)
-    default = _hold_for_default(plan)
+    var_id, slot = hold_for_binding(plan)
+    default = None if slot.get("default") is None else str(slot.get("default"))
     if default != DEFAULT:
         fail(f"input {INPUT} defaults to {default!r}, expected {DEFAULT!r}; declare {INPUT} with default {DEFAULT}")
     data = task.get("data") or {}

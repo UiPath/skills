@@ -91,7 +91,7 @@ def test_a_start_value_that_never_reaches_the_variable_fails() -> None:
     for out in _trigger_outputs(plan):
         if out["var"] == "holdFor":
             out["source"] = "PT10S"
-    with pytest.raises(SystemExit, match="no trigger output copies the holdFor start value"):
+    with pytest.raises(SystemExit, match="no manual starter copies the holdFor start value"):
         grader.timer_task(plan)
 
 
@@ -139,3 +139,54 @@ def test_no_hold_for_input_fails() -> None:
         variables[group] = [v for v in variables.get(group) or [] if v["name"] != "holdFor"]
     with pytest.raises(SystemExit, match="no input named holdFor is declared"):
         grader.timer_task(plan)
+
+
+def _trigger(plan: dict) -> dict:
+    return next(n for n in plan["nodes"] if n.get("type") == "uipath.case.trigger")
+
+
+def test_a_binding_only_on_a_scheduled_starter_fails() -> None:
+    plan = copy.deepcopy(PLAN)
+    manual = _trigger(plan)
+    scheduled = copy.deepcopy(manual)
+    scheduled["id"] = "trigger_2"
+    scheduled["data"]["inputs"]["serviceType"] = "Intsvc.TimerTrigger"
+    manual["data"]["inputs"]["outputs"] = []
+    plan["nodes"].append(scheduled)
+    for group in ("inputs", "inputOutputs"):
+        for v in grader.get_variables(plan)[group]:
+            v["elementId"] = "trigger_2"
+    with pytest.raises(SystemExit, match="no manual starter copies the holdFor start value"):
+        grader.timer_task(plan)
+
+
+def test_rows_on_another_starter_do_not_count() -> None:
+    plan = copy.deepcopy(PLAN)
+    for v in grader.get_variables(plan)["inputOutputs"]:
+        v["elementId"] = "some_other_trigger"
+    with pytest.raises(SystemExit, match="no manual starter copies the holdFor start value"):
+        grader.timer_task(plan)
+
+
+def test_the_default_is_read_from_the_bound_slot() -> None:
+    plan = copy.deepcopy(PLAN)
+    inputs = grader.get_variables(plan)["inputs"]
+    bound = inputs[0]
+    bound["default"] = "PT1H"
+    inputs.insert(0, {**copy.deepcopy(bound), "id": "unboundSlot", "default": "PT10S"})
+    with pytest.raises(SystemExit, match="defaults to 'PT1H'"):
+        grader.timer_task(plan)
+
+
+def test_a_legacy_trigger_reads_its_binding_from_data_uipath() -> None:
+    plan = copy.deepcopy(PLAN)
+    trigger = _trigger(plan)
+    trigger["type"] = "case-management:Trigger"
+    trigger["data"]["uipath"] = trigger["data"].pop("inputs")
+    assert grader.timer_task(plan)
+
+
+def test_a_manual_starter_marked_none_counts() -> None:
+    plan = copy.deepcopy(PLAN)
+    _trigger(plan)["data"]["inputs"]["serviceType"] = "None"
+    assert grader.timer_task(plan)
