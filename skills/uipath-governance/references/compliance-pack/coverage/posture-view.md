@@ -2,7 +2,7 @@
 
 Part of the posture check: read [impl.md](./impl.md) first (commands, parsing, which view to render). This file: the posture template (cases 1 and 3), the Next action pick list every view ends with, and configuring manual settings.
 
-**Output:** this file holds full views. By default the admin gets the short reply in [output.md](../output.md); print one section of a view from this file when the admin picks it under `Show details`, or a whole view only when the admin asks for it by name ([output.md § Show details](../output.md#show-details)); either way filled in, in one fenced code block, with every box line and table row that part defines ([SKILL.md Critical Rule 11](../../../SKILL.md#critical-rules)).
+**Output:** this file holds full views. By default the admin gets the short reply in [output.md](../output.md); print one section of a view from this file when the admin picks it under `Show details`, or a whole view only when the admin picks `Show full details` or asks for it by name ([output.md § Show details](../output.md#show-details)); either way filled in, in one fenced code block, with every box line and table row that part defines ([SKILL.md Critical Rule 11](../../../SKILL.md#critical-rules)).
 
 **How to print it.** Output the template below as plain monospace text inside one fenced code block, filled in, in this section order — not a prose or bullet paraphrase of it. Never use HTML tags (`<details>`, `<summary>`, `<br>`, …): the CLI terminal shows them as raw text, and nothing collapses. Long sections are printed in full, never hidden. The conflict banner is always its own box on its own lines, never a bullet or a clause inside another sentence.
 
