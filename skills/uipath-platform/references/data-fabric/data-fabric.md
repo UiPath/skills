@@ -83,9 +83,9 @@ Do not change field types, write federated records, or work around rejected name
 12b. **Never emit UI-broken types:** `INTEGER`, `BIG_INTEGER`, `FLOAT`, `DOUBLE`, `UUID`, `DATETIME` are API-accepted but render broken in the Data Fabric UI. Substitute per [`entity-schema.md` → UI-broken types](entity-schema.md#ui-broken-types--do-not-use). Rule 14 proposals must not name any of the six anywhere.
 
 13. **Pick-or-create flow applies** to entities, choice sets, and relationship targets. If unnamed or ambiguous, run the list command, show matches in a dropdown, and ask *pick from these or create new?*; never auto-create or silently take the first match. Create only with explicit approval:
-   - Primary entity: `entities list --native-only` plus `--folder-key` or `--include-folders` per scope → dropdown → pick or confirm create-new.
-   - Choice set (CHOICE_SET_* field, choice-set-value writes): `choice-sets list` → dropdown.
-   - Relationship target: `entities list --native-only` → dropdown; never fall back to `STRING`/`UUID`. `FILE` skips this flow because its storage entity is auto-wired (Rules 6/12).
+    - Primary entity: `entities list --native-only` plus `--folder-key` or `--include-folders` per scope → dropdown → pick or confirm create-new.
+    - Choice set (CHOICE_SET_* field, choice-set-value writes): `choice-sets list` → dropdown.
+    - Relationship target: `entities list --native-only` → dropdown; never fall back to `STRING`/`UUID`. `FILE` skips this flow because its storage entity is auto-wired (Rules 6/12).
 
     **Bounded discovery:** make one focused discovery pass per unresolved choice before asking or skipping; do not repeatedly re-list unchanged resources or search the filesystem for documentation. Never inspect installed CLI package source or create temporary probe entities; use this reference and `--help`. Pagination needed to complete that pass and post-mutation verification reads are allowed. For an optional resource requested "if available," inspect once; if no clear match exists, skip without creating probes. Do not run extra mutation experiments beyond the scenarios the user requested.
 
