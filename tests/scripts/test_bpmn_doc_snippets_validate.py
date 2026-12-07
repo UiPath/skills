@@ -142,10 +142,8 @@ def _warning_lines(payload: dict) -> list[str]:
     return [line.strip()[2:].strip() for line in warnings.splitlines() if line.strip().startswith("- ")]
 
 
-# Pattern sketches write process variables with builder `outputs`. Marking that
-# row `custom: true` while it still reads `=result` is `VARIABLE_DOES_NOT_EXIST`
-# on a string, number, or boolean, and a second mapping is rejected on an
-# agent, a human task, and a message event. Those sketches may keep
+# Pattern sketches write process variables with builder `outputs`. A second
+# mapping is rejected on an agent, a human task, and a message event. Those sketches may keep
 # UNMARKED_VARIABLE_UPDATE, and a placeholder send task may warn that it
 # invokes nothing. A runtime example emits no warnings, except that `rule-rows`
 # keeps the user's untouched `auditId` row and its one UNMARKED_VARIABLE_UPDATE.
