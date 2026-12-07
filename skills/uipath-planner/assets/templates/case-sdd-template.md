@@ -58,7 +58,7 @@ Example: the heading `### Stage 1: Intake (`stage_1`)` links as `#stage-1-intake
    - [Secondary Stage: <SECONDARY_STAGE_NAME>](#secondary-stage-secondary_stage_name-stage_id) — <N> tasks
 4. [Business Rules](#4-business-rules)
 5. [Data](#5-data) — Variables
-6. [People and Human Tasks](#6-people-and-human-tasks) — <N> Personas, Process App Views
+6. [People and Human Tasks](#6-people-and-human-tasks) — <N> Personas, Case App, Process App Views
 7. [Systems and Integrations](#7-systems-and-integrations) — Integration Service Connectors, API Workflows, Agents, Processes & RPA, Child Cases, External Agents
 8. [Exceptions and Error Handling](#8-exceptions-and-error-handling)
 9. [Running the Solution](#9-running-the-solution) — Triggers, Business Events, SLA
@@ -383,6 +383,27 @@ Config-as-In and `file`: case-data-and-time-guide.md § Category semantics.
 | Persona | Scope | Stages | Permissions | Description | Notes |
 |---------|-------|--------|-------------|-------------|-------|
 | <persona name> | <Case \| Stages> | <comma-separated stage display names, or —> | <permission keys, comma-separated> | <what this persona does> | <conditions or prose; not read> |
+
+### Case App
+
+<!-- Fill only when Case Metadata `Case App` is Enabled AND the source says what a case worker
+     sees on the case: a summary line, grouped facts, or an AI summary. Otherwise delete this
+     subsection: an Enabled Case App with no configuration is valid and stays unconfigured.
+     The case build writes these cells to `metadata.caseAppConfig`, as read; never infer them.
+     Summary: a literal or one `=js:` expression over case variables (`=js:vars.<id>`).
+     AI Summary: On | Off (Off when the source is silent).
+     Sections: one row per detail; consecutive rows with the same Section form one section, in
+     table order. A section holds at most six details. Label is the text shown; Value is a
+     literal (text, number, true, false) or one `=js:` expression; no nested objects or lists. -->
+
+| Property | Value |
+|----------|-------|
+| Summary | <literal or `=js:` expression> |
+| AI Summary | <On \| Off> |
+
+| Section | Label | Value |
+|---------|-------|-------|
+| <section title> | <detail label> | <literal or `=js:` expression> |
 
 ### Process App Views
 
