@@ -25,7 +25,7 @@ test("the package alert sends fixed links with no checkout", () => {
   assert.doesNotMatch(result.stdout, /Fix <field>/);
 });
 
-test("only failed push validation steps can trigger the package alert", () => {
+test("only a failed push or a test dispatch can trigger the package alert", () => {
   assert.match(validationWorkflow, /Ensure build-only markers[\s\S]+if: failure\(\) && github\.event_name == 'push'[\s\S]+name: Upload package tarballs/);
 });
 
