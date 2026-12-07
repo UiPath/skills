@@ -259,7 +259,7 @@ Record writes against FILE fields (insert/update/import) are anti-patterns under
 
 ## Updating an Entity
 
-Use `entities update` to add fields, update field metadata, or update entity properties. Add-field entries use the create shape; field-only updates need no `displayName`.
+Use `entities update` to add fields, update field metadata, or update entity properties. Add-field entries use the create shape.
 
 ```bash
 uip df entities update <entity-id> \

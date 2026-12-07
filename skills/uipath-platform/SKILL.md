@@ -168,7 +168,6 @@ Use the Task Navigation links. For `uip solution`, load [`uipath-solution`](/uip
 <!--skill-flavor:freeze-nav-row:start-->
 - **Fix a command refused by a frozen config (`uip config freeze`):** [references/cli-freeze-guide.md](references/cli-freeze-guide.md)
 <!--skill-flavor:freeze-nav-row:end-->
-| **Build/run/validate coded workflows**                                                                                   | [/uipath:uipath-rpa](/uipath:uipath-rpa)                                                                                                                     |
 
 ## Resolving UiPath Studio
 

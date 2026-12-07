@@ -252,17 +252,17 @@ uip is connections list "uipath-salesforce-sfdc" --output json
 uip is connections ping "228624" --output json
 # → Status: Enabled
 
-# 4T-a. List trigger activities
+# Step 4T.1: List trigger activities
 uip is activities list "uipath-salesforce-sfdc" --triggers --output json
 # → Trigger activities with Operation: CREATED, UPDATED, DELETED
 
-# 4T-b. Get objects for CREATED operation
+# Step 4T.2: Get objects for CREATED operation
 uip is triggers objects "uipath-salesforce-sfdc" CREATED \
   --connection-id "228624" --output json
 # → [AccountHistory, Contact, Lead, ...]
 # → User picks "AccountHistory"
 
-# 4T-c. Get trigger metadata (fields) for AccountHistory
+# Step 4T.3: Get trigger metadata (fields) for AccountHistory
 uip is triggers describe "uipath-salesforce-sfdc" CREATED "AccountHistory" \
   --connection-id "228624" --output json
 # → Returns eventParameters, filterFields, outputFields

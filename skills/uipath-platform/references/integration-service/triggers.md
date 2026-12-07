@@ -206,20 +206,20 @@ For `eventMode: "webhooks"`, retrieve and register the URL only when `isWebhookU
 
 1. Get `ElementInstanceId`:
 
-```bash
-uip is connections list "<connector-key>" --connection-id "<id>" --output json
-```
+   ```bash
+   uip is connections list "<connector-key>" --connection-id "<id>" --output json
+   ```
 
-An empty `ElementInstanceId` means the connection type is wrong. If matching-event `byoaConnection` is `true`, switch to a BYOA connection.
+   An empty `ElementInstanceId` means the connection type is wrong. If matching-event `byoaConnection` is `true`, switch to a BYOA connection.
 
 2. Retrieve the URL:
 
-```bash
-uip is webhooks config "<connector-key>" \
-  --connection-id "<connection-guid>" \
-  --element-instance-id <number> \
-  --output json
-```
+   ```bash
+   uip is webhooks config "<connector-key>" \
+     --connection-id "<connection-guid>" \
+     --element-instance-id <number> \
+     --output json
+   ```
 
 3. Present `WebhookUrl` with registration instructions. Prefer `design.textBlocks` from `triggers objects` and substitute `{webhookUrl}`; otherwise tell the user to register it in the external service's app settings (for example Slack Event Subscriptions or Salesforce Outbound Messages). The trigger fires only after registration and verification.
 

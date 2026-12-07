@@ -1,5 +1,3 @@
-when: reasoning about the Organization/Tenant/Folder hierarchy or robot, folder or asset types
-
 ## Key Concepts
 
 ### UiPath Platform Hierarchy

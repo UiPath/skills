@@ -30,7 +30,6 @@ uip df entities get <entity-id> --output json
 
 - **Header row is required** and must exactly match each field's `DisplayName` (case-sensitive), not its internal `Name`. For example, a field returned as `{ "Name": "SKU", "DisplayName": "Stock-Keeping Unit" }` requires the CSV header `Stock-Keeping Unit`; `SKU` is rejected as an invalid header. Discover exact values by running `uip df entities get <entity-id> --output json`.
 - Exclude system fields: `Id`, `CreatedBy`, `CreateTime`, `UpdatedBy`, `UpdateTime`, `RecordOwner`.
-- System fields (`Id`, `CreatedBy`, `CreateTime`, `UpdatedBy`, `UpdateTime`, `RecordOwner`) must NOT appear in the CSV
 - Do not include line breaks or `""` inside quoted cells: `records import` refuses the file and uploads nothing. Run `records insert --file <json>` to preserve such text exactly ([`records-query.md` → Insert Records](records-query.md#insert-records)); stripping it changes the user's data.
 
 ### Example CSV
@@ -61,5 +60,4 @@ If an entity has any complex field, run `records insert --file <json>` instead; 
 ## Notes
 
 - Partial success is possible; compare `InsertedRecords` with `TotalRecords` and download `ErrorFileLink` for failed rows.
-- Check `InsertedRecords` vs `TotalRecords` to detect failures; download `ErrorFileLink` for the failed-row CSV
 - Large imports are server-side; no row limit is documented, but keep files reasonable in size.

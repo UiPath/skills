@@ -48,7 +48,7 @@ uip df records query <entity-id> \
   --output json
 ```
 
-Use the same `--limit` / `--cursor` / `--offset` flags as `records list`, never body keys. Filter shape, operators, response, and per-type support are in [`filter-platform-contract.md`](filter-platform-contract.md). The body supports `"selectedFields": ["F1","F2"]` projection (default: all fields; data-fabric.md Rule 17) and `"sortOptions": [{ "fieldName": "Score", "isDescending": true }]` server-side sorting. Verify every returned record satisfies the predicate; equal filtered and unfiltered counts are valid when every record matches.
+Use the same `--limit` / `--cursor` / `--offset` flags as `records list`, never body keys. Filter shape, operators, response, and per-type support are in [`filter-platform-contract.md`](filter-platform-contract.md). The body supports `"selectedFields": ["F1","F2"]` projection (default: all fields; data-fabric.md Rule 17) and `"sortOptions": [{ "fieldName": "Score", "isDescending": true }]` server-side sorting.
 
 ### Verifying a filter applied
 

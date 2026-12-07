@@ -1,5 +1,3 @@
-> when: running any operation that needs UiPath Studio (creating, validating, running or packing RPA projects)
-
 ## Resolving UiPath Studio
 
 Some operations (creating projects, validating, running workflows, packing) require UiPath Studio. When Studio is needed:
