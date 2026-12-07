@@ -250,6 +250,39 @@ def test_gate_snapshot_fails_a_build_that_reverses_two_tasks(tmp_path, monkeypat
     assert _gate_run(tmp_path, monkeypatch, reversed_) == 1
 
 
+def test_gate_snapshot_fails_a_build_that_changes_the_routing(tmp_path, monkeypatch):
+    assert _gate_run(tmp_path, monkeypatch, SKELETON) == 0
+    rerouted = built(SKELETON)
+    rerouted["nodes"][3]["data"]["entryConditions"][0]["rules"][0][0]["conditionExpression"] = '=js:vars.decision !== "Reject"'
+    assert _gate_run(tmp_path, monkeypatch, rerouted) == 1
+
+
+def test_gate_snapshot_fails_a_build_that_drops_a_stage_condition_or_splits_a_rule_group(tmp_path, monkeypatch):
+    doc = copy.deepcopy(SKELETON)
+    rule = {"rule": "selected-stage-completed", "id": "Rule_g", "selectedStageIds": ["Stage_a"]}
+    doc["nodes"][2]["data"]["entryConditions"][0]["rules"][0].append(rule)
+    assert _gate_run(tmp_path, monkeypatch, doc) == 0
+    dropped = built(doc)
+    dropped["nodes"][3]["data"]["entryConditions"] = []
+    assert _gate_run(tmp_path, monkeypatch, dropped) == 1
+    split = built(doc)
+    group = split["nodes"][2]["data"]["entryConditions"][0]["rules"][0]
+    split["nodes"][2]["data"]["entryConditions"][0]["rules"] = [[group[0]], [group[1]]]
+    assert _gate_run(tmp_path, monkeypatch, split) == 1
+
+
+def test_gate_snapshot_ignores_regenerated_condition_and_stage_ids(tmp_path, monkeypatch):
+    doc = copy.deepcopy(SKELETON)
+    doc["nodes"][2]["data"]["entryConditions"][0]["rules"][0][0]["selectedStageIds"] = ["Stage_a"]
+    assert _gate_run(tmp_path, monkeypatch, doc) == 0
+    regen = built(doc)
+    regen["nodes"][1]["id"] = "Stage_new"
+    cond = regen["nodes"][2]["data"]["entryConditions"][0]
+    cond["id"] = "Condition_new"
+    cond["rules"][0][0].update(id="Rule_new", selectedStageIds=["Stage_new"])
+    assert _gate_run(tmp_path, monkeypatch, regen) == 0
+
+
 def test_gate_snapshot_fails_a_build_that_drops_a_wait_or_a_required_flag(tmp_path, monkeypatch):
     assert _gate_run(tmp_path, monkeypatch, _waits(SKELETON)) == 0
     no_wait = built(_waits(SKELETON))
