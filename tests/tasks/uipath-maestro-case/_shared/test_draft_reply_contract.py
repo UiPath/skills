@@ -183,6 +183,8 @@ def test_skeleton_states_the_validated_cli_facts() -> None:
     assert "`<SolutionDir>` is never uploaded again in this session" in text
     assert "delete nothing in `<SolutionDir>`" in text
     assert "the second download is the upload folder" in text
+    assert "`<project>/<plan>` holds the result of this turn" in text
+    assert "Compile the same source into it too" in text
     assert 'uip solution upload "<Data.ExtractedTo>" --output json' in text
     assert "cp -R" not in text
     assert "download once more with the same command, and compare that folder with the first download" in text

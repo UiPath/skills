@@ -267,9 +267,9 @@ Copy nothing from it into `<SolutionDir>` but the one plan file named below, and
 - When the download fails (offline, not logged in, a timeout, or no solution this session can read): retry once. When it still fails, do not upload again until the user says to replace the unchecked copy, and say in the reply's one sentence that the Studio Web copy could not be checked, so nothing was uploaded.
 - Otherwise compare the downloaded plan with `<project>/<plan>`. Studio Web rewrites the `.uipx` and `project.uiproj`, so only the plan files tell the user's edits apart.
   When the plans differ, the user changed the outline: copy the downloaded plan file over `<project>/<plan>`, decompile it afresh into `<Name>.case.ts`, edit that source, and say in the reply's one sentence that you kept their edits.
-- Edit, compile and validate in `<SolutionDir>`, as every turn does. Upload only after `validate --strict` passed there.
+- Edit, compile and validate in `<SolutionDir>`, as every turn does: `<project>/<plan>` holds the result of this turn. Upload only after `validate --strict` passed there.
 - To upload, download once more with the same command, and compare that folder with the first download (`diff -r`) before you run anything in either folder. When they differ, the Studio Web copy changed during the turn: do not upload, and say so in the reply's one sentence.
-  When they are the same, the second download is the upload folder: it holds every file of the Studio Web copy, and nothing the user deleted there. Compile the source into it and upload it:
+  When they are the same, the second download is the upload folder: it holds every file of the Studio Web copy, and nothing the user deleted there. Compile the same source into it too, and upload it:
 
   ```bash
   uip maestro case compile <Name>.case.ts -o "<Data.ExtractedTo>/<project>/<plan>"
