@@ -47,6 +47,7 @@ def test_the_compiled_plan_passes() -> None:
 
 
 def test_spaces_inside_the_expression_pass() -> None:
+    """Checker-only leniency: no run has shown the engine accepts this spacing."""
     assert grader.timer_task(_with_value("=js: vars.holdFor "))
 
 
@@ -98,4 +99,13 @@ def test_no_hold_for_input_fails() -> None:
     for group in ("inputOutputs", "inputs"):
         variables[group] = [v for v in variables.get(group) or [] if v["name"] != "holdFor"]
     with pytest.raises(SystemExit, match="no input named holdFor is declared"):
+        grader.timer_task(plan)
+
+
+def test_a_missing_default_fails() -> None:
+    plan = copy.deepcopy(PLAN)
+    for v in grader.get_variables(plan)["inputs"]:
+        if v["name"] == "holdFor":
+            v.pop("default", None)
+    with pytest.raises(SystemExit, match="defaults to None.*declare holdFor with default PT10S"):
         grader.timer_task(plan)

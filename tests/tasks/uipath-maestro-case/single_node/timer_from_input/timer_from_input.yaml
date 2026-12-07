@@ -17,7 +17,7 @@ sandbox:
       path: ../../_setup
       mount_point: _setup
 run_limits:
-  task_timeout: 5700  # turn 1500 + criteria 4050 + margin
+  task_timeout: 6000  # turn 1500 + criteria 4200 (90 + 60 + 4050) + 300 margin
   max_turns: 120
   turn_timeout: 1500
 

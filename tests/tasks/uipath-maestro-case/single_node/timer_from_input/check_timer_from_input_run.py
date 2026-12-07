@@ -53,7 +53,7 @@ def timer_task(plan: dict) -> dict:
         fail(f"no input named {INPUT} is declared")
     default = _hold_for_default(plan)
     if default != DEFAULT:
-        fail(f"input {INPUT} defaults to {default!r}, expected {DEFAULT!r}")
+        fail(f"input {INPUT} defaults to {default!r}, expected {DEFAULT!r}; declare {INPUT} with default {DEFAULT}")
     seen = []
     for task in timers:
         data = task.get("data") or {}
