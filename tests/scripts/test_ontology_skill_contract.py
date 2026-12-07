@@ -126,14 +126,14 @@ def test_markdown_links_stay_inside_the_skill():
                 assert target.exists(), f"{md.name} -> {link}"
 
 
-def test_activation_rows_route_every_input_to_the_one_skill():
-    path = ROOT / "tests/tasks/activation/uipath-ontology.jsonl"
-    rows = [json.loads(l) for l in read(path).splitlines() if l.strip()]
-    assert {r["expected_skill"] for r in rows} == {"uipath-ontology"}
-    prompts = [r["prompt"].lower() for r in rows]
-    assert any(re.search(r"\bsdd\b|\bpdd\b|design document|specification", p) for p in prompts)
-    assert any(re.search(r"\.ofn|\.ttl|yarrrml", p) for p in prompts)
-    assert len({r["id"] for r in rows}) == len(rows)
+def test_the_model_never_activates_the_skill():
+    # Only a user who types /uipath-ontology runs it, so the activation eval has no rows and no gate for it.
+    m = frontmatter(read(SKILL_DIR / "SKILL.md"))
+    assert m["disable-model-invocation"] is True and m["user-invocable"] is True
+    activation = ROOT / "tests/tasks/activation"
+    assert not (activation / "uipath-ontology.jsonl").exists()
+    assert "uipath-ontology" not in read(activation / "activation.yaml")
+    assert '"uipath-ontology":' not in read(ROOT / "tests/scripts/activation_gate.py")
 
 
 ARTIFACT_GUIDES = ("artifacts-guide.md", "owl-patterns-guide.md", "shacl-patterns-guide.md",

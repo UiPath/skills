@@ -150,6 +150,7 @@ description: "<identity> (<unique signal>). <core actions>. For <confusing-case>
 |-------|-------------|
 | `allowed-tools` | Restricts which tools the skill can use (e.g., `Bash, Read, Write, Glob, Grep`) |
 | `user-invocable` | Defaults to `true`. Set to `false` if the skill should only be discoverable by the agent, not directly invocable by users |
+| `disable-model-invocation` | Defaults to `false`. Set to `true` if the agent must never load the skill on its own: Claude Code drops it from the skill listing, and it runs only when a user types `/<skill-name>`. Such a skill has no activation dataset and no baseline in `tests/scripts/activation_gate.py` |
 
 #### Content Structure
 

@@ -4,6 +4,7 @@ description: "UiPath Ontology (.ofn, .yarrrml.yml, optional summary/context .jso
 when_to_use: "User provides an SDD, PDD or design/domain specification and wants an ontology from it; describes classes, fields, and relationships and wants an ontology; or supplies .ofn/.ttl/.yarrrml.yml files to clone or turn into a solution. Also: 'list the ontologies in folder X', 'show the deployed ontology Y'."
 allowed-tools: Bash, Read, Write, Edit
 user-invocable: true
+disable-model-invocation: true
 ---
 
 
