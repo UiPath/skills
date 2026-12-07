@@ -268,9 +268,23 @@ def test_every_generator_declares_the_blocks_it_writes(decl):
         assert refresh.outside_block(path.read_text(), start, end) is not None, f"{path} lacks {start} ... {end}"
 
 
-def test_an_end_marker_quoted_before_the_block_is_not_the_block_end():
-    text = f"Prose quoting {END} first.\n{START}\nblock\n{END}\ntail\n"
-    assert refresh.outside_block(text, START, END) == f"Prose quoting {END} first.\n\ntail\n"
+def test_the_block_is_cut_out_exactly():
+    text = f"head\n{START}\nblock\n{END}\ntail\n"
+    assert refresh.outside_block(text, START, END) == "head\n\ntail\n"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        f"Prose quoting {END} first.\n{START}\nblock\n{END}\ntail\n",
+        f"Prose quoting {START} first.\n{START}\nblock\n{END}\ntail\n",
+        f"{END}\nblock\n{START}\n",
+        "no markers\n",
+    ],
+    ids=["end-quoted-above", "start-quoted-above", "reversed", "absent"],
+)
+def test_an_ambiguous_or_missing_block_is_refused(text):
+    assert refresh.outside_block(text, START, END) is None
 
 
 def test_markers_missing_before_the_generator_stop_the_refresh(tmp_path):

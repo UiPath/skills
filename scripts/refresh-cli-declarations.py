@@ -127,10 +127,15 @@ def list_diff(old: dict, new: dict) -> list[str]:
 
 
 def outside_block(text: str, start: str, end: str) -> str | None:
-    """The text with the generated block cut out, or None when the markers are missing."""
+    """The text with the generated block cut out, or None unless each marker appears once, start first.
+
+    A marker quoted anywhere else would make the block ambiguous, so that fails too.
+    """
+    if text.count(start) != 1 or text.count(end) != 1:
+        return None
     i = text.find(start)
-    j = text.find(end, i + len(start)) if i >= 0 else -1
-    if i < 0 or j < 0:
+    j = text.find(end, i + len(start))
+    if j < 0:
         return None
     return text[:i] + text[j + len(end):]
 
@@ -182,7 +187,7 @@ def refresh(decl: Declaration, write: bool) -> dict:
             if before[path] is None or after != before[path]:
                 sys.exit(
                     f"a generator of {decl.name} changed {rel(path)} outside its generated block "
-                    f"({start} ... {end}), or the markers are missing. Nothing is staged and no PR opens: "
+                    f"({start} ... {end}), or its markers are missing or appear more than once. Nothing is staged and no PR opens: "
                     f"fix the generator so it writes only inside the block, or move the markers."
                 )
         result["paths"] = [rel(decl.snapshot), *(rel(path) for path, _, _ in blocks)]
