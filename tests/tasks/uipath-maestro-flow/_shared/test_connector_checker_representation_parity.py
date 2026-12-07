@@ -124,10 +124,19 @@ def test_smoke_query_rejects_runtime_text_without_contains_operator(tmp_path: Pa
 
 
 def _entity_detail(representation: str, name: str, extra: dict | None = None) -> dict:
+    extra = dict(extra or {})
+    if representation.startswith("v3"):  # V3 names a tenant entity in queryParameters (data-fabric.md)
+        query = {"entityScope": "tenant", "tenantEntityName": name, **extra.pop("queryParameters", {})}
+        return {"objectName": "V3", "queryParameters": query, **extra}
     value = ({"entityName": name} if representation == "sdk"
              else {"pathParameters": {"entityName": name}})
-    value.update(extra or {})
+    value.update(extra)
     return value
+
+
+def _ds_type(representation: str, op: str) -> str:
+    # "v3" carries the `-preview-` key; "v3-ga" is the GA name of the same V3 operation.
+    return f"uipath.connector.uipath-uipath-dataservice.{op}" + ("-preview-" if representation == "v3" else "")
 
 
 def _contract_poll_flow(representation: str, *, query_entity: str = "ContractRegistry") -> dict:
@@ -136,7 +145,7 @@ def _contract_poll_flow(representation: str, *, query_entity: str = "ContractReg
             {"id": "schedule1", "type": "core.trigger.scheduled"},
             {
                 "id": "query",
-                "type": "uipath.connector.uipath-uipath-dataservice.query-entity-records",
+                "type": _ds_type(representation, "query-entity-records"),
                 "inputs": {"detail": _entity_detail(representation, query_entity, {"queryParameters": {
                     "queryExpression": "dueDate < '2026-08-04'", "limit": 100,
                 }})},
@@ -151,21 +160,21 @@ def _file_poll_flow(representation: str) -> dict:
             {"id": "schedule2", "type": "core.trigger.scheduled"},
             {
                 "id": "filequery",
-                "type": "uipath.connector.uipath-uipath-dataservice.query-entity-records",
+                "type": _ds_type(representation, "query-entity-records"),
                 "inputs": {"detail": _entity_detail(representation, "FileUploadVerify_20260618", {
                     "queryParameters": {"limit": 1},
                 })},
             },
             {
                 "id": "get",
-                "type": "uipath.connector.uipath-uipath-dataservice.get-entity-record-by-id",
+                "type": _ds_type(representation, "get-entity-record-by-id"),
                 "inputs": {"detail": _entity_detail(representation, "FileUploadVerify_20260618", {
                     "queryParameters": {"recordId": "=js:$vars.filequery.output.value[0].Id"},
                 })},
             },
             {
                 "id": "delete",
-                "type": "uipath.connector.uipath-uipath-dataservice.delete-entity-record",
+                "type": _ds_type(representation, "delete-entity-record"),
                 "inputs": {"detail": _entity_detail(representation, "FileUploadVerify_20260618", {
                     "queryParameters": {"recordId": "=js:$vars.get.output.Id"},
                 })},
@@ -182,7 +191,7 @@ def _write_poll_solution(tmp_path: Path, representation: str, **kwargs) -> None:
 CHECK_POLL = "connector_features/datafabric_connector/check_scheduled_poll_lifecycle.py"
 
 
-@pytest.mark.parametrize("representation", ["live", "sdk"])
+@pytest.mark.parametrize("representation", ["live", "sdk", "v3", "v3-ga"])
 def test_scheduled_poll_lifecycle_accepts_both_entity_locations(
     tmp_path: Path, representation: str
 ) -> None:
@@ -193,13 +202,26 @@ def test_scheduled_poll_lifecycle_accepts_both_entity_locations(
     assert result.returncode == 0, result.stderr or result.stdout
 
 
-def test_scheduled_poll_lifecycle_rejects_wrong_query_entity(tmp_path: Path) -> None:
-    _write_poll_solution(tmp_path, "sdk", query_entity="Other")
+@pytest.mark.parametrize("representation", ["sdk", "v3"])
+def test_scheduled_poll_lifecycle_rejects_wrong_query_entity(tmp_path: Path, representation: str) -> None:
+    _write_poll_solution(tmp_path, representation, query_entity="Other")
 
     result = _run(CHECK_POLL, tmp_path)
 
     assert result.returncode != 0
     assert "Query Entity Records" in result.stderr
+
+
+def test_scheduled_poll_lifecycle_rejects_v3_multiple_entity_query(tmp_path: Path) -> None:
+    _write_poll_solution(tmp_path, "v3")
+    contract = _contract_poll_flow("v3")
+    contract["nodes"][1]["type"] = _ds_type("v3", "query-multiple-entity-records")
+    _write_json(tmp_path / "contract.flow", contract)
+
+    result = _run(CHECK_POLL, tmp_path)
+
+    assert result.returncode != 0
+    assert "Query Entity Records on ContractRegistry missing" in result.stderr
 
 
 def test_scheduled_poll_lifecycle_rejects_both_entities_in_one_flow(tmp_path: Path) -> None:
