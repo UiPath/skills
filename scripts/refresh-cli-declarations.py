@@ -214,6 +214,7 @@ def refresh(decl: Declaration, write: bool) -> dict:
                     f"`git checkout -- {rel(decl.snapshot)} {' '.join(rel(p) for p, _, _ in blocks)}`."
                 )
         result["paths"] = [rel(decl.snapshot), *(rel(path) for path, _, _ in blocks)]
+        result["written"] = {decl.snapshot: decl.snapshot.read_text(), **{path: path.read_text() for path, _, _ in blocks}}
         result["passed"], result["failing"] = failing_tests(decl.tests)
     if decl.notes:
         # Only what this move added: the standing policy gaps would repeat in every PR.
@@ -270,18 +271,29 @@ def main(argv: list[str]) -> int:
     # A later declaration, a test or a notes hook can still edit a declared
     # file after its own generator's check; staging takes whole files, so check
     # every block once more after everything has run.
+    # A later declaration, a test or a notes hook can still edit a declared
+    # file after its own generator's check; staging takes whole files, so every
+    # declared file is checked again after everything has run.
     blocks = [] if args.check else [
         b for d in DECLARATIONS if d.generators for b in getattr(load_module(d.module), "GENERATED_BLOCKS", ())
     ]
-    start = {path: outside_block(path.read_text(), s, e) for path, s, e in blocks if path.is_file()}
+    absent = [rel(path) for path, _, _ in blocks if not path.is_file()]
+    if absent:
+        sys.exit(f"GENERATED_BLOCKS names {', '.join(absent)}, which does not exist: fix the path in the declaring module.")
+    start = {path: outside_block(path.read_text(), s, e) for path, s, e in blocks}
     results = [refresh(d, write=not args.check) for d in DECLARATIONS]
     changed = any(r.get("changed") for r in results)
     if args.report:
         args.report.write_text(report(results, cli_version()))
-    late = [rel(path) for path, s, e in blocks if outside_block(path.read_text(), s, e) != start.get(path)]
+    late = [
+        rel(path) for path, s, e in blocks
+        if not path.is_file() or outside_block(path.read_text(), s, e) != start[path]
+    ]
+    written = {path: text for r in results for path, text in r.get("written", {}).items()}
+    late += [rel(path) for path, text in written.items() if not path.is_file() or path.read_text() != text]
     if late:
         sys.exit(
-            f"{', '.join(late)} changed outside its generated block after its generator's check "
+            f"{', '.join(sorted(set(late)))} changed after its generator's check "
             f"(a later declaration, test or notes hook wrote it). No paths are listed and no PR opens: "
             f"find that writer and stop it touching the file."
         )

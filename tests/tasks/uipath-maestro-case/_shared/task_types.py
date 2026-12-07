@@ -89,8 +89,11 @@ def from_cli() -> dict | None:
 # CLI output lands in skill prose that agents read. Each value must look like
 # what it names, so a stray newline, backtick, @mention or sentence stops the
 # refresh instead of reaching the guide.
-TYPE_ID = re.compile(r"[a-z][a-z0-9-]*")
-LAYER = re.compile(r"[A-Za-z0-9 .()-]{1,80}")
+TYPE_ID = re.compile(r"[a-z][a-z0-9-]{0,63}")
+# A layer names where a spelling comes from, e.g. `uip maestro case tasks describe --type`
+# or `data.serviceType (Intsvc.WaitForEvent)`: at most 48 characters and 6 words (the
+# longest real one has 6). A short phrase can still pass; a reviewer reads the guide diff.
+LAYER = re.compile(r"(?=.{1,48}$)[A-Za-z0-9.()-]+(?: [A-Za-z0-9.()-]+){0,5}")
 
 
 def _checked(value: object, field: str, pattern: re.Pattern[str]) -> str:
