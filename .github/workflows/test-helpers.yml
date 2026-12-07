@@ -17,6 +17,10 @@ on:
 permissions:
   contents: read
 
+# The package-age exclusion covers @uipath/maestro-builder-sdk only; every other package keeps the age check.
+env:
+  SAFE_CHAIN_MINIMUM_PACKAGE_AGE_EXCLUSIONS: "@uipath/maestro-builder-sdk"
+
 jobs:
   tests:
     runs-on: uipath-ubuntu-latest
@@ -38,18 +42,10 @@ jobs:
       - name: Install pytest
         run: pip install pytest pyyaml jmespath
 
-      # Public release, not a preview. Off PATH: test_bpmn_doc_snippets_validate.py reads it from
-      # BPMN_SNIPPETS_UIP, and suites that skip when no `uip` is installed keep skipping.
-      - name: Install the CLI
-        run: npm install -g --prefix "$RUNNER_TEMP/uip" --registry=https://registry.npmjs.org @uipath/cli@1.207.0
-
       # One process per line: every tests/tasks/<skill>/_shared imports as `_shared`, so suites clash in one process.
-      # The package-age exclusion covers @uipath/maestro-builder-sdk only; every other package keeps the age check.
       - name: Run every suite in parallel
         env:
           PYTEST_ADDOPTS: -p no:cacheprovider
-          SAFE_CHAIN_MINIMUM_PACKAGE_AGE_EXCLUSIONS: "@uipath/maestro-builder-sdk"
-          BPMN_SNIPPETS_UIP: ${{ runner.temp }}/uip/bin/uip
         run: |
           cat > "$RUNNER_TEMP/suites" <<'EOF'
           pytest tests/tasks/uipath-maestro-flow/ -v

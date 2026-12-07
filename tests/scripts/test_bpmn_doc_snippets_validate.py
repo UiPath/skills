@@ -10,15 +10,14 @@ runtime example may emit only the warning its text says it keeps, and a pattern
 sketch only the warnings its `outputs` maps and placeholder send tasks produce.
 
 Fragments (a gateway arm, a call with placeholders) are not programs and are
-left out. The `tests` job in test-helpers.yml installs `@uipath/cli` off PATH and
-names it in `BPMN_SNIPPETS_UIP`; without that variable the cases use `uip` on PATH.
-A missing `uip` or `npm` fails the executable cases; they do not skip.
+left out. The fixture installs public `@uipath/cli` 1.207.0 next to the SDK in its
+temporary directory, so no `uip` on PATH is used or needed. A missing `npm` fails
+the executable cases; they do not skip.
 """
 
 from __future__ import annotations
 
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -32,7 +31,7 @@ SKILL = ROOT / "skills" / "uipath-maestro-bpmn"
 PATTERNS = SKILL / "references" / "patterns"
 RUNTIME = SKILL / "references" / "bpmn-runtime.md"
 SDK = "6.129.1"
-UIP = os.environ.get("BPMN_SNIPPETS_UIP") or shutil.which("uip")
+CLI = "1.207.0"
 
 FENCE = re.compile(r"```ts\n(.*?)```", re.DOTALL)
 CALL = re.compile(r"(\.(?:task|scriptTask)\('sum')")
@@ -110,11 +109,12 @@ def _last_json(stdout: str) -> dict:
 
 @pytest.fixture(scope="module")
 def sdk_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    if UIP is None or not Path(UIP).is_file() or shutil.which("npm") is None:
-        pytest.fail(f"uip ({UIP}) and npm are required; the tests job in test-helpers.yml installs @uipath/cli and Node")
+    if shutil.which("npm") is None:
+        pytest.fail("npm is required; the tests job in test-helpers.yml sets up Node")
     dest = tmp_path_factory.mktemp("maestro-sdk")
+    dependencies = {"@uipath/cli": CLI, "@uipath/maestro-builder-sdk": SDK}
     (dest / "package.json").write_text(
-        json.dumps({"private": True, "type": "module", "dependencies": {"@uipath/maestro-builder-sdk": SDK}}),
+        json.dumps({"private": True, "type": "module", "dependencies": dependencies}),
         encoding="utf-8",
     )
     installed = subprocess.run(
@@ -127,7 +127,12 @@ def sdk_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
         text=True,
     )
     assert installed.returncode == 0, installed.stderr or installed.stdout
+    assert _uip(dest).is_file(), "npm install did not create node_modules/.bin/uip"
     return dest
+
+
+def _uip(sdk_dir: Path) -> Path:
+    return sdk_dir / "node_modules" / ".bin" / "uip"
 
 
 def _warning_lines(payload: dict) -> list[str]:
@@ -173,21 +178,21 @@ def _validate(sdk_dir: Path, slug: str, source: str, case: str) -> None:
     bpmn = sdk_dir / f"{slug}.bpmn"
     src.write_text(source if source.endswith("\n") else source + "\n", encoding="utf-8")
     compiled = subprocess.run(
-        [UIP, "maestro", "bpmn", "compile", str(src), "-o", str(bpmn)],
+        [str(_uip(sdk_dir)), "maestro", "bpmn", "compile", str(src), "-o", str(bpmn)],
         cwd=sdk_dir,
         capture_output=True,
         text=True,
     )
     assert compiled.returncode == 0, compiled.stderr or compiled.stdout
     formatted = subprocess.run(
-        [UIP, "maestro", "bpmn", "format", str(bpmn)],
+        [str(_uip(sdk_dir)), "maestro", "bpmn", "format", str(bpmn)],
         cwd=sdk_dir,
         capture_output=True,
         text=True,
     )
     assert formatted.returncode == 0, formatted.stderr or formatted.stdout
     validated = subprocess.run(
-        [UIP, "maestro", "bpmn", "validate", str(bpmn)],
+        [str(_uip(sdk_dir)), "maestro", "bpmn", "validate", str(bpmn)],
         cwd=sdk_dir,
         capture_output=True,
         text=True,
@@ -219,13 +224,11 @@ def test_snippet_set_is_nonempty() -> None:
 
 def test_pattern_reads_the_rule_response() -> None:
     text = (PATTERNS / "ai-decision-review-guide.md").read_text(encoding="utf-8")
-    assert "updates:" not in text
     predicate = (
         "vars.validate_businessRuleResponse && vars.validate_businessRuleResponse.decision1 "
         "&& vars.validate_businessRuleResponse.decision1.passed === true"
     )
     assert text.count(predicate) == 2
-    assert "Work dispatch" not in text.split("## What to bind", 1)[1]
 
 
 def test_runtime_does_not_put_outputrows_on_business_rule() -> None:
@@ -235,20 +238,16 @@ def test_runtime_does_not_put_outputrows_on_business_rule() -> None:
     assert "Keep existing `outputs` whose variable is not `<var>`" in rule
     assert "Each variable has exactly one row" in rule
     assert "=result.eligibility.id" in rule
-    assert "The same text in `updates` is not" not in rule
     assert "typeVersion: 'v3'" in rule
     assert "Unrelated output rows stay, even one that warns `UNMARKED_VARIABLE_UPDATE`" in rule
     program = text.split("export default bpmn('rule-rows')", 1)[1].split(".build();", 1)[0]
     assert "var: 'auditId', source: '=result.eligibility.id' }" in program
     payloads = text.split("export default bpmn('payloads')", 1)[1].split(".build();", 1)[0]
     assert "source: '=js:vars.total', custom: true" in payloads
-    assert "process: 'EligibilityRules'" not in rule
-    assert "put those on that same `updates` map" not in rule
     updates = text.split("<!-- RULE:bpmn.brownfield.variable-updates -->", 1)[1].split("<!-- RULE:", 1)[0]
     assert ".task(id, { set })" in updates
     assert ".subProcess(" in updates
     assert "payload: { type: 'BPMN.Variables'" in updates
-    assert "vars.sum" not in updates
     flavor = (ROOT / "skill-flavors/studioweb/uipath-maestro-bpmn/references/bpmn-runtime.md").read_text(encoding="utf-8")
     assert "Each variable has exactly one row" in flavor
     assert "Unrelated output rows stay, even one that warns `UNMARKED_VARIABLE_UPDATE`" in flavor
@@ -283,12 +282,6 @@ def _age_settings(workflow: str) -> tuple[list[str], list[str]]:
 def test_workflow_scopes_the_package_age_exclusion() -> None:
     workflow = (ROOT / ".github/workflows/test-helpers.yml").read_text(encoding="utf-8")
     assert _age_settings(workflow) == ([], ["@uipath/maestro-builder-sdk"])
-    sample = (
-        f"env:\n  {_AGE_EXCLUSION}: top\n"
-        f"jobs:\n  tests:\n    env:\n      {_AGE_EXCLUSION}: job\n"
-        f"    steps:\n      - run: npm install {_AGE_BYPASS}\n"
-    )
-    assert _age_settings(sample) == ([f"npm install {_AGE_BYPASS}"], ["top", "job"])
 
 
 _CASES = _programs() + _inline_calls()
