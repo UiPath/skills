@@ -109,10 +109,11 @@ jobs:
           # Only the paths the refresh declares: the snapshots and the files whose
           # generated blocks it rewrote (GENERATED_BLOCKS). Anything else changed
           # means an unlisted writer, so open no PR.
-          xargs -r git add -- < "$RUNNER_TEMP/declarations-paths.txt"
-          if ! git diff --quiet; then
-            echo "::error::The refresh changed tracked files it does not declare; no PR opened:"
-            git diff --name-only
+          git add --pathspec-from-file="$RUNNER_TEMP/declarations-paths.txt"
+          UNDECLARED=$( { git diff --name-only; git ls-files --others --exclude-standard; } | sort -u)
+          if [ -n "$UNDECLARED" ]; then
+            echo "::error::The refresh changed or created files it does not declare; no PR opened:"
+            echo "$UNDECLARED"
             exit 1
           fi
           git commit -m "chore: refresh CLI declaration snapshots ($CLI_VERSION)"

@@ -163,6 +163,11 @@ def refresh(decl: Declaration, write: bool) -> dict:
     result = {"decl": decl, "changed": True, "diff": list_diff(significant(old), significant(live))}
     if write:
         blocks = tuple(getattr(module, "GENERATED_BLOCKS", ()))
+        if decl.generators and not blocks:
+            sys.exit(
+                f"{decl.name} runs generators but {rel(decl.module)} declares no GENERATED_BLOCKS, "
+                f"so nothing they write could be checked or staged: add (file, start marker, end marker) for each block."
+            )
         before = {path: outside_block(path.read_text(), start, end) for path, start, end in blocks}
         payload = json.loads(decl.snapshot.read_text())
         payload["Data"] = live

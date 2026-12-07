@@ -268,9 +268,75 @@ def test_every_generator_declares_the_blocks_it_writes(decl):
         assert refresh.outside_block(path.read_text(), start, end) is not None, f"{path} lacks {start} ... {end}"
 
 
-def test_the_workflow_stages_only_the_listed_paths():
-    wf = (REPO_ROOT / ".github" / "workflows" / "refresh-cli-declarations.yml").read_text()
-    assert "git add -u" not in wf
-    assert '--paths "$RUNNER_TEMP/declarations-paths.txt"' in wf
-    assert 'git add -- < "$RUNNER_TEMP/declarations-paths.txt"' in wf
-    assert "git diff --quiet" in wf
+def test_markers_missing_before_the_generator_stop_the_refresh(tmp_path):
+    decl, guide = make_generated_decl(tmp_path, GUIDE_TEXT)
+    guide.write_text(GUIDE_TEXT.replace(START, ""))
+    with pytest.raises(SystemExit, match="outside its generated block"):
+        refresh.refresh(decl, write=True)
+
+
+def test_generators_without_declared_blocks_stop_the_refresh(tmp_path):
+    decl = make_decl(tmp_path, {**SNAPSHOT_DATA, "Kinds": [{"Type": "a"}]})
+    decl = refresh.Declaration(**{**decl.__dict__, "generators": ((sys.executable, "-c", "pass"),)})
+    with pytest.raises(SystemExit, match="declares no GENERATED_BLOCKS"):
+        refresh.refresh(decl, write=True)
+
+
+WORKFLOW = REPO_ROOT / ".github" / "workflows" / "refresh-cli-declarations.yml"
+
+
+def _staging_snippet() -> str:
+    """The workflow's staging lines, from its `git add` through the closing fi, run as written."""
+    import yaml
+
+    steps = yaml.safe_load(WORKFLOW.read_text())["jobs"]
+    run = next(s["run"] for job in steps.values() for s in job["steps"] if "declarations-paths.txt" in s.get("run", "") and "git add" in s.get("run", ""))
+    lines = run.splitlines()
+    start = next(i for i, l in enumerate(lines) if l.strip().startswith("git add"))
+    end = next(i for i in range(start, len(lines)) if lines[i].strip() == "fi")
+    return "\n".join(lines[start : end + 1])
+
+
+def _stage(tmp_path, listed, dirty, create=()):
+    import subprocess
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    git = lambda *a: subprocess.run(["git", "-C", str(repo), *a], check=True, capture_output=True)
+    git("init", "-q")
+    git("config", "user.email", "t@example.invalid")
+    git("config", "user.name", "t")
+    for name in ("snap.json", "guide.md", "other.md", "dir with space.md"):
+        (repo / name).write_text("v1\n")
+    git("add", ".")
+    git("commit", "-qm", "base")
+    for name in dirty:
+        (repo / name).write_text("v2\n")
+    for name in create:
+        (repo / name).write_text("new\n")
+    (tmp_path / "declarations-paths.txt").write_text("".join(f"{p}\n" for p in listed))
+    proc = subprocess.run(
+        ["bash", "-euo", "pipefail", "-c", _staging_snippet()],
+        cwd=repo, env={"RUNNER_TEMP": str(tmp_path), "PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin"},
+        capture_output=True, text=True,
+    )
+    staged = subprocess.run(["git", "-C", str(repo), "diff", "--cached", "--name-only"], capture_output=True, text=True).stdout.split("\n")
+    return proc, [s for s in staged if s]
+
+
+def test_the_workflow_stages_exactly_the_listed_paths(tmp_path):
+    assert "git add -u" not in WORKFLOW.read_text()
+    proc, staged = _stage(tmp_path, ["snap.json", "dir with space.md"], dirty=["snap.json", "dir with space.md"])
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert sorted(staged) == ["dir with space.md", "snap.json"]
+
+
+@pytest.mark.parametrize(
+    "dirty,create",
+    [(["snap.json", "other.md"], ()), (["snap.json"], ("stray.md",))],
+    ids=["unlisted-tracked-change", "unlisted-new-file"],
+)
+def test_the_workflow_opens_no_pr_when_an_unlisted_file_changed(tmp_path, dirty, create):
+    proc, _ = _stage(tmp_path, ["snap.json"], dirty=dirty, create=create)
+    assert proc.returncode != 0
+    assert "does not declare" in proc.stdout
