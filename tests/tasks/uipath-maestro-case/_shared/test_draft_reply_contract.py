@@ -189,6 +189,7 @@ def test_skeleton_states_the_validated_cli_facts() -> None:
     assert "no solution this session can read" in text
     assert "A Document extraction box needs a deployment, not a project" in text
     assert "When the request forbids tenant calls, make none" in text
+    assert "keep the rest of the name word for word: the user approved that name at the gate" in text
 
 
 @pytest.mark.parametrize("name", DRAFT_TASKS)
