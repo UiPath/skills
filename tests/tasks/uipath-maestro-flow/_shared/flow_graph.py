@@ -15,7 +15,7 @@ import json
 import re
 from collections import defaultdict
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Iterable, NamedTuple
 
 from .flow_check import find_flow_file
 
@@ -43,6 +43,12 @@ _NEGATION = re.compile(r"!\s*\(")
 _CONFIDENCE = re.compile(r"confid", re.I)
 _SCORE_LIMIT = re.compile(r"[\s()]*[01](?:\.0*)?[\s()]*")
 _LOW_WHEN_TRUE = {"<": True, "<=": True, ">": False, ">=": False}
+
+
+class _Comparison(NamedTuple):
+    named: bool
+    limit: bool
+    low: bool
 
 
 def fail(message: str) -> None:
@@ -184,7 +190,7 @@ class FlowGraph:
             limit (``<= 1``, ``>= 0`` only check the value is valid), then the last
             comparison (a ternary or a guard comes first). A ``!( ... )`` flips
             every comparison up to its matching ``)``."""
-            negated = []  # (start, end) of each ``!( ... )``, to its matching ``)``
+            negated = []
             for negation in _NEGATION.finditer(expression):
                 depth, end = 1, len(expression)
                 for i in range(negation.end(), len(expression)):
@@ -194,8 +200,9 @@ class FlowGraph:
                         break
                 negated.append((negation.end(), end))
             found = []
-            starts = [0, *(m.end() for m in _CLAUSE.finditer(expression))]
-            ends = [*(m.start() for m in _CLAUSE.finditer(expression)), len(expression)]
+            clauses = list(_CLAUSE.finditer(expression))
+            starts = [0, *(m.end() for m in clauses)]
+            ends = [*(m.start() for m in clauses), len(expression)]
             for start, stop in zip(starts, ends):
                 clause = expression[start:stop]
                 match = _OPERATOR.search(clause)
@@ -211,12 +218,12 @@ class FlowGraph:
                 at = start + match.start()
                 if sum(begin <= at < end for begin, end in negated) % 2:
                     low = not low
-                found.append((bool(_CONFIDENCE.search(operand)), bool(_SCORE_LIMIT.fullmatch(bound)), low))
+                found.append(_Comparison(bool(_CONFIDENCE.search(operand)), bool(_SCORE_LIMIT.fullmatch(bound)), low))
             if not found:
                 return None
-            pool = [f for f in found if f[0]] or found
-            pool = [f for f in pool if not f[1]] or pool
-            return pool[-1][2]
+            pool = [c for c in found if c.named] or found
+            pool = [c for c in pool if not c.limit] or pool
+            return pool[-1].low
 
         inputs = self.nodes.get(gate, {}).get("inputs") or {}
         if self.type_of(gate) == DECISION:
