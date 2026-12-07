@@ -49,7 +49,7 @@ Rules:
 ## Section Rules
 
 ### Overview
-Business purpose, who it serves, what triggers it. Write as the author of the automation, never as a describer of files ("this project contains…" is banned). An extracted test suite says in its first sentence that it is a test and what it proves.
+Business purpose, who it serves, what triggers it, and what "done" means end to end: every end an item can reach, failures included. Write as the author of the automation, never as a describer of files ("this project contains…" is banned). An extracted test suite says in its first sentence that it is a test and what it proves.
 
 ### Target Applications (component) / Actors and Systems (process)
 Resolve infrastructure to the real system. "Integration Service" is not an application; write "Salesforce", "ServiceNow". Process genomes also list human actors. A genome with UI steps names the environment its targets were taken from, `UI targets: <environment>`: a process genome on a line after its Deployment bullets ([process-genome-sections-guide.md § Deployment (process)](process-genome-sections-guide.md)), a component genome in its Target Applications row's Notes cell, so the build can offer it.
@@ -239,7 +239,7 @@ Every writing verb writes the file(s) to the working directory immediately — n
 
 ## Provenance
 
-The body of a genome reads as a specification, not a report: no "the project contains", no file paths in Workflow or Business Rules, no activity or variable names anywhere. Provenance lives only in the Source Map section. A source construct the rebuild realises another way is stated in the body by the behaviour the two share ("an operator can stop the run once the item in hand is finished"); the construct and what replaces it ("the job's stop request replaces the source's stop switch") are its Source Map row. A message, log text, failure message or text shown to a person (a form's title, instruction or field label) the source writes is behaviour and is written in the body as the source spells it. Each value it inserts is named in braces by what it holds: "logs `Order {order number} posted ({line count} lines)`". A text that embeds an activity name, a path or one of the source project's own file names is described in the body instead ("the corrupt-register message") and quoted in full in its step's Source Map row. A field name of a record, event, request or response the run reads or writes is data, not a variable name, and is written as the source spells it.
+The body of a genome reads as a specification, not a report: no "the project contains", no file paths in Workflow or Business Rules, no activity or variable names anywhere. Provenance lives only in the Source Map section. A message, log text, failure message or text shown to a person (a form's title, instruction or field label) the source writes is behaviour and is written in the body as the source spells it. Each value it inserts is named in braces by what it holds: "logs `Order {order number} posted ({line count} lines)`". A text that embeds an activity name, a path or one of the source project's own file names is described in the body instead ("the corrupt-register message") and quoted in full in its step's Source Map row. A field name of a record, event, request or response the run reads or writes is data, not a variable name, and is written as the source spells it.
 
 ## Design Links
 

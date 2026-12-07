@@ -17,7 +17,7 @@
 
 ## Overview
 
-{1-3 paragraphs: purpose, business problem, who it is for, what triggers it.}
+{1-3 paragraphs: purpose, business problem, who it is for, what triggers it, what "done" means, naming every end an item can reach, failures included.}
 
 ## Target Applications
 
