@@ -369,6 +369,14 @@ def test_a_cli_value_that_does_not_look_like_its_field_stops_the_render(monkeypa
         TASK_TYPES.render_guide_block({"x": 1})
 
 
+def test_no_step_that_installs_or_runs_the_cli_can_see_the_pat():
+    steps = yaml.safe_load(WORKFLOW.read_text())["jobs"]["refresh"]["steps"]
+    for step in steps:
+        code = "\n".join(l for l in (step.get("run") or "").splitlines() if not l.strip().startswith("#"))
+        if re.search(r"npm install|(^|[\s;(|&$])uip(\s|$)|refresh-cli-declarations\.py", code):
+            assert "GH_PAT" not in str(step.get("env", {})), f"step {step.get('name')!r} runs the CLI with GH_PAT in reach"
+
+
 def test_the_pat_step_never_runs_the_cli():
     steps = yaml.safe_load(WORKFLOW.read_text())["jobs"]["refresh"]["steps"]
     pat_steps = [s for s in steps if "secrets.GH_PAT }}" in str(s.get("env", {}).get("GH_TOKEN", ""))]

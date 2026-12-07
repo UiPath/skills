@@ -70,8 +70,9 @@ jobs:
       - name: Install uip CLI and declaration tools (GitHub Packages @dev)
         if: steps.check.outputs.exists != 'true'
         env:
-          # Feed read only, never the repo-write PAT (see refresh-uip-catalog.yml).
-          NODE_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GH_PAT }}
+          # Feed read only, never the repo-write PAT: npm runs the CLI package's
+          # install scripts here, so no fallback to GH_PAT (GH_PACKAGES_TOKEN is set).
+          NODE_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
         run: |
           npm config set @uipath:registry https://npm.pkg.github.com/
           npm config set //npm.pkg.github.com/:_authToken "$NODE_AUTH_TOKEN"
