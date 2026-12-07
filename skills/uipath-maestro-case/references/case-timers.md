@@ -9,9 +9,15 @@ Wait-for-timer task values read from a case input. Exact signatures: `TimerSpecD
    Case Designer saves when variable picked.
    ```ts
    const manual = manualTrigger();
-   // ... casePlan(...).trigger(manual)
-   .input({ holdFor: { type: 'string', default: 'PT10S' } }, { from: manual })
-   .stage('Wait', (s) => s.task('Hold', (t) => t.waitForTimer({ duration: '=js:vars.holdFor' })))
+   export default casePlan('timer-hold')
+     .trigger(manual)
+     .input({ holdFor: { type: 'string', default: 'PT10S' } }, { from: manual })
+     .stage('Wait', (s) =>
+       s.required().entryWhen(rule('case-entered'))
+         .exitWhen(rule('required-tasks-completed'), { marksStageComplete: true })
+         .task('Hold', (t) =>
+           t.waitForTimer({ duration: '=js:vars.holdFor' }).required().entryWhen(rule('current-stage-entered'))))
+     .completeWhen(rule('required-stages-completed'));
    ```
 2. `<id>` is input's `inputOutputs` id (trigger output's `var`), not display
    name. New `.case.ts` with unique input names: id equals name. Two inputs
