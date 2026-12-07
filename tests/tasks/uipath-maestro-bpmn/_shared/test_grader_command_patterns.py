@@ -718,6 +718,8 @@ _PREP = "uip maestro registry prepare uipath-uipath-dataservice --action create-
         f"timeout 120 {_PREP} --field 'folderEntityName=SkillPickerEvalEntity'",
         f'OUT="$({_PREP} -f folderEntityName=SkillPickerEvalEntity --output json)"',
         f"/bin/bash -lc '{_PREP} -f folderEntityName=SkillPickerEvalEntity'",
+        "$UIP maestro registry prepare uipath-uipath-dataservice --action create-entity-record-preview-"
+        " -f folderEntityName=SkillPickerEvalEntity",
         "uip is resources describe uipath-uipath-dataservice CreateEntityRecord_V3 --operation Create"
         " -f entityScope=folder -f folderEntityName=SkillPickerEvalEntity --output json",
         "uip maestro bpmn registry get Intsvc.ActivityExecution --object-name CreateEntityRecord_V3"

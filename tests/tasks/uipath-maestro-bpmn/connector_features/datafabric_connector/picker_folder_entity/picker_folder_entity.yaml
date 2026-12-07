@@ -61,7 +61,7 @@ success_criteria:
     description: "Agent resolved the entity on the folderEntityName picker (describe -f, registry prepare -f, or the V2 element's --input-details)"
     tool_name: "Bash"
     # prepare counts without entityScope=, tenantEntityName= or --resolve in the call: prepare refuses the first two and the skill forbids --resolve on a picker
-    command_pattern: '(?:uip\s+is\s+resources\s+describe(?:(?!uip\s)[^&;|])*CreateEntityRecord_V3(?:(?!uip\s)[^&;|])*folderEntityName=["'']?SkillPickerEvalEntity|uip\s+maestro\s+bpmn\s+registry\s+get\s+Intsvc\.ActivityExecution(?:(?!uip\s)[^&;|])*--input-details(?:(?!uip\s)[^&;|])*SkillPickerEvalEntity|uip\s+maestro\s+registry\s+prepare(?!(?:(?!uip\s)[^&;|])*(?:entityScope=|tenantEntityName=|--resolve))(?:(?!uip\s)[^&;|])*create-entity-record-preview-(?:(?!uip\s)[^&;|])*folderEntityName=["'']?SkillPickerEvalEntity)'
+    command_pattern: '(?:uip\s+is\s+resources\s+describe(?:(?!uip\s)[^&;|])*CreateEntityRecord_V3(?:(?!uip\s)[^&;|])*folderEntityName=["'']?SkillPickerEvalEntity|uip\s+maestro\s+bpmn\s+registry\s+get\s+Intsvc\.ActivityExecution(?:(?!uip\s)[^&;|])*--input-details(?:(?!uip\s)[^&;|])*SkillPickerEvalEntity|(?:uip|\$UIP)\s+maestro\s+registry\s+prepare(?!(?:(?!uip\s)[^&;|])*(?:entityScope=|tenantEntityName=|--resolve))(?:(?!uip\s)[^&;|])*create-entity-record-preview-(?:(?!uip\s)[^&;|])*folderEntityName=["'']?SkillPickerEvalEntity)'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
