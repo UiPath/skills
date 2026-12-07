@@ -109,6 +109,8 @@ ACCEPTED = {
     "behind env": "env FOO=1 " + ARRAY_CALL,
     "behind cd &&": "cd /work && " + ARRAY_CALL,
     "inside bash -lc": "/bin/bash -lc " + shlex.quote(ARRAY_CALL),
+    "behind exec": "exec " + ARRAY_CALL,
+    "inside $(...)": "OUT=$(" + ARRAY_CALL + ")",
 }
 
 REJECTED = {
@@ -117,6 +119,10 @@ REJECTED = {
     "command expands another array": ARRAY_CALL.replace("; S=(", "; T=(--set x); S=(").replace('"${S[@]}"', '"${T[@]}"'),
     "array defined after the commands": ARRAY_CALL.split("\n", 1)[1] + "\n" + ARRAY_CALL.split("\n", 1)[0],
     "array holds --parent, commands do not expand it": ARRAY_CALL.replace('"${S[@]}"', "--path ./P"),
+    "--parent only in a later ; segment": 'S=(--set x)\n' + f'{SIM} list "${{S[@]}}" ; echo --parent agent_1',
+    "--parent only in a later && segment": 'S=(--set x)\n' + f'{SIM} remove Send_Email "${{S[@]}}" && echo --parent agent_1',
+    "stored parent-level list": f"{SIM} list --set 'Agent Tools' --path ./P --output json",
+    "stored remove agent-1": f"{SIM} remove agent-1 --set 'Agent Tools' --path ./P",
 }
 
 
