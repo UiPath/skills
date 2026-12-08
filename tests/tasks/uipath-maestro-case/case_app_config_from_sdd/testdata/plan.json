@@ -24,7 +24,7 @@
     ]
   },
   "metadata": {
-    "caseIdentifier": "CaseAppConfigProbe",
+    "caseIdentifier": "CSC",
     "caseAppEnabled": true,
     "caseIdentifierType": "constant",
     "publishVersion": 2,
@@ -39,7 +39,7 @@
         {
           "id": "section-pRgSUa",
           "title": "Handling",
-          "details": "{\"Queue\":\"Claims\"}"
+          "details": "{\"Queue\":\"Claims\",\"Open items\":3}"
         }
       ],
       "caseAppAiSummaryEnabled": true

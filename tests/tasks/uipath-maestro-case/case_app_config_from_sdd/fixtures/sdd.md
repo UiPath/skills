@@ -1,6 +1,6 @@
 # SDD — ClaimSummaryCase
 
-**Case Definition Blueprint** · A claim case whose Case App shows a title, one detail section and the AI summary.
+**Case Definition Blueprint** · A claim case whose Case App shows a title, two detail sections and the AI summary.
 
 ## Section 1: Case Definition
 
@@ -114,6 +114,7 @@
 | Overview | Amount | `=js:vars.amount` |
 | Overview | Urgent | true |
 | Handling | Queue | Claims |
+| Handling | Open items | 3 |
 
 ### Process App Views
 
