@@ -62,7 +62,7 @@ Skip `bpmndi:` diagram elements.
 | `messages[role=system].content` | `agent.json` | Agent instructions — primary source of business rules; paraphrase, never quote verbatim |
 | `messages[role=user].content` with `{{input.x}}`, `@{tools.X}`, `@{contexts.X}`, `@{escalations.X}` | `agent.json` | Inputs used and resources referenced |
 | `inputSchema`, `outputSchema` (`$ref: job-attachment` = file) | `agent.json`, mirrored in `entry-points.json` | Interface |
-| `settings.{model, maxIterations, temperature}` | `agent.json` | Model → Configuration Question, since the tenant decides which models are available; loop budget and temperature → Business Rules |
+| `settings.{model, maxIterations, temperature}` | `agent.json` | Model → Configuration Question, since the tenant decides which models are available; loop budget → Business Rules; temperature → a substep of the step that asks the model |
 | `resources/<Name>/resource.json` `$resourceType: "tool"`, `type`: `process`, `agent`, `api`, `processOrchestration`, `internal`; `location` (`solution` / `external`), `referenceKey`, `properties.{processName, folderPath}` | resources | Tools = handoff edges to other components; `external` = deployed dependency |
 | `$resourceType: "escalation"` with `channel.type: actionCenter`, `channel.properties.folderName` | resources | HITL escalation |
 | `$resourceType: "mcp"` (`availableTools`), `"context"` | resources | MCP servers and context-grounding indexes |
@@ -106,7 +106,7 @@ Skip `bpmndi:` diagram elements.
 |---|---|---|
 | `functions` map (`"main": "main.py:my_function"`) | `uipath.json` | Entry points |
 | Pydantic `Input` / `Output` (Python) or `defineFunction({ input: defineSchema<Input>(), output: … })` (TS/JS) | entry module | Interface |
-| `method` + `path` on `defineFunction` | TS/JS | HTTP endpoint vs run-as-job |
+| `uipath.json` `targetRuntime`; `method` + `path` on `defineFunction` | `uipath.json`; TS/JS | How each function is started. `javascript`, or no `targetRuntime`, runs each function as a job; `javascript-server` answers only HTTP calls and refuses a job start. `method` + `path` give a function an HTTP trigger, a Triggers row of kind API. A Maestro task or an agent that starts a function is that component's `start job` Handoffs row, never an HTTP trigger |
 | `UiPath()` SDK calls (Python), `ctx.platform.*` (TS/JS) | code | Platform side effects |
 | Body logic (conditions, calculations) | code | Business rules |
 | `entry-points.json` `entryPoints[].{type: "function", input, output}`, `bindings_v2.json` `HttpTrigger` | generated | Confirms interface and trigger; an `EventTrigger` is read as in § Signals — Coded Agent |
@@ -125,4 +125,5 @@ Skip `bpmndi:` diagram elements.
 | A write's completion handler — `onSuccess` or `onSettled` invalidating queries, a refetch | `src/**` | What the screens show after the write: the reads fetched again, in the step the write belongs to, and what the write leaves for another component to change |
 | An in-memory or stub module standing in for a platform service; a sign-in or backend the code marks as still to come | `src/**` | The app's behaviour as shipped. That is each read and write the module serves, what each write changes, and the checks and messages it applies. The service it stands in for, and the sign-in or backend to come, are an Open Decision whose `Builds now:` is the shipped behaviour, never a Platform Dependency, Interface entry or Configuration Question |
 | Widget imports (Validation Station, PDF viewer, DataTable, chat) | `src/**` | Capabilities to name in Overview |
+| Stylesheets and theme files (custom properties per mode, a Tailwind configuration), a component kit folder (`components/ui`), the layout component around every route | `src/**`, root | The look, written as the shared step [genome-format-guide.md § Workflow](../shared/genome-format-guide.md) names for a coded app, so the build follows the source's look instead of choosing one |
 | `.uipath/app.config.json` `appType`, `appName` | root | Deployed identity |

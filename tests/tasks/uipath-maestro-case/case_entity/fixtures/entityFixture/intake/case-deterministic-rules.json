@@ -1,0 +1,108 @@
+{
+  "case": {
+    "completionConditions": [
+      {
+        "completionConditionType": "StagesCompleted",
+        "parameters": {
+          "stageNames": [
+            "Review",
+            "Payout"
+          ]
+        },
+        "ruleName": "Case complete",
+        "ruleId": "Condition_XhGs8y"
+      }
+    ]
+  },
+  "stages": [
+    {
+      "name": "Review",
+      "entryConditions": [
+        {
+          "entryConditionType": "CaseEntered",
+          "parameters": {},
+          "ruleName": "Review entry",
+          "ruleId": "Condition_P4vT3V"
+        }
+      ],
+      "exitConditions": [],
+      "completionConditions": [
+        {
+          "completionConditionType": "TasksCompleted",
+          "parameters": {
+            "taskNames": [
+              "Collect Docs"
+            ]
+          },
+          "ruleName": "Review complete",
+          "ruleId": "Condition_pEPaZG"
+        }
+      ],
+      "tasks": [
+        {
+          "name": "Collect Docs",
+          "runOnlyOnce": false,
+          "entryConditions": [
+            {
+              "entryConditionType": "StageEntered",
+              "parameters": {
+                "stageNames": [
+                  "Review"
+                ]
+              },
+              "ruleName": "Collect Docs entry",
+              "ruleId": "Condition_zPPEmd"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Payout",
+      "entryConditions": [
+        {
+          "entryConditionType": "StagesCompleted",
+          "parameters": {
+            "stageNames": [
+              "Review"
+            ]
+          },
+          "ruleName": "Payout entry",
+          "ruleId": "Condition_x2tuzW"
+        }
+      ],
+      "exitConditions": [],
+      "completionConditions": [
+        {
+          "completionConditionType": "TasksCompleted",
+          "parameters": {
+            "taskNames": [
+              "Pay Claim"
+            ]
+          },
+          "ruleName": "Payout complete",
+          "ruleId": "Condition_DYdy0M"
+        }
+      ],
+      "tasks": [
+        {
+          "name": "Pay Claim",
+          "runOnlyOnce": false,
+          "entryConditions": [
+            {
+              "entryConditionType": "StageEntered",
+              "parameters": {
+                "stageNames": [
+                  "Payout"
+                ]
+              },
+              "ruleName": "Pay Claim entry",
+              "ruleId": "Condition_ooqvdO"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "version": 1
+}

@@ -30,7 +30,8 @@
 //           holding references only; Open Decisions entries open, decided or withdrawn, each leading with its own
 //           question, and numbered without a gap,
 //           every `*[Inferred]*` mark naming an open entry or a Configuration Question that exists (`*[Inferred: D3]*`,
-//           `process D3`, `CQ2`), a withdrawn configuration question kept in place, an entry withdrawn as Configuration Question <n> with a line marked
+//           `process D3`, `CQ2`) and every `(ruling open: CQ<n>)` of a component genome naming a Configuration Question that exists,
+//           a withdrawn configuration question kept in place, an entry withdrawn as Configuration Question <n> with a line marked
 //           `*[Inferred: CQ<n>]*`; Platform Dependencies' tables
 //           in the kinds' order, and a process genome's Deployment with its four bullets; a process genome beside
 //           its `<slug>-genome/` component folder, never inside it; no process genome of a dispatcher and a performer alone; a case component (Build With `uipath-maestro-case`) beside a Case
@@ -421,7 +422,7 @@ export function namedEntries(text, processScope = false) {
   return named;
 }
 
-function checkOpenDecisions(text, r, processEntries = null, namedElsewhere = new Set()) {
+function checkOpenDecisions(text, r, processEntries = null, namedElsewhere = new Set(), component = true) {
   const section = sectionBody(text, "Open Decisions");
   const entries = openDecisions(text);
   if (section.trim() && !entries.size && !section.includes(NO_DECISIONS)) r.strict("Open Decisions: neither numbered entries nor the stub line");
@@ -455,6 +456,10 @@ function checkOpenDecisions(text, r, processEntries = null, namedElsewhere = new
     else if (pool.get(num) !== "open") r.strict(`${mark} names entry ${num} of ${where}, which is ${pool.get(num)}: a settled point keeps no marker`);
   }
   if (unnamed.length) r.strict(`${unnamed.length} *[Inferred]* mark(s) name no Open Decisions entry or Configuration Question (write *[Inferred: D<n>]*), first: ${unnamed[0]}`);
+  // a process genome's defect index names its components' questions (component 2's `(ruling open: CQ5)`)
+  for (const [mark, n] of component ? text.matchAll(/\(ruling open:\s*CQ(\d+)\)/g) : []) {
+    if (!questions.has(Number(n))) r.strict(`${mark} names Configuration Question ${n}, which this genome does not have`);
+  }
   // an entry withdrawn into a Configuration Question keeps its point marked on the line that uses the question
   for (const [, num, n] of section.matchAll(/^(\d+)\. .*\(withdrawn: asked as Configuration Question (?:CQ)?(\d+)/gm)) {
     if (!new RegExp(`\\*\\[Inferred:\\s*CQ${n}\\]\\*`).test(text)) r.strict(`Open Decisions entry ${num} is withdrawn as Configuration Question ${n}, and no line carries *[Inferred: CQ${n}]*: mark the line that uses the question, *[Inferred: CQ${n}]* (SDD [SME REVIEW]: <note>)`);
@@ -865,7 +870,7 @@ function checkProcess(path, a) {
     if (!existsSync(target)) continue;
     try { for (const n of namedEntries(read(target), true)) namedByComponents.add(n); } catch (e) { if (!(e instanceof InputError)) throw e; }
   }
-  checkOpenDecisions(text, r, null, namedByComponents);
+  checkOpenDecisions(text, r, null, namedByComponents, false);
   checkPlatformDependencies(text, "process", r);
   const processEntries = openDecisions(text);
   const componentErrors = [];
