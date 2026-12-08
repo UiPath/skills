@@ -42,9 +42,12 @@ Each command calls the tenant through `uip`.
    // casePlan(...).trigger(start) ... .entryWhen(rule('wait-for-connector', { connector: SUB }))
    ```
 
-   `isOneOf`, `isEmpty`, `isNotEmpty` and expression filters
-   (`expression: '=vars...'`) are valid only on a `wait-for-connector` rule or
-   task; an event trigger refuses them. A generated descriptor,
+   `isOneOf`, `isEmpty`, `isNotEmpty` and expression values
+   (`equals: { expression: '=vars.<PATH>' }`) are valid only on a
+   `wait-for-connector` rule or task. Never put them on an event trigger:
+   `check` refuses an expression value (`EVENT_FILTER_EXPRESSION`), but
+   `check` and `compile` accept the other three, and only the TypeScript type
+   rejects them. A generated descriptor,
    `eventTrigger(<DESCRIPTOR>, { where, object, filters, connection, folder })`,
    is the same subscription, typed.
 
