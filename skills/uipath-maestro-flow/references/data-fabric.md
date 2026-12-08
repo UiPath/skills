@@ -11,7 +11,7 @@
 
 `resultMode: 'multiple'` publishes matches under `output.results` and selects read 1.4; plain `dataFabricRead()` reads one record on SDK-pinned 1.0. Wrong columns are dropped **SILENTLY**; `validate` passing is not evidence, so resolve columns with `uip df entities get` first. Delete publishes nothing. `Id`, `CreateTime`, `CreatedBy`, `UpdateTime`, and `UpdatedBy` are never writable. `fromRead` requires a single-record read. Folder-scoped entities use `entity: { name, folder: '<folder path>' }`; `check` prints the `prepare` command that records their keys ([below](#a-folder-scoped-entity-name-it-and-its-folder)).
 
-Still connector-only: get-by-id when the whole long-text value is needed (native reads return a 10,000-character preview, [see below](#long-text-queries-return-a-10000-character-preview)), file record fields, and Record Created/Updated events. Use `connector('uipath-uipath-dataservice', …)` plus `registry prepare -f entityName=<Entity>`.
+Still connector-only: get-by-id when the whole long-text value is needed (native reads return a 10,000-character preview, [see below](#long-text-queries-return-a-10000-character-preview)), file record fields, and Record Created/Updated events. Use `connector('uipath-uipath-dataservice', …)` plus `registry prepare -f tenantEntityName=<ENTITY_NAME>` (folder entity: `-f folderEntityName=<ENTITY_NAME>`).
 
 ## One product, two surfaces
 
@@ -37,14 +37,20 @@ node family. They are curated events with the object built in, so do not pass
 `object`: the registry serves them as `record-created-preview-` and
 `record-updated-preview-`. Record and file activities
 (`get-entity-record-by-id`, `upload-file-to-record-field`, …) compile to their
-`_V3` operation under the plain key on every environment, and take their
-entity the same way; write the plain key. When `check` refuses an existing
-step's `entityName`, move the step to these inputs; pin `object` to the v2
-operation only when the user asks to keep v2.
+`_V3` operation under the plain key on every environment. Write the plain key
+and select the entity with
+`{ entityScope: 'tenant', tenantEntityName: '<ENTITY_NAME>' }` or
+`{ entityScope: 'folder', folderEntityName: { name, folder } }`, never
+`entityName`. A decompiled v2 step keeps its saved v2 object as the `object`
+option (`object: 'QueryEntityRecordsCurated'`) and compiles unchanged: leave
+it. When `check` refuses `entityName` on a step you write, switch it to those
+inputs; keep v2 only when the user asks, by pinning `object` to the v2 object
+that decompile writes for a saved step.
 <!--skill-flavor:sdk-df-v3:start-->
 If `check` reports `CONNECTOR_INPUT` missing required input `entityName` on a
-plain key, the SDK resolves it to the old v2 operation: upgrade with `npm install
--g @uipath/maestro-builder-sdk@latest` and check again; never switch to `entityName`.
+plain key, the SDK resolves it to the old v2 operation: upgrade with
+`npm install -g @uipath/maestro-builder-sdk@latest` and check again; never
+switch to `entityName`.
 <!--skill-flavor:sdk-df-v3:end-->
 See also
 [`event-trigger.md`](event-trigger.md#tenant-discovery--check-names-it-prepare-does-it).
