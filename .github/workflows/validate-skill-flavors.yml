@@ -81,6 +81,29 @@ jobs:
             exit 1
           fi
 
+      - name: Build the Antigravity plugin
+        id: antigravity_build
+        if: ${{ !cancelled() }}
+        run: node scripts/build-antigravity-plugin.mjs "$RUNNER_TEMP/antigravity-plugin"
+
+      - name: Check Antigravity skill body sizes
+        if: ${{ !cancelled() && steps.antigravity_build.outcome == 'success' }}
+        run: node scripts/check-antigravity-skill-sizes.mjs "$RUNNER_TEMP/antigravity-plugin"
+
+      - name: Validate the Antigravity plugin in strict mode
+        if: ${{ !cancelled() && steps.antigravity_build.outcome == 'success' }}
+        run: |
+          archive="$RUNNER_TEMP/agy-linux-x64.tar.gz"
+          curl --fail --silent --show-error --location \
+            https://storage.googleapis.com/antigravity-public/antigravity-cli/1.5.26-5842117080252416/linux-x64/cli_linux_x64.tar.gz \
+            --output "$archive"
+          printf '%s  %s\n' \
+            329e6075826b130477140cc53d19c51dc92336d417283902d33414a0bef4e3fbc9c504c93d8c3174ed5e2449d9378edffefbaeaca0c0a1c40a4b2fb74fb7fe81 \
+            "$archive" | sha512sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" antigravity
+          mv "$RUNNER_TEMP/antigravity" "$RUNNER_TEMP/agy"
+          "$RUNNER_TEMP/agy" plugin validate --strict "$RUNNER_TEMP/antigravity-plugin"
+
       # Skills Buddy (SLACK_BOT_TOKEN) must be a member of #skills-monitoring.
       - name: "Alert #skills-monitoring of a main validation failure"
         if: failure() && github.event_name == 'push' || inputs.test_alert
