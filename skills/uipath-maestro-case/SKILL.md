@@ -118,7 +118,7 @@ export default casePlan('loan-approval')
   .build();
 ```
 
-A `wait-for-connector` rule never stays a placeholder and is never deleted to clear `CONNECTOR_ACTIVITY_MISSING`: resolve it with a connection, or keep it and name it to the user. An unresolved one also fails `validate --strict`. Steps: [Triggers](references/case-runtime.md#triggers-and-live-payloads).
+A `wait-for-connector` rule is never left a placeholder and never deleted to clear `CONNECTOR_ACTIVITY_MISSING`: resolve it with a connection, or keep it and name it to the user. An unresolved one fails `validate`. Steps: [Connector events](references/connector-event-guide.md).
 
 An array in one `entryWhen`, `exitWhen` or `completeWhen` call ANDs its rules; every call is another OR condition. Write one call per SDD Entry/Exit Rule row, and an IF expression on a row is that rule's `expression`. `[rule('case-entered'), <rule on a later event>]` can never fire (`case-entered` holds only at case start), so the stage is never entered.
 
