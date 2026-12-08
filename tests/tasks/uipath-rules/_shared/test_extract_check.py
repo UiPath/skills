@@ -139,3 +139,53 @@ def test_a_bare_list_is_not_the_guide_format(sandbox, capsys):
 def test_a_negated_cell_matches_a_missing_input_as_the_engine_does():
     t = table([("deny_short_service", ("-", "-", "-", "not(true)"), "Deny"), ("refer", ("-",) * 4, "Refer")])
     assert ec.evaluate(t, dict(zip(ec.INPUTS, (None, None, None, None)))) == "Deny"
+
+
+# ---- citations written by `uip rules cite` ---------------------------------------------------------------------
+
+UI = ec.UIPATH
+
+
+def cited(sandbox, root_project, *, pdf=None, box=None, cited_rules=True, dom_copy=False):
+    """Write the citation elements `cite` would, into the sandbox project's rule, then return its root."""
+    project = sandbox / "ReimbursementRules"
+    (project / "documents").mkdir(exist_ok=True)
+    (project / "documents" / "policy.pdf").write_bytes(
+        pdf if pdf is not None else (ec.CITED_DIR / "document.pdf").read_bytes())
+    dom = json.loads((ec.CITED_DIR / "document.dom.json").read_text(encoding="utf-8"))
+    word = dom["Pages"][0]["Sections"][0]["WordGroups"][0]["Words"][0]["Box"]
+    top, left, width, height = box or (word[0], word[1], word[2], word[3])
+    root = ET.Element(f"{{{DMN}}}definitions")
+    ext = ET.SubElement(root, f"{{{DMN}}}extensionElements")
+    document = ET.SubElement(ext, f"{{{UI}}}document", id="policy", name="policy.pdf")
+    ET.SubElement(document, f"{{{UI}}}projectFile", path="documents/policy.pdf")
+    ET.SubElement(document, f"{{{UI}}}page", number="1", size="612,792")
+    rule = ET.SubElement(ET.SubElement(root, f"{{{DMN}}}decisionTable"), f"{{{DMN}}}rule", id="r")
+    if cited_rules:
+        refs = ET.SubElement(ET.SubElement(rule, f"{{{DMN}}}extensionElements"), f"{{{UI}}}sourceRefs", document="policy")
+        ref = ET.SubElement(refs, f"{{{UI}}}sourceRef", page="1")
+        ET.SubElement(ref, f"{{{UI}}}box", top=str(top), left=str(left), width=str(width), height=str(height))
+    if dom_copy:
+        (project / "dom.json").write_text("{}")
+    return root
+
+
+@pytest.mark.parametrize("change,message", [
+    ({}, None),
+    ({"pdf": b"%PDF-other"}, "byte for byte"),
+    ({"box": (780, 50, 100, 20)}, "outside the page"),
+    ({"box": (300.3, 200.2, 50, 10)}, "no digitized word"),
+    ({"cited_rules": False}, "0 of 1 rules cited"),
+    ({"dom_copy": True}, "copied into the project"),
+])
+def test_cites_grading(sandbox, monkeypatch, capsys, change, message):
+    root = cited(sandbox, None, **change)
+    project = sandbox / "ReimbursementRules"
+    monkeypatch.setattr(ec, "load", lambda: (project, project / "rules.dmn", root))
+    if message is None:
+        ec.grade_cites()
+        assert "OK" in capsys.readouterr().out
+    else:
+        with pytest.raises(SystemExit):
+            ec.grade_cites()
+        assert message in capsys.readouterr().out

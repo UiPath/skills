@@ -4,12 +4,34 @@ Read when the rule comes from a policy, guideline or checklist document. A table
 disagree with the document; most such tables drop a criterion, merge several into one input, join criteria with the
 wrong connective, give a criterion the wrong outcome, or approve a request whose information is missing.
 
+Working files (the digitized text and DOM, `tests.json`, `test-results.json`, `cites.json`, `notes.md`) go in the
+working directory: the directory that holds the solution folder. Never inside the project directory, which
+`solution upload` and `pack` ship; only `documents/<DOC_NAME>.pdf` (Cite each row) belongs there.
+
+## Digitize the document
+
+Digitize before anything else: the questions below need the document read. Hand it to the `uipath-documents` skill:
+invoke it, or spawn a subagent that invokes it where the host cannot. Ask for the document's text, with each page
+identifiable (counted from 1), and its layout DOM, each saved to a file in the working directory, and for the file paths
+back, or the failure. Follow that skill's instructions for the digitize.
+
+- Read the document from the text file; each criterion's page comes from it.
+- The DOM is for `uip rules cite` only (Cite each row), which refuses any other file and names the digitizer command
+  that writes the right one.
+- **When `uipath-documents` is not available, the digitize run fails, or there is no `uip login`:** build the table
+  from the document as you can read it, skip Cite each row, and say in the summary that no citations were written, and
+  why. Never write a box, a page size or a `uipath:` citation element by hand.
+
 ## Ask first: the outcome profile and any catalog
 
-Before reading for rules, ask the user, in one message:
+Read the document's title, its contents or headings, its introduction or purpose, and every passage that states an
+outcome (approve, deny, refer, pend, covered, not covered, or similar), including any summary table of outcomes. Do not
+list criteria yet, and do not search by keyword. Then ask the user, in one message, with your proposal from the
+document for question 1:
 
 1. **The decision and its outcomes**: the question the rule answers, and the exact outcome values the caller expects
-   (names and wording), including what to return when the request is out of scope or information is missing.
+   (names and wording), including what to return when the request is out of scope or information is missing. Propose
+   them from the document, each outcome with its page, and ask the user to confirm or correct them.
 2. **A catalog, if they have one**: the fields their data or extraction step already provides (names, types, allowed
    values). The rule must read those fields; it cannot assume facts nobody supplies.
 3. **Cases with a known outcome, if they have any**: even 5 to 10 real requests with the outcome the document gives
@@ -22,8 +44,8 @@ and confirm it before building. When they have no catalog, design the inputs wit
 
 **When the user cannot be asked** (a headless run): use the outcome profile, catalog and cases the request points to.
 Where it gives none, propose the outcomes from the document and go on without confirming. Write every proposal, every
-assumption and every catalog gap, each with its page, in the notes file the request names (else `notes.md` next to the
-project), and say in the summary which of the four the request did not supply. Test at the level the request names, else
+assumption and every catalog gap, each with its page, in the notes file the request names (else `notes.md` in the
+working directory), and say in the summary which of the four the request did not supply. Test at the level the request names, else
 standard.
 
 With a catalog, the input patterns below become checks on it: a criterion the catalog has no field for, or a field that
@@ -76,6 +98,8 @@ both ways: a criterion no row names is missing, a row that names none is invente
   every value it can take, including `other` where the list is open, in its description. An extraction step reading
   the `.dmn` returns only values it is given; without them it writes free text that no cell matches. With a catalog,
   the values are the catalog's allowed values, exactly.
+- **Mark where each input's value comes from.** Give each `<inputData>` a `uipath:inputHints`; read how with
+  `uip rules extensions get --output json` (`Data.Schema`), and check it with `validate`.
 - **Describe every input.** Give each `<inputData>` a `<description>`: what the caller supplies, in the policy's words,
   with its unit, the page it comes from, the document or system its value comes from, and what a blank means for it:
   *does not apply* (its criterion's cells accept blank, as with a guarded section), *unknown* (the request goes to the
@@ -137,9 +161,49 @@ one agent of a class, at its dose, for its duration) is one criterion: give it o
 computes it from its own inputs, test that column `true` / `false`, and deny only when it is false; never give one
 alternative its own deny row, which denies requests that meet another. Do not put two criteria in one cell or column.
 
+## Cite each row
+
+Applies when the document was digitized. `uip rules cite` finds each quote on the DOM and writes the citations into the
+`.dmn`; the skill never writes them. Write `cites.json` from the criteria list as you go, in the working directory:
+
+```json
+{ "rules": { "<RULE_ID>": [ { "page": 2, "quote": "limit the duration of use to 12 monthly doses" } ] } }
+```
+
+- `<RULE_ID>` is the row's `<rule id>`, the same id a `tests.json` case names in `rule`. Cite every row that
+  implements a criterion; the last (missing-information) row has no passage.
+- `page` counts from 1. `quote` is copied word for word from that page of the document's text: at least 2 words, found once on
+  the page. Take the shortest span that is unique; a quote that repeats elsewhere on the page is ambiguous. The case's
+  `checks` text is usually the right quote.
+- A row read from several places has one entry per place.
+
+Once the table passes `validate` (SKILL.md step 4), store the PDF in the project, so its citations resolve to a
+file the designer can read. Name `<DOC_NAME>` after the document, in kebab case.
+
+<!--skill-flavor:extraction-store-document:start-->
+```bash
+mkdir -p <PROJECT_DIR>/documents
+cp <PDF_FILE> <PROJECT_DIR>/documents/<DOC_NAME>.pdf
+```
+<!--skill-flavor:extraction-store-document:end-->
+
+Then run:
+
+```bash
+uip rules cite <PROJECT_DIR> --cites <CITES_FILE> --dom <DOM_FILE> --file-path documents/<DOC_NAME>.pdf --output json
+```
+
+`--file-path` is the PDF's path in the project, relative to the project folder. All three of `--cites`, `--dom` and
+`--file-path` are required. `cite` runs locally and needs no login.
+
+While any problem remains `cite` writes nothing and exits 1 with `Data.Problems`: change the cites file, then run it
+again, never unchanged. Each problem and its fix are in the [Failure Modes Guide](failure-modes-guide.md#uip-rules-cite).
+A run that changes nothing reports `Data.Changed: false`. After `cite`, run `validate` again (SKILL.md step 4) and then
+the cases. Citations never change a row's outcome.
+
 ## Test from the document
 
-Write `tests.json` next to the project **before authoring the table**, from the document alone; the expected outcome
+Write `tests.json` in the working directory **before authoring the table**, from the document alone; the expected outcome
 comes from the document, never from reading your own table.
 
 ```json
@@ -205,9 +269,10 @@ names removed) in a file:
 uip rules debug <PROJECT_DIR> --inputs @<CASE_FILE> --output json
 ```
 
-`actual` is the decision's value in `Data.result.decisions[].outputs` (SKILL.md, Verify). Write `test-results.json` next
-to `tests.json`: a JSON list with one object per case, each with `name`, `expected`, `actual` and `pass`. A case that
-was not run is not a pass. Between fixes, re-run the cases you need; run every case once before you report. After 3
+`actual` is the decision's value in `Data.result.decisions[].outputs` (SKILL.md, Verify). Build `test-results.json` in
+the working directory from those outputs, in code that reads each run's output into `actual` and sets `pass` by
+comparing it with `expected`; never write `actual` yourself. It is a JSON list with one object per case, each with
+`name`, `expected`, `actual` and `pass`. A case that was not run is not a pass. Between fixes, re-run the cases you need; run every case once before you report. After 3
 rounds of fixes with failures left, stop and list the failing cases (SKILL.md rule 7).
 <!--skill-flavor:extraction-run-cases:end-->
 
