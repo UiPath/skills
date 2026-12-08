@@ -1,11 +1,11 @@
-# HITL AppTask Node — Direct JSON Reference
+# HITL AppTask Node — Compiled JSON Reference
 
 The AppTask variant uses a deployed coded app (Studio Web) as the task form. Node type: `uipath.human-in-the-loop.coded-action-app`. Handles: `input`, `completed` — static, unlike QuickForm's outcome-derived `outcome-<outcome.id>` ports. Difference from QuickForm: `inputs.app` points to the deployed app (no inline schema) — do not add an `inputs.schema` block here, which would wrongly switch the port to an outcome-derived one.
 
 ---
 
 <!--skill-flavor:flow-sdk-apptask-gate:start-->
-**Builder-SDK Flow projects (`.flow.ts`) — the default:** author a human task with `hitl({...})` in `<Name>.flow.ts` through the `uipath-maestro-flow` skill — see [hitl.md](../../uipath-maestro-flow/references/hitl.md). `compile` emits the node and overwrites the compiled `.flow`, so never write the JSON below into it by hand; it applies to a JSON-authored `.flow`.
+**Builder-SDK Flow projects (`.flow.ts`) — the default:** author a human task with `hitl({...})` in `<Name>.flow.ts` through the `uipath-maestro-flow` skill — see [hitl.md](../../uipath-maestro-flow/references/hitl.md). `compile` emits the node and overwrites the compiled `.flow`, so never write the JSON below into it by hand. Edit every `.flow` that way, including one with no `.flow.ts`: that skill decompiles it first.
 
 <!--skill-flavor:flow-sdk-apptask-gate:end-->
 ## App Lookup and Solution Registration

@@ -9,7 +9,6 @@ description: >
   action, and a UUID id. Targets a named tool so the request stays satisfiable
   under the skill's Tool-scope-only rule for custom deterministic rules.
 tags: [uipath-agents, e2e, mode:build, lifecycle:generate, low-code, guardrail]
-max_iterations: 1
 
 agent:
   allowed_tools: ["Skill", "Bash", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch"]

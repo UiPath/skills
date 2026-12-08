@@ -9,7 +9,6 @@ description: >
   but leaves the lane at-risk, and adding an escalation for the rule to point at is not the
   repair either, so the checker fails both explicitly.
 tags: [uipath-maestro-case, smoke, mode:diagnose, lifecycle:generate, shape:multi-node, feature:sla, feature:escalation]
-max_iterations: 1
 
 run_limits:
   task_timeout: 1200

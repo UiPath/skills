@@ -1,6 +1,6 @@
 ---
 name: uipath-rules
-description: "UiPath Business Rules — a `.dmn` rule (DMN 1.5, FEEL) in a BusinessRules project (`project.uiproj`), built with `uip rules` (`init`, `refresh`, `format`, `validate`, `debug`). Author, edit, review, validate, and debug a rule from a policy, spreadsheet, or description — one decision table, or a decision graph of several decisions linked by requirements, with literal expressions, business knowledge models and text annotations; list and describe deployed rules. For .bpmn business rule tasks→uipath-maestro-bpmn. For EvaluateBusinessRule in .xaml→uipath-rpa. For caseplan.case/caseplan.json business rule tasks→uipath-maestro-case. For solution pack/publish/deploy→uipath-solution."
+description: "UiPath Business Rules — a `.dmn` rule (DMN 1.5, FEEL) in a BusinessRules project (`project.uiproj`), built with `uip rules` (`init`, `refresh`, `format`, `validate`, `debug`, `eval`). Author, edit, review, validate, and debug a rule from a policy, spreadsheet, or description — one decision table, or a decision graph of several decisions linked by requirements, with literal expressions, business knowledge models and text annotations; write and run its evaluation sets (exact-match data points, `evals/rule/`); list and describe deployed rules. For .bpmn business rule tasks→uipath-maestro-bpmn. For EvaluateBusinessRule in .xaml→uipath-rpa. For caseplan.case/caseplan.json business rule tasks→uipath-maestro-case. For solution pack/publish/deploy→uipath-solution."
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
 ---
 
@@ -18,13 +18,13 @@ A Business Rules project holds one `.dmn` rule of one or more decisions. DMN and
 ## Critical Rules
 
 1. **Write DMN 1.5.** Use the MODEL and DMNDI namespaces `https://www.omg.org/spec/DMN/20230324/...` and DC/DI `http://www.omg.org/spec/DMN/20180521/...`. When editing a file on an older DMN version, rewrite it to these namespaces.
-2. **One `.dmn` per project.** `rules debug` evaluates only the project's first `.dmn`.
+2. **One `.dmn` per project.** `rules debug` evaluates only the project's first `.dmn`; `rules eval` refuses more.
 3. **A decision's logic is a decision table or a literal expression.** `<uipath:authoring surface="…" />` picks the editor: keep the `decision-table` surface `init` scaffolds while the rule is one table, and switch to `decision-graph` only when the file gains a second decision, a knowledge model, a knowledge source, or a text annotation; `validate` checks neither. Read the [Decision Graphs Guide](references/drd-guide.md) before authoring or editing a graph. A decision reads an upstream one by that one's name when it has one output, as `name.column` when it has several, never by a bare column name. Critical Rule 16 lists what a rule never holds.
 4. **No DOCTYPE, XML comments, or processing instructions.** Put notes in the annotation column, a `<description>` element, or a `<textAnnotation>` tied to the element it is about.
 5. **Use the designer's types.** `string`, `number`, `boolean`, `Any`, `date`, `time`, `date and time`, `days and time duration`, `years and months duration`, for both columns and input arguments.
-6. **Scaffold a new project with `init`; after every edit, `format`, `refresh` then `validate`.** An existing project needs no `init`: edit its `.dmn` and run `refresh`. Fix what `validate` reports. Never hand-write or delete `project.uiproj`, `entry-points.json`, or `bindings_v2.json`; keep the scaffolded `.dmn` file and its root element.
-7. **A rule is done when `validate` passes and `debug` returns the reviewed design's outputs for every decision.** One run covers every decision; each case the request names gets at most one run. Unless the request asks for tests, never write a cases file, loop or script `debug`, or run it per row or decision. Never re-run `debug` to inspect a wrong or failed run: read the trace (`uip traces spans get <TRACE_ID>`), fix, run once more. Error retries follow Critical Rule 12. After 3 fix rounds, stop and show the user the tables and the failing inputs.
-8. **Stop on a tenant without Business Rules; publish through `uip solution`.** When `rules debug` says Business Rules is not available on the tenant, or not enabled for the organization, stop and relay the CLI's instruction (its [Failure Modes Guide](references/failure-modes-guide.md) row). Pack, publish, and deploy belong to the uipath-solution skill.
+6. **Scaffold a new project with `init`; after every edit, `format`, `refresh` then `validate`.** An existing project needs no `init`: edit its `.dmn` and run `refresh`. Fix what `validate` reports, then recreate, never hand-edit, each `evals/rule/` data point the edit changes (Evaluate Guide step 3). Never hand-write or delete `project.uiproj`, `entry-points.json`, or `bindings_v2.json`; keep the scaffolded `.dmn` file and its root element.
+7. **A rule is done when `validate` passes and `debug` returns the reviewed design's outputs for every decision.** One run covers every decision; each case the request names gets at most one run. Never write a cases file, loop or script `debug`, or run it per row or decision; tests the user asks for are an evaluation set (Evaluate Guide), and a create or edit request asks for none. Never re-run `debug` to inspect a wrong or failed run: read the trace (`uip traces spans get <TRACE_ID>`), fix, run once more. Error retries follow Critical Rule 12. After 3 fix rounds, stop and show the user the tables and the failing inputs.
+8. **Stop on a tenant without Business Rules; publish through `uip solution`.** When a `uip rules` command says Business Rules is not available on the tenant, or not enabled for the organization, stop and relay the CLI's instruction (its [Failure Modes Guide](references/failure-modes-guide.md) row). Pack, publish, and deploy belong to the uipath-solution skill.
 9. **Name every rule.** After each table's last `<output>`, declare one `<annotation name="Annotation" />`, and give each `<rule>` one `<annotationEntry>` naming its case: the review table's Annotation column. A literal-expression decision has neither.
 10. **Never place diagram shapes by hand; `format` draws them.** Leave DMNDI out of a new `.dmn`, and run `uip rules format <PROJECT_DIR>` after adding or removing an input, a decision, a knowledge model or a text annotation: it places new shapes, drops deleted ones, and keeps the user's layout. `validate` never checks the diagram. When editing a `.dmn` that has one, **keep its `dmndi:DMNDI` element as it is**; dropping it discards the layout the user arranged.
 11. **Never overwrite a rule the user already has.** When the project a create request names existed before this turn — `init` reports `Data.RuleStatus: "Preserved"`, or that the project already exists — its rule is the user's, not a placeholder: leave its files unchanged. Change it only when the request asks to. When a user can answer, ask once: "Edit the existing rule", "Create the new rule as `<RULE_NAME>2`", "Something else". When no one will answer, create it under a free name such as `<RULE_NAME>2` and say so in your final reply as an assumption the user must confirm. Never pass `init --force` to get past the existing project.
@@ -113,11 +113,6 @@ uip traces spans get <TRACE_ID> --output json
 `<TRACE_ID>` is `Data.traceId`, present when tracing is on (the default); the trace shows which rules fired, and without it you compare the inputs against each row by hand. `debug` needs the project directly inside its solution folder and a logged-in user; it uploads the solution's files (`.uipignore` applied) and overwrites its Studio Web solution, so pull Studio Web edits first.
 <!--skill-flavor:verify:end-->
 
-## Editing an Existing Rule
-
-- Keep the decision's `id` and `name` and the `.dmn` file name. Consumers bind to the entry point `/<file>.dmn#<decisionId>`, and renaming either points them at an entry point that no longer exists.
-- Change only what the request names; every other row keeps its entries, annotation, and position.
-
 ## Deployed Rules (Preview)
 
 <!--skill-flavor:deployed-rules:start-->
@@ -136,12 +131,20 @@ A deployed rule is held by the Business Rules service, or still by Orchestrator 
 
 Binding a rule into a process, workflow, or case belongs to that artifact's skill.
 
+## Editing an Existing Rule
+
+- Keep the decision's `id` and `name` and the `.dmn` file name. Consumers bind to the entry point `/<file>.dmn#<decisionId>`, and renaming either points them at an entry point that no longer exists.
+- Change only what the request names; every other row keeps its entries, annotation, and position.
+- When the project has `evals/rule/`, never edit its files, even to fix one expected value: each data point keeps a copy per evaluator, and a hand edit leaves those stale. For each data point whose expected output the edit changes, `uip rules eval delete` it and `uip rules eval create` it again with the same name and inputs (Evaluate Guide step 3); leave the others alone. When the CLI has no `uip rules eval`, leave the eval files unchanged and name those data points in your final reply.
+
 ## Reference Navigation
 
 | Reference | When to read |
 |---|---|
 | [Decision Graphs Guide](references/drd-guide.md) | The shape table in step 2 picks more than one decision or a knowledge model, or the rule already holds one |
-| [Failure Modes Guide](references/failure-modes-guide.md) | A `uip rules` command reports an error — after Critical Rule 12 |
+| [Extraction Guide](references/extraction-guide.md) | The rule comes from a policy, guideline or checklist document: before designing the table |
+| [Failure Modes Guide](references/failure-modes-guide.md) | A `uip rules` command reports an error — after Critical Rule 12. `uip rules eval` adds its own errors in the Evaluate Guide's Failures table |
+| [Evaluate Guide](references/evaluate-guide.md) | Writing, running, or reading a rule's evaluation sets (`uip rules eval`) |
 
 ## Anti-patterns
 

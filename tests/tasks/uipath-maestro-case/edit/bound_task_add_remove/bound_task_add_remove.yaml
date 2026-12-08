@@ -11,7 +11,6 @@ description: >
   provisioning. The prompt never mentions the resource inventory: the cleanup
   has to come from the skill. Local-only, no debug.
 tags: [uipath-maestro-case, integration, mode:build, lifecycle:edit, studio-web-unsupported, "studio-web-unsupported:solution-resource-remove"]
-max_iterations: 1
 
 run_limits:
   task_timeout: 1200

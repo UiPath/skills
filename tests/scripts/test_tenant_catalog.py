@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import textwrap
 from pathlib import Path
 
@@ -94,6 +95,54 @@ def test_a_builder_sdk_check_is_offline(tasks_root: Path) -> None:
         ),
     )
     assert task(report(tasks_root), "demo-sdk")["tier"] == "local"
+
+
+# The CLI's local Business Rules verbs, from its own catalog, so a verb dropped from
+# OFFLINE_VERBS, or one the CLI adds under `rules eval`, fails here instead of tiering a task hard.
+CATALOG = json.loads((tc.REPO / "assets" / "uip-catalog-snapshot.json").read_text(encoding="utf-8"))["verbs"]
+RULES_LOCAL = ["rules init", "rules refresh", "rules format", "rules validate"] + [
+    verb for verb in CATALOG
+    if verb.startswith("rules eval ") and verb.split()[2] not in ("runs", "run")
+]
+
+
+def test_the_catalog_lists_the_local_eval_verbs() -> None:
+    assert {"rules eval create", "rules eval evaluators create", "rules eval sets delete"} <= set(RULES_LOCAL)
+
+
+@pytest.mark.parametrize("verb", RULES_LOCAL)
+def test_every_local_business_rules_verb_is_offline(verb: str) -> None:
+    assert tc.verbs_in(f"uip {verb} --path RiskRules --output json") == set()
+
+
+@pytest.mark.parametrize("command", [
+    # The CLI's aliases, and a verb it may add later: everything under `rules eval` but `runs`.
+    "uip rules eval add dp --set Smoke --path RiskRules",
+    "uip rules eval remove dp --set Smoke --path RiskRules",
+    "uip rules eval evaluator create e --type exact-match --path RiskRules",
+    "uip rules eval set delete Smoke --path RiskRules",
+    "uip rules eval export --set Smoke --path RiskRules",
+])
+def test_every_rules_eval_verb_but_runs_is_offline(command: str) -> None:
+    assert tc.verbs_in(command) == set()
+
+
+@pytest.mark.parametrize("command, verb", [
+    *((f"uip {group} start --set Smoke --wait", group) for group in tc.TENANT_UNDER_OFFLINE),
+    ("uip rules debug RiskRules --inputs '{}'", "rules debug"),
+    ("uip rules describe Risk --folder-path Shared", "rules describe"),
+])
+def test_a_business_rules_tenant_verb_is_behind_the_preview_gate(command: str, verb: str, tasks_root: Path) -> None:
+    assert tc.verbs_in(command) == {verb}
+    assert "Business Rules" in tc.services_for_verb(verb)
+    write(tasks_root / "demo" / "br" / "br.yaml", task_yaml("demo-br", f"""
+        success_criteria:
+          - type: run_command
+            command: "{command.replace('"', chr(92) + '"')} --output json"
+        """))
+    entry = task(report(tasks_root), "demo-br")
+    assert entry["tier"] == "hard"
+    assert entry["blocking"] == [{"dependency": f"service:::{tc.BR_PREVIEW}", "disposition": "unavailable"}]
 
 
 def test_a_uip_lookup_in_python_is_not_a_command() -> None:

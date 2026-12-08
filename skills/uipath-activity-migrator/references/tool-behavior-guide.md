@@ -31,6 +31,7 @@ Created inside the source project on every run, `analyze` included. Files per ru
 
 - `upgrade` writes to `--output-path`, default `<PROJECT_DIR>_Upgraded`.
 - The tool never empties the output folder first. It copies file by file with overwrite, so when `MyProj_Upgraded` already exists from an earlier run, files that the current source no longer has (a deleted workflow, old screenshots) survive next to the new output. Use a folder that does not exist yet, or ask the user before deleting the old one (Step 1).
+- A rerun from the unchanged source into the same folder gives the same result as a fresh folder.
 - Contents: the source tree minus `.settings` and `.upgrade`, each workflow re-serialized from the migrated object model, `project.json` saved with the new framework and dependency versions. A workflow the pipeline could not load is copied unchanged with a warning.
 
 ## Package versions during restore

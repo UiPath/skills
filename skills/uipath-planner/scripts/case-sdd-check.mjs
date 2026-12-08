@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // Mechanical check of a written Case Management SDD (assets/templates/case-sdd-template.md), run before the
-// Conformance Checklist walk (references/design/sdd-writing-guide.md Step 2 item 8) and after a draft finalization
-// (references/design/case-review-and-conformance-guide.md § Finalizing a Case Draft).
+// Conformance Checklist walk (references/design/sdd-writing-guide.md Step 4 item 8) and after a draft finalization
+// (references/design/case-sdd-conformance-guide.md, FINALIZING a draft).
 //
 // Usage: node case-sdd-check.mjs <NAME>.md          a final SDD, or one written without a draft
-//        node case-sdd-check.mjs --draft <NAME>.draft.md   a draft: the title, Sections 1-2 and one block per stage only
+//        node case-sdd-check.mjs --draft <NAME>.draft.md   a draft: the title, the stage and variable headings and one block per stage only
+// A final SDD is on the template's twelve chapters (`## 1. Solution Overview` … `## 12. Next Steps`, in order); a draft
+// may still be on the earlier `## Section 1: Case Definition` … `## Section 4: Integrations` layout.
 // Exit 0 and "OK" when: the first line is `# SDD — <Case Name>`; the template's required headings exist; every
 // stage block holds **Type:**, **Design Rationale:**, Entry and Exit Conditions and a Tasks table; every task block
 // holds **Type:**, **Activation Mode:**, **Design Rationale:**, **Entry Condition:** and **Task envelope**; every
@@ -21,11 +23,16 @@ const TASK_TYPES = new Set([
   "external-workflow", "document-extraction", "script",
 ]);
 const MEANT = { "connector-activity": "execute-connector-activity", "connector-trigger": "wait-for-connector", "wait-for-event": "wait-for-connector" };
-const HEADINGS = [
-  "## Table of Contents", "## Section 1: Case Definition", "### Case Metadata", "### Case Triggers",
-  "### Case Exit Conditions", "### Case Variables", "## Section 2: Stages & Tasks", "## Section 3: Personas & App Views",
-  "### Personas", "### Process App Views", "## Section 4: Integrations",
+const CHAPTERS = [
+  "## 1. Solution Overview", "## 2. Design Decisions", "## 3. Solution Flow", "## 4. Business Rules", "## 5. Data",
+  "## 6. People and Human Tasks", "## 7. Systems and Integrations", "## 8. Exceptions and Error Handling",
+  "## 9. Running the Solution", "## 10. Testing and Acceptance", "## 11. Build Specification", "## 12. Next Steps",
 ];
+const HEADINGS = [
+  "## Table of Contents", ...CHAPTERS, "### Case Metadata", "### Case Triggers", "### Case Exit Conditions",
+  "### Case Variables", "### Personas", "### Process App Views",
+];
+const EARLIER = ["## Section 1: Case Definition", "## Section 2: Stages & Tasks"];
 const STAGE_MARKERS = ["**Type:**", "**Design Rationale:**", "#### Stage Entry Conditions", "#### Stage Exit Conditions", "#### Tasks"];
 const TASK_MARKERS = ["**Type:**", "**Activation Mode:**", "**Design Rationale:**", "**Entry Condition:**", "**Task envelope**"];
 const PROC = ["Process / Agent / RPA / API Workflow Task Detail", "**Resolved Resource:**"];
@@ -63,12 +70,21 @@ if (!path) { console.error("usage: node case-sdd-check.mjs [--draft] <NAME>.md")
 if (!existsSync(path)) { console.log(`FAIL: ${path} not found`); process.exit(1); }
 const text = readFileSync(path, "utf8").replace(/\r/g, "");
 const fails = [];
-const has = (h) => new RegExp(`^${h.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "m").test(text);
+const at = (h) => text.search(new RegExp(`^${h.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "m"));
+const has = (h) => at(h) >= 0;
+const earlier = EARLIER.some(has);
+// a stage block ends at the next heading of level 1-3: the next stage, or the section after the last one
+const blockEnd = (from) => {
+  const nl = text.indexOf("\n", from);
+  const m = nl < 0 ? null : /^#{1,3} /m.exec(text.slice(nl + 1));
+  return m ? nl + 1 + m.index : text.length;
+};
 
 if (!/^# SDD — \S/.test(text.trimStart())) fails.push("first line is not '# SDD — <Case Name>'");
 if (draftMode) {
   // a draft carries less detail per block, never fewer blocks: the template's sections and one heading per stage
-  for (const h of ["## Section 1: Case Definition", "### Case Variables", "## Section 2: Stages & Tasks"]) if (!has(h)) fails.push(`missing heading '${h}'`);
+  const want = earlier ? [...EARLIER, "### Case Variables"] : ["## 1. Solution Overview", "## 3. Solution Flow", "### Case Variables"];
+  for (const h of want) if (!has(h)) fails.push(`missing heading '${h}'`);
   const n = [...text.matchAll(STAGE)].length;
   if (!n) fails.push("no '### Stage <N>: <Name>' block — each primary stage is its own block, each lane a '### Secondary Stage: <Name>' block");
   if (/^###\s+\d+\.\s/m.test(text)) fails.push("a stage heading reads '### <N>. <Name>' — write '### Stage <N>: <Name>'");
@@ -76,19 +92,20 @@ if (draftMode) {
   console.log(`OK (draft): ${n} stage blocks on the template's sections`);
   process.exit(0);
 }
+if (earlier) fails.push("the SDD is on the earlier '## Section N:' layout — move each section, whole, under the template's twelve chapters (case-sdd-template.md)");
 for (const h of HEADINGS) if (!has(h)) fails.push(`missing heading '${h}'`);
+const order = CHAPTERS.map(at);
+if (order.every((p) => p >= 0) && order.some((p, i) => i && p < order[i - 1])) fails.push(`the chapters are out of order — write them as the template does: ${CHAPTERS.map((c) => c.slice(3)).join(", ")}`);
 const FAMILIES = ["Integration Service Connectors", "API Workflows", "Agents", "Processes & RPA", "Child Cases", "External Agents"];
-if (has("## Section 4: Integrations") && !FAMILIES.some((f) => has(`### ${f}`)) && !text.includes("> None.")) {
-  fails.push(`Section 4 has none of its family headings (${FAMILIES.map((f) => `### ${f}`).join(", ")}) and no '> None.'`);
+if (has("## 7. Systems and Integrations") && !FAMILIES.some((f) => has(`### ${f}`)) && !text.includes("> None.")) {
+  fails.push(`§7 has none of its family headings (${FAMILIES.map((f) => `### ${f}`).join(", ")}) and no '> None.'`);
 }
 
 // stage and task blocks
-const section3 = text.search(/^## Section 3: Personas & App Views\s*$/m);
 const stages = [...text.matchAll(STAGE)];
 if (!stages.length) fails.push("no '### Stage <N>:' or '### Secondary Stage:' block");
-stages.forEach((s, i) => {
-  const end = i + 1 < stages.length ? stages[i + 1].index : section3 > s.index ? section3 : text.length;
-  const block = text.slice(s.index, end);
+stages.forEach((s) => {
+  const block = text.slice(s.index, blockEnd(s.index));
   const name = strip(s[2]);
   if (name.includes(":")) fails.push(`stage name '${name}' holds a ':'`);
   for (const m of STAGE_MARKERS) if (!block.includes(m)) fails.push(`stage '${name}': missing ${m}`);
@@ -101,7 +118,7 @@ stages.forEach((s, i) => {
     for (const m of TASK_MARKERS) if (!tb.includes(m)) fails.push(`task '${tn}': missing ${m}`);
     const ty = tb.match(/^\*\*Type:\*\*\s*`?([a-z-]+)/m)?.[1];
     const detail = ty && DETAIL[ty];
-    if (detail && !detail.some((m) => tb.includes(m))) fails.push(`task '${tn}': a ${ty} task needs its type detail block — '#### ${detail[0]}' (case-sdd-task-details-template.md)`);
+    if (detail && !detail.some((m) => tb.includes(m))) fails.push(`task '${tn}': a ${ty} task needs its type detail block — '###### ${detail[0]}' (case-sdd-task-details-template.md), six hashes: a shorter heading splits the task block`);
   });
 });
 
@@ -333,6 +350,7 @@ for (const line of text.split("\n")) {
   const s = line.trim();
   const st = s.match(/^###\s+(Stage \d+|Exception Stage|Secondary Stage):\s*(.*)/);
   if (st) { cur = st[2].replace(/\(.*/, "").trim(); stageInfo.set(cur, { sec: !st[1].startsWith("Stage"), exits: new Set(), interrupting: null, rtc: new Set() }); gate = null; continue; }
+  if (/^#{1,3}\s/.test(s)) cur = null; // any other section ends the stage block
   if (/^\*\*Stage Kind:\*\*\s*`?secondary/i.test(s) && cur) { stageInfo.get(cur).sec = true; continue; }
   if (s.startsWith("### Case Exit Conditions")) { gate = "case-exit"; continue; }
   if (s.startsWith("####") && s.includes("Entry Conditions")) { gate = "stage-entry"; continue; }

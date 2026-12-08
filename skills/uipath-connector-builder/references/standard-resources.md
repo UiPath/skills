@@ -50,7 +50,8 @@ see **fields** below.
 
 ### by-id methods (GETBYID / PATCH / PUT / DELETE)
 `activity create` auto-adds an `/{id}` path param for by-id methods, so a GETBYID method's
-path becomes `/<object>/{id}` without extra flags. The suffix is added ALWAYS for `GETBYID`,
+path becomes `/<object>/{id}` without extra flags. The token is the trailing `{placeholder}`
+of `--vendor-path`, else the primary key, so it is not always `id` ([scripts.md](scripts.md) rule 6). The suffix is added ALWAYS for `GETBYID`,
 and for `PATCH`/`PUT`/`DELETE` only when the activity is CRUD (it also defines
 `GET`/`GETBYID`); a write-only activity keeps its base path. A per-method
 `--method-vendor-path GETBYID=/foo` override that lacks `{id}` STILL works — the id param
@@ -97,6 +98,32 @@ right shape automatically:
 
 `validate` now flags both failure modes: a `type:"path"` param whose `{name}` is missing from the
 internal path, and a `{token}` in the vendorPath with no param sending it (unbound → 404).
+
+### File response (download)
+A method that returns a file, not JSON (a document, an export, generated audio): pass `--response-type file`.
+
+```bash
+uip is connectors builder activity create --name content \
+  --vendor-path '/files/{id}/content' --methods GETBYID --response-type file
+
+# an existing method
+uip is connectors builder activity method set --resource report --method GET --response-type file
+```
+
+It writes two things that must agree:
+
+| Where | Written |
+|---|---|
+| `element.json`, the method's resource | `response.contentType: "application/octet-stream"` — the runtime streams the bytes only then |
+| standard resource | field `Response`, `type: "octet-stream"`, display name `File`, `response` + `responseCurated` — Studio shows a file output only then |
+
+- On `activity create` it needs `--methods` and applies to every method named there; without `--methods` the command is refused, since the default methods (POST, PATCH, DELETE included) would all become downloads. For an activity that mixes JSON and file methods: create it without the flag, then `activity method set` on the file method.
+- The method's other fields leave its response (a file carries no JSON fields); `Data.Warnings` names them.
+- A file field you declared first (`type: octet-stream`, response for that method) is kept, and no `Response` is added.
+- `--response-type json` restores the resource; delete the file field with `activity field delete`.
+- `validate` warns when only one of the two is present. Never set either by hand with `state patch`.
+- A download that needs a call before the file (a private or redirect URL, as in Slack's file download) is not supported yet. Stop and tell the user; do not chain resources or patch `element.json` by hand.
+- `unknown option '--response-type'`: the CLI predates it. Stop and tell the user to update the CLI; do not build the download by hand.
 
 ## metadata.events
 `{ "eventMode": ["polling"] }` — `trigger create` sets this. Full `eventMode` value set:

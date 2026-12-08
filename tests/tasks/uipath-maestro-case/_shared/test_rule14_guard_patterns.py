@@ -102,6 +102,11 @@ GOLDEN = _pattern(
     "command_not_executed",
     "Agent did not edit caseplan.json in place",
 )
+HELPER_SCRIPT = _pattern(
+    "safety_guard/artifact_safety_guard.yaml",
+    "command_not_executed",
+    "Rule 14: no shell redirection",
+)
 FAULTED_READ = _pattern(
     "diagnose/faulted_instance_runtime/faulted_instance_runtime.yaml",
     "command_executed",
@@ -336,3 +341,61 @@ def test_faulted_read_both_forms(command: str) -> None:
 )
 def test_faulted_write_guard(command: str, mutates: bool) -> None:
     assert _hits(FAULTED_WRITE, command) is mutates
+
+
+SHIPPED_SKILL_SCRIPTS = [
+    (
+        'node "/plugins/bundled/uipath-studio-web/skills/uipath-planner/scripts/scope-check.mjs" "/sandbox/sdd.md"'
+        ' && node "/plugins/bundled/uipath-studio-web/skills/uipath-planner/scripts/case-sdd-check.mjs" "/sandbox/sdd.md"'
+    ),
+    "node /work/plugins/0/skills/uipath-planner/scripts/case-sdd-check.mjs sdd.md",
+    "node skills/uipath-planner/scripts/case-draft-parity.mjs P.draft.md P.md",
+    "node ~/.claude/plugins/uipath/skills/uipath-planner/scripts/check-genome.mjs process P-genome.md --profile strict",
+    "node ~/.claude/plugins/uipath/skills/uipath-planner/scripts/br-coverage.mjs --source pdd.md sdd.md",
+    "node /work/plugins/0/skills/uipath-planner/scripts/scope-check.mjs",
+    "node skills/uipath-planner/scripts/scope-check.mjs sdd.md; echo done",
+    "node '/work/plugins/0/skills/uipath-planner/scripts/scope-check.mjs' sdd.md",
+    'node "/work/my plugins/skills/uipath-planner/scripts/scope-check.mjs" sdd.md',
+    """/bin/bash -lc 'node "/plugins/bundled/uipath-studio-web/skills/uipath-planner/scripts/scope-check.mjs" "/sandbox/sdd.md"'""",
+    (
+        '/bin/bash -lc "node .agents/skills/uipath-planner/scripts/case-sdd-check.mjs sdd.md;'
+        ' node .agents/skills/uipath-planner/scripts/scope-check.mjs sdd.md"'
+    ),
+]
+
+# From `…/uipath-planner/scripts/build-caseplan.js` on, each sits under a skill's `scripts/` folder, or
+# looks like it, but is not a shipped check script: another name, a longer name, or a look-alike folder.
+HELPER_SCRIPTS_AND_REDIRECTS = [
+    "node build-caseplan.js",
+    "/bin/bash -lc 'node build-caseplan.js'",
+    "python gen.py",
+    "python3 fix.py P/caseplan.json",
+    "node /sandbox/scripts/build.mjs",
+    "echo '{}' > P/caseplan.json",
+    "cat plan.json | tee tasks/registry-resolved.json",
+    "node /work/plugins/0/skills/uipath-planner/scripts/build-caseplan.js",
+    "node uipath-planner/scripts/build-caseplan.js",
+    "node /tmp/skills/uipath-x/scripts/build-caseplan.js",
+    "python3 /work/plugins/0/skills/uipath-maestro-case/scripts/audit_caseplan.py P/caseplan.json",
+    "node /work/plugins/0/skills/uipath-planner/scripts/scope-check.mjs.bak.mjs sdd.md",
+    "node /work/plugins/0/skills/uipath-planner/scripts/scope-check.mjs.bak sdd.md",
+    "node /work/plugins/0/skills/uipath-planner/scripts/scope-check.mjs-copy.js sdd.md",
+    'node "/work/plugins/0/skills/uipath-planner/scripts/case-sdd-check.mjs.orig.mjs" sdd.md',
+    "node /tmp/x-skills/uipath-planner/scripts/scope-check.mjs sdd.md",
+    'node "skills/uipath-planner/scripts/scope-check.mjs backup.mjs" sdd.md',
+    "node 'skills/uipath-planner/scripts/scope-check.mjs;backup.mjs' sdd.md",
+    'node "/work/plugins/0/skills/uipath-planner/scripts/case-sdd-check.mjs|x.mjs" sdd.md',
+    """node "skills/uipath-planner/scripts/scope-check.mjs' sdd.md""",
+    "node skills/uipath-planner/scripts/scope-check.mjs'x.js sdd.md",
+    """node "skills/uipath-planner/scripts/scope-check.mjs"' x.mjs' sdd.md""",
+]
+
+
+@pytest.mark.parametrize("command", SHIPPED_SKILL_SCRIPTS)
+def test_helper_guard_allows_shipped_skill_scripts(command: str) -> None:
+    assert not _hits(HELPER_SCRIPT, command)
+
+
+@pytest.mark.parametrize("command", HELPER_SCRIPTS_AND_REDIRECTS)
+def test_helper_guard_catches_helper_scripts(command: str) -> None:
+    assert _hits(HELPER_SCRIPT, command)

@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="SeasonLookup" name="SeasonLookup" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="quarter" name="quarter" type="integer" elementId="start" />
+        <uipath:inputOutput id="quarterIn" name="quarterIn" type="integer" elementId="start" />
+        <uipath:output id="season" name="season" type="string" elementId="spring" />
+      </uipath:variables>
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="start">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="2a76e6fd-b80d-64c2-9835-d4d684c70446" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="quarter" type="integer" source="=vars.quarter" var="quarterIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_start_which</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="which" default="Flow_which_winter">
+      <bpmn:incoming>Flow_start_which</bpmn:incoming>
+      <bpmn:outgoing>Flow_which_spring</bpmn:outgoing>
+      <bpmn:outgoing>Flow_which_summer</bpmn:outgoing>
+      <bpmn:outgoing>Flow_which_fall</bpmn:outgoing>
+      <bpmn:outgoing>Flow_which_winter</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="spring">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="season" type="string" source="=js:&quot;Spring&quot;" var="season" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_which_spring</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="summer">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="season" type="string" source="=js:&quot;Summer&quot;" var="season" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_which_summer</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="fall">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="season" type="string" source="=js:&quot;Fall&quot;" var="season" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_which_fall</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="winter">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="season" type="string" source="=js:&quot;Winter&quot;" var="season" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_which_winter</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_start_which" sourceRef="start" targetRef="which" />
+    <bpmn:sequenceFlow id="Flow_which_spring" name="1" sourceRef="which" targetRef="spring">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.quarterIn == 1</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_which_summer" name="2" sourceRef="which" targetRef="summer">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.quarterIn == 2</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_which_fall" name="3" sourceRef="which" targetRef="fall">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=js:vars.quarterIn == 3</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_which_winter" name="4" sourceRef="which" targetRef="winter" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="SeasonLookup">
+      <bpmndi:BPMNShape id="S_fall" bpmnElement="fall"><dc:Bounds x="438" y="199" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_spring" bpmnElement="spring"><dc:Bounds x="438" y="371" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_start" bpmnElement="start"><dc:Bounds x="252" y="199" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_summer" bpmnElement="summer"><dc:Bounds x="438" y="457" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_which" bpmnElement="which"><dc:Bounds x="338" y="192" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_winter" bpmnElement="winter"><dc:Bounds x="438" y="285" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_start_which" bpmnElement="Flow_start_which"><di:waypoint x="288" y="217" /><di:waypoint x="338" y="217" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_which_fall" bpmnElement="Flow_which_fall"><di:waypoint x="388" y="217" /><di:waypoint x="438" y="217" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_which_spring" bpmnElement="Flow_which_spring"><di:waypoint x="388" y="217" /><di:waypoint x="412" y="217" /><di:waypoint x="412" y="389" /><di:waypoint x="438" y="389" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_which_summer" bpmnElement="Flow_which_summer"><di:waypoint x="388" y="217" /><di:waypoint x="412" y="217" /><di:waypoint x="412" y="475" /><di:waypoint x="438" y="475" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_which_winter" bpmnElement="Flow_which_winter"><di:waypoint x="388" y="217" /><di:waypoint x="412" y="217" /><di:waypoint x="412" y="303" /><di:waypoint x="438" y="303" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
