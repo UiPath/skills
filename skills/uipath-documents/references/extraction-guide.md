@@ -10,16 +10,16 @@ This guide covers `extraction start`, the schema, the prompt and the extraction 
 ## Rules
 
 1. **Write the schema from the fields the user named, or pass theirs.** Add no field they did not ask for. When they named none, ask which fields they want. Say in a field's `description` what to look for whenever its name leaves room for doubt (which date, which total).
-2. **Pass the schema as a file.** Save it as a JSON file and pass `--output-schema-file <path>`; it works in every shell. Inline `--output-schema '<json>'` loses its quotes in Windows PowerShell and cmd.
+2. **Pass the schema as a file.** Save it as a UTF-8 JSON file and pass `--output-schema-file <path>`; it works in every shell. Other encodings are not read correctly. Inline `--output-schema '<json>'` loses its quotes in Windows PowerShell and cmd.
 3. **Do not digitize first, and do not gate on discovery.** The extraction run digitizes the document itself. `discovery capabilities list` may not list `Extract` although extraction runs: start the run, and act on what it answers (SKILL.md Critical Rule 7).
-4. **Report each value with its confidence, as returned.** A `null` `Value` means the document holds no such value: report the field as not found. Never fill it from the file or a digitized text, and never correct a value (SKILL.md Critical Rule 8).
+4. **Report each value as returned.** A `null` `Value` means the document holds no such value: report the field as not found. Never fill it from the file or a digitized text, and never correct a value (SKILL.md Critical Rule 8).
 
 ## Task Navigation
 
 | User request | Action |
 |---|---|
 | "Extract the invoice number and the total" / "Get these fields as JSON" | Write a schema with those fields ([Write the schema](#write-the-schema)), then [extraction start](#extraction-start) with `--wait`. |
-| "Use my schema" / "Fill invoice.schema.json" | Pass the user's file with `--output-schema-file`. On `settings-invalid`, `Instructions` names the key the service refused: fix it in a copy, say what you changed, and start one new run. |
+| "Use my schema" / "Fill invoice.schema.json" | Pass the user's file with `--output-schema-file`. When it holds keys the service refuses ([Write the schema](#write-the-schema)), strip them in a copy before the start and say what you changed. |
 | "Every line item" / "Each row of the table" | A group: `"type": "array"` whose `items` is an object of fields. |
 | "Dates as ISO 8601" / "Amounts are in USD" / a rule for the whole document | `--prompt "<INSTRUCTIONS>"`. A rule for one field goes in that field's `description`. |
 | "Only pages 2 to 4" | `--page-range 2-4` (syntax `1-3,5,8-`). `Attribution[].Page` still counts pages in the uploaded file. |
@@ -39,7 +39,7 @@ Starts one run and prints the run envelope ([Results Guide § Run envelope](resu
 | `--document-id <id>` | required | A file from `uploads create`, in the same folder. |
 | `--output-schema-file <path>` | one of the two | The schema as a JSON file ([Write the schema](#write-the-schema)). |
 | `--output-schema <json>` | one of the two | The same schema inline; passing both is refused (Rule 2). |
-| `--prompt <text>` | none | Instructions for the whole document, read next to each field's `description`. Leave it out rather than passing it empty. |
+| `--prompt <text>` | none | Instructions for the whole document, read next to each field's `description`. Where the two disagree the prompt wins, except over `"format": "date"`: such a field still comes back as `YYYY-MM-DD`. An empty prompt is refused: leave it out instead. |
 | `--page-range <range>` | every page | Pages to read, `1-3,5,8-` syntax. A malformed range is refused with `settings-invalid`; a range past the last page starts a run that fails with `extraction-failed` (`The page range is not valid.`). |
 | `--wait` | off | Poll until the run is final, then print it. Without it the run prints as `Queued`, with the `runs get` command to read it in `Instructions`. |
 | `--timeout <seconds>` | `300` | With `--wait`: give up after this long (`0` = no limit). `Result: TimeoutError`, exit 4; the run continues on the server (SKILL.md Critical Rules 5 and 6). Without `--wait` it is ignored and the run starts all the same. |
@@ -54,7 +54,12 @@ A JSON Schema object, `"type": "object"`, whose `properties` are what to extract
 - a **field**: `"type"` is `string`, `number`, `integer` or `boolean`, or `string` with `"format": "date"`;
 - a **group**: `"type": "array"` whose `items` is an object of fields, one row per entry (line items, table rows).
 
-Any field or group may carry a `description`: what the model looks for. Those are the only keys accepted. Anything else (`required`, `title`, `enum`, `$schema`, …), a field of type `object` or an empty `properties` is refused with `settings-invalid`.
+Any field or group may carry a `description`: what the model looks for. Those are the only keys accepted. Anything else (`required`, `title`, `$schema`, `additionalProperties`, `enum`, …), a field of type `object` or an empty `properties` is refused with `settings-invalid`. The service names one refused key per answer, so strip them all from a generated schema before the start.
+
+Two more limits:
+
+- Give each property a name that differs from the others in more than case: `Total` next to `total` makes the start fail.
+- Keep groups one level deep: a group inside a group's row is accepted at the start, then the run fails.
 
 Fields only:
 
@@ -116,21 +121,21 @@ With a group:
 
 - `Output` has one key per property of the schema. A field is `{ Value, Confidence, OcrConfidence, Attribution }`; a group is an array of rows, each row an object of such fields.
 - `Value` is typed by the schema: a JSON number for `number` and `integer`, `YYYY-MM-DD` for a date. `null` when the document holds no such value.
-- `Confidence` is the model's score for the value; `OcrConfidence` the lowest OCR confidence among the words it was read from. A value low on either is one to check: report it with its scores.
-- On an extraction run, `Data.Capability` is `Extract`, and `Data.Engine` and `Data.Digitization` are `null`: the run digitizes inside itself and reports neither. For the document's text, start a digitize run ([Digitize Guide](digitize-guide.md)).
+- `Confidence` is the model's score for the value; `OcrConfidence` the lowest OCR confidence among the words it was read from. Report them as returned; do not drop or rank values by `Confidence`.
+- On an extraction run, `Data.Capability` is `Extract`, and `Data.Engine` and `Data.Digitization` are `null`: the run digitizes inside itself and reports neither. There is no digitization to read: `digitize get` and `digitize pages get` with an extraction `RunId` answer `run-not-found`. For the document's text, start a digitize run ([Digitize Guide](digitize-guide.md)).
 
 ## Read the attribution
 
-`Attribution[]` says where a value was read: one entry per piece of it, so a value of several words can have several entries. It can be empty.
+`Attribution[]` says where a value was read: one entry per OCR word, so a value of several words has several entries. It can be empty.
 
 - `Page` is the page's number in the uploaded file, from 1. With `--page-range` it is still the file's number: `--page-range 3` reports `Page: 3`.
 - `Box` is `{ X, Y, Width, Height }`, from the page's top-left corner, in the units of that page's `Size` in the DOM: points on a PDF page with a text layer, pixels on an image. It is not in the pixels of the page image.
 - To draw a box on the page image, digitize the same document without `--page-range` ([Digitize Guide](digitize-guide.md)). Read the page's `Size` (`[0, 0, <SIZE_WIDTH>, <SIZE_HEIGHT>]`) from its DOM (`digitize pages get <PAGE> --format dom`) and the image's `Width` and `Height` from that run's `Result.Pages[]`. Scale `X` and `Width` by `Width / <SIZE_WIDTH>`, `Y` and `Height` by `Height / <SIZE_HEIGHT>`.
-- `Text`, `TextOffset` and `TextLength` can be `null`.
+- `Text`, `TextOffset` and `TextLength` are `null`: do not rely on them.
 
 ## Read the run again
 
-`runs get "<RUN_ID>" --folder-path "<FOLDER_PATH>" --wait --timeout <SECONDS> --output json` ([CLI Reference § Runs](cli-reference.md#runs)) reads an extraction run as it reads a digitize run: the same envelope, with `Result.Output` once the run has `Succeeded`. Use it on a `TimeoutError` (the command is in `Instructions`, with the folder; add your `--timeout`), after a start without `--wait`, or to read the values again. Never start the extraction again for that (SKILL.md Critical Rule 5).
+`runs get "<RUN_ID>" --folder-path "<FOLDER_PATH>" --wait --timeout <SECONDS> --output json` ([CLI Reference § Runs](cli-reference.md#runs)) reads an extraction run as it reads a digitize run: the same envelope, with `Result.Output` once the run has `Succeeded`. Use it on a `TimeoutError` (the command is in `Instructions`, with the folder; add your `--timeout`), after a start without `--wait`, or to read the values again. Never start the extraction again for that, although the `TimeoutError` carries `Retry: RetryLater`: a second `extraction start` is a second, billed run (SKILL.md Critical Rule 5).
 
 ## Common Pitfalls
 
@@ -140,4 +145,5 @@ With a group:
 | `ValidationError`: `The output schema must be a JSON object.` | The schema is an array, a string or a number; nothing was sent | Wrap the fields in `{ "type": "object", "properties": { … } }`. |
 | `settings-invalid` on `extraction start` | A key outside the schema subset (`required`, …), a field of type `object`, an empty `properties`, an empty `--prompt` or a malformed `--page-range` | `Instructions` names the fault. Fix it, then start one new run. |
 | `Result: Failure`, `extraction-failed`: `The page range is not valid.` | `--page-range` goes past the document's last page | `Retry: RetryWillNotFix`: fix the range before a new run. |
+| `digitize get` or `digitize pages get` answers `run-not-found` for an extraction `RunId` | An extraction run has no digitization to read | Start a digitize run for the text or the DOM. |
 | `document-not-found` (HTTP 404) | A wrong `DocumentId`, an upload in another folder, or one older than 7 days | Use the folder it was uploaded to; upload again only when it expired. |
