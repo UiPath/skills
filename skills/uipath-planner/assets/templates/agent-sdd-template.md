@@ -1,7 +1,8 @@
 # Solution Design Document — <AGENT_NAME>
 
-> **Template:** UiPath Agents (Python/coded or low-code). If chosen when the PDD lacked AI-specific details, Phase 1 gap-filling Q&A fills: framework choice, tools, memory/RAG, evaluation criteria.
-> **Phase 2 sections:** §2, §3, §4, §6, §9. **Phase 3 sections:** all others.
+<!-- Template: UiPath Agents (Python/coded or low-code). When the PDD lacked AI-specific details, Phase 1 gap-filling Q&A fills framework choice, tools, memory/RAG and evaluation criteria.
+     Layout: the shared SDD skeleton (sdd-writing-guide.md § SDD Skeleton). Chapters 1–10 state the design for the people who approve it; chapter 11 holds the UiPath agent build specification the build reads. Each fact has one home: a later chapter names an earlier one's rows, never restates them.
+     Phase 2 sections: §3, §4, §5, §7, §11. Phase 3 sections: all others. -->
 
 ---
 
@@ -23,7 +24,7 @@
 | **Execution autonomy** | <autonomous \| interactive> |
 | **Delivery model** | <cloud \| automation-suite <VERSION_IF_KNOWN> \| standalone \| unspecified> |
 | **SDD scope** | <single-product \| solution> |
-| **Project list section** | §9 Project Structure + §3 Tools |
+| **Project list section** | §11 Project Structure + §7 Tools |
 | **Solution root SDD** | <PATH_TO_SOLUTION_ROOT_SDD — solution scope only; for single-product omit this row and the three below it (Solution ID, Project SDD role, Independently executable) — every other row stays> |
 | **Solution ID** | <SOLUTION_NAME_KEBAB> |
 | **Project SDD role** | child |
@@ -35,83 +36,25 @@
 
 ---
 
-<!--
-EMIT THIS BLOCK ONLY when Execution autonomy: autonomous.
-Skip entirely in interactive mode (decisions were checkpoint-reviewed).
-See sdd-writing-guide.md Step 2 item 3 for the format spec.
-Non-RPA scope: Platform constraints, Scope and the product row.
--->
-## Decisions Made
-
-> Autonomous mode picked the architectural decisions below without a user checkpoint. Override by rerunning in Interactive mode or by editing the relevant SDD section.
-
-| # | Decision | Picked | One-sentence reason |
-|---|---|---|---|
-| 1 | **Platform constraints** (Constraint Gate) | <DELIVERY_MODEL; BLOCKED_PRODUCTS_OR_NONE> | <REASON> |
-| 2 | **Scope** (Level 1) | <SINGLE_PRODUCT_OR_SOLUTION_COMPOSITION> | <REASON> |
-| 3 | **Agent framework** | <LANGGRAPH_OR_LLAMAINDEX_OR_OPENAI_AGENTS_OR_SIMPLE_FUNCTION> | <REASON_FROM_PDD> |
-
----
-
-<!--
-EMIT THIS BLOCK ALWAYS (both execution modes).
-Durable copy of the Phase 1 Recommended Scope summary — the SDD record of the
-Constraint Gate outcome. See scope-recommendation-guide.md → Summary block for the full format.
--->
-## Recommended Scope
-
-**Recommendation:** <SINGLE_PRODUCT | SOLUTION(<PRODUCT_1>, ...)>
-**Delivery model:** <cloud | automation-suite <version-if-known> | standalone | unspecified — assumed cloud [SME REVIEW]>
-**Blocked by platform:** <PRODUCT → ALTERNATIVE_APPLIED (matrix | user exclusion), ... — every product the source signals that the gate blocks, the picked design's or not (on Automation Suite older than 2.2510.2 the line always names Maestro — Flow, BPMN and Case — with the alternative the design applies, even when no Maestro project was ever a candidate) | none>
-**Need profile:** <ONE_LINE_CORE_NEED_AND_TARGET_KPI>
-
----
-
-<!--
-EMIT THIS BLOCK ONLY when at least one [SME REVIEW] item remains after Step 1.5 resolution.
-Skip entirely when no review items are open. Once the genome is written, uipath-planner writes this
-section again from it, with every open question. See open-questions-guide.md for the item form.
--->
-## Action Required — SME Review Items
-
-<COUNT> questions are open: <COUNT_NEEDED> needed before the genome is written, the rest with a default applied in its section.
-
-**D1. <QUESTION>**
-- **Context:** <WHAT_IS_UNKNOWN>
-- **See:** <SECTION>
-- **Options:**
-  - a. <DEFAULT_APPLIED> (built now)
-  - b. <ANOTHER_OPTION>
-- **Answer (by <ROLE>):**
-
-**D2. <QUESTION_WITH_NO_DEFENSIBLE_DEFAULT>**
-- **Context:** <WHAT_IS_UNKNOWN>
-- **See:** <SECTION>
-- **Until answered:** the SDD stays `draft` and no genome is written
-- **Answer (by <ROLE>):**
-
-> Each item is marked `[SME REVIEW] D<n>` in its section. A default-carried item blocks neither the genome nor the build: the automation is built on the option marked `(built now)`, or a value item's `Default:`, which must be verified before production sign-off. An item with an `Until answered:` line keeps the handoff at `Status: draft`.
-
----
-
 ## Table of Contents
 
-1. Agent Overview
-2. Agent Framework, Steps and Business Rules
-3. Tools
-4. Memory / RAG
-5. Evaluation Criteria
-6. Orchestrator Bindings
-7. Error Handling & Escalation
-8. Integrated Components
-9. Project Structure
-10. Testing Strategy
-11. Next Steps
+1. Solution Overview
+2. Design Decisions
+3. Solution Flow
+4. Business Rules
+5. Data
+6. People and Human Tasks
+7. Systems and Integrations
+8. Exceptions and Error Handling
+9. Running the Solution
+10. Testing and Acceptance
+11. Build Specification
+12. Next Steps
 
 ---
 
 <!-- planner-sdd-body:v1 -->
-## 1. Agent Overview
+## 1. Solution Overview
 
 | Field | Value |
 |---|---|
@@ -119,7 +62,7 @@ section again from it, with every open question. See open-questions-guide.md for
 | **Role** | <AGENT_ROLE — e.g., "Customer Analysis Agent"> |
 | **Objective** | <OBJECTIVE> |
 | **Trigger** | <HOW_IS_THE_AGENT_INVOKED> |
-| **Expected LLM model** | <MODEL_NAME — e.g., claude-sonnet-4-5, gpt-4o> |
+| **Expected LLM model** | <MODEL_NAME> |
 | **Expected volume** | <INVOCATIONS_PER_DAY> |
 | **Source PDD** | <PATH_OR_LINK_TO_PDD> |
 
@@ -141,20 +84,61 @@ section again from it, with every open question. See open-questions-guide.md for
 
 ---
 
-## 2. Agent Framework, Steps and Business Rules
+## 2. Design Decisions
 
-<!-- Framework choices per uipath-agents skill. If this was filled via gap-filling Q&A, capture the user's choice. -->
+<!-- Written in every execution mode: the architectural picks a reviewer checks first (sdd-writing-guide.md Step 4 item 3). -->
 
-**Selected framework:** <LangGraph / LlamaIndex / OpenAI Agents / Simple Function>
+### Decisions Made
 
-| Framework | Best For | Chosen? |
-|---|---|---|
-| Simple Function | Single-turn Q&A, no tool chaining | <YES/NO> |
-| LangGraph | Complex multi-step reasoning, state machines | <YES/NO> |
-| LlamaIndex | RAG-heavy agents, document search | <YES/NO> |
-| OpenAI Agents | OpenAI-native tool calling | <YES/NO> |
+<!-- Non-RPA scope: Platform constraints, Scope and the product row. -->
 
-**Justification:** <2-3 sentences explaining the fit>
+| # | Decision | Picked | One-sentence reason |
+|---|---|---|---|
+| 1 | **Platform constraints** (Constraint Gate) | <DELIVERY_MODEL; BLOCKED_PRODUCTS_OR_NONE> | <REASON> |
+| 2 | **Scope** (Level 1) | <SINGLE_PRODUCT_OR_SOLUTION_COMPOSITION> | <REASON> |
+| 3 | **Agent framework** | <LANGGRAPH_OR_LLAMAINDEX_OR_OPENAI_AGENTS_OR_SIMPLE_FUNCTION> | <REASON_FROM_PDD — detail in §11 Agent Framework> |
+
+### Recommended Scope
+
+<!-- Durable copy of the Phase 1 Recommended Scope summary — the SDD record of the Constraint Gate outcome. See scope-recommendation-guide.md → Summary block for the full format. -->
+
+**Recommendation:** <SINGLE_PRODUCT | SOLUTION(<PRODUCT_1>, ...)>
+**Delivery model:** <cloud | automation-suite <version-if-known> | standalone | unspecified — assumed cloud [SME REVIEW]>
+**Blocked by platform:** <PRODUCT → ALTERNATIVE_APPLIED (matrix | user exclusion), ... — every product the source signals that the gate blocks, the picked design's or not (on Automation Suite older than 2.2510.2 the line always names Maestro — Flow, BPMN and Case — with the alternative the design applies, even when no Maestro project was ever a candidate) | none>
+**Need profile:** <ONE_LINE_CORE_NEED_AND_TARGET_KPI>
+
+### Alternatives Considered
+
+<!-- Each alternative the design weighed and why it was not picked. OPTIONAL subsection — omit entirely when none was weighed (exempt from the template-superset check); a caller's `traceability: required` fills it from its facts (caller-request-guide.md). -->
+
+| Alternative | Why not picked |
+|---|---|
+| <ALTERNATIVE> | <REASON> |
+
+### Requirements Traceability
+
+<!-- Each requirement or business rule, from its source to the decision, data contract, NFR and test it leads to. OPTIONAL subsection — written only for a caller's `traceability: required` (caller-request-guide.md), omitted otherwise (exempt from the template-superset check). -->
+
+| Requirement / rule | Source section | Decision or interface | Data contract / NFR | Acceptance criterion | Open gap |
+|---|---|---|---|---|---|
+| <ID_AND_REQUIREMENT> | <SOURCE_HEADING_LINK> | <DECISION> | <CONTRACT_OR_NFR> | <TEST_OR_CRITERION> | <GAP_OR_—> |
+
+---
+
+## 3. Solution Flow
+
+### Agent Interaction Diagram
+
+<!-- Agent core, the tools it calls (from the §7 Tools table), the external systems behind them, and the HITL escalation path (§6 HITL Escalation). Build from §7 Systems and Integrations — do not invent tools. -->
+
+```mermaid
+flowchart LR
+    Trigger([<TRIGGER>]) --> Agent[<AGENT_NAME>]
+    Agent -->|<TOOL_1>| T1[<TOOL_1_TARGET>]
+    Agent -->|<TOOL_2>| T2[<TOOL_2_TARGET>]
+    Agent -.->|low confidence| HITL[[HITL escalation]]
+    Agent --> Output([<OUTPUT>])
+```
 
 ### Agent Steps
 
@@ -168,9 +152,13 @@ section again from it, with every open question. See open-questions-guide.md for
 
 <SUBSTEPS_BRANCHES_AND_MODEL_CALL>
 
+---
+
+## 4. Business Rules
+
 ### Business Rules
 
-<!-- Every rule the agent applies, numbered BR-01, BR-02, …: the conditions, thresholds, mappings and limits its code applies, and the rules its instructions state. Classification and homes: [Business Rules Guide](../../references/design/business-rules-guide.md). -->
+<!-- Every rule the agent applies, under the source's own rule ID (BR-01, BR-02, … only when the source numbers none), carried in the source's words: the conditions, thresholds, mappings and limits its code applies, and the rules its instructions state. Classification and homes: [Business Rules Guide](../../references/design/business-rules-guide.md). -->
 
 | ID | Rule Name | Applied by (code / instructions) | Description | Affected Steps |
 |---|---|---|---|---|
@@ -178,68 +166,27 @@ section again from it, with every open question. See open-questions-guide.md for
 
 ---
 
-## 3. Tools
+## 5. Data
 
-<!-- List every tool the agent can call. Tools can be: Python functions, RPA processes, API Workflows,
-     Integration Service connectors, other agents. -->
-
-| Tool Name | Tool Type | Repo / IS URL | Purpose | Input Schema | Output Schema |
-|---|---|---|---|---|---|
-| `<TOOL_NAME>` | <PYTHON_FN / RPA_PROCESS / API_WORKFLOW / CONNECTOR / AGENT> | <REPO_URL_OR_IS_CONNECTOR_URL_OR_—> | <PURPOSE> | <JSON_SCHEMA_SUMMARY> | <JSON_SCHEMA_SUMMARY> |
-
-### Tool Invocation Policy
-
-<!-- Describe when the agent should use each tool. -->
-
-- <TOOL_NAME>: Use when <CONDITION>
-- ...
-
-### Agent Configuration
-
-<!-- Agent-level configuration. Fields already captured elsewhere are not repeated: agent name and LLM model live in §1 Agent Overview; context grounding lives in §4 Memory / RAG; evaluation scenarios live in §5 Evaluation Criteria; per-tool type + repo/IS URL live in the Tools table above. -->
-
-| Field | Value |
-|---|---|
-| **Agent type** | <CONVERSATIONAL / FUNCTIONAL> |
-| **Primary function** | <ONE_LINE_PRIMARY_FUNCTION> |
-| **Agent hosting** | <CLOUD / STAGING> |
-| **Arguments — in** | <INPUT_ARGUMENTS_WITH_TYPES> |
-| **Arguments — out** | <OUTPUT_ARGUMENTS_WITH_TYPES> |
-
-### Agent Interaction Diagram
-
-<!-- Agent core, the tools it calls (from the Tools table above), the external systems behind them, and the HITL escalation path (§7). Build from §3 Tools + §8 Integrated Components — do not invent tools. -->
-
-```mermaid
-flowchart LR
-    Trigger([<TRIGGER>]) --> Agent[<AGENT_NAME>]
-    Agent -->|<TOOL_1>| T1[<TOOL_1_TARGET>]
-    Agent -->|<TOOL_2>| T2[<TOOL_2_TARGET>]
-    Agent -.->|low confidence| HITL[[HITL escalation]]
-    Agent --> Output([<OUTPUT>])
-```
-
----
-
-## 4. Memory / RAG
+### Memory / RAG
 
 <!-- Describe memory and retrieval-augmented generation needs. If none, mark as "Not required." -->
 
-### Short-term Memory
+#### Short-term Memory
 
 - [ ] Required
 - [ ] Not required
 
 **Purpose:** <WITHIN_SESSION_CONTEXT / MULTI_TURN_HISTORY / NONE>
 
-### Long-term Memory
+#### Long-term Memory
 
 - [ ] Required (via UiPath memory service or external store)
 - [ ] Not required
 
 **Purpose:** <CROSS_SESSION_PREFERENCES / USER_HISTORY / NONE>
 
-### RAG Sources
+#### RAG Sources
 
 | Source Name | Type | Description | Indexing Strategy |
 |---|---|---|---|
@@ -247,61 +194,35 @@ flowchart LR
 
 ---
 
-## 5. Evaluation Criteria
-
-<!-- UiPath Agents include an evaluation framework with trajectory similarity and LLM-judge. -->
-
-### Success Metrics
-
-| Metric | Target | Measurement |
-|---|---|---|
-| <METRIC_NAME> | <TARGET_VALUE> | <HOW_MEASURED> |
-
-### Trajectory Evaluation
-
-| Test Case | Expected Tool Sequence | Acceptable Variations |
-|---|---|---|
-| <TEST_CASE_NAME> | <TOOL_1 → TOOL_2 → TOOL_3> | <ALLOWED_ALTERNATIVE_SEQUENCES> |
-
-### LLM-Judge Criteria
-
-| Criterion | Description | Pass Threshold |
-|---|---|---|
-| <CRITERION> | <WHAT_THE_JUDGE_EVALUATES> | <THRESHOLD> |
-
----
-
-## 6. Orchestrator Bindings
-
-<!-- Agents need bindings for Orchestrator resources: assets, queues, connections, processes. -->
-
-| Binding Name | Resource Type | Purpose |
-|---|---|---|
-| <BINDING_NAME> | <ASSET / QUEUE / CONNECTION / PROCESS> | <PURPOSE> |
-
----
-
-## 7. Error Handling & Escalation
-
-### Agent-level errors
-
-| Error Scenario | Handling |
-|---|---|
-| Tool invocation fails | <RETRY / ESCALATE / RETURN_ERROR> |
-| LLM refuses or returns invalid output | <RETRY / ESCALATE / RETURN_ERROR> |
-| Rate limit hit | <BACKOFF_STRATEGY> |
+## 6. People and Human Tasks
 
 ### HITL Escalation
 
-<!-- For coded agents, HITL is an escalation mechanism. Flag touchpoints. -->
+<!-- One row per situation the agent hands to a person. Business intent only: who acts, every decision they can take and where the work goes after each, what they are shown and what they enter. How the escalation is built is uipath-agents's. Empty: `None. No person takes part in a run.` -->
 
-| Scenario | Escalation Type | Who Resolves |
-|---|---|---|
-| <SCENARIO — e.g., "low confidence on decision"> | <ESCALATION_VIA_SDK> | <ROLE_OR_USER> |
+| Scenario | Who Acts | Decisions → Next | Shown / Entered |
+|---|---|---|---|
+| <SCENARIO> | <ROLE> | <DECISION_1> → <NEXT>; <DECISION_2> → <NEXT> | <DATA_SHOWN> / <DATA_ENTERED> |
 
 ---
 
-## 8. Integrated Components
+## 7. Systems and Integrations
+
+### Tools
+
+<!-- List every tool the agent can call. Tools can be: Python functions, RPA processes, API Workflows,
+     Integration Service connectors, other agents. -->
+
+| Tool Name | Tool Type | Repo / Integration Service URL | Purpose | Input Schema | Output Schema |
+|---|---|---|---|---|---|
+| `<TOOL_NAME>` | <PYTHON_FN / RPA_PROCESS / API_WORKFLOW / CONNECTOR / AGENT> | <REPO_URL_OR_INTEGRATION_SERVICE_CONNECTOR_URL_OR_—> | <PURPOSE> | <JSON_SCHEMA_SUMMARY> | <JSON_SCHEMA_SUMMARY> |
+
+#### Tool Invocation Policy
+
+<!-- Describe when the agent should use each tool. -->
+
+- <TOOL_NAME>: Use when <CONDITION>
+- ...
 
 ### RPA Processes Called as Tools
 
@@ -323,7 +244,7 @@ flowchart LR
 
 ### Integration Service Connections
 
-<!-- Every Integration Service connection and how it is provisioned: reuse an existing IS connector, custom-build a connector, or call the system over direct HTTP. Access Method values: `Integration Service — <CONNECTOR_SLUG>`, `Custom connector — <CONNECTOR_SLUG>`, or `Direct HTTP`. Complements the Integration Service Connectors table above (tool + operation). -->
+<!-- Every Integration Service connection and how it is provisioned: reuse an existing Integration Service connector, custom-build a connector, or call the system over direct HTTP. Access Method values: `Integration Service — <CONNECTOR_SLUG>`, `Custom connector — <CONNECTOR_SLUG>`, or `Direct HTTP`. Complements the Integration Service Connectors table above (tool + operation). Build prerequisites: sdd-writing-guide.md § Writing Rules. -->
 
 | Connector | System | Access Method | Used By |
 |---|---|---|---|
@@ -331,7 +252,7 @@ flowchart LR
 
 ### IXP / Document Understanding Models
 
-<!-- Extraction from semi-structured documents (invoices, forms) consumed by this project. Implementation routes to uipath-ixp; the model is built and published BEFORE its consumers. OPTIONAL subsection — omit entirely when no document extraction is in scope (exempt from the template-superset check). -->
+<!-- Extraction from semi-structured documents (invoices, forms) consumed by this project, built by uipath-ixp before its consumers. IXP model rows: sdd-writing-guide.md § Writing Rules. OPTIONAL subsection — omit entirely when no document extraction is in scope (exempt from the template-superset check). -->
 
 | Model / Project | Used By Tool | Document Types | Purpose |
 |---|---|---|---|
@@ -339,44 +260,142 @@ flowchart LR
 
 ### Coded Functions
 
-<!-- Atomic deterministic logic in TypeScript, JavaScript, or Python (transform, parse, score, custom-auth API call, IS-connection query) invoked as agent tools. Implementation routes to uipath-functions; each function is built and published BEFORE its consumers. OPTIONAL subsection — omit entirely when no coded function is in scope (exempt from the template-superset check). -->
+<!-- Atomic deterministic logic in TypeScript, JavaScript, or Python (transform, parse, score, custom-auth API call, Integration Service connection query) invoked as agent tools. Implementation routes to uipath-functions; each function is built and published BEFORE its consumers. OPTIONAL subsection — omit entirely when no coded function is in scope (exempt from the template-superset check). -->
 
 | Function | Used By Tool | Input → Output (typed) | Purpose / Dependencies |
 |---|---|---|---|
 | `<FUNCTION_NAME>` | `<TOOL_NAME>` | `<INPUT_MODEL>` → `<OUTPUT_MODEL>` | <PURPOSE_AND_DEPENDENCIES> |
 
+### Platform Resources Used
+
+<!-- Every asset, queue, connection and process the agent uses, by business purpose. How the agent is bound to each is uipath-agents's. -->
+
+| Resource | Kind | Business Purpose |
+|---|---|---|
+| <RESOURCE_NAME> | <ASSET / QUEUE / CONNECTION / PROCESS> | <PURPOSE> |
+
 ---
 
-## 9. Project Structure
+## 8. Exceptions and Error Handling
+
+### Agent-level errors
+
+<!-- Failure wording: sdd-writing-guide.md § Writing Rules. A failure a person resolves is a row of §6 HITL Escalation, not here. -->
+
+| Error Scenario | What Must Happen |
+|---|---|
+| Tool invocation fails | <ATTEMPTS_AND_WAIT_THEN_OUTCOME> |
+| LLM refuses or returns invalid output | <ATTEMPTS_AND_WAIT_THEN_OUTCOME> |
+| Rate limit hit | <ATTEMPTS_AND_WAIT_THEN_OUTCOME> |
+
+---
+
+## 9. Running the Solution
+
+### Non-Functional Requirements
+
+<!-- Consolidated NFRs for the agent and its tools. Fill each row with the concrete design decision; use [SME REVIEW] where unconfirmed. -->
+
+| Dimension | Requirement / Design decision |
+|---|---|
+| **Security** | <LLM keys and tool credentials in Orchestrator credential / secret assets; least-privilege Integration Service connection scope for tools; do not expose tool / API calls in the trace; guardrails on prompt injection and PII> |
+| **Performance** | <token budget and model latency; cache / batch tool calls; webhooks vs polling in tools; avoid license-consuming Windows processes in RPA tools> |
+| **Scalability** | <expected concurrent invocations; rate-limit headroom; peak-window sizing> |
+| **Availability / Resilience** | <what happens when a tool or the model fails (§8); fallback when a tool is unavailable; graceful degradation> |
+| **Logging & Monitoring** | <trace capture; alerting on failure / low-confidence escalations; eval pass-rate tracking (§10)> |
+| **Compliance** | <REGULATION_OR_—> |
+
+---
+
+## 10. Testing and Acceptance
+
+### Evaluation Criteria
+
+<!-- UiPath Agents include an evaluation framework with trajectory similarity and LLM-judge. -->
+
+#### Success Metrics
+
+| Metric | Target | Measurement |
+|---|---|---|
+| <METRIC_NAME> | <TARGET_VALUE> | <HOW_MEASURED> |
+
+#### Trajectory Evaluation
+
+| Test Case | Expected Tool Sequence | Acceptable Variations |
+|---|---|---|
+| <TEST_CASE_NAME> | <TOOL_1 → TOOL_2 → TOOL_3> | <ALLOWED_ALTERNATIVE_SEQUENCES> |
+
+#### LLM-Judge Criteria
+
+| Criterion | Description | Pass Threshold |
+|---|---|---|
+| <CRITERION> | <WHAT_THE_JUDGE_EVALUATES> | <THRESHOLD> |
+
+### Canonical Test Case
+
+| Input | Expected Output |
+|---|---|
+| <USER_QUERY> | <EXPECTED_RESPONSE_OR_ACTION> |
+
+### Evaluation Dataset
+
+| Test ID | Input | Expected Trajectory | LLM-Judge Criteria |
+|---|---|---|---|
+| T-01 | <INPUT> | <TOOL_SEQUENCE> | <CRITERIA> |
+
+### Regression Strategy
+
+- Minimum pass rate on the evaluation dataset: <THRESHOLD>%
+
+---
+
+## 11. Build Specification
+
+### Agent Framework
+
+<!-- Framework choices per uipath-agents skill. If this was filled via gap-filling Q&A, capture the user's choice. -->
+
+**Selected framework:** <LangGraph / LlamaIndex / OpenAI Agents / Simple Function>
+
+| Framework | Best For | Chosen? |
+|---|---|---|
+| Simple Function | Single-turn Q&A, no tool chaining | <YES/NO> |
+| LangGraph | Complex multi-step reasoning, state machines | <YES/NO> |
+| LlamaIndex | RAG-heavy agents, document search | <YES/NO> |
+| OpenAI Agents | OpenAI-native tool calling | <YES/NO> |
+
+**Justification:** <2-3 sentences explaining the fit>
 
 ### Implementation Mode
 
 - [ ] **Coded Agent** (Python) — recommended for complex logic, custom frameworks
-- [ ] **Low-code Agent** (agent.json via Agent Builder) — recommended for simple agents
+- [ ] **Low-code Agent** (Agent Builder) — recommended for simple agents
 
-### Coded Agent Structure
+### Agent Configuration
 
-```text
-<AGENT_PROJECT_NAME>/
-├── pyproject.toml           # NO [build-system] section
-├── agent.json
-├── entry-points.json
-├── src/
-│   ├── agent.py             # main agent logic
-│   └── tools/
-│       └── <TOOL_NAME>.py
-├── evaluations/
-│   └── <EVAL_SET>.json
-└── .venv/
-```
+<!-- Agent-level configuration. Fields already captured elsewhere are not repeated: agent name and LLM model live in §1 Solution Overview; context grounding lives in §5 Memory / RAG; evaluation scenarios live in §10 Evaluation Criteria; per-tool type + repo or Integration Service URL live in the §7 Tools table. -->
 
-### Low-code Agent Structure
+| Field | Value |
+|---|---|
+| **Agent type** | <CONVERSATIONAL / FUNCTIONAL> |
+| **Primary function** | <ONE_LINE_PRIMARY_FUNCTION> |
+| **Agent hosting** | <CLOUD / STAGING> |
+| **Arguments — in** | <INPUT_ARGUMENTS_WITH_TYPES> |
+| **Arguments — out** | <OUTPUT_ARGUMENTS_WITH_TYPES> |
 
-```text
-<AGENT_PROJECT_NAME>/
-├── agent.json
-└── entry-points.json
-```
+### Build Assumptions
+
+<!-- What this design needs a product to be able to do, beyond what this template states (sdd-writing-guide.md § Writing Rules). One row per capability; its owning skill confirms it at build, before the tools that rely on it are built. `None.` when the design relies on nothing unconfirmed. -->
+
+| # | The Design Relies On | Relied On By | Confirmed By | If It Does Not Hold |
+|---|---|---|---|---|
+| A1 | <CAPABILITY_IN_PLAIN_WORDS> | `<TOOL_NAMES>` | `<OWNING_SKILL>` | <FALLBACK_STEP_OR_COMPONENT> |
+
+### Project Structure
+
+<!-- The agent project is scaffolded by uipath-agents, which owns its files and folders: never draw a file tree here. -->
+
+**Agent project:** `<AGENT_PROJECT_NAME>` — built by `uipath-agents`.
 
 ### Solution / Project Breakdown
 
@@ -404,52 +423,50 @@ flowchart LR
 | Orchestrator + Tenant/Service | <URL_OR_TENANT> | <URL_OR_TENANT> | <URL_OR_TENANT> | <PROJECTS_OR_ALL> |
 | Folder | <FOLDER_PATH> | <FOLDER_PATH> | <FOLDER_PATH> | <PROJECTS_OR_ALL> |
 
-### Non-Functional Requirements
-
-<!-- Consolidated NFRs for the agent and its tools. Fill each row with the concrete design decision; use [SME REVIEW] where unconfirmed. -->
-
-| Dimension | Requirement / Design decision |
-|---|---|
-| **Security** | <LLM keys and tool credentials in Orchestrator credential / secret assets; least-privilege Integration Service connection scope for tools; do not expose tool / API calls in the trace; guardrails on prompt injection and PII> |
-| **Performance** | <token budget and model latency; cache / batch tool calls; webhooks vs polling in tools; avoid license-consuming Windows processes in RPA tools> |
-| **Scalability** | <expected concurrent invocations; rate-limit headroom; peak-window sizing> |
-| **Availability / Resilience** | <retry / backoff on tool + LLM failures (§7); fallback when a tool is unavailable; graceful degradation> |
-| **Logging & Monitoring** | <trace capture; alerting on failure / low-confidence escalations; eval pass-rate tracking (§5, §10)> |
-| **Compliance** | <REGULATION_OR_—> |
-
 ---
 
-## 10. Testing Strategy
-
-### Canonical Test Case
-
-| Input | Expected Output |
-|---|---|
-| <USER_QUERY> | <EXPECTED_RESPONSE_OR_ACTION> |
-
-### Evaluation Dataset
-
-| Test ID | Input | Expected Trajectory | LLM-Judge Criteria |
-|---|---|---|---|
-| T-01 | <INPUT> | <TOOL_SEQUENCE> | <CRITERIA> |
-
-### Regression Strategy
-
-- Run evaluation dataset on every code change
-- Track pass rate over time
-- Any drop below <THRESHOLD>% blocks deployment
-
----
-
-## 11. Next Steps
+## 12. Next Steps
 
 This SDD captures architecture and decisions. To build it, load `uipath-planner` with this SDD path:
 
 > Load `uipath-planner`. SDD path: `<this-file>`.
 
-**Build from the genome.** On the turn after this SDD is `Status: ready`, `uipath-planner` writes its genome beside it (`author`) and records the path in the `Genome` row of the Planner Handoff. `uipath-genome` builds every component from that genome through each component's owning skill. Without `uipath-genome` installed, the genome stays on disk for a later build.
+**Build from the genome.** Once this SDD is approved, ask `uipath-planner` for its genome or for the build: it writes the genome beside this SDD (`author`), and `uipath-genome` builds every component from that genome through each component's owning skill. Without `uipath-genome` installed, the genome stays on disk for a later build.
 
-Implementation steps **do not live in this SDD** — the genome carries them.
+Implementation steps **do not live in this SDD** — the genome carries them, with the skill that builds each component and the build order.
+
+---
+
+<!--
+EMIT THIS BLOCK ONLY when at least one [SME REVIEW] item remains after Step 3 resolution.
+Skip entirely when no review items are open. Once the genome is written, uipath-planner writes this section again
+from it, with every open question and its count: no other section counts them, since the SDD's fingerprint covers
+every section but this one. See open-questions-guide.md for the item form.
+Build prerequisites: sdd-writing-guide.md § Writing Rules.
+-->
+## Action Required — SME Review Items
+
+<COUNT> questions are open: <COUNT_NEEDED> needed before the genome is written, the rest with a default applied in its section. By role: <ROLE> <COUNT>; <ROLE> <COUNT>.
+
+How to answer:
+1. After an item's `Answer`, write the letter of the option you choose, a value, `default` to keep a value's default, or your own words. An item left blank stays open.
+2. Then ask `uipath-planner` to interview you on the rest: "Interview me on the open questions", adding a role to be asked only that person's. The interview writes your answers into this document.
+
+**D1. <QUESTION>**
+- **Context:** <WHAT_IS_UNKNOWN>
+- **See:** <SECTION>
+- **Options:**
+  - a. <DEFAULT_APPLIED> (built now)
+  - b. <ANOTHER_OPTION>
+- **Answer (by <ROLE>):**
+
+**D2. <QUESTION_WITH_NO_DEFENSIBLE_DEFAULT>**
+- **Context:** <WHAT_IS_UNKNOWN>
+- **See:** <SECTION>
+- **Until answered:** the SDD stays `draft` and no genome is written
+- **Answer (by <ROLE>):**
+
+> Each item is marked `[SME REVIEW] D<n>` in its section. A default-carried item blocks neither the genome nor the build: the automation is built on the option marked `(built now)`, or a value item's `Default:`, which must be verified before production sign-off. An item with an `Until answered:` line keeps the handoff at `Status: draft`.
 
 ---
 

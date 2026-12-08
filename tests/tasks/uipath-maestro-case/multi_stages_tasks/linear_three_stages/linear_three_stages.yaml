@@ -19,7 +19,6 @@ description: >
   In / Out argument trio. Validates and asserts on the structural shape
   of caseplan.json.
 tags: [uipath-maestro-case, e2e, mode:build, lifecycle:generate, shape:multi-node, feature:trigger]
-max_iterations: 1
 sandbox:
   template_sources:
     - type: template_dir

@@ -1,7 +1,7 @@
 """Pin the hand-tuned command_patterns PR #4574 rewrote to recorded agent commands.
 
 Each pattern is loaded from its task YAML (never a copy) and searched with and
-without re.DOTALL: coder-eval 1.x compiles command patterns with DOTALL, and the
+without re.DOTALL: coder-eval 0.20 compiles command patterns with DOTALL, and the
 grade must be the same on both versions.
 """
 

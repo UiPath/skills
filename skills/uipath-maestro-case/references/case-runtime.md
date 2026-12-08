@@ -20,10 +20,71 @@ make from syntax alone. Exact signatures remain in the generated API.
 
   `object` and `subscription` are mutually exclusive. Only a live
   subscription proves the payload shape.
-  A placeholder trigger never starts the case. When you report the result,
+  A placeholder trigger never starts the case. When you report the result
+  (the [final report](final-report-template.md)'s `Needs:`),
   list each placeholder trigger and what the user must set in the designer:
   connector, connection, object, event and filter. Say that the case cannot
   start on its own until they do.
+
+<!-- RULE:case.connector.resource-picker -->
+- A Data Fabric entity on a trigger, a `waitForConnector` task or a `_V3`
+  connector task (`get-entity-record-by-id-preview-`, …); not the case's own
+  entity → [Case entity](case-entity.md):
+  - **Scope fields** are plain values in the subscription `where` or the task
+    inputs: `{ entityScope: 'tenant', tenantEntityName: '<ENTITY_NAME>' }`, or
+    `{ entityScope: 'folder', folderEntityName: { name: '<ENTITY_NAME>',
+    folder: '<FOLDER_PATH>' } }`. `check` may warn `LOOKUP_LITERAL_ID` on them:
+    expected, keep them as text. Never write the other scope's field
+    (`EVENT_PARAMETER_CLEARED`). There is no `entity` option
+    (`CASE_UNKNOWN_OPTION`).
+  - **Resource pickers:** a field with a `<FIELD>_folderKey` input beside it in
+    `uip maestro registry describe` picks a solution resource, and takes
+    `{ name, folder }`. Compile writes the picker, its folder key and the
+    binding pair, so a deploy re-points it to the entity copy it provisions;
+    test records go into that copy. Never write the `_folderKey` input in source
+    (`RESOURCE_PICKER_COMPANION`). A resource in a field that picks none is
+    refused (`RESOURCE_PICKER_UNSUPPORTED`). Only entity pickers are written:
+    on another kind (an Orchestrator asset, queue or process field), `check`
+    refuses the object (`RESOURCE_PICKER_KIND_UNSUPPORTED`, or `CONNECTOR_INPUT`
+    where the definition does not mark the field). Write its value as text, or
+    tell the user to pick it in Studio Web.
+  - **Keys:** `RESOURCE_UNRESOLVED` prints the `uip maestro registry prepare
+    --entity <ENTITY_NAME> --folder-path <FOLDER_PATH>` that records them. Run
+    it, then `check` again.
+  - **Record fields** come from `uip maestro registry prepare
+    uipath-uipath-dataservice --action <OPERATION> -f
+    folderEntityName=<ENTITY_NAME>` (or `-f tenantEntityName=<ENTITY_NAME>`):
+    one scope's fields. When several folders hold the name, add `-f
+    <PICKER>_folderKey=<FOLDER_KEY>` on that command for the picker that names
+    it (`folderEntityName_folderKey`, or on the two-entity query
+    `primaryFolderEntityName_folderKey` / `secondaryFolderEntityName_folderKey`),
+    the only place the `_folderKey` is written. It takes the folder's key, not its path: `uip
+    solution resources list --source remote --kind Entity --search
+    <ENTITY_NAME>` prints each one's `FolderKey`.
+  - **Two-entity query** (`query-multiple-entity-records-preview-`): pickers
+    `primaryFolderEntityName` and `secondaryFolderEntityName` (tenant:
+    `primaryTenantEntityName`, `secondaryTenantEntityName`). Its
+    `queryExpression` names each field `<ENTITY>_<FIELD>`, with `=` or `!=`
+    joined by `AND`/`OR`, or the designer shows no conditions. After its
+    `prepare` it also requires `_joinType` (`INNER JOIN` or `LEFT JOIN`),
+    `_primaryEntityJoinField` and `_secondaryEntityJoinField`.
+  - `registry prepare` may list `entityScope`, the entity fields and their
+    `_folderKey` as lookup fields to resolve: keep the forms above, with no
+    `lookup()` and no `--resolve`.
+<!--skill-flavor:df-entity-sdk:start-->
+  - **Version:** needs `@uipath/maestro-builder-sdk` 6.127.0 or later; an older
+    SDK cannot write the picker. From the directory you run `uip` in (the
+    workspace root), print the copy `uip` resolves and its version:
+    `node -p "const p=require.resolve('@uipath/maestro-builder-sdk/package.json',{paths:[process.cwd()]}); p+' '+require(p).version"`.
+    On error the copy is global (`npm ls -g @uipath/maestro-builder-sdk`).
+    Below 6.127.0, upgrade that copy: when a `package.json` sits beside the
+    `node_modules` holding it (possibly in a parent directory), run
+    `npm install --save-dev @uipath/maestro-builder-sdk@latest` there;
+    otherwise tell the user the path, and never create a `package.json`. A
+    global copy: `npm install -g @uipath/maestro-builder-sdk@latest`. Then
+    compile again. When you cannot upgrade, tell the user that this SDK cannot
+    write a folder entity's picker. Tenant fields need no upgrade.
+<!--skill-flavor:df-entity-sdk:end-->
 
 ## Human and on-demand work
 
@@ -115,7 +176,7 @@ make from syntax alone. Exact signatures remain in the generated API.
 <!-- RULE:case.recipient.no-silent-default -->
 - Before `uip solution upload` or `uip solution publish`, tell the user the
   list below, and repeat that list in the final summary of every build or
-  edit. List each assignee the user did not name as the production assignee: an input default, a literal
+  edit (the [final report](final-report-template.md)'s `Assumed:`). List each assignee the user did not name as the production assignee: an input default, a literal
   `recipient`, or an SLA escalation target (`toUser`, `toGroup`). These include
   a test mailbox, the user's own email, and `<UNRESOLVED: ...>`. For each one,
   give the address or group, the actions or escalations it routes, and what

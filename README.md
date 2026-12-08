@@ -71,6 +71,7 @@ The repository ships skills covering authoring, platform operations, and diagnos
 | **uipath-platform** | Platform ops via `uip` CLI — auth, Orchestrator (folders, assets, queues, buckets, jobs, triggers), Integration Service, Data Fabric (entities and records), LLM Gateway, traces, licensing. |
 | **uipath-admin** | UiPath Admin — Identity Server, Authorization (custom roles, role assignments, PDP), OMS (org, tenants, services, regions), IP restriction, audit; governance policies (AOps product policies and Access ToolUsePolicy). |
 | **uipath-test** | Test Manager — manage projects, cases, sets, executions; generate persona-tailored test reports. |
+| **uipath-documents** | Document capabilities (`uip documents`) — upload a file to a folder, digitize it to markdown, choose OCR and layout engines, read the whole document or single pages. |
 
 ### Diagnostics & Feedback
 
@@ -96,6 +97,8 @@ Every skill's maturity is tracked in [`assets/skill-status.json`](assets/skill-s
 | `uipath-bundles` | Preview |
 | `uipath-coded-apps` | Stable |
 | `uipath-connector-builder` | In-development |
+| `uipath-documents` | Preview |
+| `uipath-extension` | Preview |
 | `uipath-feedback` | Stable |
 | `uipath-functions` | Preview |
 | `uipath-genome` | Preview |
@@ -238,4 +241,4 @@ For questions, ideas, or feedback, please [open an issue](https://github.com/UiP
 
 ## License
 
-[MIT](LICENSE)
+[Apache License 2.0](LICENSE)

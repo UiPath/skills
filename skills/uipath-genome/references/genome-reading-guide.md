@@ -65,7 +65,7 @@ A question keeps its number for as long as the genome lives: one the genome no l
 ## Open Decisions
 
 Every point the genome leaves to a person, one numbered entry each: a component's points in its genome, those spanning components in the process genome. An entry is open — `({tier}; answered by: {role}; …)` — or settled — `(decided {date}: {answer})`, `(withdrawn: {why})` — and keeps its number either way. The tiers:
-- **business outcome:** what is written to a system of record, sent and to whom, which item is worked, skipped, charged or paid, an amount;
+- **business outcome:** what is written to a system of record, sent and to whom, which item is worked, skipped, charged or paid, the amount an outcome rests on;
 - **run behaviour:** how a run counts, retries, recovers, stops, logs or reports;
 - **reading:** an inferred point with no outcome of its own;
 - **material:** an object or file the build needs that nobody has supplied, the expected results of logic over the tables the source ships included.
@@ -106,7 +106,7 @@ One row per edge between components — mechanism, data schema passed, and what 
 
 ### Deployment
 
-Packaging and route, entry points, the runtime and the data kept out of the logs: the build creates the projects the packaging names and honours the runtime and the log rule; the buildable projects are named explicitly. The environments themselves (tenants and folders, robot accounts, machines) are not the genome's: the build asks what it needs and hands the rest over in the open items. A standalone component genome has no Deployment: its entry point and how it runs are in Interface, how it starts in the Triggers table. A library is listed with the feed it is published to, or with its consumers and the route that delivers it to them, apart from the solution's projects. With test components, Deployment names exactly one test project and one Test Manager test set per test component.
+Packaging and route, entry points, the runtime and the data kept out of the logs: the build creates the solutions and projects the packaging names and honours the runtime and the log rule; the buildable projects are named explicitly, each in its solution when the packaging names several. The environments themselves (tenants and folders, robot accounts, machines) are not the genome's: the build asks what it needs and hands the rest over in the open items. A standalone component genome has no Deployment: its entry point and how it runs are in Interface, how it starts in the Triggers table. A library is listed with the feed it is published to, or with its consumers and the route that delivers it to them, apart from the solution's projects. With test components, Deployment names exactly one test project and one Test Manager test set per test component.
 
 ## Design Links
 
@@ -139,7 +139,7 @@ Extracted genomes only: where every part of the genome came from. A genome witho
 | Row | What the build does with it |
 |---|---|
 | Source framework | `UiPath` makes the build a refactor; any other framework name, spelled as its migration pack's README spells it, makes it a migration |
-| Requested change | the user's words and decisions by topic; [refactor-guide.md § Refactor questions](refactor-guide.md) rule 2 takes them as the user's answers |
+| Requested change | the user's words and decisions by topic, built in every build mode: [refactor-guide.md § Refactor questions](refactor-guide.md) rule 2 takes them as the user's answers in a refactor, and a migration builds each as a difference with its reason ([source-migration-guide.md § Source steps that are not UI actions](source-migration-guide.md)) |
 | Source export | the export's root path and identity (database or tenant, export date, process count), so a moved copy is recognised |
 | Steps | the step table above |
 | Checkpoints | per test-component step (and per step of a library a test component calls): the source's checkpoints. The build makes one assertion and one evidence artifact per checkpoint and the result parity table from them ([test-execution-guide.md § Result parity](test-execution-guide.md)) |
@@ -181,5 +181,5 @@ An extracted genome states a source's defect at the step, rule or handler where 
 
 - The index row's Rebuild follows cell, or the step, decides which behaviour the rebuild follows. Where neither says, the rebuild follows the evident intent when the source states that intent. When only the step's purpose shows it (the intent marked `*[Inferred]*`), the rebuild carries the source's behaviour unless the user rules otherwise; a `User ruling ({date}): …` at the step, cited by the index row's Rebuild follows cell, decides.
 - A defect whose result only the source runtime's internals reproduce cannot be carried: the rebuild follows the evident intent.
-- An open ruling builds the option the genome names, marked `*[Inferred]*`, until the user rules.
+- An open ruling builds the option the genome names, marked `*[Inferred]*`, until the user rules; a defect in a value a Configuration Question asks (`CQ2` in its mark) builds that question's answer.
 - An **unresolved** behaviour (semantics nobody documents) builds the reading the genome marks `*[Inferred]*`.

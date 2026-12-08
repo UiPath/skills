@@ -8,7 +8,6 @@ description: >
   with $ruleType "number" (numeric operator + numeric value) and a log action
   with a valid severityLevel. Covers the number-rule and log-action gaps.
 tags: [uipath-agents, e2e, mode:build, lifecycle:generate, low-code, guardrail]
-max_iterations: 1
 
 sandbox:
   template_sources:

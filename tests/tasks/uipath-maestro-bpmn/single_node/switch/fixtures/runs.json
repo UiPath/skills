@@ -1,0 +1,314 @@
+[
+ {
+  "inputs": {
+   "quarter": 1
+  },
+  "debug": {
+   "JobKey": "86de539a-acc1-4015-90c9-ef57cf7c965e",
+   "InstanceId": "86de539a-acc1-4015-90c9-ef57cf7c965e",
+   "FinalStatus": "Completed",
+   "ElementExecutions": [
+    {
+     "ElementId": "start",
+     "ElementType": "StartEvent",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T22:38:31.568Z",
+     "CompletedAt": "2026-11-30T22:38:31.994Z"
+    },
+    {
+     "ElementId": "which",
+     "ElementType": "ExclusiveGateway",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T22:38:32.078Z",
+     "CompletedAt": "2026-11-30T22:38:32.181Z"
+    },
+    {
+     "ElementId": "spring",
+     "ElementType": "EndEvent",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T22:38:32.342Z",
+     "CompletedAt": "2026-11-30T22:38:32.603Z"
+    }
+   ]
+  },
+  "variables": {
+   "Variables": [
+    {
+     "Elements": [
+      {
+       "ElementId": "start",
+       "ElementRunId": "451fa653-dbd6-4bed-9a67-2c9758ea81ba",
+       "IsMarker": false,
+       "Inputs": {},
+       "InputDefinitions": {},
+       "Outputs": {
+        "QuarterIn": 1
+       }
+      },
+      {
+       "ElementId": "spring",
+       "ElementRunId": "dc06c61f-c217-447c-a7d1-410da39a9775",
+       "IsMarker": false,
+       "Inputs": {},
+       "InputDefinitions": {},
+       "Outputs": {
+        "Season": "Spring"
+       }
+      }
+     ],
+     "Globals": {
+      "QuarterIn": 1,
+      "Season": "Spring"
+     },
+     "InstanceId": "86de539a-acc1-4015-90c9-ef57cf7c965e",
+     "WorkflowId": "86de539a-acc1-4015-90c9-ef57cf7c965e/BpmnGenericWorkflow",
+     "ParentElementId": null,
+     "GlobalDefinitions": {
+      "QuarterIn": {
+       "Name": "quarterIn",
+       "Type": "integer"
+      },
+      "Season": {
+       "Name": "season",
+       "Type": "string"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "inputs": {
+   "quarter": 2
+  },
+  "debug": {
+   "JobKey": "0d2d1bb7-b2e1-493e-8148-f6ab7cb4ae83",
+   "InstanceId": "0d2d1bb7-b2e1-493e-8148-f6ab7cb4ae83",
+   "FinalStatus": "Completed",
+   "ElementExecutions": [
+    {
+     "ElementId": "start",
+     "ElementType": "StartEvent",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T22:30:08.571Z",
+     "CompletedAt": "2026-11-30T22:30:08.891Z"
+    },
+    {
+     "ElementId": "which",
+     "ElementType": "ExclusiveGateway",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T22:30:08.976Z",
+     "CompletedAt": "2026-11-30T22:30:09.065Z"
+    },
+    {
+     "ElementId": "summer",
+     "ElementType": "EndEvent",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T22:30:09.240Z",
+     "CompletedAt": "2026-11-30T22:30:09.511Z"
+    }
+   ]
+  },
+  "variables": {
+   "Variables": [
+    {
+     "Elements": [
+      {
+       "ElementId": "start",
+       "ElementRunId": "d5ac9e9f-3bbb-4a37-8d71-e11972fbd21a",
+       "IsMarker": false,
+       "Inputs": {},
+       "InputDefinitions": {},
+       "Outputs": {
+        "QuarterIn": 2
+       }
+      },
+      {
+       "ElementId": "summer",
+       "ElementRunId": "f829ec68-d1e5-4430-9840-30cbb6ccd0f2",
+       "IsMarker": false,
+       "Inputs": {},
+       "InputDefinitions": {},
+       "Outputs": {
+        "Season": "Summer"
+       }
+      }
+     ],
+     "Globals": {
+      "QuarterIn": 2,
+      "Season": "Summer"
+     },
+     "InstanceId": "0d2d1bb7-b2e1-493e-8148-f6ab7cb4ae83",
+     "WorkflowId": "0d2d1bb7-b2e1-493e-8148-f6ab7cb4ae83/BpmnGenericWorkflow",
+     "ParentElementId": null,
+     "GlobalDefinitions": {
+      "QuarterIn": {
+       "Name": "quarterIn",
+       "Type": "integer"
+      },
+      "Season": {
+       "Name": "season",
+       "Type": "string"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "inputs": {
+   "quarter": 3
+  },
+  "debug": {
+   "JobKey": "fd672961-29fd-4d63-94d8-57db2ea616f1",
+   "InstanceId": "fd672961-29fd-4d63-94d8-57db2ea616f1",
+   "FinalStatus": "Completed",
+   "ElementExecutions": [
+    {
+     "ElementId": "start",
+     "ElementType": "StartEvent",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T22:38:33.102Z",
+     "CompletedAt": "2026-11-30T22:38:33.361Z"
+    },
+    {
+     "ElementId": "which",
+     "ElementType": "ExclusiveGateway",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T22:38:33.452Z",
+     "CompletedAt": "2026-11-30T22:38:33.542Z"
+    },
+    {
+     "ElementId": "fall",
+     "ElementType": "EndEvent",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T22:38:33.694Z",
+     "CompletedAt": "2026-11-30T22:38:33.950Z"
+    }
+   ]
+  },
+  "variables": {
+   "Variables": [
+    {
+     "Elements": [
+      {
+       "ElementId": "start",
+       "ElementRunId": "3ddb1794-497a-476b-824f-08e9b85408da",
+       "IsMarker": false,
+       "Inputs": {},
+       "InputDefinitions": {},
+       "Outputs": {
+        "QuarterIn": 3
+       }
+      },
+      {
+       "ElementId": "fall",
+       "ElementRunId": "68ec9cba-befb-445d-80ce-d8cf3bb2e70b",
+       "IsMarker": false,
+       "Inputs": {},
+       "InputDefinitions": {},
+       "Outputs": {
+        "Season": "Fall"
+       }
+      }
+     ],
+     "Globals": {
+      "QuarterIn": 3,
+      "Season": "Fall"
+     },
+     "InstanceId": "fd672961-29fd-4d63-94d8-57db2ea616f1",
+     "WorkflowId": "fd672961-29fd-4d63-94d8-57db2ea616f1/BpmnGenericWorkflow",
+     "ParentElementId": null,
+     "GlobalDefinitions": {
+      "QuarterIn": {
+       "Name": "quarterIn",
+       "Type": "integer"
+      },
+      "Season": {
+       "Name": "season",
+       "Type": "string"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "inputs": {
+   "quarter": 4
+  },
+  "debug": {
+   "JobKey": "721e9f1f-775e-409e-8a44-06ad1acb6a3a",
+   "InstanceId": "721e9f1f-775e-409e-8a44-06ad1acb6a3a",
+   "FinalStatus": "Completed",
+   "ElementExecutions": [
+    {
+     "ElementId": "start",
+     "ElementType": "StartEvent",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T22:30:08.927Z",
+     "CompletedAt": "2026-11-30T22:30:09.218Z"
+    },
+    {
+     "ElementId": "which",
+     "ElementType": "ExclusiveGateway",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T22:30:09.310Z",
+     "CompletedAt": "2026-11-30T22:30:09.426Z"
+    },
+    {
+     "ElementId": "winter",
+     "ElementType": "EndEvent",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T22:30:09.609Z",
+     "CompletedAt": "2026-11-30T22:30:09.916Z"
+    }
+   ]
+  },
+  "variables": {
+   "Variables": [
+    {
+     "Elements": [
+      {
+       "ElementId": "start",
+       "ElementRunId": "1510f1f4-1f72-4cbc-b48b-25e0e2369361",
+       "IsMarker": false,
+       "Inputs": {},
+       "InputDefinitions": {},
+       "Outputs": {
+        "QuarterIn": 4
+       }
+      },
+      {
+       "ElementId": "winter",
+       "ElementRunId": "97366d18-bc58-4b2f-b891-7d8cc88d07e4",
+       "IsMarker": false,
+       "Inputs": {},
+       "InputDefinitions": {},
+       "Outputs": {
+        "Season": "Winter"
+       }
+      }
+     ],
+     "Globals": {
+      "Season": "Winter",
+      "QuarterIn": 4
+     },
+     "InstanceId": "721e9f1f-775e-409e-8a44-06ad1acb6a3a",
+     "WorkflowId": "721e9f1f-775e-409e-8a44-06ad1acb6a3a/BpmnGenericWorkflow",
+     "ParentElementId": null,
+     "GlobalDefinitions": {
+      "Season": {
+       "Name": "season",
+       "Type": "string"
+      },
+      "QuarterIn": {
+       "Name": "quarterIn",
+       "Type": "integer"
+      }
+     }
+    }
+   ]
+  }
+ }
+]

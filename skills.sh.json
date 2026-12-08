@@ -19,6 +19,7 @@
         "uipath-ixp",
         "uipath-connector-builder",
         "uipath-functions",
+        "uipath-extension",
         "uipath-ontology"
       ]
     },
@@ -43,6 +44,7 @@
         "uipath-test",
         "uipath-governance",
         "uipath-insights",
+        "uipath-documents",
         "uipath-process-mining",
         "uipath-tasks",
         "uipath-a2a-agents",
