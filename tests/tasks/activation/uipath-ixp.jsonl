@@ -28,3 +28,5 @@
 {"id": "uipath-ixp-028", "prompt": "Add a choice data type with instructions to my IXP project", "expected_skill": "uipath-ixp"}
 {"id": "uipath-ixp-029", "prompt": "Re-publish an earlier version of my IXP model as live", "expected_skill": "uipath-ixp"}
 {"id": "uipath-ixp-030", "prompt": "Get the taxonomy that was live when version 5 of my IXP project was published", "expected_skill": "uipath-ixp"}
+{"id": "uipath-ixp-031", "prompt": "Label my sample invoices and train a UiPath extraction model for their vendor and total fields", "expected_skill": "uipath-ixp"}
+{"id": "uipath-ixp-032", "prompt": "Schema extraction keeps missing the total on our invoices — set up an IXP project and train a model on labelled ones instead", "expected_skill": "uipath-ixp"}

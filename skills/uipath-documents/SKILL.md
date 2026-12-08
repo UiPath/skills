@@ -1,22 +1,23 @@
 ---
 name: uipath-documents
-description: "UiPath document capabilities via `uip documents`. Discovery: list the capabilities a tenant can call (`discovery capabilities list`) and the OCR and layout engines (`discovery digitization-engines get`). Operations: upload a PDF or image to a folder (`uploads create`), digitize it with OCR (`digitize start`), read the whole document or one page as text, markdown or DOM with layout and word boxes (`digitize get`, `digitize pages get`), wait on a run (`runs get --wait`). For training, labelling, publishing or deploying an IXP extraction model→uipath-ixp. For document nodes in a .flow→uipath-maestro-flow. For Document Understanding activities in XAML→uipath-rpa."
+description: "UiPath document capabilities via `uip documents`. Discovery: list the capabilities a tenant can call (`discovery capabilities list`) and the OCR and layout engines (`discovery digitization-engines get`). Operations: upload a PDF or image to a folder (`uploads create`), digitize it with OCR (`digitize start`), read the whole document or one page as text, markdown or DOM with layout and word boxes (`digitize get`, `digitize pages get`), extract the fields of a JSON schema the caller writes, with no trained model, each value with its confidence and page box (`extraction start`), wait on a run (`runs get --wait`). For training, labelling, publishing or deploying an IXP extraction model→uipath-ixp. For document nodes in a .flow→uipath-maestro-flow. For Document Understanding activities in XAML→uipath-rpa."
 ---
 
 # UiPath Documents
 
-Run UiPath document capabilities with `uip documents`: upload a file to a folder once, run a capability on it, and read its output. This file holds what every capability shares; each capability has its own guide in `references/`. This skill reads documents; it does not train or run extraction models.
+Run UiPath document capabilities with `uip documents`: upload a file to a folder once, run a capability on it, and read its output. This file holds what every capability shares; each capability has its own guide in `references/`. This skill reads documents and extracts the fields of a schema the caller writes; it does not create, train, publish or deploy extraction models.
 
 ## When to Use This Skill
 
 - User has a document (PDF, scan, image) and wants its text, markdown, or its layout and words with their boxes
 - User wants OCR with a specific engine (non-Latin scripts), a PDF's text layer re-OCR'd, or layout parsing (merged table cells, forms, figures)
 - User asks which document capabilities or digitization engines a tenant has
+- User wants named fields (invoice number, total, line items) read from a document into JSON, from fields or a schema they give, with each value's confidence and where it was found
 - User holds a `RunId` or `DocumentId` from an earlier call and wants its result or pages
 
 ## When NOT to Use This Skill
 
-- **Creating, labelling, improving, publishing or deploying an extraction model** → `uipath-ixp`.
+- **Creating, labelling, training, improving, publishing or deploying an extraction model** → `uipath-ixp`. Extracting fields from a schema written for the request, with no model, stays here.
 - **Adding a document node to a `.flow`** → `uipath-maestro-flow`.
 - **Document Understanding activities inside an RPA workflow** → `uipath-rpa`.
 
@@ -27,16 +28,17 @@ Each capability's commands, options, rules and result are in its guide. **Read t
 | Capability | What it does | Commands | Guide |
 |---|---|---|---|
 | Digitize | OCR a document, scans included, into markdown; read the whole document or one page as text, markdown or DOM | `digitize start`, `digitize get`, `digitize pages get`, `discovery digitization-engines get` | [Digitize Guide](references/digitize-guide.md) |
+| Extraction | Read the fields of a JSON schema you write from a document, with no trained model: each value with its confidence and the page and box it was read from | `extraction start` | [Extraction Guide](references/extraction-guide.md) |
 
 Every capability shares `discovery capabilities list`, `uploads create` and `runs get` ([CLI Reference](references/cli-reference.md)), and the run envelope and errors ([Results Guide](references/results-guide.md)).
 
 ## Critical Rules
 
-1. **Verify `uip documents` syntax before running a command**: `digitize` commands and `discovery digitization-engines get` in the [Digitize Guide](references/digitize-guide.md); `discovery capabilities list`, `uploads create` and `runs get` in the [CLI Reference](references/cli-reference.md). Copy the exact subcommand and options; never guess. Do NOT call the REST API with curl, and do NOT read CLI source. The tool ships in **preview builds of `uip` only**: if `uip documents` answers `unknown command`, report that this `uip` build has no Documents tool and stop.
+1. **Verify `uip documents` syntax before running a command**: `digitize` commands and `discovery digitization-engines get` in the [Digitize Guide](references/digitize-guide.md); `extraction start` in the [Extraction Guide](references/extraction-guide.md); `discovery capabilities list`, `uploads create` and `runs get` in the [CLI Reference](references/cli-reference.md). Copy the exact subcommand and options; never guess. Do NOT call the REST API with curl, and do NOT read CLI source. The tool ships in **preview builds of `uip` only**: if `uip documents` answers `unknown command`, report that this `uip` build has no Documents tool and stop.
 2. **Always pass `--output json`** and parse the envelope: `Result`, plus `Code`, `Data`, `Message`, `Instructions`, `ErrorCode`, `Retry` and `Context` when present (a rejected request has no `Code` and no `Data`). `Data` keeps the API's PascalCase keys and values (`RunId`, `Result.Markdown`, `Status: "Succeeded"`), so `--output-filter` expressions use those exact names.
-3. **Name the folder on every folder-scoped call, and keep it the same.** `uploads create`, `runs get` and every capability command (`digitize start`, `digitize get`, `digitize pages get`) need `--folder-path "<FOLDER_PATH>"` or `--folder-key "<FOLDER_KEY>"` (one, never both); without it they fail locally with `ValidationError` (`No folder given.`). An upload and its runs are visible only from their folder. When the user has not named a folder, ask; do not guess one.
+3. **Name the folder on every folder-scoped call, and keep it the same.** `uploads create`, `runs get` and every capability command (`digitize start`, `digitize get`, `digitize pages get`, `extraction start`) need `--folder-path "<FOLDER_PATH>"` or `--folder-key "<FOLDER_KEY>"` (one, never both); without it they fail locally with `ValidationError` (`No folder given.`). An upload and its runs are visible only from their folder. When the user has not named a folder, ask; do not guess one.
 4. **Upload a file once and reuse its `DocumentId`.** Another page range, engine or capability is a new run on the same `DocumentId`, in the same folder. An upload is kept for 7 days (`Data.ExpiresAt`) and cannot be read back or deleted from the CLI.
-5. **Start a run once, with `--wait`, and resume it with `runs get`. Never start it again.** Every start command (`digitize start`) starts a new run; `runs get` and the read commands (`digitize get`, `digitize pages get`) only read. On `Result: TimeoutError` the run is still going on the server: run the `runs get` command printed in `Instructions`, which already carries the folder. It has no `--timeout`: add yours (Rule 6).
+5. **Start a run once, with `--wait`, and resume it with `runs get`. Never start it again.** Every start command (`digitize start`, `extraction start`) starts a new run; `runs get` and the read commands (`digitize get`, `digitize pages get`) only read. On `Result: TimeoutError` the run is still going on the server: run the `runs get` command printed in `Instructions`, which already carries the folder. It has no `--timeout`: add yours (Rule 6).
 6. **Keep `--timeout` under your shell's own command timeout.** `--wait` gives up after 300 seconds by default; a tool runner that kills commands sooner loses the output. Pass a lower `--timeout <SECONDS>` and resume as in Rule 5. Never poll in a shell loop.
 7. **Act on a failed run or a rejected request by its `Retry` and `ErrorCode`, not by guessing.** The map is in [Results Guide § Errors](references/results-guide.md#errors). Never send a `RetryWillNotFix` request again unchanged, and send a `RetryLater` one again only once. A `TimeoutError` also carries `Retry: RetryLater` but is not a failure: resume it as in Rule 5, never with a second start command. A run succeeds or fails for the whole document; there is no partial status.
 8. **Report the output as the service returned it.** Do not correct, complete or translate it unless the user asks. When it looks wrong, say so and offer what the capability's guide lists for that case.
@@ -60,9 +62,10 @@ uip documents digitize pages get <PAGE_NUMBER> --run-id "<RUN_ID>" --format mark
 
 | User request | Action |
 |---|---|
-| "What can I do here?" / "Is digitize available?" | `uip documents discovery capabilities list --output json`. Each row's `Status` is `Available`, `Preview`, `Deprecated`, `NotAvailable` (with `Reason`) or `Planned`. Call only `Available` and `Preview` ones. |
+| "What can I do here?" / "Is digitize available?" | `uip documents discovery capabilities list --output json`. Each row's `Status` is `Available`, `Preview`, `Deprecated`, `NotAvailable` (with `Reason`) or `Planned`. Call only `Available` and `Preview` ones. The list may not show `Extract` yet, although extraction runs: do not hold an extraction back for that. |
 | "Get the text / markdown of this document" / "OCR this" | [Quick Start](#quick-start). |
 | Another OCR engine, a garbled PDF, tables and forms, a page range, one page, the whole document as text or DOM | [Digitize Guide § Task Navigation](references/digitize-guide.md#task-navigation). |
+| "Extract the invoice number and the total" / "Get these fields as JSON" / "Fill this schema from the document" | [Extraction Guide](references/extraction-guide.md). |
 | "Check on run X" / the wait timed out | `uip documents runs get "<RUN_ID>" --folder-path "<FOLDER_PATH>" --wait --timeout <SECONDS> --output json` (Critical Rule 5). |
 
 ## Common Pitfalls
@@ -79,8 +82,8 @@ Recognise the request, give the response, stop. Do NOT go looking for an endpoin
 
 | User request | Response |
 |---|---|
-| "Extract the fields" / "Classify this" / "Split this packet" | `uip documents` has no such command. Run `discovery capabilities list` and report that capability's `Status`. Offer the digitized text instead; never present values you read from it as a model's extraction. |
-| "Train / label / publish / deploy a model" | Out of this skill: hand off to `uipath-ixp`. |
+| "Classify this" / "Split this packet" | `uip documents` has no such command. Run `discovery capabilities list` and report that capability's `Status`. Offer the digitized text instead; never present your own reading of it as the service's answer. |
+| "Train / label / publish / deploy a model" / "Extract with my trained model" | Out of this skill: hand off to `uipath-ixp`. `extraction start` takes a schema, not a model: offer it when a schema the user writes will do. |
 | "Cancel this run" | No cancel exists; the run finishes on its own. Do not start a new one to replace it. |
 | "List my runs" / "List my uploads" | No list exists: a run is read only by its `RunId`. Ask for the id. |
 | "Download / delete the uploaded file" | Not possible from the CLI. |
@@ -88,5 +91,6 @@ Recognise the request, give the response, stop. Do NOT go looking for an endpoin
 ## Reference Navigation
 
 - [Digitize Guide](references/digitize-guide.md) — digitize commands and options, engines, page ranges, the digitize result, document and page formats
+- [Extraction Guide](references/extraction-guide.md) — `extraction start`, writing the schema, the prompt, the extraction result and its attribution, its errors
 - [CLI Reference](references/cli-reference.md) — the commands every capability shares (discovery, uploads, runs), shared options and exit codes
 - [Results Guide](references/results-guide.md) — the run envelope, errors and the retry map

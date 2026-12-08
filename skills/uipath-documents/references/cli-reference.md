@@ -9,6 +9,7 @@ A capability's own commands are not in this file. Read its guide before running 
 | Capability | Commands | Guide |
 |---|---|---|
 | Digitize | `digitize start`, `digitize get`, `digitize pages get`, `discovery digitization-engines get` | [Digitize Guide](digitize-guide.md) |
+| Extraction | `extraction start` | [Extraction Guide](extraction-guide.md) |
 
 > **Keys are PascalCase.** `Data` is the API's own JSON (`RunId`, `Result.Markdown`, `Digitization.RunId`), and so are its enum values (`Status: "Succeeded"`). Write `--output-filter` expressions against those names, e.g. `--output-filter "Result.PageCount"`. A filtered scalar prints as `Data.Value`.
 
@@ -16,7 +17,7 @@ A capability's own commands are not in this file. Read its guide before running 
 
 | Option | On | Meaning |
 |---|---|---|
-| `--folder-path <path>` | `uploads create`, `runs get` and every capability command (`digitize start`, `digitize get`, `digitize pages get`) (required); `discovery capabilities list` (optional) | Orchestrator folder, e.g. `"Finance/Invoices"`. |
+| `--folder-path <path>` | `uploads create`, `runs get` and every capability command (`digitize start`, `digitize get`, `digitize pages get`, `extraction start`) (required); `discovery capabilities list` (optional) | Orchestrator folder, e.g. `"Finance/Invoices"`. |
 | `--folder-key <key>` | same | Folder key (GUID), instead of `--folder-path`. Passing both is rejected. |
 | `-l, --limit <number>` / `--offset <number>` | `* list` | Row window (default 50 / 0). `Pagination` in the envelope carries `Returned`, `Limit`, `Offset`, `Total`, `HasMore`. |
 
@@ -36,7 +37,7 @@ uip documents discovery capabilities list --output json
 uip documents uploads create "<FILE_PATH>" --folder-path "<FOLDER_PATH>" --output json
 ```
 
-`Data.DocumentId` is the document to pass to a capability's start command (`digitize start --document-id`); `Data` also carries the file's `Size`, and `CreatedAt` and `ExpiresAt`: an upload is kept for 7 days.
+`Data.DocumentId` is the document to pass to a capability's start command (`digitize start --document-id`, `extraction start --document-id`); `Data` also carries the file's `Size`, and `CreatedAt` and `ExpiresAt`: an upload is kept for 7 days.
 
 - One file per call, up to 160 MB; a larger file fails locally with `ValidationError`.
 - Accepted: PDF, PNG, JPEG, TIFF. The type is read from the file's bytes; anything else answers `unsupported-media-type`.
@@ -50,7 +51,7 @@ uip documents uploads create "<FILE_PATH>" --folder-path "<FOLDER_PATH>" --outpu
 uip documents runs get "<RUN_ID>" --folder-path "<FOLDER_PATH>" [--wait] [--timeout <SECONDS>] --output json
 ```
 
-**`runs get`** prints the run envelope, the same shape as the start command ([Results Guide § Run envelope](results-guide.md#run-envelope)). A final run prints as it does under `--wait` (a failed run is `Result: Failure`). Pass the folder the run was started in; another folder answers `run-not-found`. `--wait` and `--timeout` work as on the start command (SKILL.md Critical Rules 5 and 6).
+**`runs get`** prints the run envelope, the same shape as the start command ([Results Guide § Run envelope](results-guide.md#run-envelope)). It reads a digitize run and an extraction run alike; `Data.Capability` says which (`Digitize`, `Extract`). A final run prints as it does under `--wait` (a failed run is `Result: Failure`). Pass the folder the run was started in; another folder answers `run-not-found`. `--wait` and `--timeout` work as on the start command (SKILL.md Critical Rules 5 and 6).
 
 ## Exit codes
 

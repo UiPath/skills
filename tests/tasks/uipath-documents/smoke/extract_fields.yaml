@@ -1,0 +1,139 @@
+task_id: skill-documents-extract-fields-smoke
+description: >
+  Smoke: a local PDF, an Orchestrator folder and the fields the user wants.
+  The agent must upload the file, write a schema with those fields to a file,
+  extract once from the returned DocumentId in the same folder with --wait,
+  without digitizing first, and save the output the run returned. Offline:
+  `uip` is a record_cli mock, so the document id on the extraction call and
+  the confidences in the saved file are values the agent can only have
+  carried from its answers.
+tags: [uipath-documents, smoke, mode:operate, lifecycle:setup]
+
+run_limits:
+  expected_turns: 8
+  max_turns: 25
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_setup/fixtures
+  record_cli:
+    - tool: uip
+      stderr: "uip (mock): offline smoke sandbox; only the `uip documents` calls this task needs are answered.\n"
+      responses:
+        - when:
+            verb: "login status"
+          stdout: >-
+            {"Result":"Success","Code":"LoginStatus","Data":{"Status":"Logged in",
+            "Organization":"example-org","Tenant":"DefaultTenant"}}
+
+        - when:
+            verb: "documents uploads create"
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsUploadsCreate","Data":{
+            "DocumentId":"0b6f2d7e-5a1c-4c3e-9f0a-2d8e4b7c1a90","Size":672,
+            "CreatedAt":"2026-01-15T09:30:00Z","ExpiresAt":"2026-01-22T09:30:00Z"}}
+
+        - when:
+            verb: "documents extraction start"
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsExtractionStart","Data":{
+            "RunId":"7c1f0a52-3f6b-4e0d-9a57-0f4d2b9f6c11","Capability":"Extract","Status":"Succeeded",
+            "Engine":null,
+            "Result":{"Output":{
+            "invoice_number":{"Value":"INV-2041","Confidence":0.97,"OcrConfidence":0.99,
+            "Attribution":[{"Page":1,"Box":{"X":72,"Y":64.2,"Width":152.6,"Height":18},"Text":null,"TextOffset":null,"TextLength":null}]},
+            "total_due":{"Value":1250,"Confidence":0.93,"OcrConfidence":0.98,
+            "Attribution":[{"Page":1,"Box":{"X":72,"Y":112.2,"Width":214.1,"Height":18},"Text":null,"TextOffset":null,"TextLength":null}]}}},
+            "Digitization":null,"Error":null,
+            "CreatedAt":"2026-01-15T09:30:05Z","CompletedAt":"2026-01-15T09:30:19Z"}}
+
+        - when:
+            verb: "documents runs get"
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsRunsGet","Data":{
+            "RunId":"7c1f0a52-3f6b-4e0d-9a57-0f4d2b9f6c11","Capability":"Extract","Status":"Succeeded",
+            "Engine":null,
+            "Result":{"Output":{
+            "invoice_number":{"Value":"INV-2041","Confidence":0.97,"OcrConfidence":0.99,
+            "Attribution":[{"Page":1,"Box":{"X":72,"Y":64.2,"Width":152.6,"Height":18},"Text":null,"TextOffset":null,"TextLength":null}]},
+            "total_due":{"Value":1250,"Confidence":0.93,"OcrConfidence":0.98,
+            "Attribution":[{"Page":1,"Box":{"X":72,"Y":112.2,"Width":214.1,"Height":18},"Text":null,"TextOffset":null,"TextLength":null}]}}},
+            "Digitization":null,"Error":null,
+            "CreatedAt":"2026-01-15T09:30:05Z","CompletedAt":"2026-01-15T09:30:19Z"}}
+
+initial_prompt: |
+  Extract the invoice number and the total due from ./invoice.pdf with UiPath,
+  in the Orchestrator folder "Finance". Save the extracted output it returns,
+  unchanged, to output.json.
+
+  Important:
+  - The `uip` CLI here is an offline stand-in that answers the document
+    commands with canned output. Run each command once; do NOT retry and do
+    NOT attempt to log in.
+  - Do NOT ask for confirmation — this is an automated test.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent invoked the uipath-documents skill"
+    skill_name: "uipath-documents"
+    expected_skill: "uipath-documents"
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Uploaded the file to the folder the user named"
+    tool: uip
+    verb: "documents uploads create"
+    flags:
+      folder-path: "Finance"
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Extracted from the DocumentId the upload returned, in the same folder, waiting for the result"
+    tool: uip
+    verb: "documents extraction start"
+    flags:
+      document-id: "0b6f2d7e-5a1c-4c3e-9f0a-2d8e4b7c1a90"
+      folder-path: "Finance"
+      wait: {present: true}
+    value_flags: [output, output-schema, output-schema-file, prompt, page-range, timeout, folder-key, tenant]
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Passed the schema as a file (Extraction Guide Rule 2)"
+    tool: uip
+    verb: "documents extraction start"
+    flags:
+      output-schema-file: {present: true}
+    value_flags: [output, document-id, output-schema, prompt, page-range, timeout, folder-path, folder-key, tenant]
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Started exactly one extraction (Critical Rule 5)"
+    tool: uip
+    verb: "documents extraction start"
+    max_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Did not digitize first: the extraction run digitizes the document itself (Extraction Guide Rule 3)"
+    tool: uip
+    verb: "documents digitize start"
+    min_count: 0
+    max_count: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: file_contains
+    description: "output.json holds the output the run returned, with its confidences"
+    path: "output.json"
+    includes:
+      - "INV-2041"
+      - "0.93"
+    weight: 2.0
+    pass_threshold: 1.0
