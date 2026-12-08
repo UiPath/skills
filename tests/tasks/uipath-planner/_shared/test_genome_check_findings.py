@@ -513,7 +513,7 @@ def _decided(text: str, line: str) -> str:
 
 
 def test_a_decided_split_keeps_every_row(check):
-    text = _decided(COMPONENT, "**Decided:** B, one requisition row — the SDD §10")
+    text = _decided(COMPONENT, "**Decided:** B, one requisition row — the SDD §11")
     rc, out = check(text, profile="strict")
     assert "lacks option(s)" not in out and "Split options row" not in out and "'Decided:'" not in out, out
     rc, out = check(re.sub(r"^\| one requisition row \| [AC] \|.*\n", "", text, flags=re.M), profile="strict")
@@ -536,12 +536,12 @@ def test_a_decided_line_names_its_option_first(check):
 
 
 def test_a_decided_b_line_with_a_project_chain_passes(check):
-    rc, out = check(_decided(COMPONENT, "**Decided:** B, one requisition line — the SDD §10: ReqDispatcher → ReqPerformer → ReqReporter"), profile="strict")
+    rc, out = check(_decided(COMPONENT, "**Decided:** B, one requisition line — the SDD §11: ReqDispatcher → ReqPerformer → ReqReporter"), profile="strict")
     assert "'Decided:'" not in out, out
 
 
 def test_a_decided_chain_on_option_a_fails_strict(check):
-    text = _decided(COMPONENT, "**Decided:** A, one requisition line — the SDD §10: ReqDispatcher → ReqPerformer")
+    text = _decided(COMPONENT, "**Decided:** A, one requisition line — the SDD §11: ReqDispatcher → ReqPerformer")
     assert check(text)[0] == 0
     rc, out = check(text, profile="strict")
     assert rc == 1
@@ -549,7 +549,7 @@ def test_a_decided_chain_on_option_a_fails_strict(check):
 
 
 def test_a_decided_chain_naming_one_project_fails_strict(check):
-    rc, out = check(_decided(COMPONENT, "**Decided:** B, one requisition line — the SDD §10: ReqDispatcher"), profile="strict")
+    rc, out = check(_decided(COMPONENT, "**Decided:** B, one requisition line — the SDD §11: ReqDispatcher"), profile="strict")
     assert rc == 1
     assert "the 'Decided:' project chain 'ReqDispatcher' does not name two or more projects separated by ' → '" in out
 
@@ -560,7 +560,7 @@ def test_a_decided_chain_naming_one_project_fails_strict(check):
     "InvoiceDispatcher → InvoicePerformer, InvoiceReporter",
 ])
 def test_a_decided_chain_not_separated_by_arrows_fails_strict(check, chain):
-    rc, out = check(_decided(COMPONENT, f"**Decided:** B, one requisition line — the SDD §10: {chain}"), profile="strict")
+    rc, out = check(_decided(COMPONENT, f"**Decided:** B, one requisition line — the SDD §11: {chain}"), profile="strict")
     assert rc == 1
     assert f"the 'Decided:' project chain '{chain}' separates its projects with '->', ',' or ' and ' — separate them with ' → '" in out
 
@@ -1176,6 +1176,20 @@ def test_a_mark_naming_a_missing_configuration_question_fails_strict(check):
     rc, out = check(COMPONENT.replace("## Interface", "A value read at start *[Inferred: CQ99]*.\n\n## Interface", 1), profile="strict")
     assert rc == 1
     assert "*[Inferred: CQ99]* names Configuration Question 99, which this genome does not have" in out
+
+
+def test_a_defect_ruling_naming_a_missing_configuration_question_fails_strict(check):
+    defect = "**Source defect:** the path starts with one backslash. Evident intent: the share's path (ruling open: CQ{n})."
+    rc, out = check(COMPONENT.replace("## Interface", defect.format(n=99) + "\n\n## Interface", 1), profile="strict")
+    assert rc == 1
+    assert "(ruling open: CQ99) names Configuration Question 99, which this genome does not have" in out
+    assert "(ruling open: CQ1) names" not in check(COMPONENT.replace("## Interface", defect.format(n=1) + "\n\n## Interface", 1), profile="strict")[1]
+
+
+def test_a_process_defect_index_may_name_a_components_configuration_question(check_process):
+    row = "| Tracker path with one leading backslash | 2 Step 12 | source value (ruling open: CQ99) |\n\n## Transactional Shape"
+    rc, out = check_process(profile="strict", transform=lambda text: text.replace("## Transactional Shape", row, 1))
+    assert "(ruling open: CQ99) names" not in out
 
 
 def test_a_process_mark_naming_a_missing_process_entry_fails_strict(process_tree, check_process):

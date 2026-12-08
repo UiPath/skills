@@ -17,7 +17,7 @@
 
 ## Overview
 
-{1-3 paragraphs: purpose, business problem, who it is for, what triggers it.}
+{1-3 paragraphs: purpose, business problem, who it is for, what triggers it, what "done" means, naming every end an item can reach, failures included.}
 
 ## Target Applications
 
@@ -121,10 +121,10 @@
 ## Business Rules
 
 ### Step {N}: {Step name}
-- {Rule in plain language with specific fields, thresholds, and conditions}
+- {A decision about the work — what routes the item, decides its outcome or who acts on it — in plain language with specific fields, thresholds, and conditions; how it is decided after it}
 
 ### General
-- {Rule that applies across steps}
+- {Rule that applies across steps; the item's statuses, when several steps set or read them}
 
 *Stub when none: "No business rules beyond the Workflow substeps."*
 
@@ -207,7 +207,7 @@
 | Row | Source artifact | Notes |
 |-----|-----------------|-------|
 | {Dead code / Unresolved invocation / Inferred / a finding} | {Source framework}: `{Name}` ({id}) | {what it is, the lines that show it} |
-| Requested change | {for a refactor or migration request: the user's words; otherwise —} | {each refactor-question decision — `Target: <component> → <product>`, `Retire: <entry point>`, `Fold: <reader> into <writer>`; a split decision is that flow's `Decided:` line alone} |
+| Requested change | {for a refactor or migration request: the user's words; otherwise —} | {each decision of the refactor questions and of the refactor review — `Target: <component> → <product>`, `Retire: <entry point>`, `Fold: <reader> into <writer>`, any other in the user's words; a split decision is that flow's `Decided:` line alone} |
 | Related resources | {path or link} — {kind} | {what it settled, or "not read" and why} |
 | Resource discrepancies | {resource}: {what it says} | {what the source does} |
 
