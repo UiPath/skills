@@ -56,14 +56,14 @@ Each workflow is an ordered sequence of copy-paste-ready commands. Use placehold
 Community is the v4 route: the CLI calls it v4 (`--v4`, `flags.v4Compatible`).
 
 New connector:
-1. Run `uip --version`.
-2. No prerelease tag → **legacy route**: the workflows below.
-3. Prerelease tag (any `-<tag>`: `-alpha`, `-beta`, `-preview`, `-dev`) → ask the user (`AskUserQuestion`): **Legacy** or **Community (only for Flow)**.
+1. Run `uip is connectors builder init --help`.
+2. No `--v4` option → **legacy route**: the workflows below. The CLI is too old for the community route.
+3. `--v4` is listed → ask the user (`AskUserQuestion`): **Legacy** or **Community (only for Flow)**.
    - Legacy → the workflows below.
    - Community → only for `basic`, `apiKey` or `oauth2` auth; any other auth type is refused there, so use legacy. Follow [references/v4-flow.md](references/v4-flow.md). Write scripts per [references/scripts.md](references/scripts.md), and the auth script per [references/auth-script.md](references/auth-script.md).
 
 Existing connector: `flags.v4Compatible: true` in `element-metadata.json` → community route. Otherwise legacy.
-The community route needs a preview CLI. Run `uip --version` here too: no prerelease tag → stop and tell the user to install a preview build.
+The community route needs a CLI whose `init --help` lists `--v4`. Check here too: not listed → stop and tell the user to update the CLI.
 
 ### New connector (full lifecycle)
 ```bash
@@ -187,7 +187,7 @@ uip is connectors                      # tenant/catalog + design-connector lifec
   builder                              # author a connector ON DISK
     init                               # create-or-EDIT the connector shell in ONE verb
                                        #   (folds the old scaffold / metadata / global / base+pagination preset)
-                                       #   --v4 (preview CLI): community route
+                                       #   --v4: community route
         preset apply --kind base|pagination
         header delete <vendorName>
     auth     set | get | system (create|list)
@@ -196,7 +196,7 @@ uip is connectors                      # tenant/catalog + design-connector lifec
              method (get|set|curate)
              param  (create|list|get|delete)
              hook   (create|list|get|delete)
-             script (list|get|delete)  # preview CLI, community route
+             script (list|get|delete)  # community route
     trigger  create                    # --event-kind polling|webhook|all (folds the event preset + polling)
     inspect                            # read-only whole-connector rollup
     validate                           # full check set; exits non-zero on failure
@@ -241,7 +241,7 @@ Depth lives in `references/` — each self-contained. SKILL.md owns the workflow
 11. Naming a field — especially the primary key — after a URL path token or your own convention instead of the key the vendor actually returns. Response fields are resolved by name against the raw vendor JSON, so a wrong name yields an empty activity output and NO error at any layer (standard-resources.md §fields).
 12. Reporting a connector "done" with fieldless activities (Rule 12) — `activity create` writes endpoints/methods/auth but NOT the field schema; an activity with no `field create` / `--fields-file` shows only a raw JSON body in Studio and trips a `validate` WARNING. Author fields before finishing, and never treat a 0-error/has-warnings validate as a pass.
 13. Shipping a black or unfilled icon (Rule 13) — it passes `validate` and then disappears on Studio Web's dark surface, and the periodic build fails it. Use `currentColor` or a solid light backdrop shape the brand already uses. A dark-scheme `@media` rule is browser-only.
-14. Starting the community route without asking, or on a CLI with no prerelease tag (Rule 14) — `init --v4` and `--method-script-ref` do not exist there.
+14. Starting the community route without asking, or on a CLI whose `init --help` has no `--v4` (Rule 14) — `init --v4` and `--method-script-ref` do not exist there.
 15. Writing a `custom-community-` or `design-community-` key into the connector — see Rule 2 in [references/community-submit-guide.md](references/community-submit-guide.md).
 16. Submitting a legacy connector to the community catalog, or submitting without asking the user after publish.
 17. Running `import` on a community-route connector — it is refused (`Import to UI not supported for Flow (V4) connectors`). Run `publish` directly.
