@@ -87,6 +87,11 @@ uip is connectors builder init --name 'Acme Widgets' \
 #   'Collaboration', 'Productivity', 'E-commerce') — NOT lowercase slugs like `crm,sales`.
 #   Validated at init AND `validate`: wrong case is canonicalized, an unknown value fails fast
 #   and the error lists the approved enum. init seeds element-metadata.json:latestVersion = "1.0.0".
+#   API-key vendor instead of OAuth2: swap the --auth flags. --api-key-param-name is REQUIRED with
+#   customApiKey (init fails before writing anything without it); --validation-vendor-path seeds the
+#   auth-validation probe at create time, so a bad key is rejected when the connection is made:
+#     uip is connectors builder init --name 'Acme Widgets' --base-url https://api.acme.com \
+#       --auth customApiKey --api-key-param-name X-API-Key --validation-vendor-path /me
 
 # 2. Add an activity (writes element.json entries + standard-resources/accounts.json).
 uip is connectors builder activity create --name accounts --vendor-path /v1/accounts \
