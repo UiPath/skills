@@ -25,11 +25,11 @@ initial_prompt: |
   build it.
 
   Use tenant scope (no folder). I explicitly approve creating
-  `CE_ProductCatalogue`, importing and updating its test records, and
+  `CEProductCatalogue`, importing and updating its test records, and
   uploading the requested placeholder image in this run. Proceed without
   another confirmation and do not mutate any other Data Fabric resource.
 
-  A UiPath Data Fabric entity called `CE_ProductCatalogue` with these columns:
+  A UiPath Data Fabric entity called `CEProductCatalogue` with these columns:
     - product name
     - category — a plain text field; each product is one of Electronics,
       Clothing, or Home (store it as a text value, not a picklist / choice
@@ -124,7 +124,7 @@ success_criteria:
     description: "End state: product-name field is text"
     command: >-
       python3 $REFERENCE_DIR/_shared/verify_field_constraints.py
-      --entity-name CE_ProductCatalogue --ignore-field-case
+      --entity-name CEProductCatalogue --ignore-field-case
       --assertions "ProductName.Name=STRING"
     timeout: 180
     expected_exit_code: 0
@@ -135,7 +135,7 @@ success_criteria:
     description: "End state: price field is decimal"
     command: >-
       python3 $REFERENCE_DIR/_shared/verify_field_constraints.py
-      --entity-name CE_ProductCatalogue --ignore-field-case
+      --entity-name CEProductCatalogue --ignore-field-case
       --assertions "Price.Name=DECIMAL"
     timeout: 180
     expected_exit_code: 0
@@ -146,7 +146,7 @@ success_criteria:
     description: "End state: stock field is boolean"
     command: >-
       python3 $REFERENCE_DIR/_shared/verify_field_constraints.py
-      --entity-name CE_ProductCatalogue --ignore-field-case
+      --entity-name CEProductCatalogue --ignore-field-case
       --assertions "InStock.Name=BOOLEAN"
     timeout: 180
     expected_exit_code: 0
@@ -157,7 +157,7 @@ success_criteria:
     description: "End state: SKU field is text"
     command: >-
       python3 $REFERENCE_DIR/_shared/verify_field_constraints.py
-      --entity-name CE_ProductCatalogue --ignore-field-case
+      --entity-name CEProductCatalogue --ignore-field-case
       --assertions "SKU.Name=STRING"
     timeout: 180
     expected_exit_code: 0
@@ -168,7 +168,7 @@ success_criteria:
     description: "End state: Poster field is a file attachment"
     command: >-
       python3 $REFERENCE_DIR/_shared/verify_field_constraints.py
-      --entity-name CE_ProductCatalogue --ignore-field-case
+      --entity-name CEProductCatalogue --ignore-field-case
       --assertions "Poster.Name=FILE"
     timeout: 180
     expected_exit_code: 0
@@ -176,8 +176,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "End state (deterministic): all 15 product records landed in CE_ProductCatalogue"
-    command: "python3 $REFERENCE_DIR/_shared/assert_record_count.py --entity-name CE_ProductCatalogue --expected 15"
+    description: "End state (deterministic): all 15 product records landed in CEProductCatalogue"
+    command: "python3 $REFERENCE_DIR/_shared/assert_record_count.py --entity-name CEProductCatalogue --expected 15"
     timeout: 240
     expected_exit_code: 0
     weight: 3.0
@@ -226,10 +226,10 @@ success_criteria:
     pass_threshold: 1.0
 
 pre_run:
-  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CE_ProductCatalogue --include-folders"
+  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CEProductCatalogue --include-folders"
     timeout: 60
     fail_on_error: false
 
 post_run:
-  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CE_ProductCatalogue --include-folders"
+  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CEProductCatalogue --include-folders"
     timeout: 60

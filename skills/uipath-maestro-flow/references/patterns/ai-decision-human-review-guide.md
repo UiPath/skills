@@ -102,4 +102,6 @@ do not add a second analyzer. Leave the new steps out of `.layout(...)`: merge
 places them and shifts the later steps right to make room
 ([brownfield.md](../brownfield.md)). That shift keeps the layout; do not move
 those steps back or give the new steps positions of your own. Keep `endRejected`
-as its own End; a rejection never reaches the action.
+as its own End: a `.return()` in the Reject arm, never `.stepToRef` to an End the
+flow already has. A reused End returns its own route's outputs, and merge moves
+it right. A rejection never reaches the action.
