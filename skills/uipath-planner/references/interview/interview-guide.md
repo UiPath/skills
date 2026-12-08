@@ -58,29 +58,29 @@ Give each entry:
 
 ## Coverage
 
-SDD homes use the RPA template's numbers; another product's template holds the same subject under its own heading. *Asked in*:
+SDD homes are the shared chapters ([sdd-writing-guide.md § SDD Skeleton](../design/sdd-writing-guide.md#sdd-skeleton)) with the RPA template's subsection names; another product's template holds the same subject under its own subsection. *Asked in*:
 - **before writing** — when P0, by `design`'s interview or by `author`'s with no SDD;
 - **after writing (genome)** — as an item of an authored genome;
 - **after writing (migration)** — as an item of an extracted genome.
 
 | Area | Ask when | Priority | Answerer | SDD home | Genome home | Asked in |
 |---|---|---|---|---|---|---|
-| Trigger and schedule | the source names no start, or two | P0 | the process owner | § 1 Process Overview | Workflow step 1; Deployment | before writing |
-| Volume, peaks, run window | no volume, or one that sits near a product threshold | P0 | the process owner | § 1 Process Overview | Transactional Shape evidence | before writing |
+| Trigger and schedule | the source names no start, or two | P0 | the process owner | § 1 Solution Overview | Workflow step 1; Deployment | before writing |
+| Volume, peaks, run window | no volume, or one that sits near a product threshold | P0 | the process owner | § 1 Solution Overview | Transactional Shape evidence | before writing |
 | Judgement steps | a step decides over free text or varied documents and the source gives no rule | P0 | the process owner | § 4 Business Rules, Rules That Need Reasoning | Business Rules | before writing |
-| Human steps | an approval, review or sign-off with no actor, no outcomes or no wait limit | P0 | the process owner | § 3 Step Details; § 7 | Actors and Systems; Workflow | before writing |
-| Access route per system | no API, UI or file interface is known for an in-scope system | P0 | the system's owner | § 9 Application Inventory | Target Applications | before writing |
+| Human steps | an approval, review or sign-off with no actor, no outcomes or no wait limit | P0 | the process owner | § 3 Step Details; § 6 Human Steps; § 8 | Actors and Systems; Workflow | before writing |
+| Access route per system | no API, UI or file interface is known for an in-scope system | P0 | the system's owner | § 7 Application Inventory | Target Applications | before writing |
 | Scope boundaries | in-scope and out-of-scope statements conflict, or a step's side is unstated | P0 | the process owner | § 1 In Scope / Out of Scope | Overview | before writing |
 | Inputs | where items come from or their format is unstated | P1 | whoever knows the process | § 3; § 5 Data Definitions | Interface; Workflow | before writing |
 | Outputs and recipients | what is written, sent or reported, or to whom, is unstated | P1 | the process owner | § 3; § 5 | Workflow; Interface | before writing |
 | Decisions and outcomes | a decision has an outcome with no next step | P1 | the process owner | § 3 Step Details; § 4 Decision Tables | Workflow; Business Rules | before writing |
 | Business rules | a threshold, validation or calculation is named but not stated | P1 | the process owner | § 4 Business Rules | Business Rules | before writing |
-| Business exceptions | an exception has no handling, or no one to tell | P1 | the process owner | § 7 Exception Handling | Error Handling; Transactional Shape outcomes | before writing |
+| Business exceptions | an exception has no handling, or no one to tell | P1 | the process owner | § 8 Exception Handling | Error Handling; Transactional Shape outcomes | before writing |
 | Failure on a critical step | what a run does when a write, a payment or a send fails is unstated | P1 | the process owner | § 8 Error Handling | Error Handling | before writing |
-| Sharing and recovery | items may be shared across robots or must survive a failed run, and the source does not say | P1 | the process owner | § 12 Queue Architecture | Transactional Shape evidence | before writing |
+| Sharing and recovery | items may be shared across robots or must survive a failed run, and the source does not say | P1 | the process owner | § 11 Queue Architecture | Transactional Shape evidence | before writing |
 | Compliance, audit, retention | the domain implies a regulation and the source names none | P1 | the process owner | § 1 Assumptions; § 4 | Business Rules | before writing |
-| Accounts | which persona signs in to a system, when several are implied | P1 | the system's owner | § 15 Credentials & Assets | Platform Dependencies | before writing |
-| Environments | dev, UAT and prod hosts, mailboxes, folders or schedules are unstated | P2 | the environment's owners | § 15; § 16 Deployment Environment | Configuration Questions defaults | before writing |
+| Accounts | which persona signs in to a system, when several are implied | P1 | the system's owner | § 11 Credentials & Assets | Platform Dependencies | before writing |
+| Environments | dev, UAT and prod hosts, mailboxes, folders or schedules are unstated | P2 | the environment's owners | § 11 Credentials & Assets; § 11 Deployment Environment | Configuration Questions defaults | before writing |
 | Step detail | a step's screens, fields or composite interaction are needed at replication grade and the source does not give them | P1 | whoever knows the process | — | Workflow substeps | after writing (genome) |
 | Values with no SDD home | a path, threshold or name the build needs that no SDD section holds | P2 | the environment's owners | — | Configuration Questions defaults | after writing (genome) |
 | Defect rulings | a source defect whose evident intent only the step's purpose shows | P1 | the process owner | — | the step's `User ruling`; the defect index | after writing (migration) |
