@@ -87,9 +87,9 @@ A Data Fabric box is a connector box on the `UiPath Data Fabric` connector.
 | An HTTP call with no connector | HTTP request | `'process'` |
 | A wait for a time | Timer | `'process'` |
 
-An SDD entry or exit rule that waits on an outside event becomes this box, never a `wait-for-connector` rule: a placeholder rule fails `validate`. Say in the gate reply that *Build it* resolves the wait.
-
 The last five kinds have no blank task of their own, so they take `'process'`. The label carries the kind, and *Build it* writes the real builder.
+
+An SDD entry or exit rule that waits on an outside event becomes a `'wait-for-connector'` box in that stage, never a `wait-for-connector` rule: a placeholder rule fails `validate`.
 When several kinds fit, pick the one a Studio Web user would most likely choose. The user changes it at the gate.
 
 ## A worked skeleton
