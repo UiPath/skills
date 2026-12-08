@@ -24,8 +24,8 @@ Wait-for-timer task values read from a case input. Exact signatures: `TimerSpecD
    ```
    Seeded source (SKILL.md step 5): splice only the `.input(...)` and
    `.stage(...)` calls into the decompiled chain, binding the input to the
-   seeded trigger (`{ from: trigger1 }`). Keep its `casePlan` id, `.name`,
-   `.identifier` and `preserveCaseJson(...)`.
+   seeded trigger (`{ from: trigger1 }`; its plan id is `trigger_1`). Keep
+   its `casePlan` id, `.name`, `.identifier` and `preserveCaseJson(...)`.
 2. `<id>` is input's `inputOutputs` id (trigger output's `var`), not display
    name. New `.case.ts` with unique input names: id equals name. Two inputs
    sharing a name get distinct ids (`producer`, `producer2`): give inputs

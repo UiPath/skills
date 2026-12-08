@@ -44,9 +44,10 @@ def _workspace(tmp_path: Path, *sources: str) -> Path:
         (["Sol/TimerHoldCase.case.ts", "Sol/node_modules/x/Lib.case.ts", "Stray.case.ts"], "Sol/TimerHoldCase.case.ts"),
         (["Sol/TimerHoldCase.case.ts", "Sol/TimerHoldCase/TimerHoldCase.case.ts"], "Sol/TimerHoldCase.case.ts"),
         (["Sol/TimerHoldCase.case.ts", "Sol/TimerHoldCaseOld.case.ts"], "Sol/TimerHoldCase.case.ts"),
+        (["Sol/TimerHoldCase.case.ts", "Sol/helper.ts"], "Sol/TimerHoldCase.case.ts"),
     ],
     ids=["solution-folder", "project-folder", "only-candidate", "named-wins", "flow-sdk-ignored", "outside-ignored",
-         "named-in-both-solution-wins", "exact-name-not-prefix"],
+         "named-in-both-solution-wins", "exact-name-not-prefix", "plain-ts-ignored"],
 )
 def test_the_source_behind_the_plan_is_picked(tmp_path: Path, sources: list[str], picked: str) -> None:
     plan = _workspace(tmp_path, *sources)
@@ -56,8 +57,8 @@ def test_the_source_behind_the_plan_is_picked(tmp_path: Path, sources: list[str]
 @pytest.mark.parametrize(
     "sources,found",
     [([], 0), (["Sol/A.case.ts", "Sol/B.case.ts"], 2), (["Sol/TimerHoldCase/.flow-sdk/TimerHoldCase.case.ts"], 0),
-     (["Sol/TimerHoldCaseOld.case.ts", "Sol/Other.case.ts"], 2)],
-    ids=["none", "two-unnamed", "only-a-flow-sdk-copy", "prefix-is-not-the-name"],
+     (["Sol/TimerHoldCaseOld.case.ts", "Sol/Other.case.ts"], 2), (["Sol/helper.ts"], 0)],
+    ids=["none", "two-unnamed", "only-a-flow-sdk-copy", "prefix-is-not-the-name", "only-a-plain-ts"],
 )
 def test_no_single_source_fails_and_names_the_count(tmp_path: Path, capsys, sources: list[str], found: int) -> None:
     plan = _workspace(tmp_path, *sources)
@@ -67,7 +68,7 @@ def test_no_single_source_fails_and_names_the_count(tmp_path: Path, capsys, sour
     err = capsys.readouterr().err
     assert f"found {found}" in err
     for rel in sources:
-        if "/.flow-sdk/" not in rel:
+        if "/.flow-sdk/" not in rel and rel.endswith(".case.ts"):
             assert rel.rsplit("/", 1)[-1] in err, f"{rel} is not named in the failure"
 
 
@@ -188,5 +189,7 @@ def test_the_task_runs_this_script() -> None:
     targets = [c.split("$REFERENCE_DIR/", 1)[1].split()[0] for c in commands if "$REFERENCE_DIR/" in c]
     root = HERE.parents[1]
     assert "single_node/timer_from_input/check_case_source.py" in targets
+    advisory = next(c for c in task["success_criteria"] if "check_case_source.py" in c.get("command", ""))
+    assert advisory["weight"] == 0 and advisory["pass_threshold"] == 0, "the source check must stay advisory and unscored"
     for rel in targets:
         assert (root / rel).is_file(), f"the task runs $REFERENCE_DIR/{rel}, which does not exist"

@@ -35,11 +35,28 @@ def _example(text: str | None = None) -> str:
     return textwrap.dedent(blocks[0])
 
 
+_TOKENS = re.compile(
+    r"(?P<str>'(?:[^'\\\n]|\\.)*'|\"(?:[^\"\\\n]|\\.)*\"|`(?:[^`\\]|\\.)*`)"
+    r"|(?P<com>/\*.*?\*/|//[^\n]*)",
+    re.DOTALL,
+)
+
+
+def _no_comments(code: str) -> str:
+    """The example with comments removed and string literals kept (a `//` inside a string is not a comment)."""
+    return _TOKENS.sub(lambda m: m.group("str") or "", code)
+
+
 def _code_only(code: str) -> str:
-    """The example with string literals emptied first, then comments removed."""
-    code = re.sub(r"'(?:[^'\\\n]|\\.)*'|\"(?:[^\"\\\n]|\\.)*\"|`(?:[^`\\]|\\.)*`", "''", code)
-    code = re.sub(r"/\*.*?\*/", "", code, flags=re.DOTALL)
-    return re.sub(r"//[^\n]*", "", code)
+    """The example with comments removed and string literals emptied."""
+    return _TOKENS.sub(lambda m: "''" if m.group("str") else "", code)
+
+
+def _documented_rules() -> set[str]:
+    """Rule ids the case skill itself uses (SKILL.md and examples/): the example may use only these."""
+    skill = ROOT / "skills" / "uipath-maestro-case"
+    texts = [(skill / "SKILL.md").read_text(encoding="utf-8")] + [p.read_text(encoding="utf-8") for p in (skill / "examples").glob("*.case.ts")]
+    return {m for t in texts for m in re.findall(r"rule\('([a-z-]+)'", t)}
 
 
 def _node() -> str:
@@ -62,20 +79,31 @@ def test_the_example_imports_what_it_calls_and_ends_in_build() -> None:
     code = _code_only(_example())
     imp = re.search(r"^import\s*\{([^}]*)\}\s*from\s*''", code, re.MULTILINE)
     assert imp, "the example has no `import { ... } from '@uipath/maestro-builder-sdk/case'`"
-    imported = {name.strip().split(" as ")[-1] for name in imp.group(1).split(",") if name.strip()}
+    imported = {name.strip() for name in imp.group(1).split(",") if name.strip()}
+    assert not any(" as " in name for name in imported), "use the builders' own names; aliased imports are not supported here"
     for name in BUILDERS:
         if re.search(rf"(?<![.\w]){name}\(", code):
             assert name in imported, f"the example calls {name}() but does not import it"
     assert "export default casePlan(" in code, "the example does not `export default casePlan(...)`"
     assert re.search(r"\.build\(\)\s*;?\s*$", code), "the chain does not end with `.build()`"
     assert re.search(r"\{\s*from\s*:\s*manual\s*\}", code), "no input is bound with `{ from: manual }`"
+    assert re.search(r"\.trigger\(\s*manual\s*\)", code), "the chain does not call `.trigger(manual)`"
     assert re.search(r"\b(?:const|let)\s+manual\s*=\s*manualTrigger\(", code), (
         "the example uses `manual` but does not declare `const manual = manualTrigger()` as code"
     )
 
 
+def test_the_example_uses_only_documented_rules_and_marks_completion() -> None:
+    code = _no_comments(_example())
+    used = set(re.findall(r"rule\('([a-z-]+)'", code))
+    unknown = used - _documented_rules()
+    assert used and not unknown, f"rule ids not used anywhere else in the skill: {sorted(unknown)}"
+    assert code.count(".required()") >= 2, "both the stage and the task must be `.required()`"
+    assert re.search(r"marksStageComplete\s*:\s*true", code), "the stage exit must mark the stage complete"
+
+
 def test_the_timer_reads_an_input_the_example_declares() -> None:
-    raw = _example()
+    raw = _no_comments(_example())
     read = re.search(r"waitForTimer\(\s*\{[^}]*?duration\s*:\s*[`'\"]=js:vars\.(\w+)[`'\"]", raw)
     assert read, "the timer does not read a variable as `duration: '=js:vars.<id>'`"
     declared: set[str] = set()
@@ -93,11 +121,12 @@ def test_the_timer_reads_an_input_the_example_declares() -> None:
 
 
 def test_the_example_says_how_it_fits_a_seeded_source() -> None:
-    text = DOC.read_text(encoding="utf-8")
-    after = text[text.index("```ts") :]
-    assert re.search(r"splice", after, re.IGNORECASE) and "preserveCaseJson" in after, (
-        "the example must say to splice `.input` and `.stage` into the decompiled chain (SKILL.md step 5)"
+    text = " ".join(DOC.read_text(encoding="utf-8").split())
+    assert re.search(r"splice only the `\.input\(\.\.\.\)` and `\.stage\(\.\.\.\)` calls into the decompiled chain", text), (
+        "the doc must say to splice only `.input` and `.stage` into the decompiled chain (SKILL.md step 5)"
     )
+    assert "`{ from: trigger1 }`" in text, "the doc must say to bind the input to the seeded trigger1"
+    assert re.search(r"Keep its `casePlan` id, `\.name`, `\.identifier` and `preserveCaseJson\(\.\.\.\)`", text)
 
 
 @pytest.mark.skipif(shutil.which("case-check") is None, reason="no builder SDK case-check on PATH")
