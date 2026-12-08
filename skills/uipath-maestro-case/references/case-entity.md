@@ -55,9 +55,10 @@ case status or case comments, or a gate on one of its fields.
 <!-- RULE:case.entity.create -->
 - **Create.** `.caseEntity('<Name>')` on the case builder creates the entity
   the Designer's toggle creates. It needs SDK TODO(MST-18413)+ (the release
-  that ships `.caseEntity`; 6.130.x has no such method). Check the SDK `uip`
-  resolves first: below that floor, upgrade it as the versions rule above
-  says. Where that rule says stop, or the method is still missing after the
+  that ships `.caseEntity`; earlier SDKs have no such method). Check the SDK
+  `uip` resolves first: below that floor, never call `.caseEntity()`; upgrade
+  it as the versions rule above says, against this floor instead of the one
+  there. Where that rule says stop, or the method is still missing after the
   upgrade, stop as for an absent entity: the user enables the entity in the
   Case Designer. Call it once, before the stages. `<Name>` starts with a
   letter and holds only letters, digits and `_`.
