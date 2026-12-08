@@ -141,6 +141,7 @@
 /skills/uipath-planner/references/shared/defect-verification-guide.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /skills/uipath-planner/references/shared/extracted-genome-guide.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /skills/uipath-planner/references/shared/extraction-parts-guide.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
+/skills/uipath-planner/references/shared/refactor-hotspots-guide.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /skills/uipath-planner/assets/templates/component-genome-template.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /skills/uipath-planner/assets/templates/process-genome-template.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /tests/tasks/uipath-planner/_shared/genome-examples/ @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
@@ -213,9 +214,9 @@
 /tests/tasks/activation/uipath-coded-apps.jsonl @Raina451 @deepeshrai-tech @Sandeepan-Ghosh-0312 @swati354 @ninja-shreyash
 
 # Connector Builder skill
-/skills/uipath-connector-builder/ @mukeshkumar-uipath @chandusailella @apoosarla-uipath
-/tests/tasks/uipath-connector-builder/ @mukeshkumar-uipath @chandusailella @apoosarla-uipath
-/tests/tasks/activation/uipath-connector-builder.jsonl @mukeshkumar-uipath @chandusailella @apoosarla-uipath
+/skills/uipath-connector-builder/ @chandusailella @mrstark14 @baishalighosh
+/tests/tasks/uipath-connector-builder/ @chandusailella @mrstark14 @baishalighosh
+/tests/tasks/activation/uipath-connector-builder.jsonl @chandusailella @mrstark14 @baishalighosh
 
 # Flow skill — node guides (away team owned)
 # Add your team here when contributing a new plugin category
