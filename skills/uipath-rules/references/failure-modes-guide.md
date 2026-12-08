@@ -33,8 +33,8 @@ Errors exit 1 with `Validation failed for <DIR>`; warnings are reported and do n
 
 A `DMN_EXTENSION_*` finding means a `uipath:` element in `extensionElements` breaks the UiPath extension schema, and
 the CLI gives no `Instructions` for it. Read the schema with `uip rules extensions get --output json` (`Data.Schema`),
-fix the named element, then run `validate` again. For an element `uip rules cite` wrote (`uipath:document`,
-`uipath:page`, `uipath:sourceRefs`, `uipath:box`), delete it and run `cite` again instead of editing it.
+fix the named element, then run `validate` again. For an element `uip rules cite` wrote (`uipath:document`, its
+page and size entries, `uipath:sourceRefs`, `uipath:box`), delete it and run `cite` again instead of editing it.
 
 ## `uip rules cite`
 

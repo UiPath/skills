@@ -20,7 +20,7 @@ back, or the failure. Follow that skill's instructions for the digitize.
   that writes the right one.
 - **When `uipath-documents` is not available, the digitize run fails, or there is no `uip login`:** build the table
   from the document as you can read it, skip Cite each row, and say in the summary that no citations were written, and
-  why. Never write a box, a page size or a `uipath:` citation element by hand.
+  why. Never write a box, a page size or any `uipath:` citation element by hand.
 
 ## Ask first: the outcome profile and any catalog
 

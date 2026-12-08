@@ -127,7 +127,7 @@ Give `name` a plain identifier — no spaces, no leading digit. Put the readable
 
 ## The authoring marker
 
-`<uipath:authoring surface="decision-graph" />` in the `definitions` `extensionElements` says the file is a graph. The `uipath` prefix is the one `init` binds on `definitions`: never rebind it or bind it on another element, because only that binding is read. If `definitions` has no `xmlns:uipath`, bind `uipath` there to the `targetNamespace` that `uip rules extensions get` prints.
+`<uipath:authoring surface="decision-graph" />` in the `definitions` `extensionElements` says the file is a graph. Declare `xmlns:uipath` on `definitions`, bound to the `targetNamespace` of the schema `uip rules extensions get --output json` returns (`Data.Schema`) — a prefix bound anywhere else is not read.
 
 The other value is `decision-table`, and it is the one `uip rules init` scaffolds. Which to write:
 

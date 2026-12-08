@@ -143,10 +143,10 @@ def test_a_negated_cell_matches_a_missing_input_as_the_engine_does():
 
 # ---- citations written by `uip rules cite` ---------------------------------------------------------------------
 
-UI = ec.UIPATH
+UI = "https://uipath.com/schema/1.0/dmn/extensions"
 
 
-def cited(sandbox, root_project, *, pdf=None, box=None, cited_rules=True, dom_copy=False):
+def cited(sandbox, root_project, *, pdf=None, box=None, cited_rules=True, dom_copy=False, scale=None, ns=UI):
     """Write the citation elements `cite` would, into the sandbox project's rule, then return its root."""
     project = sandbox / "ReimbursementRules"
     (project / "documents").mkdir(exist_ok=True)
@@ -154,17 +154,18 @@ def cited(sandbox, root_project, *, pdf=None, box=None, cited_rules=True, dom_co
         pdf if pdf is not None else (ec.CITED_DIR / "document.pdf").read_bytes())
     dom = json.loads((ec.CITED_DIR / "document.dom.json").read_text(encoding="utf-8"))
     word = dom["Pages"][0]["Sections"][0]["WordGroups"][0]["Words"][0]["Box"]
-    top, left, width, height = box or (word[0], word[1], word[2], word[3])
+    top, left, width, height = box or ((50, 50, 200, 20) if scale else (word[0], word[1], word[2], word[3]))
     root = ET.Element(f"{{{DMN}}}definitions")
     ext = ET.SubElement(root, f"{{{DMN}}}extensionElements")
-    document = ET.SubElement(ext, f"{{{UI}}}document", id="policy", name="policy.pdf")
-    ET.SubElement(document, f"{{{UI}}}projectFile", path="documents/policy.pdf")
-    ET.SubElement(document, f"{{{UI}}}page", number="1", size="612,792")
+    document = ET.SubElement(ext, f"{{{ns}}}document", id="policy", name="policy.pdf", **({"scale": str(scale)} if scale else {}))
+    ET.SubElement(document, f"{{{ns}}}projectFile", path="documents/policy.pdf")
+    if not scale:
+        ET.SubElement(document, f"{{{ns}}}page", number="1", size="612,792")
     rule = ET.SubElement(ET.SubElement(root, f"{{{DMN}}}decisionTable"), f"{{{DMN}}}rule", id="r")
     if cited_rules:
-        refs = ET.SubElement(ET.SubElement(rule, f"{{{DMN}}}extensionElements"), f"{{{UI}}}sourceRefs", document="policy")
-        ref = ET.SubElement(refs, f"{{{UI}}}sourceRef", page="1")
-        ET.SubElement(ref, f"{{{UI}}}box", top=str(top), left=str(left), width=str(width), height=str(height))
+        refs = ET.SubElement(ET.SubElement(rule, f"{{{DMN}}}extensionElements"), f"{{{ns}}}sourceRefs", document="policy")
+        ref = ET.SubElement(refs, f"{{{ns}}}sourceRef", page="1")
+        ET.SubElement(ref, f"{{{ns}}}box", top=str(top), left=str(left), width=str(width), height=str(height))
     if dom_copy:
         (project / "dom.json").write_text("{}")
     return root
@@ -177,6 +178,9 @@ def cited(sandbox, root_project, *, pdf=None, box=None, cited_rules=True, dom_co
     ({"box": (300.3, 200.2, 50, 10)}, "no digitized word"),
     ({"cited_rules": False}, "0 of 1 rules cited"),
     ({"dom_copy": True}, "copied into the project"),
+    ({"ns": "https://uipath.com/schema/2.0/dmn/other"}, None),
+    ({"scale": 1000}, None),
+    ({"scale": 1000, "box": (990, 50, 100, 20)}, "outside the page"),
 ])
 def test_cites_grading(sandbox, monkeypatch, capsys, change, message):
     root = cited(sandbox, None, **change)
