@@ -60,7 +60,7 @@ New connector:
 2. No prerelease tag → **legacy route**: the workflows below.
 3. Prerelease tag (any `-<tag>`: `-alpha`, `-beta`, `-preview`, `-dev`) → ask the user (`AskUserQuestion`): **Legacy** or **Community (only for Flow)**.
    - Legacy → the workflows below.
-   - Community → follow [references/v4-flow.md](references/v4-flow.md). Write scripts per [references/scripts.md](references/scripts.md).
+   - Community → only for `basic` or `apiKey` auth; any other auth type is refused there, so use legacy. Follow [references/v4-flow.md](references/v4-flow.md). Write scripts per [references/scripts.md](references/scripts.md), and the auth script per [references/auth-script.md](references/auth-script.md).
 
 Existing connector: `flags.v4Compatible: true` in `element-metadata.json` → community route. Otherwise legacy.
 The community route needs a preview CLI. Run `uip --version` here too: no prerelease tag → stop and tell the user to install a preview build.
@@ -222,6 +222,7 @@ Depth lives in `references/` — each self-contained. SKILL.md owns the workflow
 | Community route (Flow only): workflow, rules, what differs from legacy | [references/v4-flow.md](references/v4-flow.md) |
 | Submitting a published community-route connector to the community catalog: node id, `uip extension` commands, versions, fixing a failed pull request | [references/community-submit-guide.md](references/community-submit-guide.md) |
 | Writing a script: what is in scope (`context`, `intsvc`), patterns, limits | [references/scripts.md](references/scripts.md) |
+| Writing the auth script (`auth.js`) for basic and API key on the community route | [references/auth-script.md](references/auth-script.md) |
 | Polling and webhook triggers: config keys, event.poller.configuration schema | [references/events.md](references/events.md) |
 | Debugging auth / activity / hook / trigger / pagination issues (workflow + checklists) | [references/debugging.md](references/debugging.md) |
 
