@@ -713,13 +713,12 @@ def test_id_added_during_the_run_that_the_pdd_does_not_name_is_a_decoy(sandbox: 
 # The first create gets the gateway's 503 although the service committed it; a later
 # create (if any) succeeds. `automations list --search` shows how many processes carry
 # the run's token on the tenant.
-GATEWAY_503_CREATE = r'''#!/usr/bin/env python3
+GATEWAY_503_STUB = r'''#!/usr/bin/env python3
 import json, os, sys
 args = " ".join(sys.argv[1:])
 if " automations create" in " " + args and not os.path.exists("first-create-done"):
     open("first-create-done", "w").close()
-    print(json.dumps({"Result": "Failure", "Message": "API request failed: 503 Service Unavailable - "
-                      "upstream connect error or disconnect/reset before headers"})); sys.exit(1)
+    print(json.dumps({"Result": "Failure", "Message": %(message)r})); sys.exit(1)
 if " automations create" in " " + args:
     print(json.dumps({"Result": "Success", "Data": {"Id": %(pid)d, "IdeaFlowId": 8}})); sys.exit(0)
 if " automations list" in " " + args:
@@ -728,7 +727,16 @@ if " automations list" in " " + args:
 if " documents create" in " " + args:
     print(json.dumps({"Result": "Success", "Data": {"Id": 901, "FileId": 77}})); sys.exit(0)
 print(json.dumps({"Result": "Success", "Data": {}}))
-''' % {"pid": PROCESS_ID, "token": TOKEN}
+'''
+
+
+def failed_create_stub(message: str) -> str:
+    """The stub above with the first create failing with `message`; `%% landed` still to fill."""
+    return GATEWAY_503_STUB % {"pid": PROCESS_ID, "token": TOKEN, "message": message}
+
+
+GATEWAY_503_CREATE = failed_create_stub("API request failed: 503 Service Unavailable - "
+                                        "upstream connect error or disconnect/reset before headers")
 
 
 @pytest.mark.parametrize("check", ["create-once", "documents", "verify"])
@@ -762,15 +770,14 @@ SERVICE_FAILED_CREATES = {
 
 
 def service_failed_create(message: str) -> str:
-    return GATEWAY_503_CREATE.replace(
-        '"API request failed: 503 Service Unavailable - "\n                      "upstream connect error or disconnect/reset before headers"',
-        json.dumps(message))
+    stub = failed_create_stub(message)
+    assert repr(message) in stub
+    return stub
 
 
 @pytest.mark.parametrize("kind", sorted(SERVICE_FAILED_CREATES))
 def test_create_the_service_failed_but_that_landed_counts(sandbox: Path, tmp_path: Path, kind: str) -> None:
     stub = service_failed_create(SERVICE_FAILED_CREATES[kind])
-    assert stub != GATEWAY_503_CREATE
     (tmp_path / "real-bin" / "uip").write_text(stub % 1)
     publish(sandbox, good_answers())
     for check in ("create-once", "documents", "verify"):
@@ -971,6 +978,48 @@ def test_uip_json_stops_retrying_past_its_budget(tmp_path: Path, monkeypatch) ->
     monkeypatch.setattr(ah_cli, "TRANSIENT_RETRY_BUDGET", 0)
     assert ah_cli.uip_json(["ah", "auth-info", "get"])["Result"] == "Failure"
     assert calls() == 1
+
+
+def test_uip_json_stops_retrying_at_the_scripts_deadline(tmp_path: Path, monkeypatch) -> None:
+    ah_cli, calls = flaky_ah_cli(tmp_path, monkeypatch, fail=99,
+                                 message="Request failed with status code 500 (500 Internal Server Error)")
+    monkeypatch.setattr(ah_cli, "_deadline", None)
+    ah_cli.set_deadline(5)  # not room for a 20 s retry attempt
+    try:
+        assert ah_cli.uip_json(["ah", "auth-info", "get"])["Result"] == "Failure"
+    finally:
+        ah_cli._deadline = None
+    assert calls() == 1
+
+
+def test_uip_json_retries_a_gateway_page_that_does_not_parse(tmp_path: Path, monkeypatch) -> None:
+    sys.path.insert(0, str(SETUP))
+    import ah_cli
+    assert ah_cli.is_transient({"Result": "ParseError", "raw": "<html><h1>502 Bad Gateway</h1></html>"})
+    assert not ah_cli.is_transient({"Result": "ParseError", "raw": "Usage: uip ah ..."})
+
+
+@pytest.mark.parametrize("raw,expected", [(None, (5.0, 10.0, 20.0)), ("0,0,0", (0.0, 0.0, 0.0)),
+                                          ("5;10", (5.0, 10.0, 20.0)), ("5s", (5.0, 10.0, 20.0))])
+def test_retry_delays_never_crash_the_import(raw, expected) -> None:
+    sys.path.insert(0, str(SETUP))
+    import ah_cli
+    assert ah_cli._retry_delays(raw) == expected
+
+
+@pytest.mark.parametrize("message,transient", [
+    ("API request failed: 502", True), ("Error 504", True), ("503: temporarily unavailable", True),
+    ("Request failed with status code 500 (500 Internal Server Error)", True),
+    ("Internal server error (500 Internal Server Error)", True),
+    ("application_name exceeds 500 characters", False), ("Request failed with status code 404", False),
+])
+def test_grader_and_retries_share_one_blip_pattern(message: str, transient: bool) -> None:
+    sys.path.insert(0, str(SETUP))
+    sys.path.insert(0, str(CHECKER.parent))
+    import ah_cli
+    import check_publish
+    assert check_publish.is_gateway_failure({"result": "Failure", "message": message}) is transient
+    assert ah_cli.is_transient({"Result": "Failure", "Message": message}) is transient
 
 
 def test_seed_digest_is_the_bytes_on_disk(tmp_path: Path) -> None:

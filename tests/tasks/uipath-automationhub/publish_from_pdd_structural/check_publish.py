@@ -190,9 +190,8 @@ def the_create(calls: list[dict]) -> dict:
 # says to look the record up rather than create again, so such a create counts when
 # exactly one process carries the run's token on the tenant. A 5xx that committed
 # nothing still fails: the tenant then holds no process with the token.
-GATEWAY_FAILURE = re.compile(
-    r"status code 5\d\d|\b50[0234] \(?(?:internal|service|bad gateway|gateway)|internal server error"
-    r"|service unavailable|upstream connect error|gateway time-?out|connection is broken", re.I)
+sys.path.insert(0, str(SETUP_DIR))
+from ah_cli import TRANSIENT_FAILURE as GATEWAY_FAILURE, set_deadline  # noqa: E402  one pattern for retries and grading
 
 
 def is_gateway_failure(create: dict) -> bool:
@@ -569,6 +568,7 @@ CHECKS = {
 
 def main(argv: list[str]) -> int:
     global EXPECT
+    set_deadline(26)  # every check runs under a 30 s criterion timeout
     args = argv[1:]
     expect_path = DEFAULT_EXPECT
     if len(args) == 3 and args[1] == "--expect":

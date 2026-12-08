@@ -135,32 +135,60 @@ def uip_env() -> dict:
 # Hub's SQL pool dropping its connection (surfaced as a raw query + ODBC text, even under
 # an AuthenticationError result). On 2026-12-03 DefaultTenant answered ~half its calls
 # this way for ~4 minutes, and every pre_run that hit it failed its row while calls a
-# few seconds later succeeded. Only the harness's own calls retry; the agent's never do.
+# few seconds later succeeded. A bare 502-504 counts (as the grader always did); a bare
+# 500 does not, so validation text such as "exceeds 500 characters" is never a blip.
+# check_publish.py grades "the create failed but may have landed" with this same pattern.
 TRANSIENT_FAILURE = re.compile(
-    r"status code 5\d\d|\b50[0234] \(?(?:internal|service|bad gateway|gateway)|internal server error"
-    r"|service unavailable|upstream connect error|gateway time-?out|connection is broken", re.I)
-# Fast 5xx answers: three retries add at most 35 s. A Timeout is not retried, and no
-# retry starts once TRANSIENT_RETRY_BUDGET seconds have passed since the first attempt,
-# so slow 5xx answers cannot stretch a call past use_tenant's 120 s pre_run budget.
-# AH_EVAL_RETRY_DELAYS ("0,0,0") lets the unit tests run a failing stub without the waits.
-TRANSIENT_RETRY_DELAYS = tuple(
-    float(d) for d in os.environ.get("AH_EVAL_RETRY_DELAYS", "5,10,20").split(",") if d.strip())
-TRANSIENT_RETRY_BUDGET = 60
+    r"\b50[234]\b|status code 5\d\d|\b500 \(?internal|internal server error|service unavailable"
+    r"|upstream connect error|gateway time-?out|connection is broken", re.I)
+
+
+def _retry_delays(raw: str | None) -> tuple[float, ...]:
+    """AH_EVAL_RETRY_DELAYS ("0,0,0") lets the unit tests run a failing stub without the
+    waits. A value that does not parse falls back to the default, never to a crash."""
+    try:
+        return tuple(float(d) for d in (raw or "").split(",") if d.strip()) if raw else (5.0, 10.0, 20.0)
+    except ValueError:
+        return (5.0, 10.0, 20.0)
+
+
+TRANSIENT_RETRY_DELAYS = _retry_delays(os.environ.get("AH_EVAL_RETRY_DELAYS"))
+# A retry starts only when its wait plus a whole attempt still fits inside both this
+# per-call budget and the script's deadline (set_deadline). A retry attempt gets at most
+# RETRY_ATTEMPT_TIMEOUT s: a fast 5xx needs ~2 s, and a hang is not worth 50 s twice.
+# A Timeout is never retried. So one call lasts at most TRANSIENT_RETRY_BUDGET s, or
+# `timeout` when its first attempt hangs.
+TRANSIENT_RETRY_BUDGET = 75
+RETRY_ATTEMPT_TIMEOUT = 20
+_deadline: float | None = None
+
+
+def set_deadline(seconds: float) -> None:
+    """Bound every later uip_json call of this script to `seconds` from now in total.
+
+    Each script passes a little less than its own `timeout:` in the task YAML, so a
+    tenant blip ends in the script's own TENANT NOT READY / FAIL message instead of
+    the harness killing it mid-retry.
+    """
+    global _deadline
+    _deadline = time.monotonic() + seconds
 
 
 def is_transient(envelope: dict) -> bool:
     if envelope.get("Result") == "Success":
         return False
-    return bool(TRANSIENT_FAILURE.search(str(envelope.get("Message") or "")))
+    # A gateway's HTML/plain-text 502 does not parse: its text is in raw/err, not Message.
+    text = " ".join(str(envelope.get(k) or "") for k in ("Message", "raw", "err"))
+    return bool(TRANSIENT_FAILURE.search(text))
 
 
-def _uip_json_once(args: list[str], timeout: int) -> dict:
+def _uip_json_once(args: list[str], timeout: float) -> dict:
     env = uip_env()
     try:
         proc = subprocess.run(["uip", *args, "--output", "json"],
                               capture_output=True, text=True, timeout=timeout, env=env)
     except subprocess.TimeoutExpired:
-        return {"Result": "Timeout", "Message": f"uip {' '.join(args)} gave no answer in {timeout} s"}
+        return {"Result": "Timeout", "Message": f"uip {' '.join(args)} gave no answer in {timeout:g} s"}
     except OSError as exc:
         return {"Result": "ExecError", "Message": f"could not run uip: {exc}"}
     envelope = parse_envelope(proc.stdout)
@@ -176,16 +204,21 @@ def uip_json(args: list[str], timeout: int = 50) -> dict:
     A hang or a missing CLI comes back as a non-Success envelope, never an exception,
     so each caller's `succeeded()` check reports it with the TENANT NOT READY marker.
     The 50 s default keeps preflight's five calls inside its 300 s pre_run budget.
-    A transient server failure is retried (see TRANSIENT_FAILURE); every harness call
-    is a read or an idempotent `phases set`, so a retry never duplicates anything.
+    A transient server failure is retried (see TRANSIENT_FAILURE and the budget above);
+    every harness call is a read or an idempotent `phases set`, so a retry never
+    duplicates anything.
     """
-    started = time.monotonic()
-    envelope = _uip_json_once(args, timeout)
+    limit = time.monotonic() + TRANSIENT_RETRY_BUDGET
+    if _deadline is not None:
+        limit = min(limit, _deadline)
+    first = timeout if _deadline is None else max(1.0, min(timeout, _deadline - time.monotonic()))
+    envelope = _uip_json_once(args, first)
+    retry_timeout = min(timeout, RETRY_ATTEMPT_TIMEOUT)
     for delay in TRANSIENT_RETRY_DELAYS:
-        if not is_transient(envelope) or time.monotonic() - started + delay > TRANSIENT_RETRY_BUDGET:
+        if not is_transient(envelope) or time.monotonic() + delay + retry_timeout > limit:
             break
         time.sleep(delay)
-        envelope = _uip_json_once(args, timeout)
+        envelope = _uip_json_once(args, retry_timeout)
     return envelope
 
 

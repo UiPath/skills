@@ -27,7 +27,7 @@
  },
  "optional_systems": {
   "UiPath orchestration service": [
-   "uipath"
+   "uipath orchestration"
   ]
  },
  "allow_other_category": true

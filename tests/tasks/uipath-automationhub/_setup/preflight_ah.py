@@ -46,6 +46,7 @@ from ah_cli import (  # noqa: E402
     precondition_failed,
     TENANT_NOT_READY,
     succeeded,
+    set_deadline,
     uip_json,
 )
 
@@ -96,6 +97,7 @@ def all_category_ids(categories: list[dict]) -> list[int]:
 
 
 def main(argv: list[str]) -> int:
+    set_deadline(285)  # its pre_run/criterion timeout is 300 s
     require_non_admin = "--require-non-admin" in argv
     require_new_applications = "--require-new-applications" in argv
     require_no_new_applications = "--require-no-new-applications" in argv
