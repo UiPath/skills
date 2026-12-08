@@ -11,6 +11,7 @@ uip eval
 ├── run get <eval-set-run-id>           Get details of a specific run
 ├── run results <eval-set-run-id>       View per-item results
 ├── evaluator list/get/create/update/delete Manage evaluators
+├── evaluator import                 Import a low-code project's evaluator files
 ├── eval-set list/get/create/update/delete  Manage eval sets (dataset containers)
 ├── evaluation list/get/create/update/delete Manage data points within eval sets
 ├── simulatable-components list      List tools/components available for simulation
@@ -189,6 +190,29 @@ uip eval evaluator create \
 Output code: `EvaluatorCreated`.
 
 > **Important**: The `--evaluator-config` JSON must include a `name` field. Without it, the Python eval worker fails with `typing.Any must be a subclass of BaseEvaluatorConfig`.
+
+### evaluator import
+
+Import design-time low-code evaluator files (`evals/evaluators/*.json` of an agent project) into the deployed process. Prefer this to re-creating an evaluator the project already has. Step-by-step, with the type mapping and failure handling: [runtime-evaluators-guide.md](runtime-evaluators-guide.md).
+
+```bash
+uip eval evaluator import \
+  --process-key <guid> \
+  --workload-id <guid> \
+  --folder-key <guid> \
+  --input <file-or-directory...> \
+  [--tenant <tenant>] \
+  --output json
+```
+
+| Flag | Required | Description |
+|------|----------|-------------|
+| `--process-key` | Yes | Process key (GUID) |
+| `--workload-id` | Yes | Workload ID (GUID) — use the process key |
+| `--folder-key` | Yes | Folder key (GUID) of the process's folder |
+| `--input` | Yes | Evaluator JSON files, or directories whose `*.json` files are all imported |
+
+Output code: `EvaluatorsImported`, one row per file with `EvaluatorId`, `ExternalId` (`lowcode-evaluator-<file id>`), `Name`, `EvaluatorTypeId`, `Version`, `Source`. Every file is checked before any is written (`ValidationError`, exit 3, on a bad file). Re-importing a file updates its evaluator in place. `"model": "same-as-agent"` resolves to the deployed agent's model.
 
 ### evaluator update
 
@@ -516,7 +540,11 @@ Create evaluators, eval sets, and data points via CRUD, then run from the eval s
 # 1. Check agent's tools (for simulations)
 uip eval simulatable-components list --process-key "$PROCESS_KEY" --output json
 
-# 2. Create an evaluator (name inside evaluatorConfig is required)
+# 2. Create an evaluator (name inside evaluatorConfig is required).
+#    If the agent project already has evaluators, import them instead:
+#    uip eval evaluator import --process-key "$PROCESS_KEY" --workload-id "$WORKLOAD_ID" \
+#      --folder-key "$FOLDER_KEY" --input ./my-agent/evals/evaluators --output json
+#    and use the ExternalIds it returns in step 3.
 uip eval evaluator create \
   --process-key "$PROCESS_KEY" --workload-id "$WORKLOAD_ID" --folder-key "$FOLDER_KEY" \
   --name "LLM Judge Evaluator" --description "Semantic similarity scorer" \

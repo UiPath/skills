@@ -1,0 +1,142 @@
+# Runtime Evaluators: Create or Import
+
+How to give a **published** agent (a deployed process) the evaluators its runtime evals score with. Two paths:
+
+- **Import an existing evaluator.** The agent project already has evaluators in `evals/evaluators/*.json` (built in Studio Web or with `uip agent eval evaluator add`). Reuse them with `uip eval evaluator import`. This is the default when the files exist.
+- **Create an evaluator.** No file to reuse, or you need a type or setting the project's files don't have. Use `uip eval evaluator create` with a type ID and config from the table below.
+
+Both write to the runtime store for one process key. Design-time files in the project stay as they are; editing them later does not change the runtime evaluator until you import again.
+
+Command reference for every `uip eval` verb: [runtime-eval-run.md](runtime-eval-run.md).
+
+## Step 1 — Find the process key, folder key and workload ID
+
+```bash
+# Process key (GUID) of the published agent
+uip or processes list --folder-path "<folder path>" --process-type Agent --output json
+
+# Folder key (GUID) of the folder the process is deployed in
+uip or folders get "<folder path>" --output json
+```
+
+Use `Data[].Key` from the first command as `--process-key` and `Data.Key` from the second as `--folder-key`. Use the process key again as `--workload-id`. Runtime evaluators, eval sets and runs for a deployed agent are keyed to the process, so the process key is the workload.
+
+## Step 2a — Import existing evaluators
+
+```bash
+uip eval evaluator import \
+  --process-key <process-key> \
+  --workload-id <process-key> \
+  --folder-key <folder-key> \
+  --input <agent-project>/evals/evaluators \
+  --output json
+```
+
+`--input` takes one or more evaluator files or directories. For a directory, every `*.json` file directly inside it is imported (subfolders are not).
+
+Output code: `EvaluatorsImported`. One row per file:
+
+| Field | Use |
+|-------|-----|
+| `ExternalId` | `lowcode-evaluator-<file id>`. Pass this to `uip eval eval-set create/update --evaluator-refs`. |
+| `EvaluatorId` | Runtime ID for `uip eval evaluator get/update/delete`. |
+| `EvaluatorTypeId` | The runtime type the file mapped to (see below). |
+| `Source` | The file it came from. |
+
+What the import does:
+
+- **Checks every file before writing any.** A bad file (invalid JSON, missing `id`/`name`, an unsupported `type`, a missing `model` or `prompt`) fails the whole command with `ValidationError` (exit 3) and `Nothing was imported`. Fix the files it names and run it again.
+- **Updates in place on re-import.** The evaluator is keyed on the file's `id`. Importing the same file again updates that evaluator and keeps its `EvaluatorId`; it never makes a duplicate. If an import fails part-way, the error lists what was already imported, and running the same command again is safe.
+- **Resolves `"model": "same-as-agent"`** to the model of the deployed agent package. Files from `uip agent eval evaluator add` use `same-as-agent`, so they import as they are.
+
+Only **low-code** evaluator files import. Their `type` maps to a runtime type:
+
+| File `type` | Studio Web label | Runtime `EvaluatorTypeId` | Needs |
+|-------------|------------------|---------------------------|-------|
+| 1 | Exact match | `uipath-exact-match` | — |
+| 4 | Factuality | `uipath-llm-judge-output-semantic-similarity` | `model` |
+| 5 | LLM-as-a-judge: Semantic Similarity | `uipath-llm-judge-output-semantic-similarity` | `model`, `prompt` |
+| 6 | JSON similarity | `uipath-json-similarity` | — |
+| 7 | Trajectory | `uipath-llm-judge-trajectory-similarity` | `model` |
+
+A coded-agent evaluator file (it has `evaluatorTypeId` and no numeric `type`) is refused. For those, use Step 2b with the file's `evaluatorTypeId` and `evaluatorConfig`.
+
+## Step 2b — Create an evaluator
+
+```bash
+uip eval evaluator create \
+  --process-key <process-key> \
+  --workload-id <process-key> \
+  --folder-key <folder-key> \
+  --name "<name>" \
+  --description "<what it scores>" \
+  --evaluator-type-id <type-id> \
+  --evaluator-config '<config JSON>' \
+  --output json
+```
+
+Output code: `EvaluatorCreated`. Pass `Data.ExternalId` to `--evaluator-refs`.
+
+Pick the type from what the data points will hold:
+
+| Score on | `--evaluator-type-id` | Data point needs |
+|----------|-----------------------|------------------|
+| Output equals the expected output | `uipath-exact-match` | `--expected-output` |
+| Output has the same JSON structure and close values | `uipath-json-similarity` | `--expected-output` |
+| Output means the same as the expected output (LLM judge) | `uipath-llm-judge-output-semantic-similarity` | `--expected-output` |
+| The run followed the expected behavior (LLM judge) | `uipath-llm-judge-trajectory-similarity` | `--expected-behavior` |
+
+Configs that work on a live tenant. Copy one and change `name`, `targetOutputKey`, `model` or `prompt`:
+
+```jsonc
+// uipath-exact-match: compare one output field, ignoring case
+{"name":"Category match","targetOutputKey":"category","caseSensitive":false}
+
+// uipath-json-similarity: the whole output
+{"name":"Output JSON similarity","targetOutputKey":"*"}
+
+// uipath-llm-judge-output-semantic-similarity
+{"name":"Semantic similarity","targetOutputKey":"*","model":"anthropic.claude-sonnet-4-6",
+ "prompt":"As an expert evaluator, analyze the semantic similarity of these JSON contents to determine a score from 0-100.\n----\nExpectedOutput:\n{{ExpectedOutput}}\n----\nActualOutput:\n{{ActualOutput}}\n"}
+
+// uipath-llm-judge-trajectory-similarity (no targetOutputKey: it reads the run, not one output)
+{"name":"Trajectory","model":"anthropic.claude-sonnet-4-6",
+ "prompt":"Evaluate the agent execution trajectory against the expected behavior.\n\nExpected Agent Behavior: {{ExpectedAgentBehavior}}\nAgent Run History: {{AgentRunHistory}}\n\nScore from 0-100 how well the agent followed the expected behavior."}
+```
+
+Rules for the config:
+
+- **Put `name` inside the config JSON** as well as in `--name`. Older eval workers fail without it.
+- **Use an explicit model ID.** Only `evaluator import` resolves `same-as-agent`; `create` stores the config as given, and a runtime eval has no `agent.json` to read the model from.
+- `targetOutputKey` is `*` for the whole output, or one top-level output field name.
+- Keep the placeholders the prompt needs: `{{ExpectedOutput}}` and `{{ActualOutput}}` for output judges, `{{ExpectedAgentBehavior}}` and `{{AgentRunHistory}}` for trajectory.
+
+## Step 3 — Use the evaluators
+
+```bash
+uip eval evaluator list --process-key <process-key> --output json        # confirm they are there
+uip eval eval-set create --process-key <process-key> --workload-id <process-key> \
+  --folder-key <folder-key> --name "<set name>" \
+  --evaluator-refs <ExternalId> <ExternalId> --output json
+```
+
+Then add data points and run: [runtime-eval-run.md](runtime-eval-run.md) § Typical Workflow.
+
+## Anti-patterns
+
+- **Don't re-create by hand an evaluator the project already has.** Import the file: you keep its prompt and model, and a later re-import updates it.
+- **Don't hand the eval set `EvaluatorId`.** `--evaluator-refs` takes `ExternalId`.
+- **Don't import into a process key from another tenant or folder** than the one you resolved in Step 1; evaluators are scoped to one process.
+- **Don't delete and re-import to update an evaluator.** Re-import updates in place; a delete breaks every eval set that refers to it until it is imported again.
+- **Don't fix a file the import rejected by dropping it from `--input` silently.** Tell the user which evaluator was left out and why.
+
+## Troubleshooting
+
+| Error | Cause | Fix |
+|-------|-------|-----|
+| `Nothing was imported. <file>: "model" is required for type 5` | LLM-based low-code evaluator without a model | Set `"model"` to a model ID or `"same-as-agent"` |
+| `Nothing was imported. <file>: "type" undefined is not a low-code evaluator type` | A coded evaluator file | Create it with Step 2b from its `evaluatorTypeId` / `evaluatorConfig` |
+| `Nothing was imported. <file>: "id" ... is also used by <file>` | Two files share an `id` | Give one a new UUID |
+| `The agent does not have a model configured; cannot resolve 'same-as-agent'` | The deployed agent has no model setting | Put an explicit model ID in the file |
+| `Import of <file> failed: ...` after some rows succeeded | The service refused one file | Fix it and run the same command again; the rest update in place |
+| `typing.Any must be a subclass of BaseEvaluatorConfig` at run time | A created config without `name` | `uip eval evaluator update <id> --evaluator-config '<config with name>'` |
