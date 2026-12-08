@@ -21,6 +21,7 @@ needed. A missing `npm` fails the executable cases; they do not skip.
 from __future__ import annotations
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -38,10 +39,12 @@ SDK = "6.129.1"
 CLI = "1.207.0"
 # The tool CLI 1.207.0 otherwise installs into the project at run time, unpinned
 # and outside this fixture's npm flags.
-TOOL = "1.207.0-preview.421"
+TOOL = "1.207.0"
 # Exact versions only, installed with --ignore-scripts: neither package needs an
 # install script (the CLI's optional kerberos build is not used by `maestro bpmn`).
 DEPENDENCIES = {"@uipath/cli": CLI, "@uipath/maestro-builder-sdk": SDK, "@uipath/maestro-tool": TOOL}
+# Without it, uip's daily freshness check moves the tool to the newest release on its line.
+UIP_ENV = {**os.environ, "UIPATH_CLI_DISABLE_VERSION_SYNC": "1"}
 
 FENCE = re.compile(r"```ts\n(.*?)```", re.DOTALL)
 CALL = re.compile(r"(\.(?:task|scriptTask)\('sum')")
@@ -187,6 +190,7 @@ def _validate(sdk_dir: Path, slug: str, source: str, case: str) -> None:
     compiled = subprocess.run(
         [str(_uip(sdk_dir)), "maestro", "bpmn", "compile", str(src), "-o", str(bpmn)],
         cwd=sdk_dir,
+        env=UIP_ENV,
         capture_output=True,
         text=True,
     )
@@ -194,6 +198,7 @@ def _validate(sdk_dir: Path, slug: str, source: str, case: str) -> None:
     formatted = subprocess.run(
         [str(_uip(sdk_dir)), "maestro", "bpmn", "format", str(bpmn)],
         cwd=sdk_dir,
+        env=UIP_ENV,
         capture_output=True,
         text=True,
     )
@@ -201,6 +206,7 @@ def _validate(sdk_dir: Path, slug: str, source: str, case: str) -> None:
     validated = subprocess.run(
         [str(_uip(sdk_dir)), "maestro", "bpmn", "validate", str(bpmn)],
         cwd=sdk_dir,
+        env=UIP_ENV,
         capture_output=True,
         text=True,
     )
