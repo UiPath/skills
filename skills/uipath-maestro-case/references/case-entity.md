@@ -53,13 +53,17 @@ case status or case comments, or a gate on one of its fields.
   id: use an id the payload lists.
 
 <!-- RULE:case.entity.create -->
-- **Create.** `.caseEntity('<Name>')` on the case builder (SDK newer than
-  6.130.0; an older SDK has no such method) creates the entity the Designer's
-  toggle creates. Call it once, before the stages. `<Name>` starts with a
+- **Create.** `.caseEntity('<Name>')` on the case builder creates the entity
+  the Designer's toggle creates. It needs SDK TODO(MST-18413)+ (the release
+  that ships `.caseEntity`; 6.130.x has no such method). Check the SDK `uip`
+  resolves first: below that floor, upgrade it as the versions rule above
+  says. Where that rule says stop, or the method is still missing after the
+  upgrade, stop as for an absent entity: the user enables the entity in the
+  Case Designer. Call it once, before the stages. `<Name>` starts with a
   letter and holds only letters, digits and `_`.
 
   ```ts
-  Case.create('claims').caseEntity('Claim', { displayName: 'Claim' })
+  casePlan('claims').caseEntity('Claim', { displayName: 'Claim' })
   ```
 
   It creates the three standard tables, `<Name>Case`,
@@ -77,8 +81,9 @@ case status or case comments, or a gate on one of its fields.
   it warns `CASE_ENTITY_FILE_PENDING` and writes only the plan: compile
   again inside the solution before packing. Never write or edit that file by
   hand. A case decompiled from a plan with a standard entity reads back as
-  `.caseEntity('<Name>', { key: '…' })`: keep the `key`, which names the
-  entity the solution already has.
+  `.caseEntity('<Name>')`, or with `{ key: '…' }` when the entity's key is
+  not the one derived from the case id and name. Keep the call as printed:
+  never add a `key` to the bare form, and never drop one that is printed.
 
 <!-- RULE:case.entity.tables -->
 - The entity's own rows (two bindings and one table variable per table) travel
@@ -179,5 +184,6 @@ case status or case comments, or a gate on one of its fields.
   | `CASE_ENTITY_NAME_INVALID` / `CASE_ENTITY_KEY_INVALID` | Give a name that starts with a letter (letters, digits, `_`); a `key` is a lower-case uuid |
   | `CASE_ENTITY_KEY_MISMATCH` | The solution already has `<Name>.json` with another key: pass that key, `.caseEntity('<Name>', { key: '…' })`, as the message says, or use another name |
   | `CASE_ENTITY_FILE_PENDING` (warning) | No solution holds the project: compile again inside the solution |
-  | `STRICT_CASE_ENTITY_RESOURCE_MISSING` / `STRICT_CASE_ENTITY_RESOURCE_KEY_MISMATCH` (`validate --strict`) | The entity's resource file is missing from the solution, or has another key: run `case compile` again inside the solution; for a key mismatch, pass the key the message names |
+  | `STRICT_CASE_ENTITY_RESOURCE_MISSING` (warning) / `STRICT_CASE_ENTITY_RESOURCE_KEY_MISMATCH` (`validate --strict`, `uip` TODO(MST-18413)+; an older `uip` does not check the file, so a clean `--strict` there is no proof it exists) | The entity's resource file is missing from the solution, or has another key: run `case compile` again inside the solution; for a key mismatch, pass the key the message names |
+  | `STRICT_CASE_ENTITY_RESOURCE_INVALID` (`validate --strict`, `uip` TODO(MST-18413)+) | The file at the entity's path is not a case entity resource (not JSON, or not `kind: entity`, `type: case`): never edit it by hand; the user restores it, or use another name |
   | `PRESERVATION_COLLISION` | The message names `entityVerbatim`: the source was decompiled by an older SDK, so decompile the plan again. Otherwise an entity table row is not as the Designer writes it: the user saves the case in the Case Designer again (tables rule) |
