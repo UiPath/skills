@@ -149,3 +149,94 @@ To upload as an unrelated new cloud solution rather than overwriting, for exampl
 
 Get the UUID from `upload` output or Studio Web -- the name string is not accepted.
 
+## Older step names
+
+Pages written for the CLI generation link to these steps. Each now maps to the solution file.
+
+## Step 2: Add Existing Projects
+
+Create the member with its type's `init` inside the solution folder (or copy an existing project into it), list it in `.projects()`, and run `solution-sdk build`. A library is never a member: declare it as `remote.library('<name>')`.
+
+## Step 7: Refresh Resources
+
+`solution-sdk build` (or `apply`) runs `uip solution resources refresh` last, prints each resource it created or imported, and fails when a binding did not become a resource file. It needs a login.
+
+### A Flow's bindings come from its `.flow`
+
+Refresh reads a Flow member's bindings from its compiled `.flow`, so `build` compiles the members before it refreshes.
+
+### A failed Resource Catalog lookup is not a "not found"
+
+When refresh cannot reach the tenant's resource catalog, `apply` reports the refresh failure; do not read it as "the resource does not exist". Fix the login or the network and run `build` again.
+
+## Step 9: Add a Resource Atomically
+
+Declare it in `.resources(…)`: `queue(…)`, `asset(…)`, `bucket(…)` for a new local one, `remote.<kind>(…)` to import a cloud one, `rawResource(…)` for a kind with no constructor. Then `solution-sdk apply`.
+
+## Step 10: Remove a Resource
+
+Delete it from `.resources(…)` and run `solution-sdk apply`. One no `apply` declared shows as `?`; `--prune` removes it.
+
+## Step 11: Edit a Resource
+
+Change the option in `.resources(…)` and run `solution-sdk apply`; `apply` re-reads the file and fails when a field did not land.
+
+## Field-tested gotchas
+
+### Always verify state after every mutation
+
+`apply` re-reads the `.uipx` and the resource files after each command it runs. Still read the plan it prints, and list the projects or resources the user asked to see.
+
+## Step 11a: Pull a changed cloud definition (`--source remote`)
+
+The case this exists for: you imported an entity, queue or asset, then changed it **in Orchestrator or Data Fabric** — added a field, changed a setting. `refresh` will not pick it up. It reports the resource under `Skipped` and says so in `Status`, because overwriting on every re-scan would wipe local edits (a rename you made before deployment, a patched retry count). `edit --source remote` is the explicit override.
+
+```bash
+# 1. What would change? Writes nothing.
+uip solution resources edit <resource-key> --source remote --output json
+
+# 2. Apply it.
+uip solution resources edit <resource-key> --source remote --force --output json
+```
+
+**Step 1 exits `1`, on purpose.** When the local and cloud definitions differ it reports a failure, not a success:
+
+```json
+{
+  "Result": "Failure",
+  "ErrorCode": "invalid_argument",
+  "Message": "2 properties differ from the cloud definition: description, fields",
+  "Instructions": "Overwriting discards the local values of those properties. Re-run with --force to apply: uip solution resources edit <key> --source remote --force"
+}
+```
+
+A script that forgot `--force` must not read "nothing was written" as "done". When there is no drift it exits `0` with `Code: ResourceRemoteDrift` and `Data.Changed: []`.
+
+With `--force` it writes and reports what it replaced:
+
+```json
+{
+  "Result": "Success",
+  "Code": "ResourceEdited",
+  "Data": {
+    "key": "8f3a1b2c-...",
+    "Changed": ["description", "fields"],
+    "Applied": true,
+    "Status": "Overwrote 2 properties with the cloud definition"
+  }
+}
+```
+
+**`--force` is destructive** — the local value of every listed property is gone. Run step 1 first and read `Changed`.
+
+Four ways it refuses:
+
+| Situation | Message |
+|---|---|
+| `--patch` passed with `--source remote` | `--patch cannot be combined with --source remote` — two sources for the same spec would race |
+| `--force` passed without `--source remote` | `--force only applies to --source remote` |
+| No cloud reference recorded for the resource | `Resource has no cloud definition to sync from`. Two causes: it has no cloud counterpart (a `--source local` stub, a project's own artefact resource), **or** the reference belongs to another user or tenant — it lives in `userProfile/<your-user-id>/debug_overwrites.json` and is not shared, so a teammate who cloned the solution hits this for a resource that *was* imported. Fix the second case with `resources add --source remote` to record a reference for yourself |
+| The cloud definition can't be read for the comparison | `Could not read the cloud definition to compare against` — it does **not** report "no drift" on evidence it doesn't have. Check the resource still exists in the cloud, or pass `--force` |
+
+> This replaces the old remove-and-re-add workaround. `resources remove <key>` followed by `refresh` still works, but it drops every local edit rather than the ones you were shown, and it needs the binding to still exist.
+
