@@ -42,19 +42,11 @@ First **enumerate the tenant's actual required set from the schema file**: every
 |---|---|
 | Process **name** | Ask. Non-empty; duplicates fail with a 409-style error. |
 | **Description** | Ask, or derive from the material and confirm. |
-| **Category id** | `uip ah categories get` with the filter below → pick from `Data` (it already keeps **only active, non-"Other"** nodes): the most specific one that fits the material, and **"Other" only when nothing fits**. "Other" is any node with `CategoryIsOther: 1`, and each branch can carry its own (e.g. *Finance & Accounting › Other*), so skip those too; several plausible → ask with names. Never the template's `1`. |
+| **Category id** | Run the filtered call in [Categories in one call](#categories-in-one-call) → pick from `Data` (it already keeps **only active, non-"Other"** nodes): the most specific one that fits the material, and **"Other" only when nothing fits**. "Other" is any node with `CategoryIsOther: 1`, and each branch can carry its own (e.g. *Finance & Accounting › Other*), so skip those too; several plausible → ask with names. Never the template's `1`. |
 | **Documentation** answer code | The `PROCESS_DOCUMENTS` question's own `enum` in the schema — match by label, send its `answer_option` code. |
 | **Owner email** | **`uip ah auth-info get`** → `Data.User.Email` is the signed-in identity and the default owner. That call is the authority; do not substitute an address from any list. |
 | **Submitter email** | Same as owner; usually the same person. |
 | **Application questions** | Driven by **what the material names** — see [Applications](#applications) below. `uip ah applications list` → select the systems that exist; send the ones that don't as `new_applications`. None named and the question not required → leave it out. Never block the publish on applications. |
-
-**Categories in one call.** The raw tree is large (~150 KB on a real tenant) and mostly `Other` nodes and metadata. Project it to the pickable nodes — every level filtered to `CategoryIsActive == 1` and `CategoryIsOther != 1` — and pick from that (~20 KB). Single-quote the filter (it contains backticks). If a tenant has more than four levels (`Data.Levels`), the deepest ones are dropped, so run it unfiltered:
-
-```bash
-uip ah categories get --output json --output-filter 'Categories[?CategoryIsActive==`1` && CategoryIsOther!=`1`].{Id: CategoryId, Name: CategoryName, Sub: Subcategories[?CategoryIsActive==`1` && CategoryIsOther!=`1`].{Id: CategoryId, Name: CategoryName, Sub: Subcategories[?CategoryIsActive==`1` && CategoryIsOther!=`1`].{Id: CategoryId, Name: CategoryName, Sub: Subcategories[?CategoryIsActive==`1` && CategoryIsOther!=`1`].{Id: CategoryId, Name: CategoryName}}}}'
-```
-
-If none of these nodes fits, the matching branch's "Other" is the fallback: find it in the unfiltered tree.
 
 The discovery commands are independent — run the ones you need (`auth-info get`, `categories get`, `applications list`) **in a single shell invocation** rather than one per turn; each is fast, the round-trips between them are not.
 
@@ -65,6 +57,16 @@ uip ah users list --search "<owner-email>" --invite-status all
 ```
 
 Both flags: `--search` keeps it server-side and off the page limit; `--invite-status all` is required because the default filter hides users who can still own a process. Whatever it returns, use the `auth-info` email verbatim, submit, and let the API decide — only a real `Cannot identify owner by email` from the create is an owner problem (Step 5).
+
+### Categories in one call
+
+The raw tree is large (~150 KB on a real tenant) and mostly `Other` nodes and metadata. Project it to the pickable nodes — every level filtered to `CategoryIsActive == 1` and `CategoryIsOther != 1` — and pick from that (~20 KB). Single-quote the filter (it contains backticks). If a tenant has more than four levels (`Data.Levels`), the deepest ones are dropped, so run it unfiltered:
+
+```bash
+uip ah categories get --output json --output-filter 'Categories[?CategoryIsActive==`1` && CategoryIsOther!=`1`].{Id: CategoryId, Name: CategoryName, Sub: Subcategories[?CategoryIsActive==`1` && CategoryIsOther!=`1`].{Id: CategoryId, Name: CategoryName, Sub: Subcategories[?CategoryIsActive==`1` && CategoryIsOther!=`1`].{Id: CategoryId, Name: CategoryName, Sub: Subcategories[?CategoryIsActive==`1` && CategoryIsOther!=`1`].{Id: CategoryId, Name: CategoryName}}}}'
+```
+
+If none of these nodes fits, the matching branch's "Other" is the fallback: find it in the unfiltered tree.
 
 ### Applications
 
