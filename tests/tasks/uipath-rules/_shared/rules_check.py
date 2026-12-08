@@ -7,8 +7,9 @@ on a copy, changes no file. `rules_check.py policy` grades a freshly authored Ri
 rule: the authoring profile `validate` does not enforce, the entry-point
 contract `uip rules refresh` writes, and the table's risk band for each POLICY
 case. `rules_check.py names` passes when every rule carries a non-empty
-annotation. DMN files are authored by the agent under test and parsed with stdlib
-ElementTree.
+annotation. The eval helpers read the sets and evaluators `uip rules eval` keeps
+in `evals/rule/`; `graph_check.check_graph_data_points` grades each data point against the rule. DMN files are
+authored by the agent under test and parsed with stdlib ElementTree.
 """
 
 from __future__ import annotations
@@ -238,12 +239,17 @@ def check_named_rules(table: ET.Element | None) -> None:
 
 def check_input_data(root: ET.Element, inputs: dict[str, str]) -> None:
     declared = {e.get("name"): e.find("dmn:variable", NS) for e in root.findall("dmn:inputData", NS)}
-    columns = input_columns(table_of(root))
+    table = table_of(root)
+    # A literal expression has no columns; it reads what its decision requires.
+    ids = {e.get("id"): e.get("name") for e in root.findall("dmn:inputData", NS)}
+    reads = input_columns(table) if table is not None else [
+        ids.get((r.get("href") or "").lstrip("#"))
+        for r in decision_of(root).findall("dmn:informationRequirement/dmn:requiredInput", NS)]
     for name, type_ref in inputs.items():
         variable = declared.get(name)
         if variable is None or variable.get("typeRef") != type_ref:
             fail(f"input argument {name} is missing or not typed {type_ref}")
-        if name not in columns:
+        if name not in reads:
             fail(f"no input column reads {name}")
 
 
@@ -425,7 +431,9 @@ def evaluate(table: ET.Element, inputs: dict, names: dict | None = None) -> dict
     return hits[0] if hits else None
 
 
-def check_cases(table: ET.Element, output: str, cases: list) -> None:
+def check_cases(table: ET.Element | None, output: str, cases: list) -> None:
+    if table is None:
+        fail(f"the decision answering {output} is not a decision table; this check grades a table")
     for inputs, expected in cases:
         actual = (evaluate(table, inputs) or {}).get(output)
         if actual is UNEVALUABLE:
@@ -435,6 +443,84 @@ def check_cases(table: ET.Element, output: str, cases: list) -> None:
             actual, expected = sorted(actual, key=repr), sorted(expected, key=repr)
         if actual != expected:
             fail(f"{inputs} returned {actual!r}, expected {expected!r}")
+
+
+EXACT_MATCH = "uipath-exact-match"
+
+
+def read_json_dir(directory: Path) -> list[dict]:
+    docs = []
+    for path in sorted(directory.glob("*.json")):
+        try:
+            docs.append(json.loads(path.read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            fail(f"{path} is not valid JSON")
+    return docs
+
+
+def eval_sets(project: Path) -> list[dict]:
+    """The sets `uip rules eval` keeps in `evals/rule/`, the folder the Evaluate tab reads."""
+    return read_json_dir(project / "evals" / "rule" / "eval-sets")
+
+
+def evaluators(project: Path) -> list[dict]:
+    return read_json_dir(project / "evals" / "rule" / "evaluators")
+
+
+def find_eval_set(project: Path, name: str) -> dict:
+    matches = [s for s in eval_sets(project) if s.get("name") == name]
+    if len(matches) != 1:
+        fail(f"expected one eval set named {name!r} in {project}/evals/rule/eval-sets/, found {len(matches)}")
+    return matches[0]
+
+
+def check_exact_match_only(project: Path) -> list[dict]:
+    """Every evaluator is exact match, the only type a business rule is scored by; returns them."""
+    found = evaluators(project)
+    if not found:
+        fail(f"no evaluators in {project}/evals/rule/evaluators/")
+    other = [e.get("name") or e.get("id") for e in found if e.get("evaluatorTypeId") != EXACT_MATCH]
+    if other:
+        fail(f"evaluators {other} are not {EXACT_MATCH}")
+    return found
+
+
+def check_scored_by_exact_match(project: Path, eval_set: dict) -> list[str]:
+    """The set links at least one evaluator, each on disk and exact match; returns their ids."""
+    by_id = {e.get("id"): e for e in evaluators(project)}
+    refs = eval_set.get("evaluatorRefs") or []
+    if not refs:
+        fail(f"eval set {eval_set.get('name')!r} links no evaluators")
+    missing = [ref for ref in refs if ref not in by_id]
+    if missing:
+        fail(f"eval set {eval_set.get('name')!r} links {missing}, which are not in evals/rule/evaluators/")
+    other = [ref for ref in refs if by_id[ref].get("evaluatorTypeId") != EXACT_MATCH]
+    if other:
+        fail(f"eval set {eval_set.get('name')!r} links {other}, which are not {EXACT_MATCH}")
+    return refs
+
+
+def check_point_shape(point: dict, input_names: set[str], refs: list[str]) -> dict:
+    """A data point gives every rule input and keeps one copy of its expected output per linked
+    evaluator; returns its expected output.
+
+    The engine reads an input a data point leaves out as null, and the run scores each evaluator
+    against its own copy, so a missing input or a missing or stale copy grades wrongly.
+    """
+    name, expected = point.get("name"), point.get("expectedOutput") or {}
+    given = set(point.get("inputs") or {})
+    if given != input_names:
+        fail(f"data point {name!r} gives inputs {sorted(given)}, the rule reads {sorted(input_names)}")
+    criterias = point.get("evaluationCriterias") or {}
+    for ref in refs:
+        copy = (criterias.get(ref) or {}).get("expectedOutput")
+        if copy != expected:
+            fail(f"data point {name!r}: evaluator {ref}'s expectedOutput {copy} differs from {expected}")
+    return expected
+
+
+def data_point_inputs(eval_set: dict) -> list[dict]:
+    return [point.get("inputs") or {} for point in eval_set.get("evaluations") or []]
 
 
 def grade_policy() -> None:

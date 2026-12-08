@@ -172,7 +172,7 @@ Include the Workflow Analyzer rule ID (e.g., ST-NMG-001, ST-DBP-003, ST-SEC-007)
 ### Agent Validation
 
 ```bash
-# Low-code agent
+# Low-code agent — refresh only with user consent (agents/agent-review-guide.md § Consent for CLI writes)
 uip agent refresh ./agent-directory --output json
 uip agent validate ./agent-directory --output json
 

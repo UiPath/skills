@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Checks an SDD's Constraint Gate record: on Automation Suite older than 2.2510.2 the
-// `## Recommended Scope` block's `Blocked by platform:` line names Maestro, and the block carries its
-// `**Need profile:**` line. An RPA SDD (its `## Master Project Architecture` / `## Implementation Mode`
-// sections) also keeps §11's `### Project Mode Decision` table with its Attendance and Initiation columns.
+// Recommended Scope block's `Blocked by platform:` line names Maestro, and the block carries its
+// `**Need profile:**` line. An RPA SDD (a Master Project Architecture section) also keeps §11's
+// Project Mode Decision table with its Attendance, Initiation and Framework columns.
 // Usage: node scope-check.mjs <NAME>-sdd.md
 // Prints `OK: ...` (exit 0) or one `FAIL: ...` line per defect (exit 1).
 import { readFileSync } from "node:fs";
@@ -33,21 +33,23 @@ if (as && olderThanMaestro(as[1]) && !/maestro/i.test(blocked)) {
   fails.push(`Delivery model is Automation Suite ${as[1]}, older than 2.2510.2, and '**Blocked by platform:**' does not name Maestro — add 'Maestro (Flow, BPMN, Case) → <alternative the design applies>' even when no Maestro product was picked`);
 }
 
-if (/^## Recommended Scope\s*$/m.test(text) && !line("Need profile")) {
-  fails.push("'## Recommended Scope' has no '**Need profile:** <core need and target KPI>' line — copy it from the Phase 1 summary (design-guide.md Step 3.5)");
+if (/^#{2,3} Recommended Scope\s*$/m.test(text) && !line("Need profile")) {
+  fails.push("Recommended Scope has no '**Need profile:** <core need and target KPI>' line — copy it from the Phase 1 summary (design-guide.md Step 7)");
 }
 
-if (/^##\s+.*\b(Master Project Architecture|Implementation Mode)\s*$/m.test(text)) {
-  const at = text.search(/^###\s+.*Project Mode Decision\s*$/m);
-  if (at < 0) {
-    fails.push("RPA SDD has no '### Project Mode Decision' under §11 Project Structure — write the template's ten-column table (Project | Type | Compatibility | Authoring | Attendance | Initiation | Framework | Persistence | Packaging), one row per project");
+// `### Master Project Architecture` (§11), or the older layout's `## Master Project Architecture` / `## Implementation Mode`.
+if (/^(?:##\s+.*\b(?:Master Project Architecture|Implementation Mode)|###\s+.*\bMaster Project Architecture)\s*$/m.test(text)) {
+  const heading = text.match(/^(#{3,4})\s+.*Project Mode Decision\s*$/m);
+  if (!heading) {
+    fails.push("RPA SDD has no Project Mode Decision heading under §11 Project Structure — write the template's table (# | Project | Type | Compatibility | Authoring | Attendance | Initiation | Framework | Persistence), one row per project");
   } else {
-    const body = text.slice(at).split("\n").slice(1);
-    const end = body.findIndex((l) => /^#{1,3}\s/.test(l));
+    const level = heading[1].length;
+    const body = text.slice(heading.index).split("\n").slice(1);
+    const end = body.findIndex((l) => new RegExp(`^#{1,${level}}\\s`).test(l));
     const section = (end < 0 ? body : body.slice(0, end)).join("\n");
     const header = section.split("\n").find((l) => /^\|/.test(l.trim())) ?? "";
-    const missing = ["Attendance", "Initiation", "Framework", "Packaging"].filter((c) => !header.includes(c));
-    if (missing.length) fails.push(`'### Project Mode Decision' table lacks the ${missing.join(", ")} column(s) — write the template's ten-column table, never a Decision / Selected mode / Reason table`);
+    const missing = ["Attendance", "Initiation", "Framework"].filter((c) => !header.includes(c));
+    if (missing.length) fails.push(`Project Mode Decision table lacks the ${missing.join(", ")} column(s) — write the template's table, never a Decision / Selected mode / Reason table`);
   }
 }
 

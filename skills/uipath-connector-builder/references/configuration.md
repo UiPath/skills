@@ -50,6 +50,8 @@ Optional: `groupControl`, `groupBy`, `options` (`[{"description","value"}]`),
 `"pre"` (must fill on creation), `"pre-optional"` (optional on creation), `"none"` (hidden).
 
 ## Templated (per-instance / per-region / per-workspace) hosts — NO script needed
+Legacy route only. On the community route the user enters the base URL ([v4-flow.md](v4-flow.md), rule 11).
+
 When the API host differs per connection (Zoho's region `https://desk.{environment}/api/v1`,
 Databricks `{workspace.url}`, Sugar `https://{siteUrl}/rest/v11`), put a `{placeholder}` in the
 URL and back it with a configuration entry **keyed exactly the same** as the placeholder. At
@@ -78,10 +80,16 @@ Authentication is config keys + `authentication.type`, all written by `auth set`
 keys (client secret, API key, password, token) are written with `encrypt: true` — encrypted
 and redacted; most are `PASSWORD` + `isPrivate` (masked), but some (OAuth tokens, a
 service-account JSON) are encrypted `TEXTFIELD`/`TEXTAREA`. They hold NO value in the
-connector; the tenant user supplies the real secret at connection time. Key sets per type:
+connector; the tenant user supplies the real secret at connection time.
+
+`PASSWORD` is for real secrets only: a password, API key, token or client secret. A client
+ID, scope or URL is never `PASSWORD`. On the community route a `PASSWORD` key reaches a
+script as a reference, not its value.
+
+Key sets per type:
 
 - **OAuth2** (16 entries — canonical list; `auth set` writes all of them):
-  `oauth.api.key`, `oauth.api.secret` (PASSWORD, encrypt, isPrivate), `oauth.callback.url`
+  `oauth.api.key` (client ID, not `PASSWORD`), `oauth.api.secret` (PASSWORD, encrypt, isPrivate), `oauth.callback.url`
   (auto-set, do NOT hardcode), `oauth.authorization.url`, `oauth.token.url`,
   `oauth.token.refresh_url`, `oauth.token.revoke_url`, `oauth.scope`,
   `oauth.basic.header`, `oauth.user.token`, `oauth.user.refresh_token`,
@@ -97,8 +105,8 @@ connector; the tenant user supplies the real secret at connection time. Key sets
 - **oauth2PrivateKeyJwt** (client authenticates with a signed assertion, e.g. Epic FHIR):
   `oauth.api.key`, `oauth.token.url`, `jwk.private.key` (TEXTAREA, encrypt), `jwk.kid` —
   the connection user supplies the key + kid. `typeOauth:true`.
-- **customApiKey** (the on-disk type for any "API key" auth — the UI labels it "API key",
-  but never use periodic's bare `apiKey`): one PASSWORD secret config (default
+- **customApiKey** (the on-disk type for any "API key" auth on the legacy route — the UI
+  labels it "API key"; bare `apiKey` is for the community route only): one PASSWORD secret config (default
   `custom.api.key`, encrypt, isPrivate, `groupBy:"customApiKey"`) + one `type:"value"`
   parameter mapping `${configuration.<name>}` into the vendor header/query;
   `authentication.type:"customApiKey"`, `typeOauth:false`. CLI flow + flags:

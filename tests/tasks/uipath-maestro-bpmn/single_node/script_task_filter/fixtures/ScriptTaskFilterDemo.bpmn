@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="ScriptTaskFilterDemo" name="ScriptTaskFilterDemo" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="orders" name="orders" type="json" elementId="start" />
+        <uipath:inputOutput id="ordersIn" name="ordersIn" type="json" elementId="start" />
+        <uipath:inputOutput id="kept" name="kept" type="json" elementId="keep" />
+        <uipath:output id="largeOrders" name="largeOrders" type="json" elementId="done" />
+      </uipath:variables>
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="start">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="fae2258a-2e29-81b4-35e9-b66ebb0506f9" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="orders" type="array" source="=vars.orders" var="ordersIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_start_keep</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:scriptTask id="keep" scriptFormat="JavaScript">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:context>
+            <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+          </uipath:context>
+          <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+          <uipath:output name="kept" type="json" source="=result.response" var="kept" />
+        </uipath:mapping>
+        <uipath:scriptVersion value="v3" />
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_start_keep</bpmn:incoming>
+      <bpmn:outgoing>Flow_keep_done</bpmn:outgoing>
+      <bpmn:script>return vars.ordersIn.filter(function (o) { return o.amount &gt;= 100; });</bpmn:script>
+    </bpmn:scriptTask>
+    <bpmn:endEvent id="done">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="largeOrders" type="array" source="=js:vars.kept" var="largeOrders" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_keep_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_start_keep" sourceRef="start" targetRef="keep" />
+    <bpmn:sequenceFlow id="Flow_keep_done" sourceRef="keep" targetRef="done" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="ScriptTaskFilterDemo">
+      <bpmndi:BPMNShape id="S_done" bpmnElement="done"><dc:Bounds x="488" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_keep" bpmnElement="keep"><dc:Bounds x="338" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_start" bpmnElement="start"><dc:Bounds x="252" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_keep_done" bpmnElement="Flow_keep_done"><di:waypoint x="438" y="232" /><di:waypoint x="488" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_start_keep" bpmnElement="Flow_start_keep"><di:waypoint x="288" y="232" /><di:waypoint x="338" y="232" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

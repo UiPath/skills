@@ -51,6 +51,14 @@ def _asserted_duration(task: dict) -> str:
     raise AssertionError("no timer duration asserted")
 
 
+def _rule_and_case() -> tuple[list[str], list[str]]:
+    grader = _module("e2e_rule_and_case/check_rule_and_case_run.py")
+    facts = [grader.RULE, *grader.DEFAULTS, *map(str, grader.DEFAULTS.values()), *grader.EXPECTED.values()]
+    for _inputs, expected in grader.ENGINE_CASES:
+        facts += [*expected, *expected.values()]
+    return facts, []
+
+
 def _business_rule() -> tuple[list[str], list[str]]:
     grader = _module("single_node/business_rule/check_business_rule_run.py")
     return (
@@ -128,6 +136,7 @@ def _load_task(relative: str) -> dict:
 # task yaml -> (facts the graders assert, facts that must be in the helper block)
 TASKS = {
     "single_node/business_rule/business_rule.yaml": _business_rule,
+    "e2e_rule_and_case/e2e_rule_and_case.yaml": _rule_and_case,
     "single_node/http_request/http_request.yaml": _http_request,
     "io_binding/io_binding.yaml": _io_binding,
     "e2e_expense_runnable/expense_runnable_e2e.yaml": _expense_runnable,

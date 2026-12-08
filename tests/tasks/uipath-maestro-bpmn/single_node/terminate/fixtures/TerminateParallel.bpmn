@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="TerminateParallel" name="TerminateParallel" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="branchB" name="branchB" type="string" elementId="TerminateParallel" default="pending" />
+      </uipath:variables>
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="start">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="64e9e399-af55-bdaa-030e-862b453aa1df" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_start_split</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:parallelGateway id="split">
+      <bpmn:incoming>Flow_start_split</bpmn:incoming>
+      <bpmn:outgoing>Flow_split_stopAll</bpmn:outgoing>
+      <bpmn:outgoing>Flow_split_waitB</bpmn:outgoing>
+    </bpmn:parallelGateway>
+    <bpmn:endEvent id="stopAll" name="Stop all">
+      <bpmn:incoming>Flow_split_stopAll</bpmn:incoming>
+      <bpmn:terminateEventDefinition />
+    </bpmn:endEvent>
+    <bpmn:intermediateCatchEvent id="waitB">
+      <bpmn:incoming>Flow_split_waitB</bpmn:incoming>
+      <bpmn:outgoing>Flow_waitB_markB</bpmn:outgoing>
+      <bpmn:timerEventDefinition>
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT10M</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:task id="markB">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="branchB" type="string" source="=js:&quot;finished&quot;" var="branchB" custom="true" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_waitB_markB</bpmn:incoming>
+      <bpmn:outgoing>Flow_markB_doneB</bpmn:outgoing>
+    </bpmn:task>
+    <bpmn:endEvent id="doneB" name="B done">
+      <bpmn:incoming>Flow_markB_doneB</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_start_split" sourceRef="start" targetRef="split" />
+    <bpmn:sequenceFlow id="Flow_split_stopAll" sourceRef="split" targetRef="stopAll" />
+    <bpmn:sequenceFlow id="Flow_split_waitB" sourceRef="split" targetRef="waitB" />
+    <bpmn:sequenceFlow id="Flow_waitB_markB" sourceRef="waitB" targetRef="markB" />
+    <bpmn:sequenceFlow id="Flow_markB_doneB" sourceRef="markB" targetRef="doneB" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="TerminateParallel">
+      <bpmndi:BPMNShape id="S_doneB" bpmnElement="doneB"><dc:Bounds x="674" y="278" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_markB" bpmnElement="markB"><dc:Bounds x="524" y="256" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_split" bpmnElement="split"><dc:Bounds x="338" y="271" width="50" height="50" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_start" bpmnElement="start"><dc:Bounds x="252" y="278" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_stopAll" bpmnElement="stopAll"><dc:Bounds x="438" y="192" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_waitB" bpmnElement="waitB"><dc:Bounds x="438" y="278" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_markB_doneB" bpmnElement="Flow_markB_doneB"><di:waypoint x="624" y="296" /><di:waypoint x="674" y="296" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_split_stopAll" bpmnElement="Flow_split_stopAll"><di:waypoint x="388" y="296" /><di:waypoint x="412" y="296" /><di:waypoint x="412" y="210" /><di:waypoint x="438" y="210" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_split_waitB" bpmnElement="Flow_split_waitB"><di:waypoint x="388" y="296" /><di:waypoint x="438" y="296" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_start_split" bpmnElement="Flow_start_split"><di:waypoint x="288" y="296" /><di:waypoint x="338" y="296" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_waitB_markB" bpmnElement="Flow_waitB_markB"><di:waypoint x="474" y="296" /><di:waypoint x="524" y="296" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
