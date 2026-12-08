@@ -14,7 +14,7 @@ Choose the target `.flow` in order:
 
 1. The user names an existing `.flow`: edit it.
 2. An edit: edit the `.flow` at `CurrentFile.AbsolutePath`.
-3. A new flow, and `IsCurrentFileEmpty` is `true`, you just created the project, or the project holds only an empty or trigger-only `new.flow`: fill that `new.flow` ([Lifecycle](#lifecycle)).
+3. A new flow, and `IsCurrentFileEmpty` is `true`, you just created the project, or the project holds only an empty or trigger-only `new.flow`: fill that `new.flow`, one node per edit ([Lifecycle](#lifecycle)).
 4. A different new flow, and `new.flow` already has steps: write a new `<Name>.flow` in the open project ([Lifecycle](#lifecycle)). Then tell the user to open it in the Explorer: a write refreshes the canvas only for the open file.
 
 Under rule 3 never write a second `.flow`: the request's flow name names no file. A copy the user asks for is fine.
@@ -101,6 +101,8 @@ uip maestro flow validate new.flow --output json
 ```
 
 An empty `new.flow` fails `decompile`, and a rule 4 flow has no file yet: write `.flow-sdk/<Name>.flow.ts` from [Hello world](#hello-world-flow) and run the rest on `<Name>.flow`. If `check` or `validate` fails, fix the source and rerun from `check`.
+
+**Build `new.flow` one node per edit.** The canvas shows each draft that passes `check`, so the user watches the flow grow. The first write of `.flow-sdk/new.flow.ts` holds only the trigger and one node. Each later Write or Edit adds exactly one node, a step or a branch. Run `check` after each edit. Never add two or more nodes in one edit, not even as stages. Compile into `new.flow` once, when the whole flow is done.
 
 **An edit** round-trips through the target `.flow`. `decompile` stamps the source's first line; `merge` takes it, derives the baseline from the target in memory and writes over the target. Merge keeps layout and sidecars and moves nodes to make room: never move them back or edit the merged `.flow`.
 
