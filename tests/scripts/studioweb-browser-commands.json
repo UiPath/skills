@@ -842,11 +842,8 @@
     }
   },
   "uipath-rules": {
-    "allow": [],
     "ceiling": {
-      "login tenant set": 1,
-      "rules debug": 2,
-      "rules describe": 1
+      "login tenant set": 1
     }
   },
   "uipath-solution": {
