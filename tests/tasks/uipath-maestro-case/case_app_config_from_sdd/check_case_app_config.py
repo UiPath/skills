@@ -77,8 +77,8 @@ def check(plan: dict) -> str:
         fail(f"sections {titles} are not the SDD's {[t for t, _ in EXPECTED]} in order")
     for section, (title, want) in zip(sections, EXPECTED):
         got = _details(section)
-        if set(got) != set(want):
-            fail(f"section {title!r} labels {sorted(got)} are not the SDD's {sorted(want)}")
+        if list(got) != list(want):
+            fail(f"section {title!r} labels {list(got)} are not the SDD's {list(want)} in table order")
         for label, (kind, value) in want.items():
             ok = _reads(got[label], value) if kind == "var" else (got[label] == value and type(got[label]) is type(value))
             if not ok:

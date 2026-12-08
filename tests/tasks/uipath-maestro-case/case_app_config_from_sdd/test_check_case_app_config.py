@@ -60,10 +60,14 @@ def test_the_compiled_plan_passes() -> None:
         (lambda m: m["caseAppConfig"].__setitem__("caseAppAiSummaryEnabled", "true"), "AI Summary is On"),
         (lambda m: m["caseAppConfig"]["sections"][0].__setitem__("details", "[1, 2]"), "is not a map"),
         (lambda m: m["caseAppConfig"]["sections"][0].__setitem__("details", {"Claim": "=js:vars.claimRef"}), "must be the JSON string"),
+        (_set_details(1, {"Queue": "Claims"}), "labels"),
+        (_set_details(0, {"Claim": "=js:claimRef", "Amount": "=js:vars.amount", "Urgent": True}), "as a variable read"),
+        (lambda m: m["caseAppConfig"].__setitem__("sections", []), "in order"),
+        (_set_details(1, {"Open items": 3, "Queue": "Claims"}), "in table order"),
     ],
     ids=["no-config", "disabled", "version-stamped", "literal-summary", "ai-off", "reordered", "section-missing",
          "bool-as-string", "literal-for-variable", "extra-label", "created-version-stamped", "wrong-variable",
-         "bool-as-int", "number-as-string", "ai-as-string", "details-as-list", "details-as-object"],
+         "bool-as-int", "number-as-string", "ai-as-string", "details-as-list", "details-as-object", "label-dropped", "read-without-vars", "no-sections", "details-reordered"],
 )
 def test_a_plan_that_drops_or_changes_what_the_sdd_states_fails(edit, match, capsys) -> None:
     with pytest.raises(SystemExit):
@@ -79,3 +83,8 @@ def test_a_read_of_an_undeclared_variable_fails(capsys) -> None:
     with pytest.raises(SystemExit):
         grader.check(plan)
     assert "declares no variable 'claimRef'" in capsys.readouterr().err
+
+
+def test_a_bare_vars_read_passes() -> None:
+    """`=vars.x` runs like `=js:vars.x` (MST-18607 probe runs); the grader judges the read, not its prefix."""
+    assert grader.check(_plan(_set_details(0, {"Claim": "=vars.claimRef", "Amount": "=js:vars.amount", "Urgent": True})))
