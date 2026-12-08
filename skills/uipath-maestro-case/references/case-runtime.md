@@ -8,30 +8,32 @@ make from syntax alone. Exact signatures remain in the generated API.
 <!-- RULE:case.trigger.event-resolution -->
 - Resolve every connector event trigger and `wait-for-connector` rule you can.
   Never leave a resolvable one a placeholder, and never delete one to clear
-  `CONNECTOR_ACTIVITY_MISSING`: a deleted rule changes the case's behavior. A
-  placeholder trigger never starts the case. A placeholder rule fails
-  `uip maestro case validate`. Resolution steps and the subscription shape:
-  [Connector events](connector-event-guide.md). In a [draft
-  skeleton](draft-skeleton.md), which makes no registry calls, keep the
+  `CONNECTOR_ACTIVITY_MISSING`: a deleted rule changes the case's behavior.
+  Steps and subscription shape: [Connector events](connector-event-guide.md).
+  A [draft skeleton](draft-skeleton.md) makes no registry calls: keep the
   placeholder trigger and model a connector wait as the blank
   `wait-for-connector` task, never as a rule.
-  A placeholder is allowed only when the connector is not in the registry, no
-  connection exists for it, or the user declined to bind one. Then put the
-  watched object in `object` (`@uipath/maestro-builder-sdk` 6.32.6 or later)
-  and the source system and event verbatim in the name or description. Never
-  fabricate a connector descriptor or node type. `object` and `subscription`
+  Keep a placeholder only when the connector is not in the registry, no
+  connection exists, the user declined to bind one, the request forbids tenant
+  calls, or a lookup fails. A placeholder trigger puts the watched object in
+  `object` (`@uipath/maestro-builder-sdk` 6.32.6 or later) and the source system
+  and event verbatim in the name or description; `object` and `subscription`
   are mutually exclusive:
 
   ```ts
   eventTrigger({ name: 'T02', object: 'aged_invoice_cases', description: 'record created' })
   ```
 
-  List each placeholder trigger and rule under `Needs:` (the [final
+  A placeholder rule is `rule('wait-for-connector')` with no `connector`, the
+  source system and event verbatim in the `displayName` of its `entryWhen` or
+  `exitWhen` call. Never fabricate a connector descriptor or node type.
+  List each placeholder under `Needs:` (the [final
   report](final-report-template.md)) with what the user must set in the
-  designer: connector, connection, object, event and filter. A kept
-  placeholder rule leaves `validate` failing: list it under `Unverified:` and
-  do not call the build complete. Say the case cannot start on its own until
-  the user sets them. Only a live subscription proves the payload shape.
+  designer: connector, connection, object, event and filter. A placeholder
+  trigger means the case cannot start on its own; a placeholder rule means its
+  stage never enters. A placeholder rule fails `validate`: also list it under
+  `Unverified:` and do not call the build complete. Only a live subscription
+  proves the payload shape.
 
 <!-- RULE:case.connector.resource-picker -->
 - A Data Fabric entity on a trigger, a `waitForConnector` task or a `_V3`

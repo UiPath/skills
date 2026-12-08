@@ -1,7 +1,7 @@
 # Connector events
 
 Resolve a connector event trigger or `wait-for-connector` rule in this order.
-Needs a logged-in `uip`.
+Each command calls the tenant through `uip`.
 
 1. Find the connector and event:
 
@@ -12,7 +12,7 @@ Needs a logged-in `uip`.
    The key is `ConnectorKey`. The event is the last segment of `NodeType`
    (`uipath.connector.trigger.<CONNECTOR_KEY>.<EVENT>` or
    `uipath.connector.event.<CONNECTOR_KEY>.<EVENT>`).
-   No match: stop and use the placeholder
+   No match, or the command fails: report the error and use the placeholder
    ([Triggers](case-runtime.md#triggers-and-live-payloads)).
 
 2. Bind a connection. It finds the connection and writes the connection and
@@ -30,7 +30,7 @@ Needs a logged-in `uip`.
 
 4. Write the subscription. Use the `bindings.json` names from step 2 as
    `connection` and `folder`. `where` scopes the event, `filters` narrow it.
-   With literal filters, one shape serves the trigger and the rule:
+   With `equals`, `contains` and similar filters, one shape serves the trigger and the rule:
 
    ```ts
    const SUB = {
@@ -42,8 +42,9 @@ Needs a logged-in `uip`.
    // casePlan(...).trigger(start) ... .entryWhen(rule('wait-for-connector', { connector: SUB }))
    ```
 
-   A filter that compares to a case expression (`expression: '=vars...'`) is
-   valid on the rule only; an event trigger refuses it. A generated descriptor,
+   `isOneOf`, `isEmpty`, `isNotEmpty` and expression filters
+   (`expression: '=vars...'`) are valid only on a `wait-for-connector` rule or
+   task; an event trigger refuses them. A generated descriptor,
    `eventTrigger(<DESCRIPTOR>, { where, object, filters, connection, folder })`,
    is the same subscription, typed.
 
@@ -56,5 +57,5 @@ A placeholder trigger passes `validate`.
 
 Interim: a resolved event trigger can report `CASE_MGMT_TRIGGER_BRIDGE_SOURCE_DANGLING`
 on its `=response` and `=Error` output rows. The CLI validator reads them as
-bridges. Never patch the emitted JSON. List it under `Unverified:`. Remove this
-note when the CLI exempts those rows.
+bridges. Never patch the emitted JSON. List it under `Unverified:`. If it is the only `validate` error, report the build as complete except for it.
+Remove this note when the CLI exempts those rows.
