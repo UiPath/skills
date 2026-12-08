@@ -36,7 +36,7 @@ Do NOT use this skill for:
 8. **`upload` needs a login.** Run `uip login` first. No `uip extension` command takes `--tenant`, because they read the tenant from that session.
 9. **A release upload names one folder.** `upload --release` needs `--yes` and exactly one of `--folder-path` or `--folder-key`. It runs the gates first and never takes `--feed-id`.
 10. **Read the outcome code, not only the exit code.** An expected stop such as `ConfirmationRequired` exits 1.
-11. **A dependency that is off the allow list is a question for the user, not a stop.** Name the package, ask once with `AskUserQuestion`, and follow [dependency-allow-list-guide](references/dependency-allow-list-guide.md). Open no policy pull request without a yes. A yes covers that pull request only, and `submit` still follows Rule 7.
+11. **Submit the node while its dependency request is pending.** Follow [dependency-allow-list-guide](references/dependency-allow-list-guide.md). When the user wants to submit, show the Rule 7 dry run and ask once for approval to open two separate pull requests. Open or reuse the policy pull request first, then submit the node with the original dependency and link the policy pull request in its description. Both target `main`. The index checks the live policy before the node can merge.
 
 ## Choose a Destination
 
@@ -107,7 +107,7 @@ Every command takes `--path <PROJECT_DIR>`. The default is the current folder.
 
    `Data.Skipped` of the dry run lists the paths that `submit` does not send. From `uip` 1.209.0, `Data.SkippedReasons` also gives each of those paths as `Path` and `Reason`. 1.208.0 and older give no reasons.
 
-   Run `submit` again without `--dry-run` after the user approves the pull request.
+   Run `submit` again without `--dry-run` after the user approves the pull request. If a dependency request is needed, follow Rule 11 and continue this step while that request is open.
 
    `submit` sends the version in `package.json`. To send the next one after the newest version in the index, add `--bump <level>`, where `<level>` is `patch`, `minor` or `major`.
 
