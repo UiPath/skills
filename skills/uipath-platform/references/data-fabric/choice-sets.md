@@ -41,7 +41,7 @@ Bind a folder-scoped choice set to an entity in a different folder by passing on
 
 ## Value `Name` validation
 
-A choice-set value's `Name` starts with a letter, then letters and digits only, **3–64 characters** — the rule the Data Fabric UI enforces. Underscores are rejected. Its `DisplayName` is limited to 500 characters. The server's own column is `NVARCHAR(250)` and it still accepts longer names through the API, so a value stored above 64 characters reads back fine; only creation is held to 64. The server rejects C# / VB reserved keywords with *"Choiceset member name must … not be C# keyword"* — but this is a **separate code path from the entity/field-name validator (data-fabric.md Rule 4)**, and the two behave differently:
+A choice-set value's `Name` starts with a letter, then letters and digits only, **3–64 characters** — the rule the Data Fabric UI enforces. Underscores are rejected. Its `DisplayName` is limited to 500 characters. The server's own column is `NVARCHAR(250)`, and the insert a solution install runs carries no length bound, so a value already stored above 64 characters reads back fine; creating one is held to 64. The server rejects C# / VB reserved keywords with *"Choiceset member name must … not be C# keyword"* — but this is a **separate code path from the entity/field-name validator (data-fabric.md Rule 4)**, and the two behave differently:
 
 | Aspect | Entity / field name (Rule 4) | Choice-set value `Name` (here) |
 |---|---|---|
