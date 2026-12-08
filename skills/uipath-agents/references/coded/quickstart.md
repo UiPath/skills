@@ -118,7 +118,7 @@ Then STOP and wait. On reply, hand the user the matching one-shot login from [..
    - The entry function's signature (parameters or return type annotation).
    - `<framework>.json` (`langgraph.json` / `llama_index.json` / `openai_agents.json` / `uipath.json` `functions`).
 
-   Skip init only when the edit is purely inside node bodies / helpers (logic, prompts, business rules) and leaves every schema and the entry signature byte-identical. Then test locally with `uip codedagent run <ENTRYPOINT> '<input>'` (use the entrypoint name from `entry-points.json`, e.g., `main`).
+   Skip init only when the edit is purely inside node bodies / helpers (logic, prompts, business rules) and leaves every schema and the entry signature byte-identical. After an `init`, re-run the bindings [entry-point step](lifecycle/bindings-reference.md#step-4-resolve-entrypoint-bindings) when `bindings.json` has entry-point fields. Then test locally with `uip codedagent run <ENTRYPOINT> '<input>'` (use the entrypoint name from `entry-points.json`, e.g., `main`).
 7. **Evaluate** — Run `uip codedagent eval <ENTRYPOINT> evaluations/eval-sets/smoke-test.json --no-report`. Idempotent by `has_evaluators` / `has_smoke_set`: create the missing one(s) only — **never overwrite an existing evaluator config or smoke set**, the user may have tuned them.
 
    **Default the smoke evaluator to an output-based type, never a trajectory or tool-call evaluator** (those score 0.0 on single-step agents — use them only for multi-step / tool-using agents). Pick:
@@ -218,6 +218,8 @@ Then STOP and wait. On reply, hand the user the matching one-shot login from [..
 <!--skill-flavor:deploy-reachability:start-->
 9. **Deploy.** Reachable from any `project_state` after option **Skip** at step 8 (greenfield or local-workspace), after the auto-push in branch (2), or after options **A** / **B** in greenfield. After option **C** at step 8, the run ends — do not ask. Stop and ask the user (single choice, "Deploy target").
 <!--skill-flavor:deploy-reachability:end-->
+
+   If `bindings.json` has an `EventTrigger`, `uip codedagent deploy` creates no trigger: ask only whether to deploy, then deploy through a solution per [lifecycle/bindings-reference.md](lifecycle/bindings-reference.md#event-trigger-integration-service) § Event Trigger.
 
    **Question:** *Do you want to deploy the agent? If yes, which target?*
 

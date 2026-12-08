@@ -5,7 +5,7 @@ Synchronize UiPath platform resource references in agent Python code with the `b
 ## When to Use
 
 - After adding, removing, or modifying UiPath SDK resource calls in agent code
-- Before deploying an agent with the [deployment reference](deployment.md) (`uip codedagent deploy`)
+- Before deploying an agent with the [deployment reference](deployment.md)
 - When resource override configuration in Orchestrator is missing entries or shows stale resources
 - To audit existing bindings.json for correctness
 
@@ -73,7 +73,7 @@ If `uipath >= 2.10.58`, then for `retrieve_credential` / `retrieve_credential_as
 Read the current `bindings.json` and compare:
 
 1. **Missing in bindings** — Resource calls found in code but no matching entry in bindings.json
-2. **Stale in bindings** — Entries in bindings.json with no matching resource call in code. Event-trigger entries (`EventTrigger` and its `Property` and `entity` entries) come from connector discovery, not code, and are never stale.
+2. **Stale in bindings** — Entries in bindings.json with no matching resource call in code. Event-trigger entries (`EventTrigger` and its `Property` and `entity` entries) come from connector discovery, not code, and are stale only when the agent no longer starts on that event.
 3. **Mismatched values** — Entries where the key, name, or folder path differs from code
 
 Non-interactive default: add/update missing bindings automatically; report no-op silently; ask only before deletion or for dynamic values.
@@ -96,9 +96,9 @@ Each resource can optionally be linked to an entrypoint from `entry-points.json`
    > Resources: `<list: name + type>`
    > Entrypoints: `<list: name + filePath>`, plus `None`
 
-   Apply `EntryPointUniqueId` (preferred) or `EntryPointPath` (fallback) based on the answer. If the user picks `None`, omit the entrypoint field from that resource's `value`.
+   Apply `EntryPointUniqueId` (preferred) or `EntryPointPath` (fallback) based on the answer. If the user picks `None`, omit the entrypoint field from that resource's `value`. Offer no `None` for an `EventTrigger`: Orchestrator binds an unbound trigger to the first entry point in `entry-points.json`, with no warning.
 3. **No `entry-points.json`** — Skip entrypoint binding entirely.
-4. **Existing entrypoint fields** — If a resource already has `EntryPointUniqueId`/`EntryPointPath`, preserve them unless the referenced entrypoint no longer exists in `entry-points.json` (flag as stale).
+4. **Existing entrypoint fields** — If a resource already has `EntryPointUniqueId`/`EntryPointPath`, preserve them unless the referenced entrypoint no longer exists in `entry-points.json` (flag as stale). Each `init` run gives every entry point a new `uniqueId`, so run this step again after every `init`.
 
 ### Step 5: Update bindings.json
 
@@ -110,7 +110,7 @@ Update `bindings.json`:
 - **Update** entries where values have drifted
 - **Add/update entrypoint fields** per Step 4 resolution
 
-For the exact JSON structure of each resource type, see § bindings.json Reference below. Key rules:
+For the exact JSON structure of each resource type, see § bindings.json Reference below. Key rules for entries derived from code (event-trigger entries follow [Event Trigger](#event-trigger-integration-service)):
 
 - `version` is always `"2.0"`
 - Each resource entry has `resource`, `key`, `value`, and `metadata` fields
@@ -651,13 +651,13 @@ server = sdk.mcp.retrieve(slug="mcp_server_slug", folder_path="folder_path")
 
 A trigger with a wrong `Operation`, or none, packs, deploys and pushes clean; agent never starts. After deploy, raise one real event and confirm it starts a job that succeeds: `uip or jobs list --folder-key <DEPLOYMENT_FOLDER_KEY> --output json` lists it with `Source: IntegrationTrigger` and `State: Successful` (`uip or triggers list` does not show event triggers).
 
-- Only a solution deploy creates the trigger; publishing the package and creating its process creates none.
-- The deploy config gives each event trigger `runtimeType: Unattended`, which never starts a coded agent. Fetch the config with `uip solution deploy config get <SOLUTION_PACKAGE> -d <CONFIG_FILE>`, set the trigger with `uip solution deploy config set <CONFIG_FILE> "<TRIGGER_RESOURCE_NAME>" runtimeType Serverless` (the `kind: trigger` resource's `name` in the file, like `my-agent_EventTrigger-Record Created`), and pass `--config-file <CONFIG_FILE>` to `deploy run`, or to `deploy upgrade` for an existing deployment.
-- A Data Fabric entity event fires only on the entity copy the deployment installs in its folder; raise the test event there.
+- Only a solution deploy creates the trigger; publishing the package and creating its process creates none. Put the agent in a solution, then pack, publish and deploy it per [lowcode/project-lifecycle.md](../../lowcode/project-lifecycle.md) § Solution Commands, with the deploy config below.
+- The deploy config gives each event trigger `runtimeType: Unattended`, which never starts a coded agent. Fetch the config with `uip solution deploy config get <SOLUTION_PACKAGE> -d <CONFIG_FILE>`, set the trigger with `uip solution deploy config set <CONFIG_FILE> "<TRIGGER_RESOURCE_NAME>" runtimeType Serverless` (the `kind: trigger` resource's `name` in the file, like `my-agent_EventTrigger-Record Created`), and pass `--config-file <CONFIG_FILE>` to `deploy run`. For an existing deployment, pass it to `deploy upgrade` holding only the trigger resource: `upgrade` applies every resource in the file as written, so the other resources of a `config get` file would reset to package defaults. Add `--version <DEPLOYED_VERSION>` to change only the configuration.
+- A Data Fabric entity event fires only on the entity copy the deployment installs in its folder; raise the test event there with a single-record insert, not a batch ([datafabric.md](../capabilities/datafabric.md) § Gotchas).
 
-**Event input:** event starts the agent with eight string inputs: `UiPathEventConnector`, `UiPathEvent`, `UiPathEventObjectType`, `UiPathEventObjectId` (the record's or item's id), `UiPathTime`, `UiPathCorrelationId`, `UiPathAdditionalEventData`, `UiPathTriggerActionId`. Undeclared ones are ignored; declare the ones the agent reads, as `str` defaulting to `""`, in its input model.
+**Event input:** event starts the agent with eight string inputs: `UiPathEventConnector`, `UiPathEvent`, `UiPathEventObjectType`, `UiPathEventObjectId` (the record's or item's id), `UiPathTime`, `UiPathCorrelationId`, `UiPathAdditionalEventData`, `UiPathTriggerActionId`. Undeclared ones are ignored; declare the ones the agent reads, as `str` defaulting to `""`, in its input model. To read the event's payload (the received mail, say), declare `UiPathAdditionalEventData` and pass the inputs as `EventArguments` to `sdk.connections.retrieve_event_payload` ([integration-service.md](../capabilities/integration-service.md) § Other `sdk.connections` methods); it raises `ValueError` without that field.
 
-**Binding entries:** one `EventTrigger`, plus one `Property` keyed to it when the event takes parameters. The `EventTrigger` takes an entry-point field like any resource ([Step 4](#step-4-resolve-entrypoint-bindings)), but with several entry points it is never left unbound: without the field Orchestrator binds the trigger to the first entry point in `entry-points.json`, with no warning. Each `init` run gives every entry point a new `uniqueId`; copy the new one into the field after every run, since a stale one fails the deploy (`Cannot set entry point. The entry point with path '' was not found`).
+**Binding entries:** one `EventTrigger`, plus one `Property` keyed to it when the event takes parameters. The `EventTrigger` takes an entry-point field per [Step 4](#step-4-resolve-entrypoint-bindings), which never leaves it unbound; a stale `uniqueId` in that field fails the deploy (`Cannot set entry point. The entry point with path '' was not found`).
 
 ```json
 [
@@ -752,7 +752,7 @@ Data Fabric entity event scopes its `Property` to the entity and adds an `entity
 | `Operation`, `ActivityName` | the event's `Name` (its `Operation` column reads `N/A`) and `DisplayName` from `uip is activities list <CONNECTOR_KEY> --triggers --output json` |
 | `ObjectName` | the event's `ObjectName`. A generic `CREATED` / `UPDATED` / `DELETED` event names none: take `Name` from `uip is triggers objects <CONNECTOR_KEY> <OPERATION> --connection-id <CONNECTION_ID> --output json` |
 | `Property` `value` keys | event parameters: `EventParameters` from `uip is triggers describe <CONNECTOR_KEY> <OPERATION> <OBJECT_NAME> --connection-id <CONNECTION_ID> --output json`, plus the object's `Parameters[].Name` from `triggers objects` |
-| Filter field names | `FilterFields` from the same `describe`. For a Data Fabric entity event it lists only `Id`: take the entity's field `Name`s from `uip df entities get <ENTITY_ID> --folder-key <FOLDER_KEY> --output json` |
+| Filter field names | `FilterFields` from the same `describe`. For a Data Fabric entity event, add the entity with `-f entityScope=folder -f folderEntityName=<ENTITY_NAME>`; without it `FilterFields` lists only `Id` |
 | Choice-set value in a filter | `NumberId` from `uip df choice-sets list-values <CHOICE_SET_ID> --output json` |
 
 **Filter expression:** `FilterExpression` narrows which events start the agent; omit it only when every event on the object should. JMESPath: each condition in parentheses, conditions joined by `&&`.
