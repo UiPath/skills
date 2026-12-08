@@ -4,10 +4,12 @@
 that only typechecks, or a one-liner whose source the validator rejects, still
 ships. This runs each complete `export default bpmn` program under
 `references/patterns/`, plus the plain-task, script-task, and business-rule
-`outputRows` examples in `bpmn-runtime.md`, against published
+`outputRows` examples and the payload example in `bpmn-runtime.md`, against published
 `@uipath/maestro-builder-sdk` 6.129.1. `Status == Valid` is not enough: a
 runtime example may emit only the warning its text says it keeps, and a pattern
 sketch only the warnings its `outputs` maps and placeholder send tasks produce.
+The decision-review pattern's compiled "High confidence" condition is also
+evaluated in node against sample rule responses.
 
 Fragments (a gateway arm, a call with placeholders) are not programs and are
 left out. The fixture installs public `@uipath/cli` 1.207.0 next to the SDK in its
@@ -22,6 +24,7 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
+from xml.etree import ElementTree
 
 import pytest
 import yaml
@@ -200,7 +203,9 @@ def _validate(sdk_dir: Path, slug: str, source: str, case: str) -> None:
     assert validated.returncode == 0 and status == "Valid", payload.get("Instructions") or payload
     unexpected = _unexpected_warnings(case, _program_id(source), _warning_lines(payload))
     assert unexpected == [], unexpected
-    if "EligibilityRules" in source:
+    if _program_id(source) == "claims-review":
+        _check_review_gate(bpmn)
+    if _program_id(source) == "rule-rows":
         artifact = bpmn.read_text(encoding="utf-8")
         for needle in (
             'default="EligibilityRules"',
@@ -215,40 +220,46 @@ def _validate(sdk_dir: Path, slug: str, source: str, case: str) -> None:
         assert artifact.count('var="auditId"') == 1
 
 
+# Rule responses the compiled "High confidence" condition sees, and whether it
+# takes the automatic route. A missing response or decision must not throw, and
+# a string "true" or a number 1 is not a pass.
+_GATE_CASES = [
+    ({"aiConfidenceLevel": 0.9, "validate_businessRuleResponse": {"decision1": {"passed": True}}}, True),
+    ({"aiConfidenceLevel": 0.5, "validate_businessRuleResponse": {"decision1": {"passed": True}}}, False),
+    ({"aiConfidenceLevel": 0.9, "validate_businessRuleResponse": {"decision1": {"passed": "true"}}}, False),
+    ({"aiConfidenceLevel": 0.9, "validate_businessRuleResponse": {"decision1": {"passed": 1}}}, False),
+    ({"aiConfidenceLevel": 0.9, "validate_businessRuleResponse": {"decision1": {"passed": False}}}, False),
+    ({"aiConfidenceLevel": 0.9, "validate_businessRuleResponse": {}}, False),
+    ({"aiConfidenceLevel": 0.9}, False),
+]
+
+
+def _check_review_gate(bpmn: Path) -> None:
+    ns = {"bpmn": "http://www.omg.org/spec/BPMN/20100524/MODEL"}
+    flows = ElementTree.parse(bpmn).getroot().findall(".//bpmn:sequenceFlow[@name='High confidence']", ns)
+    assert len(flows) == 1, "no single 'High confidence' flow"
+    condition = flows[0].findtext("bpmn:conditionExpression", default="", namespaces=ns)
+    assert condition.startswith("=js:"), condition
+    script = (
+        "const expr = process.argv[1];"
+        "const cases = JSON.parse(process.argv[2]);"
+        "const gate = new Function('vars', 'return (' + expr + ');');"
+        "console.log(JSON.stringify(cases.map((vars) => Boolean(gate(vars)))));"
+    )
+    evaluated = subprocess.run(
+        ["node", "-e", script, condition[len("=js:"):], json.dumps([vars for vars, _taken in _GATE_CASES])],
+        capture_output=True,
+        text=True,
+    )
+    assert evaluated.returncode == 0, evaluated.stderr
+    assert json.loads(evaluated.stdout) == [taken for _vars, taken in _GATE_CASES], condition
+
+
 def test_snippet_set_is_nonempty() -> None:
     assert len(_programs()) >= 10
     assert len(_inline_calls()) == 2
-
-
-def test_pattern_reads_the_rule_response() -> None:
-    text = (PATTERNS / "ai-decision-review-guide.md").read_text(encoding="utf-8")
-    predicate = (
-        "vars.validate_businessRuleResponse && vars.validate_businessRuleResponse.decision1 "
-        "&& vars.validate_businessRuleResponse.decision1.passed === true"
-    )
-    assert text.count(predicate) == 2
-
-
-def test_runtime_does_not_put_outputrows_on_business_rule() -> None:
-    text = RUNTIME.read_text(encoding="utf-8")
-    rule = text.split("<!-- RULE:bpmn.orchestrator.business-rule -->", 1)[1].split("<!-- RULE:", 1)[0]
-    assert ".businessRule()` has no `outputRows`" in rule
-    assert "Keep existing `outputs` whose variable is not `<var>`" in rule
-    assert "Each variable has exactly one row" in rule
-    assert "=result.eligibility.id" in rule
-    assert "typeVersion: 'v3'" in rule
-    assert "Unrelated output rows stay, even one that warns `UNMARKED_VARIABLE_UPDATE`" in rule
-    program = text.split("export default bpmn('rule-rows')", 1)[1].split(".build();", 1)[0]
-    assert "var: 'auditId', source: '=result.eligibility.id' }" in program
-    payloads = text.split("export default bpmn('payloads')", 1)[1].split(".build();", 1)[0]
-    assert "source: '=js:vars.total', custom: true" in payloads
-    updates = text.split("<!-- RULE:bpmn.brownfield.variable-updates -->", 1)[1].split("<!-- RULE:", 1)[0]
-    assert ".task(id, { set })" in updates
-    assert ".subProcess(" in updates
-    assert "payload: { type: 'BPMN.Variables'" in updates
-    flavor = (ROOT / "skill-flavors/studioweb/uipath-maestro-bpmn/references/bpmn-runtime.md").read_text(encoding="utf-8")
-    assert "Each variable has exactly one row" in flavor
-    assert "Unrelated output rows stay, even one that warns `UNMARKED_VARIABLE_UPDATE`" in flavor
+    ids = {_program_id(source) for _name, source in _programs()}
+    assert {"rule-rows", "payloads", "claims-review"} <= ids, ids
 
 
 _AGE_BYPASS = "--safe-chain-skip-minimum-package-age"
