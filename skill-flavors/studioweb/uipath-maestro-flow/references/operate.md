@@ -100,9 +100,28 @@ uip maestro flow debug "<Project>" --inputs '{"numberA": 5, "numberB": 7}'
 <!--skill-flavor:operate-debug-inputs:end-->
 
 <!--skill-flavor:operate-debug-attachment:start-->
-`uip maestro flow debug` in Studio Web cannot pass a file: it ignores `--attachment`.
-To run a flow with a `types.file` input, ask the user to run it from the
-designer.
+A `types.file` input takes a file reference, never a path. Upload the file with
+a repeatable `--attachment`; the left side is the input name, and `--inputs`
+then carries only the other inputs:
+
+```bash
+uip maestro flow debug "<Project>" --attachment <inputName>=<absolute path>
+```
+
+- **Where the file comes from.** A file the user attached in chat is under
+  `/attachments/…`; a file you write goes under `/tmp/…`. Any other path is
+  refused, `/solution` included: Studio Web reads project files as text, so a
+  binary file would arrive corrupted. At most 30 MiB per file and 5 files.
+- **Never put a path in `--inputs` for a file input.** The host refuses it
+  before the run starts.
+- **Rerunning with the same file.** The reply's `Attachment inputs:` line holds
+  the references as JSON. Pass that JSON, merged with any other inputs, to
+  `--inputs` instead of uploading again. A reference with only the `ID` runs,
+  but the flow gets no file name.
+- **When the reply says `--attachment` is not available on this cluster,** ask
+  the user to run the flow from the designer with the file.
+
+At runtime the variable is a file reference, not a path and never content: [its shape and name field](author.md#variable-types). A flow that parses the file passes that reference to a file-reading step, such as an RPA process taking it as its file argument ([rpa-workflow.md](rpa-workflow.md#where-the-job-runs)).
 <!--skill-flavor:operate-debug-attachment:end-->
 
 <!--skill-flavor:operate-debug-entry-point:start-->
