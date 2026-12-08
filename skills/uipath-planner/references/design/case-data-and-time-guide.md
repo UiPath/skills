@@ -102,7 +102,7 @@ Every consumer of `vars.X` needs a producer that fires earlier — stage order f
 
 ### External names — schema fields are lookup keys
 
-A schema field name is an **external lookup key**, not a label: the runtime matches it byte-for-byte, so `request_body`, `requestBody`, and `RequestBody` are three different fields and only one of them exists. This covers every place a design names a field it did not invent — `Input`/`Output Schema` cells, `response.<field>`, `=vars.<id>.<sub>`, `=trigger.<field>`, `<- "Stage"."Task".<out>`, and the Section 4 Output Fields list.
+A schema field name is an **external lookup key**, not a label: the runtime matches it byte-for-byte, so `request_body`, `requestBody`, and `RequestBody` are three different fields and only one of them exists. This covers every place a design names a field it did not invent — `Input`/`Output Schema` cells, `response.<field>`, `=vars.<id>.<sub>`, `=trigger.<field>`, `<- "Stage"."Task".<out>`, and the §7 Output Fields list.
 
 - **Carry the spelling, never derive it.** Copy the name from the user, the source document, or (at build time) the resource's own schema. Never re-case it, never convert between conventions, never make it match the case name or a neighbouring variable.
 - **Never read names off a `--output json` envelope.** `case spec` and `registry search` PascalCase object **keys** recursively (`request_body` → `RequestBody`, `poText` → `PoText`); the true names are the **values** under `Outputs.ResponseFields[].Name`. Wiring against the keys binds to fields the resource does not have and fails only after build — Studio Web reports *"RequestBody not found, did you mean request_body"*. Canonical statement of the trap, build side: the `uipath-maestro-case` skill, its registry-discovery reference, § "Do NOT read I/O field names from `Resource.{Inputs,Outputs}`".
@@ -279,5 +279,5 @@ ONE checklist. Settle every item before the Phase 2 Step 5 review and re-walk it
 | Substitute app (HIGH) | One Action App on ≥ 2 tasks WITHOUT a distinct `actionType` each, or declared fields outside the app schema (code-switched reuse exempt) | Code-switch the app, or deploy task-specific apps |
 | App per task | ≥ 2 `action` tasks of one persona each name an Action App of their own, and Decisions Made gives no reason | One app for the persona, a form per task ([case-product-guide.md § One Action App per persona](case-product-guide.md#one-action-app-per-persona)) |
 | Parallel bottleneck fan-in | ≥ 2 bottleneck stages fan into one downstream stage | Relieve one of the bottleneck stages |
-| Relay variable | A §1.5 `Variable` with one producing task output and one consuming binding (§ When to declare) | Reference the output directly and drop the row |
-| Aliased output | An Outputs `->` row whose `Field` leaf has no matching §1.5 row and lands in a differently-named variable | Declare a dedicated variable, or confirm the reuse |
+| Relay variable | A §5 Case Variables `Variable` with one producing task output and one consuming binding (§ When to declare) | Reference the output directly and drop the row |
+| Aliased output | An Outputs `->` row whose `Field` leaf has no matching §5 Case Variables row and lands in a differently-named variable | Declare a dedicated variable, or confirm the reuse |
