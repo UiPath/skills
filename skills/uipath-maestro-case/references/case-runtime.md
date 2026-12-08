@@ -12,8 +12,9 @@ make from syntax alone. Exact signatures remain in the generated API.
   placeholder trigger never starts the case. A placeholder rule fails
   `uip maestro case validate`. Resolution steps and the subscription shape:
   [Connector events](connector-event-guide.md). In a [draft
-  skeleton](draft-skeleton.md) keep the placeholder trigger: that mode makes
-  no registry calls.
+  skeleton](draft-skeleton.md), which makes no registry calls, keep the
+  placeholder trigger and model a connector wait as the blank
+  `wait-for-connector` task, never as a rule.
   A placeholder is allowed only when the connector is not in the registry, no
   connection exists for it, or the user declined to bind one. Then put the
   watched object in `object` (`@uipath/maestro-builder-sdk` 6.32.6 or later)

@@ -10,11 +10,15 @@ Needs a logged-in `uip`.
    ```
 
    The key is `ConnectorKey`. The event is the last segment of `NodeType`
-   (`uipath.connector.trigger.<CONNECTOR_KEY>.<EVENT>`).
+   (`uipath.connector.trigger.<CONNECTOR_KEY>.<EVENT>` or
+   `uipath.connector.event.<CONNECTOR_KEY>.<EVENT>`).
+   No match: stop and use the placeholder
+   ([Triggers](case-runtime.md#triggers-and-live-payloads)).
 
 2. Bind a connection. It finds the connection and writes the connection and
    folder entries into `bindings.json`. With several candidates, rerun with
-   `--connection-id <CONNECTION_ID>`:
+   `--connection-id <CONNECTION_ID>`. No connection, or the user declines to
+   bind one: stop and use the placeholder:
 
    ```bash
    uip maestro registry prepare <CONNECTOR_KEY> --action <EVENT> --output json
@@ -22,7 +26,7 @@ Needs a logged-in `uip`.
 
 3. A generic event (`record-created`, `record-updated`) watches one object. Step 2
    refuses it and lists the connection's objects. Rerun step 2 with
-   `--object <OBJECT>`. A curated event has no `object`; `check` refuses one.
+   `--object <OBJECT>`. A curated event takes no `object`: omit it and do not pass `--object`.
 
 4. Write the subscription. Use the `bindings.json` names from step 2 as
    `connection` and `folder`. `where` scopes the event, `filters` narrow it.
@@ -43,9 +47,14 @@ Needs a logged-in `uip`.
    `eventTrigger(<DESCRIPTOR>, { where, object, filters, connection, folder })`,
    is the same subscription, typed.
 
-5. Run `uip maestro case check <FILE> --source`, compile, then `uip maestro
-   case validate <FILE> --strict`.
+5. Run the [Validation loop](../SKILL.md#validation-loop) with
+   `--strict` on `validate`.
 
 An unresolved `wait-for-connector` rule fails `validate` with
 `CONNECTOR_ACTIVITY_MISSING`; `--strict` adds `STRICT_CONNECTOR_CONTEXT_INCOMPLETE`.
 A placeholder trigger passes `validate`.
+
+Interim: a resolved event trigger can report `CASE_MGMT_TRIGGER_BRIDGE_SOURCE_DANGLING`
+on its `=response` and `=Error` output rows. The CLI validator reads them as
+bridges. Never patch the emitted JSON. List it under `Unverified:`. Remove this
+note when the CLI exempts those rows.
