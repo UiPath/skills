@@ -107,7 +107,6 @@ A verb hands its output to the next one only along these edges:
 - **`extract` → `uipath-genome`** for a refactor or migration request, in the same session, once the user's edits are in; an unattended run hands the genome over without asking.
 - **`design` revise → `edit`, same run.** An SDD change on an SDD whose `Genome` row names a genome on disk ends with that genome updated and given the strict check ([sdd-writing-guide.md](references/design/sdd-writing-guide.md) § Keeping the Genome Current).
 - **`uipath-genome` → `edit` → `uipath-genome`.** A deviation the build reports in the genome comes back here as an `edit`, then the build runs again; the builder never changes the genome.
-- **`uipath-genome` → `edit`, once a refactor or migration rebuild is the one that will run.** On the user's request, with the build's hand-off folder, `edit` brings the genome to the build ([edit-guide.md](references/edit/edit-guide.md)); the chain ends there.
 - **`uipath-genome` not installed** (it is absent from the session's list of available skills) → the genome verbs still write and check genomes, and a genome asked for from a `design` SDD is still written; say that building them needs `uipath-genome`.
 - **Build → deploy.** The build settles the deploy at its end; a request that asks to publish, deploy or go live answers it.
 
