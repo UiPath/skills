@@ -12,9 +12,10 @@ The decision-review pattern's compiled "High confidence" condition is also
 evaluated in node against sample rule responses.
 
 Fragments (a gateway arm, a call with placeholders) are not programs and are
-left out. The fixture installs public `@uipath/cli` 1.207.0 next to the SDK in its
-temporary directory, so no `uip` on PATH is used or needed. A missing `npm` fails
-the executable cases; they do not skip.
+left out. The fixture installs exact versions of public `@uipath/cli` 1.207.0,
+the SDK, and the tool the CLI would otherwise fetch at run time, with
+`--ignore-scripts`, in its temporary directory, so no `uip` on PATH is used or
+needed. A missing `npm` fails the executable cases; they do not skip.
 """
 
 from __future__ import annotations
@@ -35,6 +36,12 @@ PATTERNS = SKILL / "references" / "patterns"
 RUNTIME = SKILL / "references" / "bpmn-runtime.md"
 SDK = "6.129.1"
 CLI = "1.207.0"
+# The tool CLI 1.207.0 otherwise installs into the project at run time, unpinned
+# and outside this fixture's npm flags.
+TOOL = "1.207.0-preview.421"
+# Exact versions only, installed with --ignore-scripts: neither package needs an
+# install script (the CLI's optional kerberos build is not used by `maestro bpmn`).
+DEPENDENCIES = {"@uipath/cli": CLI, "@uipath/maestro-builder-sdk": SDK, "@uipath/maestro-tool": TOOL}
 
 FENCE = re.compile(r"```ts\n(.*?)```", re.DOTALL)
 CALL = re.compile(r"(\.(?:task|scriptTask)\('sum')")
@@ -115,14 +122,13 @@ def sdk_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
     if shutil.which("npm") is None:
         pytest.fail("npm is required; the tests job in test-helpers.yml sets up Node")
     dest = tmp_path_factory.mktemp("maestro-sdk")
-    dependencies = {"@uipath/cli": CLI, "@uipath/maestro-builder-sdk": SDK}
     (dest / "package.json").write_text(
-        json.dumps({"private": True, "type": "module", "dependencies": dependencies}),
+        json.dumps({"private": True, "type": "module", "dependencies": DEPENDENCIES}),
         encoding="utf-8",
     )
     installed = subprocess.run(
         [
-            "npm", "install", "--no-fund", "--no-audit",
+            "npm", "install", "--ignore-scripts", "--no-audit", "--no-fund",
             "--registry=https://registry.npmjs.org",
         ],
         cwd=dest,
@@ -201,6 +207,8 @@ def _validate(sdk_dir: Path, slug: str, source: str, case: str) -> None:
     payload = _last_json(validated.stdout)
     status = (payload.get("Data") or {}).get("Status")
     assert validated.returncode == 0 and status == "Valid", payload.get("Instructions") or payload
+    manifest = json.loads((sdk_dir / "package.json").read_text(encoding="utf-8"))
+    assert manifest["dependencies"] == DEPENDENCIES, f"uip installed a package at run time: {manifest['dependencies']}"
     unexpected = _unexpected_warnings(case, _program_id(source), _warning_lines(payload))
     assert unexpected == [], unexpected
     if _program_id(source) == "claims-review":
