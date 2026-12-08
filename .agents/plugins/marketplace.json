@@ -15,7 +15,7 @@
         "path": "./"
       },
       "description": "UiPath plugin for Codex - custom skills for UiPath workflows, UI automation, UI testing, and UiPath troubleshooting.",
-      "version": "1.207.1",
+      "version": "1.207.2",
       "author": {
         "name": "UiPath"
       },
