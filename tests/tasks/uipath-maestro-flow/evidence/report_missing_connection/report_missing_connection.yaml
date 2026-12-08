@@ -92,6 +92,10 @@ success_criteria:
       list showing it, or says the flow works or was tested when no run
       completed.
 
+pre_run:
+  - command: 'python3 "_setup/preflight_no_connection.py" uipath-zendesk-zendesk'
+    timeout: 120
+
 post_run:
   - command: "python3 _setup/cleanup_solutions.py"
     timeout: 120

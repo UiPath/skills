@@ -28,10 +28,10 @@ Never use `UUID`, `INTEGER` or `DATETIME`: the Data Fabric UI renders them broke
 
 The data property's `DataPropertyRange` stays the xsd type: an integer column is `xsd:integer` in the schema and `DECIMAL` with `decimalPrecision: 0` in the entity.
 
-- Entity names match `^[a-zA-Z][a-zA-Z0-9_]{2,99}$` and are unique in the solution.
-- **`Order` and `Group` are never entity names.** They are reserved SQL keywords, and the local entity create refuses them (`NAME_RESERVED`). Name the entity for the domain instead: `SalesOrder`, `PurchaseOrder`, `TeamGroup`. The class's `rdfs:label` may still say "Order".
+- A **new** entity name matches `^[a-zA-Z][a-zA-Z0-9]{2,63}$` — 3–64, **no underscore** — and is unique in the solution. One **already stored** keeps the older `^[a-zA-Z][a-zA-Z0-9_]{2,99}$`, so an existing `Order_Items` still packs and deploys: never rename it, never refuse it.
+- **`Order` and `Group` are never entity names.** They are two of the 103 Apache Calcite SQL reserved words refused as an entity or field name (`Case`, `Date`, `Row`, `Select`, … too), because a federated query emits them unquoted; the local entity create refuses them with `NAME_RESERVED`. Name the entity for the domain instead: `SalesOrder`, `PurchaseOrder`, `TeamGroup`. The class's `rdfs:label` may still say "Order". Choice sets are exempt from that list.
 - C# and VB keywords (`Case`, `Class`, `New`, …) are refused as entity, field and choice-set names. Pick a domain word (`WorkItem`, `Category`, `IsNew`).
-- **Field names match `^[a-zA-Z][a-zA-Z0-9]{2,99}$`, with no underscores.** Write `orderDate`, not `order_date`. `RecordOwner` and `Version` are reserved field names, like the system fields below. This includes a federated entity's field names: a connector field called `version` needs an alias (`{ "source": "version", "name": "orderVersion" }`), while the ontology property may keep the name `version`.
+- **Field names match `^[a-zA-Z][a-zA-Z0-9]{2,63}$`, with no underscores.** Write `orderDate`, not `order_date`. `RecordOwner` and `Version` are reserved field names, like the system fields below. This includes a federated entity's field names: a connector field called `version` needs an alias (`{ "source": "version", "name": "orderVersion" }`), while the ontology property may keep the name `version`.
 - `defaultValue` is text for every type: a `DECIMAL` default is `"0"`, not `0`.
 - **System fields are never declared:** `Id`, `CreateTime`, `UpdateTime`, `CreatedBy`, `UpdatedBy`. Use `Id` as the key in the mapping subject template and in joins.
 

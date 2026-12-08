@@ -297,7 +297,7 @@
       "codedapp pull": 14,
       "codedapp push": 17,
       "function serve": 1,
-      "login": 51,
+      "login": 49,
       "login status": 14,
       "tools install": 4,
       "tools list": 2
@@ -337,7 +337,7 @@
       },
       {
         "file": "references/v4-flow.md",
-        "command": "is connectors",
+        "command": "is connectors versions",
         "reason": "`uip is connectors versions` is not in the CLI catalog yet; it ships with the v4 publish change, and it is read as the bare `uip is connectors` until the catalog is refreshed."
       }
     ],
@@ -346,6 +346,20 @@
       "is resources run": 1,
       "login": 5,
       "login status": 1
+    }
+  },
+  "uipath-documents": {
+    "allow": [],
+    "ceiling": {
+      "documents": 15,
+      "documents digitize get": 2,
+      "documents digitize pages get": 3,
+      "documents digitize start": 2,
+      "documents discovery capabilities list": 2,
+      "documents discovery digitization-engines get": 2,
+      "documents runs get": 2,
+      "documents uploads create": 2,
+      "login": 2
     }
   },
   "uipath-extension": {
@@ -591,21 +605,6 @@
       "update": 1
     }
   },
-  "uipath-documents": {
-    "allow": [],
-    "ceiling": {
-      "documents": 15,
-      "documents digitize": 7,
-      "documents digitize get": 2,
-      "documents digitize pages get": 3,
-      "documents digitize start": 2,
-      "documents discovery capabilities list": 2,
-      "documents discovery digitization-engines get": 2,
-      "documents runs get": 2,
-      "documents uploads create": 2,
-      "login": 2
-    }
-  },
   "uipath-insights": {
     "allow": [],
     "ceiling": {
@@ -667,18 +666,17 @@
     "ceiling": {
       "login": 1,
       "maestro": 1,
-      "maestro flow": 20,
+      "maestro flow": 21,
       "maestro flow eval": 16,
       "maestro flow eval sets download": 1,
       "maestro flow eval sets upload": 2,
-      "maestro flow nodes": 1,
       "solution pack": 2
     }
   },
   "uipath-mcp-servers": {
     "allow": [],
     "ceiling": {
-      "agenthub mcp": 1,
+      "agenthub mcp check": 1,
       "login": 1,
       "mcp serve": 2
     }
@@ -900,7 +898,7 @@
       "rpa instances list": 1,
       "rpa studio start": 2,
       "skills install": 1,
-      "solution pack": 5,
+      "solution pack": 1,
       "tools": 2,
       "traces feedback": 1,
       "traces feedback create": 3,

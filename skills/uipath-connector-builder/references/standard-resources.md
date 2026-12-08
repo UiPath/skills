@@ -50,7 +50,8 @@ see **fields** below.
 
 ### by-id methods (GETBYID / PATCH / PUT / DELETE)
 `activity create` auto-adds an `/{id}` path param for by-id methods, so a GETBYID method's
-path becomes `/<object>/{id}` without extra flags. The suffix is added ALWAYS for `GETBYID`,
+path becomes `/<object>/{id}` without extra flags. The token is the trailing `{placeholder}`
+of `--vendor-path`, else the primary key, so it is not always `id` ([scripts.md](scripts.md) rule 6). The suffix is added ALWAYS for `GETBYID`,
 and for `PATCH`/`PUT`/`DELETE` only when the activity is CRUD (it also defines
 `GET`/`GETBYID`); a write-only activity keeps its base path. A per-method
 `--method-vendor-path GETBYID=/foo` override that lacks `{id}` STILL works — the id param
