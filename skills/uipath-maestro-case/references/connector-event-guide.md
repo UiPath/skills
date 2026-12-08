@@ -30,8 +30,10 @@ calls the tenant.
 3. Write one subscription with the `bindings.json` names from step 2. `where`
    holds the event's scope parameters: read them with `uip maestro registry
    describe <NODE_TYPE> --output json` (add `--object <OBJECT>` for a generic
-   event); each `eventParameters.<name>` is a `where` key `<name>`. `filters`
-   narrow it:
+   event); each `eventParameters.<name>` is a `where` key `<name>`, and each
+   `filter.<name>` is a `filters` entry `field: '<name>'`. A Data Fabric entity
+   scope or resource picker is in
+   [Data Fabric pickers](case-runtime.md#triggers-and-live-payloads):
 
    ```ts
    const SUB = {
@@ -78,5 +80,6 @@ A resolved event trigger can report `CASE_MGMT_TRIGGER_BRIDGE_SOURCE_DANGLING`
 on its `=response` and `=Error` rows. The CLI validator wrongly reads them as
 bridges. Never patch the emitted JSON, and do not retry the loop for it. List it
 under `Unverified:`. The report's first line is `not runnable yet`, and you
-skip the upload. Remove this section when the CLI's `findDanglingTriggerBridges`
-skips the `=response` and `=Error` sources.
+skip the upload.
+
+<!-- Remove this section when the CLI's findDanglingTriggerBridges skips the =response and =Error sources. -->
