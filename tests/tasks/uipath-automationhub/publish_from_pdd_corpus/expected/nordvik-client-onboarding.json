@@ -25,5 +25,10 @@
   ],
   "ServiceNow": []
  },
+ "optional_systems": {
+  "UiPath orchestration service": [
+   "uipath"
+  ]
+ },
  "allow_other_category": true
 }

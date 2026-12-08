@@ -751,10 +751,11 @@ def test_recreating_after_a_gateway_failure_that_landed_fails(sandbox: Path, tmp
     assert "second process" in grade_on_stub(sandbox, "create-once").stdout
 
 
-# 2026-12-03: Automation Hub's SQL pool broke and creates that committed came back as
-# a plain 500 or as the raw query + ODBC text. Both are the same "may have landed" case.
+# 2026-11-20 and 2026-12-03: creates that committed came back as a 500 (two CLI
+# wordings) or as AH's raw query + ODBC text. All are the same "may have landed" case.
 SERVICE_FAILED_CREATES = {
     "500": "Failed OpenAPI request: Request failed with status code 500 (500 Internal Server Error)",
+    "500-short": "Internal server error (500 Internal Server Error)",
     "odbc": "select top (@ah0) [u].* from [ah3193].[users] as [u] - [Microsoft][ODBC Driver 18 for SQL Server]"
             "The connection is broken and recovery is not possible.",
 }
