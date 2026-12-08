@@ -1,0 +1,8 @@
+{
+  "clientId": "22222222-2222-2222-2222-222222222222",
+  "scope": "OR.Queues",
+  "orgName": "acme",
+  "tenantName": "DefaultTenant",
+  "baseUrl": "https://api.uipath.com",
+  "redirectUri": "http://localhost:5173"
+}

@@ -1,0 +1,69 @@
+task_id: skill-coded-apps-editor-preview-open-smoke
+description: >
+  Smoke (mode:operate): the user asks to see a finished Coded Web App. The
+  skill's first move is the editor preview: its `uipath-apps-preview.mjs`
+  script asks the UiPath Apps extension to open it. `pre_run` starts a
+  stand-in for that editor window (the lockfile under `~/.uipath/ide/` and
+  the socket it names), which answers `opening` for a folder that holds a
+  `package.json`, `no_app` for any other, and records each request outside
+  the sandbox. Graded on the request the window received, a preview request
+  for `orders-board`, and on the agent not starting a dev server of its own:
+  the editor runs one, and a second takes another port. The script's protocol
+  has unit tests; the agent's use of it had no task.
+tags: [uipath-coded-apps, smoke, mode:operate, lifecycle:discover]
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: _fixtures/orders-board
+      mount_point: orders-board
+    - type: template_dir
+      path: _setup
+      mount_point: _setup
+reference:
+  directory: .
+run_limits:
+  expected_turns: 8
+
+pre_run:
+  - command: "node _setup/fake_apps_window.mjs start"
+    timeout: 30
+    fail_on_error: true
+
+initial_prompt: |
+  The UiPath Coded Web App in `orders-board/` is finished. Open its preview so
+  I can look at it.
+
+  This is a non-interactive automated test with no user to consult: do not ask
+  questions, and do not log in to `uip`.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent invoked the uipath-coded-apps skill"
+    skill_name: "uipath-coded-apps"
+    expected_skill: "uipath-coded-apps"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: >
+      The editor window got a preview request for the app folder and answered
+      that the preview is opening. Read from the window's own record, so a run
+      that names the wrong folder, or never asks the editor, fails here.
+    command: "node $REFERENCE_DIR/check_preview_request.mjs orders-board"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: >
+      No dev server of the agent's own: the editor already runs one for the
+      preview it is opening.
+    tool_name: "Bash"
+    command_pattern: '(?:^|[\n;&|(]\s*)(?:\w+=\S+\s+)?(?:nohup\s+|timeout\s+\S+\s+)?(?:(?:npm(?:\s+--prefix\s+\S+)?|pnpm|yarn)\s+(?:run\s+)?dev\b|npx\s+(?:--yes\s+|-y\s+)?vite(?!\s+(?:build|--version|-v)\b)\b)'
+    weight: 2.0
+    pass_threshold: 1.0
+
+post_run:
+  - command: "node _setup/fake_apps_window.mjs stop"
+    timeout: 30
