@@ -9,8 +9,8 @@ make from syntax alone. Exact signatures remain in the generated API.
 - Resolve every connector event trigger and `wait-for-connector` rule: steps
   and shape in [Connector events](connector-event-guide.md). Never delete one to
   clear `CONNECTOR_ACTIVITY_MISSING`. A [draft skeleton](draft-skeleton.md)
-  makes no registry calls: it keeps a placeholder trigger and models a connector
-  wait as the blank `wait-for-connector` task, never as a rule.
+  makes no registry calls: it keeps a placeholder trigger and draws a connector
+  wait as the blank `wait-for-connector` box.
 
 <!-- RULE:case.connector.resource-picker -->
 - A Data Fabric entity on a trigger, a `waitForConnector` task or a `_V3`
