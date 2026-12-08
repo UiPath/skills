@@ -282,6 +282,16 @@ Design resolves identities only: a resource the design names is looked up in the
 
 It is always paired with a review item (high for an identity) and written as plain text. Never in an intended-name cell (`Resolved Resource`, Action App title, `Child Case`, IXP Deployment) or a timer `Value`.
 
+### One Action App per persona
+
+A persona's `action` tasks share one Action App. Each task is a form of that app: its own `actionType`, its own Input and Output Schema and its own buttons (the code-switched app of [case-sdd-task-details-template.md](../../assets/templates/case-sdd-task-details-template.md)). The app's schema is the union of its tasks' fields.
+
+- Name the app for the persona and the case (`Referral Coordinator Review`), never for one task. Every `**HITL Implementation:**` cell of that persona's tasks holds that title.
+- A task gets an app of its own only for a reason Decisions Made records: a different access group, a team that deploys on its own, or a deployed app in the tenant that fits that task.
+- An app the tenant does not hold yet is one review item per app, never one per task.
+
+A persona with one `action` task has an app with one form, and that task needs no `actionType`.
+
 ## Review Items
 
 A field the design cannot fully resolve but the build needs is a **review item**: an `[SME REVIEW]` item in the SDD's `Action Required — SME Review Items`, in the item form every SDD uses ([sdd-writing-guide.md](sdd-writing-guide.md) Step 4 item 4). Its severity decides how it is written and whether the review flags it:

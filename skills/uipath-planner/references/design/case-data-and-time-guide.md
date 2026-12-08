@@ -284,6 +284,7 @@ ONE checklist. Settle every item before the Phase 2 Step 5 review and re-walk it
 | Decision outcome unread | Decision task writes a variable no downstream rule reads | Consume the outcome, or drop its decision status |
 | Connector failure uncovered | Connector task in a primary stage, no failure lane (HIGH when ≥ 2 connector tasks share a critical path, zero cover) | Add a failure path for the connector task |
 | Substitute app (HIGH) | One Action App on ≥ 2 tasks WITHOUT a distinct `actionType` each, or declared fields outside the app schema (code-switched reuse exempt) | Code-switch the app, or deploy task-specific apps |
+| App per task | ≥ 2 `action` tasks of one persona each name an Action App of their own, and Decisions Made gives no reason | One app for the persona, a form per task ([case-product-guide.md § One Action App per persona](case-product-guide.md#one-action-app-per-persona)) |
 | Parallel bottleneck fan-in | ≥ 2 bottleneck stages fan into one downstream stage | Relieve one of the bottleneck stages |
 | Relay variable | A §5 Case Variables `Variable` with one producing task output and one consuming binding (§ When to declare) | Reference the output directly and drop the row |
 | Aliased output | An Outputs `->` row whose `Field` leaf has no matching §5 Case Variables row and lands in a differently-named variable | Declare a dedicated variable, or confirm the reuse |
