@@ -92,7 +92,11 @@ SECTION_BUDGETS = {
 # every edit turn).
 # Project layout 9,600 -> 10,000 for the `--automate` rule in UV-17734 (9,963).
 # Project layout 10,000 -> 10,200 for the `extraction check` row in #4644 (10,120).
-STUDIOWEB_SECTION_BUDGETS = {**SECTION_BUDGETS, "Project layout": 10_200, "Lifecycle": 3_700}
+# Lifecycle 3,700 -> 4,150 and Project layout 10,200 -> 10,250 for the
+# one-node-per-edit rule in #5590 (4,120 and 10,209, +~449 / ~115 tok): with the
+# Flow live preview, a flow written in one edit shows in one step, and a
+# shorter wording did not hold on the rig.
+STUDIOWEB_SECTION_BUDGETS = {**SECTION_BUDGETS, "Project layout": 10_250, "Lifecycle": 4_150}
 
 BYTES_PER_TOKEN = 2.56
 
