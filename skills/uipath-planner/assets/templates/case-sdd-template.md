@@ -456,6 +456,12 @@ spelled per case-data-and-time-guide.md § External names. -->
 |---|---|---|---|
 | <IXP_PROJECT_NAME> | <TASK_NAME> | <DOCUMENT_TYPES> | <PURPOSE> |
 
+<!-- Taxonomy: one row per field of each document class the model tells apart; a class with no fields is one row with `—`. Read By: the step or decision table that reads the field. Review Below: the confidence under which a person checks it, as the source states it, else `—`. sdd-writing-guide.md § Writing Rules rule 6. -->
+
+| Model / Project | Document Class | Field | Type | Read By | Review Below |
+|---|---|---|---|---|---|
+| <IXP_PROJECT_NAME> | <DOCUMENT_CLASS> | <FIELD_NAME> | <TYPE> | <TASK_NAME_OR_DECISION_TABLE> | <CONFIDENCE_CUT_OFF> |
+
 ### Coded Functions
 
 <!-- Optional. Include only when an extracted TypeScript / JavaScript / Python function is justified. The genome makes each function a component built through `uipath-functions` before its consumer. -->

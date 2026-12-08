@@ -307,6 +307,12 @@ flowchart TD
 |---|---|---|---|
 | `<IXP_PROJECT_NAME>` | `<WORKFLOW_OR_STEP>` | <DOCUMENT_TYPES> | <PURPOSE> |
 
+<!-- Taxonomy: one row per field of each document class the model tells apart; a class with no fields is one row with `—`. Read By: the step or decision table that reads the field. Review Below: the confidence under which a person checks it, as the source states it, else `—`. sdd-writing-guide.md § Writing Rules rule 6. -->
+
+| Model / Project | Document Class | Field | Type | Read By | Review Below |
+|---|---|---|---|---|---|
+| `<IXP_PROJECT_NAME>` | <DOCUMENT_CLASS> | <FIELD_NAME> | <TYPE> | `<WORKFLOW_STEP_OR_DECISION_TABLE>` | <CONFIDENCE_CUT_OFF> |
+
 ---
 
 ## 8. Exceptions and Error Handling

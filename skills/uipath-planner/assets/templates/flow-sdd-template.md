@@ -292,6 +292,12 @@ flowchart LR
 |---|---|---|---|
 | `<IXP_PROJECT_NAME>` | `<NODE_KEY>` | <DOCUMENT_TYPES_AND_FORMATS> | <FIELDS_TO_EXTRACT> |
 
+<!-- Taxonomy: one row per field of each document class the model tells apart; a class with no fields is one row with `—`. Read By: the step or decision table that reads the field. Review Below: the confidence under which a person checks it, as the source states it, else `—`. sdd-writing-guide.md § Writing Rules rule 6. -->
+
+| Model / Project | Document Class | Field | Type | Read By | Review Below |
+|---|---|---|---|---|---|
+| `<IXP_PROJECT_NAME>` | <DOCUMENT_CLASS> | <FIELD_NAME> | <TYPE> | `<NODE_KEY_OR_DECISION_TABLE>` | <CONFIDENCE_CUT_OFF> |
+
 ### Coded Functions
 
 <!-- Atomic deterministic logic in TypeScript, JavaScript, or Python (transform, parse, score, custom-auth API call, Integration Service connection query) invoked by this project. Implementation routes to uipath-functions; each function is built and published BEFORE its consumers. One row per function; how functions are grouped into projects is decided at build. OPTIONAL subsection — omit entirely when no coded function is in scope (exempt from the template-superset check). -->
