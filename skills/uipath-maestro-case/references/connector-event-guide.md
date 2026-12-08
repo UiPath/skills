@@ -55,16 +55,20 @@ descriptor or node type.
 - Rule: `rule('wait-for-connector')` with no `connector`, and the system and
   event in the `displayName` of its `entryWhen` or `exitWhen` call. It fails
   `validate` (`CONNECTOR_ACTIVITY_MISSING`; `--strict` adds
-  `STRICT_CONNECTOR_CONTEXT_INCOMPLETE`), so the stage or task never runs.
+  `STRICT_CONNECTOR_CONTEXT_INCOMPLETE`). A stage entry rule never fires, a task entry
+  rule never starts the task, and an exit rule never exits the stage.
 
 List each placeholder under `Needs:` with what the user must set in the
 designer (connector, connection, object, event, filter). List a placeholder
-rule also under `Unverified:`. The [final report](final-report-template.md)
-first line then reads `not runnable yet`.
+rule also under `Unverified:`. A placeholder rule makes the [final
+report](final-report-template.md) first line read `not runnable yet`; a
+placeholder trigger does so only when every trigger is one. Only a live
+subscription proves the payload shape.
 
 ## Known validator finding
 
 A resolved event trigger can report `CASE_MGMT_TRIGGER_BRIDGE_SOURCE_DANGLING`
 on its `=response` and `=Error` rows. The CLI validator wrongly reads them as
-bridges. Never patch the emitted JSON. List it under `Unverified:`. Remove this
-section when the CLI exempts those rows.
+bridges. Never patch the emitted JSON. List it under `Unverified:`. It fails
+`validate`: do not retry the loop for it. Remove this section when the CLI
+exempts those rows.
