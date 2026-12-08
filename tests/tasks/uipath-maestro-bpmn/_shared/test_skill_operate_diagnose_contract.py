@@ -62,8 +62,9 @@ V1_RULES = [
     ("references/operate.md", "**Never reuse a previous run's inputs silently.**"),
     ("references/operate.md", "Never retry a faulted instance before reading its incidents and deployed asset"),
     ("references/operate.md", "After every lifecycle command, fetch the instance again"),
-    ("references/operate.md", "never use the deprecated `update-metadata`"),
-    ("references/operate.md", '**"Publish" means Studio Web upload**'),
+    ("references/operate.md", "`refresh` rewrites them, including the `Intsvc.*` connection bindings in `bindings_v2.json`"),
+    ("references/operate.md", '**"Publish" means Orchestrator**'),
+    ("references/operate.md", "Never upload to Studio Web because the user said \"publish\""),
     ("references/operate.md", "Never use `debug` as validation"),
     # evaluate
     ("references/evaluate.md", "`--output-schema` is required"),

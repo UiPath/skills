@@ -17,13 +17,14 @@ Author UiPath Integration Service connectors on disk with `uip is connectors bui
 - Wiring a polling or webhook trigger on an existing activity.
 - Debugging a connector, activity, hook, or trigger problem in `element.json` / a standard-resource file.
 - Validating before release, or pulling/pushing a design connector to a tenant.
+- Submitting a published community-route connector to the community catalog with `uip extension` (init → validate → submit).
 
 ## Critical Rules
 
 1. **Inspect before editing.** On any existing connector, run `builder inspect` first to map auth, config, activities, hooks, and triggers. Never edit blind. Never invent config keys, activity paths, or IDs — read state first (`inspect`, `activity list`, `state query`).
 2. **Validate before you finish.** Run `builder validate` at the end of every workflow and after each fix — it runs the full periodic check set and exits non-zero on failure. On failure, read the reported field, fix that one entry, re-validate. After 3 failed attempts on the same error, stop and surface the `validate` output — don't keep guessing. **Don't stop at "0 errors": read the WARNINGS too** — they flag real gaps that still ship a half-built connector (a fieldless activity, a broken SR link). Treat them as must-fix unless you can articulate why a given one is acceptable.
 3. **`auth set` owns all authentication.** It writes the config entries, `authentication.type` / `typeOauth` / `authenticationTypes`, and the token-refresh resource in one call. Define scopes here too (`--scope`, `--scope-options`, `--required-scopes`, `--preselected-scopes`) — there is no separate scope command. `init --auth oauth2|customApiKey` is inline sugar for the create-time common case; everything else goes through `auth set`. Never hand-roll auth via `state patch`.
-4. **`activity create` writes both sides in one call** — the standard-resource file AND one `element.json` entry per method. Re-running on an existing activity appends/merges. Pass `--skip-sr` (or use `auth system create`) only for system resources that need no SR file. Model `GETBYID`/`PATCH`/`PUT`/`DELETE` only for TRUE by-id endpoints — never for search. The by-id `/{id}` path param is added automatically: ALWAYS for `GETBYID`, and for `PATCH`/`PUT`/`DELETE` only when the activity is CRUD (it also has a `GET`/`GETBYID`); a write-only/action activity keeps its base path. **The by-id path token and the primary key are separate** — the token is substituted before the request leaves us (the vendor never sees its name), while the primary key names a field read back from the vendor's response. A trailing `{token}` in `--vendor-path` is NOT adopted as the key; pass `--primary-key <vendor response key>`.
+4. **`activity create` writes both sides in one call** — the standard-resource file AND one `element.json` entry per method. Re-running on an existing activity appends/merges. Pass `--skip-sr` (or use `auth system create`) only for system resources that need no SR file. Model `GETBYID`/`PATCH`/`PUT`/`DELETE` only for TRUE by-id endpoints — never for search. The by-id `/{id}` path param is added automatically (its name is not always `id`: see [scripts.md](references/scripts.md) rule 6): ALWAYS for `GETBYID`, and for `PATCH`/`PUT`/`DELETE` only when the activity is CRUD (it also has a `GET`/`GETBYID`); a write-only/action activity keeps its base path. **The by-id path token and the primary key are separate** — the token is substituted before the request leaves us (the vendor never sees its name), while the primary key names a field read back from the vendor's response. A trailing `{token}` in `--vendor-path` is NOT adopted as the key; pass `--primary-key <vendor response key>`.
 5. **`state patch` REPLACES the whole node at a pointer (no merge).** To change one field: `state query` the entry, edit it, then `state patch` the COMPLETE object back. `element-metadata.json` has no addressable sub-paths — round-trip the whole file. Activity paths in pointers are URL-encoded: `/contacts` → `%2Fcontacts`. Use the dedicated authoring verbs for creation, not `state patch`.
 6. **Connector targeting.** Builder verbs walk up from the cwd, then scan immediate subdirectories, then fall back to the `.uip-connector.json` marker `init` writes in the directory it ran from — so follow-up commands from that same directory hit the last-init connector automatically, even next to other connector dirs. Pass `--connector-dir <PATH>` to override or when working from elsewhere. `import` reads `--connector-dir` the same way (the connector root holding `app/element/element.json`); on `download` it instead names the OUTPUT directory to write the pulled connector into. **Exception — `init` does NOT scan subdirectories** (it would otherwise resolve a SIBLING connector and silently EDIT/rename it): to CREATE, run `init` from a fresh/empty directory (a dir that merely *contains* connector subdirs — e.g. `/tmp` — creates a new connector, it will not dive into a child to edit it); to EDIT, run from inside the connector or pass `--connector-dir`.
 7. **Output is the `{Result, Code, Data}` envelope.** Add `--output json` to parse it. Failures exit non-zero. Never suppress stderr.
@@ -32,7 +33,9 @@ Author UiPath Integration Service connectors on disk with `uip is connectors bui
 10. **Prefer a built-in over a hook.** Before writing JS, consult the decision table ([references/hooks.md](references/hooks.md) §"Decide first: hook or built-in?") — a hook is only for transforms, orchestration, or derivation no declarative feature expresses. One hook file per activity+method+phase; hooks run in Denali (modern JS + `require('axios')` for secondary calls) and must end every path with `done()`.
 11. **Windows + Git Bash: disable MSYS path conversion FIRST.** In Git Bash any argument starting with `/` is rewritten to a Windows path before the CLI ever sees it — `--vendor-path /latest` lands in `element.json` as `C:/Program Files/Git/latest`, `validate` PASSES it, the connector publishes, and it only fails at request time against the vendor with no local trace. Export `MSYS_NO_PATHCONV=1` and `MSYS2_ARG_CONV_EXCL='*'` once per shell (or prefix every builder command). Affects every path option — `--vendor-path`, `--resource-path`, `--method-vendor-path`, `--reference-path`, `--validation-vendor-path`, `--path`, `--polling-url`. Quoting does NOT help (the rewrite happens after the shell strips quotes). If a connector already carries a mangled path, repair it with `state patch`.
 12. **Author the field schema for EVERY activity — `activity create` does NOT infer fields.** An activity with no fields renders in Studio Web as a single raw JSON body in and raw JSON out, with zero typed inputs/outputs — a half-built connector that still validates and publishes, so the omission is easy to miss (it's a recurring failure: "got it valid and published" while skipping the schema). After `activity create`, ALWAYS define the request/response fields from the vendor's documented schema — either pass `--fields-file <json>` on `activity create` for the whole schema at once, or add them one at a time with `activity field create`. `validate` emits a WARNING for any fieldless activity — treat it as must-fix. Never report a connector "done" with fieldless activities; if a raw-body passthrough is genuinely intended, say so explicitly.
-13. **The icon must stay visible on a dark surface.** `app/element/image.svg` is the connector's icon in Studio Web. `builder validate` does NOT check this (it only warns when the file is missing), but the periodic build fails an icon whose ink has under 1.5:1 contrast on Studio Web's dark surface (`#1F1F1F`) — a black logo, or shapes with no `fill`. When you add or replace the icon, check it against the rules in [references/icon.md](references/icon.md). Fix black ink with a `@media (prefers-color-scheme: dark)` rule or `fill="currentColor"`. Never recolour a brand logo.
+13. **The icon must stay visible on a dark surface.** `app/element/image.svg` is the connector's icon in Studio Web. `builder validate` does NOT check this (it only warns when the file is missing), but the periodic build fails an icon whose ink has under 1.5:1 contrast on Studio Web's dark surface (`#1F1F1F`) — a black logo, or shapes with no `fill`. When you add or replace the icon, check it against the rules in [references/icon.md](references/icon.md). Fix black ink with `fill="currentColor"` or a solid light backdrop shape the brand already uses. A `@media (prefers-color-scheme: dark)` rule helps in a browser only (the catalog icon is drawn without it and the gate marks any `<style>` as `review`), so do not rely on it. Never use an embedded `<image>` or `<text>`, because the community gates refuse them. Never recolour a brand logo.
+
+14. **Pick the route before `init`: legacy or community.** Follow [Pick the route first](#pick-the-route-first). On a community connector, activities run scripts: no hook on an activity, no `trigger create`.
 
 ## Connection design (host, region, discovered values)
 
@@ -47,6 +50,20 @@ Decide how each per-connection value reaches the request BEFORE scaffolding — 
 ## Workflows
 
 Each workflow is an ordered sequence of copy-paste-ready commands. Use placeholders (`<ORG>`, `https://api.example.com`) — never real secrets.
+
+### Pick the route first
+
+Community is the v4 route: the CLI calls it v4 (`--v4`, `flags.v4Compatible`).
+
+New connector:
+1. Run `uip --version`.
+2. No prerelease tag → **legacy route**: the workflows below.
+3. Prerelease tag (any `-<tag>`: `-alpha`, `-beta`, `-preview`, `-dev`) → ask the user (`AskUserQuestion`): **Legacy** or **Community (only for Flow)**.
+   - Legacy → the workflows below.
+   - Community → only for `basic`, `apiKey` or `oauth2` auth; any other auth type is refused there, so use legacy. Follow [references/v4-flow.md](references/v4-flow.md). Write scripts per [references/scripts.md](references/scripts.md), and the auth script per [references/auth-script.md](references/auth-script.md).
+
+Existing connector: `flags.v4Compatible: true` in `element-metadata.json` → community route. Otherwise legacy.
+The community route needs a preview CLI. Run `uip --version` here too: no prerelease tag → stop and tell the user to install a preview build.
 
 ### New connector (full lifecycle)
 ```bash
@@ -90,13 +107,30 @@ uip is connectors builder activity field create --resource accounts --name email
 #    broken SR link) before import.
 uip is connectors builder validate
 
-# 6. Import (create-or-update on the tenant) then publish.
+# 6. Publish to the tenant. Ask the user first (below). The route decides the commands:
+#    - Legacy: import (create-or-update the design connector), then publish.
+#    - Community (flags.v4Compatible: true): publish only. It zips the folder and
+#      publishes it; `import` is refused. First check the CLI has this route and
+#      the tenant's version, then pass --version; --wait is required
+#      (references/v4-flow.md, "Workflow").
 uip login
-uip is connectors import
+uip is connectors import                # legacy route only
 uip is connectors publish --wait        # blocks until SUCCESS; live in Studio Web then
-                                        # (fire-and-forget without --wait: allow ~5-10 min)
+                                        # (legacy only: fire-and-forget without --wait,
+                                        #  allow ~5-10 min)
 ```
+Before `import` or `publish`, on either route, ask the user (`AskUserQuestion`): **Publish `<KEY>` `<VERSION>` to tenant `<TENANT>`** or **Not now**. `<TENANT>` is `Data.Tenant` in the login status output (step 0, with `--output json`). Never import or publish without a yes; a yes covers that one publish (and its import).
+
 Publishing a NEW connector needs no `--version` (init seeded `1.0.0`). **Re-publishing** an existing connector requires a HIGHER version — bump `element-metadata.json:latestVersion` (or pass `--version 1.0.1`); the server rejects an equal version.
+
+### Share with the community catalog
+Community-route connectors only (`flags.v4Compatible: true`). A legacy connector is not submitted: stop and say so.
+
+After `publish --wait` succeeds on a community-route connector, ask the user once (`AskUserQuestion`): **Submit to the community catalog** or **Keep it private**. Never submit without a yes.
+- Submit → follow [references/community-submit-guide.md](references/community-submit-guide.md): `uip extension init` → `validate` → `submit --dry-run` → `submit`.
+- Keep it private → done. Do not ask again unless the user brings it up.
+
+In Studio Web, do not ask: tell the user these steps run from a terminal.
 
 ### Add an activity to an existing connector
 ```bash
@@ -149,9 +183,11 @@ For a base URL or id derived at connection time: use a token-response `postReque
 uip is connectors                      # tenant/catalog + design-connector lifecycle (needs `uip login`)
   list | get <key> | swagger <key> | export <key> | audit-logs | event-operations
   download <key> | import | publish | publish-status <id> | probe
+  versions <key>                       # versions published on the tenant, latest marked
   builder                              # author a connector ON DISK
     init                               # create-or-EDIT the connector shell in ONE verb
                                        #   (folds the old scaffold / metadata / global / base+pagination preset)
+                                       #   --v4 (preview CLI): community route
         preset apply --kind base|pagination
         header delete <vendorName>
     auth     set | get | system (create|list)
@@ -160,6 +196,7 @@ uip is connectors                      # tenant/catalog + design-connector lifec
              method (get|set|curate)
              param  (create|list|get|delete)
              hook   (create|list|get|delete)
+             script (list|get|delete)  # preview CLI, community route
     trigger  create                    # --event-kind polling|webhook|all (folds the event preset + polling)
     inspect                            # read-only whole-connector rollup
     validate                           # full check set; exits non-zero on failure
@@ -177,11 +214,15 @@ Depth lives in `references/` — each self-contained. SKILL.md owns the workflow
 | What a connector is, file layout, the CRUD/curated/HTTP activity model | [references/overview.md](references/overview.md) |
 | Connector icon (`image.svg`): how the periodic build judges dark-surface visibility, fixes | [references/icon.md](references/icon.md) |
 | element.json internals: top-level fields, resources[], parameters[], value interpolation, hook order | [references/element-json.md](references/element-json.md) |
-| Standard-resource files: linking, metadata.method, curated, fields (visibility/design/searchable) | [references/standard-resources.md](references/standard-resources.md) |
+| Standard-resource files: linking, metadata.method, curated, fields (visibility/design/searchable), file responses (downloads) | [references/standard-resources.md](references/standard-resources.md) |
 | configuration[] entries: widget types, screen types, per-auth key sets, pagination + event keys | [references/configuration.md](references/configuration.md) |
 | Authentication setup: all 19 auth types (incl. JWT Bearer claims, FPS, none) and the OAuth/JWT scope surface | [references/auth.md](references/auth.md) |
 | Auth-system resources: auth-validation, onProvision/onDelete, OAuth token overrides | [references/system-resources.md](references/system-resources.md) |
 | When to write a hook vs use a built-in (decision table + good/avoidable patterns), execution order, context vars, done(), naming | [references/hooks.md](references/hooks.md) |
+| Community route (Flow only): workflow, rules, what differs from legacy | [references/v4-flow.md](references/v4-flow.md) |
+| Submitting a published community-route connector to the community catalog: node id, `uip extension` commands, versions, fixing a failed pull request | [references/community-submit-guide.md](references/community-submit-guide.md) |
+| Writing a script: what is in scope (`context`, `intsvc`), patterns, limits | [references/scripts.md](references/scripts.md) |
+| Writing the auth script (`auth.js`) for basic and API key on the community route | [references/auth-script.md](references/auth-script.md) |
 | Polling and webhook triggers: config keys, event.poller.configuration schema | [references/events.md](references/events.md) |
 | Debugging auth / activity / hook / trigger / pagination issues (workflow + checklists) | [references/debugging.md](references/debugging.md) |
 
@@ -199,4 +240,10 @@ Depth lives in `references/` — each self-contained. SKILL.md owns the workflow
 10. Reaching for a removed command — there is no `connector scaffold/inspect/validate` wrapper (use `init`/`inspect`/`validate` directly), no `global`/`metadata`/`config`/`resource*`/`event polling add`/`auth scope`/`remote*`/`describe`/`reference`.
 11. Naming a field — especially the primary key — after a URL path token or your own convention instead of the key the vendor actually returns. Response fields are resolved by name against the raw vendor JSON, so a wrong name yields an empty activity output and NO error at any layer (standard-resources.md §fields).
 12. Reporting a connector "done" with fieldless activities (Rule 12) — `activity create` writes endpoints/methods/auth but NOT the field schema; an activity with no `field create` / `--fields-file` shows only a raw JSON body in Studio and trips a `validate` WARNING. Author fields before finishing, and never treat a 0-error/has-warnings validate as a pass.
-13. Shipping a black or unfilled icon (Rule 13) — it passes `validate` and then disappears on Studio Web's dark surface, and the periodic build fails it. Add a `prefers-color-scheme: dark` rule or use `currentColor`.
+13. Shipping a black or unfilled icon (Rule 13) — it passes `validate` and then disappears on Studio Web's dark surface, and the periodic build fails it. Use `currentColor` or a solid light backdrop shape the brand already uses. A dark-scheme `@media` rule is browser-only.
+14. Starting the community route without asking, or on a CLI with no prerelease tag (Rule 14) — `init --v4` and `--method-script-ref` do not exist there.
+15. Writing a `custom-community-` or `design-community-` key into the connector — see Rule 2 in [references/community-submit-guide.md](references/community-submit-guide.md).
+16. Submitting a legacy connector to the community catalog, or submitting without asking the user after publish.
+17. Running `import` on a community-route connector — it is refused (`Import to UI not supported for Flow (V4) connectors`). Run `publish` directly.
+18. Building a download without `--response-type file` — the runtime parses the file as JSON and the activity has no file output. See [references/standard-resources.md](references/standard-resources.md) §"File response (download)".
+19. Running `import` or `publish` without asking the user first, or asking without naming the tenant. A request to build the connector is not a yes to publish it.

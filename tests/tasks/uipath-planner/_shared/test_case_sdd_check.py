@@ -1,0 +1,316 @@
+"""case-sdd-check.mjs: a sound case SDD prints OK; each mechanical defect the graders fail prints its FAIL line.
+
+Run: pytest tests/tasks/uipath-planner/_shared/test_case_sdd_check.py -v
+"""
+
+import re
+import subprocess
+from pathlib import Path
+
+import pytest
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[3]
+SCRIPT = REPO / "skills" / "uipath-planner" / "scripts" / "case-sdd-check.mjs"
+SOUND = REPO / "tests" / "tasks" / "uipath-maestro-case" / "sla_from_sdd" / "fixtures" / "sdd.md"
+START_TASK = "| stage: Intake | Intake SLA | Breached | start-task | Chase Missing Paperwork | — |"
+CHAPTERS = [
+    "## 1. Solution Overview", "## 2. Design Decisions", "## 3. Solution Flow", "## 4. Business Rules", "## 5. Data",
+    "## 6. People and Human Tasks", "## 7. Systems and Integrations", "## 8. Exceptions and Error Handling",
+    "## 9. Running the Solution", "## 10. Testing and Acceptance", "## 11. Build Specification", "## 12. Next Steps",
+]
+# where case-sdd-template.md places each section of the earlier `## Section N:` layout, by chapter index
+EARLIER = {"## Section 1: Case Definition": 0, "## Section 2: Stages & Tasks": 2,
+           "## Section 3: Personas & App Views": 5, "## Section 4: Integrations": 6}
+HOMES = {
+    "Recommended Scope": 1, "Case Exit Conditions": 2, "Case Variables": 4,
+    "Case Triggers": 8, "Trigger Filter": 8, "Business Events": 8, "Case-Level SLA Escalation Rules": 8,
+    "SLA Response Map": 8, "Variable SLA Rules": 8,
+}
+
+
+def on_the_chapters(text):
+    """Move an SDD on the earlier `## Section N:` layout onto the twelve chapters, each section where the template puts it."""
+    lines = text.split("\n")
+    start = next(i for i, line in enumerate(lines) if line in EARLIER)
+    front, body = lines[:start], lines[start:]
+    chapters = [[] for _ in CHAPTERS]
+    if "## Recommended Scope" in front:  # front matter on the earlier layout; §2 on the chapters
+        at = front.index("## Recommended Scope")
+        end = next((i for i in range(at + 1, len(front)) if front[i].startswith("## ")), len(front))
+        chapters[1] += ["### Recommended Scope"] + front[at + 1:end]
+        front = front[:at] + front[end:]
+    home = target = None
+    for line in body:
+        if line in EARLIER:
+            home = target = EARLIER[line]
+            continue
+        if line.startswith("### "):
+            target = HOMES.get(line[4:].strip(), home)
+        chapters[target].append(line)
+    out = "\n".join(front).rstrip("\n") + "\n\n<!-- planner-sdd-body:v1 -->\n"
+    for heading, content in zip(CHAPTERS, chapters):
+        out += f"\n{heading}\n\n" + ("\n".join(content).strip("\n") or "None.") + "\n"
+    return out
+
+
+@pytest.fixture
+def check(tmp_path):
+    def run(text):
+        path = tmp_path / "sdd.md"
+        path.write_text(text, encoding="utf-8")
+        done = subprocess.run(["node", str(SCRIPT), str(path)], capture_output=True, text=True, encoding="utf-8", check=False)
+        return done.returncode, done.stdout
+    return run
+
+
+# the fixture is a uipath-maestro-case build input; its Personas table predates the template's six columns
+PERSONAS_IN = """| Persona | Scope |
+|---------|-------|
+| Claims Handler | Intake validation and evidence gathering |
+| Claims Assessor | Damage assessment and the settle-or-reject decision |
+| Claims Lead | Escalation review when an assessment misses its deadline |"""
+PERSONAS = """| Persona | Scope | Stages | Permissions | Description | Notes |
+|---------|-------|--------|-------------|-------------|-------|
+| Claims Handler | Case | — | View | Intake validation and evidence gathering | |
+| Claims Assessor | Case | — | View | Damage assessment and the settle-or-reject decision | |
+| Claims Lead | Case | — | View | Escalation review when an assessment misses its deadline | |"""
+
+
+@pytest.fixture
+def sound():
+    text = SOUND.read_text(encoding="utf-8").replace("\r\n", "\n")
+    assert PERSONAS_IN in text
+    return on_the_chapters(text.replace(PERSONAS_IN, PERSONAS))
+
+
+def test_a_sound_case_sdd_prints_ok(check, sound):
+    rc, out = check(sound)
+    assert rc == 0, out
+    assert out.startswith("OK:")
+
+
+def test_a_final_on_the_earlier_section_layout_fails(check):
+    text = SOUND.read_text(encoding="utf-8").replace("\r\n", "\n").replace(PERSONAS_IN, PERSONAS)
+    rc, out = check(text)
+    assert rc == 1
+    assert "the SDD is on the earlier '## Section N:' layout" in out
+    assert "missing heading '## 3. Solution Flow'" in out
+
+
+def test_chapters_out_of_order_fail(check, sound):
+    moved = sound.replace("## 2. Design Decisions\n", "", 1).rstrip("\n") + "\n\n## 2. Design Decisions\n"
+    rc, out = check(moved)
+    assert rc == 1
+    assert "the chapters are out of order" in out
+
+
+def test_a_stage_block_ends_at_the_next_section(check, sound):
+    # the last stage's block stops at the next level 1-3 heading: a Tasks heading under §4 does not belong to it
+    last = [m for m in re.finditer(r"^### Secondary Stage: (.+?)\s*$", sound, re.M)][-1]
+    tasks = sound.index("#### Tasks\n", last.start())
+    text = sound[:tasks] + sound[tasks + len("#### Tasks\n"):]
+    rc, out = check(text.replace("## 4. Business Rules\n", "## 4. Business Rules\n\n#### Tasks\n", 1))
+    assert rc == 1
+    assert f"stage '{last.group(1)}': missing #### Tasks" in out
+
+
+def test_a_start_task_row_marked_interrupting_no_fails(check, sound):
+    assert START_TASK in sound
+    rc, out = check(sound.replace(START_TASK, START_TASK.replace("| — |", "| No |")))
+    assert rc == 1
+    assert "start-task takes Interrupting —" in out
+
+
+def test_a_placeholder_row_for_a_scope_without_an_sla_fails(check, sound):
+    row = "| stage: Settlement | Settlement SLA | Breached | notify-only | — | — | No work on breach is described. |"
+    assert row in sound
+    rc, out = check(sound.replace(row, row + "\n| stage: Payout | — | — | — | — | — | Payout has no SLA. |"))
+    assert rc == 1
+    assert "a scope with no SLA gets no row" in out
+
+
+def test_a_notify_only_row_naming_a_target_fails(check, sound):
+    row = "| stage: Assessment | Assessment SLA | At-Risk | notify-only | — | — |"
+    rc, out = check(sound.replace(row, row.replace("notify-only | — |", "notify-only | Claims Handlers |")))
+    assert rc == 1
+    assert "notify-only takes Target —" in out
+
+
+def test_a_renamed_map_column_fails(check, sound):
+    rc, out = check(sound.replace("| Target | Interrupting | Rationale |", "| Target | Interrupts active work? | Rationale |", 1))
+    assert rc == 1
+    assert "SLA Response Map header is" in out
+
+
+def test_a_task_without_its_envelope_fails(check, sound):
+    rc, out = check(sound.replace("**Task envelope**", "**Envelope**", 1))
+    assert rc == 1
+    assert "task 'Validate Claim Details': missing **Task envelope**" in out
+
+
+def test_a_stage_without_its_design_rationale_fails(check, sound):
+    first_stage = re.search(r"^### Stage 1:[\s\S]*?(?=^### )", sound, re.M)[0]
+    assert "**Design Rationale:**" in first_stage
+    rc, out = check(sound.replace(first_stage, first_stage.replace("**Design Rationale:**", "**Why:**"), 1))  # the grader reads the stage block whole
+    assert rc == 1
+    assert "missing **Design Rationale:**" in out
+
+
+def test_a_type_outside_the_task_types_fails(check, sound):
+    rc, out = check(sound.replace("**Type:** Stage", "**Type:** Secondary", 1))
+    assert rc == 1
+    assert "**Type:** Secondary is not 'Stage' or one of the 17 task types" in out
+
+
+def test_a_backticked_task_type_fails_with_the_bare_form(check, sound):
+    rc, out = check(sound.replace("**Type:** api-workflow", "**Type:** `api-workflow`", 1))
+    assert rc == 1
+    assert "write it bare: **Type:** api-workflow" in out
+
+
+def test_a_human_task_with_a_persona_and_no_recipient_fails(check, sound):
+    rc, out = check(sound.replace("**Recipient:** Role: Claims Handlers", "**Recipient:** —", 1))
+    assert rc == 1
+    assert "Recipient — (write **Recipient:** Role:" in out
+
+
+def test_a_missing_first_heading_fails(check, sound):
+    rc, out = check(sound.split("\n", 1)[1])
+    assert rc == 1
+    assert "first line is not '# SDD — <Case Name>'" in out
+
+
+def test_an_sla_status_change_without_its_map_row_fails(check, sound):
+    rc, out = check(sound.replace(START_TASK, START_TASK.replace("Intake SLA", "Intake Window"), 1))
+    assert rc == 1
+    assert "no start-task / enter-stage SLA Response Map row has SLA 'Intake SLA'" in out
+
+
+DRAFTS = sorted((REPO / "tests" / "tasks" / "uipath-planner" / "case").glob("*/fixtures/sdd.draft.md"))
+
+
+@pytest.mark.parametrize("draft", DRAFTS, ids=lambda p: p.parent.parent.name)
+def test_a_template_draft_passes_draft_mode(draft):
+    done = subprocess.run(["node", str(SCRIPT), "--draft", str(draft)], capture_output=True, text=True, encoding="utf-8", check=False)
+    assert done.returncode == 0, done.stdout
+    assert done.stdout.startswith("OK (draft):")
+
+
+def test_a_draft_on_the_chapters_passes_draft_mode(tmp_path, sound):
+    draft = tmp_path / "sdd.draft.md"
+    draft.write_text(sound, encoding="utf-8")
+    done = subprocess.run(["node", str(SCRIPT), "--draft", str(draft)], capture_output=True, text=True, encoding="utf-8", check=False)
+    assert done.returncode == 0, done.stdout
+
+
+def test_a_draft_off_the_template_fails_draft_mode(tmp_path):
+    draft = tmp_path / "sdd.draft.md"
+    draft.write_text("# Sample — Solution Design Draft\n\n## Stages & Tasks\n\n### 1. Intake\n\n### 2. Review\n", encoding="utf-8")
+    done = subprocess.run(["node", str(SCRIPT), "--draft", str(draft)], capture_output=True, text=True, encoding="utf-8", check=False)
+    assert done.returncode == 1
+    for line in ("first line is not '# SDD — <Case Name>'", "missing heading '## 3. Solution Flow'",
+                 "no '### Stage <N>: <Name>' block", "a stage heading reads '### <N>. <Name>'"):
+        assert line in done.stdout
+
+
+def test_a_task_without_its_type_detail_block_fails(check, sound):
+    rc, out = check(sound.replace("**Type:** api-workflow", "**Type:** http-request", 1))
+    assert rc == 1
+    assert "a http-request task needs its type detail block — '###### HTTP Request Task Detail'" in out
+
+
+def test_an_undeclared_variable_fails(check, sound):
+    rc, out = check(sound.replace("**Design Rationale:**", "**Design Rationale:** reads =vars.ghostVar;", 1))
+    assert rc == 1
+    assert "=vars not declared in § Case Variables: ghostVar" in out
+
+
+def test_a_secondary_stage_without_its_interrupting_line_fails(check, sound):
+    assert "**Interrupting:** Yes" in sound
+    rc, out = check(sound.replace("**Interrupting:** Yes", "", 1))
+    assert rc == 1
+    assert "no '**Interrupting:** Yes' line under its heading" in out
+
+
+def test_a_placeholder_variable_sla_row_fails(check, sound):
+    table = "##### Stage Variable SLA Rules\n\n| Expression | SLA | Unit | Display Name |\n|---|---|---|---|\n| — | 4 | h | — |\n\n#### Tasks"
+    rc, out = check(sound.replace("#### Tasks", table, 1))
+    assert rc == 1
+    assert "a Variable SLA Rules row has no expression" in out
+    assert "a Stage Variable SLA Rules row has no Display Name" in out
+
+
+def test_an_illegal_rule_for_its_gate_fails(check, sound):
+    rc, out = check(sound.replace("| required-stages-completed", "| required-tasks-completed", 1))
+    assert rc == 1
+    assert "is not a legal case complete rule" in out
+
+
+INTAKE_EXIT = "| required-tasks-completed | — | exit-only | Yes | Intake complete |"
+
+
+def test_two_completion_exits_with_the_same_if_fail(check, sound):
+    assert sound.count(INTAKE_EXIT) == 1
+    duplicate = INTAKE_EXIT + "\n" + INTAKE_EXIT.replace("exit-only", "wait-for-user")
+    rc, out = check(sound.replace(INTAKE_EXIT, duplicate))
+    assert rc == 1
+    assert "two required-tasks-completed rows with the same IF" in out
+
+
+def test_two_completion_exits_with_different_ifs_pass(check, sound):
+    split = (INTAKE_EXIT.replace("| — |", '| =js:vars.ok === true |', 1) + "\n"
+             + INTAKE_EXIT.replace("| — |", '| =js:vars.ok === false |', 1))
+    rc, out = check(sound.replace(INTAKE_EXIT, split))
+    assert "two required-tasks-completed rows" not in out
+
+
+def test_a_draft_shaped_personas_table_fails(check, sound):
+    draft = "| Persona | Stage Scope | Permissions | Description |\n|---|---|---|---|\n| Claims Handler | All | View, Act, Reassign | Intake |"
+    rc, out = check(sound.replace(PERSONAS, draft))
+    assert rc == 1
+    assert "Personas header is" in out
+
+
+def test_a_persona_with_prose_permissions_fails(check, sound):
+    rc, out = check(sound.replace("| Claims Handler | Case | — | View |", "| Claims Handler | Case | — | View, Act, Reassign |"))
+    assert rc == 1
+    assert "persona 'Claims Handler': Permissions Act, Reassign not a template permission key" in out
+
+
+def test_a_persona_row_short_of_cells_fails(check, sound):
+    rc, out = check(sound.replace("| Claims Lead | Case | — | View | Escalation review when an assessment misses its deadline | |", "| Claims Lead | All | View, Act | Escalation review |"))
+    assert rc == 1
+    assert "persona 'Claims Lead': 4 cells, the header 6" in out
+
+
+def test_a_stages_persona_with_a_case_only_key_fails(check, sound):
+    rc, out = check(sound.replace("| Claims Lead | Case | — | View |", "| Claims Lead | Stages | Intake | View, TasksEdit |"))
+    assert rc == 1
+    assert "a Stages persona holds only View, Assign, ManageSLA, RunAdhocTasks — not TasksEdit" in out
+
+
+def test_an_action_app_named_after_another_task_fails(check, sound):
+    rc, out = check(sound.replace("**HITL Implementation:** Action App: WarrantyClaimActionApp", "**HITL Implementation:** Action App: Validate Claim Details Action App", 1))
+    assert rc == 1
+    assert "task 'Chase Missing Paperwork': **HITL Implementation:** names another task's Action App" in out
+
+
+def test_a_json_schema_hitl_cell_fails(check, sound):
+    rc, out = check(sound.replace("**HITL Implementation:** Action App: WarrantyClaimActionApp", "**HITL Implementation:** JSON Schema", 1))
+    assert rc == 1
+    assert "the only form is 'Action App: <title>'" in out
+
+
+def test_a_table_activation_mode_differing_from_its_block_fails(check, sound):
+    row = "| 1 | Validate Claim Details | api-workflow | sequential |"
+    assert row in sound
+    rc, out = check(sound.replace(row, row.replace("sequential |", "parallel |")))
+    assert rc == 1
+    assert "task 'Validate Claim Details': Tasks table Activation Mode 'parallel', task block 'sequential'" in out
+
+
+def test_a_table_activation_mode_in_other_case_or_with_prose_passes(check, sound):
+    row = "| 1 | Validate Claim Details | api-workflow | sequential |"
+    rc, out = check(sound.replace(row, row.replace("sequential |", "Sequential (after intake) |")))
+    assert "Tasks table Activation Mode" not in out, out
