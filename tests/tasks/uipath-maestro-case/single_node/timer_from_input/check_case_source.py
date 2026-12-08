@@ -15,12 +15,13 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from typing import NoReturn
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from _shared.case_check import find_caseplan  # noqa: E402
 
 
-def fail(message: str) -> None:
+def fail(message: str) -> NoReturn:
     print(f"FAIL: {message}", file=sys.stderr)
     sys.exit(1)
 
@@ -28,20 +29,17 @@ def fail(message: str) -> None:
 def pick_source(plan: Path, root: Path | None = None) -> Path:
     root = (root or Path.cwd()).resolve()
     project = plan.resolve().parent
-    folders = [project]
-    if project.parent == root or root in project.parent.parents:
-        folders.insert(0, project.parent)
-    candidates = sorted({p for folder in folders for p in folder.glob("*.case.ts")})
+    folders = [project.parent, project] if project.parent.is_relative_to(root) else [project]
+    candidates = [p for folder in folders for p in sorted(folder.glob("*.case.ts"))]
     named = [p for p in candidates if p.name == f"{project.name}.case.ts"]
     if named:
-        return named[0] if len(named) == 1 else next(p for p in named if p.parent != project)
+        return named[0]
     if len(candidates) == 1:
         return candidates[0]
     fail(
         f"expected the plan's source beside {project.name}/ or in it; found {len(candidates)}: "
         f"{[str(p) for p in candidates]}"
     )
-    raise AssertionError("unreachable")
 
 
 def run_check(plan: Path, root: Path | None = None) -> int:

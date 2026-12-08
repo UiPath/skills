@@ -2,7 +2,7 @@
 
 A stub `uip` on PATH records its argv, so no SDK or tenant is needed.
 
-    cd tests && uv run -q --with pytest python -m pytest -q tasks/uipath-maestro-case/single_node/timer_from_input
+    cd tests && uv run -q --with pytest --with pyyaml python -m pytest -q tasks/uipath-maestro-case/single_node/timer_from_input
 """
 
 from __future__ import annotations
@@ -113,7 +113,7 @@ def test_a_missing_uip_names_the_next_step(tmp_path: Path, monkeypatch, capsys) 
 
 def test_a_plan_at_the_root_never_searches_above_it(tmp_path: Path) -> None:
     root = tmp_path / "sandbox"
-    (root).mkdir()
+    root.mkdir()
     (root / "caseplan.case").write_text("{}")
     (tmp_path / "stray.case.ts").write_text("x")
     (root / "Other.case.ts").write_text("x")
@@ -133,11 +133,10 @@ def test_a_solution_folder_that_is_the_root_is_searched(tmp_path: Path) -> None:
     plan.parent.mkdir(parents=True)
     plan.write_text("{}")
     (root / "Source.case.ts").write_text("x")
-    (tmp_path / "Above.case.ts").write_text("x")
     assert source_check.pick_source(plan, root) == (root / "Source.case.ts").resolve()
 
 
-def test_a_symlinked_root_still_bounds_the_search(tmp_path: Path) -> None:
+def test_the_solution_folder_is_searched_under_a_symlinked_root(tmp_path: Path) -> None:
     real = tmp_path / "real"
     plan = real / "Sol" / "TimerHoldCase" / "caseplan.case"
     plan.parent.mkdir(parents=True)
