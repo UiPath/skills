@@ -16,7 +16,7 @@
 
 ## Overview
 
-{2-4 paragraphs: business process, why it is automated, who owns it, volumes and cadence, what "done" means end to end.}
+{2-4 paragraphs: business process, why it is automated, who owns it, volumes and cadence, what "done" means end to end, naming every end an item can reach, failures included.}
 
 ## Actors and Systems
 
@@ -133,7 +133,7 @@ Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 
 ## Business Rules
 
-{Cross-cutting rules of the work only (genome format guide § Two Levels rule 3). Rules scoped to one component stay in that component's genome.}
+{Cross-cutting rules of the work only (genome format guide § Two Levels rule 3), the item's statuses when several components set or read them included (§ Business Rules). Rules scoped to one component stay in that component's genome.}
 
 - {Rule}
 
@@ -208,7 +208,7 @@ Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 
 ## Deployment
 
-- **Packaging and route:** {single solution (`uipath-solution`) / independent packages} — {solution name}; {each library and the feed it is published to, before its consumers}
+- **Packaging and route:** {single solution (`uipath-solution`) / several solutions, each with its projects and place in the deploy order / independent packages} — {solution names}; {each library and the feed it is published to, before its consumers}
 - **Entry points:** {each process's entry point, and who or what starts it; how each starts: Platform Dependencies, Triggers}
 - **Runtime:** {Windows / cross-platform / serverless, and unattended or attended, per component}
 - **Kept out of the logs:** {the data a run must not log, or none}

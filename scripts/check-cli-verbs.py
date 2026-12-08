@@ -466,7 +466,7 @@ def lint_file(path, catalog, renames):
                 "message": "Unbounded `.` repeat between the `uip` verb and a "
                            "required literal: `.*` crosses `;`, `&&` and `|` on "
                            "every coder-eval version, and newlines/heredocs on "
-                           "1.x (re.DOTALL), so an operand named in another "
+                           "0.20 (re.DOTALL), so an operand named in another "
                            "command of the same Bash call still counts. Tie the "
                            "operand to the same simple command with `[^;&|\\n]*`.",
             })

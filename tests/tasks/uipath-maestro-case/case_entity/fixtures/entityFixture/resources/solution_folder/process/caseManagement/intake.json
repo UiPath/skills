@@ -1,0 +1,42 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "intake",
+    "kind": "process",
+    "type": "caseManagement",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "33449780-e35c-40a2-a506-b81fef8f9a1e",
+    "isOverridable": true,
+    "dependencies": [
+      {
+        "kind": "package",
+        "name": "intake"
+      }
+    ],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "type": "CaseManagement",
+      "name": "intake",
+      "package": {
+        "key": "11ce5154-9159-4501-9d2a-b10467c3752d"
+      },
+      "packageName": "entityFixture.caseManagement.intake",
+      "targetFrameworkValue": "Portable",
+      "retentionAction": "Delete",
+      "retentionPeriod": 30,
+      "staleRetentionAction": "Delete",
+      "staleRetentionPeriod": 180,
+      "entryPoints": "{\n  \"$schema\": \"https://cloud.uipath.com/draft/2024-12/entry-point\",\n  \"$id\": \"entry-points.json\",\n  \"entryPoints\": [\n    {\n      \"filePath\": \"/content/caseplan.case.bpmn#trigger_1\",\n      \"uniqueId\": \"98d90bb9-a7a2-4c74-a7e4-68a907139997\",\n      \"type\": \"CaseManagement\",\n      \"input\": {\n        \"type\": \"object\",\n        \"properties\": {},\n        \"required\": []\n      },\n      \"output\": {\n        \"type\": \"object\",\n        \"properties\": {},\n        \"required\": []\n      },\n      \"displayName\": \"trigger_1\"\n    }\n  ]\n}\n",
+      "entryPointName": "/content/caseplan.case.bpmn#trigger_1",
+      "entryPointUniqueId": "98d90bb9-a7a2-4c74-a7e4-68a907139997"
+    },
+    "locks": [],
+    "key": "3ab60f78-8120-4e65-bc88-1ef9812576db",
+    "files": []
+  }
+}

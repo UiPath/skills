@@ -17,7 +17,7 @@
 
 ## Overview
 
-{1-3 paragraphs: purpose, business problem, who it is for, what triggers it.}
+{1-3 paragraphs: purpose, business problem, who it is for, what triggers it, what "done" means, naming every end an item can reach, failures included.}
 
 ## Target Applications
 
@@ -124,10 +124,10 @@ Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 ## Business Rules
 
 ### Step {N}: {Step name}
-- {Rule in plain language with specific fields, thresholds, and conditions}
+- {A decision about the work — what routes the item, decides its outcome or who acts on it — in plain language with specific fields, thresholds, and conditions; how it is decided after it}
 
 ### General
-- {Rule that applies across steps}
+- {Rule that applies across steps; the item's statuses, when several steps set or read them}
 
 *Stub when none: "No business rules beyond the Workflow substeps."*
 

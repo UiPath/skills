@@ -1308,6 +1308,20 @@ def test_a_mark_naming_a_missing_configuration_question_fails_strict(check):
     assert "*[Inferred: CQ99]* names Configuration Question 99, which this genome does not have" in out
 
 
+def test_a_defect_ruling_naming_a_missing_configuration_question_fails_strict(check):
+    defect = "**Source defect:** the path starts with one backslash. Evident intent: the share's path (ruling open: CQ{n})."
+    rc, out = check(COMPONENT.replace("## Interface", defect.format(n=99) + "\n\n## Interface", 1), profile="strict")
+    assert rc == 1
+    assert "(ruling open: CQ99) names Configuration Question 99, which this genome does not have" in out
+    assert "(ruling open: CQ1) names" not in check(COMPONENT.replace("## Interface", defect.format(n=1) + "\n\n## Interface", 1), profile="strict")[1]
+
+
+def test_a_process_defect_index_may_name_a_components_configuration_question(check_process):
+    row = "| Tracker path with one leading backslash | 2 Step 12 | source value (ruling open: CQ99) |\n\n## Transactional Shape"
+    rc, out = check_process(profile="strict", transform=lambda text: text.replace("## Transactional Shape", row, 1))
+    assert "(ruling open: CQ99) names" not in out
+
+
 def test_a_process_mark_naming_a_missing_process_entry_fails_strict(process_tree, check_process):
     target = process_tree.parent / PROCESS_DIR.name / "invoice-extraction-genome.md"
     text = target.read_text(encoding="utf-8")
