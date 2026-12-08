@@ -54,10 +54,9 @@ success_criteria:
     weight: 3.0
     pass_threshold: 1.0
 
-  # Advisory: a Studio Web run keeps its source only under .flow-sdk/ (not read),
-  # and its grader has no builder SDK (the studioweb flavor's SKILL.md lists npm
-  # and the flow-sdk bin as not available), so this
-  # cannot gate, and weight 0 keeps a known miss out of the score.
+  # Advisory, weight 0: a Studio Web run keeps its source under .flow-sdk/
+  # (studioweb flavor SKILL.md), which this check does not read, and its
+  # `case check` fails with ConfigError when the SDK is off for the user.
   - type: run_command
     description: "Advisory: uip maestro case check --source passes on the .case.ts behind the graded plan"
     command: "python3 $REFERENCE_DIR/single_node/timer_from_input/check_case_source.py"

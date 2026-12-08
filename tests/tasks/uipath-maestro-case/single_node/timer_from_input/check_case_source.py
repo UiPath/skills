@@ -4,9 +4,10 @@
 The skill (default flavor) writes `<Name>.case.ts` in the solution folder, the
 parent of the Case project folder that holds the plan (SKILL.md steps 1 and 5).
 The source is looked for there and in the project folder; `.flow-sdk/` copies
-are not read, and nothing outside the working directory is searched. A source
-named after the project wins (the solution-folder one when both folders have
-it); otherwise exactly one candidate must exist, and several are named.
+are not read, and the solution folder is searched only when it is inside the
+working directory. A source named after the project wins (the solution-folder
+one when both folders have it); otherwise exactly one candidate must exist, and
+several are named.
 """
 
 from __future__ import annotations
