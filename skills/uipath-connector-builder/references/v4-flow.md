@@ -118,6 +118,8 @@ After `publish --wait` succeeds, ask the user whether to submit it to the commun
 
    The plain segment is correct, not a leftover: it keeps `GET` and `GETBYID` apart, and two methods of one object with the same verb and path fail to publish (`Duplicate key GET`). The value still arrives as a `query` input, under that segment's name.
    When a method's vendor path differs from the object's, pass it whole, placeholder included: `--method-vendor-path 'GETBYID=/v1/voices/{voice_id}'`, never `GETBYID=/v1/voices`.
+   A collection path that ends in a placeholder (Airtable's `/{baseId}/{tableId}`) reads to the CLI like a by-id path, so also pass the by-id path: `--method-vendor-path 'GETBYID=/{baseId}/{tableId}/{recordId}'`. Otherwise `GETBYID` can be stored on the `GET` path.
+   An object written by an older CLI can hold one path for `GET` and `GETBYID` (`/v1/sessions` twice). A re-run of `activity create` without `--vendor-path` keeps the stored paths, so re-run it with `--vendor-path` (and `--method-vendor-path` as above). When `activity create` answers `Code: pathConflict`, do what its `Instructions` say. `validate --checks rules` does not check this, so before publishing read `metadata.method` in each `v4/objects/<NAME>/metadata.json`: no two methods may share a verb (`GETBYID` counts as `GET`) and a `path`.
 8. **A method that returns a file needs `--response-type file`**, on `activity create` or `activity method set`. It adds the response field `Response` (`type: octet-stream`, display name `File`) that makes the output a file; the script returns the vendor result unchanged ([scripts.md](scripts.md), "Download"). On `activity create` it needs `--methods` and applies to every method named there.
 9. **A method that takes a file needs a `multipart` parameter.** Create the method first, then add the file input:
    ```bash
@@ -178,3 +180,4 @@ Scripts are hand-written. Copy a script before removing its method or activity i
 13. Publishing without asking the user first. A request to build the connector is not a yes to publish it.
 14. Publishing with `auth.js` still a skeleton. Rule 10.
 15. A templated base URL (`https://{site}.atlassian.net`) with a `site` config. Rule 11.
+16. Publishing an object whose `GET` and `GETBYID` have the same `path`. Periodic refuses it with `Duplicate key GET`. Rule 7.
