@@ -106,14 +106,27 @@ uip df entities create Supplier --local --project-name Catalog
 
 ### Name rules differ by level
 
-| | Allowed |
-|---|---|
-| Project name | letters, digits, `_` and `-` |
-| Entity name | `^[a-zA-Z][a-zA-Z0-9_]{2,99}$` — underscores legal, hyphens not |
-| **Field** name | `^[a-zA-Z][a-zA-Z0-9]{2,99}$` — **no underscores** |
+| | `create` writes | `pack` / deploy accept |
+|---|---|---|
+| Project name | letters, digits, `_` and `-` | unchanged |
+| Entity name | `^[a-zA-Z][a-zA-Z0-9]{2,63}$` — **no underscore** | `^[a-zA-Z][a-zA-Z0-9_]{2,99}$` — underscore and 3–100 pack |
+| **Field** name | `^[a-zA-Z][a-zA-Z0-9]{2,63}$` — **no underscore** | same — a field name never took one |
 
-Field names are the strict ones. This trips agents that mirror a column name
-from a CSV.
+Two jobs, and conflating them is the trap. `create` writes the left column, the
+rule the Data Fabric UI enforces. `pack` and deploy apply the right column,
+which still takes an underscore and the older 3–100 length — a solution may
+already hold an entity authored before the rule tightened, and refusing it
+would make that solution uninstallable. Never author a new underscore; never
+"fix" one found on disk: an entity stored under the older rule reads, updates,
+packs and deploys unchanged.
+
+A field name is the exception to the split, and the strict one in both columns:
+`pack` holds it to the same 3–64 no-underscore rule `create` does, because a
+field name never took an underscore on the service either. Trips agents
+mirroring a CSV column name.
+
+Reserved words apply as on the tenant — full table in
+[`entity-schema.md` → Name Validation](entity-schema.md#name-validation).
 
 ### `update` takes the tenant body
 
