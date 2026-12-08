@@ -50,6 +50,12 @@ Every sentence of an SDD obeys these. Step 2 writes by them; the Step 4 item 8 w
 8. **Work the source states of each item runs once per item.** When a rule, check, exception or decision applies to each item of a batch (each invoice, each unit, each line, each attachment), the design iterates the items. One loop or multi-instance scope holds every step from the first per-item read to the last per-item decision, and its row names what it iterates and where each item's result is kept until the step that reads them all (rule 4). Items the source nests (units within a system) are iterated with that nesting. A gateway that routes the whole batch on one item's outcome, or a loop around one step of several per-item steps, is a design defect.
 9. **Every system, connection and service the design names comes from somewhere.** It is in the source, the tenant or connector lookup returned it, or a template or guide pattern calls for it. A need nothing names ("a worklist", "an alert channel") is written as the need, with an `[SME REVIEW]` item asking which system serves it; never an invented connector or service name. Data the platform holds itself (Data Fabric entities, storage buckets, queues) is read and written through its own nodes and activities, never through an Integration Service connection.
 10. **A number or guarantee nobody stated is not written.** A speed ("sub-second"), a volume, an availability, idempotency or exactly-once delivery appears only when the source states it. A need for one is an `[SME REVIEW]` item.
+11. **A file a step reads has a path to that step.** When the source or its sample inputs show files (a mail's attachments, an uploaded document, a file in a folder), the inventory carries each file from where it arrives to every step that reads it:
+   - the step that receives it and where that step saves it (rule 6);
+   - how the reader takes it. An agent that reads a file has a file input and a tool that reads files, both listed with its inputs and tools; a workflow or a function has a file argument. When the source's content is in the attachment, the text of the message alone is never the input;
+   - a list, when one item can carry several files.
+
+   Two Build Assumptions rows go with every file a component reads: that the identity the reader runs as can open the file where it was saved, with the step inside the run that fetches and attaches it as the fallback; and that the reader takes the file's format (rule 6).
 
 ## Phase 3 — Full SDD Generation
 
