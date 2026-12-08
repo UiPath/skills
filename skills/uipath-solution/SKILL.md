@@ -90,7 +90,7 @@ The typical lifecycle for a UiPath Solution:
 <!--skill-flavor:solution-lifecycle-steps:start-->
 ```
 1. init / project add  → Create solution, register projects (.uipx + resources/solution_folder/)
-2. resources refresh   → Optional: preview the resources pack and upload will sync (they run the same sync)
+2. resources refresh   → Optional: run the sync pack and upload also run, to see what it imports or creates
 3. (optional) restore  → Resolve NuGet deps in place (incl. authenticated Orchestrator feeds); login first
 4. pack                → Produce deployable .zip package
 5. login               → uip login (if not already authenticated)
