@@ -33,5 +33,5 @@ Add two projects to the open solution, sync resources, and verify:
 <!--skill-flavor:cheat-create-row:end-->
 
 <!--skill-flavor:bundle-version-discovery:start-->
-2. Use a selector supplied by the user. The CLI passes non-empty selectors unchanged to Orchestrator and imposes no format rule. Omitted or empty means `latest` unless bindings pin a digest. Bundle version history is unavailable in the browser CLI; ask the user for a selector if an explicit version is needed and unknown.
+2. Use a selector supplied by the user. Bundle version history is unavailable in the browser CLI; ask the user for a selector if an explicit version is needed and unknown.
 <!--skill-flavor:bundle-version-discovery:end-->

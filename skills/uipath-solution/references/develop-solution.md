@@ -28,7 +28,7 @@ graph LR
     B --> F[project remove]
 ```
 
-`refresh` does bulk reconciliation from `bindings_v2.json`. `add`, `remove`, and `edit` are the atomic, single-resource siblings — use them when you're mutating one resource at a time (a coding agent making a single change, scripted CI step, etc.) and don't want to re-scan the whole solution. `add` reuses existing local stubs and non-bundle imports; remote bundles re-export their requested snapshot; `remove` fails cleanly with `Resource not found in solution` if the key is already gone; `edit` changes an existing resource; remote bundle imports select a snapshot as described in Step 9. `refresh` never overwrites. `edit` takes the new values either from you (`--patch`) or from the cloud definition the resource was imported from (`--source remote`).
+`refresh` reconciles resources from every project's bindings. Use `add`, `remove`, or `edit` for a single resource without a project scan. `add` reuses existing local stubs and non-bundle imports; bundle snapshots follow [Step 9](#select-a-bundle-snapshot). `remove` fails with `Resource not found in solution` when the key is gone. `edit` applies a patch or a changed cloud definition; bundle sync is the exception that can update a snapshot during refresh.
 
 ---
 
@@ -150,6 +150,8 @@ uip solution resources refresh --solution-folder ./InvoiceAutomation --output js
 
 Refresh pulls in any choice set a Data Fabric `Entity` references automatically as a dependency of the entity — don't add it separately.
 
+**Bundle exception:** sync re-exports the requested bundle snapshot and updates the resource when its digest changes. Other existing resources stay unchanged. See [Select a bundle snapshot](#select-a-bundle-snapshot) for version selection.
+
 ### What `refresh` actually does
 
 > **`Result: Success` only means the CLI executed — not that the refresh service inside it succeeded.** The underlying service can fail (e.g., schema errors in `bindings_v2.json` logged to stderr as `ERROR [ResourceBuilder:BindingsMetadataSerializer] ...`) while the JSON still returns `Result: Success` with `Created: 0, Imported: 0, Skipped: 0`. Always inspect stderr for `ERROR` lines, and treat `Created==0 && Imported==0 && Skipped==0` while bindings exist on disk as a refresh failure.
@@ -218,7 +220,7 @@ The placeholder `solution_folder` (and `.`) in a binding's folder field means "n
 
 ### Repointing a connection leaves the old resource behind
 
-Repointing a connector activity to a *different* connection (a different connection GUID) does **not** update the existing connection resource in place. Refresh is import-only, so it imports the new connection as a new resource and leaves the old one alone. Because both carry the same connection display name, the newcomer gets suffixed:
+Repointing a connector activity to a *different* connection (a different connection GUID) does **not** update the existing connection resource in place. For connections, refresh only imports new resources, so it adds the new connection and leaves the old one alone. Because both carry the same connection display name, the newcomer gets suffixed:
 
 ```
 resources/solution_folder/connection/<connector>/<name>.json      # old GUID — now unreferenced
@@ -240,7 +242,7 @@ This is intentional. Refresh never removes resources, so it cannot silently drop
 
 > A connection can be `Enabled` and pingable and still not be importable: the Resource Catalog is indexed per folder, so `refresh` may warn `Connection <guid> not found in Resource Catalog in the required folder "<folder>"` and import nothing. Membership in `uip is connections list` does not guarantee a connection is refresh-resolvable from a given `folderPath`.
 
-> For single-resource mutations that don't need a full project scan, see [Step 9: Add a Resource Atomically](#step-9-add-a-resource-atomically), [Step 10: Remove a Resource](#step-10-remove-a-resource), and [Step 11: Edit a Resource](#step-11-edit-a-resource). `refresh` and these solve different problems — `refresh` reconciles every binding in every project (and **never overwrites** a resource already in the solution); `add`/`remove`/`edit` operate on one resource at a time. To change an existing resource's spec, `edit` is the only path — `refresh` won't. That includes picking up a change made **in the cloud** after the import: see [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote).
+> For single-resource mutations that don't need a full project scan, see [Step 9: Add a Resource Atomically](#step-9-add-a-resource-atomically), [Step 10: Remove a Resource](#step-10-remove-a-resource), and [Step 11: Edit a Resource](#step-11-edit-a-resource). `refresh` and these solve different problems — `refresh` reconciles every binding in every project, updating bundle snapshots when their digest changes and keeping other existing resources; `add`/`remove`/`edit` operate on one resource at a time. Use `edit` to change another resource's spec; bundle snapshots also change through sync. That includes picking up a change made **in the cloud** after the import: see [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote).
 
 ## Step 8: Get a Single Resource Configuration
 
@@ -324,7 +326,7 @@ uip solution resources add --source remote --kind Queue --name InvoiceQueue \
 | `--type <type>` | Resource subtype, case-insensitive (asset: `Text`/`Integer`/`Bool`/`Credential`/`Secret` or `stringAsset`/`integerAsset`/`booleanAsset`/`credentialAsset`/`secretAsset`; connection: connector type). Refused for a kind with no subtypes (Queue) and for a subtype the kind lacks (`Instructions` lists the valid ones). `--type ""` is refused for every kind — omit the option instead. On `--source remote` it must match the resource's own type: it only narrows same-name matches and never changes what is imported; omitted, the type comes from the match | None |
 | `--folder-path <path>` | Orchestrator folder for remote lookup. **Not valid with `--source local`** — virtual stubs live under the solution folder | None |
 | `--cloud-key <guid>` | Skip RCS search, import this exact resource key. Only valid with `--source remote`; must be a GUID | None |
-| `--version <selector>` | Preview only, remote `knowledgeBundle` / `skillBundle` only. Passed unchanged in the SDK reference's `version` field; `--cloud-key` stays a GUID. Omitted or empty means latest unless consuming bindings pin a digest. Orchestrator resolves selectors; the CLI adds no format rule | Latest |
+| `--version <selector>` | Preview only; remote `knowledgeBundle` / `skillBundle`. See [Select a bundle snapshot](#select-a-bundle-snapshot) | See below |
 | `--solution-folder <path>` | Path to solution root (must directly contain a `.uipx`) | Current working directory |
 | `--login-validity <minutes>` | Minimum minutes left on token before refresh. Only used on `--source remote`; `--source local` is offline | `10` |
 
@@ -353,22 +355,22 @@ A local stub starts from the kind's defaults: a queue has automatic retry on, `m
 
 ### Select a bundle snapshot
 
-1. Check `uip solution resources add --help` for `--version` before selecting a version explicitly: the option is preview only. Bundle snapshots require the ResourceBuilder SDK release with version pass-through and tenant bundle support. If the option or service support is unavailable, stop and report that requirement.
+1. Check `uip solution resources add --help` for `--version` before selecting a version explicitly: the option is preview only. If the option or tenant bundle support is unavailable, stop and report that requirement.
 <!--skill-flavor:bundle-version-discovery:start-->
-2. Discover snapshots with `uip or kb versions <BUNDLE_KEY> --folder-path <FOLDER_PATH> --output json` or `uip or skill-bundles versions <BUNDLE> --folder-path <FOLDER_PATH> --output json`, or use a selector supplied by the user. The CLI passes non-empty selectors unchanged to Orchestrator; it imposes no selector format rule. Omitted or empty means `latest` unless bindings pin a digest.
+2. Discover snapshots with `uip or kb versions <BUNDLE_KEY> --folder-path <FOLDER_PATH> --output json` or `uip or skill-bundles versions <BUNDLE> --folder-path <FOLDER_PATH> --output json`, or use a selector supplied by the user.
 <!--skill-flavor:bundle-version-discovery:end-->
-3. Add the bundle by its bare GUID or name; the selector goes in the SDK reference's separate `version` field:
+3. Add the bundle by its GUID or name, with an optional selector:
 
 ```bash
 uip solution resources add --source remote --kind skillBundle --cloud-key <BUNDLE_KEY> --version <SELECTOR> --folder-path <FOLDER_PATH> --output json
 uip solution resources add --source remote --kind knowledgeBundle --name <BUNDLE_NAME> --folder-path <FOLDER_PATH> --output json
 ```
 
-`Data.Key` stays the bundle GUID. Read `Data.Digest` and `Data.VersionNumber` when present to see the snapshot export selected. The solution always carries that snapshot's files; there is no reference-only mode. A bundle with no published version has no file, digest or version number. Existing local stubs remain the empty-bundle case.
+`Data.Key` stays the bundle GUID. Read `Data.Digest` and `Data.VersionNumber` when present to see the snapshot export selected. The solution always carries that snapshot's files; there is no reference-only mode. A bundle with no published version has no file, digest or version number.
 
-Each solution carries one snapshot per bundle. The SDK chooses the digest pinned by consuming bindings first, then the supplied selector, then `latest`. To select another snapshot, call `add` for the same GUID with a new selector; a binding pin still takes precedence. Remote bundle imports re-export even without the flag: the SDK returns `Status: "Updated"` when the digest changes and `Status: "Unchanged"` when it matches. The key stays the GUID. A binding pinned to another digest, or two bindings pinning different digests for the same bundle, is an error at pack.
+Each solution carries one snapshot per bundle. The digest pinned by consuming bindings takes precedence, then the supplied selector, then `latest`. Non-empty selectors pass unchanged to Orchestrator for resolution; omitted or empty means `latest`. To select another snapshot, call `add` for the same GUID with a new selector; a binding pin still takes precedence. Remote bundle imports re-export even without the flag: the SDK returns `Status: "Updated"` when the digest changes and `Status: "Unchanged"` when it matches. A binding pinned to another digest, or two bindings pinning different digests for the same bundle, is an error at pack.
 
-At deployment, the carried digest is written into consumers' bindings. Install creates a missing bundle and publishes the snapshot, or publishes it into an existing bundle only if that digest is missing. Link picks only the destination bundle: it ignores the packaged file and publishes nothing. If that target lacks the carried digest, deployment warns that consumers will use `latest`; direct user edits keep their version-resolution errors. Uninstall deletes a bundle only if the solution created it. Knowledge bundles with non-empty `references.yaml` cannot be packaged.
+A linked bundle that lacks the selected version makes its agents use `latest`; deploy validation reports a warning. Knowledge bundles with non-empty `references.yaml` cannot be packaged.
 
 `--version` for another kind or with `--source local` fails with `invalid_argument`. An unknown selector is reported by Orchestrator; do not rewrite it or retry with a guessed selector.
 
@@ -441,7 +443,7 @@ For non-bundle resources, an *already-imported* key is not an error — the idem
 | Mechanism | When to use | Behavior |
 |---|---|---|
 | `resources refresh` | A `bindings_v2.json` was edited (by Studio Web, Maestro Flow/Case scaffolds, `maestro flow new`) and you need to reconcile all projects | Scans every project's bindings, creates / imports for everything new, suffixes name collisions across folders |
-| `resources add` | One specific resource that's not driven by a binding (CI provisioning a queue, an agent that knows exactly what it wants to import) | Single resource, idempotent, no project scan |
+| `resources add` | One specific resource that's not driven by a binding (CI provisioning a queue, an agent that knows exactly what it wants to import) | Single resource, no project scan; bundle imports re-export the requested snapshot |
 
 `add` does **not** mutate any `bindings_v2.json`. If a binding references this resource, you still need the binding file to be present — `add` just creates the solution-level artefact so deploy validation passes.
 
@@ -493,7 +495,7 @@ If the key isn't in the local solution, the command exits with `Failure` and `Re
 
 ## Step 11: Edit a Resource
 
-Change a resource's `spec` properties by key. This is the only command that mutates an existing resource — `refresh` is import-only (it skips resources already in the solution, never overwrites them). Two sources for the new values: `--patch` (you supply them, below) and `--source remote` (the cloud definition supplies them, [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote)). Repointing a binding to a different connection is not an edit either: refresh imports the new one and leaves the old behind for you to `remove` — see [Repointing a connection leaves the old resource behind](#repointing-a-connection-leaves-the-old-resource-behind).
+Change a resource's `spec` properties by key. `refresh` keeps existing non-bundle resources unchanged; bundle sync can update bundle snapshots as described in [Step 9](#select-a-bundle-snapshot). Two sources for the new values: `--patch` (you supply them, below) and `--source remote` (the cloud definition supplies them, [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote)). Repointing a binding to a different connection is not an edit either: refresh imports the new one and leaves the old behind for you to `remove` — see [Repointing a connection leaves the old resource behind](#repointing-a-connection-leaves-the-old-resource-behind).
 
 ```bash
 # Patch a single spec property
@@ -757,7 +759,7 @@ See [Step 4](#step-4-remove-a-project). After `remove`, manually delete `resourc
 
 ### `resources refresh` is the sync mechanism
 
-Adding a project does not automatically sync its resources. The refresh scans all registered projects for `bindings_v2.json`, creates solution resources for untracked bindings, imports from Orchestrator when a match exists, and skips already-tracked bindings.
+Adding a project does not automatically sync its resources. The refresh scans all registered projects for `bindings_v2.json`, creates solution resources for untracked bindings, imports from Orchestrator when a match exists, and skips already-tracked non-bundle resources. Bundle sync follows [Step 9](#select-a-bundle-snapshot).
 
 ### Virtualizable vs non-virtualizable resources
 
@@ -845,7 +847,7 @@ Because `get` falls back to RCS + FPS export when the key isn't local, it works 
 | Add a virtual queue / asset / bucket | `uip solution resources add --source local --kind <kind> --name <name>` | Offline-friendly; idempotent (re-run returns `Status: "Unchanged"`) |
 | Import an existing remote resource | `uip solution resources add --source remote --kind <kind> --name <name> --folder-path <folder>` | On ambiguous match, the error lists every candidate with its key — pick one and re-call |
 | Remove a single resource | `uip solution resources remove <resource-key>` | Purely local — no auth; doesn't touch `bindings_v2.json`, next `refresh` re-imports if a binding still references it |
-| Edit a resource's spec | `uip solution resources edit <resource-key> --patch '{...}'` | Only command that mutates an existing resource; unknown/reference/read-only props are silently ignored. JSON is the only input — types preserved verbatim |
+| Edit a resource's spec | `uip solution resources edit <resource-key> --patch '{...}'` | Use bundle sync for snapshot changes; unknown/reference/read-only props are silently ignored. JSON is the only input — types preserved verbatim |
 | List resources | `uip solution resources list --solution-folder <solution-dir> --source local` | Good sanity check after any mutation; add `--kind <kind>` to narrow to one resource kind |
 | Pack | `uip solution pack <solution-dir> <output-dir>` | See [pack-and-deploy.md](pack-and-deploy.md) for full pack/publish/deploy flow |
 
