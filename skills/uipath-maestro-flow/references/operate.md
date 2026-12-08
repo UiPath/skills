@@ -80,7 +80,7 @@ Rules:
 
 <!--skill-flavor:refresh-command:start-->
 ```bash
-uip solution resources refresh --solution-folder <SolutionDir> --output json
+( cd <SolutionDir> && solution-sdk build <SolutionName>.solution.ts )
 ```
 <!--skill-flavor:refresh-command:end-->
 

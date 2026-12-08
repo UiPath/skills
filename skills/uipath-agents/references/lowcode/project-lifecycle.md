@@ -170,7 +170,7 @@ Returns `Code: "AgentDebug"` with `Data.State`, `Data.Output`, `Data.TraceId`, a
 ### Create Solution
 
 ```bash
-uip solution init "<SOLUTION_NAME>" --output json
+mkdir -p "<SOLUTION_NAME>" && printf "import { solution } from '@uipath/maestro-solution-sdk';\nexport default solution('<SOLUTION_NAME>').build();\n" > "<SOLUTION_NAME>/<SOLUTION_NAME>.solution.ts" && ( cd "<SOLUTION_NAME>" && solution-sdk apply "<SOLUTION_NAME>.solution.ts" --no-refresh )
 ```
 
 Only for a new solution. If the folder already holds a `.uipx`, do not run it ([Critical Rule 10](critical-rules/critical-rules.md)): it overwrites the manifest with a new `SolutionId` and an empty `Projects` list.
@@ -197,7 +197,8 @@ Verify via `Data.SolutionRegistration.Status` in the `agent init` response. The 
 
 ```bash
 # Fallback — when Status is Skipped / Failed / NotInSolution (not needed for OptedOut or Registered).
-uip solution projects add "<AGENT_PROJECT_DIR>" [solution-file] --output json
+# list the project in .projects() of <SOLUTION_NAME>.solution.ts, then from the solution folder:
+solution-sdk build "<SOLUTION_NAME>.solution.ts"
 ```
 
 Run from the solution directory. The first argument is the path to the agent project folder (positional, not `--project-path`). The optional second argument is the path to the `.uipx` solution file — if omitted, the CLI searches up from the project path to find the nearest `.uipx` automatically.

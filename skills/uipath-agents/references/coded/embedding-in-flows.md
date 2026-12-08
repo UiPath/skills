@@ -50,7 +50,7 @@ The full end-to-end workflow (solution init → flow scaffold → agent scaffold
 <!--skill-flavor:flow-integration-ownership:end-->
 
 <!--skill-flavor:flow-project-creation:start-->
-If the solution and flow project don't yet exist, run `uip solution init "<SolutionName>"` and then `uip maestro flow init "<FlowName>"` from inside the solution **before** the steps below — those calls are the start of Scenario 2.
+If the solution and flow project don't yet exist, write `<SolutionName>/<SolutionName>.solution.ts` and run `solution-sdk apply --no-refresh` (`/uipath:uipath-solution`), then `uip maestro flow init "<FlowName>"` from inside the solution **before** the steps below — those calls are the start of Scenario 2.
 <!--skill-flavor:flow-project-creation:end-->
 
 1. From the solution directory, create the agent folder and scaffold inside it:
@@ -81,7 +81,8 @@ If the solution and flow project don't yet exist, run `uip solution init "<Solut
 
    ```bash
    cd <SolutionDir>
-   uip solution projects add <CodedAgentProject> <SolutionName>.uipx --output json
+   # list './<CodedAgentProject>' in .projects() of <SolutionName>.solution.ts, then:
+   solution-sdk build <SolutionName>.solution.ts
    ```
 
    After this command, `resources/solution_folder/process/agent/<CodedAgentProject>.json` holds the `resource.key` UUID.

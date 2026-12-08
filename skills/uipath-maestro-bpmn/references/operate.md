@@ -64,7 +64,7 @@ Two Studio Web uploads are the exceptions, as [Studio Web upload](#studio-web-up
    was passed), so generated resource files and debug metadata are current:
 
    ```bash
-   uip solution resources refresh --solution-folder <SolutionDir> --output json
+   ( cd <SolutionDir> && solution-sdk build <SolutionName>.solution.ts )
    ```
 
    Check that `Data.Created + Data.Imported + Data.Skipped` covers every

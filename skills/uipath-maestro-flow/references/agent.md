@@ -57,12 +57,13 @@ When asked to CREATE a coded agent in this solution, scaffold it as a sibling pr
 <!--skill-flavor:agent-scaffold:start-->
 1. Scaffold the solution and Flow project.
 2. Scaffold and implement the coded agent as a sibling directory.
-3. Register the sibling with `uip solution projects add`.
+3. Register the sibling: list it in `<SolutionName>.solution.ts` `.projects()` and run `solution-sdk build`.
 4. Read both identifiers back, then author the Flow with `agent({ location: 'in-solution', ... })`.
 5. Compile into the nested Flow project, validate, refresh resources, and debug the Flow ([ask first](operate.md#debug--a-real-end-to-end-run)).
 
 ```bash
-uip solution init <SolutionName> --output json
+mkdir -p <SolutionName> && printf "import { solution } from '@uipath/maestro-solution-sdk';\nexport default solution('<SolutionName>').build();\n" > <SolutionName>/<SolutionName>.solution.ts
+( cd <SolutionName> && solution-sdk apply <SolutionName>.solution.ts --no-refresh )
 ( cd <SolutionName> && uip maestro flow init <FlowName> --output json )
 
 mkdir -p <SolutionName>/<AgentProject>
@@ -94,9 +95,8 @@ Run `uv sync` before `init`: `uip codedagent init` imports the entry-point graph
 Register the sibling, refresh, and read both identifiers back:
 
 ```bash
-( cd <SolutionName> && \
-  uip solution projects add <AgentProject> <SolutionName>.uipx --output json )
-uip solution resources refresh --solution-folder <SolutionName> --output json
+# list './<FlowName>' and './<AgentProject>' in .projects() of <SolutionName>.solution.ts, then:
+( cd <SolutionName> && solution-sdk build <SolutionName>.solution.ts )   # --no-refresh when not logged in
 uip maestro flow registry list --local --output json
 ```
 

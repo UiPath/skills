@@ -30,13 +30,18 @@ A Flow source is `.flow-sdk/<Name>.flow.ts` under `<Solution>/<Name>/`; compiled
 
 Scaffold first, seed from the scaffold, and emit into it; `compile -o` determines the emitted file. `<Solution>` and `<Name>` come from the request: one name given for both ("inside a solution of the same name"), or only the Flow's, serves both. Preserve `<Solution>` exactly, including spaces; normalize `<Name>` to letters, numbers, `_`, and `-` (`Headcount report form` → `HeadcountReportForm`).
 
-Before `uip solution init`, run `find . -maxdepth 2 -name '*.uipx'`. If solutions exist and a user can answer, ask which one (one option per solution, then "Create a new solution", then "Something else") and scaffold only after the answer; never silently create another. Headless: use the named solution, otherwise the only existing one, otherwise create one named above, and record the choice in the final response.
+Before creating a solution, run `find . -maxdepth 2 -name '*.uipx'`. If solutions exist and a user can answer, ask which one (one option per solution, then "Create a new solution", then "Something else") and scaffold only after the answer; never silently create another. Headless: use the named solution, otherwise the only existing one, otherwise create one named above, and record the choice in the final response.
+
+A solution is authored as `<Solution>/<Solution>.solution.ts` and applied with `solution-sdk` (`/uipath:uipath-solution`). New solution:
 
 ```bash
-uip solution init "<Solution>"
+mkdir -p "<Solution>" && printf "import { solution } from '@uipath/maestro-solution-sdk';\nexport default solution('<Solution>').build();\n" > "<Solution>/<Solution>.solution.ts"
+( cd "<Solution>" && solution-sdk apply "<Solution>.solution.ts" --no-refresh )
 ( cd "<Solution>" && uip maestro flow init <Name> --sdk-source )
-# edit <Solution>/<Name>/.flow-sdk/<Name>.flow.ts, then run the Lifecycle loop below
+# list './<Name>' in .projects() of <Solution>.solution.ts; edit <Solution>/<Name>/.flow-sdk/<Name>.flow.ts, then run the Lifecycle loop below
 ```
+
+Existing solution with no `<Solution>.solution.ts`: run `( cd "<Solution>" && solution-sdk decompile . --no-members )` first, then `flow init` and list the member as above. Wherever this skill or its references say to run `uip solution init`, `uip solution projects add` or `uip solution resources refresh`, instead update `<Solution>.solution.ts` and run `solution-sdk build` (see `/uipath:uipath-solution`); pass `--no-refresh` when not logged in.
 
 Do not hand-write the skeleton. `--sdk-source` decompiles the trigger-only artifact into `.flow-sdk/<Name>.flow.ts`, creates the folder, and preserves the product-assigned flow id/name; a hand-written `flow('<name>')` invents an id. The first `compile -o` overwrites the stub. `init` answering "already exists and is not empty. Use --force to overwrite" means it exists: never pass `--force`; edit it. An Extract document node is `dynamicExtract()` ([`references/document-pipeline.md`](references/document-pipeline.md)); it needs SDK 6.119.0 or later.
 
@@ -85,7 +90,7 @@ Choose one loop before any build command; never mix loops or use one as the othe
 ( cd "<Solution>/<Name>" && uip maestro flow compile .flow-sdk/<Name>.flow.ts -o <Name>.flow )
 uip maestro flow validate "<Solution>/<Name>/<Name>.flow" --output json
 # Stated runtime claim; ask per references/operate.md
-( cd "<Solution>" && uip solution resources refresh --solution-folder . --output json )
+( cd "<Solution>" && solution-sdk build "<Solution>.solution.ts" )
 ( cd "<Solution>" && uip maestro flow debug <Name> --log-level error \
   --output-filter "{status:finalStatus,instance:instanceId,url:studioWebUrl,failed:elementExecutions[?status!='Completed'].{id:elementId,status:status},<Out>:variables.globals.<Out>,incidents:incidents}" \
   --output json )
@@ -201,7 +206,7 @@ This table is authoritative; read each node's `Reference` before writing it ([Cr
 ## Operating a deployed flow
 
 <!--skill-flavor:sdk-operate:start-->
-Upload, deploy, debug, trigger, inspect jobs, and drive instance lifecycle only with `uip login`; run `uip solution resources refresh` before every upload, publish, or debug. `flow debug` is a REAL run, not a validation step: ask first, as it says. Read **[`references/operate.md`](references/operate.md)**.
+Upload, deploy, debug, trigger, inspect jobs, and drive instance lifecycle only with `uip login`; run `solution-sdk build` (it ends with the resources refresh) before every upload, publish, or debug. `flow debug` is a REAL run, not a validation step: ask first, as it says. Read **[`references/operate.md`](references/operate.md)**.
 <!--skill-flavor:sdk-operate:end-->
 
 ## Diagnosing a failed run

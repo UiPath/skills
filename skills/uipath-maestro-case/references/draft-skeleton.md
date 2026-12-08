@@ -149,7 +149,7 @@ The header lines, the trigger and the last line are the ones the decompiled seed
 ## Steps
 
 <!--skill-flavor:draft-steps:start-->
-1. Scaffold as steps 1 and 2 of the [Workflow](../SKILL.md#workflow) say: `uip solution init`, then `uip maestro case init` from inside the solution dir, and the SDK.
+1. Scaffold as steps 1 and 2 of the [Workflow](../SKILL.md#workflow) say: the solution file and `solution-sdk apply`, then `uip maestro case init` from inside the solution dir, and the SDK.
    `<project>/<plan>` below is the plan `case init` seeded.
 2. Seed `<Name>.case.ts` by decompiling that plan, as step 5 of the Workflow says. Then rewrite the chain between `.trigger(...)` and `.build()` as the skeleton, in one write.
    Keep the first comment line, the case id, `.schemaVersion(...)`, `.name(...)`, `.identifier(...)`, the trigger and the trailing `preserveCaseJson(...)`.
@@ -172,11 +172,11 @@ The header lines, the trigger and the last line are the ones the decompiled seed
 4. **Upload it, so the user sees it on the canvas**, unless the request forbids upload or tenant calls:
 
    ```bash
-   uip solution resources refresh --solution-folder "<SolutionDir>" --output json
+   ( cd "<SolutionDir>" && solution-sdk build "<SolutionName>.solution.ts" )
    uip solution upload "<SolutionDir>" --output json
    ```
 
-   `<SolutionDir>` is the solution `uip solution init` made. The gate reply carries the returned `Data.DesignerUrl`.
+   `<SolutionDir>` is the solution `solution-sdk apply` made. The gate reply carries the returned `Data.DesignerUrl`.
    After a gate reply that said `, uploaded`, upload the folder that [After the answer](#after-the-answer) names instead.
    Studio Web renames a new solution whose name is taken. When `Data.Response.Name` differs from `<Solution>`, say that name in the reply's one sentence.
    Do not ask first when this run created the solution: a draft request authorizes the upload that shows it. A skeleton names no assignee, so the [recipient list](case-runtime.md#action-recipients-and-the-go-live-trap) is empty.

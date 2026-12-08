@@ -251,7 +251,7 @@ Execute the following in order, end-to-end, in one pass — do not pause for con
 1. **Scaffold the solution.** From the working directory:
 
    ```bash
-   uip solution init "<SolutionName>" --output json
+   mkdir -p "<SolutionName>" && printf "import { solution } from '@uipath/maestro-solution-sdk';\nexport default solution('<SolutionName>').build();\n" > "<SolutionName>/<SolutionName>.solution.ts" && ( cd "<SolutionName>" && solution-sdk apply "<SolutionName>.solution.ts" --no-refresh )
    ```
 
    Creates `<SolutionName>/<SolutionName>.uipx`. All subsequent project paths are relative to the solution root.
@@ -301,7 +301,8 @@ Execute the following in order, end-to-end, in one pass — do not pause for con
    ```bash
 <!--skill-flavor:agent-solution-registration:start-->
    cd ..
-   uip solution projects add "<AgentName>" "<SolutionName>.uipx" --output json
+   # list './<AgentName>' in .projects() of <SolutionName>.solution.ts, then:
+   solution-sdk build "<SolutionName>.solution.ts"
 <!--skill-flavor:agent-solution-registration:end-->
    ```
 
