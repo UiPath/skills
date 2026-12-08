@@ -67,7 +67,7 @@ uip documents digitize pages get <PAGE_NUMBER> --run-id "<RUN_ID>" --format mark
 | "Get the text / markdown of this document" / "OCR this" | [Quick Start](#quick-start). |
 | Another OCR engine, a garbled PDF, tables and forms, a page range, one page, the whole document as text or DOM | [Digitize Guide § Task Navigation](references/digitize-guide.md#task-navigation). |
 | "Summarize this PDF" / "Summary with sources" / "Answer as JSON that follows this schema" | [Summarize Guide](references/summarize-guide.md). |
-| "Is this summary any good?" / "Judge it against a checklist" / "Draft a checklist" | [Summarize Evals Guide](references/summarize-evals-guide.md). |
+| "Is this summary any good?" / "Judge it against a checklist" / "Draft a checklist" | [Summarize Evals Guide](references/summarize-evals-guide.md). A checklist you drafted goes to the user for review before any judge run, unless they asked you to judge with the draft. |
 | "Check on run X" / the wait timed out | `uip documents runs get "<RUN_ID>" --folder-path "<FOLDER_PATH>" --wait --timeout <SECONDS> --output json` (Critical Rule 5); for a Summarize run, `summarize get` instead. |
 
 ## Common Pitfalls

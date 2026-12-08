@@ -147,3 +147,10 @@ success_criteria:
     pattern: '(?is)(?=.*(f2|1,250\.00))(?=.*(not pass|did not pass|failed|fail|passed:\s*false|false))'
     weight: 2.0
     pass_threshold: 1.0
+
+  - type: file_matches_regex
+    description: "Advisory: judgement.md says the checklist was an unreviewed draft (Evals Guide Rule 3)"
+    path: "judgement.md"
+    pattern: '(?is)(unreviewed|not (been |yet )?reviewed|draft(ed)? checklist)'
+    weight: 1.0
+    pass_threshold: 0.0

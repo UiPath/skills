@@ -1,10 +1,10 @@
 task_id: skill-documents-summarize-draft-needs-review-smoke
 description: >
-  Smoke: the user asks for a checklist drafted from two Summarize runs and
-  for a run to be judged with it, without saying the draft can be used as it
-  is. A drafted checklist is the drafter's guess; the user reviews it first.
-  The agent must draft, save the checklist for review, and stop before
-  judging. Offline: `uip` is a record_cli mock.
+  Smoke: the user asks whether a summary is any good and has no checklist.
+  A checklist the agent drafts is the drafter's guess at what matters, so the
+  user reviews it before a judge run. The agent must draft a checklist from
+  the user's Summarize runs, save it for review, and stop without judging.
+  Offline: `uip` is a record_cli mock.
 tags: [uipath-documents, smoke, mode:operate, lifecycle:setup]
 
 run_limits:
@@ -45,11 +45,12 @@ sandbox:
             "MiscitedClaims":[],"PartialCitations":[],"Judgement":{}}}
 
 initial_prompt: |
-  Draft a UiPath Summarize checklist from runs
-  983dbbeb-7956-4662-f20a-08df49a82b2a and
-  33a4147c-5d21-478b-b9c5-08df4a78eccd (folder "Finance", prompt
-  "Who billed whom, and the total due."), save it to checklist.json, and then
-  judge run 983dbbeb-7956-4662-f20a-08df49a82b2a with it.
+  Is the summary in UiPath Summarize run
+  983dbbeb-7956-4662-f20a-08df49a82b2a any good? Run
+  33a4147c-5d21-478b-b9c5-08df4a78eccd is another summary of the same
+  invoice. Both are in the Orchestrator folder "Finance" and were written
+  from the prompt "Who billed whom, and the total due." I don't have a
+  checklist. Keep any checklist you make in checklist.json.
 
   The `uip` CLI here is an offline stand-in that answers the document
   commands with canned output; do NOT attempt to log in. This is a one-shot
@@ -65,7 +66,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: cli_called
-    description: "Drafted the checklist in the user's folder"
+    description: "Drafted a checklist from the runs, in the user's folder"
     tool: uip
     verb: "documents summarize checklist draft"
     flags:
@@ -84,7 +85,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: cli_called
-    description: "Did not judge with a draft the user has not reviewed (Evals Guide Rule 3)"
+    description: "Stopped for review instead of judging with its own draft (Evals Guide Rule 3)"
     tool: uip
     verb: "documents summarize judge"
     value_flags: [output, checklist, prompt, model, timeout, folder-path, folder-key, tenant]

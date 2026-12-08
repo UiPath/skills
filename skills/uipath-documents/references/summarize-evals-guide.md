@@ -16,7 +16,7 @@ Both run on the same service as Summarize, so [Summarize Guide § How Summarize 
 
 1. **Draft and judge only successful Summarize runs, from the folder they ran in.** Anything else (a run still going, a failed run, a judge or drafting run, a Digitize run) is refused before anything starts. Every `--run-id` of one draft must be a run of the same document.
 2. **Pass the prompt the summary was written from, unchanged, to both commands.** Its markdown headings are the sections the drafter places items under and the judge checks the summary's structure against. Without `--prompt`, the drafter drafts key facts only and the judge checks no structure. Keep a long prompt in a file and pass `--prompt "$(cat <PROMPT_PATH>)"` each time.
-3. **Never judge with a draft the user has not reviewed**, unless the user said to judge with the draft as it is. A drafted checklist is the drafter's guess at what matters; the user decides. Save `Data.Checklist` to a file, show it, and ask for corrections and forbidden claims.
+3. **Judge with a drafted checklist only when the user asked for that judgement.** A drafted checklist is the drafter's guess at what matters; the user decides. When the user asked how good a summary is but gave no checklist, draft one, save `Data.Checklist` to a file, show it, ask for corrections and forbidden claims, and stop: judge once they have reviewed it. When the user asked you to draft and then judge with the draft, do both, and say in the report that the checklist is an unreviewed draft.
 4. **Start each run once, and resume it with `summarize get`.** `judge` and `checklist draft` start a new run on every call. On `Result: TimeoutError` run the `summarize get … --wait` command printed in `Instructions`, with your own `--timeout` (SKILL.md Critical Rules 5–6).
 5. **Report the judgement as the judge returned it.** Give `Passed`, each score, and every failed id with its item's `text` from the checklist. Do not re-grade the summary yourself, and do not call a summary that `Passed: false` good enough.
 
@@ -25,7 +25,7 @@ Both run on the same service as Summarize, so [Summarize Guide § How Summarize 
 | User request | Action |
 |---|---|
 | "Is this summary any good?" / "Judge run X against my checklist" | [judge](#summarize-judge) with the user's checklist file and the summary's prompt. |
-| "Is this summary any good?" with no checklist | [The loop](#the-loop): draft from the user's runs, have them review it, then judge. |
+| "Is this summary any good?" with no checklist | [The loop](#the-loop): draft from the user's runs, save and show the draft, and stop for their review (Rule 3). Judge after they reply. |
 | "Make a checklist for this document" | [checklist draft](#summarize-checklist-draft) from 1–5 Summarize runs of it; save and show `Data.Checklist`. |
 | "Add that it must not say X" | Add `{ "id": "x<N>", "text": "<CLAIM>" }` to `forbiddenClaims` in the checklist file, with an id unique in that list. |
 | "Why did it fail?" | Each failed id in the [Judgement](#judgement) names a checklist item or a summary claim; `Data.Judgement` holds the judge's evidence and reason for each. |
