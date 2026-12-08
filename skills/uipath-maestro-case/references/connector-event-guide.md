@@ -1,7 +1,9 @@
 # Connector events
 
 Resolve a connector event trigger or `wait-for-connector` rule in this order.
-`search` reads the connector library; `prepare` calls the tenant through `uip`.
+If the request forbids tenant calls, skip the steps and keep a placeholder.
+`search` reads the cached library, else the tenant through `uip`; `prepare`
+calls the tenant.
 
 1. Find the connector and event:
 
@@ -26,12 +28,16 @@ Resolve a connector event trigger or `wait-for-connector` rule in this order.
    curated event takes no `object`.
 
 3. Write one subscription with the `bindings.json` names from step 2. `where`
-   holds the event's scope parameters (`uip maestro registry describe`);
-   `filters` narrow it:
+   holds the event's scope parameters: read them with `uip maestro registry
+   describe <NODE_TYPE> --output json` (add `--object <OBJECT>` for a generic
+   event); each `eventParameters.<name>` is a `where` key `<name>`. `filters`
+   narrow it:
 
    ```ts
    const SUB = {
-     connector: '<CONNECTOR_KEY>', event: '<EVENT>', object: '<OBJECT>',
+     connector: '<CONNECTOR_KEY>', event: '<EVENT>',
+     object: '<OBJECT>', // generic event only
+     where: { <PARAM>: '<VALUE>' },
      filters: [{ field: '<FIELD>', equals: '<VALUE>' }],
      connection: '<CONNECTION_NAME>', folder: '<FOLDER_NAME>',
    };
@@ -47,8 +53,9 @@ Resolve a connector event trigger or `wait-for-connector` rule in this order.
 
 ## Placeholder
 
-Step 1 finds no match, a command fails, no connection exists, the user declines to bind one, or the
-request forbids tenant calls: keep a placeholder. Never fabricate a connector
+Step 1 finds no match, a command fails for a reason other than the session
+(for that, run `uip login` and retry), no connection exists, or the user
+declines to bind one: keep a placeholder. Never fabricate a connector
 descriptor or node type.
 
 - Trigger: `eventTrigger({ name: 'T02', object: '<OBJECT>', description: '<SYSTEM> <EVENT>' })`
