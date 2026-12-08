@@ -19,7 +19,7 @@ back from the tenant — verify_authz_assignment_deleted.py treats a missing sta
 file as an error, so a failed seed cannot make the revoke check pass for free.
 
 Exits 1 (abort_setup) when the grant cannot be seeded — no login identity, the
-role is missing, or the tenant rejects the grant — so an infra fault is recorded
+role is missing, or the tenant rejects the grant — so the run is recorded
 as a coder-eval ERROR, not an agent FAILURE. Missing env configuration still
 only warns.
 """
@@ -58,7 +58,7 @@ def main():
     identity = login_info()
     identity_id = identity.get("UserId")
     if not identity_id:
-        abort_setup("could not resolve the login identity (not logged in?)")
+        abort_setup("could not resolve the login identity")
     scope_path = resolve_scope_path(
         os.environ.get("AUTHZ_ASSIGNMENT_SCOPE_PATH"), identity.get("TenantId")
     )

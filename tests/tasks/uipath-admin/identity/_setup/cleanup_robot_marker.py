@@ -3,7 +3,7 @@
 
 Exits 0, unless ADMIN_SETUP_STRICT=1 (set on a pre_run) and the robot accounts
 cannot be listed: then the tenant is unreachable, so it exits 1 (abort_setup) and
-coder-eval records an infra ERROR instead of an agent FAILURE. Uses the PascalCase
+coder-eval records an ERROR instead of an agent FAILURE. Uses the PascalCase
 Name/Id keys the tenant returns.
 """
 
@@ -23,7 +23,7 @@ def main():
     data = run_cli(["admin", "robot-accounts", "list"])
     if not data or data.get("Result") != "Success":
         if (os.environ.get("ADMIN_SETUP_STRICT") or "").strip() in ("1", "true", "yes"):
-            abort_setup("could not list robot accounts (login gone or no access)")
+            abort_setup("could not list robot accounts")
         logger.warning("Could not list robot accounts — skipping cleanup")
         return
     for r in data.get("Data", []):

@@ -4,7 +4,7 @@ PAT the agent will be asked to revoke. Records the created PAT id to a state fil
 so the verify step can prove the seed existed (and fail — not falsely pass — if
 it did not). Exits 1 (abort_setup) when the seed cannot be created — typically a
 full per-user PAT limit, whose holders the abort names — so coder-eval records an
-infra ERROR instead of an agent FAILURE."""
+ERROR instead of an agent FAILURE."""
 
 import datetime
 import logging
@@ -47,8 +47,8 @@ def main():
     res = run_cli(["admin", "pat", "create", "--description", MARKER,
                    "--scope", "OR.Folders.Read", "--expiration", expiration])
     if not res or res.get("Result") != "Success":
-        abort_setup(f"seed PAT create failed, usually because the per-user PAT limit is full "
-                    f"({pat_holders()}). Free a slot on the bot account or raise the limit")
+        abort_setup(f"seed PAT create failed ({pat_holders()}). If the per-user limit of 5 is "
+                    f"full, free a slot on the bot account")
 
     # Resolve the created PAT's id and record it as authoritative proof of the seed.
     lst = run_cli(["admin", "pat", "list"])

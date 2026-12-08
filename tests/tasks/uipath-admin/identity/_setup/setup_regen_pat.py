@@ -15,9 +15,9 @@ Before creating, the seed revokes this task's leftovers that are at least two da
 old (the date is in the description). A crashed run never reached its post_run,
 and a same-day token may still belong to a run in flight, so it is left alone.
 
-Exits 1 (abort_setup) when the token cannot be listed, created or read back,
-usually because the per-user PAT limit is full. coder-eval then records an infra
-ERROR instead of an agent FAILURE.
+Exits 1 (abort_setup) when the token cannot be listed, created or read back, so
+coder-eval records an ERROR instead of an agent FAILURE. The usual cause is the
+per-user PAT limit of 5 being full.
 """
 
 import datetime
@@ -67,7 +67,7 @@ def main():
 
     pats = list_pats()
     if pats is None:
-        abort_setup("could not list PATs (login gone or no access)")
+        abort_setup("could not list PATs")
     sweep_stale(pats)
 
     description = f"{PREFIX}{today():%Y%m%d}-{run_id()}"
@@ -75,8 +75,8 @@ def main():
     res = run_cli(["admin", "pat", "create", "--description", description,
                    "--scope", "OR.Folders.Read", "--expiration", expiration])
     if not res or res.get("Result") != "Success":
-        abort_setup(f"seed PAT create failed, usually because the per-user PAT limit is full "
-                    f"({pat_holders()}). Free a slot on the bot account or raise the limit")
+        abort_setup(f"seed PAT create failed ({pat_holders()}). If the per-user limit of 5 is "
+                    f"full, free a slot on the bot account")
 
     mine = next((t for t in (list_pats() or []) if (t.get("Description") or "") == description), None)
     if not mine or not mine.get("Id"):

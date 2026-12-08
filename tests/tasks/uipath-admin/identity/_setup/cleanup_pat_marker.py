@@ -11,7 +11,7 @@ Exits 0 — failures here never affect pass/fail — unless PAT_REQUIRE_SLOT=1. 
 pre_run of a task whose agent must CREATE a token sets it: after the sweep the
 script re-lists and exits 1 (abort_setup) when the listing fails or the bot is
 still at the per-user limit (PAT_LIMIT, default 5), because the agent's create
-could not succeed and the run is an infra ERROR, not an agent FAILURE. The abort
+could not succeed and the run is an ERROR, not an agent FAILURE. The abort
 names every description holding a slot, peer runs' seeds included. Uses the
 PascalCase Description/Id keys the tenant actually returns.
 """
@@ -20,7 +20,7 @@ import logging
 import os
 import sys
 
-from admin_helpers import abort_setup, pat_holders, run_cli
+from admin_helpers import QUOTA, abort_setup, pat_holders, run_cli
 
 logging.basicConfig(level=logging.INFO, format="cleanup_pat_marker: %(message)s")
 logger = logging.getLogger(__name__)
@@ -41,11 +41,11 @@ def require_slot():
     limit = int(os.environ.get("PAT_LIMIT") or 5)
     data = run_cli(["admin", "pat", "list"])
     if not data or data.get("Result") != "Success":
-        abort_setup("could not list PATs (login gone or no access) — the agent's create cannot succeed")
+        abort_setup("could not list PATs, so there is no telling whether the agent's create can succeed")
     rows = data.get("Data") or []
     if len(rows) >= limit:
-        abort_setup(f"the per-user PAT limit is {limit} and it is full ({pat_holders(rows)}). "
-                    "Free a slot on the bot account or raise the limit")
+        abort_setup(f"the per-user PAT limit of {limit} is full ({pat_holders(rows)}). "
+                    "Free a slot on the bot account", cause=QUOTA)
 
 
 def main():
@@ -53,7 +53,7 @@ def main():
     data = run_cli(["admin", "pat", "list"])
     if not data or data.get("Result") != "Success":
         if strict:
-            abort_setup("could not list PATs (login gone or no access)")
+            abort_setup("could not list PATs")
         logger.warning("Could not list PATs — skipping cleanup")
         return
 

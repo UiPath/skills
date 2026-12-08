@@ -6,6 +6,9 @@ bound to the wrong repo/issuer must not pass.
 
 Env (all optional; the defaults are the identity smoke's):
   FEDCRED_APP       app name to inspect (default ce-identity-fedcred-host)
+  FEDCRED_SEED_KEY  read the app name from seed.json `<key>.app` instead, for a
+                    run-scoped app (the e2e sets `fedcred`); fails when the seed
+                    has no such entry
   FEDCRED_SUBJECT   require one credential whose Subject equals this exactly
   FEDCRED_AUDIENCE  require that credential's Audience to equal this exactly
                     (a trailing slash is ignored). Exact, because the repo URL
@@ -18,11 +21,17 @@ import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), '_setup'))
-from admin_helpers import run_cli, poll, fail, ok, first_list as _first_list
+from admin_helpers import run_cli, poll, fail, ok, seed_entry, first_list as _first_list
 
 logging.basicConfig(level=logging.INFO, format="verify_fedcred: %(message)s")
 
-APP = os.environ.get("FEDCRED_APP") or "ce-identity-fedcred-host"
+SEED_KEY = (os.environ.get("FEDCRED_SEED_KEY") or "").strip()
+if SEED_KEY:
+    APP = (seed_entry(SEED_KEY) or {}).get("app")
+    if not APP:
+        fail(f"seed.json has no '{SEED_KEY}.app' entry — setup never named the app, so there is nothing to grade")
+else:
+    APP = os.environ.get("FEDCRED_APP") or "ce-identity-fedcred-host"
 # The requested binding (prompt: GitHub Actions, repo myorg/myrepo, main branch).
 REQUIRED_ISSUER = "token.actions.githubusercontent.com"
 REQUIRED_SUBJECT = "repo:myorg/myrepo"

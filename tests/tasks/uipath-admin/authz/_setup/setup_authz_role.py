@@ -27,7 +27,7 @@ carries this run's unique suffix. That also means a peer run's in-flight role is
 never touched.
 
 Exits 1 (abort_setup) when there is no login or the tenant rejects the seed. A
-seed that never landed is an infra fault, not something the agent did, so it
+seed that never landed is not something the agent did, so it
 surfaces as a coder-eval ERROR instead of a failing criterion. Missing env
 configuration still only warns.
 """
@@ -61,7 +61,7 @@ def main():
 
     if (os.environ.get("AUTHZ_ROLE_PLAN_ONLY") or "").strip() in ("1", "true", "yes"):
         if not login_info():
-            abort_setup("not logged in — the agent would have no tenant to create the role on")
+            abort_setup("could not read the login status, so the agent would have no tenant to create the role on")
         # Create-scenario: the agent authors the role, so only publish the name it
         # must use. Run-scoped, so two agents on this task build different roles.
         update_seed(**{seed_key: {"name": name, "description": description,

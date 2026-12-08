@@ -117,8 +117,8 @@ def main():
     if to_claim == 0:
         # The agent will create the entry, but it still needs a reachable tenant.
         if allowlist() is None:
-            abort_setup("could not read the IP allowlist (login gone or no access) — "
-                        "the agent would have no tenant to add the entry to")
+            abort_setup("could not read the IP allowlist, so the agent would have no tenant "
+                        "to add the entry to")
         # Nothing to reserve: the agent creates the entry, so publish the name and
         # the networks it should use. Blocks are derived from the run id, keeping
         # concurrent runs on different networks without pre-creating anything.
