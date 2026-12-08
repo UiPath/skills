@@ -150,7 +150,7 @@ uip solution resources refresh --solution-folder ./InvoiceAutomation --output js
 
 Refresh pulls in any choice set a Data Fabric `Entity` references automatically as a dependency of the entity — don't add it separately.
 
-**Bundle exception:** sync re-exports the requested bundle snapshot and updates the resource when its digest changes. Other existing resources stay unchanged. See [Select a bundle snapshot](#select-a-bundle-snapshot) for version selection.
+**Bundle exception:** refresh exports each bundle once, using a literal digest pinned by its consuming bindings or `latest` when none is pinned. A changed snapshot counts as `Imported`; an identical digest counts as `Skipped`. Its local name and file are preserved. See [Select a bundle snapshot](#select-a-bundle-snapshot) to choose a version with `add`.
 
 ### What `refresh` actually does
 
@@ -366,7 +366,7 @@ uip solution resources add --source remote --kind skillBundle --cloud-key <BUNDL
 uip solution resources add --source remote --kind knowledgeBundle --name <BUNDLE_NAME> --folder-path <FOLDER_PATH> --output json
 ```
 
-`Data.Key` stays the bundle GUID. Read `Data.Digest` and `Data.VersionNumber` when present to see the snapshot export selected. The solution always carries that snapshot's files; there is no reference-only mode. A bundle with no published version has no file, digest or version number.
+`Data.Key` identifies the bundle. Read `Data.Digest` and `Data.VersionNumber` when present to see the snapshot export selected. The solution carries the exported snapshot's files. A bundle with no published version has no file, digest or version number.
 
 Each solution carries one snapshot per bundle. The digest pinned by consuming bindings takes precedence over a supplied selector; with neither, or an empty selector, the default is `latest`. Non-empty selectors pass unchanged to Orchestrator for resolution. To select another snapshot, call `add` for the same GUID with a new selector. Remote bundle imports re-export even without the flag: the SDK returns `Status: "Updated"` when the digest changes and `Status: "Unchanged"` when it matches. A binding pinned to another digest, or two bindings pinning different digests for the same bundle, is an error at pack.
 
