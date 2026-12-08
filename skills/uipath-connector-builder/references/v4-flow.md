@@ -118,6 +118,8 @@ After `publish --wait` succeeds, ask the user whether to submit it to the commun
 
    The plain segment is correct, not a leftover: it keeps `GET` and `GETBYID` apart, and two methods of one object with the same verb and path fail to publish (`Duplicate key GET`). The value still arrives as a `query` input, under that segment's name.
    When a method's vendor path differs from the object's, pass it whole, placeholder included: `--method-vendor-path 'GETBYID=/v1/voices/{voice_id}'`, never `GETBYID=/v1/voices`.
+   A collection path that ends in a placeholder (`/{parentId}/{listId}`) reads to the CLI like a by-id path, so also pass the by-id path: `--method-vendor-path 'GETBYID=/{parentId}/{listId}/{itemId}'`. Otherwise `GETBYID` can be stored on the `GET` path.
+   An object written by an older CLI can hold one path for `GET` and `GETBYID` (`/v1/sessions` twice). A re-run of `activity create` without `--vendor-path` keeps the stored paths, so re-run it with `--vendor-path` (and `--method-vendor-path` as above). When `activity create` answers `Code: pathConflict`, do what its `Instructions` say. `validate --checks rules` fails this as `CB-045`, but an older CLI's rules miss it, so before publishing also read `metadata.method` in each `v4/objects/<NAME>/metadata.json`: no two methods may share a verb (`GETBYID` counts as `GET`) and a `path`. If two do, re-run `activity create` as above; never edit `path` by hand.
 8. **A method that returns a file needs `--response-type file`**, on `activity create` or `activity method set`. It adds the response field `Response` (`type: octet-stream`, display name `File`) that makes the output a file; the script returns the vendor result unchanged ([scripts.md](scripts.md), "Download"). On `activity create` it needs `--methods` and applies to every method named there.
 9. **A method that takes a file needs a `multipart` parameter.** Create the method first, then add the file input:
    ```bash
@@ -167,7 +169,7 @@ Scripts are hand-written. Copy a script before removing its method or activity i
 2. Writing a hook for an activity. Put the logic in its script.
 3. Expecting `--root-key` or `--pagination-type` to shape a list. The script returns the array and pages.
 4. Passing `--reference-object`/`--reference-path` for a lookup.
-5. Reporting done on `validate --checks rules` alone, without the hand checks of Rule 6.
+5. Reporting done on `validate --checks rules` alone, without the hand checks of Rules 6 and 7.
 6. Editing a method `path` in `v4/objects/<NAME>/metadata.json` by hand, or removing its plain segment (`/contacts/id` → `/contacts`). Rule 7.
 7. Passing a by-id vendor path without its `{placeholder}`.
 8. Publishing on a CLI where `uip is connectors versions --help` is an unknown command. Update the CLI; do not fall back to `import`.
@@ -178,3 +180,4 @@ Scripts are hand-written. Copy a script before removing its method or activity i
 13. Publishing without asking the user first. A request to build the connector is not a yes to publish it.
 14. Publishing with `auth.js` still a skeleton. Rule 10.
 15. A templated base URL (`https://{site}.atlassian.net`) with a `site` config. Rule 11.
+16. Publishing an object whose `GET` and `GETBYID` have the same `path`. Periodic refuses it with `Duplicate key GET`. Rule 7.
