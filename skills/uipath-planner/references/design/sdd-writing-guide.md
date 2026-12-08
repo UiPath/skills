@@ -65,6 +65,12 @@ Every sentence of an SDD obeys these. Step 2 writes by them; the Step 4 item 8 w
 
    A step or workflow that "writes the audit" names the store it writes to; one that writes to no store the SDD defines is a design defect. What a team tracks is in the store, never only in the variables of the run.
 10. **A number or guarantee nobody stated is not written.** A speed ("sub-second"), a volume, an availability, idempotency or exactly-once delivery appears only when the source states it. A need for one is an `[SME REVIEW]` item.
+11. **A file a step reads has a path to that step.** When the source or its sample inputs show files (a mail's attachments, an uploaded document, a file in a folder), the inventory carries each file from where it arrives to every step that reads it:
+   - the step that receives it and where that step saves it (rule 6);
+   - how the reader takes it. An agent that reads a file has a file input and a tool that reads files, both listed with its inputs and tools; a workflow or a function has a file argument. When the source's content is in the attachment, the text of the message alone is never the input;
+   - a list, when one item can carry several files.
+
+   Two Build Assumptions rows go with every file a component reads: that the identity the reader runs as can open the file where it was saved, with the step inside the run that fetches and attaches it as the fallback; and that the reader takes the file's format (rule 6).
 
 ## SDD Skeleton
 

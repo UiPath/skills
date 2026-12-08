@@ -211,7 +211,8 @@ flowchart LR
 ### Tools
 
 <!-- List every tool the agent can call. Tools can be: Python functions, RPA processes, API Workflows,
-     Integration Service connectors, other agents. -->
+     Integration Service connectors, other agents. An agent that reads a file names its file input and lists
+     the tool that reads files here (sdd-writing-guide.md § Writing Rules rule 11). -->
 
 | Tool Name | Tool Type | Repo / Integration Service URL | Purpose | Input Schema | Output Schema |
 |---|---|---|---|---|---|
