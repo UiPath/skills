@@ -5,32 +5,28 @@ import sys
 
 text = open(sys.argv[1], encoding="utf-8").read()
 
-INTAKE = ("Verify Demographics", "Resolve Missing Information", "Confirm Insurance")
-DIRECTOR = "Approve Exception"
+# One part per action task: from its HITL Implementation cell to the next one. The
+# persona is the part's Recipient or Persona line, wherever the task's name stands.
+parts = re.split(r"(?=\*\*HITL Implementation:\*\*)", text)[1:]
+apps = {"intake specialist": [], "medical director": []}
+for part in parts:
+    cell = re.match(r"\*\*HITL Implementation:\*\*\s*Action App:\s*([^<\n|]+)", part)
+    who = re.search(r"\*\*(?:Recipient|Persona)[^*]*\*\*[^\n]*?(Intake Specialist|Medical Director)", part, re.I)
+    if cell and who:
+        apps[who.group(1).lower()].append(cell.group(1).strip(" `*").lower())
 
-# Each task block starts at its heading; its app is the HITL Implementation cell inside it.
-blocks = re.split(r"^(?=#{3,6} )", text, flags=re.M)
-apps = {}
-for block in blocks:
-    heading = block.splitlines()[0] if block.strip() else ""
-    name = next((t for t in INTAKE + (DIRECTOR,) if t.lower() in heading.lower()), None)
-    cell = re.search(r"\*\*HITL Implementation:\*\*\s*Action App:\s*([^<\n|]+)", block)
-    if name and cell and name not in apps:
-        apps[name] = re.sub(r"[`*\s]+$", "", cell.group(1)).strip(" `*").lower()
-
+intake, director = apps["intake specialist"], apps["medical director"]
 failures = []
-for task in INTAKE + (DIRECTOR,):
-    if task not in apps:
-        failures.append(f"no 'HITL Implementation: Action App: <title>' in the block of '{task}'")
-
-if not failures:
-    intake_apps = {apps[t] for t in INTAKE}
-    if len(intake_apps) != 1:
-        failures.append("the Intake Specialist's three tasks name " + str(len(intake_apps)) + " apps: " + ", ".join(sorted(intake_apps)))
-    elif apps[DIRECTOR] in intake_apps:
-        failures.append("the Medical Director's task names the Intake Specialist's app")
+if len(intake) != 3:
+    failures.append(f"{len(intake)} of the Intake Specialist's 3 tasks have 'HITL Implementation: Action App: <title>' and a Recipient")
+elif len(set(intake)) != 1:
+    failures.append("the Intake Specialist's three tasks name " + str(len(set(intake))) + " apps: " + ", ".join(sorted(set(intake))))
+if len(director) != 1:
+    failures.append(f"{len(director)} tasks of the Medical Director have 'HITL Implementation: Action App: <title>' and a Recipient, expected 1")
+elif director[0] in intake:
+    failures.append("the Medical Director's task names the Intake Specialist's app")
 
 if failures:
     print("FAILED: " + "; ".join(failures))
     sys.exit(1)
-print("OK: " + "; ".join(f"{t} -> {a}" for t, a in apps.items()))
+print(f"OK: Intake Specialist -> {intake[0]}; Medical Director -> {director[0]}")
