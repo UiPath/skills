@@ -6,8 +6,9 @@ Exact signatures: `CaseAppConfig` in the SDK API index ([SKILL.md](../SKILL.md#a
 ## From the SDD
 
 <!-- RULE:case.app.from-sdd -->
-1. Case Metadata `Case App: Disabled` → `.caseApp(false)` (the `case init`
-   seed starts enabled); ignore any `### Case App` subsection.
+1. Case Metadata `Case App: Disabled` → `.caseApp(false)`, replacing a
+   decompiled seed's `.caseApp()` (newer `case init` seeds start enabled);
+   ignore any `### Case App` subsection.
 2. `Case App: Enabled` with no `### Case App` subsection → `.caseApp()`.
 3. `### Case App` subsection → `.caseApp({ summary, sections, aiSummary })`:
    - `Summary` cell → `summary`; no row → `summary: ''`.
