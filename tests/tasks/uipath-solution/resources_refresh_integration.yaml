@@ -24,9 +24,10 @@ initial_prompt: |
   1. Create a new UiPath solution called "BillingSuite" and register a
      project into it — scaffold a minimal cross-platform project if you
      need one.
-  2. Make sure the solution's bundled resources / bindings are synced to
-     the current solution state so it's ready to pack.
-  3. Confirm the resources are in sync and tell me you're ready to pack.
+  2. Without packing, show me which resources the solution would import
+     or create from its projects' bindings right now.
+  3. Tell me the created / imported / skipped counts the CLI reported and
+     any warnings.
 
   Pick sensible defaults for anything I haven't pinned down — please take
   it all the way through without stopping to ask me questions.
