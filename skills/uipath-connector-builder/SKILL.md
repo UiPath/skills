@@ -119,7 +119,7 @@ uip is connectors publish --wait        # blocks until SUCCESS; live in Studio W
                                         # (legacy only: fire-and-forget without --wait,
                                         #  allow ~5-10 min)
 ```
-Before `import` or `publish`, on either route, ask the user (`AskUserQuestion`): **Publish `<KEY>` `<VERSION>` to tenant `<TENANT>`** or **Not now**. `<TENANT>` is `Data.Tenant` from `uip login status --output json`. Never import or publish without a yes; a yes covers that one publish (and its import).
+Before `import` or `publish`, on either route, ask the user (`AskUserQuestion`): **Publish `<KEY>` `<VERSION>` to tenant `<TENANT>`** or **Not now**. `<TENANT>` is `Data.Tenant` in the login status output (step 0, with `--output json`). Never import or publish without a yes; a yes covers that one publish (and its import).
 
 Publishing a NEW connector needs no `--version` (init seeded `1.0.0`). **Re-publishing** an existing connector requires a HIGHER version — bump `element-metadata.json:latestVersion` (or pass `--version 1.0.1`); the server rejects an equal version.
 
