@@ -340,6 +340,12 @@ flowchart TD
 |---|---|---|---|
 | `<IXP_PROJECT_NAME>` | `<WORKFLOW_OR_STEP>` | <DOCUMENT_TYPES> | <PURPOSE> |
 
+<!-- Taxonomy: one row per field of each document class the model tells apart; a class with no fields is one row with `—`. Read By: the step or decision table that reads the field. Review Below: the confidence under which a person checks it, as the source states it, else `—`. sdd-writing-guide.md § Writing Rules rule 6. -->
+
+| Model / Project | Document Class | Field | Type | Read By | Review Below |
+|---|---|---|---|---|---|
+| `<IXP_PROJECT_NAME>` | <DOCUMENT_CLASS> | <FIELD_NAME> | <TYPE> | `<WORKFLOW_STEP_OR_DECISION_TABLE>` | <CONFIDENCE_CUT_OFF> |
+
 ### Build Assumptions
 
 <!-- What this design needs a product to be able to do, beyond what this template states (sdd-writing-guide.md § Writing Rules). One row per capability; its owning skill confirms it at build, before the steps that rely on it are built. A workflow that waits for a person or an outside event is a row here. `None.` when the design relies on nothing unconfirmed. -->
