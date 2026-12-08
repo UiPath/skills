@@ -136,7 +136,7 @@ Produce:
 
 1. **Pattern** per project group: Single Project, Master Project (queue-connected), or N/A (non-RPA).
 2. **Unified project list** — one row per concrete project the SDD will describe, covering all products in the scope.
-3. **Queue schema** for any Master Projects. The canonical shape is **§12 of the RPA template** — two tables per Master Project group:
+3. **Queue schema** for any Master Projects. The canonical shape is **RPA template §11 Queue Architecture** — two tables per Master Project group:
    - `Queue Definitions` with columns `Queue Name | Producer Project | Consumer Project | Attempts per item`
    - `Queue Item Schema` (one sub-section per queue) with columns `Field Name | Type | Source | Description`
    Do not invent a different shape here. At Part B, list only the queue names + producer/consumer mapping as a preview; the full schema is filled in Phase 2 against the template.

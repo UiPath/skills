@@ -1,7 +1,8 @@
 # SDD — <CASE_NAME>
 
-<!-- Template: Case Management — a case moving through stages; `uipath-maestro-case` builds it from Sections 1–4.
-     Phase 2 sections: Sections 1–4. Phase 3 sections: all others.
+<!-- Template: Case Management — a case moving through stages; `uipath-maestro-case` builds it from §1, §3–§7, §9 and §11.
+     Layout: the shared SDD skeleton (sdd-writing-guide.md § SDD Skeleton). Chapters 1–10 state the design for the people who approve it; chapter 11 holds the Case Management build specification the build reads. Each fact has one home: a later chapter names an earlier one's rows, never restates them.
+     Phase 2 sections: §1, §3, §4, §5, §6, §7, §9 (all but Non-Functional Requirements), §11. Phase 3 sections: all others.
      A cell's shape is its angle-bracket hint plus the comment in its own section or task detail block, complete
      where it stands. Design semantics (which response, gate, default) live in case-product-guide.md and
      case-data-and-time-guide.md, which the comment names. A value still unstated takes the default recorded there, or `—` where the cell is optional,
@@ -27,7 +28,7 @@
 | **Execution autonomy** | <autonomous \| interactive — carry the draft's value when finalizing> |
 | **Delivery model** | <cloud \| automation-suite <VERSION_IF_KNOWN> \| standalone \| unspecified> |
 | **SDD scope** | <single-product \| solution> |
-| **Project list section** | §2: Stages & Tasks + §4: Integrations |
+| **Project list section** | §3 Solution Flow + §7 Systems and Integrations |
 | **Solution root SDD** | <PATH_TO_SOLUTION_ROOT_SDD — solution scope only; for single-product omit this row and the three below it (Solution ID, Project SDD role, Independently executable) — every other row stays> |
 | **Solution ID** | <SOLUTION_NAME_KEBAB> |
 | **Project SDD role** | child |
@@ -41,67 +42,6 @@
 
 ---
 
-
-<!--
-EMIT THIS BLOCK ONLY in an autonomous run or a caller's design request (sdd-writing-guide.md Step 4 item 3).
-Case-specific rows must preserve the stage/task rationale that Section 2 later stores durably.
--->
-## Decisions Made
-
-> The architectural decisions below were picked without a user checkpoint. Override by editing the relevant SDD section, or rerun in Interactive mode.
-
-| # | Decision | Picked | One-sentence reason |
-|---|---|---|---|
-| 1 | **Platform constraints** (Constraint Gate) | <DELIVERY_MODEL; BLOCKED_PRODUCTS_OR_NONE> | <REASON> |
-| 2 | **Scope** (Level 1) | Case Management | <REASON> |
-| 3 | **Stage model** | <PRIMARY_AND_SECONDARY_STAGE_SHAPE> | <WHY_CASE_LIFECYCLE_FITS> |
-| 4 | **Task classification** | <MIX_OF_ACTION_AGENT_PROCESS_RPA_API_CONNECTOR_TIMER_CHILD_CASE> | <WHY_THE_TASK_TYPES_FIT> |
-| 5 | **Resource resolution posture** | <live-resolved \| portable-intent-with-unresolved-identities> | <WHY> |
-
----
-
-<!--
-EMIT THIS BLOCK ALWAYS (both execution modes).
-Durable copy of the Phase 1 Recommended Scope summary and platform constraint outcome.
--->
-## Recommended Scope
-
-**Recommendation:** <SINGLE_PRODUCT | SOLUTION(<PRODUCT_1>, ...)>
-**Delivery model:** <cloud | automation-suite <version-if-known> | standalone | unspecified — assumed cloud [SME REVIEW]>
-**Blocked by platform:** <PRODUCT → ALTERNATIVE_APPLIED (matrix | user exclusion), ... — every product the source signals that the gate blocks, the picked design's or not (on Automation Suite older than 2.2510.2 the line always names Maestro — Flow, BPMN and Case — with the alternative the design applies, even when no Maestro project was ever a candidate) | none>
-**Need profile:** <ONE_LINE_CORE_NEED_AND_TARGET_KPI>
-
----
-
-<!--
-EMIT THIS BLOCK ONLY when at least one [SME REVIEW] item remains after Step 3 resolution.
-Skip entirely when no review items are open. The genome carries these items over by their D<n> ids;
-this SDD is the build input and is never written again from the genome. See open-questions-guide.md for the item form.
-Build prerequisites: sdd-writing-guide.md § Writing Rules.
-Severity (high / medium / low) and how each is written: case-product-guide.md § Review Items.
--->
-## Action Required — SME Review Items
-
-<COUNT> questions are open: <COUNT_NEEDED> needed before the genome is written, the rest with a default applied in its section.
-
-**D1. <QUESTION>**
-- **Context:** <WHAT_IS_UNKNOWN>
-- **See:** <SECTION>
-- **Options:**
-  - a. <DEFAULT_APPLIED> (built now)
-  - b. <ANOTHER_OPTION>
-- **Answer (by <ROLE>):**
-
-**D2. <QUESTION_WITH_NO_DEFENSIBLE_DEFAULT>**
-- **Context:** <WHAT_IS_UNKNOWN>
-- **See:** <SECTION>
-- **Until answered:** the SDD stays `draft` and no genome is written
-- **Answer (by <ROLE>):**
-
-> Each item is marked `[SME REVIEW] D<n>` in its section. A default-carried item blocks neither the genome nor the build: the automation is built on the option marked `(built now)`, or a value item's `Default:`, which must be verified before production sign-off. An item with an `Until answered:` line keeps the handoff at `Status: draft`.
-
----
-
 ## Table of Contents
 
 <!--
@@ -111,19 +51,25 @@ punctuation except `-` and `_`, and turn each space into a hyphen.
 Example: the heading `### Stage 1: Intake (`stage_1`)` links as `#stage-1-intake-stage_1`.
 -->
 
-1. [Case Definition](#section-1-case-definition) — Metadata, SLA, Triggers, Exit Conditions, Variables, Business Events, Business Rules
-2. [Stages & Tasks](#section-2-stages--tasks)
+1. [Solution Overview](#1-solution-overview) — Metadata
+2. [Design Decisions](#2-design-decisions)
+3. [Solution Flow](#3-solution-flow) — Stages & Tasks, Exit Conditions
    - [Stage <N>: <STAGE_NAME>](#stage--stage_name-stage_id) — <N> tasks
    - [Secondary Stage: <SECONDARY_STAGE_NAME>](#secondary-stage-secondary_stage_name-stage_id) — <N> tasks
-3. [Personas & App Views](#section-3-personas--app-views) — <N> Personas, Process App Views
-4. [Integrations](#section-4-integrations) — Integration Service Connectors, API Workflows, Agents, Processes & RPA, Child Cases, External Agents
+4. [Business Rules](#4-business-rules)
+5. [Data](#5-data) — Variables
+6. [People and Human Tasks](#6-people-and-human-tasks) — <N> Personas, Process App Views
+7. [Systems and Integrations](#7-systems-and-integrations) — Integration Service Connectors, API Workflows, Agents, Processes & RPA, Child Cases, External Agents
+8. [Exceptions and Error Handling](#8-exceptions-and-error-handling)
+9. [Running the Solution](#9-running-the-solution) — Triggers, Business Events, SLA
+10. [Testing and Acceptance](#10-testing-and-acceptance)
+11. [Build Specification](#11-build-specification)
+12. [Next Steps](#12-next-steps)
 
 ---
 
 <!-- planner-sdd-body:v1 -->
-## Section 1: Case Definition
-
-**Purpose:** Top-level case configuration — identity, SLA, triggers, exit conditions, and the complete variable inventory.
+## 1. Solution Overview
 
 ### Case Metadata
 
@@ -146,163 +92,67 @@ Case App Disabled, Task-output passing Direct, SLA Type time-based, SLA Title `S
 | Task-output passing | <Direct \| Shared> |
 | Case Identifier source | <=metadata.ExternalId (platform-generated — default) \| custom> |
 
-### Case-Level SLA Escalation Rules
+### In Scope
 
-**Design Rationale:** <Why this target, at-risk threshold, recipients, and breach behavior fit the case requirement; name any interrupting secondary stage entered through `sla-status-change`.>
+- <ACTIVITY_1>
 
-| SLA Status | Threshold | Action | Display Name |
-|------------|-----------|--------|--------------|
-| At-Risk | <percentage>% of SLA duration | Notify: <owner persona's group — never `—`> | <root-unique title, no `:`; `Escalation Rule {N}` only if no sla-status-change row references it> |
-| Breached | 100% of SLA duration | Notify: <one tier up: leadership, or Compliance when regulation-driven — never `—`> | <root-unique title, no `:`; same defaulting rule> |
+### Out of Scope
 
-<!-- Whole section required when Case SLA is set; omit it entirely when there is none. A recipient
-filled from the default tiers rather than the source carries provenance `default applied`. -->
+- <ACTIVITY_1>
 
-### SLA Response Map
+### Assumptions
 
-The single authored source of SLA responses: each per-stage SLA block carries only its title and duration.
+<!-- Assumptions the design relies on. Verify before build; promote to [SME REVIEW] if unconfirmed. -->
 
-| Scope | SLA | Status | Response | Target | Interrupting | Rationale |
-|-------|-----|--------|----------|--------|--------------|-----------|
-| <case \| stage: <StageName> \| task: <TaskName>> | <that target's SLA Title> | <At-Risk \| Breached> | <notify-only \| start-task \| enter-stage \| exit-stage \| exit-case> | <— for notify-only; else the task name / stage name / produced exit row> | <— for notify-only and for every start-task; else Yes \| No matching the produced stage-entry row> | <why this response fits the source> |
-
-<!-- Section required whenever any SLA exists (case, stage, or action task). Row rules:
-1. Scope: the bare word `case` for the case-level SLA; stage and task scopes take a `: <name>` qualifier.
-2. Exactly two rows per (Scope, SLA) — `At-Risk` and `Breached` — always; a stated response for one status never
-   removes the other's row.
-3. A status the source says nothing about is `notify-only` with Target and Interrupting `—`; who is notified is
-   the SLA block's escalation `Notify:` cell, never Target.
-4. `—` only in Target and Interrupting; a scope with no SLA has no rows. Never invent a stage, task or routing
-   change to carry a notification.
-Response values and the Interrupting each implies: case-data-and-time-guide.md § Choosing the response. Closure with
-the `sla-status-change` rows: checklist item 8. -->
-
-### Variable SLA Rules
-
-<!-- Include this table only if SLA Type is condition-based. Omit the section body or write `> None.` when not used. -->
-
-| Expression | SLA | Unit |
-|------------|-----|------|
-| <conditionExpression evaluated against case variables> | <count> | <min \| h \| d \| w \| m> |
-
-### Case Triggers
-
-<!-- Trigger mapping into variables is declared in Case Variables with sourceTriggers/sourceFields, not here. T01 is reserved for the case file; number runtime triggers from T02.
-`Manual` is author shorthand for "no event source" — never a serviceType value. The SDD writes `Manual`, `Intsvc.EventTrigger`, or `Intsvc.TimerTrigger`; which one: case-product-guide.md § Triggers. The on-disk mapping is the build skill's.
-Configuration cell = user intent in business terms (`Record created`, `Email received in Inbox; filter: subject contains "URGENT"`, `daily at 09:00 UTC`, `N/A`); an event trigger MUST carry a concrete operation phrase. Forbidden here (build-time detail): CLI enum values (`CALENDAR_CREATED`), delivery modes (`polling`/`webhook`), meta notes, activity slugs, HTTP methods. -->
-
-| T# | Trigger Type | Source | Configuration |
-|----|-------------|--------|---------------|
-| T02 | <Manual \| Intsvc.EventTrigger \| Intsvc.TimerTrigger> | <source system, connector, object, or Manual> | <business event, timer cadence, filter intent, or N/A> |
-
-### Trigger Filter
-
-| Field | Operator | Value | Literal? |
-|-------|----------|-------|----------|
-| <payload field> | <one of, PascalCase and case-sensitive: Equals \| NotEquals \| Contains \| NotContains \| StartsWith \| EndsWith \| GreaterThan \| GreaterThanOrEqual \| LessThan \| LessThanOrEqual \| In \| NotIn \| IsNull \| IsNotNull> | <value> | <Yes — use a literal; No is a lossy fallback, so pair it with a review item> |
-
-<!-- Section only when ≥1 trigger declares a filter; omit otherwise. AND/OR tree; nested
-{op, clauses} groups flatten into rows. -->
-
-### Case Exit Conditions
-
-<!-- WHEN + Marks Case Complete pairing is schema-constrained: Yes normally uses `required-stages-completed`;
-selected-stage rules are for non-completing exits (alternate dispositions: Withdrawn / Rejected /
-Cancelled — required when the case has ≥1 secondary stage, else high review item `Alt-disposition exits
-missing`). `api-event("<Name>")` is legal with either Marks value (§ Business Events). ≥1 Yes row always. Display Name defaulting (every condition table in this SDD): carry the
-author's value verbatim; blank → `Entry Rule {N}` / `Complete Rule {N}` / `Exit Rule {N}` by table kind,
-N 1-based per label kind — never invent a label otherwise. -->
-
-| WHEN | IF | THEN | Marks Case Complete | Display Name |
-|------|-----|------|---------------------|--------------|
-| required-stages-completed | — | Case exited | Yes | — |
-
-### Case Variables
-
-<!-- Rows: In/Out arguments, trigger-payload Variables, and case-level state a condition reads or several consumers
-reuse — never a relay variable for one upstream output consumed once (bind it directly:
-`<- "Stage"."Task".out` or `vars.$xref('Stage','Task','out')`). Name camelCase, no role suffix; Category on every
-row. ONE table holds every variable (checklist item 2). sourceTriggers / sourceFields per Category, the Type values,
-Config-as-In and `file`: case-data-and-time-guide.md § Category semantics.
-`Default` is always a string, for every Type — a non-string default is dropped on the way to runtime: `"5"`,
-`"true"`, and a `jsonSchema` default as string-encoded JSON (`"{\"amount\":125.5}"`). Blank for no default; a
-`file` default is always blank. -->
-
-| Name | Category | Type | sourceTriggers | sourceFields | Default | Description |
-|------|----------|------|----------------|--------------|---------|-------------|
-| <camelCase name> | <In \| Out \| Variable> | <string \| integer \| float \| double \| boolean \| datetime \| date \| jsonSchema \| file> | <T02, blank, or CSV only for Variable rows> | <payload path or keyed T-number paths> | <default or blank — see below> | <what this variable represents> |
-
-### Business Events
-
-<!-- Section only when ≥1 condition row's WHEN is `api-event("<Name>")`; omit otherwise. A business event is a
-named signal an outside caller sends to a running case; each row becomes one `metadata.businessEvents[]` entry.
-Name is the exact text every `api-event("…")` cell quotes, unique (a duplicate: the first row wins). Payload is a
-JSON Schema object in one code span, or `—` for no body. `api-event` stands in Stage Entry, Stage Exit, Task Entry
-and Case Exit tables — never in Case Triggers, never on a task whose Entry Condition holds `runs-sequentially`.
-The Case Designer shows business events only with the tenant flag `canvas-enableCaseEventSender`; unconfirmed →
-medium review item `Business events need canvas-enableCaseEventSender`. -->
-
-| Name | Description | Payload |
-|------|-------------|---------|
-| <event name, exactly as api-event cells quote it> | <what the event signals, or —> | <`{"type":"object","properties":{…}}` or —> |
-
-### Business Rules
-
-<!-- Every rule the source states has one home here: [Business Rules Guide](../../references/design/business-rules-guide.md) § Homes per template.
-     - Keep the source's rule IDs verbatim (`BR-001`, `BR-F01`); only a source that numbers none gets `BR-01`, `BR-02`, …. A rule the design adds takes the next free ID and its `[DEFAULT]` or `[SME REVIEW]` marker.
-     - Each row carries the rule in the source's words, never the ID alone. The element that applies a rule (a task block, a condition row, an SLA rule) names its ID there; this row stays its one definition.
-     - Every subsection but Rules Not Carried stays: an empty one holds its `None.` line.
-     - Before the ready flip, `br-coverage.mjs` prints `OK` against the source (business-rules-guide.md § 4). -->
-
-#### Validation Rules
-
-<!-- A rule that checks a value's form. Empty: `None. No rule checks a value's form.` -->
-
-| ID | Rule | Field | Check (regex / range / type / allowed values) | Checked at |
-|---|---|---|---|---|
-| <BR_ID> | <RULE> | <FIELD> | <CHECK> | <TASK_OR_CASE_VARIABLE> |
-
-#### Decision Tables
-
-<!-- business-rules-guide.md → Decision tables. Runs in: the `business-rule` task that evaluates it, or the `=js:` condition that routes on it, its `=js:` cell written from the table. Empty: `None. No rule decides an outcome.` -->
-
-##### DT1 — <DECISION_NAME>
-**Hit policy:** <UNIQUE / FIRST / COLLECT>
-**Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
-**Output:** `<OUTPUT_NAME>` (<TYPE_AND_ALLOWED_VALUES>)
-**Runs in:** <RUNS_IN>
-
-| # | <INPUT_NAME> | <INPUT_NAME> | → <OUTPUT_NAME> | Rule |
-|---|---|---|---|---|
-| 1 | <ENTRY> | <ENTRY> | <OUTPUT> | <BR_ID>: <RULE> |
-
-#### Rules Applied in the Case
-
-<!-- A rule that sets what the case does when a condition holds: a fallback when a system is down or a check cannot run, a deadline or reminder, a route, what is shown, sent or kept. Applied by: the task (`<Stage>.<Task>`), stage or task entry or exit condition, SLA rule or secondary stage that applies it. Empty: `None. Every rule is a validation, a decision or a reasoning rule.` -->
-
-| ID | Rule | When | What happens | Applied by |
-|---|---|---|---|---|
-| <BR_ID> | <RULE> | <CONDITION> | <OUTCOME> | <APPLIED_BY> |
-
-#### Rules That Need Reasoning
-
-<!-- business-rules-guide.md → Rules that need reasoning. Agent: an `agent` task. Person: an `action` task whose Persona is that role. Empty: `None. Every rule is deterministic.` -->
-
-| ID | Rule | Applied by | Inputs → Output | Where it runs |
-|---|---|---|---|---|
-| <BR_ID> | <RULE> | <Agent / Person> | <INPUTS> → <OUTPUT> | <WHERE_IT_RUNS> |
-
-#### Rules Not Carried
-
-<!-- OPTIONAL subsection — omit entirely when the design applies every rule the source states (exempt from the template-superset check). A source rule this design does not apply: another SDD of the solution applies it (name it), or the source's future state retires it. Any other reason is an [SME REVIEW] item. -->
-
-| ID | Rule | Why not here |
-|---|---|---|
-| <BR_ID> | <RULE> | <REASON> |
+- <ASSUMPTION_1>
+- <ASSUMPTION_2>
+- <ASSUMPTION_3>
 
 ---
 
-## Section 2: Stages & Tasks
+## 2. Design Decisions
+
+<!-- Written in every execution mode: the architectural picks a reviewer checks first (sdd-writing-guide.md Step 4 item 3).
+     Case-specific rows must preserve the stage/task rationale that §3 later stores durably. -->
+
+### Decisions Made
+
+| # | Decision | Picked | One-sentence reason |
+|---|---|---|---|
+| 1 | **Platform constraints** (Constraint Gate) | <DELIVERY_MODEL; BLOCKED_PRODUCTS_OR_NONE> | <REASON> |
+| 2 | **Scope** (Level 1) | Case Management | <REASON> |
+| 3 | **Stage model** | <PRIMARY_AND_SECONDARY_STAGE_SHAPE> | <WHY_CASE_LIFECYCLE_FITS> |
+| 4 | **Task classification** | <MIX_OF_ACTION_AGENT_PROCESS_RPA_API_CONNECTOR_TIMER_CHILD_CASE> | <WHY_THE_TASK_TYPES_FIT> |
+| 5 | **Resource resolution posture** | <live-resolved \| portable-intent-with-unresolved-identities> | <WHY> |
+
+### Recommended Scope
+
+<!-- Durable copy of the Phase 1 Recommended Scope summary — the SDD record of the Constraint Gate outcome. See scope-recommendation-guide.md → Summary block for the full format. -->
+
+**Recommendation:** <SINGLE_PRODUCT | SOLUTION(<PRODUCT_1>, ...)>
+**Delivery model:** <cloud | automation-suite <version-if-known> | standalone | unspecified — assumed cloud [SME REVIEW]>
+**Blocked by platform:** <PRODUCT → ALTERNATIVE_APPLIED (matrix | user exclusion), ... — every product the source signals that the gate blocks, the picked design's or not (on Automation Suite older than 2.2510.2 the line always names Maestro — Flow, BPMN and Case — with the alternative the design applies, even when no Maestro project was ever a candidate) | none>
+**Need profile:** <ONE_LINE_CORE_NEED_AND_TARGET_KPI>
+
+### Alternatives Considered
+
+<!-- Each alternative the design weighed and why it was not picked. OPTIONAL subsection — omit entirely when none was weighed (exempt from the template-superset check); a caller's `traceability: required` fills it from its facts (caller-request-guide.md). -->
+
+| Alternative | Why not picked |
+|---|---|
+| <ALTERNATIVE> | <REASON> |
+
+### Requirements Traceability
+
+<!-- Each requirement or business rule, from its source to the decision, data contract, NFR and test it leads to. OPTIONAL subsection — written only for a caller's `traceability: required` (caller-request-guide.md), omitted otherwise (exempt from the template-superset check). -->
+
+| Requirement / rule | Source section | Decision or interface | Data contract / NFR | Acceptance criterion | Open gap |
+|---|---|---|---|---|---|
+| <ID_AND_REQUIREMENT> | <SOURCE_HEADING_LINK> | <DECISION> | <CONTRACT_OR_NFR> | <TEST_OR_CRITERION> | <GAP_OR_—> |
+
+---
+
+## 3. Solution Flow
 
 **Purpose:** The case plan. Every stage has entry/exit conditions, optional SLA, and complete task detail blocks. Case has no BPMN-style edges; transitions are expressed by stage entry/exit conditions.
 
@@ -367,7 +217,7 @@ name>")`. -->
 
 #### Tasks
 
-<!-- In plan order, ≥1 task per stage; Persona = one Section 3 Personas row name, or `system` for work no person performs. Stage tables above: ≥1 entry
+<!-- In plan order, ≥1 task per stage; Persona = one §6 Personas row name, or `system` for work no person performs. Stage tables above: ≥1 entry
 row per stage; ≥1 completion (Yes) exit row per primary stage. Call forms with complete args appear ONLY
 in table rows; prose uses bare rule names. sla-status-change target is the literal `root` (case scope) or
 the exact stage display name — never the case name. -->
@@ -415,7 +265,97 @@ the exact stage display name — never the case name. -->
 
 ---
 
-## Section 3: Personas & App Views
+### Case Exit Conditions
+
+<!-- WHEN + Marks Case Complete pairing is schema-constrained: Yes normally uses `required-stages-completed`;
+selected-stage rules are for non-completing exits (alternate dispositions: Withdrawn / Rejected /
+Cancelled — required when the case has ≥1 secondary stage, else high review item `Alt-disposition exits
+missing`). `api-event("<Name>")` is legal with either Marks value (§ Business Events). ≥1 Yes row always. Display Name defaulting (every condition table in this SDD): carry the
+author's value verbatim; blank → `Entry Rule {N}` / `Complete Rule {N}` / `Exit Rule {N}` by table kind,
+N 1-based per label kind — never invent a label otherwise. -->
+
+| WHEN | IF | THEN | Marks Case Complete | Display Name |
+|------|-----|------|---------------------|--------------|
+| required-stages-completed | — | Case exited | Yes | — |
+
+---
+
+## 4. Business Rules
+
+<!-- Every rule the source states has one home here: [Business Rules Guide](../../references/design/business-rules-guide.md) § Homes per template.
+     - Keep the source's rule IDs verbatim (`BR-001`, `BR-F01`); only a source that numbers none gets `BR-01`, `BR-02`, …. A rule the design adds takes the next free ID and its `[DEFAULT]` or `[SME REVIEW]` marker.
+     - Each row carries the rule in the source's words, never the ID alone. The element that applies a rule (a task block, a condition row, an SLA rule) names its ID there; this row stays its one definition.
+     - Every subsection but Rules Not Carried stays: an empty one holds its `None.` line.
+     - Before the ready flip, `br-coverage.mjs` prints `OK` against the source (business-rules-guide.md § 4. Coverage). -->
+
+### Validation Rules
+
+<!-- A rule that checks a value's form. Empty: `None. No rule checks a value's form.` -->
+
+| ID | Rule | Field | Check (regex / range / type / allowed values) | Checked at |
+|---|---|---|---|---|
+| <BR_ID> | <RULE> | <FIELD> | <CHECK> | <TASK_OR_CASE_VARIABLE> |
+
+### Decision Tables
+
+<!-- business-rules-guide.md → Decision tables. Runs in: the `business-rule` task that evaluates it, or the `=js:` condition that routes on it, its `=js:` cell written from the table. Empty: `None. No rule decides an outcome.` -->
+
+#### DT1 — <DECISION_NAME>
+**Hit policy:** <UNIQUE / FIRST / COLLECT>
+**Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
+**Output:** `<OUTPUT_NAME>` (<TYPE_AND_ALLOWED_VALUES>)
+**Runs in:** <RUNS_IN>
+
+| # | <INPUT_NAME> | <INPUT_NAME> | → <OUTPUT_NAME> | Rule |
+|---|---|---|---|---|
+| 1 | <ENTRY> | <ENTRY> | <OUTPUT> | <BR_ID>: <RULE> |
+
+### Rules Applied in the Case
+
+<!-- A rule that sets what the case does when a condition holds: a fallback when a system is down or a check cannot run, a deadline or reminder, a route, what is shown, sent or kept. Applied by: the task (`<Stage>.<Task>`), stage or task entry or exit condition, SLA rule or secondary stage that applies it. Empty: `None. Every rule is a validation, a decision or a reasoning rule.` -->
+
+| ID | Rule | When | What happens | Applied by |
+|---|---|---|---|---|
+| <BR_ID> | <RULE> | <CONDITION> | <OUTCOME> | <APPLIED_BY> |
+
+### Rules That Need Reasoning
+
+<!-- business-rules-guide.md → Rules that need reasoning. Agent: an `agent` task. Person: an `action` task whose Persona is that role. Empty: `None. Every rule is deterministic.` -->
+
+| ID | Rule | Applied by | Inputs → Output | Where it runs |
+|---|---|---|---|---|
+| <BR_ID> | <RULE> | <Agent / Person> | <INPUTS> → <OUTPUT> | <WHERE_IT_RUNS> |
+
+### Rules Not Carried
+
+<!-- OPTIONAL subsection — omit entirely when the design applies every rule the source states (exempt from the template-superset check). A source rule this design does not apply: another SDD of the solution applies it (name it), or the source's future state retires it. Any other reason is an [SME REVIEW] item. -->
+
+| ID | Rule | Why not here |
+|---|---|---|
+| <BR_ID> | <RULE> | <REASON> |
+
+---
+
+## 5. Data
+
+### Case Variables
+
+<!-- Rows: In/Out arguments, trigger-payload Variables, and case-level state a condition reads or several consumers
+reuse — never a relay variable for one upstream output consumed once (bind it directly:
+`<- "Stage"."Task".out` or `vars.$xref('Stage','Task','out')`). Name camelCase, no role suffix; Category on every
+row. ONE table holds every variable (checklist item 2). sourceTriggers / sourceFields per Category, the Type values,
+Config-as-In and `file`: case-data-and-time-guide.md § Category semantics.
+`Default` is always a string, for every Type — a non-string default is dropped on the way to runtime: `"5"`,
+`"true"`, and a `jsonSchema` default as string-encoded JSON (`"{\"amount\":125.5}"`). Blank for no default; a
+`file` default is always blank. -->
+
+| Name | Category | Type | sourceTriggers | sourceFields | Default | Description |
+|------|----------|------|----------------|--------------|---------|-------------|
+| <camelCase name> | <In \| Out \| Variable> | <string \| integer \| float \| double \| boolean \| datetime \| date \| jsonSchema \| file> | <T02, blank, or CSV only for Variable rows> | <payload path or keyed T-number paths> | <default or blank — see below> | <what this variable represents> |
+
+---
+
+## 6. People and Human Tasks
 
 **Purpose:** Who interacts with the case and through what interfaces.
 
@@ -423,7 +363,7 @@ the exact stage display name — never the case name. -->
 
 <!-- Each row becomes a case role (`metadata.caseRoles[]`) at `uip maestro case sdd convert`, and a
      role resource carrying these permissions at `uip solution pack`. The cells are read, not interpreted:
-     Scope is `Case` or `Stages`; Stages lists exact stage display names from Section 2 (`—` for a
+     Scope is `Case` or `Stages`; Stages lists exact stage display names from §3 (`—` for a
      `Case` persona); Permissions lists permission keys only, comma-separated, from this set —
      View, Create, Edit, Close, Reopen, Assign, ManageSLA, RunAdhocTasks, SelectStage, ViewSummary,
      LogsView, TasksView, TasksCreate, TasksEdit, TasksDelete, TaskAssignmentView, TaskAssignmentCreate,
@@ -452,7 +392,7 @@ the exact stage display name — never the case name. -->
 
 ---
 
-## Section 4: Integrations
+## 7. Systems and Integrations
 
 **Purpose:** Complete inventory of intended or deployed resources and external systems the case binds. Portable names must be concrete; identifiers/folders are concrete when resolved and <UNRESOLVED> only when paired with a high review item.
 
@@ -472,7 +412,7 @@ the exact stage display name — never the case name. -->
 
 <!-- No Input Fields column: inputs are authored per task in the task's Input Schema table, and
 Phase 3 re-derives the operation's full input shape from the connector spec — design time never
-transcribes it. Output Fields lists ONLY the fields some Section 2 read path actually consumes, each
+transcribes it. Output Fields lists ONLY the fields some §3 read path actually consumes, each
 spelled per case-data-and-time-guide.md § External names. -->
 
 ### API Workflows
@@ -524,6 +464,123 @@ spelled per case-data-and-time-guide.md § External names. -->
 |---|---|---|---|
 | <FUNCTION_NAME> | <TASK_NAME> | <INPUT_MODEL> → <OUTPUT_MODEL> | <PURPOSE_AND_DEPENDENCIES> |
 
+---
+
+## 8. Exceptions and Error Handling
+
+None of its own. Each business exception is a §3 `### Secondary Stage:` block, entered by its Stage Entry Conditions row.
+
+---
+
+## 9. Running the Solution
+
+### Case Triggers
+
+<!-- Trigger mapping into variables is declared in Case Variables with sourceTriggers/sourceFields, not here. T01 is reserved for the case file; number runtime triggers from T02.
+`Manual` is author shorthand for "no event source" — never a serviceType value. The SDD writes `Manual`, `Intsvc.EventTrigger`, or `Intsvc.TimerTrigger`; which one: case-product-guide.md § Triggers. The on-disk mapping is the build skill's.
+Configuration cell = user intent in business terms (`Record created`, `Email received in Inbox; filter: subject contains "URGENT"`, `daily at 09:00 UTC`, `N/A`); an event trigger MUST carry a concrete operation phrase. Forbidden here (build-time detail): CLI enum values (`CALENDAR_CREATED`), delivery modes (`polling`/`webhook`), meta notes, activity slugs, HTTP methods. -->
+
+| T# | Trigger Type | Source | Configuration |
+|----|-------------|--------|---------------|
+| T02 | <Manual \| Intsvc.EventTrigger \| Intsvc.TimerTrigger> | <source system, connector, object, or Manual> | <business event, timer cadence, filter intent, or N/A> |
+
+### Trigger Filter
+
+| Field | Operator | Value | Literal? |
+|-------|----------|-------|----------|
+| <payload field> | <one of, PascalCase and case-sensitive: Equals \| NotEquals \| Contains \| NotContains \| StartsWith \| EndsWith \| GreaterThan \| GreaterThanOrEqual \| LessThan \| LessThanOrEqual \| In \| NotIn \| IsNull \| IsNotNull> | <value> | <Yes — use a literal; No is a lossy fallback, so pair it with a review item> |
+
+<!-- Section only when ≥1 trigger declares a filter; omit otherwise. AND/OR tree; nested
+{op, clauses} groups flatten into rows. -->
+
+### Business Events
+
+<!-- Section only when ≥1 condition row's WHEN is `api-event("<Name>")`; omit otherwise. A business event is a
+named signal an outside caller sends to a running case; each row becomes one `metadata.businessEvents[]` entry.
+Name is the exact text every `api-event("…")` cell quotes, unique (a duplicate: the first row wins). Payload is a
+JSON Schema object in one code span, or `—` for no body. `api-event` stands in Stage Entry, Stage Exit, Task Entry
+and Case Exit tables — never in Case Triggers, never on a task whose Entry Condition holds `runs-sequentially`.
+The Case Designer shows business events only with the tenant flag `canvas-enableCaseEventSender`; unconfirmed →
+medium review item `Business events need canvas-enableCaseEventSender`. -->
+
+| Name | Description | Payload |
+|------|-------------|---------|
+| <event name, exactly as api-event cells quote it> | <what the event signals, or —> | <`{"type":"object","properties":{…}}` or —> |
+
+### Case-Level SLA Escalation Rules
+
+**Design Rationale:** <Why this target, at-risk threshold, recipients, and breach behavior fit the case requirement; name any interrupting secondary stage entered through `sla-status-change`.>
+
+| SLA Status | Threshold | Action | Display Name |
+|------------|-----------|--------|--------------|
+| At-Risk | <percentage>% of SLA duration | Notify: <owner persona's group — never `—`> | <root-unique title, no `:`; `Escalation Rule {N}` only if no sla-status-change row references it> |
+| Breached | 100% of SLA duration | Notify: <one tier up: leadership, or Compliance when regulation-driven — never `—`> | <root-unique title, no `:`; same defaulting rule> |
+
+<!-- Whole section required when Case SLA is set; omit it entirely when there is none. A recipient
+filled from the default tiers rather than the source carries provenance `default applied`. -->
+
+### SLA Response Map
+
+The single authored source of SLA responses: each per-stage SLA block carries only its title and duration.
+
+| Scope | SLA | Status | Response | Target | Interrupting | Rationale |
+|-------|-----|--------|----------|--------|--------------|-----------|
+| <case \| stage: <StageName> \| task: <TaskName>> | <that target's SLA Title> | <At-Risk \| Breached> | <notify-only \| start-task \| enter-stage \| exit-stage \| exit-case> | <— for notify-only; else the task name / stage name / produced exit row> | <— for notify-only and for every start-task; else Yes \| No matching the produced stage-entry row> | <why this response fits the source> |
+
+<!-- Section required whenever any SLA exists (case, stage, or action task). Row rules:
+1. Scope: the bare word `case` for the case-level SLA; stage and task scopes take a `: <name>` qualifier.
+2. Exactly two rows per (Scope, SLA) — `At-Risk` and `Breached` — always; a stated response for one status never
+   removes the other's row.
+3. A status the source says nothing about is `notify-only` with Target and Interrupting `—`; who is notified is
+   the SLA block's escalation `Notify:` cell, never Target.
+4. `—` only in Target and Interrupting; a scope with no SLA has no rows. Never invent a stage, task or routing
+   change to carry a notification.
+Response values and the Interrupting each implies: case-data-and-time-guide.md § Choosing the response. Closure with
+the `sla-status-change` rows: checklist item 8. -->
+
+### Variable SLA Rules
+
+<!-- Include this table only if SLA Type is condition-based. Omit the section body or write `> None.` when not used. -->
+
+| Expression | SLA | Unit |
+|------------|-----|------|
+| <conditionExpression evaluated against case variables> | <count> | <min \| h \| d \| w \| m> |
+
+### Non-Functional Requirements
+
+| Dimension | Requirement / Design decision |
+|---|---|
+| Security | <least privilege, credential handling, PII/PHI handling> |
+| Performance | <volume, concurrency, polling/webhook choice> |
+| Scalability | <expected concurrent cases, parallelism, peak sizing> |
+| Availability / Resilience | <what a failed case or task leaves behind and how it is resumed; which tasks are safe to run twice> |
+| Logging & Monitoring | <SLA alerts, Insights, audit events> |
+| Compliance | <regulatory constraints and audit traceability> |
+
+---
+
+## 10. Testing and Acceptance
+
+### Testing Strategy
+
+| Scenario | Setup | Expected Outcome |
+|---|---|---|
+| Happy path | <canonical input values> | <case completes with expected variables and outputs> |
+| Exception path | <trigger condition> | <secondary stage / return / terminal outcome> |
+| SLA breach | <timer or condition setup> | <at-risk / breach action fires> |
+
+---
+
+## 11. Build Specification
+
+### Build Assumptions
+
+<!-- What this design needs a product to be able to do, beyond what this template states (sdd-writing-guide.md § Writing Rules). One row per capability; its owning skill confirms it at build, before the steps that rely on it are built. `None.` when the design relies on nothing unconfirmed. -->
+
+| # | The Design Relies On | Relied On By | Confirmed By | If It Does Not Hold |
+|---|---|---|---|---|
+| A1 | <CAPABILITY_IN_PLAIN_WORDS> | <STEPS_OR_COMPONENTS> | `<OWNING_SKILL>` | <FALLBACK_STEP_OR_COMPONENT> |
+
 ### Reusable Components
 
 | Type (reused / new-reusable) | Name | Details |
@@ -538,46 +595,46 @@ spelled per case-data-and-time-guide.md § External names. -->
 | Orchestrator + Tenant/Service | <URL_OR_TENANT> | <URL_OR_TENANT> | <URL_OR_TENANT> | <PROJECTS_OR_ALL> |
 | Folder | <FOLDER_PATH> | <FOLDER_PATH> | <FOLDER_PATH> | <PROJECTS_OR_ALL> |
 
-### Build Assumptions
-
-<!-- What this design needs a product to be able to do, beyond what this template states (sdd-writing-guide.md § Writing Rules). One row per capability; its owning skill confirms it at build, before the steps that rely on it are built. `None.` when the design relies on nothing unconfirmed. -->
-
-| # | The Design Relies On | Relied On By | Confirmed By | If It Does Not Hold |
-|---|---|---|---|---|
-| A1 | <CAPABILITY_IN_PLAIN_WORDS> | <STEPS_OR_COMPONENTS> | `<OWNING_SKILL>` | <FALLBACK_STEP_OR_COMPONENT> |
-
 ---
 
-## Non-Functional Requirements
+## 12. Next Steps
 
-| Dimension | Requirement / Design decision |
-|---|---|
-| Security | <least privilege, credential handling, PII/PHI handling> |
-| Performance | <volume, concurrency, polling/webhook choice> |
-| Scalability | <expected concurrent cases, parallelism, peak sizing> |
-| Availability / Resilience | <what a failed case or task leaves behind and how it is resumed; which tasks are safe to run twice> |
-| Logging & Monitoring | <SLA alerts, Insights, audit events> |
-| Compliance | <regulatory constraints and audit traceability> |
-
-## Testing Strategy
-
-| Scenario | Setup | Expected Outcome |
-|---|---|---|
-| Happy path | <canonical input values> | <case completes with expected variables and outputs> |
-| Exception path | <trigger condition> | <secondary stage / return / terminal outcome> |
-| SLA breach | <timer or condition setup> | <at-risk / breach action fires> |
-
----
-
-## Next Steps
-
-This SDD captures architecture and decisions; `uipath-maestro-case` builds the case from its Sections 1–4. To build it, load `uipath-planner` with this SDD path:
+This SDD captures architecture and decisions; `uipath-maestro-case` builds the case from its §1, §3–§7, §9 and §11. To build it, load `uipath-planner` with this SDD path:
 
 > Load `uipath-planner`. SDD path: `<this-file>`.
 
 **Build from the genome.** Once this SDD is approved, ask `uipath-planner` for its genome or for the build: it writes the genome beside this SDD (`author`), and `uipath-genome` builds every component from that genome, which hands this SDD to `uipath-maestro-case`. Without `uipath-genome` installed, the genome stays on disk for a later build.
 
 Implementation steps **do not live in this SDD** — the genome carries them.
+
+---
+
+<!--
+EMIT THIS BLOCK ONLY when at least one [SME REVIEW] item remains after Step 3 resolution.
+Skip entirely when no review items are open. The genome carries these items over by their D<n> ids;
+this SDD is the build input and is never written again from the genome. See open-questions-guide.md for the item form.
+Build prerequisites: sdd-writing-guide.md § Writing Rules.
+Severity (high / medium / low) and how each is written: case-product-guide.md § Review Items.
+-->
+## Action Required — SME Review Items
+
+<COUNT> questions are open: <COUNT_NEEDED> needed before the genome is written, the rest with a default applied in its section.
+
+**D1. <QUESTION>**
+- **Context:** <WHAT_IS_UNKNOWN>
+- **See:** <SECTION>
+- **Options:**
+  - a. <DEFAULT_APPLIED> (built now)
+  - b. <ANOTHER_OPTION>
+- **Answer (by <ROLE>):**
+
+**D2. <QUESTION_WITH_NO_DEFENSIBLE_DEFAULT>**
+- **Context:** <WHAT_IS_UNKNOWN>
+- **See:** <SECTION>
+- **Until answered:** the SDD stays `draft` and no genome is written
+- **Answer (by <ROLE>):**
+
+> Each item is marked `[SME REVIEW] D<n>` in its section. A default-carried item blocks neither the genome nor the build: the automation is built on the option marked `(built now)`, or a value item's `Default:`, which must be verified before production sign-off. An item with an `Until answered:` line keeps the handoff at `Status: draft`.
 
 ---
 
