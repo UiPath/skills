@@ -28,7 +28,7 @@ graph LR
     B --> F[project remove]
 ```
 
-`refresh` does bulk reconciliation from `bindings_v2.json`. `add`, `remove`, and `edit` are the atomic, single-resource siblings — use them when you're mutating one resource at a time (a coding agent making a single change, scripted CI step, etc.) and don't want to re-scan the whole solution. `add` is idempotent without `--version` (a re-run returns `Status: "Unchanged"`); `remove` fails cleanly with `Resource not found in solution` if the key is already gone; `edit` changes an existing resource; `add --version` replaces a bundle version as described in Step 9. `refresh` never overwrites. `edit` takes the new values either from you (`--patch`) or from the cloud definition the resource was imported from (`--source remote`).
+`refresh` does bulk reconciliation from `bindings_v2.json`. `add`, `remove`, and `edit` are the atomic, single-resource siblings — use them when you're mutating one resource at a time (a coding agent making a single change, scripted CI step, etc.) and don't want to re-scan the whole solution. `add` reuses existing local stubs and non-bundle imports; remote bundles re-export their requested snapshot; `remove` fails cleanly with `Resource not found in solution` if the key is already gone; `edit` changes an existing resource; remote bundle imports select a snapshot as described in Step 9. `refresh` never overwrites. `edit` takes the new values either from you (`--patch`) or from the cloud definition the resource was imported from (`--source remote`).
 
 ---
 
@@ -293,7 +293,7 @@ Add a single resource to the solution without touching `bindings_v2.json` or re-
 - `--source local` — create a *virtual stub*: a local-only resource record under `resources/solution_folder/<kind>/<name>.json` with no Orchestrator counterpart, to be provisioned at deploy time. Useful for new queues / assets / buckets that ship with the solution, and for a connection authenticated after deployment ([Virtualizable vs non-virtualizable](#virtualizable-vs-non-virtualizable-resources)).
 - `--source remote` — import an existing Orchestrator resource into the solution via RCS lookup.
 
-`--source` is required, no default — pick the path explicitly. Without `--version`, the command is idempotent: a second identical call returns `Status: "Unchanged"` instead of mutating, both on the local path (matched on `(kind, name, folder)`, suffix-aware so `name_<N>` siblings re-match) and the remote path (matched on resource key, case-insensitive).
+`--source` is required, no default — pick the path explicitly. For local stubs and non-bundle remote resources, the command is idempotent: a second identical call returns `Status: "Unchanged"` instead of mutating, both on the local path (matched on `(kind, name, folder)`, suffix-aware so `name_<N>` siblings re-match) and the remote path (matched on resource key, case-insensitive).
 
 ```bash
 # Create a local virtual queue (no auth required)
@@ -324,7 +324,7 @@ uip solution resources add --source remote --kind Queue --name InvoiceQueue \
 | `--type <type>` | Resource subtype, case-insensitive (asset: `Text`/`Integer`/`Bool`/`Credential`/`Secret` or `stringAsset`/`integerAsset`/`booleanAsset`/`credentialAsset`/`secretAsset`; connection: connector type). Refused for a kind with no subtypes (Queue) and for a subtype the kind lacks (`Instructions` lists the valid ones). `--type ""` is refused for every kind — omit the option instead. On `--source remote` it must match the resource's own type: it only narrows same-name matches and never changes what is imported; omitted, the type comes from the match | None |
 | `--folder-path <path>` | Orchestrator folder for remote lookup. **Not valid with `--source local`** — virtual stubs live under the solution folder | None |
 | `--cloud-key <guid>` | Skip RCS search, import this exact resource key. Only valid with `--source remote`; must be a GUID | None |
-| `--version <selector>` | Preview only, remote `knowledgeBundle` / `skillBundle` only. Package a positive version number, tag, `latest`, or `sha256:<digest>` (64 lowercase hex digits). `--cloud-key` stays a GUID; name lookup also works. One version per bundle; a second add replaces it when the SDK supports replacement | None |
+| `--version <selector>` | Preview only, remote `knowledgeBundle` / `skillBundle` only. Passed unchanged in the SDK reference's `version` field; `--cloud-key` stays a GUID. Omitted or empty means latest unless consuming bindings pin a digest. Orchestrator resolves selectors; the CLI adds no format rule | Latest |
 | `--solution-folder <path>` | Path to solution root (must directly contain a `.uipx`) | Current working directory |
 | `--login-validity <minutes>` | Minimum minutes left on token before refresh. Only used on `--source remote`; `--source local` is offline | `10` |
 
@@ -347,26 +347,30 @@ uip solution resources add --source remote --kind Queue --name InvoiceQueue \
 }
 ```
 
-`Status` is `"Added"` (newly created), `"Unchanged"` (the resource is already in the solution) or `"Updated"` (a remote import of a new resource that also changed resources already in the solution: their dependency links, or hidden resources). Without `--version`, `add` never re-imports a resource already in the solution, even when its cloud definition changed: pull that change with [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote). For local stubs `Folder` is always `solution_folder` and `Source` is `"local"`; for remote imports, the resource lands locally under `solution_folder` regardless of which cloud folder it came from (debug overwrites carry the cloud-folder context for deploy).
+`Status` is `"Added"` (newly created), `"Unchanged"` (the resource is already in the solution) or `"Updated"` (a remote import of a new resource that also changed resources already in the solution: their dependency links, or hidden resources). For non-bundle resources, `add` never re-imports a resource already in the solution, even when its cloud definition changed: pull that change with [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote). For local stubs `Folder` is always `solution_folder` and `Source` is `"local"`; for remote imports, the resource lands locally under `solution_folder` regardless of which cloud folder it came from (debug overwrites carry the cloud-folder context for deploy).
 
 A local stub starts from the kind's defaults: a queue has automatic retry on, `maxNumberOfRetries: 1` and `enforceUniqueReference: false`; an asset has an empty value, which deploy refuses until a value is set or an existing asset linked ([Local virtual asset § What happens at deploy](scenarios/virtual-resource.md#what-happens-at-deploy)). When the design needs other values, set them with [`resources edit`](#step-11-edit-a-resource) right after `add`.
 
-### Package a bundle version
+### Select a bundle snapshot
 
-1. Check `uip solution resources add --help` for `--version` before using it: the option is preview only. The tenant also needs packaged bundle support and the bundle kind's feature enabled. If the option is absent or the service reports unsupported, stop and report that requirement.
+1. Check `uip solution resources add --help` for `--version` before selecting a version explicitly: the option is preview only. Bundle snapshots require the ResourceBuilder SDK release with version pass-through and tenant bundle support. If the option or service support is unavailable, stop and report that requirement.
 <!--skill-flavor:bundle-version-discovery:start-->
-2. Pick the version with `uip or kb versions <BUNDLE_KEY> --folder-path <FOLDER_PATH> --output json` or `uip or skill-bundles versions <BUNDLE> --folder-path <FOLDER_PATH> --output json`. The selector can be a positive number, a tag, `latest`, or a `sha256:` digest. Tags keep their case; use up to 128 letters, digits, `_`, `.` or `-`, starting with a letter, digit or `_`.
+2. Discover snapshots with `uip or kb versions <BUNDLE_KEY> --folder-path <FOLDER_PATH> --output json` or `uip or skill-bundles versions <BUNDLE> --folder-path <FOLDER_PATH> --output json`, or use a selector supplied by the user. The CLI passes non-empty selectors unchanged to Orchestrator; it imposes no selector format rule. Omitted or empty means `latest` unless bindings pin a digest.
 <!--skill-flavor:bundle-version-discovery:end-->
-3. Add it with a bare GUID in `--cloud-key` and the selector in `--version`, or use `--name <BUNDLE_NAME>` with the same version option:
+3. Add the bundle by its bare GUID or name; the selector goes in the SDK reference's separate `version` field:
 
 ```bash
 uip solution resources add --source remote --kind skillBundle --cloud-key <BUNDLE_KEY> --version <SELECTOR> --folder-path <FOLDER_PATH> --output json
-uip solution resources add --source remote --kind knowledgeBundle --name <BUNDLE_NAME> --version <SELECTOR> --folder-path <FOLDER_PATH> --output json
+uip solution resources add --source remote --kind knowledgeBundle --name <BUNDLE_NAME> --folder-path <FOLDER_PATH> --output json
 ```
 
-Read `Data.Key` (the exported, normalised `<GUID>:sha256:<digest>` key) and `Data.VersionNumber` (the resolved number); do not infer them from a mutable tag or `latest`. Each solution carries one version per bundle. To replace the bundle's version, call `add` for that bundle with the new `--version`: the SDK replaces the old bare or versioned resource and keeps its references connected, returning `Status: "Updated"` and `Data.ReplacedResourceKey` when the SDK provides the old key. Repeating a versioned add still calls export, so do not expect the local `Unchanged` shortcut. A CLI build with an older SDK fails with `not_supported` before replacing anything; update to a build with bundle version replacement support and retry. Do not remove and re-add the resource to work around that guard.
+`Data.Key` stays the bundle GUID. Read `Data.Digest` and `Data.VersionNumber` when present to see the snapshot export selected. The solution always carries that snapshot's files; there is no reference-only mode. A bundle with no published version has no file, digest or version number. Existing local stubs remain the empty-bundle case.
 
-Omit `--version` when importing a new bundle to keep the reference-only flow: the key stays a bare GUID and bundle content is not packaged. If the bundle is already packaged in the solution, omitting `--version` returns that resource unchanged, including its digest key and version number; it does not convert it to a reference. `--version` for another kind or with `--source local` fails with `invalid_argument`. The CLI checks selector shape only; export checks the selected version, permissions and service features. If export does not return a digest key and a positive version number, the add fails with `not_supported` and names the resource to inspect or remove; do not assume content was packaged.
+Each solution carries one snapshot per bundle. The SDK chooses the digest pinned by consuming bindings first, then the supplied selector, then `latest`. To select another snapshot, call `add` for the same GUID with a new selector; a binding pin still takes precedence. Remote bundle imports re-export even without the flag: the SDK returns `Status: "Updated"` when the digest changes and `Status: "Unchanged"` when it matches. The key stays the GUID. A binding pinned to another digest, or two bindings pinning different digests for the same bundle, is an error at pack.
+
+At deployment, the carried digest is written into consumers' bindings. Install creates a missing bundle and publishes the snapshot, or publishes it into an existing bundle only if that digest is missing. Link picks only the destination bundle: it ignores the packaged file and publishes nothing. If that target lacks the carried digest, deployment warns that consumers will use `latest`; direct user edits keep their version-resolution errors. Uninstall deletes a bundle only if the solution created it. Knowledge bundles with non-empty `references.yaml` cannot be packaged.
+
+`--version` for another kind or with `--source local` fails with `invalid_argument`. An unknown selector is reported by Orchestrator; do not rewrite it or retry with a guessed selector.
 
 ### `--source local` does not check the kind
 
@@ -430,7 +434,7 @@ Two cases produce this:
 
 Distinguish this from a **transient lookup failure**: if the Orchestrator search itself errors (RCS/API outage), `add` reports a separate `"Failed to look up the resource in Orchestrator by key"` instead of the not-found message above. Treat that one as retry-able; treat `"No remote resource found with key …"` as a key/folder to fix.
 
-Without `--version`, an *already-imported* key is not an error — the idempotency check runs first, so re-adding it returns `Status: "Unchanged"`. On a successful by-key import the resource's subtype is taken from the match automatically (same as the name-search path); a `--type` passed there must match it.
+For non-bundle resources, an *already-imported* key is not an error — the idempotency check runs first, so re-adding it returns `Status: "Unchanged"`. On a successful by-key import the resource's subtype is taken from the match automatically (same as the name-search path); a `--type` passed there must match it.
 
 ### How it relates to `refresh`
 
