@@ -2,7 +2,7 @@
 
 Preview CLI only. Activities run a script instead of `element.json` rows and hooks.
 Configuration and the icon work as on the legacy route.
-Auth is `basic` or `apiKey` only (`apiKey` covers any static key or token, a personal access token included), through an auth script ([auth-script.md](auth-script.md)). Any other type is refused: `auth type <AUTH_TYPE> is not supported for community connectors.`
+Auth is `basic`, `apiKey` or `oauth2` only (`apiKey` covers any static key or token, a personal access token included), through an auth script ([auth-script.md](auth-script.md)). Any other type is refused: `auth type <AUTH_TYPE> is not supported for community connectors.`
 
 ## What changes
 
@@ -28,8 +28,7 @@ Scripts first, then link. `activity create` fails if a method has no script or t
 uip is connectors builder init --name '<CONNECTOR_NAME>' --v4 \
   --base-url <BASE_URL> --auth <AUTH_TYPE>
 
-# 2. If the auth type is basic or apiKey, step 1 created
-#    app/element/v4/scripts/auth.js as a skeleton. Fill it in now: auth-script.md.
+# 2. Step 1 created app/element/v4/scripts/auth.js as a skeleton. Fill it in now: auth-script.md.
 
 # 3. Write every script: one per method, one per lookup. Contract: scripts.md.
 #    app/element/v4/scripts/listContacts.js
@@ -126,7 +125,7 @@ After `publish --wait` succeeds, ask the user whether to submit it to the commun
    - any `multipart` parameter on `GET`, `GETBYID` or `DELETE`;
    - a fifth file on one method.
 
-10. **Only `basic` and `apiKey` are supported, and they authenticate through `v4/scripts/auth.js`.** `auth set` and `init --auth` refuse every other type. For a static key or a personal access token use `apiKey`, not `customApiKey` or `personalAccessToken`. A vendor that needs another type (OAuth, `none`, `custom`) goes on the legacy route, where `apiKey` is refused. `auth set` creates the skeleton; fill it in before publishing ([auth-script.md](auth-script.md)). For both, `--validation-vendor-path`, the `--api-key-*` flags and `auth system create` are refused. The script runs only when `element.json` has both `v4compatibility: true` and `v4Auth: true`. `--v4` sets them; on an existing or imported connector, check they are there.
+10. **Only `basic`, `apiKey` and `oauth2` are supported, and they authenticate through `v4/scripts/auth.js`.** `auth set` and `init --auth` refuse every other type. For a static key or a personal access token use `apiKey`, not `customApiKey` or `personalAccessToken`. A vendor that needs another type (`oauth2ClientCredentials`, `none`, `custom`) goes on the legacy route, where `apiKey` is refused. `auth set` creates the skeleton; fill it in before publishing ([auth-script.md](auth-script.md)). For all three, `--validation-vendor-path`, the `--api-key-*` flags and `auth system create` are refused. The script runs only when `element.json` has both `v4compatibility: true` and `v4Auth: true`. `--v4` sets them; on an existing or imported connector, check they are there.
 11. **The base URL has no `{placeholder}`.** Scripts get `base.url` as written; nothing fills a placeholder in. When the host differs per account (`https://acme.atlassian.net`), the user enters the whole base URL. Query `element.json/configuration/base.url`, set these fields in the entry it returns, and patch the whole entry back (a patch replaces the entry, and one with no `type` is refused):
    ```json
    { "defaultValue": "", "required": true, "hide": false, "hideFromConsole": false,
