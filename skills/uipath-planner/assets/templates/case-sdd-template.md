@@ -577,6 +577,8 @@ the `sla-status-change` rows: checklist item 8. -->
 
 ## 10. Testing and Acceptance
 
+<!-- With an extraction model: its sample documents and the accuracy each field must reach. Started by a message: the intake scenarios. sdd-writing-guide.md § Step 2: Generate Remaining Sections, §10 Testing and Acceptance. -->
+
 ### Testing Strategy
 
 | Scenario | Setup | Expected Outcome |
