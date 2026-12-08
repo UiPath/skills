@@ -6,25 +6,61 @@ make from syntax alone. Exact signatures remain in the generated API.
 ## Triggers and live payloads
 
 <!-- RULE:case.trigger.event-resolution -->
-- A connector event without a subscription is a placeholder. A resolved event
-  needs a generated descriptor or connector key/event plus symbolic connection
-  and folder bindings. For an unresolved placeholder, put the watched object
-  in `object` (`@uipath/maestro-builder-sdk` 6.32.6 or later) and keep the
-  source system and event verbatim in the name or description. Do not fabricate a
-  connector descriptor or node type. This example keeps the source object
-  while remaining a valid placeholder:
+- Resolve every connector event trigger and every `wait-for-connector` rule.
+  Never leave one a placeholder, and never delete one to clear a
+  `CONNECTOR_ACTIVITY_MISSING` or "connector activity missing" finding: a
+  deleted rule changes the case's behavior. Resolve it, or keep it and name it
+  to the user under `Needs:` of the [final report](final-report-template.md).
+  A placeholder trigger never starts the case, and an unresolved connector
+  rule or trigger fails `uip maestro case validate --strict`
+  (`CONNECTOR_ACTIVITY_MISSING`, `STRICT_CONNECTOR_CONTEXT_INCOMPLETE`).
+  Steps, in order:
+
+  1. Find the connector key and event: `uip maestro registry search <QUERY>
+     --output json`.
+  2. Bind a connection: `uip maestro registry prepare <CONNECTOR_KEY> --action
+     <EVENT> --output json`. It finds the connection and writes the connection
+     and folder entries into `bindings.json`. With several candidates, rerun
+     with `--connection-id <ID>`.
+  3. A generic event (`record-created`, `record-updated`) watches one object.
+     List the connection's objects: `uip is triggers objects <CONNECTOR_KEY>
+     <OPERATION> --connection-id <ID> --output json`, where `<OPERATION>` is
+     `CREATED`, `UPDATED` or `DELETED`. Pick the object by name. Rerun step 2
+     with `--object <OBJECT>`.
+  4. Write the subscription with the `bindings.json` names from step 2 as
+     `connection` and `folder`. `where` scopes the event, `filters` narrow it,
+     and `object` names the watched object of a generic event. Use one shape
+     for the trigger and the rule:
+
+  ```ts
+  const SUB = {
+    connector: '<CONNECTOR_KEY>', event: '<EVENT>', object: '<OBJECT>',
+    filters: [{ field: '<FIELD>', equals: '<VALUE>' }],
+    connection: '<CONNECTION_NAME>', folder: '<FOLDER_NAME>',
+  } as const;
+  const start = eventTrigger({ name: 'Record created', subscription: SUB });
+  // casePlan(...).trigger(start) ... .entryWhen(rule('wait-for-connector', { connector: SUB }))
+  ```
+
+  A curated event has no `object` (`check` refuses one). A generated
+  descriptor (`eventTrigger(<DESCRIPTOR>, { where, object, filters, connection,
+  folder })`) is the same subscription, typed.
+  Only when the connector is not in the registry (`registry search` finds
+  none), no connection exists for it, or the user declined to bind one, keep
+  the placeholder: put the watched object in `object`
+  (`@uipath/maestro-builder-sdk` 6.32.6 or later) and the source system and
+  event verbatim in the name or description. Never fabricate a connector
+  descriptor or node type. `object` and `subscription` are mutually exclusive
+  on a placeholder:
 
   ```ts
   eventTrigger({ name: 'T02', object: 'aged_invoice_cases', description: 'record created' })
   ```
 
-  `object` and `subscription` are mutually exclusive. Only a live
-  subscription proves the payload shape.
-  A placeholder trigger never starts the case. When you report the result
-  (the [final report](final-report-template.md)'s `Needs:`),
-  list each placeholder trigger and what the user must set in the designer:
-  connector, connection, object, event and filter. Say that the case cannot
-  start on its own until they do.
+  List each placeholder trigger and rule under `Needs:` with what the user must
+  set in the designer: connector, connection, object, event and filter. Say the
+  case cannot start on its own until they do. Only a live subscription proves
+  the payload shape.
 
 <!-- RULE:case.connector.resource-picker -->
 - A Data Fabric entity on a trigger, a `waitForConnector` task or a `_V3`
