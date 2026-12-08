@@ -30,8 +30,9 @@ make from syntax alone. Exact signatures remain in the generated API.
   List each placeholder under `Needs:` (the [final
   report](final-report-template.md)) with what the user must set in the
   designer: connector, connection, object, event and filter. A placeholder
-  trigger means the case cannot start on its own; a placeholder entry rule means its
-  stage never enters, an exit rule that it never exits. A placeholder rule fails `validate`: also list it under
+  trigger means the case cannot start on its own; a placeholder stage entry rule means the
+  stage never enters, a task entry rule that the task never starts, an exit rule
+  that the stage never exits. A placeholder rule fails `validate`: also list it under
   `Unverified:` and do not call the build complete. Only a live subscription
   proves the payload shape.
 

@@ -60,5 +60,5 @@ A placeholder trigger passes `validate`.
 
 Interim: a resolved event trigger can report `CASE_MGMT_TRIGGER_BRIDGE_SOURCE_DANGLING`
 on its `=response` and `=Error` output rows. The CLI validator reads them as
-bridges. Never patch the emitted JSON. List it under `Unverified:`. If it is the only `validate` error, report the build as complete except for it.
+bridges. Never patch the emitted JSON. List it under `Unverified:`. If it is the only `validate` error, write `not runnable yet` on the first line and one sentence that this known false finding is the only error.
 Remove this note when the CLI exempts those rows.

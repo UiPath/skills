@@ -80,7 +80,7 @@ three entry points; each file's header spells the paths its rows resolve against
 | Resolving SDD resources against the tenant | `uip maestro case registry pull`, `uip maestro case sdd resolve` | [Registry resolution](references/registry-resolution.md) | — |
 | Human work and its Action App | `action`; `app: { name, folder }` (SDK 6.46.4+) names the app (`actionCatalogName` is a task catalog, not the app) | [Human tasks](references/case-runtime.md#human-and-on-demand-work) | `examples/NotifyOnApproval.case.ts` |
 | HTTP requests | `httpRequest({ method, url or path, headers?, query?, body?, connector? })` (SDK 6.82.1+) | [HTTP requests](references/case-runtime.md#http-requests) | `examples/HttpRequestSingleCase.case.ts` |
-| Connector work and waits | `connector`, `waitForConnector` | [Connections](references/case-runtime.md#connections-and-external-work) | `examples/NotifyOnApproval.case.ts` |
+| Connector work and waits | `connector`, `waitForConnector` | [Connections](references/case-runtime.md#connections-and-external-work), [Connector events](references/connector-event-guide.md) | `examples/NotifyOnApproval.case.ts` |
 | External agents and workflows | `externalAgent`, `externalWorkflow`; `mode` is the connector object's `executionType`, not whether the stage waits (`.required(false)` decides that) | [Connections](references/case-runtime.md#connections-and-external-work) | `examples/NotifyOnApproval.case.ts` |
 | Timers | `waitForTimer`; duration from case input: `'=js:vars.<input id>'` (`inputOutputs` id, not name) (`uip` 1.207.0+, [timers](references/case-timers.md)) | [TimerSpecData](#api-index) | `examples/NightlyRollup.case.ts` |
 | Deadlines and escalation | `sla`, `escalation`, `toUser`, `toGroup` | [SLA](references/case-runtime.md#sla-and-runtime-semantics) | `examples/ClaimReviewSLA.case.ts` |
@@ -118,7 +118,7 @@ export default casePlan('loan-approval')
   .build();
 ```
 
-Resolve every `wait-for-connector` rule you can. Never delete one to clear `CONNECTOR_ACTIVITY_MISSING`; when it cannot be resolved, keep the placeholder and name it under `Needs:` and `Unverified:`; the build is not complete. Steps: [Connector events](references/connector-event-guide.md).
+Resolve every `wait-for-connector` rule you can. Never delete one to clear `CONNECTOR_ACTIVITY_MISSING`. If one cannot be resolved, keep the placeholder and list it under `Needs:` and `Unverified:`. The first line then writes `not runnable yet`. Steps: [Connector events](references/connector-event-guide.md).
 
 An array in one `entryWhen`, `exitWhen` or `completeWhen` call ANDs its rules; every call is another OR condition. Write one call per SDD Entry/Exit Rule row, and an IF expression on a row is that rule's `expression`. `[rule('case-entered'), <rule on a later event>]` can never fire (`case-entered` holds only at case start), so the stage is never entered.
 
