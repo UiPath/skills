@@ -41,11 +41,17 @@ node family. They are curated events with the object built in, so do not pass
 and select the entity with
 `{ entityScope: 'tenant', tenantEntityName: '<ENTITY_NAME>' }` or
 `{ entityScope: 'folder', folderEntityName: { name, folder } }`, never
-`entityName`. A decompiled v2 step keeps its saved v2 object as the `object`
-option (`object: 'QueryEntityRecordsCurated'`) and compiles unchanged: leave
-it. When `check` refuses `entityName` on a step you write, switch it to those
-inputs; keep v2 only when the user asks, by pinning `object` to the v2 object
-that decompile writes for a saved step.
+`entityName`. Keep v2 only for a step decompile already wrote with `object`;
+it compiles unchanged, so leave it:
+
+```ts
+connector('uipath-uipath-dataservice', 'query-entity-records',
+  { queryExpression, entityName: 'BillingDisputeCRM' },
+  { connection, folder, object: 'QueryEntityRecordsCurated' })
+```
+
+A new step uses V3. When `check` refuses `entityName` on a step you write,
+switch it to those inputs.
 <!--skill-flavor:sdk-df-v3:start-->
 If `check` reports `CONNECTOR_INPUT` missing required input `entityName` on a
 plain key, the SDK resolves it to the old v2 operation: upgrade with

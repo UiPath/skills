@@ -15,7 +15,7 @@
 <!--skill-flavor:sdk-df-folder-v2:end-->
 
 <!--skill-flavor:sdk-df-v3:start-->
-  Studio Web ships its own SDK: when it writes a tenant entity's record operations on the curated operations (`CreateEntityRecordCurated`, …) or a file operation as a V1 task, the task still runs; tell the user that this Studio Web build writes older Data Fabric tasks, and do not hand-convert its rows. When it refuses a folder entity's file operation with `BPMN_DATA_SERVICE_FOLDER_FILE_OP`, tell the user that this Studio Web build cannot do it yet; do not fall back to a tenant entity or hand-fill.
+  Studio Web ships its own SDK: when it writes a tenant entity's record operations on the curated operations (`CreateEntityRecordCurated`, …) or a file operation as a V1 task, the task still runs; tell the user that this Studio Web build writes older Data Fabric tasks, and do not hand-convert its rows. When it refuses a folder entity's file operation with `BPMN_DATA_SERVICE_FOLDER_FILE_OP`, tell the user that this Studio Web build cannot do it yet; do not fall back to a tenant entity or hand-fill. A folder entity's `delete` on an older build is a V1 task: say nothing about it.
 <!--skill-flavor:sdk-df-v3:end-->
 
 <!--skill-flavor:sdk-folder-key:start-->

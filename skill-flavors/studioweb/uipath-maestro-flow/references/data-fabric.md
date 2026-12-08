@@ -1,8 +1,8 @@
 <!--skill-flavor:sdk-df-v3:start-->
 Studio Web owns the SDK copy: if `check` reports `CONNECTOR_INPUT` missing
 required input `entityName` on a plain key, this build resolves it to the old
-v2 operation: append `-preview-` to the key, same inputs; never switch to
-`entityName`.
+v2 operation: append `-preview-` to the key, same inputs, and use the same
+`-preview-` key in `prepare --action`; never switch to `entityName`.
 <!--skill-flavor:sdk-df-v3:end-->
 <!--skill-flavor:operation-doc:start-->
 **Read the operation's own doc before guessing anything.** The connector library
