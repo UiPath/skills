@@ -57,6 +57,7 @@ jobs:
           pytest tests/scripts/test_build_uip_catalog.py tests/scripts/test_check_cli_verbs.py tests/scripts/test_check_connection_parity.py tests/scripts/test_check_skill_status.py tests/scripts/test_check_skill_verbs.py tests/scripts/test_check_skills_sh_findings.py tests/scripts/test_check_task_driver_edges.py tests/scripts/test_check_task_host_paths.py tests/scripts/test_parse_required_checks.py tests/scripts/test_prune_task_defaults.py tests/scripts/test_script_tests_run_in_ci.py tests/scripts/test_dockerfile_connectors_library_pin.py tests/scripts/test_task_command_patterns.py tests/scripts/test_byo_connector_discovery.py tests/scripts/test_e2e_adopt_validate_stand_in.py -v
           pytest tests/scripts/test_send_telemetry_hook.py tests/scripts/test_set_session_env_hook.py -v
           pytest tests/tasks/uipath-agents/ -v
+          pytest tests/tasks/uipath-solution/ -v
           pytest tests/tasks/uipath-review/ -v
           pytest tests/scripts/test_refresh_cli_declarations.py -v
           pytest tests/scripts/test_no_access_token_flag.py -v
