@@ -21,7 +21,7 @@ from _shared.case_check import read_caseplan  # noqa: E402
 READ = re.compile(r"^=(?:js:\s*)?vars\.([A-Za-z_]\w*)\s*$")
 EXPECTED = [
     ("Overview", {"Claim": ("var", "claimRef"), "Amount": ("var", "amount"), "Urgent": ("lit", True)}),
-    ("Handling", {"Queue": ("lit", "Claims")}),
+    ("Handling", {"Queue": ("lit", "Claims"), "Open items": ("lit", 3)}),
 ]
 
 
@@ -37,15 +37,20 @@ def _reads(value: object, var: str) -> bool:
 
 def _details(section: dict) -> dict:
     raw = section.get("details")
-    if isinstance(raw, dict):
-        return raw
+    if not isinstance(raw, str):
+        fail(f"section {section.get('title')!r} details must be the JSON string the SDK writes, got {type(raw).__name__}")
     try:
         parsed = json.loads(raw)
-    except (TypeError, ValueError):
-        fail(f"section {section.get('title')!r} details is not a JSON map: {raw!r}")
+    except ValueError:
+        fail(f"section {section.get('title')!r} details is not valid JSON: {raw!r}")
     if not isinstance(parsed, dict):
         fail(f"section {section.get('title')!r} details is not a map: {parsed!r}")
     return parsed
+
+
+def _variable_ids(plan: dict) -> set[str]:
+    rows = (plan.get("variables") or {}).get("inputOutputs") or []
+    return {str(r.get("id")) for r in rows if r.get("id")}
 
 
 def check(plan: dict) -> str:
@@ -58,6 +63,10 @@ def check(plan: dict) -> str:
     cfg = meta.get("caseAppConfig")
     if not isinstance(cfg, dict):
         fail("metadata.caseAppConfig is missing: the SDD's Case App subsection was not built")
+    ids = _variable_ids(plan)
+    for var in ("claimRef", "amount"):
+        if var not in ids:
+            fail(f"the plan declares no variable {var!r} (inputOutputs ids: {sorted(ids)}), but the Case App reads it")
     if not _reads(cfg.get("caseSummary"), "claimRef"):
         fail(f"caseSummary {cfg.get('caseSummary')!r} does not read claimRef")
     if cfg.get("caseAppAiSummaryEnabled") is not True:
