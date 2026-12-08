@@ -1,7 +1,9 @@
 <!--skill-flavor:step-create-solution:start-->
 ## Step 1: The Open Solution
 
-Studio Web works on one open solution, already scaffolded as the workspace root (`/solution`); never create another. All projects live inside it.
+Studio Web works on one open solution, scaffolded as the workspace root (`/solution`). While it is open, do not create another: all projects live inside it.
+
+When no solution is open, create one with `uip solution init`, or find an existing one with `uip solution list --search` and open it with `uip solution open` ([SKILL.md § When No Solution Is Open](../SKILL.md#when-no-solution-is-open)).
 <!--skill-flavor:step-create-solution:end-->
 
 <!--skill-flavor:create-project-from-root:start-->

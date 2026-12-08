@@ -6,7 +6,7 @@
 4. deploy run        → uip solution deploy run (installs the published package into a folder)
 ```
 
-**Create each project in the open solution with its type's own step, run from `/solution`.** Never use `solution init` or `projects add`. The skill that owns the project type has the details.
+**Create each project in the open solution with its type's own step, run from `/solution`.** While a solution is open, never use `solution init` or `projects add`. The skill that owns the project type has the details.
 
 | Project type | Create it with |
 |---|---|
@@ -44,7 +44,8 @@
 <!--skill-flavor:when-to-use-detected-uipx:end-->
 
 <!--skill-flavor:when-to-use-create:start-->
-- User wants to inspect or edit the open Studio Web solution's resources (`uip solution resources list / get / add / edit`). Studio Web works on one open solution — each project is created inside it with its type's own step ([Workflow](#workflow) lists them), never with `solution init` or `projects add`
+- User wants to inspect or edit the open Studio Web solution's resources (`uip solution resources list / get / add / edit`). While a solution is open, each project is created inside it with its type's own step ([Workflow](#workflow) lists them), never with `solution init` or `projects add`
+- No solution is open and the user wants to build something new — create the solution with `uip solution init` ([When No Solution Is Open](#when-no-solution-is-open))
 <!--skill-flavor:when-to-use-create:end-->
 
 <!--skill-flavor:cli-surface-probe:start-->
@@ -70,7 +71,29 @@ Studio Web runs the post-rename CLI — use the commands and flags as documented
 <!--skill-flavor:develop-solution-row:end-->
 
 <!--skill-flavor:when-to-use-existing:start-->
+- No solution is open and the user wants to work on one that already exists in Studio Web — find it with `uip solution list --search` and open it with `uip solution open` ([When No Solution Is Open](#when-no-solution-is-open))
 <!--skill-flavor:when-to-use-existing:end-->
 
 <!--skill-flavor:existing-solution:start-->
+## When No Solution Is Open
+
+Everything above assumes the designer has a solution open at `/solution`. When none is open (for example on the Studio Web homepage), first create or open one; nothing else in this skill applies until then.
+
+- **To build something new, create a solution:**
+
+  ```bash
+  uip solution init --output json
+  ```
+
+  Pass a name (`uip solution init "<Name>"`) or a location (`--location local|cloud`) only when the user gave one. Without them Studio Web uses the Local workspace and its default name; do not ask for either.
+- **To work on a solution that already exists, find it, then open it:**
+
+  ```bash
+  uip solution list --search "<text>" --output json
+  uip solution open <solution-id> --location <local|cloud> --output json
+  ```
+
+  `list` searches both the Local and the cloud workspace (`--location local|cloud|all`, `--limit <n>`) and returns, for each solution, the projects in it that match. Open the one the user means, with the `--location` the result gives it; add `--project <project-id>` to open it on the project they named. When several solutions match and nothing in the request tells them apart, show the matches and ask which one; when exactly one matches, open it.
+- **Ask only for what you cannot decide** from the request or a command's result. A failure status (`read-only`, `declined`, `not-found`) exits non-zero: report it to the user and stop; do not retry with other names or locations.
+- **Stop once the designer opens.** The solution is then open at `/solution`, and its projects are created as [Workflow](#workflow) lists, by the skill that owns each project type.
 <!--skill-flavor:existing-solution:end-->
