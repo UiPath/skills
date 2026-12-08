@@ -89,13 +89,13 @@ Every command takes `--path <PROJECT_DIR>`. The default is the current folder.
    uip extension validate --output json
    ```
 
-   `validate` runs the gates in local mode. It needs no login. On `uip` 1.208.0 and older it reads no index. From `uip` 1.209.0 it reads the dependency allow list and the gate library version from the index repository through `gh` when it can. Its pack step still creates `.uipath/`. An entry point input with no description is a `review` finding, not a failure. Add the description when the user wants the node to read well in Flow.
+   `validate` runs the gates in local mode. It needs no login. It reads the dependency allow list and the gate library version from the index repository through `gh` when it can. Its pack step still creates `.uipath/`. An entry point input with no description is a `review` finding, not a failure. Add the description when the user wants the node to read well in Flow.
 
    The `contract` gate reads descriptions from the JSON Schema literals in `defineFunction({ input, output })`, or from `.describe()` on a validator. A comment on a TypeScript interface does not count. It fails an output schema that lacks `additionalProperties: false`. It reviews an optional input that forbids the empty string, so do not put `minLength` above 0, a `format` such as `uri`, `email` or `uuid`, or an `enum` without `""` on an optional input.
 
    Add one file to `fixtures/` for each case, as the index does in `nodes/rliuup/slugify/fixtures`. A success case holds `operation`, `input` and `output`. A fault case is named `<CASE>.fault.json` and holds `operation`, `input` and `error`, the message the function throws. Adopt writes `fixtures/example.json` with `operation` only. The local `validate` does not run the fixtures, so the `fixtures` gate counts as skipped there, and the index CI runs it.
 
-   Local mode also skips every gate that needs the index, a GitHub release, a registry or a scanner. For a Node function these are `dependency-tree`, `schema-diff`, `attestation`, `release`, `identity-match`, `package-id` and `license-cve`. Together with `fixtures` they make the 8 that `Data.Gates.Skipped` counts. `uip` 1.208.0 and older print only that count and do not name the gates. From `uip` 1.209.0, `Data.SkippedGates` lists each skipped gate as `Gate` and `Reason`. Some entries, such as `fixtures`, have no `Reason`. In `submit` data the list is `Data.Checks.SkippedGates`. When 1.209.0 or newer cannot read the index through `gh`, `validate` still runs and the list gains an `index-policy` entry, so the count is 9. A skipped gate is not a pass, so a node can pass `validate` and still fail in the index CI. For example, a `license` outside the allowed OSI list passes locally, and `license-cve` flags it in the index.
+   Local mode also skips every gate that needs the index, a GitHub release, a registry or a scanner. For a Node function these are `dependency-tree`, `schema-diff`, `attestation`, `release`, `identity-match`, `package-id` and `license-cve`. Together with `fixtures` they make the 8 that `Data.Gates.Skipped` counts. `Data.SkippedGates` lists each skipped gate as `Gate` and `Reason`. Some entries, such as `fixtures`, have no `Reason`. In `submit` data the list is `Data.Checks.SkippedGates`. When `uip` cannot read the index through `gh`, `validate` still runs and the list gains an `index-policy` entry, so the count is 9. A skipped gate is not a pass, so a node can pass `validate` and still fail in the index CI. For example, a `license` outside the allowed OSI list passes locally, and `license-cve` flags it in the index.
 
 5. Run the command from the destination table. For the index, check first.
 
@@ -105,7 +105,7 @@ Every command takes `--path <PROJECT_DIR>`. The default is the current folder.
 
    For the first registration of a node, ask only for the security contact. Tell the user that `submit` writes the signed-in GitHub account as the only maintainer of the node. Only a listed maintainer, or someone with write access to the index, may submit new versions. When `Data` of the dry run holds a `MaintainersNote`, tell the user why no maintainer was written.
 
-   `Data.Skipped` of the dry run lists the paths that `submit` does not send. From `uip` 1.209.0, `Data.SkippedReasons` also gives each of those paths as `Path` and `Reason`. 1.208.0 and older give no reasons.
+   `Data.Skipped` of the dry run lists the paths that `submit` does not send. `Data.SkippedReasons` also gives each of those paths as `Path` and `Reason`.
 
    Run `submit` again without `--dry-run` after the user approves the pull request.
 
@@ -141,8 +141,8 @@ A success prints an envelope with the code `ExtensionInit`, `ExtensionValidate`,
 
 | Code | Meaning | Next step |
 |---|---|---|
-| `GatesFailed` | A gate failed. `Data` holds the gate counts and the findings. From `uip` 1.209.0, a failure uses the same PascalCase keys as a success, such as `Data.Gates`, `Data.Findings` and `Data.SkippedGates`. 1.208.0 and older print failure keys in camelCase, such as `Data.gates` and `Data.findings`. | Fix each finding, then run `validate` again. After 3 failing runs, show the user the report and ask how to proceed. |
-| `ConfirmationRequired` | The command needs `--yes`. For `init`, `upload` and `submit` it lists the planned adopt writes, in `Data.Writes` from `uip` 1.209.0 and in `Data.writes` on 1.208.0 and older. | Show the user what it will do, then repeat with `--yes`. A Ctrl+C at an `init` prompt on a terminal returns the same code with empty `Data`, so ask the user before you repeat. |
+| `GatesFailed` | A gate failed. `Data` holds the gate counts and the findings. A failure uses the same PascalCase keys as a success, such as `Data.Gates`, `Data.Findings` and `Data.SkippedGates`. | Fix each finding, then run `validate` again. After 3 failing runs, show the user the report and ask how to proceed. |
+| `ConfirmationRequired` | The command needs `--yes`. For `init`, `upload` and `submit` it lists the planned adopt writes, in `Data.Writes`. | Show the user what it will do, then repeat with `--yes`. A Ctrl+C at an `init` prompt on a terminal returns the same code with empty `Data`, so ask the user before you repeat. |
 | `InputRequired` | An input is missing or two inputs conflict. | Read `Instructions` and pass the missing input, for example `--id`. For `submit`, keep `--dry-run` until the user approves the pull request. A `submit` that would lower the version, or a `--bump` with no node id, also stops here (Workflow step 5). |
 | `Failed` | The project or a tool it needs has a problem. `validate` also returns it, with the instruction to run `init`, on a project that adopt would change. | Read `Message` and `Instructions`. A missing `gh` says how to install it. |
 
