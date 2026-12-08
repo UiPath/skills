@@ -380,11 +380,12 @@ def reviewed(mutate: Callable[[dict], None] = lambda flow: None) -> dict:
     flow = json.loads((BROWNFIELD / "BillingDisputeResolution.flow").read_text(encoding="utf-8"))
     add(flow, "reviewGate", "core.logic.decision", inputs={"expression": REVIEW_GATE})
     add(flow, "reviewAuto", "uipath.human-in-the-loop.quick-form")
+    add(flow, "reviewRejected", "core.control.end")
     retarget(flow, "routeByAction", "case-auto", "reviewGate")
     edge(flow, "reviewGate", "logCreditAmount", "false")
     edge(flow, "reviewGate", "reviewAuto", "true")
     edge(flow, "reviewAuto", "logCreditAmount", "outcome-approve")
-    edge(flow, "reviewAuto", "returnRejection", "outcome-reject")
+    edge(flow, "reviewAuto", "reviewRejected", "outcome-reject")
     mutate(flow)
     return flow
 
@@ -403,6 +404,10 @@ def rejection_posts(flow: dict) -> None:
     retarget(flow, "reviewAuto", "outcome-reject", "logCreditAmount")
 
 
+def rejection_reuses_end(flow: dict) -> None:
+    retarget(flow, "reviewAuto", "outcome-reject", "returnRejection")
+
+
 def gate_bypassed(flow: dict) -> None:
     retarget(flow, "routeByAction", "case-auto", "logCreditAmount")
 
@@ -417,6 +422,7 @@ def posting_duplicated(flow: dict) -> None:
 @pytest.mark.parametrize(
     ("label", "mutate", "want"),
     [("review inserted", lambda flow: None, 0), ("inverted gate", inverted, 1), ("rejection posts", rejection_posts, 1),
+     ("rejection reuses an End", rejection_reuses_end, 1),
      ("threshold 0.80", gate_spelled("$vars.disputeAnalyst.output.confidence < 0.80"), 0),
      ("operands reversed", gate_spelled("0.8 > $vars.disputeAnalyst.output.confidence"), 0),
      ("percent", gate_spelled("$vars.disputeAnalyst.output.confidence * 100 < 80"), 0),

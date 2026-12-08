@@ -68,6 +68,9 @@ def main() -> None:
     }
     if not rejected:
         fail("no review outcome ends the flow without posting: a rejection still posts the credit")
+    reused = sorted(rejected - added)
+    if reused:
+        fail(f"the rejection ends at {reused}, an End the flow already had: give it its own End")
 
     print(f"PASS: {gate} gates auto-resolve, {people[0]} reviews, approval reaches {APPLY}, rejection ends at {sorted(rejected)}")
 

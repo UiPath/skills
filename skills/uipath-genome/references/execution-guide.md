@@ -4,7 +4,7 @@ Genome says *what* to build; build skills know *how*. Execution reads genome, co
 
 **Done when** — execution is finished only when all of these hold; a passing build alone is not the end:
 
-1. Every configuration question is answered — by the user, or by its default in an autonomous run ([configuration-questions-guide.md](configuration-questions-guide.md)) — and applied: each setting lives where the Settings store answer puts it ([configuration-questions-guide.md](configuration-questions-guide.md)).
+1. Every configuration question is answered — by the user, or by its default in an autonomous run ([configuration-questions-guide.md](configuration-questions-guide.md)) — and applied: each setting lives where the Settings store answer puts it ([configuration-questions-guide.md](configuration-questions-guide.md)), and every activity and workflow it governs reads it from there. A timeout, a retry count or a size written into an activity as a literal does not change when its setting does.
 2. Every project validates and builds through its owning skill (§ 2.2).
 3. Every acceptance criterion carries a verdict (§ 3.1).
 4. The completion report is written as the hand-off's README, and its status is given to the user ([completion-report-guide.md](completion-report-guide.md)).
