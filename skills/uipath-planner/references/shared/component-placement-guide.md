@@ -103,7 +103,7 @@ A `Credential` asset keeps the secret safe, not the integration managed: a tier-
 
 A third-party API with no catalog connector gets a custom connector (see Integration Service above), not an API Workflow wrapper.
 
-**How to flag:** In the primary product's template, list API Workflow invocations in the relevant section (Flow nodes, BPMN §2 Steps rows, Agent tools, Case tasks). Each invocation's API Workflow becomes a component built by `uipath-api-workflow`. Scope is unchanged ([derived-component rule](product-selection-guide.md#solution-signals)).
+**How to flag:** In the primary product's template, list API Workflow invocations in the relevant section (Flow nodes, BPMN §3 Steps rows, Agent tools, Case tasks). Each invocation's API Workflow becomes a component built by `uipath-api-workflow`. Scope is unchanged ([derived-component rule](product-selection-guide.md#solution-signals)).
 
 ### Reusability & shared assets
 

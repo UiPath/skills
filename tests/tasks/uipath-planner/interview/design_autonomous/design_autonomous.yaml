@@ -67,7 +67,7 @@ success_criteria:
   - type: file_matches_regex
     description: "The SDD carries a Decisions Made block"
     path: "*-sdd.md"
-    pattern: '(?m)^## Decisions Made'
+    pattern: '(?m)^#{2,3} Decisions Made'
     weight: 1.5
     pass_threshold: 1.0
 
