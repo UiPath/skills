@@ -42,7 +42,7 @@ A genome designed from an SDD (one with a `Designed in:` line) keeps that SDD as
 4. **What the PDD states, the SDD names.** When both are asked for, the PDD is written first. When a PDD is written beside it:
    - § 1's objective and scope name the PDD's sections;
    - § 4 lists each PDD rule (`R<n>`) with the step and component that enforce it, and its validation where one applies;
-   - § 7 refers to the PDD's exceptions and adds their design;
+   - § 8 Exception Handling refers to the PDD's exceptions and adds their design;
    - a message is named, never quoted: its text is in the PDD's Appendix A.
 
    Without a PDD, the SDD states each rule whole, in business words, as [pdd-from-genome-guide.md § Rules Are Copied Whole](pdd-from-genome-guide.md) writes it, and each message the automation sends by its subject and recipients.
@@ -73,7 +73,7 @@ A genome designed from an SDD (one with a `Designed in:` line) keeps that SDD as
      A component built by a skill with no template (a function, an IXP model, a connector) gets no SDD of its own. Its contract goes in the table its consumer's template holds for it.
    - **A large extraction** writes its SDDs once the whole genome passes its strict check. The lead agent writes the solution overview, and may give each per-project SDD to a subagent that reads this guide, its template and that component genome, run as the parts are ([extraction-parts-guide.md § Running in Parts](extraction-parts-guide.md) item 7).
    - **A genome over about 300 KB** with every component genome it links: the body is written from a PDD already beside it, the genome read by section, or else in parts as [pdd-from-genome-guide.md § A Genome Too Large for One Reader](pdd-from-genome-guide.md) writes the PDD's.
-2. **Front matter and decision blocks, in the template's order and where the template places them:**
+2. **Front matter, §2's decision blocks and the closing Action Required, where [sdd-writing-guide.md § SDD Skeleton](../design/sdd-writing-guide.md#sdd-skeleton) places them:**
    - **Document History:** one row per write, naming the verb.
    - **Planner Handoff:**
      - `Status: ready`: the genome exists, and its open entries are Action Required items, not a gate;
@@ -82,31 +82,33 @@ A genome designed from an SDD (one with a `Designed in:` line) keeps that SDD as
      - `SDD scope`, and the solution rows for a process genome;
      - `Template validation`, as the template check sets it;
      - last, `| **Genome** | <relative path to the genome> · genome-sha256 <fingerprint> |` (item 4). This row tells every reader that the genome is the source.
-   - **Decisions Made**, whatever the `Execution autonomy` (the template's condition and its fixed rows are `design`'s): what the genome decides, one row each, the reason taken from the genome's own words:
+   - **Decisions Made** (§2; its fixed rows are `design`'s): what the genome decides, one row each, the reason taken from the genome's own words:
      - each component's skill;
      - each `Decided:` split;
      - an implementation mode or package pin the Build With rationale states;
      - each decided Open Decisions entry that changes the design (a component, a queue, an application, a failure route) or a business outcome, in words, its genome id in the row;
      - last, when any are left, one row counting the other decided entries, which change only how the build works, and naming the genome's Open Decisions as their record.
-   - **Recommended Scope:** the genome's Components (or its one Build With product) as the recommendation.
-   - **Action Required — SME Review Items:** [open-questions-guide.md](open-questions-guide.md).
+   - **Recommended Scope** (§2): the genome's Components (or its one Build With product) as the recommendation.
+   - **Action Required — SME Review Items** (after §12): [open-questions-guide.md](open-questions-guide.md).
 3. **The body: each template section written from the genome section that owns its subject**, at § Grain, in the template's words for people. The genome's ids stay where a reader looks them up: criteria and Configuration Questions by number, entries as `D<n>`, and each activity's genome steps in its `Genome steps` cell.
 
    | RPA template section | Written from |
    |---|---|
-   | 1 Process Overview | Overview, and Actors and Systems. In Scope: the work built, by business activity. Out of Scope: the Source Map's `Not covered` and `Unused` rows and retired targets. Assumptions: each open reading, marked `[SME REVIEW]` |
-   | 2 Process Map | the business activities (§ Grain item 3), one node each; a process genome's Process Map. The As-is process map when the genome holds one |
-   | 3 Detailed Process Steps | the Workflow, grouped into business activities (§ Grain item 3); substeps stay in the genome |
-   | 4 Business Rules; 6 Value Mappings | Business Rules; § 6 takes each mapping of one value to another that an operator maintains or a reviewer checks, a rule's or a substep's |
-   | 5 Data Definitions | Interface, the queues' item fields, the Data Fabric entities |
-   | 7 Exception Handling; 8 Error Handling | Error Handling, business exceptions to § 7 and system errors to § 8; the Transactional Shape's outcomes |
-   | 9 Application Inventory | Target Applications or Actors and Systems, Connections, Credentials |
-   | 10 Master Project Architecture; 11 Project Structure; 12 Queue Architecture | Components or Build With; the Transactional Shape; Queues |
-   | 13 Implementation Mode; 14 Packages | the Build With rationale, where it decides them |
-   | 15 Credentials & Assets | Assets, Credentials, and the Configuration Questions by number |
-   | 16 Deployment Environment | Deployment, Interface and the Triggers table; the environments themselves as decided when the build is prepared |
-   | 17 Testing Strategy | Acceptance Criteria, by number ranges and groups, never copied |
-   | 18 Next Steps | preparing the build (optional) and building with `uipath-genome` |
+   | 1 Solution Overview | Overview, and Actors and Systems. In Scope: the work built, by business activity. Out of Scope: the Source Map's `Not covered` and `Unused` rows and retired targets. Assumptions: each open reading, marked `[SME REVIEW]` |
+   | 3 Solution Flow: Process Map | the business activities (§ Grain item 3), one node each; a process genome's Process Map. The As-is process map when the genome holds one |
+   | 3 Solution Flow: Detailed Process Steps | the Workflow, grouped into business activities (§ Grain item 3); substeps stay in the genome |
+   | 4 Business Rules; 5 Data: Value Mappings | Business Rules; § 5 Value Mappings takes each mapping of one value to another that an operator maintains or a reviewer checks, a rule's or a substep's |
+   | 5 Data: Data Definitions | Interface, the queues' item fields, the Data Fabric entities |
+   | 6 People and Human Tasks: Human Steps | the Workflow steps a person performs or decides, with their actors from Actors and Systems |
+   | 7 Systems and Integrations: Application Inventory | Target Applications or Actors and Systems, Connections, Credentials |
+   | 8 Exceptions and Error Handling: Exception Handling; Error Handling | Error Handling, business exceptions to § 8 Exception Handling and system errors to § 8 Error Handling; the Transactional Shape's outcomes |
+   | 9 Running the Solution | Deployment, Interface and the Triggers table |
+   | 10 Testing and Acceptance | Acceptance Criteria, by number ranges and groups, never copied |
+   | 11 Build Specification: Master Project Architecture; Project Structure; Queue Architecture | Components or Build With; the Transactional Shape; Queues |
+   | 11 Build Specification: Implementation Mode; Packages | the Build With rationale, where it decides them |
+   | 11 Build Specification: Credentials & Assets | Assets, Credentials, and the Configuration Questions by number |
+   | 11 Build Specification: Deployment Environment; Environments (DEV / UAT / PROD) | Deployment; the environments themselves as decided when the build is prepared |
+   | 12 Next Steps | preparing the build (optional) and building with `uipath-genome` |
 
    The other templates take the same subjects into their own sections.
 

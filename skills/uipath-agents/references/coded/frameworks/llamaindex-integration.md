@@ -53,6 +53,7 @@ Every LlamaIndex agent needs these in `pyproject.toml`:
 name = "my-agent"
 version = "0.1.0"
 description = "My LlamaIndex agent"
+authors = [{ name = "Your Name" }]
 requires-python = ">=3.11"
 
 dependencies = [

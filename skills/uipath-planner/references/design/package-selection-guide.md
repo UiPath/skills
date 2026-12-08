@@ -1,6 +1,6 @@
 # Package Selection Guide
 
-Load this guide whenever an SDD section needs to list dependencies — typically §14 Packages in the RPA template, package/tool tables in Agent templates, or package notes on a genome component.
+Load this guide whenever an SDD section needs to list dependencies — typically §11 Packages in the RPA template, package/tool tables in Agent templates, or package notes on a genome component.
 
 Two things this guide disambiguates:
 
@@ -12,16 +12,16 @@ Two things this guide disambiguates:
 | Package | Purpose | Required |
 |---|---|---|
 | `UiPath.System.Activities` | Core activities: data tables, files, Orchestrator, workflow operators | Yes — every RPA project |
-| `UiPath.UIAutomation.Activities` | UI automation (web, desktop) | Yes if §9 contains any UI application |
+| `UiPath.UIAutomation.Activities` | UI automation (web, desktop) | Yes if §7 contains any UI application |
 | `UiPath.Testing.Activities` | Assertions, VerifyExpression, VerifyControlAttribute | Yes for RPA Test Automation sub-type |
 
 ## Application Type → Package Matrix
 
-Use this matrix to infer packages from §9 Application Inventory. Match on the **Interface** and **Access Method** columns. If an application matches multiple rows, install all listed packages.
+Use this matrix to infer packages from §7 Application Inventory. Match on the **Interface** and **Access Method** columns. If an application matches multiple rows, install all listed packages.
 
 ### Email
 
-| Access Method in §9 | Package(s) | Required Assets | Common Pitfalls |
+| Access Method in §7 | Package(s) | Required Assets | Common Pitfalls |
 |---|---|---|---|
 | IMAP | `UiPath.Mail.Activities` | Credential asset (username + app password); server host + port as text assets | Do not default to O365 — check PDD for protocol. IMAP needs app password, not user password, on 2FA accounts. |
 | POP3 | `UiPath.Mail.Activities` | Credential asset; host + port | Rarely used — use IMAP or Graph API when available. |
@@ -100,7 +100,7 @@ These two mechanisms both provide access to third-party systems, but they are **
 1. The access method is chosen once, in [component-placement-guide.md](../shared/component-placement-guide.md) § Level 3 — Capability Add-ons (Integration Service): a connector in the catalog for the target system, and no PDD requirement for native-package activities → the **Integration Service connector**. A connector with no configured connection yet is still this path — the connection is a provisioning `[SME REVIEW]` item, never a reason to switch to NuGet.
 2. No connector and the target is a REST+JSON API → a **custom connector** (`uipath-connector-builder`): an integrated component built before its consumers.
 3. Otherwise → the matching **NuGet package**, or a direct authenticated call (key in a `Credential` asset) with a written justification in the SDD.
-4. If both paths are listed in §9 for the same application, pick Integration Service for the primary path and note the NuGet package as a fallback in §14.
+4. If both paths are listed in §7 for the same application, pick Integration Service for the primary path and note the NuGet package as a fallback in §11 Packages.
 
 ### Side-by-side
 
@@ -111,23 +111,23 @@ These two mechanisms both provide access to third-party systems, but they are **
 | Authentication | Stored in the Connection (OAuth, API key) | Credential asset + in-workflow auth logic |
 | Deployment | No per-robot install — lives in Orchestrator | Packaged into the .nupkg and pulled on the robot |
 | Runtime dependency | Robot must have the Integration Service activity package installed (`UiPath.IntegrationService.Activities`), which is a single dependency regardless of how many connectors are used | One package per third-party system |
-| Listed in SDD where | §9 Access Method as `Integration Service — <CONNECTOR_SLUG>` | §14 Packages table |
+| Listed in SDD where | §7 Access Method as `Integration Service — <CONNECTOR_SLUG>` | §11 Packages table |
 
 ### Do not
 
-- **Do not** list the connector slug in §14 Packages. Slugs are not NuGet packages.
+- **Do not** list the connector slug in §11 Packages. Slugs are not NuGet packages.
 - **Do not** install `UiPath.Salesforce.Activities` when the design uses the Salesforce Integration Service connector — they are parallel paths, not complementary.
 - **Do not** assume every Orchestrator instance has Integration Service enabled. Confirm during Phase 1 scoping; take the NuGet path only when it is disabled on the target tenant, and record that as the reason.
 
 ### Example — Salesforce via Integration Service
 
-§9 Application Inventory row:
+§7 Application Inventory row:
 
 | # | Application | Interface | Access Method | Role | Interaction Pattern |
 |---|---|---|---|---|---|
 | 3 | Salesforce | API | `Integration Service — salesforce` | Target | Write |
 
-§14 Packages — add only the Integration Service host package, not `UiPath.Salesforce.Activities`:
+§11 Packages — add only the Integration Service host package, not `UiPath.Salesforce.Activities`:
 
 | Package | Version | Purpose |
 |---|---|---|
@@ -137,13 +137,13 @@ These two mechanisms both provide access to third-party systems, but they are **
 
 ### Example — Salesforce via NuGet native package
 
-§9 Application Inventory row:
+§7 Application Inventory row:
 
 | # | Application | Interface | Access Method | Role | Interaction Pattern |
 |---|---|---|---|---|---|
 | 3 | Salesforce | API | OAuth 2.0 direct (native package) | Target | Write |
 
-§14 Packages:
+§11 Packages:
 
 | Package | Version | Purpose |
 |---|---|---|
@@ -155,12 +155,12 @@ SDD templates use different dependency mechanisms per product. List dependencies
 
 | Product | Dependency Manager | Where Declared in SDD | Notes |
 |---|---|---|---|
-| RPA (Process, Library, Test Automation) | NuGet | §14 Packages table | Covered by this guide. |
-| Case Management | Downstream Case project dependencies | Not declared as a planner-only Packages subsection; resource/package resolution belongs to `uipath-maestro-case` from the Case Blueprint | Record a package hint in §4 Integrations only when the SDD's Section 2/4 resource choices require it. |
-| Maestro Flow / Maestro BPMN | Connector references + RPA step packages | Flow §7 Integrated Components; BPMN §6 Systems and Integrations | The flow or BPMN process itself has no packages. Each RPA step it calls uses the RPA template's §14. |
-| Agents | C# tool packages (subset of NuGet) | None: §3 Tools names each tool; its packages are `uipath-agents`' at build | Declare no package in the SDD. |
-| Coded Apps | **npm** (not NuGet) | None: §2 Tech Stack names the framework only; the npm packages are `uipath-coded-apps`' at build | Declare no package in the SDD, and never a NuGet one. |
-| API Workflows | Integration Service connector references | Connectors section in the API Workflow template | API Workflows are hosted in Orchestrator — no package file. |
+| RPA (Process, Library, Test Automation) | NuGet | §11 Packages table | Covered by this guide. |
+| Case Management | Downstream Case project dependencies | Not declared as a planner-only Packages subsection; resource/package resolution belongs to `uipath-maestro-case` from the Case Blueprint | Record a package hint in §7 Systems and Integrations only when the SDD's §3 or §7 resource choices require it. |
+| Maestro Flow / Maestro BPMN | Connector references + RPA step packages | §7 Systems and Integrations | The flow or BPMN process itself has no packages. Each RPA step it calls uses the RPA template's §11 Packages. |
+| Agents | C# tool packages (subset of NuGet) | None: §7 Tools names each tool; its packages are `uipath-agents`' at build | Declare no package in the SDD. |
+| Coded Apps | **npm** (not NuGet) | None: §11 Tech Stack names the framework only; the npm packages are `uipath-coded-apps`' at build | Declare no package in the SDD, and never a NuGet one. |
+| API Workflows | Integration Service connector references | §7 Systems and Integrations | API Workflows are hosted in Orchestrator — no package file. |
 
 **An application with no row here** (a message bus, a niche system): name the integration, never a guessed package — `<package resolved at build>` with an `[SME REVIEW]` item; the owning build skill's discovery finds it.
 
@@ -168,13 +168,13 @@ SDD templates use different dependency mechanisms per product. List dependencies
 
 Before finalizing a Packages table:
 
-1. Every application in §9 has at least one matching package OR an Integration Service connector row.
+1. Every application in §7 has at least one matching package OR an Integration Service connector row.
 2. Core packages (`UiPath.System.Activities`; `UiPath.UIAutomation.Activities` if any UI) are present.
 3. Every PDD step with "download", "attach", "send email" has an email package.
 4. Every PDD step with "extract from PDF", "read invoice" has the DU / PDF packages.
 5. Every PDD step with "approval", "Action Center", "long-running" has `UiPath.Persistence.Activities`.
-6. No Integration Service connector slug is listed in §14 by mistake.
-7. For Master Project: a separate §14 table per sub-project. A Dispatcher that only downloads email does not need Excel packages.
+6. No Integration Service connector slug is listed in §11 Packages by mistake.
+7. For Master Project: a separate §11 Packages table per sub-project. A Dispatcher that only downloads email does not need Excel packages.
 8. For Coded App: the dependency list uses npm package names (e.g., `@uipath/uipath-typescript`), not NuGet.
 
 ## Pitfalls
