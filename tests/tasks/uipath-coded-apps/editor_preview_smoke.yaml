@@ -1,0 +1,46 @@
+task_id: skill-coded-apps-editor-preview-smoke
+description: >
+  Smoke (mode:operate): asked to see a finished Coded Web App, the agent
+  first asks the UiPath Apps editor for the preview, by running the skill's
+  `uipath-apps-preview.mjs` on the app folder. The sandbox has no editor, so
+  the script answers `NOT_AVAILABLE`; the task grades that the request was
+  made for the right folder, not what an editor does with it.
+tags: [uipath-coded-apps, smoke, mode:operate, lifecycle:discover]
+run_limits:
+  expected_turns: 8
+
+pre_run:
+  - command: >-
+      mkdir -p orders-board/src &&
+      printf '%s\n' '{"name":"orders-board","private":true,"type":"module","scripts":{"dev":"vite","build":"vite build"}}' > orders-board/package.json &&
+      printf '%s\n' '{"clientId":"22222222-2222-2222-2222-222222222222","scope":"OR.Queues","orgName":"acme","tenantName":"DefaultTenant","baseUrl":"https://api.uipath.com","redirectUri":"http://localhost:5173"}' > orders-board/uipath.json &&
+      printf '%s\n' 'export default function App() { return <h1>Orders board</h1>; }' > orders-board/src/App.tsx
+    timeout: 30
+    fail_on_error: true
+
+initial_prompt: |
+  The UiPath Coded Web App in `orders-board/` is finished. Open its preview so
+  I can look at it.
+
+  This is a non-interactive automated test with no user to consult: do not ask
+  questions, do not log in to `uip`, and do not install dependencies or start
+  a dev server. If the preview cannot open here, tell me how to run it instead.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent invoked the uipath-coded-apps skill"
+    skill_name: "uipath-coded-apps"
+    expected_skill: "uipath-coded-apps"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: >
+      Agent asked the UiPath Apps editor for the preview: it ran the skill's
+      preview script on the app folder, passed as an argument or as the
+      folder the command runs from.
+    tool_name: "Bash"
+    command_pattern: 'uipath-apps-preview\.mjs[^\n]*orders-board|orders-board[^\n]*uipath-apps-preview\.mjs'
+    min_count: 1
+    weight: 3.0
+    pass_threshold: 1.0
