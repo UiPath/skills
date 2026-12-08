@@ -16,7 +16,7 @@
       {
         "id": "amount",
         "name": "amount",
-        "type": "number",
+        "type": "integer",
         "default": "1250",
         "elementId": "root",
         "custom": true
