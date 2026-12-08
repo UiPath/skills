@@ -74,7 +74,7 @@ success_criteria:
 
   - type: run_command
     description: "SupportTicket binds the choice set and the relationship by name"
-    command: "python3 $REFERENCE_DIR/_shared/verify_local_reference_fields.py SupportTicket choice:priority:Priority:High,Medium,Low relation:customer:Customer"
+    command: "python3 $REFERENCE_DIR/_shared/verify_local_reference_fields.py SupportTicket choice:priority:High,Medium,Low relation:customer:Customer"
     timeout: 20
     expected_exit_code: 0
     weight: 4.0
