@@ -1,5 +1,5 @@
 <!--skill-flavor:solution-must-exist:start-->
-10. **The open Studio Web solution is the only solution** — never create one. Scaffold agents into it with `uip agent init "<AgentName>"` from `/solution`.
+10. **While a Studio Web solution is open, it is the only solution** — never create another. When none is open (Autopilot's homepage instructions say so), open or create one first: `/uipath:uipath-solution` § When No Solution Is Open. Scaffold agents into it with `uip agent init "<AgentName>"` from `/solution`.
 <!--skill-flavor:solution-must-exist:end-->
 
 <!--skill-flavor:flow-sdk-inline-agent-refresh-rule:start-->

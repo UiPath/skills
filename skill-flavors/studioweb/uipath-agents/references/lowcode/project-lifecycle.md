@@ -1,7 +1,7 @@
 <!--skill-flavor:create-solution:start-->
 ### Solution
 
-Studio Web works on one open solution, already scaffolded as the workspace root (`/solution`); never create another. Agents are created inside it.
+Studio Web works on one open solution, already scaffolded as the workspace root (`/solution`); never create another. When none is open (Autopilot's homepage instructions say so), open or create one first: `/uipath:uipath-solution` § When No Solution Is Open. Agents are created inside it.
 <!--skill-flavor:create-solution:end-->
 
 <!--skill-flavor:register-project:start-->

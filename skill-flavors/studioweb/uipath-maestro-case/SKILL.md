@@ -3,7 +3,7 @@
 
 **The builder SDK is built in.** `uip maestro case check`, `compile` and `decompile` run `@uipath/maestro-builder-sdk` inside the page. Install nothing: there is no `npm` and no Python here.
 
-**The open solution is the workspace.** `/solution` is the Studio Web solution the user has open; never create another. Each project is a folder `/solution/<Project>/` with its plan file, `project.uiproj` and package files. Create a Case project only when the user asks for a new project: run `uip maestro case init <Project>` from `/solution`. When the [Stop rule](#workflow) applies, create none: not with `case init`, and not with the `CreateProjects` host tool, which seeds a plan file too. A `Data.AutoCreatedSolution` in the response means `init` ran outside the open solution: run it again from `/solution` and report the stray directory.
+**The open solution is the workspace.** `/solution` is the Studio Web solution the user has open; never create another. When none is open (Autopilot's homepage instructions say so), open or create one first: `/uipath:uipath-solution` § When No Solution Is Open. Each project is a folder `/solution/<Project>/` with its plan file, `project.uiproj` and package files. Create a Case project only when the user asks for a new project: run `uip maestro case init <Project>` from `/solution`. When the [Stop rule](#workflow) applies, create none: not with `case init`, and not with the `CreateProjects` host tool, which seeds a plan file too. A `Data.AutoCreatedSolution` in the response means `init` ran outside the open solution: run it again from `/solution` and report the stray directory.
 
 **Edit the open plan.** The context of each turn gives these values:
 
@@ -55,7 +55,7 @@ When a reference tells you to run a command that is not available, use the Studi
 1. The project already exists: the open project in `/solution`, with its plan
    file, `project.uiproj` and package files ([Studio Web](#studio-web)). Run
    `uip maestro case init <Project>` from `/solution` only for a new project
-   the user asks for, and never create a solution.
+   the user asks for, and never create a solution while one is open.
 2. Keep the source at `/solution/<Project>/.flow-sdk/<Project>.case.ts`, and run
    every command from `/solution/<Project>`.
 <!--skill-flavor:workflow-scaffold:end-->
