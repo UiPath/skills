@@ -68,7 +68,7 @@ uip is connectors publish --wait --version <NEXT_VERSION>  # otherwise
 | `Data: []` | no `--version` (the folder's `latestVersion`, `1.0.0` from `init`) |
 | versions | `--version` one patch above the entry with `IsLatest: true` (`1.0.2` → `1.0.3`) |
 
-Before every `publish`, ask the user (`AskUserQuestion`): **Publish `custom-<ORG>-<SLUG>` `<VERSION>` to the tenant** or **Not now**. Never publish without a yes; a yes covers that one publish.
+Before every `publish`, ask the user (`AskUserQuestion`): **Publish `custom-<ORG>-<SLUG>` `<VERSION>` to tenant `<TENANT>`** or **Not now**. `<TENANT>` is `Data.Tenant` from `uip login status --output json`. Never publish without a yes; a yes covers that one publish.
 
 `--wait` is required on this route. With it, publishing a version the tenant already has fails with `versionNotNewer`. Without it, that publish ends as `SUCCESS` and publishes nothing.
 
