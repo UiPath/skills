@@ -77,8 +77,15 @@ def test_marked_branches_accepted(tmp_path, monkeypatch, flows) -> None:
         # A second split is not a join: its arms are not followed.
         TRUNK + [("Gate", "FailJoin"), ("FailJoin", "SetFailed"), ("FailJoin", "EndFailed"),
                  ("SetFailed", "EndFailed")],
+        # Retry-later loops back through a join to the work step instead of postponing.
+        [("Start", "FailJoin"), ("FailJoin", "Work"), ("Work", "Gate"), ("Gate", "SetOk"), ("SetOk", "EndOk"),
+         ("Gate", "SetFailed"), ("SetFailed", "EndFailed"), ("Gate", "FailJoin")],
+        # Retry-later loops back through a plain task to the work step.
+        [("Start", "Work"), ("Work", "Gate"), ("Gate", "SetOk"), ("SetOk", "EndOk"),
+         ("Gate", "SetFailed"), ("SetFailed", "EndFailed"), ("Gate", "Record"), ("Record", "Work")],
     ],
-    ids=["join-to-end", "join-to-bare-task", "task-to-end", "marking-after-end", "split-not-join"],
+    ids=["join-to-end", "join-to-bare-task", "task-to-end", "marking-after-end", "split-not-join",
+         "loop-via-join", "loop-via-task"],
 )
 def test_unmarked_branch_rejected(tmp_path, monkeypatch, flows) -> None:
     _write(tmp_path, flows)

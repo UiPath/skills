@@ -48,7 +48,8 @@ def main() -> None:
     # Three branches to three ends is not the mechanism — marking the transaction
     # is. Each branch must pass through its own activity before ending, or the
     # queue is never told what happened to the item. The walk from each branch
-    # passes through named joins and plain tasks with one outgoing flow.
+    # passes through joins and plain tasks with one outgoing flow; a head that
+    # leads back to the gate is a retry loop, not a marking step.
     gate = max(
         gateways, key=lambda g: len([f for f in flows(root) if f.attrib.get("sourceRef") == g.attrib.get("id")])
     ).attrib.get("id")
@@ -66,7 +67,7 @@ def main() -> None:
         return node
 
     branch_heads = [head(t) for t in step.get(gate, [])]
-    marking = {h for h in branch_heads if h in work_ids}
+    marking = {h for h in branch_heads if h in work_ids and gate not in reachable(root, h)}
     if len(marking) < 3:
         fail(
             f"only {len(marking)} of the {len(branch_heads)} outcome branches start with an activity "
