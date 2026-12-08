@@ -288,11 +288,11 @@ A field the design cannot fully resolve but the build needs is a **review item**
 
 | Severity | Meaning | Written as | Examples |
 |---|---|---|---|
-| **high** | The build cannot complete until resolved | A default-carried item whose `Default:` is `resolve at build`, naming the missing piece as a prerequisite of the build ([sdd-writing-guide.md § Writing Rules](sdd-writing-guide.md#writing-rules)). The review lists it under Review Flags. A handed-over design counts it in its first build option: `Build despite N flagged items` | Missing `connectionId` / `actionAppId` / deployed runnable; unbound required input; phantom extract field; open variable lineage; missing trigger config; unreconciled compliance override |
+| **high** | The build cannot complete until resolved | When the build can look it up or create it in the tenant by itself: a default-carried item whose `Default:` is `resolve at build`, naming the missing piece as a prerequisite of the build ([sdd-writing-guide.md § Writing Rules](sdd-writing-guide.md#writing-rules)). When only a person can supply it: `blocking`. The review lists it under Review Flags. A handed-over design counts it in its first build option: `Build despite N flagged items` | Missing `connectionId` / `actionAppId` / deployed runnable; unbound required input; phantom extract field; open variable lineage; missing trigger config; unreconciled compliance override |
 | **medium** | The build defaults it | A default-carried item with the default applied | Missing escalation recipient (default the owner group); missing variable default; ambiguous recipient |
 | **low** | Cosmetic | A default-carried item with the default applied | Missing case or secondary-stage description |
 
-An item is `blocking` — an `Until answered:` line, the SDD stays `draft` — only in the blocking class of [sdd-writing-guide.md](sdd-writing-guide.md) Step 3 rule 5: a design-level unknown with no defensible default that changes the architecture. Never downgrade a severity to pass a gate — it moves only when the issue resolves.
+An item is `blocking` — an `Until answered:` line, the SDD stays `draft` — only in the blocking class of [sdd-writing-guide.md](sdd-writing-guide.md) Step 3 rule 5: an unknown with no defensible default that changes the architecture, or one the build needs and only a person can supply (a contract of an outside system, a schema or a policy value nobody gave). A registry identity the build looks up (`<UNRESOLVED>`) is not one. Never downgrade a severity, or word a default, to pass a gate — it moves only when the issue resolves.
 
 ## Design Review
 

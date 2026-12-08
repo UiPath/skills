@@ -218,7 +218,7 @@ flowchart TD
 
 ### Decision Tables
 
-<!-- references/design/business-rules-guide.md → Decision tables. Runs in: the step and its coded logic or lookup. Empty: `None. No rule decides an outcome.` -->
+<!-- references/design/business-rules-guide.md → Decision tables. Runs in: the Business Rules project and the step that calls it; coded logic or a lookup only when Business Rules is ruled out. Empty: `None. No rule decides an outcome.` -->
 
 #### DT1 — <DECISION_NAME>
 **Hit policy:** <UNIQUE / FIRST / COLLECT>

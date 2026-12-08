@@ -93,6 +93,12 @@ Validation never reads trigger-node outputs. A trigger payload field is referenc
 
 Every consumer of `vars.X` needs a producer that fires earlier — stage order first, then task order within the stage: a trigger extraction, a task Outputs row, an action button's `Maps To`, `Category: In`, or a non-empty `Default`. Checked at [§ Layer closure](#layer-closure--the-design-checklist) and by the validator.
 
+**A value needs a writer too.** Every value a condition compares a variable with (`vars.appealStatus === "Overturned"`) is one a producer writes: the `Default`, a button's `Maps To`, or an Outputs row `<name> = "<value>"`. A variable that starts at one value and is compared with others nothing writes holds its stage open for ever. Name the task that sets each value:
+
+- a person's choice → that `action` task's buttons, one per value. A form field (`-> <name>`) names no value;
+- an outcome an outside party decides (a payer's answer, an appeal result) → the task that receives it: a `wait-for-connector` task whose Outputs row sets the value from its response, or the `action` task where a person records it, one button per outcome;
+- a step that changes the state (filing, sending) → an Outputs row on the task that does it.
+
 ### Expressions
 
 - `=js:`-prefixed JavaScript. Namespaces available to `=js:` evaluation: `vars`, `response`, `bindings`, `iterator`, `metadata`. Assignment operators are forbidden in every case expression.
@@ -255,6 +261,7 @@ ONE checklist. Settle every item before the Phase 2 Step 5 review and re-walk it
 6. **Data closure** — all of:
    - every configure/decide output lands in a variable or direct reference;
    - every `vars.<name>` a condition reads is spelled exactly as the Case Variables row or upstream output that produces it — a reference under any other name has no producer;
+   - every value a condition compares a variable with has a writer (§ Lineage closure) — an exit that waits on a value no task sets never fires;
    - every send/connector/agent required input maps to variables/literals/upstream outputs as far as knowable without schemas (rest resolves at build);
    - thresholded policy in executable cells (§ Expressions).
 7. **Task-surface classification** — human-performed required work `action`, optional user-launched `adhoc`; no compliance trigger phrase paired with a non-`action` type without explicit user reconciliation ([case-product-guide.md](case-product-guide.md) § Task-type override priority).
