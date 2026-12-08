@@ -77,7 +77,7 @@ Studio Web runs the post-rename CLI — use the commands and flags as documented
 <!--skill-flavor:existing-solution:start-->
 ## When No Solution Is Open
 
-Everything above assumes the designer has a solution open at `/solution`. When none is open (for example on the Studio Web homepage), first create or open one; nothing else in this skill applies until then.
+Everything above assumes the designer has a solution open at `/solution`. Only on the Studio Web homepage is none open, and Autopilot's instructions then say so: that is the only signal. Never decide it from `/solution` yourself; in the designer an empty solution looks the same, and `init` is refused there. Until a solution is open, nothing else in this skill applies.
 
 - **To build something new, create a solution:**
 
@@ -93,7 +93,8 @@ Everything above assumes the designer has a solution open at `/solution`. When n
   uip solution open <solution-id> --location <local|cloud> --output json
   ```
 
-  `list` searches both the Local and the cloud workspace (`--location local|cloud|all`, `--limit <n>`) and returns, for each solution, the projects in it that match. Open the one the user means, with the `--location` the result gives it; add `--project <project-id>` to open it on the project they named. When several solutions match and nothing in the request tells them apart, show the matches and ask which one; when exactly one matches, open it.
-- **Ask only for what you cannot decide** from the request or a command's result. A failure status (`read-only`, `declined`, `not-found`) exits non-zero: report it to the user and stop; do not retry with other names or locations.
-- **Stop once the designer opens.** The solution is then open at `/solution`, and its projects are created as [Workflow](#workflow) lists, by the skill that owns each project type.
+  `list` searches both the Local and the cloud workspace (`--location local|cloud|all`, `--limit <n>`) and returns, for each solution, the projects in it that match. Open the one the user means, with the `--location` the result gives it; add `--project <project-id>` to open it on the project they named. When several solutions match and nothing in the request tells them apart, show the matches and ask which one; when exactly one matches, open it. A match with `autopilotAvailable: false` opens without Autopilot: tell the user its `reason` and open it only if they still want to.
+- **Ask only for what you cannot decide** from the request or a command's result.
+- **A failure status exits non-zero.** Report it to the user with its reason, and do not retry with another name or location on your own. `init` answers `read-only`, `declined`, `no-folder`, `local-unavailable` or `failed`; after `local-unavailable`, offer the cloud workspace and rerun with `--location cloud` only if the user agrees. `open` answers `declined`, `not-found`, `autopilot-unavailable` or `failed`.
+- **End your turn once `init` or `open` succeeds.** Studio Web then opens the designer, and the same conversation continues there with the solution open at `/solution`: its projects are created as [Workflow](#workflow) lists, by the skill that owns each project type. Do nothing else on the homepage.
 <!--skill-flavor:existing-solution:end-->
