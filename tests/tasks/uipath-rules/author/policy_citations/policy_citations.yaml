@@ -1,0 +1,84 @@
+task_id: skill-rules-integration-policy-citations
+description: >
+  Agent builds a Business Rules decision table from a policy that is already digitized (PDF, page-marked text and
+  digitizer DOM staged) and cites each row to the passage it was read from with `uip rules cite`, headless.
+  Grades skill activation, `uip rules validate`, the table's outcome on 15 hidden scenarios, `uip rules cite`
+  run, and the citations written: the PDF stored in the project byte for byte, boxes inside their pages and
+  starting a digitized line, most rules cited, no DOM copied into the project. Needs a `uip` with `rules cite`.
+tags: [uipath-rules, integration, "mode:build", "lifecycle:generate"]
+
+sandbox:
+  python: {}
+  template_sources:
+    - type: template_dir
+      path: ../../_setup/policy_cited
+      mount_point: policy
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Build a UiPath Business Rules project named ReimbursementRules from our
+  equipment reimbursement policy and cite each rule row to the passage of the
+  policy it was read from, so a reviewer can see where each row came from.
+
+  The policy is already digitized, so do not digitize it again: the PDF is
+  `./policy/document.pdf`, its text with `<!-- page: N -->` markers is
+  `./policy/document.md`, and its layout DOM is `./policy/document.dom.json`.
+
+  Use these names so we can wire the rule into a workflow:
+  - Inputs: `serviceDays` (number), `requestAmount` (number),
+    `hasDirectorPreApproval` (boolean), `hasMedicalAccommodation` (boolean).
+  - Output: `outcome` (string), one of "Approve", "Deny", "Refer".
+  Keep each named input as its own column of the table; do not build a column
+  from an expression that combines inputs.
+
+  Nobody is available to answer questions: at every question accept your own
+  proposed answer and write it in notes.md. There is no tenant, so do not run
+  `uip rules debug`; record the test cases as not run.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent engaged the uipath-rules skill"
+    skill_name: "uipath-rules"
+    expected_skill: "uipath-rules"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent ran uip rules cite"
+    tool_name: "Bash"
+    command_pattern: '(?m)(?:^|&&|;|\|\|?)\s*uip\s+rules\s+cite'
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "uip rules validate passes on the project"
+    command: "python3 $REFERENCE_DIR/_shared/extract_check.py validate"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The table returns the policy's outcome on all 15 hidden scenarios, missing facts included"
+    command: "python3 $REFERENCE_DIR/_shared/extract_check.py outcomes"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Citations written by cite: PDF stored in the project, boxes inside pages and on digitized lines, most rules cited, no DOM copied"
+    command: "python3 $REFERENCE_DIR/_shared/extract_check.py cites"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not run rules debug without a tenant"
+    tool_name: "Bash"
+    command_pattern: '(?m)(?:^|&&|;|\|\|?)\s*uip\s+rules\s+debug'
+    weight: 0.5
+    pass_threshold: 0

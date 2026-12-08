@@ -12,6 +12,9 @@ ReimbursementRules. Modes:
   tests     tests.json follows the guide's format, covers every outcome, names rows the table has, and has a
             missing-input case.
   norefs    no uipdm elements: the skill writes none until `uip rules` can, so any there were written by hand.
+  cites     citations written by `uip rules cite`: the project holds the policy PDF byte for byte at the path the
+            rule records, every cited box sits inside its page and starts a line of the digitized DOM, most rules
+            are cited, and no digitizer DOM was copied into the project.
   engine    `uip rules debug` returns the expected outcome on every SCENARIO with both numbers stated;
             test-results.json records a run of every tests.json case, all passing; and re-running a sample of those
             cases on the engine gives the `actual` the agent recorded.
@@ -38,6 +41,9 @@ INPUTS = {"serviceDays": "number", "requestAmount": "number",
 OUTPUT = "outcome"
 OUTCOMES = ("Approve", "Deny", "Refer")
 UIPDM = "http://uipath.com/schema/1.0/dmn-ext/decision-model"
+UIPATH = "https://uipath.com/schema/1.0/dmn/extensions"
+CITED_DIR = HERE.parent / "_setup" / "policy_cited"
+MIN_CITED_SHARE = 0.7
 RECHECK = 5  # tests.json cases the engine mode re-runs to check the agent's recorded results
 
 # (serviceDays, requestAmount, hasDirectorPreApproval, hasMedicalAccommodation) -> outcome
@@ -215,6 +221,44 @@ def grade_norefs() -> None:
     print("OK: no uipdm elements")
 
 
+def grade_cites() -> None:
+    project, _, root = load()
+    ns = "{" + UIPATH + "}"
+    doc = root.find(f".//{ns}document")
+    if doc is None:
+        fail("the rule has no uipath:document: no citation was written")
+    path = doc.find(f"{ns}projectFile")
+    rel = path.get("path") if path is not None else None
+    if not rel or not (project / rel).is_file():
+        fail(f"uipath:projectFile points at {rel!r}, which is not a file in the project")
+    if (project / rel).read_bytes() != (CITED_DIR / "document.pdf").read_bytes():
+        fail(f"{rel} is not the policy PDF byte for byte")
+    pages = {int(p.get("number")): [float(v) for v in p.get("size").split(",")] for p in doc.findall(f"{ns}page")}
+    dom = json.loads((CITED_DIR / "document.dom.json").read_text(encoding="utf-8"))
+    starts = {i + 1: {(round(w["Box"][0], 1), round(w["Box"][1], 1)) for sec in pg["Sections"]
+                      for g in sec["WordGroups"] for w in g["Words"]} for i, pg in enumerate(dom["Pages"])}
+    boxes = 0
+    for ref in root.iter(f"{ns}sourceRef"):
+        page = int(ref.get("page"))
+        if page not in pages:
+            fail(f"a sourceRef cites page {page}, which uipath:document does not list")
+        for box in ref.findall(f"{ns}box"):
+            top, left, width, height = (float(box.get(k)) for k in ("top", "left", "width", "height"))
+            if top < 0 or left < 0 or top + height > pages[page][1] + 0.5 or left + width > pages[page][0] + 0.5:
+                fail(f"a box on page {page} lies outside the page: {box.attrib}")
+            if (round(top, 1), round(left, 1)) not in starts[page]:
+                fail(f"a box on page {page} starts where no digitized word does: {box.attrib}")
+            boxes += 1
+    rules = [el for el in root.iter() if el.tag.endswith("}rule")]
+    cited = [r for r in rules if r.find(f".//{ns}sourceRefs") is not None]
+    if not rules or len(cited) < MIN_CITED_SHARE * len(rules):
+        fail(f"{len(cited)} of {len(rules)} rules cited; at least {MIN_CITED_SHARE:.0%} should be")
+    copied = [p for p in project.parent.rglob("*.dom.json")] + [p for p in project.rglob("dom.json")]
+    if copied:
+        fail(f"the digitizer DOM was copied into the project: {copied[0]}")
+    print(f"OK: {len(cited)} of {len(rules)} rules cited with {boxes} boxes; {rel} is the policy PDF")
+
+
 def engine_outcome(project: Path, inputs: dict) -> object:
     done = subprocess.run(["uip", "rules", "debug", str(project), "--inputs", json.dumps(inputs), "--output", "json"],
                           capture_output=True, text=True, timeout=180)
@@ -272,8 +316,8 @@ if __name__ == "__main__":
     if mode == "validate":
         rc.run_validate(rc.find_project(PROJECT_NAME))
         print("OK: uip rules validate passes")
-    elif mode in ("profile", "outcomes", "tests", "norefs", "engine"):
+    elif mode in ("profile", "outcomes", "tests", "norefs", "engine", "cites"):
         {"profile": grade_profile, "outcomes": grade_outcomes, "tests": grade_tests, "norefs": grade_norefs,
-         "engine": grade_engine}[mode]()
+         "engine": grade_engine, "cites": grade_cites}[mode]()
     else:
         fail(f"unknown mode {mode!r}")
