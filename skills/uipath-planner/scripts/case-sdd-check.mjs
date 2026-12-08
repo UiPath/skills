@@ -159,12 +159,12 @@ for (const b of text.split(/^(?=#{3,5} )/m)) {
   for (const { b, name, id } of blocks) {
     const cell = b.match(/^\*\*HITL Implementation:\*\*\s*(.*?)\s*$/m)?.[1];
     if (cell == null) continue;
-    if (!/^Action App:/.test(cell)) { fails.push(`task '${name}': **HITL Implementation:** ${cell} — the only form is 'Action App: <title>', the title from this task's own name`); continue; }
+    if (!/^Action App:/.test(cell)) { fails.push(`task '${name}': **HITL Implementation:** ${cell} — the only form is 'Action App: <title>', the title of the app this task's persona uses`); continue; }
     const title = cell.replace(/^Action App:\s*/, "");
     const ids = [...title.matchAll(/\(`?(t\d+)`?\)/g)].map((m) => m[1]).filter((x) => x !== id);
     const other = strip(title.replace(/\s+Action App\s*$/i, "").replace(/\s*\(`?t\d+`?\)/g, ""));
     if (ids.length || (other !== name && names.has(other))) {
-      fails.push(`task '${name}': **HITL Implementation:** names another task's Action App (${title}) — write 'Action App: ${name}'`);
+      fails.push(`task '${name}': **HITL Implementation:** names another task's Action App (${title}) — write the title of the app this task's persona uses, or 'Action App: ${name}'`);
     }
   }
 }
