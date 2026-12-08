@@ -103,7 +103,7 @@ A column name is never the handle on its own. Above, `risk` has one output whose
 <text>risk.riskBand</text>   ← wrong: only a decision with several outputs has fields
 ```
 
-Reach for the dotted form **only** after counting two or more `<output>` elements. A wrong read is a valid FEEL name the engine cannot resolve, so nothing in the file looks wrong.
+Reach for the dotted form **only** after counting two or more `<output>` elements. `validate` reports a column read as `DMN_UNKNOWN_NAME`, and a field of a decision with one output as `DMN_FIELD_OF_SINGLE_VALUE`.
 
 ## Requirements
 
@@ -117,7 +117,7 @@ Every name a table reads needs a requirement edge to the element that declares i
 
 One element per edge, each with its own `id`. A name read without an edge is `DMN_MISSING_REQUIREMENT`; an edge to an element that is not there is `DMN_DANGLING_REQUIREMENT`. A knowledge model that calls another one carries a `knowledgeRequirement` of its own.
 
-The graph must be acyclic. Two decisions that each require the other cannot be evaluated, and neither can a longer loop.
+The graph must be acyclic. Two decisions that each require the other cannot be evaluated, and neither can a longer loop. `validate` reports each decision on a loop as `DMN_REQUIREMENT_CYCLE`.
 
 ## Ids, names and labels
 
@@ -177,10 +177,10 @@ A decision answers with one value from one FEEL expression instead of a table. U
 </decision>
 ```
 
-- **Always set `typeRef`** on the `literalExpression`, and give the decision's `variable` the same type. In a rule of one decision `validate` reports `DMN_LITERAL_EXPRESSION_TYPE_MISSING` without it; in a graph nothing reports it, and the engine fails at run time instead.
+- **Always set `typeRef`** on the `literalExpression`, and give the decision's `variable` the same type. Without it `validate` warns `DMN_LITERAL_EXPRESSION_TYPE_MISSING`, and the engine returns whatever the expression yields, unchecked.
 - The expression reads the names the decision requires, by the same rules a table's input expression follows: an input argument by its name, an upstream decision as [Reading an upstream decision](#reading-an-upstream-decision) describes.
 - It answers with one value, so a reader addresses the decision itself — see [Reading an upstream decision](#reading-an-upstream-decision).
-- An empty `<text>` is `DMN_LITERAL_EXPRESSION_EMPTY` — again only in a rule of one decision, so in a graph an empty formula passes `validate` and answers nothing.
+- An empty `<text>` is `DMN_LITERAL_EXPRESSION_EMPTY`.
 - It has no rules, so it carries no `<annotation>` column and no `<annotationEntry>`.
 
 Prefer a decision table whenever the logic is a set of cases. A table shows its cases to a reviewer; a nested `if` in one cell does not.
@@ -193,7 +193,7 @@ A calculation that runs **once** over the rule's own inputs is a decision, howev
 
 ```xml
 <businessKnowledgeModel id="bkm_score" name="scoreModel" label="Score model">
-  <variable id="variable_bkm_score" name="scoreModel" />
+  <variable id="variable_bkm_score" name="scoreModel" typeRef="number" />
   <encapsulatedLogic id="encapsulatedLogic_score" kind="FEEL">
     <formalParameter id="formalParameter_score_base" name="base" typeRef="number" />
     <literalExpression id="literalExpression_score" typeRef="number">
@@ -221,7 +221,7 @@ And the decision that calls it:
 </decision>
 ```
 
-- **Always write the `<variable>`.** The engine rejects a knowledge model without one, and nothing in `validate` catches it — the rule fails at run time instead. Give it the model's own name and no `typeRef`: the function's return type is unstated.
+- **Always write the `<variable>`.** The engine rejects a knowledge model without one, and `validate` reports it as `DMN_KNOWLEDGE_MODEL_VARIABLE_MISSING`. Give it the model's own name, and the function's return type as `typeRef`. Without `typeRef`, `validate` warns `DMN_FUNCTION_RESULT_TYPE_MISSING`.
 - The caller calls it by that name, and carries a `knowledgeRequirement` to it. A call with no edge is `DMN_MISSING_REQUIREMENT`.
 - One `formalParameter` per argument, each typed. Arguments are matched by position.
 - The body is `encapsulatedLogic` holding one `literalExpression` or one `decisionTable`. `kind="FEEL"` — Java and PMML are not supported.
@@ -282,13 +282,7 @@ uip rules validate <PROJECT_DIR> --output json
 
 `refresh` publishes one entry point per decision, `/<file>.dmn#<decisionId>`, named by the decision's `label`, plus one for the whole file carrying every input and every decision's outputs. A knowledge source gets none.
 
-`validate` names the decision in each diagnostic, but it checks **less of a graph than of a single decision**. Across a graph it checks every decision's name, that each decision carries logic at all, the input-data names, and the item definitions. Beyond that:
-
-| In a graph | Checked by `validate` |
-|---|---|
-| A decision table's rules, columns and cells | Only in a file that also holds a knowledge model |
-| A literal expression | Never — neither its `typeRef` nor its text |
-| What any decision returns | Never |
+`validate` names the decision in each diagnostic. It checks each decision in a graph as it checks a single decision: names, requirement edges, a table's columns and cells, and a literal expression's text and `typeRef`. It never evaluates a decision, so it cannot tell whether a value is right.
 
 So a clean `validate` on a graph is not a working rule. Run it, then prove the values below.
 
@@ -322,6 +316,5 @@ Never write the unsupported element.
 <!--skill-flavor:graph-anti-debug:start-->
 - Reading only the last decision in the `debug` result
 <!--skill-flavor:graph-anti-debug:end-->
-- A knowledge model with no `<variable>`: `validate` passes and the engine rejects it at run time
 - A knowledge source wired with `informationRequirement` instead of `authorityRequirement`
 - A nested `if` in a literal expression where the logic is a set of cases a decision table would show

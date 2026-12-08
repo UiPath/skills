@@ -21,12 +21,13 @@ The data contract is defined in `action-schema.json`.
 
 ## Pre-flight: Collect Required Information
 
-Ask these questions **one at a time, in order**. Do not start writing files until all answers are collected.
+Ask these questions **one at a time, in order**. Q1 is worked out, not asked, and skip Q2 when the request already answers it. Do not start writing files until all answers are collected.
 
 ### Q1 — App name
-> "What is the name of your action app? This will be the project folder name and app url (e.g., `loan-review-app`)."
 
-Convert to lowercase kebab-case. Store as `<app-name>`.
+Do not ask. Use the name the request gives; otherwise derive a short one from the request (`loan-review-app` for a loan review form). It becomes the project folder name and the app URL.
+
+The name must match `^[a-z][a-z0-9]*(-[a-z0-9]+)*$` (lowercase kebab-case): convert one that does not. If a folder of that name already exists where the app will go, and the user did not ask you to build the app in that folder, use another name. Before its first publish, the name must also be free across the org ([pack-publish-deploy.md § New App or Update](pack-publish-deploy.md#new-app-or-update)). Store as `<app-name>`.
 
 ### Q2 — Use case
 
@@ -234,7 +235,7 @@ Run that as one command — `SCAFFOLD_OK` is the scaffold gate (Critical Rule 20
 cd <app-name> && npm install @uipath/coded-action-app --@uipath:registry=https://registry.npmjs.org
 ```
 
-If SDK services are needed:
+If SDK services are needed (solution app: also declare resources and reach them by handle per [solution-resources-guide.md](solution-resources-guide.md)):
 ```bash
 npm install @uipath/uipath-typescript --@uipath:registry=https://registry.npmjs.org
 ```
@@ -406,7 +407,7 @@ useEffect(() => {
 
 Merge over the explicit `defaultFormData` object (not over `prev`) so output fields keep their initial values and the merge never depends on stale batched state. This matches the template's `Form.tsx`.
 
-> **`folderId` — capture only when an SDK service needs it.** Folder-scoped Orchestrator services (Buckets, Assets, Queues, Processes, Jobs) and Data Fabric/Entities (optionally) require the task's `folderId` passed in the call. **Only if** the app calls one of those, add `const [folderId, setFolderId] = useState<number | null>(null);` and `setFolderId(task.folderId);` inside the `.then()`. Attachments are not folder-scoped — omit `folderId` entirely when the app uses only those or no SDK services (the form-only template omits it).
+> **`folderId` — capture only when an SDK service needs it.** Folder-scoped Orchestrator services (Buckets, Assets, Queues, Processes, Jobs) and Data Fabric/Entities (optionally) require the task's `folderId` passed in the call. **Only if** the app calls one of those, add `const [folderId, setFolderId] = useState<number | null>(null);` and `setFolderId(task.folderId);` inside the `.then()`. Attachments are not folder-scoped — omit `folderId` entirely when the app uses only those or no SDK services (the form-only template omits it). In a solution app, reach those services through declared resource handles instead ([solution-resources-guide.md](solution-resources-guide.md)).
 
 **Change handlers** — see the template's `Form.tsx` for the implementation. Two non-obvious rules:
 1. **Every edit must call `codedActionAppService.setTaskData(updated)`** after `setFormData` so Action Center persists in-progress data — not a generic React pattern.

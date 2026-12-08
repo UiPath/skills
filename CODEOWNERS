@@ -122,9 +122,6 @@
 /tests/tasks/uipath-planner/ @RaduAna-Maria @roberts-cliff
 /skills/uipath-planner/references/design/case-product-guide.md @RaduAna-Maria @abhiram-vad @charlesliu9 @song-zhao-25 @roberts-cliff
 /skills/uipath-planner/assets/templates/case-sdd-template.md @RaduAna-Maria @abhiram-vad @charlesliu9 @song-zhao-25 @roberts-cliff
-/skills/uipath-planner/references/design/case-data-and-time-guide.md @RaduAna-Maria @abhiram-vad @charlesliu9 @song-zhao-25 @roberts-cliff
-/skills/uipath-planner/references/design/case-review-and-conformance-guide.md @RaduAna-Maria @abhiram-vad @charlesliu9 @song-zhao-25 @roberts-cliff
-/skills/uipath-planner/assets/templates/case-sdd-task-details-template.md @RaduAna-Maria @abhiram-vad @charlesliu9 @song-zhao-25 @roberts-cliff
 /tests/tasks/uipath-planner/case/ @abhiram-vad @charlesliu9 @song-zhao-25 @jundayin @roberts-cliff
 /tests/tasks/uipath-planner/_shared/ @abhiram-vad @charlesliu9 @song-zhao-25 @jundayin @roberts-cliff
 /skills/uipath-genome/ @danmunteanu1 @vlad-coteanu-uipath
@@ -143,6 +140,7 @@
 /skills/uipath-planner/references/shared/defect-verification-guide.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /skills/uipath-planner/references/shared/extracted-genome-guide.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /skills/uipath-planner/references/shared/extraction-parts-guide.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
+/skills/uipath-planner/references/shared/refactor-hotspots-guide.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /skills/uipath-planner/assets/templates/component-genome-template.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /skills/uipath-planner/assets/templates/process-genome-template.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /tests/tasks/uipath-planner/_shared/genome-examples/ @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
@@ -210,12 +208,14 @@
 /tests/scripts/coded-apps-dashboards-lifecycle.test.mjs @Raina451 @deepeshrai-tech @Sandeepan-Ghosh-0312 @swati354 @ninja-shreyash
 /tests/scripts/coded-apps-dashboards-setup-admin-folder.test.mjs @Raina451 @deepeshrai-tech @Sandeepan-Ghosh-0312 @swati354 @ninja-shreyash
 /tests/scripts/coded-apps-validate-action-schema.test.mjs @Raina451 @deepeshrai-tech @Sandeepan-Ghosh-0312 @swati354 @ninja-shreyash
+/tests/scripts/coded-apps-uipath-apps-preview.test.mjs @Raina451 @deepeshrai-tech @Sandeepan-Ghosh-0312 @swati354 @ninja-shreyash
 /tests/scripts/support/coded-apps-dashboards-fake-tools.mjs @Raina451 @deepeshrai-tech @Sandeepan-Ghosh-0312 @swati354 @ninja-shreyash
+/tests/tasks/activation/uipath-coded-apps.jsonl @Raina451 @deepeshrai-tech @Sandeepan-Ghosh-0312 @swati354 @ninja-shreyash
 
 # Connector Builder skill
-/skills/uipath-connector-builder/ @mukeshkumar-uipath @chandusailella @apoosarla-uipath
-/tests/tasks/uipath-connector-builder/ @mukeshkumar-uipath @chandusailella @apoosarla-uipath
-/tests/tasks/activation/uipath-connector-builder.jsonl @mukeshkumar-uipath @chandusailella @apoosarla-uipath
+/skills/uipath-connector-builder/ @chandusailella @mrstark14 @baishalighosh
+/tests/tasks/uipath-connector-builder/ @chandusailella @mrstark14 @baishalighosh
+/tests/tasks/activation/uipath-connector-builder.jsonl @chandusailella @mrstark14 @baishalighosh
 
 # Flow skill — node guides (away team owned)
 # Add your team here when contributing a new plugin category
@@ -289,6 +289,10 @@
 # IXP skill
 /skills/uipath-ixp/ @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan
 /tests/tasks/uipath-ixp/ @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan
+# IDP document capabilities skill (uip documents)
+/skills/uipath-documents/ @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
+/tests/tasks/uipath-documents/ @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
+/tests/tasks/activation/uipath-documents.jsonl @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
 # MCP skill (UiPath AgentHub MCP server registration + tool authoring)
 /skills/uipath-mcp-servers/ @cristipufu @UiPath/team-coded-agents
 /tests/tasks/uipath-mcp-servers/ @cristipufu @UiPath/team-coded-agents

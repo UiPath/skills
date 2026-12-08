@@ -14,7 +14,6 @@ description: >
   prompt also states the pack success bar: without it, an agent that
   set packOptions and ran locally stopped before ever packing.
 tags: [uipath-functions, e2e, mode:build, feature:deploy]
-max_iterations: 1
 
 reference:
   directory: ..

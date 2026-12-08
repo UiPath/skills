@@ -50,12 +50,6 @@ initial_prompt: |
   FIRST added the file concepts/queues.md, and who opened it. Use
   --limit 3 so the answers stay readable.
 
-environment_notes:
-  - The `uip` CLI is available but is NOT connected to a live tenant in this
-    environment. Run each command once and move on. Do NOT retry and do NOT
-    attempt to log in.
-  - Do NOT prompt the user for confirmation — this is an automated test.
-
 success_criteria:
   - type: cli_called
     description: "Read the file's history"

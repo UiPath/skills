@@ -1,0 +1,235 @@
+[
+ {
+  "inputs": {
+   "orders": [
+    {
+     "id": "a",
+     "amount": 100,
+     "customer": "acme"
+    },
+    {
+     "id": "b",
+     "amount": 99.5,
+     "customer": "hooli"
+    },
+    {
+     "id": "c",
+     "amount": 250,
+     "customer": "acme"
+    }
+   ]
+  },
+  "debug": {
+   "JobKey": "365f6dc2-6790-449c-bc1f-81e507aa1b60",
+   "InstanceId": "365f6dc2-6790-449c-bc1f-81e507aa1b60",
+   "FinalStatus": "Completed",
+   "StudioWebUrl": "https://alpha.uipath.com/codereval/studio_/designer/73b39a48-c551-4a35-94f1-b709ec2a300b?solutionId=a2ff3cd4-9b89-4ca6-7332-08df4fd9cd44",
+   "ElementExecutions": [
+    {
+     "ElementId": "start",
+     "ElementType": "StartEvent",
+     "Status": "Completed",
+     "StartedAt": "2026-12-01T19:09:01.669Z",
+     "CompletedAt": "2026-12-01T19:09:02.328Z"
+    },
+    {
+     "ElementId": "keep",
+     "ElementType": "ScriptTask",
+     "Status": "Completed",
+     "StartedAt": "2026-12-01T19:09:02.638Z",
+     "CompletedAt": "2026-12-01T19:09:02.891Z"
+    },
+    {
+     "ElementId": "done",
+     "ElementType": "EndEvent",
+     "Status": "Completed",
+     "StartedAt": "2026-12-01T19:09:03.032Z",
+     "CompletedAt": "2026-12-01T19:09:03.333Z"
+    }
+   ]
+  },
+  "variables": {
+   "Variables": [
+    {
+     "Elements": [
+      {
+       "ElementId": "done",
+       "ElementRunId": "6a826ef1-ca6b-4a34-bf44-e48a8138ba1d",
+       "IsMarker": false,
+       "Inputs": {},
+       "InputDefinitions": {},
+       "Outputs": {
+        "LargeOrders": [
+         {
+          "Id": "a",
+          "Amount": 100,
+          "Customer": "acme"
+         },
+         {
+          "Id": "c",
+          "Amount": 250,
+          "Customer": "acme"
+         }
+        ]
+       }
+      },
+      {
+       "ElementId": "keep",
+       "ElementRunId": "7074d7e7-f4c2-48fe-810f-ec1389d3b3d9",
+       "IsMarker": false,
+       "Inputs": {
+        "Args": {
+         "Vars": {
+          "LargeOrders": null,
+          "Orders": [
+           {
+            "Id": "a",
+            "Amount": 100,
+            "Customer": "acme"
+           },
+           {
+            "Id": "b",
+            "Amount": 99.5,
+            "Customer": "hooli"
+           },
+           {
+            "Id": "c",
+            "Amount": 250,
+            "Customer": "acme"
+           }
+          ],
+          "OrdersIn": [
+           {
+            "Id": "a",
+            "Amount": 100,
+            "Customer": "acme"
+           },
+           {
+            "Id": "b",
+            "Amount": 99.5,
+            "Customer": "hooli"
+           },
+           {
+            "Id": "c",
+            "Amount": 250,
+            "Customer": "acme"
+           }
+          ],
+          "Kept": null
+         },
+         "Metadata": {
+          "ProcessKey": null,
+          "ExternalId": "00000000",
+          "InstanceId": "365f6dc2-6790-449c-bc1f-81e507aa1b60",
+          "FolderKey": "00000000-0000-0000-0000-000000000000"
+         }
+        }
+       },
+       "InputDefinitions": {},
+       "Outputs": {
+        "Response": [
+         {
+          "Id": "a",
+          "Amount": 100,
+          "Customer": "acme"
+         },
+         {
+          "Id": "c",
+          "Amount": 250,
+          "Customer": "acme"
+         }
+        ]
+       }
+      },
+      {
+       "ElementId": "start",
+       "ElementRunId": "94d9cf78-96a5-4a63-ae1f-be2dc3bb9eb3",
+       "IsMarker": false,
+       "Inputs": {},
+       "InputDefinitions": {},
+       "Outputs": {
+        "OrdersIn": [
+         {
+          "Id": "a",
+          "Amount": 100,
+          "Customer": "acme"
+         },
+         {
+          "Id": "b",
+          "Amount": 99.5,
+          "Customer": "hooli"
+         },
+         {
+          "Id": "c",
+          "Amount": 250,
+          "Customer": "acme"
+         }
+        ]
+       }
+      }
+     ],
+     "Globals": {
+      "LargeOrders": [
+       {
+        "Id": "a",
+        "Amount": 100,
+        "Customer": "acme"
+       },
+       {
+        "Id": "c",
+        "Amount": 250,
+        "Customer": "acme"
+       }
+      ],
+      "OrdersIn": [
+       {
+        "Id": "a",
+        "Amount": 100,
+        "Customer": "acme"
+       },
+       {
+        "Id": "b",
+        "Amount": 99.5,
+        "Customer": "hooli"
+       },
+       {
+        "Id": "c",
+        "Amount": 250,
+        "Customer": "acme"
+       }
+      ],
+      "Kept": [
+       {
+        "Id": "a",
+        "Amount": 100,
+        "Customer": "acme"
+       },
+       {
+        "Id": "c",
+        "Amount": 250,
+        "Customer": "acme"
+       }
+      ]
+     },
+     "InstanceId": "365f6dc2-6790-449c-bc1f-81e507aa1b60",
+     "WorkflowId": "365f6dc2-6790-449c-bc1f-81e507aa1b60/BpmnGenericWorkflow",
+     "ParentElementId": null,
+     "GlobalDefinitions": {
+      "LargeOrders": {
+       "Name": "largeOrders",
+       "Type": "json"
+      },
+      "OrdersIn": {
+       "Name": "ordersIn",
+       "Type": "json"
+      },
+      "Kept": {
+       "Name": "kept",
+       "Type": "json"
+      }
+     }
+    }
+   ]
+  }
+ }
+]

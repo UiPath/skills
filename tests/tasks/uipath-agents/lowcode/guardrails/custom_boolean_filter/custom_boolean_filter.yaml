@@ -10,7 +10,6 @@ description: >
   non-empty fields array. Covers the boolean-rule and filter-action gaps —
   filter is only legal on custom rules, never on built-in validators.
 tags: [uipath-agents, e2e, mode:build, lifecycle:generate, low-code, guardrail]
-max_iterations: 1
 
 agent:
   allowed_tools: ["Skill", "Bash", "Read", "Write", "Edit", "Glob", "Grep", "WebFetch"]

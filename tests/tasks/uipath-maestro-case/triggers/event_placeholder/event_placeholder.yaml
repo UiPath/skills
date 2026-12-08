@@ -9,7 +9,6 @@ description: >
   `case-entered` condition (no trigger edge). Local-only (validate, no debug) —
   the connector is intentionally unresolvable so no cloud connection is needed.
 tags: [uipath-maestro-case, e2e, mode:build, lifecycle:generate, shape:multi-node, feature:trigger]
-max_iterations: 1
 
 run_limits:
   task_timeout: 1500
