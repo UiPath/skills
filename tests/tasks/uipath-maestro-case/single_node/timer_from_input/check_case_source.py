@@ -39,7 +39,7 @@ def pick_source(plan: Path, root: Path | None = None) -> Path:
         return candidates[0]
     fail(
         f"expected the plan's source beside {project.name}/ or in it; found {len(candidates)}: "
-        f"{[str(p) for p in candidates]}"
+        f"{[str(p) for p in candidates]} (a Studio Web run keeps its source under .flow-sdk/, which this check skips)"
     )
 
 
@@ -50,6 +50,8 @@ def run_check(plan: Path, root: Path | None = None) -> int:
         done = subprocess.run(["uip", "maestro", "case", "check", source.name, "--source"], cwd=source.parent)
     except FileNotFoundError:
         fail("uip is not on PATH: install @uipath/cli (npm install -g @uipath/cli), then rerun")
+    except OSError as exc:
+        fail(f"could not run uip ({exc}): fix or reinstall @uipath/cli, then rerun")
     return done.returncode
 
 

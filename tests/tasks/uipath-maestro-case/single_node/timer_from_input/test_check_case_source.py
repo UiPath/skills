@@ -191,5 +191,6 @@ def test_the_task_runs_this_script() -> None:
     assert "single_node/timer_from_input/check_case_source.py" in targets
     advisory = next(c for c in task["success_criteria"] if "check_case_source.py" in c.get("command", ""))
     assert advisory["weight"] == 0 and advisory["pass_threshold"] == 0, "the source check must stay advisory and unscored"
+    assert advisory["expected_exit_code"] == 0
     for rel in targets:
         assert (root / rel).is_file(), f"the task runs $REFERENCE_DIR/{rel}, which does not exist"

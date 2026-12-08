@@ -3,10 +3,12 @@
 An earlier version started the chain after a semicolon with the builder inside
 a comment (skills#5579 review), and nothing caught it; regex checks on the
 example kept missing the next way it could drift. So the example is pinned as a
-whole: `EXPECTED` is the verified block (it passed `case check --source`,
-compiled and validated `--strict` by hand at builder SDK 6.130.1 and `uip`
-1.207.0). Editing the example means editing `EXPECTED` too, on purpose, and
-re-running that check. On top of the pin:
+whole: `EXPECTED` is the block verified by hand (`case check --source`,
+compile and `validate --strict` at builder SDK 6.130.1 and `uip` 1.207.0, both
+alone and spliced into a `case init` seed). The pin catches drift between the
+doc and that verified block; it does not re-verify an edit, because CI has no
+builder SDK. Editing the example means editing `EXPECTED` too, on purpose, and
+re-running those checks by hand. On top of the pin:
 
 - syntax by a real parser, `node --check` (the example has no type annotations,
   so it is valid JavaScript; `test-helpers.yml` runs `setup-node`, so this runs
@@ -50,8 +52,12 @@ export default casePlan('timer-hold')
 def _example(text: str | None = None) -> str:
     text = DOC.read_text(encoding="utf-8") if text is None else text
     blocks = [m.group(2) for m in re.finditer(r"^( *)```ts\n(.*?)\n\1```$", text, re.DOTALL | re.MULTILINE)]
-    assert len(blocks) == 1, f"expected one ```ts block in {DOC.name}, found {len(blocks)}"
-    return textwrap.dedent(blocks[0])
+    examples = [b for b in blocks if "casePlan('timer-hold')" in b]
+    assert len(examples) == 1, (
+        f"expected one ```ts block containing casePlan('timer-hold') in {DOC.name}, found {len(examples)}: "
+        "keep that example's id, or update this test's selector"
+    )
+    return textwrap.dedent(examples[0])
 
 
 def _normalized(code: str) -> str:
@@ -80,9 +86,12 @@ def test_the_example_parses(tmp_path: Path) -> None:
 def test_the_example_says_how_it_fits_a_seeded_source() -> None:
     text = " ".join(DOC.read_text(encoding="utf-8").split())
     expected = (
-        "Seeded source (SKILL.md step 5): splice only the `.input(...)` and `.stage(...)` calls into the "
-        "decompiled chain, binding the input to the seeded trigger (`{ from: trigger1 }`; its plan id is "
-        "`trigger_1`). Keep its `casePlan` id, `.name`, `.identifier` and `preserveCaseJson(...)`."
+        "Seeded source (SKILL.md step 5): splice the `.input(...)`, `.stage(...)` and `.completeWhen(...)` calls "
+        "into the decompiled chain, binding the input to the seeded trigger (`{ from: trigger1 }`; its plan id is "
+        "`trigger_1`). A seeded stage with no tasks (newer `case init`) is replaced by the example's stage, never "
+        "kept beside it: an empty required stage fails `validate --strict` and never completes. Keep a seeded "
+        "`.completeWhen` instead of adding a second, and keep the `casePlan` id, `.name`, `.identifier` and "
+        "`preserveCaseJson(...)`."
     )
     assert expected in text, "the splice sentence under the example changed; update it here on purpose"
 
