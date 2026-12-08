@@ -28,7 +28,7 @@ graph LR
     B --> F[project remove]
 ```
 
-`refresh` reconciles resources from every project's bindings. Use `add`, `remove`, or `edit` for a single resource without a project scan. `add` reuses existing local stubs and non-bundle imports; bundle snapshots follow [Step 9](#select-a-bundle-snapshot). `remove` fails with `Resource not found in solution` when the key is gone. `edit` applies a patch or a changed cloud definition.
+`refresh` reconciles resources from every project's bindings. Use `add`, `remove`, or `edit` for one resource without a resource sync; bundle adds read authored project bindings for digest pins. `add` reuses existing local stubs and non-bundle imports; bundle snapshots follow [Step 9](#select-a-bundle-snapshot). `remove` fails with `Resource not found in solution` when the key is gone. `edit` applies a patch or a changed cloud definition.
 
 ---
 
@@ -242,7 +242,7 @@ This is intentional. Refresh never removes resources, so it cannot silently drop
 
 > A connection can be `Enabled` and pingable and still not be importable: the Resource Catalog is indexed per folder, so `refresh` may warn `Connection <guid> not found in Resource Catalog in the required folder "<folder>"` and import nothing. Membership in `uip is connections list` does not guarantee a connection is refresh-resolvable from a given `folderPath`.
 
-> For single-resource mutations that don't need a full project scan, see [Step 9: Add a Resource Atomically](#step-9-add-a-resource-atomically), [Step 10: Remove a Resource](#step-10-remove-a-resource), and [Step 11: Edit a Resource](#step-11-edit-a-resource). `refresh` and these solve different problems — `refresh` reconciles every binding in every project; `add`/`remove`/`edit` operate on one resource at a time. Use `edit` to patch a resource's spec. That includes picking up a change made **in the cloud** after the import: see [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote).
+> For single-resource mutations, see [Step 9: Add a Resource Atomically](#step-9-add-a-resource-atomically), [Step 10: Remove a Resource](#step-10-remove-a-resource), and [Step 11: Edit a Resource](#step-11-edit-a-resource). `refresh` and these solve different problems — `refresh` reconciles every binding in every project; `add`/`remove`/`edit` operate on one resource at a time. Use `edit` to patch a resource's spec. That includes picking up a change made **in the cloud** after the import: see [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote).
 
 ## Step 8: Get a Single Resource Configuration
 
@@ -368,7 +368,7 @@ uip solution resources add --source remote --kind knowledgeBundle --name <BUNDLE
 
 `Data.Key` identifies the bundle. Read `Data.Digest` and `Data.VersionNumber` when present to see the snapshot export selected. The solution carries the exported snapshot's files. A bundle with no published version has no file, digest or version number.
 
-Each solution carries one snapshot per bundle. The digest pinned by consuming bindings takes precedence over a supplied selector; with neither, or an empty selector, the default is `latest`. Non-empty selectors pass unchanged to Orchestrator for resolution. To select another snapshot, call `add` for the same GUID with a new selector. That version survives pack and upload; only an explicit `resources refresh` replaces it from binding pins, or `latest`. Remote bundle imports re-export even without the flag: the SDK returns `Status: "Updated"` when the digest changes and `Status: "Unchanged"` when it matches. A binding pinned to another digest, or two bindings pinning different digests for the same bundle, is an error at pack: reconcile the binding pins, then run `uip solution resources refresh`.
+Each solution carries one snapshot per bundle. `add` reads digest pins from the projects' authored bindings. Omitted or empty `--version` uses a pin, else `latest`. With a pin and an explicit selector, Orchestrator resolves the selector first: a different digest fails with the pin and binding named in the error. Drop `--version` or change the pin. Non-empty selectors pass unchanged to Orchestrator. To select another snapshot, call `add` for the same GUID with a new selector. That version survives pack and upload; only an explicit `resources refresh` replaces it from binding pins, or `latest`. Remote bundle imports re-export even without the flag: the SDK returns `Status: "Updated"` when the digest changes and `Status: "Unchanged"` when it matches. A binding pinned to another digest, or two bindings pinning different digests for the same bundle, is an error at pack: reconcile the binding pins, then run `uip solution resources refresh`.
 
 A linked bundle that lacks the selected version makes its agents use `latest`; deploy validation reports a warning. Knowledge bundles with non-empty `references.yaml` cannot be packaged.
 
@@ -443,7 +443,7 @@ For non-bundle resources, an *already-imported* key is not an error — the idem
 | Mechanism | When to use | Behavior |
 |---|---|---|
 | `resources refresh` | A `bindings_v2.json` was edited (by Studio Web, Maestro Flow/Case scaffolds, `maestro flow new`) and you need to reconcile all projects | Scans every project's bindings, creates / imports for everything new, suffixes name collisions across folders |
-| `resources add` | One specific resource that's not driven by a binding (CI provisioning a queue, an agent that knows exactly what it wants to import) | Single resource, no project scan; see [Select a bundle snapshot](#select-a-bundle-snapshot) for bundles |
+| `resources add` | One specific resource that's not driven by a binding (CI provisioning a queue, an agent that knows exactly what it wants to import) | Single resource; bundle adds read authored bindings for pins. See [Select a bundle snapshot](#select-a-bundle-snapshot) for bundles |
 
 `add` does **not** mutate any `bindings_v2.json`. If a binding references this resource, you still need the binding file to be present — `add` just creates the solution-level artefact so deploy validation passes.
 
