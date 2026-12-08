@@ -131,13 +131,30 @@ def uip_env() -> dict:
     return env
 
 
-def uip_json(args: list[str], timeout: int = 50) -> dict:
-    """Run `uip <args> --output json` and return the response envelope.
+# A server-side blip, not an answer: the service's 5xx, the gateway's, or Automation
+# Hub's SQL pool dropping its connection (surfaced as a raw query + ODBC text, even under
+# an AuthenticationError result). On 2026-12-03 DefaultTenant answered ~half its calls
+# this way for ~4 minutes, and every pre_run that hit it failed its row while calls a
+# few seconds later succeeded. Only the harness's own calls retry; the agent's never do.
+TRANSIENT_FAILURE = re.compile(
+    r"status code 5\d\d|\b50[0234] \(?(?:internal|service|bad gateway|gateway)|internal server error"
+    r"|service unavailable|upstream connect error|gateway time-?out|connection is broken", re.I)
+# Fast 5xx answers: three retries add at most 35 s. A Timeout is not retried, and no
+# retry starts once TRANSIENT_RETRY_BUDGET seconds have passed since the first attempt,
+# so slow 5xx answers cannot stretch a call past use_tenant's 120 s pre_run budget.
+# AH_EVAL_RETRY_DELAYS ("0,0,0") lets the unit tests run a failing stub without the waits.
+TRANSIENT_RETRY_DELAYS = tuple(
+    float(d) for d in os.environ.get("AH_EVAL_RETRY_DELAYS", "5,10,20").split(",") if d.strip())
+TRANSIENT_RETRY_BUDGET = 60
 
-    A hang or a missing CLI comes back as a non-Success envelope, never an exception,
-    so each caller's `succeeded()` check reports it with the TENANT NOT READY marker.
-    The 50 s default keeps preflight's five calls inside its 300 s pre_run budget.
-    """
+
+def is_transient(envelope: dict) -> bool:
+    if envelope.get("Result") == "Success":
+        return False
+    return bool(TRANSIENT_FAILURE.search(str(envelope.get("Message") or "")))
+
+
+def _uip_json_once(args: list[str], timeout: int) -> dict:
     env = uip_env()
     try:
         proc = subprocess.run(["uip", *args, "--output", "json"],
@@ -150,6 +167,25 @@ def uip_json(args: list[str], timeout: int = 50) -> dict:
     if envelope is None:
         return {"Result": "ParseError", "exit_code": proc.returncode,
                 "raw": (proc.stdout or "")[-1500:], "err": (proc.stderr or "")[-800:]}
+    return envelope
+
+
+def uip_json(args: list[str], timeout: int = 50) -> dict:
+    """Run `uip <args> --output json` and return the response envelope.
+
+    A hang or a missing CLI comes back as a non-Success envelope, never an exception,
+    so each caller's `succeeded()` check reports it with the TENANT NOT READY marker.
+    The 50 s default keeps preflight's five calls inside its 300 s pre_run budget.
+    A transient server failure is retried (see TRANSIENT_FAILURE); every harness call
+    is a read or an idempotent `phases set`, so a retry never duplicates anything.
+    """
+    started = time.monotonic()
+    envelope = _uip_json_once(args, timeout)
+    for delay in TRANSIENT_RETRY_DELAYS:
+        if not is_transient(envelope) or time.monotonic() - started + delay > TRANSIENT_RETRY_BUDGET:
+            break
+        time.sleep(delay)
+        envelope = _uip_json_once(args, timeout)
     return envelope
 
 

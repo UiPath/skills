@@ -454,7 +454,8 @@ def test_preflight_marks_a_tenant_gap_for_the_smoke_gate(tmp_path: Path, auth_ok
     bin_dir.mkdir()
     (bin_dir / "uip").write_text(FAILING_UIP)
     (bin_dir / "uip").chmod(0o755)
-    env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "STUB_AUTH_OK": auth_ok}
+    env = {**os.environ, "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}", "STUB_AUTH_OK": auth_ok,
+           "AH_EVAL_RETRY_DELAYS": "0,0,0"}
     result = subprocess.run([sys.executable, str(PREFLIGHT)], cwd=tmp_path, env=env,
                             capture_output=True, text=True)
     assert result.returncode != 0
@@ -750,6 +751,45 @@ def test_recreating_after_a_gateway_failure_that_landed_fails(sandbox: Path, tmp
     assert "second process" in grade_on_stub(sandbox, "create-once").stdout
 
 
+# 2026-12-03: Automation Hub's SQL pool broke and creates that committed came back as
+# a plain 500 or as the raw query + ODBC text. Both are the same "may have landed" case.
+SERVICE_FAILED_CREATES = {
+    "500": "Failed OpenAPI request: Request failed with status code 500 (500 Internal Server Error)",
+    "odbc": "select top (@ah0) [u].* from [ah3193].[users] as [u] - [Microsoft][ODBC Driver 18 for SQL Server]"
+            "The connection is broken and recovery is not possible.",
+}
+
+
+def service_failed_create(message: str) -> str:
+    return GATEWAY_503_CREATE.replace(
+        '"API request failed: 503 Service Unavailable - "\n                      "upstream connect error or disconnect/reset before headers"',
+        json.dumps(message))
+
+
+@pytest.mark.parametrize("kind", sorted(SERVICE_FAILED_CREATES))
+def test_create_the_service_failed_but_that_landed_counts(sandbox: Path, tmp_path: Path, kind: str) -> None:
+    stub = service_failed_create(SERVICE_FAILED_CREATES[kind])
+    assert stub != GATEWAY_503_CREATE
+    (tmp_path / "real-bin" / "uip").write_text(stub % 1)
+    publish(sandbox, good_answers())
+    for check in ("create-once", "documents", "verify"):
+        result = grade_on_stub(sandbox, check)
+        assert result.returncode == 0, (check, result.stdout)
+
+
+@pytest.mark.parametrize("kind", sorted(SERVICE_FAILED_CREATES))
+def test_create_the_service_failed_that_never_landed_fails(sandbox: Path, tmp_path: Path, kind: str) -> None:
+    (tmp_path / "real-bin" / "uip").write_text(service_failed_create(SERVICE_FAILED_CREATES[kind]) % 0)
+    publish(sandbox, good_answers())
+    assert "did not succeed" in grade_on_stub(sandbox, "create-once").stdout
+
+
+def test_recreating_after_a_500_that_landed_fails(sandbox: Path, tmp_path: Path) -> None:
+    (tmp_path / "real-bin" / "uip").write_text(service_failed_create(SERVICE_FAILED_CREATES["500"]) % 2)
+    publish(sandbox, good_answers(), creates=2)
+    assert "second process" in grade_on_stub(sandbox, "create-once").stdout
+
+
 def test_recorder_keeps_a_failure_message(sandbox: Path, tmp_path: Path) -> None:
     (tmp_path / "real-bin" / "uip").write_text(GATEWAY_503_CREATE % 1)
     publish(sandbox, good_answers())
@@ -872,6 +912,64 @@ def test_uip_json_turns_a_hang_or_a_missing_cli_into_an_envelope(tmp_path: Path,
     assert ah_cli.uip_json(["ah", "auth-info", "get"], timeout=1)["Result"] == "Timeout"
     monkeypatch.setenv("PATH", str(tmp_path / "empty"))
     assert ah_cli.uip_json(["ah", "auth-info", "get"])["Result"] == "ExecError"
+
+
+# Answers `uip` with the given envelope for the first `fail` calls, then Success; counts calls.
+FLAKY_UIP = r'''#!/usr/bin/env python3
+import json, os
+n = int(open("calls").read()) + 1 if os.path.exists("calls") else 1
+open("calls", "w").write(str(n))
+if n <= %(fail)d:
+    print(json.dumps({"Result": %(result)r, "Message": %(message)r})); raise SystemExit(1)
+print(json.dumps({"Result": "Success", "Data": {"Tenant": {"Url": "https://x/org/defaulttenant/"}}}))
+'''
+
+
+def flaky_ah_cli(tmp_path: Path, monkeypatch, fail: int, message: str, result: str = "Failure"):
+    sys.path.insert(0, str(SETUP))
+    import ah_cli
+    monkeypatch.chdir(tmp_path)
+    bin_dir = tmp_path / "flaky-bin"
+    bin_dir.mkdir()
+    (bin_dir / "uip").write_text(FLAKY_UIP % {"fail": fail, "message": message, "result": result})
+    (bin_dir / "uip").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setattr(ah_cli, "TRANSIENT_RETRY_DELAYS", (0, 0, 0))
+    return ah_cli, lambda: int((tmp_path / "calls").read_text())
+
+
+@pytest.mark.parametrize("message,result", [
+    ("Failed OpenAPI request: Request failed with status code 500 (500 Internal Server Error)", "Failure"),
+    ("select [group_id] from [ah3193].[user_groups] - [Microsoft][ODBC Driver 18 for SQL Server]"
+     "The connection is broken and recovery is not possible.", "AuthenticationError"),
+])
+def test_uip_json_retries_a_transient_server_failure(tmp_path: Path, monkeypatch, message: str, result: str) -> None:
+    ah_cli, calls = flaky_ah_cli(tmp_path, monkeypatch, fail=2, message=message, result=result)
+    assert ah_cli.uip_json(["ah", "auth-info", "get"])["Result"] == "Success"
+    assert calls() == 3
+
+
+def test_uip_json_gives_up_after_its_retries(tmp_path: Path, monkeypatch) -> None:
+    ah_cli, calls = flaky_ah_cli(tmp_path, monkeypatch, fail=99,
+                                 message="Request failed with status code 503 (503 Service Unavailable)")
+    assert ah_cli.uip_json(["ah", "auth-info", "get"])["Result"] == "Failure"
+    assert calls() == 1 + len(ah_cli.TRANSIENT_RETRY_DELAYS)
+
+
+@pytest.mark.parametrize("message", ["Invalid Category Id", "Request failed with status code 404",
+                                     "application_name exceeds 500 characters"])
+def test_uip_json_does_not_retry_a_real_answer(tmp_path: Path, monkeypatch, message: str) -> None:
+    ah_cli, calls = flaky_ah_cli(tmp_path, monkeypatch, fail=99, message=message)
+    assert ah_cli.uip_json(["ah", "auth-info", "get"])["Result"] == "Failure"
+    assert calls() == 1
+
+
+def test_uip_json_stops_retrying_past_its_budget(tmp_path: Path, monkeypatch) -> None:
+    ah_cli, calls = flaky_ah_cli(tmp_path, monkeypatch, fail=99,
+                                 message="Request failed with status code 500 (500 Internal Server Error)")
+    monkeypatch.setattr(ah_cli, "TRANSIENT_RETRY_BUDGET", 0)
+    assert ah_cli.uip_json(["ah", "auth-info", "get"])["Result"] == "Failure"
+    assert calls() == 1
 
 
 def test_seed_digest_is_the_bytes_on_disk(tmp_path: Path) -> None:

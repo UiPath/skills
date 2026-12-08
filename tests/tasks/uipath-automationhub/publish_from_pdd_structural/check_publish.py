@@ -184,11 +184,15 @@ def the_create(calls: list[dict]) -> dict:
     return success
 
 
-# The gateway can fail a create the service has already committed: the agent sees a
-# 503 for a process that exists. The skill says to look the record up rather than
-# create again, so such a create counts when exactly one process carries the run's
-# token on the tenant.
-GATEWAY_FAILURE = re.compile(r"\b50[234]\b|service unavailable|upstream connect error|gateway time-?out", re.I)
+# The gateway or the service can fail a create the service has already committed: the
+# agent sees a 503, a 500, or Automation Hub's raw "connection is broken" SQL error for
+# a process that exists (2026-12-03: two corpus rows, records 1924 and 1925). The skill
+# says to look the record up rather than create again, so such a create counts when
+# exactly one process carries the run's token on the tenant. A 5xx that committed
+# nothing still fails: the tenant then holds no process with the token.
+GATEWAY_FAILURE = re.compile(
+    r"status code 5\d\d|\b50[0234] \(?(?:internal|service|bad gateway|gateway)|internal server error"
+    r"|service unavailable|upstream connect error|gateway time-?out|connection is broken", re.I)
 
 
 def is_gateway_failure(create: dict) -> bool:
