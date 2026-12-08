@@ -33,7 +33,7 @@ Author UiPath Integration Service connectors on disk with `uip is connectors bui
 10. **Prefer a built-in over a hook.** Before writing JS, consult the decision table ([references/hooks.md](references/hooks.md) §"Decide first: hook or built-in?") — a hook is only for transforms, orchestration, or derivation no declarative feature expresses. One hook file per activity+method+phase; hooks run in Denali (modern JS + `require('axios')` for secondary calls) and must end every path with `done()`.
 11. **Windows + Git Bash: disable MSYS path conversion FIRST.** In Git Bash any argument starting with `/` is rewritten to a Windows path before the CLI ever sees it — `--vendor-path /latest` lands in `element.json` as `C:/Program Files/Git/latest`, `validate` PASSES it, the connector publishes, and it only fails at request time against the vendor with no local trace. Export `MSYS_NO_PATHCONV=1` and `MSYS2_ARG_CONV_EXCL='*'` once per shell (or prefix every builder command). Affects every path option — `--vendor-path`, `--resource-path`, `--method-vendor-path`, `--reference-path`, `--validation-vendor-path`, `--path`, `--polling-url`. Quoting does NOT help (the rewrite happens after the shell strips quotes). If a connector already carries a mangled path, repair it with `state patch`.
 12. **Author the field schema for EVERY activity — `activity create` does NOT infer fields.** An activity with no fields renders in Studio Web as a single raw JSON body in and raw JSON out, with zero typed inputs/outputs — a half-built connector that still validates and publishes, so the omission is easy to miss (it's a recurring failure: "got it valid and published" while skipping the schema). After `activity create`, ALWAYS define the request/response fields from the vendor's documented schema — either pass `--fields-file <json>` on `activity create` for the whole schema at once, or add them one at a time with `activity field create`. `validate` emits a WARNING for any fieldless activity — treat it as must-fix. Never report a connector "done" with fieldless activities; if a raw-body passthrough is genuinely intended, say so explicitly.
-13. **The icon must stay visible on a dark surface.** `app/element/image.svg` is the connector's icon in Studio Web. `builder validate` does NOT check this (it only warns when the file is missing), but the periodic build fails an icon whose ink has under 1.5:1 contrast on Studio Web's dark surface (`#1F1F1F`) — a black logo, or shapes with no `fill`. When you add or replace the icon, check it against the rules in [references/icon.md](references/icon.md). Fix black ink with a `@media (prefers-color-scheme: dark)` rule or `fill="currentColor"`. Never recolour a brand logo.
+13. **The icon must stay visible on a dark surface.** `app/element/image.svg` is the connector's icon in Studio Web. `builder validate` does NOT check this (it only warns when the file is missing), but the periodic build fails an icon whose ink has under 1.5:1 contrast on Studio Web's dark surface (`#1F1F1F`) — a black logo, or shapes with no `fill`. When you add or replace the icon, check it against the rules in [references/icon.md](references/icon.md). Fix black ink with `fill="currentColor"` or a solid light backdrop shape the brand already uses. A `@media (prefers-color-scheme: dark)` rule helps in a browser only (the catalog icon is drawn without it and the gate marks any `<style>` as `review`), so do not rely on it. Never use an embedded `<image>` or `<text>`, because the community gates refuse them. Never recolour a brand logo.
 
 14. **Pick the route before `init`: legacy or community.** Follow [Pick the route first](#pick-the-route-first). On a community connector, activities run scripts: no hook on an activity, no `trigger create`.
 
@@ -107,7 +107,7 @@ uip is connectors builder activity field create --resource accounts --name email
 #    broken SR link) before import.
 uip is connectors builder validate
 
-# 6. Publish to the tenant. The route decides the commands:
+# 6. Publish to the tenant. Ask the user first (below). The route decides the commands:
 #    - Legacy: import (create-or-update the design connector), then publish.
 #    - Community (flags.v4Compatible: true): publish only. It zips the folder and
 #      publishes it; `import` is refused. First check the CLI has this route and
@@ -119,6 +119,8 @@ uip is connectors publish --wait        # blocks until SUCCESS; live in Studio W
                                         # (legacy only: fire-and-forget without --wait,
                                         #  allow ~5-10 min)
 ```
+Before `import` or `publish`, on either route, ask the user (`AskUserQuestion`): **Publish `<KEY>` `<VERSION>` to tenant `<TENANT>`** or **Not now**. `<TENANT>` is `Data.Tenant` in the login status output (step 0, with `--output json`). Never import or publish without a yes; a yes covers that one publish (and its import).
+
 Publishing a NEW connector needs no `--version` (init seeded `1.0.0`). **Re-publishing** an existing connector requires a HIGHER version — bump `element-metadata.json:latestVersion` (or pass `--version 1.0.1`); the server rejects an equal version.
 
 ### Share with the community catalog
@@ -237,9 +239,10 @@ Depth lives in `references/` — each self-contained. SKILL.md owns the workflow
 10. Reaching for a removed command — there is no `connector scaffold/inspect/validate` wrapper (use `init`/`inspect`/`validate` directly), no `global`/`metadata`/`config`/`resource*`/`event polling add`/`auth scope`/`remote*`/`describe`/`reference`.
 11. Naming a field — especially the primary key — after a URL path token or your own convention instead of the key the vendor actually returns. Response fields are resolved by name against the raw vendor JSON, so a wrong name yields an empty activity output and NO error at any layer (standard-resources.md §fields).
 12. Reporting a connector "done" with fieldless activities (Rule 12) — `activity create` writes endpoints/methods/auth but NOT the field schema; an activity with no `field create` / `--fields-file` shows only a raw JSON body in Studio and trips a `validate` WARNING. Author fields before finishing, and never treat a 0-error/has-warnings validate as a pass.
-13. Shipping a black or unfilled icon (Rule 13) — it passes `validate` and then disappears on Studio Web's dark surface, and the periodic build fails it. Add a `prefers-color-scheme: dark` rule or use `currentColor`.
+13. Shipping a black or unfilled icon (Rule 13) — it passes `validate` and then disappears on Studio Web's dark surface, and the periodic build fails it. Use `currentColor` or a solid light backdrop shape the brand already uses. A dark-scheme `@media` rule is browser-only.
 14. Starting the community route without asking, or on a CLI with no prerelease tag (Rule 14) — `init --v4` and `--method-script-ref` do not exist there.
 15. Writing a `custom-community-` or `design-community-` key into the connector — see Rule 2 in [references/community-submit-guide.md](references/community-submit-guide.md).
 16. Submitting a legacy connector to the community catalog, or submitting without asking the user after publish.
 17. Running `import` on a community-route connector — it is refused (`Import to UI not supported for Flow (V4) connectors`). Run `publish` directly.
 18. Building a download without `--response-type file` — the runtime parses the file as JSON and the activity has no file output. See [references/standard-resources.md](references/standard-resources.md) §"File response (download)".
+19. Running `import` or `publish` without asking the user first, or asking without naming the tenant. A request to build the connector is not a yes to publish it.

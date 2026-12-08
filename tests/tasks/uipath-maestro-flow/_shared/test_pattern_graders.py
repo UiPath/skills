@@ -91,6 +91,21 @@ def triage_guarded() -> dict:
     return flow
 
 
+def triage_range_checked(correct: bool = True, negated: bool = False) -> dict:
+    """A floor that also checks the score is a valid 0..1 value, the range check
+    last: `>= 0.7 && <= 1` is confident when true, and when false if the whole
+    chain is wrapped in `!( ... )`. The near misses send the confident side to the person."""
+    flow = fixture("triage_ai")
+    score = "$vars.classifyItem.output.confidence"
+    floor = f"Number.isFinite({score}) && {score} >= 0.7 && {score} <= 1"
+    node(flow, "confidenceFloor")["inputs"]["expression"] = f"!({floor})" if negated else floor
+    if correct != negated:
+        for e in flow["edges"]:
+            if e["sourceNodeId"] == "confidenceFloor":
+                e["sourcePort"] = {"true": "false", "false": "true"}[e["sourcePort"]]
+    return flow
+
+
 def batch_unisolated() -> dict:
     return drop_edges(fixture("batch"), lambda e: e["sourcePort"] != "error")
 
@@ -234,6 +249,12 @@ CASES = [
     ("routing_triage/check_greenfield.py", "negated floor", triage_negated, 0),
     ("routing_triage/check_greenfield.py", "floor bound in a variable", lambda: fixture("triage_tunable_floor"), 0),
     ("routing_triage/check_greenfield.py", "guard before the floor", triage_guarded, 0),
+    ("routing_triage/check_greenfield.py", "floor with a 0..1 range check", triage_range_checked, 0),
+    ("routing_triage/check_greenfield.py", "range-checked floor, confident side to the person",
+     lambda: triage_range_checked(correct=False), 1),
+    ("routing_triage/check_greenfield.py", "negated range-checked floor", lambda: triage_range_checked(negated=True), 0),
+    ("routing_triage/check_greenfield.py", "negated range-checked floor, confident side to the person",
+     lambda: triage_range_checked(correct=False, negated=True), 1),
     ("routing_triage/check_greenfield.py", "two categories plus unrouted", lambda: fixture("triage_two_categories"), 1),
     ("batch_ai/check_greenfield.py", "batch", lambda: fixture("batch"), 0),
     ("batch_ai/check_greenfield.py", "var accumulator", lambda: fixture("batch_var"), 0),
@@ -359,11 +380,12 @@ def reviewed(mutate: Callable[[dict], None] = lambda flow: None) -> dict:
     flow = json.loads((BROWNFIELD / "BillingDisputeResolution.flow").read_text(encoding="utf-8"))
     add(flow, "reviewGate", "core.logic.decision", inputs={"expression": REVIEW_GATE})
     add(flow, "reviewAuto", "uipath.human-in-the-loop.quick-form")
+    add(flow, "reviewRejected", "core.control.end")
     retarget(flow, "routeByAction", "case-auto", "reviewGate")
     edge(flow, "reviewGate", "logCreditAmount", "false")
     edge(flow, "reviewGate", "reviewAuto", "true")
     edge(flow, "reviewAuto", "logCreditAmount", "outcome-approve")
-    edge(flow, "reviewAuto", "returnRejection", "outcome-reject")
+    edge(flow, "reviewAuto", "reviewRejected", "outcome-reject")
     mutate(flow)
     return flow
 
@@ -382,6 +404,10 @@ def rejection_posts(flow: dict) -> None:
     retarget(flow, "reviewAuto", "outcome-reject", "logCreditAmount")
 
 
+def rejection_reuses_end(flow: dict) -> None:
+    retarget(flow, "reviewAuto", "outcome-reject", "returnRejection")
+
+
 def gate_bypassed(flow: dict) -> None:
     retarget(flow, "routeByAction", "case-auto", "logCreditAmount")
 
@@ -396,6 +422,7 @@ def posting_duplicated(flow: dict) -> None:
 @pytest.mark.parametrize(
     ("label", "mutate", "want"),
     [("review inserted", lambda flow: None, 0), ("inverted gate", inverted, 1), ("rejection posts", rejection_posts, 1),
+     ("rejection reuses an End", rejection_reuses_end, 1),
      ("threshold 0.80", gate_spelled("$vars.disputeAnalyst.output.confidence < 0.80"), 0),
      ("operands reversed", gate_spelled("0.8 > $vars.disputeAnalyst.output.confidence"), 0),
      ("percent", gate_spelled("$vars.disputeAnalyst.output.confidence * 100 < 80"), 0),

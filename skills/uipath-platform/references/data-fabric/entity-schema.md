@@ -87,9 +87,30 @@ uip df entities create "Documents" \
 
 ### Name Validation
 
-Entity names must start with a letter (`[a-zA-Z]`), contain only letters, digits, and underscores (`[a-zA-Z0-9_]`), be 3–100 characters, and not be a C# or VB reserved keyword. The CLI also rejects some SQL-reserved words such as `Order`, while `Status` and `Key` are accepted. Surface the actual validation error and ask for a domain-specific rename; do not maintain a speculative local keyword list. See **data-fabric.md Rule 4**.
+Creating is stricter than reading. Both shapes start with a letter.
 
-Field names have the same length and starting-letter rules but only letters and digits (`[a-zA-Z0-9]`), not underscores; a field cannot equal its entity name ignoring case. Reserved field names, case-insensitive: `Id`, `CreatedBy`, `CreateTime`, `UpdatedBy`, `UpdateTime`, `RecordOwner`. In one create/add batch, field names and effective display names must each be unique ignoring case. An entity supports at most 10 `MULTILINE_MAX` fields.
+| | Creating | Already stored |
+|---|---|---|
+| Entity, choice set | `^[a-zA-Z][a-zA-Z0-9]{2,63}$` — **no underscore**, 3–64 | `^[a-zA-Z][a-zA-Z0-9_]{2,99}$` — underscore, up to 100 |
+| Field | `^[a-zA-Z][a-zA-Z0-9]{2,63}$` | same shape — a field name never took an underscore |
+
+3–64 is the rule the Data Fabric UI enforces. A stored name keeps the older one and reads, updates, packs and deploys unchanged; names are immutable after creation, so an entity created under the old rule can never be brought into the new one. Work with it as it is — never rename, never refuse.
+
+A field name also cannot equal its entity name, ignoring case.
+
+**Reserved words.** C#/VB keywords are refused for entity, field and choice-set names, case-insensitively; a choice **value** is checked against the same list case-sensitively, so `new` is refused where `New` is taken. Entity and field names are additionally refused against the 103 Apache Calcite SQL words, because a federated query emits them unquoted; choice sets are exempt, as they are on the server. Surface the actual validation error and ask for a domain-specific rename; do not maintain a speculative local keyword list.
+
+| Name | Entity / field | Choice set | Choice value |
+|---|---|---|---|
+| `Status`, `Key`, `Type` | ok | ok | ok |
+| `Order`, `Group`, `Row` | refused (SQL) | **ok** | ok |
+| `Case`, `Date`, `Set`, `Select` | refused | refused (C#/VB) | ok |
+| `new`, `internal`, `class` | refused | refused | refused |
+| `New`, `Internal`, `Class` | refused | refused | **ok** — this validator is case-sensitive |
+
+**Reserved field names** (case-insensitive): `Id`, `CreatedBy`, `CreateTime`, `UpdatedBy`, `UpdateTime`, `RecordOwner`, `Version`
+
+Within one create/add batch, field names and effective display names must each be unique ignoring case. An entity supports at most 10 `MULTILINE_MAX` fields.
 
 ### All Field Options
 
@@ -110,7 +131,7 @@ Field names have the same length and starting-letter rules but only letters and 
 
 | Option | Type/default | Contract |
 |---|---|---|
-| `name` | string, required | 3–100 chars, starts with letter, letters/digits only |
+| `name` | string, required | 3–64 chars when new, starts with letter, letters/digits only |
 | `type` | `EntityFieldDataType`, default `STRING` | See [Supported Field Types](#supported-field-types) |
 | `displayName` | string, default name | Max 128 chars |
 | `description` | string, default `""` | Max 512 chars |
@@ -252,7 +273,7 @@ Response: `{ Code: "EntityUpdated", Data: { Id, RemovedFields: ["<name>"], Reaso
 |---|---|
 | Change a field data type | Type is fixed at creation and cannot change via `updateFields`. |
 | Toggle existing `isUnique` (either direction) | Immutable. `updateFields` with `isUnique: true/false` returns `Result: Success` but silently ignores it; UI disables the toggle. To enforce uniqueness: confirm recreation, `removeFields` (drops values; Rule 11), then `addFields` with `isUnique: true`. Do not report success; verify with `entities get` as described in [Verify-after-update — never trust the Success response alone](#verify-after-update--never-trust-the-success-response-alone). |
-| Reserved field/entity keyword | C#/VB keywords return `RESERVED_LANGUAGE_KEYWORDS`; some SQL words such as `Order` also fail while `Status` and `Key` work. Surface the actual error and request a domain-specific rename. |
+| Reserved field/entity keyword | C#/VB keywords return `RESERVED_LANGUAGE_KEYWORDS`; entity and field names are also checked against the 103 Apache Calcite SQL words (`Order`, `Group`, `Case`, `Date`, `Row`, `Select`, …), while `Status`, `Key` and `Type` work. Surface the actual error and request a domain-specific rename. |
 | Rename an entity | Entity `name` is fixed. `entities update` changes only `displayName`/`description`; top-level `name` is rejected. Create a new entity instead. |
 
 Record writes against FILE fields (insert/update/import) are anti-patterns under data-fabric.md Rule 6 and [`records-query.md` → FILE fields](records-query.md#file-fields); this file covers schema only.

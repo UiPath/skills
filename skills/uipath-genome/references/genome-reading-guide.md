@@ -106,7 +106,7 @@ One row per edge between components — mechanism, data schema passed, and what 
 
 ### Deployment
 
-Packaging and route, entry points, the runtime and the data kept out of the logs: the build creates the projects the packaging names and honours the runtime and the log rule; the buildable projects are named explicitly. The environments themselves (tenants and folders, robot accounts, machines) are not the genome's: the build asks what it needs and hands the rest over in the open items. A standalone component genome has no Deployment: its entry point and how it runs are in Interface, how it starts in the Triggers table. A library is listed with the feed it is published to, or with its consumers and the route that delivers it to them, apart from the solution's projects. With test components, Deployment names exactly one test project and one Test Manager test set per test component.
+Packaging and route, entry points, the runtime and the data kept out of the logs: the build creates the solutions and projects the packaging names and honours the runtime and the log rule; the buildable projects are named explicitly, each in its solution when the packaging names several. The environments themselves (tenants and folders, robot accounts, machines) are not the genome's: the build asks what it needs and hands the rest over in the open items. A standalone component genome has no Deployment: its entry point and how it runs are in Interface, how it starts in the Triggers table. A library is listed with the feed it is published to, or with its consumers and the route that delivers it to them, apart from the solution's projects. With test components, Deployment names exactly one test project and one Test Manager test set per test component.
 
 ## Design Links
 
@@ -181,5 +181,5 @@ An extracted genome states a source's defect at the step, rule or handler where 
 
 - The index row's Rebuild follows cell, or the step, decides which behaviour the rebuild follows. Where neither says, the rebuild follows the evident intent when the source states that intent. When only the step's purpose shows it (the intent marked `*[Inferred]*`), the rebuild carries the source's behaviour unless the user rules otherwise; a `User ruling ({date}): …` at the step, cited by the index row's Rebuild follows cell, decides.
 - A defect whose result only the source runtime's internals reproduce cannot be carried: the rebuild follows the evident intent.
-- An open ruling builds the option the genome names, marked `*[Inferred]*`, until the user rules.
+- An open ruling builds the option the genome names, marked `*[Inferred]*`, until the user rules; a defect in a value a Configuration Question asks (`CQ2` in its mark) builds that question's answer.
 - An **unresolved** behaviour (semantics nobody documents) builds the reading the genome marks `*[Inferred]*`.
