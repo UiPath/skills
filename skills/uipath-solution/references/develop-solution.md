@@ -28,7 +28,7 @@ graph LR
     B --> F[project remove]
 ```
 
-`refresh` reconciles resources from every project's bindings. Use `add`, `remove`, or `edit` for one resource without a resource sync; bundle adds read authored project bindings for digest pins. `add` reuses existing local stubs and non-bundle imports; bundle snapshots follow [Step 9](#select-a-bundle-snapshot). `remove` fails with `Resource not found in solution` when the key is gone. `edit` applies a patch or a changed cloud definition.
+`refresh` reconciles resources from every project's bindings. Use `add`, `remove`, or `edit` for one resource without a resource sync. `add` reuses existing local stubs and non-bundle imports; bundle snapshots follow [Step 9](#select-a-bundle-snapshot). `remove` fails with `Resource not found in solution` when the key is gone. `edit` applies a patch or a changed cloud definition.
 
 ---
 
@@ -290,7 +290,7 @@ If you need the full server spec for a resource that's already in the solution (
 
 ## Step 9: Add a Resource Atomically
 
-Add a single resource without changing the authored bindings. Remote bundle adds read project bindings to select a snapshot. Two modes:
+Add a single resource without changing the authored bindings. Two modes:
 
 - `--source local` — create a *virtual stub*: a local-only resource record under `resources/solution_folder/<kind>/<name>.json` with no Orchestrator counterpart, to be provisioned at deploy time. Useful for new queues / assets / buckets that ship with the solution, and for a connection authenticated after deployment ([Virtualizable vs non-virtualizable](#virtualizable-vs-non-virtualizable-resources)).
 - `--source remote` — import an existing Orchestrator resource into the solution via RCS lookup.
@@ -370,17 +370,19 @@ uip solution resources add --source remote --kind knowledgeBundle --name <BUNDLE
 
 Each solution carries one snapshot per bundle. `add` reads digest pins from the projects' authored bindings. Omitted or empty `--version` uses a pin, else `latest`. With a pin and an explicit selector, Orchestrator resolves the selector first: a different digest fails with the pin and binding named in the error. Drop `--version` or change the pin. Non-empty selectors pass unchanged to Orchestrator. To select another snapshot, call `add` for the same GUID with a new selector. That version survives pack and upload; only an explicit `resources refresh` replaces it from binding pins, or `latest`. Remote bundle imports re-export even without the flag: the SDK returns `Status: "Updated"` when the digest changes and `Status: "Unchanged"` when it matches. A binding pinned to another digest, or two bindings pinning different digests for the same bundle, is an error at pack: reconcile the binding pins, then run `uip solution resources refresh`.
 
+If a bundle binding has no matching catalog resource in its folder, refresh creates a stub with no files and warns: `<kind> "<name>" not found in Orchestrator. Link it before deploy: uip solution deploy config link <file> "<name>" --name <existing-name>`. At deploy, link that stub to an existing bundle or install it as an empty bundle.
+
 A linked bundle that lacks the selected version makes its agents use `latest`; deploy validation reports a warning. Knowledge bundles with non-empty `references.yaml` cannot be packaged.
 
 `--version` for another kind or with `--source local` fails with `invalid_argument`. An unknown selector is reported by Orchestrator; do not rewrite it or retry with a guessed selector.
 
 ### `--source local` does not check the kind
 
-Only queues, assets, buckets and connections can be virtual (created by the deploy); a connection is created as its `authenticationType` says ([Virtualizable vs non-virtualizable](#virtualizable-vs-non-virtualizable-resources)). Processes, apps, indexes and entities must already exist. `resources add --source local` does **not** enforce this: it prints `Result: Success` and writes a stub for any kind, and the deploy fails later. Catch it early:
+Queues, assets, buckets and connections can be virtual (created by the deploy); a connection is created as its `authenticationType` says ([Virtualizable vs non-virtualizable](#virtualizable-vs-non-virtualizable-resources)). Processes, apps, indexes and entities must already exist; bundle placeholders follow [Select a bundle snapshot](#select-a-bundle-snapshot). `resources add --source local` does **not** enforce these distinctions: it prints `Result: Success` and writes a stub for any kind. For a kind that must already exist, deploy fails until that resource is provided. Catch it early:
 
-- Refresh does not check a stub `add --source local` wrote: it skips one that covers a binding, and an unbound process or app gets only the unused-declaration warning. Its `Link it before deploy: uip solution deploy config link <file> "<name>" --name <existing-name>` warning comes only for a stub refresh mints itself from a binding the Resource Catalog lacks: link that resource at deploy with `deploy config link` ([Link to an Existing Orchestrator Resource](pack-and-deploy.md#link-to-an-existing-orchestrator-resource)), or import it with `--source remote`. A connection never gets that warning: a declared connection gets `Connection <key> not found in Resource Catalog`, expected until the deploy creates it.
+- For non-bundle kinds, refresh does not check a stub `add --source local` wrote: it skips one that covers a binding, and an unbound process or app gets only the unused-declaration warning. Its `Link it before deploy: uip solution deploy config link <file> "<name>" --name <existing-name>` warning comes only for a stub refresh mints itself from a binding the Resource Catalog lacks: link that resource at deploy with `deploy config link` ([Link to an Existing Orchestrator Resource](pack-and-deploy.md#link-to-an-existing-orchestrator-resource)), or import it with `--source remote`. A connection never gets that warning: a declared connection gets `Connection <key> not found in Resource Catalog`, expected until the deploy creates it.
 - A local connection's stub needs an `authenticationType`, a `connectorKey` and a `pollingInterval` before deploy accepts it; a stub from an older CLI lacks them, and the rule for spotting and patching one is in [Virtualizable vs non-virtualizable](#virtualizable-vs-non-virtualizable-resources).
-- For a kind Orchestrator owns, confirm the target exists first: `uip solution resources list --source remote --kind <kind> --output json`.
+- For a kind that must already exist, confirm the target exists first: `uip solution resources list --source remote --kind <kind> --output json`.
 
 Adding a name that already exists locally with a different `--type` fails; it does not return the existing resource.
 
@@ -443,7 +445,7 @@ For non-bundle resources, an *already-imported* key is not an error — the idem
 | Mechanism | When to use | Behavior |
 |---|---|---|
 | `resources refresh` | A `bindings_v2.json` was edited (by Studio Web, Maestro Flow/Case scaffolds, `maestro flow new`) and you need to reconcile all projects | Scans every project's bindings, creates / imports for everything new, suffixes name collisions across folders |
-| `resources add` | One specific resource that's not driven by a binding (CI provisioning a queue, an agent that knows exactly what it wants to import) | Single resource; bundle adds read authored bindings for pins. See [Select a bundle snapshot](#select-a-bundle-snapshot) for bundles |
+| `resources add` | One specific resource that's not driven by a binding (CI provisioning a queue, an agent that knows exactly what it wants to import) | Single resource. See [Select a bundle snapshot](#select-a-bundle-snapshot) for bundles |
 
 `add` does **not** mutate any `bindings_v2.json`. If a binding references this resource, you still need the binding file to be present — `add` just creates the solution-level artefact so deploy validation passes.
 
@@ -768,7 +770,7 @@ Adding a project does not automatically sync its resources. The refresh scans al
 | Queue, Asset, Bucket, Connection | Process, App |
 | Can exist as local placeholders (created at deploy time) | Must reference an existing Orchestrator/Apps resource |
 
-If a non-virtualizable resource isn't found in cloud, refresh emits a warning and the deployment will fail until the resource is provisioned (or the binding is fixed/removed).
+If a process or app isn't found in cloud, refresh emits a warning and the deployment will fail until the resource is provisioned (or the binding is fixed/removed).
 
 A connection is declared locally with its `authenticationType`: `AuthenticateAfterDeployment` for one a person signs in to after deploying; with `ConfigurableByUsers` the deploy creates no connection and the deployment activates. `add --source local` writes `AuthenticateAfterDeployment`, the `--type` as `connectorKey` and `pollingInterval: 1`, which deploy accepts as is. An older CLI wrote an empty `authenticationType` and `connectorKey` and no `pollingInterval`, which deploy refuses before install (`[CNS1055]`, `[CNS1059]`, `[CNS1039]`), leaving a pending draft. **If the stub's `spec.authenticationType` is `""`, run the `edit` below before deploying.** `refresh` and `pack` also warn `connection "<name>" has no …, and deploy refuses it` with the `resources edit` command that sets the missing values. On a new stub, run the `edit` only to change `authenticationType`, set `connectorVersion` or change `pollingInterval`. `<RESOURCE_KEY>` is `Data.Key` from `add`; `<CONNECTOR_VERSION>` is `Data[0].Version` from `uip is connectors metadata <CONNECTOR_KEY> --output json`, which needs no connection of that connector; a version the connector lacks fails the install (`[CNS1056] Unexpected error creating connection`). `connectorName` is read-only and stays `""` until the deploy fills it:
 
