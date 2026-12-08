@@ -60,7 +60,7 @@ New connector:
 2. No prerelease tag → **legacy route**: the workflows below.
 3. Prerelease tag (any `-<tag>`: `-alpha`, `-beta`, `-preview`, `-dev`) → ask the user (`AskUserQuestion`): **Legacy** or **Community (only for Flow)**.
    - Legacy → the workflows below.
-   - Community → only for `basic` or `apiKey` auth; any other auth type is refused there, so use legacy. Follow [references/v4-flow.md](references/v4-flow.md). Write scripts per [references/scripts.md](references/scripts.md), and the auth script per [references/auth-script.md](references/auth-script.md).
+   - Community → only for `basic`, `apiKey` or `oauth2` auth; any other auth type is refused there, so use legacy. Follow [references/v4-flow.md](references/v4-flow.md). Write scripts per [references/scripts.md](references/scripts.md), and the auth script per [references/auth-script.md](references/auth-script.md).
 
 Existing connector: `flags.v4Compatible: true` in `element-metadata.json` → community route. Otherwise legacy.
 The community route needs a preview CLI. Run `uip --version` here too: no prerelease tag → stop and tell the user to install a preview build.

@@ -23,8 +23,8 @@ encrypted — e.g. an OAuth user token (`TEXTFIELD`) or a Google service-account
 
 ## Auth types (`auth set --auth-type`)
 
-All 19 types are supported on the legacy route. The community route takes only `basic` and
-`apiKey` (any static key or token; not accepted on the legacy route). `init --auth <type>` accepts any of them inline at create
+All 19 types are supported on the legacy route. The community route takes only `basic`, `apiKey` (any static key or token; not accepted
+on the legacy route) and `oauth2`. `init --auth <type>` accepts any of them inline at create
 time (handy for `none`); type-specific flags beyond init's OAuth sugar go through `auth set`.
 
 | auth-type               | Use when                                        |
@@ -258,7 +258,7 @@ get a `validate` warning when it is missing. OAuth/JWT flows (token exchange cat
 creds), `none` (no credentials), and the FPS family (platform identity) are exempt —
 `validate` does not ask for a probe there. Details: [system-resources.md](system-resources.md) §provisionAuthValidation.
 
-Community route with `basic` or `apiKey`: do not pass `--validation-vendor-path` or the `--api-key-*` flags; they are refused. For auth, follow [auth-script.md](auth-script.md). `validate` does not ask for a probe there.
+Community route: do not pass `--validation-vendor-path` or the `--api-key-*` flags; they are refused. For auth, follow [auth-script.md](auth-script.md). `validate` does not ask for a probe there.
 
 ## System (lifecycle) resources — `auth system`
 
