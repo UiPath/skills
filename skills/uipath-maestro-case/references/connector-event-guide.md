@@ -45,18 +45,16 @@ calls the tenant.
    // ... .entryWhen(rule('wait-for-connector', { connector: SUB }))
    ```
 
-   `isOneOf`, `isEmpty`, `isNotEmpty` and expression values are for a
-   `wait-for-connector` rule or task only. `check` refuses an expression value
-   on a trigger; it does not refuse the other three.
+   Expression values (`equals: { expression: '=vars.<PATH>' }`) are for a
+   `wait-for-connector` rule or task only; `check` refuses one on a trigger.
 
 4. Run the [Validation loop](../SKILL.md#validation-loop) with `--strict`.
 
 ## Placeholder
 
-Step 1 finds no match, a command fails and its stated reason stays after you
-fix it, no connection exists, or the user declines to bind one: keep a
-placeholder. Never fabricate a connector
-descriptor or node type.
+Step 1 finds no match, a command fails for a reason steps 1-3 do not fix, no
+connection exists, or the user declines to bind one: keep a placeholder. Never
+fabricate a connector descriptor or node type.
 
 - Trigger: `eventTrigger({ name: 'T02', object: '<OBJECT>', description: '<SYSTEM> <EVENT>' })`
   (SDK 6.32.6 or later). It never starts the case. `object` and `subscription`
@@ -78,6 +76,7 @@ subscription proves the payload shape.
 
 A resolved event trigger can report `CASE_MGMT_TRIGGER_BRIDGE_SOURCE_DANGLING`
 on its `=response` and `=Error` rows. The CLI validator wrongly reads them as
-bridges. Never patch the emitted JSON. List it under `Unverified:`. It fails
-`validate`: do not retry the loop for it. Remove this section when the CLI
-exempts those rows.
+bridges. Never patch the emitted JSON, and do not retry the loop for it. List it
+under `Unverified:`. The report's first line is `not runnable yet`, and you
+skip the upload. Remove this section when the CLI's `findDanglingTriggerBridges`
+skips the `=response` and `=Error` sources.
