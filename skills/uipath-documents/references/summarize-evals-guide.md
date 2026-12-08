@@ -27,6 +27,7 @@ Both run on the same service as Summarize, so [Summarize Guide § How Summarize 
 | "Is this summary any good?" / "Judge run X against my checklist" | [judge](#summarize-judge) with the user's checklist file and the summary's prompt. |
 | "Is this summary any good?" with no checklist | [The loop](#the-loop): draft from the user's runs, save and show the draft, and stop for their review (Rule 3). Judge after they reply. |
 | "Make a checklist for this document" | [checklist draft](#summarize-checklist-draft) from 1–5 Summarize runs of it; save and show `Data.Checklist`. |
+| "Use the same checklist items for every document" / "Draft the next document" | [checklist draft](#summarize-checklist-draft) with `--items` set to the previous draft's saved checklist file, so its facts fill the same [prompt checklist items](#prompt-checklist-items). |
 | "Add that it must not say X" | Add `{ "id": "x<N>", "text": "<CLAIM>" }` to `forbiddenClaims` in the checklist file, with an id unique in that list. |
 | "Why did it fail?" | Each failed id in the [Judgement](#judgement) names a checklist item or a summary claim; `Data.Judgement` holds the judge's evidence and reason for each. |
 | "Check on judge run X" / the wait timed out | `uip documents summarize get "<RUN_ID>" --folder-path "<FOLDER_PATH>" --wait --timeout <SECONDS> --output json`. |
@@ -35,13 +36,14 @@ Both run on the same service as Summarize, so [Summarize Guide § How Summarize 
 ## summarize checklist draft
 
 ```bash
-uip documents summarize checklist draft --run-id "<RUN_ID>" ["<RUN_ID_2>"…] --prompt "<PROMPT>" --folder-path "<FOLDER_PATH>" [--model <MODEL>] [--wait] [--timeout <SECONDS>] --output json
+uip documents summarize checklist draft --run-id "<RUN_ID>" ["<RUN_ID_2>"…] --prompt "<PROMPT>" --folder-path "<FOLDER_PATH>" [--items <ITEMS_FILE>] [--model <MODEL>] [--wait] [--timeout <SECONDS>] --output json
 ```
 
 | Option | Default | Meaning |
 |---|---|---|
 | `--run-id <run-id...>` | required | 1–5 `RunId`s of successful Summarize runs of the same document, space-separated after one `--run-id`. Repeats are dropped; more than 5 fail locally. |
 | `--prompt <prompt>` | none | The prompt the runs were written from (Rule 2). The rubric and the sections come from it. |
+| `--items <path>` | none | A prompt checklist to fill: a JSON list of `{ "id", "text" }` items, or an earlier draft's saved checklist file, whose `items` it reads. See [Prompt checklist items](#prompt-checklist-items). |
 | `--model <model>` | the Summarize processor's default | Another model, only when the user names one. |
 | `--wait`, `--timeout <seconds>` | off, `300` | Poll until the run is final (Rule 4). |
 | `--folder-path` / `--folder-key` | required | The folder the runs ran in; the drafting run starts there too. |
@@ -89,6 +91,19 @@ A checklist is a JSON file in this shape:
 | `rubric[]` | `id`, `text`, `kind`: `must` or `mustNot`. Optional `summarySection`. |
 
 Every item needs an `id`, unique within its list: the judgement reports failures by these ids. When editing a checklist, keep existing ids and give new items new ones.
+
+## Prompt checklist items
+
+A drafted checklist also lists `items`: the things every summary written to the prompt should report, such as "The parties" or "The total". Each key fact names the `item` it fills. The judge ignores both, so the checklist still goes to `judge` as it is.
+
+```json
+"items": [
+  { "id": "parties", "text": "The parties" },
+  { "id": "item-s2", "text": "The total", "new": true, "required": true }
+]
+```
+
+To compare documents item by item, draft each next document with `--items` set to the last saved checklist file. The draft fills the same ids, and lists what the prompt asks for that they don't cover with `"new": true`. Show the user the new items, and keep the ones they accept for the next document. A new item's `required` says whether the prompt asks for it in every summary (`true`: every document needs a value, one that says the document lacks it if so) or only when the document has it (`false`). Must-have or nice-to-have stays on each key fact, so an optional item can be must-have where it appears. A document that has no fact for an item isn't judged on it.
 
 ## summarize judge
 
