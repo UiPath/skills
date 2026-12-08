@@ -7,12 +7,12 @@
 These supplement the Critical Rules in [SKILL.md](../../SKILL.md).
 
 1. **Select scope before architecture and gate every product by platform constraints.** Select one product (RPA Process/Library/Test Auto, Maestro Flow, Maestro BPMN, Case, Agents, Coded Apps, API Workflows) or a multi-project Solution. Run [Product Selection Guide](../shared/product-selection-guide.md): Constraint Gate → Level 1 → 1.5 (RPA sub-type) → 1.75 (Solution composition) → 2.5 (project decomposition), with 1.75 and 2.5 in [solution-composition-guide.md](solution-composition-guide.md). Ask delivery model (Cloud / Automation Suite / standalone) at entry; [platform-availability-guide.md](../shared/platform-availability-guide.md) blocks unavailable products; user-excluded products are never re-offered.
-2. **The SDD is architecture only, never task lists.** Include Project Structure, Data Definitions, Testing Strategy, etc. The implementation input is the genome `author` writes from the SDD.
+2. **The SDD is architecture only, never task lists.** Include the chapters of the shared skeleton ([sdd-writing-guide.md](sdd-writing-guide.md) § SDD Skeleton). The implementation input is the genome `author` writes from the SDD.
 <!--skill-flavor:sdd-no-task-lists:start-->
-Never put Task 1 / Task N templates or *implementation* tasks created with the task-list tool in the SDD. Its body ends with its Next Steps section; only the Action Required section may follow it, where the template places it there. Progress-tracking tasks created with the task-list tool are allowed separately.
+Never put Task 1 / Task N templates or *implementation* tasks created with the task-list tool in the SDD. Its body ends with §12 Next Steps; only the Action Required section may follow it. Progress-tracking tasks created with the task-list tool are allowed separately.
 <!--skill-flavor:sdd-no-task-lists:end-->
 3. **Write both handoff signals into every SDD** ([sdd-writing-guide.md](sdd-writing-guide.md) Step 4 item 2).
-4. **Treat template structure as a hard superset.** Single-product output is `<PROCESS_NAME_KEBAB>-sdd.md`; Solution output is `<SOLUTION_NAME_KEBAB>-solution-sdd.md` plus `<PROJECT_NAME_KEBAB>-sdd.md` per project; if the user specifies an output path for the SDD, use it instead of these defaults. Read every selected template end to end before generating — never a head slice or a heading list; column contracts sit deep in the file. Copy every template heading and table column header verbatim. The template owns every product-specific layout — its title, its headings, where its front matter sits, which sections repeat per project, which it makes conditional — and a guide never restates it. After writing, diff generated H2/H3 headings against the template TOC: the generated set MUST be a superset. Missing required H2/H3 is an SDD defect, not `[SME REVIEW]`; regenerate it.
+4. **Treat template structure as a hard superset.** Single-product output is `<PROCESS_NAME_KEBAB>-sdd.md`; Solution output is `<SOLUTION_NAME_KEBAB>-solution-sdd.md` plus `<PROJECT_NAME_KEBAB>-sdd.md` per project; if the user specifies an output path for the SDD, use it instead of these defaults. Read every selected template end to end before generating — never a head slice or a heading list; column contracts sit deep in the file. Copy every template heading and table column header verbatim. The template owns every product-specific layout — its title, its headings, which sections repeat per project, which it makes conditional — and a guide never restates it. After writing, diff generated H2/H3 headings against the template TOC: the generated set MUST be a superset. Missing required H2/H3 is an SDD defect, not `[SME REVIEW]`; regenerate it.
 5. **Testing is mandatory and thorough — never offer "happy path only".** Cover happy path, edge cases, errors, and e2e for Master Projects. Implementation specialists may scope down during execution; the SDD may not.
 <!--skill-flavor:solution-terminal-artifact:start-->
 6. **Packing and publishing are the build's.** The SDD never says how the solution is packed or published, Next Steps included: `uipath-genome` settles it at the end of the build ([SKILL.md § Chaining](../../SKILL.md#chaining)), through `uipath-solution`, or per package when the Constraint Gate blocks Solutions.
@@ -21,7 +21,7 @@ Never put Task 1 / Task N templates or *implementation* tasks created with the t
 8. **A `ready` SDD gets its genome only on demand** — when the user asks for the genome or for a build, which starts from it. A design-only request ends at the SDD, and a build skill handoff returns to that skill. Follow [sdd-writing-guide.md](sdd-writing-guide.md) § Step 5; when revising an SDD whose genome is already on disk, update and check the genome in the same run per [sdd-writing-guide.md](sdd-writing-guide.md) § Keeping the Genome Current.
 9. **Write the skeleton first and flip `ready` last; the SDD write is a turn boundary.** Write the skeleton before any other Phase 3 section so an early-ending turn leaves an SDD; `[SME REVIEW]` gates only the `ready` flip. Follow [sdd-writing-guide.md](sdd-writing-guide.md) Step 1 and its § Step 5. Scope and UI answers flow to the genome through the SDD.
 10. **Keep source wording.** Preserve roles, domain nouns, stage/step labels, outcomes, and system names exactly (`CFO`, `Vendor`, `Needs Info`, `Workday`); do not homogenize them (`Approver`, `Supplier`, `the HR system`). Only mechanical derivations change names: PascalCase project/case names, kebab-case file names, camelCase variables.
-11. **When sources conflict, the higher one wins:** platform constraints (delivery model/product schema) → stated or implied regulatory/compliance constraint → tenant evidence (deployed matching resource) → user statement → source documents → template/product-guide defaults. Record an overridden lower source as a Decisions Made row (autonomous) or a Phase 2 Step 5 review line.
+11. **When sources conflict, the higher one wins:** platform constraints (delivery model/product schema) → stated or implied regulatory/compliance constraint → tenant evidence (deployed matching resource) → user statement → source documents → template/product-guide defaults. Record an overridden lower source as a Decisions Made row.
 12. **A product the user names is the primary**, unless the Constraint Gate blocks it or Level 0 finds the work should not be automated: Level 1 confirms it instead of selecting, and Levels 1.5–3 still run inside it.
 13. **Make every automation-built key retry-stable.** Build file names, sequence numbers, message IDs, and queue references from the item's identity (reference, GUID, or source ID), never clock or write-time counters, so a retry finds what the first attempt wrote instead of writing it twice.
 14. **A caller's design request changes only the steps its guide names.** A `planner-design-request: v1` block carries `execution`, limits interactive execution to the Phase 2 Step 5 checkpoint, permits autonomous stopping only for a hard blocker, and ends with `planner-design-result: v1`: [caller-request-guide.md](caller-request-guide.md).
@@ -45,13 +45,13 @@ Never put Task 1 / Task N templates or *implementation* tasks created with the t
 | Phase 1 Step 10 | — | scope-recommendation-guide.md § Presenting the Recommendation (its Summary block holds the Recommended Scope, Project List and Queue Architecture formats) |
 | Phase 1 Step 1 | `Execution autonomy` is `interactive` and the request carries no `planner-design-request: v1` block | [interview-guide.md](../interview/interview-guide.md) whole, for Step 10's offer |
 | Phase 2 Step 1 | — | scope-recommendation-guide.md § Template Mapping; then the SDD template(s) it names, in `../assets/templates/` |
-| Phase 2 Step 2 | filling §14 Packages or its equivalent | [package-selection-guide.md](package-selection-guide.md) |
+| Phase 2 Step 2 | filling RPA §11 Packages or its equivalent | [package-selection-guide.md](package-selection-guide.md) |
 | Phase 2 Step 2 or Phase 3 | filling the template's Business Rules section (every template has one) | [business-rules-guide.md](business-rules-guide.md) |
 | Phase 3 | Phase 2 Step 5 is approved (or skipped in autonomous mode) | [sdd-writing-guide.md](sdd-writing-guide.md) whole; its § Read Plan names Phase 3's reads |
 
 ## Anti-patterns
 
-1. **Do not copy PDD structure into the SDD** unless the template's own layout follows the PDD (the BPMN template's chapters 1–10 do). Otherwise reorganize for implementation.
+1. **Do not copy PDD structure into the SDD.** Every template follows the shared SDD skeleton ([sdd-writing-guide.md](sdd-writing-guide.md) § SDD Skeleton): each PDD fact goes to the chapter that owns its subject, whatever order the PDD gives it.
 2. **Defaulting to RPA Process when the need profile points elsewhere.** Use the Product Selection Guide decision tree on the synthesized need, not keywords: genuine judgment/reasoning → Agents; stages/SLA/approval lifecycle → Case Management ("AI" over a rule-expressible decision is still RPA). Forcing single-product scope when the PDD describes multiple coordinated projects is the same mistake — offer Solution.
 3. **Renaming or stripping a handoff signal** ([sdd-writing-guide.md](sdd-writing-guide.md) Step 4 item 2).
 
@@ -72,7 +72,7 @@ Skip Question 1 symmetrically when the request states the mode ("autonomous", "d
 
 Record both in `## Planner Handoff` ([sdd-writing-guide.md](sdd-writing-guide.md) Step 4); they propagate to the genome: execution controls follow-up rounds and delivery model applies to every component.
 
-In **Autonomous** mode, skip presenting the Phase 1 summary and the Phase 2 review (generate both internally; do not wait for confirmation); write the Recommended Scope block where the template places it ([sdd-writing-guide.md](sdd-writing-guide.md) Step 4 item 3). Ask only unresolved Step 1 questions, the Agent/Coded App gap question (Step 9), and one SME prompt for items without defensible defaults ([sdd-writing-guide.md](sdd-writing-guide.md) Step 3). Take recommended options for all other confirmations (RPA sub-type, scope, tenant library, revision), record them in Decisions Made. Never offer the interview (Step 10): every gap keeps its marker and default ([interview-guide.md](../interview/interview-guide.md) Verb Rule 1). Write the `Decisions Made` block where the template places it ([sdd-writing-guide.md](sdd-writing-guide.md) Step 4 item 3); never ask a structured question for it.
+In **Autonomous** mode, skip presenting the Phase 1 summary and the Phase 2 review (generate both internally; do not wait for confirmation); write the Recommended Scope block under §2 Design Decisions ([sdd-writing-guide.md](sdd-writing-guide.md) Step 4 item 3). Ask only unresolved Step 1 questions, the Agent/Coded App gap question (Step 9), and one SME prompt for items without defensible defaults ([sdd-writing-guide.md](sdd-writing-guide.md) Step 3). Take recommended options for all other confirmations (RPA sub-type, scope, tenant library, revision), record them in Decisions Made. Never offer the interview (Step 10): every gap keeps its marker and default ([interview-guide.md](../interview/interview-guide.md) Verb Rule 1). Write the `Decisions Made` block under §2 Design Decisions ([sdd-writing-guide.md](sdd-writing-guide.md) Step 4 item 3); never ask a structured question for it.
 
 In **Interactive** mode, present and await every checkpoint below.
 
@@ -130,11 +130,11 @@ Follow the [PDD Analysis Guide](../shared/pdd-analysis-guide.md) and build this 
 | Credentials and assets | Credentials and asset management | Yes |
 | Test data | Appendix | No |
 
-Put explicitly named Key Contacts (SA, BA, developers, PM, SME / Process Owner) in the template's Delivery Team section (RPA §1). Include only named roles; omit silent rows and do not invent or leave them `[SME REVIEW]`.
+Put explicitly named Key Contacts (SA, BA, developers, PM, SME / Process Owner) in the template's Delivery Team section (RPA §1 Solution Overview). Include only named roles; omit silent rows and do not invent or leave them `[SME REVIEW]`.
 
 ### Step 5: Tenant Library Discovery
 
-Run [tenant-library-search-guide.md](../shared/tenant-library-search-guide.md) in BOTH Autonomous and Interactive modes for any scope containing an RPA project — the source describes RPA-bearing work (UI, Excel or Office, files, desktop or on-prem systems). Use PDD Application Inventory plus org-prefix terms (`Common`, `Shared`, `<Company>` if mentioned) as the keyword source for its step 2. Map each selected library to one row in every sub-project's §14 Packages and one `reused` row in §11 Reusable Components. If auth preflight fails, use the guide's manual fallback and propagate named libraries identically.
+Run [tenant-library-search-guide.md](../shared/tenant-library-search-guide.md) in BOTH Autonomous and Interactive modes for any scope containing an RPA project — the source describes RPA-bearing work (UI, Excel or Office, files, desktop or on-prem systems). Use PDD Application Inventory plus org-prefix terms (`Common`, `Shared`, `<Company>` if mentioned) as the keyword source for its step 2. Map each selected library to one row in every sub-project's §11 Packages and one `reused` row in §11 Reusable Components. If auth preflight fails, use the guide's manual fallback and propagate named libraries identically.
 
 Skip when the source describes no RPA-bearing work; shared RPA libraries do not apply, but the [Level 0 estate sweep](../shared/product-selection-guide.md#estate-sweep) still runs for every scope (deployed processes, agents, Maestro processes, IXP projects, solutions, connections). **This step is best-effort — it never blocks SDD output.** In Autonomous mode, auth failure/unavailability means skip discovery and proceed with public NuGet only; do not retry, troubleshoot, or pause. Skip entirely when the user forbids `uip` commands.
 
@@ -237,10 +237,10 @@ The SDD is automation-type-agnostic: include only in-scope type coverage. Soluti
 
 Generate the sections the template's `Phase 2 sections:` line names. What they hinge on:
 
-- **RPA:** §10 applies Level 2.5 Part A ([rpa-product-guide.md](rpa-product-guide.md#level-25-part-a--rpa-decomposition-signals)) — Single vs Master Project, sub-projects, queue schema; §11 Project Structure is the most load-bearing section — the genome's components come from it; §13 applies Level 2 ([rpa-product-guide.md](rpa-product-guide.md#level-2--authoring-mode)); §14 infers NuGet packages from §9 and the process steps.
-- **Maestro BPMN:** §3 Business Rules and Decisions carries the decision tables and the reasoning list ([Business Rules Guide](business-rules-guide.md)).
-- **Agents:** §9 Project Structure states Coded vs Low-code. **API Workflows:** §4 Execution Flow is high-level steps, no JavaScript.
-- **Case Management:** Sections 1–4 per [case-product-guide.md](case-product-guide.md).
+- **RPA:** §11 Master Project Architecture applies Level 2.5 Part A ([rpa-product-guide.md](rpa-product-guide.md#level-25-part-a--rpa-decomposition-signals)) — Single vs Master Project, sub-projects, queue schema; §11 Project Structure is the most load-bearing section — the genome's components come from it; §11 Implementation Mode applies Level 2 ([rpa-product-guide.md](rpa-product-guide.md#level-2--authoring-mode)); §11 Packages infers NuGet packages from §7 Application Inventory and the process steps.
+- **Maestro BPMN:** §4 Business Rules carries the decision tables and the reasoning list ([Business Rules Guide](business-rules-guide.md)).
+- **Agents:** §11 Implementation Mode states Coded vs Low-code. **API Workflows:** §3 Solution Flow is high-level steps, no JavaScript.
+- **Case Management:** the sections its `Phase 2 sections:` line names, per [case-product-guide.md](case-product-guide.md).
 
 ### Step 3: Decompose Steps Into Implementation Units
 
@@ -249,11 +249,11 @@ Generate the sections the template's `Phase 2 sections:` line names. What they h
 | RPA (Single Project) | Workflow Inventory | `.xaml` or `.cs` workflow files |
 | RPA (Master Project) | Workflow Inventory **per sub-project** | `.xaml` or `.cs` workflow files, grouped by sub-project |
 | Flow | Nodes Inventory | Flow nodes |
-| BPMN | §2 Steps | One row per step |
-| Case | §2 Stages & Tasks | Stage blocks plus task summary/detail blocks |
+| BPMN | §3 Steps | One row per step |
+| Case | §3 stages and tasks | Stage blocks plus task summary/detail blocks |
 | Agents | Tools | Python functions, RPA/API workflow bindings |
 | Coded Apps | Pages + Components | Routes and React/Angular/Vue components |
-| API Workflows | Execution Flow steps | Activities (HTTP, Connector, Script) |
+| API Workflows | §3 Step Details | Activities (HTTP, Connector, Script) |
 
 Each unit must have: **a concrete responsibility, specific PDD step references, and defined inputs/outputs.** Type and place each step using [Component Placement Guide → Per-task component placement](../shared/component-placement-guide.md#per-task-component-placement-the-to-be-per-step):
 
@@ -267,9 +267,9 @@ Each unit must have: **a concrete responsibility, specific PDD step references, 
 
 Record placement in the inventory; every non-primary placement becomes an integrated component in Step 4.
 
-For RPA Master Project, assign each PDD step to a §10 sub-project, then, within each sub-project, decompose its assigned steps into workflow files. In REFramework sub-projects, Init, GetTransactionData, Process, and SetTransactionStatus come from the framework; inventory only Process-specific workflows.
+For RPA Master Project, assign each PDD step to a §11 Master Project Architecture sub-project, then, within each sub-project, decompose its assigned steps into workflow files. In REFramework sub-projects, Init, GetTransactionData, Process, and SetTransactionStatus come from the framework; inventory only Process-specific workflows.
 
-### Step 4: Flag Integrated Components
+### Step 4: Flag Systems and Integrations
 
 For each Phase 1 integrated component and non-primary placement, flag the template section:
 
@@ -278,8 +278,8 @@ For each Phase 1 integrated component and non-primary placement, flag the templa
 - **Business Rules:** every decision table of the SDD's Business Rules section, each with the step that calls it and the settings it reads ([business-rules-guide.md § A decision runs in Business Rules](business-rules-guide.md#a-decision-runs-in-business-rules)). Route implementation to `uipath-rules`, before consumers.
 - **IXP / Document Understanding models:** for semi-structured extraction, list in the host's "IXP / Document Understanding Models" table (Flow/BPMN/Case/Agent/RPA); for API Workflow or Coded App primary, make a row in §Solution / Project Breakdown. Route implementation to `uipath-ixp`, before consumers.
 - **Coded Functions** (TypeScript / JavaScript / Python): atomic deterministic transform / compute (e.g., parsing, scoring, custom-auth API calls, Integration Service connection queries) only when justified by [placement rule 6](../shared/component-placement-guide.md#per-task-component-placement-the-to-be-per-step); keep host-native logic in host inventory. List in host "Coded Functions" table (Flow/BPMN/Case/Agent); route to `uipath-functions` before consumers; no per-project SDD file (see [Template Mapping](scope-recommendation-guide.md#template-mapping)).
-- **RPA called by Flow/BPMN/Agent/Case:** list in the host's integrations section (Flow and Agent §Integrated Components, BPMN §6 Systems and Integrations, Case §4 Integrations); implementation creates the RPA project.
-- **API Workflow called by Flow/BPMN/Agent/Case:** extract only when justified by [placement rule 6](../shared/component-placement-guide.md#per-task-component-placement-the-to-be-per-step) (host cannot call natively, 2+ consumers, or independent lifecycle). Otherwise record host inventory `Access Method = Direct HTTP`. Extracted workflow goes in Integrated Components; implementation creates it. Extraction never changes `SDD scope` ([derived-component rule](../shared/product-selection-guide.md#solution-signals)).
+- **RPA called by Flow/BPMN/Agent/Case:** list in the host's integrations section (§7 Systems and Integrations); implementation creates the RPA project.
+- **API Workflow called by Flow/BPMN/Agent/Case:** extract only when justified by [placement rule 6](../shared/component-placement-guide.md#per-task-component-placement-the-to-be-per-step) (host cannot call natively, 2+ consumers, or independent lifecycle). Otherwise record host inventory `Access Method = Direct HTTP`. Extracted workflow goes in §7 Systems and Integrations; implementation creates it. Extraction never changes `SDD scope` ([derived-component rule](../shared/product-selection-guide.md#solution-signals)).
 
 ### Step 5: Present Architecture for Review
 

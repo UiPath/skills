@@ -18,11 +18,10 @@ Every rule has one home, in the SDD of the template that applies it:
 
 | Template | Validation | Decision | Behaviour | Reasoning |
 |---|---|---|---|---|
-| RPA | §4 table | §4 Decision Tables | the §3 step or §7 exception row that applies it, opening `BR-12: <the rule>` | §4 Rules That Need Reasoning |
-| BPMN | the variable's `Description` in §4 Data | §3 decision tables | the §2 step or gateway, or the §7 error row, that applies it, opening `BR-12: <the rule>` | §3 rules that need reasoning |
-| Case | § Business Rules → Validation Rules | § Business Rules → Decision Tables | § Business Rules → Rules Applied in the Case | § Business Rules → Rules That Need Reasoning |
-| Flow, API workflow, Coded app | Business Rules → Validation Rules | Business Rules → Decision Tables | Business Rules → Rules Applied in the <Flow \| Workflow \| App> | Business Rules → Rules That Need Reasoning |
-| Agent | §2 Business Rules | §2 Business Rules | §2 Business Rules | §2 Business Rules (Applied by: instructions) |
+| RPA | §4 table | §4 Decision Tables | the §3 step or §8 exception row that applies it, opening `BR-12: <the rule>` | §4 Rules That Need Reasoning |
+| BPMN | the variable's `Description` in §5 Data | §4 Decision Tables | the §3 step, the §11 gateway or the §8 error row that applies it, opening `BR-12: <the rule>` | §4 Rules That Need Reasoning |
+| Case, Flow, API workflow, Coded app | §4 Validation Rules | §4 Decision Tables | §4 Rules Applied in the <Case \| Flow \| Workflow \| App> | §4 Rules That Need Reasoning |
+| Agent | §4 Business Rules | §4 Business Rules | §4 Business Rules | §4 Business Rules (Applied by: instructions) |
 
 In the Case, Flow, API workflow and Coded app templates, the element that applies a rule (a task, a condition, an SLA rule, a secondary stage, a node, a step, a page) names its ID where it does so — `BR-012` in a Recipient, an entry condition's Description, a step's detail — and the Business Rules row stays the rule's one definition. A rule the source states that this design does not apply goes in Rules Not Carried with the reason: another SDD of the solution applies it (name it), or the source's future state retires it. Any other reason is an `[SME REVIEW]` item, never a silent drop.
 
@@ -82,7 +81,7 @@ Cells (FEEL unary-test subset):
 - **Complete.** Aim for every combination of inputs to match a row. Under `UNIQUE`, cover the remaining combinations with rows of their own (`not(...)`, open ranges), because an all-`-` row would overlap every other row. A last all-`-` default row is valid only under `FIRST`, where order makes it the fallback.
 - **Design intent, not proof.** Hit policy and completeness describe what the table must do. Do not certify a table overlap-free or complete by reading it: the build proves it (see Proof).
 - **Traceable.** Every row cites its BR in `Rule`; a row that only completes the table cites `[DEFAULT]` or `[SME REVIEW]` instead. Every decision BR appears in at least one row.
-- **Independent test cases.** Write one test case per row in the Testing Strategy (RPA §17; BPMN §9 Gateway / Branch Coverage; the Testing Strategy of every other template). Take its inputs and expected output from a PDD example or an SME-confirmed value, never from the row itself: a case derived from the row passes even when the row is wrong. When neither source gives one, write the case with `[SME REVIEW]` in place of the expected output.
+- **Independent test cases.** Write one test case per row in §10 Testing and Acceptance (BPMN: its Gateway / Branch Coverage). Take its inputs and expected output from a PDD example or an SME-confirmed value, never from the row itself: a case derived from the row passes even when the row is wrong. When neither source gives one, write the case with `[SME REVIEW]` in place of the expected output.
 - **Proof.** The genome component that hosts the decision (the BPMN or RPA component) carries its test cases as acceptance criteria, and the build proves the table with tools. For a `.dmn` business rule: `uip rules validate <PROJECT_DIR> --output json`, then `uip rules debug <PROJECT_DIR> --inputs '<INPUTS_JSON>' --output json` once per test case. For coded logic in an RPA process: one unit test per test case. A failing case is a defect in the row or in the test case's source; resolve it with the SME, never by editing the expected output to match.
 - **Runs in.** The Business Rules project, and where the process calls it ([§ A decision runs in Business Rules](#a-decision-runs-in-business-rules)). BPMN: the Rule step's node key; gateways route on its output. RPA: the step that calls the rule. Case: the `business-rule` task that evaluates it; conditions route on its output. Flow: the Rule node, its table a Business Rules Projects row. API workflow: the step. Coded app: the page or component. Placement: [Component Placement Guide → Per-task component placement](../shared/component-placement-guide.md#per-task-component-placement-the-to-be-per-step).
 - **No decision rules:** write `None. No rule decides an outcome.`
@@ -99,7 +98,7 @@ List every `Reasoning` rule. Example:
 ```
 
 - **Applied by an agent:** give its output as a typed value. In `Where it runs`, name the path to a person when the agent can't decide.
-- **Applied by a person:** in `Where it runs`, name the task and the role. In BPMN the task is a Human step, also listed in §5 Human Tasks; in a Case it is an `action` task whose Persona is that role.
+- **Applied by a person:** in `Where it runs`, name the task and the role. In BPMN the task is a Human step, also listed in §6 Human Tasks; in a Case it is an `action` task whose Persona is that role.
 - **No reasoning rules:** write `None. Every rule is deterministic.` Don't leave the section out.
 
 ## 4. Coverage

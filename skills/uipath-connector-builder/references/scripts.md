@@ -162,7 +162,15 @@ Await every call. A run allows 4.
 7. **Map names in the script.** Read our names, send the vendor's.
 8. **A URL the caller supplies on a second host needs that host declared, and checked.** The proxy confines a script to the connection's origin plus `runtimeMetadata.allowedHosts` in `element.json`, and every allowed host receives the connection's credential. When a script calls an absolute URL the caller supplies (v3 did this with `request_vendor_path: <absolute url>` in a pre-hook; Slack's `response_url` is on `hooks.slack.com`), declare that host in `allowedHosts` and check the URL is `https://<that host>/…` before calling it, answering a 400 otherwise: `/^https:\/\/hooks\.slack\.com\//.test(response_url)`. Do not use `includes` or `endsWith`: `https://evil.com/?hooks.slack.com` and `https://evil.com/hooks.slack.com` pass them.
 
-**What `validate` checks, and when.** The ANS rules are not in the current CLI yet; they arrive in the first CLI release that includes the rule engine with them. They run only with `--checks rules`, which preview builds offer (the default is `legacy`), and check only this: ANS-001 (warn), a built answer whose object or array body has no `content-type`, or whose literal headers set `content-encoding`; ANS-002 (warn), a `throw` or `Promise.reject` that no `try … catch` encloses; ANS-003 (warn): a vendor call that sends `context.request?.headers`, directly, spread or through a helper. Until then, and for what the rules do not cover, check by hand:
+   Declare the host with `state patch`. It replaces `allowedHosts` only (the block's other keys are kept): query first, then send every host.
+   ```bash
+   uip is connectors builder state query element.json/runtimeMetadata --output json
+   uip is connectors builder state patch element.json/runtimeMetadata \
+     --value '{"allowedHosts":{"mode":"declared","urls":["<HOST_ORIGIN>"]}}'
+   ```
+   Each entry is an `https` origin (`https://files.slack.com`): no path, query or wildcard. `mode` is always `declared`.
+
+**What `validate` checks.** Run `validate --checks rules`: it checks that each script is one the engine can run, and the ANS script rules (all warnings): ANS-001, a built answer whose object or array body has no `content-type`, or whose literal headers set `content-encoding`; ANS-002, a `throw` or `Promise.reject` that no `try … catch` encloses; ANS-003, a vendor call that sends `context.request?.headers`, directly, spread or through a helper; ANS-004, a built failure that is not in the failure shape. For what the rules do not cover, check by hand:
 - every answer carries a boolean `ok` that follows the vendor's real outcome, a failure inside a 2xx body included;
 - a failure has the right status: 400 for a failure inside a 2xx body or a bad input, the vendor's own (and `Retry-After`) for a non-2xx;
 - no throw for a vendor failure or an invalid input;
@@ -297,3 +305,4 @@ Standard JavaScript is: `JSON`, `Map`, `Set`, `Promise`, `async`/`await`, `encod
 
 ## See also
 - [v4-flow.md](v4-flow.md) — where scripts fit in the community route
+- [auth-script.md](auth-script.md) — the auth script (`auth.js`), which has its own shape and `intsvc.auth`
