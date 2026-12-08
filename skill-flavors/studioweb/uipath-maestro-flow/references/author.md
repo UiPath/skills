@@ -20,8 +20,10 @@ at a valid artifact; publishing, running and debugging are
 <!--skill-flavor:source-not-artifact:end-->
 
 <!--skill-flavor:solution-lookup:start-->
-10. **Work in the open solution and the open flow.** Studio Web has exactly
-    one solution open at `/solution`; never create another. Edit the `.flow`
+10. **Work in the open solution and the open flow.** While Studio Web has
+    a solution open at `/solution`, never create another. When none is open
+    (Autopilot's homepage instructions say so), open or create one first:
+    `/uipath:uipath-solution` § When No Solution Is Open. Edit the `.flow`
     that the context of the turn names, as
     [SKILL.md — Project layout](../SKILL.md#project-layout) says.
 <!--skill-flavor:solution-lookup:end-->
