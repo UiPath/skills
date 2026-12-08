@@ -85,7 +85,7 @@ Unlike `add`, `import` copies source files into the solution directory first, th
 
 ## Step 4: Remove a Project
 
-Unregister a project from the `.uipx` manifest. Does NOT delete files from disk.
+Unregister a project from the `.uipx` manifest and delete its package and process resource files under `resources/solution_folder/`. The project folder stays on disk; delete it yourself to remove the project entirely. Re-adding the same folder later works, but gives the project a new `Id` and new resource keys.
 
 ```bash
 uip solution projects remove ./InvoiceAutomation/OldProject --output json
@@ -131,7 +131,7 @@ uip solution resources list --kind App --solution-folder ./InvoiceAutomation --o
 
 ## Step 7: Refresh Resources
 
-Re-scan all projects and sync resource declarations from their `bindings_v2.json` files. Refresh is the only way to reconcile a solution's local artefacts with cloud entities — run it after adding/importing projects, after editing `bindings_v2.json`, or before any `pack` / `upload`.
+Re-scan all projects and sync resource declarations from their `bindings_v2.json` files. Refresh is the only way to reconcile a solution's local artefacts with cloud entities — run it after adding/importing projects or after editing `bindings_v2.json` to see what it imports and creates. `pack` and `upload` run the same sync before they bundle, so neither needs a refresh first.
 
 ```bash
 # from inside the solution dir
@@ -152,7 +152,7 @@ Refresh pulls in any choice set a Data Fabric `Entity` references automatically 
 
 ### What `refresh` actually does
 
-> **`Result: Success` only means the CLI executed — not that the refresh service inside it succeeded.** The underlying service can fail (e.g., schema errors in `bindings_v2.json` logged to stderr as `ERROR [ResourceBuilder:BindingsMetadataSerializer] ...`) while the JSON still returns `Result: Success` with `Created: 0, Imported: 0, Skipped: 0`. Always inspect stderr for `ERROR` lines, and treat `Created==0 && Imported==0 && Skipped==0` while bindings exist on disk as a refresh failure.
+> **`Result: Success` does not mean every binding was synced.** A `bindings_v2.json` that is not valid JSON fails the refresh (`Invalid bindings file … not valid JSON`). But a row with an unknown or missing `resource` kind is skipped with only a `[WARN] Skipping unsupported binding type` line on stderr, and a row with no `name` is skipped with no line at all; `Data.Warnings` stays empty and `pack` / `upload` pass (UiPath/cli#6873). A binding whose name matches resources in several folders, none in the binding's folder, is logged `Marking unresolved` on stderr and then created as a new local resource (`Created: 1`), again with empty `Warnings` (UiPath/cli#6874). Capture stderr and read its `[WARN]` lines, and treat a count lower than the bindings on disk as a refresh failure.
 
 Steps performed during refresh:
 
@@ -709,13 +709,9 @@ If `.uipx` and `resources/solution_folder/` disagree, follow the recovery proced
 
 Copying `bindings.json` → `bindings_v2.json` does **not** work — the schemas differ, and `resources refresh` will silently fail (see "false success" gotcha above). Naive hand-authoring or copy-paste from `bindings.json` produces the opaque error `TypeError: Cannot read properties of undefined (reading 'toLowerCase')`. When a project's tooling already manages `bindings_v2.json` (Flow / Case / agent solutions), edit through that product's commands rather than the file directly, then run `resources refresh` to reconcile.
 
-### `resources refresh` reports false success on schema errors
+### `resources refresh` reports success for a binding it skipped
 
-See [Step 7](#step-7-refresh-resources). Always capture stderr and grep for `ERROR`. The `Warnings` field stays empty even when the underlying parser throws.
-
-### `projects remove` leaves orphan package resources
-
-See [Step 4](#step-4-remove-a-project). After `remove`, manually delete `resources/solution_folder/package/<name>.json` if you plan to re-add with the same name. To fully delete a project, also remove the project folder — `remove` does not touch source files.
+See [Step 7](#step-7-refresh-resources). Always capture stderr and read its `[WARN]` lines: a skipped or ambiguous binding row is reported there, not in `Data.Warnings` (UiPath/cli#6873, UiPath/cli#6874).
 
 ---
 
@@ -818,7 +814,7 @@ Because `get` falls back to RCS + FPS export when the key isn't local, it works 
 <!--skill-flavor:cheat-create-row:end-->
 | Add a project already in the solution dir | `uip solution projects add ./<dir>` | Transactional — `.uipx` and `resources/solution_folder/{package,process}/` agree on success |
 | Pull in an external project | `uip solution projects import <path>` | Rename source folder first to avoid 3-name divergence |
-| Remove a project | `uip solution projects remove ./<dir>` | Manually delete `resources/.../package/<name>.json` afterwards |
+| Remove a project | `uip solution projects remove ./<dir>` | Deletes its package and process resource files; the project folder stays |
 | Sync resource bindings | `uip solution resources refresh --solution-folder <solution-dir>` | **Check stderr for ERROR**; `Result: Success` with 0/0/0 counts is suspicious if `bindings_v2.json` exists |
 | Add a virtual queue / asset / bucket | `uip solution resources add --source local --kind <kind> --name <name>` | Offline-friendly; idempotent (re-run returns `Status: "Unchanged"`) |
 | Import an existing remote resource | `uip solution resources add --source remote --kind <kind> --name <name> --folder-path <folder>` | On ambiguous match, the error lists every candidate with its key — pick one and re-call |

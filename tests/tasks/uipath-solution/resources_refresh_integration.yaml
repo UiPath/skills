@@ -3,8 +3,8 @@ description: >
   Integration test: agent uses the uipath-solution skill to run
   `uip solution resources refresh` so the solution-folder artefacts and
   bindings reflect the registered projects before packing. Exercises the
-  core sync mechanism (Critical Rule "refresh before pack/upload") that
-  every binding-dependent test relies on implicitly but none asserts.
+  core sync mechanism (the same sync `pack` and `upload` run on their own)
+  that every binding-dependent test relies on implicitly but none asserts.
   Runs entirely in the sandbox tempdir — no tenant interaction.
 
   The prompt deliberately carries a runtime signal ("cross-platform") and a
