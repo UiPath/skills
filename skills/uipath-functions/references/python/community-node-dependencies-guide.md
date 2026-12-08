@@ -1,8 +1,8 @@
 # Community Node Dependencies Guide
 
-A Python function becomes a community Maestro node when the extension tooling adopts it. The index checks every PyPI package in `uv.lock` against an allow list. When a package is not on the list, ask the user once and do not stop.
+A Python function becomes a community Maestro node when the extension tooling adopts it. The index checks every PyPI package in `uv.lock` against an allow list. When a package needs approval, the policy PR and the node PR can be open at the same time.
 
-`<INDEX>` is the repository that `submit --index` names, or `UiPath/uipath-extensions` when the flag is absent. Resolve it once and use it for every read, check, clone and pull request below, and for every `submit` run.
+The `submit` command uses `UiPath/uipath-extensions` as `<INDEX>`. Use the same repository for policy reads, checks, clones and pull requests.
 
 ## The Python List Is CI-Only
 
@@ -51,21 +51,23 @@ The script prints each PyPI package in `uv.lock` that the list does not allow, a
 
 ## Ask Once
 
-Check each package's license on PyPI first. Then call `AskUserQuestion` once. The question names the package, the node, `<INDEX>` and the license. It says that a yes opens a draft pull request that adds the package to the allow list, and nothing more. The options are yes (recommended), write the logic without the package, and stop.
+Check each package's license on PyPI. Look for an open policy PR targeting `main` whose diff covers the missing packages and reuse it. When the user wants to submit, run the extension CLI’s `submit --dry-run --output json` on a developer machine with the intended arguments, including the security contact for a first registration. Show the plan before asking. Resolve any dry-run failure before asking to submit the node.
 
-Open no pull request without a yes. A yes covers the policy pull request only. It is not the go-ahead for `submit`.
+Ask once with `AskUserQuestion`. Name the packages, their licenses, the node and `<INDEX>`. Explain that index CI may fail the node PR until the policy change reaches `main`. Offer to open or reuse the policy PR and submit now, request policy only, write the logic without the package, or stop. If the user only asked to add or test a package, offer only the latter three. If the policy PR already exists, show its URL and use it for any approved submission. Policy-only approval does not authorize node submission.
 
 If the user chose stop, undo only the edits you made in this attempt to `pyproject.toml` and `uv.lock`, and run `uv lock` again if you changed `pyproject.toml`. Keep every dependency that was already declared. If the package was already declared, leave it in place and say that the index check fails until the package is allowed or replaced.
 
 If the user chose to write the logic without the package, remove the package and the code that uses it, and run `uv lock` again. That is the change they asked for, even when the package was already declared.
 
-## On Yes
+## Open the Policy Pull Request
+
+For a new policy pull request, use these steps.
 
 1. Run `gh api repos/<INDEX> --jq .permissions.push`. If it prints `false`, send the user to `#feat-maestro-community-node` and open no pull request.
 2. Clone `<INDEX>` into a new temp folder, never into the project, and branch from `origin/main`. Change only the files that the table names.
 3. Commit as `chore(policy): allow <NAMES> for <NODE>`.
 4. Open the pull request as a draft: `gh pr create --repo <INDEX> --draft --base main --title "chore(policy): allow <NAMES> for <NODE>" --body-file <BODY_FILE>`. Use the index pull request template and tick "Changes the policy files". The description names the node, says why no allowed package or plain code can do the job, and gives each package's license, its runtime dependencies and whether its wheel holds compiled code.
-5. Tell the user that code owners review `policy/`, and ask them to check the diff and mark the pull request ready for review. Then stop. Never merge, approve, or ping code owners.
+5. Tell the user that code owners review `policy/`, and ask them to check the diff and mark the pull request ready for review. Never merge, approve, or ping code owners.
 
 | File | When |
 |---|---|
@@ -75,10 +77,12 @@ If the user chose to write the logic without the package, remove the package and
 | `policy/python-license-overrides.yaml` | The PyPI release has no usable license metadata. Map the package name to its SPDX id. |
 | `tests/committed-policy.test.ts` | Only together with the alias or exempt rows above. The test pins the exact content of those files. |
 
-## After the Merge
+## Submit the Node While Policy Review Is Pending
 
-Resume only when the user says the policy pull request merged, or when `gh pr view <NUMBER> --repo <INDEX> --json state --jq .state` prints `MERGED`. Run the pre-check again, then run `submit --dry-run`, show the result, and run `submit` after the user approves. This holds for a new node pull request and for one that is already open. For an open one the dry run prints `Action: update #<NUMBER>`, and `submit` must run as the author of that pull request.
+If the user approved submission, run the previewed `submit` command without `--dry-run` as soon as you have the policy PR URL. Keep the dependency in the source, `pyproject.toml` and `uv.lock`. `submit` opens or updates a separate node PR against `main`. Preserve its description and add `Depends on <POLICY_PR_URL> for <PACKAGE_NAMES>` once. Show both URLs and say the node PR needs a passing gate run after policy merges. If submission fails, report its error and reuse the policy PR on retry.
 
-A package that is allowed can still fail `pypi-dependency-tree` or `license-cve`. A node pull request stacked on the policy branch, or one pull request with both, fails. Do not try a fork, because index CI does not run for a fork.
+## After the Policy Merges
+
+Run the pre-check again once the policy change reaches `main`. Preview the update with `submit --dry-run` and get the user's approval before running `submit` again as the node PR's author. It brings in `main` and starts a new gate run. Check the report for any remaining failure, including `pypi-dependency-tree` and `license-cve`.
 
 The full procedure is in [Add a dependency](https://github.com/UiPath/uipath-extensions/blob/main/docs/CONTRIBUTING.md#add-a-dependency) in the index repository.
