@@ -118,7 +118,7 @@ export default casePlan('loan-approval')
   .build();
 ```
 
-Resolve every `wait-for-connector` rule you can. Never delete one to clear `CONNECTOR_ACTIVITY_MISSING`. If one cannot be resolved, keep the placeholder and list it under `Needs:` and `Unverified:`. The first line then writes `not runnable yet`. Steps: [Connector events](references/connector-event-guide.md).
+Resolve every `wait-for-connector` rule; never delete one to clear `CONNECTOR_ACTIVITY_MISSING`. Steps and the placeholder fallback: [Connector events](references/connector-event-guide.md).
 
 An array in one `entryWhen`, `exitWhen` or `completeWhen` call ANDs its rules; every call is another OR condition. Write one call per SDD Entry/Exit Rule row, and an IF expression on a row is that rule's `expression`. `[rule('case-entered'), <rule on a later event>]` can never fire (`case-entered` holds only at case start), so the stage is never entered.
 
