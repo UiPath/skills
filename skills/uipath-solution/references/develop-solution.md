@@ -290,7 +290,7 @@ If you need the full server spec for a resource that's already in the solution (
 
 ## Step 9: Add a Resource Atomically
 
-Add a single resource to the solution without touching `bindings_v2.json` or re-scanning every project. Two modes:
+Add a single resource without changing the authored bindings. Remote bundle adds read project bindings to select a snapshot. Two modes:
 
 - `--source local` — create a *virtual stub*: a local-only resource record under `resources/solution_folder/<kind>/<name>.json` with no Orchestrator counterpart, to be provisioned at deploy time. Useful for new queues / assets / buckets that ship with the solution, and for a connection authenticated after deployment ([Virtualizable vs non-virtualizable](#virtualizable-vs-non-virtualizable-resources)).
 - `--source remote` — import an existing Orchestrator resource into the solution via RCS lookup.
@@ -326,7 +326,7 @@ uip solution resources add --source remote --kind Queue --name InvoiceQueue \
 | `--type <type>` | Resource subtype, case-insensitive (asset: `Text`/`Integer`/`Bool`/`Credential`/`Secret` or `stringAsset`/`integerAsset`/`booleanAsset`/`credentialAsset`/`secretAsset`; connection: connector type). Refused for a kind with no subtypes (Queue) and for a subtype the kind lacks (`Instructions` lists the valid ones). `--type ""` is refused for every kind — omit the option instead. On `--source remote` it must match the resource's own type: it only narrows same-name matches and never changes what is imported; omitted, the type comes from the match | None |
 | `--folder-path <path>` | Orchestrator folder for remote lookup. **Not valid with `--source local`** — virtual stubs live under the solution folder | None |
 | `--cloud-key <guid>` | Skip RCS search, import this exact resource key. Only valid with `--source remote`; must be a GUID | None |
-| `--version <selector>` | Preview only; remote `knowledgeBundle` / `skillBundle`. See [Select a bundle snapshot](#select-a-bundle-snapshot) | Latest |
+| `--version <selector>` | Preview only; remote `knowledgeBundle` / `skillBundle`. See [Select a bundle snapshot](#select-a-bundle-snapshot) | Binding pin, else latest |
 | `--solution-folder <path>` | Path to solution root (must directly contain a `.uipx`) | Current working directory |
 | `--login-validity <minutes>` | Minimum minutes left on token before refresh. Only used on `--source remote`; `--source local` is offline | `10` |
 
