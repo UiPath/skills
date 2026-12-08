@@ -1,7 +1,7 @@
 # Connector events
 
 Resolve a connector event trigger or `wait-for-connector` rule in this order.
-Each command calls the tenant through `uip`.
+`search` reads the connector library; `prepare` calls the tenant through `uip`.
 
 1. Find the connector and event:
 
@@ -25,7 +25,9 @@ Each command calls the tenant through `uip`.
    pass `--object <OBJECT>`; the refusal lists the connection's objects. A
    curated event takes no `object`.
 
-3. Write one subscription. Use the `bindings.json` names from step 2:
+3. Write one subscription with the `bindings.json` names from step 2. `where`
+   holds the event's scope parameters (`uip maestro registry describe`);
+   `filters` narrow it:
 
    ```ts
    const SUB = {
@@ -45,7 +47,7 @@ Each command calls the tenant through `uip`.
 
 ## Placeholder
 
-Step 1 or 2 fails, no connection exists, the user declines to bind one, or the
+Step 1 finds no match, a command fails, no connection exists, the user declines to bind one, or the
 request forbids tenant calls: keep a placeholder. Never fabricate a connector
 descriptor or node type.
 
