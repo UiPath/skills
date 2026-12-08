@@ -75,7 +75,7 @@ Investigation commands are read-only. Never run a `set` while diagnosing.
 
 **Investigation:**
 1. Run `uip platform users licenses get "<USER_EMAIL>" --output json`; inspect each row's `source` (`direct` or `group`) and `leasedAt`.
-2. If the code is absent, run `uip platform groups rules details "<GROUP_NAME>" --output json`; inspect entitled bundles, `quota`, and the member's `orphan` flag. The rule header is on **stderr**.
+2. If the code is absent, run `uip platform groups rules details "<GROUP_NAME>" --output json`; inspect entitled codes and `Quota` / `CurrentUsage` in `Data.Bundles`, then the member's `Orphan` flag in `Data.Users`.
 3. Run `uip platform users licenses available --output json` to check seats.
 4. Compare `leasedAt` on surviving bundles; identical timestamps suggest a bulk `set` replaced prior grants.
 
