@@ -353,6 +353,16 @@ Config-as-In and `file`: case-data-and-time-guide.md § Category semantics.
 |------|----------|------|----------------|--------------|---------|-------------|
 | <camelCase name> | <In \| Out \| Variable> | <string \| integer \| float \| double \| boolean \| datetime \| date \| jsonSchema \| file> | <T02, blank, or CSV only for Variable rows> | <payload path or keyed T-number paths> | <default or blank — see below> | <what this variable represents> |
 
+### Records Kept
+
+<!-- OPTIONAL subsection — include when the case keeps records after it ends (audit entries, decisions, the status the team tracks a case by); omit entirely otherwise (exempt from the template-superset check). One row per field; Store is a Data Fabric entity unless the source names another. A decision record carries the rules version. sdd-writing-guide.md § Writing Rules rule 9. -->
+
+| Store | Record | Field | Type | Written By Task | Read By |
+|---|---|---|---|---|---|
+| <ENTITY_OR_STORE_NAME> | <RECORD_KIND> | <FIELD_NAME> | <TYPE> | <TASK_NAME> | <TASK_PERSONA_OR_REPORT> |
+
+**Retention and access:** <HOW_LONG_EACH_RECORD_IS_KEPT_AND_WHO_MAY_READ_IT>
+
 ---
 
 ## 6. People and Human Tasks
