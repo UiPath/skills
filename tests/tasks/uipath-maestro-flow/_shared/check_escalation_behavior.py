@@ -26,7 +26,7 @@ Asserts the flow can:
   5. Reply to the sender by email (a non-trigger Outlook / Office365 / Graph
      reference).
   6. Create a support ticket on the standard branch (a ticketing connector —
-     Jira / ServiceNow / create-issue — OR a script that builds a ticket).
+     Jira / ServiceNow / create-issue — a ticket script, OR an Action Center task).
 
 Name is intentionally NOT checked here — it is a separately-weighted criterion
 so a working-but-misnamed flow keeps most of its credit.
@@ -150,6 +150,8 @@ def main() -> None:
     # 6. Support ticket on the standard branch (connector or a script that builds one)
     if not any_node_refs(
         nodes, "jira", "servicenow", "create-issue", "createissue", "ticket"
+    ) and not any(  # or a typed Action Center task node, if the user picks it
+        (node_type(n) + ".").startswith("uipath.human-in-the-loop.") for n in nodes
     ):
         fail("No support-ticket node (standard branch should create a ticket)")
 
