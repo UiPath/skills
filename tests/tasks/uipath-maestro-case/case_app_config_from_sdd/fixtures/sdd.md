@@ -38,7 +38,7 @@
 | Name | Category | Type | sourceTriggers | sourceFields | Default | Description |
 |------|----------|------|----------------|--------------|---------|-------------|
 | claimRef | Variable | string | | | "CLM-1001" | Claim reference shown to the case worker. |
-| amount | Variable | number | | | 1250 | Claimed amount. |
+| amount | Variable | integer | | | 1250 | Claimed amount. |
 
 ---
 
