@@ -561,6 +561,8 @@ spelled per case-data-and-time-guide.md § External names. -->
 
 ## Testing Strategy
 
+<!-- With an extraction model: its sample documents and the accuracy each field must reach. Started by a message: the intake scenarios. sdd-writing-guide.md § Step 2: Generate Remaining Sections, Testing Strategy. -->
+
 | Scenario | Setup | Expected Outcome |
 |---|---|---|
 | Happy path | <canonical input values> | <case completes with expected variables and outputs> |

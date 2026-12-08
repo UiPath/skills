@@ -414,6 +414,8 @@ flowchart LR
 
 ## 10. Testing Strategy
 
+<!-- With an extraction model: its sample documents and the accuracy each field must reach. Started by a message: the intake scenarios. sdd-writing-guide.md § Step 2: Generate Remaining Sections, Testing Strategy. -->
+
 ### Canonical Test Case
 
 | Input | Expected Output |

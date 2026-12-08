@@ -643,6 +643,8 @@ flowchart LR
 
 ## 17. Testing Strategy
 
+<!-- With an extraction model: its sample documents and the accuracy each field must reach. Started by a message: the intake scenarios. sdd-writing-guide.md § Step 2: Generate Remaining Sections, Testing Strategy. -->
+
 ### Requirements Traceability
 
 <!-- Every PDD step and business rule maps to at least one test below. Untested rules are an SDD defect. -->
