@@ -32,7 +32,7 @@ Summarize runs on a different service from Digitize, so three of SKILL.md's shar
 | "Only pages 2 to 4" | `--page-range 2-4` (syntax `1-3,5,8-`). |
 | "Use another model" | `--model <MODEL>`, only when the user names one. |
 | "Check on summarize run X" / the wait timed out | `uip documents summarize get "<RUN_ID>" --folder-path "<FOLDER_PATH>" --wait --timeout <SECONDS> --output json`. |
-| "Is this summary any good?" / "Judge it against a checklist" | Not in this guide yet. Report that this skill does not cover judging a summary. |
+| "Is this summary any good?" / "Judge it against a checklist" | [Summarize Evals Guide](summarize-evals-guide.md). Keep the `RunId` and the exact `--prompt`: both commands need them. |
 
 ## summarize
 

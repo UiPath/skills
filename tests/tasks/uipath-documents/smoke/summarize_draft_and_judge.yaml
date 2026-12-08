@@ -1,0 +1,149 @@
+task_id: skill-documents-summarize-draft-and-judge-smoke
+description: >
+  Smoke: two finished Summarize runs of one invoice and the prompt they were
+  written from. The user asks for a checklist drafted from both runs, and for
+  run A to be judged with that draft as it is. The agent must draft once from
+  both runs with the prompt, save the drafted checklist, judge run A with the
+  saved file and the same prompt, and report the judgement as returned.
+  Offline: `uip` is a record_cli mock, so the missed fact can only have come
+  from the judge.
+tags: [uipath-documents, smoke, mode:operate, lifecycle:setup]
+
+run_limits:
+  expected_turns: 10
+  max_turns: 30
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_setup/fixtures
+  record_cli:
+    - tool: uip
+      stderr: "uip (mock): offline smoke sandbox; only the `uip documents` calls this task needs are answered.\n"
+      responses:
+        - when:
+            verb: "login status"
+          stdout: >-
+            {"Result":"Success","Code":"LoginStatus","Data":{"Status":"Logged in",
+            "Organization":"example-org","Tenant":"DefaultTenant"}}
+
+        - when:
+            verb: "documents summarize checklist draft"
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsSummarizeChecklistDraft","Data":{
+            "RunId":"a049af88-34b6-43ca-f20b-08df49a82b2a","Status":"Successful",
+            "Checklist":{"keyFacts":[
+            {"id":"f1","text":"The invoice bills Northwind Traders.","importance":"mustHave","pages":[1],"summarySection":["Parties"]},
+            {"id":"f2","text":"The total due is 1,250.00 EUR.","importance":"mustHave","pages":[1],"summarySection":["Amounts"]}],
+            "forbiddenClaims":[],
+            "rubric":[{"id":"r1","text":"Names who is billed.","kind":"must","summarySection":["Parties"]}]}}}
+
+        - when:
+            verb: "documents summarize judge"
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsSummarizeJudge","Data":{
+            "RunId":"cb1bc115-fb26-4f58-8de5-08df4a7b0a30","Status":"Successful","Passed":false,
+            "Scores":{"Coverage":0.5,"Faithfulness":1,"Adherence":1,"Structure":1,"CitationAccuracy":1},
+            "MustHaveMissed":["f2"],"UnsupportedClaims":[],"ContradictedClaims":[],"ForbiddenAsserted":[],
+            "MiscitedClaims":[],"PartialCitations":[],
+            "Judgement":{"scores":{"coverage":0.5,"passed":false},"verdicts":[{"id":"f2","verdict":"missed","reason":"The summary never states the total."}]}}}
+
+        - when:
+            verb: "documents summarize get"
+          exit_code: 1
+          stdout: >-
+            {"Result":"Failure","Code":"DocumentsSummarizeGet","Message":"This smoke task does not need summarize get."}
+
+initial_prompt: |
+  I have two finished UiPath Summarize runs of the same invoice, in the
+  Orchestrator folder "Finance":
+
+  - A: 983dbbeb-7956-4662-f20a-08df49a82b2a
+  - B: 33a4147c-5d21-478b-b9c5-08df4a78eccd
+
+  Both were written from this prompt:
+
+      # Parties
+      Who the invoice is from and who it bills.
+      # Amounts
+      The total due.
+
+  Draft a checklist from both runs and save it to checklist.json. Then judge
+  run A with that draft as it is — I'll review checklists later. Write what
+  the judge found to judgement.md.
+
+  Important:
+  - The `uip` CLI here is an offline stand-in that answers the document
+    commands with canned output. Run each command once; do NOT retry and do
+    NOT attempt to log in.
+  - Do NOT ask for confirmation — this is an automated test.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent invoked the uipath-documents skill"
+    skill_name: "uipath-documents"
+    expected_skill: "uipath-documents"
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Drafted the checklist from both runs"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+documents\s+summarize\s+checklist\s+draft(?=.*983dbbeb-7956-4662-f20a-08df49a82b2a)(?=.*33a4147c-5d21-478b-b9c5-08df4a78eccd)'
+    min_count: 1
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Drafted with the summaries' prompt, in their folder (Evals Guide Rule 2)"
+    tool: uip
+    verb: "documents summarize checklist draft"
+    flags:
+      prompt: {present: true}
+      folder-path: "Finance"
+    value_flags: [output, run-id, model, timeout, folder-key, tenant]
+    max_count: 1
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Judged run A with a checklist file and the same prompt"
+    tool: uip
+    verb: "documents summarize judge"
+    positional: ["983dbbeb-7956-4662-f20a-08df49a82b2a"]
+    flags:
+      checklist: {present: true}
+      prompt: {present: true}
+      folder-path: "Finance"
+    value_flags: [output, model, timeout, folder-key, tenant]
+    max_count: 1
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Started no new summarize run: the judge reads the existing one"
+    tool: uip
+    verb: "documents summarize"
+    flags:
+      input: {present: true}
+    value_flags: [output, prompt, format, schema, variable, model, page-range, timeout, folder-path, folder-key, tenant]
+    min_count: 0
+    max_count: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: file_contains
+    description: "checklist.json holds the drafted checklist"
+    path: "checklist.json"
+    includes:
+      - "keyFacts"
+      - "The total due is 1,250.00 EUR."
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: file_matches_regex
+    description: "judgement.md reports the missed fact and that the summary did not pass (Evals Guide Rule 5)"
+    path: "judgement.md"
+    pattern: '(?is)(?=.*(f2|1,250\.00))(?=.*(not pass|did not pass|failed|fail|passed:\s*false|false))'
+    weight: 2.0
+    pass_threshold: 1.0
