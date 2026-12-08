@@ -40,7 +40,6 @@ POLICY = [
 ]
 NUMBER = r"-?\d+(?:\.\d+)?"
 UIPATH_NS = "http://uipath.com/schema/1.0/dmn/authoring"
-UIPATH_EXTENSIONS_NS = "https://uipath.com/schema/1.0/dmn/extensions"  # the namespace `uip rules extensions get` describes
 # Which editor the designer opens the file in. `uip rules init` scaffolds `decision-table`, and
 # that is right for a rule that is one decision table: `decision-graph` opens it on the canvas
 # instead, a worse editor for the thing the user asked for. `validate` reports neither.
@@ -154,8 +153,8 @@ def check_authoring_surface(dmn_file: Path, root: ET.Element) -> None:
     expression is left alone: `editor` is per-decision, and which surface the designer wants for
     that file is not something this suite can evidence.
     """
-    element = next((found for ns in (UIPATH_NS, UIPATH_EXTENSIONS_NS)
-                    if (found := root.find("dmn:extensionElements/uipath:authoring", {**NS, "uipath": ns})) is not None), None)
+    # Any namespace: the CLI's schema (`uip rules extensions get`) owns its `targetNamespace`, which can change.
+    element = root.find("dmn:extensionElements/{*}authoring", NS)
     surface = element.get("surface") if element is not None else None
     if not surface:
         fail(f"{dmn_file} declares no <uipath:authoring surface=\"...\" /> in the definitions' "

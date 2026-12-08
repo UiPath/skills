@@ -41,7 +41,6 @@ INPUTS = {"serviceDays": "number", "requestAmount": "number",
 OUTPUT = "outcome"
 OUTCOMES = ("Approve", "Deny", "Refer")
 UIPDM = "http://uipath.com/schema/1.0/dmn-ext/decision-model"
-UIPATH = "https://uipath.com/schema/1.0/dmn/extensions"
 CITED_DIR = HERE.parent / "_setup" / "policy_cited"
 MIN_CITED_SHARE = 0.7
 RECHECK = 5  # tests.json cases the engine mode re-runs to check the agent's recorded results
@@ -223,36 +222,43 @@ def grade_norefs() -> None:
 
 def grade_cites() -> None:
     project, _, root = load()
-    ns = "{" + UIPATH + "}"
-    doc = root.find(f".//{ns}document")
+    # Any `uipath:` namespace: the CLI's schema owns its `targetNamespace`, which can change.
+    doc = root.find(".//{*}document")
     if doc is None:
         fail("the rule has no uipath:document: no citation was written")
-    path = doc.find(f"{ns}projectFile")
+    path = doc.find("{*}projectFile")
     rel = path.get("path") if path is not None else None
     if not rel or not (project / rel).is_file():
         fail(f"uipath:projectFile points at {rel!r}, which is not a file in the project")
     if (project / rel).read_bytes() != (CITED_DIR / "document.pdf").read_bytes():
         fail(f"{rel} is not the policy PDF byte for byte")
-    pages = {int(p.get("number")): [float(v) for v in p.get("size").split(",")] for p in doc.findall(f"{ns}page")}
     dom = json.loads((CITED_DIR / "document.dom.json").read_text(encoding="utf-8"))
+    # Boxes are points on the PDF page, listed per `uipath:page`; or, when the document declares `scale`, a 0..scale
+    # grid with no `uipath:page`. The grid's mapping back to points is not pinned, so only the bounds are checked then.
+    scale = float(doc.get("scale")) if doc.get("scale") else None
+    if scale is None:
+        sizes = {int(p.get("number")): [float(v) for v in p.get("size").split(",")] for p in doc.findall("{*}page")}
+    else:
+        sizes = {i + 1: pg["Size"][2:] for i, pg in enumerate(dom["Pages"])}
     starts = {i + 1: {(round(w["Box"][0], 1), round(w["Box"][1], 1)) for sec in pg["Sections"]
                       for g in sec["WordGroups"] for w in g["Words"]} for i, pg in enumerate(dom["Pages"])}
     boxes = 0
-    for ref in root.iter(f"{ns}sourceRef"):
+    for ref in (el for el in root.iter() if el.tag.endswith("}sourceRef")):
         page = int(ref.get("page"))
-        if page not in pages:
-            fail(f"a sourceRef cites page {page}, which uipath:document does not list")
-        for box in ref.findall(f"{ns}box"):
+        if page not in sizes:
+            fail(f"a sourceRef cites page {page}, which the document does not have")
+        width_max, height_max = (scale, scale) if scale else (sizes[page][0], sizes[page][1])
+        for box in ref.findall("{*}box"):
             top, left, width, height = (float(box.get(k)) for k in ("top", "left", "width", "height"))
-            if top < 0 or left < 0 or top + height > pages[page][1] + 0.5 or left + width > pages[page][0] + 0.5:
+            if top < 0 or left < 0 or top + height > height_max + 0.5 or left + width > width_max + 0.5:
                 fail(f"a box on page {page} lies outside the page: {box.attrib}")
-            if (round(top, 1), round(left, 1)) not in starts[page]:
+            if scale is None and (round(top, 1), round(left, 1)) not in starts[page]:
                 fail(f"a box on page {page} starts where no digitized word does: {box.attrib}")
             boxes += 1
     rules = [el for el in root.iter() if el.tag.endswith("}rule")]
-    cited = [r for r in rules if r.find(f".//{ns}sourceRefs") is not None]
-    if not rules or len(cited) < MIN_CITED_SHARE * len(rules):
-        fail(f"{len(cited)} of {len(rules)} rules cited; at least {MIN_CITED_SHARE:.0%} should be")
+    cited = [r for r in rules if r.find(".//{*}sourceRefs") is not None]
+    if not boxes or not rules or len(cited) < MIN_CITED_SHARE * len(rules):
+        fail(f"{len(cited)} of {len(rules)} rules cited with {boxes} boxes; at least {MIN_CITED_SHARE:.0%} should be cited")
     copied = [p for p in project.parent.rglob("*.dom.json")] + [p for p in project.rglob("dom.json")]
     if copied:
         fail(f"the digitizer DOM was copied into the project: {copied[0]}")

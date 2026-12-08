@@ -1037,6 +1037,11 @@
         "reason": "`uip rules cite` and `uip rules extensions get` are not in the browser bundle yet; the studioweb flavor keeps the shared guidance because the CLI is planned for Studio Web, and the guide's fallback (build without citations, say so) covers a failing command."
       },
       {
+        "file": "references/drd-guide.md",
+        "command": "rules",
+        "reason": "`uip rules extensions get` is not in the browser bundle yet; the studioweb flavor keeps the shared guidance because the CLI is planned for Studio Web."
+      },
+      {
         "file": "references/failure-modes-guide.md",
         "command": "rules",
         "reason": "`uip rules cite` and `uip rules extensions get` are not in the browser bundle yet; the studioweb flavor keeps the shared guidance because the CLI is planned for Studio Web, and the guide's fallback (build without citations, say so) covers a failing command."
