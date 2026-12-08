@@ -37,8 +37,8 @@ calls the tenant.
    const SUB = {
      connector: '<CONNECTOR_KEY>', event: '<EVENT>',
      object: '<OBJECT>', // generic event only
-     where: { <PARAM>: '<VALUE>' },
-     filters: [{ field: '<FIELD>', equals: '<VALUE>' }],
+     where: { <PARAM>: '<PARAM_VALUE>' },
+     filters: [{ field: '<FIELD>', equals: '<FILTER_VALUE>' }],
      connection: '<CONNECTION_NAME>', folder: '<FOLDER_NAME>',
    };
    const start = eventTrigger({ name: 'Record created', subscription: SUB });
@@ -53,9 +53,9 @@ calls the tenant.
 
 ## Placeholder
 
-Step 1 finds no match, a command fails for a reason other than the session
-(for that, run `uip login` and retry), no connection exists, or the user
-declines to bind one: keep a placeholder. Never fabricate a connector
+Step 1 finds no match, a command fails and its stated reason stays after you
+fix it, no connection exists, or the user declines to bind one: keep a
+placeholder. Never fabricate a connector
 descriptor or node type.
 
 - Trigger: `eventTrigger({ name: 'T02', object: '<OBJECT>', description: '<SYSTEM> <EVENT>' })`

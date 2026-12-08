@@ -79,13 +79,15 @@ A Data Fabric box is a connector box on the `UiPath Data Fabric` connector.
 | A Maestro process or flow | Maestro process | `'process'` |
 | Another case | Case | `'case-management'` |
 | A call to an outside app | `<App>` | `'connector'` |
-| A wait for an event in an outside app (an entry or exit rule on one too: never a `wait-for-connector` rule) | `<App>` | `'wait-for-connector'` |
+| A wait for an event in an outside app | `<App>` | `'wait-for-connector'` |
 | A Data Fabric read or write | Data Fabric | `'connector'` |
 | Document extraction | Document extraction | `'process'` |
 | A business rule decision | Business rule | `'process'` |
 | An inline calculation | Script | `'process'` |
 | An HTTP call with no connector | HTTP request | `'process'` |
 | A wait for a time | Timer | `'process'` |
+
+An SDD entry or exit rule that waits on an outside event becomes this box, never a `wait-for-connector` rule: a placeholder rule fails `validate`. Say in the gate reply that *Build it* resolves the wait.
 
 The last five kinds have no blank task of their own, so they take `'process'`. The label carries the kind, and *Build it* writes the real builder.
 When several kinds fit, pick the one a Studio Web user would most likely choose. The user changes it at the gate.
