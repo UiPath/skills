@@ -150,7 +150,7 @@ uip solution resources refresh --solution-folder ./InvoiceAutomation --output js
 
 Refresh pulls in any choice set a Data Fabric `Entity` references automatically as a dependency of the entity — don't add it separately.
 
-**Bundle exception:** refresh exports each bundle once, using a literal digest pinned by its consuming bindings or `latest` when none is pinned. A changed snapshot counts as `Imported`; an identical digest counts as `Skipped`. Its local name and file are preserved. See [Select a bundle snapshot](#select-a-bundle-snapshot) to choose a version with `add`.
+**Bundle exception:** only explicit `resources refresh` re-exports a known bundle. Pack and upload keep the snapshot selected with `resources add --version` and import only missing bundles. Refresh exports each bundle once, using a literal digest pinned by its consuming bindings or `latest` when none is pinned. A changed snapshot counts as `Imported`; an identical digest counts as `Skipped`. Its local name and file are preserved. See [Select a bundle snapshot](#select-a-bundle-snapshot) to choose a version with `add`.
 
 ### What `refresh` actually does
 
@@ -242,7 +242,7 @@ This is intentional. Refresh never removes resources, so it cannot silently drop
 
 > A connection can be `Enabled` and pingable and still not be importable: the Resource Catalog is indexed per folder, so `refresh` may warn `Connection <guid> not found in Resource Catalog in the required folder "<folder>"` and import nothing. Membership in `uip is connections list` does not guarantee a connection is refresh-resolvable from a given `folderPath`.
 
-> For single-resource mutations that don't need a full project scan, see [Step 9: Add a Resource Atomically](#step-9-add-a-resource-atomically), [Step 10: Remove a Resource](#step-10-remove-a-resource), and [Step 11: Edit a Resource](#step-11-edit-a-resource). `refresh` and these solve different problems — `refresh` reconciles every binding in every project as described in [Step 7](#step-7-refresh-resources); `add`/`remove`/`edit` operate on one resource at a time. Use `edit` to patch a resource's spec. That includes picking up a change made **in the cloud** after the import: see [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote).
+> For single-resource mutations that don't need a full project scan, see [Step 9: Add a Resource Atomically](#step-9-add-a-resource-atomically), [Step 10: Remove a Resource](#step-10-remove-a-resource), and [Step 11: Edit a Resource](#step-11-edit-a-resource). `refresh` and these solve different problems — `refresh` reconciles every binding in every project; `add`/`remove`/`edit` operate on one resource at a time. Use `edit` to patch a resource's spec. That includes picking up a change made **in the cloud** after the import: see [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote).
 
 ## Step 8: Get a Single Resource Configuration
 
@@ -368,7 +368,7 @@ uip solution resources add --source remote --kind knowledgeBundle --name <BUNDLE
 
 `Data.Key` identifies the bundle. Read `Data.Digest` and `Data.VersionNumber` when present to see the snapshot export selected. The solution carries the exported snapshot's files. A bundle with no published version has no file, digest or version number.
 
-Each solution carries one snapshot per bundle. The digest pinned by consuming bindings takes precedence over a supplied selector; with neither, or an empty selector, the default is `latest`. Non-empty selectors pass unchanged to Orchestrator for resolution. To select another snapshot, call `add` for the same GUID with a new selector. Remote bundle imports re-export even without the flag: the SDK returns `Status: "Updated"` when the digest changes and `Status: "Unchanged"` when it matches. A binding pinned to another digest, or two bindings pinning different digests for the same bundle, is an error at pack.
+Each solution carries one snapshot per bundle. The digest pinned by consuming bindings takes precedence over a supplied selector; with neither, or an empty selector, the default is `latest`. Non-empty selectors pass unchanged to Orchestrator for resolution. To select another snapshot, call `add` for the same GUID with a new selector. That version survives pack and upload; only an explicit `resources refresh` replaces it from binding pins, or `latest`. Remote bundle imports re-export even without the flag: the SDK returns `Status: "Updated"` when the digest changes and `Status: "Unchanged"` when it matches. A binding pinned to another digest, or two bindings pinning different digests for the same bundle, is an error at pack: reconcile the binding pins, then run `uip solution resources refresh`.
 
 A linked bundle that lacks the selected version makes its agents use `latest`; deploy validation reports a warning. Knowledge bundles with non-empty `references.yaml` cannot be packaged.
 
@@ -495,7 +495,7 @@ If the key isn't in the local solution, the command exits with `Failure` and `Re
 
 ## Step 11: Edit a Resource
 
-Change a resource's `spec` properties by key. See [Step 7](#step-7-refresh-resources) for the bundle refresh exception. Two sources for the new values: `--patch` (you supply them, below) and `--source remote` (the cloud definition supplies them, [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote)). Repointing a binding to a different connection is not an edit either: refresh imports the new one and leaves the old behind for you to `remove` — see [Repointing a connection leaves the old resource behind](#repointing-a-connection-leaves-the-old-resource-behind).
+Change a resource's `spec` properties by key. Two sources for the new values: `--patch` (you supply them, below) and `--source remote` (the cloud definition supplies them, [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote)). Repointing a binding to a different connection is not an edit either: refresh imports the new one and leaves the old behind for you to `remove` — see [Repointing a connection leaves the old resource behind](#repointing-a-connection-leaves-the-old-resource-behind).
 
 ```bash
 # Patch a single spec property
