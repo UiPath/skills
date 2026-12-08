@@ -107,7 +107,7 @@ uip is connectors builder activity field create --resource accounts --name email
 #    broken SR link) before import.
 uip is connectors builder validate
 
-# 6. Publish to the tenant. The route decides the commands:
+# 6. Publish to the tenant. Ask the user first (below). The route decides the commands:
 #    - Legacy: import (create-or-update the design connector), then publish.
 #    - Community (flags.v4Compatible: true): publish only. It zips the folder and
 #      publishes it; `import` is refused. First check the CLI has this route and
@@ -119,6 +119,8 @@ uip is connectors publish --wait        # blocks until SUCCESS; live in Studio W
                                         # (legacy only: fire-and-forget without --wait,
                                         #  allow ~5-10 min)
 ```
+Before `import` or `publish`, on either route, ask the user (`AskUserQuestion`): **Publish `<KEY>` `<VERSION>` to tenant `<TENANT>`** or **Not now**. `<TENANT>` is `Data.Tenant` in the login status output (step 0, with `--output json`). Never import or publish without a yes; a yes covers that one publish (and its import).
+
 Publishing a NEW connector needs no `--version` (init seeded `1.0.0`). **Re-publishing** an existing connector requires a HIGHER version — bump `element-metadata.json:latestVersion` (or pass `--version 1.0.1`); the server rejects an equal version.
 
 ### Share with the community catalog
@@ -243,3 +245,4 @@ Depth lives in `references/` — each self-contained. SKILL.md owns the workflow
 16. Submitting a legacy connector to the community catalog, or submitting without asking the user after publish.
 17. Running `import` on a community-route connector — it is refused (`Import to UI not supported for Flow (V4) connectors`). Run `publish` directly.
 18. Building a download without `--response-type file` — the runtime parses the file as JSON and the activity has no file output. See [references/standard-resources.md](references/standard-resources.md) §"File response (download)".
+19. Running `import` or `publish` without asking the user first, or asking without naming the tenant. A request to build the connector is not a yes to publish it.
