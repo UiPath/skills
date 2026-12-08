@@ -68,7 +68,7 @@ For supplied or copied taxonomy, use `--skip-taxonomy` and `import-taxonomy` (Op
 ## Task Navigation
 
 - **"Create an IXP project" / "Upload documents to a new project":** Follow [Project Setup Guide](references/project-setup-guide.md); new projects combine uploads and taxonomy. For existing projects, see the "Upload a document" entry below.
-- **"Import this taxonomy" / provides a taxonomy file / "give this project the same taxonomy as another project":** Use Option B in [Project Setup Guide](references/project-setup-guide.md): `--skip-taxonomy` + `import-taxonomy`; for a copy, export the source project with `projects get-taxonomy` first. Check target `get-taxonomy`; if `label_groups` is non-empty, use targeted calls instead (Rule 23).
+- **"Import this taxonomy" / provides a taxonomy file / "give this project the same taxonomy as another project":** Use Option B in [Project Setup Guide](references/project-setup-guide.md): `--skip-taxonomy` + `import-taxonomy`; for a copy, save the source with `projects get-taxonomy <source-project> --output-file <taxonomy-file>` first. Check target `get-taxonomy`; if `label_groups` is non-empty, use targeted calls instead (Rule 23).
 - **"Rename / edit / restructure the taxonomy" / "replace the taxonomy with this file" / "edit the taxonomy JSON":** Use targeted groups/fields/data-types commands plus `projects update-prompt`; never import or delete+add groups. Route unsupported requests to [Unsupported Capabilities](#unsupported-capabilities).
 - **"Label documents" / "Review predictions":** Follow [Label Documents Guide](references/label-documents-guide.md).
 - **"Improve scores" / "Fix prompts" / "Improve F1":** Follow [Improve Prompts Guide](references/improve-prompts-guide.md).

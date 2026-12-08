@@ -34,7 +34,7 @@ uip ixp projects import-taxonomy <project-name> <taxonomy-file> --output json
 The CLI accepts:
 
 - `{ "field_types": [...], "label_group": {...} }`: suggestion format, expected only from the user because no CLI command writes it to disk.
-- `{ "entity_defs": [...], "label_groups": [...] }`: import format from a user file or copied taxonomy. `projects get-taxonomy` returns these under `dataset` (`{ status, dataset: { entity_defs, label_groups } }`); `import-taxonomy` requires the inner `dataset` object at the **top level** (for example, `jq .Data.dataset`), not the whole response.
+- `{ "entity_defs": [...], "label_groups": [...] }`: import format from a user file or copied taxonomy. `projects get-taxonomy` returns these under `dataset` (`{ status, dataset: { entity_defs, label_groups } }`); `import-taxonomy` requires the inner `dataset` object at the **top level**, not the whole response; `get-taxonomy <source-project> --output-file <taxonomy-file>` writes it.
 
 **Option C — Empty project (no documents, no taxonomy):**
 
