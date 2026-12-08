@@ -1,8 +1,8 @@
 # Community Route (Flow only)
 
-Preview CLI only. Activities run a script instead of `element.json` rows and hooks.
+Activities run a script instead of `element.json` rows and hooks.
 Configuration and the icon work as on the legacy route.
-Auth is `basic` or `apiKey` only (`apiKey` covers any static key or token, a personal access token included), through an auth script ([auth-script.md](auth-script.md)). Any other type is refused: `auth type <AUTH_TYPE> is not supported for community connectors.`
+Auth is `basic`, `apiKey` or `oauth2` only (`apiKey` covers any static key or token, a personal access token included), through an auth script ([auth-script.md](auth-script.md)). Any other type is refused: `auth type <AUTH_TYPE> is not supported for community connectors.`
 
 ## What changes
 
@@ -28,8 +28,7 @@ Scripts first, then link. `activity create` fails if a method has no script or t
 uip is connectors builder init --name '<CONNECTOR_NAME>' --v4 \
   --base-url <BASE_URL> --auth <AUTH_TYPE>
 
-# 2. If the auth type is basic or apiKey, step 1 created
-#    app/element/v4/scripts/auth.js as a skeleton. Fill it in now: auth-script.md.
+# 2. Step 1 created app/element/v4/scripts/auth.js as a skeleton. Fill it in now: auth-script.md.
 
 # 3. Write every script: one per method, one per lookup. Contract: scripts.md.
 #    app/element/v4/scripts/listContacts.js
@@ -44,9 +43,9 @@ uip is connectors builder activity create --name contacts --vendor-path /v1/cont
   --method-script-ref GETBYID=getContact \
   --method-script-ref POST=createContact
 
-# 5. Check what was written, then validate.
+# 5. Check what was written, then validate with the rule set.
 uip is connectors builder inspect --output json
-uip is connectors builder validate
+uip is connectors builder validate --checks rules
 ```
 
 When a change set mixes unrelated script edits, build each version from the original script and diff it, so only the intended lines move.
@@ -54,9 +53,9 @@ When a change set mixes unrelated script edits, build each version from the orig
 Then publish, with no import. Check the CLI, then what the tenant has, and pass the next version:
 
 ```bash
-# 0. The CLI must have the community-route publish. A prerelease tag alone does
-#    not prove it. If this fails with "unknown command": stop, tell the user to
-#    update the CLI, and run neither `publish` nor `import`.
+# 0. The CLI must have the community-route publish. If this fails with
+#    "unknown command": stop, tell the user to update the CLI, and run neither
+#    `publish` nor `import`.
 uip is connectors versions --help
 
 # 1. Read the published versions. Use the published key: the folder's key with
@@ -97,7 +96,12 @@ After `publish --wait` succeeds, ask the user whether to submit it to the commun
 3. **Parameters are `query` or `multipart`.** A path value (`{id}`) is a `query` input, named as the method declares it, not always `id` ([scripts.md](scripts.md) rule 6); the script sends it the way the vendor accepts it (for `/contacts/{id}`, in the URL). Headers, body shaping and constants go in the script. A `multipart` parameter is a file input (Rule 9).
 4. **`--has-ceql` adds a `where` query input.** The script must apply it.
 5. **No hooks and no system resources.** `auth system create` is refused; there is no hook on an activity and no `--global` hook. Put the logic in the script.
-6. **`validate` does not check `v4/` files yet.** The ANS rules are not in the current CLI; they arrive in the first CLI release that includes the rule engine with them. They run only with `--checks rules`, which preview builds offer (the default is `legacy`), and check only this: ANS-001 (warn), a built answer whose object or array body has no `content-type`, or whose literal headers set `content-encoding`; ANS-002 (warn), a `throw` or `Promise.reject` that no `try … catch` encloses; ANS-003 (warn): a vendor call that sends `context.request?.headers`, directly, spread or through a helper. Until then, and for what the rules do not cover, check by hand:
+6. **Validate with `validate --checks rules` only.** The plain `validate` is for the legacy route. Expected on this route, not to fix:
+   - a missing `standard-resources/` or `hooks/` folder: this route has neither;
+   - CB-039 on `auth.js`, "No method or lookup uses script 'auth'": the platform runs it, no method does;
+   - CB-021, no `provisionAuthValidation` resource: the auth script's `test` stage does that work.
+
+   Fix every other error and warning. The rule set checks the `v4/` files (each activity names an object and a method that exist, each `scriptRef` names a script file, each script is one the engine can run) and the ANS script rules (all warnings): ANS-001, a built answer whose object or array body has no `content-type`, or whose literal headers set `content-encoding`; ANS-002, a `throw` or `Promise.reject` that no `try … catch` encloses; ANS-003, a vendor call that sends `context.request?.headers`, directly, spread or through a helper; ANS-004, a built failure that is not in the failure shape. For what the rules do not cover, check by hand:
    - every answer carries a boolean `ok` that follows the vendor's real outcome, a failure inside a 2xx body included;
    - a failure has the right status: 400 for a failure inside a 2xx body or a bad input, the vendor's own (and `Retry-After`) for a non-2xx;
    - no throw for a vendor failure or an invalid input;
@@ -126,7 +130,7 @@ After `publish --wait` succeeds, ask the user whether to submit it to the commun
    - any `multipart` parameter on `GET`, `GETBYID` or `DELETE`;
    - a fifth file on one method.
 
-10. **Only `basic` and `apiKey` are supported, and they authenticate through `v4/scripts/auth.js`.** `auth set` and `init --auth` refuse every other type. For a static key or a personal access token use `apiKey`, not `customApiKey` or `personalAccessToken`. A vendor that needs another type (OAuth, `none`, `custom`) goes on the legacy route, where `apiKey` is refused. `auth set` creates the skeleton; fill it in before publishing ([auth-script.md](auth-script.md)). For both, `--validation-vendor-path`, the `--api-key-*` flags and `auth system create` are refused. The script runs only when `element.json` has both `v4compatibility: true` and `v4Auth: true`. `--v4` sets them; on an existing or imported connector, check they are there.
+10. **Only `basic`, `apiKey` and `oauth2` are supported, and they authenticate through `v4/scripts/auth.js`.** `auth set` and `init --auth` refuse every other type. For a static key or a personal access token use `apiKey`, not `customApiKey` or `personalAccessToken`. A vendor that needs another type (`oauth2ClientCredentials`, `none`, `custom`) goes on the legacy route, where `apiKey` is refused. `auth set` creates the skeleton; fill it in before publishing ([auth-script.md](auth-script.md)). For all three, `--validation-vendor-path`, the `--api-key-*` flags and `auth system create` are refused. The script runs only when `element.json` has both `v4compatibility: true` and `v4Auth: true`. `--v4` sets them; on an existing or imported connector, check they are there.
 11. **The base URL has no `{placeholder}`.** Scripts get `base.url` as written; nothing fills a placeholder in. When the host differs per account (`https://acme.atlassian.net`), the user enters the whole base URL. Query `element.json/configuration/base.url`, set these fields in the entry it returns, and patch the whole entry back (a patch replaces the entry, and one with no `type` is refused):
    ```json
    { "defaultValue": "", "required": true, "hide": false, "hideFromConsole": false,
@@ -163,7 +167,7 @@ Scripts are hand-written. Copy a script before removing its method or activity i
 2. Writing a hook for an activity. Put the logic in its script.
 3. Expecting `--root-key` or `--pagination-type` to shape a list. The script returns the array and pages.
 4. Passing `--reference-object`/`--reference-path` for a lookup.
-5. Reporting done on `validate` alone. It does not read `v4/` yet, and even with the rules it does not check that every method's script is linked.
+5. Reporting done on `validate --checks rules` alone, without the hand checks of Rule 6.
 6. Editing a method `path` in `v4/objects/<NAME>/metadata.json` by hand, or removing its plain segment (`/contacts/id` → `/contacts`). Rule 7.
 7. Passing a by-id vendor path without its `{placeholder}`.
 8. Publishing on a CLI where `uip is connectors versions --help` is an unknown command. Update the CLI; do not fall back to `import`.
