@@ -35,14 +35,18 @@ Data Fabric **events** (Record Created / Record Updated on an entity) are
 Integration Service connector events on `uipath-uipath-dataservice`, not this
 node family. They are curated events with the object built in, so do not pass
 `object`: the registry serves them as `record-created-preview-` and
-`record-updated-preview-`. A `_V3` connector activity (object name ending
-`_V3`, e.g. `get-entity-record-by-id-preview-`) takes its entity the same way.
-The keys here are the published library's, built from alpha, where these
-operations are labelled "(Preview)" and a key without `-preview-` is the older
-V2 operation. Staging and prod show them as GA, so a definition fetched from
-such a tenant names the V3 operation without `-preview-`. Pick the operation
-whose object ends `_V3` (`registry describe` prints it as **Object**), not by
-its key. See also
+`record-updated-preview-`. Record and file activities
+(`get-entity-record-by-id`, `upload-file-to-record-field`, …) compile to their
+`_V3` operation under the plain key on every environment, and take their
+entity the same way; write the plain key. When `check` refuses an existing
+step's `entityName`, move the step to these inputs; pin `object` to the v2
+operation only when the user asks to keep v2.
+<!--skill-flavor:sdk-df-v3:start-->
+If `check` reports `CONNECTOR_INPUT` missing required input `entityName` on a
+plain key, the SDK resolves it to the old v2 operation: upgrade with `npm install
+-g @uipath/maestro-builder-sdk@latest` and check again; never switch to `entityName`.
+<!--skill-flavor:sdk-df-v3:end-->
+See also
 [`event-trigger.md`](event-trigger.md#tenant-discovery--check-names-it-prepare-does-it).
 
 - **Events.** The entity is plain fields in `where`; `waitForEvent` takes
@@ -249,17 +253,17 @@ Connector entity-operation body fields come from the entity, so the static libra
 
 ```bash
 uip maestro registry prepare uipath-uipath-dataservice --action get-entity-record-by-id \
-  -f entityName=ContractRegistry
+  -f tenantEntityName=ContractRegistry
 # → .flow-sdk/connectors-local/ + .flow-sdk/bindings.json, with the entity's own fields as inputs
 ```
 
 ```ts
 .step('byId', connector('uipath-uipath-dataservice', 'get-entity-record-by-id',
-  { entityName: 'ContractRegistry', recordId: input('id') },
+  { entityScope: 'tenant', tenantEntityName: 'ContractRegistry', recordId: input('id') },
   { connection: 'dataservice', folder: 'shared' }))
 ```
 
-Full rules, including parent-field (`GenerateSchema` over `entityName`) shapes: [`connector-params.md`](connector-params.md).
+A folder entity is `-f folderEntityName=<ENTITY_NAME>` and `{ entityScope: 'folder', folderEntityName: { name, folder } }` ([activities](#one-product-two-surfaces)). Full rules, including parent-field shapes: [`connector-params.md`](connector-params.md).
 
 ### A file field: connector example
 
@@ -267,35 +271,30 @@ File-record-field operations take a Flow file input ([`connector-params.md` § f
 
 ```bash
 uip maestro registry prepare uipath-uipath-dataservice \
-  --action upload-file-to-record-field \
-  --resolve entityName:displayName=LoanApplication
-# → .flow-sdk/connectors-local/uipath-uipath-dataservice.ts with typed descriptors
+  --action upload-file-to-record-field -f tenantEntityName=LoanApplication
 ```
 
 ```ts
-import { UploadFileToRecordField, DownloadFileFromRecordField }
-  from './connectors-local/uipath-uipath-dataservice.ts';
+const DF = 'uipath-uipath-dataservice';
 const BIND = { connection: 'dataservice', folder: 'shared' } as const;
+const LOAN = { entityScope: 'tenant', tenantEntityName: 'LoanApplication' } as const;
 
 .input({ recordId: types.string, doc: types.file })
-.step('attach', connector(UploadFileToRecordField, {
-  entityName: lookup(UploadFileToRecordField, 'entityName').byDisplayName('LoanApplication'),
-  recordId: input('recordId'), _fieldName: 'Contract', file: input('doc'),
+.step('attach', connector(DF, 'upload-file-to-record-field', {
+  ...LOAN, recordId: input('recordId'), _fieldName: 'Contract', file: input('doc'),
 }, BIND))
-.step('fetch', connector(DownloadFileFromRecordField, {
-  entityName: lookup(DownloadFileFromRecordField, 'entityName').byDisplayName('LoanApplication'),
-  recordId: input('recordId'), _fieldName: 'Contract',
+.step('fetch', connector(DF, 'download-file-from-record-field', {
+  ...LOAN, recordId: input('recordId'), _fieldName: 'Contract',
 }, BIND))
 ```
 
-`entityName` is a LOOKUP through `lookup(...).byDisplayName(...)`; do not paste a system name. The FILE column is `_fieldName` (leading underscore required); `fieldName` fails `check`. Debug CLI uploads with `--attachment doc=<path>` ([`operate.md` § types.file](operate.md)); download publishes the file reference under `output.Response`. Delete has the same shape with only the action name changed.
+Prepare each file action once; it adds `_fieldName`, whose values are the entity's FILE fields. `_fieldName` keeps its leading underscore; `fieldName` fails `check`. Debug CLI uploads with `--attachment doc=<path>` ([`operate.md` § types.file](operate.md)); download publishes the file reference under `output.Response`. Delete has the same shape as download with action `delete-file-from-record-field`.
 
 `file:` accepts any upstream file reference, including `out('fetch', 'Response')`:
 
 ```ts
-.step('mirror', connector(UploadFileToRecordField, {
-  entityName: lookup(UploadFileToRecordField, 'entityName').byDisplayName('LoanApplication'),
-  recordId: input('mirrorId'), _fieldName: 'Contract', file: out('fetch', 'Response'),
+.step('mirror', connector(DF, 'upload-file-to-record-field', {
+  ...LOAN, recordId: input('mirrorId'), _fieldName: 'Contract', file: out('fetch', 'Response'),
 }, BIND))
 ```
 
@@ -307,7 +306,7 @@ Run:
 ```bash
 uip maestro registry describe uipath.connector.uipath-uipath-dataservice.create-entity-record
 ```
-It prints the connector page (UiPath Data Fabric), HTTP route `POST /v2/{entityName}/CreateEntityRecord`, and exact `prepare-connector … -f entityName=<value>` line before anything is inferred.
+It prints the connector page (UiPath Data Fabric), the `_V3` HTTP route, and the exact `prepare` line before anything is inferred.
 <!--skill-flavor:operation-doc:end-->
 
 ## Evidence boundary

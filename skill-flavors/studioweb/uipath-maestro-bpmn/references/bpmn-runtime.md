@@ -11,8 +11,12 @@
 <!--skill-flavor:sdk-df-query-paging:end-->
 
 <!--skill-flavor:sdk-df-folder-v2:start-->
-  Needs `@uipath/maestro-builder-sdk` 6.122.0 or later. Studio Web ships its own SDK: when it writes `create`, `update`, `get` or `query` on a folder entity with a literal folder key as a V1 task (one `target="query"` row per parameter), the task still runs. Tell the user that this Studio Web build writes V1 Data Fabric tasks for folder entities; do not hand-convert its rows. A `delete`, or a folder key written as an `=`-expression, is a V1 task on every SDK: say nothing about it.
+  Needs `@uipath/maestro-builder-sdk` 6.122.0 or later. Studio Web ships its own SDK: when it writes `create`, `update`, `get` or `query` on a folder entity with a literal folder key as a V1 task (one `target="query"` row per parameter), the task still runs. Tell the user that this Studio Web build writes V1 Data Fabric tasks for folder entities; do not hand-convert its rows. A folder key written as an `=`-expression is a V1 task on every SDK: say nothing about it.
 <!--skill-flavor:sdk-df-folder-v2:end-->
+
+<!--skill-flavor:sdk-df-v3:start-->
+  Studio Web ships its own SDK: when it writes a tenant entity's record operations on the curated operations (`CreateEntityRecordCurated`, …) or a file operation as a V1 task, the task still runs; tell the user that this Studio Web build writes older Data Fabric tasks, and do not hand-convert its rows. When it refuses a folder entity's file operation with `BPMN_DATA_SERVICE_FOLDER_FILE_OP`, tell the user that this Studio Web build cannot do it yet; do not fall back to a tenant entity or hand-fill.
+<!--skill-flavor:sdk-df-v3:end-->
 
 <!--skill-flavor:sdk-folder-key:start-->
   Studio Web ships its own `uip` and SDK: when `prepare` answers `unknown option '--folder-key'`, or says `--folder-key` needs a builder SDK release that supports it, name the folder by path with `{ name, folder }` instead, which needs no `--folder-key`.

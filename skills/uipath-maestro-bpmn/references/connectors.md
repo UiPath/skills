@@ -187,7 +187,7 @@ For a generic record verb (`Create Record`, `Delete Record`), the catalog row's 
 
 ## 5. Data Fabric is not this
 
-Data Fabric records/files use `.dataService(id, { entity, connection, folder, op, … })`, one of eight operations. A folder entity is `entity: { name, folder: '<folder path>' }`; once `check`'s `prepare` records its keys, it writes the connector's `_V3` operation: `create`, `update`, `get`, `query` as V2 Studio Web tasks, `delete` as V1; see [the folder-entity rule](bpmn-runtime.md#connectors-and-bindings) for these and the other V1 cases. Use `.dataService()` for these; a hand-filled `.activity()` gets `objectName`, parameter targets, and folder binding wrong in ways `validate` does not report.
+Data Fabric records/files use `.dataService(id, { entity, connection, folder, op, … })`, one of eight operations. Every operation writes the connector's `_V3` operation as a V2 Studio Web task (an `=` folder key writes V1). A folder entity is `entity: { name, folder: '<folder path>' }`; `check`'s `prepare` records its keys first ([the folder-entity rule](bpmn-runtime.md#connectors-and-bindings)). Use `.dataService()` for these; a hand-filled `.activity()` gets `objectName`, parameter targets, and folder binding wrong in ways `validate` does not report.
 
 The keys here are the published library's, built from alpha, where these operations are labelled "(Preview)" and a key without `-preview-` is the older V2 operation. Staging and prod show them as GA, so a definition fetched from such a tenant names the V3 operation without `-preview-`. Pick the operation whose object ends `_V3` (`registry describe` prints it as **Object**), not by its key.
 
