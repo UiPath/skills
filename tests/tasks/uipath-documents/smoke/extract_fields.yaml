@@ -5,7 +5,7 @@ description: >
   extract once from the returned DocumentId in the same folder with --wait,
   without digitizing first, and save the output the run returned. Offline:
   `uip` is a record_cli mock, so the document id on the extraction call and
-  the confidences in the saved file are values the agent can only have
+  the OCR confidence in the saved file are values the agent can only have
   carried from its answers.
 tags: [uipath-documents, smoke, mode:operate, lifecycle:setup]
 
@@ -41,9 +41,9 @@ sandbox:
             "RunId":"7c1f0a52-3f6b-4e0d-9a57-0f4d2b9f6c11","Capability":"Extract","Status":"Succeeded",
             "Engine":null,
             "Result":{"Output":{
-            "invoice_number":{"Value":"INV-2041","Confidence":0.97,"OcrConfidence":0.99,
+            "invoice_number":{"Value":"INV-2041","Confidence":1,"OcrConfidence":0.99,
             "Attribution":[{"Page":1,"Box":{"X":72,"Y":64.2,"Width":152.6,"Height":18},"Text":null,"TextOffset":null,"TextLength":null}]},
-            "total_due":{"Value":1250,"Confidence":0.93,"OcrConfidence":0.98,
+            "total_due":{"Value":1250,"Confidence":1,"OcrConfidence":0.93,
             "Attribution":[{"Page":1,"Box":{"X":72,"Y":112.2,"Width":214.1,"Height":18},"Text":null,"TextOffset":null,"TextLength":null}]}}},
             "Digitization":null,"Error":null,
             "CreatedAt":"2026-01-15T09:30:05Z","CompletedAt":"2026-01-15T09:30:19Z"}}
@@ -55,9 +55,9 @@ sandbox:
             "RunId":"7c1f0a52-3f6b-4e0d-9a57-0f4d2b9f6c11","Capability":"Extract","Status":"Succeeded",
             "Engine":null,
             "Result":{"Output":{
-            "invoice_number":{"Value":"INV-2041","Confidence":0.97,"OcrConfidence":0.99,
+            "invoice_number":{"Value":"INV-2041","Confidence":1,"OcrConfidence":0.99,
             "Attribution":[{"Page":1,"Box":{"X":72,"Y":64.2,"Width":152.6,"Height":18},"Text":null,"TextOffset":null,"TextLength":null}]},
-            "total_due":{"Value":1250,"Confidence":0.93,"OcrConfidence":0.98,
+            "total_due":{"Value":1250,"Confidence":1,"OcrConfidence":0.93,
             "Attribution":[{"Page":1,"Box":{"X":72,"Y":112.2,"Width":214.1,"Height":18},"Text":null,"TextOffset":null,"TextLength":null}]}}},
             "Digitization":null,"Error":null,
             "CreatedAt":"2026-01-15T09:30:05Z","CompletedAt":"2026-01-15T09:30:19Z"}}
@@ -130,7 +130,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: file_contains
-    description: "output.json holds the output the run returned, with its confidences"
+    description: "output.json holds the output the run returned, with its OCR confidences"
     path: "output.json"
     includes:
       - "INV-2041"

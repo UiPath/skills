@@ -42,9 +42,9 @@ sandbox:
             "RunId":"e9cb413d-2eeb-4952-a312-6f8d2e5a7c13","Capability":"Extract","Status":"Succeeded",
             "Engine":null,
             "Result":{"Output":{
-            "invoice_number":{"Value":"INV-3307","Confidence":0.91,"OcrConfidence":0.96,
+            "invoice_number":{"Value":"INV-3307","Confidence":1,"OcrConfidence":0.96,
             "Attribution":[{"Page":1,"Box":{"X":72,"Y":64.2,"Width":152.6,"Height":18},"Text":null,"TextOffset":null,"TextLength":null}]},
-            "total_due":{"Value":980.4,"Confidence":0.88,"OcrConfidence":0.95,
+            "total_due":{"Value":980.4,"Confidence":1,"OcrConfidence":0.88,
             "Attribution":[{"Page":1,"Box":{"X":72,"Y":112.2,"Width":214.1,"Height":18},"Text":null,"TextOffset":null,"TextLength":null}]}}},
             "Digitization":null,"Error":null,
             "CreatedAt":"2026-01-15T09:30:05Z","CompletedAt":"2026-01-15T09:36:40Z"}}
