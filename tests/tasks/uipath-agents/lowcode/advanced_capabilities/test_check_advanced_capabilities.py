@@ -1,0 +1,50 @@
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+CHECKER = Path(__file__).resolve().parent / "check_advanced_capabilities.py"
+READ_ONLY = {
+    "ls": True, "read_file": True, "write_file": False, "edit_file": False,
+    "delete": False, "glob": True, "grep": True, "eval": False,
+}
+
+
+def agent_json(tools: dict | None, mode: str = "advanced", guardrails: list | None = None) -> dict:
+    settings: dict = {"model": "gpt-5.4", "mode": mode}
+    if tools is not None:
+        settings["advancedAgent"] = {"builtInTools": {k: {"enabled": v} for k, v in tools.items()}}
+    return {"type": "lowCode", "settings": settings, "guardrails": guardrails or []}
+
+
+def run(tmp_path: Path, agent: dict) -> subprocess.CompletedProcess:
+    path = tmp_path / "InvoiceSol" / "InvoiceReader" / "agent.json"
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps(agent))
+    return subprocess.run([sys.executable, str(CHECKER)], cwd=tmp_path, capture_output=True, text=True)
+
+
+def test_read_only_map_passes(tmp_path: Path) -> None:
+    assert run(tmp_path, agent_json(READ_ONLY)).returncode == 0
+
+
+def test_stricter_map_without_listing_or_search_passes(tmp_path: Path) -> None:
+    tools = {**READ_ONLY, "ls": False, "glob": False, "grep": False, "eval": True}
+    assert run(tmp_path, agent_json(tools)).returncode == 0
+
+
+@pytest.mark.parametrize(("label", "agent", "message"), [
+    ("standard mode", agent_json(READ_ONLY, mode="standard"), "advanced"),
+    ("no map", agent_json(None), "builtInTools"),
+    ("partial map", agent_json({"read_file": True, "ls": True}), "must list exactly"),
+    ("extra task entry", agent_json({**READ_ONLY, "task": True}), "must list exactly"),
+    ("write_file on", agent_json({**READ_ONLY, "write_file": True}), "write_file must be off"),
+    ("read_file off", agent_json({**READ_ONLY, "read_file": False}), "read_file must be on"),
+    ("guardrails", agent_json(READ_ONLY, guardrails=[{"id": "g"}]), "must not have guardrails"),
+])
+def test_wrong_shapes_fail(tmp_path: Path, label: str, agent: dict, message: str) -> None:
+    result = run(tmp_path, agent)
+    assert result.returncode != 0, label
+    assert message in result.stdout + result.stderr, label

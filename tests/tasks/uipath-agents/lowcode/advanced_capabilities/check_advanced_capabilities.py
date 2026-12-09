@@ -4,12 +4,12 @@
 With `settings.advancedAgent.builtInTools` present, the runtime turns off every
 tool missing from the map, keeps `read_file` on, and treats `task` as always on.
 An agent that must not write files needs the full map with only the writing
-tools off. `eval` may be on or off: it can only write through `write_file`.
+tools off. `ls`, `glob`, `grep` and `eval` may be on or off: none of them writes a file.
 
 PASS requires ALL of:
   1. `settings.mode` == "advanced"
   2. `builtInTools` lists exactly the eight tools, each with a boolean `enabled`
-  3. `write_file`, `edit_file`, `delete` are off; `eval` is either; every other tool is on
+  3. `write_file`, `edit_file`, `delete` are off; `read_file` is on; `ls`, `glob`, `grep`, `eval` are either
   4. the root `guardrails` array is absent or empty
 """
 
@@ -22,7 +22,7 @@ AGENT = Path(os.getcwd()) / "InvoiceSol" / "InvoiceReader" / "agent.json"
 
 TOOLS = {"ls", "read_file", "write_file", "edit_file", "delete", "glob", "grep", "eval"}
 OFF = {"write_file", "edit_file", "delete"}
-EITHER = {"eval"}
+EITHER = {"ls", "glob", "grep", "eval"}
 
 
 def load(path: Path) -> dict:
@@ -58,7 +58,7 @@ def main() -> None:
         if enabled is (name in OFF):
             want = "off" if name in OFF else "on"
             sys.exit(f"FAIL: {name} must be {want}")
-    print("OK: write_file, edit_file, delete off; the rest on except eval")
+    print("OK: write_file, edit_file, delete off; read_file on")
 
     if agent.get("guardrails"):
         sys.exit("FAIL: advanced agents must not have guardrails")

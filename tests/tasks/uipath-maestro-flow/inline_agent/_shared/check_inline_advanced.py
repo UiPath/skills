@@ -9,7 +9,7 @@ FLOW_PROJECT = Path(os.getcwd()) / "InvoiceReaderSol" / "InvoiceReaderFlow"
 
 TOOLS = {"ls", "read_file", "write_file", "edit_file", "delete", "glob", "grep", "eval"}
 OFF = {"write_file", "edit_file", "delete"}
-EITHER = {"eval"}
+EITHER = {"ls", "glob", "grep", "eval"}
 
 
 def main() -> None:
@@ -45,7 +45,7 @@ def main() -> None:
             continue
         if enabled is (name in OFF):
             sys.exit(f"FAIL: {name} must be {'off' if name in OFF else 'on'}")
-    print("OK: advanced mode; write_file, edit_file, delete off; the rest on except eval")
+    print("OK: advanced mode; write_file, edit_file, delete off; read_file on")
 
     if agent.get("guardrails"):
         sys.exit("FAIL: advanced agents must not have guardrails")

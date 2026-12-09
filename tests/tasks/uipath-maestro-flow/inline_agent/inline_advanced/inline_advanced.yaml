@@ -4,9 +4,11 @@ description: >
   the advanced harness and may read files but never create, change, or delete
   them. Tests whether the skill teaches `mode: 'advanced'` and the full
   eight-tool `builtInTools` map on `inlineAgent()` (inline-agent.md § Advanced
-  harness): `write_file`, `edit_file`, `delete` off, `read_file` on, `eval`
+  harness): `write_file`, `edit_file`, `delete` off, `read_file` on, `ls`, `glob`, `grep`, `eval`
   either way, no guardrails. A partial map turns every unlisted tool off.
-tags: [uipath-maestro-flow, e2e, mode:build, lifecycle:generate, low-code, inline-flow]
+  Tagged integration, not e2e: the graded outcome is the compiled sidecar, and
+  no step runs the flow.
+tags: [uipath-maestro-flow, integration, mode:build, lifecycle:generate, low-code, inline-flow]
 
 run_limits:
   expected_turns: 31
@@ -38,6 +40,16 @@ initial_prompt: |
   the task take precedence over this paragraph.
 
 success_criteria:
+  - type: json_check
+    description: "Project is registered in the parent solution .uipx"
+    path: "InvoiceReaderSol/InvoiceReaderSol.uipx"
+    assertions:
+      - expression: "length(Projects)"
+        operator: "gte"
+        expected: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
   - type: run_command
     description: "Flow file was created"
     command: "test -f InvoiceReaderSol/InvoiceReaderFlow/InvoiceReaderFlow.flow || test -f InvoiceReaderSol/InvoiceReaderFlow/new.flow"
