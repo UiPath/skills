@@ -306,7 +306,7 @@ From an SDK later than 6.131.1, a carried prompt lands on the node in canvas for
 Deleting a setting from the source is carried as its default value when compile writes one (for example `maxTokenPerResponse` becomes 16384); to keep a value, leave the setting in the source.
 From an SDK later than 6.131.1, merge refuses (exit 1, nothing written) a prompt or model edit it cannot carry onto an embedded agent, with or without `--strict`:
 
-- a deletion such as `model` (`its <source>/agent.json was edited (settings.model) … Nothing is written`): put it back in the source;
+- a deletion such as `model` (`its <source>/agent.json was edited (settings.model) … Nothing is written`): put it back in the source. The refusal also says `Make it on the canvas`; skip that, because an agent needs a model. To switch models, edit the value instead: merge carries that;
 - no baseline, because the `// @decompiled-from` stamp is gone and no `--baseline` was passed (`the source edits its model, userPrompt, but … merge has no baseline to carry the edit with`): keep the stamp, or pass `--baseline`;
 - a `--baseline` compiled into the edited flow's directory: compile the baseline into its own directory.
 
