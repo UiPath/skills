@@ -1,8 +1,7 @@
 task_id: skill-planner-interview-extract-rebuild
 description: >
   Integration: `extract` of a three-workflow XAML project "to rebuild later", by a user who says they
-  are the process owner. No SDD is written: the request is not a documentation request and does not
-  ask for one. After the strict check, the interview is offered on the genome's open items, asked by
+  are the process owner. No SDD is written: the request does not ask for one. After the strict check, the interview is offered on the genome's open items, asked by
   genome id, and its answers are applied with the strict check passing again. The closing names the
   open items by role and offers to write the SDD for items whose answerer is not in the session.
   Nothing is built. A simulated process owner answers. It gates on the files and the strict check; the

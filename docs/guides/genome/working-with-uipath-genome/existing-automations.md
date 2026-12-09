@@ -8,12 +8,12 @@ A genome can be read out of an automation you run today. You then choose what to
 
 | You want | Say | You get |
 | --- | --- | --- |
-| A document of what runs today | "Document `<folder>`: extract its genome" | A genome and its SDD. Nothing is built |
+| A document of what runs today | "Document `<folder>`: extract its genome" | A genome; add "and write the SDD" for the document people review. Nothing is built |
 | The same automation, rebuilt as it is | "Extract a genome from `<folder>`", then build | A rebuild that keeps the source's names and shape, with every difference listed. A UiPath project is rebuilt as a refactor instead |
 | The automation on the UiPath products that fit it | "Refactor `<folder>`" | A rebuild re-authored per product, proven beside the source before the switch |
 | Ideas for a better shape first | "Extract a genome from `<folder>` and check the refactoring opportunities" | The genome, then a discussion of where the rebuild may be better shaped than the source ([Reshape it before the build](review-the-genome.md#reshape-it-before-the-build)) |
 
-A document request is one that asks for the automation to be documented, recorded as built, or catalogued to be built again without its source. "Extract a genome" with no purpose is not one: it gives a genome without an SDD, and stops before the build. Say what you want the genome for.
+A document request is one that asks for the automation to be documented, recorded as built, or catalogued to be built again without its source. "Extract a genome" with no purpose is not one: its refactor questions recommend a rebuild's answers rather than keeping the source as it is, and it stops before the build. Say what you want the genome for.
 
 Before you start, collect what sits beside the automation: its documents, the files it reads when it runs, its test data and its run history ([Gather what you know](gather-your-inputs.md)).
 
