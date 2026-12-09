@@ -109,7 +109,7 @@ Rules for the config:
 
 - **Put `name` inside the config JSON** as well as in `--name`. Older eval workers fail without it.
 - **Use an explicit model ID.** Only `evaluator import` resolves `same-as-agent`; `create` stores the config as given, and a runtime eval has no `agent.json` to read the model from.
-- `targetOutputKey` is `*` for the whole output, or one top-level output field name.
+- `targetOutputKey` is `*` for the whole output, or one top-level output field name. With a field name, each data point's `--expected-output` must contain that field; otherwise the run reports the evaluator as "Not applicable" and records no score.
 - Keep the placeholders the prompt needs: `{{ExpectedOutput}}` and `{{ActualOutput}}` for output judges, `{{ExpectedAgentBehavior}}` and `{{AgentRunHistory}}` for trajectory.
 
 ## Step 3 — Use the evaluators
