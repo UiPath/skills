@@ -1,7 +1,7 @@
 <!--skill-flavor:solution-lifecycle-steps:start-->
 ```
 1. Create projects   → each project type's own step (table below) / New Project UI
-2. resources refresh → Sync bundled artefacts with cloud state (if needed)
+2. resources         → kept in sync by the host (resources refresh is Node-CLI-only)
 3. publish           → uip solution publish (packaging and auth handled by Studio Web)
 4. deploy run        → uip solution deploy run (installs the published package into a folder)
 ```
@@ -82,5 +82,5 @@ In Studio Web the open solution (`/solution`) is the solution. When a project sk
 - **Register or import a project:** create it in `/solution` with its type's own step (the table under [Workflow](#workflow)); that registers it.
 - **Refresh resources:** nothing to run. The host keeps resources in sync; `resources refresh` is Node-CLI-only ([Develop a Solution](references/develop-solution.md)).
 - **Declare a cloud resource** (for example a `MemorySpace`): `uip solution resources add --source remote --kind <Kind> --name "<Name>" --folder-path "<Folder>" --output json` from `/solution`; here it writes the open solution's Resources panel.
-- **Remove a resource or a project:** check `uip solution resources --help` or `uip solution projects --help` first; when the verb is not listed, tell the user which change to make in Studio Web.
+- **Remove a resource or a project:** `resources remove` and `projects remove` are Node-CLI-only, so tell the user which change to make in Studio Web.
 <!--skill-flavor:handoff-steps:end-->

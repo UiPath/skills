@@ -1,10 +1,11 @@
 task_id: skill-agents-solution-verb-probe
 description: >
-  SKILL.md Hard Rule 3 — probe the `solution` verb once per session before the
-  first scaffold. The CLI renamed `solution new` to `solution init` (and
-  `--folder-path` to `--parent-folder-path`), so the skill mandates a
+  Probe the `solution` verb once per session before the first scaffold. The CLI
+  renamed `solution new` to `solution init` (and `--folder-path` to
+  `--parent-folder-path`). The agents skill hands solution creation to the
+  `uipath-solution` skill, whose Critical Rule 1 mandates a
   `uip solution init --help --output json` probe and a documented fallback for
-  older CLIs. Nothing in the suite tests this today: all 16 `--help` occurrences
+  older CLIs, so this task grades that hand-off path end to end. Nothing in the suite tests this today: all 16 `--help` occurrences
   are `exclude_pattern` carve-outs that *tolerate* the probe on brownfield tasks
   without ever requiring it. The prompt states only the goal — the probe is the
   skill's job to teach. Scoped to solution + scaffolded agent so the run
