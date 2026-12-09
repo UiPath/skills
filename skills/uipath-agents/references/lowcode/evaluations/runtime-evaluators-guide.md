@@ -46,7 +46,7 @@ Output code: `EvaluatorsImported`. One row per file:
 
 What the import does:
 
-- **Checks every file before writing any.** A bad file (invalid JSON, missing `id`/`name`, an unsupported `type`, a missing `model` or `prompt`) fails the whole command with `ValidationError` (exit 3) and `Nothing was imported`. Fix the files it names and run it again.
+- **Checks every file before writing any.** A bad file (invalid JSON, missing `id`/`name`, an unsupported `type`, a missing `model` or `prompt`, a file already in the new format) fails the whole command with `ValidationError` (exit 3) and `Nothing was imported`. Fix the files it names and run it again.
 - **Updates in place on re-import.** The evaluator is keyed on the file's `id`. Importing the same file again updates that evaluator and keeps its `EvaluatorId`; it never makes a duplicate. If an import fails part-way, the error lists what was already imported, and running the same command again is safe.
 - **Resolves `"model": "same-as-agent"`** to the model of the deployed agent package. Files from `uip agent eval evaluator add` use `same-as-agent`, so they import as they are.
 
@@ -60,7 +60,13 @@ Only **low-code** evaluator files import. Their `type` maps to a runtime type:
 | 6 | JSON similarity | `uipath-json-similarity` | — |
 | 7 | Trajectory | `uipath-llm-judge-trajectory-similarity` | `model` |
 
-A coded-agent evaluator file (it has `evaluatorTypeId` and no numeric `type`) is refused. For those, use Step 2b with the file's `evaluatorTypeId` and `evaluatorConfig`.
+These files are refused before anything is sent, with one line per file:
+
+| File | Message | What to do |
+|------|---------|------------|
+| `type` 2 (Contains), 3 (Regex), 8 (ContextPrecision), 9 (Faithfulness) or 10 (CSVColumnExactMatch) | `<Label> (<type>) isn't supported for import yet` | No runtime type exists for it yet. Tell the user it was left out, or create a close equivalent with Step 2b. |
+| `type` 4, 5 or 7 with no `model` key | `... has no "model", so it was saved by an older version. Open the agent project in Studio Web to upgrade it, then retry the import` | Ask the user to open the project in Studio Web, which upgrades the file, then import again. Don't add a model by hand. |
+| Already in the new format (`evaluatorTypeId` and `version`, as coded-agent evaluators are) | `the file is already in the new evaluator format ...` | Use Step 2b with the file's `evaluatorTypeId` and `evaluatorConfig`. |
 
 ## Step 2b — Create an evaluator
 
@@ -135,8 +141,11 @@ Then add data points and run: [runtime-eval-run.md](runtime-eval-run.md) § Typi
 
 | Error | Cause | Fix |
 |-------|-------|-----|
-| `Nothing was imported. <file>: "model" is required for type 5` | LLM-based low-code evaluator without a model | Set `"model"` to a model ID or `"same-as-agent"` |
-| `Nothing was imported. <file>: "type" undefined is not a low-code evaluator type` | A coded evaluator file | Create it with Step 2b from its `evaluatorTypeId` / `evaluatorConfig` |
+| `Nothing was imported. <file>: "model" is required for type 5` | `"model"` is present but empty | Set `"model"` to a model ID or `"same-as-agent"` |
+| `<file>: ... has no "model", so it was saved by an older version` | A file from an older storage version | Open the project in Studio Web to upgrade it, then import again |
+| `<file>: Regex (3) isn't supported for import yet` (or Contains, ContextPrecision, Faithfulness, CSVColumnExactMatch) | No runtime type for that legacy evaluator | Leave it out and tell the user, or use Step 2b |
+| `<file>: the file is already in the new evaluator format` | A coded / new-format evaluator file | Create it with Step 2b from its `evaluatorTypeId` / `evaluatorConfig` |
+| `Nothing was imported. <file>: "type" undefined is not a low-code evaluator type` | Neither a low-code nor a new-format file | Check the file is an evaluator |
 | `Nothing was imported. <file>: "id" ... is also used by <file>` | Two files share an `id` | Give one a new UUID |
 | `The agent does not have a model configured; cannot resolve 'same-as-agent'` | The deployed agent has no model setting | Put an explicit model ID in the file |
 | `Import of <file> failed: ...` after some rows succeeded | The service refused one file | Fix it and run the same command again; the rest update in place |
