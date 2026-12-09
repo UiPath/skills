@@ -34,7 +34,6 @@ rules:
         - references/orchestrator/run-jobs.md
         - references/orchestrator/setup-environment.md
         - references/context-grounding/index-management.md
-        - references/data-fabric/local-entities.md
       uipath-admin:
         - references/user-management.md
         - references/group-management.md

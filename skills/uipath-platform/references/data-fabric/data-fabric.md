@@ -9,18 +9,22 @@ Critical Rules, then load only the topic reference the task needs. For Data
 Fabric nodes inside a `.flow`, use `uipath-maestro-flow`; use this reference
 for CLI operations.
 
-**One flag picks the target.** `uip df entities …` operates on live tenant
-entities over the API. The same verbs with `--local` author an entity into a
+<!--skill-flavor:df-one-flag:start-->
+**One flag picks the target.** `uip df entities …` operates on live Data
+Fabric entities, at tenant level or in a folder, over the API. The same verbs with `--local` author an entity into a
 solution on disk, where it becomes a real entity only at deploy — no login, no
 tenant, and `get` / `update` / `delete` take the entity **name** instead of an
-id. Everything in this file is the tenant path unless it says otherwise; the
-local path is [`local-entities.md`](local-entities.md).
+id. Everything in this file is the Data Fabric path unless it says otherwise;
+the solution-entity path is [`solution-entities.md`](solution-entities.md).
+<!--skill-flavor:df-one-flag:end-->
 
-**Tenant is the default; `--local` only on an explicit ask.** A local entity is
+<!--skill-flavor:df-local-default:start-->
+**Data Fabric is the default; `--local` only on an explicit ask.** A solution entity is
 part of a solution — it lives in the solution's files and ships with it. Use
 `--local` only when the user explicitly asks for the entity to live in, or ship
 with, a solution. An open `.uipx` or a flow that needs data is not that ask on
 its own; when the request is ambiguous, ask which one they want.
+<!--skill-flavor:df-local-default:end-->
 
 ---
 
@@ -74,7 +78,7 @@ Do not change field types or write federated records. Do not work around rejecte
 
 3. **Always resolve entity ID first.** Use `entities list` before any operation. Never assume an entity ID.
 
-4. **Schema name rules.** Entity and choice-set names allow letters, digits, and underscores; field names allow letters and digits only. All are 3–100 characters and start with a letter. Reserved system field names are matched case-insensitively: `Id`, `CreatedBy`, `CreateTime`, `UpdatedBy`, `UpdateTime`, `RecordOwner`. C#/VB keywords are rejected case-insensitively; the CLI also rejects live-confirmed SQL-reserved words such as `Order` and `Group`, while ordinary names such as `Status` and `Key` are accepted. **Choice-set value `Name` uses a different validator** — see [`choice-sets.md` → Value Name validation](choice-sets.md#value-name-validation). Full rules: [`entity-schema.md` → Name Validation](entity-schema.md#name-validation).
+4. **Schema name rules — creating is stricter than reading.** A name being **created** — entity, field, choice set, or choice value — starts with a letter, holds letters and digits only, and is **3–64 characters**. **No underscore in a new name**, entity and choice-set names included. A name **already stored** keeps the older rule (underscores, up to 100), so an existing `Order_Items` still reads, packs, and deploys: never rename one to satisfy the create rule, never refuse to work with one. Reserved system field names, case-insensitive: `Id`, `CreatedBy`, `CreateTime`, `UpdatedBy`, `UpdateTime`, `RecordOwner`, `Version`. C#/VB keywords rejected case-insensitively for every kind except a choice **value**, whose check is case-sensitive (`new` refused, `New` taken); entity and field names also rejected against the 103 Apache Calcite SQL words, which **choice sets are exempt from** (`Order` is a legal choice-set name, illegal as an entity). Which word falls where is not guessable — look it up in [`entity-schema.md` → Name Validation](entity-schema.md#name-validation) rather than reasoning about it, and surface the server's actual error instead of pre-judging. **Choice-set value `Name` uses a different validator** — [`choice-sets.md` → Value Name validation](choice-sets.md#value-name-validation).
 
 5. **`records update` requires `"Id"` in every element** (single or batch). Body shape is validated before the row is resolved, so a body missing `"Id"` fails with `Record must include 'Id'` even offline. See [`records-query.md` → Update Records](records-query.md#update-records).
 
@@ -126,6 +130,7 @@ Do not change field types or write federated records. Do not work around rejecte
     - Prompt names a folder inline or supplies a folder GUID / `folder_a_id`-style variable — proceed with that folder.
     - Prompt explicitly states tenant scope (*"tenant level"*, *"no folder"*, *"at the root"*).
     - Pure tenant-wide discovery read — default to `--include-folders` and announce.
+    - Target is solution-local (`--local`), or the field's entity is. Folder scope does not exist on that path — `--folder-key` is **refused** with `--local` — so both answers are wrong. Author into the solution and announce that. See [`solution-entities.md`](solution-entities.md).
 
 20. **`records import` supports Basic types only.** `CHOICE_SET_*`, `RELATIONSHIP`, `FILE`, `AUTO_NUMBER` columns are ignored on import — optional columns land as `null`; **`isRequired` columns without a `defaultValue` fail the whole row** (`ErrorFileLink` entry per row). Sequence: (1) `entities get` → list unsupported columns; (2) tell the user which columns will be skipped, and which rows will fail because a required unsupported column has no default; (3) offer `records insert --file <json>` (+ `files upload` for FILE) as the alternative; (4) invoke only after explicit confirmation. See [`bulk-import.md` → Complex Field Types Not Supported](bulk-import.md#complex-field-types-not-supported).
 
@@ -162,7 +167,7 @@ Entities and choice sets are either tenant-level or folder-scoped. Records and f
 | Choice sets — full CRUD (sets and values) | [`choice-sets.md`](choice-sets.md) |
 | Create / update / delete entity, add/remove/update fields | [`entity-schema.md`](entity-schema.md) |
 | Create / update a **federated** entity (from a connector or another entity) | [`federated-entity-creation.md`](federated-entity-creation.md) |
-| Author an entity **into a solution** (`entities … --local`) | [`local-entities.md`](local-entities.md) |
+| Author an entity **into a solution** (`entities … --local`) | [`solution-entities.md`](solution-entities.md) |
 | Read / filter / paginate / sort records | [`records-query.md`](records-query.md) + [`filter-platform-contract.md`](filter-platform-contract.md) |
 | Insert / update / delete records | [`records-query.md`](records-query.md) |
 | Aggregates / group-by | [`records-query.md` → Aggregates](records-query.md#aggregates-server-side) |
@@ -198,4 +203,6 @@ Any error not in this table → Rule 18. Topic-specific error tables live in the
 
 To ship a folder-scoped entity or choice set in a deployable solution, use [`uipath-solution`](/uipath:uipath-solution). Import via `uip solution resources add --source remote` after creating the resource here — **never hand-write `configuration.json` from `uip df entities get`**; the SDK read shape breaks upgrade with per-field `EntityConflict`. Full flow, `--source local` caveats, and drift recovery are in the `uipath-solution` skill (Data Fabric kinds).
 
-If the entity is a **local entity** — the user explicitly asked for it to be authored inside the solution — skip the import: author it with `uip df entities <verb> --local` per [`local-entities.md`](local-entities.md). It never touches the tenant until the solution deploys.
+<!--skill-flavor:df-local-packaging:start-->
+If the entity is a **solution entity** — the user explicitly asked for it to be authored inside the solution — skip the import: author it with `uip df entities <verb> --local` per [`solution-entities.md`](solution-entities.md). It never touches the tenant until the solution deploys.
+<!--skill-flavor:df-local-packaging:end-->
