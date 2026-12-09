@@ -15,7 +15,7 @@ Both run on the same service as Summarize, so [Summarize Guide § How Summarize 
 ## Rules
 
 1. **Draft and judge only successful Summarize runs, from the folder they ran in.** Anything else (a run still going, a failed run, a judge or drafting run, a Digitize run) is refused before anything starts. Every `--run-id` of one draft must be a run of the same document.
-2. **Pass the prompt the summary was written from, unchanged, to both commands.** Its markdown headings are the sections the drafter places items under and the judge checks the summary's structure against. Without `--prompt`, the drafter drafts key facts only and the judge checks no structure. Keep a long prompt in a file and pass `--prompt "$(cat <PROMPT_PATH>)"` each time.
+2. **Pass the prompt the summary was written from, unchanged, to both commands, and the schema of a JSON summary to `judge`.** The judge reads the summary with the prompt, and the drafter and judge both take the sections from its markdown headings: the drafter places items under them, and the judge checks the summary's structure against them. For a `--format json` summary, pass the same `--schema` file to `judge`: the judge reads each value with its field's description. Without `--prompt`, the drafter drafts key facts only, and the judge reads the summary without it and checks no structure. If the summary used `--variable`, pass the prompt and schema with the values filled in. Keep a long prompt in a file and pass `--prompt "$(cat <PROMPT_PATH>)"` each time.
 3. **Judge with a drafted checklist only when the user asked for that judgement.** A drafted checklist is the drafter's guess at what matters; the user decides. When the user asked how good a summary is but gave no checklist, draft one, save `Data.Checklist` to a file, show it, ask for corrections and forbidden claims, and stop: judge once they have reviewed it. When the user asked you to draft and then judge with the draft, do both, and say in the report that the checklist is an unreviewed draft.
 4. **Start each run once, and resume it with `summarize get`.** `judge` and `checklist draft` start a new run on every call. On `Result: TimeoutError` run the `summarize get … --wait` command printed in `Instructions`, with your own `--timeout` (SKILL.md Critical Rules 5–6).
 5. **Report the judgement as the judge returned it.** Give `Passed`, each score, and every failed id with its item's `text` from the checklist. Do not re-grade the summary yourself, and do not call a summary that `Passed: false` good enough.
@@ -24,7 +24,7 @@ Both run on the same service as Summarize, so [Summarize Guide § How Summarize 
 
 | User request | Action |
 |---|---|
-| "Is this summary any good?" / "Judge run X against my checklist" | [judge](#summarize-judge) with the user's checklist file and the summary's prompt. |
+| "Is this summary any good?" / "Judge run X against my checklist" | [judge](#summarize-judge) with the user's checklist file and the summary's prompt, plus its `--schema` for a JSON summary. |
 | "Is this summary any good?" with no checklist | [The loop](#the-loop): draft from the user's runs, save and show the draft, and stop for their review (Rule 3). Judge after they reply. |
 | "Make a checklist for this document" | [checklist draft](#summarize-checklist-draft) from 1–5 Summarize runs of it; save and show `Data.Checklist`. |
 | "Use the same checklist items for every document" / "Draft the next document" | [checklist draft](#summarize-checklist-draft) with `--items` set to the previous draft's saved checklist file, so its facts fill the same [prompt checklist items](#prompt-checklist-items). |
@@ -87,7 +87,7 @@ A checklist is a JSON file in this shape:
 
 | Item | Fields |
 |---|---|
-| `keyFacts[]` | `id`, `text`, `importance`: `mustHave` or `niceToHave`. Optional `pages` and `summarySection` (from the drafter; the judge ignores them). At least one is required. |
+| `keyFacts[]` | `id`, `text`, `importance`: `mustHave` or `niceToHave`. Optional `detail`: what the fact is about, which the judge uses to tell which statement of the summary is the fact; keep it when editing the fact, and drop it if you change what the fact is about. Optional `pages` and `summarySection` (from the drafter; the judge ignores them). At least one is required. |
 | `forbiddenClaims[]` | `id`, `text`: a claim a good summary never makes. |
 | `rubric[]` | `id`, `text`, `kind`: `must` or `mustNot`. Optional `summarySection`. |
 
@@ -109,14 +109,15 @@ To compare documents item by item, draft each next document with `--items` set t
 ## summarize judge
 
 ```bash
-uip documents summarize judge "<RUN_ID>" --checklist "<CHECKLIST_PATH>" --prompt "<PROMPT>" --folder-path "<FOLDER_PATH>" [--model <MODEL>] [--wait] [--timeout <SECONDS>] --output json
+uip documents summarize judge "<RUN_ID>" --checklist "<CHECKLIST_PATH>" --prompt "<PROMPT>" --folder-path "<FOLDER_PATH>" [--schema "<SCHEMA_PATH>"] [--model <MODEL>] [--wait] [--timeout <SECONDS>] --output json
 ```
 
 | Option | Default | Meaning |
 |---|---|---|
 | `<run-id>` | required | The `RunId` of a successful Summarize run. |
 | `--checklist <path>` | required | A [checklist](#checklist) file. Checked before any call: it must be JSON with at least one key fact, every item with an `id` and `text`, ids unique. |
-| `--prompt <prompt>` | none | The prompt the summary was written from (Rule 2). |
+| `--prompt <prompt>` | none | The prompt the summary was written from (Rule 2). The judge reads the summary with it and checks the structure against its headings. |
+| `--schema <path>` | none | The JSON Schema file a `--format json` summary was written with (Rule 2). Checked before any call: it must be a JSON object. |
 | `--model <model>` | the processor's default | Another model, only when the user names one. |
 | `--wait`, `--timeout <seconds>` | off, `300` | Poll until the run is final (Rule 4). |
 | `--folder-path` / `--folder-key` | required | The folder the Summarize run ran in; the judge run starts there too. |
