@@ -150,6 +150,8 @@ Test: if a builder cannot rebuild the step from the text alone, add detail. Neve
 
 "Enter Voluntary into Primary Reason" is a data loss; "type Voluntary into Primary Reason and pick the suggestion that equals Voluntary" is the step. A source guide's composite-actions table gives the wording per source action; execution builds each contract as a pattern.
 
+**A human decision step carries its Decision Capture block whole:** [genome-from-sdd-guide.md](../author/genome-from-sdd-guide.md) item 4.
+
 **A substep in a window an action opened names that window.** When an action opens a window (a dialog, a popup, a browser tab) and the next substep acts inside it, that substep names the window: "in the Select Vendor dialog, click OK". A source that acts in the new window without first switching to it never names it: deduce the name from the action that opened it and flag it `*[Inferred]*`.
 
 **A loop that only computes, selects or tests is its result.** A loop whose body only computes, filters or tests rows is written as what it produces, not as a loop. Such a body has no read from or action on an application, a file or a queue, and no call to another step.

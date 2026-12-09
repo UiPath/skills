@@ -276,11 +276,34 @@ flowchart LR
 
 ### HITL Touchpoints
 
-<!-- One row per HITL node. Business intent only: who acts, every decision they can take and the node the flow continues at after each, what they are shown and what they enter. A decision that stops the work names where it stops. A decision that leaves the work waiting names what ends the wait and the node it resumes at. The form, its fields and how each decision is wired are uipath-human-in-the-loop's. A step that needs a purpose-built app instead of a form names that app, which is then a row of Coded Apps Referenced. -->
+<!-- One row per HITL node. Business intent only: who acts, every decision they can take and the node the flow continues at after each, what they are shown and what they enter. A decision that stops the work names where it stops. A decision that leaves the work waiting names what ends the wait and the node it resumes at. The form, its fields and how each decision is wired are uipath-human-in-the-loop's. A step that needs a purpose-built app instead of a form names that app, which is then a row of Coded Apps Referenced. A step with a Decision Capture block takes `none` in Custom App: the build makes its app. Capture: for a step whose PDD has a How the decision is captured part, a link to its Decision Capture subsection below; otherwise a dash. -->
 
-| Node Key | Who Acts | Decisions → Next Node | Shown / Entered | Custom App |
-|---|---|---|---|---|
-| `<NODE_KEY>` | <ROLE> | <DECISION_1> → `<NODE_KEY>`; <DECISION_2> → `<NODE_KEY>` | <DATA_SHOWN> / <DATA_ENTERED> | <`APP_NAME` \| none> |
+| Node Key | Who Acts | Decisions → Next Node | Shown / Entered | Custom App | Capture |
+|---|---|---|---|---|---|
+| `<NODE_KEY>` | <ROLE> | <DECISION_1> → `<NODE_KEY>`; <DECISION_2> → `<NODE_KEY>` | <DATA_SHOWN> / <DATA_ENTERED> | <`APP_NAME` \| none> | <[Decision Capture: NODE_KEY](#decision-capture-node_key) or —> |
+
+<!-- One subsection per step with a Decision Capture block (pdd-analysis-guide.md § HITL Decision Capture); delete when none. Every field word for word from the PDD's How the decision is captured part. It says how the decision is captured, never which app captures it. -->
+
+#### Decision Capture: `<NODE_KEY>`
+
+- **Level:** <Reasoning capture / Light capture> · **Surface:** <SURFACE>
+- **Reviewer:** <ROLE> · **Proposed by:** <AGENT_RULE_OR_SCORE or none>
+- **Context:** <WHAT_THE_REVIEWER_SEES_FIRST>
+
+| Part | Proposal | Evidence shown beside it | Source |
+|---|---|---|---|
+| <PART> | <PROPOSAL> | <EVIDENCE> | <DOCUMENT_OR_SYSTEM> |
+
+| Outcome | Recommended when | Reason required |
+|---|---|---|
+| <OUTCOME> | <CONDITION> | <always / on departure from the recommendation / never> |
+
+- **Reasons:** <OUTCOME>: <LIST ending in Other>
+- **What would change it:** <TWO_OR_THREE_QUESTIONS>
+- **Add a factor:** <allowed / not allowed> · **Controls:** <CONTROLS_THAT_APPLY>
+- **Stakes triggers:** <CONDITIONS or none> · **Second review:** <WHO_AND_WHEN or none>
+- **Signals:** <SIGNALS>
+- **Stored:** <FIELDS> · **Never stored:** <FIELDS> · **Usage statement:** <TEXT>
 
 ### Coded Apps Referenced
 
