@@ -66,7 +66,7 @@ uip eval execute-and-evaluate \
 | Flag | Required | Description |
 |------|----------|-------------|
 | `--process-key` | Yes | Process key (GUID). |
-| `--workload-id` | Yes (inline) | Workload ID (GUID). Use your Studio Web project ID or agent ID. |
+| `--workload-id` | Yes (inline) | Workload ID (GUID) — use the process key |
 | `--items` | Yes (inline) | JSON array of eval items. See [Evaluations](#evaluation-data-points). |
 | `--evaluators` | Yes (inline) | JSON array of evaluator configs. See [Evaluators](#evaluators). |
 | `--eval-set-id` | No | Eval set ID; defaults to zero GUID in inline mode |
@@ -178,7 +178,7 @@ uip eval evaluator create \
 | Flag | Required | Description |
 |------|----------|-------------|
 | `--process-key` | Yes | Process key (GUID) |
-| `--workload-id` | Yes | Workload ID (GUID) — use Studio Web project ID or agent ID |
+| `--workload-id` | Yes | Workload ID (GUID) — use the process key |
 | `--folder-key` | Yes | Folder key (GUID) |
 | `--name` | Yes | Evaluator name |
 | `--description` | Yes | Evaluator description |
@@ -193,7 +193,7 @@ Output code: `EvaluatorCreated`.
 <!--skill-flavor:runtime-evaluator-import-ref:start-->
 ### evaluator import
 
-Import design-time low-code evaluator files (`evals/evaluators/*.json` of an agent project) into the deployed process. Prefer this to re-creating an evaluator the project already has. Step-by-step, with the type mapping and failure handling: [runtime-evaluators-guide.md](runtime-evaluators-guide.md).
+Import design-time low-code evaluator files (`evals/evaluators/*.json` of an agent project) into the deployed process. Prefer this to re-creating an evaluator the project already has. Needs a `uip` with the eval tool that has this verb (`uip eval evaluator import --help` answers); on an older CLI, use `evaluator create`. Step-by-step, with the type mapping and failure handling: [runtime-evaluators-guide.md](runtime-evaluators-guide.md).
 
 ```bash
 uip eval evaluator import \
@@ -282,7 +282,7 @@ uip eval eval-set create \
 | Flag | Required | Description |
 |------|----------|-------------|
 | `--process-key` | Yes | Process key (GUID) |
-| `--workload-id` | Yes | Workload ID (GUID) — use Studio Web project ID or agent ID |
+| `--workload-id` | Yes | Workload ID (GUID) — use the process key |
 | `--folder-key` | Yes | Folder key (GUID) |
 | `--name` | Yes | Eval set name |
 | `--description` | No | Description |
@@ -590,7 +590,7 @@ uip eval schedule create \
 | `Process not found` | Invalid process key | Verify with `uip or processes list` |
 | `personal workspace not found` | No personal workspace | Pass `--folder-key` explicitly |
 | `typing.Any must be a subclass of BaseEvaluatorConfig` | Evaluator config missing `name` | Update evaluator: add `"name"` inside `--evaluator-config` JSON |
-| `WorkloadId must not be equal to zero GUID` | Missing or zero `--workload-id` | Pass your Studio Web project ID or agent ID |
+| `WorkloadId must not be equal to zero GUID` | Missing or zero `--workload-id` | Pass the process key |
 | `The eval set has no evaluations (data points)` | Empty eval set | Add evaluations with `uip eval evaluation create` |
 | `--items is not a valid JSON array` | Malformed JSON | Check JSON syntax; must be array of objects |
 | `--simulations is not a valid JSON array` | Malformed simulations JSON | Each object needs `componentId` and `componentType` |

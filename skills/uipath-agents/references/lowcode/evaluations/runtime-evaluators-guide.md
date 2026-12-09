@@ -3,7 +3,7 @@
 <!--skill-flavor:runtime-evaluators-body:start-->
 How to give a **published** agent (a deployed process) the evaluators its runtime evals score with. Two paths:
 
-- **Import an existing evaluator.** The agent project already has evaluators in `evals/evaluators/*.json` (built in Studio Web or with `uip agent eval evaluator add`). Reuse them with `uip eval evaluator import`. This is the default when the files exist.
+- **Import an existing evaluator.** The agent project already has evaluators in `evals/evaluators/*.json` (built in Studio Web or with `uip agent eval evaluator add`). Reuse them with `uip eval evaluator import`. This is the default when the files exist. It needs a CLI whose eval tool has the verb: if `uip eval evaluator import --help` is an unknown command, update `uip` or use the create path.
 - **Create an evaluator.** No file to reuse, or you need a type or setting the project's files don't have. Use `uip eval evaluator create` with a type ID and config from the table below.
 
 Both write to the runtime store for one process key. Design-time files in the project stay as they are; editing them later does not change the runtime evaluator until you import again.
@@ -55,10 +55,12 @@ Only **low-code** evaluator files import. Their `type` maps to a runtime type:
 | File `type` | Studio Web label | Runtime `EvaluatorTypeId` | Needs |
 |-------------|------------------|---------------------------|-------|
 | 1 | Exact match | `uipath-exact-match` | — |
-| 4 | Factuality | `uipath-llm-judge-output-semantic-similarity` | `model` |
+| 4 | Factuality (older files; not offered in Studio Web today) | `uipath-llm-judge-output-semantic-similarity` | `model` |
 | 5 | LLM-as-a-judge: Semantic Similarity | `uipath-llm-judge-output-semantic-similarity` | `model`, `prompt` |
 | 6 | JSON similarity | `uipath-json-similarity` | — |
 | 7 | Trajectory | `uipath-llm-judge-trajectory-similarity` | `model` |
+
+The mapping lives in the backend, so trust the `EvaluatorTypeId` the import returns over this table.
 
 These files are refused before anything is sent, with one line per file:
 
@@ -93,21 +95,21 @@ Pick the type from what the data points will hold:
 | Output means the same as the expected output (LLM judge) | `uipath-llm-judge-output-semantic-similarity` | `--expected-output` |
 | The run followed the expected behavior (LLM judge) | `uipath-llm-judge-trajectory-similarity` | `--expected-behavior` |
 
-Configs that work on a live tenant. Copy one and change `name`, `targetOutputKey`, `model` or `prompt`:
+Configs that work on a live tenant. Copy one and change `name`, `targetOutputKey`, `model` or `prompt`. Replace `<MODEL_ID>` with a model the tenant has; the model in the agent's `agent.json` is a safe default:
 
 ```jsonc
-// uipath-exact-match: compare one output field, ignoring case
+// uipath-exact-match: compare one output field, ignoring case (caseSensitive defaults to false; true makes it case-sensitive)
 {"name":"Category match","targetOutputKey":"category","caseSensitive":false}
 
 // uipath-json-similarity: the whole output
 {"name":"Output JSON similarity","targetOutputKey":"*"}
 
 // uipath-llm-judge-output-semantic-similarity
-{"name":"Semantic similarity","targetOutputKey":"*","model":"anthropic.claude-sonnet-4-6",
+{"name":"Semantic similarity","targetOutputKey":"*","model":"<MODEL_ID>",
  "prompt":"As an expert evaluator, analyze the semantic similarity of these JSON contents to determine a score from 0-100.\n----\nExpectedOutput:\n{{ExpectedOutput}}\n----\nActualOutput:\n{{ActualOutput}}\n"}
 
 // uipath-llm-judge-trajectory-similarity (no targetOutputKey: it reads the run, not one output)
-{"name":"Trajectory","model":"anthropic.claude-sonnet-4-6",
+{"name":"Trajectory","model":"<MODEL_ID>",
  "prompt":"Evaluate the agent execution trajectory against the expected behavior.\n\nExpected Agent Behavior: {{ExpectedAgentBehavior}}\nAgent Run History: {{AgentRunHistory}}\n\nScore from 0-100 how well the agent followed the expected behavior."}
 ```
 
