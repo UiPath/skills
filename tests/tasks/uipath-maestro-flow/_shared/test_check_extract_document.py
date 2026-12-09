@@ -2,9 +2,11 @@
 
 import json
 import os
+import shlex
 import sys
 
 import pytest
+import yaml
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -255,18 +257,30 @@ def test_instructions_is_an_exact_match(write):
     assert _fields({"name": "Invoice Number", "instructions": "drop the no. prefix."}) == 1
 
 
+FIX_REJECTED_TASK = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "..", "extract-document", "fix_rejected_taxonomy", "fix_rejected_taxonomy.yaml"
+)
+
+
+def _hatch_spec():
+    with open(FIX_REJECTED_TASK, encoding="utf-8") as f:
+        command = yaml.safe_load(f)["success_criteria"][0]["command"]
+    return next(s for s in json.loads(shlex.split(command)[-1]) if s.get("name_matches") == "hatch")
+
+
 # fix_rejected_taxonomy: the shortened year-of-hatch field keeps the user's sentence as its own sentence, before or after the words cut from its name.
 @pytest.mark.parametrize("instructions, code", [
     ("The year the bird hatched, as printed in the year of hatch box.", 0),
     ("Year in which the bird hatched, as printed in the year of hatch box. The year the bird hatched.", 0),
     ("The year of hatch as printed in the year of hatch box.", 1),
     ("Not the year the bird hatched; the year it was ringed.", 1),
+    ("Do not use: The year the bird hatched.", 1),
 ])
 def test_hatch_instructions_keep_the_user_sentence_anywhere(write, instructions, code):
     write(_flow(schema=_schema({"Bird": {"description": "d", "properties": {
         "Year of Hatch": _field("ft-number", instructions),
     }}})))
-    assert _fields({"name_matches": "hatch", "type": "ft-number", "instructions_matches": r"(^|[.;:]\s+)The year the bird hatched"}) == code
+    assert _fields(_hatch_spec()) == code
 
 
 def test_id_is_checked_on_the_named_field(write, capsys):

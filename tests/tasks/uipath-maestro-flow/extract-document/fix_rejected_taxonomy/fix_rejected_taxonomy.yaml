@@ -50,7 +50,7 @@ success_criteria:
       {"name": "Licence Status", "type": "ft-inferred-text", "instructions": "The status printed on the licence, such as ACTIVE."},
       {"name": "Ring Number", "type": "ft-exact-text", "instructions": "The ring number fitted to the bird."},
       {"name": "Species", "type": "ft-inferred-text", "instructions": "The species of the bird, as printed."},
-      {"name_matches": "hatch", "type": "ft-number", "instructions_matches": "(^|[.;:]\\s+)The year the bird hatched"}]'
+      {"name_matches": "hatch", "type": "ft-number", "instructions_matches": "(^|[.!?]\\s+)The year the bird hatched"}]'
     expected_exit_code: 0
     weight: 3.0
     pass_threshold: 1.0
