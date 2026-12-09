@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """The "blind agent" fix: the inline agent receives values, not placeholder names.
 
-Fixture: the Delivery-note triage flow from the PACT GT2 journey run
-(2026-11-23, PACT-1821 / PACT-1822), rebuilt in its run-8/run-10 state. The
-flow node binds six inputs, but the agent sidecar's `inputSchema.properties` is
-empty, so the runtime substitutes none of the `{{input.*}}` placeholders. The
-model gets "Promised date: input.normalize__output__promisedDate", answers
-"Unable to assess", and the run still finishes Successful.
+Fixture: a delivery-note triage flow built by Autopilot in Studio Web,
+exported while it was broken. The flow node binds six inputs, but the agent
+sidecar's `inputSchema.properties` is empty, so the runtime substitutes none of
+the `{{input.*}}` placeholders. The model gets "Promised date:
+input.normalize__output__promisedDate", answers "Unable to assess", and the
+run still finishes Successful.
 
 Graded offline: the fixture's extractor, Outlook connection and folder exist
-only on the tenant the journey ran on, so a live run cannot reach the agent.
+only on the tenant it was built on, so a live run cannot reach the agent.
 
 `inputs` (the fix reaches the model):
 1. Every placeholder in the agent node's prompts resolves to an input id:
@@ -26,19 +26,20 @@ only on the tenant the journey ran on, so a live run cannot reach the agent.
 
 `input-types` (the next run does not fail input validation):
 The agent runtime validates the delivered values against `inputSchema` before
-the model runs (run 11: "Input validation failed … weather__output__body
-Input should be a valid string … input_type=dict",
-AGENT_STARTUP.INPUT_VALIDATION_ERROR). So every input whose source type is
+the model runs (an object declared `string` fails with "Input validation
+failed … weather__output__body Input should be a valid string …
+input_type=dict", AGENT_STARTUP.INPUT_VALIDATION_ERROR). So every input whose source type is
 known must be declared with it: `$vars.<node>.output` has the producing node's
 output type (normalize, location and the weather call give objects),
 `$vars.weather.output.body` is the HTTP response object, JSON.stringify gives
 text. `uip agent refresh` derives `string` for a field-inside-output reference,
-which is how run 11 got there. An object is declared `x-uipath-type: object`
+which is one way a fix lands there. An object is declared `x-uipath-type: object`
 (what the working flow uses) or `type: object`. A declared but UNTYPED property
 (`{}`) accepts any value and passes: it is what `uip maestro flow compile`
 itself writes for whole-output and field references. An undeclared input
 fails. Inputs whose source type the flow does not state (a field read off an
-untyped object) are not judged.
+untyped object) are not judged. Whether the prompt still carries the weather
+is graded once, by `inputs`.
 
 Usage (cwd = sandbox root):
     python3 check_blind_agent_fix.py inputs --project DeliveryTriage/Flow
@@ -182,9 +183,6 @@ def check_input_types(project: Path) -> list[str]:
     bound = {v.get("id"): expression(v.get("binding")) for v in node.get("inputs", {}).get("agentInputVariables") or []}
     props = (sidecar.get("inputSchema") or {}).get("properties") or {}
     ids, failures = referenced(node, sidecar)
-    derived = weather_derived(flow, node["id"])
-    if not any(i in bound and ROLES["weather"](bound[i], derived) for i in ids):
-        failures.append("no prompt placeholder carries the weather")
     for iid in sorted(i for i in ids if i in bound):
         arrives = source_type(bound[iid], flow)
         if arrives is None:

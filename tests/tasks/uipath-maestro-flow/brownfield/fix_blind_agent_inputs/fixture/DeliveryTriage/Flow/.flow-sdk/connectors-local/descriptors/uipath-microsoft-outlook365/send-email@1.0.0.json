@@ -61,7 +61,7 @@
   "display": {
     "label": "Send Email",
     "description": "Send an email message based on the input parameters",
-    "icon": "https://staging.uipath.com/5b3a4090-9e0c-4906-a5ed-6c3071610d27/studio_/typecache/icons/160499b52f7cea190b530fe6f40da7ee03455a8d3fb72dd7f4f68d61e7865a3a.svg",
+    "icon": "https://cloud.uipath.com/studio_/typecache/icons/160499b52f7cea190b530fe6f40da7ee03455a8d3fb72dd7f4f68d61e7865a3a.svg",
     "iconBackground": "",
     "iconBackgroundDark": "",
     "operationLabel": "Send Email"

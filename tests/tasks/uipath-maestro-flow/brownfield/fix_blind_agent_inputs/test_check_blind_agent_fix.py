@@ -1,4 +1,4 @@
-"""check_blind_agent_fix passes the fixes seen in the journey run and fails the states that ran blind or broke."""
+"""check_blind_agent_fix passes the valid fix shapes and fails the states that run blind or fail input validation."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ def _set_schema(project: Path, props: dict) -> None:
 
 
 def _insert_weather_text(project: Path) -> None:
-    """What the journey's working fix did: stringify the weather between weather and today."""
+    """A working fix shape: stringify the weather in a script step between weather and today."""
     flow = _flow(project)
     flow["nodes"].append({
         "id": "weatherText", "type": "core.action.script", "typeVersion": "1.1",
@@ -104,15 +104,15 @@ def test_declaring_the_inputs_fixes_it(project: Path) -> None:
     assert _preserved(project) == 0
 
 
-def test_refresh_typed_weather_as_string_is_the_run_11_failure(project: Path) -> None:
+def test_weather_declared_string_fails_input_validation(project: Path) -> None:
+    """What `uip agent refresh` derives for a field-inside-output reference."""
     _set_schema(project, {**SIX, "weather__output__body": {"type": "string"}})
     assert check.check_inputs(project) == []
     assert any("weather__output__body" in f and "receives object" in f for f in check.check_input_types(project))
 
 
 def test_untyped_declarations_from_sdk_compile_pass(project: Path) -> None:
-    """Opus 5.5's answer in the first real run (2026-11-25), byte-for-byte what
-    `uip maestro flow compile` writes for this flow: untyped object/field inputs."""
+    """Byte-for-byte what `uip maestro flow compile` writes for this flow: untyped object/field inputs."""
     _set_schema(project, {
         "normalize__output": {}, "location__output": {}, "weather__output__body": {},
         "normalize__output__promisedDate": {}, "today__output": {"type": "string"},
@@ -123,7 +123,7 @@ def test_untyped_declarations_from_sdk_compile_pass(project: Path) -> None:
 
 
 def test_everything_typed_string_fails_on_each_object_input(project: Path) -> None:
-    """Sonnet 4.6's answer in the first real run (2026-11-25): all six inputs declared `string`."""
+    """All six inputs declared `string`: only the three object inputs fail."""
     _set_schema(project, {k: {"type": "string"} for k in SIX})
     assert check.check_inputs(project) == []
     failures = check.check_input_types(project)
@@ -141,6 +141,8 @@ def test_deleting_the_placeholders_validates_but_fails(project: Path) -> None:
     failures = check.check_inputs(project)
     assert any("today" in f for f in failures)
     assert any("weather" in f for f in failures)
+    # Graded once, by `inputs`: input-types has nothing bound to judge.
+    assert check.check_input_types(project) == []
 
 
 def test_flow_syntax_prompt_fix(project: Path) -> None:
