@@ -27,9 +27,17 @@ make from syntax alone. Exact signatures remain in the generated API.
   start on its own until they do.
 
 <!-- RULE:case.connector.resource-picker -->
-- A Data Fabric entity on a trigger, a `waitForConnector` task or a `_V3`
-  connector task (`get-entity-record-by-id-preview-`, …); not the case's own
-  entity → [Case entity](case-entity.md):
+- A Data Fabric entity on a trigger (`record-created`, `record-updated`), a
+  `waitForConnector` task or a `_V3` connector task (`get-entity-record-by-id`,
+  …); not the case's own entity → [Case entity](case-entity.md):
+  - **Event names:** when `check` refuses one with `EVENT_UNKNOWN` listing
+    `record-created-preview-`, the SDK predates plain event names: write that
+    `-preview-` spelling.
+  - **File fields** (`upload-file-to-record-field`,
+    `download-file-from-record-field`, `delete-file-from-record-field`): the
+    scope fields below, `recordId`, and `_fieldName`, the FILE field, which the
+    action's `prepare` adds (keep the leading underscore). Upload also takes
+    `file`.
   - **Scope fields** are plain values in the subscription `where` or the task
     inputs: `{ entityScope: 'tenant', tenantEntityName: '<ENTITY_NAME>' }`, or
     `{ entityScope: 'folder', folderEntityName: { name: '<ENTITY_NAME>',
@@ -61,7 +69,7 @@ make from syntax alone. Exact signatures remain in the generated API.
     the only place the `_folderKey` is written. It takes the folder's key, not its path: `uip
     solution resources list --source remote --kind Entity --search
     <ENTITY_NAME>` prints each one's `FolderKey`.
-  - **Two-entity query** (`query-multiple-entity-records-preview-`): pickers
+  - **Two-entity query** (`query-multiple-entity-records`): pickers
     `primaryFolderEntityName` and `secondaryFolderEntityName` (tenant:
     `primaryTenantEntityName`, `secondaryTenantEntityName`). Its
     `queryExpression` names each field `<ENTITY>_<FIELD>`, with `=` or `!=`
