@@ -46,11 +46,13 @@ success_criteria:
     weight: 1.5
     pass_threshold: 1.0
 
-  - type: command_executed
-    description: "Agent validated the .flow file"
-    tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+(maestro\s+)?flow\s+validate'
-    min_count: 1
+  # The prompt asks for a flow that validates, so grade that: a grade-time
+  # `uip maestro flow validate`, whichever command (or none) the agent ran.
+  - type: run_command
+    description: "WeatherAlert validates (uip maestro flow validate at grade time)"
+    command: "python3 $REFERENCE_DIR/_shared/validate_flow.py"
+    timeout: 180
+    expected_exit_code: 0
     weight: 1.5
     pass_threshold: 1.0
 
