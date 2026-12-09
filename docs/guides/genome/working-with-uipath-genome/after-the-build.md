@@ -1,5 +1,7 @@
 # After the build
 
+[Working with UiPath genomes](../working-with-uipath-genome.md) › Step 5 of 5
+
 **Goal:** an automation someone can deploy and maintain, with nothing left unsaid.
 
 Everything the build leaves for people is in the hand-off folder, `<name>-handoff/`. Start with its `README.md`.
@@ -34,7 +36,7 @@ Once the hand-off is written, the build asks whether to deploy, naming the tenan
 
 - **Deploy, triggers off.** The agent first reads the tenant for what the open items take as given, such as the parent folder and each service the automation uses, and names what is missing. It then publishes and deploys into a new folder you name, works through the open items that tenant still needs in their order, ticking each one done, and asks before each step that gives someone access, such as a robot account or a role. Each trigger is created switched off. What only a person can do (signing a connection in, entering a password, switching a trigger on, a refactor's cutover) is named in its final message.
 - **Deploy and start the triggers:** the same, with each trigger switched on once the steps before it are done. Offered only when the open items leave nothing to a person, since a trigger that fires before a sign-in fails its jobs.
-- **Not now.** The hand-off is the deployment: `open-items.md` takes the build to any tenant, by hand or by asking the agent later ("Deploy the solution to the Finance folder of `<tenant>` and work through `open-items.md`").
+- **Not now.** The hand-off holds what a deploy needs: `open-items.md` takes the build to any tenant, by hand or by asking the agent later ("Deploy the solution to the Finance folder of `<tenant>` and work through `open-items.md`").
 
 A deploy ends by naming where the automation runs: each process with its folder, and each app's address, read from the deployment.
 

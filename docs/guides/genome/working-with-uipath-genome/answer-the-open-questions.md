@@ -1,5 +1,7 @@
 # Answer the open questions
 
+[Working with UiPath genomes](../working-with-uipath-genome.md) › Step 2 of 5
+
 **Goal:** every question the genome leaves open answered by the person who owns it, or knowingly left to its default.
 
 The questions the genome holds come after it is written. Before it writes, the agent asks only what would change the design, or, for an existing automation, what sits beside the source. By the time you read the rest, the agent has mapped the whole automation, and each question names the step it changes. You are never answering blind: you can read the step, ask the agent about it, and then decide.
@@ -23,10 +25,10 @@ Open Decisions come in four tiers, ordered by what a wrong guess costs:
 
 | Tier | What it decides | Until someone answers | Does the build ask it? |
 | --- | --- | --- | --- |
-| Business outcome | What is written to a system, what is sent and to whom, which item is worked or skipped, an amount | Built as `builds now:` says. Nothing is recommended: the owner decides | Yes, in every build |
+| Business outcome | What is written to a system, what is sent and to whom, which item is worked or skipped, an amount | Built as `builds now:` says. Nothing is recommended: the owner decides | Yes, unless the build takes the defaults |
 | Run behaviour | How a run counts, retries, recovers, stops, logs or reports | Built as the entry says is built now. The evident intent is the recommended option | No. The report lists it as not confirmed |
 | Reading | A point the agent inferred that changes no outcome of its own: a purpose, a name, a format | Built as read | No. The report lists it as not confirmed |
-| Material | A file or object the build needs and nobody supplied | A placeholder, or a stop, as the entry says | Yes |
+| Material | A file or object the build needs and nobody supplied | A placeholder, or a stop, as the entry says | Yes, unless the build takes the defaults |
 
 Numbers never shift. An answered entry stays in the list and reads `decided`, so an answer written last week on a copy of the document still lands on the right item:
 
@@ -82,7 +84,7 @@ D2 — Handled mails stay unread today, so every later run takes them again and 
 - Move to processed folder — Move each handled mail to a processed mailbox folder.
 ```
 
-When the interview ends, also when you stop it early, it writes your answers into the genome and any SDD or readiness file, and checks the genome. Nothing more to ask for. With no SDD and no readiness file, the interview asks the decisions only; the configuration values are asked when you build.
+When the interview ends, also when you stop it early, it writes your answers into the genome and any SDD or readiness file, and checks the genome: there is nothing left to apply. With no SDD and no readiness file, the interview asks the decisions only; the configuration values are asked when you build.
 
 **In the SDD.** Share it with the people each item names. No SDD yet? Say "Write the SDD for `<name>-genome.md`". Its questions are at its end, under Action Required, grouped as business decisions, material to supply, configuration values and, when the genome names no preferences file, which one to follow. Each item has one answer line, which names who answers:
 
@@ -106,7 +108,7 @@ After `Answer`, write the letter of the option you choose, a value, `default` to
 
 ## Apply the answers
 
-After answers written into the SDD or the readiness file by hand, or pasted from a reply, say "Apply the answers". The agent then:
+Once answers are written into the SDD or the readiness file by hand, or pasted from a reply, say "Apply the answers". The agent then:
 
 - writes into the genome what each answer changes: the step, its rules, its criteria;
 - marks each decided entry `decided`, with the date and the answer, and removes the *[Inferred]* marks it settled;
@@ -121,7 +123,7 @@ If you skip this step, the build names the answers not yet applied and offers to
 
 The genome is written for the agent that builds it, and it reads that way. Do not send it to the business. Send the SDD: the same automation as a solution design, in chapters a reviewer knows, ending with the questions.
 
-Treat it as a first draft for that audience. It holds what the agent could know: the steps, the rules, the systems. It has no screenshots when the build could not reach the applications. Add what only you have, such as the screens and the format your customer signs, before you send it. The agent can also make a Word copy of any SDD in your organisation's template: ask for it and give the template's path. The copy is for reading and sign-off; answers still come back through the markdown SDD, an interview or a reply.
+Treat it as a first draft for that audience. It holds what the agent could know: the steps, the rules, the systems. It has no screenshots when the build could not reach the applications. Add what only you have, such as the screens and the format your customer signs, before you send it. The agent can also make a Word copy of any SDD in your organisation's template: ask for it and give the template's path; the conversion needs pandoc installed. The copy is for reading and sign-off; answers still come back through the markdown SDD, an interview or a reply.
 
 Agree with the reviewers which document is the source of truth for the scope: the signed SDD, or the automation the genome was extracted from. Changes they ask for go into the genome through the agent, so the build follows them.
 
@@ -129,7 +131,7 @@ Agree with the reviewers which document is the source of truth for the scope: th
 
 The build asks questions of its own: how work done item by item is split, whether each library stays a package of its own, the technology for each capability, where the project goes. Prepare the build when someone else should answer them, or you want to review the architecture before anything is built.
 
-On the machine that will build, say "Prepare the build of `<name>-genome.md`". The agent starts a build with `uipath-genome` (what is installed, which templates exist, where the source is) and asks each UiPath skill how it would build each capability the genome uses: mail, documents, spreadsheets, databases, applications, connectors. It reads the docs of the packages it would use, in a throwaway project, and looks on your tenant's feed for libraries earlier work published. It then asks you the build's questions, as many as you want to answer now, and writes `<name>-readiness.md` beside the genome with your answers and the rest, building nothing:
+On the machine that will build, say "Prepare the build of `<name>-genome.md`". The agent runs the first checks of a build with `uipath-genome` (what is installed, which templates exist, where the source is) and asks each UiPath skill how it would build each capability the genome uses: mail, documents, spreadsheets, databases, applications, connectors. It reads the docs of the packages it would use, in a throwaway project, and looks on your tenant's feed for libraries earlier work published. It then asks you the build's questions, as many as you want to answer now, and writes `<name>-readiness.md` beside the genome with your answers and the rest, building nothing:
 
 - **Architecture decisions**, each with its recommended option: how work done item by item is split, whether each library stays a package of its own, the technology for each capability (for mail: Microsoft 365 over Graph, or the desktop Outlook activities), how closely the rebuild follows the source. They are the build's answers and change nothing in the genome.
 - **Genome edits:** the gaps it finds in the genome, each with its fix or its options. Applying the answers fixes them.

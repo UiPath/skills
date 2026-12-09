@@ -1,5 +1,7 @@
 # Why it holds up, and what to expect
 
+[Working with UiPath genomes](../working-with-uipath-genome.md)
+
 ## Why it holds up
 
 Reading and building are checked apart, with you in between:

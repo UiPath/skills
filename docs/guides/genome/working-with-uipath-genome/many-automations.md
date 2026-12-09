@@ -1,5 +1,7 @@
 # Many automations
 
+[Working with UiPath genomes](../working-with-uipath-genome.md)
+
 **Goal:** a set of automations rebuilt to one standard, with what they share built once.
 
 One genome describes one automation, or one set of projects that run together. A programme of tens of automations needs a few decisions before the first build, or each build makes them on its own and the results drift apart.

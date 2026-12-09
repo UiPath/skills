@@ -1,5 +1,7 @@
 # Build
 
+[Working with UiPath genomes](../working-with-uipath-genome.md) › Step 3 of 5
+
 **Goal:** projects that validate and build, and a report that says how far each acceptance criterion is met.
 
 Say "Build `<name>-genome.md`". The agent builds with `uipath-genome`. It reads the answers in the SDD, when there is one, and in the readiness file when you prepared, as your answers, and reads your preferences file when the genome names one.
@@ -60,7 +62,7 @@ Two answers decide it, and nothing else does.
 
 - an asset takes the build's value; one with no value yet stays an open item, since an asset cannot be created empty;
 - a Data Fabric entity is loaded with the build's test records;
-- a connection waits for you to sign it in in the browser, and a credential asset for you to create it in Orchestrator, so no secret passes through the session; the build goes on meanwhile with the parts that need neither;
+- a connection waits until you sign in to it in the browser, and a credential asset until you create it in Orchestrator, so no secret passes through the session; the build goes on meanwhile with the parts that need neither;
 - a resource already there under its name is used as it stands, never changed;
 - triggers are never created at this point, since a trigger starts runs.
 
@@ -70,7 +72,7 @@ Two answers decide it, and nothing else does.
 
 Then it builds. A simple or medium genome is built in one session; a complex one in parts, by default at most two at once on a smaller model, unless you answered otherwise. The main session checks each part's result against the files; a part it builds itself is also reviewed in the background by a smaller model.
 
-It turns to you only when it needs you: a connection to sign in, a credential to create, or a design the UiPath skill cannot build as the genome describes, which it puts to you with its options while it goes on with the rest. A setting left empty that would silently change what the run does, or fail only after items were worked, is checked where the settings load, so the run stops naming it.
+It turns to you only when it needs you: a connection to sign in, a credential to create, or a design the UiPath skill cannot build as the genome describes, which it puts to you with its options while it goes on with the rest. A setting left empty that would silently change what the run does, or fail only after items were worked, is checked where the settings load, so the run stops there, before any item, and names the setting.
 
 ## What you get
 

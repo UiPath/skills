@@ -1,5 +1,7 @@
 # Get a genome
 
+[Working with UiPath genomes](../working-with-uipath-genome.md) › Step 1 of 5
+
 **Goal:** a genome you can review, and a list of what is still open.
 
 Say what you have, and the agent writes the genome with `uipath-planner`, checks it, names the questions still open and asks what to change. Already have a genome? Go to [Review the genome](review-the-genome.md).
@@ -15,7 +17,7 @@ Say what you have, and the agent writes the genome with `uipath-planner`, checks
 | A UiPath project to refactor | "Refactor `<folder>`" | Extracts the genome with your refactor answers in it, waits for your edits, then builds |
 | A product to try, with no process of your own | "Propose a demo scenario with `<product>`" | Asks which products to exercise and which systems are within reach, then offers up to three scenarios to pick from |
 
-Name your inputs in the same request: the documents, the files the automation reads, the test data, the preferences file ([Gather what you know](gather-your-inputs.md)). Add "Do not build anything in this run" when you want to read the genome before anything is built.
+Name your inputs in the same request: the documents, the files the automation reads, the test data, the preferences file ([Gather what you know](gather-your-inputs.md)).
 
 A request can name its skill: "Use the `uipath-planner` skill to extract a genome from `<folder>`". Do that when the agent takes another route.
 

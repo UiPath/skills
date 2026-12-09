@@ -1,5 +1,7 @@
 # Review the genome
 
+[Working with UiPath genomes](../working-with-uipath-genome.md) › Step 2 of 5
+
 **Goal:** a genome that says what you want built, before anything is built from it.
 
 This is your main decision point. The build follows the genome, the agent never changes it while building, and every acceptance criterion is judged against it. A wrong reading fixed here costs an edit to a text file; found after go-live, it costs a fix in production.

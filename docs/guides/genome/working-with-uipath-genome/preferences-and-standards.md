@@ -1,5 +1,7 @@
 # Write a preferences file
 
+[Working with UiPath genomes](../working-with-uipath-genome.md) › Before the first genome
+
 **Goal:** one file that tells every genome and every build how your team wants UiPath automations built, so nobody answers the same questions twice and every build comes out the same way.
 
 ## Why it matters
@@ -55,7 +57,7 @@ Nobody writes a complete preferences file before they see a build. Write what yo
 3. Turn each thing you would change into a line of the file: "logs go to a file" becomes a Log target answer; "this workflow has 900 activities" becomes a workflow size rule; "I wanted the report as a web page" becomes a Hand-off standard.
 4. Build the next automation, or rebuild this one, with the updated file.
 
-After two or three rounds the file stops changing, and every later build follows it. That is the main reason to [start with one automation](many-automations.md#start-with-one) before you build many.
+Repeat until a build leaves nothing to add to the file. That is the main reason to [start with one automation](many-automations.md#start-with-one) before you build many.
 
 ## Keep it current
 

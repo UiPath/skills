@@ -1,5 +1,7 @@
 # Set up
 
+[Working with UiPath genomes](../working-with-uipath-genome.md) › Before the first genome
+
 **Goal:** a machine that can write and build genomes, and the clearance to use what you give the agent.
 
 ## The tools

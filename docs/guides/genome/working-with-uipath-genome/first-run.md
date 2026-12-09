@@ -1,5 +1,7 @@
 # A first run, start to finish
 
+[Working with UiPath genomes](../working-with-uipath-genome.md)
+
 **Goal:** see the whole path once, on a small automation, before you use it on your own.
 
 This walk-through writes and builds the genome [What a genome holds](what-a-genome-holds.md#read-one-top-to-bottom) walks through. It takes one paragraph of input and drives no application, so it works on any machine with the [tools set up](set-up.md#the-tools). The excerpts come from a real run; the agent words things differently every time, so compare the structure with what you get, not the sentences.
@@ -44,7 +46,7 @@ Read the genome as [What a genome holds](what-a-genome-holds.md#read-one-top-to-
 
 **4. Settle the open decisions.** Say "Interview me on the open questions". The agent first asks how you want to answer (every item, only what needs a decision, or the defaults), then asks each decision with its options. When you finish, it writes your answers into the genome: each entry then reads `decided`, with the date and the answer, and the steps change where your answer differs from what was built.
 
-**5. Build.** Say "Build `ecb-fx-reference-rates-genome.md`". The build asks the configuration values, each with the genome's default as its recommended answer (the sending mailbox has none), then its own questions, such as where the project goes, which mail activities to use, and whether to create the mail connection in your tenant now. It then builds. If you let it create the connection, it waits for you to sign the connection in in the browser. It ends with a hand-off folder. Open its `README.md` and read the Status section first: it says how many acceptance criteria are met and what is left to do before the first run.
+**5. Build.** Say "Build `ecb-fx-reference-rates-genome.md`". The build asks the configuration values, each with the genome's default as its recommended answer (the sending mailbox has none), then its own questions, such as where the project goes, which mail activities to use, and whether to create the mail connection in your tenant now. It then builds. If you let it create the connection, it waits until you sign in to the connection in the browser. It ends with a hand-off folder. Open its `README.md` and read the Status section first: it says how many acceptance criteria are met and what is left to do before the first run.
 
 **6. Decide what happens next.** The build asks whether to deploy, naming the tenant. For a first run, choose "Not now": the setup steps for any environment are in the hand-off folder's `open-items.md`, and you can deploy later.
 

@@ -1,5 +1,7 @@
 # What a genome holds
 
+[Working with UiPath genomes](../working-with-uipath-genome.md)
+
 **Goal:** know what each part of a genome is for, so you can review one and say what to change.
 
 ## Why a genome

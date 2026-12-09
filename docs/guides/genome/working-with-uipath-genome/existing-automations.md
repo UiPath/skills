@@ -1,5 +1,7 @@
 # Existing automations
 
+[Working with UiPath genomes](../working-with-uipath-genome.md)
+
 **Goal:** a genome of an automation you already run, and a clear choice of what to do with it.
 
 A genome can be read out of an automation you run today. You then choose what to do with it:

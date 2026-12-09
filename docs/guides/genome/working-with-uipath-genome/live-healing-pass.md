@@ -1,5 +1,7 @@
 # Check and run on the real application
 
+[Working with UiPath genomes](../working-with-uipath-genome.md) › Step 4 of 5
+
 **Goal:** UI targets that match the real application, and runs that pass on it.
 
 A build made without the application has never seen a screen: its targets are translated from the source, or placeholders for a new automation. This step checks them against the real application and fixes what the offline build got wrong. The agent calls it the live healing pass.
@@ -35,12 +37,6 @@ Open the application in a test environment and sign in yourself: the agent never
 | The genome is wrong | Notes it in the completion report, and asks you when the genome leaves a gap |
 
 After each fix it re-runs what the fix touches and undoes a fix that breaks something that already worked. A failure it cannot fix goes into the completion report, and so does every change a run made in the application, with how to undo it. You answer only when asked: a decision or a missing value.
-
-## No application within reach
-
-Build anyway. The build ends at projects that validate and build, and lists what only the application can settle, screen by screen, in `live-checks/` of the hand-off folder. A genome written from an idea has no targets to carry over: the report lists each placeholder target and the check it owes.
-
-When the applications are in an environment the agent may not enter, take the projects and the hand-off folder there and work through `live-checks/` with whatever is allowed in that environment: a coding agent its owner runs, or a person ([Set up](set-up.md#where-the-work-happens)). Every target still needs a check before the first production run, however good the translation looks. The rest of this page applies to a person supervising that work as much as to an agent.
 
 ## 1. Set the scene before it touches the application
 
@@ -102,5 +98,11 @@ Ask for these, in this form:
 | "Speed it up, shorten the waits." | Changes the source's behaviour. | "Speed up the copy only, and ask me before a verdict rests on it." |
 | "It's probably a data problem, move on." | Hides defects: stops blamed on data often pass once the project is fixed. | "Show the element on screen in this state, then decide." |
 | "Run everything again." | Long runs for one fix. | "Re-run the cases that use what the fix changed, starting with the ones whose stop it addresses." |
+
+## No application within reach
+
+Build anyway. The build ends at projects that validate and build, and lists what only the application can settle, screen by screen, in `live-checks/` of the hand-off folder. A genome written from an idea has no targets to carry over: the report lists each placeholder target and the check it owes.
+
+When the applications are in an environment the agent may not enter, take the projects and the hand-off folder there and work through `live-checks/` with whatever is allowed in that environment: a coding agent its owner runs, or a person ([Set up](set-up.md#where-the-work-happens)). Every target still needs a check before the first production run, however good the translation looks. The numbered sections above apply to a person supervising that work as much as to an agent.
 
 Next: [After the build](after-the-build.md).

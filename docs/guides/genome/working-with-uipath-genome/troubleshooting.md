@@ -1,5 +1,7 @@
 # When something is not as you expect
 
+[Working with UiPath genomes](../working-with-uipath-genome.md)
+
 | Stage | Problems |
 | --- | --- |
 | [Writing the genome](#writing-the-genome) | Building started too early · no genome written · a design with no genome · hand edits to the genome or the SDD |
@@ -66,7 +68,7 @@
 
 ### I do not know the process
 
-**Cause:** nobody does at the start of a migration.
+**Cause:** whoever rebuilds an automation seldom knows its process when the work starts.
 
 **Fix:** read the genome with the agent's help, one question at a time ([Use the agent to understand it](review-the-genome.md#use-the-agent-to-understand-it)), and bring in the process owner for the business outcomes.
 
