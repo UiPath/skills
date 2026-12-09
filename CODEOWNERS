@@ -164,6 +164,9 @@
 /docs/guides/uipath-solution-rule-map.md @tmatup @UiPath/team-merlot @UiPath/team-orange
 /scripts/check-solution-rule-map.mjs @tmatup @UiPath/team-merlot @UiPath/team-orange
 /tests/scripts/check-solution-rule-map.test.mjs @tmatup @UiPath/team-merlot @UiPath/team-orange
+/preview/skills/uipath-solution.upstream.json @tmatup @UiPath/team-merlot @UiPath/team-orange
+/scripts/sync-preview-solution.mjs @tmatup @UiPath/team-merlot @UiPath/team-orange
+/tests/scripts/sync-preview-solution.test.mjs @tmatup @UiPath/team-merlot @UiPath/team-orange
 
 # Flow skill
 /skills/uipath-maestro-flow/ @chandusailella @mukundbayyaram @UiPath/maestro-cli-team
