@@ -31,6 +31,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          # Two commits: HEAD^1 is the base the PR's changed paths are measured
+          # from (a PR checks out its merge commit). The preview-solution sync
+          # check below compares tree hashes, so it needs no deeper history.
+          fetch-depth: 2
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020  # v4.4.0
         with:
@@ -38,6 +43,20 @@ jobs:
 
       - name: Test the flavor composer and contributor contracts
         run: npm run skills:test
+
+      # preview/skills/uipath-solution is a fork of skills/uipath-solution, and
+      # every change to the main skill is ported in the same PR. Scoped inside
+      # the step (not with `paths:`) because this job is a required check: it
+      # passes at once when the PR touches neither tree nor the marker. Not on
+      # release lines: a cherry-picked port carries main's marker, which names
+      # main's tree, not the release line's.
+      - name: Preview uipath-solution is synced with skills/uipath-solution
+        if: ${{ github.event_name != 'pull_request' || github.base_ref == 'main' }}
+        run: node scripts/sync-preview-solution.mjs --check --changed-since HEAD^1
+
+      # Also run inside skills:test; a named step so a solution PR sees which rule lacks a home.
+      - name: Every rule of skills/uipath-solution has a home in the preview rule map
+        run: node scripts/check-solution-rule-map.mjs
 
       - name: Validate source contracts
         run: npm run skills:validate

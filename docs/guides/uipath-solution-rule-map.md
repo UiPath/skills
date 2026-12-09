@@ -10,6 +10,10 @@ Counts: **15 dropped, 17 moved, 82 kept** rows: one per item of today's skill (1
 
 `node scripts/check-solution-rule-map.mjs` (run by `npm run skills:test` through `tests/scripts/check-solution-rule-map.test.mjs`) fails when today's skill gains an item this map does not list, and when a `kept` row links a preview file that does not exist. A row whose item the skill does not have is only reported (`note:`), so a skill PR that removes or rewords a rule cannot turn the check red, and a row can be added ahead of the PR that brings its item. To fix a failure, add or edit the row; the script prints the exact item text.
 
+**The preview is a fork, kept in step by a script.** Each preview page is main's text with the SDK change applied, and nothing else: a non-SDK fix lands in `skills/uipath-solution` first and is ported, and an SDK change lands only in the preview. `preview/skills/uipath-solution.upstream.json` records the main version the preview was last synced from, as the git tree hash of `skills/uipath-solution`. A PR that changes `skills/uipath-solution` runs `node scripts/sync-preview-solution.mjs` in the same PR: it replays the change onto each preview page with a 3-way merge and moves the marker. The `Build and inspect every skill package` check fails a PR whose `skills/uipath-solution` does not match the marker. This map is the other half: the script carries text, the map checks that every rule still has a home.
+
+*Example.* A PR rewords three lines of `skills/uipath-solution/references/activate-and-manage.md`. The author runs `node scripts/sync-preview-solution.mjs`, which prints `merged references/activate-and-manage.md` and moves the marker; the PR commits both copies and the marker. When main and the preview changed the same lines, the script writes conflict markers into the preview page and stops; resolve them, then run it again with `--resolved`.
+
 This file is maintainer documentation. It lives under `docs/` so it ships in no package and no plugin.
 
 *Example.* A new gotcha `### Queues need a unique name` under `## Variations and Gotchas` in `skills/uipath-solution/references/develop-solution.md` needs the row:
