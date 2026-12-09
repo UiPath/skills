@@ -343,6 +343,43 @@ const produced = new Set([...text.matchAll(/->\s*([A-Za-z]\w*)/g), ...text.match
 const unproduced = [...refs].filter((r) => { const v = declared.get(r); return v && v.cat !== "In" && !v.def && !v.trig && !produced.has(r); }).sort();
 if (unproduced.length) fails.push(`variable(s) consumed but never produced: ${unproduced.join(", ")} — give each a source trigger, a default, or a task output '-> <name>'`);
 
+// §10 Extraction and Intake Tests (sdd-writing-guide.md § Step 2, §10): a design with an extraction model tests the
+// model on sample documents against an accuracy target; a design a trigger hands a file tests its intake, five scenarios
+{
+  const body = text.replace(/<!--[\s\S]*?-->/g, "");
+  const tableOf = (h) => {
+    const block = body.match(new RegExp(`^### ${h}[^\\n]*\\n([\\s\\S]*?)(?=^#{1,3} |(?![\\s\\S]))`, "m"))?.[1];
+    if (block == null) return null;
+    return block.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("|") && !/^\|[\s|:-]+\|$/.test(l)).slice(1)
+      .map(cellsOf).filter((c) => c[0] && !c[0].startsWith("<"));
+  };
+  const model = /^\*\*Type:\*\*\s*`?document-extraction\b/m.test(body) || (tableOf("IXP / Document Understanding Models") ?? []).length > 0;
+  const delivered = [...body.matchAll(/^\|\s*`?([A-Za-z]\w*)`?\s*\|\s*(?:In|Out|Variable)\s*\|\s*`?file`?\s*\|\s*([^|]*?)\s*\|/gim)]
+    .filter((m) => /\bT\d+\b/.test(m[2])).map((m) => m[1]);
+  const tests = tableOf("Extraction and Intake Tests");
+  const why = [model && "an extraction model", delivered.length && `a file its trigger delivers (${delivered.join(", ")})`].filter(Boolean).join(" and ");
+  if (why && !tests) {
+    fails.push(`§10 has no '### Extraction and Intake Tests' table and the design has ${why} — add the template's table (case-sdd-template.md §10)`);
+  } else if (tests) {
+    const filled = (c) => c != null && !dash(c) && !c.startsWith("<");
+    if (model && !tests.some((c) => /^model accuracy/i.test(c[0]) && filled(c[2]) && filled(c[3]))) {
+      fails.push("Extraction and Intake Tests: no 'Model accuracy' row with its Setup (the sample documents and who supplies them) and its Expected Outcome (the accuracy each field must reach, as the source states it) — one row per document class; no samples or no target is an [SME REVIEW] item written in that cell, never a percentage the design picks");
+    }
+    if (delivered.length) {
+      const said = tests.filter((c) => !/^model accuracy/i.test(c[0])).map((c) => `${c[0]} ${c[2] ?? ""}`.toLowerCase());
+      const SCENARIOS = [
+        ["Several attachments", (s) => /several|multiple|more than one/.test(s)],
+        ["File type it does not read", (s) => /type|format/.test(s) && /not|unsupported|unreadable/.test(s)],
+        ["Automatic reply", (s) => /automatic reply|auto-?reply|bounce|out[- ]of[- ]office/.test(s)],
+        ["Nothing to process", (s) => /nothing to process|no file|no attachment|empty|blank/.test(s)],
+        ["Download or save fails", (s) => /download|save|fetch/.test(s) && /fail|cannot|error/.test(s)],
+      ];
+      const missing = SCENARIOS.filter(([, hit]) => !said.some(hit)).map(([n]) => n);
+      if (missing.length) fails.push(`Extraction and Intake Tests: no intake row for ${missing.join(", ")} — a trigger delivers a file, so keep the template's five intake rows, each with its expected outcome`);
+    }
+  }
+}
+
 // gates: each WHEN is legal for its table; secondary stages interrupt; the case can complete
 let gate = null, cur = null, marksIdx = -1, etIdx = -1;
 const stageInfo = new Map();
