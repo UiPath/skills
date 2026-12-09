@@ -255,6 +255,20 @@ def test_instructions_is_an_exact_match(write):
     assert _fields({"name": "Invoice Number", "instructions": "drop the no. prefix."}) == 1
 
 
+# fix_rejected_taxonomy: the shortened year-of-hatch field keeps the user's sentence as its own sentence, before or after the words cut from its name.
+@pytest.mark.parametrize("instructions, code", [
+    ("The year the bird hatched, as printed in the year of hatch box.", 0),
+    ("Year in which the bird hatched, as printed in the year of hatch box. The year the bird hatched.", 0),
+    ("The year of hatch as printed in the year of hatch box.", 1),
+    ("Not the year the bird hatched; the year it was ringed.", 1),
+])
+def test_hatch_instructions_keep_the_user_sentence_anywhere(write, instructions, code):
+    write(_flow(schema=_schema({"Bird": {"description": "d", "properties": {
+        "Year of Hatch": _field("ft-number", instructions),
+    }}})))
+    assert _fields({"name_matches": "hatch", "type": "ft-number", "instructions_matches": r"(^|[.;:]\s+)The year the bird hatched"}) == code
+
+
 def test_id_is_checked_on_the_named_field(write, capsys):
     write(_flow(schema=_schema({"Invoice": {"description": "d", "properties": {
         "Total Amount": {**_field("ft-monetary-quantity"), "x-uipath-field-id": "id-total"},
