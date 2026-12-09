@@ -302,11 +302,11 @@ flowchart LR
 
 ### Business Rules Projects
 
-<!-- One row per decision table the flow evaluates (§4 Decision Tables): each table is a Business Rules project of its own, built by uipath-rules and deployed BEFORE the flow, and a row of Solution / Project Breakdown. That a flow node can call one is a Build Assumptions row, with the Coded Function it falls back on. OPTIONAL subsection — omit entirely when no decision table is in scope (exempt from the template-superset check). -->
+<!-- One row per rule project the flow evaluates (§4 Decision Tables), listing the decisions its nodes call: one project per rule, whatever the number of decisions in it, built by uipath-rules and deployed BEFORE the flow, and a row of Solution / Project Breakdown. That a flow node can call one is a Build Assumptions row, with the Coded Function it falls back on. OPTIONAL subsection — omit entirely when no rule is in scope (exempt from the template-superset check). -->
 
-| Rules Project | Decision Table | Called From Node |
+| Rules Project | Decisions | Called From Node |
 |---|---|---|
-| `<RULES_PROJECT_NAME>` | <DECISION_TABLE_NAME> | `<NODE_KEY>` |
+| `<RULES_PROJECT_NAME>` | <DECISION_IDS_AND_NAMES> | `<NODE_KEYS>` |
 
 ---
 

@@ -6,7 +6,7 @@ The build reads the genome as written ([SKILL.md](../SKILL.md) Critical Rule 2).
 
 | Level | File | Scope |
 |---|---|---|
-| **Component genome** | `<slug>-genome.md` | One buildable project (RPA process, Flow, BPMN, agent, API workflow, coded app, function, IXP model, decision table, case plan) |
+| **Component genome** | `<slug>-genome.md` | One buildable project (RPA process, Flow, BPMN, agent, API workflow, coded app, function, IXP model, business rule, case plan) |
 | **Process genome** | `<slug>-genome.md` plus `<slug>-genome/<component-slug>-genome.md` per component | Business process realised by two or more buildable projects |
 
 Rules:

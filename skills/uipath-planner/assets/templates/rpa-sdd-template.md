@@ -203,15 +203,6 @@ number of decisions in it. Empty: `None. No rule decides an outcome.` -->
 |---|---|---|---|
 | <DT1_OR_F1> | <DECISION_NAME> | <INPUT_NAMES_AND_UPSTREAM_DECISIONS> | <OUTPUT_NAME> |
 
-**Shared calculation:** <C1_OR_NONE>
-**Entry points:** <DECISION_NAMES_A_CONSUMER_BINDS_TO>
-
-##### C1 — <CALCULATION_NAME>
-**Parameters:** `<PARAM>` (<type>), `<PARAM>` (<type>) — matched by position, in this order
-**Returns:** <type>
-**Formula:** `<FEEL_EXPRESSION_OVER_THE_PARAMETERS>`
-**Called by:** <DECISION_ID> with (`<ARG>`, `<ARG>`) · <DECISION_ID> with (`<ARG>`, `<ARG>`)
-
 ##### DT1 — <DECISION_NAME>
 **Hit policy:** <UNIQUE / FIRST / COLLECT>
 **Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …

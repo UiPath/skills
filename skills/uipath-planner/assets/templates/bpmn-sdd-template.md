@@ -145,7 +145,7 @@ flowchart LR
      - Start (one row per way the process starts: manual, scheduled, message)
      - Compute (derives, converts, groups, ranks or assembles values the process already holds)
      - Call (invokes one component of §7 — a process, agent, API workflow, connector operation, function or extraction model — and names it in Integrated Component)
-     - Rule (evaluates one decision table of §4; its rules project is a row of §7 Business Rules Projects)
+     - Rule (evaluates one decision of §4; its rules project is a row of §7 Business Rules Projects)
      - Human (a person decides, corrects or supplies data; the run waits for them, so a path that must not wait for people holds none; also a row of §6 Human Tasks)
      - Subprocess (groups the steps §11 Subprocesses lists, once or per item)
      - Call process (starts a separate process instance, §11 Call Activities)
@@ -171,15 +171,6 @@ flowchart LR
 | Id | Decision | Reads | Output |
 |---|---|---|---|
 | <DT1_OR_F1> | <DECISION_NAME> | <INPUT_NAMES_AND_UPSTREAM_DECISIONS> | <OUTPUT_NAME> |
-
-**Shared calculation:** <C1_OR_NONE>
-**Entry points:** <DECISION_NAMES_A_CONSUMER_BINDS_TO>
-
-##### C1 — <CALCULATION_NAME>
-**Parameters:** `<PARAM>` (<type>), `<PARAM>` (<type>) — matched by position, in this order
-**Returns:** <type>
-**Formula:** `<FEEL_EXPRESSION_OVER_THE_PARAMETERS>`
-**Called by:** <DECISION_ID> with (`<ARG>`, `<ARG>`) · <DECISION_ID> with (`<ARG>`, `<ARG>`)
 
 ##### DT1 — <DECISION_NAME>
 **Hit policy:** <UNIQUE / FIRST / COLLECT>
@@ -298,11 +289,11 @@ flowchart LR
 
 ### Business Rules Projects
 
-<!-- One row per decision table of §4 that a Rule step evaluates. One Rule step evaluates one table. Each table is a Business Rules project of its own, built by uipath-rules and deployed BEFORE the process; it is also a row of §11 Solution / Project Breakdown. OPTIONAL subsection — omit entirely when §4 has no decision table (exempt from the template-superset check). -->
+<!-- One row per rule project of §4, listing the decisions its Rule steps call. One project per rule, whatever the number of decisions in it; it is built by uipath-rules and deployed BEFORE the process, and is also a row of §11 Solution / Project Breakdown. OPTIONAL subsection — omit entirely when §4 has no decision (exempt from the template-superset check). -->
 
-| Rules Project | Decision Table | Called From Node |
+| Rules Project | Decisions | Called From Node |
 |---|---|---|
-| `<RULES_PROJECT_NAME>` | <DT_ID_AND_NAME> | `<RULE_STEP_NODE_KEY>` |
+| `<RULES_PROJECT_NAME>` | <DECISION_IDS_AND_NAMES> | `<RULE_STEP_NODE_KEYS>` |
 
 ---
 

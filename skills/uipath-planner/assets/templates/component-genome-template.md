@@ -138,12 +138,6 @@
 |---|---|---|---|
 | 1 | {entry} | {output} | {BR_ID}: {the rule in the source's words} |
 
-#### {C1} — {calculationName}
-**Parameters:** `{param}` ({type}), `{param}` ({type}) — matched by position, in this order
-**Returns:** {type}
-**Formula:** `{FEEL expression over the parameters}`
-**Called by:** {decision id} with (`{arg}`, `{arg}`) · {decision id} with (`{arg}`, `{arg}`)
-
 *Stub when none: "No business rules beyond the Workflow substeps."*
 
 ## Error Handling

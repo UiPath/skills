@@ -18,8 +18,8 @@ Every rule has one home, in the SDD of the template that applies it:
 
 | Template | Validation | Decision | Behaviour | Reasoning |
 |---|---|---|---|---|
-| RPA | §4 table | §4 Decision Tables | the §3 step or §8 exception row that applies it, opening `BR-12: <the rule>` | §4 Rules That Need Reasoning |
-| BPMN | the variable's `Description` in §5 Data | §4 Decision Tables | the §3 step, the §11 gateway or the §8 error row that applies it, opening `BR-12: <the rule>` | §4 Rules That Need Reasoning |
+| RPA | §4 table | §4 Decisions | the §3 step or §8 exception row that applies it, opening `BR-12: <the rule>` | §4 Rules That Need Reasoning |
+| BPMN | the variable's `Description` in §5 Data | §4 Decisions | the §3 step, the §11 gateway or the §8 error row that applies it, opening `BR-12: <the rule>` | §4 Rules That Need Reasoning |
 | Case, Flow, API workflow, Coded app | §4 Validation Rules | §4 Decision Tables | §4 Rules Applied in the <Case \| Flow \| Workflow \| App> | §4 Rules That Need Reasoning |
 | Agent | §4 Business Rules | §4 Business Rules | §4 Business Rules | §4 Business Rules (Applied by: instructions) |
 
@@ -39,30 +39,23 @@ what the rule project holds.
 |---|---|---|
 | A set of cases — thresholds, tiers, lists, lookups | Decision table | `DT1`, `DT2`, … |
 | One formula over the inputs, with no cases to enumerate | Formula decision | `F1`, `F2`, … |
-| The same calculation run over **different** arguments in two or more places | A shared calculation, named once and called by each | `C1`, `C2`, … |
 | More than one answer, or one answer that feeds the next | Several decisions in **one** rule, each of the shapes above | the ids above, linked |
 
-- **A calculation that runs once over the rule's own inputs is a decision**, however many later decisions read the
-  answer: it is worked out once and every reader shares the one value. A shared calculation has no value until
-  something calls it, so making one out of a value computed once buys nothing and costs an entry point.
 - **Prefer a decision table whenever the logic is a set of cases.** A table shows its cases to a reviewer; a nested
   `if` in one formula does not.
-- **Never split one answer across two decisions to make each table shorter.** Each decision is an entry point a
-  consumer binds to, so every split is part of the rule's public shape.
-- **The links must be acyclic.** Two decisions that each read the other cannot be evaluated, and neither can a
-  longer loop.
+- **Never split one answer across two decisions to make each table shorter.** Every split is part of the rule's
+  public shape, so make it only where the business asks two questions.
+- **A calculation the business reuses is one sentence, not a specification.** "The same capacity formula applies to
+  the applicant and the co-applicant" is the whole of it; `uipath-rules` decides whether that becomes a knowledge
+  model, and with what parameters.
 - **Shape only — never DMN.** The SDD names the shape, the inputs, the output and which decision reads which. Ids,
   requirement edges, authoring surface and per-element types belong to `uipath-rules`; writing them here duplicates
   that skill and dates the SDD.
-- **Four shapes of logic, and no fifth.** A decision service, a group, an import of another rule file, a knowledge
-  model written in Java or PMML, and every other expression kind — context, invocation, relation, list, conditional —
-  are outside what `uipath-rules` authors, so designing one produces a rule that cannot be built. Express the logic as
-  decision tables and formulas instead, and raise an `[SME REVIEW]` item when that loses something the business needs.
 - **Where a rule comes from is authority, not logic, and it is supported.** A policy, a regulation or a person who
-  signs off is recorded, not expressed: it holds no logic, gets no entry point and changes no answer. Carry the PDD's
-  `Source` for a rule as an `**Authority:**` line on the decision that follows it — the document or body, and what it
-  governs — and `uipath-rules` writes it as a knowledge source the decision cites. Several decisions may cite one
-  authority. Never turn an authority into a decision, an input or a shared calculation to make it fit a shape.
+  signs off is recorded, not expressed: it holds no logic and changes no answer. Carry the PDD's `Source` for a rule
+  as an `**Authority:**` line on the decision that follows it — the document or body, and what it governs — and
+  `uipath-rules` writes it as a knowledge source the decision cites. Several decisions may cite one authority.
+  Never turn an authority into a decision or an input to make it fit a shape.
 
 ## 2a. Decision tables
 
@@ -109,7 +102,7 @@ Cells (FEEL unary-test subset):
 
 ## 2b. Decision requirements
 
-One block per rule, above its decisions. It states what the rule answers and what a consumer can call, so the
+One block per rule, above its decisions. It states what the rule answers and which decision reads which, so the
 consumer's own section does not have to read every table to find out.
 
 ```markdown
@@ -120,25 +113,10 @@ consumer's own section does not have to read every table to find out.
 | DT1 | risk     | `creditScore`, `income`     | `riskBand`     |
 | DT2 | rate     | DT1 `risk`, `loanAmount`    | `interestRate` |
 | F1  | fee      | `loanAmount`                | `feeAmount`    |
-
-**Shared calculation:** C1
-**Entry points:** risk, rate, fee
-
-##### C1 — capacity
-**Parameters:** `base` (number), `debt` (number) — matched by position, in this order
-**Returns:** number
-**Formula:** `(base - debt) / 12`
-**Called by:** DT1 with (`income`, `existingDebt`) · DT2 with (`coApplicantIncome`, `coApplicantDebt`)
 ```
 
 - **Reads** names an input argument by its name, and an upstream decision by that decision's name — never by the
   column name inside it. A decision the rule computes but no consumer calls is still listed.
-- **A shared calculation carries a definition, never a signature alone.** `C<n>` states its parameters with their
-  types in call order, its return type, its formula, and what each caller passes — a model matches arguments by
-  position, so a caller's argument list is part of the specification, not an implementation detail. Two callers
-  passing different values is the whole reason it is a shared calculation and not a decision.
-- **Entry points** are the decisions a consumer binds to. Every decision gets one; a shared calculation does not,
-  which is the second reason not to make one out of a value computed once.
 - **One rule, one project.** Every decision in the block lives in the same BusinessRules project. Split into
   separate projects only when consumers bind to them separately or their lifecycles differ
   ([Component Placement Guide → Per-task component placement](../shared/component-placement-guide.md#per-task-component-placement-the-to-be-per-step)).
