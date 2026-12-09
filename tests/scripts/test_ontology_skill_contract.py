@@ -1118,7 +1118,8 @@ def test_errors_guide_gives_each_compile_code_its_fix():
         "WRITE_REFUSED": ("about the write, not the query's shape", "mapping's `operations` excludes", "not `ont:writable`",
                           "before adding `ont:writable`", "missing a required field", "`maxLength`", "`DataOneOf`",
                           "`minInclusive` to `maxInclusive`", "`totalDigits` or `fractionDigits`", "checked in the handler"),
-        "SYNTAX_REFUSED": ("decorator", "`with`", "top-level `await`", "`TS1294`"),
+        "SYNTAX_REFUSED": ("decorator", "`with`", "top-level `await`", "`TS1294` text (\"erasableSyntaxOnly\")", "`enum`", "`namespace` with values",
+                           "parameter property", "`<T>x` cast"),
         "GLOBAL_REFUSED": ("`console`", "`setTimeout`", "`fetch`", "`URL`", "`Intl`", "`TextEncoder`", "`structuredClone`",
                            "`globalThis`", "`eval`", "`Function`", "`ctx.objects`"),
         "TYPE_REFUSED": ("intersection", "generic type alias", "more than 64 members"),
@@ -1150,11 +1151,11 @@ def test_operations_guide_says_what_the_sandbox_provides_and_the_syntax_it_takes
     sb = section(t, "What the sandbox runs")
     for needle in ("`Math`, `JSON`, `Date`", "`ctx.params` and `ctx.objects`", "`console`", "timers (`setTimeout`)", "network (`fetch`)",
                    "`URL`", "`Intl`", "`TextEncoder`", "`structuredClone`", "every import", "`COMPILE_GLOBAL_REFUSED`",
-                   "`globalThis`, `eval`, `Function`", "no `enum`", "no `namespace` with values", "parameter property (`TS1294`)",
+                   "`globalThis`, `eval`, `Function`", "no `enum`", "no `namespace` with values", "parameter property (each refused as `COMPILE_SYNTAX_REFUSED`, with `TS1294` in its reason)",
                    "no decorator", "`COMPILE_NAME_RESERVED`", "`COMPILE_TYPE_REFUSED`", "`COMPILE_TOO_LARGE`", "`COMPILE_TOO_DEEP`"):
         assert needle in sb, needle
     refused = section(t, "What the platform refuses")
-    for needle in ("`COMPILE_GLOBAL_REFUSED`", "`COMPILE_SYNTAX_REFUSED`", "`TS1294`", "`COMPILE_TYPE_REFUSED`",
+    for needle in ("`COMPILE_GLOBAL_REFUSED`", "`COMPILE_SYNTAX_REFUSED`", "`COMPILE_TYPE_REFUSED`",
                    "`COMPILE_NAME_RESERVED`", "`COMPILE_TOO_LARGE`", "`COMPILE_TOO_DEEP`", "`COMPILE_SCHEMA_REFUSED`",
                    "`COMPILE_MAPPING_REFUSED`", "Any other `COMPILE_*` code is explained by its `reason`",
                    "not `ont:writable`", "a filter, sort, group or total the field does not allow"):

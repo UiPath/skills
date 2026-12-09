@@ -127,7 +127,7 @@ The handler runs in a script sandbox, so write plain TypeScript that only strips
 
 - Available: plain JavaScript values (`Array`, `Object`, `Map`, `Set`, `RegExp`, `Number`, `String`, `Promise`...), `Math`, `JSON`, `Date`, `ctx.params` and `ctx.objects`.
 - Not there: `console`, timers (`setTimeout`), network (`fetch`), `URL`, `Intl`, `TextEncoder`, `structuredClone`, `process`, `require` and every import. Using one is `COMPILE_GLOBAL_REFUSED`; so are `globalThis`, `eval`, `Function`, `arguments` and `ontology`, which step around the query rules. Build the value with what is there, and reach data only through `ctx.objects`.
-- Syntax: no `enum`, no `namespace` with values, no class parameter property (`TS1294`), no decorator, no `with`, and no `await` outside the handler. A name you declare does not start with `__` (`COMPILE_NAME_RESERVED`).
+- Syntax: no `enum`, no `namespace` with values, no class parameter property (each refused as `COMPILE_SYNTAX_REFUSED`, with `TS1294` in its reason), no decorator, no `with`, and no `await` outside the handler. A name you declare does not start with `__` (`COMPILE_NAME_RESERVED`).
 - Types: write plain annotations or none, since the ontology's declarations supply the types. Conditional, mapped, `infer`, template literal and intersection types, generic type aliases and `declare` are refused (`COMPILE_TYPE_REFUSED`).
 - Size: a source stays under 512 KiB and about 200 levels of nesting (`COMPILE_TOO_LARGE`, `COMPILE_TOO_DEEP`).
 
@@ -221,13 +221,13 @@ export default defineOperation({
 - a write that the mapping's `operations` excludes, a field the object lacks or that is not `ont:writable`, an `insert` without every required field, or a constant outside the field's `maxLength`, `DataOneOf` values, range or digits (`COMPILE_WRITE_REFUSED`);
 - a read of a contained object that neither filters its parent key (`=` or `IN`) nor comes through the parent's link, a select of every column with no `where()` and no constant `limit(n)` of at most 999, a filter, sort, group or total the field does not allow, a read the mapping's `operations` leaves out, a join with no condition, a query read as a table with `as()`, a sort by a computed value the query does not return, or a `limit` or `offset` outside its range (`COMPILE_CHAIN_REFUSED`);
 - a global the sandbox lacks, or `globalThis`, `eval`, `Function` (`COMPILE_GLOBAL_REFUSED`); a name starting `__` (`COMPILE_NAME_RESERVED`);
-- syntax that writes code instead of only types, a decorator, `with` or a top-level `await` (`COMPILE_SYNTAX_REFUSED`, `TS1294`); type-level programming (`COMPILE_TYPE_REFUSED`);
+- syntax that writes code instead of only types, a decorator, `with` or a top-level `await` (`COMPILE_SYNTAX_REFUSED`); type-level programming (`COMPILE_TYPE_REFUSED`);
 - a source that is too large or too deeply nested (`COMPILE_TOO_LARGE`, `COMPILE_TOO_DEEP`);
 - source that does not parse (`COMPILE_SYNTAX_ERROR`).
 
 At install, the service can also refuse the ontology's `.ofn` or mapping (`COMPILE_SCHEMA_REFUSED`, `COMPILE_MAPPING_REFUSED`). Any other `COMPILE_*` code is explained by its `reason`.
 
-A type error, such as a field the class does not have, a method its annotations do not grant, or a write in a READ, stops with `OperationCheckFailed` and a `TSnnnn` reason. Both are `ValidationError` (exit 3) and attach nothing.
+The editor's type check runs first. A type error, such as a field the class does not have, a method its annotations do not grant, or a write in a READ, stops with `OperationCheckFailed` and a `TSnnnn` reason. Both are `ValidationError` (exit 3) and attach nothing.
 
 ## Mock run
 

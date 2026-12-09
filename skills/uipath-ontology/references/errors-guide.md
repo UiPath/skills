@@ -82,13 +82,12 @@ Act on each violation's `rule`, `file` and `suggestion` (`Rule`, `File`, `Sugges
 
 ## Compile codes
 
-`OperationCompileFailed` and an install error name each refusal with one of these codes, the file and the line. Fix the line the problem names; a refusal that needs the schema or the mapping says which annotation, axiom or line to add (see [operations-guide.md](operations-guide.md#what-each-operation-needs-from-the-schema-and-mapping)).
+`OperationCompileFailed` and an install error name each refusal with one of these codes, the file and the line. The editor's type check runs first: its `TSnnnn` errors come as `OperationCheckFailed` before any `COMPILE_*` check of the file, so fix those first. Fix the line the problem names; a refusal that needs the schema or the mapping says which annotation, axiom or line to add (see [operations-guide.md](operations-guide.md#what-each-operation-needs-from-the-schema-and-mapping)).
 
 | Code | Fix |
 |---|---|
 | `COMPILE_SYNTAX_ERROR` | The source does not parse. Fix the syntax at the line |
-| `COMPILE_SYNTAX_REFUSED` | Valid TypeScript the platform does not take: a decorator, `with`, a top-level `await` (put it inside the handler), or syntax that writes code instead of only types (see `TS1294`). Rewrite it as plain syntax |
-| `TS1294` | "This syntax is not allowed when 'erasableSyntaxOnly' is enabled", as a type-check reason or in a `COMPILE_SYNTAX_REFUSED` problem. The source uses an `enum`, a `namespace` with values, a class parameter property (`constructor(private a: string)`) or a `<T>x` cast. Use a plain object or `const` for an enum, plain `const`s for a namespace, a field set in the constructor body, and `x as T` for a cast |
+| `COMPILE_SYNTAX_REFUSED` | Valid TypeScript the platform does not take: a decorator, `with`, a top-level `await` (put it inside the handler), or syntax that writes code instead of only types. The last one carries TypeScript's `TS1294` text ("erasableSyntaxOnly") in its reason, for an `enum`, a `namespace` with values, a class parameter property (`constructor(private a: string)`) or a `<T>x` cast. Use a plain object or `const` for an enum, plain `const`s for a namespace, a field set in the constructor body, and `x as T` for a cast |
 | `COMPILE_TYPE_REFUSED` | Type-level programming: conditional, mapped, `infer`, template literal and intersection types, a generic type alias or interface, `declare`, or a union of more than 64 members. The types come from the ontology's declarations, so write plain annotations or none |
 | `COMPILE_GLOBAL_REFUSED` | The sandbox has no such global. It has plain JavaScript values, `Math`, `JSON`, `Date`, `Promise` and the collection and typed-array classes, and no `console`, timers (`setTimeout`), network (`fetch`), `URL`, `Intl`, `TextEncoder`, `structuredClone`, `process` or `require`. `ontology`, `globalThis`, `eval`, `Function` and `arguments` are refused too: read and write through `ctx.objects`. Delete the use, or compute the value with what the sandbox has |
 | `COMPILE_NAME_RESERVED` | A name starting with `__` belongs to the compiled code. Rename the variable or parameter |
