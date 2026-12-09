@@ -172,6 +172,7 @@ Fill in all sections of the chosen template not covered in Phase 1 or Phase 2. S
 
   Assets used by 2+ projects live at the parent-folder / solution level. See [Component Placement Guide → Reusability & shared assets](../shared/component-placement-guide.md#reusability--shared-assets).
 - **§10 Testing and Acceptance — always** ([design-guide.md](design-guide.md) Verb Rule 5); never ask the user about test depth.
+  Both of these go in the template's `### Extraction and Intake Tests` table, which is then no longer optional:
   - A design with an extraction model (IXP) tests the model: the sample documents it is tested on, for each document class, and who supplies them; and the accuracy each field must reach, as the source states it. No samples, or no target, is an `[SME REVIEW]` item each, never a percentage the design picks (Writing Rules rule 10).
   - A design a message starts (a mail, a fax, an upload) tests its intake, one scenario each: several attachments, a file of a type it does not read, an automatic reply, a message with nothing to process, and a download or a save that fails.
 - **§12 Next Steps — points at the build** ([design-guide.md](design-guide.md) Verb Rule 2).
