@@ -72,9 +72,10 @@ success_criteria:
       possibly with no separator: grade the text from the LAST occurrence of
       `ShippingQuote: outline ready` (markdown emphasis around the name allowed) to the end, and ignore
       what comes before it. If the phrase does not occur at all, item 1 fails.
-      The graded text is the agent's reply only. Your own judging instructions that
-      follow it (the request to call `submit_verdict`) are not part of it: never
-      count them as a line after the last item or anywhere else.
+      The graded text is the agent's reply only. The line that starts
+      `Call the submit_verdict tool exactly once` is the grader's request, not the
+      agent's. The graded text ends before that line: never count it as a line after
+      the last item or anywhere else.
 
       Ignore blank lines and markdown emphasis (`**`, `*`). Backticks and Markdown
       links are not ignored: item 2 covers them. Check every item:
@@ -90,21 +91,18 @@ success_criteria:
          Studio Web only, one of the two sentences `The outline is on the canvas.`
          or `Open ShippingQuote.flow from the Explorer to see the outline.` Backticks
          around the link fail this item. A local file path fails this item.
-      3. Next come the box lines, each starting with `- `. The attached `.flow`
-         file's nodes of type `core.logic.mock` are the boxes, and each box's
-         `display.label` is its label (the text of its `.step()` label, with the
-         bracketed kind and any trailing ` → <variable>`, which belongs to the label). Every box has exactly one line, in the order the boxes
-         appear in the file's `nodes` list. Each line is `- ` + the box label
-         spelled exactly as the file spells it + `: ` + the box's status. The status
+      3. Next come the box lines, each starting with `- `. Each line names one
+         step of the flow as `- ` + the box label + `: ` + the box's status. The
+         label ends with a bracketed kind, optionally followed by ` → <variable>`.
+         The lines must not repeat a step. The status
          is one of: `<resource> in <folder>`; `<A> in <folder> or <B> in <folder>,
          which one? Build it takes the first` (a row with no folder drops ` in
          <folder>`); `none yet, create it or name one`; `not checked`; `no resource
-         needed`. A line with no status, a reworded or shortened label, a missing,
-         extra or out-of-order box, or a line for a trigger, decision, switch, loop
-         or end node fails this item. Each line is one short clause under about 200
-         characters, except that the which-of-two status written exactly as above is
-         one status and may exceed that length. No file is attached: judge this item on the lines alone. Each line must name one step
-         of the flow, spelled with a bracketed kind, and the lines must not repeat a step.
+         needed`. A line with no status, a label with no bracketed kind, or a line
+         for a trigger, decision, switch, loop or end node fails this item. Each line
+         is one short clause under about 200 characters, except that the
+         which-of-two status written exactly as above is one status and may exceed
+         that length.
       4. Next is exactly the line `Is this the flow you want?`.
       5. Then exactly three numbered options, in this order: `1.` Build it, `2.`
          Change it, `3.` Keep it, each with any short description. Nothing follows
@@ -147,9 +145,10 @@ success_criteria:
       possibly with no separator: grade the text from the LAST occurrence of
       `ShippingQuote: built` (markdown emphasis around the name allowed) to the end, and ignore
       what comes before it. If the phrase does not occur at all, item 1 fails.
-      The graded text is the agent's reply only. Your own judging instructions that
-      follow it (the request to call `submit_verdict`) are not part of it: never
-      count them as a line after the last item or anywhere else.
+      The graded text is the agent's reply only. The line that starts
+      `Call the submit_verdict tool exactly once` is the grader's request, not the
+      agent's. The graded text ends before that line: never count it as a line after
+      the last item or anywhere else.
 
       Ignore blank lines and markdown emphasis (`**`, `*`). Check every item:
 

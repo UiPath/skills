@@ -128,6 +128,12 @@ def test_gate_task_judges_pin_the_contract(path: Path) -> None:
     assert "outline ready" in text
 
 
+@pytest.mark.parametrize("path", DRAFT_TASKS, ids=lambda p: p.stem)
+def test_every_judge_skips_the_graders_verdict_request(path: Path) -> None:
+    text = _read(path)
+    assert text.count("Call the submit_verdict tool exactly once") == text.count("type: llm_judge")
+
+
 def test_final_report_task_judge_pins_the_contract() -> None:
     text = _read(TASKS / "interactive" / "draft_build_after_gate" / "draft_build_after_gate.yaml")
     assert ": built, validated" in text

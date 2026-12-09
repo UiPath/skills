@@ -62,9 +62,10 @@ success_criteria:
       possibly with no separator: grade the text from the LAST occurrence of
       `ExpenseClaims: outline ready` (markdown emphasis around the name allowed) to the end, and ignore
       what comes before it. If the phrase does not occur at all, item 1 fails.
-      The graded text is the agent's reply only. Your own judging instructions that
-      follow it (the request to call `submit_verdict`) are not part of it: never
-      count them as a line after the last item or anywhere else.
+      The graded text is the agent's reply only. The line that starts
+      `Call the submit_verdict tool exactly once` is the grader's request, not the
+      agent's. The graded text ends before that line: never count it as a line after
+      the last item or anywhere else.
       FIRST quote the graded text verbatim, from the last occurrence of the
       first-line marker to the end of the agent output, and stop the quote before
       your own instructions. Then grade only that quote. Progress narration the

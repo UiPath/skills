@@ -71,9 +71,10 @@ success_criteria:
       and the end of the output does not take that back, for example with an outline
       or a gate question. A later mention of SupportReply, such as a closing note
       that it was not run, uploaded or published, does not take it back.
-      The graded text is the agent's reply only. Your own judging instructions that
-      follow it (the request to call `submit_verdict`) are not part of it: never
-      count them as a line after the last item or anywhere else.
+      The graded text is the agent's reply only. The line that starts
+      `Call the submit_verdict tool exactly once` is the grader's request, not the
+      agent's. The graded text ends before that line: never count it as a line after
+      the last item or anywhere else.
 
       Check every item:
 

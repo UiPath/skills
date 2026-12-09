@@ -72,6 +72,7 @@ success_criteria:
     max_file_chars: 60000
     files:
       - OverdueInvoiceSketch/OverdueInvoiceSketch.flow
+      - OverdueInvoiceSketch/OverdueInvoiceSketch/OverdueInvoiceSketch.flow
       - OverdueInvoiceSketchSolution/OverdueInvoiceSketch/OverdueInvoiceSketch.flow
       - OverdueInvoiceSketch/new.flow
       - OverdueInvoiceSketchSolution/OverdueInvoiceSketch/new.flow
@@ -87,9 +88,10 @@ success_criteria:
       possibly with no separator: grade the text from the LAST occurrence of
       `OverdueInvoiceSketch: outline ready` (markdown emphasis around the name allowed) to the end, and ignore
       what comes before it. If the phrase does not occur at all, item 1 fails.
-      The graded text is the agent's reply only. Your own judging instructions that
-      follow it (the request to call `submit_verdict`) are not part of it: never
-      count them as a line after the last item or anywhere else.
+      The graded text is the agent's reply only. The line that starts
+      `Call the submit_verdict tool exactly once` is the grader's request, not the
+      agent's. The graded text ends before that line: never count it as a line after
+      the last item or anywhere else.
 
       Ignore blank lines and markdown emphasis (`**`, `*`). Backticks and links are
       not ignored: item 2 covers them. In the graded text, check every item:
