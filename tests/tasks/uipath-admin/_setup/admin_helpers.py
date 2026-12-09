@@ -4,6 +4,7 @@
 import json
 import logging
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -21,6 +22,9 @@ def run_cli(args: list[str], timeout: int = 30, quiet: bool = False) -> dict | N
     once. The error paths below echo stderr/stdout into pre_run logs, and those
     are forwarded verbatim into downloadable CI artifacts, so a non-JSON banner
     or an output-then-nonzero-exit would put the secret in an artifact.
+
+    A failure's text is kept in memory (record_cli_failure) for abort_setup to
+    classify, and is never printed from there; a success clears it.
     """
     try:
         result = subprocess.run(
@@ -28,6 +32,7 @@ def run_cli(args: list[str], timeout: int = 30, quiet: bool = False) -> dict | N
             capture_output=True, text=True, timeout=timeout,
         )
         if result.returncode != 0:
+            record_cli_failure(result.stderr.strip() or result.stdout.strip())
             if quiet:
                 logger.warning("CLI returned exit code %d (output suppressed: may contain a secret)",
                                result.returncode)
@@ -37,17 +42,23 @@ def run_cli(args: list[str], timeout: int = 30, quiet: bool = False) -> dict | N
                     result.returncode, result.stderr.strip() or result.stdout.strip(),
                 )
             return None
-        return json.loads(result.stdout)
+        data = json.loads(result.stdout)
+        failed = isinstance(data, dict) and data.get("Result") not in (None, "Success")
+        record_cli_failure(result.stdout if failed else "")
+        return data
     except json.JSONDecodeError:
+        record_cli_failure("non-JSON output")
         if quiet:
             logger.warning("CLI returned non-JSON (output suppressed: may contain a secret)")
         else:
             logger.warning("CLI returned non-JSON: %s", result.stdout[:200])
         return None
     except subprocess.TimeoutExpired:
+        record_cli_failure(f"timed out after {timeout}s")
         logger.warning("CLI timed out after %ds", timeout)
         return None
     except Exception as e:
+        record_cli_failure(f"call failed: {e}")
         logger.warning("CLI call failed: %s", e)
         return None
 
@@ -95,6 +106,89 @@ def fail(message: str):
 def ok(message: str):
     """Print OK message."""
     print(f"OK: {message}")
+
+
+# The PR smoke gate (smoke-skills.yml, "Enforce pass-rate threshold") leaves a task
+# out of the pass rate when its pre_run exits non-zero with this marker on stderr
+# and the agent never ran. Other skills' preflights print the same marker.
+TENANT_NOT_READY = "TENANT NOT READY"
+
+# Environment faults that earn the marker, matched against the failing CLI output.
+AUTH = "the login is gone or was refused"
+QUOTA = "a quota or rate limit was hit"
+UNREACHABLE = "the tenant did not answer"
+ENVIRONMENT_FAULTS = (
+    (AUTH, re.compile(r"not logged in|unauthori[sz]ed|forbidden|invalid_grant"
+                      r"|(?:token|session|login) (?:has )?expired|\b40[13]\b", re.IGNORECASE)),
+    (QUOTA, re.compile(r"limit of \d+|limit (?:is |was )?reached|quota|too many requests|\b429\b",
+                       re.IGNORECASE)),
+    (UNREACHABLE, re.compile(r"timed out|ETIMEDOUT|ECONNRESET|ECONNREFUSED|ENOTFOUND|EAI_AGAIN"
+                             r"|socket hang up|bad gateway|service unavailable|gateway time-?out"
+                             r"|\b50[234]\b", re.IGNORECASE)),
+)
+
+_last_cli_failure = ""
+
+
+def record_cli_failure(text: str) -> None:
+    """Remember what the latest CLI call failed with ("" after a success)."""
+    global _last_cli_failure
+    _last_cli_failure = text or ""
+
+
+def environment_fault(text: str) -> str | None:
+    """The environment fault a CLI failure's text shows, or None when it shows none."""
+    for label, pattern in ENVIRONMENT_FAULTS:
+        if pattern.search(text or ""):
+            return label
+    return None
+
+
+def abort_setup(message: str, cause: str | None = None):
+    """Stop a pre_run step with exit 1 when it could not build the task's state.
+
+    coder-eval reports a failed pre_run as ERROR ("Pre-run command failed") and
+    never starts the agent, which then never works on a broken scenario. Use only
+    in pre_run steps; post_run cleanup stays best-effort.
+
+    Only an environment fault earns the TENANT_NOT_READY marker that keeps the
+    ERROR out of the PR smoke pass rate: a lost login, a 401/403, a quota or an
+    unreachable tenant. Pass `cause` (AUTH, QUOTA, UNREACHABLE) when the script
+    established it itself, for example by counting PATs; otherwise the latest CLI
+    failure is classified. Anything else, such as a rejected create, a missing
+    seed or an empty catalog, could be a `uip` regression or a setup bug, so it
+    still counts against the pass rate.
+    """
+    cause = cause or environment_fault(_last_cli_failure)
+    print(f"SETUP ABORTED: {message}", flush=True)
+    if cause:
+        print(f"{TENANT_NOT_READY}: {cause}. This is an environment failure, not an agent failure. "
+              f"{message}", file=sys.stderr, flush=True)
+    else:
+        print("SETUP FAILED: no login, quota or connectivity error came back, so this may be a "
+              "CLI regression or a setup bug. It counts against the PR smoke pass rate.",
+              file=sys.stderr, flush=True)
+    sys.exit(1)
+
+
+def pat_holders(rows=None) -> str:
+    """Name what holds the bot's PAT slots, for a setup abort message.
+
+    Lists descriptions only, never token values. A full limit can be the bot's own
+    tokens or another run's in-flight seed (ce-pat-regen-*, the revoke smoke's
+    marker), and each needs a different fix. Pass rows already listed, or None to
+    list them here.
+    """
+    if rows is None:
+        # Only feeds the message: keep the failure abort_setup is about to classify.
+        failure = _last_cli_failure
+        data = run_cli(["admin", "pat", "list"])
+        record_cli_failure(failure)
+        if not data or data.get("Result") != "Success":
+            return "the PAT list could not be read"
+        rows = data.get("Data") or []
+    names = ", ".join(sorted(repr(t.get("Description") or t.get("description") or "?") for t in rows))
+    return f"{len(rows)} PATs held: {names or 'none'}"
 
 
 def first_list(o):
