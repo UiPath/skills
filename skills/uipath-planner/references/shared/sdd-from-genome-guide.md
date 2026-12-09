@@ -38,7 +38,7 @@ A genome designed from an SDD (one with a `Designed in:` line) keeps that SDD as
 
      A component built by a skill with no template (a function, an IXP model, a connector) gets no SDD of its own. Its contract goes in the table its consumer's template holds for it.
    - **A large extraction** writes its SDDs once the whole genome passes its strict check. The lead agent writes the solution overview, and may give each per-project SDD to a subagent that reads this guide, its template and that component genome, run as the parts are ([extraction-parts-guide.md § Running in Parts](extraction-parts-guide.md) item 7).
-2. **Front matter and decision blocks, in the template's order and where the template places them:**
+2. **Front matter, §2's decision blocks and the closing Action Required, where [sdd-writing-guide.md § SDD Skeleton](../design/sdd-writing-guide.md#sdd-skeleton) places them:**
    - **Document History:** one row per write, naming the verb.
    - **Planner Handoff:**
      - `Status: ready`: the genome exists, and its open entries are Action Required items, not a gate;
@@ -47,30 +47,32 @@ A genome designed from an SDD (one with a `Designed in:` line) keeps that SDD as
      - `SDD scope`, and the solution rows for a process genome;
      - `Template validation`, as the template check sets it;
      - last, `| **Genome** | <relative path to the genome> · genome-sha256 <fingerprint> |` (item 4). This row tells every reader that the genome is the source.
-   - **Decisions Made**, whatever the `Execution autonomy` (the template's condition and its fixed rows are `design`'s): what the genome decides, one row each, the reason taken from the genome's own words:
+   - **Decisions Made** (§2; its fixed rows are `design`'s): what the genome decides, one row each, the reason taken from the genome's own words:
      - each component's skill;
      - each `Decided:` split;
      - an implementation mode or package pin the Build With rationale states;
      - each decided Open Decisions entry.
-   - **Recommended Scope:** the genome's Components (or its one Build With product) as the recommendation.
-   - **Action Required — SME Review Items:** [open-questions-guide.md](open-questions-guide.md).
+   - **Recommended Scope** (§2): the genome's Components (or its one Build With product) as the recommendation.
+   - **Action Required — SME Review Items** (after §12): [open-questions-guide.md](open-questions-guide.md).
 3. **The body: each template section written from the genome section that owns its subject**, in the template's words for people. The genome's ids stay: steps by number and bold name, criteria and Configuration Questions by number, entries as `D<n>`.
 
    | RPA template section | Written from |
    |---|---|
-   | 1 Process Overview | Overview, and Actors and Systems. In Scope: the steps built. Out of Scope: the Source Map's `Not covered` and `Unused` rows and retired targets. Assumptions: each open reading, marked `[SME REVIEW]` |
-   | 2 Process Map | the Process Map diagram, or the Workflow's steps for a component; the As-is process map when the genome holds one |
-   | 3 Detailed Process Steps | Workflow, step by step, with its substeps |
-   | 4 Business Rules; 6 Value Mappings | Business Rules; § 6 takes every mapping of one value to another, a rule's or a substep's |
-   | 5 Data Definitions | Interface, the queues' item fields, the Data model objects |
-   | 7 Exception Handling; 8 Error Handling | Error Handling, business exceptions to § 7 and system errors to § 8; the Transactional Shape's outcomes |
-   | 9 Application Inventory | Target Applications or Actors and Systems, Connections, Credentials |
-   | 10 Master Project Architecture; 11 Project Structure; 12 Queue Architecture | Components or Build With; the Transactional Shape; Queues |
-   | 13 Implementation Mode; 14 Packages | the Build With rationale, where it decides them |
-   | 15 Credentials & Assets | Assets, Credentials, and the Configuration Questions by number |
-   | 16 Deployment Environment | Deployment, Interface and the Triggers table; the environments themselves as decided when the build is prepared |
-   | 17 Testing Strategy | Acceptance Criteria, by number |
-   | 18 Next Steps | preparing the build (optional) and building with `uipath-genome` |
+   | 1 Solution Overview | Overview, and Actors and Systems. In Scope: the steps built. Out of Scope: the Source Map's `Not covered` and `Unused` rows and retired targets. Assumptions: each open reading, marked `[SME REVIEW]` |
+   | 3 Solution Flow: Process Map | the Process Map diagram, or the Workflow's steps for a component; the As-is process map when the genome holds one |
+   | 3 Solution Flow: Detailed Process Steps | Workflow, step by step, with its substeps |
+   | 4 Business Rules; 5 Data: Value Mappings | Business Rules; § 5 Value Mappings takes every mapping of one value to another, a rule's or a substep's |
+   | 5 Data: Data Definitions; Data model | Interface, the queues' item fields; the Data model objects |
+   | 6 People and Human Tasks: Human Steps | the Workflow steps a person performs or decides, with their actors from Actors and Systems |
+   | 7 Systems and Integrations: Application Inventory | Target Applications or Actors and Systems, Connections, Credentials |
+   | 8 Exceptions and Error Handling: Exception Handling; Error Handling | Error Handling, business exceptions to § 8 Exception Handling and system errors to § 8 Error Handling; the Transactional Shape's outcomes |
+   | 9 Running the Solution | Deployment, Interface and the Triggers table |
+   | 10 Testing and Acceptance | Acceptance Criteria, by number |
+   | 11 Build Specification: Master Project Architecture; Project Structure; Queue Architecture | Components or Build With; the Transactional Shape; Queues |
+   | 11 Build Specification: Implementation Mode; Packages | the Build With rationale, where it decides them |
+   | 11 Build Specification: Credentials & Assets | Assets, Credentials, and the Configuration Questions by number |
+   | 11 Build Specification: Deployment Environment; Environments (DEV / UAT / PROD) | Deployment; the environments themselves as decided when the build is prepared |
+   | 12 Next Steps | preparing the build (optional) and building with `uipath-genome` |
 
    The other templates take the same subjects into their own sections.
 

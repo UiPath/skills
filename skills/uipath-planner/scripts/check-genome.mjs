@@ -831,7 +831,7 @@ export function componentLinks(path, text) {
 }
 
 /** strict: a case component (Build With `uipath-maestro-case`) beside a Case Management SDD — in its folder or the
- * one above, the SDD whose first section is `## Section 1: Case Definition` — names that SDD as its build input, in
+ * one above, the SDD holding `### Case Metadata` (or the earlier `## Section 1: Case Definition`) — names that SDD as its build input, in
  * its Interface or its own `Designed in:` line. */
 function checkCaseBuildInput(path, text, r) {
   if (!/uipath-maestro-case/.test(sectionBody(text, "Build With"))) return;
@@ -839,7 +839,7 @@ function checkCaseBuildInput(path, text, r) {
   const caseSdds = [here, dirname(here)].flatMap((dir) => {
     let names;
     try { names = readdirSync(dir); } catch { return []; }
-    return names.filter((n) => /-sdd\.md$/i.test(n) && /^## Section 1: Case Definition\b/m.test(read(join(dir, n))));
+    return names.filter((n) => /-sdd\.md$/i.test(n) && /^(?:## Section 1: Case Definition\b|### Case Metadata\s*$)/m.test(read(join(dir, n))));
   });
   if (!caseSdds.length) return;
   const named = sectionBody(text, "Interface") + (text.match(DESIGNED_IN)?.[0] ?? "");

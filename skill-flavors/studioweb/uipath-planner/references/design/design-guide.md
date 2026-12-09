@@ -3,7 +3,7 @@ Studio Web has no task-creation tool, so `design` creates no progress tasks: ski
 <!--skill-flavor:progress-tasks:end-->
 
 <!--skill-flavor:sdd-no-task-lists:start-->
-Never put Task 1 / Task N templates or implementation tasks in the SDD. Its body ends with its Next Steps section; only the Action Required section may follow it, where the template places it there.
+Never put Task 1 / Task N templates or implementation tasks in the SDD. Its body ends with §12 Next Steps; only the Action Required section may follow it.
 <!--skill-flavor:sdd-no-task-lists:end-->
 
 <!--skill-flavor:solution-terminal-artifact:start-->
