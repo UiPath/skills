@@ -1,0 +1,54 @@
+task_id: skill-planner-design-sdd-records-kept
+description: >
+  A record the design keeps after a run is an object of the SDD's Data model:
+  its name, source of record and fields, the rule version on a decision record,
+  and how long it is kept. The agent writes one SDD section from a short
+  source, so the check is quick enough for the PR gate. Guards MW-417: an audit
+  the design mentioned and never gave a store or a schema.
+tags: [uipath-planner, smoke, lifecycle:generate]
+
+run_limits:
+  expected_turns: 12
+  task_timeout: 1500
+  turn_timeout: 1200
+
+reference:
+  directory: .
+
+initial_prompt: |
+  We are designing a Maestro Case, "Provider Referral", with the uipath-planner
+  skill. Load the skill first. Read its Case SDD template and the writing rules
+  of its SDD writing guide that govern this part of an SDD.
+
+  Write ONLY the `## 5. Data` section of the SDD, exactly as the template and
+  the writing rules require it, to `data-section.md` in the current directory.
+  Do not write any other section, do not ask questions, do not run `uip`
+  commands, do not create a project.
+
+  The source says this about data:
+
+  - A case starts from a referral record and carries the referral ID, the
+    patient's member ID, the specialty and the urgency (`Routine` or `Urgent`).
+  - The task `Decide Routing` picks the clinic. Every routing decision is
+    audited: the referral ID, the clinic picked, the version of the routing
+    rules that picked it, who or what decided, and when. Compliance reads these
+    in its quarterly review. Audit entries are kept for 7 years.
+  - The intake team tracks every referral's status (`Received`, `Routed`,
+    `Scheduled`, `Closed`) in a list they can open after the case has ended.
+    The task `Update Status` writes it at each change.
+  - The tenant has Data Fabric.
+
+success_criteria:
+  - type: file_exists
+    description: "The section was written"
+    path: "data-section.md"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The kept records are Data model objects with a source of record, the rules version and a retention"
+    command: "python3 $REFERENCE_DIR/check_records_kept.py data-section.md"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0
