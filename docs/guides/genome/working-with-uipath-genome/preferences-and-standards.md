@@ -24,7 +24,7 @@ A line you leave out is asked each time. A filled-in example, written for a team
 
 ## Write standards the agent can follow
 
-The agent follows what the file says literally. A standard it can check is followed every time. A vague one is interpreted, and differently in each run.
+The agent follows what the file says literally. A standard it can check is followed every time. A vague one is read differently in each run.
 
 | Vague | Followable |
 | --- | --- |

@@ -46,7 +46,7 @@ Answer both questions in full:
 > **Live application:** a comparable instance, `<system and environment>`, window `<title or URL>`. I sign in myself; you never type or read a password. Never close `<applications that must stay open>`.
 > **Healing pass:** read-only check first. Run only on `<named records>` and only these test cases: `<list>`. Do not touch `<what must stay as it is>`.
 
-The agent already works read-only outside the runs you allow, never edits the genome while building, and closes only the windows it opened. What it does not know is your system, your data and your limits. Add the rules only you know:
+The agent already works read-only outside the runs you allow, never edits the genome while building, and closes only the windows it opened. It does not know your system, your data or your limits. Add the rules only you know:
 
 - "Fixes for what the rebuild got wrong go into the project. Anything the run needs only on this instance, such as attaching to my session, skipping the sign-out or local test data, goes into a copy of the project. Tell me which is which before you apply each change."
 - "Do not change a wait or a timeout without asking me. They are the source's design."
@@ -67,11 +67,11 @@ Ask these in order. Do not accept "probably the data" without the second.
 
 1. "What exactly failed: which activity, in which workflow, with what message? What is on the screen right now?" Look at the live screen, not only the log.
 2. "Is this the project or the data? Show me the element the step reads, on screen in this case's state, and when this step last passed." A step that passed before a fix and fails after it is that fix's regression.
-3. "Did the step go through a fallback, read nothing while the screen showed something, or pick the wrong entry?" Passing is not healed.
+3. "Did the step go through a fallback, read nothing while the screen showed something, or pick the wrong entry?" A step that passes this way still needs fixing.
 4. "What else uses what you are about to change, and which cases will you re-run?"
 5. When the run uses a copy: "Fix it in the project first, then show me the same change in the copy."
 
-A working style that saves time: "Run each case once in debug mode, stop at the first real failure and fix it there. Check the fix with a one-workflow probe instead of re-running the whole case. If the application shows the record is already past the step, cancel and move on."
+To save time, say: "Run each case once in debug mode, stop at the first real failure and fix it there. Check the fix with a one-workflow probe instead of re-running the whole case. If the application shows the record is already past the step, cancel and move on."
 
 ## 4. Before you trust a green
 

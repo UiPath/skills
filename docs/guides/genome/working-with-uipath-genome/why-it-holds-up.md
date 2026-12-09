@@ -6,11 +6,11 @@
 
 Reading and building are checked apart, with you in between:
 
-1. **A checkpoint before any code.** Everything the agent understood is plain text you review before the build starts. A wrong reading is fixed in the genome, not found after go-live.
+1. **A checkpoint before any code.** Everything the agent understood is plain text you review before the build starts, so a wrong reading is fixed in the genome.
 2. **Hidden rules written down.** Rules that live in error handlers, default values and settings files are read like any step and written at the step where they act, so the review sees them.
 3. **Judged against the genome.** Expected outcomes come from the genome and, for an existing project, its source, never from what the build produced, so a test cannot pass by agreeing with the build. Whether the results match the source's is for whoever can compare runs; the build ships the table that makes the comparison possible.
 4. **Every fix checked again.** After a fix, every run and test it touches runs again. A fix that breaks a criterion already met is undone, and the report gives the final build's verdicts.
-5. **Nothing left behind unseen.** Every part of the source is rebuilt or named in the Source Map for your review, as not covered, unused or dead code, and each checkpoint of a test suite is asserted or listed as not asserted, with the reason.
+5. **What is left out is listed.** Every part of the source is rebuilt or named in the Source Map for your review, as not covered, unused or dead code, and each checkpoint of a test suite is asserted or listed as not asserted, with the reason.
 
 ## How it compares
 
@@ -27,7 +27,7 @@ Reading and building are checked apart, with you in between:
 
 ## What to expect
 
-- **The effort moves; it does not disappear.** Reading the source, writing it down and building it go fast. Understanding the process well enough to answer its questions, deciding what the rebuild may change, and checking the result on the real application stay with people. The genome makes the first of those faster, since you learn the process from a document and an agent that can explain it, not from the source alone.
+- **Some of the work stays with people.** Reading the source, writing it down and building it go fast. Understanding the process well enough to answer its questions, deciding what the rebuild may change, and checking the result on the real application stay with people. The genome makes the first of those faster, since you learn the process from a document and an agent that can explain it, not from the source alone.
 - **The genome is only as complete as its inputs.** Every missing document, configuration file or test case becomes a question ([Gather what you know](gather-your-inputs.md)).
 - **A build without the applications is finished, not tested.** Its criteria end mostly on met (static), and every UI target still needs a check on the real screens.
 - **The first automation takes longest.** It is where your preferences file and the shared libraries get settled; the ones after it reuse both ([Many automations](many-automations.md#start-with-one)).

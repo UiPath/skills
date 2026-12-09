@@ -26,7 +26,7 @@ Extraction reads the source; it never asks you what the automation does. It asks
 3. **Its reading plan,** in one message, before it reads: the components, the parts with their sizes, and every automation the source calls that the export does not hold, asking once for its export. It then goes on without waiting: the plan is stated so you can redirect it.
 4. **The target design, per component,** before it writes: which UiPath product each component runs on, whether to fold a component that only re-reads what another already knew into that one, and, for a UiPath project, whether to retire an entry point that has not run in the period it could read. Every extraction asks these, a document request included, so every extracted genome carries a target design.
 
-It then reads every file, verifies each bug it suspects in the source itself before writing it down as a defect, and writes where everything came from in the Source Map, so nothing of the source is left behind unseen.
+It then reads every file, verifies each bug it suspects in the source itself before writing it down as a defect, and writes where everything came from in the Source Map, so you see every part of the source the rebuild leaves out.
 
 ## What an extracted genome adds
 

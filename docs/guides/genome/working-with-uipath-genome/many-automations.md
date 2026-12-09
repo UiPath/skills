@@ -8,7 +8,7 @@ One genome describes one automation, or one set of projects that run together. A
 
 ## Start with one
 
-Picture folding a hundred envelopes. You would not make the first fold on all hundred sheets, then the second fold on all hundred: you fold one envelope completely, check it, and then fold the rest the way that worked. Rebuilding many automations is the same.
+Build one automation all the way through, then build the rest the way that worked:
 
 1. **Pick one automation of medium to high complexity.** A simple one shows too few problems to learn from; one with branches, several applications and real data shows most of them in the first round.
 2. **Take it through every step,** from the genome to the hand-off, with the people who will maintain the result.

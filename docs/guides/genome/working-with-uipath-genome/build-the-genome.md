@@ -48,7 +48,7 @@ When you build into an existing project, the build copies it first, so the repor
 
 ## With nobody to answer
 
-Say "Build `<name>-genome.md`, take the defaults". The build asks nothing and takes each recommended option or default, and the report lists each default it took. Know three things before you choose this:
+Say "Build `<name>-genome.md`, take the defaults". The build asks nothing and takes each recommended option or default, and the report lists each default it took. Before you choose this:
 
 - The business decisions stay open. They are built as the genome builds them now, and the report lists each as not confirmed.
 - Nothing is created in the tenant unless your request allows it ("you may create the resources in the tenant"). Without that, every resource is an open item.
@@ -56,7 +56,7 @@ Say "Build `<name>-genome.md`, take the defaults". The build asks nothing and ta
 
 ## What reaches your tenant
 
-Two answers decide it, and nothing else does.
+Two answers decide what the build creates or deploys in your tenant:
 
 **The automation's resources, before the build.** When the genome names queues, assets, credentials, storage buckets, connections or Data Fabric entities, the build asks whether to create them in the connected tenant now, and names the tenant. Creating them is recommended, in a folder you name; the folder offered first is `<name> Dev`, created when missing. Created, they serve the local runs and tests before any deploy. Then:
 
@@ -70,7 +70,7 @@ Two answers decide it, and nothing else does.
 
 ## What it does
 
-Then it builds. A simple or medium genome is built in one session; a complex one in parts, by default at most two at once on a smaller model, unless you answered otherwise. The main session checks each part's result against the files; a part it builds itself is also reviewed in the background by a smaller model.
+A simple or medium genome is built in one session; a complex one in parts, by default at most two at once on a smaller model, unless you answered otherwise. The main session checks each part's result against the files; a part it builds itself is also reviewed in the background by a smaller model.
 
 It turns to you only when it needs you: a connection to sign in, a credential to create, or a design the UiPath skill cannot build as the genome describes, which it puts to you with its options while it goes on with the rest. A setting left empty that would silently change what the run does, or fail only after items were worked, is checked where the settings load, so the run stops there, before any item, and names the setting.
 

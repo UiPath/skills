@@ -2,7 +2,7 @@
 
 [Working with UiPath genomes](../working-with-uipath-genome.md) › Step 5 of 5
 
-**Goal:** an automation someone can deploy and maintain, with nothing left unsaid.
+**Goal:** an automation someone can deploy and maintain, with every open item written down.
 
 Everything the build leaves for people is in the hand-off folder, `<name>-handoff/`. Start with its `README.md`.
 

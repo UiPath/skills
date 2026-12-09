@@ -12,7 +12,7 @@ An agent asked to build an automation straight from a request has to guess what 
 2. You read it, correct it and answer what it could not know.
 3. The build follows it and is judged against it, criterion by criterion.
 
-A wrong reading is then fixed in a text file before the build, not found after go-live. [Why it holds up](why-it-holds-up.md) lists what else this buys.
+A wrong reading is then fixed in a text file before the build. [Why it holds up](why-it-holds-up.md) has the other reasons.
 
 ## The sections
 

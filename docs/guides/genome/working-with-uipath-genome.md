@@ -45,7 +45,7 @@ Use a genome to:
 | 2 · Review and settle | [Review the genome](working-with-uipath-genome/review-the-genome.md), then [Answer the open questions](working-with-uipath-genome/answer-the-open-questions.md) | A genome that says what you want, its questions answered by the people who own them |
 | 3 · Build | [Build](working-with-uipath-genome/build-the-genome.md) | Projects that validate and build, and a verdict on every acceptance criterion |
 | 4 · Check and run | [Check and run on the real application](working-with-uipath-genome/live-healing-pass.md) | Targets that match the real application, and runs that pass on it |
-| 5 · Close out | [After the build](working-with-uipath-genome/after-the-build.md) | An automation someone can deploy and maintain, with nothing left unsaid |
+| 5 · Close out | [After the build](working-with-uipath-genome/after-the-build.md) | An automation someone can deploy and maintain, with every open item written down |
 
 ![You take five turns and answer when asked; the agent does the rest](images/who-does-what.svg)
 
