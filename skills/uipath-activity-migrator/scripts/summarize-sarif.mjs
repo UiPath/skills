@@ -13,6 +13,7 @@
 // anything listed as left classic, needing attention or a failed step; success = nothing listed.
 // Levels: a result without `level` is a warning (SARIF default); the tool's SARIF library omits the default.
 // A `failed` without blockers and every `unknown` carry a Reason line.
+// Custom extensions (--custom-extension): listed from tool.extensions; their results, marked customExtension, are their own family.
 // Input may be UTF-8 (with or without BOM) or UTF-16 (PowerShell 5.1 redirection).
 // No dependencies. Node 18+.
 
@@ -126,6 +127,8 @@ const msgOf = (r) => {
   return m.length > MSG_LIMIT ? m.slice(0, MSG_LIMIT) + '…' : m;
 };
 const propsOf = (r) => r.properties || {};
+// A custom extension (--custom-extension): the migrator stamps each result of its steps with its name.
+const customOf = (r) => (typeof propsOf(r).customExtension === 'string' && propsOf(r).customExtension) || '';
 const activityOf = (r) => {
   const p = propsOf(r);
   // The Microsoft.Activities.Extensions extension stamps no activity properties; its unsupported-activity
@@ -197,9 +200,10 @@ let sawValidation = false;
 for (const r of results) {
   const id = r.ruleId || '';
   const lvl = levelOf(r);
-  const fam = familyOf(id);
+  // A custom extension's own rules form one family; a step failure stays a step failure whoever owns the step.
+  const fam = customOf(r) && !STEP_RULES.has(id) ? 'custom' : familyOf(id);
   byLevel[lvl] = (byLevel[lvl] || 0) + 1;
-  byRule[id] = byRule[id] || { level: lvl, count: 0 };
+  byRule[id] = byRule[id] || { level: lvl, count: 0, ...(fam === 'custom' ? { extension: customOf(r) } : {}) };
   byRule[id].count += 1;
   byFamily[fam] = byFamily[fam] || { error: 0, warning: 0, note: 0 };
   byFamily[fam][lvl] = (byFamily[fam][lvl] || 0) + 1;
@@ -218,7 +222,7 @@ for (const r of results) {
   }
   else if (bareOutcome) reason = { ERROR: 'not migrated', PARTIAL: 'partial' }[bareOutcome[1]];
   if (fam === 'step') reason = 'step failed';
-  const entry = { rule: id, level: lvl, file: fileOf(r), activity: activityOf(r), guid: propsOf(r).activityGuid || '', property: propsOf(r).propertyName || '', reason, bare: Boolean(bareOutcome), outcome: (bareOutcome || reasonMatch ? (id.match(/-(ERROR|WARNING|PARTIAL|INFO)(?:-|$)/) || [])[1] : '') || '', message: msgOf(r) };
+  const entry = { rule: id, extension: customOf(r), level: lvl, file: fileOf(r), activity: activityOf(r), guid: propsOf(r).activityGuid || '', property: propsOf(r).propertyName || '', reason, bare: Boolean(bareOutcome), outcome: (bareOutcome || reasonMatch ? (id.match(/-(ERROR|WARNING|PARTIAL|INFO)(?:-|$)/) || [])[1] : '') || '', message: msgOf(r) };
 
   const critical = isCritical(id, lvl, entry.file);
   if (critical) hasCriticalError = true;
@@ -233,9 +237,10 @@ for (const r of results) {
   // Per-file issues: the type/load/compile/validation rules at warning or error, plus any workflow a step could
   // not process (a step rule, or any other non-activity error, carrying a file). The run continued without them.
   // Also: a restore issue the user chose to ignore (project-level, warning), and any non-note result of an unknown
-  // rule that names a workflow: it is about that file and above note level, so it needs a look.
+  // rule that names a workflow: it is about that file and above note level, so it needs a look. A custom
+  // extension's rules count the same way: its author chose the level.
   const perFileIssue = lvl !== 'note' && !critical && (TYPE_ISSUES.has(id) || RESTORE_ISSUES.has(id)
-    || (entry.file && (fam === 'step' || fam === 'other' || (lvl === 'error' && fam !== 'uia' && fam !== 'productivity' && !isActivityScoped(id)))));
+    || (entry.file && (fam === 'step' || fam === 'other' || fam === 'custom' || (lvl === 'error' && fam !== 'uia' && fam !== 'productivity' && !isActivityScoped(id)))));
   if (perFileIssue) typeIssues.push(entry);
   // A whole step that threw at warning level: the run went on without it. An extension step here means that
   // extension migrated nothing; not a blocker, but the first thing to read after the status line.
@@ -363,7 +368,14 @@ const leftClassicByFile = countBy(leftClassic, (e) => e.file || '(project)');
 const attentionByReason = countBy(attention.flatMap((a) => a.reasons), (x) => x);
 const attentionByFile = countBy(attention, (e) => e.file || '(project)');
 const migratedTotal = uia.migrated + productivity.migrated;
-const unknownRules = Object.entries(byRule).filter(([id]) => familyOf(id) === 'other');
+const unknownRules = Object.entries(byRule).filter(([id, v]) => !v.extension && familyOf(id) === 'other');
+// Custom extensions that ran (tool.extensions), and the rules their steps reported under.
+const customExtensions = ((run.tool && run.tool.extensions) || [])
+  .filter((c) => c && c.properties && c.properties.customExtension === true)
+  .map((c) => ({ name: c.name || '', version: c.version || '', assembly: c.properties.assembly || '' }));
+const customRules = Object.entries(byRule).filter(([, v]) => v.extension);
+const customLine = customExtensions.map((c) => `${c.name} ${c.version}`.trim()).join(', ');
+const customRuleLine = ([id, v]) => `- ${id} [${v.level}] ×${v.count} (${v.extension})`;
 
 const summary = {
   file,
@@ -384,6 +396,8 @@ const summary = {
   stepFailures,
   actionRequired,
   unknownRules: Object.fromEntries(unknownRules),
+  customExtensions,
+  customRules: Object.fromEntries(customRules),
   byRule,
   files: [...new Set(results.map(fileOf).filter(Boolean))].sort(),
 };
@@ -404,6 +418,7 @@ out.push('');
 out.push(`Status: **${status}** | ${migratedTotal} activities migrated | ${leftClassic.length} left classic | ${attention.length} need attention | ${blockers.length} blockers${summary.outputPath ? ` | Output: ${summary.outputPath}` : ''}`);
 if (frameworkChanged) out.push('Framework: Legacy → Windows');
 if (pkgLine) out.push(`Packages: ${pkgLine}`);
+if (customLine) out.push(`Custom extensions: ${customLine}`);
 if (statusReason) out.push(`Reason: ${statusReason}`);
 if (leftClassic.length) out.push(`Left classic (${leftClassic.length}): still run as classic; listed under "UIA not migrated" in ${outFile || 'the --out file'}`);
 if (blockers.length) {
@@ -420,6 +435,10 @@ if (attention.length) {
   out.push(`- By file: ${attentionByFile.slice(0, 5).map(([k, n]) => `${k} (${n})`).join(', ')}${attentionByFile.length > 5 ? `, … ${attentionByFile.length - 5} more files` : ''}`);
   if (attention.length <= INLINE_LIMIT) { for (const a of attention) out.push(`- ${a.file || '(project)'}${a.activity ? ': ' + a.activity : ''} — ${a.reasons.join('; ')}${a.messages[0] ? ': ' + a.messages[0] : ''}`); }
   else out.push(outFile ? `- Full list: ${outFile}` : '- Full list: rerun with --out <file.md>');
+}
+if (customRules.length) {
+  out.push('', '## Custom extension rules (read their descriptions in tool.driver.rules)');
+  for (const rule of customRules) out.push(customRuleLine(rule));
 }
 if (unknownRules.length) {
   out.push('', '## Rules outside the known families (read their descriptions in tool.driver.rules)');
@@ -439,6 +458,7 @@ if (outFile) {
   md.push(`Status: **${status}** | ${migratedTotal} activities migrated | ${leftClassic.length} left classic | ${attention.length} need attention | ${blockers.length} blockers${summary.outputPath ? ` | Output: ${summary.outputPath}` : ''}`);
   if (frameworkChanged) md.push('Framework: Legacy → Windows');
   if (pkgLine) md.push(`Packages: ${pkgLine}`);
+  if (customLine) md.push(`Custom extensions: ${customLine}`);
   if (statusReason) md.push(`Reason: ${statusReason}`);
   if (Object.keys(uia.migratedByType).length) md.push(`Migrated by classic type: ${Object.entries(uia.migratedByType).map(([t, n]) => `${t} ×${n}`).join(', ')}`);
   section('Blockers', blockers, (e) => `- **${e.rule}** — ${e.message}${e.file ? ` (${e.file})` : ''}`);
@@ -451,6 +471,7 @@ if (outFile) {
   section('Productivity warnings', productivity.warnings, itemLine);
   section('UIA warnings (activity and property), informational', uia.warnings.filter((e) => !e.message.includes(ACTION_TAG)), itemLine);
   section('UIA workflow-level', uia.workflow, (e) => `- ${e.file || '(project)'} — ${e.rule}: ${e.message}`);
+  section('Custom extension rules (read their descriptions in tool.driver.rules)', customRules, customRuleLine);
   section('Rules outside the known families (read their descriptions in tool.driver.rules)', unknownRules, ([id, v]) => `- ${id} [${v.level}] ×${v.count}`);
   md.push('', '## Rule counts', '| Rule | Level | Count |', '|---|---|---|');
   for (const [id, v] of Object.entries(byRule).sort((a, b) => b[1].count - a[1].count)) md.push(`| ${id} | ${v.level} | ${v.count} |`);

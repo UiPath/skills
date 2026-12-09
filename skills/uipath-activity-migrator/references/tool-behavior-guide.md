@@ -15,7 +15,7 @@ Core options come first, then one block per active extension. A flag named anywh
 
 ## Exit code
 
-`0` for success, partial success, and failure alike: every exception inside a step, a crashed core step included, is caught and written into the SARIF as a result (rule `ERROR` or `WARNING`, message `Step failed: <Step> - <exception>`), and the log is still printed. Non-zero only when the command never ran, a rejected command line or a startup crash; then stdout holds no log and the one-line cause is on stderr. Through `uip`, a failure of `uip` itself (Helm not found) also exits 1, with a JSON object holding `"Result":"Failure"` on stdout or stderr. Status comes from the SARIF results (see [sarif-triage-guide.md](sarif-triage-guide.md)).
+`0` for success, partial success, and failure alike: every exception inside a step, a crashed core step included, is caught and written into the SARIF as a result (rule `ERROR` or `WARNING`, message `Step failed: <Step> - <exception>`), and the log is still printed. Non-zero only when the command never ran, a rejected command line or a startup crash; then stdout holds no log and the one-line cause is on stderr. A refused `--custom-extension` is the same case: exit 1, one `Custom extension …` line per refusal on stderr, and the help text, not a log, on stdout ([custom-extension-guide.md § When it is refused](custom-extension-guide.md#when-it-is-refused)). Through `uip`, a failure of `uip` itself (Helm not found) also exits 1, with a JSON object holding `"Result":"Failure"` on stdout or stderr. Status comes from the SARIF results (see [sarif-triage-guide.md](sarif-triage-guide.md)).
 
 ## Output streams
 
@@ -61,7 +61,7 @@ $env:UIPATH_ORCHESTRATOR_URL = "https://cloud.uipath.com/<ORG>"; $env:UIPATH_ORC
 
 ## Extensions
 
-- Loaded from `Extensions/<Name>/` next to the executable; all discovered extensions are enabled by default. `--enabled-extensions`, `--disabled-extensions`, and `--disable-all-extensions` are mutually exclusive; do not filter unless a package guide says so.
+- Loaded from `Extensions/<Name>/` next to the executable; all discovered extensions are enabled by default. A custom extension is loaded only from a `--custom-extension` path and is then treated like a built-in one by the three options below, by its `Name` ([custom-extension-guide.md](custom-extension-guide.md)). `--enabled-extensions`, `--disabled-extensions`, and `--disable-all-extensions` are mutually exclusive; do not filter unless a package guide says so.
 - The UIAutomation extension holds no conversion rules. It loads the migration service shipped inside the target UIAutomation package, so what migrates depends on the pinned package version, not on the tool build.
 - Extension activity migrators run after workflows load into the object model; package pins run before restore; the UIAutomation finalizer runs after the project copy and writes `<OUTPUT_DIR>/.screenshots/`.
 
@@ -72,6 +72,6 @@ $env:UIPATH_ORCHESTRATOR_URL = "https://cloud.uipath.com/<ORG>"; $env:UIPATH_ORC
 node "<SKILL_DIR>/scripts/summarize-sarif.mjs" "<ROOT>/repository-analyze-results.sarif"
 ```
 
-- `bulk` has its own, smaller option set: `--path`, `--command analyze|upgrade`, `--verbose`, `--output-path` (upgrade only; each project lands in `<OUTPUT>/<project-folder-name>`), the `--orchestrator-*` options, and the three extension-management options. It rejects `--output-format` and every extension option such as `--uia-package-version`; children run with the extensions' built-in defaults, so the target UIAutomation version cannot be chosen in bulk mode.
+- `bulk` has its own, smaller option set: `--path`, `--command analyze|upgrade`, `--verbose`, `--output-path` (upgrade only; each project lands in `<OUTPUT>/<project-folder-name>`), the `--orchestrator-*` options, the three extension-management options, and `--custom-extension`. It rejects `--output-format` and every extension option such as `--uia-package-version`; children run with the extensions' built-in defaults, so the target UIAutomation version cannot be chosen in bulk mode.
 - Its stdout is a text log, not SARIF. Children are started with `--output-format sarif` internally; `bulk` merges their logs into `<ROOT>/repository-<command>-results.sarif` plus an HTML twin, and each project still gets its own `.upgrade/` folder. Read the merged `.sarif` with the summarizer.
 - No dependency ordering: a consumer migrated before its library fails restore. Use `bulk` with `analyze` to survey a repository; run `upgrade` per project, libraries first, which also restores the ability to pass `--uia-package-version=`.

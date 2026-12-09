@@ -1,7 +1,7 @@
 ---
 name: uipath-activity-migrator
-description: "UiPath Activity Migrator — migrate Windows-Legacy RPA projects (`targetFramework: Legacy`, classic `ui:` activities) to the Windows framework and rewrite UiPath's own classic activities into their modern UiPath counterparts with `uip rpa project migrate`/`UiPath.Upgrade.exe`. Windows only. Third-party or custom packages are not rewritten, only version-moved. Acquires the tool, resolves the target UIAutomation line, runs analyze then upgrade into a sibling folder, verifies with `uip rpa build`, triages the SARIF. Classic UI Automation→modern UIA, Outlook classic→Microsoft 365, GSuite classic→modern, Microsoft.Activities.Extensions→Invoke Code. Also the post-migration fix for migrated projects whose expression-selector targets fail or silently report not-found. Authoring or editing Legacy `.xaml`→uipath-rpa. Migration-readiness review without running the tool→uipath-review. Post-migration failures with neither marker nor annotation→uipath-troubleshoot. Maestro `instance migrate`→the Maestro skills."
-when_to_use: "User says 'migrate activities', 'migrate UiPath activities', 'classic UiPath activities to modern', 'migrate this project', 'upgrade from Windows-Legacy', 'convert classic to modern activities', 'modernize this workflow', 'run the Activity Migrator', 'UiPath.Upgrade.exe', 'legacy to Windows', 'activity migration report', 'post migration fix', 'check always returns false after migration', 'could not find the UI element after migration'. NOT for `uip solution deploy upgrade`."
+description: "UiPath Activity Migrator — migrate Windows-Legacy RPA projects (`targetFramework: Legacy`, classic `ui:` activities) to the Windows framework and rewrite UiPath's own classic activities into their modern UiPath counterparts with `uip rpa project migrate`/`UiPath.Upgrade.exe`. Windows only. Third-party packages are only version-moved unless a `--custom-extension` rewrites them. Acquires the tool, picks the UIAutomation line, runs analyze then upgrade into a sibling folder, verifies with `uip rpa build`, triages the SARIF. Classic UI Automation→modern UIA, Outlook classic→Microsoft 365, GSuite classic→modern, Microsoft.Activities.Extensions→Invoke Code. Also the post-migration fix for migrated projects whose expression-selector targets fail or silently report not-found. Authoring or editing Legacy `.xaml`→uipath-rpa. Migration-readiness review without running the tool→uipath-review. Post-migration failures with neither marker nor annotation→uipath-troubleshoot. Maestro `instance migrate`→the Maestro skills."
+when_to_use: "User says 'migrate activities', 'migrate UiPath activities', 'classic UiPath activities to modern', 'migrate this project', 'upgrade from Windows-Legacy', 'convert classic to modern activities', 'modernize this workflow', 'run the Activity Migrator', 'UiPath.Upgrade.exe', 'legacy to Windows', 'activity migration report', 'post migration fix', 'check always returns false after migration', 'could not find the UI element after migration', 'custom migration extension'. NOT for `uip solution deploy upgrade`."
 ---
 
 # UiPath Activity Migrator
@@ -23,6 +23,7 @@ Drive the Activity Migrator end to end: acquire, analyze, upgrade, verify, repor
 - User wants to **run the Activity Migrator** or mentions `UiPath.Upgrade.exe`
 - User wants a **migration dry run** or **migration report** produced by the tool (`analyze`)
 - User wants classic **Outlook** mail, classic **GSuite**, or **Microsoft.Activities.Extensions** activities migrated
+- User wants to **run or write a custom migration extension** (`--custom-extension`): their own rules for their company's activities or patterns, run by the tool next to the built-in ones
 - User wants a **post-migration fix** for an already-migrated project: expression-selector targets that fail at runtime or silently report not-found, or `[PostMigration Action Required]` annotations. The skill owns the failure while the failing target or an enclosing construct carries one of three signals: the `.ToStringWithDelimiter()` marker, a `[PostMigration Action Required]` line, or a `by uipath-activity-migrator` line (Rule 12); otherwise uipath-troubleshoot does
 
 Do not use for: authoring or editing Legacy workflows (uipath-rpa, Legacy mode), a readiness review that does not run the tool (uipath-review), a migrated project's failure whose construct carries none of the three signals (uipath-troubleshoot), `uip solution deploy upgrade`, or Maestro `instance migrate`.
@@ -80,7 +81,7 @@ Then read the flag list of this build once and keep it for Steps 3 and 4.
 <MIGRATOR> analyze --help
 ```
 
-Only the flags it lists exist: pass a guide-named flag only when listed; its absence is not a finding, a note or a report item. A flag the help lists but no guide names may be used only when its help text directly addresses a problem this run has shown (a specific SARIF result or build error); pass it as `--name=value` and say so in the report. Never one that changes what migrates or which extensions run; those are passed only on the user's request. Behavior the help does not state (option binding, exit code, output streams, folders) is in [tool-behavior-guide.md](references/tool-behavior-guide.md).
+Only the flags it lists exist: pass a guide-named flag only when listed; its absence is not a finding, a note or a report item. A flag the help lists but no guide names may be used only when its help text directly addresses a problem this run has shown (a specific SARIF result or build error); pass it as `--name=value` and say so in the report. Never one that changes what migrates or which extensions run; those are passed only on the user's request. `--custom-extension` is one of them: [custom-extension-guide.md](references/custom-extension-guide.md) says when and how. Behavior the help does not state (option binding, exit code, output streams, folders) is in [tool-behavior-guide.md](references/tool-behavior-guide.md).
 
 Tell the user in one line the tool version and where it runs: `uip` (Helm), or the exe path with any `uipMessage`.
 
@@ -111,7 +112,7 @@ Record the chosen version as `<UIA_VERSION>`.
 
 ### Step 3 — Analyze
 
-Assemble `<PACKAGE_FLAGS>` from every package guide read in Step 1 (Hook 1 sections). Then:
+Assemble `<PACKAGE_FLAGS>` from every package guide read in Step 1 (Hook 1 sections), plus each `--custom-extension="<EXT_PATH>"` the user asked for ([custom-extension-guide.md](references/custom-extension-guide.md)). Then:
 
 ```bash
 mkdir -p "<PROJECT_DIR>/.upgrade"
@@ -139,7 +140,7 @@ Then apply the stop conditions:
 | `RESTORE-MISSING-PACKAGE` / `RESTORE-INCOMPATIBLE-PACKAGE` | Stop. Explain which package, offer the Orchestrator-feed command with placeholders (Rule 6) or `--ignore-missing-dependencies` with its consequences. Rerun analyze after the user acts. |
 | `RESTORE-CUSTOM-LIBRARY-MIGRATION-REQUIRED` | Rule 9. Stop. |
 | Package guide stop condition | Follow the guide. |
-| Summarizer exits 2 (`cannot parse`, `no .sarif files`, `failure reported by uip`) | The tool wrote no log: it died or rejected the command line. On `failure reported by uip`, the migrator never ran: rerun Step 0. Otherwise read `<PROJECT_DIR>/.upgrade/analyze-latest.err` and the exit code, fix the cause, rerun analyze. A crash is not yours to fix: stop and report it with the `.err` content. |
+| Summarizer exits 2 (`cannot parse`, `no .sarif files`, `failure reported by uip`) | The tool wrote no log: it died or rejected the command line. On `failure reported by uip`, the migrator never ran: rerun Step 0. A refused `--custom-extension` lands here too (exit 1, lines starting `Custom extension` in the `.err`): act per [custom-extension-guide.md § When it is refused](references/custom-extension-guide.md#when-it-is-refused). Otherwise read `<PROJECT_DIR>/.upgrade/analyze-latest.err` and the exit code, fix the cause, rerun analyze. A crash is not yours to fix: stop and report it with the `.err` content. |
 | `status: failed` or `status: unknown` for any other reason | Stop. Show the blockers or the `Reason:` line and the `.upgrade` log path. Never continue to Step 4. |
 
 ### Step 4 — Upgrade
@@ -191,7 +192,7 @@ Only when the plan's go named a treatment the output can carry before any run (R
 
 ```markdown
 ## Migration result: <status>
-<N> activities migrated, <L> left classic, <M> need attention, build <passed|failed|not verified>. Output: <OUTPUT_DIR>. UIAutomation <from> → <UIA_VERSION>.   <- append " (tool default, feed unreachable)" after the version when Step 2 fell back
+<N> activities migrated, <L> left classic, <M> need attention, build <passed|failed|not verified>. Output: <OUTPUT_DIR>. UIAutomation <from> → <UIA_VERSION>.   <- append " (tool default, feed unreachable)" after the version when Step 2 fell back, and " Custom extensions: <name> <version>." when one ran
 Full list: <PROJECT_DIR>/.upgrade/upgrade-latest.md · Tool report: <PROJECT_DIR>/.upgrade/<name>-<id>.html   <- only when L + M > 0; left-classic activities still run as classic and are listed there
 
 ### Needs attention (<M>)            <- only when M > 0
@@ -236,11 +237,13 @@ The framework flip, package restore, reference fixing, and type checking are cor
 | [sarif-triage-guide.md](references/sarif-triage-guide.md) | Every analyze and upgrade run: status mapping, core rule IDs, summarizer usage |
 | [build-verification-guide.md](references/build-verification-guide.md) | Step 5: build and validate loop, expected warnings, fix policy |
 | [runtime-verification-guide.md](references/runtime-verification-guide.md) | Step 6: the opt-in run of the migrated project, its verdict and attribution rules, the starting-state baseline, and the fix and rerun loop |
+| [custom-extension-guide.md](references/custom-extension-guide.md) | The user names a custom extension to run, asks for one to be written, or a run refuses one: running with `--custom-extension`, its load errors and results, writing, building and testing a new one |
 | [uia-post-migration-fix-guide.md](references/uia-post-migration-fix-guide.md) | The migrated output carries `.ToStringWithDelimiter()` markers (UIA Hook 3), or the user asks for a post-migration fix on an already-migrated project |
 | [packages/uia-guide.md](references/packages/uia-guide.md) | Project depends on `UiPath.UIAutomation.Activities` |
 | [packages/mail-guide.md](references/packages/mail-guide.md) | Project depends on `UiPath.Mail.Activities` |
 | [packages/gsuite-guide.md](references/packages/gsuite-guide.md) | Project depends on classic `UiPath.GSuite.Activities` |
 | [packages/microsoft-activities-guide.md](references/packages/microsoft-activities-guide.md) | Project depends on `Microsoft.Activities.Extensions` or `Microsoft.Activities` |
+| `assets/templates/custom-extension-template.csproj`, `assets/templates/custom-extension-template.cs` | Writing a custom extension, per its guide |
 | `scripts/ensure-migrator.mjs` | Step 0 |
 | `scripts/summarize-sarif.mjs` | Steps 3 and 4. Node script, no dependencies |
 | `scripts/resolve-package-lines.mjs` | Step 2 and package guides. Lists release lines of a package from the official feed; no project or login needed |
@@ -251,6 +254,7 @@ The framework flip, package restore, reference fixing, and type checking are cor
 - Running `<MIGRATOR>` without `--output-format sarif`, or reading its exit code as a verdict
 - Running `upgrade` without an `analyze` triage first, or pointing `--output-path` at the source project
 - Pasting a PAT or client secret into a command line
+- Passing `--custom-extension` the user did not ask for, writing an extension unasked, or applying a custom rule by editing the migrated XAML by hand instead of fixing the extension and rerunning
 - Hand-converting classic activities in XAML instead of letting the tool do it, or "finishing" activities the tool left classic by rewriting them blind
 - Reworking or "improving" a selector that carries the `.ToStringWithDelimiter()` marker instead of running the post-migration fix procedure; the defect is structural and the rewrite destroys the variable binding
 - Accepting the tool's default UIAutomation version when the feed was reachable
