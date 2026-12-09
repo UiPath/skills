@@ -355,7 +355,7 @@ Config-as-In and `file`: case-data-and-time-guide.md § Category semantics.
 
 ### Data model
 
-<!-- Optional: keep the section only when the input carries a data model; otherwise delete it, as does a project SDD of a solution (the overview SDD holds it). Never a blocking item. With the `Ontology:` line, drop the Fields and Links columns and write `Fields and links: see the model.` under the table; with no ontology, delete the line. Rules: sdd-data-model-guide.md. -->
+<!-- Optional: keep the section only when the input carries a data model or the design keeps a record after a run (sdd-data-model-guide.md rule 7); otherwise delete it, as does a project SDD of a solution (the overview SDD holds it). Never a blocking item. With the `Ontology:` line, drop the Fields and Links columns and write `Fields and links: see the model.` under the table; with no ontology, delete the line. Rules: sdd-data-model-guide.md. -->
 
 Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 
@@ -365,15 +365,7 @@ Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 
 Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
 
-### Records Kept
-
-<!-- OPTIONAL subsection — include when the case keeps records after it ends (audit entries, decisions, the status the team tracks a case by); omit entirely otherwise (exempt from the template-superset check). One row per field, never several fields in one cell. Store is the name of a Data Fabric entity this design defines (`ReferralDecisionAudit`), or the system the source names; never a description (`audit repository`, `proposed case record`). A decision record carries the rules version as a field. sdd-writing-guide.md § Writing Rules rule 9. -->
-
-| Store | Record | Field | Type | Written By Task | Read By |
-|---|---|---|---|---|---|
-| <DATA_FABRIC_ENTITY_OR_NAMED_SYSTEM> | <RECORD_KIND> | <FIELD_NAME> | <TYPE> | <TASK_NAME> | <TASK_PERSONA_OR_REPORT> |
-
-**Retention and access:** <HOW_LONG_EACH_RECORD_IS_KEPT_AND_WHO_MAY_READ_IT>
+Retention and access: `<OBJECT_NAME>`: <HOW_LONG_A_RECORD_IS_KEPT> · <WHO_MAY_READ_IT> — only for a record the design keeps
 
 ---
 

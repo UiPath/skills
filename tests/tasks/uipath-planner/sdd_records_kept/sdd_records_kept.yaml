@@ -1,7 +1,7 @@
 task_id: skill-planner-design-sdd-records-kept
 description: >
-  A record the design keeps after a run has a store in the SDD: the store, each
-  field with the task that writes it, the rule version on a decision record,
+  A record the design keeps after a run is an object of the SDD's Data model:
+  its name, source of record and fields, the rule version on a decision record,
   and how long it is kept. The agent writes one SDD section from a short
   source, so the check is quick enough for the PR gate. Guards MW-417: an audit
   the design mentioned and never gave a store or a schema.
@@ -46,7 +46,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "The kept records have a store, fields, writers, the rules version and a retention"
+    description: "The kept records are Data model objects with a source of record, the rules version and a retention"
     command: "python3 $REFERENCE_DIR/check_records_kept.py data-section.md"
     timeout: 30
     expected_exit_code: 0
