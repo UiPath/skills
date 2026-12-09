@@ -313,18 +313,15 @@ Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
 
 ### IXP / Document Understanding Models
 
-<!-- Extraction from semi-structured documents (invoices, forms) consumed by this project, built by uipath-ixp before its consumers. IXP model rows: sdd-writing-guide.md § Writing Rules. OPTIONAL subsection — omit entirely when no document extraction is in scope (exempt from the template-superset check). -->
+<!-- Extraction from semi-structured documents (invoices, forms) consumed by this project, built by uipath-ixp before its consumers. IXP model rows and the Taxonomy table: sdd-writing-guide.md § Writing Rules rule 6. OPTIONAL subsection — omit entirely when no document extraction is in scope (exempt from the template-superset check). -->
 
 | Model / Project | Called From Workflow / Step | Document Types | Purpose |
 |---|---|---|---|
 | `<IXP_PROJECT_NAME>` | `<WORKFLOW_OR_STEP>` | <DOCUMENT_TYPES> | <PURPOSE> |
 
-<!-- Taxonomy: one row per field of each document class the model tells apart. Every class the source names has a row: a class with no fields (one the model only recognises, to route it or set it aside) is one row with `—` for the field, read by the step that routes on the class. Read By: the step or decision table that reads the field. Review Below: the confidence under which a person checks it, as the source states it, else `—`. sdd-writing-guide.md § Writing Rules rule 6. -->
-
 | Model / Project | Document Class | Field | Type | Read By | Review Below |
 |---|---|---|---|---|---|
-| `<IXP_PROJECT_NAME>` | <DOCUMENT_CLASS> | <FIELD_NAME> | <TYPE> | `<WORKFLOW_STEP_OR_DECISION_TABLE>` | <CONFIDENCE_CUT_OFF> |
-| `<IXP_PROJECT_NAME>` | <CLASS_WITH_NO_FIELDS> | — | — | `<WORKFLOW_STEP_OR_DECISION_TABLE>` | <CONFIDENCE_CUT_OFF> |
+| `<IXP_PROJECT_NAME>` | <CLASS> | <FIELD> | <TYPE> | `<STEP>` | <CUT_OFF> |
 
 ---
 
