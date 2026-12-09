@@ -212,14 +212,14 @@ number of decisions in it. Empty: `None. No rule decides an outcome.` -->
 
 | # | <INPUT_NAME> | <INPUT_NAME> | → <OUTPUT_NAME> | Rule |
 |---|---|---|---|---|
-| 1 | <ENTRY> | <ENTRY> | <OUTPUT> | <BR_ID> |
+| 1 | <ENTRY> | <ENTRY> | <OUTPUT> | <BR_ID>: <RULE> |
 
 ##### F1 — <DECISION_NAME>
 **Formula:** `<FEEL_EXPRESSION_OVER_THE_INPUTS>`
 **Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
 **Output:** `<OUTPUT_NAME>` (<TYPE>)
 **Runs in:** <STEP_NUMBER_AND_LOGIC>
-**Rule:** <BR_ID>
+**Rule:** <BR_ID>: <THE_RULE_IN_THE_SOURCE'S_WORDS>
 
 ### Rules That Need Reasoning
 
