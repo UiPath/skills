@@ -2,10 +2,10 @@ task_id: skill-planner-interview-extract-no-purpose
 description: >
   Integration: `extract` of a three-workflow XAML project with a request that names no purpose
   ("extract its genome"), by a user who says they are the process owner. No SDD is written: the
-  request does not ask for one. After the strict check the interview
-  is offered on the genome's open entries, and the closing names what is open by role and offers to
-  write the SDD. Nothing is built. A simulated process owner answers. It gates on the files and the
-  strict check; the interview and the closing are advisory.
+  request does not ask for one. After the strict check the interview is offered on the genome's open
+  entries, and the closing names what is open by role and offers to write the SDD. Nothing is built. A
+  simulated process owner answers. It gates on the files and the strict check; the interview and the
+  closing are advisory.
 tags: [uipath-planner, integration, mode:build, lifecycle:generate, feature:conversational]
 
 run_limits:
