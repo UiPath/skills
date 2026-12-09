@@ -36,7 +36,7 @@ Both run on the same service as Summarize, so [Summarize Guide § How Summarize 
 ## summarize checklist draft
 
 ```bash
-uip documents summarize checklist draft --run-id "<RUN_ID>" ["<RUN_ID_2>"…] --prompt "<PROMPT>" --folder-path "<FOLDER_PATH>" [--items <ITEMS_FILE>] [--model <MODEL>] [--wait] [--timeout <SECONDS>] --output json
+uip documents summarize checklist draft --run-id "<RUN_ID>" ["<RUN_ID_2>"…] --prompt "<PROMPT>" --folder-path "<FOLDER_PATH>" [--items <ITEMS_FILE>] [--max-facts-per-slot <COUNT>] [--model <MODEL>] [--wait] [--timeout <SECONDS>] --output json
 ```
 
 | Option | Default | Meaning |
@@ -44,6 +44,7 @@ uip documents summarize checklist draft --run-id "<RUN_ID>" ["<RUN_ID_2>"…] --
 | `--run-id <run-id...>` | required | 1–5 `RunId`s of successful Summarize runs of the same document, space-separated after one `--run-id`. Repeats are dropped; more than 5 fail locally. |
 | `--prompt <prompt>` | none | The prompt the runs were written from (Rule 2). The rubric and the sections come from it. |
 | `--items <path>` | none | A prompt checklist to fill: a JSON list of `{ "id", "text" }` items, or an earlier draft's saved checklist file, whose `items` it reads. See [Prompt checklist items](#prompt-checklist-items). |
+| `--max-facts-per-slot <count>` | 3 | How many facts the draft keeps for each item, 1 to 10. A checklist samples the most telling values (abnormal or changing ones first); it doesn't list every value. Raise it only when the user wants more of each item checked. |
 | `--model <model>` | the Summarize processor's default | Another model, only when the user names one. |
 | `--wait`, `--timeout <seconds>` | off, `300` | Poll until the run is final (Rule 4). |
 | `--folder-path` / `--folder-key` | required | The folder the runs ran in; the drafting run starts there too. |
