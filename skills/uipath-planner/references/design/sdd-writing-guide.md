@@ -51,8 +51,8 @@ Every sentence of an SDD obeys these. Step 2 writes by them; the Step 4 item 8 w
 9. **Every system, connection and service the design names comes from somewhere.** It is in the source, the tenant or connector lookup returned it, or a template or guide pattern calls for it. A need nothing names ("a worklist", "an alert channel") is written as the need, with an `[SME REVIEW]` item asking which system serves it; never an invented connector or service name. Data the platform holds itself (Data Fabric entities, storage buckets, queues) is read and written through its own nodes and activities, never through an Integration Service connection.
 
    **A record the design keeps has a store.** When the design keeps something after the run that made it — an audit entry, a decision, the status a team tracks a case or an item by — the SDD says where it is kept and what a record holds:
-   - the store: a Data Fabric entity where the delivery model has it ([platform-availability-guide.md](../shared/platform-availability-guide.md)), else the store the source names;
-   - each field with its type, the key that identifies a record, the step that writes it and the step, person or report that reads it;
+   - the store, by name: a Data Fabric entity where the delivery model has it ([platform-availability-guide.md](../shared/platform-availability-guide.md)), named as the build will create it (`ReferralDecisionAudit`), else the system the source names. A description is no store: `an audit repository`, `a durable store`, `the proposed case record` name nothing a step can write to. The design defines the entity, so its name is never an open item or a Build Assumption;
+   - each field in a row of its own, with its type, the key that identifies a record, the step that writes it and the step, person or report that reads it;
    - on a decision record, the version of the rule that made the decision, beside the case or item and the source document it was made on;
    - how long a record is kept and who may read it, as the source states them. Unstated, each is an `[SME REVIEW]` item with a proposed default.
 
