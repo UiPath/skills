@@ -46,7 +46,7 @@ Drop `Needs:` when nothing is missing.
 
 The three closing lines carry everything else this skill tells you to report:
 
-- `Needs:` each missing tenant resource in the user's words (`a Slack connection`, `the claim triage agent`), each task still `unresolved` with the work it stands for, each placeholder trigger and placeholder `wait-for-connector` rule with what the user must set in the designer ([Placeholder](connector-event-guide.md#placeholder)), and each case input the user must fill before go-live.
+- `Needs:` each missing tenant resource in the user's words (`a Slack connection`, `the claim triage agent`), each task still `unresolved` with the work it stands for, each placeholder trigger with what the user must set in the designer ([Triggers](case-runtime.md#triggers-and-live-payloads)), and each case input the user must fill before go-live.
 - `Assumed:` each value you picked that the request left open, each resource or connection you chose among several, with its folder, and each assignee the user did not name as the production assignee, with what going live changes ([Action recipients](case-runtime.md#action-recipients-and-the-go-live-trap)). A solution you created because the request named none goes here too.
 - `Unverified:` what no check proved ([Evidence boundary](../SKILL.md#evidence-boundary)): a run you did not make, and each `validate` finding you report as unfinished, with its code's meaning in the user's words.
 
