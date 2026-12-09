@@ -106,9 +106,13 @@ uip is connectors builder activity field create --resource accounts --name email
 #    broken SR link) before import.
 uip is connectors builder validate
 
-# 6. Import (create-or-update on the tenant) then publish.
+# 6. Import (create-or-update on the tenant), connect the draft, then publish.
 uip login
 uip is connectors import
+# The builder's Add connection on the imported draft. A connector without
+# authentication connects at once; otherwise it opens the authorization page and
+# waits. --no-wait returns the page as AuthUrl. Test the draft before you publish.
+uip is connectors test-connections create
 uip is connectors publish --wait        # blocks until SUCCESS; live in Studio Web then
                                         # (fire-and-forget without --wait: allow ~5-10 min)
 ```
@@ -165,6 +169,7 @@ For a base URL or id derived at connection time: use a token-response `postReque
 uip is connectors                      # tenant/catalog + design-connector lifecycle (needs `uip login`)
   list | get <key> | swagger <key> | export <key> | audit-logs | event-operations
   download <key> | import | publish | publish-status <id> | probe
+  test-connections create | list | delete <name-or-id>   # the draft's test connections, before publish
   builder                              # author a connector ON DISK
     init                               # create-or-EDIT the connector shell in ONE verb
                                        #   (folds the old scaffold / metadata / global / base+pagination preset)

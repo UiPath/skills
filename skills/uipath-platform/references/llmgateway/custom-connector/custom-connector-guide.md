@@ -11,7 +11,7 @@ UiPath product ──(API flavor body)──▶ LLM Gateway ──▶ Integratio
 Everything here runs through `uip`: `uip is connectors builder` (author on disk), `uip is connectors import` and `publish` (tenant), `uip is connections` (the runtime connection), `uip llm-configuration byo-connections` (probe + save).
 
 <!--skill-flavor:draft-intro:start-->
-The one exception is calling the unpublished draft: `uip is connectors test-connection create` makes its test connection, as the Connector Builder's Add connection does, and `curl` calls the connector through it on the Integration Service API, with the token from `uip login refresh`. The draft is tested that way and stays unpublished until those calls pass; the product's probes run once, on the published connector's runtime connection, when the configuration is saved.
+The one exception is calling the unpublished draft: `uip is connectors test-connections create` makes its test connection, as the Connector Builder's Add connection does, and `curl` calls the connector through it on the Integration Service API, with the token from `uip login refresh`. The draft is tested that way and stays unpublished until those calls pass; the product's probes run once, on the published connector's runtime connection, when the configuration is saved.
 <!--skill-flavor:draft-intro:end-->
 
 <!--skill-flavor:host-availability-extra:start-->
@@ -35,7 +35,7 @@ The one exception is calling the unpublished draft: `uip is connectors test-conn
 5. **Credentials enter only through the connection form.** API keys, client secrets and tokens are typed by the user into the Integration Service connection page (`AuthUrl`). Never put one in a hook, an `element.json` default, a CLI argument, a file, or the chat. Never send a credential in a query string or path (`vendorType: "query"`/`"path"`, or in `request_vendor_path`) — full request URLs are recorded in telemetry. Headers or the token request's body only (form-encoded or JSON, whichever the token service takes). The same goes for the UiPath access token the step 7 helper reads: it reaches `curl` on stdin only — never print it or `$S`, and never put it in a command line, a file or a URL.
 6. **Hooks never log or echo content.** No `console.log`, no prompt, completion, header or token in an error message, `response_error_message`, or `connection_identity`. Return the vendor's error status and a fixed message instead.
 7. **Log in and check the session before any tenant step.** `uip login status --output json` → `Data.Status` must be `"Logged in"` (the envelope says `Success` even when the session expired). If it is not, ask the user to run `uip login`; until then build offline only, and never guess a tenant, folder or connection id. The user needs the **OrganizationAdmin** role for AI Trust Layer to probe or save a configuration.
-8. **Test the unpublished draft through Integration Service; publish once those calls pass.** The test connection (step 6) is the Connector Builder's Add connection button, as `uip is connectors test-connection create`: it connects the imported design connector, and that connection runs whatever was last imported — a fix is one `import` away, with no version bump and no publish. Step 7 sends the flavor's requests to it at the path the gateway calls. It belongs to the draft: `uip is connections` never lists it, only its creator sees it, and the gateway cannot probe it (Rule 2). The runtime connection is made on the **published** `custom-…` key (`PublishedKey` from `publish`) in the shared folder — with the Connections API call in [connections-guide.md](connections-guide.md) §"Create the runtime connection", which takes the folder, its page opened in the user's browser (or from the Integration Service web UI); `uip is connections create` cannot pick one.
+8. **Test the unpublished draft through Integration Service; publish once those calls pass.** The test connection (step 6) is the Connector Builder's Add connection button, as `uip is connectors test-connections create`: it connects the imported design connector, and that connection runs whatever was last imported — a fix is one `import` away, with no version bump and no publish. Step 7 sends the flavor's requests to it at the path the gateway calls. It belongs to the draft: `uip is connections` never lists it, only its creator sees it, and the gateway cannot probe it (Rule 2). The runtime connection is made on the **published** `custom-…` key (`PublishedKey` from `publish`) in the shared folder — with the Connections API call in [connections-guide.md](connections-guide.md) §"Create the runtime connection", which takes the folder, its page opened in the user's browser (or from the Integration Service web UI); `uip is connections create` cannot pick one.
 9. **Every publish needs a higher version.** Bump `element-metadata.json:latestVersion` (or `publish --version`) before each `publish`; the server rejects an equal version. While testing, only re-import.
 10. **Probing saves a configuration.** `byo-connections create` and `update` run the product probes and save only when every model passes; there is no dry run. Create with `--enabled`: the probes gate the save, so a configuration that fails is never saved, and one that passes serves the product at once — on a production tenant, say so before saving, and use `--no-enabled` only when the user asks to keep it off. Ask the user before deleting a configuration (`byo-connections delete --force`) or a runtime connection (`uip is connections delete --yes`). The draft's test connection is kept once the work is done: do not delete it, and do not ask whether to (step 9).
 11. **Stop after three failed attempts on the same failure.** Read the failure (the step 7 answer, or the probe's reason in step 9), change one thing, re-import, try again. After three attempts on one failure, stop and show the user the answer or the probe summary and the hook — do not keep guessing.
@@ -162,17 +162,17 @@ tar -a -c -f <CONNECTOR_DIR>.zip <CONNECTOR_DIR>/app/element                    
 uip is connectors import --connector-dir <CONNECTOR_DIR> --output json           # create-or-update by key
 ```
 
-The `builder` commands find the connector from `<WORK_DIR>`; `import` and `publish` look only at the current directory and above, so pass `--connector-dir` (the `RepoName` folder `init` printed); the `test-connection` commands in step 6 find the draft the same way. Do not publish yet: the draft is tested first.
+The `builder` commands find the connector from `<WORK_DIR>`; `import` and `publish` look only at the current directory and above, so pass `--connector-dir` (the `RepoName` folder `init` printed); the `test-connections` commands in step 6 find the draft the same way. Do not publish yet: the draft is tested first.
 
 ### 6. Create the test connection on the draft
 
 The user connects twice, so say which connection this is before asking for it: this first one is only for testing the unpublished draft, a sandbox key is enough for it, and no product ever uses it. The connection the product runs on comes second, after publishing (step 9), and that one takes the credentials production must use.
 
 <!--skill-flavor:draft-test-connection:start-->
-This is the Connector Builder's **Add connection**, as one `uip` command: it opens the builder's session on the draft in your Personal workspace, with a connection id of its own. If `uip is connectors test-connection --help` fails, run `uip update` and check again; if it still fails, this CLI release predates the command: ask the user to add the connection in Integration Service (open the draft connector `<CONNECTOR_NAME>` in the Connector Builder, choose **Add connection**, enter a sandbox key, connect) and to give you its connection id, then go on to step 7.
+This is the Connector Builder's **Add connection**, as one `uip` command: it opens the builder's session on the draft in your Personal workspace, with a connection id of its own. If `uip is connectors test-connections --help` fails, run `uip update` and check again; if it still fails, this CLI release predates the command: ask the user to add the connection in Integration Service (open the draft connector `<CONNECTOR_NAME>` in the Connector Builder, choose **Add connection**, enter a sandbox key, connect) and to give you its connection id, then go on to step 7.
 
 ```bash
-uip is connectors test-connection create --connector-dir <CONNECTOR_DIR> --name '<CONNECTOR_NAME> test' --no-wait --output json
+uip is connectors test-connections create --connector-dir <CONNECTOR_DIR> --name '<CONNECTOR_NAME> test' --no-wait --output json
 ```
 
 - `Code: "TestConnectionCreated"` — the connector has no authentication and no connection field, so the command connected it at once, as the page's Connect button would.
@@ -181,7 +181,7 @@ uip is connectors test-connection create --connector-dir <CONNECTOR_DIR> --name 
 Either way `Data.ConnectionId` is the test connection (the connection step 7 calls). Confirm it exists once the user is done; an empty `Data` means the page has not been finished:
 
 ```bash
-uip is connectors test-connection list --connector-dir <CONNECTOR_DIR> --output json
+uip is connectors test-connections list --connector-dir <CONNECTOR_DIR> --output json
 ```
 
 The connection belongs to the draft, so `uip is connections list` and `ping` do not see it; the step 7 calls are its test. Errors, delete and credential changes: [connections-guide.md](connections-guide.md).
@@ -344,7 +344,7 @@ uip is connectors builder                                # author on disk (see W
   state query <ptr> | state patch <ptr> --value-file | inspect | validate
 uip is connectors import | publish --wait | publish-status <id> | get <key>       # import/publish: --connector-dir <dir>
 uip is connectors download <design-key> --connector-dir <dir>                     # an existing connector's source (Change a published connector)
-uip is connectors test-connection create --no-wait | list | delete <name-or-id> --yes   # the draft's test connection (Workflow 6): --connector-dir <dir>
+uip is connectors test-connections create --no-wait | list | delete <name-or-id> --yes   # the draft's test connection (Workflow 6): --connector-dir <dir>
 uip login refresh                                        # token for the curl calls (via <WORK_DIR>/is-api.sh, Workflow 7)
 bash <GUIDE_DIR>/scripts/run-probes.sh … [--probe <id>]… --list | --connection <id> --helper …  # default + code-built + named probes (Workflow 1, 7)
 curl … elements_/v3/element/instances/<connection-id><flavor-path>  # what run-probes sends; a streamed call (Workflow 7)

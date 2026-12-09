@@ -7,7 +7,7 @@ An Integration Service connection is one set of vendor credentials on a connecto
 | | Test connection | Runtime connection |
 |---|---|---|
 | Purpose | Call the unpublished draft through Integration Service while it is being built and fixed (custom-connector-guide.md step 7) | Run the product's probes when the configuration is saved, then serve the product once it is enabled |
-| Made with | `uip is connectors test-connection create` — the Connector Builder's Add connection (custom-connector-guide.md step 6) | The Connections API with the folder in a header (below), its page opened in the user's browser — or the Integration Service web UI, on the published connector |
+| Made with | `uip is connectors test-connections create` — the Connector Builder's Add connection (custom-connector-guide.md step 6) | The Connections API with the folder in a header (below), its page opened in the user's browser — or the Integration Service web UI, on the published connector |
 | Connector | The draft (`design-…`); runs whatever was last imported | The published `custom-…` key; runs the latest published version — each publish reaches it at once, with no edit |
 | Credentials | A sandbox key, or the builder's own | The credentials production must use — ask the user |
 | Who sees it | Only its creator; `uip is connections` never lists it, so no configuration can be saved on it | The shared folder the configuration names in `--folder-key`, so other admins can manage it |
@@ -17,7 +17,7 @@ Use one set of credentials for both only when the user says the same credentials
 
 ## Create the test connection
 
-custom-connector-guide.md step 6 makes it with `uip is connectors test-connection create`, which sends the requests the Connector Builder sends when you press Add connection: a session on the draft (`elementVersion: "Design"`) in your Personal workspace, with a connection id the command chooses. `list` and `delete` reach the draft's connections through its element id. All three find the draft from `--connector-dir`, by the `key` in its `app/element/element.json`.
+custom-connector-guide.md step 6 makes it with `uip is connectors test-connections create`, which sends the requests the Connector Builder sends when you press Add connection: a session on the draft (`elementVersion: "Design"`) in your Personal workspace, with a connection id the command chooses. `list` and `delete` reach the draft's connections through its element id. All three find the draft from `--connector-dir`, by the `key` in its `app/element/element.json`.
 
 - A session asks for something when the connector has authentication or a connection field the page shows (`configScreenType` `"pre"` or `"pre-optional"`). Open `Data.AuthUrl` in the user's own browser (custom-connector-guide.md step 6 has the command per OS) and wait for them to say it is done. Never ask for the credentials in the chat or pass them on a command line, and never fill in the page yourself, with stored credentials or any others. The finished connection carries `Data.ConnectionId`; the page names it.
 - A session is spent once a connection is made from it, and expires at `Data.ExpiresAt`: run `create` again for a new one.
@@ -94,7 +94,7 @@ uip is connections delete <CONNECTION_ID> --yes --output json                   
 A test connection is deleted by its name or its `ConnectionId` (from `create` or `list`). A name several test connections share is refused with `Code: "testConnectionAmbiguous"` and the `Candidates`; pass the `ConnectionId` instead:
 
 ```bash
-uip is connectors test-connection delete <NAME_OR_CONNECTION_ID> --connector-dir <CONNECTOR_DIR> --yes --output json
+uip is connectors test-connections delete <NAME_OR_CONNECTION_ID> --connector-dir <CONNECTOR_DIR> --yes --output json
 ```
 
 A call on a deleted test connection answers `404` "Invalid Element Instance Id provided.".
