@@ -339,7 +339,7 @@ uip agent refresh "<FlowProjectDir>/<projectId>" --inline-in-flow \
 uip agent validate "<FlowProjectDir>/<projectId>" --inline-in-flow --output json
 
 # 8. Refresh solution resources and upload
-uip solution resources refresh --output json
+# refresh the solution's resources with the uipath-solution skill
 ```
 
 ## What Happens at Pack Time
@@ -395,7 +395,7 @@ See [../../critical-rules/autonomous-critical-rules.md](../../critical-rules/aut
 <!--skill-flavor:flow-sdk-inline-agent-bindings:start-->
 **Capability bindings must be propagated to the flow project's `bindings_v2.json`.** Only project-level bindings are scanned by `uip solution resources refresh`. Pass `--bindings-target <FlowProjectDir>/bindings_v2.json` to `uip agent refresh --inline-in-flow` — refresh is the command that writes the bindings. Without project-level propagation, Studio Web debug can fail because no solution-level resource file is created for the external capability.
 
-Run the final `uip agent refresh --inline-in-flow --bindings-target …` as the **last step** before `uip solution resources refresh`, after all flow graph edits are complete. See the [Walkthrough](#walkthrough--end-to-end) for the correct sequence.
+Run the final `uip agent refresh --inline-in-flow --bindings-target …` as the **last step** before the solution's resource refresh (the `uipath-solution` skill), after all flow graph edits are complete. See the [Walkthrough](#walkthrough--end-to-end) for the correct sequence.
 <!--skill-flavor:flow-sdk-inline-agent-bindings:end-->
 
 ## References

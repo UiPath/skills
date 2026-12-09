@@ -231,7 +231,7 @@ uip maestro registry prepare --entity Orders --folder-path Finance/Prod
 # Recorded  ./.flow-sdk/resources.json
 ```
 
-For the native read, create, update and delete nodes, `compile` writes the folder key, resource key, two `resource: 'Entity'` binding rows, and the entity row in `bindings_v2.json`. For an event or a `_V3` connector activity, it writes one lowercase `entity` pair that every such node on the same entity shares, plus a `Property` row per event. Either way, `uip solution resources refresh` then declares it in the solution. Do not type keys; compile refuses an unrecorded entity.
+For the native read, create, update and delete nodes, `compile` writes the folder key, resource key, two `resource: 'Entity'` binding rows, and the entity row in `bindings_v2.json`. For an event or a `_V3` connector activity, it writes one lowercase `entity` pair that every such node on the same entity shares, plus a `Property` row per event. Either way, the solution's resource refresh (the `uipath-solution` skill) then declares it in the solution. Do not type keys; compile refuses an unrecorded entity.
 
 Run `prepare` from the directory used for `check` and `compile`, normally `<Solution>/<Name>/`; it records `./.flow-sdk/resources.json`. Within a solution (a `.uipx` in that folder or above), it searches the solution before the tenant.
 

@@ -234,7 +234,7 @@ Leave `README.md` beside the source naming each CLI-owned blocker exactly, what 
 | connector operation metadata (bare `.task()` only) | `objectName`, `method`, path, and generated outputs (`<id>_response`, `<id>_Error`). | `prepare`, then replace `.task()` with its printed `.connector()` call. |
 | `bindings_v2.json` | Packaged binding resources. | `uip maestro bpmn refresh <project>` after `compile`, once the connection binding resolves. |
 <!--skill-flavor:package-metadata-row:start-->
-| package metadata | `entry-points.json`, `operate.json`, `package-descriptor.json` | the same `refresh`; `uip solution resources refresh --solution-folder <solution-dir>` for the solution |
+| package metadata | `entry-points.json`, `operate.json`, `package-descriptor.json` | the same `refresh`; for the solution, its resource refresh (the `uipath-solution` skill) |
 <!--skill-flavor:package-metadata-row:end-->
 
 Name blockers exactly as written, not "the connection" or "the schema"; name the artifact and resolution step. Name no private value: no connection id, folder key, tenant URL, resource key, or schema copied from a tenant.

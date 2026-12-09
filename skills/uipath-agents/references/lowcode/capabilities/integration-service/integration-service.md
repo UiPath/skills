@@ -202,7 +202,7 @@ The activity metadata's `fields.<name>.enum` already has this exact shape — co
 1. Run `uip agent refresh` — regenerates `entry-points.json` and `bindings_v2.json` in the agent project directory.
 2. Run `uip agent validate` — read-only check. Fails with `AgentValidationOutdated` if refresh is needed.
 <!--skill-flavor:is-solution-files-refresh:start-->
-3. Run `uip solution resources refresh` from the solution root — auto-generates `resources/solution_folder/connection/{connectorKey}/` files and `debug_overwrites.json`.
+3. Refresh the solution's resources with the `uipath-solution` skill — auto-generates `resources/solution_folder/connection/{connectorKey}/` files and `debug_overwrites.json`.
 <!--skill-flavor:is-solution-files-refresh:end-->
 
 **`location` and `folderPath`:**
@@ -210,7 +210,7 @@ The activity metadata's `fields.<name>.enum` already has this exact shape — co
 | `location` | `folderPath` | Meaning |
 |------------|-------------|---------|
 | `"solution"` | `"solution_folder"` | Resource is another project within this same solution. Creating this agent-level resource.json is sufficient. |
-| `"external"` | `"solution_folder"` | Resource is already deployed in Orchestrator, outside this solution. Write the agent-level resource.json, then run `uip agent refresh` → `uip agent validate` → `uip solution resources refresh` — refresh auto-generates the solution-level process declaration, package declaration, and `debug_overwrites.json` entry. |
+| `"external"` | `"solution_folder"` | Resource is already deployed in Orchestrator, outside this solution. Write the agent-level resource.json, then run `uip agent refresh` → `uip agent validate` → the solution's resource refresh (`uipath-solution` skill) — refresh auto-generates the solution-level process declaration, package declaration, and `debug_overwrites.json` entry. |
 
 ### Connection Definition (refresh fallback)
 
@@ -219,7 +219,7 @@ The activity metadata's `fields.<name>.enum` already has this exact shape — co
 Provisions an Integration Service connection as part of the solution. Required when an agent has an integration tool (`type: "integration"`). One per connector — all tools using the same connector share this connection resource.
 
 <!--skill-flavor:is-connection-definition-refresh:start-->
-**Auto-generated:** Do not create these files manually. After creating the agent-level integration tool `resource.json`, run `uip agent refresh` (regenerates `entry-points.json` and `bindings_v2.json`), then `uip agent validate` (read-only check), then `uip solution resources refresh` (auto-generates connection resources and `debug_overwrites.json` from `bindings_v2.json`).
+**Auto-generated:** Do not create these files manually. After creating the agent-level integration tool `resource.json`, run `uip agent refresh` (regenerates `entry-points.json` and `bindings_v2.json`), then `uip agent validate` (read-only check), then refresh the solution's resources with the `uipath-solution` skill (auto-generates connection resources and `debug_overwrites.json` from `bindings_v2.json`).
 <!--skill-flavor:is-connection-definition-refresh:end-->
 
 **Cross-reference:** The connection resource `key` matches the `solutionProperties.resourceKey` in integration tool resources that use this connector.
@@ -334,7 +334,7 @@ uip agent validate "<AGENT_NAME>" --output json
 
 # Refresh solution resources — auto-generates solution-level connection
 # resources and debug_overwrites from bindings_v2.json
-uip solution resources refresh --output json
+# refresh the solution's resources with the uipath-solution skill
 ```
 
 At this point, the solution can be uploaded to Studio Web and tested:

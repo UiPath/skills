@@ -169,17 +169,15 @@ Returns `Code: "AgentDebug"` with `Data.State`, `Data.Output`, `Data.TraceId`, a
 <!--skill-flavor:create-solution:start-->
 ### Create Solution
 
-```bash
-uip solution init "<SOLUTION_NAME>" --output json
-```
+Create the solution `<SOLUTION_NAME>` with the `uipath-solution` skill.
 
-Only for a new solution. If the folder already holds a `.uipx`, do not run it ([Critical Rule 10](critical-rules/critical-rules.md)): it overwrites the manifest with a new `SolutionId` and an empty `Projects` list.
+Only for a new solution. If the folder already holds a `.uipx`, do not create one there ([Critical Rule 10](critical-rules/critical-rules.md)): it overwrites the manifest with a new `SolutionId` and an empty `Projects` list.
 <!--skill-flavor:create-solution:end-->
 
 ### Register Project with Solution
 
 <!--skill-flavor:register-project:start-->
-`uip agent init` always lands the project inside a solution — no manual `solution init` needed:
+`uip agent init` always lands the project inside a solution — no separate solution creation needed:
 
 - **Inside a solution directory** — auto-registers the project with the parent `.uipx`.
 - **Outside any solution** — auto-scaffolds a parent solution: creates `<Name>Solution/<Name>Solution.uipx` and nests the project at `<Name>Solution/<Name>/`. The response adds `Data.AutoCreatedSolution` (`{ Name, Path, SolutionFile }`) and reports `SolutionRegistration.Status: Registered`. Idempotent — re-running reuses the existing `.uipx` (`AlreadyRegistered`). If a **non-empty** directory already exists at the path you typed, init warns and leaves it untouched — the project still lands in `<Name>Solution/<Name>/`, not the existing directory.
@@ -196,11 +194,11 @@ Verify via `Data.SolutionRegistration.Status` in the `agent init` response. The 
 - `NotInSolution` — no parent `.uipx` and auto-scaffold did not run (rare outside `--skip-solution-registration`). Use the fallback if you want it in a solution.
 
 ```bash
-# Fallback — when Status is Skipped / Failed / NotInSolution (not needed for OptedOut or Registered).
-uip solution projects add "<AGENT_PROJECT_DIR>" [solution-file] --output json
+# Fallback — when Status is Skipped / Failed / NotInSolution (not needed for OptedOut or Registered):
+# register "<AGENT_PROJECT_DIR>" in the solution with the uipath-solution skill
 ```
 
-Run from the solution directory. The first argument is the path to the agent project folder (positional, not `--project-path`). The optional second argument is the path to the `.uipx` solution file — if omitted, the CLI searches up from the project path to find the nearest `.uipx` automatically.
+The `uipath-solution` skill takes the agent project folder and finds the nearest `.uipx` above it.
 <!--skill-flavor:registration-status:end-->
 
 ### Upload to Studio Web
@@ -351,9 +349,9 @@ All commands run from the same working directory — no `cd` needed. Pass paths 
 
 <!--skill-flavor:e2e-scaffold:start-->
 ```bash
-# Skip `solution init` when <SOLUTION_NAME>/ already holds a `.uipx`: it
-# overwrites the manifest (new SolutionId, empty Projects).
-uip solution init "<SOLUTION_NAME>" --output json
+# Create <SOLUTION_NAME> with the uipath-solution skill, unless <SOLUTION_NAME>/
+# already holds a `.uipx`: creating it again empties the manifest (new
+# SolutionId, empty Projects).
 # `agent init` auto-registers the project in the parent `.uipx` because
 # the agent path lives inside the solution directory. Confirm via
 # `Data.SolutionRegistration.Status` in the response (`Registered` or
@@ -361,12 +359,12 @@ uip solution init "<SOLUTION_NAME>" --output json
 uip agent init "<SOLUTION_NAME>/<AGENT_NAME>" --output json
 # (fallback only — run if Data.SolutionRegistration.Status is `NotInSolution` / `Skipped` / `Failed`;
 #  `OptedOut` means `--skip-solution-registration` was passed and registration was skipped on purpose)
-# uip solution projects add "<SOLUTION_NAME>/<AGENT_NAME>" --output json
+# register "<SOLUTION_NAME>/<AGENT_NAME>" with the uipath-solution skill
 ```
 
-The explicit `uip solution init` is optional: running `uip agent init "<AGENT_NAME>"` alone outside any solution auto-scaffolds `<AGENT_NAME>Solution/<AGENT_NAME>/` and registers the project (response carries `Data.AutoCreatedSolution`). Keep the explicit `solution init` when you want a solution name distinct from the agent name.
+Creating the solution first is optional: running `uip agent init "<AGENT_NAME>"` alone outside any solution auto-scaffolds `<AGENT_NAME>Solution/<AGENT_NAME>/` and registers the project (response carries `Data.AutoCreatedSolution`). Create it first when you want a solution name distinct from the agent name.
 
-When the fallback is needed, `uip solution projects add` automatically finds the nearest `.uipx` by searching up from the agent path.
+When the fallback is needed, registration finds the nearest `.uipx` by searching up from the agent path.
 <!--skill-flavor:e2e-scaffold:end-->
 
 ### Step 3 — Configure agent.json
@@ -450,12 +448,12 @@ All solution lifecycle operations go through `uip solution` CLI. Never call Auto
 |------|---------|----------|-----------------|
 | Login check | `uip login status --output json` | Any directory | — |
 <!--skill-flavor:create-solution-row:start-->
-| Create solution | `uip solution init "<NAME>" --output json` | Any directory | — |
+| Create solution | `uipath-solution` skill: create the solution `<NAME>` | Any directory | — |
 <!--skill-flavor:create-solution-row:end-->
 | Scaffold agent | `uip agent init "<NAME>" --output json` | Any directory (auto-scaffolds `<NAME>Solution/` if outside a solution) | — |
 | Scaffold inline agent | `uip agent init "<FLOW_PROJECT_DIR>" --inline-in-flow --output json` | Any directory | — |
 | Verify project registration | Check `Data.SolutionRegistration.Status` from `agent init` response (`Registered` / `AlreadyRegistered` = done; `OptedOut` = `--skip-solution-registration` passed) | Solution directory | — |
-| Register project (fallback) | `uip solution projects add "<PATH>" --output json` — when `agent init` returned `Skipped` / `Failed` / `NotInSolution` | Solution directory | — |
+| Register project (fallback) | `uipath-solution` skill: register `<PATH>` — when `agent init` returned `Skipped` / `Failed` / `NotInSolution` | Solution directory | — |
 | Refresh + regenerate derived files | `uip agent refresh [path] --output json` | Agent dir or any with path | — |
 | Validate (strict read-only) | `uip agent validate [path] --output json` | Agent dir or any with path | — |
 | Debug / run end-to-end on Studio Web | `uip agent debug <AgentDir> --inputs '{...}' [--attachment <FIELD>=<FILE_PATH>] --output json` | Agent dir | `Successful`, `Faulted`, `Stopped`; `--attachment` binds a local file to a `job-attachment` input |
@@ -463,11 +461,7 @@ All solution lifecycle operations go through `uip solution` CLI. Never call Auto
 | Seed memory item | `uip agent memory item add <FeatureName> <key> <value> --memory-type episodic --feedback-id <FEEDBACK_ID> --path <AgentDir> --output json` | Any directory | Updates existing item with same key |
 | List guardrail validators | `uip agent guardrails list --output json` | Any directory | — |
 | Discover resources | `uip solution resources list --kind <Kind> --source remote [--search <term>] --output json` | Solution directory | — |
-| Refresh resources | `uip solution resources refresh --output json` | Solution directory | — |
-| Add one resource (local stub or remote import) | `uip solution resources add --source local\|remote --kind <Kind> --name <NAME> [--folder-path <FOLDER>] --output json` | Solution directory | Idempotent on `(kind, name, folder)` for local, on key for remote |
-| Remove one resource by key | `uip solution resources remove <KEY> --output json` | Solution directory | Offline; doesn't touch `bindings_v2.json` |
-| Edit one resource's spec | `uip solution resources edit <KEY> --patch '{...}' --output json` | Solution directory | Only command that mutates an existing resource; `refresh` never overwrites. Unknown/reference/read-only props silently ignored. JSON is the only input — types preserved verbatim |
-| Pull a changed cloud definition | `uip solution resources edit <KEY> --source remote --force --output json` | Solution directory | For a resource changed in Orchestrator / Data Fabric after import, which `refresh` reports under `Skipped`. Without `--force` it lists what would change and writes nothing (exit 1) |
+| Refresh, add, remove or edit solution resources; pull a changed cloud definition | `uipath-solution` skill | Solution directory | — |
 | Upload to Studio Web | `uip solution upload . --output json` | Solution directory | — |
 | Pack | `uip solution pack . ./dist -v "1.0.0" --output json` | Solution directory | — |
 | Publish | `uip solution publish ./dist/<PKG>.zip --output json` | Any directory | — |

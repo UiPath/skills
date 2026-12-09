@@ -74,7 +74,7 @@ Each stage has a reference file with detailed instructions. Read **only** the re
 Two top-level build paths. Pick one before starting — the lifecycle and publish mechanism differ.
 
 - **Scenario 1 — Standalone Coded Agent** — the agent is its own tenant resource, published via `uip codedagent deploy`. Use when the agent runs on its own, is called from multiple flows, or needs independent versioning.
-- **Scenario 2 — In-Solution Coded Agent in a Flow** — the agent lives as a **sibling folder** to a flow project, registered into the solution via `uip solution projects add`. The flow references it as an in-solution `uipath.core.agent.<resourceKey>` node, where `<resourceKey>` is the local UUID minted by `uip solution projects add` and discoverable via `uip maestro flow registry list --local`. Use when the agent is tightly coupled to one flow.
+- **Scenario 2 — In-Solution Coded Agent in a Flow** — the agent lives as a **sibling folder** to a flow project, registered into the solution (the `uipath-solution` skill). The flow references it as an in-solution `uipath.core.agent.<resourceKey>` node, where `<resourceKey>` is the local UUID minted when the agent is registered in the solution and discoverable via `uip maestro flow registry list --local`. Use when the agent is tightly coupled to one flow.
 
 ## Quick Start: Scenario 1 — Standalone Coded Agent
 
@@ -194,7 +194,7 @@ Then STOP and wait. On reply, hand the user the matching one-shot login from [..
      |---|---|---|
      | A | Studio Web — you set it up | You open Studio Web, create a Coded Agent project inside a solution, paste the project ID. I'll write `UIPATH_PROJECT_ID` to `.env` and run `uip codedagent push`. |
 <!--skill-flavor:delivery-option-b-row:start-->
-     | B | Studio Web — I package & upload | I run `uip solution init`, import the agent, strip `.venv`, and run `uip solution upload`. No Studio Web setup needed from you. |
+     | B | Studio Web — I package & upload | I create a solution, import the agent, strip `.venv`, and run `uip solution upload`. No Studio Web setup needed from you. |
 <!--skill-flavor:delivery-option-b-row:end-->
      | C | Local dev web server | I start `uip codedagent dev` (default `http://localhost:8080`) so you can interact with the agent in the browser. Nothing is published. |
      | — | Skip — I'm done | Stop here. The agent is built and evaluated. |
@@ -202,12 +202,12 @@ Then STOP and wait. On reply, hand the user the matching one-shot login from [..
      On reply:
      - **A** → wait for the project ID, write `UIPATH_PROJECT_ID=<id>` to `.env`, then run `uip codedagent push`.
 <!--skill-flavor:delivery-option-b:start-->
-     - **B** → run the local-solution flow. `uip solution init "<SOLUTION_NAME>"` creates `<cwd>/<SOLUTION_NAME>/<SOLUTION_NAME>.uipx` (sibling, not ancestor). `uip solution upload` archives verbatim and does NOT honor `packOptions.directoriesExcluded` — strip `.venv` from the imported copy or upload fails with `code 20001: solution archive is corrupt`. From the parent directory of the agent:
+     - **B** → run the local-solution flow. Create the solution `<SOLUTION_NAME>` with the `uipath-solution` skill from the parent directory of the agent: it lands at `<cwd>/<SOLUTION_NAME>/` (sibling, not ancestor). `uip solution upload` archives verbatim and does NOT honor `packOptions.directoriesExcluded` — strip `.venv` from the imported copy or upload fails with `code 20001: solution archive is corrupt`. From the parent directory of the agent:
 
        ```bash
-       uip solution init "<SOLUTION_NAME>"
+       # create "<SOLUTION_NAME>" with the uipath-solution skill, then:
        cd "<SOLUTION_NAME>"
-       uip solution projects import "../<AGENT_PROJECT_DIR>" --output json
+       # import "../<AGENT_PROJECT_DIR>" into it with the uipath-solution skill, then:
        rm -rf "<AGENT_PROJECT_DIR>/.venv" "<AGENT_PROJECT_DIR>/__pycache__" \
               "<AGENT_PROJECT_DIR>/__uipath" "<AGENT_PROJECT_DIR>/eval-results.json"
        uip solution upload . --output json
@@ -252,11 +252,9 @@ Execute the following in order, end-to-end, in one pass — do not pause for con
 <!--skill-flavor:flow-project-creation:start-->
 1. **Scaffold the solution.** From the working directory:
 
-   ```bash
-   uip solution init "<SolutionName>" --output json
-   ```
+   Create the solution `<SolutionName>` with the `uipath-solution` skill.
 
-   Creates `<SolutionName>/<SolutionName>.uipx`. All subsequent project paths are relative to the solution root.
+   It creates `<SolutionName>/<SolutionName>.uipx`. All subsequent project paths are relative to the solution root.
 
 2. **Scaffold the flow project inside the solution** (the layout is always double-nested `<Solution>/<Flow>/<Flow>.flow`):
 
@@ -303,11 +301,11 @@ Execute the following in order, end-to-end, in one pass — do not pause for con
    ```bash
 <!--skill-flavor:agent-solution-registration:start-->
    cd ..
-   uip solution projects add "<AgentName>" "<SolutionName>.uipx" --output json
+   # register "<AgentName>" in the solution with the uipath-solution skill
 <!--skill-flavor:agent-solution-registration:end-->
    ```
 
-   After this command, `resources/solution_folder/process/agent/<AgentName>.json` holds the `resource.key`. Read that file (or the `--output json` response) to capture the UUID — it is what the flow node's `type` (`uipath.core.agent.<resourceKey>`) and `model.bindings.resourceKey` will reference.
+   After registration, `resources/solution_folder/process/agent/<AgentName>.json` holds the `resource.key`. Read that file (or the `--output json` response) to capture the UUID — it is what the flow node's `type` (`uipath.core.agent.<resourceKey>`) and `model.bindings.resourceKey` will reference.
 
 6. **Discover the agent's flow-side definition** (no `uip login` required for `--local`):
 

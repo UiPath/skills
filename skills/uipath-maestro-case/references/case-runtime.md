@@ -248,12 +248,12 @@ make from syntax alone. Exact signatures remain in the generated API.
   --output json` and take the row whose `Name` equals `DeploymentTitle` and
   whose `FolderKey` matches — its `Key` is `deploymentKey`, its `Folder` is
   `folder`. Ask the user if no match. `sdd resolve` does not resolve them.
-  After discovery, add the deployment to the solution:
-  `uip solution resources add --source remote --kind IxpDeployment
-  --name "<DeploymentTitle>" --folder-key "<FOLDER_KEY>" --output json`
+  After discovery, declare the deployment in the solution with the
+  `uipath-solution` skill: a remote `IxpDeployment` named `<DeploymentTitle>`
+  in the folder with key `<FOLDER_KEY>`.
 <!--skill-flavor:docextraction-refresh:start-->
-  Then refresh:
-  `uip solution resources refresh --solution-folder <SOLUTION_DIR> --output json`
+  Then refresh `<SOLUTION_DIR>`'s resources with the `uipath-solution`
+  skill.
 <!--skill-flavor:docextraction-refresh:end-->
 
 <!-- RULE:case.docextraction.check -->
@@ -277,8 +277,8 @@ make from syntax alone. Exact signatures remain in the generated API.
 - Source connection and folder ids from `bindings.json`; TypeScript uses symbolic
   names. Compiling into a scaffolded project regenerates its existing
 <!--skill-flavor:bindings-refresh:start-->
-  `bindings_v2.json`; then run `uip solution resources refresh --solution-folder
-  {solution} --output json`.
+  `bindings_v2.json`; then refresh `{solution}`'s resources with the
+  `uipath-solution` skill.
 <!--skill-flavor:bindings-refresh:end-->
   A live run is the evidence that those environment
   resources resolve. A `CONNECTION_STUB` warning from `case check` or `case
@@ -311,17 +311,17 @@ make from syntax alone. Exact signatures remain in the generated API.
   1. Recompile. `compile` (SDK 6.86.23+) emits `ORPHANED_SOLUTION_RESOURCE`
      for each process or app declaration no binding still references. An
      older SDK emits nothing, so step 2 removes nothing and the orphan ships.
-  2. For each reported orphan:
-     `uip solution resources remove {key} --solution-folder {solution} --output json`
+  2. For each reported orphan, remove the resource `{key}` from `{solution}`
+     with the `uipath-solution` skill.
   3. Connection declarations are not covered by the warning. Remove one
      only when no project in the solution still binds it. Search both
      binding files, because a coded agent binds a connection in
      `bindings.json`, not `bindings_v2.json`:
      `grep -rl --include=bindings_v2.json --include=bindings.json --exclude-dir=resources --exclude-dir=.venv '<connection-key>' {solution}`
-     No match means safe to remove with `resources remove`.
+     No match means safe to remove, as in step 2.
   4. Never remove the Case project's own process/package pair, and never
      target package entries directly.
-  5. `uip solution resources refresh --solution-folder {solution} --output json`
+  5. Refresh `{solution}`'s resources with the `uipath-solution` skill.
 <!--skill-flavor:orphan-cleanup:end-->
 
 ## SLA and runtime semantics

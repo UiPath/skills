@@ -82,9 +82,9 @@ Prefer `type: 3` (UserEmail) when adding manually — it requires no GUID or ass
 
 <!--skill-flavor:scaffolding-gate:start-->
 **Scaffolding gate (MANDATORY):** when the request includes creating an agent,
-scaffold it with `uip agent init "<SOLUTION>/<AGENT>"` before app discovery. Run
-`uip solution init` only when the request asks for a new solution and the target
-directory has no `.uipx` — never on an existing solution. An incompatible or
+scaffold it with `uip agent init "<SOLUTION>/<AGENT>"` before app discovery. Create
+a solution only when the request asks for a new one and the target directory
+has no `.uipx` — never over an existing solution (`uipath-solution` skill). An incompatible or
 missing escalation app rejects only the guardrail; it does not cancel the
 requested scaffolding.
 <!--skill-flavor:scaffolding-gate:end-->
@@ -218,7 +218,7 @@ Run from the solution root:
 ```bash
 uip agent refresh   <AgentName> --output json
 uip agent validate  <AgentName> --output json
-uip solution resources refresh   --output json
+# refresh the solution's resources with the uipath-solution skill
 ```
 
 - `refresh` regenerates `entry-points.json` and `bindings_v2.json` with a `resource: "app"` binding for the escalation app. The binding carries both `name` (from `app.name`) and `folderPath` (translated from `app.folderName`).

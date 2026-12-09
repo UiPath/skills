@@ -61,17 +61,13 @@ Two Studio Web uploads are the exceptions, as [Studio Web upload](#studio-web-up
 <!--skill-flavor:preflight-host:start-->
 4. Refresh the solution's declared resources when the project sits in the
    solution `bpmn init` scaffolded (it does unless `--skip-solution-registration`
-   was passed), so generated resource files and debug metadata are current:
+   was passed), so generated resource files and debug metadata are current.
+   Refresh `<SolutionDir>`'s resources with the `uipath-solution` skill.
 
-   ```bash
-   uip solution resources refresh --solution-folder <SolutionDir> --output json
-   ```
-
-   Check that `Data.Created + Data.Imported + Data.Skipped` covers every
-   resource in `bindings_v2.json` and that `Data.Warnings` names none of them
-   (`Skipped` is a dependency already in the solution, `Created` one with no
-   Orchestrator match; neither is a failure). Otherwise name the missing one
-   in the reply.
+   Check that the refresh accounts for every resource in `bindings_v2.json`
+   and that no warning names one of them (a dependency already in the
+   solution, or one with no Orchestrator match, is not a failure). Otherwise
+   name the missing one in the reply.
 
 5. Confirm login:
 
@@ -107,12 +103,12 @@ uip solution upload <SolutionDir> --output json
 The project's solution directory is what `bpmn init` scaffolded around it
 (`<Name>Solution/`), or the solution it was initialized inside.
 A project initialized with `--skip-solution-registration` has no solution, and upload and deploy both require one.
-Create one beside it with `test ! -e <SolutionName> && uip solution init <SolutionName> --output json` (on a taken name, pick another by the rule in [SKILL.md](../SKILL.md#workflow) step 1, because `uip solution init` over an existing solution empties its `Projects`), `cd <SolutionName>`, run `uip solution projects import <project-path> --output json` with `<project-path>` relative to that folder (for example `../A/B`), and upload the solution.
+Create one beside it with the `uipath-solution` skill (on a taken name, pick another by the rule in [SKILL.md](../SKILL.md#workflow) step 1, because a solution created over an existing one empties its `Projects`), `cd <SolutionName>`, import the project into it with that skill, `<project-path>` relative to that folder (for example `../A/B`), and upload the solution.
 Ask before doing this when the user named the project's path, because the uploaded copy lives in the new solution folder, not at that path.
-When the solution declares resource dependencies, refresh them with the solution tooling the installed CLI offers (check `uip solution --help` rather than inventing a verb) and confirm the generated resource files match.
+When the solution declares resource dependencies, refresh them with the `uipath-solution` skill and confirm the generated resource files match.
 Report the Studio Web URL (`Data.DesignerUrl`) or solution id; when the CLI returns none, write `Studio Web URL: <not returned by CLI>` rather than omitting it.
 
-**Consent.** Unless the request forbids upload, a request to build or draft the process authorizes the upload that shows it, so upload without asking when this run created the solution (its `bpmn init` or `uip solution init` made it).
+**Consent.** Unless the request forbids upload, a request to build or draft the process authorizes the upload that shows it, so upload without asking when this run created the solution (its `bpmn init`, or its solution hand-off to the `uipath-solution` skill, made it).
 Confirm first when it did not — the project went into a solution that already existed, or an existing project was edited in place — because `upload` overwrites the cloud solution that matches the `SolutionId` in the local `.uipx`.
 Ask once, before the first upload, and say in the question that the upload replaces the Studio Web copy.
 One exception: when the user picked the existing solution from the solution question in [SKILL.md](../SKILL.md#workflow) step 1, and that question said a later upload overwrites its cloud copy, that pick is the consent, so do not ask again.
