@@ -35,7 +35,7 @@ make from syntax alone. Exact signatures remain in the generated API.
     `-preview-` spelling.
   - **File fields** (`upload-file-to-record-field`,
     `download-file-from-record-field`, `delete-file-from-record-field`): the
-    scope fields below, `recordId`, and `_fieldName`, the FILE field, which the
+    scope fields, `recordId`, and `_fieldName`, the FILE field, which the
     action's `prepare` adds (keep the leading underscore). Upload also takes
     `file`.
   - **Scope fields** are plain values in the subscription `where` or the task
