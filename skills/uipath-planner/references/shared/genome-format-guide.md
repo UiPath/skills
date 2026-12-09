@@ -69,13 +69,11 @@ Every Orchestrator, Integration Service and other UiPath service resource the au
 | Credentials | Asset · Account or persona · Signs in to · Used by |
 | Storage buckets | Bucket · Holds · Written by · Read by |
 | Connections | Connection · Connector · Signs in as · Used by |
-| Data model objects | Object · Source of record · Fields · Links · Written by · Read by · Existing (no Fields, Links with an `Ontology:` line) |
+| Data model objects | in [its guide](genome-data-model-objects-guide.md) |
 | Triggers | Trigger · Starts · Kind (time, queue, event, API) · When (schedule and time zone, the queue, the event, or the API endpoint) · Runners |
 | each other service (Action Center, Document Understanding, Test Manager, Context Grounding) | Resource · Used by · Purpose |
 
 A transactional flow's queues and triggers are its As-is: the split answers can change them ([transactional-shape-guide.md](transactional-shape-guide.md)).
-
-**Data model objects:** the rows' values and the `Ontology:` line under the table are in [genome-data-model-objects-guide.md](genome-data-model-objects-guide.md).
 
 **Credentials: one credential asset per login account**, named after the account or persona, with its environment or tenant. Scenarios often sign in as several accounts with different roles on different tenants; never collapse them onto one login. The asset holds the secret; the genome and the data rows name the asset — a password, token or secret value never appears in a genome, a data file or a report, and dropping the account identity along with the secret loses which role each scenario ran as. A secret crosses no component boundary: an Interface argument, a Handoffs row and a start argument carry the asset's name, and the component that uses the secret reads it in the scope that uses it, unless a connection holds the secret (an Integration Service connection). A secret with no account behind it (an API key, a token) is a Secret asset.
 
