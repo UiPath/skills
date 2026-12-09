@@ -314,3 +314,39 @@ def test_a_table_activation_mode_in_other_case_or_with_prose_passes(check, sound
     row = "| 1 | Validate Claim Details | api-workflow | sequential |"
     rc, out = check(sound.replace(row, row.replace("sequential |", "Sequential (after intake) |")))
     assert "Tasks table Activation Mode" not in out, out
+
+
+VARIABLE_ROW = "| claimReference | In | string | | | | Claim reference supplied by the caller |"
+FILE_ROW = "| claimForm | In | file | | | | Claim form the caller supplies |"
+READ_ROW = "| claimForm | file | =vars.claimForm |"
+ASSUMPTIONS = "\n### Build Assumptions\n\n| # | The Design Relies On | Relied On By | Confirmed By | If It Does Not Hold |\n|---|---|---|---|---|\n"
+OPEN_ROW = "| A1 | The identity Validate Claim Details runs as can open the file where it was saved | Validate Claim Details | `uipath-maestro-case` | A step inside the run fetches and attaches it |\n"
+
+
+def with_file(sound, tail=""):
+    assert VARIABLE_ROW in sound
+    return sound.replace(VARIABLE_ROW, VARIABLE_ROW + "\n" + FILE_ROW) + tail
+
+
+def test_a_file_variable_no_task_reads_fails(check, sound):
+    rc, out = check(with_file(sound, ASSUMPTIONS + OPEN_ROW))
+    assert rc == 1
+    assert "file variable(s) no task reads: claimForm" in out
+    assert "Build Assumptions has no row" not in out
+
+
+def test_a_file_variable_without_its_build_assumption_fails(check, sound):
+    rc, out = check(with_file(sound, "\n" + READ_ROW + "\n" + ASSUMPTIONS + "| A1 | The business calendar holds the holidays | Assessment SLA | `uipath-maestro-case` | Manual due-time review |\n"))
+    assert rc == 1
+    assert "no task reads" not in out
+    assert "§ Build Assumptions has no row for the file the design reads (claimForm)" in out
+
+
+def test_a_file_variable_read_by_a_task_and_covered_passes(check, sound):
+    rc, out = check(with_file(sound, "\n" + READ_ROW + "\n" + ASSUMPTIONS + OPEN_ROW))
+    assert rc == 0, out
+
+
+def test_a_sdd_without_a_file_variable_owes_neither(check, sound):
+    rc, out = check(sound)
+    assert rc == 0, out
