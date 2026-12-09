@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Seed CE_CodedOrder entity with a CHOICE_SET_SINGLE Status field.
+"""Seed CECodedOrder entity with a CHOICE_SET_SINGLE Status field.
 
 Two-phase seed:
   1. Seed `CE_CodedOrderStatus` choice set (idempotent via seed_choice_set.py).
   2. Look up the choice set ID.
-  3. Create `CE_CodedOrder` entity with Status field bound to that choice set ID.
+  3. Create `CECodedOrder` entity with Status field bound to that choice set ID.
   4. Insert seed records (Status values written as NumberId integers).
 
-Idempotent: skips entity creation if CE_CodedOrder already exists.
+Idempotent: skips entity creation if CECodedOrder already exists.
 
 Usage (from pre_run):
     python3 seed_coded_order.py
@@ -26,7 +26,7 @@ SEEDS_DIR = Path(__file__).resolve().parent / "seeds"
 CHOICE_SET_SPEC = SEEDS_DIR / "coded_order_status.choice_set.json"
 RECORDS_FILE = SEEDS_DIR / "coded_order.records.json"
 
-DEFAULT_ENTITY_NAME = "CE_CodedOrder"
+DEFAULT_ENTITY_NAME = "CECodedOrder"
 CHOICE_SET_NAME = "CE_CodedOrderStatus"
 # Overridden by --entity-name CLI arg to avoid parallel-run conflicts
 ENTITY_NAME = DEFAULT_ENTITY_NAME
@@ -101,7 +101,7 @@ def seed_choice_set() -> str | None:
 
 
 def entity_exists() -> str | None:
-    """Return entity ID if CE_CodedOrder already exists, else None.
+    """Return entity ID if CECodedOrder already exists, else None.
 
     Retries on transient failures from parallel pre_run races.
     """
@@ -122,7 +122,7 @@ def entity_exists() -> str | None:
 
 
 def create_entity(choice_set_id: str) -> str | None:
-    """Create CE_CodedOrder with Status bound to the choice set."""
+    """Create CECodedOrder with Status bound to the choice set."""
     schema = {
         "displayName": "Coded Order",
         "description": "Order entity for coded-agent Data Fabric evaluation",
@@ -177,7 +177,7 @@ def insert_records(entity_id: str) -> bool:
 def main() -> int:
     global ENTITY_NAME
     import argparse
-    parser = argparse.ArgumentParser(description="Seed CE_CodedOrder-like entity with CHOICE_SET Status.")
+    parser = argparse.ArgumentParser(description="Seed CECodedOrder-like entity with CHOICE_SET Status.")
     parser.add_argument("--entity-name", default=DEFAULT_ENTITY_NAME,
                         help=f"Entity name (default: {DEFAULT_ENTITY_NAME}). Use distinct names for parallel tasks.")
     args = parser.parse_args()
