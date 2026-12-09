@@ -206,12 +206,12 @@ uip is resources describe <connector-key> <object> \
                  "Path": "/project/{fields.project.key}/issuetypes" } }
 ```
 
-Data Service (`uipath-uipath-dataservice`) actions such as `create-entity-record`, `update-entity-record`, and file-record-field operations instead use `GenerateSchema` over `entityName`; no-value describe returns only the static inputs (`entityName`, `expansionLevel`), so `compile` refuses the entity's fields (`title`, …) as unknown; the fix is always the entity name:
+Data Service (`uipath-uipath-dataservice`) actions such as `create-entity-record`, `update-entity-record`, and file-record-field operations instead read the entity's schema over `tenantEntityName` (or `folderEntityName`); no-value describe returns only the static inputs, so `compile` refuses the entity's fields (`title`, …, or a file operation's `_fieldName`) as unknown; the fix is always the entity name:
 
 ```bash
 uip maestro registry prepare uipath-uipath-dataservice --action create-entity-record \
-  -f entityName=FlowCodeEvalEntity
-# → 8 input field(s): entityName, expansionLevel + the entity's own fields
+  -f tenantEntityName=FlowCodeEvalEntity
+# → the static inputs + the entity's own fields
 ```
 
 Do not work around the refusal — not with `rawNode`, not by editing the emitted `.flow`, not by hand-writing a `connectors-local/` overlay. Each produces a node the platform cannot run.
