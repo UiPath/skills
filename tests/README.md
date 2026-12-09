@@ -234,7 +234,12 @@ Flow v2 authoring path rather than a mix of both generations. Flow, Case and BPM
 have all been promoted: their trees live in `skills/uipath-maestro-{flow,case,bpmn}`
 (the default catalog, so `nightly.yaml` runs them too), and
 `preview/skills/uipath-maestro-{flow,case,bpmn}` are relative symlinks to them so this
-arm keeps loading all three. The previous Case and BPMN generations live in
+arm keeps loading all three. The preview root also holds the next generation of
+`uipath-solution` (not a symlink: it is authored through the Maestro Solution SDK and
+is not promoted yet), so this arm loads it as its solution skill. Its authoring
+steps need the `solution-sdk` binary, which the eval image does not install; without
+it the skill stops and names the setup page, while pack and deploy steps still run.
+The previous Case and BPMN generations live in
 `classic/skills/uipath-maestro-{case,bpmn}` (shipped only in the Studio Web flavor).
 They are in no plugin catalog, but the read-only repo mount leaves them readable
 from inside eval containers, so a prompt must not name a v1 Case or BPMN reference
