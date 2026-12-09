@@ -298,7 +298,7 @@ N 1-based per label kind — never invent a label otherwise. -->
 
 ### Decision Tables
 
-<!-- business-rules-guide.md → Decision tables. Runs in: the `business-rule` task that evaluates it, or the `=js:` condition that routes on it, its `=js:` cell written from the table. Empty: `None. No rule decides an outcome.` -->
+<!-- business-rules-guide.md → Decision tables. Runs in: the `business-rule` task that evaluates it; conditions route on its output. Only when Business Rules is ruled out: the `=js:` condition that routes on it, its `=js:` cell written from the table. Empty: `None. No rule decides an outcome.` -->
 
 #### DT1 — <DECISION_NAME>
 **Hit policy:** <UNIQUE / FIRST / COLLECT>
