@@ -63,13 +63,13 @@ def main():
         if not entity_is_contract(d, doc):
             continue
         t = node.get("type", "")
-        if t.endswith(".create-entity-record"):
+        if t.removesuffix("-preview-").endswith(".create-entity-record"):
             creates.append((path, node))
-        elif t.endswith(".query-entity-records"):
+        elif t.removesuffix("-preview-").endswith(".query-entity-records"):
             queries.append((path, node))
-        elif t.endswith(".update-entity-record"):
+        elif t.removesuffix("-preview-").endswith(".update-entity-record"):
             updates.append((path, node))
-        elif t.endswith(".get-entity-record-by-id"):
+        elif t.removesuffix("-preview-").endswith(".get-entity-record-by-id"):
             gets.append((path, node))
 
     if not creates:

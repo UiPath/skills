@@ -24,7 +24,7 @@ for path in glob.glob("**/*.flow", recursive=True):
         t = n.get("type", "")
         if entity_name(n.get("inputs", {}).get("detail", {}) or {}) != entity: continue
         for suffix in required:
-            if t.endswith(suffix): seen.add(suffix)
+            if t.removesuffix("-preview-").endswith(suffix): seen.add(suffix)
     if required.issubset(seen):
         print(f"OK: {path} has {sorted(seen)} on {entity}"); sys.exit(0)
 print(f"FAIL: no .flow has all {len(required)} ops on {entity}: {sorted(required)}", file=sys.stderr); sys.exit(1)

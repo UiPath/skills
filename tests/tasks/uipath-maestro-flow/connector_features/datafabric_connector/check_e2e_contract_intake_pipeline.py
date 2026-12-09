@@ -85,15 +85,15 @@ def main() -> int:
             if not targets_entity(n):
                 continue
             t = n.get("type", "")
-            if t.endswith(".create-entity-record"):
+            if t.removesuffix("-preview-").endswith(".create-entity-record"):
                 creates.append(n)
-            elif t.endswith(".get-entity-record-by-id"):
+            elif t.removesuffix("-preview-").endswith(".get-entity-record-by-id"):
                 gets.append(n)
-            elif t.endswith(".query-entity-records"):
+            elif t.removesuffix("-preview-").endswith(".query-entity-records"):
                 queries.append(n)
-            elif t.endswith(".update-entity-record"):
+            elif t.removesuffix("-preview-").endswith(".update-entity-record"):
                 updates.append(n)
-            elif t.endswith(".delete-entity-record"):
+            elif t.removesuffix("-preview-").endswith(".delete-entity-record"):
                 deletes.append(n)
 
         if not creates:

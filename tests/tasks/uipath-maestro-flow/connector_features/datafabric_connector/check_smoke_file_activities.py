@@ -109,10 +109,10 @@ def main() -> int:
             body = detail.get("bodyParameters") or {}
             if resolve_entity(entity_name(detail), globals_by_id) != ENTITY:
                 continue
-            if t.endswith(".create-entity-record") and not create_node:
+            if t.removesuffix("-preview-").endswith(".create-entity-record") and not create_node:
                 create_node = n
             for suffix in REQUIRED:
-                if t.endswith(suffix):
+                if t.removesuffix("-preview-").endswith(suffix):
                     seen[suffix] = query.get("_fieldName") or body.get("_fieldName")
                     if suffix == ".download-file-from-record-field":
                         download_node = n

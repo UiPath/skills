@@ -27,7 +27,7 @@ def load(p):
 
 def q_node(doc):
     for n in doc.get("nodes", []):
-        if (n.get("type", "")
+        if (n.get("type", "").removesuffix("-preview-")
                 .endswith(".query-entity-records")):
             return n
     return None

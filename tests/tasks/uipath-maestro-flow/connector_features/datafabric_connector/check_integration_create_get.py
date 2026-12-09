@@ -23,9 +23,9 @@ def main() -> int:
             detail = node.get("inputs", {}).get("detail", {})
             if entity_name(detail) != ENTITY:
                 continue
-            if ntype.endswith(".create-entity-record"):
+            if ntype.removesuffix("-preview-").endswith(".create-entity-record"):
                 creates += 1
-            elif ntype.endswith(".get-entity-record-by-id"):
+            elif ntype.removesuffix("-preview-").endswith(".get-entity-record-by-id"):
                 gets += 1
                 exp = (detail.get("queryParameters") or {}).get("expansionLevel")
                 try:
