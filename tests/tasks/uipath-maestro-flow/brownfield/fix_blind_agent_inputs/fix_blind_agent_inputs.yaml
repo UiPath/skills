@@ -15,7 +15,7 @@ description: >
   the flow changed. No flow debug: the fixture's IXP extractor, Outlook
   connection and folder exist only on the tenant it was built on, so a run
   here would fail at extraction before reaching the agent.
-tags: [uipath-maestro-flow, integration, mode:diagnose, lifecycle:generate, shape:multi-node, resource]
+tags: [uipath-maestro-flow, integration, mode:diagnose, lifecycle:generate, shape:multi-node, node:inline-agent, resource]
 
 run_limits:
   turn_timeout: 2400
