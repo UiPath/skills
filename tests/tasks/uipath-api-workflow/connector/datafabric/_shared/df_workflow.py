@@ -225,13 +225,16 @@ def data_fabric_activities(workflow: dict) -> list[Activity]:
         act.with_ = with_
         result.append(act)
     _INVENTORY[:] = []
+    paths = _slot_paths(workflow)
     for text, sets, exports in _derivations(workflow):
         if sets:
             _INVENTORY.append(f"assign {sorted(sets)} = {text[:220]}")
     for a in every:
         with_ = a.body.get("with") if isinstance(a.body.get("with"), dict) else {}
         meta = a.body.get("metadata") if isinstance(a.body.get("metadata"), dict) else {}
-        line = f"{a.slot}: call={a.body.get('call') or meta.get('activityType')!r}"
+        line = f"{a.slot}: call={a.body.get('call') or meta.get('activityType')!r} in={paths.get(a.slot, '?')}"
+        if a.body.get("then"):
+            line += f" then={a.body.get('then')!r}"
         if with_.get("connector"):
             line += f" connector={with_.get('connector')!r} endpoint={with_.get('endpoint')!r} config={_config_state(a.body)}"
         if a in result:
@@ -474,6 +477,25 @@ def solution_root(workflow_path: str) -> str | None:
         if parent == folder:
             return None
         folder = parent
+
+
+def _slot_paths(workflow: dict) -> dict[str, str]:
+    """slot -> the chain of containing slot keys, e.g. 'Sequence_1 > Do_While_1#Body'."""
+    paths: dict[str, str] = {}
+
+    def visit(node, chain: list[str]):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if isinstance(value, dict) and isinstance(value.get("call"), str):
+                    paths[key] = " > ".join(chain) or "(root)"
+                nested = chain + [key] if isinstance(value, (dict, list)) and key not in ("with", "metadata", "export", "output", "set") else chain
+                visit(value, nested if key not in ("do",) else chain)
+        elif isinstance(node, list):
+            for item in node:
+                visit(item, chain)
+
+    visit(workflow.get("do") or [], [])
+    return paths
 
 
 def slots_inside_loop(workflow: dict) -> set[str]:
