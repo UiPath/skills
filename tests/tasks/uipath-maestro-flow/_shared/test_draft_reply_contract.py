@@ -1,7 +1,7 @@
 """Guard the draft-mode reply contract: skill templates, flavors and the evals that grade them.
 
 Run with:
-    pytest tests/scripts/test_flow_draft_reply_contract.py
+    pytest tests/tasks/uipath-maestro-flow/_shared/test_draft_reply_contract.py
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[4]
 REFS = ROOT / "skills" / "uipath-maestro-flow" / "references"
 SW_REFS = ROOT / "skill-flavors" / "studioweb" / "uipath-maestro-flow" / "references"
 TASKS = ROOT / "tests" / "tasks" / "uipath-maestro-flow"
