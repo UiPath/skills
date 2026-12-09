@@ -338,6 +338,17 @@ def test_designed_in_sdd_whose_genome_row_names_another_genome_fails_strict(chec
     assert "x-sdd.md: its 'Genome' handoff row does not name sample-genome.md" in out
 
 
+def test_designed_in_sdd_with_no_handoff_table_needs_no_genome_row(check, tmp_path):
+    # a host's published copy of the SDD drops the Planner Handoff, so it has no table to hold the row
+    sdd = tmp_path / "x-sdd.md"
+    sdd.write_text("# SDD\n\n## Design\n\nRead the form and save it.\n", encoding="utf-8")
+    text = designed_in(COMPONENT, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {sdd_fingerprint(sdd)}")
+    rc, out = check(text, profile="strict")
+    assert rc == 0, out
+    assert "Genome' handoff row" not in out
+    assert "has no '| **Genome** |" not in out
+
+
 def test_designed_in_fingerprint_that_no_longer_matches_fails_strict_only(check, tmp_path):
     text = pinned(tmp_path, "a" * 64)
     assert check(text)[0] == 0
