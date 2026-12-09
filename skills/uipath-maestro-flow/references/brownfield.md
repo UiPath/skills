@@ -301,9 +301,9 @@ flow-merge: warning: the merged edge route1@case-case_1 -> review1@input leaves 
 
 `agent "<id>" carries its prompts, model and settings on the node (embedded) …` means configuration is in `.flow`, not `<source>/agent.json`; merge keeps it embedded and applies node edits (input, output, label).
 From SDK 6.117.2, merge also writes a prompt, model or settings edit to an embedded agent onto the node and prints `flow-merge: carried the agent.json edit onto embedded agent "<id>"`.
-From an SDK later than 6.131.1, a carried prompt lands in canvas form, `{{ $vars.<node>.output.<field> }}`, not `{{input.<name>}}`.
+From SDK 6.131.5, a carried prompt lands in canvas form, `{{ $vars.<node>.output.<field> }}`, not `{{input.<name>}}`.
 Deleting a setting from the source is carried as its default value when compile writes one (for example `maxTokenPerResponse` becomes 16384); to keep a value, leave the setting in the source.
-From an SDK later than 6.131.1, merge refuses (exit 1, nothing written), even without `--strict`, an embedded agent's prompt or model edit it cannot carry:
+From SDK 6.131.5, merge refuses (exit 1, nothing written), even without `--strict`, an embedded agent's prompt or model edit it cannot carry:
 
 - a deleted `model` (`… (settings.model) … Nothing is written`): restore it in the source, not on the canvas as the refusal says; to switch models, edit the value;
 - no baseline: the `// @decompiled-from` stamp is gone and no `--baseline` was passed (`… merge has no baseline to carry the edit with`); keep the stamp, or pass `--baseline`;
