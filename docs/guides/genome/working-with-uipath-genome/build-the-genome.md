@@ -82,7 +82,7 @@ It turns to you only when it needs you: a connection to sign in, a credential to
 
 | File | What it holds |
 | --- | --- |
-| `README.md` | The completion report: status, next steps, your answers, a verdict on every acceptance criterion, the decisions the build made, where it differs from the genome, the changes to existing projects, the rulings still owed, and what to expect on a first live run |
+| `README.md` | The completion report: status, next steps, your answers, a verdict on every acceptance criterion, the decisions the build made, where it differs from the genome, the changes to existing projects, the rulings still to make, and what to expect on a first live run |
 | `open-items.md`, `open-items/` | The setup steps for the target environment ([After the build](after-the-build.md#open-items)) |
 | `live-checks/` | For targets carried over from a source: what only the real application can settle, screen by screen |
 | `applications/` | When the build could explore an application: how each one is driven, with its windows, input methods and selector verdicts |

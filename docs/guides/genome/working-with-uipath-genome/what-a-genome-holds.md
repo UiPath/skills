@@ -128,7 +128,7 @@ Read an entry in four pieces:
 - The download fails (no connection, timeout after 60 seconds, an HTTP error) or the file cannot be read (no rate date, malformed content): the check counts as "not yet published". The run waits for the next check as in step 3d and keeps the last error for the missing-rates notice. A failure does not stop the run.
 ```
 
-Check these against how the process behaves on a bad day, not a good one.
+Check these against how the process behaves when something goes wrong.
 
 **Transactional Shape** matters when the automation works items one by one (invoices, rows, mails). It then describes the unit of work, how items are produced and consumed today, and the ways the work can be split, and the build asks you which split to use. This automation has no items, so the section says so:
 

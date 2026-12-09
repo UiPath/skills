@@ -55,7 +55,7 @@ Unifying before the build is cheaper than after: a library extracted once testin
 Some automations hand work to others: the output of one is the input of the next, or one starts another.
 
 - **A call the export shows.** When the automation starts another one the export does not hold, the genome names the call, states what goes in and what comes back, and the rebuild calls that automation without building it. Extraction asks once for its export; given later, it is read in.
-- **A handover the export does not show,** such as a file one automation writes and another reads on its own schedule, is invisible to the agent. Tell it when you ask for the genome: "This process reads the workbook the intake process writes to `\\share\intake\`". The genome then describes that input as an interface, not a guess.
+- **A handover the export does not show,** such as a file one automation writes and another reads on its own schedule, is invisible to the agent. Tell it when you ask for the genome: "This process reads the workbook the intake process writes to `\\share\intake\`". The genome then describes that input as an interface.
 - **Build them in either order.** Each one can be built and tested on its own, with test data in place of the other's output. When both exist, check the handover between them with real output, and fix the side that disagrees.
 - **Automations that always run together,** one starting the next within the same process, belong in one process genome: it holds the map, the handoffs between the projects and the deployment, with one genome per project.
 

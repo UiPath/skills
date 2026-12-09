@@ -38,7 +38,7 @@ It then reads every file, verifies each bug it suspects in the source itself bef
 | Finding S3 — total matched inside "Subtotal" | `ExtractInvoiceFields.xaml` line 25 | Source defect. […] Intent from the step's name "Total amount after 'Total'" only (D3) |
 ```
 
-Check the `Not covered` and `Unused` rows when you review: they are the parts of the source the rebuild leaves out. Each object in them is also an open decision, so leaving it out is a choice you make, not one made for you. When a rebuild of several projects merges, splits or drops parts of the source, the Source Map's as-is process map draws the source as it runs, beside the Process Map of the rebuild.
+Check the `Not covered` and `Unused` rows when you review: they are the parts of the source the rebuild leaves out. Each object in them is also an open decision, so you decide whether it stays out. When a rebuild of several projects merges, splits or drops parts of the source, the Source Map's as-is process map draws the source as it runs, beside the Process Map of the rebuild.
 
 ### Source defects
 
