@@ -542,6 +542,8 @@ function checkGenomeRow(path, text, sdd, sddName, r) {
   if (/^>\s*Part of:/m.test(text)) return;
   let body;
   try { body = readFileSync(sdd, "utf8"); } catch { return; }
+  // an SDD with no handoff table (a host's published copy that drops the Planner Handoff) has nowhere to hold the row
+  if (!/^\|\s*\*\*(?:Status|Genome)\*\*\s*\|/m.test(body)) return;
   const row = body.match(/^\|\s*\*\*Genome\*\*\s*\|([^\n]*)$/m);
   if (!row) { r.strict(`${sddName} has no '| **Genome** | ${baseName(path)} |' row: add it as the last row of its Planner Handoff table (the fingerprint leaves the row out, so the Designed in: line stays valid)`); return; }
   if (!row[1].includes(baseName(path))) r.strict(`${sddName}: its 'Genome' handoff row does not name ${baseName(path)}`);
