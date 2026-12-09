@@ -302,6 +302,11 @@
 /tests/tasks/uipath-documents/e2e/summarize_lifecycle.yaml @davidfig @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
 /tests/tasks/uipath-documents/e2e/check_summarize_lifecycle.py @davidfig @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
 /tests/tasks/uipath-documents/_setup/fixtures/invoice.schema.json @davidfig @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
+/skills/uipath-documents/references/summarize-evals-guide.md @davidfig @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
+/tests/tasks/uipath-documents/smoke/summarize_draft_and_judge.yaml @davidfig @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
+/tests/tasks/uipath-documents/smoke/summarize_judge_resume_after_timeout.yaml @davidfig @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
+/tests/tasks/uipath-documents/smoke/summarize_draft_needs_review.yaml @davidfig @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
+/tests/tasks/uipath-documents/_setup/fixtures/invoice.checklist.json @davidfig @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
 # MCP skill (UiPath AgentHub MCP server registration + tool authoring)
 /skills/uipath-mcp-servers/ @cristipufu @UiPath/team-coded-agents
 /tests/tasks/uipath-mcp-servers/ @cristipufu @UiPath/team-coded-agents

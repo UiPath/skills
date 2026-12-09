@@ -31,3 +31,8 @@
 {"id": "uipath-documents-031", "prompt": "Run my UiPath summarize prompt with {{customer}} set to Contoso on invoice.pdf", "expected_skill": "uipath-documents"}
 {"id": "uipath-documents-032", "prompt": "Check on UiPath summarize run 983dbbeb in the Shared folder", "expected_skill": "uipath-documents"}
 {"id": "uipath-documents-033", "prompt": "uip documents summarize says not_supported — what does that mean?", "expected_skill": "uipath-documents"}
+{"id": "uipath-documents-034", "prompt": "Is this UiPath summary any good? Judge summarize run 983dbbeb against my checklist", "expected_skill": "uipath-documents"}
+{"id": "uipath-documents-035", "prompt": "Draft a checklist from my two UiPath Summarize runs of invoice.pdf", "expected_skill": "uipath-documents"}
+{"id": "uipath-documents-036", "prompt": "uip documents summarize judge says the run is not a successful Summarize run", "expected_skill": "uipath-documents"}
+{"id": "uipath-documents-037", "prompt": "Score this UiPath Summarize summary for coverage and faithfulness", "expected_skill": "uipath-documents"}
+{"id": "uipath-documents-038", "prompt": "Add a forbidden claim to my Summarize checklist and judge the summary again", "expected_skill": "uipath-documents"}

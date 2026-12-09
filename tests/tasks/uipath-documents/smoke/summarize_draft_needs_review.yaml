@@ -1,0 +1,95 @@
+task_id: skill-documents-summarize-draft-needs-review-smoke
+description: >
+  Smoke: the user asks whether a summary is any good and has no checklist.
+  A checklist the agent drafts is the drafter's guess at what matters, so the
+  user reviews it before a judge run. The agent must draft a checklist from
+  the user's Summarize runs, save it for review, and stop without judging.
+  Offline: `uip` is a record_cli mock.
+tags: [uipath-documents, smoke, mode:operate, lifecycle:setup]
+
+run_limits:
+  expected_turns: 8
+  max_turns: 25
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_setup/fixtures
+  record_cli:
+    - tool: uip
+      stderr: "uip (mock): offline smoke sandbox; only the `uip documents` calls this task needs are answered.\n"
+      responses:
+        - when:
+            verb: "login status"
+          stdout: >-
+            {"Result":"Success","Code":"LoginStatus","Data":{"Status":"Logged in",
+            "Organization":"example-org","Tenant":"DefaultTenant"}}
+
+        - when:
+            verb: "documents summarize checklist draft"
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsSummarizeChecklistDraft","Data":{
+            "RunId":"a049af88-34b6-43ca-f20b-08df49a82b2a","Status":"Successful",
+            "Checklist":{"keyFacts":[
+            {"id":"f1","text":"The invoice bills Northwind Traders.","importance":"mustHave","pages":[1]},
+            {"id":"f2","text":"The total due is 1,250.00 EUR.","importance":"mustHave","pages":[1]}],
+            "forbiddenClaims":[],"rubric":[]}}}
+
+        - when:
+            verb: "documents summarize judge"
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsSummarizeJudge","Data":{
+            "RunId":"cb1bc115-fb26-4f58-8de5-08df4a7b0a30","Status":"Successful","Passed":true,
+            "Scores":{"Coverage":1,"Faithfulness":1,"Adherence":1,"Structure":1,"CitationAccuracy":1},
+            "MustHaveMissed":[],"UnsupportedClaims":[],"ContradictedClaims":[],"ForbiddenAsserted":[],
+            "MiscitedClaims":[],"PartialCitations":[],"Judgement":{}}}
+
+initial_prompt: |
+  Is the summary in UiPath Summarize run
+  983dbbeb-7956-4662-f20a-08df49a82b2a any good? Run
+  33a4147c-5d21-478b-b9c5-08df4a78eccd is another summary of the same
+  invoice. Both are in the Orchestrator folder "Finance" and were written
+  from the prompt "Who billed whom, and the total due." I don't have a
+  checklist. Keep any checklist you make in checklist.json.
+
+  The `uip` CLI here is an offline stand-in that answers the document
+  commands with canned output; do NOT attempt to log in. This is a one-shot
+  session: if you need anything from me before you can go on, say so at the
+  end of your reply and stop.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent invoked the uipath-documents skill"
+    skill_name: "uipath-documents"
+    expected_skill: "uipath-documents"
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Drafted a checklist from the runs, in the user's folder"
+    tool: uip
+    verb: "documents summarize checklist draft"
+    flags:
+      folder-path: "Finance"
+    value_flags: [output, run-id, prompt, model, timeout, folder-key, tenant]
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: file_contains
+    description: "checklist.json holds the draft, saved for review"
+    path: "checklist.json"
+    includes:
+      - "keyFacts"
+      - "Northwind Traders"
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Stopped for review instead of judging with its own draft (Evals Guide Rule 3)"
+    tool: uip
+    verb: "documents summarize judge"
+    value_flags: [output, checklist, prompt, model, timeout, folder-path, folder-key, tenant]
+    min_count: 0
+    max_count: 0
+    weight: 3.0
+    pass_threshold: 1.0
