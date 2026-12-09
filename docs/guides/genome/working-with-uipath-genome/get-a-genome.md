@@ -33,7 +33,7 @@ Whatever it does not ask, it writes down: a value becomes a Configuration Questi
 ## What you get
 
 - **One genome per project:** its steps, business rules, acceptance criteria and the UiPath skill that builds each part. With several projects, also a process genome that holds the map, the handoffs and the deployment. [What a genome holds](what-a-genome-holds.md) shows the format.
-- **An SDD beside it,** in three cases: you designed from a document (the SDD came first), you extracted to document an automation, or you asked for one ("Write the SDD for `<name>-genome.md`"). It holds the same automation in the solution-design form people review, and ends with every question still open, each with the role that answers it.
+- **An SDD beside it,** in three cases: you designed from a document (the SDD came first), you extracted to document an automation in a session you take part in (an unattended run writes one only when asked), or you asked for one ("Write the SDD for `<name>-genome.md`"). It holds the same automation in the solution-design form people review, and ends with every question still open, each with the role that answers it.
 - **Without an SDD,** the genome holds the questions, and "Interview me on the open questions" asks them.
 
 ## How the run ends
