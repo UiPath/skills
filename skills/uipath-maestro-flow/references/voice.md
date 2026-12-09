@@ -99,8 +99,8 @@ Each one becomes a resource node on the agent's `tool`, `context` or
 }))
 ```
 
-The SDK version these options need, their `check` codes, and what decompile
-does not carry back yet:
+The SDK version these options need, their `check` codes, how an escalation
+differs on a voice agent, and what decompile does not carry back yet:
 [agent-resources.md](agent-resources.md#voice-and-conversational-agents).
 
 ## Evidence boundary

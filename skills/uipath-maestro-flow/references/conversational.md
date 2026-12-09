@@ -128,7 +128,8 @@ conversationalAgent({
 })
 ```
 
-The SDK version these options need, their `check` codes, and what decompile
+The SDK version these options need, their `check` codes, how an escalation
+differs on a conversational agent (no title placeholders), and what decompile
 does not carry back yet:
 [agent-resources.md](agent-resources.md#voice-and-conversational-agents).
 

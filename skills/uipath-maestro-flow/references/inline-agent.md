@@ -19,7 +19,7 @@ Define an autonomous agent with optional resources.
     rules: [{ $ruleType: 'always', applyTo: 'inputAndOutput' }] }] }))
 ```
 
-`tools` also accepts `mcp`, `a2a`, `clientside`, `httpRequest`, and `function` kinds ([agent-resources.md](agent-resources.md#tool-kinds)); attach memory with the CLI, not `inlineAgent` ([agent-resources.md](agent-resources.md#memory)); use `escalation` with `variant: 'quick-form'` for an inline form. Set `mode: 'advanced'` to select the Advanced harness.
+`tools` also accepts `mcp`, `a2a`, `clientside`, `httpRequest`, and `function` kinds ([agent-resources.md](agent-resources.md#tool-kinds)); attach memory with the CLI, not `inlineAgent` ([agent-resources.md](agent-resources.md#memory)); use `escalation` with `variant: 'quick-form'` for an inline form ([agent-resources.md](agent-resources.md#escalation)). Set `mode: 'advanced'` to select the Advanced harness.
 
 ## Model and answer judgment
 
@@ -116,7 +116,7 @@ A tool is invoked by the model, not by a control-flow edge. Local execution skip
 
 ## Human escalation
 
-Escalation signature: `{ name, description?, app: { key, name, folderPath?, inputs?, outputs? }, recipients?, outcomes?, taskTitle?, priority?, labels? }`.
+Escalation signature: `{ name, description?, version?, app: { key, name, folderPath?, inputs?, outputs?, version?, dotnetTypes?, inputDescriptions? }, recipients?, outcomes?, taskTitle?, priority?, labels?, actionableNotifications?, memory? }`, or for a quick form `{ variant: 'quick-form', name, description?, version?, fields, formExtra?, recipients?, outcomes?, taskTitle?, priority?, labels?, actionableNotifications?, memory? }`. Settings, examples, codes and the SDK version they need: [agent-resources.md](agent-resources.md#escalation).
 
 Whether and when to escalate is model judgment; completion also requires a deployed app and a human. Local execution proves only resource and contract wiring. Live evidence must show the task, reviewer outcome, and resumed-agent behavior.
 
