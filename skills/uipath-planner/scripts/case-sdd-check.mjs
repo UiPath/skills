@@ -397,6 +397,20 @@ for (const [name, info] of stageInfo) {
 }
 if (!text.includes("required-stages-completed")) fails.push("no required-stages-completed row in § Case Exit Conditions — the case can never complete");
 
+// a `file` Case Variable has a path to a reader (sdd-writing-guide.md § Writing Rules rule 11): a task takes it as an
+// input, and § Build Assumptions holds the row that the reader can open it
+{
+  const body = text.replace(/<!--[\s\S]*?-->/g, "");
+  const files = [...body.matchAll(/^\|\s*`?([A-Za-z]\w*)`?\s*\|\s*(?:In|Out|Variable)\s*\|\s*`?file`?\s*\|/gim)].map((m) => m[1]);
+  const unread = files.filter((f) => !new RegExp(`vars\\.${f}\\b`).test(body));
+  if (unread.length) fails.push(`file variable(s) no task reads: ${unread.join(", ")} — give the step that reads each an Inputs row '| <input> | file | =vars.<name> |' (an agent: a file input and a tool that reads files), or drop the variable; the text of the message alone is never the input when the content is in the file`);
+  const block = body.match(/^### Build Assumptions[^\n]*\n([\s\S]*?)(?=^#{1,3} |(?![\s\S]))/m)?.[1] ?? "";
+  const relied = block.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("|") && !/^\|[\s|:-]+\|$/.test(l)).slice(1)
+    .map((l) => cellsOf(l)[1] ?? "").filter((c) => c && !c.startsWith("<"));
+  const covers = (c) => files.some((f) => new RegExp(`\\b${f}\\b`).test(c)) || (/\b(files?|attachments?|documents?|fax(es)?|pdfs?)\b/i.test(c) && /\b(open|read|access|reach|fetch)/i.test(c));
+  if (files.length && !relied.some(covers)) fails.push(`§ Build Assumptions has no row for the file the design reads (${files.join(", ")}) — add 'the identity <reader> runs as can open the file where it was saved', its fallback the step inside the run that fetches and attaches it`);
+}
+
 if (fails.length) {
   for (const f of fails) console.log(`FAIL: ${f}`);
   process.exit(1);
