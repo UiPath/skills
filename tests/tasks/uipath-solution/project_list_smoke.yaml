@@ -1,8 +1,9 @@
 task_id: skill-solution-project-list
 description: >
   Smoke test: agent uses the uipath-solution skill to create a solution and
-  list its registered projects via `uip solution project list`. Runs entirely
-  in the sandbox tempdir — no tenant interaction.
+  say which projects its manifest registers (none). Graded on the `.uipx`
+  and the reply, not on a command. Runs entirely in the sandbox tempdir — no
+  tenant interaction.
 tags: [uipath-solution, smoke, mode:build, lifecycle:discover]
 
 run_limits:

@@ -3,7 +3,7 @@ description: >
   Integration test: agent uses the uipath-solution skill to unregister one
   project from a solution that has two, leaving exactly one registered.
   Graded on the result, not the command (`check_solution_state.py`): one
-  `.uipx` row, two project folders on disk, and no package or process file
+  `.uipx` row, two project folders in the solution, and no package or process file
   left for the removed project (removal deletes them; a hand-edited `.uipx`
   leaves them behind). Covers the remove surface (and the
   manifest ↔ solution-folder consistency rule) that no current test
@@ -39,8 +39,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "One of two projects was unregistered: one row left, two project folders on disk, and the removed project's package and process files are gone"
-    command: "python3 $REFERENCE_DIR/check_solution_state.py --solution TidyDemo --exact-projects 1 --registered --min-project-dirs 2"
+    description: "One of two projects was unregistered: one row left, two project folders in the solution, and the removed project's package and process files are gone"
+    command: "python3 $REFERENCE_DIR/check_solution_state.py --solution TidyDemo --exact-projects 1 --registered --min-member-dirs 2"
     timeout: 30
     expected_exit_code: 0
     weight: 2.0

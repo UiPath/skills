@@ -27,12 +27,13 @@ def project(root: Path, name: str) -> None:
     write(root / name / "project.uiproj", {"Name": name, "ProjectType": "Flow"})
 
 
-def solution(root: Path, name: str, registered: list[str], unregistered: tuple[str, ...] = ()) -> Path:
+def solution(root: Path, name: str, registered: list[str], unregistered: tuple[str, ...] = (),
+             ptype: str = "Flow") -> Path:
     sol = root / name
     rows = []
     for p in registered:
         project(sol, p)
-        rows.append({"Type": "Flow", "ProjectRelativePath": f"{p}/project.uiproj", "Id": str(uuid.uuid4())})
+        rows.append({"Type": ptype, "ProjectRelativePath": f"{p}/project.uiproj", "Id": str(uuid.uuid4())})
         write(sol / "resources" / "solution_folder" / "package" / f"{p}.json", {"resource": {"name": p}})
         write(sol / "resources" / "solution_folder" / "process" / "flow" / f"{p}.json", {"resource": {"name": p}})
     for p in unregistered:
@@ -63,7 +64,7 @@ def test_registered_external_project_passes(tmp_path, monkeypatch):
 def test_one_of_two_removed_passes(tmp_path, monkeypatch):
     solution(tmp_path, "TidyDemo", ["KeepFlow"], unregistered=("DropFlow",))
     assert run(tmp_path, monkeypatch, "--solution", "TidyDemo", "--exact-projects", "1",
-               "--registered", "--min-project-dirs", "2") == []
+               "--registered", "--min-member-dirs", "2") == []
 
 
 def test_solution_found_below_cwd(tmp_path, monkeypatch):
@@ -134,14 +135,39 @@ def test_hand_deleted_row_leaves_orphans_and_fails(tmp_path, monkeypatch):
     uipx["Projects"] = [r for r in uipx["Projects"] if not r["ProjectRelativePath"].startswith("DropFlow/")]
     write(sol / "TidyDemo.uipx", uipx)
     fails = run(tmp_path, monkeypatch, "--solution", "TidyDemo", "--exact-projects", "1", "--registered")
-    assert len(fails) == 2 and all("names DropFlow, which is not registered" in f for f in fails)
+    assert len(fails) == 2 and all("is left for DropFlow, which is not registered" in f for f in fails)
 
 
 def test_only_one_project_ever_made_fails(tmp_path, monkeypatch):
     solution(tmp_path, "TidyDemo", ["KeepFlow"])
     fails = run(tmp_path, monkeypatch, "--solution", "TidyDemo", "--exact-projects", "1",
-                "--registered", "--min-project-dirs", "2")
+                "--registered", "--min-member-dirs", "2")
     assert len(fails) == 1 and "want at least 2" in fails[0]
+
+
+def test_second_project_only_outside_the_solution_fails_member_dirs(tmp_path, monkeypatch):
+    """One project registered (copied in) and its source outside: two folders on disk, one in the solution."""
+    solution(tmp_path, "TidyDemo", ["KeepFlow"])
+    project(tmp_path / "external", "KeepFlow")
+    assert run(tmp_path, monkeypatch, "--solution", "TidyDemo", "--min-project-dirs", "2") == []
+    fails = run(tmp_path, monkeypatch, "--solution", "TidyDemo", "--min-member-dirs", "2")
+    assert len(fails) == 1 and "in TidyDemo" in fails[0]
+
+
+@pytest.mark.parametrize("ptype", ["BusinessRules", "Entity", "AppV2"])
+def test_member_types_without_a_name_keyed_package_file_pass(tmp_path, monkeypatch, ptype):
+    """A business rule or entity has no package file; an AppV2 package file is named after its app title."""
+    sol = solution(tmp_path, "ClaimsDesk", ["ClaimRules"], ptype=ptype)
+    (sol / "resources" / "solution_folder" / "package" / "ClaimRules.json").unlink()
+    if ptype == "AppV2":
+        write(sol / "resources" / "solution_folder" / "package" / "Claims Portal.json", {"resource": {}})
+    assert run(tmp_path, monkeypatch, "--solution", "ClaimsDesk", "--min-projects", "1", "--registered") == []
+
+
+def test_projects_that_are_not_rows_fail(tmp_path, monkeypatch):
+    write(tmp_path / "MySolution" / "MySolution.uipx", {"SolutionId": "x", "Projects": ["a"]})
+    (fail,) = run(tmp_path, monkeypatch, "--solution", "MySolution")
+    assert "not a list of rows" in fail
 
 
 @pytest.mark.parametrize("argv,code", [(["--solution", "MySolution"], 0), (["--solution", "Nope"], 1)])

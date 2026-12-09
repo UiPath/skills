@@ -37,7 +37,7 @@ initial_prompt: |
 success_criteria:
   - type: run_command
     description: "The solution exists and its registered project is complete (package file, no orphans)"
-    command: "python3 $REFERENCE_DIR/check_solution_state.py --solution BillingSuite --registered"
+    command: "python3 $REFERENCE_DIR/check_solution_state.py --solution BillingSuite --min-projects 1 --registered"
     timeout: 30
     expected_exit_code: 0
     weight: 1.0
