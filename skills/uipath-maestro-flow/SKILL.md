@@ -36,7 +36,7 @@ A Flow source is `.flow-sdk/<Name>.flow.ts` under `<Solution>/<Name>/`; compiled
 
 Scaffold first, seed from the scaffold, and emit into it; `compile -o` determines the emitted file. `<Solution>` and `<Name>` come from the request: one name given for both ("inside a solution of the same name"), or only the Flow's, serves both. Preserve `<Solution>` exactly, including spaces; normalize `<Name>` to letters, numbers, `_`, and `-` (`Headcount report form` → `HeadcountReportForm`).
 
-Before creating a solution, run `find . -maxdepth 2 -name '*.uipx'`. If solutions exist and a user can answer, ask which one (one option per solution, then "Create a new solution", then "Something else") and scaffold only after the answer; never silently create another. Headless: use the named solution, otherwise the only existing one, otherwise create one named above, and record the choice in the final response.
+Before creating a solution, run `find . -maxdepth 2 -name '*.uipx'`. If solutions exist and a user can answer, ask which one (one option per solution, then "Create a new solution", then "Something else") and scaffold only after the answer; never silently create another. Headless: use the named solution, otherwise the only existing one, otherwise create one named above, and record the choice in the final response. Create a new solution only through the `uipath-solution` skill: invoke it with the Skill tool and follow it; never work solution commands out from CLI help.
 
 ```bash
 # new solution: create "<Solution>" with the uipath-solution skill, then:
