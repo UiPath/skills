@@ -130,12 +130,7 @@ The admin is never left at a dead end. Every compliance reply ends with the Next
 
 ### The disable option
 
-Every applied state offers disabling, as the last action before `Show details`. Its wording depends on which standards are enabled on the tenant, because with modes on, disabling turns off every active standard together ([disable/impl.md § Modes on](./disable/impl.md#modes-on-disable-all)). Read both before offering it:
-
-```bash
-uip gov compliance-packs state settings --output json              # Data.ModeSelectionEnabled
-uip gov compliance-packs state list tenant $TENANT_ID --output json # Data[] with active == true
-```
+Every applied state offers disabling, as the last action before `Show details`. Its wording depends on which standards are enabled on the tenant, because with modes on, disabling turns off every active standard together ([disable/impl.md § Modes on](./disable/impl.md#modes-on-disable-all)). Read both before offering it: whether modes are on (`Data.ModeSelectionEnabled` in the `settings.json` written in [coverage § Command](./coverage/impl.md#command)), and which standards are active (the `Data[]` entries with `active == true` from [catalog § List currently configured standards](./catalog/impl.md#list-currently-configured-standards)).
 
 | Modes | Active standards | Option (description) |
 |---|---|---|
