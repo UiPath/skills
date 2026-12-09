@@ -166,7 +166,7 @@ carries the round trip's changes along with yours.
 
 ### Agent resources: added, changed, removed
 
-An agent context index or tool is `<source>/resources/<dir>/resource.json`.
+An agent context index, tool or escalation is `<source>/resources/<dir>/resource.json`.
 
 ```text
 flow-merge: wrote <source-uuid>/resources/<new-dir>/resource.json (carries added resource)
@@ -183,6 +183,12 @@ flow-merge: wrote bindings_v2.json (connection and agent resource rows, re-deriv
 - Keep a resource used by another project `.flow` (`flow-merge: kept <source>/resources/<dir>: <Other>.flow still references it`); do not delete it.
 - In a Flow project, copy `bindings_v2.json` with the merged `.flow`; it contains re-derived connection and agent rows, so removed indexes or swapped connections are no longer declared.
 - A stub connection label (`connection: "jira"`) resolves through edited-source `bindings.json`. Edit it to the connection id or fill `bindings.json`; merge writes the id and drops stub rows.
+
+### Inline agent escalations
+
+What decompile reads back from a saved escalation, what it reports and `--strict` refuses, and what merge keeps: [agent-resources.md](agent-resources.md#editing-a-saved-escalation).
+
+An inline agent whose memory space was attached on the canvas does not merge, even with no edit: the round trip renames its memory node, and merge refuses (`… would delete node(s) "<id>" that you did not remove`). Do not edit the `.flow` JSON for it: tell the user to make the change on the canvas.
 
 ### Swapping a connection
 
