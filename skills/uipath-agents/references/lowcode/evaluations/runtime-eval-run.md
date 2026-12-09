@@ -11,6 +11,9 @@ uip eval
 ├── run get <eval-set-run-id>           Get details of a specific run
 ├── run results <eval-set-run-id>       View per-item results
 ├── evaluator list/get/create/update/delete Manage evaluators
+<!--skill-flavor:runtime-evaluator-import-tree:start-->
+├── evaluator import                 Import low-code evaluator files into the process
+<!--skill-flavor:runtime-evaluator-import-tree:end-->
 ├── eval-set list/get/create/update/delete  Manage eval sets (dataset containers)
 ├── evaluation list/get/create/update/delete Manage data points within eval sets
 ├── simulatable-components list      List tools/components available for simulation

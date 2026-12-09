@@ -13,14 +13,11 @@ Command reference for every `uip eval` verb: [runtime-eval-run.md](runtime-eval-
 ## Step 1 — Find the process key, folder key and workload ID
 
 ```bash
-# Process key (GUID) of the published agent
+# Process key and folder key (GUIDs) of the published agent
 uip or processes list --folder-path "<folder path>" --process-type Agent --output json
-
-# Folder key (GUID) of the folder the process is deployed in
-uip or folders get "<folder path>" --output json
 ```
 
-Use `Data[].Key` from the first command as `--process-key` and `Data.Key` from the second as `--folder-key`. Use the process key again as `--workload-id`. Runtime evaluators, eval sets and runs for a deployed agent are keyed to the process, so the process key is the workload.
+Use `Data[].Key` as `--process-key` and `Data[].FolderKey` as `--folder-key`. Use the process key again as `--workload-id`. Runtime evaluators, eval sets and runs for a deployed agent are keyed to the process, so the process key is the workload.
 
 ## Step 2a — Import existing evaluators
 
@@ -54,7 +51,7 @@ Only **low-code** evaluator files import. Their `type` maps to a runtime type:
 
 | File `type` | Studio Web label | Runtime `EvaluatorTypeId` | Needs |
 |-------------|------------------|---------------------------|-------|
-| 1 | Exact match | `uipath-exact-match` | — |
+| 1 | Exact match | `uipath-exact-match` | — (imports case-sensitive: `caseSensitive: true`, unlike the Step 2b example) |
 | 4 | Factuality (older files; not offered in Studio Web today) | `uipath-llm-judge-output-semantic-similarity` | `model` |
 | 5 | LLM-as-a-judge: Semantic Similarity | `uipath-llm-judge-output-semantic-similarity` | `model`, `prompt` |
 | 6 | JSON similarity | `uipath-json-similarity` | — |
