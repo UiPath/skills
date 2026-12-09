@@ -133,9 +133,9 @@ $ uip maestro flow check <Name>.flow.ts --source --baseline <original>.flow
 
 Edit the agent's prompt, model, or settings in `.flow.ts`, then run `check` and
 `merge`. Merge applies the change where the original flow stores the agent's
-configuration. For an embedded agent, it updates the node in `.flow` (SDK
-6.117.2 or later). For a file-backed agent, it updates `<source>/agent.json`,
-as in this example:
+configuration. For an embedded agent, it updates the node in `.flow` and
+requires SDK 6.117.2 or later. For a file-backed agent, it updates
+`<source>/agent.json`, as in this example:
 
 ```text
 flow-merge: wrote Deployed.flow (12 nodes, 13 edges)
@@ -150,9 +150,6 @@ Merge writes the `.flow` and every agent file it carried into the project;
 there is nothing to copy. Fields the round trip does not reproduce (such as
 `maxIterations`, or a `description` on an agent input) keep the project's values.
 <!--skill-flavor:install-agent-files:end-->
-
-SDKs older than 6.117.2 cannot carry a prompt, model, or settings edit onto
-an embedded agent. On those SDKs, edit the node on the canvas.
 
 Merge warns, omits carrying, and refuses with `--strict` when:
 
