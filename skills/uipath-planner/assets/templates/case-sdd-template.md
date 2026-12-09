@@ -353,6 +353,18 @@ Config-as-In and `file`: case-data-and-time-guide.md § Category semantics.
 |------|----------|------|----------------|--------------|---------|-------------|
 | <camelCase name> | <In \| Out \| Variable> | <string \| integer \| float \| double \| boolean \| datetime \| date \| jsonSchema \| file> | <T02, blank, or CSV only for Variable rows> | <payload path or keyed T-number paths> | <default or blank — see below> | <what this variable represents> |
 
+### Data model
+
+<!-- Optional: keep the section only when the input carries a data model; otherwise delete it, as does a project SDD of a solution (the overview SDD holds it). Never a blocking item. With the `Ontology:` line, drop the Fields and Links columns and write `Fields and links: see the model.` under the table; with no ontology, delete the line. Rules: sdd-data-model-guide.md. -->
+
+Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
+
+| Object | Source of record | Fields | Links | Written by | Read by | Existing |
+|---|---|---|---|---|---|---|
+| <OBJECT_NAME> | <UiPath / CONNECTOR_NAME / CONNECTOR_NAME (SYSTEM_NAME) / pending> | <FIELD>: <TYPE>, … | <FIELD> → <OBJECT_NAME> (<to-one / to-many>) | <PROJECT or —> | <PROJECT> | <ENTITY_NAME or —> |
+
+Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
+
 ---
 
 ## 6. People and Human Tasks

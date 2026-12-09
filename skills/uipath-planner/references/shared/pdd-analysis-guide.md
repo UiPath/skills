@@ -229,6 +229,16 @@ Watch for:
   - an unknown mail platform → IMAP/SMTP.
 - **FTP/SFTP** — note whether the PDD specifies FTP, SFTP, or cloud storage (S3, Azure Blob). Capture host/path if mentioned.
 
+### Data Model
+
+**Where to look:** the PDD's data model section — a Cartographer PDD's **Section 6 Data Model**: 6.1 Objects (business object, description, source of record; `Not confirmed` while the source is pending) and 6.2 Relationships (links to, one or many, required); 6.3 Data Inputs and Outputs and 6.4 Data Flow & Lineage feed Written by and Read by. That PDD lists no fields and no integrations: fields come from the ontology files when they ship (`schema.ofn`, `constraints-shapes.ttl`, a field's type its `sh:datatype`), and each system's connector from the PDD's systems section or the map's application page `Connector:` line. The signed-off wiki `to-be/data-model.md`, when the hand-off carries it, wins over the PDD text. Other sources name objects and fields in prose: collect them with the data field references above.
+
+**What to extract:** each business object with its source of record; each field with its type, format and valid values as written; each link between objects with its direction and whether it points at one record or many; each source-of-record system's connector, as the catalog names it, beside the system's name (the map's application page `Connector:` line, or the PDD's systems section): the SDD writes the pair when the two differ.
+
+**What not to extract:** the objects, keys and fields of a source-of-record system other than UiPath. The data model names the system only; the build finds the rest from the connection.
+
+**Where it goes:** the SDD's `### Data model` ([sdd-data-model-guide.md](../design/sdd-data-model-guide.md)).
+
 ### Environment & Constraint Signals
 
 **Mandatory scan on every PDD.** These constraints gate product selection (see [Product Selection Guide → Constraint Gate](product-selection-guide.md#constraint-gate)).

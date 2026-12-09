@@ -684,17 +684,17 @@
   "uipath-ontology": {
     "allow": [
       {
-        "file": "SKILL.md",
+        "file": "references/legacy/ontology-modes-guide.md",
         "command": "df",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
       {
-        "file": "SKILL.md",
+        "file": "references/legacy/ontology-modes-guide.md",
         "command": "login",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
       {
-        "file": "SKILL.md",
+        "file": "references/legacy/ontology-modes-guide.md",
         "command": "login status",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
@@ -704,12 +704,12 @@
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
       {
-        "file": "SKILL.md",
+        "file": "references/legacy/ontology-modes-guide.md",
         "command": "ont files",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
       {
-        "file": "SKILL.md",
+        "file": "references/legacy/ontology-modes-guide.md",
         "command": "solution pack",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },

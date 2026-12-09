@@ -142,6 +142,7 @@ Cross-folder `RELATIONSHIP` / `CHOICE_SET_*` references must use the same scope 
 | Create/update/delete entity; add/remove/update fields | [`entity-schema.md`](entity-schema.md) |
 | Create/update a **federated** entity | [`federated-entity-creation.md`](federated-entity-creation.md) |
 | Author an entity **into a solution** | [`solution-entities.md`](solution-entities.md) |
+| Create an approved **entity set** from one `entities.json` | [`entities-from-schema-guide.md`](entities-from-schema-guide.md) |
 | Read/filter/paginate/sort records | [`records-query.md`](records-query.md) + [`filter-platform-contract.md`](filter-platform-contract.md) |
 | Insert/update/delete records | [`records-query.md`](records-query.md) |
 | Aggregates/group-by | [`records-query.md` → Aggregates](records-query.md#aggregates-server-side) |
