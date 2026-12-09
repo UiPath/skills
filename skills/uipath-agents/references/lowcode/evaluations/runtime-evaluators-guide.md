@@ -67,8 +67,8 @@ These files are refused before anything is sent, with one line per file:
 | File | Message | What to do |
 |------|---------|------------|
 | `type` 2 (Contains), 3 (Regex), 8 (ContextPrecision), 9 (Faithfulness) or 10 (CSVColumnExactMatch) | `<Label> (<type>) isn't supported for import yet` | No runtime type exists for it yet. Tell the user it was left out, or create a close equivalent with Step 2b. |
-| `type` 4, 5 or 7 with no `model` key | `... has no "model", so it was saved by an older version. Open the agent project in Studio Web to upgrade it, then retry the import` | Ask the user to open the project in Studio Web, which upgrades the file, then import again. Don't add a model by hand. |
-| Already in the new format (`evaluatorTypeId` and `version`, as coded-agent evaluators are) | `the file is already in the new evaluator format ...` | Use Step 2b with the file's `evaluatorTypeId` and `evaluatorConfig`. |
+| `type` 4, 5 or 7 with no `model` key | `... has no "model", so it was saved by an older version. Open the agent project in Studio Web to upgrade it, then retry the import` | Ask the user to open the project in Studio Web, which upgrades the file, then import again. If the file was written by hand and only lacks the key, add `"model": "same-as-agent"`. |
+| Already in the new format (`evaluatorTypeId` and `version`, as coded-agent evaluators are) | `the file is already in the new evaluator format ...` | Use Step 2b once with the file's `evaluatorTypeId`, `evaluatorConfig` and `version`. The evaluator gets a new `ExternalId`; add it to the eval set's `--evaluator-refs` together with the refs already there, because that flag replaces the list. |
 
 ## Step 2b — Create an evaluator
 
