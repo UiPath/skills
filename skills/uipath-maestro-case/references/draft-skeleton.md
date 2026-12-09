@@ -43,7 +43,7 @@ A skeleton is not a working case. Never report it as one.
    The lookups in [Find the resources](#find-the-resources) read the tenant and are not registry calls.
 4. **Structure is real.** The trigger, the stages and their order, each entry and exit rule, each required flag and the case's completion are what the user approves.
    - Keep the manual trigger the plan was seeded with. A case that starts on a schedule uses `timerTrigger({ every: '<ISO_8601_CYCLE>', name: '<NAME>' })`.
-     A case that starts on an outside event uses the placeholder `eventTrigger({ name, object, description })` ([Placeholder](connector-event-guide.md#placeholder)). Never pick a connector for it.
+     A case that starts on an outside event uses the placeholder `eventTrigger({ name, object, description })` ([Triggers](case-runtime.md#triggers-and-live-payloads)). Never pick a connector for it.
    - Write each stage as the [Minimal shape](../SKILL.md#minimal-shape) shows: an entry rule, an exit rule with `marksStageComplete: true`, and `.required()` or `.required(false)`.
      A stage for a rejection, a withdrawal or another side path is `.exceptionStage(...)` with `.required(false)`.
    - A stage that follows several alternative stages takes one `entryWhen` call per stage it follows.
