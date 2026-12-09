@@ -103,7 +103,7 @@ find . -maxdepth 4 \( -name "*.bpmn" -o -name "*.bpmn.ts" \) | head -3
 <!--skill-flavor:bpmn-sdk-surface-row:end-->
 
 <!--skill-flavor:flow-sdk-hitl-stop:start-->
-**Flow surface (a `.flow.ts`, a `.flow`, or a new flow) — the default: stop here.** Hand the HITL request to the `uipath-maestro-flow` skill: it authors `hitl(...)` in `<Name>.flow.ts` — decompiling an existing `.flow` first — and compiles ([hitl.md](../uipath-maestro-flow/references/hitl.md)). Never read or hand-edit the compiled `.flow`; the next `compile` overwrites it. Steps 2–6 below cover the Low-Code Agent surface; Case and Maestro have their own stops below.
+**Flow surface (a `.flow.ts`, a `.flow`, or a new flow) — the default: stop here.** Load the `uipath-maestro-flow` skill now and make the whole edit with it, starting at its authoring workflow (`references/author.md`): its pattern table picks a guide before `hitl(...)` is written. It authors `<Name>.flow.ts` — decompiling an existing `.flow` first, even one with no `.flow.ts` — and compiles. Read no further in this skill for a Flow request, unless it needs an Action App (it names a deployed or coded action app, or asks for a custom UI or a guided decision): then set up the app here (Step 3 picks it, Step 4b designs its schema, Step 5 scaffolds it and writes solution resources), and return to that skill for the node. If `uipath-maestro-flow` is not installed, tell the user it is needed to add a human task to a Flow (`npx skills add UiPath/skills --skill uipath-maestro-flow`), and stop. Never read or hand-edit the compiled `.flow`; the next `compile` overwrites it. Steps 2–6 below cover the Low-Code Agent surface; Case and Maestro have their own stops below.
 
 <!--skill-flavor:flow-sdk-hitl-stop:end-->
 <!--skill-flavor:case-sdk-hitl-stop:start-->
@@ -190,9 +190,9 @@ Infer the right option from the signals below and state your choice — do not p
 | Option chosen | Next step |
 |---|---|
 | Guided decision experience (the request asks to capture a decision, or a reviewer corrects a proposal) | Read [Guided decision experience](references/decision-capture-guide.md) to add the decision fields and guided layout, then wire it as a New Coded Action App |
-| QuickForm | Read [How to write a QuickForm HITL node](references/hitl-node-quickform.md) for Steps 1–2, then continue with Step 4 |
-| New Coded Action App | Read [How to scaffold a new Coded Action App](references/hitl-node-coded-action-app.md) for Step 4c details, then continue with Step 4 |
-| Existing Deployed App — the request must already name the app | Read [How to wire an existing deployed Action App](references/hitl-node-apptask.md) for Step 4b details, then continue with Step 4 |
+| QuickForm | The `uipath-maestro-flow` skill authors it per the Flow surface stop; the [compiled QuickForm node](references/hitl-node-quickform.md) is read-only |
+| New Coded Action App | Read [How to scaffold a new Coded Action App](references/hitl-node-coded-action-app.md) for the app setup, then continue with Step 4b |
+| Existing Deployed App — the request must already name the app | Read [How to wire an existing deployed Action App](references/hitl-node-apptask.md) for the app lookup, then continue with Step 4b |
 
 **Fallback rules — never block on these, fall back and state what you did:**
 
@@ -246,7 +246,7 @@ Use the JS/JSON type that fits the field: `string`, `number`, `boolean`, `date`,
 
 If the user says something like "just add some fields" or "use whatever makes sense":
 
-1. Infer sensible defaults from the upstream data and downstream needs visible in the `.flow` file (Flow) or in `caseplan.case` upstream task `outputs[]` and `root.data.uipath.variables` (Case).
+1. Infer sensible defaults from the upstream data and downstream needs: on Flow, in the request and in the `.flow.ts` once the flow skill has decompiled it, never the compiled `.flow`; on Case, in `caseplan.case` upstream task `outputs[]` and `root.data.uipath.variables`.
 2. Show the proposed schema explicitly before writing: "Here's what I'm proposing — let me know if you want to change anything."
 3. If there is nothing upstream to bind to (Flow with only a trigger; Case with this as the first task), use output-direction fields only and note: "There are no upstream values to pull data from, so the reviewer will fill in all fields from scratch."
 
@@ -256,47 +256,27 @@ Every field in `inputs.schema.fields` must have a non-empty `label`. `flow valid
 
 ---
 
-## Step 5 — Write the Node Directly
+## Step 5 — Wire the Task
 
 ### Surface: Flow — QuickForm (inline schema only)
 
-Write the node JSON directly into `workflow.nodes`, add the definition to `workflow.definitions` (once), wire edges into `workflow.edges`, and regenerate `workflow.variables.nodes`. **Direct JSON is the default.**
-
-Node JSON, definition entry, edge format, `variables.nodes` algorithm, and four worked examples: **[How to write a QuickForm HITL node](references/hitl-node-quickform.md)**
-
-After writing, validate:
-
-```bash
-uip maestro flow validate <file> --output json
-```
+Never write it into the `.flow`, even when the project has no `.flow.ts`. The `uipath-maestro-flow` skill authors it per the Flow surface stop above. [The QuickForm reference](references/hitl-node-quickform.md) describes the compiled node, for reading only.
 
 ### Surface: Flow — Coded Action App (new inline)
 
-Step 4c must be completed first — app name confirmed, solution directory located, SDK tarball identified, schema designed and confirmed.
+Confirm first: app name, solution directory, SDK tarball, and the field schema ([Step 4b](#step-4b--schema-design-resilience-quickform--flow-and-case)).
 
-Scaffold the project directory and all source files, add the project to the solution, write the solution resource files, then write the HITL node (type `uipath.human-in-the-loop.coded-action-app`) with `inputs.app` referencing the new app (`appSystemName: null` since the app has not been deployed yet).
+Scaffold the project directory and all source files, add the project to the solution, and write the solution resource files. Never write the HITL node into the `.flow`: the `uipath-maestro-flow` skill authors it per the Flow surface stop above.
 
-Full project template, UUID generation, solution CLI commands, resource file templates, node JSON, and post-creation build steps: **[How to scaffold a new Coded Action App](references/hitl-node-coded-action-app.md)**
-
-After writing, validate:
-
-```bash
-uip maestro flow validate <file> --output json
-```
+Full project template, UUID generation, solution CLI commands, resource file templates, and post-creation build steps: **[How to scaffold a new Coded Action App](references/hitl-node-coded-action-app.md)**
 
 ### Surface: Flow — AppTask (deployed action app only)
 
-Step 4b must be completed first — app resolved, configuration retrieved. Then:
+Complete the app lookup first: app resolved, configuration retrieved. Then:
 
-Resolve the solution context (`.uipx` file), write solution resource files, register the app reference, merge `debug_overwrites.json`, then write the node JSON (type `uipath.human-in-the-loop.coded-action-app`) with `inputs.app` populated from the Step 3b configuration.
+Resolve the solution context (`.uipx` file), write solution resource files, register the app reference, and merge `debug_overwrites.json`. Never write the node into the `.flow`: the `uipath-maestro-flow` skill authors it per the Flow surface stop above.
 
-App search/selection, retrieve-configuration, resource file writing, complete node JSON with `appInputBindings`: **[How to wire an existing deployed Action App](references/hitl-node-apptask.md)**
-
-After writing, validate:
-
-```bash
-uip maestro flow validate <file> --output json
-```
+App search/selection, retrieve-configuration, resource file writing: **[How to wire an existing deployed Action App](references/hitl-node-apptask.md)**
 
 ### Surface: Case
 
@@ -361,7 +341,7 @@ After completing the wiring:
 
 ## References
 
-- **[How to write a QuickForm HITL node](references/hitl-node-quickform.md)** — Read this after the user confirms QuickForm in Step 3. Covers the complete node JSON, definition entry, edge wiring, `variables.nodes` regeneration algorithm, and four worked schema examples.
+- **[QuickForm HITL node](references/hitl-node-quickform.md)** — The compiled node JSON, definition entry, edges, and four worked schema examples. Read-only: the `uipath-maestro-flow` skill authors the node.
 - **[How to wire an existing deployed Action App](references/hitl-node-apptask.md)** — Read this when the user selects an existing deployed app in Step 3. Covers app lookup via the Orchestrator API, `inputs.app` field mapping, `appInputBindings`, and solution resource files.
 - **[How to scaffold a new Coded Action App](references/hitl-node-coded-action-app.md)** — Read this when the user wants to build a new React app inside the solution. Covers full project template, UUID generation, solution CLI commands, and post-creation build steps.
 - **[Guided decision experience](references/decision-capture-guide.md)** — Read this only when the request asks to capture a decision or a reviewer corrects a proposal; it decides from the request whether the guided decision experience is on. Covers the toggle, how capture depth scales to stakes, the decision fields it adds beside the author's own, what the backend records, and the capture layout.

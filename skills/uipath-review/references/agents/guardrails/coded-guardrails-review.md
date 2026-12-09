@@ -2,7 +2,7 @@
 
 The read-only **review** counterpart of the `uipath-agents` coded guardrail recommend/validate capability. It
 powers the coded guardrail judgment rules in [`../agents-coded-rules.md`](../agents-coded-rules.md)
-§GuardrailsChecker. Run it during a **coded** agent review (agent-review-guide.md Step 2.5b) **after** `uip codedagent review` <!-- uip-check-skip -->
+§GuardrailsChecker. Run it during a **coded** agent review (agent-review-guide.md Step 2.5b) **after** `uip codedagent review`
 (Step 2.5a). Two modes:
 
 - **Audit Mode** — the agent already wires guardrails → are they *effective, appropriate, and actually wired*?
@@ -13,7 +13,7 @@ powers the coded guardrail judgment rules in [`../agents-coded-rules.md`](../age
 This is **review only** — never write, fix, or run `uip codedagent` mutating commands. The reviewer emits
 findings; the user (or the `uipath-agents` skill) applies them.
 
-> **Boundary with `uip codedagent review` — do not double-flag.** <!-- uip-check-skip --> The review CLI owns every **deterministic**
+> **Boundary with `uip codedagent review` — do not double-flag.** The review CLI owns every **deterministic**
 > coded guardrail check and emits them as rule IDs: `CODED_GUARDRAIL_WRONG_IMPORT` (LangChain agent imports
 > guardrails from `uipath.platform.guardrails` and never from `uipath_langchain.guardrails`, so the adapter never
 > registers and the guardrail silently no-ops), `CODED_GUARDRAIL_TOOL_SCOPE_NO_TOOLS` (a Tool-scope middleware with
@@ -25,14 +25,14 @@ findings; the user (or the `uipath-agents` skill) applies them.
 
 ## Deterministic CLI fast path — completed deliverable before Step 0
 
-If `uip codedagent review` returns any `Data.Issues[]` entry whose `RuleId` starts with <!-- uip-check-skip -->
+If `uip codedagent review` returns any `Data.Issues[]` entry whose `RuleId` starts with
 `CODED_GUARDRAIL_`, **immediately create or update the requested review report before any catalog, validator-list,
 SDK-documentation, package research, or general architecture analysis**. This report is the completed deliverable
 for the deterministic guardrail path, not an in-progress checkpoint, and
 contains at minimum:
 
 1. the project and review scope;
-2. the `uip codedagent review` command and `Data.Grade`; <!-- uip-check-skip -->
+2. the `uip codedagent review` command and `Data.Grade`;
 3. every emitted `CODED_GUARDRAIL_*` issue with its `RuleId`, `Severity`, `Description`, `File`, and `SuggestedFix`
    copied verbatim; and
 4. an explicit note that the CLI finding is authoritative and the flagged guardrail was excluded from judgment
@@ -119,7 +119,7 @@ judgment-catalog ID from `agents-coded-rules.md`, not a CLI ID) — use generic 
 Run this once when the coded agent has at least one **unflagged** wired guardrail to audit (any
 `*UiPath…Middleware(...)` inside `create_agent(middleware=[...])` or any `@guardrail(...)` decorator) **or** the
 agent matches a catalog use case for a distinct missing-guardrail recommendation. A guardrail already flagged by
-`uip codedagent review` does not, by itself, trigger Step 0. <!-- uip-check-skip --> This is the read-only review counterpart of the
+`uip codedagent review` does not, by itself, trigger Step 0. This is the read-only review counterpart of the
 guardrail recommend capability — it runs the same Step 0 fetches (specified in full below) but emits findings
 instead of writing code.
 
@@ -341,7 +341,7 @@ Merge findings into the Step 5 Critical / Warning / Info findings tables (agent-
 1. **Checkpoint deterministic findings first.** Before Step 0 or any research, write every CLI-emitted
    `CODED_GUARDRAIL_*` issue verbatim into the requested report; later update that same report to the complete
    Step 5 form.
-2. **Run after `uip codedagent review` (Step 2.5a)** and only on guardrails the CLI did not flag — never <!-- uip-check-skip -->
+2. **Run after `uip codedagent review` (Step 2.5a)** and only on guardrails the CLI did not flag — never
    double-flag a `CODED_GUARDRAIL_WRONG_IMPORT` / `CODED_GUARDRAIL_TOOL_SCOPE_NO_TOOLS` /
    `CODED_GUARDRAIL_INVALID_CONTRACT` deterministic finding.
 3. **Catalog-driven, not hardcoded** — every audit verdict and recommendation cites a catalog field

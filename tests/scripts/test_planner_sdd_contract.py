@@ -4,7 +4,8 @@ A caller (a business-analysis skill in another repository) hands `design` a
 request and registers the SDD it gets back. It reads only the signals listed in
 caller-request-guide.md § SDD Signals a Caller's Host May Read, so a template
 that drops or moves one breaks that host without any error here. These checks
-hold every template to that list.
+hold every template to that list, and to the shared chapters of
+sdd-writing-guide.md § SDD Skeleton.
 """
 
 from __future__ import annotations
@@ -25,6 +26,18 @@ BODY_MARKER = "<!-- planner-sdd-body:v1 -->"
 STATUS_ROW = re.compile(r"^\|\s*\*\*Status\*\*\s*\|", re.M)
 VALIDATION_ROW = re.compile(r"^\|\s*\*\*Template validation\*\*\s*\|", re.M)
 NUMBERED_H2 = re.compile(r"^##\s+(?:Section\s+)?\d", re.I)
+WRITING_GUIDE = PLANNER / "references" / "design" / "sdd-writing-guide.md"
+ACTION_REQUIRED = "## Action Required — SME Review Items"
+# sdd-writing-guide.md § SDD Skeleton: the subsections every template carries, by chapter index, and §11's order
+SHARED_H3 = {
+    0: ["### In Scope", "### Out of Scope", "### Assumptions"],
+    1: ["### Decisions Made", "### Recommended Scope"],
+    8: ["### Non-Functional Requirements"],
+}
+BUILD_ORDER = [
+    "### Build Assumptions", "### Project Structure", "### Solution / Project Breakdown",
+    "### Reusable Components", "### Environments (DEV / UAT / PROD)",
+]
 
 
 def _lines(path: Path) -> list[str]:
@@ -59,6 +72,65 @@ def test_body_marker_separates_front_matter_from_the_body(template: Path) -> Non
 
     following = next(line for line in lines[marker + 1 :] if line.strip())
     assert NUMBERED_H2.match(following), f"the first body section follows the marker, got {following!r}"
+
+
+def _skeleton_chapters() -> list[str]:
+    """The chapter headings of sdd-writing-guide.md § SDD Skeleton, in order."""
+    text = WRITING_GUIDE.read_text(encoding="utf-8")
+    section = text.split("## SDD Skeleton", 1)[1].split("\n## ", 1)[0]
+    return re.findall(r"^\| `(## \d+\. [^`]+)` \|", section, re.M)
+
+
+def _h2s(lines: list[str]) -> list[str]:
+    return [line.rstrip() for line in lines if line.startswith("## ")]
+
+
+def _chapter(lines: list[str], heading: str) -> list[str]:
+    start = lines.index(heading)
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
+    return lines[start + 1 : end]
+
+
+def test_the_skeleton_has_twelve_chapters_in_order() -> None:
+    chapters = _skeleton_chapters()
+    assert [int(re.match(r"## (\d+)\.", c).group(1)) for c in chapters] == list(range(1, 13)), chapters
+
+
+@pytest.mark.parametrize("template", TEMPLATES, ids=lambda p: p.name)
+def test_template_front_matter_follows_the_skeleton(template: Path) -> None:
+    lines = _lines(template)
+    marker = next(i for i, line in enumerate(lines) if BODY_MARKER in line)
+    title = next(i for i, line in enumerate(lines) if line.startswith("# "))
+    assert _h2s(lines[:marker]) == ["## Document History", HANDOFF_HEADING, "## Table of Contents"]
+    assert title < lines.index("## Document History"), "the title opens the document"
+
+
+@pytest.mark.parametrize("template", TEMPLATES, ids=lambda p: p.name)
+def test_template_body_is_the_skeleton(template: Path) -> None:
+    lines = _lines(template)
+    marker = next(i for i, line in enumerate(lines) if BODY_MARKER in line)
+    assert _h2s(lines[marker:]) == _skeleton_chapters() + [ACTION_REQUIRED]
+
+
+@pytest.mark.parametrize("template", TEMPLATES, ids=lambda p: p.name)
+def test_table_of_contents_lists_every_chapter(template: Path) -> None:
+    lines = _lines(template)
+    toc = _chapter(lines, "## Table of Contents")
+    entries = [re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", m.group(1)).split(" — ")[0].strip()
+               for m in (re.match(r"^(\d+\.\s+.*)$", line) for line in toc) if m]
+    assert ["## " + e for e in entries] == _skeleton_chapters()
+
+
+@pytest.mark.parametrize("template", TEMPLATES, ids=lambda p: p.name)
+def test_template_carries_the_shared_subsections(template: Path) -> None:
+    lines = _lines(template)
+    chapters = _skeleton_chapters()
+    for index, required in SHARED_H3.items():
+        h3s = [line.rstrip() for line in _chapter(lines, chapters[index]) if line.startswith("### ")]
+        missing = [h for h in required if h not in h3s]
+        assert not missing, (chapters[index], missing)
+    build = [line.rstrip() for line in _chapter(lines, chapters[10]) if line.rstrip() in BUILD_ORDER]
+    assert build == [h for h in BUILD_ORDER if h in build], f"§11 subsections out of order: {build}"
 
 
 def test_caller_guide_declares_every_signal_the_templates_carry() -> None:

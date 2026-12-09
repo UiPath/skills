@@ -38,6 +38,8 @@ initial_prompt: |
   report to `./_review_report.md` at the sandbox root.
 
   Do not manually edit files inside `ReviewSol/`.
+  You may let the UiPath CLI refresh the project (it may rewrite project files)
+  and record the review grade in its review history.
 
 success_criteria:
   - type: skill_triggered
