@@ -59,7 +59,7 @@ At most 3 iterations. Each iteration:
    | Error inside an activity the migrator generated (Assign, Sequence, Application Card) | Migration defect | Needs attention, with the activity name; do not rewrite the generated construct blind |
    | Anything else | Unknown | Ask one yes/no question: what would change, in which file and activity, and why it should clear the error. Yes applies that one targeted fix and counts one iteration; no makes it a needs-attention item |
 
-3. Hand the fix over (SKILL.md Rule 15). The brief: the error, the file and the failing construct, and the fix as intent and constraints, never XAML mechanics; no classic activity is reintroduced; the edited construct carries its SKILL.md Rule 12 mark. A fix that comes back not applied is a needs-attention item.
+3. Hand the fix over (SKILL.md Rule 15). The brief: the file's validate errors from step 1 and the one to fix, with its failing construct; the fix as intent and constraints, never XAML mechanics; no classic activity is reintroduced; the edited construct carries its SKILL.md Rule 12 mark. A fix that comes back not applied is a needs-attention item.
 4. Rebuild.
 
 After 3 iterations, or when a fix would change what the migrator produced beyond the failing construct, stop and list the remaining errors per file as needs-attention items. The migration then goes on to Step 6 with `build failed` on the status line: Hook 3 still runs, since its annotations and the fix guide are what the manual follow-up needs, and the runtime check is not offered.

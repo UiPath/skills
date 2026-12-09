@@ -138,7 +138,7 @@ Each edited file comes back validated with:
 env -u UIPATH_STUDIO_PID uip rpa validate --project-dir "<MIGRATED_DIR>" --file-path "<project-relative.xaml>" --min-severity error --output json
 ```
 
-Must report 0 errors. `<MIGRATED_DIR>` must be absolute; `--file-path` is relative to the project directory; `--min-severity error` matters, migrated projects routinely carry pre-existing warnings. Validation is also the safety net that catches a structurally wrong edit (e.g. an action left without a required scope). A change that comes back not applied is `manual-review`, its fix as the recipe. Rebuild the project afterwards with the build and fix loop in the build verification guide.
+Must report no new error. `<MIGRATED_DIR>` must be absolute; `--file-path` is relative to the project directory; `--min-severity error` matters, migrated projects routinely carry pre-existing warnings. Validation is also the safety net that catches a structurally wrong edit (e.g. an action left without a required scope). A change that comes back not applied is `manual-review`, its fix as the recipe. Rebuild the project afterwards with the build and fix loop in the build verification guide.
 
 ## Not auto-fixable (pre-existing)
 
