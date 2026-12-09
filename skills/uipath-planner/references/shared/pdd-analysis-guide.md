@@ -170,6 +170,32 @@ Watch for:
 - PDDs often have a "catch-all" row: "for any other exception, send email to X". Preserve this as the default handler.
 - Some exceptions are actually business rules in disguise (e.g., "amount over threshold" is both an exception and a rule). Cross-reference with extracted business rules.
 
+### HITL Decision Capture
+
+A human step whose PDD has a **How the decision is captured** part with Level Reasoning capture or Light capture is a human decision step. That part is its Decision Capture block. Extract every field the part gives, word for word, per step. This table is the one definition of the block: the Flow and BPMN SDD subsections, the Case `Decision Capture` line, the genome step and the build carry exactly these fields.
+
+| Field | What it holds |
+|---|---|
+| Level | Reasoning capture or Light capture |
+| Surface | Coded Action App, QuickForm or Document Validation Station |
+| Reviewer · Proposed by | Who decides; the agent, rule or score that pre-fills each part and the outcome, or none |
+| Context | What the reviewer sees first |
+| Parts | Table: Part, Proposal, Evidence shown beside it, Source |
+| Outcomes | Table: Outcome, Recommended when, Reason required (always, on departure from the recommendation, or never) |
+| Reasons | Starting list per outcome, each ending in Other |
+| What would change it | Two or three counterfactual questions |
+| Add a factor | Allowed or not |
+| Controls | Which of additional reason, why a reason is not relevant, reason weights and rule for next time apply |
+| Stakes triggers · Second review | Conditions that ask for more, and who reviews again and when, or none |
+| Signals | The derived interaction signals recorded |
+| Stored · Never stored · Usage statement | What the record keeps, what it never keeps, and what it feeds |
+
+Watch for:
+- Names, values and outcomes stay in the PDD's words. Never rename an outcome or a reason, or merge two.
+- Never summarise the part, fill a field the PDD leaves out from another section, or invent a field. A field the PDD marks proposed stays in, marked proposed.
+- Level Task only, or no such part → the step stays a plain HITL touchpoint.
+- The block says how the decision is captured. It never names, lists or deploys a task app: the build makes the app, and the run creates the task. A Case SDD's `**HITL Implementation:**` title is the name the build gives that app.
+
 ### System Errors
 
 Extract into a table with the same structure as business exceptions, plus:

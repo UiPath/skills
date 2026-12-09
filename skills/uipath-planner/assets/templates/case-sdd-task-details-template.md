@@ -10,6 +10,7 @@ The `###### ... Task Detail` blocks of [case-sdd-template.md](case-sdd-template.
 **actionType:** <dispatch code or —>
 **Recipient:** <Role:name \| User:uuid \| UserGroup:uuid \| Email:addr \| Expression:=vars.id — typed prefix only; the task's Tasks row names a persona → `Role:<that Persona>`, never `—`; no persona and no other identity known → drop the cell + high review item> <!-- `Role:` names THIS task's Persona (its Tasks-table row), never a role copied from another task's block. A Persona cell IS the assignment: a human task whose row names a persona is never left `—`. -->
 **Priority:** <Low \| Medium \| High \| Critical> · **Task Title:** <one-line Action Center prompt> · **Labels:** <csv or —>
+**Decision Capture:** <only for a task whose PDD has a How the decision is captured part (Level Reasoning or Light capture); otherwise drop the line. Every field word for word, as pdd-analysis-guide.md § HITL Decision Capture defines them: Level; Surface; Reviewer; Proposed by; Context; Parts (Part, Proposal, Evidence shown beside it, Source); Outcomes (Outcome, Recommended when, Reason required); Reasons per outcome, ending in Other; What would change it; Add a factor; Controls; Stakes triggers; Second review; Signals; Stored; Never stored; Usage statement. The Action App this task's HITL Implementation names is the title the build gives the app it makes from the block>
 
 **Input Schema:**
 
