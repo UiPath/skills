@@ -16,6 +16,8 @@ Before reading for rules, ask the user, in one message:
    them catch more errors than any number of cases you write yourself.
 4. **How thorough the testing should be**: basic, standard or thorough (see Test from the document); standard if
    they do not say.
+5. **The folder to digitize in**, when the document is a PDF or an image: the Orchestrator folder the upload goes
+   to, such as `Shared` (see Read the document).
 
 Use what they give exactly. When they have no outcome list, propose one from the document (each outcome with its page)
 and confirm it before building. When they have no catalog, design the inputs with the patterns below.
@@ -23,11 +25,35 @@ and confirm it before building. When they have no catalog, design the inputs wit
 **When the user cannot be asked** (a headless run): use the outcome profile, catalog and cases the request points to.
 Where it gives none, propose the outcomes from the document and go on without confirming. Write every proposal, every
 assumption and every catalog gap, each with its page, in the notes file the request names (else `notes.md` next to the
-project), and say in the summary which of the four the request did not supply. Test at the level the request names, else
-standard.
+project), and say in the summary which of the first four the request did not supply. Test at the level the request
+names, else standard. Digitize in the folder the request names; when it names none, read the file directly (see Read the
+document).
 
 With a catalog, the input patterns below become checks on it: a criterion the catalog has no field for, or a field that
 bundles several criteria, is reported (with the page) rather than silently approximated.
+
+## Read the document
+
+Work from the document's text with its page numbers. Digitize a PDF or an image (PNG, JPEG, TIFF) before reading it:
+a scanned page has no text layer, and the digitized text marks every page. Read a text document (`.md`, `.txt`, or
+text in the request) as it is.
+
+```bash
+uip documents uploads create "<FILE_PATH>" --folder-path "<FOLDER_PATH>" --output json
+uip documents digitize start --document-id "<DOCUMENT_ID>" --folder-path "<FOLDER_PATH>" --wait --timeout <SECONDS> --output json
+```
+
+1. **Upload the file once** and keep `Data.DocumentId`.
+2. **Digitize it once, with `--wait`**, and a `--timeout` under your shell's command timeout. On
+   `Result: TimeoutError` the run is still going: run the `uip documents runs get` command that `Instructions` prints,
+   adding your `--timeout`. Never start the run again.
+3. **Save `Data.Result.Markdown` unchanged** as `<DOCUMENT_NAME>.md` next to the project and read the document from
+   that file. Each page opens with `<!-- page: N -->`; that `N` is the page in the notes and in `tests.json`.
+
+Read the file directly instead, and write in the notes that it was not digitized and why, when `uip documents` answers
+`unknown command` (this `uip` build has no Documents tool) or `Result: AuthenticationError`, when a call fails with
+`Retry: RetryWillNotFix`, or when no folder is known and nobody can be asked. Send a `Retry: RetryLater` failure once
+more before falling back. Pages are then the file's own.
 
 ## List the criteria first
 
