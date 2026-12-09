@@ -126,6 +126,8 @@ dependencies = [
 
 No `[build-system]` section. The project is identified as a Coded Function by the `functions` map in `uipath.json` (Step 4).
 
+A community Maestro node limits the lock to packages on an index allow list that only CI reads. Before you add a package to such a project, read [community-node-dependencies-guide](community-node-dependencies-guide.md).
+
 ## Step 6: Generate Entry Points
 
 ```bash
