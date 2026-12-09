@@ -63,7 +63,7 @@ When the user named the tool's folder, set `UIPATH_ACTIVITY_MIGRATOR_DIR` to it 
 | `ok`, the user named the tool's folder, `source` other than `env` | The variable was missing: rerun with it on the command and apply this table again. |
 | `ok`, `source: uip` | `<MIGRATOR>` is `env -u UIPATH_STUDIO_PID uip rpa project migrate` (Rule 8; PowerShell: `$env:UIPATH_STUDIO_PID = $null; uip rpa project migrate`, same command). Record `version`. Continue. |
 | `ok`, `source: env` | `<MIGRATOR>` is the `command` field in double quotes. Record `version`. Continue. |
-| `missing` | No migrator. With `uipMessage`, relay it: fixing `uip` ([acquisition-guide.md § Helm through uip](references/acquisition-guide.md#helm-through-uip)) is one way out, [§ Manual placement](references/acquisition-guide.md#manual-placement) the other. With `dir`, that folder holds no `UiPath.Upgrade.exe`: say so. Stop. |
+| `missing` | No migrator. With `uipMessage`, relay it: fixing `uip` ([acquisition-guide.md § Helm through uip](references/acquisition-guide.md#helm-through-uip)) is one way out, [§ Manual placement](references/acquisition-guide.md#manual-placement) the other. With `dir`, that folder holds no `UiPath.Upgrade.exe` and the script left `uip` out: say so and name the two ways out, placing the tool in that folder (§ Manual placement) or a run without the variable, which asks `uip`. Stop. |
 | `error`, `code: not-windows` | From `uip` or the script. Rule 1. Stop. |
 | `error`, `code: runtime-missing` | Relay the script's message; it names the fix. Stop. |
 | any other `error` | Show `message`. Stop. |
