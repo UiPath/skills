@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-08T04:07:02Z",
-  "cli_version": "1.209.0-dev.10414",
+  "generated_at": "2026-12-09T04:07:16Z",
+  "cli_version": "1.209.0-dev.10458",
   "verbs": [
     "admin",
     "admin audit",
