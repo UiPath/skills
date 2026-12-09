@@ -2,7 +2,7 @@
 
 [Working with UiPath genomes](../working-with-uipath-genome.md)
 
-Each use is a few requests in a row. The step pages say what each request does and what you get from it; this page lists the words.
+Each use is a few requests in a row. The step pages say what each request does and what you get from it.
 
 ## Start
 

@@ -32,7 +32,7 @@ The best setup is one machine that has the skills and reaches the applications: 
 
 Often the applications are only in an environment the agent may not enter, such as a customer's network. Then split the work:
 
-1. **Build where the agent runs.** Extraction, the genome, the answers and the build need only the files, never the applications. The build ends with every UI target marked as not yet checked on a screen, and a list of the checks still owed, screen by screen.
+1. **Build where the agent runs.** Extraction, the genome, the answers and the build need only the files, never the applications. The build ends with every UI target marked as not yet checked on a screen, and a list of the checks still to do, screen by screen.
 2. **Finish where the applications are.** Copy the projects there and work through the checks: with a coding agent the environment's owner allows (some organisations give their own), by hand, or through a remote session. A remote session lets the agent on your machine drive an unattended robot's machine through Orchestrator. It needs Robot 26.10 or later on that machine, connected as an unattended robot with its Windows credentials set, in an Orchestrator folder with an unattended licence; driving the screens there also needs a robot that is not serverless. The environment's owner must allow it. [Check and run on the real application](live-healing-pass.md#no-application-within-reach) covers what to do with the list.
 
 Next: [Gather what you know about the automation](gather-your-inputs.md).

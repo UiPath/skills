@@ -2,7 +2,7 @@
 
 [Working with UiPath genomes](../working-with-uipath-genome.md) › Step 5 of 5
 
-**Goal:** an automation someone can deploy and maintain, with nothing left unsaid.
+**Goal:** an automation someone can deploy and maintain, with every open item written down.
 
 Everything the build leaves for people is in the hand-off folder, `<name>-handoff/`. Start with its `README.md`.
 
@@ -14,13 +14,13 @@ Read the completion report in this order:
 2. **Next steps:** what to do before the first run.
 3. **Acceptance criteria:** the verdict on each ([Build](build-the-genome.md#what-you-get) lists the five).
 4. **Decisions and differences:** the decisions the build made, where it did other than the genome says and why, and the changes it made to existing projects, with any change to a library's public workflows marked as breaking for its other consumers.
-5. **What is still yours:** the rulings still owed, each with the default in place; the decisions built as the genome builds them that nobody confirmed; the failures to expect on a first live run; and every change the build's runs made in a target system, with how to undo it.
+5. **What is still yours:** the rulings still to make, each with the default in place; the decisions built as the genome builds them that nobody confirmed; the failures to expect on a first live run; and every change the build's runs made in a target system, with how to undo it.
 
 ## Fix what is left
 
 Say "fix them" about the criteria not yet met: the agent fixes each one, re-runs what the fix touches, and undoes a fix that breaks a criterion already met.
 
-When the report finds the genome itself wrong, the build does not fix the genome. Its final message offers to send those corrections to `uipath-planner`; on your yes, the genome is edited, and you build again. A ruling still owed, or an unconfirmed decision you want changed, goes the same way: answer it, the genome changes, and the next build follows.
+When the report finds the genome itself wrong, the build does not fix the genome. Its final message offers to send those corrections to `uipath-planner`; on your yes, the genome is edited, and you build again. A ruling still to make, or an unconfirmed decision you want changed, goes the same way: answer it, the genome changes, and the next build follows.
 
 ## Open items
 

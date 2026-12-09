@@ -25,9 +25,9 @@ The request leaves 1 point open that changes the design: which rates count as "t
 - No interview
 ```
 
-The agent had checked the ECB's own page. As written, every run would have waited until 10:00 and sent the "missing" e-mail. Asked which rates the 07:00 run should expect, the answer was the previous working day's. The agent also asks where the automation will run when the request does not say, and whether you have a preferences file.
+The agent had checked the ECB's own page. As written, every run would have waited until 10:00 and sent the "missing" e-mail. The answer to its question was that the 07:00 run expects the previous working day's rates. The agent also asks where the automation will run when the request does not say, and whether you have a preferences file.
 
-What to learn from this: the agent checks facts it can check, and asks instead of choosing when your request and a fact disagree.
+The agent checks the facts it can check, and asks you when your request and a fact disagree.
 
 **3. Read what it wrote.** One file, `ecb-fx-reference-rates-genome.md`, and a closing message that tells you what is open:
 

@@ -6,7 +6,7 @@
 
 The agent reads only what you give it. It never searches your machine or your network for documents you did not name. What it does not have becomes a question in the genome: a value it cannot find becomes a Configuration Question, and a file it needs and nobody gave becomes an open decision about missing material, which leaves a placeholder in the build or stops it. Think of the agent as a developer joining the project: given only half the files, a person would leave the same gaps.
 
-So give everything you have, even when you are not sure it helps. Reading a file costs minutes. A gap found after the build costs a rebuild.
+So give everything you have, even when you are not sure it helps. The agent reads an extra file in minutes; a gap found after the build means building again.
 
 ## What to gather
 

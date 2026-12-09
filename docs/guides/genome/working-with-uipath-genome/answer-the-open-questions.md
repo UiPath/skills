@@ -4,13 +4,13 @@
 
 **Goal:** every question the genome leaves open answered by the person who owns it, or knowingly left to its default.
 
-The questions the genome holds come after it is written. Before it writes, the agent asks only what would change the design, or, for an existing automation, what sits beside the source. By the time you read the rest, the agent has mapped the whole automation, and each question names the step it changes. You are never answering blind: you can read the step, ask the agent about it, and then decide.
+The questions the genome holds come after it is written. Before it writes, the agent asks only what would change the design, or, for an existing automation, what sits beside the source. By the time you read the rest, the agent has mapped the whole automation, and each question names the step it changes. Before you answer, you can read the step and ask the agent about it.
 
 Read every question, even the ones you cannot answer. Some change what the automation does; others only confirm what the agent read. Reading them all is how you tell which is which.
 
 ## The two kinds of question
 
-A genome keeps its questions in two lists. They differ in what a blank costs.
+A genome keeps its questions in two lists:
 
 | | Configuration Questions | Open Decisions |
 | --- | --- | --- |
@@ -58,7 +58,7 @@ A large automation can leave a hundred questions or more. Sent to the process ow
 1. **Read them all,** and settle with the agent what the source and the documents already show. Ask where the source decides the point and what each option would change.
 2. **Accept the readings and run behaviours you agree with.** They are built as the genome states them either way; answering confirms them.
 3. **Send each person only their items.** Values go to the environment's owners, access to the system's owners, missing files to whoever holds the source.
-4. **Send the process owner the business outcomes,** with what the genome builds now for each. That is a short list of real decisions, not a questionnaire.
+4. **Send the process owner the business outcomes,** with what the genome builds now for each. That leaves them a short list of decisions.
 
 A default the agent picked may be sensible and still not what the people who maintain the automation want. When a choice keeps coming back across automations, such as whether workbook macros are kept or rebuilt with the Excel activities, write the answer into your [preferences file](preferences-and-standards.md) once instead.
 
