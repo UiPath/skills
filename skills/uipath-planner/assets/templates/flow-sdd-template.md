@@ -226,17 +226,52 @@ flowchart LR
 |---|---|---|---|---|---|
 | <VAR_NAME> | <input / output / working> | <TYPE> | `<NODE_KEY>` | `<NODE_KEYS>` | <DESCRIPTION> |
 
+### Data model
+
+<!-- Optional: keep the section only when the input carries a data model; otherwise delete it, as does a project SDD of a solution (the overview SDD holds it). Never a blocking item. With the `Ontology:` line, drop the Fields and Links columns and write `Fields and links: see the model.` under the table; with no ontology, delete the line. Rules: sdd-data-model-guide.md. -->
+
+Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
+
+| Object | Source of record | Fields | Links | Written by | Read by | Existing |
+|---|---|---|---|---|---|---|
+| <OBJECT_NAME> | <UiPath / CONNECTOR_NAME / CONNECTOR_NAME (SYSTEM_NAME) / pending> | <FIELD>: <TYPE>, … | <FIELD> → <OBJECT_NAME> (<to-one / to-many>) | <PROJECT or —> | <PROJECT> | <ENTITY_NAME or —> |
+
+Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
+
 ---
 
 ## 6. People and Human Tasks
 
 ### HITL Touchpoints
 
-<!-- One row per HITL node. Business intent only: who acts, every decision they can take and the node the flow continues at after each, what they are shown and what they enter. A decision that stops the work names where it stops. A decision that leaves the work waiting names what ends the wait and the node it resumes at. The form, its fields and how each decision is wired are uipath-human-in-the-loop's. A step that needs a purpose-built app instead of a form names that app, which is then a row of Coded Apps Referenced. A flow with no HITL node: write `None. No person takes part in a run.` in place of both subsections. -->
+<!-- One row per HITL node. Business intent only: who acts, every decision they can take and the node the flow continues at after each, what they are shown and what they enter. A decision that stops the work names where it stops. A decision that leaves the work waiting names what ends the wait and the node it resumes at. The form, its fields and how each decision is wired are uipath-human-in-the-loop's. A step that needs a purpose-built app instead of a form names that app, which is then a row of Coded Apps Referenced. A step with a Decision Capture block takes `none` in Custom App: the build makes its app. A flow with no HITL node: write `None. No person takes part in a run.` in place of both subsections. Capture: for a step whose PDD has a How the decision is captured part, a link to its Decision Capture subsection below; otherwise a dash. -->
 
-| Node Key | Who Acts | Decisions → Next Node | Shown / Entered | Custom App |
-|---|---|---|---|---|
-| `<NODE_KEY>` | <ROLE> | <DECISION_1> → `<NODE_KEY>`; <DECISION_2> → `<NODE_KEY>` | <DATA_SHOWN> / <DATA_ENTERED> | <`APP_NAME` \| none> |
+| Node Key | Who Acts | Decisions → Next Node | Shown / Entered | Custom App | Capture |
+|---|---|---|---|---|---|
+| `<NODE_KEY>` | <ROLE> | <DECISION_1> → `<NODE_KEY>`; <DECISION_2> → `<NODE_KEY>` | <DATA_SHOWN> / <DATA_ENTERED> | <`APP_NAME` \| none> | <[Decision Capture: NODE_KEY](#decision-capture-node_key) or —> |
+
+<!-- One subsection per step with a Decision Capture block (pdd-analysis-guide.md § HITL Decision Capture); delete when none. Every field word for word from the PDD's How the decision is captured part. It says how the decision is captured, never which app captures it. -->
+
+#### Decision Capture: `<NODE_KEY>`
+
+- **Level:** <Reasoning capture / Light capture> · **Surface:** <SURFACE>
+- **Reviewer:** <ROLE> · **Proposed by:** <AGENT_RULE_OR_SCORE or none>
+- **Context:** <WHAT_THE_REVIEWER_SEES_FIRST>
+
+| Part | Proposal | Evidence shown beside it | Source |
+|---|---|---|---|
+| <PART> | <PROPOSAL> | <EVIDENCE> | <DOCUMENT_OR_SYSTEM> |
+
+| Outcome | Recommended when | Reason required |
+|---|---|---|
+| <OUTCOME> | <CONDITION> | <always / on departure from the recommendation / never> |
+
+- **Reasons:** <OUTCOME>: <LIST ending in Other>
+- **What would change it:** <TWO_OR_THREE_QUESTIONS>
+- **Add a factor:** <allowed / not allowed> · **Controls:** <CONTROLS_THAT_APPLY>
+- **Stakes triggers:** <CONDITIONS or none> · **Second review:** <WHO_AND_WHEN or none>
+- **Signals:** <SIGNALS>
+- **Stored:** <FIELDS> · **Never stored:** <FIELDS> · **Usage statement:** <TEXT>
 
 ### Coded Apps Referenced
 
@@ -291,6 +326,13 @@ flowchart LR
 | Model / Project | Called From Node | Document Types (format) | Purpose |
 |---|---|---|---|
 | `<IXP_PROJECT_NAME>` | `<NODE_KEY>` | <DOCUMENT_TYPES_AND_FORMATS> | <FIELDS_TO_EXTRACT> |
+
+<!-- Taxonomy: one row per field of each document class the model tells apart. Every class the source names has a row: a class with no fields (one the model only recognises, to route it or set it aside) is one row with `—` for the field, read by the step that routes on the class. Read By: the step or decision table that reads the field. Review Below: the confidence under which a person checks it, as the source states it, else `—`. sdd-writing-guide.md § Writing Rules rule 6. -->
+
+| Model / Project | Document Class | Field | Type | Read By | Review Below |
+|---|---|---|---|---|---|
+| `<IXP_PROJECT_NAME>` | <DOCUMENT_CLASS> | <FIELD_NAME> | <TYPE> | `<NODE_KEY_OR_DECISION_TABLE>` | <CONFIDENCE_CUT_OFF> |
+| `<IXP_PROJECT_NAME>` | <CLASS_WITH_NO_FIELDS> | — | — | `<NODE_KEY_OR_DECISION_TABLE>` | <CONFIDENCE_CUT_OFF> |
 
 ### Coded Functions
 
@@ -365,6 +407,19 @@ flowchart LR
 | Scenario | Setup | Expected Flow Behavior |
 |---|---|---|
 | <SCENARIO_NAME> | <SETUP> | <EXPECTED> |
+
+### Extraction and Intake Tests
+
+<!-- OPTIONAL subsection — include when the design has an extraction model or is started by a message (a mail, a fax, an upload); omit entirely otherwise (exempt from the template-superset check). Model accuracy: one row per document class, its sample set and who supplies it, and the accuracy each field must reach as the source states it; no samples or no target is an `[SME REVIEW]` item each. Intake: keep the five rows below for a design a message starts. sdd-writing-guide.md § Step 2: Generate Remaining Sections, §10 Testing and Acceptance. -->
+
+| Test | Applies To | Setup | Expected Outcome |
+|---|---|---|---|
+| Model accuracy | <MODEL_NAME>: <DOCUMENT_CLASS> | <SAMPLE_SET_AND_WHO_SUPPLIES_IT> | <FIELD>: <ACCURACY_TARGET_AS_STATED> |
+| Several attachments | <INTAKE_STEP> | One message with several files | <EXPECTED_OUTCOME> |
+| File type it does not read | <INTAKE_STEP> | A file of a type the design does not read | <EXPECTED_OUTCOME> |
+| Automatic reply | <INTAKE_STEP> | An automatic reply or a bounce | <EXPECTED_OUTCOME> |
+| Nothing to process | <INTAKE_STEP> | A message with no file and no request | <EXPECTED_OUTCOME> |
+| Download or save fails | <INTAKE_STEP> | The file cannot be fetched or saved | <EXPECTED_OUTCOME> |
 
 ---
 

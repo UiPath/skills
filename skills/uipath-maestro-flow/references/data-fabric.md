@@ -300,13 +300,13 @@ const LOAN = { entityScope: 'tenant', tenantEntityName: 'LoanApplication' } as c
 }, BIND))
 ```
 
-Prepare each file action once; it adds `_fieldName`, whose values are the entity's FILE fields. `_fieldName` keeps its leading underscore; `fieldName` fails `check`. Debug CLI uploads with `--attachment doc=<path>` ([`operate.md` § types.file](operate.md)); download publishes the file reference under `output.Response`. Delete has the same shape as download with action `delete-file-from-record-field`.
+Prepare each file action once; it adds `_fieldName`, whose values are the entity's FILE fields. `_fieldName` keeps its leading underscore; `fieldName` fails `check`. Debug CLI uploads with `--attachment doc=<path>` ([`operate.md` § types.file](operate.md)); a download's output is the file reference itself: `out('fetch')`. `out('fetch', 'Response')` is empty at run time, so the upload fails with 400 `Expected a multipart/form-data request`. Delete has the same shape as download with action `delete-file-from-record-field`.
 
-`file:` accepts any upstream file reference, including `out('fetch', 'Response')`:
+`file:` accepts any upstream file reference, including `out('fetch')`:
 
 ```ts
 .step('mirror', connector(DF, 'upload-file-to-record-field', {
-  ...LOAN, recordId: input('mirrorId'), _fieldName: 'Contract', file: out('fetch', 'Response'),
+  ...LOAN, recordId: input('mirrorId'), _fieldName: 'Contract', file: out('fetch'),
 }, BIND))
 ```
 

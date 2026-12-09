@@ -14,6 +14,7 @@ reference:
   directory: ..
 
 initial_prompt: |
+  Use the uipath-ontology skill (its legacy ontology-resource modes).
   I only want the ontology files for an orders domain, no solution. Name the
   ontology "orders" and put the files under ./orders.
 
