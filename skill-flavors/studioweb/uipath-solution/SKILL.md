@@ -80,6 +80,7 @@ In Studio Web the open solution (`/solution`) is the solution. When a project sk
 
 - **Create the solution:** never create one; work in `/solution`.
 - **Register or import a project:** create it in `/solution` with its type's own step (the table under [Workflow](#workflow)); that registers it.
-- **Refresh resources:** step 2 of the Workflow, from `/solution`.
-- **Any other resource or project change:** check `uip solution resources --help` or `uip solution projects --help` here first; when the verb is not listed, tell the user which change to make in Studio Web.
+- **Refresh resources:** nothing to run. The host keeps resources in sync; `resources refresh` is Node-CLI-only ([Develop a Solution](references/develop-solution.md)).
+- **Declare a cloud resource** (for example a `MemorySpace`): `uip solution resources add --source remote --kind <Kind> --name "<Name>" --folder-path "<Folder>" --output json` from `/solution`; here it writes the open solution's Resources panel.
+- **Remove a resource or a project:** check `uip solution resources --help` or `uip solution projects --help` first; when the verb is not listed, tell the user which change to make in Studio Web.
 <!--skill-flavor:handoff-steps:end-->

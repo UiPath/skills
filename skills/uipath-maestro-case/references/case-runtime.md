@@ -250,7 +250,7 @@ make from syntax alone. Exact signatures remain in the generated API.
   `folder`. Ask the user if no match. `sdd resolve` does not resolve them.
   After discovery, declare the deployment in the solution with the
   `uipath-solution` skill: a remote `IxpDeployment` named `<DeploymentTitle>`
-  in the folder with key `<FOLDER_KEY>`.
+  in the folder `folder` found above.
 <!--skill-flavor:docextraction-refresh:start-->
   Then refresh `<SOLUTION_DIR>`'s resources with the `uipath-solution`
   skill.
