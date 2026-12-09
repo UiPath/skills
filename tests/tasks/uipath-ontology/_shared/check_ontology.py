@@ -20,13 +20,14 @@
     check_ontology.py fieldtype <SOLUTION_DIR> <ENTITY> <FIELD:TYPE…>
                                                        offline: each FIELD of the built entity has display type TYPE
                                                        (File, ChoiceSetSingle, Relationship, Basic…)
-    check_ontology.py operations <SOLUTION_DIR> <NAME> <OPERATION:KIND|ANNOTATION@Class.field=VALUE…>
+    check_ontology.py operations <SOLUTION_DIR> <NAME> <OPERATION:KIND|ANNOTATION@Class.field=VALUE|identity@Class=COLUMN…>
                                                        offline: `uip ont operations list` shows each OPERATION with
                                                        KIND (READ, WRITE) and state current, the ontology's zip holds
-                                                       operations/<OPERATION>.js, every source imports only
-                                                       defineOperation, and the schema in the zip carries each
+                                                       operations/<OPERATION>.ts, no source has an import or an
+                                                       export besides the default one, and the schema in the zip carries each
                                                        ANNOTATION (filter, sort, group, aggregate, writable) on
-                                                       Class.field with VALUE among its comma-separated values
+                                                       Class.field with VALUE among its comma-separated values, and
+                                                       the mapping in the zip identifies Class by COLUMN alone
     check_ontology.py oprun <SOLUTION_DIR> <NAME> <OPERATION> <INPUT_JSON> <RECORDS_FILE> <FIELD> <KEY_FIELD> <KEY…>
                                                        offline: a mock run of the READ OPERATION over the records in
                                                        RECORDS_FILE (in a copy of the solution) issues a statement
@@ -256,6 +257,13 @@ def field_annotations(schema: str, annotation: str) -> dict[str, set[str]]:
     return found
 
 
+def mapping_identity(mapping: str, cls: str) -> list[str]:
+    """The columns of a class's `s` template: `s: ont:SalesOrder/$(orderNumber)` gives `["orderNumber"]`."""
+    block = re.search(rf"^  {re.escape(cls)}:\s*$(.*?)(?=^  \S|\Z)", mapping, re.M | re.S)
+    template = re.search(r"^\s+s:\s*(\S+)", block.group(1), re.M) if block else None
+    return re.findall(r"\$\(([^)]+)\)", template.group(1)) if template else []
+
+
 def check_operations(solution: Path, name: str, wanted: list[str]):
     listed = uip("ont", "operations", "list", "--ontology", name, "--local", "--solution-folder", str(solution))
     rows = {field(r, "name"): r for r in listed.get("Data") or [] if isinstance(r, dict)}
@@ -267,6 +275,7 @@ def check_operations(solution: Path, name: str, wanted: list[str]):
     with zipfile.ZipFile(zips[0]) as z:
         entries = set(z.namelist())
         schema = next((z.read(n).decode() for n in sorted(entries) if n.endswith(".ofn")), "")
+        mapping = next((z.read(n).decode() for n in sorted(entries) if n.endswith("-mapping.yarrrml.yml")), "")
     annotations = [w for w in wanted if "@" in w]
     wanted = [w for w in wanted if "@" not in w]
     for item in wanted:
@@ -274,18 +283,23 @@ def check_operations(solution: Path, name: str, wanted: list[str]):
         row = rows.get(operation)
         if row is None or field(row, "kind") != kind or field(row, "state") != "current":
             fail(f"{operation}: expected {kind} and state current, got {row}")
-        if f"operations/{operation}.js" not in entries:
-            fail(f"{zips[0].name} has no operations/{operation}.js: {sorted(entries)}")
+        if f"operations/{operation}.ts" not in entries:
+            fail(f"{zips[0].name} has no operations/{operation}.ts: {sorted(entries)}")
     for source in sorted((solution / ".ontology-operations" / name).glob("*.ts")):
-        for line in re.findall(r"^import .*$", source.read_text(), re.M):
-            if not re.fullmatch(r"""import \{ defineOperation \} from ["']@uipath/ontology-operations["'];?""", line.strip()):
-                fail(f"{source.name} imports more than defineOperation: {line}")
+        text = source.read_text()
+        for line in re.findall(r"^\s*import\b.*$", text, re.M):
+            fail(f"{source.name} has an import, which an operation refuses: {line.strip()}")
+        for line in re.findall(r"^\s*export\s+(?!default\b).*$", text, re.M):
+            fail(f"{source.name} exports more than the default operation: {line.strip()}")
     for item in annotations:
         annotation, _, rest = item.partition("@")
         target, _, value = rest.partition("=")
-        if value not in field_annotations(schema, annotation).get(target, set()):
+        if annotation == "identity":
+            if mapping_identity(mapping, target) != [value]:
+                fail(f"the mapping in the zip identifies {target} by {mapping_identity(mapping, target)}, expected only {value}")
+        elif value not in field_annotations(schema, annotation).get(target, set()):
             fail(f"the schema in the zip has no ont:{annotation} with {value} on {target}")
-    print(f"OK: {', '.join(wanted)} are current and compiled into {zips[0].name}"
+    print(f"OK: {', '.join(wanted)} are current and packaged in {zips[0].name}"
           + (f"; the schema carries {', '.join(annotations)}" if annotations else ""))
 
 

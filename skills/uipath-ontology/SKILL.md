@@ -53,7 +53,7 @@ In Files mode, copy only artifact files (`.ofn`, `.ttl`, `.yarrrml.yml`, `.json`
 15. **What the user gives is authoritative.** Ask before changing anything the user stated. Produce the schema, the mapping and the optional summary and context; no business rules or actions. Operations only when the user asks for them (Stage 7b).
 16. **Constraints are optional.** The ontology service stores a SHACL constraints file without using it, so write one only when the user supplies one or asks for it. Record required, range and value-list rules in the schema's `rdfs:comment` text ([owl-patterns-guide.md](references/owl-patterns-guide.md)).
 17. **No `uip ont`, no build.** When a `uip ont` command fails with `unknown command 'ont'` (Stage 1 checks this before anything else), the installed `uip` predates the ontology tool. Stop, tell the user to update `uip` and re-run, and report what is done so far (the saved model, the local entities). Never pack, refresh or import resources to work around it: a package without the ontology is not the result.
-18. **Operations are TypeScript sources the CLI builds.** `<SOLUTION_DIR>/.ontology-operations/<ontology>/<name>.ts` (with its `sample-records.json`) is the only operations file you write; use `uip ont operations`, and only when the user asks for them. Never edit the compiled `operations/<name>.js`, the zip or `.generated/`; import nothing but `defineOperation`. Operations are typed from the schema and mapping only: write the field annotations and axioms the requested operations use, the `s` identity and any `operations` in the mapping, and nothing more ([operations-guide.md](references/operations-guide.md#what-each-operation-needs-from-the-schema-and-mapping)). Ask the user before marking a field writable. The availability check (`uip ont operations --help`) runs when the ask is classified, before anything is built. Stop after pack (Rule 12).
+18. **Operations are TypeScript sources the CLI checks and the service compiles at install.** `<SOLUTION_DIR>/.ontology-operations/<ontology>/<name>.ts` (with its `sample-records.json`) is the only operations file you write; use `uip ont operations`, and only when the user asks for them. A source has no import and no export besides the default `defineOperation(...)`; never edit the zip, its `operations/<name>.ts` entries or `.generated/`. A READ declares its `outputs`; a WRITE is one `insert`, `update` or `delete`, the last call, and an `update` or `delete` names its record by the object's one identity field; every query and write is awaited or returned. Operations are typed from the schema and mapping only: write the field annotations and axioms the requested operations use, the `s` identity and any `operations` in the mapping, and nothing more ([operations-guide.md](references/operations-guide.md#what-each-operation-needs-from-the-schema-and-mapping)). Ask the user before marking a field writable. The availability check (`uip ont operations --help`) runs when the ask is classified, before anything is built. Stop after pack (Rule 12).
 
 ## Paths
 
@@ -238,12 +238,12 @@ Skip this stage unless the user asked for named queries or updates. After the on
 
 1. State what each operation uses (the availability check already ran when the ask was classified), per [operations-guide.md](references/operations-guide.md#what-each-operation-needs-from-the-schema-and-mapping): in the schema, the `ont:filter`, `ont:sort`, `ont:group` and `ont:aggregate` annotations of the fields it reads, `ont:writable` and the required, length and value-list axioms of the fields it writes; in the mapping, for each class a write targets, a business column in `s` that identifies one record (with `ont:filter` `eq` on its field, or map `Id` to a field), and `operations` where the user limits an object. Add only what the operations use. Ask the user before marking a field writable, unless the operation they asked for sets it. Then `artifacts check`, `files add`, and return to Stage 7 (validate) before Stage 8.
 2. `uip ont operations create <name> --kind read|write --local ...` scaffolds `<name>.ts` and attaches it.
-3. Edit `<SOLUTION_DIR>/.ontology-operations/<Name>/<name>.ts` to do what was asked, then `uip ont operations update <name> --local ...`.
+3. Edit `<SOLUTION_DIR>/.ontology-operations/<Name>/<name>.ts` to do what was asked (no import; a READ declares `outputs`; a WRITE names its record by the one identity field; await every call), then `uip ont operations update <name> --local ...`.
 4. `uip ont operations run <name> --local --input '<json>' ...` against `sample-records.json`; check the SQL and the result.
-5. On `OperationCheckFailed` or `OperationCompileFailed`, fix the lines in `Data.problems` and update again. Stop after 5 rounds on the same operation and show the problems.
+5. On `OperationCheckFailed` (a `TSnnnn` type error) or `OperationCompileFailed` (a `COMPILE_*` code, fixed as the [errors-guide.md](references/errors-guide.md#compile-codes) says), fix the lines in `Data.problems` and update again. Stop after 5 rounds on the same operation and show the problems.
 6. `uip ont operations list --local ...` must show every operation `current`, except an `external` one (a `.ttl` operation in the zip that the CLI does not author): leave it alone, do not try to fix it.
 
-Rules: a name is a letter, then letters, digits, `-` or `_`; `READ` queries only, `WRITE` changes records; a write filters by what identifies the record, so one call changes one record; no imports besides `defineOperation`. A refused method or write names the annotation, axiom or mapping line to add: add it as in step 1, never work around it in the `.ts`. After any later change to the schema or mapping, run `operations update <name>` for each operation. Then continue to Stage 8.
+Rules: a name is a letter, then letters, digits, `-` or `_`; `READ` queries only, `WRITE` changes records; a file has no import and only the default export; a READ declares `outputs`; a write is one `insert`, `update` or `delete`, the last call, and an `update` or `delete` names its record with `where(<identity field>.eq(value))` and nothing else; a read with no `limit(n)` gets one page of 50 rows and fails when more match; the handler checks a parameter value against the field's allowed values or length, as the platform does not. A refused method or write names the annotation, axiom or mapping line to add: add it as in step 1, never work around it in the `.ts`. After any later change to the schema or mapping, run `operations update <name>` for each operation. Then continue to Stage 8.
 
 ### Stage 8 — Pack and confirm the contents
 
@@ -253,7 +253,7 @@ uip solution pack "<SOLUTION_DIR>" "<SOLUTION_DIR>/out" --output json
 uip ont files list <Name> --package "<PACKAGE_PATH>" --output json
 ```
 
-The listing shows the ontology zip; its `operations/<name>.js` entries are inside it, not separate files. Show the dry-run listing first. `PACKAGE_PATH` is the zip the real pack reports in `Data.Packages` (one path for this solution). The packed listing must equal the validated set; a mismatch means a file changed after validation (see the recovery table).
+The listing shows the ontology zip; its `operations/<name>.ts` entries are inside it, not separate files. Show the dry-run listing first. `PACKAGE_PATH` is the zip the real pack reports in `Data.Packages` (one path for this solution). The packed listing must equal the validated set; a mismatch means a file changed after validation (see the recovery table).
 
 ### Stage 9 — Stop after pack and hand off to `uipath-solution`
 
@@ -304,7 +304,7 @@ Act on each violation's `rule`, `file` and `suggestion` (`Rule`, `File`, `Sugges
 | `BLOCKED_AMBIGUITY` | A class-to-entity, join or identifier has no unique answer: stop and ask |
 | `OntologySchemaInvalid`, `OntologyMappingInvalid` | The `.ofn` or the mapping cannot be used: read `Message` (no `Data.problems`), fix the file in `WORKDIR`, `artifacts check`, `files add`, retry ([errors-guide.md](references/errors-guide.md)) |
 | `OperationTypesFailed` | No object can back a scaffold: add the annotation its instructions name, `files add`, retry ([errors-guide.md](references/errors-guide.md)) |
-| `OperationCheckFailed`, `OperationCompileFailed` | Fix each line in `Data.problems` (`file`, `line`, `reason`); a missing annotation, axiom, `s` or `operations` it names goes in the schema or mapping (operations-guide), anything else in the `.ts`; then `operations update` |
+| `OperationCheckFailed`, `OperationCompileFailed` | Fix each line in `Data.problems` (`file`, `line`, `reason`, and a `COMPILE_*` `code`); a missing annotation, axiom, `s` or `operations` it names goes in the schema or mapping (operations-guide), anything else in the `.ts` as the compile codes in the errors-guide say; then `operations update` |
 | `LocalFlagRequired`, `ConfirmationRequired` | Add `--local` (or `--yes` to `operations delete`) |
 | `unknown command 'operations'` | The installed `uip` has no `uip ont operations`: stop and ask the user to update `uip` (same as Rule 17); write no operation source |
 | `unknown command 'ont'` | The installed `uip` has no ontology tool: stop and ask the user to update `uip` (Critical Rule 17); never pack without the ontology |
@@ -318,7 +318,7 @@ uip ont list --folder-path "<FOLDER_PATH>" --output json
 uip ont get <Name> --folder-path "<FOLDER_PATH>" --output json
 ```
 
-`list` takes `--limit` and `--offset` and then reports `Pagination`. `uip ont operations list|get <name> --ontology <Name> --folder-path "<FOLDER_PATH>"` shows a deployed ontology's operations; `operations run` on a deployed one runs for real (a `WRITE` changes records), so only when the user asks and confirms the input. A deployed ontology is changed only by changing its solution locally (§ Updating an existing solution) and upgrading through `uipath-solution`; never edit it on the tenant.
+`list` takes `--limit` and `--offset` and then reports `Pagination`. `uip ont operations list|get <name> --ontology <Name> --folder-path "<FOLDER_PATH>"` shows a deployed ontology's operations; `operations run` on a deployed one runs for real (a `WRITE` changes records and needs `--yes`), so only when the user asks and confirms the input. A deployed ontology is changed only by changing its solution locally (§ Updating an existing solution) and upgrading through `uipath-solution`; never edit it on the tenant.
 
 ## Reference Navigation
 
@@ -332,7 +332,7 @@ uip ont get <Name> --folder-path "<FOLDER_PATH>" --output json
 | SHACL constraint shapes, only when the user supplies or asks for constraints | [shacl-patterns-guide.md](references/shacl-patterns-guide.md) |
 | YARRRML mapping, joins, typed literals, USAGE POLICY | [mapping-yarrrml-guide.md](references/mapping-yarrrml-guide.md) |
 | Optional summary and context files | [summary-context-guide.md](references/summary-context-guide.md) |
-| Operations: `uip ont operations`, the `.ts` shape, READ and WRITE patterns, what the platform refuses, mock run | [operations-guide.md](references/operations-guide.md) |
+| Operations: `uip ont operations`, the import-free `.ts` shape, outputs, READ and WRITE patterns, what the platform refuses, mock run | [operations-guide.md](references/operations-guide.md) |
 | Every rule and error code, and its recovery | [errors-guide.md](references/errors-guide.md) |
 
 ## Anti-patterns
@@ -343,6 +343,6 @@ uip ont get <Name> --folder-path "<FOLDER_PATH>" --output json
 - A second `RELATIONSHIP` field for an inverse (Critical Rule 7).
 - A type, length or value list written in the mapping: a `po` field entry is the property and its column, and the type lives in `{name}.ofn` ([mapping-yarrrml-guide.md](references/mapping-yarrrml-guide.md#property-object-pairs-po)).
 - Packing after `ServiceValidationFailed`, or reporting the solution as validated when `ServiceValidation` is not `"Done"`.
-- Adding operations the user did not ask for, or editing the compiled `operations/*.js` (Critical Rule 18).
+- Adding operations the user did not ask for, or editing the zip's `operations/*.ts` entries by hand (Critical Rule 18).
 - Annotating fields no operation uses, or marking a field writable the user did not agree to (Critical Rule 18).
 - Publishing or deploying: hand off to `uipath-solution` (Critical Rule 12).

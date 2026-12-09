@@ -14,12 +14,13 @@ ROOT = Path(__file__).resolve().parents[2]
 GRADER = ROOT / "tests/tasks/uipath-ontology/_shared/check_ontology.py"
 RECORDS = ROOT / "tests/tasks/uipath-ontology/_shared/fixtures/orders-sample-records.json"
 GOLDEN = ROOT / "tests/tasks/uipath-ontology/_shared/fixtures/orders-golden/orders.ofn"
+GOLDEN_MAPPING = GOLDEN.parent / "orders-mapping.yarrrml.yml"
 
 ANNOTATIONS = ('AnnotationAssertion(ont:filter :SalesOrder.status "eq,in")\n'
                'AnnotationAssertion(ont:filter :SalesOrder.orderNumber "eq")\n'
                'AnnotationAssertion(ont:writable :SalesOrder.status "update")\n')
 NEEDED = ["filter@SalesOrder.status=eq", "filter@SalesOrder.orderNumber=eq", "writable@SalesOrder.status=update"]
-SOURCE = 'import { defineOperation } from "@uipath/ontology-operations";\nexport default defineOperation({});\n'
+SOURCE = "export default defineOperation({});\n"
 OPERATIONS = ["ordersByStatus:READ", "closeOrder:WRITE"]
 
 STUB = """#!{python}
@@ -44,14 +45,16 @@ def calls(tmp_path: Path) -> list[list[str]]:
     return [json.loads(line) for line in (tmp_path / "stub-argv.jsonl").read_text().splitlines()]
 
 
-def solution(tmp_path: Path, schema: str, source: str = SOURCE) -> Path:
+def solution(tmp_path: Path, schema: str, source: str = SOURCE, entry: str = ".ts", mapping: str = "") -> Path:
     root = tmp_path / "OrdersModel"
     zips = root / "resources/files/ontology"
     zips.mkdir(parents=True)
     with zipfile.ZipFile(zips / "orders.zip", "w") as z:
         z.writestr("orders.ofn", schema)
-        z.writestr("operations/ordersByStatus.js", "//")
-        z.writestr("operations/closeOrder.js", "//")
+        if mapping:
+            z.writestr("orders-mapping.yarrrml.yml", mapping)
+        z.writestr(f"operations/ordersByStatus{entry}", "//")
+        z.writestr(f"operations/closeOrder{entry}", "//")
     sources = root / ".ontology-operations/orders"
     sources.mkdir(parents=True)
     for name in ("ordersByStatus", "closeOrder"):
@@ -73,7 +76,7 @@ def golden_with(annotations: str) -> str:
     return GOLDEN.read_text().replace("\nDataPropertyDomain", "\n" + annotations + "DataPropertyDomain", 1)
 
 
-def test_operations_pass_when_current_compiled_and_the_schema_carries_the_annotations(tmp_path):
+def test_operations_pass_when_current_packaged_and_the_schema_carries_the_annotations(tmp_path):
     root = solution(tmp_path, golden_with(ANNOTATIONS))
     result = run_operations(tmp_path, root, listing())
     assert result.returncode == 0, result.stdout
@@ -140,12 +143,65 @@ def test_operations_fail_when_an_operation_is_not_current(tmp_path):
     assert "ordersByStatus" in result.stdout
 
 
-def test_operations_fail_when_a_source_imports_more_than_define_operation(tmp_path):
-    source = 'import { defineOperation } from "@uipath/ontology-operations";\nimport fs from "fs";\n'
-    root = solution(tmp_path, golden_with(ANNOTATIONS), source)
+def test_operations_fail_when_a_source_has_an_import(tmp_path):
+    for index, line in enumerate(('import { defineOperation } from "@uipath/ontology-operations";',
+                                  'import type { Foo } from "./foo";',
+                                  'import fs from "fs";',
+                                  '  import {',
+                                  )):
+        case = tmp_path / str(index)
+        case.mkdir()
+        root = solution(case, golden_with(ANNOTATIONS), line + "\n" + SOURCE)
+        result = run_operations(case, root, listing())
+        assert result.returncode == 1, line
+        assert "has an import" in result.stdout, line
+
+
+def test_operations_fail_when_a_source_exports_more_than_the_default_operation(tmp_path):
+    for index, line in enumerate(("export const limit = 100;", "export function helper() {}", "  export { helper };")):
+        case = tmp_path / str(index)
+        case.mkdir()
+        root = solution(case, golden_with(ANNOTATIONS), SOURCE + line + "\n")
+        result = run_operations(case, root, listing())
+        assert result.returncode == 1, line
+        assert "exports more than the default operation" in result.stdout, line
+
+
+def test_operations_accept_a_source_whose_comments_mention_import_and_export(tmp_path):
+    source = "// no import here, and no export besides the default\n" + SOURCE
+    result = run_operations(tmp_path, solution(tmp_path, golden_with(ANNOTATIONS), source), listing())
+    assert result.returncode == 0, result.stdout
+
+
+def test_operations_fail_when_the_zip_holds_only_a_js_entry(tmp_path):
+    root = solution(tmp_path, golden_with(ANNOTATIONS), entry=".js")
     result = run_operations(tmp_path, root, listing())
     assert result.returncode == 1
-    assert "imports more than defineOperation" in result.stdout
+    assert "has no operations/ordersByStatus.ts" in result.stdout
+
+
+def mapping_with_identity(identity: str) -> str:
+    text = GOLDEN_MAPPING.read_text()
+    return text.replace("s: ont:SalesOrder/$(Id)", f"s: ont:SalesOrder/{identity}", 1)
+
+
+def test_operations_pass_when_the_mapping_identifies_the_class_by_the_column(tmp_path):
+    root = solution(tmp_path, golden_with(ANNOTATIONS), mapping=mapping_with_identity("$(orderNumber)"))
+    result = run_operations(tmp_path, root, listing(), needed=[*NEEDED, "identity@SalesOrder=orderNumber"])
+    assert result.returncode == 0, result.stdout
+    assert "identity@SalesOrder=orderNumber" in result.stdout
+
+
+def test_operations_fail_when_the_identity_is_the_native_id_or_several_columns_or_missing(tmp_path):
+    for index, mapping in enumerate((mapping_with_identity("$(Id)"),
+                                     mapping_with_identity("$(orderNumber)/$(status)"),
+                                     "")):
+        case = tmp_path / str(index)
+        case.mkdir()
+        root = solution(case, golden_with(ANNOTATIONS), mapping=mapping)
+        result = run_operations(case, root, listing(), needed=[*NEEDED, "identity@SalesOrder=orderNumber"])
+        assert result.returncode == 1, mapping
+        assert "the mapping in the zip identifies SalesOrder by" in result.stdout, mapping
 
 
 def read_run(rows: list[dict], sql: str) -> dict:
