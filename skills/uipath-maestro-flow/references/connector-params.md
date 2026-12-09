@@ -232,7 +232,7 @@ If the catalog omits an upload field, prepare against its connection and pass th
 
 ```ts
 .step('upload', connector(SendFileToChannel, {
-  file: out('download', 'Response'),
+  file: out('download'),
   channels: channelId,
   send_as: 'user',
 }, { connection: 'slack', folder: 'shared' }))
@@ -333,7 +333,7 @@ Stop when the target appears; otherwise continue until `Data.Pagination.HasMore`
 A get-by-id not-found is a service error. Add `.onError(...)` when the scenario wants a not-found answer; otherwise failing loud may be intentional.
 
 <!--skill-flavor:output-names:start-->
-Output field names are case-sensitive and `check` does not verify them: `out('upload', 'WebUrl')` compiles but reads `null` when the field is `webUrl`. Copy names from the operation's `## Outputs` in `uip maestro registry describe <nodeType>`.
+Output field names are case-sensitive and `check` does not verify them: `out('upload', 'WebUrl')` compiles but reads `null` when the field is `webUrl`. Copy names from the operation's `## Outputs` in `uip maestro registry describe <nodeType>`, except a file output (`octet-stream`, such as a download's `Response`): it is the whole output, so read it as `out('<step>')`.
 <!--skill-flavor:output-names:end-->
 
 For responses without declared fields, read the whole output into a script local before inspecting service properties:

@@ -288,14 +288,14 @@ const BIND = { connection: 'dataservice', folder: 'shared' } as const;
 }, BIND))
 ```
 
-`entityName` is a LOOKUP through `lookup(...).byDisplayName(...)`; do not paste a system name. The FILE column is `_fieldName` (leading underscore required); `fieldName` fails `check`. Debug CLI uploads with `--attachment doc=<path>` ([`operate.md` § types.file](operate.md)); download publishes the file reference under `output.Response`. Delete has the same shape with only the action name changed.
+`entityName` is a LOOKUP through `lookup(...).byDisplayName(...)`; do not paste a system name. The FILE column is `_fieldName` (leading underscore required); `fieldName` fails `check`. Debug CLI uploads with `--attachment doc=<path>` ([`operate.md` § types.file](operate.md)); a download's output is the file reference itself: `out('fetch')`. `out('fetch', 'Response')` is empty at run time, so the upload fails with 400 `Expected a multipart/form-data request`. Delete has the same shape with only the action name changed.
 
-`file:` accepts any upstream file reference, including `out('fetch', 'Response')`:
+`file:` accepts any upstream file reference, including `out('fetch')`:
 
 ```ts
 .step('mirror', connector(UploadFileToRecordField, {
   entityName: lookup(UploadFileToRecordField, 'entityName').byDisplayName('LoanApplication'),
-  recordId: input('mirrorId'), _fieldName: 'Contract', file: out('fetch', 'Response'),
+  recordId: input('mirrorId'), _fieldName: 'Contract', file: out('fetch'),
 }, BIND))
 ```
 
