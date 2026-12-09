@@ -119,7 +119,16 @@ Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 2. **{Step name}** (input: {data in}; output: {data out}):
    a. {Substep with specific field/data detail}
    b. {Conditional: if {condition}, then {action}; otherwise {action}}
-3. **Output**: {What the automation produces}
+<!-- Human decision step: always kept. The **Decision Capture:** lines only when the SDD holds a Decision Capture block for the step, every field word for word; drop those lines otherwise. Name no task app. -->
+3. **{Human decision step}** (input: {data shown}; output: {the decision and its reasons}):
+   a. {The person decides; the run waits for the outcome}
+   **Decision Capture:**
+   - Level {Reasoning capture / Light capture} · Surface {surface} · Reviewer {role} · Proposed by {agent, rule or score, or none} · Context {what the reviewer sees first}
+   - Parts {Part: Proposal, Evidence shown beside it, Source; one per part}
+   - Outcomes {Outcome: Recommended when {condition}, Reason required {always / on departure from the recommendation / never}; one per outcome} · Reasons {outcome: list ending in Other}
+   - What would change it {questions} · Add a factor {allowed / not allowed} · Controls {controls that apply} · Stakes triggers {conditions or none} · Second review {who and when, or none}
+   - Signals {signals} · Stored {fields} · Never stored {fields} · Usage statement {text}
+4. **Output**: {What the automation produces}
 
 ## Business Rules
 
