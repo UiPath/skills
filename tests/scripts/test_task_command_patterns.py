@@ -479,6 +479,9 @@ def test_published_refresh_accepts_prepare_or_registry_refresh(command):
         # The kind belongs to a later command, not to this prepare.
         "uip maestro registry prepare --entity X; echo --kind Process",
         "uip maestro registry prepare --entity X && uip solution resources list --kind Process",
+        # The grader also matches the shell-normalized command, which joins lines with spaces.
+        "uip maestro registry prepare --kind Connector uip maestro flow validate --kind Process",
+        "npx flow-sdk registry prepare --kind Connector npx flow-sdk registry list --kind Process",
         "uip maestro flow registry get triage-agent",
         'uip maestro flow registry get "uipath.core.rpa.4f1c2b7e" --output json',
     ],
@@ -512,6 +515,8 @@ def test_published_deploy_counts_the_personal_workspace_flag(command):
         "uip codedagent deploy; echo --my-workspace",
         "uip codedagent deploy && uip solution deploy --my-workspace",
         "uip codedagent deploy\necho --my-workspace",
+        # The grader also matches the shell-normalized command, which joins lines with spaces.
+        "uip codedagent deploy uip solution deploy --my-workspace",
         "uip codedagent deployx --my-workspace",
     ],
 )
