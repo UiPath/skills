@@ -70,8 +70,9 @@ Draft repairs — the only changes beside the template's rules and the rules abo
    Move each response into the § SLA Response Map row for that `(scope, SLA, status)` — never drop it, never keep
    the column.
 6. A draft's `**HITL Implementation:**` cell (`JSON Schema`, a form, a schema) becomes
-   `Action App: <this task's own name>` — the name in the `##### Task` heading of the block the cell sits in, never
-   the stage's first task or the previous block's. A script that rewrites these cells reads the heading of each
+   `Action App: <title>` — the app of this task's Persona (case-product-guide.md § One Action App per persona), or
+   this task's own name, from the `##### Task` heading of the block the cell sits in, when the persona has no other
+   `action` task. Never the stage's first task's name or the previous block's. A script that rewrites these cells reads the heading of each
    block, not the last one it matched.
 7. A draft's Personas table (`| Persona | Stage Scope | Permissions | Description |` or any other shape) is
    re-rendered row by row into the template's `| Persona | Scope | Stages | Permissions | Description | Notes |`:
