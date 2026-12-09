@@ -20,7 +20,8 @@ import re
 import subprocess
 import sys
 
-sys.path.insert(0, os.path.join(os.getcwd(), "_setup"))
+# The reference copy of _setup, next to this file; never the agent-writable workspace.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "_setup"))
 
 from df_workflow import (  # noqa: E402
     by_operation,
