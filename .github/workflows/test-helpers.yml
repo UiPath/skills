@@ -71,6 +71,7 @@ jobs:
           pytest tests/tasks/uipath-coded-apps/ -v
           pytest tests/scripts/test_catalog_build_guards.py -v
           pytest tests/tasks/uipath-functions/_shared/ -v
+          pytest tests/tasks/uipath-platform/data-fabric/_shared/ -v
           EOF
           mkdir -p "$RUNNER_TEMP/logs"
           i=0
