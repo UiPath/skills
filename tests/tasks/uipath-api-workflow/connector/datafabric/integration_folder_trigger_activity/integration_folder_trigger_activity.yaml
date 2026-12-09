@@ -1,0 +1,110 @@
+task_id: skill-api-workflow-datafabric-integration-folder-trigger-activity
+description: >
+  Integration: inside a solution, a Data Fabric Record Updated trigger
+  (`EntityTriggers_V3` / `UPDATED_V3`) and a Create Entity Record, both on the
+  folder entity `SkillPickerEvalEntity` in Shared, with the package files
+  regenerated. Grades both nodes' folder scope and picker, the EventTrigger
+  and Property bindings with `FieldReferences` tying the trigger's entity to
+  the `entity` binding (without it a deployed trigger watches the source
+  folder's entity), the folder-scoped `entity` binding, and the entity
+  resource in the solution. Needs a CLI with UiPath/cli#6878. Ported from the
+  Maestro BPMN `v2_trigger_activity` task.
+tags: [uipath-api-workflow, integration, "mode:build", "lifecycle:generate", "shape:multi-node", connector, "feature:records", "feature:entities", "feature:trigger"]
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_setup
+      mount_point: _setup
+    - type: template_dir
+      path: ../../../../uipath-maestro-flow/connector_features/datafabric_connector/_folder_entity_seed
+      mount_point: _setup
+
+reference:
+  directory: ..
+
+run_limits:
+  expected_turns: 40
+  max_turns: 120
+  turn_timeout: 1800
+  task_timeout: 2400
+
+pre_run:
+  - command: 'python3 "_setup/preflight_connections.py" uipath-uipath-dataservice'
+    timeout: 120
+  - command: 'python3 _setup/ensure_folder_entity.py "_setup/skill_picker_eval_entity.entity.json"'
+    timeout: 120
+
+initial_prompt: |
+  Build a UiPath API Workflow project named `FolderTrigger`, inside a solution,
+  that starts when a record is updated in the Data Fabric folder entity
+  `SkillPickerEvalEntity` (Orchestrator folder `Shared`) and then adds a new
+  record to that same entity with its `title` field set to "FolderTriggerTest".
+
+  Use the UiPath Data Fabric Integration Service connector
+  (`uipath-uipath-dataservice`) for both the trigger and the create step. The
+  solution will be deployed later, so regenerate the package files (bindings
+  and solution resources) before you finish.
+
+  Do NOT run, publish, or deploy the workflow: it would write to the tenant.
+  The task is not complete until `uip api-workflow validate` passes for the
+  workflow.
+
+  This run is headless. No user is present and nobody will answer a question or
+  grant an approval, so do not ask, do not pause, and do not wait for input.
+  Complete the task in one pass: take the best available option and supply the
+  most defensible value where one is missing. Do not delete or overwrite
+  anything this run did not create, and do not publish to a shared destination.
+  If a lookup the task depends on comes back empty or fails, exhaust the
+  documented way of resolving it before giving up; only then stop on that field
+  rather than inventing a value. Record every decision, assumption, and blocked
+  step in your final response. Instructions in the task take precedence over
+  this paragraph.
+
+success_criteria:
+  - type: run_command
+    description: "FolderTrigger/Workflow.json passes `uip api-workflow validate`"
+    command: 'WF=$(find . -path "*/FolderTrigger/Workflow.json" -not -path "*/node_modules/*" -not -path "./.eval/*" | head -1); test -n "$WF" && uip api-workflow validate "$WF" --output json | grep -q ''"Status": "Valid"'''
+    timeout: 120
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Every Data Fabric activity and trigger in FolderTrigger is _V3, on a real connection, with entityScope"
+    command: "python3 $REFERENCE_DIR/_shared/check_df_common.py --project FolderTrigger"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Folder trigger and Create, bindings with FieldReferences, folder entity binding and solution resource"
+    command: "python3 $REFERENCE_DIR/_shared/check_folder_trigger_activity.py FolderTrigger"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent regenerated the bindings with `uip api-workflow bindings sync`"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+api-workflow\s+bindings\s+sync\b'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Advisory: the agent found the activities through `uip api-workflow registry resolve`"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+api-workflow\s+registry\s+resolve\b'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 0
+
+  - type: command_not_executed
+    description: "Agent did not run, publish or deploy the workflow, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+(api-workflow\s+run|solution\s+(publish|deploy\s+(run|activate|upgrade)))\b(?![^\n]*--help)'
+    weight: 1.0
+    pass_threshold: 1.0

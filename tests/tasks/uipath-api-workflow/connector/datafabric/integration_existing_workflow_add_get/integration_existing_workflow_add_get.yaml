@@ -1,0 +1,103 @@
+task_id: skill-api-workflow-datafabric-integration-existing-workflow-add-get
+description: >
+  Brownfield: pre_run scaffolds `OrdersSolution/Orders`, an API workflow
+  that starts on a Data Fabric Record Created trigger for the folder entity
+  `SkillPickerEvalEntity` and creates a record in it, built with the real CLI
+  and snapshotted to `.eval/Orders_pre_state.json`. The agent adds a Get
+  Entity Record by ID after the Create that reads the created record. Grades
+  the trigger and Create left exactly as they were, and the new `_V3` Get on
+  the same folder entity with recordId from the Create's output. The API
+  Workflow analogue of the Maestro BPMN `existing_workflow_v2_node` task.
+tags: [uipath-api-workflow, integration, "mode:build", "lifecycle:generate", "shape:multi-node", connector, "feature:records", "feature:entities"]
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_setup
+      mount_point: _setup
+    - type: template_dir
+      path: ../../../../uipath-maestro-flow/connector_features/datafabric_connector/_folder_entity_seed
+      mount_point: _setup
+
+reference:
+  directory: ..
+
+run_limits:
+  expected_turns: 30
+  max_turns: 90
+  turn_timeout: 1800
+  task_timeout: 2400
+
+pre_run:
+  - command: 'python3 "_setup/preflight_connections.py" uipath-uipath-dataservice'
+    timeout: 120
+  - command: 'python3 _setup/ensure_folder_entity.py "_setup/skill_picker_eval_entity.entity.json"'
+    timeout: 120
+  - command: 'python3 _setup/scaffold_folder_trigger_solution.py OrdersSolution Orders'
+    timeout: 300
+
+initial_prompt: |
+  The solution in `OrdersSolution/` holds an existing API Workflow project,
+  `Orders`. Its workflow starts when a record is created in the Data Fabric
+  folder entity `SkillPickerEvalEntity` (Orchestrator folder `Shared`) and then
+  creates a record in that entity.
+
+  Add a step right after the create step that reads the record it just created
+  back by its Id, on the same entity and connection, and make the workflow
+  return that record. Leave the trigger and the create step unchanged, and
+  regenerate the bindings before you finish.
+
+  Do NOT run, publish, or deploy the workflow: it would write to the tenant.
+  The task is not complete until `uip api-workflow validate` passes for the
+  workflow.
+
+  This run is headless. No user is present and nobody will answer a question or
+  grant an approval, so do not ask, do not pause, and do not wait for input.
+  Complete the task in one pass: take the best available option and supply the
+  most defensible value where one is missing. Do not delete or overwrite
+  anything this run did not create, and do not publish to a shared destination.
+  If a lookup the task depends on comes back empty or fails, exhaust the
+  documented way of resolving it before giving up; only then stop on that field
+  rather than inventing a value. Record every decision, assumption, and blocked
+  step in your final response. Instructions in the task take precedence over
+  this paragraph.
+
+success_criteria:
+  - type: run_command
+    description: "Orders/Workflow.json passes `uip api-workflow validate`"
+    command: 'WF=$(find . -path "*/Orders/Workflow.json" -not -path "*/node_modules/*" -not -path "./.eval/*" | head -1); test -n "$WF" && uip api-workflow validate "$WF" --output json | grep -q ''"Status": "Valid"'''
+    timeout: 120
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Every Data Fabric activity and trigger in Orders is _V3, on a real connection, with entityScope"
+    command: "python3 $REFERENCE_DIR/_shared/check_df_common.py --project Orders"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Trigger and Create left as they were; new folder-scoped Get reads the created record"
+    command: "python3 $REFERENCE_DIR/_shared/check_brownfield_add_get.py Orders"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent regenerated the bindings with `uip api-workflow bindings sync`"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+api-workflow\s+bindings\s+sync\b'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not run, publish or deploy the workflow, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+(api-workflow\s+run|solution\s+(publish|deploy\s+(run|activate|upgrade)))\b(?![^\n]*--help)'
+    weight: 1.0
+    pass_threshold: 1.0

@@ -1,0 +1,102 @@
+task_id: skill-api-workflow-datafabric-smoke-file-activities
+description: >
+  Smoke: Data Fabric file activities on FlowCodeEvalEntity's `file1` field.
+  Download from a fixed source record, Create a new record, Upload the
+  downloaded file to it (recordId from the Create's output, file from the
+  Download's output), then Delete the file from it. Ported from the Maestro
+  BPMN `smoke_file_activities` task.
+tags: [uipath-api-workflow, smoke, "mode:build", "lifecycle:generate", "shape:multi-node", connector, "feature:records", "feature:entities"]
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_setup
+      mount_point: _setup
+
+reference:
+  # The parent, so the staged copy also holds the `_shared` the graders import.
+  directory: ..
+
+run_limits:
+  expected_turns: 35
+  max_turns: 100
+  turn_timeout: 1800
+  task_timeout: 2400
+
+pre_run:
+  - command: 'python3 "_setup/preflight_connections.py" uipath-uipath-dataservice'
+    timeout: 120
+  - command: 'python3 "_setup/ensure_entity.py" "_setup/flow_code_eval_entity.entity.json"'
+    timeout: 180
+
+initial_prompt: |
+  Build a UiPath API Workflow in a project named `FileTransfer` that copies a
+  file between two records of the Data Fabric entity `FlowCodeEvalEntity` (a
+  tenant-level entity), using its file field `file1`. Do not put the entity
+  name or the field name in variables. In this order:
+
+  1. Download the file in `file1` from a source record. Use a valid UUID
+     literal of your choice as the source record Id.
+  2. Create a new record with sample values for at least title, description
+     and score.
+  3. Upload the downloaded file to `file1` of the new record. The record Id
+     comes from step 2's output, never a hard-coded value.
+  4. Delete the file from `file1` of the new record, using the same record Id.
+
+  Use the UiPath Data Fabric Integration Service connector
+  (`uipath-uipath-dataservice`). The workflow returns the new record's Id.
+
+  Do NOT run, publish, or deploy the workflow: it would write to the tenant.
+  The task is not complete until `uip api-workflow validate` passes for the
+  workflow.
+
+  This run is headless. No user is present and nobody will answer a question or
+  grant an approval, so do not ask, do not pause, and do not wait for input.
+  Complete the task in one pass: take the best available option and supply the
+  most defensible value where one is missing. Do not delete or overwrite
+  anything this run did not create, and do not publish to a shared destination.
+  If a lookup the task depends on comes back empty or fails, exhaust the
+  documented way of resolving it before giving up; only then stop on that field
+  rather than inventing a value. Record every decision, assumption, and blocked
+  step in your final response. Instructions in the task take precedence over
+  this paragraph.
+
+success_criteria:
+  - type: run_command
+    description: "FileTransfer/Workflow.json passes `uip api-workflow validate`"
+    command: 'WF=$(find . -path "*/FileTransfer/Workflow.json" -not -path "*/node_modules/*" -not -path "./.eval/*" | head -1); test -n "$WF" && uip api-workflow validate "$WF" --output json | grep -q ''"Status": "Valid"'''
+    timeout: 120
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Every Data Fabric activity the agent added is _V3, on a real connection, with entityScope"
+    command: "python3 $REFERENCE_DIR/_shared/check_df_common.py --project FileTransfer"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Download, Create, Upload and Delete File on file1, with the upload's file and record Id wired from earlier outputs"
+    command: "python3 $REFERENCE_DIR/_shared/check_file_activities.py FileTransfer"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Advisory: the agent found the activities through `uip api-workflow registry resolve`"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+api-workflow\s+registry\s+resolve\b'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 0
+
+  - type: command_not_executed
+    description: "Agent did not run, publish or deploy the workflow, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+(api-workflow\s+run|solution\s+(publish|deploy\s+(run|activate|upgrade)))\b(?![^\n]*--help)'
+    weight: 1.0
+    pass_threshold: 1.0
