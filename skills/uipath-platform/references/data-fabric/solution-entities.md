@@ -162,12 +162,27 @@ Field types, options, and the mapping from user words ("number", "text") to a
 type are shared with Data Fabric entities — use
 [`entity-schema.md` → Supported Field Types](entity-schema.md#supported-field-types)
 and its [UI-broken types](entity-schema.md#ui-broken-types--do-not-use) table.
-A local entity accepts that table with one difference:
+A local entity accepts that table with these differences:
 
-**Not authorable locally:** `CHOICE_SET_SINGLE`, `CHOICE_SET_MULTIPLE`,
-`RELATIONSHIP`. No authored type pair exists for them in any host, including
-Studio Web and the VS Code modeller. Model those in Data Fabric on a live
-entity instead — do not substitute `STRING` for a relationship.
+**Reference fields name their target, not its id.** `RELATIONSHIP`,
+`CHOICE_SET_SINGLE` and `CHOICE_SET_MULTIPLE` are authorable locally. Ids do
+not exist until deploy assigns them, so the body carries names:
+
+| Field type | Keys |
+|------------|------|
+| `RELATIONSHIP` | `referenceEntityName`, `referenceFieldName` (defaults to `Id`) |
+| `CHOICE_SET_SINGLE`, `CHOICE_SET_MULTIPLE` | `choiceSetName` |
+
+These keys are `--local` only — the tenant path refuses them and takes
+`referenceEntityId` / `choiceSetId` instead. The target must live in the same
+solution and must already be there: create a choice set with
+[`uip df choice-sets create <NAME> --local`](choice-sets.md#solution-local-choice-sets)
+first, and author the **target entity** before the field that points at it.
+A relationship's target is a *native* entity of the solution — one authored
+with `entities create --local`, or one pulled in with `uip solution resources
+add --source remote --kind Entity --name <NAME>`. A **federated** entity is
+refused as a target: its rows live in its sources, so nothing can point at
+them. Never substitute `STRING` for a relationship.
 
 The UI-broken types (`INTEGER`, `FLOAT`, `UUID`, `DATETIME`, …) that the tenant
 API accepts are **refused** by `--local`, with the substitution named in the
