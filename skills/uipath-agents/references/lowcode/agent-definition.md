@@ -188,7 +188,7 @@ No other keys. Never plain-string prompts: [critical-rules/conversational-critic
 1. **Set `mode` to `"advanced"` only when the user asks for an advanced agent.** On a tenant without advanced agents, the run fails at startup with "Advanced Mode is not enabled". If you see that error, set `mode` back to `"standard"` and tell the user.
 2. **Do not add guardrails to an advanced agent.** The run fails if the root `guardrails` array is not empty.
 3. **A conversational advanced agent needs conversational advanced mode on the tenant.** Without it, the run fails with "Conversational agents are not enabled in Advanced Mode".
-4. **Memory spaces do not apply to an advanced agent.** It ignores `features/` memory added with `uip agent memory`; it keeps its own notes in its workspace (`/memory/`, below). Do not add a memory space to an advanced agent.
+4. **Memory spaces do not apply to an advanced agent.** It ignores `features/` memory added with `uip agent memory`. Its workspace (`/memory/`, below) lasts one job, or one conversation for a conversational agent, so it is not memory across runs. Do not add a memory space to an advanced agent.
 5. **An inline agent in a flow can be advanced too.** Same `settings` in the inline agent's `agent.json`; see [capabilities/inline-in-flow/inline-in-flow.md](capabilities/inline-in-flow/inline-in-flow.md) § Advanced Inline Agent.
 
 ##### Built-in Tools (`advancedAgent.builtInTools`)
@@ -237,8 +237,7 @@ Besides the tools added as resources, an advanced agent has built-in tools: file
 6. **Do not add `config` to an entry.** No built-in tool takes settings yet; the runtime ignores them.
 7. **`eval` needs code execution enabled on the tenant.** `"enabled": true` alone does not turn it on.
 8. **Do not add `advancedAgent` to a standard agent.** It has no effect there, and Studio Web drops it when an agent switches to standard.
-
-The runtime applies `builtInTools` only on tenants where capabilities are enabled; elsewhere it ignores the field and the agent keeps every file tool.
+9. **The map takes effect only where the tenant has built-in tool settings on,** which is where Agent Builder shows **Capabilities** for the agent. Elsewhere the runtime ignores `builtInTools`: every file tool stays on, and `eval` follows the tenant's code execution setting alone. When the user asks to turn a tool off, write the map and tell them the restriction is enforced only where Capabilities is shown.
 
 ### Schema Types
 
