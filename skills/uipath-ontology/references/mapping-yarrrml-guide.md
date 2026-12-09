@@ -77,7 +77,7 @@ The viewer shows each class with the icon of the system its values come from. It
 - **Required in every block.** It states the record identity: the column, or columns, whose values identify one row. They must be unique per row, not necessarily a declared primary key. Rows with the same `s` value become one record.
 - Pattern: `ont:{ClassName}/$(Id)`. `$(Id)` is a valid identity even though no schema field is mapped to `Id`.
 - Several columns: `ont:Enrollment/$(schoolId)/$(year)`.
-- A class an operation updates or deletes needs one identity field that names the record: a business column that identifies it (an order number) in `s`, as `ont:SalesOrder/$(orderNumber)`, mapped to a field with `ont:filter "eq"` in the schema. Or map `Id` to a field. A class whose `s` has several columns cannot be updated or deleted. Reads need neither. Use a column only when it is unique per row.
+- A class an operation inserts into, updates or deletes needs one identity field that names the record: a business column that identifies it (an order number) in `s`, as `ont:SalesOrder/$(orderNumber)`, mapped to a field with `ont:filter "eq"` in the schema. Or map `Id` to a field. A class whose `s` has several columns, or whose `s` column no field is stored in, cannot be written at all. Reads need neither. Use a column only when it is unique per row.
 - A federated entity over a **connector source** is keyed by the connector object's primary-key field, not by `$(Id)`: `ont:Invoice/$(invoiceId)`. Use the same column its joins target as `str2`. A federated entity over local native sources only keeps `$(Id)`.
 - Field names are case-sensitive.
 

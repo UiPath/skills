@@ -690,7 +690,7 @@ def test_operations_mode_is_asked_for_never_assumed():
     for needle in ("only when the user asks", "defineOperation", "`operations/<name>.ts`", "Stop after pack",
                    "the only operations file you write", "typed from the schema and mapping only",
                    "Ask the user before marking a field writable", "no import and no export besides the default",
-                   "A READ declares its `outputs`", "one `insert`, `update` or `delete`", "the object's one identity field",
+                   "A READ declares its `outputs`", "one `insert`, `update` or `delete`", "to an object with one identity field",
                    "awaited or returned", "the service compiles at install"):
         assert needle in rule, needle
     assert not re.search(r"\.js\b", rule) and "compiled" not in rule
@@ -774,7 +774,7 @@ def test_operations_guide_write_rules():
                    "`ont:filter` with `eq`", "required parameter", "**`insert` writes one record.**",
                    "only the fields the operation sets", "Data Fabric's own `Id`", "**Only a field with `ont:writable` is written**",
                    "`COMPILE_WRITE_KEY_CHANGED`", "`COMPILE_WRITE_NATIVE_ID`", "`COMPILE_WRITE_NUMBER_NULL`",
-                   "`COMPILE_UNAWAITED_CALL`", "return await SalesOrder"):
+                   "`COMPILE_UNAWAITED_CALL`", "return await SalesOrder", "takes no `insert`, `update` or `delete` (`COMPILE_WRITE_COMPOSITE_KEY`, `COMPILE_WRITE_NO_KEY`)"):
         assert needle in w, needle
     for old in ("Filter by what identifies the record", "AND-ed", "no `or`", "`between`", "`isNotNull`", "no `undefined` condition"):
         assert old not in w, old
@@ -783,12 +783,13 @@ def test_operations_guide_write_rules():
 
 def test_operations_guide_says_which_objects_cannot_be_written():
     needs = section(operations_guide(), "What each operation needs from the schema and mapping")
-    assert "one identity field that names the record" in needs and "The write finds its record by that field alone" in needs
-    assert "cannot be updated or deleted" in needs and "part of a composite entity is read only" in needs
+    assert "one identity field that names the record" in needs and "`update` and `delete` find their record by that field alone" in needs
+    assert "cannot be written at all, `insert` included (`COMPILE_WRITE_COMPOSITE_KEY`)" in needs and "part of a composite entity is read only" in needs
+    assert "`COMPILE_WRITE_NO_KEY`" in needs and "single identity column in `s`" in needs
     assert "do not change the identity to make it fit" in needs
     mapping = read(SKILL_DIR / "references/mapping-yarrrml-guide.md")
     assert "needs one identity field that names the record" in mapping
-    assert "has several columns cannot be updated or deleted" in mapping
+    assert "whose `s` column no field is stored in, cannot be written at all" in mapping
 
 
 def test_operations_guide_states_what_the_platform_refuses():
@@ -865,8 +866,9 @@ def test_reading_rules_state_the_page_of_50_the_limit_and_the_await():
     for needle in ("**A page is 50 rows.**", "reads one page of 50 rows, and the run fails when more rows match",
                    "`limit(n)` (any positive `n`)", "page with `offset()` after an `orderBy()`",
                    "narrow the query with `where()`", "`first()` reads one row, and `one()` reads two",
-                   "`limit(n)` of at most 1000 (`COMPILE_CHAIN_REFUSED`)", "Await every query or return it",
-                   "`COMPILE_UNAWAITED_CALL`", "return await SalesOrder"):
+                   "constant `limit(n)` of at most 999 (`COMPILE_CHAIN_REFUSED`)", "Await every query or return it",
+                   "`COMPILE_UNAWAITED_CALL`", "return await SalesOrder", "a call stored in a name that nothing reads",
+                   "refuses an all-columns select with no `where()` above 1000 rows", "or one that comes from a parameter"):
         assert needle in r, needle
     assert "limit()` of at most 200" not in t and "above 200" not in t and "COMPILE_LIMIT_EXCEEDED" not in t
     assert "fails `OperationRunFailed`" in section(t, "Mock run")
@@ -1094,7 +1096,7 @@ def test_read_examples_sort_only_with_the_annotation_stated():
 COMPILE_CODES = (
     "SYNTAX_ERROR", "IMPORT_REFUSED", "OPERATION_REFUSED", "OUTPUTS_REFUSED", "NAME_REFUSED", "PARAMETER_REFUSED",
     "CHAIN_REFUSED", "WRITE_REFUSED", "SECOND_WRITE", "READ_AFTER_WRITE", "WRITE_IN_LOOP", "WRITE_NOT_BY_KEY",
-    "WRITE_COMPOSITE_KEY", "WRITE_ONE_RECORD", "WRITE_KEY_NULL", "WRITE_KEY_CHANGED", "WRITE_NUMBER_NULL",
+    "WRITE_COMPOSITE_KEY", "WRITE_NO_KEY", "WRITE_ONE_RECORD", "WRITE_KEY_NULL", "WRITE_KEY_CHANGED", "WRITE_NUMBER_NULL",
     "WRITE_MEMBER", "WRITE_NATIVE_ID", "UNAWAITED_CALL")
 
 
@@ -1107,13 +1109,14 @@ def test_errors_guide_gives_each_compile_code_its_fix():
         "IMPORT_REFUSED": ("`import type`", "`export default defineOperation({ ... })`", "globals"),
         "OUTPUTS_REFUSED": ("`outputs: {}` is refused", "a WRITE declares none", '"passthrough"'),
         "PARAMETER_REFUSED": ("`constructor`", "`integer`"),
-        "CHAIN_REFUSED": ("`limit(n)` of at most 1000", "parent's link"),
+        "CHAIN_REFUSED": ("constant `limit(n)` of at most 999", "from a parameter", "parent's link"),
         "WRITE_NOT_BY_KEY": ("one identity field", "`ont:filter` with `eq`", "no second condition"),
-        "WRITE_COMPOSITE_KEY": ("several columns", "an insert works"),
+        "WRITE_COMPOSITE_KEY": ("several columns", "inserted into, updated or deleted"),
+        "WRITE_NO_KEY": ("`s: ont:<Class>/$(Id)` with no field mapped to `Id`", "single identity column in the mapping's `s`", "map `Id` to a field"),
         "WRITE_KEY_NULL": ("required parameter", "Data Fabric's own `Id`"),
         "WRITE_KEY_CHANGED": ("Remove the identity field",),
         "WRITE_NATIVE_ID": ("Data Fabric sets its own `Id`",),
-        "UNAWAITED_CALL": ("`await`",),
+        "UNAWAITED_CALL": ("`await`", "stored in a name nothing reads"),
     }.items():
         for needle in needles:
             assert needle in rows[code], (code, needle)

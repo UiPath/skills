@@ -92,19 +92,20 @@ Act on each violation's `rule`, `file` and `suggestion` (`Rule`, `File`, `Sugges
 | `COMPILE_OUTPUTS_REFUSED` | A READ declares `outputs`: columns typed `string`, `number`, `integer`, `boolean`, `date` or `datetime` (with `[]` and `?`), or `"passthrough"`. `outputs: {}` is refused, and a WRITE declares none |
 | `COMPILE_NAME_REFUSED` | The operation name is a letter, then up to 99 letters, digits, `-` or `_`. Create the operation again under a valid name |
 | `COMPILE_PARAMETER_REFUSED` | A parameter name is a letter, then up to 99 letters, digits or `_`, and not a name such as `constructor`; its type is `string`, `number`, `integer`, `boolean`, `date` or `datetime`, with `?` when optional |
-| `COMPILE_CHAIN_REFUSED` | A query the platform cannot follow: select the columns the operation uses, or add `limit(n)` of at most 1000 when it reads every column with no `where()`; when it reads a contained object, filter the parent key with `where(<parentKey>.eq(...))` or `in`, or come through the parent's link; give a join its condition; drop `as()`; sort only by a column the query returns |
+| `COMPILE_CHAIN_REFUSED` | A query the platform cannot follow: select the columns the operation uses, or add a constant `limit(n)` of at most 999 when it reads every column with no `where()` (a `limit` of 1000 or more, or one from a parameter, is refused); when it reads a contained object, filter the parent key with `where(<parentKey>.eq(...))` or `in`, or come through the parent's link; give a join its condition; drop `as()`; sort only by a column the query returns |
 | `COMPILE_WRITE_REFUSED` | A write the platform cannot run as written: one the mapping's `operations` excludes (the user decides whether to add it to `operations`), an insert missing a required field (set it in the insert), or a constant above `maxLength` or outside the field's `DataOneOf` values (change the value; a value from a parameter is checked in the handler, not here) |
 | `COMPILE_SECOND_WRITE` | One write per run. Move the second change into an operation of its own |
 | `COMPILE_READ_AFTER_WRITE` | Move every query before the write; the write is the last data call |
 | `COMPILE_WRITE_IN_LOOP` | Take the write out of the loop or callback: one record per run |
 | `COMPILE_WRITE_NOT_BY_KEY` | `update` and `delete` say `where(f.<key>.eq(value))` with the object's one identity field and nothing else (no other field, no `in`, no second condition). That field is the column in the mapping's `s`, or the field mapped to `Id`, and needs `ont:filter` with `eq`; add what is missing |
-| `COMPILE_WRITE_COMPOSITE_KEY` | The object's identity is several columns, or a column no field holds, so it cannot be updated or deleted (an insert works). Tell the user; change the mapping's `s` to one unique column only if they agree |
+| `COMPILE_WRITE_COMPOSITE_KEY` | The object's identity is several columns, so it cannot be inserted into, updated or deleted. It is still read. Tell the user; change the mapping's `s` to one unique column only if they agree |
+| `COMPILE_WRITE_NO_KEY` | No field of the object is stored in the column its `s` names (`s: ont:<Class>/$(Id)` with no field mapped to `Id`), so no insert, update or delete can name its records. Give the class a single identity column in the mapping's `s` (the one unique business column, with `ont:filter "eq"` on its field), or map `Id` to a field |
 | `COMPILE_WRITE_MEMBER` | The object is a part of a composite entity and is read only. Read it, or tell the user the whole entity must be written |
 | `COMPILE_WRITE_ONE_RECORD` | `insert` takes one object of field values, not a list. One record per operation |
 | `COMPILE_WRITE_KEY_NULL` | The key's value is never `null` or `undefined`: take it as a required parameter (no `?`), and give an `insert` the key's value unless the key is Data Fabric's own `Id` |
 | `COMPILE_WRITE_KEY_CHANGED` | Remove the identity field from `update({ ... })`: a write cannot change its key |
 | `COMPILE_WRITE_NUMBER_NULL` | A number is never set to `null`: leave it out of the write |
 | `COMPILE_WRITE_NATIVE_ID` | Data Fabric sets its own `Id`: remove it from the `insert` or `update` values. `update` and `delete` may still name a record by it |
-| `COMPILE_UNAWAITED_CALL` | `await` the query or write, or return it |
+| `COMPILE_UNAWAITED_CALL` | `await` the query or write, or return it. A call stored in a name nothing reads (`const pending = q.run();`) is refused too: await it where it is stored, or return it |
 
 Deploy-stage rejections other than "Missing in the target folder" (`TypeIncompatible`, `EntityConflict`, an ontology rename onto a taken name) belong to `uipath-solution`.

@@ -34,10 +34,10 @@ And in `{name}-mapping.yarrrml.yml`:
 
 | The operation does | Write in the mapping |
 |---|---|
-| Updates or deletes a record of a class | one identity field that names the record: put the one business column that identifies it in `s` (`s: ont:SalesOrder/$(orderNumber)`, unique per row) and give that field `ont:filter "eq"` in the schema; or map `Id` to a field. The write finds its record by that field alone. Reads need neither, and `s: ont:<Class>/$(Id)` with no field mapped to `Id` is valid for reads only |
+| Inserts, updates or deletes a record of a class | one identity field that names the record: put the one business column that identifies it in `s` (`s: ont:SalesOrder/$(orderNumber)`, unique per row) and give that field `ont:filter "eq"` in the schema; or map `Id` to a field. `update` and `delete` find their record by that field alone, and an `insert` states it too unless it is Data Fabric's own `Id`. Reads need neither, and `s: ont:<Class>/$(Id)` with no field mapped to `Id` is valid for reads only |
 | Writes to a class the user wants limited | `operations: [select, ...]` on its source: only the listed operations may be compiled. Write it when the user says an object is read only (`[select]`) or cannot be deleted |
 
-An object identified by several columns (`s: ont:Enrollment/$(schoolId)/$(year)`) cannot be updated or deleted, and an object that is only a part of a composite entity is read only. If the user wants such a write, say so and stop; do not change the identity to make it fit.
+An object identified by several columns (`s: ont:Enrollment/$(schoolId)/$(year)`) cannot be written at all, `insert` included (`COMPILE_WRITE_COMPOSITE_KEY`), and an object that is only a part of a composite entity is read only. If the user wants a write to such an object, say so and stop; do not change the identity to make it fit. An object whose `s` column no field is stored in (`s: ont:<Class>/$(Id)` with no field mapped to `Id`) cannot be written either (`COMPILE_WRITE_NO_KEY`); give it a single identity column in `s`, as the table above says. Both are still read.
 
 Methods follow the annotation words: `nin` is `notIn()`, `isNull` also allows `isNotNull()`, and `gte` with `lte` allow `between()` in a query.
 
@@ -125,11 +125,11 @@ A READ declares `outputs`, the columns it answers, so whoever runs the operation
 
 A query is one SELECT built from steps, in any order: `where`, `select`, `orderBy`, `groupBy`, `having`, `join`, `leftJoin`, `limit`, `offset`, then `run()` (all rows), `first()` or `one()`.
 
-- Await every query or return it: `return await q.run()`, or `const rows = await q.run()`. A call whose answer is dropped is refused (`COMPILE_UNAWAITED_CALL`).
+- Await every query or return it: `return await q.run()`, or `const rows = await q.run()`. A call whose answer is dropped is refused (`COMPILE_UNAWAITED_CALL`), and so is a call stored in a name that nothing reads (`const pending = q.run();` with `pending` never awaited or returned).
 - Conditions combine with `a.and(b)`, `a.or(b)` and `a.not()`. `where()` skips `undefined` conditions, which suits optional inputs.
 - Field methods follow the field's annotations: the operators of `ont:filter` (`eq`, `ne`, `gt`, `gte`, `lt`, `lte`, `in`, `notIn`, `isNull`, `contains`, `startsWith`, `endsWith`), `asc` and `desc` for `ont:sort`, `groupBy` for `ont:group`, and the totals of `ont:aggregate` (`count`, `sum`, `avg`, `min`, `max`).
 - **A page is 50 rows.** A query with no `limit()` reads one page of 50 rows, and the run fails when more rows match. Say how many rows the operation needs with `limit(n)` (any positive `n`), page with `offset()` after an `orderBy()`, or narrow the query with `where()`. `first()` reads one row, and `one()` reads two to check there is exactly one.
-- A query with no `select()` returns every field, and with no `where()` it needs `limit(n)` of at most 1000 (`COMPILE_CHAIN_REFUSED`).
+- A query with no `select()` returns every field, and with no `where()` it needs a constant `limit(n)` of at most 999 (`COMPILE_CHAIN_REFUSED`). The query service refuses an all-columns select with no `where()` above 1000 rows, and the run asks for one row more than `limit(n)` to know whether more remain. A `limit` of 1000 or more, or one that comes from a parameter, is refused for such a query. `select()` the fields the operation uses or add a `where()` to lift the bound.
 - A field the generated comment marks `required in every query` needs an `eq()` in `where()` on every query that touches its class.
 - A contained object (a mapping source with `subObject`, reached through a link declared `ont:contains`) is read for its parent: filter the parent key with `eq` or `in`, or come through the parent's link. A read that does neither is refused, with the parent key to add. That parent key field needs `ont:filter` with `eq` or `in`.
 - Group and count (a handler body over the orders example; it needs `ont:group` and `ont:sort` on `status` and `ont:aggregate` with `count` on `orderNumber`):
@@ -190,7 +190,7 @@ export default defineOperation({
 
 - **One write per run.** An operation makes at most one `insert`, `update` or `delete`, and it is the last data call. Read first if the write needs it; no query after the write, and no write in a loop or a callback. A second change is an operation of its own.
 - **`update` and `delete` name the record by its key.** `where(f.<key>.eq(value))`, where `<key>` is the object's one identity field (the column in the mapping's `s`, or the field mapped to `Id`) and nothing else: no other field, no `in`, no second condition, no `and`. The field needs `ont:filter` with `eq`. Give the key as a required parameter: a null or missing key names no record and fails the run.
-- **`insert` writes one record.** It takes one object of field values and lists only the fields the operation sets. It sets every required field, and the key too unless the key is Data Fabric's own `Id`.
+- **`insert` writes one record.** It takes one object of field values and lists only the fields the operation sets. It sets every required field, and the key too unless the key is Data Fabric's own `Id`. An object with a composite key, or with no field in its key column, takes no `insert`, `update` or `delete` (`COMPILE_WRITE_COMPOSITE_KEY`, `COMPILE_WRITE_NO_KEY`).
 - **Only a field with `ont:writable` is written**, and only by the operation it lists (`insert`, `update`). `update` never sets the key (`COMPILE_WRITE_KEY_CHANGED`). A native `Id` is never set by `insert` or `update`, though `update` and `delete` may name a record by it (`COMPILE_WRITE_NATIVE_ID`). A number is never set to `null` (`COMPILE_WRITE_NUMBER_NULL`): leave it out of the write.
 - **Await the write or return it**, as for a query (`COMPILE_UNAWAITED_CALL`).
 - Compile refuses a write the mapping's `operations` leaves out, an `insert` that misses a required field, and a constant that breaks the field's `maxLength` or value list. A value from a parameter is not checked there: check it in the handler, as `closeOrder` checks the status against the list the field's `DataOneOf` holds.
@@ -203,12 +203,13 @@ export default defineOperation({
 - an `import` of any kind, or an `export` besides the default one (`COMPILE_IMPORT_REFUSED`), so no npm packages and no helper files;
 - `outputs` that are empty, or declared on a WRITE (`COMPILE_OUTPUTS_REFUSED`);
 - using `ctx` as a whole (passing it on or spreading it); read `ctx.params` and `ctx.objects` by name;
-- a query or write whose answer is dropped (`COMPILE_UNAWAITED_CALL`);
-- an `update` or `delete` that does not name its record by the object's one identity field, or that uses `allRecords()` (`COMPILE_WRITE_NOT_BY_KEY`, `COMPILE_WRITE_COMPOSITE_KEY`, `COMPILE_WRITE_KEY_NULL`, `COMPILE_WRITE_KEY_CHANGED`);
+- a query or write whose answer is dropped, or stored in a name nothing reads (`COMPILE_UNAWAITED_CALL`);
+- an `update` or `delete` that does not name its record by the object's one identity field, or that uses `allRecords()` (`COMPILE_WRITE_NOT_BY_KEY`, `COMPILE_WRITE_KEY_NULL`, `COMPILE_WRITE_KEY_CHANGED`);
+- any write, `insert` included, to an object identified by several columns or by a column no field is stored in (`COMPILE_WRITE_COMPOSITE_KEY`, `COMPILE_WRITE_NO_KEY`);
 - a second write, a query after the write, or a write in a loop (`COMPILE_SECOND_WRITE`, `COMPILE_READ_AFTER_WRITE`, `COMPILE_WRITE_IN_LOOP`);
 - an `insert` of several records, a write to a part of a composite entity, a write that sets a native `Id`, or a number set to `null` (`COMPILE_WRITE_ONE_RECORD`, `COMPILE_WRITE_MEMBER`, `COMPILE_WRITE_NATIVE_ID`, `COMPILE_WRITE_NUMBER_NULL`);
 - a write that the mapping's `operations` excludes, an `insert` without every required field, or a constant outside the field's `maxLength` or `DataOneOf` values (`COMPILE_WRITE_REFUSED`);
-- a read of a contained object that neither filters its parent key (`=` or `IN`) nor comes through the parent's link, a select of every column with no `where()` and no `limit(n)` of at most 1000, a join with no condition, a query read as a table with `as()`, or a sort by a computed value the query does not return (`COMPILE_CHAIN_REFUSED`);
+- a read of a contained object that neither filters its parent key (`=` or `IN`) nor comes through the parent's link, a select of every column with no `where()` and no constant `limit(n)` of at most 999, a join with no condition, a query read as a table with `as()`, or a sort by a computed value the query does not return (`COMPILE_CHAIN_REFUSED`);
 - source that does not parse (`COMPILE_SYNTAX_ERROR`).
 
 A type error, such as a field the class does not have, a method its annotations do not grant, or a write in a READ, stops with `OperationCheckFailed` and a `TSnnnn` reason. Both are `ValidationError` (exit 3) and attach nothing.
