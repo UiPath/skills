@@ -43,7 +43,7 @@ These are capabilities added to the primary product, not standalone products. Wh
 
 ### HITL (Human-in-the-Loop)
 
-**Scope:** Adds approval gates, exception escalation, and write-back validation. Only Flow hosts route to `uipath-human-in-the-loop`; every other host owns its human step:
+**Scope:** Adds approval gates, exception escalation, and write-back validation. Only Flow hosts route to `uipath-human-in-the-loop`; every other host owns its human step. A step with a Decision Capture block ([pdd-analysis-guide.md § HITL Decision Capture](pdd-analysis-guide.md#hitl-decision-capture)) is the exception on every host: the host still owns the node, and its Rationale also names `uipath-human-in-the-loop`:
 
 | Host | Human step | Owner |
 |---|---|---|
