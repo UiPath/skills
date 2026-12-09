@@ -864,7 +864,7 @@ def test_reading_rules_state_the_page_of_50_the_limit_and_the_await():
     t = operations_guide()
     r = section(t, "Reading")
     for needle in ("**A page is 50 rows.**", "reads one page of 50 rows, and the run fails when more rows match",
-                   "`limit(n)` (any positive `n`)", "page with `offset()` after an `orderBy()`",
+                   "`limit(n)` (a whole number from 1 to 2147483646)", "page with `offset(n)` (a whole number from 0 to 2147483646) after an `orderBy()`",
                    "narrow the query with `where()`", "`first()` reads one row, and `one()` reads two",
                    "constant `limit(n)` of at most 999 (`COMPILE_CHAIN_REFUSED`)", "Await every query or return it",
                    "`COMPILE_UNAWAITED_CALL`", "return await SalesOrder", "a call stored in a name that nothing reads",
@@ -1097,7 +1097,9 @@ COMPILE_CODES = (
     "SYNTAX_ERROR", "IMPORT_REFUSED", "OPERATION_REFUSED", "OUTPUTS_REFUSED", "NAME_REFUSED", "PARAMETER_REFUSED",
     "CHAIN_REFUSED", "WRITE_REFUSED", "SECOND_WRITE", "READ_AFTER_WRITE", "WRITE_IN_LOOP", "WRITE_NOT_BY_KEY",
     "WRITE_COMPOSITE_KEY", "WRITE_NO_KEY", "WRITE_ONE_RECORD", "WRITE_KEY_NULL", "WRITE_KEY_CHANGED", "WRITE_NUMBER_NULL",
-    "WRITE_MEMBER", "WRITE_NATIVE_ID", "UNAWAITED_CALL")
+    "WRITE_MEMBER", "WRITE_NATIVE_ID", "UNAWAITED_CALL", "SYNTAX_REFUSED", "TYPE_REFUSED", "GLOBAL_REFUSED",
+    "NAME_RESERVED", "TOO_LARGE", "TOO_DEEP", "SCHEMA_REFUSED", "MAPPING_REFUSED", "BAD_REQUEST", "OUT_OF_MEMORY",
+    "INTERNAL_ERROR")
 
 
 def test_errors_guide_gives_each_compile_code_its_fix():
@@ -1106,10 +1108,28 @@ def test_errors_guide_gives_each_compile_code_its_fix():
     assert set(rows) == set(COMPILE_CODES)
     assert all(len(fix) > 25 for fix in rows.values())
     for code, needles in {
-        "IMPORT_REFUSED": ("`import type`", "`export default defineOperation({ ... })`", "globals"),
+        "IMPORT_REFUSED": ("`import type`", "dynamic `import()`", "`import.meta`", "`/// <reference>`",
+                           "`export default defineOperation({ ... })`", "globals"),
         "OUTPUTS_REFUSED": ("`outputs: {}` is refused", "a WRITE declares none", '"passthrough"'),
         "PARAMETER_REFUSED": ("`constructor`", "`integer`"),
-        "CHAIN_REFUSED": ("constant `limit(n)` of at most 999", "from a parameter", "parent's link"),
+        "CHAIN_REFUSED": ("constant `limit(n)` of at most 999", "from a parameter", "parent's link", "about the query's shape, not a write", "`COMPILE_WRITE_REFUSED`",
+                          "the field does not allow", "`ont:filter`", "`operations` leaves out `select`", "`limit` 1 to 2147483646",
+                          "`offset` 0 to 2147483646"),
+        "WRITE_REFUSED": ("about the write, not the query's shape", "mapping's `operations` excludes", "not `ont:writable`",
+                          "before adding `ont:writable`", "missing a required field", "`maxLength`", "`DataOneOf`",
+                          "`minInclusive` to `maxInclusive`", "`totalDigits` or `fractionDigits`", "checked in the handler"),
+        "SYNTAX_REFUSED": ("decorator", "`with`", "top-level `await`", "`TS1294`"),
+        "GLOBAL_REFUSED": ("`console`", "`setTimeout`", "`fetch`", "`URL`", "`Intl`", "`TextEncoder`", "`structuredClone`",
+                           "`globalThis`", "`eval`", "`Function`", "`ctx.objects`"),
+        "TYPE_REFUSED": ("intersection", "generic type alias", "more than 64 members"),
+        "NAME_RESERVED": ("`__`",),
+        "TOO_LARGE": ("512 KiB", "32,768 characters"),
+        "TOO_DEEP": ("200 levels",),
+        "SCHEMA_REFUSED": ("`.ofn`", "`files add`"),
+        "MAPPING_REFUSED": ("mapping", "`files add`"),
+        "BAD_REQUEST": ("operation name", "show the problem to the user"),
+        "OUT_OF_MEMORY": ("memory", "split"),
+        "INTERNAL_ERROR": ("compiler itself", "show the problem to the user"),
         "WRITE_NOT_BY_KEY": ("one identity field", "`ont:filter` with `eq`", "no second condition"),
         "WRITE_COMPOSITE_KEY": ("several columns", "inserted into, updated or deleted"),
         "WRITE_NO_KEY": ("`s: ont:<Class>/$(Id)` with no field mapped to `Id`", "single identity column in the mapping's `s`", "map `Id` to a field"),
@@ -1123,6 +1143,24 @@ def test_errors_guide_gives_each_compile_code_its_fix():
     for text in (operations_guide(), read(SKILL_DIR / "references/errors-guide.md"), skill_md()):
         assert set(re.findall(r"COMPILE_([A-Z_]+)", text)) <= set(COMPILE_CODES) | {"*"}, "unknown or retired code"
         assert "COMPILE_LIMIT_EXCEEDED" not in text
+
+
+def test_operations_guide_says_what_the_sandbox_provides_and_the_syntax_it_takes():
+    t = operations_guide()
+    sb = section(t, "What the sandbox runs")
+    for needle in ("`Math`, `JSON`, `Date`", "`ctx.params` and `ctx.objects`", "`console`", "timers (`setTimeout`)", "network (`fetch`)",
+                   "`URL`", "`Intl`", "`TextEncoder`", "`structuredClone`", "every import", "`COMPILE_GLOBAL_REFUSED`",
+                   "`globalThis`, `eval`, `Function`", "no `enum`", "no `namespace` with values", "parameter property (`TS1294`)",
+                   "no decorator", "`COMPILE_NAME_RESERVED`", "`COMPILE_TYPE_REFUSED`", "`COMPILE_TOO_LARGE`", "`COMPILE_TOO_DEEP`"):
+        assert needle in sb, needle
+    refused = section(t, "What the platform refuses")
+    for needle in ("`COMPILE_GLOBAL_REFUSED`", "`COMPILE_SYNTAX_REFUSED`", "`TS1294`", "`COMPILE_TYPE_REFUSED`",
+                   "`COMPILE_NAME_RESERVED`", "`COMPILE_TOO_LARGE`", "`COMPILE_TOO_DEEP`", "`COMPILE_SCHEMA_REFUSED`",
+                   "`COMPILE_MAPPING_REFUSED`", "Any other `COMPILE_*` code is explained by its `reason`",
+                   "not `ont:writable`", "a filter, sort, group or total the field does not allow"):
+        assert needle in refused, needle
+    w = section(t, "Writing")
+    assert "A problem of the query's shape is `COMPILE_CHAIN_REFUSED`" in w
 
 
 def test_skill_states_the_final_operation_design_in_stage_7b():
