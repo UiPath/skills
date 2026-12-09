@@ -355,11 +355,11 @@ Config-as-In and `file`: case-data-and-time-guide.md § Category semantics.
 
 ### Records Kept
 
-<!-- OPTIONAL subsection — include when the case keeps records after it ends (audit entries, decisions, the status the team tracks a case by); omit entirely otherwise (exempt from the template-superset check). One row per field; Store is a Data Fabric entity unless the source names another. A decision record carries the rules version. sdd-writing-guide.md § Writing Rules rule 9. -->
+<!-- OPTIONAL subsection — include when the case keeps records after it ends (audit entries, decisions, the status the team tracks a case by); omit entirely otherwise (exempt from the template-superset check). One row per field, never several fields in one cell. Store is the name of a Data Fabric entity this design defines (`ReferralDecisionAudit`), or the system the source names; never a description (`audit repository`, `proposed case record`). A decision record carries the rules version as a field. sdd-writing-guide.md § Writing Rules rule 9. -->
 
 | Store | Record | Field | Type | Written By Task | Read By |
 |---|---|---|---|---|---|
-| <ENTITY_OR_STORE_NAME> | <RECORD_KIND> | <FIELD_NAME> | <TYPE> | <TASK_NAME> | <TASK_PERSONA_OR_REPORT> |
+| <DATA_FABRIC_ENTITY_OR_NAMED_SYSTEM> | <RECORD_KIND> | <FIELD_NAME> | <TYPE> | <TASK_NAME> | <TASK_PERSONA_OR_REPORT> |
 
 **Retention and access:** <HOW_LONG_EACH_RECORD_IS_KEPT_AND_WHO_MAY_READ_IT>
 
