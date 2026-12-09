@@ -1,5 +1,6 @@
 # Runtime Evaluators: Create or Import
 
+<!--skill-flavor:runtime-evaluators-body:start-->
 How to give a **published** agent (a deployed process) the evaluators its runtime evals score with. Two paths:
 
 - **Import an existing evaluator.** The agent project already has evaluators in `evals/evaluators/*.json` (built in Studio Web or with `uip agent eval evaluator add`). Reuse them with `uip eval evaluator import`. This is the default when the files exist.
@@ -140,3 +141,4 @@ Then add data points and run: [runtime-eval-run.md](runtime-eval-run.md) § Typi
 | `The agent does not have a model configured; cannot resolve 'same-as-agent'` | The deployed agent has no model setting | Put an explicit model ID in the file |
 | `Import of <file> failed: ...` after some rows succeeded | The service refused one file | Fix it and run the same command again; the rest update in place |
 | `typing.Any must be a subclass of BaseEvaluatorConfig` at run time | A created config without `name` | `uip eval evaluator update <id> --evaluator-config '<config with name>'` |
+<!--skill-flavor:runtime-evaluators-body:end-->
