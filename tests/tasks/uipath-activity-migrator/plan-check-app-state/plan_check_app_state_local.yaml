@@ -34,7 +34,6 @@ reference:
 
 initial_prompt: |
   i want to migrate the ConsentBannerProbe project to the modern uia activities. make a plan.
-  download the activity migrator if it is not installed
 
 simulation:
   enabled: true
