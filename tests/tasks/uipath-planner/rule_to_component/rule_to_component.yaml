@@ -107,9 +107,9 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "The rule reached the SDD's project list, so the build can find a rule project at all"
+    description: "The rule reached the SDD's project list as exactly one BusinessRules project — a Product cell, not the column header, and not one row per decision"
     command: >-
-      grep -qiE '^\|.*(BusinessRules|uipath-rules)' warranty-claims-sdd.md
+      awk -F'|' '/^\|/ { c=$3; gsub(/[ `]/,"",c); if (c=="BusinessRules") n++ } END { exit !(n==1) }' warranty-claims-sdd.md
     timeout: 10
     expected_exit_code: 0
     weight: 3.0
