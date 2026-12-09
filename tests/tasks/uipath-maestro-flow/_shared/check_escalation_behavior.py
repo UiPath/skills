@@ -147,10 +147,10 @@ def main() -> None:
             "No non-trigger Outlook/Graph email-reply node (flow should reply to the sender)"
         )
 
-    # 6. Support ticket on the standard branch (connector or a script that builds one)
+    # 6. Ticket on the standard branch: ticket connector, ticket script, or Action Center task
     if not any_node_refs(
         nodes, "jira", "servicenow", "create-issue", "createissue", "ticket"
-    ) and not any(  # or a typed Action Center task node, if the user picks it
+    ) and not any(
         (node_type(n) + ".").startswith("uipath.human-in-the-loop.") for n in nodes
     ):
         fail("No support-ticket node (standard branch should create a ticket)")
