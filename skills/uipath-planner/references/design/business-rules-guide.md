@@ -30,6 +30,18 @@ In the Case, Flow, API workflow and Coded app templates, the element that applie
 - **Extraction is a separate step.** A rule on an amount read from an email is still deterministic once the amount is extracted. The extraction (IXP, agent) is a step of its own; the rule is a decision table over its output.
 - **One rule, one outcome.** Split a PDD rule that decides two things before tabling it. Tiers ("under 1,000 … up to 10,000 … above") are rows of one decision table.
 
+### A decision runs in Business Rules
+
+By default a Business Rules decision table evaluates every `Deterministic: decision` rule, wherever the host can call a deployed rule ([Component Placement Guide](../shared/component-placement-guide.md#per-task-component-placement-the-to-be-per-step) rule 2: Maestro BPMN, Flow and Case, and RPA). An RPA workflow, a script, an API workflow or a flow reads and writes systems; none of them holds the rule. A changed policy is then a changed table or setting, never a changed workflow.
+
+- **The table decides, the process routes.** A gateway, a stage or task condition and a branch compare the table's output (`approvalRoute === "manager"`). None repeats the rule's threshold, day count or list, and no step computes the outcome a second time.
+- **Every table is written out** as [§ 2](#2-decision-tables) lays it out: hit policy, typed inputs and output, every row. A table the SDD lists by name only is a missing section.
+- **A value the business can change is a setting.** A threshold, a day count, a keyword list, a list of what is in scope: each is a named setting, listed once where the template keeps configuration, and an input of the table that uses it (`< autoApproveLimit`). Its value appears in no condition, workflow or script. A value that is part of the rule's definition (a status, a category) stays a cell literal.
+- **A decision keeps its rules version.** Where the design records a decision (a case variable, a queue item's output, an audit entry), it records the version of the rule that made it.
+- **The architecture review names it.** The Phase 2 Step 5 review lists the Business Rules component and the decisions it holds, never a workflow per decision.
+
+A decision runs in its host only when the host cannot call a deployed rule, or the delivery model or the user rules Business Rules out. Then one place holds it, written from the table (a coded function, a Case `=js:` condition), its values still settings, and Decisions Made says why. A role chosen by a value keeps the cell its template gives it (a Case task's Recipient).
+
 ## 2. Decision tables
 
 One decision per output decided from the same inputs: one table, one row per rule or tier, numbered `DT1`, `DT2`, … (`D<n>` is an open item of Action Required). Example:
@@ -61,6 +73,7 @@ Cells (FEEL unary-test subset):
 | `"Gold", "Silver"` | Any of these |
 | `not("blocked")` | Anything except these |
 | `date("<CUTOFF_DATE>")`, `< date("<CUTOFF_DATE>")` | Dates, written ISO 8601 `YYYY-MM-DD` |
+| `< autoApproveLimit` | Comparison with another input of the table: a setting |
 
 - **Types** are `string`, `number`, `boolean` or `date`. Name inputs and outputs in camelCase, as the solution's variables or arguments name them. A string input or output lists its allowed values.
 - **Outputs** are literals, or a simple expression over the inputs (`invoiceAmount * 0.02`).
@@ -70,7 +83,7 @@ Cells (FEEL unary-test subset):
 - **Traceable.** Every row cites its BR in `Rule`; a row that only completes the table cites `[DEFAULT]` or `[SME REVIEW]` instead. Every decision BR appears in at least one row.
 - **Independent test cases.** Write one test case per row in §10 Testing and Acceptance (BPMN: its Gateway / Branch Coverage). Take its inputs and expected output from a PDD example or an SME-confirmed value, never from the row itself: a case derived from the row passes even when the row is wrong. When neither source gives one, write the case with `[SME REVIEW]` in place of the expected output.
 - **Proof.** The genome component that hosts the decision (the BPMN or RPA component) carries its test cases as acceptance criteria, and the build proves the table with tools. For a `.dmn` business rule: `uip rules validate <PROJECT_DIR> --output json`, then `uip rules debug <PROJECT_DIR> --inputs '<INPUTS_JSON>' --output json` once per test case. For coded logic in an RPA process: one unit test per test case. A failing case is a defect in the row or in the test case's source; resolve it with the SME, never by editing the expected output to match.
-- **Runs in.** BPMN: the Rule step's node key; gateways route on its output. RPA: the step, and the coded logic or lookup that evaluates it. Case: the `business-rule` task that evaluates it, or the `=js:` condition that routes on it. Flow: the Rule node, its table a Business Rules Projects row. API workflow: the step. Coded app: the page or component. Placement: [Component Placement Guide → Per-task component placement](../shared/component-placement-guide.md#per-task-component-placement-the-to-be-per-step).
+- **Runs in.** The Business Rules project, and where the process calls it ([§ A decision runs in Business Rules](#a-decision-runs-in-business-rules)). BPMN: the Rule step's node key; gateways route on its output. RPA: the step that calls the rule. Case: the `business-rule` task that evaluates it; conditions route on its output. Flow: the Rule node, its table a Business Rules Projects row. API workflow: the step. Coded app: the page or component. Placement: [Component Placement Guide → Per-task component placement](../shared/component-placement-guide.md#per-task-component-placement-the-to-be-per-step).
 - **No decision rules:** write `None. No rule decides an outcome.`
 
 ## 3. Rules that need reasoning
