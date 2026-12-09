@@ -38,8 +38,12 @@ node family. They are curated events with the object built in, so do not pass
 one with `EVENT_UNKNOWN` listing `record-created-preview-`, the SDK predates
 plain event names: write that `-preview-` spelling. Record and file activities
 (`get-entity-record-by-id`, `upload-file-to-record-field`, …) compile to their
-`_V3` operation under the plain key on every environment. Write the plain key
-and select the entity with
+`_V3` operation. Write the plain key, and run `uip maestro registry prepare
+uipath-uipath-dataservice --action <KEY>` for each Data Fabric action and event
+before `compile`, even when `check` passes (the one `prepare` to run
+unasked): it records the spelling the tenant serves (alpha: `<KEY>-preview-`).
+Without it, a plain key on alpha gets a node type alpha serves as v2 and
+`validate` passes. Select the entity with
 `{ entityScope: 'tenant', tenantEntityName: '<ENTITY_NAME>' }` or
 `{ entityScope: 'folder', folderEntityName: { name, folder } }`, never
 `entityName`. Keep v2 only for a step decompile already wrote with `object`;

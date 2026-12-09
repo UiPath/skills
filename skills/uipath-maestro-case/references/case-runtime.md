@@ -33,6 +33,12 @@ make from syntax alone. Exact signatures remain in the generated API.
   - **Event names:** when `check` refuses one with `EVENT_UNKNOWN` listing
     `record-created-preview-`, the SDK predates plain event names: write that
     `-preview-` spelling.
+  - **Prepare first:** run `uip maestro registry prepare
+    uipath-uipath-dataservice --action <KEY>` for each Data Fabric task and
+    trigger before `compile`, even when `check` passes (the one `prepare` to
+    run unasked): it records the spelling the tenant serves (alpha:
+    `<KEY>-preview-`). Without it, a plain key on alpha gets a node type alpha
+    serves as v2 and `validate` passes.
   - **File fields** (`upload-file-to-record-field`,
     `download-file-from-record-field`, `delete-file-from-record-field`): the
     scope fields, `recordId`, and `_fieldName`, the FILE field, which the
