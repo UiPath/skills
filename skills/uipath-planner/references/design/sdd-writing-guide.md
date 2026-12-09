@@ -181,11 +181,14 @@ Before finalizing the SDD (the skeleton is already on disk from Step 1), collect
 2. Update the SDD sections with the user's answers.
 3. If the user partially answers or asks follow-ups, do one more round, within the round cap of [SKILL.md § Prompt Budget](../../SKILL.md#prompt-budget). After the last round, keep remaining unresolved items as `[SME REVIEW]`, apply each item's recorded default in its section, and proceed to Step 4.
 4. Any items the user explicitly skips remain as `[SME REVIEW]` in the final file with their defaults applied.
-5. **Classify every surviving item** `default-carried` (a recorded default is applied in its section — the normal case) or `blocking`. An item is `blocking` only when no defensible default exists AND the answer changes the architecture — one of these:
+5. **Classify every surviving item** `default-carried` (a recorded default is applied in its section — the normal case) or `blocking`. An item is `blocking` only when no defensible default exists AND one of these holds — the first four change the architecture, the fifth leaves the build nothing to build:
    - the source says the platform is self-hosted but not which one (Automation Suite or standalone), and a selected product's availability differs between them. An unknown delivery model with no such signal is `unspecified — assumed cloud`, default-carried ([product-selection-guide.md](../shared/product-selection-guide.md) § Constraint Gate);
    - an in-scope system has no access route the source or a default can supply (no API, no UI and no file interface known);
    - the source's scope statements contradict each other and Level 0/1 could not resolve them;
-   - the user rejected the Level 1 recommendation without choosing an alternative.
+   - the user rejected the Level 1 recommendation without choosing an alternative;
+   - the build cannot finish without it and cannot get it itself: only a person has the answer or the material (an outside system's interface contract, a data schema or a policy value nobody supplied, access nothing names), and the design has nothing to build in its place.
+
+   `resolve at build` is a default only for what the build looks up or creates in the tenant by itself: an identifier or folder of a resource that exists, the schema of a deployed resource, a resource the SDD specifies fully enough to create. An item the build would have to take back to the business or the tenant's owner is `blocking`, however it is worded. Never give an item a default to keep the SDD `ready`.
 
    An access *detail* that is unknown (a mail protocol, an API version) takes its default and is default-carried. An item answered with "use defaults" stays `[SME REVIEW]`, default-carried: a default nobody with business knowledge confirmed is still a gap. Record the class in the Action Required section (Step 4 item 4). Blocking items keep the SDD at `Status: draft` (Step 4 item 9).
 6. If there are zero `[SME REVIEW]` items, skip this step entirely.
@@ -281,7 +284,7 @@ This step runs in BOTH Autonomous and Interactive modes — it is a hard blocker
 
    Every template: a source with no dedicated rules section still holds rules (remarks, step descriptions, screenshots — the PDD analysis guide's "Embedded business rules"), so zero extracted rules is a regeneration trigger, not a finished section.
 
-9. **Ready flip — the final write of `design`.** When every required heading is present, `br-coverage.mjs` prints `OK`, and every remaining `[SME REVIEW]` item is classified `default-carried` (Step 3 rule 5), update the handoff: `Status: ready` (`Template validation: passed` is already set — item 2). Open default-carried items do NOT block ready — they gate production sign-off, not the genome or the build. Any `blocking` item keeps `Status: draft` with `Template validation: passed`; the item 10 summary names it and asks. Skipping the flip leaves the file at `draft` and `author` will refuse to write its genome.
+9. **Ready flip — the final write of `design`.** When every required heading is present, `br-coverage.mjs` prints `OK`, and every remaining `[SME REVIEW]` item is classified `default-carried` (Step 3 rule 5), update the handoff: `Status: ready` (`Template validation: passed` is already set — item 2). Open default-carried items do NOT block ready — they gate production sign-off, not the genome or the build. `ready` never says that nothing is open: the item 10 summary names what the build still has to resolve. Any `blocking` item keeps `Status: draft` with `Template validation: passed`; the item 10 summary names it and asks. Skipping the flip leaves the file at `draft` and `author` will refuse to write its genome.
 
 10. Output a summary in the conversation. When items are open, it counts them by the role that answers them and names `interview <SDD_PATH>` as the way to have them asked. A caller's design request replaces it with the `planner-design-result` block, its prose in the request's `audience` ([caller-request-guide.md](caller-request-guide.md) § The Result):
 
@@ -293,9 +296,10 @@ This step runs in BOTH Autonomous and Interactive modes — it is a hard blocker
 ...
 
 <SME_REVIEW_COUNT> open SME review items (if any — list each with its class and default).
+<BUILD_NEEDS_COUNT> of them name something the build must look up or create before it can finish (if any — list each).
 
 **Next — branch on the handoff `Status`:**
-- `ready` — `design` is complete and the SDD is on disk. Open default-carried SME items gate production sign-off — confirm them before production. <REQUEST ASKED FOR A GENOME OR A BUILD: "The genome, the step-by-step build specification a coding agent follows, is written from it on the next turn, then <the build, which asks only the setup questions this SDD does not already answer, first offering to take the defaults it carries | nothing more>."> <OTHERWISE: one line offering the genome and the build: "Ask for its genome to get the build blueprint, or to build it."> A design a build skill handed over gets no genome.
+- `ready` — `design` is complete and the SDD is on disk. Open default-carried SME items gate production sign-off — confirm them before production. Never call a design with items the build must resolve "ready to build with nothing open". <REQUEST ASKED FOR A GENOME OR A BUILD: "The genome, the step-by-step build specification a coding agent follows, is written from it on the next turn, then <the build, which asks only the setup questions this SDD does not already answer, first offering to take the defaults it carries | nothing more>."> <OTHERWISE: one line offering the genome and the build: "Ask for its genome to get the build blueprint, or to build it."> A design a build skill handed over gets no genome.
 - `draft` (blocking SME items) — Blocked on: <BLOCKING_ITEMS>. Answer these and the SDD finalizes to `ready`; no genome is written until then.
 ```
 

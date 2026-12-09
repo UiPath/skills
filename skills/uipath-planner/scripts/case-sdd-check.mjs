@@ -14,7 +14,8 @@
 // task or SLA title holds a ':'; every § SLA Response Map row follows the template's cell rules and closes both ways
 // with the SDD's `sla-status-change(...)` rows; § Personas has the template's six cells, Scope Case or Stages and only the
 // template's permission keys; an action task's **HITL Implementation:** is `Action App: <title>`, never another task's;
-// a task's Activation Mode is the same in its Tasks table row and its block. Exit 1 with one FAIL line per defect.
+// a task's Activation Mode is the same in its Tasks table row and its block; every value a condition compares a
+// Case Variable with is one its Default, a button or an Outputs row writes. Exit 1 with one FAIL line per defect.
 import { existsSync, readFileSync } from "node:fs";
 
 const TASK_TYPES = new Set([
@@ -377,6 +378,49 @@ if (unproduced.length) fails.push(`variable(s) consumed but never produced: ${un
       const missing = SCENARIOS.filter(([, hit]) => !said.some(hit)).map(([n]) => n);
       if (missing.length) fails.push(`Extraction and Intake Tests: no intake row for ${missing.join(", ")} — a trigger delivers a file, so keep the template's five intake rows, each with its expected outcome`);
     }
+  }
+}
+
+// value closure: a value a condition compares a declared variable with is one something writes. Writers of a
+// value: the variable's Default, a button's Maps To or an Outputs row '<name> = …' holding it. A producer whose
+// values the SDD cannot list (an In argument, a trigger field, a '-> <name>' of a task that is not an action
+// task, a computed '<name> = …' with no literal) leaves the variable unchecked; an action task's form field
+// '-> <name>' names no value, so it is no writer of one.
+{
+  const written = new Map(), open = new Set();
+  const literals = (s) => [...s.matchAll(/(["'])([^"']*)\1/g)].map((m) => m[2]);
+  for (const [name, v] of declared) {
+    if (v.cat === "In" || v.trig) open.add(name);
+    if (v.def) written.set(name, new Set([v.def.replace(/^[`"']+|[`"']+$/g, "")]));
+  }
+  let type = null;
+  for (const line of text.split("\n")) {
+    const s = line.trim();
+    if (/^#{1,5}\s/.test(s)) { type = null; continue; }
+    const ty = s.match(/^\*\*Type:\*\*\s*`?([A-Za-z-]+)/);
+    if (ty) { type = ty[1]; continue; }
+    if (!s.startsWith("|")) continue;
+    for (const cell of s.replace(/^\||\|$/g, "").split("|").map((c) => c.trim().replace(/^`|`$/g, ""))) {
+      const extract = cell.match(/^->\s*([A-Za-z]\w*)$/);
+      if (extract) { if (type !== "action") open.add(extract[1]); continue; }
+      const set = cell.match(/^([A-Za-z]\w*)\s*=(?!=)\s*(.+)$/);
+      if (!set) continue;
+      const values = literals(set[2]);
+      if (!values.length) { open.add(set[1]); continue; }
+      if (!written.has(set[1])) written.set(set[1], new Set());
+      for (const v of values) written.get(set[1]).add(v);
+    }
+  }
+  const unwritten = new Map();
+  for (const m of text.matchAll(/\bvars\.([A-Za-z]\w*)\s*[!=]==?\s*(["'])([^"']+)\2/g)) {
+    const [, name, , value] = m;
+    if (!declared.has(name) || open.has(name) || written.get(name)?.has(value)) continue;
+    if (!unwritten.has(name)) unwritten.set(name, new Set());
+    unwritten.get(name).add(value);
+  }
+  for (const [name, values] of unwritten) {
+    const list = [...values].map((v) => `"${v}"`).join(", ");
+    fails.push(`${name}: a condition compares it with ${list} and nothing writes ${values.size > 1 ? "those values" : "that value"} — the task that decides or receives the outcome sets it: a button's Maps To, or an Outputs row '${name} = "<value>"' (an action task's form field '-> ${name}' names no value); a route that waits on it never fires`);
   }
 }
 

@@ -73,13 +73,15 @@ status: ready | draft | failed
 complete: yes | no
 documents: <PRIMARY_SDD_PATH>, <PER_PROJECT_SDD_PATH>, ...
 blocking: <ITEM>; <ITEM> | none
+build-needs: <ITEM>; <ITEM> | none
 client-document: <CLIENT_DOCX_PATH> | none | unavailable — <REASON>
 reason: <WHY_IT_FAILED>
 ```
 
 - Write `complete: yes` only when `Template validation: passed` — every required section is present. A `draft` can be complete: it waits on `blocking`.
 - List the overview first in `documents`; a single-product SDD has one path.
-- Word `blocking` in the audience's terms.
+- Word `blocking` and `build-needs` in the audience's terms.
+- `build-needs` lists what the build must look up or create before it can finish: the open items that name a prerequisite of the build (in a Case design, the high review items), one entry per item, never one per `<UNRESOLVED>` cell. `status: ready` with `blocking: none` says the design is settled, never that the build needs nothing.
 - Write `reason` only with `status: failed`.
 
 ## SDD Signals a Caller's Host May Read

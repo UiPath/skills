@@ -403,3 +403,37 @@ def test_an_extraction_model_with_a_model_accuracy_row_passes(check, sound):
 def test_a_sdd_without_a_model_or_a_delivered_file_needs_no_such_table(check, sound):
     rc, out = check(sound)
     assert "Extraction and Intake Tests" not in out, out
+
+
+REJECT_BUTTON = '| Reject | assessorDecision = "Reject" | Routes the claim to the rejected lane, which closes the case. |\n'
+
+
+def test_a_condition_on_a_value_no_task_writes_fails(check, sound):
+    assert REJECT_BUTTON in sound
+    rc, out = check(sound.replace(REJECT_BUTTON, ""))
+    assert rc == 1
+    assert 'assessorDecision: a condition compares it with "Reject" and nothing writes that value' in out
+
+
+def test_a_default_other_than_the_value_a_condition_waits_on_fails(check, sound):
+    row = "| assessorDecision | Variable | string | | | | Assessor outcome — Settle or Reject |"
+    assert row in sound
+    text = sound.replace(row, row.replace("| | | | Assessor", '| | | "NotStarted" | Assessor')).replace(REJECT_BUTTON, "")
+    rc, out = check(text)
+    assert rc == 1
+    assert 'assessorDecision: a condition compares it with "Reject"' in out
+
+
+def test_a_value_set_by_an_outputs_row_passes(check, sound):
+    outputs = "| Action | string | -> assessorDecision |"
+    text = sound.replace(REJECT_BUTTON, "").replace(outputs, outputs + '\n| — | — | assessorDecision = =js:(vars.damageCategory === "None" ? "Reject" : "Settle") |')
+    rc, out = check(text)
+    assert "compares it with" not in out, out
+
+
+def test_a_value_from_a_task_that_is_not_an_action_task_is_not_checked(check, sound):
+    block = "##### Task 2.2: Assessor Decision"
+    assert block in sound
+    head, tail = sound.split(block, 1)
+    rc, out = check(head + block + tail.replace("**Type:** action", "**Type:** agent", 1).replace(REJECT_BUTTON, ""))
+    assert "compares it with" not in out, out
