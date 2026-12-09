@@ -4,7 +4,7 @@ Step 5. The migrated project is Windows: use the modern RPA CLI. Build verificat
 
 ## Prerequisites
 
-- Confirm the `uip` CLI is installed and logged in: run `uip login status --output json`. Otherwise skip verification and report that the output was not built.
+- `uip` CLI installed and logged in (`uip login status --output json`). Without it, skip verification and state in the report that the output was not built.
 - Use an absolute `<OUTPUT_DIR>`; `uip rpa` cannot open a relative path.
 - The first `uip rpa` call starts a headless Studio host and may take 30–90 s; do not treat this as a hang.
 

@@ -6,7 +6,7 @@ when_to_use: "User says 'migrate activities', 'migrate UiPath activities', 'clas
 
 # UiPath Activity Migrator
 
-Drive Activity Migrator end to end: acquire, analyze, upgrade, verify, and report. It moves Windows-Legacy projects to Windows and rewrites classic UiPath activities to modern equivalents; third-party and custom packages are only moved to a Windows-compatible version by restore. Without Studio on Windows, use `uip rpa project migrate` (Helm) or the public archive's `UiPath.Upgrade.exe`, which requires the .NET Desktop Runtime targeted by its build.
+Drive Activity Migrator end to end: acquire, analyze, upgrade, verify, and report. It moves Windows-Legacy projects to Windows and rewrites classic UiPath activities to modern equivalents; third-party and custom packages are only moved to a Windows-compatible version by restore. It runs without Studio, on Windows only: through `uip rpa project migrate` (Helm), else as the public archive's `UiPath.Upgrade.exe`, which requires the .NET Desktop Runtime targeted by its build.
 
 <!--skill-flavor:host-availability-extra:start-->
 
@@ -47,7 +47,7 @@ Do not use for Legacy authoring/editing (uipath-rpa, Legacy mode), non-tool read
 
 ## Workflow
 
-**Fix-only entry.** For an already-migrated fix/scan or reported UI failure, do not use the steps below. Grep XAML for `ToStringWithDelimiter`, `PostMigration Action Required`, and `by uipath-activity-migrator`. If the failing construct and ancestors have none, or a project-wide request has no file with any signal, hand it to uipath-troubleshoot with that result: do not build or run. Otherwise run [uia-post-migration-fix-guide.md](references/uia-post-migration-fix-guide.md) with `<MIGRATED_DIR>`, build using [build-verification-guide.md](references/build-verification-guide.md), offer runtime verification using [runtime-verification-guide.md](references/runtime-verification-guide.md) with `<MIGRATED_DIR>` as `<OUTPUT_DIR>`, and report once in the fix guide's Output shape. Do not resolve versions, run package hooks, or use the Step 6 template.
+**Fix-only entry.** When the user asks to fix or scan an already-migrated project, or reports a UI failure in one, do not use the steps below. Grep XAML for `ToStringWithDelimiter`, `PostMigration Action Required`, and `by uipath-activity-migrator`. If the failing construct and ancestors have none, or a project-wide request has no file with any signal, hand it to uipath-troubleshoot with that result: do not build or run. Otherwise run [uia-post-migration-fix-guide.md](references/uia-post-migration-fix-guide.md) with that project as `<MIGRATED_DIR>`, build using [build-verification-guide.md](references/build-verification-guide.md), offer runtime verification using [runtime-verification-guide.md](references/runtime-verification-guide.md) with `<MIGRATED_DIR>` as `<OUTPUT_DIR>`, and report once in the fix guide's Output shape. Do not resolve versions, run package hooks, or use the Step 6 template.
 
 ### Step 0 — Preflight and acquire the tool
 
@@ -78,14 +78,14 @@ Relay any `uipMessage` with an error; fixing `uip` ([§ Helm through uip](refere
 <MIGRATOR> analyze --help
 ```
 
-Only the flags it lists exist: pass a guide-named flag only when listed; its absence is not a finding, a note or a report item. A listed but unnamed flag may be used only when its help directly addresses a specific SARIF result/build error, as `--name=value`, and must be reported. Never one that changes what migrates or which extensions run; those are passed only on the user's request. Help does not define option binding, exit codes, streams, or folders; see [tool-behavior-guide.md](references/tool-behavior-guide.md). Tell the user in one line the version, whether it runs as `uip` (Helm) or the exe path, and any `uipMessage`.
+Only the flags it lists exist: pass a guide-named flag only when listed; its absence is not a finding, a note or a report item. A flag the help lists but no guide names may be used only when its help directly addresses a problem this run has shown (a specific SARIF result or build error), as `--name=value`, and must be reported. Never one that changes what migrates or which extensions run; those are passed only on the user's request. Help does not define option binding, exit codes, streams, or folders; see [tool-behavior-guide.md](references/tool-behavior-guide.md). Tell the user in one line the version, whether it runs as `uip` (Helm) or the exe path, and any `uipMessage`.
 
 ### Step 1 — Discover the project
 
 1. Resolve `<PROJECT_DIR>` as the folder containing `project.json`; if several exist under the working directory, ask which unless named. For several user-named or bulk projects, run Steps 2–5 one at a time, libraries first, then one Step 6 multi-project report. For "migrate everything in this repo," see [tool-behavior-guide.md § bulk](references/tool-behavior-guide.md#bulk).
 2. Read `project.json`; record `targetFramework`, `expressionLanguage`, and `dependencies`. `Legacy` or absent is primary; `Windows` projects still qualify when they hold classic activities; tell the user the framework step will be a no-op.
 3. Match dependencies to [Package Routing](#package-routing) and read every matching guide in full.
-4. Set `<OUTPUT_DIR>` to the user's choice or `<PROJECT_DIR>_Upgraded`. If it exists, ask to delete or rename; never silently reuse because the tool merges into it.
+4. Set `<OUTPUT_DIR>` to the user's choice or `<PROJECT_DIR>_Upgraded`. If it exists, ask whether to delete it or use a different name; never silently reuse because the tool merges into it.
 5. If under git, run `git status --short`, mention uncommitted changes, and do not commit/stash. Tool-created `.upgrade/` and `.local/` become untracked; mention that.
 
 ### Step 2 — Resolve the target package line
@@ -173,8 +173,8 @@ Only when the plan's go named a treatment the output can carry before any run (R
 1. Run every matching package guide's Hook 3 (annotations, delegated fixes, manual follow-ups).
 2. A treatment the plan's go named that needed nothing from the run was applied in Step 5a. When [runtime-verification-guide.md](references/runtime-verification-guide.md) permits, ask the runtime check's one yes/no (default no; do not propose a time limit). On yes, run as directed, attribute failures by its table, offer its fix/rerun loop for migration-related failures, and fill the Runtime check block.
 3. Report once after the runtime answer and all run/fix loops. Include only actionable decisions:
-   1. Success is one counts line. Detail only needs attention, grouped, never one line per activity, under that heading; never repeat it elsewhere.
-   2. `<L>` is summarizer left-classic count. Left-classic activities are not defects; never name them anywhere (not under Needs attention, not in Next steps, not after the last block).
+   1. Success is one counts line. Detail exists only for what needs attention, grouped, never one line per activity, and only under Needs attention; never repeat it elsewhere.
+   2. `<L>` is summarizer left-classic count. Left-classic activities are not defects: they are only the `<L>` count and entries in the full list. Never name them anywhere in the report (not under Needs attention, not in Next steps, not after the last block).
    3. `<M>` is built in this order:
       1. Start with the summarizer's needs-attention items.
       2. Remove items whose report key (file + tool-reported DisplayName; generated cards use wrapped child, not card) matches a fix-guide `fixed`/`healthy` finding, one item per finding, never per annotation line rewritten; a finding that matches no item removes nothing. Fixed items appear under Fixes applied; healthy items nowhere.
