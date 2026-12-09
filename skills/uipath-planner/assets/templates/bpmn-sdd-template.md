@@ -388,6 +388,19 @@ flowchart LR
 
 1. <STEP_1>
 
+### Extraction and Intake Tests
+
+<!-- OPTIONAL subsection — include when the design has an extraction model or is started by a message (a mail, a fax, an upload); omit entirely otherwise (exempt from the template-superset check). Model accuracy: one row per document class, its sample set and who supplies it, and the accuracy each field must reach as the source states it; no samples or no target is an `[SME REVIEW]` item each. Intake: keep the five rows below for a design a message starts. sdd-writing-guide.md § Step 2: Generate Remaining Sections, §10 Testing and Acceptance. -->
+
+| Test | Applies To | Setup | Expected Outcome |
+|---|---|---|---|
+| Model accuracy | <MODEL_NAME>: <DOCUMENT_CLASS> | <SAMPLE_SET_AND_WHO_SUPPLIES_IT> | <FIELD>: <ACCURACY_TARGET_AS_STATED> |
+| Several attachments | <INTAKE_STEP> | One message with several files | <EXPECTED_OUTCOME> |
+| File type it does not read | <INTAKE_STEP> | A file of a type the design does not read | <EXPECTED_OUTCOME> |
+| Automatic reply | <INTAKE_STEP> | An automatic reply or a bounce | <EXPECTED_OUTCOME> |
+| Nothing to process | <INTAKE_STEP> | A message with no file and no request | <EXPECTED_OUTCOME> |
+| Download or save fails | <INTAKE_STEP> | The file cannot be fetched or saved | <EXPECTED_OUTCOME> |
+
 ---
 
 ## 11. Build Specification

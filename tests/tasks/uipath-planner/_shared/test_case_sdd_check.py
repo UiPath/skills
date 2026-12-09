@@ -350,3 +350,56 @@ def test_a_file_variable_read_by_a_task_and_covered_passes(check, sound):
 def test_a_sdd_without_a_file_variable_owes_neither(check, sound):
     rc, out = check(sound)
     assert rc == 0, out
+
+
+DELIVERED_FILE_ROW = "| claimForm | In | file | T02 | attachment | | Claim form the customer mails in |"
+INTAKE_ROWS = """| Several attachments | Validate Claim Details | One mail with several files | Each file is kept on the one case |
+| File type it does not read | Validate Claim Details | A file of a type the design does not read | The case goes to a Claims Handler |
+| Automatic reply | Validate Claim Details | An automatic reply or a bounce | No case is opened |
+| Nothing to process | Validate Claim Details | A mail with no file and no request | No case is opened |
+| Download or save fails | Validate Claim Details | The file cannot be fetched or saved | The case goes to a Claims Handler |"""
+TESTS_HEAD = "\n### Extraction and Intake Tests\n\n| Test | Applies To | Setup | Expected Outcome |\n|---|---|---|---|\n"
+MODEL = "\n### IXP / Document Understanding Models\n\n| Model / Project | Called From Task | Document Types | Purpose |\n|---|---|---|---|\n| ClaimForms | Validate Claim Details | Claim form | Reads the claim form |\n"
+
+
+def with_delivered_file(sound):
+    assert VARIABLE_ROW in sound
+    return sound.replace(VARIABLE_ROW, VARIABLE_ROW + "\n" + DELIVERED_FILE_ROW)
+
+
+def test_a_file_from_a_trigger_without_intake_tests_fails(check, sound):
+    rc, out = check(with_delivered_file(sound))
+    assert rc == 1
+    assert "§10 has no '### Extraction and Intake Tests' table and the design has a file its trigger delivers (claimForm)" in out
+
+
+def test_a_file_from_a_trigger_with_the_five_intake_rows_passes(check, sound):
+    rc, out = check(with_delivered_file(sound) + TESTS_HEAD + INTAKE_ROWS + "\n")
+    assert "Extraction and Intake Tests" not in out, out
+
+
+def test_an_intake_table_missing_a_scenario_names_it(check, sound):
+    rows = "\n".join(r for r in INTAKE_ROWS.split("\n") if not r.startswith("| Automatic reply"))
+    rc, out = check(with_delivered_file(sound) + TESTS_HEAD + rows + "\n")
+    assert rc == 1
+    assert "Extraction and Intake Tests: no intake row for Automatic reply" in out
+
+
+def test_an_extraction_model_without_a_model_accuracy_row_fails(check, sound):
+    rc, out = check(sound + MODEL)
+    assert rc == 1
+    assert "the design has an extraction model" in out
+    rc, out = check(sound + MODEL + TESTS_HEAD + "| Model accuracy | ClaimForms: Claim form | — | — |\n")
+    assert rc == 1
+    assert "Extraction and Intake Tests: no 'Model accuracy' row with its Setup" in out
+
+
+def test_an_extraction_model_with_a_model_accuracy_row_passes(check, sound):
+    row = "| Model accuracy | ClaimForms: Claim form | [SME REVIEW] sample claim forms, supplied by Claims Lead | serialNumber: [SME REVIEW] no target stated |\n"
+    rc, out = check(sound + MODEL + TESTS_HEAD + row)
+    assert rc == 0, out
+
+
+def test_a_sdd_without_a_model_or_a_delivered_file_needs_no_such_table(check, sound):
+    rc, out = check(sound)
+    assert "Extraction and Intake Tests" not in out, out
