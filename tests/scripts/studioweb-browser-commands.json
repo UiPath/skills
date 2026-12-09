@@ -74,14 +74,13 @@
       {
         "file": "SKILL.md",
         "command": "logout",
-        "reason": "Critical Rules 4 and 29 forbid the agent from running `uip logout` and name it only for the user to run; prose, not a step."
+        "reason": "Critical Rule 4 forbids the agent from running `uip logout`; prose, not a step."
       }
     ],
     "ceiling": {
       "admin audit tenant": 2,
-      "login": 22,
-      "login status": 13,
-      "logout": 4
+      "login": 23,
+      "login status": 13
     }
   },
   "uipath-agents": {

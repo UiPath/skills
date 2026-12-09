@@ -360,6 +360,6 @@ These program-level `uip` flags appear on every command:
 |---|---|---|
 | `Not logged in. Run 'uip login' first.` | No cached login state | Stop and ask the user to run `uip login` (Critical Rule 4). |
 | `Tenant ID required for tenant-scoped audit calls.` | Tenant scope lacks a tenant in login context | Add `--tenant-id <guid>`, or ask the user to re-run `uip login` selecting a tenant. |
-| `HTTP 401 / WWW-Authenticate: Bearer` | Token `aud` lacks `Audit` | Stop and tell the user to run `uip logout && uip login` to mint a fresh token; never run either yourself (Critical Rule 4). `Audit.Read` is in `DEFAULT_SCOPES` post-onboarding. |
+| `HTTP 401 / WWW-Authenticate: Bearer` | Token lacks `Audit.Read` | Stop and ask the user to run `uip login` for a new token; never run it yourself (Critical Rule 4). `Audit.Read` is in `DEFAULT_SCOPES` post-onboarding. |
 | `HTTP 504` on a single export day | Long-term-store query timed out | Rerun the export, or narrow the window. |
 | `Audit export failed for YYYY-MM-DD (HTTP 504)` | A single-day chunk failed during a multi-day export | The whole export is rolled back. Rerun, or narrow `--from-date/--to-date` to skip the bad day. |

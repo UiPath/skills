@@ -25,7 +25,7 @@ The description, scopes, and expiration come from the user's request. Map a stat
      --scope "<SCOPES>" \
      --output json
    ```
-   `<SCOPES>` is comma-separated, such as `OR.Folders.Read,OR.Jobs.Read`.
+   `<SCOPES>` is comma-separated, no spaces: `<SCOPE_1>,<SCOPE_2>`.
 3. Save the token value immediately; it appears only in the creation response.
 
 ## List PATs

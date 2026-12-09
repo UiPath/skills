@@ -258,4 +258,4 @@ It returns `Data.ipAddress` and is also the safety pre-flight for `enforcement e
 | `rule not found` | Invalid rule UUID | Run `bypass-rules list` |
 | Bypass rule has no effect | Enforcement is `Disabled` | Run `enforcement get`; rules apply only when it returns `Enabled` |
 | `enforcement already <state>` (no error — idempotent) | Already in target state | None |
-| Auth error | Login expired | Run `uip login status`, then `uip login` |
+| Auth error | Login expired | Run `uip login status`, then ask the user to run `uip login` |

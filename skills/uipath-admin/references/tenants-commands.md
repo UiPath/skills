@@ -285,4 +285,4 @@ All file entries must be `false`. Orchestrator (`orchestrator`), Maestro (`maest
 | Destructive op targeted login tenant unintentionally | `<TENANT_ID>` omitted | Always pass an explicit tenant id to `delete`, `disable`, and `services remove` |
 | `services disable` returned `Success` but `status` still `Enabled` | Service does not support disable: Integration Service, Data Fabric, or Insights | Expected service-side limitation; inform the user it cannot be disabled |
 | `services remove` returned `Success` but instance still present | Service does not support remove: Orchestrator, Maestro, Integration Service, Data Fabric, Insights, or Test Manager | Expected service-side limitation; inform the user it cannot be soft-removed |
-| Auth error | Login expired | Run `uip login status`, then `uip login` |
+| Auth error | Login expired | Run `uip login status`, then ask the user to run `uip login` |
