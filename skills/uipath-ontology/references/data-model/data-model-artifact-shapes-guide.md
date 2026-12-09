@@ -24,7 +24,7 @@ Neither YARRRML file has a shape here. They are YARRRML, carry no `id` key and n
 | `startedAt` | string | yes | when the run started. ISO 8601 UTC, `YYYY-MM-DDTHH:MM:SSZ` |
 | `writtenAt` | string | yes | when this manifest was last rewritten — so a pack handed over mid-run says how far it got |
 | `supersedes` | string \| null | no | the `run` of the run this one reruns; `null` or absent on a first run |
-| `cli` | string | yes | what `uip --version` printed. Every shape in this lane is read or written by that build |
+| `cli` | string | yes | what `uip --version` printed. Every shape in this pipeline is read or written by that build |
 | `inputs` | object[] | yes | the files the run ran against: the `.ofn` always, the constraints `.ttl` when one shipped (ingest guide phase 1 § No constraints file). One or two entries |
 | `artifacts` | object | yes | every artifact of the pack, **keyed by the phase that produced it** — `"1"`–`"7"`, `"bootstrap"`, or `"all"` for the ledger. Each value is a list, because phase 4 produces the partition manifest and the manifest, phase 5 the plan, the result and one resource file per entity, and the bootstrap one connection resource file per connection |
 
@@ -80,7 +80,7 @@ The run above shipped its model as `schema.ofn` beside a `constraints-shapes.ttl
 | | `domain` | id | yes | the `cls:` its `DataPropertyDomain` names |
 | | `label` | string \| null | yes, may be null | `rdfs:label`, which the manifest field's `displayName` comes from; null feeds the coverage count |
 | | `comment` | string \| null | yes, may be null | `rdfs:comment`, the field's `description`; same count |
-| | `range` | string \| null | yes, may be null | the `DataPropertyRange` axiom's datatype as an `xsd:` name, where the `.ofn` carries one. **A model may declare both, and this lane authors neither** — the range is read, never written, and a disagreement with `datatype` is an exception at ingest, the same cross-check `shClass` gets against `range`. Null where the axiom is absent or the grammar skipped it (`xsd:date` and `xsd:boolean` inside an axiom, phase 1 § Stops) |
+| | `range` | string \| null | yes, may be null | the `DataPropertyRange` axiom's datatype as an `xsd:` name, where the `.ofn` carries one. **A model may declare both, and this pipeline authors neither** — the range is read, never written, and a disagreement with `datatype` is an exception at ingest, the same cross-check `shClass` gets against `range`. Null where the axiom is absent or the grammar skipped it (`xsd:date` and `xsd:boolean` inside an axiom, phase 1 § Stops) |
 | | `datatype` | string \| null | yes, may be null | `sh:datatype` as an `xsd:` name. Null is the degraded case of the ingest guide phase 1 § No constraints file, and the mapping then authors a two-element pair |
 | | `minCount` | number \| null | yes, may be null | `sh:minCount`. No observation channel exists for it (ingest guide phase 2) |
 | | `maxCount` | number \| null | yes, may be null | `sh:maxCount` |

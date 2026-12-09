@@ -121,7 +121,7 @@ Under `Data` in the command's JSON envelope, `Fields[].FieldDataType.{Name,Lengt
 Two questions the bridge no longer leaves open, both answered by the run:
 
 - a string property with **no `sh:maxLength`** is given `NVARCHAR(200)`, the same as one with any `sh:maxLength`;
-- `sh:maxLength` **exceeding** 200 is not an error and not a cap negotiation — the declaration is ignored and the column is `NVARCHAR(200)`. The excess is a reconciliation row, and values over 200 characters are a runtime question this lane does not own: flag it as a touch point.
+- `sh:maxLength` **exceeding** 200 is not an error and not a cap negotiation — the declaration is ignored and the column is `NVARCHAR(200)`. The excess is a reconciliation row, and values over 200 characters are a runtime question this pipeline does not own: flag it as a touch point.
 
 ## The agreement rule
 
@@ -154,7 +154,7 @@ Principle 3 of the pipeline guide as a procedure. **Every row is declared in the
 |---|---|---|---|
 | `sh:datatype` | yes, as the field's type | mirrored from the connector's declaration, not from the source column | the model and the system disagree on the type — the highest-signal row |
 | `sh:maxCount` on an object property | partly, through the source's own keys | not applicable | the model says to-one, the source permits many |
-| `sh:in` | sometimes, through the field's `enum` | open — unverified whether a federated field can be a choice set, and this lane emits none | the source admits values the model forbids |
+| `sh:in` | sometimes, through the field's `enum` | open — unverified whether a federated field can be a choice set, and the federated lane emits none | the source admits values the model forbids |
 | `sh:minCount` | **no channel at all** — `describe` carries no nullable flag on any connector | open | nothing is observed, so nothing is a mismatch: the row reports coverage |
 | `sh:maxLength` | **no channel at all** — `describe` carries no length on any connector; prose is the only trace | **no — every string column is `NVARCHAR(200)`, whatever was declared.** The length is hard-coded, not read from the model or the connection | nothing is observed, so nothing is a mismatch: the row reports coverage, and the 200 is reported as a flat loss |
 | decimal scale behind `sh:datatype xsd:decimal` | only as prose, where the connector wrote the real type there | **no — the scale is the connector's declared type, not the column's.** `number` → `DECIMAL` precision 2, `integer` → precision 0, whatever the source's real scale | a declared `NUMBER(12,3)` arriving as `DECIMAL(,2)` is a silent scale loss, and this row is the only place it is recorded |

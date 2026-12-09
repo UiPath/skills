@@ -158,7 +158,7 @@ Why `coverage.terms` is a list and not three numbers: a model whose properties c
 | `why` | string | `decision`, `resolution` | the reason; for a touch point, the fallback |
 | `blocks` | string[] | `exception` only | what does not get written: a record id, or an artifact's `path` as the pack manifest lists it |
 | `needs` | string | `exception` only | what a person must resolve. Where the blocked thing is narrower than a whole record — one `po:` entry of a block — `blocks` names the record and `needs` names the entry |
-| `recommends` | string | `exception` only | what the pipeline would take if the person said nothing, and **never what it did take**. Every stop in this lane computes before it asks ([data-model-pipeline-guide.md § Anti-patterns](data-model-pipeline-guide.md) 5), so an exception with no recommendation is a bare stop handed to someone who cannot answer it. Where the run proceeded on the recommendation rather than waiting, the `D<n>` that did so names this `E<n>` in `why` and the cost of a different answer belongs in `needs` |
+| `recommends` | string | `exception` only | what the pipeline would take if the person said nothing, and **never what it did take**. Every stop in this pipeline computes before it asks ([data-model-pipeline-guide.md § Anti-patterns](data-model-pipeline-guide.md) 5), so an exception with no recommendation is a bare stop handed to someone who cannot answer it. `none: <REASON>` is a recommendation, for a class or key the model names no candidate for. Where the run proceeded on the recommendation rather than waiting, the `D<n>` that did so names this `E<n>` in `why` and the cost of a different answer belongs in `needs` |
 | `closes` | string | `resolution` only | the `E<n>` this row closes |
 | `decided` | string | `resolution` only | what the person decided — an id where the answer was a record |
 | `deferredOn` | string | `resolution`, when it defers | the external issue (key or URL) the held records wait on. Present only on a deferral ([data-model-pipeline-guide.md § The ledger](data-model-pipeline-guide.md) rule 7) |
@@ -186,7 +186,7 @@ Why `coverage.terms` is a list and not three numbers: a model whose properties c
   "recommends":"MATERIAL_NO"},
  {"id":"D9","phase":"5","kind":"decision","subject":["ent:ServiceWorkOrder","ent:PartReservation"],
   "chose":"LeftJoin","over":[],
-  "why":"touch point — the join type is hard-coded, confirmed on the created entity as SourceJoinCriterias[].JoinType. A NULL key is expected to generate no term; no fallback exists in this lane"},
+  "why":"touch point — the join type is hard-coded, confirmed on the created entity as SourceJoinCriterias[].JoinType. A NULL key is expected to generate no term; no fallback exists in the federated lane"},
  {"id":"D13","phase":"4","kind":"decision","subject":["grp:ServiceWorkOrder"],
   "chose":"ServiceWorkOrder","over":["ServiceWorkOrderView"],
   "why":"the stem of the group's primary cell's class, taken without the folded-group suffix and accepted by create"}

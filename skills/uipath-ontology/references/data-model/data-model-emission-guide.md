@@ -37,7 +37,7 @@ Rules on a federated body:
 1. **Bodies name ids.** A connector source is `connectionId` + `object` + `fields`; a native source is `entityId` + `folderKey` + `fields`. Each join names its sides as `sourceConnectionId` and `relatedConnectionId`: a connection id, or a native side's entity id. The tenant lane, its allow-list gate and everything else `uip df entities` accepts are `uipath-platform`'s.
 2. **The primary is never declared.** It is derived as the source every join starts from. A single-source entity carries no `joins`; a multi-source entity gives **every** join the same `source`.
 3. **The join type is hard-coded `LeftJoin`.** A NULL key generates no term, so the triple is skipped rather than minting a bogus IRI — spec-level, unverified against the service, so record it as a touch point rather than relying on it.
-4. **Sources and joins are settled before the first create**, alongside the field types of pipeline guide § Principles rule 7. The compiler has no update step: a change after create is a rerun's, applied as an update of the existing entity that keeps its id ([data-model-rerun-guide.md § The procedure](data-model-rerun-guide.md#the-procedure) step 6).
+4. **Sources and joins are settled before the first create**, alongside the field types of pipeline guide § Principles rule 7. A change after create is a rerun's ([data-model-rerun-guide.md § The procedure](data-model-rerun-guide.md#the-procedure) step 6).
 5. **No `RELATIONSHIP` fields.** A federated entity cannot be the target of one, so every reference stays a plain column for the mapping to join on.
 
 Two preconditions of a federated create, each of which fails it if unmet:

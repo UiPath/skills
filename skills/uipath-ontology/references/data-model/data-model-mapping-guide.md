@@ -12,7 +12,7 @@ Read this when the entities exist and their column names can be read back, not b
 
 ## Conventions that carry over
 
-The target YARRRML is the same language as the Data Fabric-side mappings already in use, and their spelling carries over as it stands. A new spelling is introduced only where an existing convention cannot say what this lane needs. Where a convention assumes one table per class, it is adopted for its spelling, not for its assumption.
+The target YARRRML is the same language as the Data Fabric-side mappings already in use, and their spelling carries over as it stands. A new spelling is introduced only where an existing convention cannot say what this pipeline needs. Where a convention assumes one table per class, it is adopted for its spelling, not for its assumption.
 
 1. **Compact form only.** `s:` / `po:` / `p:` / `o:`. Never `subjects:`, `predicateobjects:`, `predicate:`, `object:`, or an inline `~iri` relationship — except a native `RELATIONSHIP` field's object, which is the target's own template (§ Native blocks).
 2. **The block key is the class name** for a class with one block, matching the `.ofn` exactly. A class with several blocks takes **`<Class>__<Entity>`** per block — the class name, double underscore, the entity name — mirroring the source YARRRML's `<Class>__<Object>`. The later keys have to be derivable because `mapping:` names a block key exactly, and a class with one block keeps the bare class name. `[a, ont:<Class>]` appears in **every** block of the class whatever its key. **The key is also the block's id** — `blk:<key>` — which is how this file joins the pack's graph without carrying an `id` of its own, and `table:` names the `ent:` the block sits over ([data-model-pipeline-guide.md § Ids](data-model-pipeline-guide.md)).
@@ -147,9 +147,9 @@ Three rules on it: 30 non-empty lines or fewer; every rule names a construct tha
 
 ## Datatypes
 
-The third element of a `po:` pair is the property's range. **A two-element pair is read as `xsd:string`.** Every data property whose range is not `xsd:string` carries that range as the third element (`xsd:decimal`, `xsd:integer`, `xsd:dateTime`, `xsd:date`, `xsd:boolean`, `xsd:anyURI`), or the mapped range disagrees with `sh:datatype`, which is the only place this lane keeps a datatype.
+The third element of a `po:` pair is the property's range. **A two-element pair is read as `xsd:string`.** Every data property whose range is not `xsd:string` carries that range as the third element (`xsd:decimal`, `xsd:integer`, `xsd:dateTime`, `xsd:date`, `xsd:boolean`, `xsd:anyURI`), or the mapped range disagrees with `sh:datatype`, which is the only place this pipeline keeps a datatype.
 
-**`xsd:date` and `xsd:boolean` are usable here like any other range.** Data Fabric carries both natively — `CONNECTOR_TYPE_MAP` maps a connector `date` to `DATE` and a connector `boolean` to `BOOLEAN` — and nothing in the shipped cross-file rules validates a mapping's third element at all. What the Ontop grammar refuses is either datatype inside an OWL axiom, a `DataPropertyRange` in the `.ofn`; this lane writes none, because every datatype stays in SHACL ([data-model-ingest-guide.md](data-model-ingest-guide.md) phase 1 § Stops).
+**`xsd:date` and `xsd:boolean` are usable here like any other range.** Data Fabric carries both natively — `CONNECTOR_TYPE_MAP` maps a connector `date` to `DATE` and a connector `boolean` to `BOOLEAN` — and nothing in the shipped cross-file rules validates a mapping's third element at all. What the Ontop grammar refuses is either datatype inside an OWL axiom, a `DataPropertyRange` in the `.ofn`; this pipeline writes none, because every datatype stays in SHACL ([data-model-ingest-guide.md](data-model-ingest-guide.md) phase 1 § Stops).
 
 ## Object-property joins
 
@@ -338,7 +338,7 @@ Over on the other entity, `PartReservation` over Snowflake's `PARTS_RESERVATION`
    - **predicting the derived name as camelCase** — the first segment is kept as it came, so `RESERVATION_ID` is `RESERVATIONID`, and an all-caps warehouse column predicted as camelCase is wrong in every character after the first;
    - **reading the collision escalation as prefix-then-number** — the reserved/invalid suffix fires first, per name, before any collision, so `Id` is `IdField` on the first source and `AccountIdField` on the second; a numeric suffix appears only when the prefixed name also collides.
 2. **Representing an intra-entity join with a `condition:`.** The join already ran at create; a condition re-joins a flat row against itself (§ An intra-entity join is not represented).
-3. **`$(Id)` on a connector-backed entity.** `Id` is the native lane's subject key; this lane's is the natural key column (§ Subject identity).
+3. **`$(Id)` on a connector-backed entity.** `Id` is the native lane's subject key; the federated lane's is the natural key column (§ Subject identity).
 4. **Several blocks of one class minting different subjects.** They then describe several objects, silently (§ Subject identity rule 2).
 5. **Hanging a folded class's properties off the host's subject** instead of giving it its own block. `DataPropertyDomain` forbids it.
 6. **A two-element pair on a typed property.** It is read as `xsd:string` and disagrees with `sh:datatype` (§ Datatypes).

@@ -89,7 +89,7 @@ M = classes. The block bound is phase 3's, where the blocks are authored.
 
 **Absent process context, fold maximally: emit the fewest entities the constraints allow, using Data Fabric's expressivity in full.** An external object gets its own entity only when something forces it, never because the model happened to name two classes. The procedure below is the method that chooses **within** § Forced to stand alone and the entity bound above, never around them.
 
-**Why folding is the default and not a preference.** Every join this lane emits is an equality between two columns, which is exactly what a federated entity expresses natively. So where a relationship is expressible as a join, a separate entity buys nothing and costs a second query at read time. **Splitting is the thing that needs a reason; folding does not.**
+**Why folding is the default and not a preference.** Every join this pipeline emits is an equality between two columns, which is exactly what a federated entity expresses natively. So where a relationship is expressible as a join, a separate entity buys nothing and costs a second query at read time. **Splitting is the thing that needs a reason; folding does not.**
 
 Five of the seven dimensions are computable from the artifacts. The two that are not are process context, and they override the default where they are supplied rather than being asked for before it runs:
 
@@ -99,7 +99,7 @@ Five of the seven dimensions are computable from the artifacts. The two that are
 | fan-out | a to-many edge can never be a baked spoke | `sh:maxCount` |
 | envelope fit | at most `MAX_SOURCES` sources, a star off one primary | the correspondence matrix |
 | closure | a group with an edge crossing its boundary is not closed — **does not bind here**: a crossing edge becomes a target-mapping join. Computed anyway, because it is what the composite decision later runs on | the matrix |
-| relationship cycles | a cycle cannot be plain native relationships — **does not bind here**: no reference becomes a `RELATIONSHIP` field in this lane | the matrix |
+| relationship cycles | a cycle cannot be plain native relationships — **does not bind here**: no reference becomes a `RELATIONSHIP` field in the federated lane | the matrix |
 | read vs write | federated is read-only | **process — override** |
 | query shape | which objects are traversed together | **process — override** |
 
@@ -148,8 +148,8 @@ Derive, check, and never silently rename.
 
    The suffix is part of the derived name and goes through rule 2 with it.
 2. **Check the name against § Native fields, names the platform accepts**; `plan` is the check (phase 5).
-3. **A name failing either is an exception**, carrying the derived name, the constraint it broke and one proposed alternative for the user to confirm. Never rename silently: the entity name is what `table:` carries in the target mapping and what the caller's Data Fabric dependency row (a genome's) names, so a rename nobody saw is a rename nothing else follows.
-4. **Naming owners split by layer.** Relational identifiers — object and field names — belong to discovery and are never invented. UiPath identifiers belong to this phase, and in this lane that is the **entity name only**: a federated entity's column names are derived by the CLI at create and read back at phase 6 ([data-model-mapping-guide.md § Column names](data-model-mapping-guide.md)), never chosen here. Table name and entity name stop being the same string the moment a group folds several objects into one entity.
+3. **A name failing either is an exception**, carrying the derived name, the constraint it broke and one proposed alternative for the user to confirm. Never rename silently: the entity name is what `table:` carries in the target mapping and what the caller's Data model objects row (a genome's) names, so a rename nobody saw is a rename nothing else follows.
+4. **Naming owners split by layer.** Relational identifiers — object and field names — belong to discovery and are never invented. UiPath identifiers belong to this phase, and in the federated lane that is the **entity name only**: a federated entity's column names are derived by the CLI at create and read back at phase 6 ([data-model-mapping-guide.md § Column names](data-model-mapping-guide.md)), never chosen here. Table name and entity name stop being the same string the moment a group folds several objects into one entity.
 
 ### Reused entities
 
@@ -169,7 +169,7 @@ A class the caller names an existing tenant entity for (a genome's Existing cell
 2. `primaryCell` is the cell whose object every join starts at; a single-source group repeats its only cell there.
 3. `forcingSignal` is null when nothing forced the boundary, and names the § Forced to stand alone signal otherwise, with the `op:` that forces it — so a rerun can tell a cut that was forced from a cut that was chosen.
 4. `native` holds one record per native entity (§ The lane split for natives), and **every native class appears in at least one**. Omitting it is how a class disappears.
-5. `dropped` holds every class realized in neither lane, with the gate or exception that dropped it. A class of the model is in a `federated` group, a `native` record or `dropped` — never in none.
+5. `dropped` holds every class realized in neither lane and not reused, with the gate or exception that dropped it. A class of the model is in a `federated` group, a `native` record, `reused` or `dropped` — never in none.
 6. `links` holds one record per object property: its realization (§ How a link is realized) and the `D<n>` that chose it.
 7. **`toOneSubgraph` and `classification` are the procedure's own inputs, written down.** Step 1 built the subgraph and step 2 classified every class on it; without both recorded the cover cannot be re-derived, and a deterministic partition nobody can re-derive is indistinguishable from a guess.
 8. `tieBreak` names which tie-break of § How to choose a partition step 5 fired, and is null when none did. It is the reason the cover was taken, which reproducibility alone does not supply.
