@@ -18,6 +18,7 @@ run_limits:
   turn_timeout: 2400
 
 initial_prompt: |
+  Use the uipath-ontology skill (its legacy ontology-resource modes).
   Build an ontology called "orders" for our order data, as a new local UiPath
   solution named OrdersModel in the current directory, with the ontology files
   under ./orders.

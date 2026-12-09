@@ -1,6 +1,6 @@
 # SDD From Genome Guide — the SDD written from a genome
 
-An SDD is written from a genome once the genome passes its strict check: by `extract` for a documentation request, by `extract` or `edit` when the user or a caller asks for it ("Write the SDD"), and by `edit` again after every edit of a genome that has one. It is the people's rendering of the genome: every open question ([open-questions-guide.md](open-questions-guide.md)) and the design, in the template people know, the questions where the template places them. Whoever answers the questions reads it, without the genome. A genome with no SDD keeps its open questions in its Open Decisions, which the interview asks ([interview-guide.md](../interview/interview-guide.md)).
+An SDD is written from a genome once the genome passes its strict check: by `extract` or `edit` when the user or a caller asks for it ("Write the SDD"), and by `edit` again after every edit of a genome that has one. It is the people's rendering of the genome: every open question ([open-questions-guide.md](open-questions-guide.md)) and the design, in the template people know, the questions where the template places them. Whoever answers the questions reads it, without the genome. A genome with no SDD keeps its open questions in its Open Decisions, which the interview asks ([interview-guide.md](../interview/interview-guide.md)).
 
 **The genome is the source.** An answer, a change or a correction goes into the genome first, and the SDD is written again from it.
 
@@ -62,7 +62,7 @@ A genome designed from an SDD (one with a `Designed in:` line) keeps that SDD as
    | 3 Solution Flow: Process Map | the Process Map diagram, or the Workflow's steps for a component; the As-is process map when the genome holds one |
    | 3 Solution Flow: Detailed Process Steps | Workflow, step by step, with its substeps |
    | 4 Business Rules; 5 Data: Value Mappings | Business Rules; § 5 Value Mappings takes every mapping of one value to another, a rule's or a substep's |
-   | 5 Data: Data Definitions | Interface, the queues' item fields, the Data Fabric entities |
+   | 5 Data: Data Definitions; Data model | Interface, the queues' item fields; the Data model objects |
    | 6 People and Human Tasks: Human Steps | the Workflow steps a person performs or decides, with their actors from Actors and Systems |
    | 7 Systems and Integrations: Application Inventory | Target Applications or Actors and Systems, Connections, Credentials |
    | 8 Exceptions and Error Handling: Exception Handling; Error Handling | Error Handling, business exceptions to § 8 Exception Handling and system errors to § 8 Error Handling; the Transactional Shape's outcomes |

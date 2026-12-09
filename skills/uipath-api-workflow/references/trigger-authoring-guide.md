@@ -56,11 +56,12 @@ Downstream activities read `$context.outputs.<ExportBucketKey>.content`, using t
 
 ## Filter expression
 
-`with.filterExpression` is JMESPath in two halves joined by ` && `: the mandatory half, which `stub` writes from the event parameters, and an optional user half you write against `filterFields`.
+`with.filterExpression` is JMESPath in two halves joined by ` && `: the mandatory half, which `stub` compiles from the event parameters through the connection, and an optional user half you write against `filterFields`.
 
 - Quote by field type: strings in single quotes, booleans and numbers as backtick literals — `(channel_id == 'C123') && (isAllDay == \`true\`)`. Double quotes are identifiers in JMESPath, not strings.
-- An array field (its name contains `[*]`) is matched with a projection, not `==`: `ParentFolders[?ID=='INBOX']`. `stub` writes a plain comparison for such a field; replace it.
+- An array field (its name contains `[*]`) is matched with a projection, not `==`: `ParentFolders[?ID=='INBOX']`. If `stub` writes a plain comparison for such a field, replace it.
 - Bad quoting passes `validate` and fails at subscription time or matches nothing.
+- A required event parameter left out, or given as `""` or `null`, gets no filter term: `stub` warns `Required event parameter(s) not provided…` and the trigger fires on every event the connection sees. Re-stub with a value.
 - Editing `filterExpression` is a trigger edit (rule 2).
 
 ## Exercising a trigger before deploy

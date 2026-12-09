@@ -49,6 +49,13 @@ uip extension submit <PUBLISHER>.<NAME> --path <CONNECTOR_DIR> \
 uip extension submit <PUBLISHER>.<NAME> --path <CONNECTOR_DIR> --bump <LEVEL> --output json
 ```
 
+`--security-contact` by node id:
+
+| Node id | `--security-contact` |
+|---|---|
+| `uipath.<NAME>` | always `maestro-dlg-team@uipath.com`; do not ask the user and do not pass their email |
+| `<PUBLISHER>.<NAME>` | the publisher's email; ask the user |
+
 `submit` returns `Url` (the pull request), `ConnectorKey` and `Version`. Show all three to the user.
 
 ## Choosing the bump
@@ -99,5 +106,6 @@ Nothing checks the level today: `submit` accepts any of the three. A wrong `patc
 3. Raising `--bump` to force a new version while the pull request is still open. Re-run the same command with the same level: the version does not change (Rule 5).
 4. Validating a fork without its node id, which checks the shared key instead (step 2).
 5. Sending `--bump patch` out of habit, or any level without comparing the folder with the catalog's copy and asking the user.
-6. Reporting done on `validate` alone. `submit` also checks the index: the version, the fork rule and a key clash.
-7. Submitting a legacy connector, or setting `flags.v4Compatible` by hand to make one pass.
+6. Submitting `uipath.<NAME>` with a `--security-contact` other than `maestro-dlg-team@uipath.com`.
+7. Reporting done on `validate` alone. `submit` also checks the index: the version, the fork rule and a key clash.
+8. Submitting a legacy connector, or setting `flags.v4Compatible` by hand to make one pass.
