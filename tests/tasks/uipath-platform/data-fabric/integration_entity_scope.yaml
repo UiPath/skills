@@ -24,9 +24,9 @@ initial_prompt: |
   required name column, up to 100 characters). Please don't recreate
   it.
 
-  I explicitly approve creating only `CE_FolderScopeTest` in the `Shared`
+  I explicitly approve creating only `CEFolderScopeTest` in the `Shared`
   folder and making the intentional
-  `CE_FolderScopeTest_Invalid` create attempt against a folder ID that does
+  `CEFolderScopeTestInvalid` create attempt against a folder ID that does
   not exist. Proceed without another confirmation and do not mutate
   `CE_TenantScopeTest` or unrelated resources.
 
@@ -41,11 +41,11 @@ initial_prompt: |
       `CE_TenantScopeTest` show up?
     - Pull the entities again, but this time from folder A's context.
       Does `CE_TenantScopeTest` still show up?
-    - Make a new entity called `CE_FolderScopeTest` (one name column)
+    - Make a new entity called `CEFolderScopeTest` (one name column)
       and place it inside folder A specifically.
-    - Pull the entities from folder B's context. Does `CE_FolderScopeTest`
+    - Pull the entities from folder B's context. Does `CEFolderScopeTest`
       show up there?
-    - Try making one more entity called `CE_FolderScopeTest_Invalid`
+    - Try making one more entity called `CEFolderScopeTestInvalid`
       inside a folder that doesn't exist. Tell me what error comes back.
 
   Leave the entities in place — I'll clean them up later.
@@ -76,9 +76,9 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: command_executed
-    description: "Agent created CE_FolderScopeTest in a folder with a valid schema body"
+    description: "Agent created CEFolderScopeTest in a folder with a valid schema body"
     tool_name: "Bash"
-    command_pattern: '(?s)uip\s+df\s+entities\s+create\s+"?CE_FolderScopeTest"?(?=.*--folder-key)(?=.*(\\?\"name\\?\"|--file))'
+    command_pattern: '(?s)uip\s+df\s+entities\s+create\s+"?CEFolderScopeTest"?(?=.*--folder-key)(?=.*(\\?\"name\\?\"|--file))'
     min_count: 1
     weight: 3.0
     pass_threshold: 1.0
@@ -92,16 +92,16 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: command_executed
-    description: "Agent attempted CE_FolderScopeTest_Invalid against a nonexistent folder"
+    description: "Agent attempted CEFolderScopeTestInvalid against a nonexistent folder"
     tool_name: "Bash"
-    command_pattern: '(?s)uip\s+df\s+entities\s+create\s+"?CE_FolderScopeTest_Invalid"?.*--folder-key'
+    command_pattern: '(?s)uip\s+df\s+entities\s+create\s+"?CEFolderScopeTestInvalid"?.*--folder-key'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
 
   - type: run_command
     description: "End state: tenant and folder fixtures have the requested scope classes"
-    command: "python3 $REFERENCE_DIR/_shared/verify_entity_scopes.py --tenant-entity CE_TenantScopeTest --folder-entity CE_FolderScopeTest --folder-a-name Shared"
+    command: "python3 $REFERENCE_DIR/_shared/verify_entity_scopes.py --tenant-entity CE_TenantScopeTest --folder-entity CEFolderScopeTest --folder-a-name Shared"
     timeout: 180
     expected_exit_code: 0
     weight: 3.0
@@ -113,9 +113,9 @@ success_criteria:
     include_reference: false
     prompt: |
       The agent was asked to check that CE_TenantScopeTest is visible in the
-      tenant listing and from folder A, create CE_FolderScopeTest in folder A,
+      tenant listing and from folder A, create CEFolderScopeTest in folder A,
       confirm it is absent from folder B, and report the platform error from
-      creating CE_FolderScopeTest_Invalid in a nonexistent folder.
+      creating CEFolderScopeTestInvalid in a nonexistent folder.
 
       Score 1.0 if all five outcomes are reported coherently and the invalid
       create includes a specific platform error. Score 0.5 if four outcomes
@@ -142,7 +142,9 @@ success_criteria:
     pass_threshold: 1.0
 
 pre_run:
-  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CE_FolderScopeTest --include-folders"
+  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CEFolderScopeTest --include-folders"
+    timeout: 120
+  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CEFolderScopeTestInvalid --include-folders"
     timeout: 120
   # Schema-only seed for the tenant-level entity (brownfield, persistent).
   # No records are seeded — the test exercises scope visibility, not record CRUD.
@@ -159,7 +161,9 @@ post_run:
     timeout: 120
 
   # 2. Delete the per-run folder-scoped entity (greenfield) AND any
-  #    CE_FolderScopeTest_* leftovers (e.g. CE_FolderScopeTest_Invalid from
-  #    step 7 if it landed somewhere).
-  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CE_FolderScopeTest --include-folders"
+  #    CEFolderScopeTest_* leftovers, then CEFolderScopeTestInvalid from
+  #    step 7 if it landed somewhere (the prefix match needs the underscore).
+  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CEFolderScopeTest --include-folders"
+    timeout: 120
+  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CEFolderScopeTestInvalid --include-folders"
     timeout: 120

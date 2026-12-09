@@ -103,7 +103,7 @@ Option 1 is Recommended. Before writing, a request that asks to be interviewed h
 
 ## Asking
 
-1. **Roles first.** One multi-select structured question: which of the gap list's answerer roles does the user answer for? Only those entries are asked: a process owner is asked which system the work runs in, never how a robot reaches it, which is the system's owner's. The question is skipped when the entries name one answerer between them, or the request names the user's roles.
+1. **Roles first.** One multi-select structured question: which of the gap list's answerer roles does the user answer for? Only those entries are asked, each role as its entries name it: a process owner is asked which system the work runs in, never how a robot reaches it, which is the system's owner's, nor how a step is done today, which is for whoever knows the process. The question is skipped when the entries name one answerer between them, or the request names the user's roles.
 2. **Order.** Before writing: missing before needs confirmation, then process order. After writing: § After Writing.
 3. **Batches.** One prompt holds questions and options within [SKILL.md § Prompt Budget](../../SKILL.md#prompt-budget), one entry per question, the Recommended option first (with none recommended, the one built now first), the default named. While entries remain after a batch, its fourth question offers "use the defaults for the rest" (after writing, the rest of the group). A batch before writing is asked alone; its answers can change the verb's product selection.
 4. **New gaps.** An answer that opens a gap adds an entry:
