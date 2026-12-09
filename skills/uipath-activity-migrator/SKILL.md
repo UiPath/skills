@@ -6,7 +6,7 @@ when_to_use: "User says 'migrate activities', 'migrate UiPath activities', 'clas
 
 # UiPath Activity Migrator
 
-Drive the Activity Migrator end to end: acquire, analyze, upgrade, verify, report. The tool moves a Windows-Legacy project to the Windows framework and rewrites UiPath's classic activities into their modern equivalents; third-party and custom packages are only moved to a Windows-compatible version by restore. It runs without Studio, on Windows only: through `uip rpa project migrate` (Helm), else as the public archive's `UiPath.Upgrade.exe`, which needs the .NET Desktop Runtime its build targets.
+Drive the Activity Migrator end to end: acquire, analyze, upgrade, verify, report. The tool moves a Windows-Legacy project to the Windows framework and rewrites UiPath's classic activities into their modern equivalents; third-party and custom packages are only moved to a Windows-compatible version by restore. It runs without Studio, on Windows only: through `uip rpa project migrate` (Helm), or as a standalone `UiPath.Upgrade.exe` the user provides, which needs the .NET Desktop Runtime its build targets.
 
 <!--skill-flavor:host-availability-extra:start-->
 
@@ -32,7 +32,7 @@ Do not use for: authoring or editing Legacy workflows (uipath-rpa, Legacy mode),
 1. **Windows only.** Check the OS before anything else. On macOS or Linux, stop and tell the user to run the migration from a Windows machine that holds the project.
 2. **Never run the tool in console mode.** Always pass `--output-format sarif` and redirect stdout to a file. Console mode prints no machine-readable result, and the archive's build opens the HTML report in the browser. Pass `--open-report`, which opens it, only when the user asks to see the report. Diagnostic runs too: read the SARIF, the `.err` file and the `project-<id>.log` under `<PROJECT_DIR>/.upgrade`, never a console or `-v` rerun.
 3. **Never trust the exit code.** The tool exits 0 whether the migration succeeded, partially succeeded, or failed. Status comes only from the SARIF results, classified per [sarif-triage-guide.md](references/sarif-triage-guide.md).
-4. **Analyze before upgrade, every time.** Run `analyze`, triage it, and only then run `upgrade`. When the analyze triage shows no stop condition, proceed to `upgrade` without asking, unless the user asked only for an analysis, a report or a plan: then stop after the triage, present the findings with the proposed treatment of each needs-attention item, and run `upgrade` only on the user's go. Any request whose deliverable is information rather than a migrated project counts as that: analysis, report, plan, dry run, "can this be migrated", "what would change"; when the wording leaves it open, ask one yes/no before `upgrade`. Rule 13 governs a treatment the user chooses there. One exception: a Step 4 rerun that the build guide or a package guide prescribes with an added flag reuses the Step 3 analyze; it counts as one build-fix iteration (Rule 10), and the skill deletes the `<OUTPUT_DIR>` it created in this session without asking.
+4. **Analyze before upgrade, every time.** Run `analyze`, triage it, and only then run `upgrade`. When the analyze triage shows no stop condition, proceed to `upgrade` without asking, unless the user asked only for an analysis, a report or a plan: then stop after the triage, present the findings with the proposed treatment of each needs-attention item, and run `upgrade` only on the user's go. Any request whose deliverable is information rather than a migrated project counts as that: analysis, report, plan, dry run, "can this be migrated", "what would change"; when the wording leaves it open, ask one yes/no before `upgrade`. Rule 13 governs a treatment the user chooses there. One exception: a Step 4 rerun that the build guide or a package guide prescribes with an added flag reuses the Step 3 analyze; it counts as one build-fix iteration (Rule 10).
 5. **Never write into the source project.** `upgrade` writes to a fresh sibling folder. Never point `--output-path` at `<PROJECT_DIR>`, never copy the output back over the source, never delete the source, and never edit a file in it, `project.json` included. This holds for every source project the task touches, including a library's source project. Two folders inside the source are the only exception: `.upgrade/`, which holds the tool's reports and the logs, summaries and config files this skill's steps write there, and `.local/`, the tool's restore cache.
 6. **Never pass secrets through the agent.** Do not type `--orchestrator-pat` or `--orchestrator-application-secret` values yourself. When a tenant feed is required, rely on the `uip login` session or the local Studio or Robot connection; if neither serves it, hand the user the complete command with `<PLACEHOLDER>` values to run themselves.
 7. **Resolve the target UIAutomation package line explicitly.** When the project uses `UiPath.UIAutomation.Activities`, resolve the latest stable patch of a release line per [Step 2](#step-2--resolve-the-target-package-line) and pass it as `--uia-package-version=<UIA_VERSION>`. Extension options bind only in the `--name=value` form; the space-separated form parses without error and is silently ignored. Accept the tool default only when the feed is unreachable, and say so in the report. The target version is settled before the migration runs; the skill never edits package versions on the output afterwards to reach it.
@@ -43,7 +43,6 @@ Do not use for: authoring or editing Legacy workflows (uipath-rpa, Legacy mode),
 12. **Mark every edit.** Every construct the skill edits or adds outside the tool, in the post-migration fix guide, the build loop, the runtime loop, a plan treatment or an edit delegated to the RPA authoring skill, carries the annotation line `Remediated by uipath-activity-migrator on <YYYY-MM-DD>: <what changed>` in its `sap2010:Annotation.AnnotationText` attribute, never in an XML comment, which Studio drops on save. It replaces the matching `[PostMigration Action Required]` line when there is one and is added as a new annotation otherwise; when the edit removes a construct, the construct that takes its place carries the line. Write it as part of the edit itself, so an undone fix loses it with the backup restore and a standing fix keeps it whatever happens next. One exception: a construct whose only edit is the fix guide's rewrite of an annotation line to `Verified healthy by uipath-activity-migrator` carries that line as its mark and gets no Remediated line. A later failure at a construct carrying either line is this skill's to diagnose.
 13. **Plan-mode treatments.** When the user asked for a plan (Rule 4), the treatment their go names is the edit, even when it differs from the one proposed, and the go is its yes: it goes through the runtime guide's fix and rerun loop as a `requested` fix, edit 1, applied before the first run when the go names everything it needs ([Step 5a](#step-5a--apply-a-plan-chosen-treatment-before-the-run)) and right after the run that supplies a missing name otherwise. A proposal leaves open any name only a run can reveal, such as the exception an activity actually throws ("retype the Catch to the exception the run reports"); it never guesses one, and a treatment no run informs is reported as a needs-attention item. The plan names the remaining steps as this file names them, upgrade, build, the opt-in runtime check with `uip rpa run`, and never calls any of them a debug run or a debug session.
 14. **Sources.** A name or fact a proposal or an edit needs beyond the two projects' files, the run log and this skill's guides comes from two places only: the packages the latest analyze or upgrade run resolved, read as documentation and file names under `%USERPROFILE%\.nuget\packages\<package>\<version>\` for `<UIA_VERSION>` and the versions in that run's `.local/AllDependencies.json` (`<PROJECT_DIR>/.local/` after analyze, `<OUTPUT_DIR>/.local/` after upgrade); and the one page a `[PostMigration Action Required]` annotation on the construct links, that page alone and nothing it links to. Never another cached version, never the web beyond that page, never the contents of a binary, never a program written to read assembly metadata. Validate and build confirm every name an edit introduces, so a candidate is enough to propose. This holds from the first proposal, a plan treatment included.
-15. **Never download the tool unasked.** It guards only the archive fallback: `uip` downloads nothing. The acquisition script fetches `UiPath.Upgrade.exe` only on `--install` (or `--force`), and the skill passes that flag only after the user chose the download in Step 0's install question, asked once per task when the script reports `missing`. An earlier explicit request in the same task to download or install the tool counts as that choice, and so does the user's go to a re-download after a `verify-failed` result; the question is then not asked. Never pass the flag on your own to get past a `missing`, `offline-missing` or `verify-failed` result, and never set `UIPATH_ACTIVITY_MIGRATOR_OFFLINE`, `UIPATH_ACTIVITY_MIGRATOR_URL` or `UIPATH_ACTIVITY_MIGRATOR_DIR` beyond the value the user named: those variables carry a decision of the user or their administrator.
 
 ## Workflow
 
@@ -51,7 +50,7 @@ Do not use for: authoring or editing Legacy workflows (uipath-rpa, Legacy mode),
 
 ### Step 0 — Preflight and acquire the tool
 
-Run the acquisition script with `node`: the command works in bash and PowerShell and runs no script file, so execution policies and script gates do not apply. It first asks `uip rpa project migrate version`, Helm's migrator: no download, no runtime check. Else it falls back to the archive's `UiPath.Upgrade.exe`: without a flag it locates a cached copy and verifies it starts; it never downloads (Rule 15). Its last stdout line is one JSON object. Allow at least 10 minutes: the first `uip` call after a CLI update copies Helm. Every other shell command here assumes Git Bash, the Bash tool's shell on Windows; only Rule 8's variable has a PowerShell form.
+Run the acquisition script with `node`: the command works in bash and PowerShell. It asks `uip rpa project migrate version`, Helm's migrator. Its last stdout line is one JSON object. Allow at least 10 minutes: the first `uip` call after a CLI update copies Helm. Every other shell command here assumes Git Bash, the Bash tool's shell on Windows; only Rule 8's variable has a PowerShell form.
 
 ```bash
 node "<SKILL_DIR>/scripts/ensure-migrator.mjs"
@@ -63,16 +62,11 @@ When the user named the tool's folder, set `UIPATH_ACTIVITY_MIGRATOR_DIR` to it 
 |---|---|
 | `ok`, the user named the tool's folder, `source` other than `env` | The variable was missing: rerun with it on the command and apply this table again. |
 | `ok`, `source: uip` | `<MIGRATOR>` is `env -u UIPATH_STUDIO_PID uip rpa project migrate` (Rule 8; PowerShell: `$env:UIPATH_STUDIO_PID = $null; uip rpa project migrate`, same command). Record `version`. Continue. |
-| `ok`, any other `source` | The archive: `<MIGRATOR>` is the `command` field in double quotes. Record `version`. On `update: true`, say once that a newer build exists and that rerunning with `--install` installs it; do not ask or install, continue. |
-| `missing` | Neither `uip` (see `uipMessage`) nor an archive copy has the tool. Ask the install question in [acquisition-guide.md § Install question](references/acquisition-guide.md#install-question), once, and act on the answer as that section says. |
+| `ok`, `source: env` | `<MIGRATOR>` is the `command` field in double quotes. Record `version`. Continue. |
+| `missing` | No migrator. With `uipMessage`, relay it: fixing `uip` ([acquisition-guide.md § Helm through uip](references/acquisition-guide.md#helm-through-uip)) is one way out, [§ Manual placement](references/acquisition-guide.md#manual-placement) the other. With `dir`, that folder holds no `UiPath.Upgrade.exe` and the script left `uip` out: say so and name the two ways out, placing the tool in that folder (§ Manual placement) or a run without the variable, which asks `uip`. Stop. |
 | `error`, `code: not-windows` | From `uip` or the script. Rule 1. Stop. |
-| `error`, `code: runtime-missing` | Archive only. Relay the script's message; it names the fix. Stop. |
-| `error`, `code: offline-missing` | The machine is configured never to download. Relay the message and the manual steps from [acquisition-guide.md § Manual placement](references/acquisition-guide.md#manual-placement); do not offer a download. Stop. |
-| `error`, `code: download-failed` | Relay the script's message, which names each downloader's error, and give the manual steps from [acquisition-guide.md § Manual placement](references/acquisition-guide.md#manual-placement). Stop. |
-| `error` with an `env` field | Archive only. Prefix that assignment, unaltered, to this script's command and every later `<MIGRATOR>` command (PowerShell: `$env:<NAME> = '<value>';` in the same command), then rerun the script. |
+| `error`, `code: runtime-missing` | Relay the script's message; it names the fix. Stop. |
 | any other `error` | Show `message`. Stop. |
-
-Relay a `uipMessage` with any error: fixing `uip` ([§ Helm through uip](references/acquisition-guide.md#helm-through-uip)) makes the archive unnecessary.
 
 Then read the flag list of this build once and keep it for Steps 3 and 4.
 
@@ -82,7 +76,7 @@ Then read the flag list of this build once and keep it for Steps 3 and 4.
 
 Only the flags it lists exist: pass a guide-named flag only when listed; its absence is not a finding, a note or a report item. A flag the help lists but no guide names may be used only when its help text directly addresses a problem this run has shown (a specific SARIF result or build error); pass it as `--name=value` and say so in the report. Never one that changes what migrates or which extensions run; those are passed only on the user's request. Behavior the help does not state (option binding, exit code, output streams, folders) is in [tool-behavior-guide.md](references/tool-behavior-guide.md).
 
-Tell the user in one line the tool version and where it runs: `uip` (Helm), or the exe path with any `uipMessage`.
+Tell the user in one line the tool version and where it runs: `uip` (Helm), or the exe path.
 
 ### Step 1 — Discover the project
 
@@ -151,7 +145,7 @@ Same flags as the analyze run, plus the output path:
 node "<SKILL_DIR>/scripts/summarize-sarif.mjs" "<PROJECT_DIR>/.upgrade/upgrade-latest.sarif" --out "<PROJECT_DIR>/.upgrade/upgrade-latest.md"
 ```
 
-Confirm `<OUTPUT_DIR>/project.json` exists and its `targetFramework` is `Windows`. On `failure reported by uip`, rerun Step 0. If it cannot parse the log or the status is `failed` or `unknown`, report and stop: `<OUTPUT_DIR>` may be partially written, so delete or rename it before any rerun (Step 1 item 4). Do not retry with different flags unless a package guide says so.
+Confirm `<OUTPUT_DIR>/project.json` exists and its `targetFramework` is `Windows`. On `failure reported by uip`, rerun Step 0. If it cannot parse the log or the status is `failed` or `unknown`, report and stop: `<OUTPUT_DIR>` may be partially written, so a rerun starts with Step 1 item 4's question. Do not retry with different flags unless a package guide says so.
 
 ### Step 5 — Verify
 
@@ -247,7 +241,6 @@ The framework flip, package restore, reference fixing, and type checking are cor
 
 ## Anti-patterns
 
-- Downloading or updating `UiPath.Upgrade.exe` without the user's choice in the install question (Rule 15)
 - Running `<MIGRATOR>` without `--output-format sarif`, or reading its exit code as a verdict
 - Running `upgrade` without an `analyze` triage first, or pointing `--output-path` at the source project
 - Pasting a PAT or client secret into a command line

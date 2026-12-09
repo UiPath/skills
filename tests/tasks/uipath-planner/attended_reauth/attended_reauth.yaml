@@ -3,7 +3,7 @@ description: >
   Integration coverage for the attended re-authentication / hardware-token
   handoff pattern (PILOT-6046). A PDD whose portal login needs a physical
   hardware token the robot cannot supply must NOT stop at [SME REVIEW]: the
-  authored SDD emits the §9 "Interactive Authentication / Re-auth Handoff"
+  authored SDD emits the §7 "Interactive Authentication / Re-auth Handoff"
   subsection with a filled handoff contract, and marks the robot Attended.
   Guards references/design/attended-reauth-pattern-guide.md + the pdd-analysis-guide
   detection upgrade against regressing back to a bare detect-and-flag.
@@ -11,7 +11,7 @@ tags: [uipath-planner, integration, mode:build, lifecycle:generate]
 
 run_limits:
   # Full `design` SDD authoring is one unbroken autonomous turn (read PDD +
-  # guides, select scope, generate §1–§18). Mirror the gap_detection / e2e
+  # guides, select scope, generate §1–§12). Mirror the gap_detection / e2e
   # budgets: the experiment task_timeout fires before the SDD lands unless
   # BOTH the wall clock and the long authoring turn are raised.
   expected_turns: 25

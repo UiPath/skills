@@ -1,7 +1,3 @@
 <!--skill-flavor:host-support-extra:start-->
-> **Not available in Studio Web.** This skill builds a local solution folder with the `--local` `uip ont` and `uip df entities` commands, which Studio Web does not provide. Stop before writing any file and tell the user to build the ontology solution with the local `uip` CLI.
+> **Not available in Studio Web.** This skill creates its entity set through `uipath-platform`'s entity-set compiler, a Node script, and imports it into a solution folder on disk; its legacy modes build with `uip ont --local`. Studio Web runs neither (see `/uipath:uipath-platform` for single entities). Stop before writing any file and tell the user to run it with the local `uip` CLI.
 <!--skill-flavor:host-support-extra:end-->
-
-<!--skill-flavor:solution-create:start-->
-1. Studio Web cannot create a local solution; stop here (see the note at the top).
-<!--skill-flavor:solution-create:end-->

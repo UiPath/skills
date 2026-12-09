@@ -352,13 +352,20 @@ A local stub starts from the kind's defaults: a queue has automatic retry on, `m
 
 ### `--source local` does not check the kind
 
-Only queues, assets, buckets and connections can be virtual (created by the deploy); a connection needs its `authenticationType` set ([Virtualizable vs non-virtualizable](#virtualizable-vs-non-virtualizable-resources)). Processes, apps, indexes and entities must already exist. `resources add --source local` does **not** enforce this: it prints `Result: Success` and writes a stub for any kind, and the deploy fails later. Catch it early:
+Only queues, assets, buckets and connections can be virtual (created by the deploy); a connection is created as its `authenticationType` says ([Virtualizable vs non-virtualizable](#virtualizable-vs-non-virtualizable-resources)). Processes, apps, indexes and entities must already exist. `resources add --source local` does **not** enforce this: it prints `Result: Success` and writes a stub for any kind, and the deploy fails later. Catch it early:
 
 - Refresh does not check a stub `add --source local` wrote: it skips one that covers a binding, and an unbound process or app gets only the unused-declaration warning. Its `Link it before deploy: uip solution deploy config link <file> "<name>" --name <existing-name>` warning comes only for a stub refresh mints itself from a binding the Resource Catalog lacks: link that resource at deploy with `deploy config link` ([Link to an Existing Orchestrator Resource](pack-and-deploy.md#link-to-an-existing-orchestrator-resource)), or import it with `--source remote`. A connection never gets that warning: a declared connection gets `Connection <key> not found in Resource Catalog`, expected until the deploy creates it.
-- A local connection's stub has an empty `authenticationType`, which deploy refuses before install (`[CNS1055]`). Set it, with the connector, right after `add`: `uip solution resources edit <RESOURCE_KEY> --patch '{"authenticationType":"AuthenticateAfterDeployment","connectorKey":"<CONNECTOR_KEY>","connectorVersion":"<CONNECTOR_VERSION>"}' --output json` (`<CONNECTOR_VERSION>` is `Data[0].Version` from `uip is connectors metadata <CONNECTOR_KEY> --output json`). `AuthenticateAfterDeployment`: the deploy creates the connection unauthenticated and the deployment ends `NeedsSetupToActivate` (`[CNS1072]`). `ConfigurableByUsers`: the deploy creates no connection and the deployment activates.
+- A local connection's stub needs an `authenticationType`, a `connectorKey` and a `pollingInterval` before deploy accepts it; a stub from an older CLI lacks them, and the rule for spotting and patching one is in [Virtualizable vs non-virtualizable](#virtualizable-vs-non-virtualizable-resources).
 - For a kind Orchestrator owns, confirm the target exists first: `uip solution resources list --source remote --kind <kind> --output json`.
 
 Adding a name that already exists locally with a different `--type` fails; it does not return the existing resource.
+
+### Coded projects (TypeScript or Python SDK)
+
+A coded app or coded agent reaches a solution resource only when it is also declared in the project's `uipath_resources.ts` / `uipath_resources.py`; pack and push derive `bindings_v2.json` from that file.
+<!--skill-flavor:coded-project-declarations:start-->
+Run `uip <codedapp|function|codedagent> resources add <NAME> --kind <asset|bucket|queue|process|entity|connection> [--folder-path <FOLDER_PATH> | --skip-verify] --output json` (the tool that owns the project) from the folder holding `package.json` / `pyproject.toml`, or pass `--project-path <PROJECT_DIR>`. It writes the declaration and adds the resource to the solution, together with the resources it depends on; `--skip-verify` skips the tenant lookup for a resource the solution creates. A declaration written by hand works too: `uip solution pack` and `uip solution upload` add every declared resource the solution does not list yet. Both need `uip` 1.207.0 or newer. `uip solution resources add` alone leaves the code without a binding.
+<!--skill-flavor:coded-project-declarations:end-->
 
 ### Data Fabric kinds
 
@@ -579,7 +586,7 @@ uip agent debug <PROJECT_DIR>                                          # Agent
 uip rpa debug start --file-path <FILE> --project-dir <PROJECT_DIR>    # RPA
 ```
 
-Flow, case and agent debugs upload to Studio Web and run in your Personal Workspace by default; the flow and case upload overwrites the Studio Web solution whose `SolutionId` the `.uipx` holds, so confirm with the user before debugging a solution downloaded from Studio Web. `rpa debug start` runs on this machine, in headless Studio by default (`--remote`: the configured unattended robot). None of them publishes a package or creates a deployment or folder. Use `pack` → `publish` → `deploy run` only when the user means to deploy.
+Flow, case and agent debugs upload to Studio Web and run in your Personal Workspace by default; the flow and case upload overwrites the Studio Web solution whose `SolutionId` the `.uipx` holds, so confirm with the user before debugging a solution downloaded from Studio Web. `rpa debug start` runs on this machine, in headless Studio by default (`--remote`: the configured unattended robot), so confirm with the user before running the workflows of a solution they did not write. None of them publishes a package or creates a deployment or folder. Use `pack` → `publish` → `deploy run` only when the user means to deploy.
 
 ## Step 12: Upload to Studio Web
 
@@ -739,14 +746,15 @@ Adding a project does not automatically sync its resources. The refresh scans al
 
 If a non-virtualizable resource isn't found in cloud, refresh emits a warning and the deployment will fail until the resource is provisioned (or the binding is fixed/removed).
 
-A connection is declared locally with its `authenticationType`: `AuthenticateAfterDeployment` for one a person signs in to after deploying; with `ConfigurableByUsers` the deploy creates no connection and the deployment activates. `add --source local` writes an empty spec, which deploy validation refuses (`[CNS1055]`, leaving a pending draft); set it with `edit`. `<RESOURCE_KEY>` is `Data.Key` from `add`; `<CONNECTOR_VERSION>` is `Data[0].Version` from `uip is connectors metadata <CONNECTOR_KEY> --output json`, which needs no connection of that connector; a version the connector lacks fails the install (`[CNS1056] Unexpected error creating connection`). `connectorName` is read-only and stays `""` until the deploy fills it:
+A connection is declared locally with its `authenticationType`: `AuthenticateAfterDeployment` for one a person signs in to after deploying; with `ConfigurableByUsers` the deploy creates no connection and the deployment activates. `add --source local` writes `AuthenticateAfterDeployment`, the `--type` as `connectorKey` and `pollingInterval: 1`, which deploy accepts as is. An older CLI wrote an empty `authenticationType` and `connectorKey` and no `pollingInterval`, which deploy refuses before install (`[CNS1055]`, `[CNS1059]`, `[CNS1039]`), leaving a pending draft. **If the stub's `spec.authenticationType` is `""`, run the `edit` below before deploying.** `refresh` and `pack` also warn `connection "<name>" has no …, and deploy refuses it` with the `resources edit` command that sets the missing values. On a new stub, run the `edit` only to change `authenticationType`, set `connectorVersion` or change `pollingInterval`. `<RESOURCE_KEY>` is `Data.Key` from `add`; `<CONNECTOR_VERSION>` is `Data[0].Version` from `uip is connectors metadata <CONNECTOR_KEY> --output json`, which needs no connection of that connector; a version the connector lacks fails the install (`[CNS1056] Unexpected error creating connection`). `connectorName` is read-only and stays `""` until the deploy fills it:
 
 ```bash
 uip solution resources add --source local --kind Connection --type <CONNECTOR_KEY> --name <CONNECTION_NAME> --output json
+# Only for a stub whose spec.authenticationType is "", or to change the values add wrote:
 uip solution resources edit <RESOURCE_KEY> --patch '{"authenticationType":"AuthenticateAfterDeployment","connectorKey":"<CONNECTOR_KEY>","connectorVersion":"<CONNECTOR_VERSION>","pollingInterval":5}' --output json
 ```
 
-A project that uses it takes `<RESOURCE_KEY>` as its connection ID and a folder key beside it, for which `Data.FolderKey` from `add` serves; a case rule bound with no folder key faults at start (`102010`, `Value cannot be null. (Parameter 'Folder')`). `refresh` then warns `Connection <key> not found in Resource Catalog` and counts it under none of `Created`, `Imported` and `Skipped`, which is expected for a connection that does not exist yet. The deploy creates an `AuthenticateAfterDeployment` connection, unauthenticated, in the deployment's folder, so the deployment ends `NeedsSetupToActivate`; a person's sign-in to the connection alone does not activate it ([Pack and Deploy § Step 4](pack-and-deploy.md#step-4-deploy-to-orchestrator)).
+A project that uses it takes `<RESOURCE_KEY>` as its connection ID and a folder key beside it, for which `Data.FolderKey` from `add` serves; a case rule bound with no folder key faults at start (`102010`, `Value cannot be null. (Parameter 'Folder')`). `refresh` then warns `Connection <key> not found in Resource Catalog` and counts it under none of `Created`, `Imported` and `Skipped`, which is expected for a connection that does not exist yet. The deploy creates an `AuthenticateAfterDeployment` connection, unauthenticated, in the deployment's folder, so the deployment ends `NeedsSetupToActivate` (`[CNS1072]`); a person's sign-in to the connection alone does not activate it ([Pack and Deploy § Step 4](pack-and-deploy.md#step-4-deploy-to-orchestrator)).
 
 ### `bindings_v2.json` locations
 

@@ -33,7 +33,7 @@ def _configured(node_id: str, action: str, *, path: dict[str, Any] | None = None
         "connector": "uipath-uipath-dataservice",
         "connectionId": "d61e5d0e-04af-4f93-95cc-151d81fa08dc",
         "connectionFolderKey": "c4359cde-55f0-4f0e-9322-c6cdce74ab4c",
-        "pathParameters": path or {"entityName": ENTITY},
+        "pathParameters": path if path is not None else {"entityName": ENTITY},
     }
     if query is not None:
         detail["queryParameters"] = query
@@ -98,3 +98,24 @@ def test_nested_body_object_still_fails_on_required_fields(tmp_path: Path) -> No
     r = _run(tmp_path)
     assert r.returncode == 1
     assert "create body missing required fields" in r.stderr
+
+
+def test_v3_tenant_entity_in_query_and_field_in_body_passes(tmp_path: Path) -> None:
+    # SDK V3 compile: entity in `queryParameters`, `_fieldName` in `bodyParameters`, no `pathParameters`.
+    tenant = {"entityScope": "tenant", "tenantEntityName": ENTITY}
+    nodes = [
+        {"id": "start", "type": "core.trigger.manual"},
+        _configured("downloadFile", "download-file-from-record-field", path={},
+                    query={**tenant, "recordId": "11111111-1111-4111-8111-111111111111"}, body={"_fieldName": "file1"}),
+        _configured("createRecord", "create-entity-record", path={},
+                    query=tenant, body={"title": "t", "description": "d", "score": 42.5}),
+        _configured("uploadFile", "upload-file-to-record-field", path={},
+                    query={**tenant, "recordId": "=js:$vars.createRecord.output.Id"}, body={"_fieldName": "file1"},
+                    multipart=[{"name": "file", "dataType": "file", "value": "=js:$vars.downloadedFile"}]),
+        _configured("deleteFile", "delete-file-from-record-field", path={},
+                    query={**tenant, "recordId": "=js:$vars.createRecord.output.Id"}, body={"_fieldName": "file1"}),
+        {"id": "end", "type": "core.control.end"},
+    ]
+    _write(tmp_path, nodes)
+    r = _run(tmp_path)
+    assert r.returncode == 0, r.stderr

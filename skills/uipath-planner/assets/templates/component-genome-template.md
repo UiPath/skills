@@ -17,7 +17,7 @@
 
 ## Overview
 
-{1-3 paragraphs: purpose, business problem, who it is for, what triggers it.}
+{1-3 paragraphs: purpose, business problem, who it is for, what triggers it, what "done" means, naming every end an item can reach, failures included.}
 
 ## Target Applications
 
@@ -63,10 +63,13 @@
 | Connection | Connector | Signs in as | Used by |
 |------------|-----------|-------------|---------|
 
-### Data Fabric entities
+### Data model objects
 
-| Entity | Fields | Written by | Read by |
-|--------|--------|------------|---------|
+| Object | Source of record | Fields | Links | Written by | Read by | Existing |
+|--------|------------------|--------|-------|------------|---------|----------|
+
+<!-- Optional: only when a data model ships; delete the line otherwise. With the line, the table has no Fields and Links columns. -->
+Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 
 ### Triggers
 
@@ -91,7 +94,7 @@
 
 ## Configuration Questions
 
-{Questions to answer before building. Extracted genomes ask only the values the source leaves open, with the source value as the default — a value bound to the environment (host, mailbox, recipient, path or share, queue, asset or credential name) is always open; every value the source fixes stays in the section where it acts (genome questions guide § Configuration Questions). Authored genome whose Transactional Shape is not the stub: one constant asks the item retry count and the consecutive-failure stop (transactional shape guide rule 4). Each question names its kind — setting or constant (genome questions guide § Configuration Questions).}
+{Questions to answer before building. Extracted genomes ask only the values the source leaves open, with the source value as the default. A value bound to the environment (host, mailbox, recipient, path or share, queue, asset or credential name) is always open. Every value the source fixes stays in the section where it acts (genome questions guide § Configuration Questions). Authored genome whose Transactional Shape is not the stub: one constant asks the item retry count and the consecutive-failure stop (transactional shape guide rule 4). Each question names its kind — setting or constant (genome questions guide § Configuration Questions).}
 
 1. {Question}? ({setting | constant}; default: {value})
 2. {Question}? ({setting | constant}; default: {value})
@@ -116,15 +119,24 @@
 2. **{Step name}** (input: {data in}; output: {data out}):
    a. {Substep with specific field/data detail}
    b. {Conditional: if {condition}, then {action}; otherwise {action}}
-3. **Output**: {What the automation produces}
+<!-- Human decision step: always kept. The **Decision Capture:** lines only when the SDD holds a Decision Capture block for the step, every field word for word; drop those lines otherwise. Name no task app. -->
+3. **{Human decision step}** (input: {data shown}; output: {the decision and its reasons}):
+   a. {The person decides; the run waits for the outcome}
+   **Decision Capture:**
+   - Level {Reasoning capture / Light capture} · Surface {surface} · Reviewer {role} · Proposed by {agent, rule or score, or none} · Context {what the reviewer sees first}
+   - Parts {Part: Proposal, Evidence shown beside it, Source; one per part}
+   - Outcomes {Outcome: Recommended when {condition}, Reason required {always / on departure from the recommendation / never}; one per outcome} · Reasons {outcome: list ending in Other}
+   - What would change it {questions} · Add a factor {allowed / not allowed} · Controls {controls that apply} · Stakes triggers {conditions or none} · Second review {who and when, or none}
+   - Signals {signals} · Stored {fields} · Never stored {fields} · Usage statement {text}
+4. **Output**: {What the automation produces}
 
 ## Business Rules
 
 ### Step {N}: {Step name}
-- {Rule in plain language with specific fields, thresholds, and conditions}
+- {A decision about the work — what routes the item, decides its outcome or who acts on it — in plain language with specific fields, thresholds, and conditions; how it is decided after it}
 
 ### General
-- {Rule that applies across steps}
+- {Rule that applies across steps; the item's statuses, when several steps set or read them}
 
 *Stub when none: "No business rules beyond the Workflow substeps."*
 
@@ -140,7 +152,7 @@
 
 ## Transactional Shape
 
-{Does the project iterate over units of work — items that succeed, fail, are retried and are tracked independently? Describe; never decide. Standalone project: the `Flows:` line and the whole block below per flow. Component of a process: one block per flow it takes part in, each with only the `Role:` line, the As-is rows that concern this project (a producer: source, reference rule, fate of the queued source item; a consumer: step groups, outcomes, counts, configuration split, traceability) and the line `Split options: per the process genome, Flow N.`}
+{Describe, never decide: layout and rules per the transactional shape guide (§ Layout, § Rules). A component of a process keeps, per flow it takes part in, only the `Role:` line, the As-is rows of its role and `Split options: per the process genome, Flow N.`}
 
 **Flows:** Flow 1 — {unit}: steps {a–b} → steps {c–d}. *(standalone project only)*
 
@@ -148,45 +160,43 @@
 
 **Role:** {producer | consumer | producer and consumer | consumer of Flow {M} and producer of this flow} — {one sentence}. *(component of a process only)*
 
-**Unit of work:** one {item}; reference {identifying field(s)}; fields as in {Interface / Handoffs row}; {volume and cadence}; chosen because {items fail, retry and are reported independently at this level; the reference exists; the retry cost is acceptable}.
-**Alternative units of work:** one {other item} — fits when {condition}. *(every viable granularity, or "none")*
+**Unit of work:** one {item}; reference {identifying field(s)}; {volume and cadence}; chosen because {reason}.
+**Alternative units of work:** one {other item} — fits when {condition}.
 
-**As-is** — how the project handles the units today:
+**As-is:**
 
 | Aspect | As-is |
 |---|---|
-| Produced by | {steps that create items; how often; one source or several; guarded by a lock or ledger?} |
-| Consumed by | {steps that take items; one robot or several; how items are picked; order} |
-| Item store | {queue / table / in-memory list / folder}; per-item state as {status, tags, fields, output} |
-| Coordination | {parent items, ledgers, locks, tag joins — what each is for; "none"} |
-| Item kinds | {one kind, or several routed inside the consumer — what differs} |
+| Produced by | {steps that read the source and create the items; how often; one source or several; how a second population is prevented — lock, ledger, "once per date" — or not} |
+| Consumed by | {steps that work the items; one robot or several; how a robot picks its items — any, by parent, by kind — and in which order} |
+| Item store | {where items live today: framework work queue, Orchestrator queue, database table, in-memory list, folder}; per-item state kept as {which of: status text, tags, data fields, output} |
+| Coordination | {what keeps runs and item levels from colliding — parent items, ledgers, locks, tag joins — and what each is for; "none" when absent} |
+| Item kinds | {one kind, or the kinds the consumer routes between and what differs per kind: payload, work, outcomes} |
 | Step groups | once per run: steps {n}; per item: steps {p–q}; at the end: steps {r} |
-
-Outcomes — these rows, whatever the source calls its per-item results (approved, rejected, skipped are Success or a Business exception; transactional shape guide rule 4):
 
 | Outcome | When | Effect |
 |---|---|---|
 | Success | every per-item step completed | item recorded as done with {result} |
-| Business exception | Step {N} rules: {names} | no retry; item recorded with the reason; run continues |
-| System exception | every other failure — Step {N} handlers: {names} | applications reopened, item retried {n}×, then recorded as failed with the reason; run stops after {m} consecutive |
+| Business exception | Step {N} rules: {names} | {business effect} |
+| System exception | Step {N} handlers: {names} | retried {n}×; the run stops after {m} consecutive |
 
-**Split options** — rows A, B and C for the unit of work and for each unit the Alternative units line lists, each option by its letter (transactional shape guide rule 3 defines them) with only what this flow requires and changes; runner counts are deployment settings, never options; none asserted beyond the `Decided:` line. A flow with one side outside the genome replaces the table with `Split options: none — the consumer is outside this genome: {what takes the items}.` (rule 9):
+**Split options:**
 
 | Unit of work | Option | Requires | Changes against as-is |
 |---|---|---|---|
-| {unit} | A | {what this flow needs for one job to hold both roles — or "excluded: {the fact that rules it out}"} | {projects and schedules, where per-item state is visible, retry granularity, end-of-parent work} |
-| {unit} | B | {…} | {…} |
-| {unit} | C | {…; the once-guard for this flow's population} | {…} |
-| {alternative unit} | A | … | {…} |
-| {alternative unit} | B | … | {…} |
-| {alternative unit} | C | … | {…} |
+| {unit} | A | {what this flow needs to produce and work its items in one job — or "excluded: <the fact that rules it out>"} | {what changes against as-is: projects and schedules, retry granularity, where per-item state is visible} |
+| {unit} | B | {what this flow needs for a producer process and a consumer process with one queue between them — or "excluded: <fact>"} | {what changes against as-is: projects and schedules, retry granularity, where per-item state is visible} |
+| {unit} | C | {what this flow needs for one process that fills and works its own queue, and the once-guard its population uses — or "excluded: <fact>"} | {what changes against as-is: projects and schedules, retry granularity, where per-item state is visible} |
+| {alternative unit} | A | {what this flow needs to produce and work its items in one job — or "excluded: <the fact that rules it out>"} | {what changes against as-is: projects and schedules, retry granularity, where per-item state is visible} |
+| {alternative unit} | B | {what this flow needs for a producer process and a consumer process with one queue between them — or "excluded: <fact>"} | {what changes against as-is: projects and schedules, retry granularity, where per-item state is visible} |
+| {alternative unit} | C | {what this flow needs for one process that fills and works its own queue, and the once-guard its population uses — or "excluded: <fact>"} | {what changes against as-is: projects and schedules, retry granularity, where per-item state is visible} |
 
-**Evidence:** {facts only — robots, schedules, sources, applications per item kind, whether items survive a run today}.
-**Decided:** {only when the SDD, the request or the refactor answers already chose the split: option and unit — source; for B, `: <Project> → <Project>[ → …]` when the source names the projects (transactional shape guide rule 8)}
+**Evidence:** {facts that bear on the split, never a verdict: robot count, schedules, sources, applications per item kind, whether items survive a run today}
+**Decided:** {option, unit — source} *(only when already decided)*
 **Configuration:** settings — questions {a, b}; constants — questions {c, d}; assets — every asset row of Platform Dependencies.
-**Traceability:** {per-item record and where it lands; screenshot on system exception; run summary}.
+**Traceability:** {what is recorded per item today and where — reference, outcome and reason; screenshot on system exception; run summary}
 
-*Stub when none: "Not transactional: {reason — the run is one unit of work; one item's work started per item by {caller}; a library; a test-case group; a coordinator whose per-item lifecycle is the orchestration's; a {Flow, API workflow, agent} that works its items itself}."*
+*Stub when none: "Not transactional: {reason}."*
 
 ## Acceptance Criteria
 
@@ -209,7 +219,7 @@ Outcomes — these rows, whatever the source calls its per-item results (approve
 | Row | Source artifact | Notes |
 |-----|-----------------|-------|
 | {Dead code / Unresolved invocation / Inferred / a finding} | {Source framework}: `{Name}` ({id}) | {what it is, the lines that show it} |
-| Requested change | {for a refactor or migration request: the user's words; otherwise —} | {each refactor-question decision — `Target: <component> → <product>`, `Retire: <entry point>`, `Fold: <reader> into <writer>`; a split decision is that flow's `Decided:` line alone} |
+| Requested change | {for a refactor or migration request: the user's words; otherwise —} | {each decision of the refactor questions and of the refactor review — `Target: <component> → <product>`, `Retire: <entry point>`, `Fold: <reader> into <writer>`, any other in the user's words; a split decision is that flow's `Decided:` line alone} |
 | Related resources | {path or link} — {kind} | {what it settled, or "not read" and why} |
 | Resource discrepancies | {resource}: {what it says} | {what the source does} |
 

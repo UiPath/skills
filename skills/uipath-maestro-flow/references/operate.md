@@ -1,7 +1,7 @@
 # Operate — ship, run, and manage a deployed flow
 
 <!--skill-flavor:operate-auth:start-->
-Everything that touches the cloud—upload, deploy, debug, trigger, inspect, and instance lifecycle—needs `uip login`; check with `uip login status --output json`.
+Everything that touches the cloud—upload, publish, deploy, debug, trigger, inspect, and instance lifecycle—needs `uip login`; check with `uip login status --output json`.
 <!--skill-flavor:operate-auth:end-->
 
 Authoring is upstream. Do not ship source until it completes the loop in [`CLI-LOOP.md`](CLI-LOOP.md): `check` the source, `compile` it, and `validate` the emitted `.flow`.
@@ -34,7 +34,7 @@ node `dim(288, 96)` and each container at least `dim(560, 320)`;
 or upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`.
 <!--skill-flavor:compile-layout-sdk-upgrade:end-->
 
-`nodes create` without `--position`, or a hand edit adding nodes, leaves new nodes at `layout.nodes[<id>].position` 0,0. After such an edit to a file without an author-chosen layout, run `format` and confirm every `layout.nodes` entry has a distinct position. With an author-chosen layout, skip `format` and pass `--position <x>,<y>` to every `nodes create`.
+Add nodes in the `.flow.ts` source and recompile; `compile` positions them. A node added to the `.flow` outside `compile` (a hand edit) lands at `layout.nodes[<id>].position` 0,0: on a file without an author-chosen layout, run `format` and confirm every `layout.nodes` entry has a distinct position. With an author-chosen layout, skip `format` and place the nodes in source with `.layout()` (below), then recompile.
 
 ### Lay out from source instead: `.layout()`, `at()`, `dim()`
 
@@ -85,7 +85,7 @@ uip solution resources refresh --solution-folder <SolutionDir> --output json
 <!--skill-flavor:refresh-command:end-->
 
 <!--skill-flavor:refresh-when:start-->
-Run this before `solution upload`, `solution publish` or `flow debug`, every time. It syncs connection and process declarations from `bindings_v2.json`; stale declarations cause runtime binding errors even when the `.flow` is correct.
+Run this before `solution upload`, `solution pack` or `flow debug`, every time. It syncs connection and process declarations from `bindings_v2.json`; stale declarations cause runtime binding errors even when the `.flow` is correct.
 <!--skill-flavor:refresh-when:end-->
 
 There is no positional solution argument. Omit `--solution-folder` only from the solution root.
@@ -93,21 +93,22 @@ There is no positional solution argument. Omit `--solution-folder` only from the
 ## Publish
 
 <!--skill-flavor:operate-publish:start-->
-"Publish", without a target, means **Studio Web**:
+"Publish" means **Orchestrator**: pack the solution, then publish the package to a feed:
+
+```bash
+uip solution pack <SolutionDir> <OutputDir> --output json
+uip solution publish <PACKAGE_ZIP> --output json
+```
+
+`<PACKAGE_ZIP>` is the `.zip` path pack returns in `Data.Packages`; `solution publish` refuses a project `.nupkg` from `uip maestro flow pack`. A version already in the feed fails with HTTP 400 (`3005`): pack again with `--version <NEW_VERSION>` and publish that `.zip`. With no feed named, the package goes to the tenant feed; pass `--feed <name-or-key>` or `--personal-workspace` when the user names one. Publishing does not deploy: run `uip solution deploy run` only when asked. Versions, feeds and deploy: the `uipath-solution` skill. `uip maestro flow publish <project-path>` publishes this project alone, outside its solution; use it only when asked.
+
+Upload to Studio Web only when the user says upload or sync, or names Studio Web as the destination ("publish it to Studio Web"); never report an upload as publishing. It overwrites the Studio Web solution whose `SolutionId` matches the `.uipx`:
 
 ```bash
 uip solution upload <SolutionDir> --output json
 ```
 
 Pass the solution root containing the `.uipx`, or `.` from inside it. From a nested project folder pass `..` or an absolute path, never the solution name again. Report the Studio Web URL on success.
-
-Use Orchestrator only when explicitly requested because it bypasses Studio Web:
-
-```bash
-uip maestro flow pack <project-path> <OutputDir>
-```
-
-Then run `uip solution publish`—see the `uipath-solution` skill. `uip maestro flow publish <project-path>` packs and uploads the `.nupkg` to Orchestrator packages in one step; `--folder-key` or `--folder-path` selects a folder feed. When the target is genuinely ambiguous, ask before packing.
 <!--skill-flavor:operate-publish:end-->
 
 ## Debug — a real end-to-end run
@@ -117,12 +118,13 @@ Then run `uip solution publish`—see the `uipath-solution` skill. `uip maestro 
 UIP_LOG_LEVEL=info uip maestro flow debug <project-dir> --output json
 ```
 
-Pass the PROJECT directory containing `project.uiproj`. `flow debug` executes the flow for real; it is not validation (`validate` is). If the user can answer and did not request a run, ask once before the first run, even when the request is for a flow that works; that yes covers the fix-and-re-run loop on the flow the user asked to get working this turn. With nobody to ask, run it when the request is for a flow that works, unless a connection was guessed ([bindings.md](bindings.md#where-both-values-come-from)); otherwise report the flow as unverified rather than letting a passing `validate` stand as the result. Debug overwrites the Studio Web solution whose `SolutionId` matches local `.uipx`. A request to run or debug the flow covers that overwrite; when you ask before the first run on a solution not scaffolded this turn, the question names it. Headless, never debug a solution not scaffolded this turn.
+Pass the PROJECT directory containing `project.uiproj`. `flow debug` executes the flow for real; it is not validation (`validate` is). If the user can answer and did not request a run, ask once before the first run, even when the request is for a flow that works; that yes covers the fix-and-re-run loop on the flow the user asked to get working this turn. With nobody to ask, run it when the request is for a flow that works, unless a connection was guessed ([bindings.md](bindings.md#where-both-values-come-from)); otherwise report the flow as unverified rather than letting a passing `validate` stand as the result. Debug overwrites the Studio Web solution whose `SolutionId` matches local `.uipx`. A request to run or debug the flow covers that overwrite; when you ask before the first run on a solution not scaffolded this turn, the question names it. Headless, never debug a solution not scaffolded this turn. If the user says they edited it in Studio Web, or a debug refuses with `ErrorCode: confirmation_required`, run `uip solution download <SOLUTION_ID> -d <SCRATCH_DIR> --extract --output json` into a folder outside the solution, and bring the Studio Web changes into the `.flow.ts` source through [Editing an existing flow](../SKILL.md#editing-an-existing-flow), keeping both sides' edits. Only then debug; after that refusal, re-run with `uip maestro flow debug <project-dir> --force`.
 <!--skill-flavor:operate-debug:end-->
 
 Operational constraints:
 
 <!--skill-flavor:operate-debug-wait:start-->
+- **A flow with a human task suspends at it; waiting never ends it.** Skip the foreground wait and debug it per [hitl.md](hitl.md#live-debug-of-a-flow-with-a-human-task).
 - **Foreground, with a tool timeout of 10 minutes or more.** It takes 1-5 minutes and prints JSON only at exit.
 - **Poll the same process if the tool reports it still running.** An empty output file means unfinished, not failed.
 - **Never start a second debug while one is running.** It re-uploads and re-executes.
@@ -172,7 +174,7 @@ A wrong id exits 3 and lists valid trigger ids. `Data.entryPoint` names the star
 <!--skill-flavor:operate-debug-entry-point:end-->
 
 <!--skill-flavor:operate-debug-conversational:start-->
-**A conversational flow cannot be debugged headlessly.** If the start root is a `conversationTrigger()` (default or selected by `--entry-point`), debug uploads, returns `Code: FlowDebugStudioWebHandoff` with `Data.studioWebUrl`, and starts no run; `--timeout` does nothing. Chat from Studio Web (`--open-in-browser` opens it) or the Maestro VS Code extension.
+**A conversational flow cannot be debugged headlessly.** If the start root is a `conversationTrigger()` (default or selected by `--entry-point`), debug uploads, returns `Code: FlowDebugStudioWebHandoff` with `Data.studioWebUrl`, and starts no run; `--timeout` does nothing. Chat from Studio Web (`--open-in-browser` opens it) or the Maestro VS Code extension, or deploy it and chat from the CLI ([conversational.md](conversational.md#chat-with-a-deployed-flow)).
 <!--skill-flavor:operate-debug-conversational:end-->
 
 **An inbound voice flow cannot be debugged at all.** Do not run debug on a `voiceTrigger()` flow; [voice.md](voice.md#evidence-boundary) has the test loop.

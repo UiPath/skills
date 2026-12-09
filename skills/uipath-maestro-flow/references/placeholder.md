@@ -79,7 +79,7 @@ eval archive, every Data Fabric flow authored this way failed its checker. The
 situation that tempts it — `compile` refusing a body field as `unknown input`
 because the static library does not carry it — is what
 `uip maestro registry prepare <key> --action <action>` exists for (add
-`-f entityName=<Entity>` for a Data Service operation); see the
+`-f tenantEntityName=<Entity>` for a Data Service operation); see the
 [parent-field loop](connector-params.md#schema-dynamic-operations-the-parent-field-loop).
 
 `decompile` emits `rawNode(...)` for any node type it cannot name, hoisting the

@@ -9,13 +9,13 @@
       "name": "uipath",
       "source": "./",
       "description": "UiPath plugin for Claude Code — custom skills, agents, hooks, and MCP servers for UiPath workflows, UI automation, UI testing and UiPath troubleshoot",
-      "version": "1.208.0",
+      "version": "1.209.0",
       "author": {
         "name": "UiPath"
       },
       "homepage": "https://github.com/UiPath/skills",
       "repository": "https://github.com/UiPath/skills",
-      "license": "MIT",
+      "license": "Apache-2.0",
       "keywords": [
         "uipath",
         "automation",

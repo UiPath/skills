@@ -149,7 +149,7 @@ def designed_in(text, line):
 def pinned(tmp_path, fingerprint=None):
     """A genome text whose Designed in: line links x-sdd.md in tmp_path, pinned to fingerprint or the SDD's own."""
     sdd = tmp_path / "x-sdd.md"
-    sdd.write_text("# SDD\n\n| **Status** | agreed |\n", encoding="utf-8")
+    sdd.write_text("# SDD\n\n| **Status** | agreed |\n| **Genome** | sample-genome.md |\n", encoding="utf-8")
     recorded = fingerprint or sdd_fingerprint(sdd)
     return designed_in(COMPONENT, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {recorded}")
 
@@ -182,6 +182,88 @@ def test_sdd_items_the_component_genome_drops_fail_strict_only(check, tmp_path):
 
 def test_sdd_items_carried_as_entries_have_no_carry_finding(check, tmp_path):
     assert NOT_CARRIED not in check(asked(tmp_path, COMPONENT), profile="strict")[1]
+
+
+MISPLACED = "Action Required asks"
+ENTRY_QUESTION = re.compile(r"(?m)^(\d+)\. (.*?) \((business outcome|run behaviour|reading|material); answered by: ")
+CQ_QUESTION = re.compile(r"(?m)^(\d+)\. (.*?) \((setting|constant); default: (.*)$")
+BUSINESS_ENTRY = "1. Is a requisition over its budget sent for approval? (business outcome; answered by: the process owner; builds now: no)\n"
+
+
+def genome_items(text):
+    """The (id, heading) pairs of an Action Required written from the genome: its open entries but readings, then
+    its Configuration Questions whole."""
+    entries = [(f"D{n}", q) for n, q, tier in ENTRY_QUESTION.findall(text) if tier != "reading"]
+    return entries + [(f"CQ{n}", f"{q} ({kind}; default: {default}") for n, q, kind, default in CQ_QUESTION.findall(text)]
+
+
+def action_required(items):
+    return ("# SDD\n\n## Action Required — SME Review Items\n\n"
+            + "".join(f"**{i}. {h}**\n- **Answer (by the process owner):**\n\n" for i, h in items) + "## 1. Overview\n")
+
+
+def designed_with(tmp_path, text, items):
+    """text with a Designed in: line linking an SDD whose Action Required holds items."""
+    sdd = tmp_path / "x-sdd.md"
+    sdd.write_text(action_required(items), encoding="utf-8")
+    return designed_in(text, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {sdd_fingerprint(sdd)}")
+
+
+def test_action_required_under_the_genomes_ids_has_no_misplaced_finding(check, tmp_path):
+    text = with_decisions(COMPONENT, BUSINESS_ENTRY)
+    items = genome_items(text)
+    assert [i for i, _ in items] == ["D1"] + [f"CQ{n}" for n in range(1, 12)]
+    items[0] = ("D1", "Is an over-budget requisition sent for approval?")
+    items.append(("D1", "What is today's handling time per requisition?"))
+    assert MISPLACED not in check(designed_with(tmp_path, text, items), profile="strict")[1]
+
+
+def test_action_required_under_other_ids_fails_strict_only(check, tmp_path):
+    text = with_decisions(COMPONENT, BUSINESS_ENTRY)
+    items = genome_items(text)
+    shifted = [("D1", "What is today's handling time per requisition?")] + [
+        (f"CQ{n}", h) for n, (_, h) in enumerate(items[2:], start=1)]
+    designed = designed_with(tmp_path, text, shifted)
+    assert MISPLACED not in check(designed)[1]
+    rc, out = check(designed, profile="strict")
+    assert rc == 1
+    assert ('x-sdd.md: Action Required asks 12 of the genome\'s open entries and Configuration Questions under another id '
+            'or not at all; write it again from the genome, each under the genome\'s id: D1 "Is a requisition over its '
+            'budget sent for approval?" is asked as "What is today\'s handling time per requisition?"') in out
+    assert 'CQ11 "Is a delivery date equal to the run date accepted?" has no item' in out
+
+
+def test_action_required_of_an_sdd_written_from_the_genome_is_checked_too(check, tmp_path):
+    (tmp_path / "sample-sdd.md").write_text(action_required(genome_items(COMPONENT)[1:]), encoding="utf-8")
+    rc, out = check(COMPONENT, profile="strict")
+    assert rc == 1
+    assert 'sample-sdd.md: Action Required asks 1 of' in out and 'CQ1 "Which workbook holds the requisitions' in out
+
+
+def test_action_required_with_no_item_ids_is_not_checked(check, tmp_path):
+    sdd = tmp_path / "x-sdd.md"
+    sdd.write_text("# SDD\n\n## Action Required\n\n| # | Item | Answer |\n|---|---|---|\n| 1 | Which CRM address? | |\n\n## 1. Overview\n",
+                   encoding="utf-8")
+    text = designed_in(COMPONENT, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {sdd_fingerprint(sdd)}")
+    assert MISPLACED not in check(text, profile="strict")[1]
+
+
+NO_QUESTION = "has no question before its parenthesis"
+
+
+def test_decided_entry_without_its_question_fails_strict_only(check):
+    text = with_decisions(COMPONENT, "1. (decided 2026-01-02: dates are checked; totals are checked)\n")
+    assert NO_QUESTION not in check(text)[1]
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert f"Open Decisions entry 1 {NO_QUESTION}: an entry keeps its own question and number when decided or withdrawn" in out
+
+
+def test_entries_leading_with_their_question_have_no_question_finding(check):
+    text = with_decisions(COMPONENT, "1. Must the total be above zero? (decided 2026-01-02: yes)\n"
+                                     "2. Are credit notes entered? (withdrawn: none arrive)\n")
+    assert NO_QUESTION not in check(text, profile="strict")[1]
+    assert NO_QUESTION not in check(COMPONENT, profile="strict")[1]
 
 
 def test_entry_withdrawn_as_a_question_without_its_cq_mark_fails_strict(check):
@@ -237,6 +319,25 @@ def test_designed_in_line_without_fingerprint_fails_strict_only(check, tmp_path)
     assert check(pinned(tmp_path), profile="strict")[0] == 0
 
 
+def test_designed_in_sdd_without_its_genome_row_fails_strict_only(check, tmp_path):
+    text = pinned(tmp_path)
+    sdd = tmp_path / "x-sdd.md"
+    sdd.write_text(sdd.read_text(encoding="utf-8").replace("| **Genome** | sample-genome.md |\n", ""), encoding="utf-8")
+    assert check(text)[0] == 0
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert "x-sdd.md has no '| **Genome** | sample-genome.md |' row" in out
+
+
+def test_designed_in_sdd_whose_genome_row_names_another_genome_fails_strict(check, tmp_path):
+    text = pinned(tmp_path)
+    sdd = tmp_path / "x-sdd.md"
+    sdd.write_text(sdd.read_text(encoding="utf-8").replace("sample-genome.md", "other-genome.md"), encoding="utf-8")
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert "x-sdd.md: its 'Genome' handoff row does not name sample-genome.md" in out
+
+
 def test_designed_in_fingerprint_that_no_longer_matches_fails_strict_only(check, tmp_path):
     text = pinned(tmp_path, "a" * 64)
     assert check(text)[0] == 0
@@ -255,9 +356,10 @@ def test_designed_in_sdd_that_cannot_be_read_fails_strict_only(check, tmp_path):
 
 
 def test_designed_in_fingerprint_taken_over_the_whole_sdd_still_matches(check, tmp_path):
-    body = "# SDD\n\n## Action Required — SME Review Items\n\n**D1. Which folder?**\n\n## 1. Overview\n\nBody.\n"
-    (tmp_path / "x-sdd.md").write_text(body, encoding="utf-8")
+    body = action_required(genome_items(COMPONENT)) + "\nBody.\n"
     whole = hashlib.sha256(body.encode("utf-8")).hexdigest()
+    body += "| **Genome** | sample-genome.md |\n"
+    (tmp_path / "x-sdd.md").write_text(body, encoding="utf-8")
     assert whole != sdd_fingerprint(tmp_path / "x-sdd.md")
     text = designed_in(COMPONENT, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {whole}")
     assert check(text, profile="strict")[0] == 0
@@ -268,7 +370,7 @@ def test_designed_in_fingerprint_taken_over_the_whole_sdd_still_matches(check, t
 
 
 def test_designed_in_root_sdd_with_an_unreadable_child_fails_strict(check, tmp_path):
-    (tmp_path / "x-sdd.md").write_text("| **Project SDD role** | root |\n\n[Child](child-sdd.md)\n", encoding="utf-8")
+    (tmp_path / "x-sdd.md").write_text("| **Project SDD role** | root |\n| **Genome** | sample-genome.md |\n\n[Child](child-sdd.md)\n", encoding="utf-8")
     (tmp_path / "child-sdd.md").write_text("# Child\n", encoding="utf-8")
     text = designed_in(COMPONENT, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {sdd_fingerprint(tmp_path / 'x-sdd.md')}")
     assert check(text, profile="strict")[0] == 0
@@ -288,6 +390,18 @@ def test_unknown_skill_name_in_build_with_fails_core(check):
     rc, out = check(COMPONENT.replace("`uipath-rpa`", "`uipath-bogus`", 1))
     assert rc == 1
     assert "unknown skill name 'uipath-bogus' in Build With" in out
+
+
+@pytest.mark.parametrize("skill, reason", [
+    ("uipath-human-in-the-loop", "the containing component's skill owns the checkpoint; name it in the Rationale column"),
+    ("uipath-solution", "solution packaging is recorded under Deployment"),
+])
+def test_a_skill_that_owns_no_row_in_build_with_fails_strict_only(check, skill, reason):
+    text = COMPONENT.replace("`uipath-rpa`", f"`{skill}`", 1)
+    assert check(text)[0] == 0
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert f"'{skill}' in the Skill column of Build With; {reason}" in out
 
 
 def test_too_few_criteria_for_the_complexity_fails_strict_only(check):
@@ -399,7 +513,7 @@ def _decided(text: str, line: str) -> str:
 
 
 def test_a_decided_split_keeps_every_row(check):
-    text = _decided(COMPONENT, "**Decided:** B, one requisition row — the SDD §10")
+    text = _decided(COMPONENT, "**Decided:** B, one requisition row — the SDD §11")
     rc, out = check(text, profile="strict")
     assert "lacks option(s)" not in out and "Split options row" not in out and "'Decided:'" not in out, out
     rc, out = check(re.sub(r"^\| one requisition row \| [AC] \|.*\n", "", text, flags=re.M), profile="strict")
@@ -422,12 +536,12 @@ def test_a_decided_line_names_its_option_first(check):
 
 
 def test_a_decided_b_line_with_a_project_chain_passes(check):
-    rc, out = check(_decided(COMPONENT, "**Decided:** B, one requisition line — the SDD §10: ReqDispatcher → ReqPerformer → ReqReporter"), profile="strict")
+    rc, out = check(_decided(COMPONENT, "**Decided:** B, one requisition line — the SDD §11: ReqDispatcher → ReqPerformer → ReqReporter"), profile="strict")
     assert "'Decided:'" not in out, out
 
 
 def test_a_decided_chain_on_option_a_fails_strict(check):
-    text = _decided(COMPONENT, "**Decided:** A, one requisition line — the SDD §10: ReqDispatcher → ReqPerformer")
+    text = _decided(COMPONENT, "**Decided:** A, one requisition line — the SDD §11: ReqDispatcher → ReqPerformer")
     assert check(text)[0] == 0
     rc, out = check(text, profile="strict")
     assert rc == 1
@@ -435,7 +549,7 @@ def test_a_decided_chain_on_option_a_fails_strict(check):
 
 
 def test_a_decided_chain_naming_one_project_fails_strict(check):
-    rc, out = check(_decided(COMPONENT, "**Decided:** B, one requisition line — the SDD §10: ReqDispatcher"), profile="strict")
+    rc, out = check(_decided(COMPONENT, "**Decided:** B, one requisition line — the SDD §11: ReqDispatcher"), profile="strict")
     assert rc == 1
     assert "the 'Decided:' project chain 'ReqDispatcher' does not name two or more projects separated by ' → '" in out
 
@@ -446,7 +560,7 @@ def test_a_decided_chain_naming_one_project_fails_strict(check):
     "InvoiceDispatcher → InvoicePerformer, InvoiceReporter",
 ])
 def test_a_decided_chain_not_separated_by_arrows_fails_strict(check, chain):
-    rc, out = check(_decided(COMPONENT, f"**Decided:** B, one requisition line — the SDD §10: {chain}"), profile="strict")
+    rc, out = check(_decided(COMPONENT, f"**Decided:** B, one requisition line — the SDD §11: {chain}"), profile="strict")
     assert rc == 1
     assert f"the 'Decided:' project chain '{chain}' separates its projects with '->', ',' or ' and ' — separate them with ' → '" in out
 
@@ -1038,6 +1152,144 @@ def test_platform_dependencies_with_neither_tables_nor_stub_fails_strict(check):
     assert "Platform Dependencies: neither a table per kind" not in check(stub, profile="strict")[1]
 
 
+DF_HEADER = "| Object | Source of record | Fields | Links | Written by | Read by | Existing |\n|---|---|---|---|---|---|---|\n"
+DF_HEADER_EARLIER = "| Entity | Fields | Written by | Read by |\n|---|---|---|---|\n"
+
+
+def with_entities(text, rows, header=DF_HEADER, heading="Data model objects"):
+    table = f"### {heading}\n\n" + header + "".join(rows) + "\n"
+    return text.replace("### Triggers\n", table + "### Triggers\n", 1)
+
+
+NATIVE = "| Requisition | UiPath | Number: text, Total: number | Requisition.Supplier → Supplier (to-one) | step 3 | step 5 | — |\n"
+FEDERATED = "| Supplier | SAP S/4HANA | Name: text | — | — | step 3 | — |\n"
+
+
+def test_a_native_and_a_federated_entity_pass_strict(check):
+    out = check(with_entities(COMPONENT, [NATIVE, FEDERATED]), profile="strict")[1]
+    assert "Data model objects" not in out
+
+
+def test_entities_in_the_earlier_columns_pass_strict(check):
+    text = with_entities(COMPONENT, ["| Requisition | Number: text | step 3 | step 5 |\n"],
+                         header="| Entity | Fields | Written by | Read by |\n|---|---|---|---|\n")
+    assert "Data model objects" not in check(text, profile="strict")[1]
+
+
+def test_the_earlier_heading_and_its_four_columns_still_pass_strict(check):
+    text = with_entities(COMPONENT, ["| Requisition | Number: text | step 3 | step 5 |\n"],
+                         header=DF_HEADER_EARLIER, heading="Data Fabric entities")
+    out = check(text, profile="strict")[1]
+    assert "Data model objects" not in out
+    assert "Platform Dependencies" not in out
+
+
+def test_an_existing_cell_names_one_entity_or_reads_a_dash(check):
+    reused = "| Requisition | UiPath | Number: text | — | step 3 | step 5 | Requisition |\n"
+    assert "Data model objects" not in check(with_entities(COMPONENT, [reused, FEDERATED]), profile="strict")[1]
+    marked = "| Requisition | UiPath | Number: text | — | step 3 | step 5 | reuse Requisition |\n"
+    rc, out = check(with_entities(COMPONENT, [marked]), profile="strict")
+    assert rc == 1
+    assert "'Requisition' existing 'reuse Requisition': the cell is '—', or the one name" in out
+
+
+def test_the_never_shipped_entity_six_columns_fail_strict(check):
+    six = "| Entity | Source of record | Fields | Links | Written by | Read by |\n|---|---|---|---|---|---|\n"
+    row = "| Requisition | UiPath | Number: text | — | step 3 | step 5 |\n"
+    rc, out = check(with_entities(COMPONENT, [row], header=six), profile="strict")
+    assert rc == 1
+    assert "Data model objects: columns" in out
+
+
+def test_a_native_source_written_uipath_data_fabric_fails_strict(check):
+    row = "| Requisition | UiPath Data Fabric | Number: text | — | step 3 | step 5 | — |\n"
+    rc, out = check(with_entities(COMPONENT, [row]), profile="strict")
+    assert rc == 1
+    assert "'Requisition' source of record 'UiPath Data Fabric': write 'UiPath'" in out
+
+
+def test_a_connector_paired_with_its_system_passes_strict(check):
+    row = "| Approver | Workday REST (Workday) | Name: text | — | — | step 4 | — |\n"
+    assert "Data model objects" not in check(with_entities(COMPONENT, [NATIVE, row]), profile="strict")[1]
+
+
+def test_entities_in_other_columns_fail_strict_only(check):
+    text = with_entities(COMPONENT, ["| Requisition | Number: text |\n"], header="| Entity | Fields |\n|---|---|\n")
+    assert check(text)[0] == 0
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert "Data model objects: columns" in out
+
+
+def test_a_row_with_no_source_of_record_or_a_written_federated_row_is_no_finding(check):
+    rows = ["| Requisition | — | Number: text | — | step 3 | step 5 | — |\n", "| Supplier | SAP S/4HANA | Name: text | — | step 4 | step 3 | — |\n"]
+    assert "Data model objects" not in check(with_entities(COMPONENT, rows), profile="strict")[1]
+
+
+def with_ontology(text, line, rows=(NATIVE,)):
+    return with_entities(text, list(rows)).replace("### Triggers\n", line + "\n\n### Triggers\n", 1)
+
+
+SCHEMA_REQUISITION = "Ontology(<https://acme.example/ontology/p>\n  Declaration(Class(:Requisition))\n)\n"
+SCHEMA_TWO = "Ontology(<https://acme.example/ontology/p>\n  Declaration(Class(:Requisition))\n  Declaration(Class(:Supplier))\n)\n"
+
+
+def test_an_ontology_line_with_its_files_present_passes_strict(check, tmp_path):
+    (tmp_path / "model").mkdir()
+    (tmp_path / "model" / "schema.ofn").write_text(SCHEMA_REQUISITION, encoding="utf-8")
+    (tmp_path / "model" / "constraints.ttl").write_text("", encoding="utf-8")
+    both = with_ontology(COMPONENT, "Ontology: model/schema.ofn · model/constraints.ttl")
+    assert "Data model objects" not in check(both, profile="strict")[1]
+    assert "Data model objects" not in check(with_ontology(COMPONENT, "Ontology: model/schema.ofn"), profile="strict")[1]
+
+
+def test_with_an_ontology_line_the_five_columns_without_fields_and_links_pass_strict(check, tmp_path):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    five = "| Object | Source of record | Written by | Read by | Existing |\n|---|---|---|---|---|\n"
+    rows = ["| Requisition | UiPath | step 3 | step 5 | — |\n", "| Supplier | SAP S/4HANA | — | step 3 | Supplier |\n"]
+    text = with_entities(COMPONENT, rows, header=five).replace("### Triggers\n", "Ontology: schema.ofn\n\n### Triggers\n", 1)
+    assert "Data model objects" not in check(text, profile="strict")[1]
+
+
+def test_an_ontology_line_naming_a_missing_file_fails_strict_only(check, tmp_path):
+    (tmp_path / "schema.ofn").write_text("Ontology()", encoding="utf-8")
+    text = with_ontology(COMPONENT, "Ontology: schema.ofn · constraints.ttl")
+    assert check(text)[0] == 0
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert "'Ontology:' names 'constraints.ttl', which does not exist relative to the genome" in out
+
+
+def test_a_malformed_ontology_line_fails_strict(check, tmp_path):
+    (tmp_path / "schema.owl").write_text("", encoding="utf-8")
+    rc, out = check(with_ontology(COMPONENT, "Ontology: schema.owl"), profile="strict")
+    assert rc == 1
+    assert "'Ontology:' line 'Ontology: schema.owl' is not" in out
+
+
+
+def test_with_an_ontology_line_every_class_needs_a_row_and_no_other_row_passes(check, tmp_path):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    rc, out = check(with_ontology(COMPONENT, "Ontology: schema.ofn"), profile="strict")
+    assert rc == 1
+    assert "no row for the schema's ['Supplier']" in out
+    extra = "| Incident | pending | Stage: text | — | step 6 | — | — |\n"
+    rc, out = check(with_ontology(COMPONENT, "Ontology: schema.ofn", rows=(NATIVE, FEDERATED, extra)), profile="strict")
+    assert rc == 1
+    assert "['Incident'] not a class of 'schema.ofn'" in out
+    assert "Data model objects" not in check(with_ontology(COMPONENT, "Ontology: schema.ofn", rows=(NATIVE, FEDERATED)), profile="strict")[1]
+
+
+def test_a_pending_source_reads_pending_alone_or_with_its_inferred_mark(check, tmp_path):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    pending = lambda cell: "| Supplier | " + cell + " | Name: text | — | — | step 3 | — |\n"
+    for ok in ("pending", "pending *[Inferred: D3]*"):
+        out = check(with_ontology(COMPONENT, "Ontology: schema.ofn", rows=(NATIVE, pending(ok))), profile="strict")[1]
+        assert "a pending source reads" not in out, ok
+    rc, out = check(with_ontology(COMPONENT, "Ontology: schema.ofn", rows=(NATIVE, pending("pending — proposed Coupa"))), profile="strict")
+    assert rc == 1
+    assert "'Supplier' source of record 'pending — proposed Coupa': a pending source reads 'pending' alone" in out
+
 # --- Open Decisions: numbers and the forms that name an entry ------------------------------------
 
 def test_a_repeated_entry_number_fails_strict(check):
@@ -1062,6 +1314,20 @@ def test_a_mark_naming_a_missing_configuration_question_fails_strict(check):
     rc, out = check(COMPONENT.replace("## Interface", "A value read at start *[Inferred: CQ99]*.\n\n## Interface", 1), profile="strict")
     assert rc == 1
     assert "*[Inferred: CQ99]* names Configuration Question 99, which this genome does not have" in out
+
+
+def test_a_defect_ruling_naming_a_missing_configuration_question_fails_strict(check):
+    defect = "**Source defect:** the path starts with one backslash. Evident intent: the share's path (ruling open: CQ{n})."
+    rc, out = check(COMPONENT.replace("## Interface", defect.format(n=99) + "\n\n## Interface", 1), profile="strict")
+    assert rc == 1
+    assert "(ruling open: CQ99) names Configuration Question 99, which this genome does not have" in out
+    assert "(ruling open: CQ1) names" not in check(COMPONENT.replace("## Interface", defect.format(n=1) + "\n\n## Interface", 1), profile="strict")[1]
+
+
+def test_a_process_defect_index_may_name_a_components_configuration_question(check_process):
+    row = "| Tracker path with one leading backslash | 2 Step 12 | source value (ruling open: CQ99) |\n\n## Transactional Shape"
+    rc, out = check_process(profile="strict", transform=lambda text: text.replace("## Transactional Shape", row, 1))
+    assert "(ruling open: CQ99) names" not in out
 
 
 def test_a_process_mark_naming_a_missing_process_entry_fails_strict(process_tree, check_process):
@@ -1091,3 +1357,53 @@ def test_process_genome_of_a_dispatcher_and_performer_alone_fails_strict_only(ch
 
 def test_process_example_has_no_dispatcher_performer_finding(check_process):
     assert SPLIT_ONLY not in check_process(profile="strict")[1]
+
+
+BUILD_ASSUMPTIONS = (
+    "## Build Assumptions\n\n| ID | Capability | Confirmed By | Relied On By | If It Does Not Hold |\n|---|---|---|---|---|\n"
+    "| A1 | The flow reads an XLSX attachment | uipath-maestro-flow | step 2 | a coded function reads it |\n"
+)
+ASSUMED = "1. Can the flow read an XLSX attachment? (run behaviour; answered by: uipath-maestro-flow, at build, before the steps that rely on it; Builds now: as designed; instead: a coded function reads it) — SDD Build Assumption A1{of}\n"
+NOT_ASSUMED = "Build Assumption A1 of"
+
+
+def assuming(tmp_path, text, solution=False):
+    """text with a Designed in: line linking an SDD, or a solution root and its child, whose table holds row A1."""
+    sdd = tmp_path / "x-sdd.md"
+    if solution:
+        sdd = tmp_path / "x-solution-sdd.md"
+        sdd.write_text("# SDD\n\n| **Project SDD role** | root |\n\n| Project | SDD |\n|---|---|\n| Child | child-sdd.md |\n", encoding="utf-8")
+        (tmp_path / "child-sdd.md").write_text("# Child SDD\n\n" + BUILD_ASSUMPTIONS, encoding="utf-8")
+    else:
+        sdd.write_text("# SDD\n\n" + BUILD_ASSUMPTIONS, encoding="utf-8")
+    return designed_in(text, f"> Designed in: [Design]({sdd.name}) · sdd-sha256 {sdd_fingerprint(sdd)}")
+
+
+def test_a_build_assumption_carried_nowhere_fails_strict(check, tmp_path):
+    rc, out = check(assuming(tmp_path, with_decisions(COMPONENT, "No open decisions.\n")), profile="strict")
+    assert rc == 1
+    assert f"{NOT_ASSUMED} x-sdd.md has no Open Decisions entry" in out
+
+
+def test_a_build_assumption_carried_as_an_entry_passes(check, tmp_path):
+    out = check(assuming(tmp_path, with_decisions(COMPONENT, ASSUMED.format(of=""))), profile="strict")[1]
+    assert NOT_ASSUMED not in out
+
+
+def test_a_decided_build_assumption_still_counts_as_carried(check, tmp_path):
+    decided = "1. Can the flow read an XLSX attachment? (decided 2026-11-26: yes, confirmed by uipath-maestro-flow) — SDD Build Assumption A1\n"
+    out = check(assuming(tmp_path, with_decisions(COMPONENT, decided)), profile="strict")[1]
+    assert NOT_ASSUMED not in out
+
+
+def test_a_child_sdds_build_assumption_carried_nowhere_fails_strict(check, tmp_path):
+    rc, out = check(assuming(tmp_path, with_decisions(COMPONENT, "No open decisions.\n"), solution=True), profile="strict")
+    assert rc == 1
+    assert f"{NOT_ASSUMED} child-sdd.md has no Open Decisions entry: write one ending '— SDD Build Assumption A1 of child-sdd.md'" in out
+
+
+def test_a_child_sdds_build_assumption_needs_the_child_in_its_trailer(check, tmp_path):
+    unnamed = check(assuming(tmp_path, with_decisions(COMPONENT, ASSUMED.format(of="")), solution=True), profile="strict")[1]
+    assert f"{NOT_ASSUMED} child-sdd.md" in unnamed
+    named = check(assuming(tmp_path, with_decisions(COMPONENT, ASSUMED.format(of=" of child-sdd.md")), solution=True), profile="strict")[1]
+    assert NOT_ASSUMED not in named
