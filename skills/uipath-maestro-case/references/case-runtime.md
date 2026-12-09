@@ -171,7 +171,8 @@ make from syntax alone. Exact signatures remain in the generated API.
   edit (the [final report](final-report-template.md)'s `Assumed:`). List each assignee the user did not name as the production assignee: an input default, a literal
   `recipient`, or an SLA escalation target (`toUser`, `toGroup`). An input
   that feeds a recipient and has no `default` goes on the list too, as
-  unset: the user must supply it at run time. These include
+  unset. Nothing enforces it: a start without it creates the action
+  unassigned, and the case waits. These include
   a test mailbox, the user's own email, and `<UNRESOLVED: ...>`. For each one,
   give the address or group, the actions or escalations it routes, and what
   going live changes: the input default, or each literal in the source plus a
