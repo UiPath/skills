@@ -49,7 +49,7 @@ The API answers a problem with a `Code`, a `Retry` class and a `Detail`. The CLI
 - a **failed run**: `Result: Failure`, the problem in `Data.Error`, `<Code>: <Detail>` in `Message`, the code in `Context.ErrorCode`, the next step in `Instructions`;
 - a **rejected request** (a start command, `runs get`, a read command such as `digitize get`, `uploads create`, a discovery call): `Result: Failure` or `ValidationError`, `Instructions` carrying `HTTP <status>: <title>: <detail>`, the code in `Context.ErrorCode`, the status in `Context.HttpStatus`. A 403 is `Result: AuthenticationError` and, like a 413, has a generic text in `Instructions`: go by `Context.ErrorCode`.
 
-Act on the `Retry` of a failed run or a rejected request. A `TimeoutError` is neither: it also carries `Retry: RetryLater`, but resume it with the `runs get` command in `Instructions` (SKILL.md Critical Rule 5) and never start the run again.
+Act on the `Retry` of a failed run or a rejected request. A `TimeoutError` is neither, whatever its `Retry`: resume it with the `runs get` command in `Instructions` (SKILL.md Critical Rule 5) and never start the run again.
 
 | `Data.Error.Retry` | CLI `ErrorCode` / `Retry` on a failed run | Do |
 |---|---|---|

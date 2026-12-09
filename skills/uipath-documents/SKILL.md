@@ -40,7 +40,7 @@ Every capability shares `discovery capabilities list`, `uploads create` and `run
 4. **Upload a file once and reuse its `DocumentId`.** Another page range, engine or capability is a new run on the same `DocumentId`, in the same folder. An upload is kept for 7 days (`Data.ExpiresAt`) and cannot be read back or deleted from the CLI.
 5. **Start a run once, with `--wait`, and resume it with `runs get`. Never start it again.** Every start command (`digitize start`, `extraction start`) starts a new run; `runs get` and the read commands (`digitize get`, `digitize pages get`) only read. On `Result: TimeoutError` the run is still going on the server: run the `runs get` command printed in `Instructions`, which already carries the folder. It has no `--timeout`: add yours (Rule 6).
 6. **Keep `--timeout` under your shell's own command timeout.** `--wait` gives up after 300 seconds by default; a tool runner that kills commands sooner loses the output. Pass a lower `--timeout <SECONDS>` and resume as in Rule 5. Never poll in a shell loop.
-7. **Act on a failed run or a rejected request by its `Retry` and `ErrorCode`, not by guessing.** The map is in [Results Guide § Errors](references/results-guide.md#errors). Never send a `RetryWillNotFix` request again unchanged, and send a `RetryLater` one again only once. A `TimeoutError` also carries `Retry: RetryLater` but is not a failure: resume it as in Rule 5, never with a second start command. A run succeeds or fails for the whole document; there is no partial status.
+7. **Act on a failed run or a rejected request by its `Retry` and `ErrorCode`, not by guessing.** The map is in [Results Guide § Errors](references/results-guide.md#errors). Never send a `RetryWillNotFix` request again unchanged, and send a `RetryLater` one again only once. A `TimeoutError` is not a failure, whatever its `Retry`: resume it as in Rule 5, never with a second start command. A run succeeds or fails for the whole document; there is no partial status.
 8. **Report the output as the service returned it.** Do not correct, complete or translate it unless the user asks. When it looks wrong, say so and offer what the capability's guide lists for that case.
 
 ## Quick Start
@@ -82,7 +82,7 @@ Recognise the request, give the response, stop. Do NOT go looking for an endpoin
 
 | User request | Response |
 |---|---|
-| "Classify this" / "Split this packet" | `uip documents` has no such command. Run `discovery capabilities list` and report that capability's `Status`. Offer the digitized text instead; never present your own reading of it as the service's answer. |
+| "Classify this" / "Split this packet" | The Documents tool has no such command. Run `discovery capabilities list` and report that capability's `Status`. Offer the digitized text instead; never present your own reading of it as the service's answer. |
 | "Train / label / publish / deploy a model" / "Extract with my trained model" | Out of this skill: hand off to `uipath-ixp`. `extraction start` takes a schema, not a model: offer it when a schema the user writes will do. |
 | "Cancel this run" | No cancel exists; the run finishes on its own. Do not start a new one to replace it. |
 | "List my runs" / "List my uploads" | No list exists: a run is read only by its `RunId`. Ask for the id. |
