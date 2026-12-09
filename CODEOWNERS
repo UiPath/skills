@@ -111,6 +111,11 @@
 /tests/tasks/uipath-functions/js_http_author/ @lucarachiteanu
 /tests/tasks/activation/uipath-functions.jsonl @lucarachiteanu @UiPath/team-agents-cli
 
+# Extension skill (Maestro community nodes through uip extension)
+/skills/uipath-extension/ @UiPath/maestro-cli-team
+/tests/tasks/uipath-extension/ @UiPath/maestro-cli-team
+/tests/tasks/activation/uipath-extension.jsonl @UiPath/maestro-cli-team
+
 # Planner skill (PDD → SDD design + multi-skill task planning)
 /skills/uipath-planner/ @RaduAna-Maria @roberts-cliff
 /skills/uipath-planner/scripts/check-genome.mjs @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
@@ -207,9 +212,9 @@
 /tests/tasks/activation/uipath-coded-apps.jsonl @Raina451 @deepeshrai-tech @Sandeepan-Ghosh-0312 @swati354 @ninja-shreyash
 
 # Connector Builder skill
-/skills/uipath-connector-builder/ @mukeshkumar-uipath @chandusailella @apoosarla-uipath
-/tests/tasks/uipath-connector-builder/ @mukeshkumar-uipath @chandusailella @apoosarla-uipath
-/tests/tasks/activation/uipath-connector-builder.jsonl @mukeshkumar-uipath @chandusailella @apoosarla-uipath
+/skills/uipath-connector-builder/ @chandusailella @mrstark14 @baishalighosh
+/tests/tasks/uipath-connector-builder/ @chandusailella @mrstark14 @baishalighosh
+/tests/tasks/activation/uipath-connector-builder.jsonl @chandusailella @mrstark14 @baishalighosh
 
 # Flow skill — node guides (away team owned)
 # Add your team here when contributing a new plugin category

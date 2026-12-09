@@ -1,0 +1,113 @@
+{
+  "version": "1.0",
+  "id": "4b7e2c91-0d3a-4f6e-a8b5-9c1d2e3f4a10",
+  "name": "Rule tests",
+  "evaluatorRefs": [
+    "exact-e1550adc"
+  ],
+  "evaluations": [
+    {
+      "id": "3f6b1c2a-8d4e-4f70-9a15-6c2e7b8d9f01",
+      "name": "Subprime",
+      "inputs": {
+        "creditScore": 550,
+        "income": 90000
+      },
+      "expectedOutput": {
+        "decision1": {
+          "riskBand": "High"
+        }
+      },
+      "evaluationCriterias": {
+        "exact-e1550adc": {
+          "expectedOutput": {
+            "decision1": {
+              "riskBand": "High"
+            }
+          }
+        }
+      },
+      "createdAt": "2026-11-25T12:24:57.620Z",
+      "updatedAt": "2026-11-25T12:24:57.620Z"
+    },
+    {
+      "id": "7a2d4e6f-1b3c-4d58-8e9f-0a1b2c3d4e02",
+      "name": "Near-prime",
+      "inputs": {
+        "creditScore": 650,
+        "income": 60000
+      },
+      "expectedOutput": {
+        "decision1": {
+          "riskBand": "Medium"
+        }
+      },
+      "evaluationCriterias": {
+        "exact-e1550adc": {
+          "expectedOutput": {
+            "decision1": {
+              "riskBand": "Medium"
+            }
+          }
+        }
+      },
+      "createdAt": "2026-11-25T12:24:57.620Z",
+      "updatedAt": "2026-11-25T12:24:57.620Z"
+    },
+    {
+      "id": "c4e8a1b2-5d6f-4a73-b8c9-1d2e3f4a5b03",
+      "name": "Prime",
+      "inputs": {
+        "creditScore": 720,
+        "income": 30000
+      },
+      "expectedOutput": {
+        "decision1": {
+          "riskBand": "Low"
+        }
+      },
+      "evaluationCriterias": {
+        "exact-e1550adc": {
+          "expectedOutput": {
+            "decision1": {
+              "riskBand": "Low"
+            }
+          }
+        }
+      },
+      "createdAt": "2026-11-25T12:24:57.620Z",
+      "updatedAt": "2026-11-25T12:24:57.620Z"
+    },
+    {
+      "id": "e9f1a2b3-6c7d-4e84-9f0a-2b3c4d5e6f04",
+      "name": "Top tier",
+      "inputs": {
+        "creditScore": 820,
+        "income": 20000
+      },
+      "expectedOutput": {
+        "decision1": {
+          "riskBand": "Low"
+        }
+      },
+      "evaluationCriterias": {
+        "exact-e1550adc": {
+          "expectedOutput": {
+            "decision1": {
+              "riskBand": "Low"
+            }
+          }
+        }
+      },
+      "createdAt": "2026-11-25T12:24:57.620Z",
+      "updatedAt": "2026-11-25T12:24:57.620Z"
+    }
+  ],
+  "fileName": "evaluation-set-rule-tests-4b7e2c91.json",
+  "createdAt": "2026-11-25T12:24:57.436Z",
+  "updatedAt": "2026-11-25T12:24:57.976Z",
+  "selectedEntrypoint": "__br_eval_trigger__",
+  "target": {
+    "kind": "flow"
+  }
+}

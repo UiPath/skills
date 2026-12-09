@@ -461,7 +461,7 @@ def designed(genome: Path, link: str, fingerprint: str) -> None:
 def test_designed_in_resolves_against_the_genome_folder(tmp_path):
     (tmp_path / "sdd").mkdir()
     sdd = tmp_path / "sdd" / "x-sdd.md"
-    sdd.write_text("# SDD\n", encoding="utf-8")
+    sdd.write_text("# SDD\n\n| **Genome** | ../out/x-genome.md |\n", encoding="utf-8")
     (tmp_path / "out").mkdir()
     genome = tmp_path / "out" / "x-genome.md"
     designed(genome, "../sdd/x-sdd.md", sdd_fingerprint(sdd))
@@ -474,7 +474,8 @@ def test_strict_fails_once_the_sdd_changes_since_its_fingerprint(tmp_path):
     genome = tmp_path / "x-genome.md"
     designed(genome, "x-sdd.md", sdd_fingerprint(sdd))
     strict = ["component", str(genome), "--profile", "strict"]
-    assert genome_check.main(strict) == 0
+    # strict wants the Genome row author writes once the genome is final
+    assert "x-sdd.md has no '| **Genome** | x-genome.md |' row" in node(*strict).stdout
     # the rows plan and author write after the genome leave the fingerprint unchanged
     sdd.write_text(sdd.read_text(encoding="utf-8").replace(" (written by plan)", "") + "| **Genome** | `x-genome.md` |\n", encoding="utf-8")
     assert genome_check.main(strict) == 0
