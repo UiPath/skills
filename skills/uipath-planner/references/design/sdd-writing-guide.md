@@ -48,7 +48,7 @@ Every sentence of an SDD obeys these. Step 2 writes by them; the Step 4 item 8 w
    A document that arrives inside a message or a connector response is saved by a step of the inventory, before the first step that reads it, to where that step reads it. The save is a step, never only a Build Assumption.
 
    The model's taxonomy is written out under its row, in the template's `Taxonomy` table:
-   - every document class the model tells apart, named as the source names it;
+   - every document class the model tells apart, named as the source names it. A class it only recognises, to set a document aside or send it elsewhere (`other`, a cover sheet), is a class too: one row with `—` for the field, read by the step that routes on the class. A class the source names that has no row is a defect;
    - every field it extracts, with its type and the step or decision table that reads it. A value a rule or a step reads from a document is a field here, under the name they read it by; a field nothing reads is left out;
    - the confidence below which a person checks a class or a field, as the source states it. A cut-off nobody stated is an `[SME REVIEW]` item, never a number the design picks (rule 10).
 

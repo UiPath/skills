@@ -456,11 +456,12 @@ spelled per case-data-and-time-guide.md § External names. -->
 |---|---|---|---|
 | <IXP_PROJECT_NAME> | <TASK_NAME> | <DOCUMENT_TYPES> | <PURPOSE> |
 
-<!-- Taxonomy: one row per field of each document class the model tells apart; a class with no fields is one row with `—`. Read By: the step or decision table that reads the field. Review Below: the confidence under which a person checks it, as the source states it, else `—`. sdd-writing-guide.md § Writing Rules rule 6. -->
+<!-- Taxonomy: one row per field of each document class the model tells apart. Every class the source names has a row: a class with no fields (one the model only recognises, to route it or set it aside) is one row with `—` for the field, read by the step that routes on the class. Read By: the step or decision table that reads the field. Review Below: the confidence under which a person checks it, as the source states it, else `—`. sdd-writing-guide.md § Writing Rules rule 6. -->
 
 | Model / Project | Document Class | Field | Type | Read By | Review Below |
 |---|---|---|---|---|---|
 | <IXP_PROJECT_NAME> | <DOCUMENT_CLASS> | <FIELD_NAME> | <TYPE> | <TASK_NAME_OR_DECISION_TABLE> | <CONFIDENCE_CUT_OFF> |
+| <IXP_PROJECT_NAME> | <CLASS_WITH_NO_FIELDS> | — | — | <TASK_NAME_OR_DECISION_TABLE> | <CONFIDENCE_CUT_OFF> |
 
 ### Coded Functions
 
