@@ -459,7 +459,7 @@ If absent, run the skip gate below; if it does not trip, run the discovery flow.
 
 For a tripped gate, write no context files now; proceed, then **after the build** write both context files yourself using the discovery-flow paths and `AGENTS.md` marker logic.
 
-Judge the project as you found it. Run the gate, and the discovery flow when it does not trip, before this session's first workflow `Write`/`Edit`, and wait for the agent's result before that edit: the agent runs the same gate on the files it reads, so an untouched `Main.xaml` you have already edited counts as authored content. Once this session has edited a workflow, do not dispatch discovery; write both context files after the build, as for a tripped gate.
+Judge the project as you found it. Run the gate, and the discovery flow when it does not trip, before this session's first workflow `Write`/`Edit`, and wait for the agent's result before that edit: the agent runs the same gate on the files it reads, so an untouched `Main.xaml` you have already edited counts as authored content. If this session edited a workflow before the gate ran, judge the files as they were: an untouched scaffold counts as a tripped gate, and any other project still gets the discovery flow.
 
 ### Discovery flow
 
