@@ -302,9 +302,9 @@ flow-merge: warning: the merged edge route1@case-case_1 -> review1@input leaves 
 
 `agent "<id>" carries its prompts, model and settings on the node (embedded) …` means configuration is in `.flow`, not `<source>/agent.json`; merge keeps it embedded and applies node edits (input, output, label).
 From SDK 6.117.2, merge also writes a prompt, model or settings edit to an embedded agent onto the node and prints `flow-merge: carried the agent.json edit onto embedded agent "<id>"`.
-With an SDK that has [builder-sdk#2380](https://github.com/UiPath/builder-sdk/pull/2380) (later than 6.131.1), a carried prompt lands on the node in canvas form, `{{ $vars.<node>.output.<field> }}`, even though the source spells it `{{input.<name>}}`.
+From an SDK later than 6.131.1, a carried prompt lands on the node in canvas form, `{{ $vars.<node>.output.<field> }}`, even though the source spells it `{{input.<name>}}`.
 Deleting a setting from the source is carried as its default value when compile writes one (for example `maxTokenPerResponse` becomes 16384); to keep a value, leave the setting in the source.
-With builder-sdk#2380, merge refuses (exit 1, nothing written) a prompt or model edit it cannot carry onto an embedded agent, with or without `--strict`:
+From an SDK later than 6.131.1, merge refuses (exit 1, nothing written) a prompt or model edit it cannot carry onto an embedded agent, with or without `--strict`:
 
 - a deletion such as `model` (`its <source>/agent.json was edited (settings.model) … Nothing is written`): put it back in the source;
 - no baseline, because the `// @decompiled-from` stamp is gone and no `--baseline` was passed (`the source edits its model, userPrompt, but … merge has no baseline to carry the edit with`): keep the stamp, or pass `--baseline`;
