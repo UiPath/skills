@@ -1,0 +1,57 @@
+task_id: skill-planner-design-sdd-ixp-taxonomy
+description: >
+  The SDD writes an extraction model's taxonomy out: the document classes it
+  tells apart, the fields it extracts with the step that reads each, and the
+  confidence below which a person reviews. The agent writes one SDD subsection
+  from a short source, so the check is quick enough for the PR gate. Guards
+  MW-415: a design that named the model and left its classes and fields to the build.
+tags: [uipath-planner, smoke, lifecycle:generate]
+
+run_limits:
+  expected_turns: 12
+  task_timeout: 1500
+  turn_timeout: 1200
+
+reference:
+  directory: .
+
+initial_prompt: |
+  We are designing a Maestro Flow, "Referral Intake", with the uipath-planner
+  skill. Load the skill first. Read its Flow SDD template and the writing rules
+  of its SDD writing guide that govern this part of an SDD.
+
+  Write ONLY the `### IXP / Document Understanding Models` subsection of the SDD,
+  exactly as the template and the writing rules require it, to
+  `ixp-models.md` in the current directory. Do not write any other section, do
+  not ask questions, do not run `uip` commands, do not create a project.
+
+  The source says this about extraction:
+
+  - Each referral arrives as one PDF packet attached to an email. The flow's
+    `ExtractPacket` node sends it to the extraction model `ReferralPacketModel`.
+  - The model tells three kinds of document apart inside a packet: a Referral
+    Form, an Insurance Card and Clinical Notes.
+  - From the Referral Form it reads the patient's name, the date of birth, the
+    referring provider's NPI and the diagnosis code. From the Insurance Card it
+    reads the member ID and the payer name. Nothing is extracted from the
+    Clinical Notes; they are only attached to the record.
+  - The `CheckEligibility` node reads the member ID and the payer name. The
+    `RouteBySpecialty` decision table reads the diagnosis code. The
+    `CreateReferral` node reads the patient's name, the date of birth and the NPI.
+  - Any field read with a confidence under 85% is checked by an intake
+    specialist before the flow goes on.
+
+success_criteria:
+  - type: file_exists
+    description: "The subsection was written"
+    path: "ixp-models.md"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The taxonomy is written out: classes, fields, readers and the review cut-off"
+    command: "python3 $REFERENCE_DIR/check_ixp_taxonomy.py ixp-models.md"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0

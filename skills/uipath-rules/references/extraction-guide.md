@@ -158,7 +158,11 @@ comes from the document, never from reading your own table.
 - `expected` is the decision's output value; when the decision has several outputs, or other decisions' outputs are
   checked too, an object keyed by output name. Dates are ISO strings (`"2026-04-01"`).
 - `checks` is the clause the case tests, copied verbatim from the page; `page` counts from 1. `rule` is the id of the
-  row the case expects to fire. Every field is required.
+  row the case expects to fire: the `id` attribute of its `<rule>` element (`<rule id="deny_age">` for the first case
+  above). Choose row ids when you write the cases and give each `<rule>` exactly that id when you author the table. Row
+  ids are unique across the `.dmn` (e.g. `<decision>_<row>`) and use only letters, digits and `_`, starting with a
+  letter. When a fix splits or renames a row, update `rule` in your own cases to match; never edit the user's cases.
+  Every field is required.
 
 Put the user's own cases first, exactly as given; never change their expected outcome to make them pass. Then write
 cases in the order below, as far as the testing level goes:
