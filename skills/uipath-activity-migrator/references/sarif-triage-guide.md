@@ -58,7 +58,11 @@ The summarizer applies these categories; its `status` and `blockers` already ref
 | `<CLASSIC-ACTIVITY>-ACTIVITY-MIGRATION` (e.g. `SEND-EMAIL-ACTIVITY-MIGRATION`) | Mail, GSuite, Office 365 | [packages/mail-guide.md](packages/mail-guide.md), [packages/gsuite-guide.md](packages/gsuite-guide.md) |
 | `MICROSOFT-*`, `UNSUPPORTED-MICROSOFT-ACTIVITY`, `ADD-OR-UPDATE-UIPATH-SYSTEM` | Microsoft.Activities.Extensions | [packages/microsoft-activities-guide.md](packages/microsoft-activities-guide.md) |
 
-For Microsoft rules, the summarizer counts each `MICROSOFT-ACTIVITY-MIGRATION-SUCCESS` as migrated, each `UNSUPPORTED-MICROSOFT-ACTIVITY` as a needs-attention item named after the activity type in its message, and puts the two package notes on the `Packages:` line. For an unknown rule, read `shortDescription` and `fullDescription` in `tool.driver.rules` and classify by level.
+For Microsoft rules, the summarizer counts each `MICROSOFT-ACTIVITY-MIGRATION-SUCCESS` as migrated, each `UNSUPPORTED-MICROSOFT-ACTIVITY` as a needs-attention item named after the activity type in its message, and puts the two package notes on the `Packages:` line.
+
+A result with `properties.customExtension: "<name>"` comes from an extension loaded with `--custom-extension`. The summarizer lists those rules under `## Custom extension rules` and the extensions on its `Custom extensions:` line; classify them by level, with the meaning their `shortDescription` gives ([custom-extension-guide.md § Reading its results](custom-extension-guide.md#reading-its-results)).
+
+For an unknown rule, read `shortDescription` and `fullDescription` in `tool.driver.rules` and classify by level.
 
 ## Stop conditions
 

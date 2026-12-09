@@ -15,7 +15,7 @@ Core options appear first, then one block per active extension. An absent flag d
 
 ## Exit code
 
-`0` means success, partial success, or failure: step exceptions, including a crashed core step, are caught and written to SARIF as rule `ERROR` or `WARNING`, message `Step failed: <Step> - <exception>`, and the log is still printed. Non-zero means the command never ran, the command line was rejected, or startup crashed; stdout has no log and stderr has the one-line cause. Through `uip`, a `uip` failure (for example, Helm not found) also exits 1 and emits a JSON object with `"Result":"Failure"` on stdout or stderr. Determine status from SARIF results (see [sarif-triage-guide.md](sarif-triage-guide.md)).
+`0` means success, partial success, or failure: step exceptions, including a crashed core step, are caught and written to SARIF as rule `ERROR` or `WARNING`, message `Step failed: <Step> - <exception>`, and the log is still printed. Non-zero means the command never ran, the command line was rejected, or startup crashed; stdout has no log and stderr has the one-line cause. A refused `--custom-extension` is such a case: exit 1, one `Custom extension …` line per refusal on stderr, and no log on stdout ([custom-extension-guide.md § When it is refused](custom-extension-guide.md#when-it-is-refused)). Through `uip`, a `uip` failure (for example, Helm not found) also exits 1 and emits a JSON object with `"Result":"Failure"` on stdout or stderr. Determine status from SARIF results (see [sarif-triage-guide.md](sarif-triage-guide.md)).
 
 ## Output streams
 
@@ -61,7 +61,7 @@ $env:UIPATH_ORCHESTRATOR_URL = "https://cloud.uipath.com/<ORG>"; $env:UIPATH_ORC
 
 ## Extensions
 
-- Extensions load from `Extensions/<Name>/` beside the executable and are enabled by default. `--enabled-extensions`, `--disabled-extensions`, and `--disable-all-extensions` are mutually exclusive; do not filter unless a package guide says so.
+- Extensions load from `Extensions/<Name>/` beside the executable and are enabled by default. A custom extension loads only from a `--custom-extension` path; the three options below then treat it like a built-in one, by its `Name` ([custom-extension-guide.md](custom-extension-guide.md)). `--enabled-extensions`, `--disabled-extensions`, and `--disable-all-extensions` are mutually exclusive; do not filter unless a package guide says so.
 - UIAutomation has no conversion rules: it loads the migration service in the target UIAutomation package, so migration depends on the pinned package version, not the tool build.
 - Extension activity migrators run after workflows load into the object model; package pins run before restore; the UIAutomation finalizer runs after project copy and writes `<OUTPUT_DIR>/.screenshots/`.
 
@@ -72,6 +72,6 @@ $env:UIPATH_ORCHESTRATOR_URL = "https://cloud.uipath.com/<ORG>"; $env:UIPATH_ORC
 node "<SKILL_DIR>/scripts/summarize-sarif.mjs" "<ROOT>/repository-analyze-results.sarif"
 ```
 
-- `bulk` accepts only `--path`, `--command analyze|upgrade`, `--verbose`, upgrade-only `--output-path` (each project goes to `<OUTPUT>/<project-folder-name>`), `--orchestrator-*`, and the three extension-management options. It rejects `--output-format` and all extension options such as `--uia-package-version`; children use built-in extension defaults, so bulk cannot choose the target UIAutomation version.
+- `bulk` accepts only `--path`, `--command analyze|upgrade`, `--verbose`, upgrade-only `--output-path` (each project goes to `<OUTPUT>/<project-folder-name>`), `--orchestrator-*`, the three extension-management options, and `--custom-extension`. It rejects `--output-format` and all extension options such as `--uia-package-version`; children use built-in extension defaults, so bulk cannot choose the target UIAutomation version.
 - stdout is a text log, not SARIF. Children run internally with `--output-format sarif`; `bulk` merges logs into `<ROOT>/repository-<command>-results.sarif` and an HTML twin, while each project retains its `.upgrade/` folder. Read the merged `.sarif` with the summarizer.
 - There is no dependency ordering: a consumer before its library fails restore. Use `bulk` with `analyze` to survey a repository; run `upgrade` per project, libraries first. Per-project upgrade restores the ability to pass `--uia-package-version=`.
