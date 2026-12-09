@@ -157,3 +157,7 @@ Publish the open solution with `uip solution publish` (the destination is the
 user's choice). `flow debug` is a REAL run, not a validation step: ask first, as it says. Read
 **[`references/operate.md`](references/operate.md)**.
 <!--skill-flavor:sdk-operate:end-->
+
+<!--skill-flavor:draft-upload-summary:start-->
+The skeleton is on the canvas when the turn ends. Upload nothing.
+<!--skill-flavor:draft-upload-summary:end-->
