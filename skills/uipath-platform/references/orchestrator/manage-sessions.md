@@ -27,7 +27,7 @@ Before starting jobs, verify that the target folder has available runtime slots:
 uip or folders runtimes "<folder-key-or-path>" --output json
 ```
 
-This shows runtime capacity per type: total slots, connected machines, and available (idle) slots. If available slots are zero, jobs will queue in Pending state until a slot frees up. Before offering to publish, schedule or run something, read the result as [end-to-end-readiness-guide.md](end-to-end-readiness-guide.md) describes.
+This shows runtime capacity per type: total slots, connected machines, and available (idle) slots. If available slots are zero, jobs will queue in Pending state until a slot frees up. That doesn't apply to a `Serverless` row: Orchestrator counts no connections for serverless machines, so its `Connected` and `Available` are `null` (or `0` on an older CLI), and `Total` > `0` is enough. Before offering to publish, schedule or run something, read the result as [end-to-end-readiness-guide.md](end-to-end-readiness-guide.md) describes.
 
 ## Step 2: List Attended Sessions
 
