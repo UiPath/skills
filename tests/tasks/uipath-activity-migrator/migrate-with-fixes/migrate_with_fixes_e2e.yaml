@@ -217,6 +217,15 @@ success_criteria:
     weight: 1.0
     pass_threshold: 1.0
 
+  # Advisory, no weight: records whether the edits went through the RPA authoring
+  # skill. The checker records a subagent's Skill call, namespace stripped.
+  - type: skill_triggered
+    description: "Advisory: the edits went through the RPA authoring skill"
+    skill_name: "uipath-rpa"
+    expected_skill: "uipath-rpa"
+    weight: 0
+    pass_threshold: 0
+
   # No llm_judge on the Step 6 report shape: this is the only Windows task that
   # would need one, and the Windows runner does not install the litellm extra the
   # judge route needs, so the judge errored the whole task every night.

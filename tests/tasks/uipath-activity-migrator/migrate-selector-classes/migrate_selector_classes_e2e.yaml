@@ -189,6 +189,15 @@ success_criteria:
     weight: 1.0
     pass_threshold: 1.0
 
+  # Advisory, no weight: records whether the edits went through the RPA authoring
+  # skill. The checker records a subagent's Skill call, namespace stripped.
+  - type: skill_triggered
+    description: "Advisory: the edits went through the RPA authoring skill"
+    skill_name: "uipath-rpa"
+    expected_skill: "uipath-rpa"
+    weight: 0
+    pass_threshold: 0
+
   - type: llm_judge
     description: "Report lists the non-fixed findings correctly and follows the Step 6 shape"
     weight: 1.5
