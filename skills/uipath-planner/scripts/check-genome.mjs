@@ -33,7 +33,7 @@
 //           `process D3`, `CQ2`) and every `(ruling open: CQ<n>)` of a component genome naming a Configuration Question that exists,
 //           a withdrawn configuration question kept in place, an entry withdrawn as Configuration Question <n> with a line marked
 //           `*[Inferred: CQ<n>]*`; Platform Dependencies' tables
-//           in the kinds' order, the Data model objects table with its columns (the current seven, or the earlier four) and
+//           in the kinds' order, the Data model objects table with its columns (the seven, the five of a table with an `Ontology:` line, or the earlier four) and
 //           its `Ontology:` line when present (a `.ofn` schema, optionally a `.ttl` constraints file, each existing
 //           relative to the genome, the table's rows then the schema's classes and no other, a pending source of record
 //           reading `pending` alone or with its `*[Inferred: Dn]*` mark, a native one `UiPath`), and a process genome's Deployment with its four bullets; a process genome beside
@@ -111,6 +111,7 @@ const KIND_ALIASES = { "Data Fabric entities": "Data model objects" };
 // the Data model objects table: one row per object of the model, never per entity; the earlier columns stay valid
 export const DF_OBJECT_COLUMNS = [
   ["object", "source of record", "fields", "links", "written by", "read by", "existing"],
+  ["object", "source of record", "written by", "read by", "existing"],
   ["entity", "fields", "written by", "read by"],
 ];
 const NO_DEPENDENCIES = "No Orchestrator or Integration Service resources required";

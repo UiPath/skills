@@ -4,8 +4,8 @@ description: >
   beside it, copied rather than re-inferred: one row per business object, the
   source of record as the system's connector (the PDD names a connection and a
   table beside the system, which the SDD drops), `pending` with a non-blocking
-  question for the object whose source the PDD leaves open, the ontology's
-  fields and the links with their bound. The section is optional
+  question for the object whose source the PDD leaves open, and no copy of
+  the ontology's fields and links, which stay in the model. The section is optional
   and never blocking; the SDD discovers nothing: the system's objects, keys,
   field bindings and joins are found at build. Guards
   references/design/sdd-data-model-guide.md and the Data Model topic
@@ -50,7 +50,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Data model table scored against the PDD and its ontology (objects, source of record, fields, links)"
+    description: "Data model table scored against the PDD and its ontology (objects, source of record, no copy of the model's fields and links)"
     command: python3 "$REFERENCE_DIR/check_sdd_data_model.py" --golden "$REFERENCE_DIR/golden.json" --sdd student-club-insights-sdd.md
     score_from_stdout: true
     timeout: 60

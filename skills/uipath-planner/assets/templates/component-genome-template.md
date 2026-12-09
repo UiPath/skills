@@ -68,7 +68,7 @@
 | Object | Source of record | Fields | Links | Written by | Read by | Existing |
 |--------|------------------|--------|-------|------------|---------|----------|
 
-<!-- Optional: only when a data model ships; delete the line otherwise. -->
+<!-- Optional: only when a data model ships; delete the line otherwise. With the line, the table has no Fields and Links columns. -->
 Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 
 ### Triggers

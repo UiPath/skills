@@ -1243,6 +1243,14 @@ def test_an_ontology_line_with_its_files_present_passes_strict(check, tmp_path):
     assert "Data model objects" not in check(with_ontology(COMPONENT, "Ontology: model/schema.ofn"), profile="strict")[1]
 
 
+def test_with_an_ontology_line_the_five_columns_without_fields_and_links_pass_strict(check, tmp_path):
+    (tmp_path / "schema.ofn").write_text(SCHEMA_TWO, encoding="utf-8")
+    five = "| Object | Source of record | Written by | Read by | Existing |\n|---|---|---|---|---|\n"
+    rows = ["| Requisition | UiPath | step 3 | step 5 | — |\n", "| Supplier | SAP S/4HANA | — | step 3 | Supplier |\n"]
+    text = with_entities(COMPONENT, rows, header=five).replace("### Triggers\n", "Ontology: schema.ofn\n\n### Triggers\n", 1)
+    assert "Data model objects" not in check(text, profile="strict")[1]
+
+
 def test_an_ontology_line_naming_a_missing_file_fails_strict_only(check, tmp_path):
     (tmp_path / "schema.ofn").write_text("Ontology()", encoding="utf-8")
     text = with_ontology(COMPONENT, "Ontology: schema.ofn · constraints.ttl")

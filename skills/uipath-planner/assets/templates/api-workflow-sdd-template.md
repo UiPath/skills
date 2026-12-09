@@ -244,9 +244,9 @@ flowchart LR
 
 ### Data model
 
-<!-- Optional: keep the section only when the input carries a data model, an informative copy of it; otherwise delete the section. Never a blocking item. Rules: sdd-data-model-guide.md. -->
+<!-- Optional: keep the section only when the input carries a data model; otherwise delete it, as does a project SDD of a solution (the overview SDD holds it). Never a blocking item. With the `Ontology:` line, drop the Fields and Links columns and write `Fields and links: see the model.` under the table; with no ontology, delete the line. Rules: sdd-data-model-guide.md. -->
 
-Ontology: `<SCHEMA_OFN_PATH>` · namespace `https://<CUSTOMER_DOMAIN>/ontology/<PROCESS_SLUG>#`
+Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 
 | Object | Source of record | Fields | Links | Written by | Read by | Existing |
 |---|---|---|---|---|---|---|

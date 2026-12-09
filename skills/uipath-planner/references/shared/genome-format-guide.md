@@ -69,7 +69,7 @@ Every Orchestrator, Integration Service and other UiPath service resource the au
 | Credentials | Asset · Account or persona · Signs in to · Used by |
 | Storage buckets | Bucket · Holds · Written by · Read by |
 | Connections | Connection · Connector · Signs in as · Used by |
-| Data model objects | Object · Source of record · Fields (name: type) · Links (field → object, to-one or to-many) · Written by · Read by · Existing |
+| Data model objects | Object · Source of record · Fields · Links · Written by · Read by · Existing (no Fields, Links with an `Ontology:` line) |
 | Triggers | Trigger · Starts · Kind (time, queue, event, API) · When (schedule and time zone, the queue, the event, or the API endpoint) · Runners |
 | each other service (Action Center, Document Understanding, Test Manager, Context Grounding) | Resource · Used by · Purpose |
 
