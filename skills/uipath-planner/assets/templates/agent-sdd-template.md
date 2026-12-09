@@ -158,7 +158,7 @@ flowchart LR
 
 ### Business Rules
 
-<!-- Every rule the agent applies, under the source's own rule ID (BR-01, BR-02, … only when the source numbers none), carried in the source's words: the conditions, thresholds, mappings and limits its code applies, and the rules its instructions state. Classification and homes: [Business Rules Guide](../../references/design/business-rules-guide.md). A deterministic decision the agent calls out to rather than reasons over is a BusinessRules project of its own, built by uipath-rules, and its decisions are written per § 2b Decision requirements. -->
+<!-- Every rule the agent applies, under the source's own rule ID (BR-01, BR-02, … only when the source numbers none), carried in the source's words: the conditions, thresholds, mappings and limits its code applies, and the rules its instructions state. Classification and homes: [Business Rules Guide](../../references/design/business-rules-guide.md). -->
 
 | ID | Rule Name | Applied by (code / instructions) | Description | Affected Steps |
 |---|---|---|---|---|
