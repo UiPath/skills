@@ -273,10 +273,10 @@ def record_id_values(task: ET.Element) -> list[str]:
 
 
 def literal_uuid_value(task: ET.Element) -> str | None:
-    for v in record_id_values(task):
-        if not v.startswith("=") and UUID_RE.match(v):
-            return v
-    return None
+    values = record_id_values(task)
+    if not values or any(v.startswith("=") or not UUID_RE.match(v) for v in values):
+        return None
+    return values[0]
 
 
 def multipart_file_values(inp: ET.Element) -> list[str]:

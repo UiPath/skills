@@ -148,8 +148,12 @@ def test_download_record_id_literal_passes(tmp_path: Path, query: str, extra: st
             "<![CDATA[{}]]>",
             f'<uipath:input name="body" type="json" target="body"><![CDATA[{{"recordId":"{RECORD_ID}"}}]]></uipath:input>',
         ),
+        (
+            V2_DOWNLOAD_QUERY,
+            '<uipath:input name="recordId" type="string" target="path" value="=js:vars.Var_Lookup.Id" />',
+        ),
     ],
-    ids=["expression-in-query-row", "no-record-id", "expression-path-input", "record-id-in-body"],
+    ids=["expression-in-query-row", "no-record-id", "expression-path-input", "record-id-in-body", "literal-and-expression"],
 )
 def test_download_record_id_not_literal_fails(tmp_path: Path, query: str, extra: str) -> None:
     rc, out = _run_download(tmp_path, query, extra)
