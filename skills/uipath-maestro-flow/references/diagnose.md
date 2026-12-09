@@ -111,8 +111,8 @@ required; `Data.SolutionRegistration.Status` comes back `OptedOut` or
 `NotInSolution`, and upload and packaging both fail on structure. Without the
 flag, `flow init` outside a solution scaffolds and registers on its own, so this
 is opt-in rather than accidental. Fix by deleting the partial scaffold and
-running `uip solution init` then `flow init` from inside the solution; add
-`uip solution projects add` only if `Status` is not `Registered`. Carry
+creating the solution with the `uipath-solution` skill, then `flow init` from inside it;
+register it with that skill only if `Status` is not `Registered`. Carry
 `--automate` on the rebuild if the original was a Maestro Automate project — a
 `.maestro_automate` file in the project root says it was, and rebuilding without
 the flag silently returns a plain Flow.

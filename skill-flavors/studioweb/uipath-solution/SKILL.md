@@ -74,3 +74,12 @@ Studio Web runs the post-rename CLI — use the commands and flags as documented
 
 <!--skill-flavor:existing-solution:start-->
 <!--skill-flavor:existing-solution:end-->
+
+<!--skill-flavor:handoff-steps:start-->
+In Studio Web the open solution (`/solution`) is the solution. When a project skill (Flow, Case, BPMN, agents) hands off a solution step:
+
+- **Create the solution:** never create one; work in `/solution`.
+- **Register or import a project:** create it in `/solution` with its type's own step (the table under [Workflow](#workflow)); that registers it.
+- **Refresh resources:** step 2 of the Workflow, from `/solution`.
+- **Any other resource or project change:** check `uip solution resources --help` or `uip solution projects --help` here first; when the verb is not listed, tell the user which change to make in Studio Web.
+<!--skill-flavor:handoff-steps:end-->

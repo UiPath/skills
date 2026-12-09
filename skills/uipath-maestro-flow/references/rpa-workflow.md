@@ -40,7 +40,7 @@ deployed process), set `location: 'in-solution'` and `projectId`, and omit
 - **Where the two ids come from.**
 <!--skill-flavor:rpa-sibling-register:start-->
   Register the sibling and refresh resources
-  (`uip solution projects add`, then `uip solution resources refresh`), then
+  (both with the `uipath-solution` skill), then
 <!--skill-flavor:rpa-sibling-register:end-->
   run `uip maestro flow registry list --local --output json` from the Flow
   project directory. The generated

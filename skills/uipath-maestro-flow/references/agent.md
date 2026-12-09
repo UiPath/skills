@@ -57,12 +57,12 @@ When asked to CREATE a coded agent in this solution, scaffold it as a sibling pr
 <!--skill-flavor:agent-scaffold:start-->
 1. Scaffold the solution and Flow project.
 2. Scaffold and implement the coded agent as a sibling directory.
-3. Register the sibling with `uip solution projects add`.
+3. Register the sibling in the solution with the `uipath-solution` skill.
 4. Read both identifiers back, then author the Flow with `agent({ location: 'in-solution', ... })`.
 5. Compile into the nested Flow project, validate, refresh resources, and debug the Flow ([ask first](operate.md#debug--a-real-end-to-end-run)).
 
 ```bash
-uip solution init <SolutionName> --output json
+# create <SolutionName> with the uipath-solution skill, then:
 ( cd <SolutionName> && uip maestro flow init <FlowName> --output json )
 
 mkdir -p <SolutionName>/<AgentProject>
@@ -94,9 +94,8 @@ Run `uv sync` before `init`: `uip codedagent init` imports the entry-point graph
 Register the sibling, refresh, and read both identifiers back:
 
 ```bash
-( cd <SolutionName> && \
-  uip solution projects add <AgentProject> <SolutionName>.uipx --output json )
-uip solution resources refresh --solution-folder <SolutionName> --output json
+# register <SolutionName>/<AgentProject> and refresh the solution's resources,
+# both with the uipath-solution skill, then:
 uip maestro flow registry list --local --output json
 ```
 
@@ -105,7 +104,7 @@ Run `registry list --local` from the Flow project directory; it is the authorita
 - `resource.key` → `key`
 - `resource.projectKey` → `projectId`
 
-Find that file; do not assume its path. `uip solution projects add` reads the project type from the manifest. A `uipath.json` without `ProjectType` falls back to `Function` when it has a `functions` map, including an empty scaffolded map, so the resource may be under `process/function/<AgentProject>.json` rather than `process/agent/`. Glob for it instead of hard-coding either:
+Find that file; do not assume its path. Registration reads the project type from the manifest. A `uipath.json` without `ProjectType` falls back to `Function` when it has a `functions` map, including an empty scaffolded map, so the resource may be under `process/function/<AgentProject>.json` rather than `process/agent/`. Glob for it instead of hard-coding either:
 
 ```bash
 ls <SolutionName>/resources/solution_folder/process/*/<AgentProject>.json

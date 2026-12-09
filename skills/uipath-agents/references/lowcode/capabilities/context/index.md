@@ -233,7 +233,7 @@ cat "<AGENT_NAME>/bindings_v2.json"
 ### Step 6 — Refresh solution resources
 
 ```bash
-uip solution resources refresh --output json
+# refresh the solution's resources with the uipath-solution skill
 ```
 
 Refresh resolves the index via ECS `$expand=dataSource`, locates its backing StorageBucket in Orchestrator, and writes:

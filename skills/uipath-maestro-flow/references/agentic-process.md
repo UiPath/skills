@@ -79,7 +79,7 @@ with `form: 'flow'` — set `location: 'in-solution'` and `projectId`, and omit
 - **Where the two ids come from.**
 <!--skill-flavor:agentic-sibling-register:start-->
   Register the sibling and refresh resources
-  (`uip solution projects add`, then `uip solution resources refresh`), then
+  (both with the `uipath-solution` skill), then
 <!--skill-flavor:agentic-sibling-register:end-->
   run `uip maestro flow registry list --local --output json` from the Flow
   project directory. The generated

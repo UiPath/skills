@@ -545,7 +545,9 @@ test("the default uipath-maestro-flow skill keeps its terminal commands (the gua
   assert.deepEqual(
     [...new Set(hits)].sort(),
     FLOW_TERMINAL_ONLY.map(([label]) => label)
-      .filter((label) => label !== "/tmp/flow-sdk")
+      // The default skill hands the solution refresh to the uipath-solution skill, so it
+      // no longer names that command either.
+      .filter((label) => label !== "/tmp/flow-sdk" && label !== "resources refresh --solution-folder")
       .sort(),
   );
 });
@@ -629,7 +631,9 @@ test("the studioweb BPMN skill names no terminal-only command", (t) => {
 
 test("the default BPMN skill keeps its terminal commands (the guard is not vacuous)", () => {
   const hits = bpmnLinesNaming(join(REPO_ROOT, "skills", "uipath-maestro-bpmn"));
-  assert.deepEqual([...new Set(hits.map((hit) => hit.split(": ").pop()))].sort(), [...BPMN_TERMINAL_ONLY].sort());
+  // The default skill hands the solution refresh to the uipath-solution skill.
+  const kept = BPMN_TERMINAL_ONLY.filter((needle) => needle !== "resources refresh --solution-folder");
+  assert.deepEqual([...new Set(hits.map((hit) => hit.split(": ").pop()))].sort(), [...kept].sort());
 });
 
 // The Case skill authors with the builder SDK on a desktop terminal.
@@ -675,7 +679,10 @@ test("the studioweb Case skill names no terminal-only command", (t) => {
 
 test("the default Case skill keeps its terminal commands (the guard is not vacuous)", () => {
   const hits = caseLinesNaming(join(REPO_ROOT, "skills", "uipath-maestro-case"));
-  assert.deepEqual([...new Set(hits.map((hit) => hit.split(": ").pop()))].sort(), [...CASE_TERMINAL_ONLY].sort());
+  // The default skill hands solution creation, refresh and resource removal to the
+  // uipath-solution skill, so it names neither `uip solution init` nor `--solution-folder`.
+  const kept = CASE_TERMINAL_ONLY.filter((needle) => needle !== "uip solution init" && needle !== "--solution-folder");
+  assert.deepEqual([...new Set(hits.map((hit) => hit.split(": ").pop()))].sort(), [...kept].sort());
 });
 
 // Studio Web runs a project from its main file (PO.Frontend PackagingUtil.ts
