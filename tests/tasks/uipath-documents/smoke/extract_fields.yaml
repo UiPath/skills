@@ -121,7 +121,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: cli_called
-    description: "Did not digitize first: the extraction run digitizes the document itself (Extraction Guide Rule 3)"
+    description: "Did not digitize first: extraction is independent of digitization (Extraction Guide Rule 3)"
     tool: uip
     verb: "documents digitize start"
     min_count: 0

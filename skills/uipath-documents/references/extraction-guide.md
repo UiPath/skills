@@ -1,6 +1,6 @@
 # Extraction Guide
 
-Extraction reads the fields of a JSON schema you write from a document, with no trained model. Each value comes with the model's confidence, the OCR confidence of the words it was read from, and the page and box it was found in. The run digitizes the document itself: it needs no digitize run first.
+Extraction reads the fields of a JSON schema you write from a document. Each value comes with the model's confidence, the OCR confidence of the words it was read from, and the page and box it was found in.
 
 This guide covers `extraction start`, the schema, the prompt and the extraction result. What every capability shares is in two other files:
 
@@ -11,7 +11,7 @@ This guide covers `extraction start`, the schema, the prompt and the extraction 
 
 1. **Write the schema from the fields the user named, or pass theirs.** Add no field they did not ask for. When they named none, ask which fields they want. Say in a field's `description` what to look for whenever its name leaves room for doubt (which date, which total).
 2. **Pass the schema as a file.** Save it as a UTF-8 JSON file and pass `--output-schema-file <path>`; it works in every shell. Inline `--output-schema '<json>'` loses its quotes in Windows PowerShell and cmd.
-3. **Do not digitize first, and do not gate on discovery.** The extraction run digitizes the document itself. `discovery capabilities list` may not list `Extract` although extraction runs: start the run, and act on what it answers (SKILL.md Critical Rule 7).
+3. **Start the extraction on the upload, and do not gate on discovery.** Extraction is an operation of its own, independent of digitization: it needs only the upload's `DocumentId`, never a digitize run first. `discovery capabilities list` may not list `Extract` although extraction runs: start the run, and act on what it answers (SKILL.md Critical Rule 7).
 4. **Report each value as returned.** A `null` `Value` means the document holds no such value: report the field as not found. A `boolean` field is the exception: with nothing on the page it comes back `false` with an empty `Attribution`, so report such a `false` as not shown in the document, not as read. Never fill a value from the file or a digitized text, and never correct a value (SKILL.md Critical Rule 8).
 
 ## Task Navigation
@@ -123,17 +123,15 @@ With a group:
 - `Output` has one key per property of the schema. A field is `{ Value, Confidence, OcrConfidence, Attribution }`; a group is an array of rows, each row an object of such fields.
 - `Value` is typed by the schema: a JSON number for `number` and `integer`, `YYYY-MM-DD` for a date. `null` when the document holds no such value, except a `boolean`, which comes back `false` with no attribution (Rule 4).
 - `Confidence` is the model's score for the value, but it comes back as `1` on every value: do not rank or filter values on it. `OcrConfidence` is the score worth checking: the lowest OCR confidence among the words the value was read from, low when the page was poorly read.
-- On an extraction run, `Data.Capability` is `Extract`, and `Data.Engine` and `Data.Digitization` are `null`: the run digitizes inside itself and reports neither. There is no digitization to read: `digitize get` and `digitize pages get` with an extraction `RunId` answer `run-not-found`. For the document's text, start a digitize run ([Digitize Guide](digitize-guide.md)).
+- On an extraction run, `Data.Capability` is `Extract`, and `Data.Engine` and `Data.Digitization` are `null`. An extraction run is not a digitize run: `digitize get` and `digitize pages get` with its `RunId` answer `run-not-found`. For the document's text, start a digitize run ([Digitize Guide](digitize-guide.md)).
 
 ## Read the attribution
 
 `Attribution[]` says where a value was read: one entry per OCR word, so a value of several words has several entries. It can be empty.
 
 - `Page` is the page's number in the uploaded file, from 1. With `--page-range` it is still the file's number: `--page-range 3` reports `Page: 3`.
-- `Box` is `{ X, Y, Width, Height }`, from the page's top-left corner, in the units of that page's `Size` in the DOM: points on a PDF page with a text layer, pixels on an image. It is not in the pixels of the page image.
-- To draw a box on the page image, digitize the same document without `--page-range` ([Digitize Guide](digitize-guide.md)). Read the page's `Size` (`[0, 0, <SIZE_WIDTH>, <SIZE_HEIGHT>]`) from its DOM (`digitize pages get <PAGE> --format dom`) and the image's `Width` and `Height` from that run's `Result.Pages[]`. Scale `X` and `Width` by `Width / <SIZE_WIDTH>`, `Y` and `Height` by `Height / <SIZE_HEIGHT>`.
-- A value that runs onto the next page is attributed on the later page only.
-- `Text`, `TextOffset` and `TextLength` are `null`: do not rely on them.
+- `Box` is `{ X, Y, Width, Height }`, from the page's top-left corner, in the page's own units: points on a PDF page with a text layer, pixels on an image.
+- `Text` is meant to hold the words the value was read from, and `TextOffset` and `TextLength` where those words sit in the document's text. Today all three come back `null`: take the words from `Value` and their place from `Page` and `Box`.
 
 ## Read the run again
 

@@ -46,7 +46,7 @@ Every genome component and every workflow step maps to exactly one UiPath build 
 | Integration Service connections | `uipath-platform` |
 | Data Fabric entities | `uipath-platform` |
 | Action Center tasks at runtime | `uipath-tasks` |
-| Document capabilities: uploads, digitization (OCR to markdown), extraction to a schema with no trained model | `uipath-documents` |
+| Document capabilities: uploads, digitization (OCR to markdown), extraction to a schema you write | `uipath-documents` |
 | Test Manager cases, sets, reports | `uipath-test` |
 | Identity, roles, tenants, audit | `uipath-admin` |
 | Maestro community node publishing: gates, upload to a personal workspace or tenant folder, community-index pull request | `uipath-extension` |

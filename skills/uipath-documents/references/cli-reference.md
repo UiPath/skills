@@ -51,7 +51,7 @@ uip documents uploads create "<FILE_PATH>" --folder-path "<FOLDER_PATH>" --outpu
 uip documents runs get "<RUN_ID>" --folder-path "<FOLDER_PATH>" [--wait] [--timeout <SECONDS>] --output json
 ```
 
-**`runs get`** prints the run envelope, the same shape as the start command ([Results Guide § Run envelope](results-guide.md#run-envelope)). It reads a digitize run and an extraction run alike; `Data.Capability` says which (`Digitize`, `Extract`). A final run prints as it does under `--wait` (a failed run is `Result: Failure`). Pass the folder the run was started in; another folder answers `run-not-found`. `--wait` and `--timeout` work as on the start command (SKILL.md Critical Rules 5 and 6).
+**`runs get`** prints the run envelope, the same shape as the start command ([Results Guide § Run envelope](results-guide.md#run-envelope)). A run is either a digitize run or an extraction run, and `Data.Capability` says which: `Digitize` or `Extract`. Their `Data.Result` differs: a digitize run's holds the document's markdown and pages ([Digitize Guide § Digitize result](digitize-guide.md#digitize-result)), an extraction run's the `Output` of its schema ([Extraction Guide § Extraction result](extraction-guide.md#extraction-result)). A final run prints as it does under `--wait` (a failed run is `Result: Failure`). Pass the folder the run was started in; another folder answers `run-not-found`. `--wait` and `--timeout` work as on the start command (SKILL.md Critical Rules 5 and 6).
 
 ## Exit codes
 

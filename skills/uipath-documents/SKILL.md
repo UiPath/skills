@@ -1,6 +1,6 @@
 ---
 name: uipath-documents
-description: "UiPath document capabilities via `uip documents`. Discovery: list the capabilities a tenant can call (`discovery capabilities list`) and the OCR and layout engines (`discovery digitization-engines get`). Operations: upload a PDF or image to a folder (`uploads create`), digitize it with OCR (`digitize start`), read the whole document or one page as text, markdown or DOM with layout and word boxes (`digitize get`, `digitize pages get`), extract the fields of a JSON schema the caller writes, with no trained model, each value with its confidence and page box (`extraction start`), wait on a run (`runs get --wait`). For training, labelling, publishing or deploying an IXP extraction model→uipath-ixp. For document nodes in a .flow→uipath-maestro-flow. For Document Understanding activities in XAML→uipath-rpa."
+description: "UiPath document capabilities via `uip documents`. Discovery: list the capabilities a tenant can call (`discovery capabilities list`) and the OCR and layout engines (`discovery digitization-engines get`). Operations: upload a PDF or image to a folder (`uploads create`), digitize it with OCR (`digitize start`), read the whole document or one page as text, markdown or DOM with layout and word boxes (`digitize get`, `digitize pages get`), extract the fields of a JSON schema the caller writes, each value with its confidence and page box (`extraction start`), wait on a run (`runs get --wait`). For training, labelling, publishing or deploying an IXP extraction model→uipath-ixp. For document nodes in a .flow→uipath-maestro-flow. For Document Understanding activities in XAML→uipath-rpa."
 ---
 
 # UiPath Documents
@@ -17,7 +17,7 @@ Run UiPath document capabilities with `uip documents`: upload a file to a folder
 
 ## When NOT to Use This Skill
 
-- **Creating, labelling, training, improving, publishing or deploying an extraction model** → `uipath-ixp`. Extracting fields from a schema written for the request, with no model, stays here.
+- **Creating, labelling, training, improving, publishing or deploying an extraction model** → `uipath-ixp`. Extracting fields from a schema written for the request stays here.
 - **Adding a document node to a `.flow`** → `uipath-maestro-flow`.
 - **Document Understanding activities inside an RPA workflow** → `uipath-rpa`.
 
@@ -28,7 +28,7 @@ Each capability's commands, options, rules and result are in its guide. **Read t
 | Capability | What it does | Commands | Guide |
 |---|---|---|---|
 | Digitize | OCR a document, scans included, into markdown; read the whole document or one page as text, markdown or DOM | `digitize start`, `digitize get`, `digitize pages get`, `discovery digitization-engines get` | [Digitize Guide](references/digitize-guide.md) |
-| Extraction | Read the fields of a JSON schema you write from a document, with no trained model: each value with its confidence and the page and box it was read from | `extraction start` | [Extraction Guide](references/extraction-guide.md) |
+| Extraction | Read the fields of a JSON schema you write from a document: each value with its confidence and the page and box it was read from | `extraction start` | [Extraction Guide](references/extraction-guide.md) |
 
 Every capability shares `discovery capabilities list`, `uploads create` and `runs get` ([CLI Reference](references/cli-reference.md)), and the run envelope and errors ([Results Guide](references/results-guide.md)).
 
@@ -83,7 +83,7 @@ Recognise the request, give the response, stop. Do NOT go looking for an endpoin
 | User request | Response |
 |---|---|
 | "Classify this" / "Split this packet" | The Documents tool has no such command. Run `discovery capabilities list` and report that capability's `Status`. Offer the digitized text instead; never present your own reading of it as the service's answer. |
-| "Train / label / publish / deploy a model" / "Extract with my trained model" | Out of this skill: hand off to `uipath-ixp`. `extraction start` takes a schema, not a model: offer it when a schema the user writes will do. |
+| "Train / label / publish / deploy a model" / "Extract with my trained model" | Out of this skill: hand off to `uipath-ixp`. `extraction start` reads the fields of a schema: offer it when a schema the user writes will do. |
 | "Cancel this run" | No cancel exists; the run finishes on its own. Do not start a new one to replace it. |
 | "List my runs" / "List my uploads" | No list exists: a run is read only by its `RunId`. Ask for the id. |
 | "Download / delete the uploaded file" | Not possible from the CLI. |
