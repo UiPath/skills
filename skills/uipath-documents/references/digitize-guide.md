@@ -11,7 +11,7 @@ This guide covers the digitize commands, the engines and the digitize result. Wh
 
 1. **Read engine names from `discovery digitization-engines get`; never guess one.** The defaults (OCR `auto`, `--apply-ocr-on-pdf auto`, no layout engine) suit most documents. Change them only when the user asks or the text comes back wrong.
 2. **Read large documents page by page.** `Data.Result.Markdown` holds every page and grows with the page count. Read the count first with `runs get "<RUN_ID>" … --output-filter "Result.PageCount"` (a filtered scalar prints as `Data.Value`; filter `runs get`, not `digitize start`, where the filter would drop the `RunId`), then one page at a time with `digitize pages get`, or write the document (`digitize get`) or a page to disk with `--output-file`.
-3. **When the result looks wrong, fix what is wrong.** Wrong words: offer another OCR engine or `--apply-ocr-on-pdf always`. Right words, wrong layout (reading order, tables, forms): offer `--layout-engine uipath --apply-ocr-on-pdf always`. Report the text as it was digitized (SKILL.md Critical Rule 8).
+3. **When the result looks wrong, fix what is wrong.** Wrong words: offer another OCR engine or `--apply-ocr-on-pdf always`. Right words, wrong layout (reading order, tables, forms): offer `--layout-engine uipath --apply-ocr-on-pdf always`. A picture, chart or diagram the result says nothing about: offer `--layout-engine uipath-figure-to-text --apply-ocr-on-pdf always` where discovery lists it. Report the text as it was digitized (SKILL.md Critical Rule 8).
 
 ## Task Navigation
 
@@ -20,6 +20,7 @@ This guide covers the digitize commands, the engines and the digitize result. Wh
 | "It's in Japanese / Arabic / Chinese" / "Use another OCR engine" | `uip documents discovery digitization-engines get --kind ocr --output json`, pick the engine whose `Description` covers the script, then digitize with `--ocr-engine <ENGINE>`. The default `auto` already picks an engine per page by its alphabet, so on a run started with `auto` a named engine rarely changes the text. Check first that the text is really wrong: `--output json` prints non-ASCII characters as `\uXXXX` escapes, so parse the JSON, or read the text with `--output-file`. |
 | "The PDF's text is garbled" / "OCR the PDF instead of its text layer" | Digitize with `--apply-ocr-on-pdf always`. `never` reads the text layer only, so a scanned page yields no text. |
 | "The reading order is wrong" / "The table's rows or columns are wrong" / "Keep the merged cells" / "I need the form structure" | Digitize with `--layout-engine uipath --apply-ocr-on-pdf always` (off by default; the layout engine is accepted only with `always`, for an image too). Use it when the words are right but the layout is not: reading order, table rows and columns, merged cells (`rowspan`, `colspan`), forms (written as tables), page numbers mixed into the text. When the words themselves are wrong, change the OCR instead (the two rows above). |
+| "What does this picture / chart / diagram show?" / "Describe the figures" | If `discovery digitization-engines get --kind layout` lists `uipath-figure-to-text`, digitize with `--layout-engine uipath-figure-to-text --apply-ocr-on-pdf always`: the layout of `uipath` plus a text description of every figure, written by an LLM, so the run takes longer. If it is not listed, a figure comes back tagged with no text: tell the user the figure was not described. |
 | "Only pages 2 to 4" | Add `--page-range 2-4` (syntax `1-3,5,8-`; the order given is the order digitized). |
 | "Plain text of the whole document" / "The DOM of every page" / "Save it to a file" | `uip documents digitize get "<RUN_ID>" --format <text\|markdown\|dom> --folder-path "<FOLDER_PATH>" [--output-file "<OUTPUT_PATH>"] --output json`. `markdown` is the run's `Result.Markdown`. |
 | "Give me page 3" / "Where is this word on the page?" | `uip documents digitize pages get 3 --run-id "<RUN_ID>" --format <text\|markdown\|dom> --folder-path "<FOLDER_PATH>" --output json`. `dom` holds the page's sections (paragraphs, tables) and each word with its box; how to read a box is in [Document and page formats](#document-and-page-formats). |
@@ -30,12 +31,12 @@ This guide covers the digitize commands, the engines and the digitize result. Wh
 uip documents discovery digitization-engines get [--kind <ocr|layout>] --output json
 ```
 
-`Data` is the API's catalog, `{ Ocr: [...], Layout: [...] }`, each entry `{ Engine, Description? }`; `--kind` returns only that array. OCR engines include `auto`, which picks an engine per page by the page's alphabet. The only layout engine is `uipath`; `Layout` is empty when layout parsing is off for the tenant. Takes no folder.
+`Data` is the API's catalog, `{ Ocr: [...], Layout: [...] }`, each entry `{ Engine, Description? }`; `--kind` returns only that array. OCR engines include `auto`, which picks an engine per page by the page's alphabet. The layout engines are `uipath` and, where the tenant offers it, `uipath-figure-to-text`; `Layout` is empty when layout parsing is off for the tenant. Takes no folder.
 
 ## digitize start
 
 ```bash
-uip documents digitize start --document-id "<DOCUMENT_ID>" --folder-path "<FOLDER_PATH>" [--page-range <RANGE>] [--ocr-engine <ENGINE>] [--apply-ocr-on-pdf <auto|always|never>] [--layout-engine uipath] [--wait] [--timeout <SECONDS>] --output json
+uip documents digitize start --document-id "<DOCUMENT_ID>" --folder-path "<FOLDER_PATH>" [--page-range <RANGE>] [--ocr-engine <ENGINE>] [--apply-ocr-on-pdf <auto|always|never>] [--layout-engine <uipath|uipath-figure-to-text>] [--wait] [--timeout <SECONDS>] --output json
 ```
 
 Starts one run and prints the run envelope ([Results Guide § Run envelope](results-guide.md#run-envelope)). Start it with `--wait` (SKILL.md Critical Rule 5).
@@ -53,7 +54,7 @@ Starts one run and prints the run envelope ([Results Guide § Run envelope](resu
 |---|---|---|
 | `--ocr-engine <engine>` | `auto` | An `Engine` from `discovery digitization-engines get --kind ocr`. `auto` picks per page by the page's alphabet and is reported as `auto` in `Data.Engine.Ocr.Engine`. |
 | `--apply-ocr-on-pdf <mode>` | `auto` | Whether PDF pages go through OCR. `auto` reads the text layer where a page has one and OCRs the rest; `always` OCRs every page (for a PDF whose text layer is wrong); `never` reads the text layer only, so a scanned page yields no text. Images are always OCR'd. Pass the value in lowercase. The run reports it capitalized in `Data.Engine.Ocr.ApplyOcrOnPdf` (`always` comes back as `Always`), and the option rejects that form. |
-| `--layout-engine <engine>` | none | Only `uipath`. Reads the page's layout: the text follows the printed reading order, tables get accurate rows and columns with `rowspan` and `colspan` on merged cells, forms come as tables, and page numbers and running headers move to `<!-- marginalia: … -->`. Figures are tagged in the DOM only. Without it, tables are still HTML `<table>`, with no spans. Pass it together with `--apply-ocr-on-pdf always`, for an image too: any other mode answers `settings-invalid`. On a PDF with a text layer the words then come from OCR. |
+| `--layout-engine <engine>` | none | `uipath`, or `uipath-figure-to-text` where `discovery digitization-engines get --kind layout` lists it. `uipath-figure-to-text` is `uipath` plus a text description of every figure, written by an LLM, so it takes longer. `uipath` reads the page's layout: the text follows the printed reading order, tables get accurate rows and columns with `rowspan` and `colspan` on merged cells, forms come as tables, and page numbers and running headers move to `<!-- marginalia: … -->`. Figures are tagged in the DOM only. Without it, tables are still HTML `<table>`, with no spans. Pass it together with `--apply-ocr-on-pdf always`, for an image too: any other mode answers `settings-invalid`. On a PDF with a text layer the words then come from OCR. |
 
 **Run options:**
 
@@ -92,7 +93,7 @@ On a digitize run, the run envelope ([Results Guide § Run envelope](results-gui
 
 | Field | Meaning |
 |---|---|
-| `Engine` | What ran: `Ocr.Engine` (`auto` stays `auto`, a per-page choice), `Ocr.ApplyOcrOnPdf` (the `--apply-ocr-on-pdf` mode, capitalized as the API returns it) and `Layout.Engine` (`uipath` or `null`). Report it when the user asks how the text was read. |
+| `Engine` | What ran: `Ocr.Engine` (`auto` stays `auto`, a per-page choice), `Ocr.ApplyOcrOnPdf` (the `--apply-ocr-on-pdf` mode, capitalized as the API returns it) and `Layout.Engine` (`uipath`, `uipath-figure-to-text` or `null`). Report it when the user asks how the text was read. |
 | `Digitization.RunId` | The digitized document. On a digitize run it equals `RunId`; pass it to `digitize get` and `digitize pages get --run-id`. |
 
 ## Digitize result
