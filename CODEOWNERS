@@ -23,7 +23,6 @@
 /skill-flavors/studioweb/uipath-maestro-case/ @astridstaicu @UiPath/maestro-cli-team
 /skill-flavors/studioweb/uipath-maestro-flow/ @astridstaicu @UiPath/maestro-cli-team
 /skill-flavors/studioweb/uipath-rules/ @astridstaicu @UiPath/maestro-cli-team @UiPath/business-rules
-/skill-flavors/studioweb/uipath-planner/references/design/business-rules-guide.md @astridstaicu @UiPath/business-rules
 /preview/skill-flavors/studioweb/ @astridstaicu
 
 # preview skills
@@ -38,7 +37,6 @@
 /skills/uipath-rpa/ @DragosUnguru @RaduAna-Maria @gabrielavaduva @AlvinStanescu @Mihaiii @danmunteanu1 @alexandru-petrescu
 /skills/uipath-rpa/references/coded/integration-service-guide.md @baishalighosh @ojalkumar-pixel @shyamgupta52
 /tests/tasks/uipath-rpa/ @DragosUnguru @RaduAna-Maria @gabrielavaduva @AlvinStanescu @Mihaiii @danmunteanu1 @alexandru-petrescu
-/skills/uipath-rpa/references/activity-docs/**/EvaluateBusinessRule.md @DragosUnguru @RaduAna-Maria @gabrielavaduva @AlvinStanescu @Mihaiii @danmunteanu1 @alexandru-petrescu @UiPath/business-rules
 
 # Activity Migrator skill (Windows-Legacy → Windows, classic → modern activities)
 /skills/uipath-activity-migrator/ @costin-uipath @MarinRzv @liviusanduuip @dmorosanu
@@ -127,7 +125,6 @@
 /skills/uipath-planner/assets/templates/case-sdd-template.md @RaduAna-Maria @abhiram-vad @charlesliu9 @song-zhao-25 @roberts-cliff
 /tests/tasks/uipath-planner/case/ @abhiram-vad @charlesliu9 @song-zhao-25 @jundayin @roberts-cliff
 /tests/tasks/uipath-planner/_shared/ @abhiram-vad @charlesliu9 @song-zhao-25 @jundayin @roberts-cliff
-/skills/uipath-planner/references/design/business-rules-guide.md @RaduAna-Maria @roberts-cliff @UiPath/business-rules
 /skills/uipath-genome/ @danmunteanu1 @vlad-coteanu-uipath
 /tests/tasks/uipath-genome/ @danmunteanu1 @vlad-coteanu-uipath
 /tests/tasks/activation/uipath-genome.jsonl @danmunteanu1 @vlad-coteanu-uipath
@@ -185,10 +182,6 @@
 /classic/skills/uipath-maestro-bpmn/ @UiPath/maestro-cli-team
 /tests/tasks/uipath-maestro-bpmn/ @dmetzgar @tmatup @UiPath/maestro-cli-team
 /tests/tasks/activation/uipath-maestro-bpmn.jsonl @dmetzgar @tmatup @UiPath/maestro-cli-team
-/tests/tasks/uipath-maestro-bpmn/authoring/business_rule_task.yaml @dmetzgar @tmatup @UiPath/maestro-cli-team @UiPath/business-rules
-/tests/tasks/uipath-maestro-bpmn/_shared/check_business_rule_task.py @dmetzgar @tmatup @UiPath/maestro-cli-team @UiPath/business-rules
-/tests/tasks/uipath-maestro-bpmn/_shared/test_check_business_rule_task.py @dmetzgar @tmatup @UiPath/maestro-cli-team @UiPath/business-rules
-/tests/tasks/uipath-maestro-bpmn/_shared/testdata/business_rule_task/ @dmetzgar @tmatup @UiPath/maestro-cli-team @UiPath/business-rules
 
 # Rules skill
 /skills/uipath-rules/ @UiPath/maestro-cli-team @UiPath/business-rules
@@ -208,11 +201,6 @@
 /classic/skills/uipath-maestro-case/ @charlesliu9 @song-zhao-25 @abhiram-vad @roberts-cliff @StephenHanzlik @Yiqi517 @UiPath/maestro-cli-team
 /tests/tasks/uipath-maestro-case/ @charlesliu9 @song-zhao-25 @abhiram-vad @roberts-cliff @StephenHanzlik @Yiqi517 @dmetzgar @tmatup @UiPath/maestro-cli-team
 /tests/tasks/activation/uipath-maestro-case.jsonl @charlesliu9 @song-zhao-25 @abhiram-vad @roberts-cliff @StephenHanzlik @Yiqi517 @dmetzgar @tmatup @UiPath/maestro-cli-team
-/classic/skills/uipath-maestro-case/references/plugins/tasks/business-rule/ @charlesliu9 @song-zhao-25 @abhiram-vad @roberts-cliff @StephenHanzlik @Yiqi517 @UiPath/maestro-cli-team @UiPath/business-rules
-/tests/tasks/uipath-maestro-case/single_node/business_rule/ @charlesliu9 @song-zhao-25 @abhiram-vad @roberts-cliff @StephenHanzlik @Yiqi517 @dmetzgar @tmatup @UiPath/maestro-cli-team @UiPath/business-rules
-/tests/tasks/uipath-maestro-case/multi_stages_tasks/business_rule_gate/ @charlesliu9 @song-zhao-25 @abhiram-vad @roberts-cliff @StephenHanzlik @Yiqi517 @dmetzgar @tmatup @UiPath/maestro-cli-team @UiPath/business-rules
-/tests/tasks/uipath-maestro-case/edit/add_business_rule_task/ @charlesliu9 @song-zhao-25 @abhiram-vad @roberts-cliff @StephenHanzlik @Yiqi517 @dmetzgar @tmatup @UiPath/maestro-cli-team @UiPath/business-rules
-/tests/tasks/uipath-maestro-case/e2e_rule_and_case/ @charlesliu9 @song-zhao-25 @abhiram-vad @roberts-cliff @StephenHanzlik @Yiqi517 @dmetzgar @tmatup @UiPath/maestro-cli-team @UiPath/business-rules
 
 # Coded Apps skill
 /skills/uipath-coded-apps/ @Raina451 @deepeshrai-tech @Sandeepan-Ghosh-0312 @swati354 @ninja-shreyash
