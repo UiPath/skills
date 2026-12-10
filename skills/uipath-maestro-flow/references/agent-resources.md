@@ -42,6 +42,17 @@ For `mcp`, `a2a`, and per-instance resource kinds, the node TYPE is minted from 
 
 ### MCP tools
 
+Read the server's identity, declare it in the solution, then list its tools:
+
+```bash
+uip solution resources list --source remote --kind McpServer --search "<SERVER_NAME>" --output json
+uip solution resources add --source remote --kind McpServer --name "<SERVER_NAME>"   --folder-path "<SERVER_FOLDER>" --solution-folder "<Solution>" --output json
+uip agenthub mcp list --folder-path "<SERVER_FOLDER>" --name "<SERVER_NAME>" --output json
+uip agenthub mcp-tools list --mcp <SLUG> --folder-path "<SERVER_FOLDER>" --output json
+```
+
+Map the `resources list` row: `Key` → `key`, `Name` → `name`, `Folder` → `folderPath`, `FolderKey` → `folderKey`, `Type` → `mcpType`. `Slug` from `mcp list` → `slug`. Each `mcp-tools list` row gives a `selectedTools` entry: `Name`, `Description`, and `InputSchema` parsed from its JSON string. Compile writes the agent's MCP `resource.json` from `selectedTools`; the runtime builds the agent's tools from that file. Without the `resources add`, deploy has no server to bind.
+
 `mcpType` is the server subtype: `command`, `remote`, `coded`, `swagger`, `uiPath` or `platform` (any case). `check` warns on another value (`FLOW_AGENT_TOOL_MCP_TYPE_UNKNOWN`): the platform cannot bind it.
 
 `discoveryMode` sets which server tools the agent sees:
