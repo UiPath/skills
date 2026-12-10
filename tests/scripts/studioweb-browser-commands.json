@@ -1030,7 +1030,13 @@
     }
   },
   "uipath-rules": {
-    "allow": [],
+    "allow": [
+      {
+        "file": "references/inputs-guide.md",
+        "command": "rules",
+        "reason": "`uip rules inputs` is not in the browser bundle yet; the studioweb unknown-inputs-command flavor tells the agent to show the error and stop."
+      }
+    ],
     "ceiling": {
       "login tenant set": 1
     }
