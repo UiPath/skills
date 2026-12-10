@@ -7,7 +7,6 @@ description: >
   `edit_file`, and `delete` off, `read_file` on, `ls`, `glob`, `grep` and `eval` either way, no `task`
   entry, and no guardrails. A partial map turns every unlisted tool off.
 tags: [uipath-agents, smoke, mode:build, lifecycle:generate, low-code]
-max_iterations: 1
 
 run_limits:
   max_turns: 50
