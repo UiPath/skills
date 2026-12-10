@@ -123,7 +123,7 @@ uip is resources run script --connection-id <CONNECTION_ID> \
 
 ## Connection after publish
 
-A flow can bind the connector only when the tenant has a connection for it. After every `publish --wait` that ends in `SUCCESS`, whatever the user picked, run `uip is connections list <CONNECTOR_KEY> --output json`. When it returns none, create one as in step 1 above (`uip is connections create <CONNECTOR_KEY> --output json`), give the user `Data.AuthUrl`, and wait until they say it is created. Then run `uip maestro registry prepare <CONNECTOR_KEY> --action <ACTION>` in the flow project to bind it. A missing connection is never a reason to replace the connector node with `http()`.
+A flow can bind the connector only when the tenant has a connection for it. When the connector is built for a flow, after a `publish --wait` that ends in `SUCCESS`, whatever the user picked, run `uip is connections list <CONNECTOR_KEY> --output json`. When it returns none, create one as in step 1 above (`uip is connections create <CONNECTOR_KEY> --output json`), give the user `Data.AuthUrl`, and wait until they say it is created. Then run `uip maestro registry prepare <CONNECTOR_KEY> --action <ACTION>` in the flow project to bind it, with the action the flow uses. A standalone build has no flow project: skip this section. A missing connection is never a reason to replace the connector node with `http()`.
 
 ## Rules
 
