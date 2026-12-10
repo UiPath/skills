@@ -204,6 +204,8 @@ Discover `uip is` with `uip is --help`, then drill down (`uip is connections --h
 
 Use **`uip tm`** for runtime Test Manager operations (manual cases, runs, results); discover with `uip tm --help` and do not invoke these runtime verbs from `uip rpa`. Use **`uip rpa tm`** for project configuration in `.tmh/config.json`; it is pure file I/O and needs no Studio or Helm process.
 
+Linking one test case to the manual Test Manager case it automates is neither: see [testing-guide.md § Link to the Manual Test Manager Case](testing-guide.md#link-to-the-manual-test-manager-case).
+
 ### `uip rpa tm` verbs
 
 - `uip rpa tm connect --url <url>` sets `testManagerBasePath`; switching server host/org/tenant clears `defaultProject`.
