@@ -63,10 +63,13 @@
 | Connection | Connector | Signs in as | Used by |
 |------------|-----------|-------------|---------|
 
-### Data Fabric entities
+### Data model objects
 
-| Entity | Fields | Written by | Read by |
-|--------|--------|------------|---------|
+| Object | Source of record | Fields | Links | Written by | Read by | Existing |
+|--------|------------------|--------|-------|------------|---------|----------|
+
+<!-- Optional: only when a data model ships; delete the line otherwise. With the line, the table has no Fields and Links columns. -->
+Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 
 ### Triggers
 
@@ -116,7 +119,16 @@
 2. **{Step name}** (input: {data in}; output: {data out}):
    a. {Substep with specific field/data detail}
    b. {Conditional: if {condition}, then {action}; otherwise {action}}
-3. **Output**: {What the automation produces}
+<!-- Human decision step: always kept. The **Decision Capture:** lines only when the SDD holds a Decision Capture block for the step, every field word for word; drop those lines otherwise. Name no task app. -->
+3. **{Human decision step}** (input: {data shown}; output: {the decision and its reasons}):
+   a. {The person decides; the run waits for the outcome}
+   **Decision Capture:**
+   - Level {Reasoning capture / Light capture} · Surface {surface} · Reviewer {role} · Proposed by {agent, rule or score, or none} · Context {what the reviewer sees first}
+   - Parts {Part: Proposal, Evidence shown beside it, Source; one per part}
+   - Outcomes {Outcome: Recommended when {condition}, Reason required {always / on departure from the recommendation / never}; one per outcome} · Reasons {outcome: list ending in Other}
+   - What would change it {questions} · Add a factor {allowed / not allowed} · Controls {controls that apply} · Stakes triggers {conditions or none} · Second review {who and when, or none}
+   - Signals {signals} · Stored {fields} · Never stored {fields} · Usage statement {text}
+4. **Output**: {What the automation produces}
 
 ## Business Rules
 
@@ -207,7 +219,7 @@
 | Row | Source artifact | Notes |
 |-----|-----------------|-------|
 | {Dead code / Unresolved invocation / Inferred / a finding} | {Source framework}: `{Name}` ({id}) | {what it is, the lines that show it} |
-| Requested change | {for a refactor or migration request: the user's words; otherwise —} | {each refactor-question decision — `Target: <component> → <product>`, `Retire: <entry point>`, `Fold: <reader> into <writer>`; a split decision is that flow's `Decided:` line alone} |
+| Requested change | {for a refactor or migration request: the user's words; otherwise —} | {each decision of the refactor questions and of the refactor review — `Target: <component> → <product>`, `Retire: <entry point>`, `Fold: <reader> into <writer>`, any other in the user's words; a split decision is that flow's `Decided:` line alone} |
 | Related resources | {path or link} — {kind} | {what it settled, or "not read" and why} |
 | Resource discrepancies | {resource}: {what it says} | {what the source does} |
 

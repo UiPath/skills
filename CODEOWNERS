@@ -22,7 +22,7 @@
 /skill-flavors/studioweb/uipath-maestro-bpmn/ @astridstaicu @UiPath/maestro-cli-team
 /skill-flavors/studioweb/uipath-maestro-case/ @astridstaicu @UiPath/maestro-cli-team
 /skill-flavors/studioweb/uipath-maestro-flow/ @astridstaicu @UiPath/maestro-cli-team
-/skill-flavors/studioweb/uipath-rules/ @astridstaicu @UiPath/maestro-cli-team
+/skill-flavors/studioweb/uipath-rules/ @astridstaicu @UiPath/maestro-cli-team @UiPath/business-rules
 /preview/skill-flavors/studioweb/ @astridstaicu
 
 # preview skills
@@ -71,6 +71,7 @@
 /tests/scripts/test_ontology_skill_contract.py @diwakar-jha3110 @venkat202 @UiPath/DatafabricCodingAgent
 /tests/scripts/test_ontology_solution_golden.py @diwakar-jha3110 @venkat202 @UiPath/DatafabricCodingAgent
 /tests/scripts/test_check_ontology_classes.py @diwakar-jha3110 @venkat202 @UiPath/DatafabricCodingAgent
+/tests/scripts/ontology-manifest-contract.test.mjs @diwakar-jha3110 @venkat202 @UiPath/DatafabricCodingAgent
 
 # Agents skill (coded + low-code)
 /skills/uipath-agents/ @UiPath/team-coded-agents @AlexandruCGhimisi @andreibalas-uipath @al3xanndru @andreitava-uip @UiPath/team-agents-cli
@@ -140,6 +141,7 @@
 /skills/uipath-planner/references/shared/defect-verification-guide.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /skills/uipath-planner/references/shared/extracted-genome-guide.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /skills/uipath-planner/references/shared/extraction-parts-guide.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
+/skills/uipath-planner/references/shared/refactor-hotspots-guide.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /skills/uipath-planner/assets/templates/component-genome-template.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /skills/uipath-planner/assets/templates/process-genome-template.md @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
 /tests/tasks/uipath-planner/_shared/genome-examples/ @danmunteanu1 @vlad-coteanu-uipath @RaduAna-Maria
@@ -182,9 +184,9 @@
 /tests/tasks/activation/uipath-maestro-bpmn.jsonl @dmetzgar @tmatup @UiPath/maestro-cli-team
 
 # Rules skill
-/skills/uipath-rules/ @UiPath/maestro-cli-team
-/tests/tasks/uipath-rules/ @UiPath/maestro-cli-team
-/tests/tasks/activation/uipath-rules.jsonl @UiPath/maestro-cli-team
+/skills/uipath-rules/ @UiPath/maestro-cli-team @UiPath/business-rules
+/tests/tasks/uipath-rules/ @UiPath/maestro-cli-team @UiPath/business-rules
+/tests/tasks/activation/uipath-rules.jsonl @UiPath/maestro-cli-team @UiPath/business-rules
 
 # API Workflow skill
 /skills/uipath-api-workflow/ @rares-baesu-uipath @liviubobocu @mirastroie
@@ -212,9 +214,9 @@
 /tests/tasks/activation/uipath-coded-apps.jsonl @Raina451 @deepeshrai-tech @Sandeepan-Ghosh-0312 @swati354 @ninja-shreyash
 
 # Connector Builder skill
-/skills/uipath-connector-builder/ @mukeshkumar-uipath @chandusailella @apoosarla-uipath
-/tests/tasks/uipath-connector-builder/ @mukeshkumar-uipath @chandusailella @apoosarla-uipath
-/tests/tasks/activation/uipath-connector-builder.jsonl @mukeshkumar-uipath @chandusailella @apoosarla-uipath
+/skills/uipath-connector-builder/ @chandusailella @mrstark14 @baishalighosh
+/tests/tasks/uipath-connector-builder/ @chandusailella @mrstark14 @baishalighosh
+/tests/tasks/activation/uipath-connector-builder.jsonl @chandusailella @mrstark14 @baishalighosh
 
 # Flow skill — node guides (away team owned)
 # Add your team here when contributing a new plugin category

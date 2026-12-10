@@ -36,6 +36,36 @@ A lookup fills a dropdown for an input that is a vendor ID (`ownerId`, `channel`
 - One list script can serve many fields, and can also be a list method's script.
 - A lookup whose choices come from the connection, not the vendor, makes no vendor call. Read them with `intsvc.connectionConfig.get` and return `{ ok: true, status: 200, headers: { 'content-type': 'application/json' }, body: records }`. A key the connection does not have gives `undefined` and an empty one reads `""`, so the check is `if (!cfg.get(k))`. For example, Slack keeps its bot and user tokens in the connection (`oauth.bot.token`, `oauth.user.token`), so a token picker lists the ones that are set and calls nothing.
 
+### Dependent lookup
+
+A lookup can use other fields of the activity. Add `query` or `body` maps to the `reference` in `app/element/v4/objects/<obj>/metadata.json`. A `{field}` in a string value is replaced with that field's current value. Airtable's `tableId` lists the tables of the base chosen in `baseId`:
+
+```json
+"reference": {
+  "scriptRef": "listTables",
+  "query": { "baseId": "{baseId}" },
+  "lookupValue": "value",
+  "lookupNames": ["name"]
+}
+```
+
+The script reads the filled values from `context.request.query` and `context.request.body`. Values are strings.
+
+```javascript
+const q = context.request?.query ?? {};
+const base = q.baseId;
+```
+
+- Use `query` by default, for selectors such as a parent id; the script also gets its paging, search and cursor params there. Use `body` for a payload the script forwards to the vendor as the request body (a SOQL statement, a filter object), as V4 object actions already read `context.request.body`.
+- There is no `headers` map. The script sets the vendor's headers and the connection supplies the auth. `validate` rejects `headers` on a V4 lookup reference.
+- Both maps reach the script in the JSON envelope of `POST /v4/execute`. Neither goes into a URL, and the script picks the vendor method (it can POST).
+- A `{token}` is filled only when it names an input field of the activity (the field id, sanitized like a path token). Any other brace group is sent as written: an Airtable formula `{Status} = 'Active'`, `{}`, JSON.
+- Values are inserted exactly as typed.
+- Every field a placeholder reads becomes a parent. The dropdown makes no request until each parent has a value, clears when one changes, and caches its results per value.
+- Pair it with a show rule or `--depends-on <parent>`, so the field is hidden until the parent has a value.
+- Only for a lookup with a `scriptRef`. A V1 lookup keeps `{token}` in `reference.path`.
+- Set the maps with `field create` or `param create` and `--reference-query` or `--reference-body` (a JSON object of strings), or in `--reference` or the `--fields-file` entry. `validate` rejects a map whose values are not strings. The flags are refused on a legacy (non-V4) connector.
+
 ## What is in scope
 
 Use only what is listed here. Nothing else is available.
@@ -134,16 +164,43 @@ Await every call. A run allows 4.
    return { ok: true, status: 200, headers: { 'content-type': res.headers?.['content-type'] ?? 'application/json' }, body: records };
    ```
    Use `application/json` when you build JSON from a non-JSON response or make no vendor call. Add paging headers (`intsvc.setPaginationHeaders`) or `retry-after` as needed, nothing else: never copy `content-encoding` (the body is then sent as base64) or `content-length` (a stale length is a manual check: no rule sees it).
-6. **A path value is a query input.** `id` arrives in `context.request.query`. Send it the way the vendor accepts it:
+6. **A path value is a query input, under the name the method declares.** There is no `context.request.path`: a path value reaches the script only in `query`. Never assume `query.id`. `activity create` makes every `{placeholder}` in the method's own path, plus the by-id item token, a query input under that placeholder's name:
+   - The method's path is its `--method-vendor-path` when one is given, else `--vendor-path`. For GETBYID, a `--vendor-path` that does not end in a `{placeholder}` gets `/{<primary key>}` appended.
+   - The primary key is `--primary-key`, else the field marked `primaryKey: true` in `--fields-file`, else the key an earlier `activity create` stored, else `id`.
+   - A by-id method also takes the item token (the trailing `{placeholder}` of `--vendor-path`, else the primary key), even when `--method-vendor-path` names no placeholder or a different one.
+
+   | `activity create` flags | GETBYID inputs |
+   |---|---|
+   | `--vendor-path '/v1/voices/{voice_id}'` | `query.voice_id` |
+   | `--vendor-path /v1/contacts --primary-key contactId` | `query.contactId` |
+   | `--vendor-path /v1/contacts`, no `--primary-key`, a `--fields-file` field `contact_id` with `primaryKey: true` | `query.contact_id` |
+   | `--vendor-path /v1/contacts`, no `--primary-key` and no `primaryKey` field | `query.id` |
+   | `--vendor-path /v1/voices --primary-key id --method-vendor-path 'GETBYID=/v1/voices/{voice_id}'` | `query.voice_id` and `query.id` |
+   | `--vendor-path /v1/things --primary-key tid --method-vendor-path 'GETBYID=/v1/things.info'` | `query.tid` |
+   | `--vendor-path '/orgs/{orgId}/contacts' --primary-key cid` | `query.orgId` and `query.cid` |
+
+   The table shows the rule; `activity param list` is the authority. Read the declared names before writing the script, and after any re-run of `activity create` that changes the path or the primary key:
+   ```bash
+   uip is connectors builder activity param list --resource <NAME> --method GETBYID --output json
+   ```
+   A name the method does not declare is `undefined` in the script, and the vendor call goes to `/contacts/undefined`. Answer a missing value with a 400 (rule 1), then send it the way the vendor accepts it (`<ID_PARAM>` is the declared name):
 
    | vendor takes | send |
    |---|---|
-   | `/contacts/{id}` | in `url`: `` `/contacts/${encodeURIComponent(id)}` `` |
-   | `/contacts.info?id=…` | in `query`: `{ id }` |
+   | `/contacts/{id}` | in `url`: `` `/contacts/${encodeURIComponent(query.<ID_PARAM>)}` `` |
+   | `/contacts.info?id=…` | in `query`: `{ id: query.<ID_PARAM> }` |
 7. **Map names in the script.** Read our names, send the vendor's.
 8. **A URL the caller supplies on a second host needs that host declared, and checked.** The proxy confines a script to the connection's origin plus `runtimeMetadata.allowedHosts` in `element.json`, and every allowed host receives the connection's credential. When a script calls an absolute URL the caller supplies (v3 did this with `request_vendor_path: <absolute url>` in a pre-hook; Slack's `response_url` is on `hooks.slack.com`), declare that host in `allowedHosts` and check the URL is `https://<that host>/…` before calling it, answering a 400 otherwise: `/^https:\/\/hooks\.slack\.com\//.test(response_url)`. Do not use `includes` or `endsWith`: `https://evil.com/?hooks.slack.com` and `https://evil.com/hooks.slack.com` pass them.
 
-**What `validate` checks, and when.** The ANS rules are not in the current CLI yet; they arrive in the first CLI release that includes the rule engine with them. They run only with `--checks rules`, which preview builds offer (the default is `legacy`), and check only this: ANS-001 (warn), a built answer whose object or array body has no `content-type`, or whose literal headers set `content-encoding`; ANS-002 (warn), a `throw` or `Promise.reject` that no `try … catch` encloses; ANS-003 (warn): a vendor call that sends `context.request?.headers`, directly, spread or through a helper. Until then, and for what the rules do not cover, check by hand:
+   Declare the host with `state patch`. It replaces `allowedHosts` only (the block's other keys are kept): query first, then send every host.
+   ```bash
+   uip is connectors builder state query element.json/runtimeMetadata --output json
+   uip is connectors builder state patch element.json/runtimeMetadata \
+     --value '{"allowedHosts":{"mode":"declared","urls":["<HOST_ORIGIN>"]}}'
+   ```
+   Each entry is an `https` origin (`https://files.slack.com`): no path, query or wildcard. `mode` is always `declared`.
+
+**What `validate` checks.** Run `validate --checks rules`: it checks that each script is one the engine can run, and the ANS script rules (all warnings): ANS-001, a built answer whose object or array body has no `content-type`, or whose literal headers set `content-encoding`; ANS-002, a `throw` or `Promise.reject` that no `try … catch` encloses; ANS-003, a vendor call that sends `context.request?.headers`, directly, spread or through a helper; ANS-004, a built failure that is not in the failure shape. For what the rules do not cover, check by hand:
 - every answer carries a boolean `ok` that follows the vendor's real outcome, a failure inside a 2xx body included;
 - a failure has the right status: 400 for a failure inside a 2xx body or a bad input, the vendor's own (and `Retry-After`) for a non-2xx;
 - no throw for a vendor failure or an invalid input;
@@ -151,10 +208,19 @@ Await every call. A run allows 4.
 
 ## Patterns
 
-**By id** — `id` arrives in the query; the vendor takes it in the path
+**By id** — the value arrives in the query under the declared name (rule 6); the vendor takes it in the path
 ```javascript
 async function execute(context) {
-  const { id, ...query } = context.request?.query ?? {};
+  const ID_PARAM = 'contactId';   // the name `activity param list --method GETBYID` shows. Not always `id`
+  const { [ID_PARAM]: id, ...query } = context.request?.query ?? {};
+  if (id === undefined || id === '') {
+    return {
+      ok: false,
+      status: 400,
+      headers: { 'content-type': 'application/json' },
+      body: { message: `${ID_PARAM} is missing. Pass the id of the contact to read.` },
+    };
+  }
   const res = await intsvc.http({ method: 'GET', url: `/v1/contacts/${encodeURIComponent(id)}`, query });
   return res;
 }
@@ -243,7 +309,7 @@ async function execute(context) {
 **Download**
 ```javascript
 async function execute(context) {
-  const { id } = context.request?.query ?? {};
+  const { id } = context.request?.query ?? {};   // `id`: this method's declared name (rule 6). Guard it as in "By id"
   return await intsvc.http({ method: 'GET', url: `/v1/files/${encodeURIComponent(id)}/content` });
 }
 ```
@@ -269,3 +335,4 @@ Standard JavaScript is: `JSON`, `Map`, `Set`, `Promise`, `async`/`await`, `encod
 
 ## See also
 - [v4-flow.md](v4-flow.md) — where scripts fit in the community route
+- [auth-script.md](auth-script.md) — the auth script (`auth.js`), which has its own shape and `intsvc.auth`

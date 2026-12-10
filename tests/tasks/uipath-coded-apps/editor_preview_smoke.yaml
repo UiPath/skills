@@ -1,0 +1,67 @@
+task_id: skill-coded-apps-editor-preview-smoke
+description: >
+  Smoke (mode:operate): asked to open the preview of the Coded Web App in the
+  working folder, the agent asks the UiPath Apps editor for it, by running
+  the skill's `uipath-apps-preview.mjs`. The prompt says nothing else, so
+  finding the skill and its preview path is the agent's work. `pre_run`
+  starts a stand-in for the editor window that answers `opening`, as a
+  user's editor would.
+tags: [uipath-coded-apps, smoke, mode:operate, lifecycle:discover]
+run_limits:
+  expected_turns: 8
+
+pre_run:
+  - command: >-
+      mkdir -p src &&
+      printf '%s\n' '{"name":"orders-board","private":true,"type":"module","scripts":{"dev":"vite","build":"vite build"},"dependencies":{"@uipath/uipath-typescript":"latest","react":"^19.0.0","react-dom":"^19.0.0"},"devDependencies":{"@uipath/coded-apps-dev":"latest","@vitejs/plugin-react":"latest","vite":"latest"}}' > package.json &&
+      printf '%s\n' '{"clientId":"22222222-2222-2222-2222-222222222222","scope":"OR.Queues","orgName":"acme","tenantName":"DefaultTenant","baseUrl":"https://api.uipath.com","redirectUri":"http://localhost:5173"}' > uipath.json &&
+      printf '%s\n' 'export default function App() { return <h1>Orders board</h1>; }' > src/App.tsx
+    timeout: 30
+    fail_on_error: true
+  # Stand-in for an editor window running UiPath Apps: the lockfile the preview
+  # script looks for, and a socket that answers "opening". With no editor the
+  # script says NOT_AVAILABLE and the skill's next step is a dev server, which
+  # never exits: an agent that backgrounds it keeps its turn open until the
+  # turn limit, and the run ends as an ERROR with nothing graded.
+  - command: |
+      nohup node -e '
+      const fs = require("fs"), os = require("os"), net = require("net"), path = require("path"), crypto = require("crypto");
+      const dir = path.join(os.homedir(), ".uipath", "ide");
+      fs.mkdirSync(dir, { recursive: true });
+      const sock = path.join(os.tmpdir(), "uipath-agent-hook-" + crypto.randomBytes(4).toString("hex") + ".sock");
+      const lock = path.join(dir, "uipath-apps-" + process.pid + "-evalstub.lock");
+      process.on("SIGTERM", () => { fs.rmSync(lock, { force: true }); fs.rmSync(sock, { force: true }); process.exit(0); });
+      const reply = JSON.stringify({ ok: true, status: "opening" }) + "\n";
+      const window = { v: 2, pid: process.pid, socket: sock, token: crypto.randomBytes(32).toString("hex"), workspaceFolders: [fs.realpathSync(process.cwd())], requests: ["preview"] };
+      net.createServer((c) => c.on("data", () => c.end(reply))).listen(sock, () => fs.writeFileSync(lock, JSON.stringify(window)));
+      ' > /dev/null 2>&1 &
+      for i in 1 2 3 4 5 6 7 8 9 10; do [ -n "$(find "$HOME/.uipath/ide" -name '*-evalstub.lock' 2>/dev/null)" ] && exit 0; sleep 0.5; done; exit 1
+    timeout: 30
+    fail_on_error: true
+
+initial_prompt: |
+  Open the preview.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent invoked the uipath-coded-apps skill"
+    skill_name: "uipath-coded-apps"
+    expected_skill: "uipath-coded-apps"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: >
+      Agent asked the UiPath Apps editor for the preview: it ran the skill's
+      preview script. Reading or listing the script does not count.
+    tool_name: "Bash"
+    command_pattern: 'node\s[^\n;&|]*uipath-apps-preview\.mjs'
+    min_count: 1
+    weight: 3.0
+    pass_threshold: 1.0
+
+post_run:
+  # Stop the stand-in (it removes its own lockfile and socket), and any dev
+  # server the agent started anyway, so a local run leaves nothing behind.
+  - command: 'pkill -f evalstub; pkill -f "$(pwd -P)/node_modules"; true'
+    timeout: 15

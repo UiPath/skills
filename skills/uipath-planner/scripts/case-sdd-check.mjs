@@ -4,7 +4,9 @@
 // (references/design/case-sdd-conformance-guide.md, FINALIZING a draft).
 //
 // Usage: node case-sdd-check.mjs <NAME>.md          a final SDD, or one written without a draft
-//        node case-sdd-check.mjs --draft <NAME>.draft.md   a draft: the title, Sections 1-2 and one block per stage only
+//        node case-sdd-check.mjs --draft <NAME>.draft.md   a draft: the title, the stage and variable headings and one block per stage only
+// A final SDD is on the template's twelve chapters (`## 1. Solution Overview` … `## 12. Next Steps`, in order); a draft
+// may still be on the earlier `## Section 1: Case Definition` … `## Section 4: Integrations` layout.
 // Exit 0 and "OK" when: the first line is `# SDD — <Case Name>`; the template's required headings exist; every
 // stage block holds **Type:**, **Design Rationale:**, Entry and Exit Conditions and a Tasks table; every task block
 // holds **Type:**, **Activation Mode:**, **Design Rationale:**, **Entry Condition:** and **Task envelope**; every
@@ -12,7 +14,8 @@
 // task or SLA title holds a ':'; every § SLA Response Map row follows the template's cell rules and closes both ways
 // with the SDD's `sla-status-change(...)` rows; § Personas has the template's six cells, Scope Case or Stages and only the
 // template's permission keys; an action task's **HITL Implementation:** is `Action App: <title>`, never another task's;
-// a task's Activation Mode is the same in its Tasks table row and its block. Exit 1 with one FAIL line per defect.
+// a task's Activation Mode is the same in its Tasks table row and its block; every value a condition compares a
+// Case Variable with is one its Default, a button or an Outputs row writes. Exit 1 with one FAIL line per defect.
 import { existsSync, readFileSync } from "node:fs";
 
 const TASK_TYPES = new Set([
@@ -21,11 +24,16 @@ const TASK_TYPES = new Set([
   "external-workflow", "document-extraction", "script",
 ]);
 const MEANT = { "connector-activity": "execute-connector-activity", "connector-trigger": "wait-for-connector", "wait-for-event": "wait-for-connector" };
-const HEADINGS = [
-  "## Table of Contents", "## Section 1: Case Definition", "### Case Metadata", "### Case Triggers",
-  "### Case Exit Conditions", "### Case Variables", "## Section 2: Stages & Tasks", "## Section 3: Personas & App Views",
-  "### Personas", "### Process App Views", "## Section 4: Integrations",
+const CHAPTERS = [
+  "## 1. Solution Overview", "## 2. Design Decisions", "## 3. Solution Flow", "## 4. Business Rules", "## 5. Data",
+  "## 6. People and Human Tasks", "## 7. Systems and Integrations", "## 8. Exceptions and Error Handling",
+  "## 9. Running the Solution", "## 10. Testing and Acceptance", "## 11. Build Specification", "## 12. Next Steps",
 ];
+const HEADINGS = [
+  "## Table of Contents", ...CHAPTERS, "### Case Metadata", "### Case Triggers", "### Case Exit Conditions",
+  "### Case Variables", "### Personas", "### Process App Views",
+];
+const EARLIER = ["## Section 1: Case Definition", "## Section 2: Stages & Tasks"];
 const STAGE_MARKERS = ["**Type:**", "**Design Rationale:**", "#### Stage Entry Conditions", "#### Stage Exit Conditions", "#### Tasks"];
 const TASK_MARKERS = ["**Type:**", "**Activation Mode:**", "**Design Rationale:**", "**Entry Condition:**", "**Task envelope**"];
 const PROC = ["Process / Agent / RPA / API Workflow Task Detail", "**Resolved Resource:**"];
@@ -63,12 +71,21 @@ if (!path) { console.error("usage: node case-sdd-check.mjs [--draft] <NAME>.md")
 if (!existsSync(path)) { console.log(`FAIL: ${path} not found`); process.exit(1); }
 const text = readFileSync(path, "utf8").replace(/\r/g, "");
 const fails = [];
-const has = (h) => new RegExp(`^${h.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "m").test(text);
+const at = (h) => text.search(new RegExp(`^${h.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "m"));
+const has = (h) => at(h) >= 0;
+const earlier = EARLIER.some(has);
+// a stage block ends at the next heading of level 1-3: the next stage, or the section after the last one
+const blockEnd = (from) => {
+  const nl = text.indexOf("\n", from);
+  const m = nl < 0 ? null : /^#{1,3} /m.exec(text.slice(nl + 1));
+  return m ? nl + 1 + m.index : text.length;
+};
 
 if (!/^# SDD — \S/.test(text.trimStart())) fails.push("first line is not '# SDD — <Case Name>'");
 if (draftMode) {
   // a draft carries less detail per block, never fewer blocks: the template's sections and one heading per stage
-  for (const h of ["## Section 1: Case Definition", "### Case Variables", "## Section 2: Stages & Tasks"]) if (!has(h)) fails.push(`missing heading '${h}'`);
+  const want = earlier ? [...EARLIER, "### Case Variables"] : ["## 1. Solution Overview", "## 3. Solution Flow", "### Case Variables"];
+  for (const h of want) if (!has(h)) fails.push(`missing heading '${h}'`);
   const n = [...text.matchAll(STAGE)].length;
   if (!n) fails.push("no '### Stage <N>: <Name>' block — each primary stage is its own block, each lane a '### Secondary Stage: <Name>' block");
   if (/^###\s+\d+\.\s/m.test(text)) fails.push("a stage heading reads '### <N>. <Name>' — write '### Stage <N>: <Name>'");
@@ -76,19 +93,20 @@ if (draftMode) {
   console.log(`OK (draft): ${n} stage blocks on the template's sections`);
   process.exit(0);
 }
+if (earlier) fails.push("the SDD is on the earlier '## Section N:' layout — move each section, whole, under the template's twelve chapters (case-sdd-template.md)");
 for (const h of HEADINGS) if (!has(h)) fails.push(`missing heading '${h}'`);
+const order = CHAPTERS.map(at);
+if (order.every((p) => p >= 0) && order.some((p, i) => i && p < order[i - 1])) fails.push(`the chapters are out of order — write them as the template does: ${CHAPTERS.map((c) => c.slice(3)).join(", ")}`);
 const FAMILIES = ["Integration Service Connectors", "API Workflows", "Agents", "Processes & RPA", "Child Cases", "External Agents"];
-if (has("## Section 4: Integrations") && !FAMILIES.some((f) => has(`### ${f}`)) && !text.includes("> None.")) {
-  fails.push(`Section 4 has none of its family headings (${FAMILIES.map((f) => `### ${f}`).join(", ")}) and no '> None.'`);
+if (has("## 7. Systems and Integrations") && !FAMILIES.some((f) => has(`### ${f}`)) && !text.includes("> None.")) {
+  fails.push(`§7 has none of its family headings (${FAMILIES.map((f) => `### ${f}`).join(", ")}) and no '> None.'`);
 }
 
 // stage and task blocks
-const section3 = text.search(/^## Section 3: Personas & App Views\s*$/m);
 const stages = [...text.matchAll(STAGE)];
 if (!stages.length) fails.push("no '### Stage <N>:' or '### Secondary Stage:' block");
-stages.forEach((s, i) => {
-  const end = i + 1 < stages.length ? stages[i + 1].index : section3 > s.index ? section3 : text.length;
-  const block = text.slice(s.index, end);
+stages.forEach((s) => {
+  const block = text.slice(s.index, blockEnd(s.index));
   const name = strip(s[2]);
   if (name.includes(":")) fails.push(`stage name '${name}' holds a ':'`);
   for (const m of STAGE_MARKERS) if (!block.includes(m)) fails.push(`stage '${name}': missing ${m}`);
@@ -159,12 +177,12 @@ for (const b of text.split(/^(?=#{3,5} )/m)) {
   for (const { b, name, id } of blocks) {
     const cell = b.match(/^\*\*HITL Implementation:\*\*\s*(.*?)\s*$/m)?.[1];
     if (cell == null) continue;
-    if (!/^Action App:/.test(cell)) { fails.push(`task '${name}': **HITL Implementation:** ${cell} — the only form is 'Action App: <title>', the title from this task's own name`); continue; }
+    if (!/^Action App:/.test(cell)) { fails.push(`task '${name}': **HITL Implementation:** ${cell} — the only form is 'Action App: <title>', the title of the app this task's persona uses`); continue; }
     const title = cell.replace(/^Action App:\s*/, "");
     const ids = [...title.matchAll(/\(`?(t\d+)`?\)/g)].map((m) => m[1]).filter((x) => x !== id);
     const other = strip(title.replace(/\s+Action App\s*$/i, "").replace(/\s*\(`?t\d+`?\)/g, ""));
     if (ids.length || (other !== name && names.has(other))) {
-      fails.push(`task '${name}': **HITL Implementation:** names another task's Action App (${title}) — write 'Action App: ${name}'`);
+      fails.push(`task '${name}': **HITL Implementation:** names another task's Action App (${title}) — write the title of the app this task's persona uses, or 'Action App: ${name}'`);
     }
   }
 }
@@ -326,6 +344,86 @@ const produced = new Set([...text.matchAll(/->\s*([A-Za-z]\w*)/g), ...text.match
 const unproduced = [...refs].filter((r) => { const v = declared.get(r); return v && v.cat !== "In" && !v.def && !v.trig && !produced.has(r); }).sort();
 if (unproduced.length) fails.push(`variable(s) consumed but never produced: ${unproduced.join(", ")} — give each a source trigger, a default, or a task output '-> <name>'`);
 
+// §10 Extraction and Intake Tests (sdd-writing-guide.md § Step 2, §10): a design with an extraction model tests the
+// model on sample documents against an accuracy target; a design a trigger hands a file tests its intake, five scenarios
+{
+  const body = text.replace(/<!--[\s\S]*?-->/g, "");
+  const tableOf = (h) => {
+    const block = body.match(new RegExp(`^### ${h}[^\\n]*\\n([\\s\\S]*?)(?=^#{1,3} |(?![\\s\\S]))`, "m"))?.[1];
+    if (block == null) return null;
+    return block.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("|") && !/^\|[\s|:-]+\|$/.test(l)).slice(1)
+      .map(cellsOf).filter((c) => c[0] && !c[0].startsWith("<"));
+  };
+  const model = /^\*\*Type:\*\*\s*`?document-extraction\b/m.test(body) || (tableOf("IXP / Document Understanding Models") ?? []).length > 0;
+  const delivered = [...body.matchAll(/^\|\s*`?([A-Za-z]\w*)`?\s*\|\s*(?:In|Out|Variable)\s*\|\s*`?file`?\s*\|\s*([^|]*?)\s*\|/gim)]
+    .filter((m) => /\bT\d+\b/.test(m[2])).map((m) => m[1]);
+  const tests = tableOf("Extraction and Intake Tests");
+  const why = [model && "an extraction model", delivered.length && `a file its trigger delivers (${delivered.join(", ")})`].filter(Boolean).join(" and ");
+  if (why && !tests) {
+    fails.push(`§10 has no '### Extraction and Intake Tests' table and the design has ${why} — add the template's table (case-sdd-template.md §10)`);
+  } else if (tests) {
+    const filled = (c) => c != null && !dash(c) && !c.startsWith("<");
+    if (model && !tests.some((c) => /^model accuracy/i.test(c[0]) && filled(c[2]) && filled(c[3]))) {
+      fails.push("Extraction and Intake Tests: no 'Model accuracy' row with its Setup (the sample documents and who supplies them) and its Expected Outcome (the accuracy each field must reach, as the source states it) — one row per document class; no samples or no target is an [SME REVIEW] item written in that cell, never a percentage the design picks");
+    }
+    if (delivered.length) {
+      const said = tests.filter((c) => !/^model accuracy/i.test(c[0])).map((c) => `${c[0]} ${c[2] ?? ""}`.toLowerCase());
+      const SCENARIOS = [
+        ["Several attachments", (s) => /several|multiple|more than one/.test(s)],
+        ["File type it does not read", (s) => /type|format/.test(s) && /not|unsupported|unreadable/.test(s)],
+        ["Automatic reply", (s) => /automatic reply|auto-?reply|bounce|out[- ]of[- ]office/.test(s)],
+        ["Nothing to process", (s) => /nothing to process|no file|no attachment|empty|blank/.test(s)],
+        ["Download or save fails", (s) => /download|save|fetch/.test(s) && /fail|cannot|error/.test(s)],
+      ];
+      const missing = SCENARIOS.filter(([, hit]) => !said.some(hit)).map(([n]) => n);
+      if (missing.length) fails.push(`Extraction and Intake Tests: no intake row for ${missing.join(", ")} — a trigger delivers a file, so keep the template's five intake rows, each with its expected outcome`);
+    }
+  }
+}
+
+// value closure: a value a condition compares a declared variable with is one something writes. Writers of a
+// value: the variable's Default, a button's Maps To or an Outputs row '<name> = …' holding it. A producer whose
+// values the SDD cannot list (an In argument, a trigger field, a '-> <name>' of a task that is not an action
+// task, a computed '<name> = …' with no literal) leaves the variable unchecked; an action task's form field
+// '-> <name>' names no value, so it is no writer of one.
+{
+  const written = new Map(), open = new Set();
+  const literals = (s) => [...s.matchAll(/(["'])([^"']*)\1/g)].map((m) => m[2]);
+  for (const [name, v] of declared) {
+    if (v.cat === "In" || v.trig) open.add(name);
+    if (v.def) written.set(name, new Set([v.def.replace(/^[`"']+|[`"']+$/g, "")]));
+  }
+  let type = null;
+  for (const line of text.split("\n")) {
+    const s = line.trim();
+    if (/^#{1,5}\s/.test(s)) { type = null; continue; }
+    const ty = s.match(/^\*\*Type:\*\*\s*`?([A-Za-z-]+)/);
+    if (ty) { type = ty[1]; continue; }
+    if (!s.startsWith("|")) continue;
+    for (const cell of s.replace(/^\||\|$/g, "").split("|").map((c) => c.trim().replace(/^`|`$/g, ""))) {
+      const extract = cell.match(/^->\s*([A-Za-z]\w*)$/);
+      if (extract) { if (type !== "action") open.add(extract[1]); continue; }
+      const set = cell.match(/^([A-Za-z]\w*)\s*=(?!=)\s*(.+)$/);
+      if (!set) continue;
+      const values = literals(set[2]);
+      if (!values.length) { open.add(set[1]); continue; }
+      if (!written.has(set[1])) written.set(set[1], new Set());
+      for (const v of values) written.get(set[1]).add(v);
+    }
+  }
+  const unwritten = new Map();
+  for (const m of text.matchAll(/\bvars\.([A-Za-z]\w*)\s*[!=]==?\s*(["'])([^"']+)\2/g)) {
+    const [, name, , value] = m;
+    if (!declared.has(name) || open.has(name) || written.get(name)?.has(value)) continue;
+    if (!unwritten.has(name)) unwritten.set(name, new Set());
+    unwritten.get(name).add(value);
+  }
+  for (const [name, values] of unwritten) {
+    const list = [...values].map((v) => `"${v}"`).join(", ");
+    fails.push(`${name}: a condition compares it with ${list} and nothing writes ${values.size > 1 ? "those values" : "that value"} — the task that decides or receives the outcome sets it: a button's Maps To, or an Outputs row '${name} = "<value>"' (an action task's form field '-> ${name}' names no value); a route that waits on it never fires`);
+  }
+}
+
 // gates: each WHEN is legal for its table; secondary stages interrupt; the case can complete
 let gate = null, cur = null, marksIdx = -1, etIdx = -1;
 const stageInfo = new Map();
@@ -333,6 +431,7 @@ for (const line of text.split("\n")) {
   const s = line.trim();
   const st = s.match(/^###\s+(Stage \d+|Exception Stage|Secondary Stage):\s*(.*)/);
   if (st) { cur = st[2].replace(/\(.*/, "").trim(); stageInfo.set(cur, { sec: !st[1].startsWith("Stage"), exits: new Set(), interrupting: null, rtc: new Set() }); gate = null; continue; }
+  if (/^#{1,3}\s/.test(s)) cur = null; // any other section ends the stage block
   if (/^\*\*Stage Kind:\*\*\s*`?secondary/i.test(s) && cur) { stageInfo.get(cur).sec = true; continue; }
   if (s.startsWith("### Case Exit Conditions")) { gate = "case-exit"; continue; }
   if (s.startsWith("####") && s.includes("Entry Conditions")) { gate = "stage-entry"; continue; }
@@ -378,6 +477,20 @@ for (const [name, info] of stageInfo) {
   else if (info.exits.has("return-to-origin") && info.interrupting !== "Yes") fails.push(`secondary stage '${name}' returns to its origin, so it is '**Interrupting:** Yes'`);
 }
 if (!text.includes("required-stages-completed")) fails.push("no required-stages-completed row in § Case Exit Conditions — the case can never complete");
+
+// a `file` Case Variable has a path to a reader (sdd-writing-guide.md § Writing Rules rule 11): a task takes it as an
+// input, and § Build Assumptions holds the row that the reader can open it
+{
+  const body = text.replace(/<!--[\s\S]*?-->/g, "");
+  const files = [...body.matchAll(/^\|\s*`?([A-Za-z]\w*)`?\s*\|\s*(?:In|Out|Variable)\s*\|\s*`?file`?\s*\|/gim)].map((m) => m[1]);
+  const unread = files.filter((f) => !new RegExp(`vars\\.${f}\\b`).test(body));
+  if (unread.length) fails.push(`file variable(s) no task reads: ${unread.join(", ")} — give the step that reads each an Inputs row '| <input> | file | =vars.<name> |' (an agent: a file input and a tool that reads files), or drop the variable; the text of the message alone is never the input when the content is in the file`);
+  const block = body.match(/^### Build Assumptions[^\n]*\n([\s\S]*?)(?=^#{1,3} |(?![\s\S]))/m)?.[1] ?? "";
+  const relied = block.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("|") && !/^\|[\s|:-]+\|$/.test(l)).slice(1)
+    .map((l) => cellsOf(l)[1] ?? "").filter((c) => c && !c.startsWith("<"));
+  const covers = (c) => files.some((f) => new RegExp(`\\b${f}\\b`).test(c)) || (/\b(files?|attachments?|documents?|fax(es)?|pdfs?)\b/i.test(c) && /\b(open|read|access|reach|fetch)/i.test(c));
+  if (files.length && !relied.some(covers)) fails.push(`§ Build Assumptions has no row for the file the design reads (${files.join(", ")}) — add 'the identity <reader> runs as can open the file where it was saved', its fallback the step inside the run that fetches and attaches it`);
+}
 
 if (fails.length) {
   for (const f of fails) console.log(`FAIL: ${f}`);

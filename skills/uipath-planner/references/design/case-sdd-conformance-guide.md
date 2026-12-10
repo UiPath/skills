@@ -14,10 +14,14 @@ build-mode/path narration), even if a later caseplan.json would validate — rew
 FINALIZING a draft (`sdd.draft.md` -> the final SDD): the render obeys this contract IN FULL — the template's skeleton,
 one `##### Task <n>: <Name>` detail block per task the draft inventories (never a stage-level Tasks table standing
 in for them), `**Type:** Stage` on every stage block, the exact detail headings and bold field labels
-(`**Timer:**` stays `**Timer:**`), Section 3/4 column headers verbatim, real newlines. Display names stay verbatim.
+(`**Timer:**` stays `**Timer:**`), §6/§7 column headers verbatim, real newlines. Display names stay verbatim.
 A task the draft left as a summary still gets its full detail block: concise defaults, every concrete value the
 draft supplied kept, `**Resolved Resource:**` = the draft's intended resource name, else the task display name —
 never <UNRESOLVED> there.
+
+A draft on the earlier layout (`## Section 1: Case Definition` … `## Section 4: Integrations`) moves onto the
+template's twelve chapters: each `###` section, whole, under the chapter H2 the template places it in, its heading
+and its blocks unchanged (`### Stage <N>:`, `### Secondary Stage:`, `##### Task …` keep their form and level).
 
 Upgrade every draft task block; never copy its shape. A draft task block lacks `**Activation Mode:**`,
 `**Design Rationale:**` and `**Task envelope**` — add all three to EVERY task block, including blocks the draft
@@ -72,8 +76,9 @@ Draft repairs — the only changes beside the template's rules and the rules abo
    Move each response into the § SLA Response Map row for that `(scope, SLA, status)` — never drop it, never keep
    the column.
 6. A draft's `**HITL Implementation:**` cell (`JSON Schema`, a form, a schema) becomes
-   `Action App: <this task's own name>` — the name in the `##### Task` heading of the block the cell sits in, never
-   the stage's first task or the previous block's. A script that rewrites these cells reads the heading of each
+   `Action App: <title>` — the app of this task's Persona (case-product-guide.md § One Action App per persona), or
+   this task's own name, from the `##### Task` heading of the block the cell sits in, when the persona has no other
+   `action` task. Never the stage's first task's name or the previous block's. A script that rewrites these cells reads the heading of each
    block, not the last one it matched.
 7. A draft's Personas table (`| Persona | Stage Scope | Permissions | Description |` or any other shape) is
    re-rendered row by row into the template's `| Persona | Scope | Stages | Permissions | Description | Notes |`:
@@ -95,7 +100,7 @@ CONFORMANCE CHECKLIST — 21 items.
  Shape
   1. No summary-only top-level heading (`## Source`, `## Case Objective`, `## Actors And Systems`,
      `## Case Trigger`, `## Stages`, `## Business Rules`, `## Task Plan`, `## Resource Resolution`,
-     `## Acceptance Scenarios`) — the rules live in Section 1's `### Business Rules`; no literal `\n` escape in block content; `<UNRESOLVED>` never backtick-wrapped.
+     `## Acceptance Scenarios`) — the rules live in `## 4. Business Rules`; no literal `\n` escape in block content; `<UNRESOLVED>` never backtick-wrapped.
   2. `### Case Variables` holds exactly one table, whose header is literally
      `| Name | Category | Type | sourceTriggers | sourceFields | Default | Description |` — never the draft's own
      columns — and no second table, `####` sub-heading or sibling `###` section of variables (only the first
@@ -168,7 +173,7 @@ CONFORMANCE CHECKLIST — 21 items.
      launches the lane → keep what is authored.
 <!--skill-flavor:mechanical-gates:start-->
  Mechanical gate — the template markers, the task types and the SLA Response Map rows PASS only after
- `case-sdd-check.mjs` prints `OK`, and § Business Rules only after `br-coverage.mjs` prints `OK` against the
+ `case-sdd-check.mjs` prints `OK`, and §4 Business Rules only after `br-coverage.mjs` prints `OK` against the
  source; quote both lines
  Draft parity (finalizing a draft only) — items 16, 19 and 20 PASS only after `case-draft-parity.mjs` prints `OK`;
  quote that line

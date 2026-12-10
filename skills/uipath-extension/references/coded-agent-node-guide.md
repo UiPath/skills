@@ -15,7 +15,7 @@ A coded agent node is a Python agent, made with `uip codedagent new`, that Maest
 These parts of SKILL.md describe a function node. For a coded agent, read them as follows.
 
 - **Critical Rule 3 and the `contract` gate (Workflow step 4).** A coded agent has no `defineFunction` and no `contract` gate. The `agent-shape` gate reads `operate.json` and `entry-points.json`, and `uip codedagent init` writes both from the input and output models in `main.py`.
-- **Skipped gates (Workflow step 4).** A local `validate` runs `uv-lockfile`, `pack-options` and `agent-shape`, and skips `pypi-dependency-tree` and `package-id`, so `Data.Gates.Skipped` is 2. The index CI runs all five.
+- **Skipped gates (Workflow step 4).** A local `validate` runs `uv-lockfile`, `pack-options`, `agent-shape` and, on a newer `uip`, `license-file`. It skips `pypi-dependency-tree` and `package-id`, so `Data.Gates.Skipped` is 2. When `uip` cannot read the index through `gh`, `index-policy` and `publisher-rules` are skipped too, so the count is 4. The index CI runs all six gates.
 - **Adopt deletes generated helper files (Workflow step 2).** SKILL.md says adopt never deletes a file. For a coded agent, adopt removes the copies of `AGENTS.md`, `CLAUDE.md` and the `.agent/` files that `uip codedagent init` wrote, when they match what `uipath` ships. It never removes a `.mermaid` diagram or a file the user changed. Show the removals with the plan.
 - **Fixtures (Workflow step 4).** A coded agent takes no `fixtures/`. Its source folders are `src`, `maestro` and `assets`, so `submit` fails with `fixtures/ is not on the allow list`. Skip the fixtures step.
 - **The version and `--bump` (Workflow step 5).** `submit` sends `[project].version` of `pyproject.toml`. `--bump` does not work for a coded agent yet. Set `[project].version`, run `uv lock`, then run `submit` without `--bump`.
@@ -53,7 +53,7 @@ These parts of SKILL.md describe a function node. For a coded agent, read them a
 
 3. Ask the user for the icon, the name and the description, as in Workflow step 3 of the skill. The template is `uipath-extensions.json`, and the icon is the PNG in the project's `assets` folder that `display.icon` names.
 
-4. Write the agent in `main.py`. The input and output models are what Flow shows as the node's inputs and outputs. Then write the entry points again and try the agent on this machine.
+4. Write the agent in `main.py`. The input and output models are what Flow shows as the node's inputs and outputs. Give every field `Field(description=...)`. `uip codedagent init` copies it into `entry-points.json`, where Flow can read it as the field's help text. Then write the entry points again and try the agent on this machine.
 
    ```bash
    uip codedagent init
@@ -89,6 +89,7 @@ These parts of SKILL.md describe a function node. For a coded agent, read them a
 | Failure | Cause | Fix |
 |---|---|---|
 | `uip codedagent new` says no agent framework is installed | No virtual environment, or none with a framework | Run step 1 in the project folder |
+| `uip codedagent new` says `Refusing to overwrite existing 'main.py'` | The folder already holds an agent | To keep that agent, skip `new` and follow the first paragraph of step 1. For a new agent, run step 1 in an empty folder |
 | `uip codedagent init` fails importing `main.py` | The framework was installed without the `bedrock` and `vertex` extras | `uv pip install "uipath-langchain[bedrock,vertex]"` |
 | `uv-lockfile` and `pack-options` fail in `validate` | `uv.lock` still names the project as it was before `init` | `uv lock`, then `validate` again |
 | `submit` refuses `.python-version` | `uv init` wrote it, and the index does not take it | Delete `.python-version`; use `uv venv`, not `uv init` |

@@ -21,10 +21,10 @@ reference:
   directory: ../..
 
 pre_run:
-  - command: "$(command -v python3.13 || command -v python3) _setup/cleanup_entities_by_name.py --name-prefix CE_CodedProductCatalog --include-folders"
+  - command: "$(command -v python3.13 || command -v python3) _setup/cleanup_entities_by_name.py --name-prefix CECodedProductCatalog --include-folders"
     timeout: 60
     fail_on_error: false
-  - command: "$(command -v python3.13 || command -v python3) _setup/seed_entity.py --entity-name CE_CodedProductCatalog --schema-file _setup/seeds/coded_product_catalog.schema.json --records-file _setup/seeds/coded_product_catalog.records.json"
+  - command: "$(command -v python3.13 || command -v python3) _setup/seed_entity.py --entity-name CECodedProductCatalog --schema-file _setup/seeds/coded_product_catalog.schema.json --records-file _setup/seeds/coded_product_catalog.records.json"
     timeout: 180
     fail_on_error: true
 
@@ -37,7 +37,7 @@ initial_prompt: |
 
   Implement it and initialize the project, but don't run or deploy it.
 post_run:
-  - command: "$(command -v python3.13 || command -v python3) _setup/cleanup_entities_by_name.py --name-prefix CE_CodedProductCatalog --include-folders"
+  - command: "$(command -v python3.13 || command -v python3) _setup/cleanup_entities_by_name.py --name-prefix CECodedProductCatalog --include-folders"
     timeout: 60
 
 success_criteria:
