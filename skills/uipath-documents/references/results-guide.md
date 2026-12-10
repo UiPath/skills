@@ -1,10 +1,10 @@
 # Results Guide
 
-What `uip documents` prints for every capability: the run envelope, errors and the retry map. A capability's own `Data.Result` is in its guide: a digitize run's in [Digitize Guide § Digitize result](digitize-guide.md#digitize-result). Commands: [CLI Reference](cli-reference.md).
+What `uip documents` prints for every capability: the run envelope, errors and the retry map. A capability's own `Data.Result` is in its guide: a digitize run's in [Digitize Guide § Digitize result](digitize-guide.md#digitize-result), an extraction run's in [Extraction Guide § Extraction result](extraction-guide.md#extraction-result). Commands: [CLI Reference](cli-reference.md).
 
 ## Run envelope
 
-A capability's start command (`digitize start`) and `runs get` print the run as `Data`; this one is a digitize run. Every key is always present; keys that depend on the run's state are `null` until then.
+A capability's start command (`digitize start`, `extraction start`) and `runs get` print the run as `Data`. The example is a digitize run; an extraction run's `Result` is in [Extraction Guide § Extraction result](extraction-guide.md#extraction-result). Every key is always present; keys that depend on the run's state are `null` until then.
 
 ```json
 {
@@ -29,7 +29,7 @@ A capability's start command (`digitize start`) and `runs get` print the run as 
 |---|---|
 | `Status` | Closed set. `Queued`, `Running` → not final. `Succeeded`, `Failed` → final, never changes again. A run succeeds or fails for the whole document. |
 | `Result` | `null` unless `Succeeded`. Always the full result, inline. Not the envelope's `Result`: this one is `Data.Result`. |
-| `Capability` | The capability that ran (`Digitize`). Its own keys (`Engine`, `Digitization`) are in its guide ([Digitize Guide § Digitize run fields](digitize-guide.md#digitize-run-fields)). |
+| `Capability` | The capability that ran: `Digitize`, or `Extract` for `extraction start`. A digitize run's own keys (`Engine`, `Digitization`) are in [Digitize Guide § Digitize run fields](digitize-guide.md#digitize-run-fields); on an extraction run `Digitization` is `null` ([Extraction Guide § Extraction result](extraction-guide.md#extraction-result)). |
 | `Error` | `null` unless `Failed`: the problem that failed the run ([Errors](#errors)). |
 | `RunUrl` | The API route of the run. Read the run with `runs get`, not with curl (SKILL.md Critical Rule 1). |
 
@@ -49,7 +49,7 @@ The API answers a problem with a `Code`, a `Retry` class and a `Detail`. The CLI
 - a **failed run**: `Result: Failure`, the problem in `Data.Error`, `<Code>: <Detail>` in `Message`, the code in `Context.ErrorCode`, the next step in `Instructions`;
 - a **rejected request** (a start command, `runs get`, a read command such as `digitize get`, `uploads create`, a discovery call): `Result: Failure` or `ValidationError`, `Instructions` carrying `HTTP <status>: <title>: <detail>`, the code in `Context.ErrorCode`, the status in `Context.HttpStatus`. A 403 is `Result: AuthenticationError` and, like a 413, has a generic text in `Instructions`: go by `Context.ErrorCode`.
 
-Act on the `Retry` of a failed run or a rejected request. A `TimeoutError` is neither: it also carries `Retry: RetryLater`, but resume it with the `runs get` command in `Instructions` (SKILL.md Critical Rule 5) and never start the run again.
+Act on the `Retry` of a failed run or a rejected request. A `TimeoutError` is neither, whatever its `Retry`: resume it with the `runs get` command in `Instructions` (SKILL.md Critical Rule 5) and never start the run again.
 
 | `Data.Error.Retry` | CLI `ErrorCode` / `Retry` on a failed run | Do |
 |---|---|---|
@@ -61,9 +61,10 @@ Common codes (an open set: expect others):
 
 | Code | Cause | Fix |
 |---|---|---|
-| `settings-invalid` | An unknown OCR or layout engine, a layout engine without `--apply-ocr-on-pdf always`, or a malformed `--page-range` | `Detail` names the fault; for an engine, re-read `discovery digitization-engines get` |
+| `settings-invalid` | An unknown OCR or layout engine, a layout engine without `--apply-ocr-on-pdf always`, a malformed `--page-range`, or an output schema `extraction start` cannot run (a key outside the subset, a field of type `object`, no field) | `Detail` names the fault; for an engine, re-read `discovery digitization-engines get`; for a schema, [Extraction Guide § Write the schema](extraction-guide.md#write-the-schema) |
 | `page-range-invalid` | A page outside the digitization on `digitize pages get` | `Detail` states the page count; fix the page number |
 | `digitization-failed` | The run failed in the digitizer; `Detail` names why: a password-protected PDF, an image under 50 x 50 px, a `--page-range` outside the document | It carries `Retry: Never`: report it with `Detail`. A new run needs a changed input (another page range, the PDF without its password) |
+| `extraction-failed` | The extraction run failed; `Detail` names why, such as `The page range is not valid.` for a `--page-range` past the last page | It carries `Retry: Never`: report it with `Detail`. A new run needs a changed input |
 | `document-not-found` | The upload expired (7 days after it was made), or it was uploaded to another folder | Use its folder; upload again only when it expired |
 | `run-not-found` | A wrong id, another folder, or a run whose output has expired | Pass the folder the run was started in |
 | `run-not-final` | `digitize get` or `digitize pages get` while the digitization is running | `digitize get --wait`, or `runs get --wait` and then read the page |

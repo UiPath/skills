@@ -372,6 +372,7 @@
       "documents digitize start": 2,
       "documents discovery capabilities list": 2,
       "documents discovery digitization-engines get": 2,
+      "documents extraction start": 1,
       "documents runs get": 2,
       "documents uploads create": 2,
       "login": 2

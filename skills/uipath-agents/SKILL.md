@@ -82,6 +82,9 @@ Determine the agent mode before proceeding:
 | Embed a low-code agent inline in a flow, or wire a multi-agent solution | Low-code | [lowcode/lowcode.md](references/lowcode/lowcode.md) § Capability Registry | `lowcode/capabilities/inline-in-flow/inline-in-flow.md`, `lowcode/capabilities/process/solution-agent.md` |
 | Run low-code evaluations | Low-code | [lowcode/evaluations/evaluate.md](references/lowcode/evaluations/evaluate.md) | `lowcode/evaluations/evaluators.md`, `lowcode/evaluations/evaluation-sets.md`, `lowcode/evaluations/running-evaluations.md` |
 | Manage runtime evals for a published agent | Low-code | [lowcode/evaluations/runtime-eval-run.md](references/lowcode/evaluations/runtime-eval-run.md) | `uip eval execute-and-evaluate`, evaluator/eval-set/evaluation CRUD, simulations, run results, schedules |
+<!--skill-flavor:runtime-evaluators-route:start-->
+| Create a runtime evaluator, or import the project's existing evaluators into a published agent | Low-code | [lowcode/evaluations/runtime-evaluators-guide.md](references/lowcode/evaluations/runtime-evaluators-guide.md) | `uip eval evaluator create`, `uip eval evaluator import`, type/config table |
+<!--skill-flavor:runtime-evaluators-route:end-->
 | Validate, pack, publish, upload, or deploy a low-code agent | Low-code | [lowcode/lowcode.md](references/lowcode/lowcode.md) | `lowcode/project-lifecycle.md`, `lowcode/solution-resources.md` |
 | Debug / run a low-code agent end-to-end and inspect its output | Low-code | [lowcode/debug.md](references/lowcode/debug.md) | `lowcode/project-lifecycle.md` § `uip agent debug` |
 | Embed coded agent in a flow (solution-level) | Coded | [coded/embedding-in-flows.md](references/coded/embedding-in-flows.md) | |
