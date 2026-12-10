@@ -1,0 +1,11 @@
+{
+  "schema": 2,
+  "license": "MIT",
+  "display": {
+    "label": "Word Count",
+    "description": "Count the words in a text.",
+    "icon": "assets/icon.png"
+  },
+  "operations": [{ "name": "word-count", "description": "Count the words in a text." }],
+  "tags": ["text"]
+}

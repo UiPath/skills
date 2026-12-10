@@ -53,7 +53,7 @@ These parts of SKILL.md describe a function node. For a coded agent, read them a
 
 3. Ask the user for the icon, the name and the description, as in Workflow step 3 of the skill. The template is `uipath-extensions.json`, and the icon is the PNG in the project's `assets` folder that `display.icon` names.
 
-4. Write the agent in `main.py`. The input and output models are what Flow shows as the node's inputs and outputs. Then write the entry points again and try the agent on this machine.
+4. Write the agent in `main.py`. The input and output models are what Flow shows as the node's inputs and outputs. Give every field `Field(description=...)`. `uip codedagent init` copies it into `entry-points.json`, where Flow can read it as the field's help text. Then write the entry points again and try the agent on this machine.
 
    ```bash
    uip codedagent init
@@ -89,6 +89,7 @@ These parts of SKILL.md describe a function node. For a coded agent, read them a
 | Failure | Cause | Fix |
 |---|---|---|
 | `uip codedagent new` says no agent framework is installed | No virtual environment, or none with a framework | Run step 1 in the project folder |
+| `uip codedagent new` says `Refusing to overwrite existing 'main.py'` | The folder already holds an agent | To keep that agent, skip `new` and follow the first paragraph of step 1. For a new agent, run step 1 in an empty folder |
 | `uip codedagent init` fails importing `main.py` | The framework was installed without the `bedrock` and `vertex` extras | `uv pip install "uipath-langchain[bedrock,vertex]"` |
 | `uv-lockfile` and `pack-options` fail in `validate` | `uv.lock` still names the project as it was before `init` | `uv lock`, then `validate` again |
 | `submit` refuses `.python-version` | `uv init` wrote it, and the index does not take it | Delete `.python-version`; use `uv venv`, not `uv init` |
