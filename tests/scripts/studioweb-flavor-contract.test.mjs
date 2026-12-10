@@ -732,5 +732,12 @@ for (const [flavor, build] of [["default", buildDefault], ["studioweb", buildStu
     assert.match(publish, /connections list <CONNECTOR_KEY> --all-folders --output json/);
     assert.match(publish, /A standalone build has no flow project: skip this section/);
     assert.match(publish, /Needs: a <CONNECTOR> connection/);
+    const afterPublish = publish.split("## Connection after publish")[1].split("## Rules")[0];
+    if (flavor === "studioweb") {
+      assert.match(afterPublish, /ask the user to create the connection through Studio Web/);
+      assert.doesNotMatch(afterPublish, /uip is connections create|Data\.AuthUrl/);
+    } else {
+      assert.match(afterPublish, /When no row has `State: Enabled`, create one/);
+    }
   });
 }
