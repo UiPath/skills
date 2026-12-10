@@ -462,6 +462,11 @@ class TestAuthoringSurface:
     def test_one_table_on_the_table_surface_is_accepted(self):
         rc.check_authoring_surface(Path("r.dmn"), self._dmn(self.TABLE, rc.TABLE_SURFACE))
 
+    def test_the_old_authoring_namespace_is_still_read(self):
+        text = ET.tostring(self._dmn(self.TABLE, rc.TABLE_SURFACE), encoding="unicode")
+        old = ET.fromstring(text.replace(rc.UIPATH_NS, rc.UIPATH_NAMESPACES[1]))
+        rc.check_authoring_surface(Path("r.dmn"), old)
+
     def test_one_table_on_the_graph_surface_is_refused(self, capsys):
         # The reported defect: a single decision table authored as a DRD. It opens on the canvas
         # instead of the table editor, and nothing in `validate` says so.
