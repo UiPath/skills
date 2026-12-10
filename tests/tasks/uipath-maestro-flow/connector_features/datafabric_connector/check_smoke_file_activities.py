@@ -15,7 +15,7 @@ import json
 import re
 import sys
 
-from df_entity import entity_name
+from df_entity import entity_name, plain_type
 
 ENTITY = "FlowCodeEvalEntity"
 FIELD = "file1"
@@ -100,7 +100,7 @@ def main() -> int:
         # agent forgot the step" (2026-09-01 v2: the step was there, raw).
         unconfigured = []
         for n in doc.get("nodes", []):
-            t = n.get("type", "")
+            t = plain_type(n)
             detail = n.get("inputs", {}).get("detail", {})
             if t.startswith("uipath.connector.") and (not isinstance(detail, dict) or not detail):
                 unconfigured.append(f"{n.get('id')} ({t.rsplit('.', 1)[-1]})")
@@ -109,10 +109,10 @@ def main() -> int:
             body = detail.get("bodyParameters") or {}
             if resolve_entity(entity_name(detail), globals_by_id) != ENTITY:
                 continue
-            if t.removesuffix("-preview-").endswith(".create-entity-record") and not create_node:
+            if t.endswith(".create-entity-record") and not create_node:
                 create_node = n
             for suffix in REQUIRED:
-                if t.removesuffix("-preview-").endswith(suffix):
+                if t.endswith(suffix):
                     seen[suffix] = query.get("_fieldName") or body.get("_fieldName")
                     if suffix == ".download-file-from-record-field":
                         download_node = n

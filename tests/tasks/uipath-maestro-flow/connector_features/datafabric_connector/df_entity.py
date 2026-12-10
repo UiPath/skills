@@ -1,8 +1,16 @@
-"""The tenant entity a Data Fabric connector node's `detail` names: v2 in
-`pathParameters.entityName`, V3 in `queryParameters.tenantEntityName`."""
+"""What every Data Fabric connector checker reads off a node: its operation
+type and the tenant entity its `detail` names."""
+
+PREVIEW_SUFFIX = "-preview-"
+
+
+def plain_type(node):
+    """`node.type` without alpha's `-preview-` V3 suffix: `...create-entity-record-preview-` -> `...create-entity-record`."""
+    return (node.get("type") or "").removesuffix(PREVIEW_SUFFIX)
 
 
 def entity_name(detail):
+    """v2 names it in `pathParameters.entityName`, V3 in `queryParameters.tenantEntityName`."""
     query = detail.get("queryParameters") or {}
     tenant = query.get("tenantEntityName") if query.get("entityScope") != "folder" else None
     return detail.get("entityName") or (detail.get("pathParameters") or {}).get("entityName") or tenant

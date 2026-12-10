@@ -14,7 +14,7 @@ import glob
 import json
 import sys
 
-from df_entity import entity_name
+from df_entity import entity_name, plain_type
 
 ENTITY = "ContractRegistry"
 
@@ -84,16 +84,16 @@ def main() -> int:
         for n in doc.get("nodes", []):
             if not targets_entity(n):
                 continue
-            t = n.get("type", "")
-            if t.removesuffix("-preview-").endswith(".create-entity-record"):
+            t = plain_type(n)
+            if t.endswith(".create-entity-record"):
                 creates.append(n)
-            elif t.removesuffix("-preview-").endswith(".get-entity-record-by-id"):
+            elif t.endswith(".get-entity-record-by-id"):
                 gets.append(n)
-            elif t.removesuffix("-preview-").endswith(".query-entity-records"):
+            elif t.endswith(".query-entity-records"):
                 queries.append(n)
-            elif t.removesuffix("-preview-").endswith(".update-entity-record"):
+            elif t.endswith(".update-entity-record"):
                 updates.append(n)
-            elif t.removesuffix("-preview-").endswith(".delete-entity-record"):
+            elif t.endswith(".delete-entity-record"):
                 deletes.append(n)
 
         if not creates:

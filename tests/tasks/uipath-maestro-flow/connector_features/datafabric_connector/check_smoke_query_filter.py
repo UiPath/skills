@@ -7,6 +7,8 @@ checks either representation so the prompt does not prescribe serialization.
 """
 import glob, json, re, sys
 
+from df_entity import plain_type
+
 
 UUID_RE = re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
 EXPECTED = {
@@ -80,7 +82,7 @@ all_query_details = []
 for path in glob.glob("**/*.flow", recursive=True):
     with open(path) as f: doc = json.load(f)
     for n in doc.get("nodes", []):
-        if not n.get("type","").removesuffix("-preview-").endswith(".query-entity-records"): continue
+        if not plain_type(n).endswith(".query-entity-records"): continue
         detail = n.get("inputs", {}).get("detail", {}) or {}
         all_query_details.append(detail)
         text = node_filter_text(detail)

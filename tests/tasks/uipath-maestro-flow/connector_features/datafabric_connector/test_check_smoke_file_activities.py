@@ -119,3 +119,15 @@ def test_v3_tenant_entity_in_query_and_field_in_body_passes(tmp_path: Path) -> N
     _write(tmp_path, nodes)
     r = _run(tmp_path)
     assert r.returncode == 0, r.stderr
+
+
+def test_alpha_v3_preview_types_pass(tmp_path: Path) -> None:
+    create = _configured("createRecord", "create-entity-record",
+                         body={"title": "t", "description": "d", "score": 42.5})
+    nodes = _file_nodes(create)
+    for n in nodes:
+        if n["type"].startswith(DS):
+            n["type"] += "-preview-"
+    _write(tmp_path, nodes)
+    r = _run(tmp_path)
+    assert r.returncode == 0, r.stderr
