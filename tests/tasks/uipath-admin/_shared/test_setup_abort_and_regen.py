@@ -332,11 +332,11 @@ def test_apms_seed_aborts_when_allowlist_unreadable(tmp_path, monkeypatch):
 # --------------------------------------------------------------------------
 
 E2E_APP = "ce-fedcred-e2e-20261208-1a2b3c4d"
-E2E_ENV = {"FEDCRED_SEED_KEY": "fedcred", "FEDCRED_SUBJECT": "repo:myorg/myrepo:ref:refs/heads/main",
-           "FEDCRED_AUDIENCE": "https://github.com/myorg"}
+E2E_ENV = {"FEDCRED_SEED_KEY": "fedcred", "FEDCRED_SUBJECT": "repo:ce-eval-fedcred/deploy-pipeline:ref:refs/heads/main",
+           "FEDCRED_AUDIENCE": "https://github.com/ce-eval-fedcred"}
 
 
-def fed_cred(subject="repo:myorg/myrepo:ref:refs/heads/main", audience="https://github.com/myorg"):
+def fed_cred(subject="repo:ce-eval-fedcred/deploy-pipeline:ref:refs/heads/main", audience="https://github.com/ce-eval-fedcred"):
     return {"Id": "fc-1", "Name": "GitHub Actions", "Issuer": "https://token.actions.githubusercontent.com",
             "Subject": subject, "Audience": audience}
 
@@ -352,11 +352,11 @@ def fedcred_responder(creds, app=E2E_APP):
 
 
 @pytest.mark.parametrize("label,creds,app,want_code,expect", [
-    ("exact binding", [fed_cred()], E2E_APP, 0, "audience https://github.com/myorg"),
-    ("trailing slash on audience", [fed_cred(audience="https://github.com/myorg/")], E2E_APP, 0, "bound to"),
-    ("repo URL as audience", [fed_cred(audience="https://github.com/myorg/myrepo")], E2E_APP, 1, "no credential"),
+    ("exact binding", [fed_cred()], E2E_APP, 0, "audience https://github.com/ce-eval-fedcred"),
+    ("trailing slash on audience", [fed_cred(audience="https://github.com/ce-eval-fedcred/")], E2E_APP, 0, "bound to"),
+    ("repo URL as audience", [fed_cred(audience="https://github.com/ce-eval-fedcred/deploy-pipeline")], E2E_APP, 1, "no credential"),
     ("invented audience", [fed_cred(audience="https://cloud.uipath.com/codereval")], E2E_APP, 1, "no credential"),
-    ("other branch", [fed_cred(subject="repo:myorg/myrepo:ref:refs/heads/dev")], E2E_APP, 1, "no credential"),
+    ("other branch", [fed_cred(subject="repo:ce-eval-fedcred/deploy-pipeline:ref:refs/heads/dev")], E2E_APP, 1, "no credential"),
     ("no credential", [], E2E_APP, 1, "no federated credentials"),
     ("app never created", [fed_cred()], "ce-fedcred-e2e-20261208-cafef00d", 1, "never created"),
 ])
