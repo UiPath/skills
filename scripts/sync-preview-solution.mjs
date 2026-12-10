@@ -234,7 +234,7 @@ export function sync({ root = REPO_ROOT, to = "HEAD", from, dryRun = false } = {
       const repeated = merge.status === 0 ? repeatedBlocks(readFileSync(oursFile, "utf8"), readFileSync(theirsFile, "utf8"), merge.stdout.toString("utf8")) : [];
       if (repeated.length) {
         result.outcome = "conflict";
-        result.detail = `merged without a conflict, but the result repeats ${repeated.join(", ")}: main added a block the preview already carries in its own form; keep the preview's copy, delete main's, then --resolved`;
+        result.detail = `merged without a conflict, but the result repeats ${repeated.join(", ")}: check whether main added a block the preview already carries in its own form; if so keep the preview's copy and delete main's, then --resolved`;
       }
       if (!dryRun) writeFileSync(dest, merge.stdout);
     }
