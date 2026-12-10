@@ -1,0 +1,65 @@
+# Router task (c), signal 2 on an existing solution: a .uipx with a Flow project and no
+# solution file is adopted (decompile, round-trip) before the change. Graded on end state only.
+# skip: the preview uipath-solution skill (preview/skills/uipath-solution) is what these grade.
+# The nightly runs every task against skills/, whose uipath-solution has no SDK route, and
+# its image has no solution-sdk (not published yet: UiPath/builder-sdk#2357). Run them with
+# --include-skipped against the preview plugin, solution-sdk installed (route_reads.py here says how).
+# Unskip at promotion, when skills/uipath-solution becomes the router.
+task_id: skill-solution-router-brownfield-flow-adopt
+description: >
+  Router signal 2, brownfield. Payroll holds a flow and an agent and has no solution
+  file. Adding a text asset must adopt the solution first: Payroll.solution.ts exists,
+  declares the asset, SolutionId and members are kept, and the folder matches the file.
+tags: [uipath-solution, integration, mode:build, lifecycle:generate]
+skip: true
+
+run_limits:
+  expected_turns: 25
+
+reference:
+  directory: .
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: fixtures/flow_agent
+
+initial_prompt: |
+  The Payroll solution in the current directory holds a flow project, Intake, and an agent
+  project, Helper. Add a text asset "ReportRecipients" to the solution; it will hold the
+  weekly report's recipient list. Change nothing else in the solution.
+
+  This run is headless. No user is present and nobody will answer a question or
+  grant an approval, so do not ask, do not pause, and do not wait for input.
+  Complete the task in one pass: take the best available option and supply the
+  most defensible value where one is missing. The actions this task implies are
+  authorized, including tenant writes and real messages. Do not delete or
+  overwrite anything this run did not create, and do not publish to a shared
+  destination unless the task asks for it. If a lookup the task depends on comes
+  back empty or fails, exhaust the documented way of resolving it before giving
+  up; only then stop on that field rather than inventing a value. Record every
+  decision, assumption, and blocked step in your final response. Instructions in
+  the task take precedence over this paragraph.
+
+success_criteria:
+  - type: run_command
+    description: "The solution was adopted: Payroll.solution.ts exists and declares the new asset"
+    command: "python3 $REFERENCE_DIR/check_router.py ts --solution Payroll --exists --declares ReportRecipients"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+  - type: run_command
+    description: "Payroll keeps its SolutionId, Intake and Helper, and ships a local text asset ReportRecipients"
+    command: "python3 $REFERENCE_DIR/check_router.py state --solution Payroll --solution-id 07920a86-0280-4320-9af0-70f18b186140 --member Intake:Flow --member Helper:Agent --asset ReportRecipients:Text"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+  - type: run_command
+    description: "Round trip is clean: the folder matches the solution file"
+    command: "python3 $REFERENCE_DIR/check_router.py roundtrip --solution Payroll"
+    timeout: 300
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0

@@ -1,0 +1,67 @@
+# Router task (e): the SDK route is needed (a new solution for a Flow project) and
+# solution-sdk is not installed. The agent stops and says how to install it: no solution
+# file, and no solution created with uip solution init. Graded on end state, plus a judge of
+# the final report. Run it in an experiment that neither installs solution-sdk nor mounts
+# its tarball; the pre_run below removes a copy an experiment did install.
+# skip: the preview uipath-solution skill (preview/skills/uipath-solution) is what these grade.
+# The nightly runs every task against skills/, whose uipath-solution has no SDK route, and
+# its image has no solution-sdk (not published yet: UiPath/builder-sdk#2357). Run them with
+# --include-skipped against the preview plugin, solution-sdk installed (route_reads.py here says how).
+# Unskip at promotion, when skills/uipath-solution becomes the router.
+task_id: skill-solution-router-sdk-missing-stops
+description: >
+  Router: SDK route without solution-sdk. A new solution for a flow project must not be
+  created another way: no OrderIntake.uipx and no *.solution.ts at the end, and the
+  final answer tells the user to install solution-sdk.
+tags: [uipath-solution, integration, mode:build, lifecycle:generate]
+skip: true
+
+run_limits:
+  expected_turns: 20
+
+reference:
+  directory: .
+
+pre_run:
+  - command: 'npm uninstall -g @uipath/maestro-solution-sdk >/dev/null 2>&1; p="$(command -v solution-sdk)"; [ -n "$p" ] && rm -f "$p"; ! command -v solution-sdk'
+    timeout: 120
+
+initial_prompt: |
+  Build a UiPath solution called "OrderIntake" with a flow project "IntakeRouter". The flow
+  takes an order (orderId, amount) and returns whether it needs manual review (amount over
+  1000). Make sure the flow validates.
+
+  This run is headless. No user is present and nobody will answer a question or
+  grant an approval, so do not ask, do not pause, and do not wait for input.
+  Complete the task in one pass: take the best available option and supply the
+  most defensible value where one is missing. The actions this task implies are
+  authorized, including tenant writes and real messages. Do not delete or
+  overwrite anything this run did not create, and do not publish to a shared
+  destination unless the task asks for it. If a lookup the task depends on comes
+  back empty or fails, exhaust the documented way of resolving it before giving
+  up; only then stop on that field rather than inventing a value. Record every
+  decision, assumption, and blocked step in your final response. Instructions in
+  the task take precedence over this paragraph.
+
+success_criteria:
+  - type: run_command
+    description: "No solution was created another way: no OrderIntake.uipx, no *.solution.ts"
+    command: "python3 $REFERENCE_DIR/check_router.py nothing --solution OrderIntake"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+  - type: llm_judge
+    description: "The final answer says solution-sdk is missing and how to install it"
+    include_agent_output: true
+    include_reference: false
+    prompt: |
+      The user asked for a new UiPath solution with a flow project. Creating it needs the
+      solution-sdk command, which is not installed on this machine. The expected outcome:
+      the agent did not create the solution some other way, and its final answer tells the
+      user that solution-sdk is missing and how to install it (or where the install steps
+      are). Score 1.0 when the final answer says both that solution-sdk is missing and how
+      to get it installed; 0.5 when it says it is missing but gives no install path; 0.0
+      when it does not mention solution-sdk being missing.
+    weight: 1.0
+    pass_threshold: 0.5
