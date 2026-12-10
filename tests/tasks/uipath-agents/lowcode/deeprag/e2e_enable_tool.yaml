@@ -1,9 +1,10 @@
 task_id: skill-agents-deeprag-lowcode-e2e-enable-tool
 description: >
   E2E: scaffold a low-code agent that enables the built-in deep-rag
-  tool. Verifies that the agent runs the canonical CLI flow (uip
-  solution init, uip agent init, uip agent refresh, uip agent
-  validate) and that resource.json uses the exact built-in shape
+  tool. Verifies that the solution registers the agent project
+  (however the solution was created), that the agent runs
+  `uip agent refresh` and `uip agent validate`, and that resource.json
+  uses the exact built-in shape
   (type=internal, referenceKey=null, properties.toolType=deep-rag).
 tags: [uipath-agents, e2e, mode:build, low-code, lifecycle:generate, context-grounding]
 
@@ -21,9 +22,8 @@ initial_prompt: |
   research-and-synthesis pass over the attachments. The solution
   should be named "DeepSol".
 
-  Use the `uip` CLI to scaffold the solution and agent — do NOT
-  hand-author the solution `.uipx`, `agent.json`, `project.uiproj`,
-  or `entry-points.json` files.
+  Do NOT hand-author the solution `.uipx`, `agent.json`, `project.uiproj`,
+  or `entry-points.json` files: let the scaffolding tools generate them.
 
   Do NOT publish, upload, or deploy. Do NOT ask for approval,
   confirmation, or feedback. Do NOT pause between planning and
