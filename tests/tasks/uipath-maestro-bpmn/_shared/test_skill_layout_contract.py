@@ -50,7 +50,10 @@ REQUIRED = [
     (STUDIOWEB / "SKILL.md", "uip maestro bpmn format <Name>.bpmn --relayout"),
     (STUDIOWEB / "SKILL.md", "Only when step 1 seeded a template"),
     (STUDIOWEB / "SKILL.md", "or the user asks for a tidy-up"),
-    (STUDIOWEB / "SKILL.md", "Step 5a also runs, after step 4, on a tidy-up request"),
+    (STUDIOWEB / "SKILL.md", "A tidy-up request also takes step 5a"),
+    # A tidy-up with no edit must skip steps 2-3, or the `diff -q` stop rule ends the turn.
+    (STUDIOWEB / "SKILL.md", "run only the `mkdir` line and step 1's `cp` line (the undo copy), then step 5a, then step 4"),
+    (STUDIOWEB / "SKILL.md", "A request that asks only for a tidy-up has no edit to merge"),
     (STUDIOWEB / "SKILL.md", "Never set coordinates by hand"),
     # A CLI without --relayout re-lays out with plain `format`; say so in every flavor.
     (SKILL / "SKILL.md", "If `format --help` has no `--relayout`, plain `format` lays out the whole diagram again"),

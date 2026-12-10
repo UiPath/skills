@@ -16,6 +16,8 @@ from __future__ import annotations
 
 import os
 import sys
+from collections import Counter
+from xml.etree import ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -23,13 +25,18 @@ from _shared.bpmn_check import parse_bpmn, require_di_for_visible_elements, requ
 from _shared.edit_check import (  # noqa: E402
     _bounds,
     _shapes,
-    assert_config_preserved,
     assert_no_orphan_di,
+    canonical_ex,
     fail,
     flow_node_ids,
     flows,
     load_original,
+    local,
 )
+
+# Each node's incoming/outgoing refs restate the sequence flows, which the
+# wiring check already compares.
+DERIVED_REFS = frozenset({"incoming", "outgoing"})
 
 # The happy path, start to end. Its nodes must run left to right in this order.
 MAIN_LINE = (
@@ -58,14 +65,40 @@ def _centre(element_id: str, shapes: dict) -> tuple[float, float]:
     return x + width / 2, y + height / 2
 
 
-def assert_process_unchanged(original, edited) -> None:
-    nodes = flow_node_ids(original)
-    if flow_node_ids(edited) != nodes:
+def _process_parts(root: ET.Element) -> dict[str, tuple]:
+    """Every top-level element of every process, keyed by id, as a canonical view.
+
+    Covers what `flow_node_ids` leaves out: boundary events, sequence-flow
+    conditions and names, and the process's own extensionElements (its
+    variables). A nested element's change shows up under its sub-process's id.
+    Top-level order is ignored; BPMN does not read it.
+    """
+    parts: dict[str, tuple] = {}
+    for process in (el for el in root if local(el.tag) == "process"):
+        process_id = process.get("id", "")
+        parts[f"process {process_id!r} attributes"] = tuple(sorted(process.attrib.items()))
+        unnamed = Counter()
+        for child in process:
+            if child.get("id"):
+                key = repr(child.get("id"))
+            else:
+                tag = local(child.tag)
+                unnamed[tag] += 1
+                key = f"{tag} #{unnamed[tag]} of process {process_id!r}"
+            parts[key] = canonical_ex(child, DERIVED_REFS)
+    return parts
+
+
+def assert_process_unchanged(original: ET.Element, edited: ET.Element) -> None:
+    if flow_node_ids(edited) != flow_node_ids(original):
         fail("the tidy-up added or removed nodes; only the diagram may change")
     wiring = {(source, target) for _id, source, target in flows(original)}
     if {(source, target) for _id, source, target in flows(edited)} != wiring:
         fail("the tidy-up rewired sequence flows; only the diagram may change")
-    assert_config_preserved(original, edited, sorted(nodes))
+    before, after = _process_parts(original), _process_parts(edited)
+    changed = sorted(key for key in before.keys() | after.keys() if before.get(key) != after.get(key))
+    if changed:
+        fail(f"the tidy-up changed the process, not just the diagram: {', '.join(changed)}")
 
 
 def assert_main_line_tidy(edited) -> None:

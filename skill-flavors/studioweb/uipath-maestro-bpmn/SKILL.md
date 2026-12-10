@@ -104,7 +104,8 @@ For an unavailable command a reference gives, use this guide's Studio Web route;
 
 <!--skill-flavor:workflow-merge:start-->
 8. Every change is a targeted edit of the target, so every change goes through
-   the merge pipeline of the [Validation loop](#validation-loop).
+   the merge pipeline of the [Validation loop](#validation-loop). A request that asks
+   only for a tidy-up has no edit to merge: the Validation loop gives its steps.
 <!--skill-flavor:workflow-merge:end-->
 
 <!--skill-flavor:api-index-location:start-->
@@ -164,7 +165,11 @@ uip maestro bpmn format <Name>.bpmn
   diagram), then step 4, after the merge: step 1's source has no node besides one start
   event and at most one end event (as Studio Web or `init` writes it), or the user chose
   *replace* (Critical Rule 13 step 2), so no user layout exists and step 5b changes nothing.
-  Step 5a also runs, after step 4, on a tidy-up request (Critical Rule 5). If `format` rejects
+  A tidy-up request also takes step 5a (Critical Rule 5). When the request asks only for a
+  tidy-up, there is no source edit: `merge` would write the target back unchanged and the
+  `diff -q` check would stop the turn, so run only the `mkdir` line and step 1's `cp` line
+  (the undo copy), then step 5a, then step 4. A tidy-up asked for with an edit runs step 5a
+  after the edit's step 4. If `format` rejects
   `--relayout` (`unknown option`), run it with no flag: that CLI lays out the whole diagram
   again, so on a tidy-up request tell the user it dropped pools, lanes and colors. Never set
   coordinates by hand, and never pass `--relayout` on any other process: it moves every shape

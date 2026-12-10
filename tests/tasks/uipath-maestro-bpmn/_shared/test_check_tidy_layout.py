@@ -16,6 +16,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 SHARED = Path(__file__).resolve().parent
 CHECKER = SHARED / "check_tidy_layout.py"
 TASK = SHARED.parent / "edit" / "tidy_layout"
@@ -67,6 +69,61 @@ def test_tidied_file_with_a_changed_task_fails(tmp_path: Path) -> None:
 
     assert result.returncode != 0
     assert "'post'" in result.stdout + result.stderr
+
+
+@pytest.mark.parametrize(
+    "old,new,changed",
+    [
+        pytest.param(
+            '=js:vars.decision == "Approve"</bpmn:conditionExpression>',
+            "true</bpmn:conditionExpression>",
+            "'Flow_route_markApproved'",
+            id="gateway-condition",
+        ),
+        pytest.param(
+            'name="Approved" sourceRef="route"',
+            'name="Accepted" sourceRef="route"',
+            "'Flow_route_markApproved'",
+            id="flow-name",
+        ),
+        pytest.param(
+            'tFormalExpression">P2D</bpmn:timeDuration>',
+            'tFormalExpression">PT1M</bpmn:timeDuration>',
+            "'approve_onTimer'",
+            id="boundary-timer",
+        ),
+        pytest.param(
+            '<uipath:input id="invoiceId" name="Invoice ID"',
+            '<uipath:input id="invoiceId" name="Invoice number"',
+            "extensionElements #1 of process 'Process_1'",
+            id="process-variable",
+        ),
+    ],
+)
+def test_tidied_file_with_changed_process_logic_fails(old: str, new: str, changed: str, tmp_path: Path) -> None:
+    # Regression: the checker once compared only node ids, wiring and node
+    # payloads, so these edits passed as "process unchanged".
+    text = TIDIED.read_text(encoding="utf-8")
+    assert text.count(old) == 1
+    result = _grade(text.replace(old, new), tmp_path)
+
+    assert result.returncode != 0
+    output = result.stdout + result.stderr
+    assert "changed the process" in output
+    assert changed in output
+
+
+def test_tidied_file_with_reordered_process_elements_passes(tmp_path: Path) -> None:
+    # BPMN does not read the order of a process's elements; moving one must not fail.
+    text = TIDIED.read_text(encoding="utf-8")
+    start = text.index('    <bpmn:boundaryEvent id="approve_onTimer"')
+    end = text.index("</bpmn:boundaryEvent>\n", start) + len("</bpmn:boundaryEvent>\n")
+    block = text[start:end]
+    moved = (text[:start] + text[end:]).replace("  </bpmn:process>", block + "  </bpmn:process>")
+    assert moved != text and moved.count(block) == 1
+    result = _grade(moved, tmp_path)
+
+    assert result.returncode == 0, result.stdout + result.stderr
 
 
 def test_task_fixture_is_a_complete_project(tmp_path: Path) -> None:
