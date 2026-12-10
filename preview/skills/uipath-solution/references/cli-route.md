@@ -38,7 +38,7 @@ All other `solution` subcommands (`pack`, `publish`, `deploy activate/status/uni
 ## Steps Project Skills Hand Off
 
 <!--skill-flavor:handoff-steps:start-->
-The Flow, Case, BPMN and agents skills do not type solution commands. They send one of these steps here; do it, then go back to that skill. Run each from the solution folder (the one holding the `.uipx`) unless the row says otherwise, and probe the CLI surface first (Critical Rule 1).
+Project skills do not type solution commands. They send one of these steps here; do it, then go back to that skill. A step reaches this route only when SKILL.md's route table picked it: the hand-off names no SDK-route type (for example `create the solution "Payroll" for an agent project`, `register the agent project Helper`), and the solution has no `*.solution.ts`. A step for a Flow, Case or BPMN project goes to the [SDK route](sdk-route.md#steps-project-skills-hand-off) instead. Run each from the solution folder (the one holding the `.uipx`) unless the row says otherwise, and probe the CLI surface first (Critical Rule 1).
 
 | Step asked for | Do this |
 |---|---|
@@ -50,7 +50,7 @@ The Flow, Case, BPMN and agents skills do not type solution commands. They send 
 | Remove a resource by key (an orphan the calling skill found) | `uip solution resources remove <key> --solution-folder "<SolutionDir>" --output json` ([Step 10](develop-solution.md#step-10-remove-a-resource)). |
 | Remove a project | `uip solution projects remove "<ProjectDir>" --output json` ([Step 4](develop-solution.md#step-4-remove-a-project)). |
 
-*Example.* The Flow skill asks for a new solution `Billing`, then for a refresh before `flow debug`. Run the first row's command with `Billing` for `<Solution>`. The Flow skill then runs `flow init` inside `Billing/`, which registers the project, so the register row is skipped. Before the debug, run the refresh row with `Billing` for `<SolutionDir>`.
+*Example.* The agents skill asks to `create the solution "Payroll" for an agent project`, then for a refresh before a debug run. Run the first row's command with `Payroll` for `<Solution>`. The agents skill then creates its project inside `Payroll/`, and its own `init` registers it, so the register row is skipped. Before the debug, run the refresh row with `Payroll` for `<SolutionDir>`. Had the hand-off named a Flow project, or had a Flow project been registered later, the solution would move to the SDK route and be adopted with `decompile`.
 <!--skill-flavor:handoff-steps:end-->
 
 ## Critical Rules

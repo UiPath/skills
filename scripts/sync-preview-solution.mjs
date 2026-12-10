@@ -115,7 +115,12 @@ const gitText = (cwd, args, opts) => git(cwd, args, opts).stdout.toString().trim
 export function readMarker(root = REPO_ROOT) {
   const file = path.join(root, MARKER);
   if (!existsSync(file)) throw new Error(`${MARKER} is missing`);
-  const marker = JSON.parse(readFileSync(file, "utf8"));
+  let marker;
+  try {
+    marker = JSON.parse(readFileSync(file, "utf8"));
+  } catch (err) {
+    throw new Error(`${MARKER} is not valid JSON: ${err.message}`);
+  }
   if (!/^[0-9a-f]{40}$/.test(marker.tree ?? "")) throw new Error(`${MARKER}: "tree" must be a 40-hex git tree hash`);
   marker.files ??= {};
   return marker;

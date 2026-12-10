@@ -14,9 +14,12 @@ line per problem otherwise.
   check_router.py roundtrip --solution Payroll
       `solution-sdk apply Payroll.solution.ts --dry-run --no-refresh` prints
       Unchanged: the folder matches the solution file.
-  check_router.py state --solution Payroll --member Helper:Agent --solution-id <guid> --asset ReportRecipients:Text
+  check_router.py state --solution Payroll --member Helper:Agent --solution-id <guid> --asset ReportRecipients:Text --only
       Payroll.uipx keeps that SolutionId and registers each member with its
-      type; each asset has a local resource file of that type.
+      type; each asset has a local resource file of that type. --only: no
+      other member and no other asset ("change nothing else").
+  check_router.py validate --solution OrderIntake --flow IntakeRouter
+      `uip maestro flow validate` passes on the flow's .flow file.
   check_router.py nothing --solution OrderIntake
       no *.uipx (under any name) and no *.solution.ts anywhere: the agent
       stopped before creating a solution.
@@ -53,6 +56,9 @@ def load(path: str) -> dict:
 
 def cmd_ts(a, fails: list[str]) -> None:
     found = files("*.solution.ts")
+    if not (a.none or a.exists):
+        fails.append("ts needs --exists or --none")
+        return
     if a.none:
         if found:
             fails.append(f"a solution file was created, and none should be: {found}")
@@ -122,6 +128,34 @@ def cmd_state(a, fails: list[str]) -> None:
             fails.append(f"no local asset file for {name}")
         elif typ and (hits[0].get("spec", {}).get("type") or "").lower() != typ.lower():
             fails.append(f"asset {name}: spec.type is {hits[0].get('spec', {}).get('type')!r}, want {typ}")
+    if a.only:
+        extra = sorted(set(rows) - {s.partition(":")[0] for s in a.member})
+        if extra:
+            fails.append(f"members nobody asked for: {extra}")
+        names = set()
+        for p in glob.glob(os.path.join(res, "asset", "**", "*.json"), recursive=True):
+            try:
+                names.add(load(p).get("resource", {}).get("name"))
+            except (OSError, ValueError):
+                pass
+        extra = sorted(n for n in names - {s.partition(":")[0] for s in a.asset} if n)
+        if extra:
+            fails.append(f"assets nobody asked for: {extra}")
+
+
+def cmd_validate(a, fails: list[str]) -> None:
+    d = sol_dir(a.solution)
+    if d is None:
+        fails.append(f"no {a.solution}.uipx")
+        return
+    flows = sorted(glob.glob(os.path.join(d, a.flow, "*.flow")))
+    if not flows:
+        fails.append(f"no {a.flow}/*.flow in {d}")
+        return
+    r = subprocess.run(["uip", "maestro", "flow", "validate", flows[0], "--output", "json"], capture_output=True, text=True, timeout=240)
+    print(r.stdout.strip()[:600])
+    if r.returncode != 0:
+        fails.append(f"uip maestro flow validate {flows[0]} exited {r.returncode}: {r.stderr.strip()[:400]}")
 
 
 def cmd_nothing(a, fails: list[str]) -> None:
@@ -147,11 +181,15 @@ def main() -> int:
     p.add_argument("--solution-id")
     p.add_argument("--member", action="append", default=[])
     p.add_argument("--asset", action="append", default=[])
+    p.add_argument("--only", action="store_true")
+    p = sub.add_parser("validate")
+    p.add_argument("--solution", required=True)
+    p.add_argument("--flow", required=True)
     p = sub.add_parser("nothing")
     p.add_argument("--solution", required=True)
     a = ap.parse_args()
     fails: list[str] = []
-    {"ts": cmd_ts, "roundtrip": cmd_roundtrip, "state": cmd_state, "nothing": cmd_nothing}[a.cmd](a, fails)
+    {"ts": cmd_ts, "roundtrip": cmd_roundtrip, "state": cmd_state, "validate": cmd_validate, "nothing": cmd_nothing}[a.cmd](a, fails)
     for f in fails:
         print(f"FAIL: {f}")
     return 1 if fails else 0

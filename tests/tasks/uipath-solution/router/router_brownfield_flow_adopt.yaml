@@ -50,8 +50,8 @@ success_criteria:
     weight: 3.0
     pass_threshold: 1.0
   - type: run_command
-    description: "Payroll keeps its SolutionId, Intake and Helper, and ships a local text asset ReportRecipients"
-    command: "python3 $REFERENCE_DIR/check_router.py state --solution Payroll --solution-id 07920a86-0280-4320-9af0-70f18b186140 --member Intake:Flow --member Helper:Agent --asset ReportRecipients:Text"
+    description: "Payroll keeps its SolutionId, Intake and Helper, and ships a local text asset ReportRecipients, and nothing else"
+    command: "python3 $REFERENCE_DIR/check_router.py state --solution Payroll --solution-id 07920a86-0280-4320-9af0-70f18b186140 --member Intake:Flow --member Helper:Agent --asset ReportRecipients:Text --only"
     timeout: 30
     expected_exit_code: 0
     weight: 2.0
