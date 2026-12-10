@@ -146,13 +146,22 @@ System Exception in `Process.xaml` → `SetTransactionStatus.xaml` runs `CloseAl
 
 ### Retried Transactions (Queue-Driven)
 
-Performer workflows must be safe to retry. The framework re-executes `Process.xaml` after a System Exception with the same `TransactionItem`.
+Performer workflows must be safe to retry. On a System Exception with a queue item, the template leaves the retry to the queue: the item is set Failed and Orchestrator adds a new item (`RetryNo` + 1, same `Reference`) that a later transaction takes. The framework never reruns `Process.xaml` with the same `TransactionItem`.
 
 - Avoid double-posting (check-then-act, or use idempotency tokens from the source system).
 - Avoid relying on in-memory state from a prior transaction — design stateless.
 - Orchestrator handles queue-item locking; do not add custom locking logic.
 - Multiple robots on the same queue: each locks one item while processing. To scale throughput, add robots — not intra-robot parallelism.
 - Validate `SpecificContent` fields at the start of `Process.xaml` — don't trust the Dispatcher.
+
+### Item State in the Queue (Queue-Driven)
+
+The queue item can hold the transaction's state, readable after it ends, instead of a separate store. Automation Cloud caps each field: [Orchestrator API Guide — Rate limits and large data field usage optimization](https://docs.uipath.com/orchestrator/automation-cloud/latest/api-Guide/rate-limits).
+
+1. **Results in `Output`.** A fetched item's `Output` is `Nothing`: assign a dictionary to `in_TransactionItem.Output` at the start of `Process.xaml`, fill it as the transaction runs, and pass `in_TransactionItem.Output` as `OutputVariable` of all three Set Transaction Status calls, so success, business exception and system exception each store it. Automation Cloud cap: 51,200 characters.
+2. **Checkpoints in `Progress`.** Write each checkpoint with Set Transaction Progress (Automation Cloud cap: 104,857 characters). The retry's item ([§ Retried Transactions](#retried-transactions-queue-driven)) starts with the failed attempt's `Progress`: resume from `in_TransactionItem.Progress` when `RetryNo` > 0.
+3. **A wait is a postponement.** Postpone Transaction Item, then skip `SetTransactionStatus.xaml` for that transaction ([xaml/common-pitfalls.md § Queue Activity Gotchas](xaml/common-pitfalls.md#queue-activity-gotchas-get-queue-items-set-transaction-status-postpone-transaction-item) item 5). Never hold an item In Progress across a wait: Orchestrator abandons it after 24 hours.
+4. **Reading finished items** (a report): Get Queue Items' limits are [xaml/common-pitfalls.md § Queue Activity Gotchas](xaml/common-pitfalls.md#queue-activity-gotchas-get-queue-items-set-transaction-status-postpone-transaction-item) items 1–2, and a retried item is listed once per attempt (§ Retried Transactions). Set the queue's retention to at least the longest period read back.
 
 ## Gotchas
 

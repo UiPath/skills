@@ -583,6 +583,14 @@ Probed on SQL Server, `Microsoft.Data.SqlClient`.
 - Generated key in one Run Command: `INSERT ...; SET @Id = SCOPE_IDENTITY();` + `<OutArgument x:TypeArguments="x:Int64" x:Key="Id">`. (`SELECT SCOPE_IDENTITY()` in Run Query returns `decimal`.)
 - Never concatenate values into `Sql`; only trusted identifiers.
 
+## Queue Activity Gotchas (Get Queue Items, Set Transaction Status, Postpone Transaction Item)
+
+1. **Get Queue Items `From` / `To` / `Duration` fail at runtime.** `From` and `To` filter on the item's creation time, which Orchestrator refuses: `OrchestratorHttpException: The property 'CreationTime' cannot be used in the $filter query option`. It refuses `Duration` (sent as `SecondsInPreviousAttempts`) and the other item dates too (start and end of processing, due date, defer date), whether set through the legacy properties, the Filter Builder or an OData `Filter`. Filter by `Reference` (any operator), `QueueItemStates` and `Priority`. To select a period, carry its date in `SpecificContent` at add and compare it in the workflow: the returned `QueueItem` has no creation time.
+2. **Get Queue Items returns at most 100 items per call, silently, newest first.** `Top` above 100 returns 100 without an error, and the activity without `Skip` / `Top` returns the newest 100, by `Id` descending. Its `Filter` and `FilterBuilder` take effect only with `PropsImportedIntoFilterBuilder="True"`, which `get-default-xaml` leaves out: without it the activity ignores both and filters by its legacy properties.
+3. **A listing can trail a write.** An item read back right after Set Transaction Status, a retry's creation or a postponement can still show its earlier state; never use a listing to confirm a write the same job just made.
+4. **An `Output` key named like an argument of Set Transaction Status fails.** Keys `Status`, `Reason` and the activity's other argument names give `A variable, RuntimeArgument or a DelegateArgument already exists with the name '<key>'`: inline in XAML at validation, in coded `system.SetTransactionStatus(…, output, …)` at runtime, which `validate` does not catch. In XAML pass the dictionary through `OutputVariable`, which takes any key; in coded rename the key (`ItemStatus`).
+5. **Set Transaction Status after Postpone Transaction Item is refused** (`400 Bad Request`): the postponed item is New again, with its `Progress` kept. Skip the status call for a postponed transaction.
+
 ## Testing Activity Gotchas
 
 - **VerifyControlAttribute**: Cannot be nested inside another `VerifyControlAttribute` — validation error

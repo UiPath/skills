@@ -672,6 +672,7 @@ C) <user-driven approach>
 
 | Issue | Cause | Fix |
 |-------|-------|-----|
+| **`system.SetTransactionStatus(…, output, …)` fails at runtime with `A variable, RuntimeArgument or a DelegateArgument already exists with the name 'Status'`** | An `output` key named like an argument of the activity | [../xaml/common-pitfalls.md § Queue Activity Gotchas](../xaml/common-pitfalls.md#queue-activity-gotchas-get-queue-items-set-transaction-status-postpone-transaction-item) item 4, beside the other queue traps |
 | **"Studio X.X.X does not have interop support"** | Surfaces only when running against Studio Desktop and the auto-detected install is too old (< 26.2). Headless Studio is unaffected. | Pass `--studio-dir "<STUDIO_DIR>"` pointing to a 26.2+ build, or drop the Studio Desktop override and let the command run headless |
 | **No Studio instances found** | Only relevant for `diff` / `focus-activity` — they need Studio Desktop. Every other command runs headless and doesn't need a Desktop instance. | Run `uip rpa studio start --project-dir "<PROJECT_DIR>"` if you actually need Studio Desktop; otherwise re-run the command — headless Studio relaunches automatically |
 | **Stale pipe / ENOENT** | Studio instance crashed or was closed | The tool retries automatically; if persistent, re-run the command (headless) or restart Studio Desktop |
