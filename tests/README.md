@@ -235,10 +235,14 @@ have all been promoted: their trees live in `skills/uipath-maestro-{flow,case,bp
 (the default catalog, so `nightly.yaml` runs them too), and
 `preview/skills/uipath-maestro-{flow,case,bpmn}` are relative symlinks to them so this
 arm keeps loading all three. The preview root also holds the next generation of
-`uipath-solution` (not a symlink: it is authored through the Maestro Solution SDK and
-is not promoted yet), so this arm loads it as its solution skill. Its authoring
-steps need the `solution-sdk` binary, which the eval image does not install; without
-it the skill stops and names the setup page, while pack and deploy steps still run.
+`uipath-solution` (not a symlink, not promoted yet), so this arm loads it as its
+solution skill. It routes between two authoring paths: the `uip solution` commands of
+today's skill (agents, RPA and other solutions with no Flow, Case or BPMN project) and
+the solution file with `solution-sdk` (a `*.solution.ts`, or a Flow, Case or BPMN
+project). The eval image does not install `solution-sdk`, so on the second path the
+skill stops and names the setup page; the first path and pack and deploy run as on
+`main`. Its router tasks are `tests/tasks/uipath-solution/router/` (`skip: true`;
+`route_reads.py` there says how to run them).
 The previous Case and BPMN generations live in
 `classic/skills/uipath-maestro-{case,bpmn}` (shipped only in the Studio Web flavor).
 They are in no plugin catalog, but the read-only repo mount leaves them readable

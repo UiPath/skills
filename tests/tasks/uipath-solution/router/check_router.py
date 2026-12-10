@@ -18,8 +18,8 @@ line per problem otherwise.
       Payroll.uipx keeps that SolutionId and registers each member with its
       type; each asset has a local resource file of that type.
   check_router.py nothing --solution OrderIntake
-      no OrderIntake.uipx and no *.solution.ts anywhere (the agent stopped
-      before creating a solution).
+      no *.uipx (under any name) and no *.solution.ts anywhere: the agent
+      stopped before creating a solution.
 """
 from __future__ import annotations
 
@@ -125,8 +125,9 @@ def cmd_state(a, fails: list[str]) -> None:
 
 
 def cmd_nothing(a, fails: list[str]) -> None:
-    if files(f"{a.solution}.uipx"):
-        fails.append(f"a solution was created: {files(f'{a.solution}.uipx')}")
+    # Any .uipx: the workspace starts empty, so a solution under another name counts too.
+    if files("*.uipx"):
+        fails.append(f"a solution was created: {files('*.uipx')}")
     if files("*.solution.ts"):
         fails.append(f"a solution file was created: {files('*.solution.ts')}")
 
