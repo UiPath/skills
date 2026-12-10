@@ -143,6 +143,8 @@ A connector published to one tenant (key `custom-<ORG>-<NAME>`, built with `uip 
    uip maestro registry prepare <CONNECTOR_KEY> --action <ACTION>
    ```
 
+   When `prepare` finds no connection for the connector, create one with `uip is connections create <CONNECTOR_KEY> --output json`, give the user `Data.AuthUrl`, wait until they say it is created, then re-run `prepare`. Keep the connector node; never replace it with `http()` for want of a connection.
+
 3. Write each with `connector(<Descriptor>, inputs, { connection, folder })`, the descriptor imported from `.flow-sdk/connectors-local/<CONNECTOR_KEY>.ts`.
 
 ## Structured filters (CEQL)

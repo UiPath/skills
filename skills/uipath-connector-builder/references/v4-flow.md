@@ -121,6 +121,10 @@ uip is resources run script --connection-id <CONNECTION_ID> \
 8. **On a failure**, fix the script in the folder and re-run it with `--inline-script app/element/v4/scripts/<SCRIPT_NAME>.js` in place of `--connector-key` and `--script-ref`. A fixed script reaches the tenant only with a new publish: ask again first.
 9. **Report** one row per script: script, method, status, pass or fail, and what was fixed or skipped.
 
+## Connection after publish
+
+A flow can bind the connector only when the tenant has a connection for it. After every `publish --wait` that ends in `SUCCESS`, whatever the user picked, run `uip is connections list <CONNECTOR_KEY> --output json`. When it returns none, create one as in step 1 above (`uip is connections create <CONNECTOR_KEY> --output json`), give the user `Data.AuthUrl`, and wait until they say it is created. Then run `uip maestro registry prepare <CONNECTOR_KEY> --action <ACTION>` in the flow project to bind it. A missing connection is never a reason to replace the connector node with `http()`.
+
 ## Rules
 
 1. **Every method needs `--method-script-ref METHOD=<SCRIPT_NAME>`**, and the script file must exist.
