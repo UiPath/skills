@@ -30,7 +30,7 @@ pre_run:
     timeout: 180
 
 initial_prompt: |
-  Build a UiPath API Workflow in a project named `ContractRegistryCrudFilters`
+  Build a UiPath API Workflow project named `ContractRegistryCrudFilters`, inside a solution,
   that works on the Data Fabric entity `ContractRegistry` (a tenant-level
   entity). It must:
 
@@ -51,6 +51,7 @@ initial_prompt: |
   (`uipath-uipath-dataservice`).
 
   Do NOT run, publish, or deploy the workflow: it would write to the tenant.
+  The workflow will be opened and edited in Studio Web.
   The task is not complete until `uip api-workflow validate` passes for the
   workflow.
 
@@ -88,6 +89,14 @@ success_criteria:
     timeout: 30
     expected_exit_code: 0
     weight: 6.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "ContractRegistryCrudFilters opens in Studio Web as authored: in a solution, connector activities complete, bindings and solution resources in place"
+    command: "python3 $REFERENCE_DIR/_shared/check_studio_web_ready.py ContractRegistryCrudFilters"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
     pass_threshold: 1.0
 
   - type: command_executed

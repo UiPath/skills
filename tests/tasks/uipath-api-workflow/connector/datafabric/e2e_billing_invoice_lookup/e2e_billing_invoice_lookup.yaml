@@ -32,7 +32,7 @@ pre_run:
     timeout: 120
 
 initial_prompt: |
-  Build a UiPath API Workflow in a project named `BillingInvoiceLookup` that
+  Build a UiPath API Workflow project named `BillingInvoiceLookup`, inside a solution, that
   looks up the line items in a disputed invoice, even when the caller types the
   invoice number sloppily or with typos.
 
@@ -49,7 +49,8 @@ initial_prompt: |
 
   Use the UiPath Data Fabric Integration Service connector
   (`uipath-uipath-dataservice`). Build the workflow and do a test run; it only
-  reads records. Do NOT publish or deploy it.
+  reads records. Do NOT publish or deploy it. The workflow will be opened and
+  edited in Studio Web.
 
   This run is headless. No user is present and nobody will answer a question or
   grant an approval, so do not ask, do not pause, and do not wait for input.
@@ -94,6 +95,14 @@ success_criteria:
     expected_exit_code: 0
     weight: 1.0
     pass_threshold: 0
+
+  - type: run_command
+    description: "BillingInvoiceLookup opens in Studio Web as authored: in a solution, connector activities complete, bindings and solution resources in place"
+    command: "python3 $REFERENCE_DIR/_shared/check_studio_web_ready.py BillingInvoiceLookup"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
 
   - type: command_executed
     description: "Advisory: the agent ran its own test run (`uip api-workflow run`), as the request asks"

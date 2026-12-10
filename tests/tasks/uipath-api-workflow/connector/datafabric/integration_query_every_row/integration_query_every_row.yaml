@@ -32,7 +32,7 @@ pre_run:
     timeout: 180
 
 initial_prompt: |
-  Build a UiPath API Workflow in a project named `ActiveCount` that reads every
+  Build a UiPath API Workflow project named `ActiveCount`, inside a solution, that reads every
   record of the Data Fabric entity `FlowCodeEvalEntity` (a tenant-level entity)
   and returns, as the output `activeCount`, how many of them have `active` set
   to true.
@@ -41,6 +41,7 @@ initial_prompt: |
   (`uipath-uipath-dataservice`).
 
   Do NOT run, publish, or deploy the workflow.
+  The workflow will be opened and edited in Studio Web.
   The task is not complete until `uip api-workflow validate` passes for the
   workflow.
 
@@ -83,6 +84,14 @@ success_criteria:
   - type: run_command
     description: "The paged query sorts with _sortFieldName, so pages neither repeat nor skip records"
     command: "python3 $REFERENCE_DIR/_shared/check_query_every_row.py ActiveCount sorted"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "ActiveCount opens in Studio Web as authored: in a solution, connector activities complete, bindings and solution resources in place"
+    command: "python3 $REFERENCE_DIR/_shared/check_studio_web_ready.py ActiveCount"
     timeout: 30
     expected_exit_code: 0
     weight: 2.0

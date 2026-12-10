@@ -32,7 +32,7 @@ pre_run:
     timeout: 180
 
 initial_prompt: |
-  Build a UiPath API Workflow in a project named `ErrorHandling` that tests how
+  Build a UiPath API Workflow project named `ErrorHandling`, inside a solution, that tests how
   a failed Data Fabric write is handled:
 
   1. Tries to create a record on the entity `NonExistentEntity` with title
@@ -48,6 +48,7 @@ initial_prompt: |
   and both query results.
 
   Do NOT run, publish, or deploy the workflow: it would write to the tenant.
+  The workflow will be opened and edited in Studio Web.
   The task is not complete until `uip api-workflow validate` passes for the
   workflow.
 
@@ -82,6 +83,14 @@ success_criteria:
   - type: run_command
     description: "The failing Create on NonExistentEntity is inside a Try/Catch; both FlowCodeEvalEntity queries run after it"
     command: "python3 $REFERENCE_DIR/_shared/check_error.py ErrorHandling"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "ErrorHandling opens in Studio Web as authored: in a solution, connector activities complete, bindings and solution resources in place"
+    command: "python3 $REFERENCE_DIR/_shared/check_studio_web_ready.py ErrorHandling"
     timeout: 30
     expected_exit_code: 0
     weight: 2.0

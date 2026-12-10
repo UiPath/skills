@@ -49,6 +49,7 @@ initial_prompt: |
   (`uipath-uipath-dataservice`). The workflow returns the joined records.
 
   Do NOT run, publish, or deploy the workflow: it would write to the tenant.
+  The workflow will be opened and edited in Studio Web.
   The task is not complete until `uip api-workflow validate` passes for the
   workflow.
 
@@ -86,6 +87,14 @@ success_criteria:
     timeout: 30
     expected_exit_code: 0
     weight: 4.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "JoinEntities opens in Studio Web as authored: in a solution, connector activities complete, bindings and solution resources in place"
+    command: "python3 $REFERENCE_DIR/_shared/check_studio_web_ready.py JoinEntities"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
     pass_threshold: 1.0
 
   - type: command_executed

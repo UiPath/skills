@@ -48,6 +48,7 @@ initial_prompt: |
   regenerate the bindings before you finish.
 
   Do NOT run, publish, or deploy the workflow: it would write to the tenant.
+  The workflow will be opened and edited in Studio Web.
   The task is not complete until `uip api-workflow validate` passes for the
   workflow.
 
@@ -93,6 +94,14 @@ success_criteria:
     command_pattern: '(uip|\$UIP)\s+api-workflow\s+bindings\s+sync\b'
     min_count: 1
     weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Orders opens in Studio Web as authored: in a solution, connector activities complete, bindings and solution resources in place"
+    command: "python3 $REFERENCE_DIR/_shared/check_studio_web_ready.py Orders"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
     pass_threshold: 1.0
 
   - type: command_not_executed
