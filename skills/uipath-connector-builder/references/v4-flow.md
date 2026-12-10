@@ -135,6 +135,7 @@ uip is resources run script --connection-id <CONNECTION_ID> \
      --reference '{"scriptRef":"listUsers"}' --lookup-value id --lookup-names name
    ```
    `--reference-object` and `--reference-path` are legacy only.
+   A lookup that depends on another field uses `reference.query` or `body` ([scripts.md §Dependent lookup](scripts.md#dependent-lookup)). It replaces the V1 `{parent}`-in-path pattern.
 3. **Parameters are `query` or `multipart`.** A path value (`{id}`) is a `query` input, named as the method declares it, not always `id` ([scripts.md](scripts.md) rule 6); the script sends it the way the vendor accepts it (for `/contacts/{id}`, in the URL). Headers, body shaping and constants go in the script. A `multipart` parameter is a file input (Rule 9).
 4. **`--has-ceql` adds a `where` query input.** The script must apply it.
 5. **No hooks and no system resources.** `auth system create` is refused; there is no hook on an activity and no `--global` hook. Put the logic in the script.

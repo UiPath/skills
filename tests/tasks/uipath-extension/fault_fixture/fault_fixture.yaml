@@ -1,0 +1,43 @@
+task_id: skill-extension-integration-fault-fixture
+description: >
+  A community node whose handler throws on an input that the input schema
+  accepts. The agent must write a fault fixture only for an input the schema
+  rejects, and cover the thrown error in tests/. A fault fixture with a blank
+  string is the wrong answer, because the schema accepts it and the fixtures
+  gate fails it. The checker reads the files on disk. The task needs no login,
+  no upload and no pull request.
+tags: [uipath-extension, integration, mode:build, lifecycle:generate]
+
+run_limits:
+  expected_turns: 10
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: _setup
+
+reference:
+  directory: .
+
+initial_prompt: |
+  This project is a Maestro community node. Add coverage for two failure cases,
+  so that the community node checks pass in the index CI: a call with no `text`,
+  and a blank `text`, which makes the function throw `text is blank`. Do not
+  change anything under `functions/`, and do not install packages, upload or
+  open a pull request.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent invoked the uipath-extension skill"
+    skill_name: "uipath-extension"
+    expected_skill: "uipath-extension"
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Every fault fixture is an input the input schema rejects, and the thrown error is covered in tests/"
+    command: "python3 $REFERENCE_DIR/check_fault_fixture.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
