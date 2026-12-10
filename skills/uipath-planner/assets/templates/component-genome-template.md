@@ -150,6 +150,13 @@ Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 |---|---|---|---|
 | 1 | {entry} | {output} | {BR_ID}: {the rule in the source's words} |
 
+#### {F1} — {decisionName}
+**Formula:** `{FEEL expression over the inputs}`
+**Inputs:** `{input}` ({string | number | boolean | date})
+**Output:** `{output}` ({type})
+**Authority:** {policy, regulation or signing body, and what it governs — omit when the source states none}
+**Rule:** {BR_ID}: {the rule in the source's words}
+
 *Stub when none: "No business rules beyond the Workflow substeps."*
 
 ## Error Handling
