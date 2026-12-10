@@ -1,23 +1,54 @@
 # Develop a Solution
 
-**Short version:** in this generation you create and change a solution through its solution file ([SKILL.md](../SKILL.md), [Solution file and commands](solution-file-guide.md)). This page holds what is left for you to type or to know:
-
-- the resource kinds the file cannot create (index, entity, choice set, trigger, app), and what to know about **connections**;
-- the read-only `uip solution` commands (list, get);
-- Studio Web upload, delete and debug;
-- the engine behaviour `apply` and `build` still produce, because they run the same `uip solution` commands.
-
-The `Step N` headings keep the CLI generation's names, because the deploy pages link to them. Each one says what replaced it: the solution file, then `solution-sdk apply` or `build`.
+Create a solution, add automation projects, and sync resource declarations.
 
 > For full option details on any command, use `--help` (e.g., `uip solution projects add --help`).
 
-## Members `apply` cannot create
+## When to Use
 
-`apply` scaffolds Flow, Case, BPMN and agent members. For any other type, create the project inside the solution folder with its own tool, then list the path. A project outside the folder: copy it in first (the CLI generation's `projects import` did the copy).
+- Starting a new multi-project automation from scratch
+- Organizing existing projects into a single deployable unit
+- Managing resource declarations across projects before packing
+
+## Prerequisites
+
+- Authenticated — verify with `uip login status` (required for remote resource lookup during `resources refresh` and for `upload`); if not logged in, ask the user to run `uip login` (interactive browser flow)
+- Projects to add must contain `project.uiproj` or `project.json`
+
+## Flow
+
+```mermaid
+graph LR
+    A[solution init] --> B[project add / import]
+    B --> C[resource refresh]
+    C --> D[resource list]
+    D --> G[resource get]
+    D --> H[resource add / remove / edit]
+    D --> E[upload]
+    B --> F[project remove]
+```
+
+`refresh` does bulk reconciliation from `bindings_v2.json`. `add`, `remove`, and `edit` are the atomic, single-resource siblings — use them when you're mutating one resource at a time (a coding agent making a single change, scripted CI step, etc.) and don't want to re-scan the whole solution. `add` is idempotent (a re-run returns `Status: "Unchanged"`); `remove` fails cleanly with `Resource not found in solution` if the key is already gone; `edit` is the only command that mutates an existing resource — `refresh` never overwrites. `edit` takes the new values either from you (`--patch`) or from the cloud definition the resource was imported from (`--source remote`).
+
+---
+
+<!--skill-flavor:step-create-solution:start-->
+## Step 1: Create a New Solution
+
+```bash
+uip solution init "InvoiceAutomation" --output json
+```
+
+Creates `InvoiceAutomation/InvoiceAutomation.uipx`. All projects must live inside this directory (or be imported into it).
+
+> If the target folder already exists and is empty, `solution init` drops the `.uipx` inside without nesting or erroring. No need to pre-delete an empty target.
+
+> If the target folder already holds a `.uipx`, the solution exists: do not run `solution init`. It reports success but overwrites the manifest with a new `SolutionId` and an empty `Projects` list. Add projects to the existing solution instead.
+<!--skill-flavor:step-create-solution:end-->
 
 ## Step 2: Add Existing Projects
 
-> **Prerequisite for Coded Function and Coded Agent projects:** before `apply` registers the project (`uip solution projects add`), run `uip function init` (Python Coded Functions) or `uip codedagent init` (LangGraph/LlamaIndex/OpenAI Agents) inside the project directory to generate `entry-points.json`. JS/TS Coded Functions have no `init` — their `uipath.json` functions map is the registration marker (`entry-points.json` is generated at pack). Registration without these creates an incomplete solution entry.
+> **Prerequisite for Coded Function and Coded Agent projects:** before running `uip solution projects add`, run `uip function init` (Python Coded Functions) or `uip codedagent init` (LangGraph/LlamaIndex/OpenAI Agents) inside the project directory to generate `entry-points.json`. JS/TS Coded Functions have no `init` — their `uipath.json` functions map is the registration marker (`entry-points.json` is generated at pack). Registration without these creates an incomplete solution entry.
 
 <!--skill-flavor:create-project-from-root:start-->
 To create a Coded Function or Coded Agent project from the solution root, run `uip function new <NAME> -l py` or `uip codedagent new <NAME>` there — from a directory holding a `.uipx` both create `<NAME>/` — then `cd <NAME>` for `init`; a coded agent's `new` additionally needs its framework package in the active venv first (see `uipath-agents`).
@@ -25,7 +56,16 @@ To create a Coded Function or Coded Agent project from the solution root, run `u
 
 Register a project that already lives inside the solution directory. An RPA project `uip rpa init` creates there is registered by its creation, unless `--skip-solution-registration` kept it out.
 
-A library is not a solution project: `projects add` refuses one with `A library cannot be a project inside a solution`. Pack and publish it on its own (`uip rpa pack`, then `uip rpa publish <NUPKG_PATH>`, which sends a library to the tenant Libraries feed), and the projects that use it take it as a NuGet dependency. To make the published library part of the solution, declare `remote.library(<LIBRARY_NAME>)`. `check` refuses a library member (`SOLUTION_LIBRARY_MEMBER`).
+```bash
+uip solution projects add ./InvoiceAutomation/Processor --output json
+
+# With explicit solution file
+uip solution projects add ./InvoiceAutomation/Reporter ./InvoiceAutomation/InvoiceAutomation.uipx --output json
+```
+
+The `.uipx` is auto-discovered by walking up from the project path if not specified. `Type` is auto-detected from `project.uiproj` / `project.json` — do not pass it.
+
+A library is not a solution project: `projects add` refuses one with `A library cannot be a project inside a solution`. Pack and publish it on its own (`uip rpa pack`, then `uip rpa publish <NUPKG_PATH>`, which sends a library to the tenant Libraries feed), and the projects that use it take it as a NuGet dependency. To make the published library part of the solution, add it as a resource: `uip solution resources add --source remote --kind Library --name <LIBRARY_NAME> --output json`.
 
 `add` is transactional: on success, both the `.uipx` entry and the matching `resources/solution_folder/{package,process}/<name>.json` files are created together; on failure, nothing is mutated.
 
@@ -33,17 +73,23 @@ A library is not a solution project: `projects add` refuses one with `A library 
 
 ## Step 3: Import External Projects
 
-A member must sit inside the solution folder. To bring in a project from elsewhere, copy its folder in, then list it. `apply` registers it with `projects add`.
+Copy a project from outside the solution tree into the solution directory and register it.
 
-> **Three names can diverge after `import`.** The destination folder name is the basename of the source path. The `ProjectRelativePath` in `.uipx` matches the folder. The auto-generated package resource name is taken from the project metadata (e.g., `pyproject.toml [project].name` for Python coded agents) — which may differ from the folder. Rename the source directory to the intended project name **before** copying it in, or trace the relationship via the `projectKey` UUID inside the resource files.
+```bash
+uip solution projects import /path/to/ExternalProject --output json
+```
+
+Unlike `add`, `import` copies source files into the solution directory first, then registers the copy.
+
+> **Three names can diverge after `import`.** The destination folder name is the basename of the source path. The `ProjectRelativePath` in `.uipx` matches the folder. The auto-generated package resource name is taken from the project metadata (e.g., `pyproject.toml [project].name` for Python coded agents) — which may differ from the folder. Rename the source directory to the intended project name **before** importing, or trace the relationship via the `projectKey` UUID inside the resource files.
 
 ## Step 4: Remove a Project
 
-Delete the member's line and run `apply`: it prints `- project <Name>` and runs `uip solution projects remove`, which deletes the member's package and process resource files. A member no `apply` declared (for example after `decompile`) is `?`; it goes only with `--prune`, and only when the user asked. Neither deletes the project folder: delete it yourself if the user wants it gone. The CLI cannot remove a solution's last project (`SOLUTION_LAST_PROJECT`).
+Unregister a project from the `.uipx` manifest. Does NOT delete files from disk.
 
-## Read-only commands
-
-`apply` reads the files, not these commands. Run them when the user asks to see what the solution holds (SKILL.md rule 8).
+```bash
+uip solution projects remove ./InvoiceAutomation/OldProject --output json
+```
 
 ## Step 5: List Projects
 
@@ -83,19 +129,41 @@ uip solution resources list --kind App --solution-folder ./InvoiceAutomation --o
 | `--source <source>` | `all`, `local`, `remote` | `all` |
 | `--login-validity <minutes>` | Minimum minutes left on token before refresh | `10` |
 
-It needs a login, even for `--source local`.
-
 ## Step 7: Refresh Resources
 
-`build` and `apply` run refresh last, print what it created or imported, and exit 1 when it fails or warns, or when a member's queue, asset or bucket binding left no resource file ([Read an apply plan](apply-plan-guide.md#example-refresh-lines-logged-in)). These engine facts still hold:
+Re-scan all projects and sync resource declarations from their `bindings_v2.json` files. Refresh is the only way to reconcile a solution's local artefacts with cloud entities — run it after adding/importing projects, after editing `bindings_v2.json`, or before any `pack` / `upload`.
+
+```bash
+# from inside the solution dir
+uip solution resources refresh --output json
+
+# explicit folder
+uip solution resources refresh --solution-folder ./InvoiceAutomation --output json
+```
+
+| Field | Meaning |
+|-------|---------|
+| `Created` | New local skeletons created (resource didn't exist in cloud) |
+| `Imported` | Cloud resources imported into the solution (artefact files written + linked) |
+| `Skipped` | Resources already tracked in the solution |
+| `Warnings` | Bindings that couldn't be resolved (logged for follow-up) |
 
 Refresh pulls in any choice set a Data Fabric `Entity` references automatically as a dependency of the entity — don't add it separately.
 
-- **Refresh is import-only.** It never overwrites a resource already in the solution. A changed cloud definition comes in only through [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote).
+### What `refresh` actually does
 
-Refresh reads `bindings_v2.json` at each project's root (solution root copy is also read for agent projects).
+> **`Result: Success` only means the CLI executed — not that the refresh service inside it succeeded.** The underlying service can fail (e.g., schema errors in `bindings_v2.json` logged to stderr as `ERROR [ResourceBuilder:BindingsMetadataSerializer] ...`) while the JSON still returns `Result: Success` with `Created: 0, Imported: 0, Skipped: 0`. Always inspect stderr for `ERROR` lines, and treat `Created==0 && Imported==0 && Skipped==0` while bindings exist on disk as a refresh failure.
+
+Steps performed during refresh:
+
+1. **Discover bindings** — reads `bindings_v2.json` at each project's root (solution root copy is also read for agent projects).
 
    An RPA project built with `uip rpa build` has no root copy: the build writes its bindings to `.local/content/bindings_v2.json` and deletes a root `bindings_v2.json`, so refresh declares none of the project's queues, assets or connections. After the project's last build, copy `<project>/.local/content/bindings_v2.json` to `<project>/bindings_v2.json` and run refresh; the resources it creates or imports stay in the solution when a later build deletes the copy. The warning `Project '<name>' (Process) was not checked for resource contributions; update the tool that provides it ('uip tools install rpa')` comes with every RPA project and does not explain the empty result.
+2. **Discover cloud GUIDs** — for agent projects, supplements bindings with `<project>/resources/<X>/resource.json` files. These carry a `referenceKey` (GUID) for tools/escalations/contexts that the agent depends on; the GUID is the unambiguous cloud identity (binding names alone aren't unique across folders).
+3. **Reconcile in-solution projects (`.uipx`)** — generates project artefact files (`process/<type>/`, `package/`) from SDK templates. Internal to the solution; no debug overwrite written.
+4. **Sync external references** — for each cloud resource the solution depends on, calls Orchestrator/Apps APIs and writes:
+   - The artefact files under `resources/solution_folder/<kind>/...`
+   - A user-scoped debug overwrite at `userProfile/<userId>/debug_overwrites.json` linking the local skeleton to the cloud entity (key + folder + FQN). Studio Web's runtime needs the FQN populated to resolve "configured folder" lookups.
 
 ### A Flow's bindings come from its `.flow`
 
@@ -105,11 +173,15 @@ A Flow project declares its bindings in its `.flow` file, including bindings use
 - An unreadable `.flow` never falls back to an older binding file: refresh warns, pack and upload stop. Fix the named `.flow`, then retry.
 - A Flow project with no `.flow` may author `bindings_v2.json` instead; refresh reads it.
 
-`build` compiles the members before its final refresh, so a Flow's `.flow` is current when refresh reads it.
-
 ### Refresh never removes a resource
 
-Delete the task or node that bound a resource and its declaration stays on disk, and deploy still provisions it. `apply` prints it as `? resource … (no member binds it any more; deploy still provisions it; --prune removes it)`, and removes it only with `--prune`.
+Delete the task or node that bound a process or app and its declaration stays in the solution, and deploy still provisions it. When every project's bindings were read, `refresh`, `pack` and `upload` warn about each process or app no binding names and no other resource depends on:
+
+```
+process "<name>" is declared in the solution but no project binds it, and deploy still provisions it. If nothing needs it, remove it: uip solution resources remove <key>
+```
+
+(`Data.Warnings` for refresh; stderr for all three.) Nothing is deleted for you. Run `uip solution resources remove <key> --output json` when the resource is no longer needed. A project's own resources and other kinds (queues, assets, …) are not checked.
 
 ### A failed Resource Catalog lookup is not a "not found"
 
@@ -138,6 +210,12 @@ resources/solution_folder/process/webApp/<AppName>.json
 
 Plus debug overwrites for the App and its codeBehindProcess. The App's `spec.version` must match the cloud Apps service `semVersion` (current published) — otherwise Studio Web's Health Analyzer flags "App is no longer available".
 
+### Folder disambiguation
+
+When a name (e.g. `orders` queue) exists in multiple cloud folders, refresh prefers the folder declared in the binding's `folderPath`. Without a folder hint and multiple matches, refresh marks the binding unresolved and emits a warning rather than picking one silently.
+
+The placeholder `solution_folder` (and `.`) in a binding's folder field means "no folder" / tenant scope — they're not real cloud folders.
+
 ### Repointing a connection leaves the old resource behind
 
 Repointing a connector activity to a *different* connection (a different connection GUID) does **not** update the existing connection resource in place. Refresh is import-only, so it imports the new connection as a new resource and leaves the old one alone. Because both carry the same connection display name, the newcomer gets suffixed:
@@ -149,7 +227,7 @@ resources/solution_folder/connection/<connector>/<name>_1.json    # new GUID
 
 `bindings_v2.json` cleanly references only the new GUID, but both resources stay in `resources list` and in `userProfile/<uid>/debug_overwrites.json`, and every subsequent refresh reports `Imported: 1` for the new one.
 
-`apply` cannot clean this up for you: a connection is not a kind `--prune` removes. Remove the old one yourself, then drop its `connection()` or `rawResource()` line if the file declared it:
+**Clean it up yourself** — refresh will not, by design:
 
 ```bash
 # find the key of the resource for the old connection
@@ -161,6 +239,8 @@ uip solution resources remove <old-resource-key> --solution-folder <dir> --outpu
 This is intentional. Refresh never removes resources, so it cannot silently drop something you added on purpose. The trade-off is that a repoint needs one manual `remove`.
 
 > A connection can be `Enabled` and pingable and still not be importable: the Resource Catalog is indexed per folder, so `refresh` may warn `Connection <guid> not found in Resource Catalog in the required folder "<folder>"` and import nothing. Membership in `uip is connections list` does not guarantee a connection is refresh-resolvable from a given `folderPath`.
+
+> For single-resource mutations that don't need a full project scan, see [Step 9: Add a Resource Atomically](#step-9-add-a-resource-atomically), [Step 10: Remove a Resource](#step-10-remove-a-resource), and [Step 11: Edit a Resource](#step-11-edit-a-resource). `refresh` and these solve different problems — `refresh` reconciles every binding in every project (and **never overwrites** a resource already in the solution); `add`/`remove`/`edit` operate on one resource at a time. To change an existing resource's spec, `edit` is the only path — `refresh` won't. That includes picking up a change made **in the cloud** after the import: see [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote).
 
 ## Step 8: Get a Single Resource Configuration
 
@@ -208,24 +288,67 @@ If you need the full server spec for a resource that's already in the solution (
 
 ## Step 9: Add a Resource Atomically
 
-Declare it in `.resources(…)`, then `solution-sdk apply`: `queue()`, `asset()` or `bucket()` for a new local one, `remote.<kind>()` to import a cloud one no member binds. A kind with no constructor: [Resource kinds the file cannot create](#resource-kinds-the-file-cannot-create). A local stub starts from the kind's defaults; state the fields you need in the constructor and `apply` patches them right after `add`.
+Add a single resource to the solution without touching `bindings_v2.json` or re-scanning every project. Two modes:
 
-## Resource kinds the file cannot create
+- `--source local` — create a *virtual stub*: a local-only resource record under `resources/solution_folder/<kind>/<name>.json` with no Orchestrator counterpart, to be provisioned at deploy time. Useful for new queues / assets / buckets that ship with the solution, and for a connection authenticated after deployment ([Virtualizable vs non-virtualizable](#virtualizable-vs-non-virtualizable-resources)).
+- `--source remote` — import an existing Orchestrator resource into the solution via RCS lookup.
 
-Constructors cover local queues, assets, buckets and connections; `remote.*` covers cloud queues, assets, buckets, processes and libraries no member binds. Any other kind (index, entity, choice set, trigger, app): create it with `uip solution resources add`, then declare it as `rawResource({ kind, name, … })` so `apply` counts it as declared, not `?`. `apply` never adds, edits or prunes a `rawResource` file.
-
-**A connection is `connection()`, not `uip solution resources add`.** With a solution file, declare a connection a person signs in to after deploying like this, and `apply` creates it and patches the stub:
-
-```ts
-connection('SlackConn', { connectorKey: 'uipath-salesforce-slack', connectorVersion: '<CONNECTOR_VERSION>' }),
-```
+`--source` is required, no default — pick the path explicitly. The command is idempotent: a second identical call returns `Status: "Unchanged"` instead of mutating, both on the local path (matched on `(kind, name, folder)`, suffix-aware so `name_<N>` siblings re-match) and the remote path (matched on resource key, case-insensitive).
 
 ```bash
-solution-sdk apply Billing.solution.ts --dry-run --no-refresh   # + resource  Connection/SlackConn (new, local: resources add, then edit …)
-solution-sdk apply Billing.solution.ts
+# Create a local virtual queue (no auth required)
+uip solution resources add --source local --kind Queue --name InvoiceQueue --output json
+
+# Local asset with explicit subtype
+uip solution resources add --source local --kind Asset --name ApiKey --type Text --output json
+
+# Import an existing remote queue (folder disambiguates same-name resources)
+uip solution resources add --source remote --kind Queue --name InvoiceQueue --folder-path Sales/CRM --output json
+
+# Import a Data Fabric entity created in Orchestrator's Shared folder via `uip df entities create`
+uip solution resources add --source remote --kind Entity --name Customer --folder-path Shared --output json
+
+# Import the choice set referenced by that entity's CHOICE_SET_SINGLE field
+uip solution resources add --source remote --kind ChoiceSet --name CustomerStatus --folder-path Shared --output json
+
+# Skip RCS lookup if you already know the cloud key
+uip solution resources add --source remote --kind Queue --name InvoiceQueue \
+    --cloud-key 8f3a1b2c-1234-4abc-9def-0123456789ab --output json
 ```
 
-On `uip` 1.207.0 (its `solution-tool` 1.207.0) the stub `resources add` writes has an empty `authenticationType` and `connectorKey`, even with `--type`; deploy refuses it. Read the stub's `spec` rather than trust a CLI version. `apply` patches it for a `connection()`, and `check`, `apply` and `validate` report `SOLUTION_CONNECTION_NOT_DEPLOYABLE` for one nothing patches. The options and rules are in [Solution file and commands § `connection()`](solution-file-guide.md#connection-a-connection-the-deploy-creates). The [Virtualizable vs non-virtualizable](#virtualizable-vs-non-virtualizable-resources) rule, from the CLI generation, is for a solution with no solution file.
+| Option | Values | Default |
+|--------|--------|---------|
+| `--source <source>` | `local`, `remote` | **required** |
+| `--kind <kind>` | Any kind RCS indexes (e.g. Queue, Asset, Bucket, Process, Connection, App, Index, Trigger, Entity, ChoiceSet). Case-insensitive lookup; trimmed and lowerFirstChar-applied before persistence | **required** |
+| `--name <name>` | Resource name (max 256 chars; path separators, control chars, and `: * ? " < > |` are rejected). Per-kind Orchestrator limits are stricter — queues cap at 50. Optional with `--cloud-key`, which takes the cloud name; if passed there it must match that name (case-insensitive), or the add fails with `invalid_argument` naming the real one | **required**, except with `--cloud-key` |
+| `--type <type>` | Resource subtype, case-insensitive (asset: `Text`/`Integer`/`Bool`/`Credential`/`Secret` or `stringAsset`/`integerAsset`/`booleanAsset`/`credentialAsset`/`secretAsset`; connection: connector type). Refused for a kind with no subtypes (Queue) and for a subtype the kind lacks (`Instructions` lists the valid ones). `--type ""` is refused for every kind — omit the option instead. On `--source remote` it must match the resource's own type: it only narrows same-name matches and never changes what is imported; omitted, the type comes from the match | None |
+| `--folder-path <path>` | Orchestrator folder for remote lookup. **Not valid with `--source local`** — virtual stubs live under the solution folder | None |
+| `--cloud-key <guid>` | Skip RCS search, import this exact resource key. Only valid with `--source remote`; must be a GUID | None |
+| `--solution-folder <path>` | Path to solution root (must directly contain a `.uipx`) | Current working directory |
+| `--login-validity <minutes>` | Minimum minutes left on token before refresh. Only used on `--source remote`; `--source local` is offline | `10` |
+
+### Output
+
+```json
+{
+  "Result": "Success",
+  "Code": "ResourceAdded",
+  "Data": {
+    "Key": "8f3a1b2c-...",
+    "Kind": "queue",
+    "Type": null,
+    "Name": "InvoiceQueue",
+    "Folder": "solution_folder",
+    "FolderKey": "5c2d61f4-...",
+    "Source": "local",
+    "Status": "Added"
+  }
+}
+```
+
+`Status` is `"Added"` (newly created), `"Unchanged"` (the resource is already in the solution) or `"Updated"` (a remote import of a new resource that also changed resources already in the solution: their dependency links, or hidden resources). `add` never re-imports a resource already in the solution, even when its cloud definition changed: pull that change with [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote). For local stubs `Folder` is always `solution_folder` and `Source` is `"local"`; for remote imports, the resource lands locally under `solution_folder` regardless of which cloud folder it came from (debug overwrites carry the cloud-folder context for deploy).
+
+A local stub starts from the kind's defaults: a queue has automatic retry on, `maxNumberOfRetries: 1` and `enforceUniqueReference: false`; an asset has an empty value, which deploy refuses until a value is set or an existing asset linked ([Local virtual asset § What happens at deploy](scenarios/virtual-resource.md#what-happens-at-deploy)). When the design needs other values, set them with [`resources edit`](#step-11-edit-a-resource) right after `add`.
 
 ### `--source local` does not check the kind
 
@@ -258,11 +381,7 @@ In all cases, do not run `uip solution resources add` for tenant-scoped DF, and 
 
 > **Do not hand-write `configurations/default/configuration.json`.** `uip df entities get` returns `fieldDataType`-shaped fields — pack and publish succeed silently; upgrade fails with per-field `EntityConflict`. Only `uip solution resources add --source remote` writes the shape the deploy validator accepts.
 
-Declare what you imported this way with `rawResource()` too; `decompile` writes the exact form.
-
 ### Ambiguous remote match
-
-`remote.*` imports refuse an ambiguous name with the CLI's candidate list; give `folderPath`. For a kind you import yourself (a connection, an entity), the CLI's own rules apply.
 
 When `--source remote` is given without `--cloud-key` and the RCS search returns multiple resources with the same `(kind, name)`, `add` does **not** guess — it emits a structured error listing every candidate (with its folder, subtype, and key) inline so an agent can re-call without a separate `resources list`:
 
@@ -295,17 +414,112 @@ Distinguish this from a **transient lookup failure**: if the Orchestrator search
 
 An *already-imported* key is not an error — the idempotency check runs first, so re-adding it returns `Status: "Unchanged"`. On a successful by-key import the resource's subtype is taken from the match automatically (same as the name-search path); a `--type` passed there must match it.
 
+### How it relates to `refresh`
+
+| Mechanism | When to use | Behavior |
+|---|---|---|
+| `resources refresh` | A `bindings_v2.json` was edited (by Studio Web, Maestro Flow/Case scaffolds, `maestro flow new`) and you need to reconcile all projects | Scans every project's bindings, creates / imports for everything new, suffixes name collisions across folders |
+| `resources add` | One specific resource that's not driven by a binding (CI provisioning a queue, an agent that knows exactly what it wants to import) | Single resource, idempotent, no project scan |
+
+`add` does **not** mutate any `bindings_v2.json`. If a binding references this resource, you still need the binding file to be present — `add` just creates the solution-level artefact so deploy validation passes.
+
 ## Step 10: Remove a Resource
 
-Delete it from `.resources(…)` and run `apply` (`- resource`, `resources remove <key>`). A resource no `apply` declared shows as `?`, and goes only with `--prune`. Two things undo a removal on the next refresh:
+Delete a single resource from the solution by key. Purely local: no auth round-trip, no `bindings_v2.json` mutation.
+
+```bash
+uip solution resources remove 8f3a1b2c-1234-4abc-9def-0123456789ab --output json
+
+# explicit folder
+uip solution resources remove 8f3a1b2c-... --solution-folder ./InvoiceAutomation --output json
+```
+
+`<resource-key>` is positional and required: a GUID for imported cloud resources, or a compound key such as `MyFunction.api.MyFunction.1:1.0.0` for package resources. Pass the `Key` that `resources list --source local` prints.
+
+`remove` refuses three kinds of resource (exit `1`, `ErrorCode: invalid_argument`); retrying the same key never helps:
+
+| Refused | Do instead |
+|---|---|
+| A project's own resource (`DeletingProjectArtefactResourceIsNotAllowed`) | Remove the project: `uip solution projects remove <PROJECT_PATH>` |
+| A resource another resource still references, such as a `package` declaration a resource pins | Remove the referencing resources first; a `package` declaration goes with the resource that pins it |
+| A hidden resource the solution manages (`DeletingHiddenResourceIsNotAllowed`) | Leave it: the solution removes it with the resource that uses it, and no command removes it on its own |
 
 For a coded app, `resources remove` alone does not stick: the next `resources refresh` or `pack` adds the resource back from the app's `source/uipath_resources.ts`. Delete its `resource.<kind>(...)` call there too.
+
+| Option | Values | Default |
+|--------|--------|---------|
+| `--solution-folder <path>` | Path to solution root (must directly contain a `.uipx`) | Current working directory |
+
+### Output
+
+```json
+{
+  "Result": "Success",
+  "Code": "ResourceRemoved",
+  "Data": {
+    "Key": "8f3a1b2c-...",
+    "Kind": "queue",
+    "Name": "InvoiceQueue",
+    "Folder": "solution_folder"
+  }
+}
+```
+
+If the key isn't in the local solution, the command exits with `Failure` and `Resource not found in solution` — there's no fallback to remote (unlike `resources get`). Use `resources list --source local` to confirm what's actually tracked.
 
 > Removing a resource does **not** delete the binding in any `bindings_v2.json` that still references it. The next `resources refresh` will re-import it. To make a removal stick, either fix the binding through the owning product (Maestro Flow / Case, Studio Web, agent code) or remove the project from the solution first.
 
 ## Step 11: Edit a Resource
 
-Change the option in `.resources(…)` and run `apply` (`~ resource`). `apply` patches only the fields you state, re-reads the file and fails when a field did not land: `resources edit` reports `Success` for a property the kind does not accept (UiPath/cli#6714). An option the kind does not have fails when the file loads. A subtype cannot change (`SOLUTION_RESOURCE_TYPE_CHANGED`).
+Change a resource's `spec` properties by key. This is the only command that mutates an existing resource — `refresh` is import-only (it skips resources already in the solution, never overwrites them). Two sources for the new values: `--patch` (you supply them, below) and `--source remote` (the cloud definition supplies them, [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote)). Repointing a binding to a different connection is not an edit either: refresh imports the new one and leaves the old behind for you to `remove` — see [Repointing a connection leaves the old resource behind](#repointing-a-connection-leaves-the-old-resource-behind).
+
+```bash
+# Patch a single spec property
+uip solution resources edit <resource-key> --patch '{"maxNumberOfRetries":5}' --output json
+
+# Patch several properties from a JSON object
+uip solution resources edit <resource-key> --patch '{"acceptAutomaticallyRetry":false,"retentionPeriod":14}' --output json
+
+# Read the patch from stdin (pipeline-friendly)
+echo '{"slaInHours":"4"}' | uip solution resources edit <resource-key> --patch - --output json
+```
+
+| Option | Values | Default |
+|--------|--------|---------|
+| `<resource-key>` | Solution resource key (GUID, positional) — discover via `resources list --source local` | **required** |
+| `--patch <json\|->` | JSON object of spec property → value; `-` reads the JSON from stdin | **required** unless `--source remote` |
+| `--source <local\|remote>` | Where the new values come from. `local` uses `--patch`; `remote` pulls the cloud definition | `local` |
+| `--force` | With `--source remote`, actually write. Without it the command only reports the drift | off |
+| `--solution-folder <path>` | Path to solution root (must directly contain a `.uipx`) | Current working directory |
+
+`--patch` is the only input. Purely local — no auth round-trip (a secret-property edit may need login; that surfaces as an SDK error if so). **Why no `--set k=v` shortcut?** Scalar coercion was ambiguous on numeric-looking strings (`--set slaInHours=2` would have become number `2`, but Queue's schema requires string `"2"`). JSON is unambiguous: the agent decides the type, the SDK gets exactly what was emitted.
+
+### What the SDK enforces (and silently ignores)
+
+`edit` is a thin wrapper over the SDK's `updateConfigurationAsync`, which classifies each property against kind metadata and **merges into `resource.spec`**:
+
+- **Unknown / reference / read-only** properties are **silently skipped** — passing them is not an error, but nothing changes. (This is how the SDK enforces "don't hand-edit `*Reference` fields".)
+- **Identity fields** (`key`, `kind`, `type`, `apiVersion`, `dependencies`, `folders`) are top-level, not `spec` — structurally unreachable through `edit`.
+- **Secret** properties are stored via the secret-upsert path (you pass the value, the SDK keeps a key).
+- **Name** is editable (renames the resource) with duplicate-name protection — supersedes the old "rename is Studio-Web-only" guidance.
+- Merge is **top-level spec replacement**, not deep merge: `--patch '{"obj":{...}}'` replaces the whole `obj`.
+
+### Output
+
+```json
+{
+  "Result": "Success",
+  "Code": "ResourceEdited",
+  "Data": {
+    "key": "8f3a1b2c-...",
+    "spec": { "name": "InvoiceQueue", "maxNumberOfRetries": 5 },
+    "locks": [],
+    "apiVersion": "orchestrator.uipath.com/v1"
+  }
+}
+```
+
+`Data` is the SDK's `ResourceConfiguration` — the **same shape `resources get` returns**, so `get`↔`edit` round-trips cleanly: `resources get <key> --output json`, mutate the JSON, feed it back via `--patch`. If you need a before/after diff, run `get` first.
 
 ## Step 11a: Pull a changed cloud definition (`--source remote`)
 
@@ -360,14 +574,12 @@ Four ways it refuses:
 
 > This replaces the old remove-and-re-add workaround. `resources remove <key>` followed by `refresh` still works, but it drops every local edit rather than the ones you were shown, and it needs the binding to still exist.
 
-**With a solution file:** if the file states a field the pull changed (for example `queue('Q', { maxNumberOfRetries: 3 })`), the next `apply` plans `~` and patches it back. Update the file to the pulled value first. A field the file does not state is never compared.
-
 ## Debug or Run the Solution
 
-**Debugging is not deploying.** To debug, run or test a solution, run its lead project (the one the user names, or the one that starts the process and calls the others) with that project type's debug command, after a `build`:
+**Debugging is not deploying.** To debug, run or test a solution, run its lead project (the one the user names, or the one that starts the process and calls the others) with that project type's debug command, after a refresh:
 
 ```bash
-solution-sdk build <Name>.solution.ts
+uip solution resources refresh --output json
 uip maestro flow debug <PROJECT_DIR>                                   # Flow
 uip maestro case debug <PROJECT_DIR>                                   # Case
 uip agent debug <PROJECT_DIR>                                          # Agent
@@ -403,7 +615,7 @@ dist/
 MyAgent/generated/
 ```
 
-A pattern that would drop a project the `.uipx` lists is refused with `ErrorCode: invalid_argument` — take the project out of the solution file and `apply` instead. `uip codedapp push` reads the same `.uipignore`; `uip solution pack` does not.
+A pattern that would drop a project the `.uipx` lists is refused with `ErrorCode: invalid_argument` — take the project out with `uip solution projects remove` instead. `uip codedapp push` reads the same `.uipignore`; `uip solution pack` does not.
 
 ### When Studio Web refuses the upload
 
@@ -429,19 +641,64 @@ Deletes the Studio Web copy only -- local files and published packages are not a
 
 ---
 
+## Complete Example
+
+<!--skill-flavor:e2e-lead-in:start-->
+Create a solution with two projects, sync resources, and verify:
+<!--skill-flavor:e2e-lead-in:end-->
+
+<!--skill-flavor:e2e-create-and-add:start-->
+```bash
+# 1. Create the solution
+uip solution init "InvoiceAutomation" --output json
+
+# 2. Add projects (already inside the solution directory)
+uip solution projects add ./InvoiceAutomation/Processor --output json
+uip solution projects add ./InvoiceAutomation/Reporter --output json
+
+# 3. Move into the solution dir so subsequent commands default --solution-folder
+cd ./InvoiceAutomation
+
+# 4. Sync resource declarations from project bindings
+uip solution resources refresh --output json
+<!--skill-flavor:e2e-create-and-add:end-->
+
+# 5. Verify resources are tracked (per kind)
+uip solution resources list --kind Process --source local --output json
+uip solution resources list --kind Queue --source local --output json
+
+# 6. Inspect one resource's full configuration (local + RCS fallback)
+uip solution resources get <resource-key> --output json
+```
+
+---
+
 ## Field-tested gotchas
 
 Durable CLI behaviors that have caught agents in practice. Treat each as a hard rule.
 
 ### Always verify state after every mutation
 
-`apply` re-reads `.uipx` and the resource files after each command it runs and fails when the result is not what it planned. Still read its plan and its `ok` lines.
+`add`, `remove`, and `refresh` can succeed in stdout but fail (or partially fail) on disk. After every mutation:
 
-After a command you typed yourself (a `resources add` or `edit` for a `rawResource` kind), open the resource file and check the fields, or verify at the resource level:
+```bash
+# 1. What does .uipx claim?
+cat ./MySolution/MySolution.uipx | grep -A 2 ProjectRelativePath
+
+# 2. What resource files actually exist?
+ls -1 ./MySolution/resources/solution_folder/package/
+ls -1 ./MySolution/resources/solution_folder/process/
+
+# 3. The two sets MUST agree by name. If not, the solution is corrupt.
+```
+
+Steps 1–3 verify *project* mutations (`projects add`/`remove`, `refresh`). For *resource* mutations (`resources add`/`remove`) the relevant files live under other `resources/solution_folder/<kind>/` subtrees (`queue/`, `asset/`, `bucket/`, …), so verify at the resource level instead:
 
 ```bash
 uip solution resources list --source local --output json
 ```
+
+If `.uipx` and `resources/solution_folder/` disagree, follow the recovery procedure in the matching gotcha below.
 
 ### `bindings.json` vs `bindings_v2.json` — different files, different schemas
 
@@ -450,11 +707,35 @@ uip solution resources list --source local --output json
 | `bindings.json` | `uipath init` (coded agent) | the agent at runtime |
 | `bindings_v2.json` | `uip maestro flow new`, Maestro Case scaffold, Studio Web (mirrors agent bindings up to solution root) | `uip solution resources refresh` |
 
-Copying `bindings.json` → `bindings_v2.json` does **not** work — the schemas differ, and `resources refresh` will silently fail (`apply` catches it only for a queue, asset or bucket row that did not end as a resource file). Naive hand-authoring or copy-paste from `bindings.json` produces the opaque error `TypeError: Cannot read properties of undefined (reading 'toLowerCase')`. When a project's tooling already manages `bindings_v2.json` (Flow / Case / agent solutions), edit through that product's commands rather than the file directly, then run `solution-sdk build` to reconcile.
+Copying `bindings.json` → `bindings_v2.json` does **not** work — the schemas differ, and `resources refresh` will silently fail (see "false success" gotcha above). Naive hand-authoring or copy-paste from `bindings.json` produces the opaque error `TypeError: Cannot read properties of undefined (reading 'toLowerCase')`. When a project's tooling already manages `bindings_v2.json` (Flow / Case / agent solutions), edit through that product's commands rather than the file directly, then run `resources refresh` to reconcile.
+
+### `resources refresh` reports false success on schema errors
+
+See [Step 7](#step-7-refresh-resources). Always capture stderr and grep for `ERROR`. The `Warnings` field stays empty even when the underlying parser throws.
+
+### `projects remove` leaves orphan package resources
+
+See [Step 4](#step-4-remove-a-project). After `remove`, manually delete `resources/solution_folder/package/<name>.json` if you plan to re-add with the same name. To fully delete a project, also remove the project folder — `remove` does not touch source files.
 
 ---
 
 ## Variations and Gotchas
+
+### `add` vs `import`
+
+| | `projects add` | `projects import` |
+|-|----------------|-------------------|
+| Project location | Must already be inside the solution directory | Can be anywhere on disk |
+| File handling | Registers only (no file copy) | Copies into solution tree, then registers |
+| Use case | Project created inside the solution | Bringing in an external project |
+
+### `remove` does not delete files
+
+`projects remove` unregisters from `.uipx` but leaves the project directory intact. Delete files manually if needed.
+
+### `resources refresh` is the sync mechanism
+
+Adding a project does not automatically sync its resources. The refresh scans all registered projects for `bindings_v2.json`, creates solution resources for untracked bindings, imports from Orchestrator when a match exists, and skips already-tracked bindings.
 
 ### Virtualizable vs non-virtualizable resources
 
@@ -475,11 +756,17 @@ uip solution resources edit <RESOURCE_KEY> --patch '{"authenticationType":"Authe
 
 A project that uses it takes `<RESOURCE_KEY>` as its connection ID and a folder key beside it, for which `Data.FolderKey` from `add` serves; a case rule bound with no folder key faults at start (`102010`, `Value cannot be null. (Parameter 'Folder')`). `refresh` then warns `Connection <key> not found in Resource Catalog` and counts it under none of `Created`, `Imported` and `Skipped`, which is expected for a connection that does not exist yet. The deploy creates an `AuthenticateAfterDeployment` connection, unauthenticated, in the deployment's folder, so the deployment ends `NeedsSetupToActivate` (`[CNS1072]`); a person's sign-in to the connection alone does not activate it ([Pack and Deploy § Step 4](pack-and-deploy.md#step-4-deploy-to-orchestrator)).
 
+### `bindings_v2.json` locations
+
+Studio Web writes bindings in two places depending on project type:
+- `<project>/bindings_v2.json` — for flow / RPA projects (an RPA project built with `uip rpa build` keeps it under `.local/content/` — [Step 7](#what-refresh-actually-does))
+- Solution root `bindings_v2.json` — added for agent projects (Studio Web mirrors them up)
+
+Refresh reads both. Don't hand-edit these — they're regenerated whenever Studio Web saves the project.
+
 ### Per-user debug overwrites
 
 `userProfile/<userId>/debug_overwrites.json` is per-user state (the `userId` is your UiPath user GUID). Refresh writes only your own entries; another user opening the bundled solution would have separate entries. The bundle (`.uis`) carries `userProfile/` for everyone who ran refresh; Studio Web picks the active user's at runtime.
-
-The cloud folder of an import is recorded only there. That is how `apply` and `decompile` recognise a `remote.*` import, and why a teammate's clone has no entry for your imports.
 
 ### `upload` decides import or overwrite from what the cloud holds
 
@@ -497,19 +784,53 @@ The probe covers the whole organization. Studio Web solutions do not belong to a
 A direct `.uis` upload has no local `.uipx` to read, so the CLI takes the `SolutionId` out of the archive (`SolutionStorage.json`, root `.uipx` as fallback, GUID-shaped values only). Re-uploading a `.uis` produced by `uip solution download` therefore updates the solution it came from instead of minting a `"<name> 1"` copy each time. An archive carrying no usable id imports as new.
 
 <!--skill-flavor:upload-as-new:start-->
-To upload as an unrelated new cloud solution rather than overwriting, for example a second copy of a solution in the same org, start a new solution file in a new folder, or replace the `SolutionId` in the local `.uipx` with a fresh GUID and re-run `upload` — removing the field entirely fails `.uipx` validation.
+To upload as an unrelated new cloud solution rather than overwriting, for example a second copy of a solution in the same org, scaffold a fresh solution with `uip solution init`, or replace the `SolutionId` in the local `.uipx` with a fresh GUID and re-run `upload` — removing the field entirely fails `.uipx` validation.
 <!--skill-flavor:upload-as-new:end-->
-
-After an upload that imported the solution (`Data.LocalSolutionIdUpdated`), `check` reports `SOLUTION_ID_MISMATCH` with the new id: copy it into `solution(…, { id })`.
 
 ### `delete` uses the solution UUID, not the name
 
 Get the UUID from `upload` output or Studio Web -- the name string is not accepted.
 
+### `.uipx` auto-discovery
+
+When `[solution-file]` is omitted, the CLI walks up from the project path looking for a single `.uipx` file. If multiple `.uipx` files exist in the same directory, specify which one explicitly.
+
+### `--solution-folder` defaults to cwd
+
+`resources list / refresh / get / add / remove / edit` default `--solution-folder` to the current working directory. Run them from inside the solution dir for the shortest invocation (`uip solution resources list`) or pass `--solution-folder <path>` explicitly.
+
+### `add` / `remove` / `edit` / `refresh` require a `.uipx` manifest in the target folder
+
+Unlike `resources get` and `list` (which fall back to RCS when local state is missing), the write commands refuse to operate on a directory that doesn't directly contain a `.uipx`. This prevents `--solution-folder /tmp` from silently writing stray resource files anywhere on disk. If you see `<path> is not a UiPath solution (no .uipx manifest found)`, you're pointed at the wrong directory.
+
+### `resources get` for cross-folder inspection
+
+Because `get` falls back to RCS + FPS export when the key isn't local, it works as a quick way to fetch the full server spec for any resource your tenant exposes — even ones that aren't yet bound to this solution. Pair with `solution resources list --kind <kind> --source remote` to discover keys.
+
+---
+
+## Cheat sheet
+
+| Want to... | Command | Watch for |
+|---|---|---|
+<!--skill-flavor:cheat-create-row:start-->
+| Create a fresh solution | `uip solution init <name>` | Accepts an existing empty directory; drops `.uipx` inside |
+<!--skill-flavor:cheat-create-row:end-->
+| Add a project already in the solution dir | `uip solution projects add ./<dir>` | Transactional — `.uipx` and `resources/solution_folder/{package,process}/` agree on success |
+| Pull in an external project | `uip solution projects import <path>` | Rename source folder first to avoid 3-name divergence |
+| Remove a project | `uip solution projects remove ./<dir>` | Manually delete `resources/.../package/<name>.json` afterwards |
+| Sync resource bindings | `uip solution resources refresh --solution-folder <solution-dir>` | **Check stderr for ERROR**; `Result: Success` with 0/0/0 counts is suspicious if `bindings_v2.json` exists |
+| Add a virtual queue / asset / bucket | `uip solution resources add --source local --kind <kind> --name <name>` | Offline-friendly; idempotent (re-run returns `Status: "Unchanged"`) |
+| Import an existing remote resource | `uip solution resources add --source remote --kind <kind> --name <name> --folder-path <folder>` | On ambiguous match, the error lists every candidate with its key — pick one and re-call |
+| Remove a single resource | `uip solution resources remove <resource-key>` | Purely local — no auth; doesn't touch `bindings_v2.json`, next `refresh` re-imports if a binding still references it |
+| Edit a resource's spec | `uip solution resources edit <resource-key> --patch '{...}'` | Only command that mutates an existing resource; unknown/reference/read-only props are silently ignored. JSON is the only input — types preserved verbatim |
+| List resources | `uip solution resources list --solution-folder <solution-dir> --source local` | Good sanity check after any mutation; add `--kind <kind>` to narrow to one resource kind |
+| Pack | `uip solution pack <solution-dir> <output-dir>` | See [pack-and-deploy.md](pack-and-deploy.md) for full pack/publish/deploy flow |
+
 ---
 
 ## Related
 
-- [Pack and deploy](pack-and-deploy.md): next step, pack, publish and deploy the solution
-- [Scenarios](scenarios.md): deploy-side failures and edge cases
-- [Solution overview](solution-overview.md): what a solution is and the files on disk
+- [Pack & Deploy](pack-and-deploy.md) -- Next step: pack, publish, and deploy the solution
+- [Scenarios](scenarios.md) -- Multi-project recipes: same-name across folders, cross-ref intra-solution, shared cloud resources, virtual assets
+- [solution-overview.md](solution-overview.md) -- Solution tool overview and full command tree

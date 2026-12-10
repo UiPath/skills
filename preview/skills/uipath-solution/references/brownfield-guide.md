@@ -63,7 +63,7 @@ Commit the solution file, its spec and `.solution-sdk/`. B1 and B2 run once per 
 
 ## B3. Change it
 
-Edit the file or a member's source, then the shared path: `check` → `prepare` (only if owed) → `build` → `validate` → `upload` or `pack`. See [SKILL.md § Workflow](../SKILL.md#workflow).
+Edit the file or a member's source, then the shared path: `check` → `prepare` (only if owed) → `build` → `validate` → `upload` or `pack`. See [SDK route § Workflow](sdk-route.md#workflow).
 
 **Mixed management.** A change made later with `uip solution resources add` or in Studio Web shows in the next plan as `?` and is left alone. To bring it under the file, add it to the `.ts`, or decompile into a scratch file (`-o -`) and copy the new line across.
 
@@ -71,4 +71,4 @@ Edit the file or a member's source, then the shared path: `check` → `prepare` 
 
 ## Before B1: get the source
 
-A solution that lives only in Studio Web, or is known only by its deployment, has no folder yet. Get one first with [SKILL.md § Start From an Existing Solution](../SKILL.md#start-from-an-existing-solution) (`uip solution download`, or `packages download` for a solution known only by its deployment), then run B1 inside `Data.ExtractedTo`.
+A solution that lives only in Studio Web, or is known only by its deployment, has no folder yet. Get one first with Start From an Existing Solution in [SKILL.md](../SKILL.md) (`uip solution download`, or `packages download` for a solution known only by its deployment), then run B1 inside `Data.ExtractedTo`.

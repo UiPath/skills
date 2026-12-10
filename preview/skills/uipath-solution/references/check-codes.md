@@ -44,7 +44,7 @@ A refusal means `apply` runs nothing and exits 1. It refuses on `SOLUTION_PROJEC
 | `SOLUTION_NAME_DOTTED` | No `.uipx`, and the name has a dot: `solution init A.B` writes `A/A.B` with no `.uipx` extension (UiPath/cli#6713) | Name the solution without a dot |
 | `SOLUTION_INIT_OVERWRITES` | No `.uipx`, and `AGENTS.md` or `CLAUDE.md` is in the folder. `solution init` on CLI 1.207.0 overwrites them | Move them aside, `apply`, merge them back |
 | `SOLUTION_RESOURCE_TYPE_CHANGED` | A declared asset or bucket subtype differs from its file's. `resources edit` cannot change a subtype, and `apply` never removes and re-adds | Declare the file's subtype. Or, if the user accepts a new key, `uip solution resources remove <key>` and `apply` again |
-| `SOLUTION_RAW_RESOURCE_MISSING` | A `rawResource()` whose file is gone. No command creates a kind the SDK does not model | Create it with `uip solution resources add` or in Studio Web, then `apply` ([Resource kinds the file cannot create](develop-solution.md#resource-kinds-the-file-cannot-create)) |
+| `SOLUTION_RAW_RESOURCE_MISSING` | A `rawResource()` whose file is gone. No command creates a kind the SDK does not model | Create it with `uip solution resources add` or in Studio Web, then `apply` ([Resource kinds the file cannot create](sdk-develop-solution.md#resource-kinds-the-file-cannot-create)) |
 
 ## Codes from the member fan-out
 

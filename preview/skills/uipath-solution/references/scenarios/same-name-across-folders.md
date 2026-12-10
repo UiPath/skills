@@ -24,15 +24,6 @@ Two bindings in the agent's `bindings_v2.json`, same `value.name.defaultValue`, 
 
 Each tool's `resource.json` carries the cloud key in `referenceKey` and the cloud FQN in `properties.folderPath`.
 
-Or a solution file that imports a queue named `Dup` from two folders. In the solution file, every `remote.queue`, `asset`, `bucket` or `process` names its `folderPath`, so the lookup never has to guess:
-
-```ts
-.resources(
-  remote.queue('Dup', { folderPath: 'FolderB' }),
-  remote.queue('Dup', { folderPath: 'FolderA' }),
-)
-```
-
 ## What happens at `solution resources refresh`
 
 ```
@@ -49,19 +40,8 @@ resources/solution_folder/process/api/
 
 The `_1` suffix is **expected and stable** — re-running refresh does not bump it further. Tool resource files are not touched; their `referenceKey` still points at the right cloud GUID.
 
-For the `remote.*` rows, `apply` shows the same suffix in its plan:
-
-```
-  remote    Queue/Dup            (in FolderB; in the folder: resources add --source remote, every run, Unchanged when the solution holds it; needs a login)
-  remote    Queue/Dup            (in FolderA; in the folder as Dup_1: resources add --source remote, every run, Unchanged when the solution holds it; needs a login)
-```
-
-`decompile` writes the cloud name and the folder, with a comment for the stored `_1` name.
-
 ## Gotchas
 
-- **A name with no folder is refused before it can match the wrong one.** `check` reports `SOLUTION_REMOTE_NO_FOLDER` for a folder-scoped `remote.*` row with no `folderPath`.
-- **An ambiguous binding in a member becomes a new local resource, with no warning from refresh** (UiPath/cli#6874). `apply` prints it as `(new, local: refresh found no single <kind> "X" in folder Z, …)`. Fix the binding's folder in the member.
 - **Tool dialogs in Studio Web may show only one tool** opening correctly. This is an SW UI bug present even on solutions authored entirely in Studio Web — confirmed by inspecting raw `Solution.uis` exports. The packed and deployed runtime is unaffected: the agent's `runtimeDependencies` carry distinct `resourceKey` + cloud `folderKey` per tool, so Orchestrator dispatches to the correct cloud workflow.
 - **Tool-agent dedup collapses bindings in the agent's nupkg** to one entry per `processName`. The packed `content/bindings_v2.json` shows a single `key: "API Workflow"` even though the agent has two tools. This is shared with Studio Web's server-side pack output. Don't try to fix it at the bindings layer — the deploy-time resolution path uses `tool.referenceKey → solution resource → debug_overwrites → cloud folder`, not the collapsed binding.
 - **Don't rename `processName` on the second tool by hand to dodge the collapse.** It changes the agent's call signature without rewriting the agent code/prompt that references the tool, and the next `agent validate` will revert it.

@@ -11,7 +11,7 @@ uip --version              # apply was verified on @uipath/cli 1.207.0
 uip login status --output json
 ```
 
-When `solution-sdk` is missing and the task is to create a solution or change its members or resources, a step a project skill hands off included, stop and tell the user how to install it (below). This generation of the skill does not teach the `uip solution init` / `projects add` / `resources add` path. Packing, publishing, deploying and uploading need only `uip`.
+When `solution-sdk` is missing and the task is to create a solution or change its members or resources, a step a project skill hands off included, stop and tell the user how to install it (below). Do not do the step with `uip solution init` / `projects add` / `resources add` instead: on the SDK route the solution file is the only way in ([SDK route § Tool Check](sdk-route.md#tool-check)). Packing, publishing, deploying and uploading need only `uip`.
 
 ## Install for preview users
 

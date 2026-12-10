@@ -1,12 +1,17 @@
 {
-  "$comment": "The preview solution skill is a fork of skills/uipath-solution. 'tree' is the git tree hash of skills/uipath-solution it was last synced from (git rev-parse <rev>:skills/uipath-solution). 'files' maps a main file to the preview file that carries it when the path differs, or marks it dropped. Do not edit 'tree' by hand: run node scripts/sync-preview-solution.mjs. See docs/guides/uipath-solution-rule-map.md.",
+  "$comment": "The preview solution skill is a fork of skills/uipath-solution. 'tree' is the git tree hash of skills/uipath-solution it was last synced from (git rev-parse <rev>:skills/uipath-solution). A main file not listed in 'files' is kept as a byte copy at the same path, and must stay byte-identical. 'files' lists the exceptions: 'split' spreads main's SKILL.md over the router and the CLI route, ported hunk by hunk; 'also' keeps a byte copy plus an SDK-route fork. Do not edit 'tree' by hand: run node scripts/sync-preview-solution.mjs. See docs/guides/uipath-solution-rule-map.md.",
   "tree": "7515aba03cc8a7fd049546b5b2fa693e8b26ffb5",
   "files": {
-    "references/scenarios/intra-solution-references.md": {
-      "dropped": "moved to the SOLUTION_SIBLING_NOT_MEMBER check; the referenceKey recipe is the member skills'"
+    "SKILL.md": {
+      "split": [
+        "SKILL.md",
+        "references/cli-route.md"
+      ]
     },
-    "references/scenarios/shared-cloud-resource.md": {
-      "dropped": "moved to the engine: refresh imports a shared cloud resource once"
+    "references/develop-solution.md": {
+      "also": [
+        "references/sdk-develop-solution.md"
+      ]
     }
   }
 }
