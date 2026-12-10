@@ -193,34 +193,31 @@ flowchart TD
 
 ### Decisions
 
-<!-- references/design/business-rules-guide.md → § 2 Shape the decision, § 2a Decision tables, § 2b Decision
-requirements. Runs in: the Business Rules project and the step that calls it; coded logic or a lookup only when
-Business Rules is ruled out. One BusinessRules project per rule, whatever the number of decisions in it. Empty:
-`None. No rule decides an outcome.` -->
+<!-- references/design/business-rules-guide.md → § 2. Runs in: the Business Rules project and the step that calls it; coded logic or a lookup only when Business Rules is ruled out. Empty: `None. No rule decides an outcome.` -->
 
 #### Rule: <RULE_NAME>
 
 | Id | Decision | Reads | Output |
 |---|---|---|---|
-| <DT1_OR_F1> | <DECISION_NAME> | <INPUT_NAMES_AND_UPSTREAM_DECISIONS> | <OUTPUT_NAME> |
+| <DT1_OR_F1> | <DECISION_NAME> | <INPUTS_AND_UPSTREAM_DECISIONS> | <OUTPUT_NAME> |
 
 ##### DT1 — <DECISION_NAME>
 **Hit policy:** <UNIQUE / FIRST / COLLECT>
 **Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
 **Output:** `<OUTPUT_NAME>` (<TYPE_AND_ALLOWED_VALUES>)
 **Runs in:** <STEP_NUMBER_AND_LOGIC>
-**Authority:** <POLICY_OR_REGULATION_AND_WHAT_IT_GOVERNS, or omit>
+**Authority:** <POLICY_AND_WHAT_IT_GOVERNS, or omit>
 
 | # | <INPUT_NAME> | <INPUT_NAME> | → <OUTPUT_NAME> | Rule |
 |---|---|---|---|---|
 | 1 | <ENTRY> | <ENTRY> | <OUTPUT> | <BR_ID>: <RULE> |
 
 ##### F1 — <DECISION_NAME>
-**Formula:** `<FEEL_EXPRESSION_OVER_THE_INPUTS>`
+**Formula:** `<FEEL_EXPRESSION>`
 **Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
 **Output:** `<OUTPUT_NAME>` (<TYPE>)
 **Runs in:** <STEP_NUMBER_AND_LOGIC>
-**Rule:** <BR_ID>: <THE_RULE_IN_THE_SOURCE'S_WORDS>
+**Rule:** <BR_ID>: <THE_RULE>
 
 ### Rules That Need Reasoning
 
