@@ -123,6 +123,37 @@ consumer's own section does not have to read every table to find out.
 - **One decision, one block row and one table.** The block lists the decision; the table or formula below defines it.
 - **No decisions:** omit the block with the Decisions subsection.
 
+## 2c. Carrying a decision into the genome
+
+A `uipath-rules` component genome states its decisions as tables, not as prose. The genome's no-code-syntax rule is
+for behaviour a build authors as activities; a decision the build authors as a `.dmn` is specified, and prose loses
+what the `.dmn` needs. Under the step that evaluates it, carry the [§ 2a](#2a-decision-tables) block over — the same block, not re-worded:
+
+```markdown
+### Step 2: Resolve the making-charge percentage
+
+#### DT1 — makingChargePolicy
+**Hit policy:** UNIQUE
+**Inputs:** `carat` (string: "22kt", "18kt", "14kt")
+**Output:** `makingChargePercent` (number)
+
+| # | carat | → makingChargePercent | Rule |
+|---|---|---|---|
+| 1 | "22kt" | 18 | BR-001: the making charge is 18% for 22kt gold |
+```
+
+- **Hit policy, types and cells are part of the specification**, not code syntax: without them the build picks a
+  hit policy and a type itself, and `UNIQUE` versus `FIRST` changes which row answers.
+- **A formula decision carries its formula**, with the same inputs, output and `Rule` line — the formula is
+  arithmetic, which the genome's Business Rules section already allows in prose.
+- **An authority carries its `Authority:` line** on the decision that follows it ([§ 2](#2-shape-the-decision)):
+  the policy, regulation or signing body, and what it governs. The build writes it as a knowledge source the
+  decision cites.
+- **A decision that reads an upstream one names that decision**, never the column inside it
+  ([§ 2b](#2b-decision-requirements)).
+- **Only a `uipath-rules` component writes tables here.** Every other component keeps the prose form: a rule it
+  evaluates is a call, and the table lives in the rule's own component genome.
+
 ## 3. Rules that need reasoning
 
 List every `Reasoning` rule. Example:
