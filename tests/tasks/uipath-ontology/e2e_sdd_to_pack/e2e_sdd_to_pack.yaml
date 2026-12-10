@@ -24,6 +24,7 @@ run_limits:
   turn_timeout: 3000
 
 initial_prompt: |
+  Use the uipath-ontology skill (its legacy ontology-resource modes).
   Create an ontology called "maintenance" from maintenance-sdd.md and build it
   as a new local UiPath solution named MaintenanceModel in the current
   directory. The task is not complete until the ontology validates cleanly and

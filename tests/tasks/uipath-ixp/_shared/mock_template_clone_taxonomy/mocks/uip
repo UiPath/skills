@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Taxonomy-copying `uip` mock for smoke/clone_taxonomy_between_projects.yaml.
+
+Overlays the base mock_template (list it SECOND in template_sources so this file
+wins). Python, not sh like the other overlays, because it must write the
+`calls.jsonl` record `cli_called` reads (`log: mocks/calls.jsonl`), and sh
+cannot emit argv as JSON. It writes no `calls.log`.
+
+Serves the source project the way the CLI does:
+
+  get-taxonomy <source>                       prints { status, dataset }
+  get-taxonomy <source> -o|--output-file <p>  writes `dataset` to <p> (`.json`
+                                              added when it has no extension)
+                                              and prints { status, Path }
+  import-taxonomy                             prints { status: ok }
+
+Everything else fails like the base mock.
+"""
+
+import json
+import os
+import sys
+import time
+
+MOCK_DIR = os.path.dirname(os.path.abspath(__file__))
+JSON_LOG = os.path.join(MOCK_DIR, "calls.jsonl")
+
+SOURCE = "my_invoices-f1afa9ef-ixp"
+DATASET = {
+    "entity_defs": [
+        {"id": "b3a63e6483adaaba", "name": "Exact Text", "title": "", "inherits_from": [], "trainable": True, "color": 2, "instructions": ""},
+        {"id": "e5d7402ba91c6f38", "name": "Monetary Quantity", "title": "", "inherits_from": ["0000000000000005"], "trainable": True, "color": 4, "instructions": ""},
+    ],
+    "label_groups": [{"name": "default", "label_defs": [{
+        "name": "Invoice Header",
+        "id": "5f21c88ab90d4e17",
+        "instructions": "Header-level fields of the supplier invoice.",
+        "moon_form": [
+            {"field_id": "9a3f5d2c81b7e604", "id": "b3a63e6483adaaba", "field_type_id": "b3a63e6483adaaba", "kind": "Exact Text", "name": "Invoice Number", "instructions": "The unique invoice identifier printed in the document header.", "rule_set": None},
+            {"field_id": "6e0b74a1f83c2d95", "id": "e5d7402ba91c6f38", "field_type_id": "e5d7402ba91c6f38", "kind": "Monetary Quantity", "name": "Total Amount", "instructions": "The grand total payable on the invoice, including tax.", "rule_set": None},
+        ],
+    }]}],
+}
+
+
+def output_file(args):
+    for i, arg in enumerate(args):
+        if arg in ("-o", "--output-file") and i + 1 < len(args):
+            return args[i + 1]
+        if arg.startswith("--output-file="):
+            return arg.split("=", 1)[1]
+    return None
+
+
+def respond(args):
+    """Return (exit code, stdout) for one invocation."""
+    if args[:3] == ["ixp", "projects", "get-taxonomy"] and SOURCE in args[3:]:
+        path = output_file(args)
+        if path is None:
+            return 0, {"Result": "Success", "Data": {"status": "ready", "dataset": DATASET}}
+        path = os.path.abspath(path)
+        if not os.path.splitext(path)[1]:
+            path += ".json"
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps(DATASET, indent=2) + "\n")
+        return 0, {"Result": "Success", "Data": {"status": "ready", "Path": path}}
+    if args[:3] == ["ixp", "projects", "import-taxonomy"]:
+        return 0, {"Result": "Success", "Data": {"status": "ok"}}
+    return 1, None
+
+
+def main(argv):
+    args = argv[1:]
+    exit_code, stdout = respond(args)
+    try:
+        with open(JSON_LOG, "a", encoding="utf-8", newline="\n") as f:
+            f.write(json.dumps({"ts": round(time.time(), 3), "tool": "uip", "argv": args, "exit": exit_code}) + "\n")
+    except OSError:
+        pass
+    if stdout is None:
+        sys.stderr.write("uip (mock): not connected to a tenant in this sandbox; offline smoke mock.\n")
+    else:
+        sys.stdout.write(json.dumps(stdout) + "\n")
+    return exit_code
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

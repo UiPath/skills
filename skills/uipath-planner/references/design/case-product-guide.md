@@ -271,6 +271,8 @@ When the source mentions `file`, `attachment`, `PDF`, `upload`, `evidence` or `r
 | Connector downloads mid-case | "fetch the attachment from email", "pull from Drive / S3" | `Category: Variable`, `Type: file` from a task Outputs `->` row. |
 | Stores URL/metadata, not bytes | "we just store the link", "we keep the document ID" | `Type: string` (URL) or `Type: jsonSchema` (metadata). NOT `file`. |
 
+A file an agent, a model or a workflow reads is carried to it, and the reader's identity can open it: [sdd-writing-guide.md § Writing Rules](sdd-writing-guide.md#writing-rules) rule 11.
+
 ## Resources and Identities
 
 Design resolves identities only: a resource the design names is looked up in the Level 0 estate sweep ([product-selection-guide.md](../shared/product-selection-guide.md) § Estate sweep); one confident match is adopted with its exact folder, anything ambiguous or missing renders `<UNRESOLVED>` with a paired review item, and the build resolves it. Schema discovery (`tasks describe`, `case spec`), project scaffolding and create-on-missing are build work — a needed field name nothing supplied is `<UNRESOLVED>`, never a spec call and never a key read off a `--output json` envelope (those are PascalCased: [case-data-and-time-guide.md](case-data-and-time-guide.md) § External names). Registry data is evidence, not requirements: never add or rename business work to match tenant inventory. Deep runtime metadata (agent prompts, package versions, endpoints) stays out of the SDD — name, folder, identity and sub-type only.
@@ -282,17 +284,27 @@ Design resolves identities only: a resource the design names is looked up in the
 
 It is always paired with a review item (high for an identity) and written as plain text. Never in an intended-name cell (`Resolved Resource`, Action App title, `Child Case`, IXP Deployment) or a timer `Value`.
 
+### One Action App per persona
+
+A persona's `action` tasks share one Action App. Each task is a form of that app: its own `actionType`, its own Input and Output Schema and its own buttons (the code-switched app of [case-sdd-task-details-template.md](../../assets/templates/case-sdd-task-details-template.md)). The app's schema is the union of its tasks' fields.
+
+- Name the app for the persona and the case (`Referral Coordinator Review`), never for one task. Every `**HITL Implementation:**` cell of that persona's tasks holds that title.
+- A task gets an app of its own only for a reason Decisions Made records: a different access group, a team that deploys on its own, or a deployed app in the tenant that fits that task.
+- An app the tenant does not hold yet is one review item per app, never one per task.
+
+A persona with one `action` task has an app with one form, and that task needs no `actionType`.
+
 ## Review Items
 
 A field the design cannot fully resolve but the build needs is a **review item**: an `[SME REVIEW]` item in the SDD's `Action Required — SME Review Items`, in the item form every SDD uses ([sdd-writing-guide.md](sdd-writing-guide.md) Step 4 item 4). Its severity decides how it is written and whether the review flags it:
 
 | Severity | Meaning | Written as | Examples |
 |---|---|---|---|
-| **high** | The build cannot complete until resolved | A default-carried item whose `Default:` is `resolve at build`, naming the missing piece as a prerequisite of the build ([sdd-writing-guide.md § Writing Rules](sdd-writing-guide.md#writing-rules)). The review lists it under Review Flags. A handed-over design counts it in its first build option: `Build despite N flagged items` | Missing `connectionId` / `actionAppId` / deployed runnable; unbound required input; phantom extract field; open variable lineage; missing trigger config; unreconciled compliance override |
+| **high** | The build cannot complete until resolved | When the build can look it up or create it in the tenant by itself: a default-carried item whose `Default:` is `resolve at build`, naming the missing piece as a prerequisite of the build ([sdd-writing-guide.md § Writing Rules](sdd-writing-guide.md#writing-rules)). When only a person can supply it: `blocking`. The review lists it under Review Flags. A handed-over design counts it in its first build option: `Build despite N flagged items` | Missing `connectionId` / `actionAppId` / deployed runnable; unbound required input; phantom extract field; open variable lineage; missing trigger config; unreconciled compliance override |
 | **medium** | The build defaults it | A default-carried item with the default applied | Missing escalation recipient (default the owner group); missing variable default; ambiguous recipient |
 | **low** | Cosmetic | A default-carried item with the default applied | Missing case or secondary-stage description |
 
-An item is `blocking` — an `Until answered:` line, the SDD stays `draft` — only in the blocking class of [sdd-writing-guide.md](sdd-writing-guide.md) Step 3 rule 5: a design-level unknown with no defensible default that changes the architecture. Never downgrade a severity to pass a gate — it moves only when the issue resolves.
+An item is `blocking` — an `Until answered:` line, the SDD stays `draft` — only in the blocking class of [sdd-writing-guide.md](sdd-writing-guide.md) Step 3 rule 5: an unknown with no defensible default that changes the architecture, or one the build needs and only a person can supply (a contract of an outside system, a schema or a policy value nobody gave). A registry identity the build looks up (`<UNRESOLVED>`) is not one. Never downgrade a severity, or word a default, to pass a gate — it moves only when the issue resolves.
 
 ## Design Review
 
