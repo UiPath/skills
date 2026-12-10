@@ -135,7 +135,7 @@ With a group:
 
 ## Read the run again
 
-`runs get "<RUN_ID>" --folder-path "<FOLDER_PATH>" --wait --timeout <SECONDS> --output json` ([CLI Reference § Runs](cli-reference.md#runs)) reads an extraction run as it reads a digitize run: the same envelope, with `Result.Output` once the run has `Succeeded`. Use it on a `TimeoutError` (the command is in `Instructions`, with the folder; add your `--timeout`), after a start without `--wait`, or to read the values again. Never start the extraction again for that, although the `TimeoutError` carries `Retry: RetryLater`: a second `extraction start` is a second, billed run (SKILL.md Critical Rules 5 and 7).
+`runs get "<RUN_ID>" --folder-path "<FOLDER_PATH>" --wait --timeout <SECONDS> --output json` ([CLI Reference § Runs](cli-reference.md#runs)) reads an extraction run as it reads a digitize run: the same envelope, with `Result.Output` once the run has `Succeeded`. Use it on a `TimeoutError` (the command is in `Instructions`, with the folder; add your `--timeout`), after a start without `--wait`, or to read the values again. Never start the extraction again for that: the first run is still going, and a second `extraction start` is a second, billed run (SKILL.md Critical Rule 5).
 
 ## Common Pitfalls
 
@@ -144,6 +144,7 @@ With a group:
 | `ValidationError`: `--output-schema is not valid JSON`, from an inline schema on Windows | PowerShell or cmd stripped the quotes | Save the schema to a file and pass `--output-schema-file` (Rule 2). |
 | `ValidationError`: `The output schema must be a JSON object.` | The schema is an array, a string or a number; nothing was sent | Wrap the fields in `{ "type": "object", "properties": { … } }`. |
 | `settings-invalid` on `extraction start` | A key outside the schema subset (`required`, …), a field of type `object`, an empty `properties`, an empty `--prompt` or a malformed `--page-range` | `Instructions` carries the service's reason, not always the property it applies to. Fix the schema from that reason (strip every unsupported key at once), then start one new run. |
+| `Result: Failure` with `Retry: RetryLater` | A transient fault in the service; the run did not finish | Wait, then start the same extraction, with the same schema file, once more. On a second `RetryLater`, report it (SKILL.md Critical Rule 7). |
 | `Result: Failure`, `extraction-failed`: `The page range is not valid.` | `--page-range` goes past the document's last page | `Retry: RetryWillNotFix`: fix the range before a new run. |
 | `Result: Failure`, `extraction-failed`: `The document's file type is not supported.` | The upload is a TIFF: extraction does not read TIFF, although digitize does | Use the document as PDF, PNG or JPEG. |
 | `digitize get` or `digitize pages get` answers `run-not-found` for an extraction `RunId` | An extraction run has no digitization to read | Start a digitize run for the text or the DOM. |
