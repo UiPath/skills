@@ -137,7 +137,7 @@ uip maestro bpmn merge <Draft>/edited/<Name>.bpmn --original <Name>.bpmn --basel
 # 4. The package files, then the product's own check on the file the canvas shows
 uip maestro bpmn refresh . --output json
 uip maestro bpmn validate <Name>.bpmn --output json
-# 5a. Only when step 1 seeded a template, the target was empty, or the user chose *replace*: lay out the whole diagram, then run step 4 again
+# 5a. Only when step 1 seeded a template, the target was empty, the user chose *replace*, or the user asks for a tidy-up: lay out the whole diagram, then run step 4 again
 uip maestro bpmn format <Name>.bpmn --relayout
 # 5b. Only when step 4 reports BPMN_PARSE_ERROR with No diagrams found, MISSING_DI_SHAPE or MISSING_DI_EDGE: add the missing shapes, then run step 4 again
 uip maestro bpmn format <Name>.bpmn
@@ -164,8 +164,11 @@ uip maestro bpmn format <Name>.bpmn
   diagram), then step 4, after the merge: step 1's source has no node besides one start
   event and at most one end event (as Studio Web or `init` writes it), or the user chose
   *replace* (Critical Rule 13 step 2), so no user layout exists and step 5b changes nothing.
-  If `format` rejects `--relayout` (`unknown option`), run it with no flag. Never pass
-  `--relayout` on any other process: it moves every shape the user placed.
+  Step 5a also runs, after step 4, on a tidy-up request (Critical Rule 5). If `format` rejects
+  `--relayout` (`unknown option`), run it with no flag: that CLI lays out the whole diagram
+  again, so on a tidy-up request tell the user it dropped pools, lanes and colors. Never set
+  coordinates by hand, and never pass `--relayout` on any other process: it moves every shape
+  the user placed.
 - **An empty target** gives `decompile` nothing to read. Write
   `.flow-sdk/<Name>.bpmn.ts` from [Minimal shape](references/minimal-shape.md), run step 2,
   compile it straight to `<Name>.bpmn`, then run step 5a and step 4.

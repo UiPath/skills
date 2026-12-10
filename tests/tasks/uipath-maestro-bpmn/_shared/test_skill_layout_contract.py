@@ -1,0 +1,78 @@
+"""Guard when the BPMN skill lays out the whole diagram (CA-237).
+
+Studio Web builds every process by merging it into the template Process.bpmn,
+so the "new process: format" path never fires there. Before the template case
+named `format --relayout`, a new process kept the merge placement: the main line
+drifted down a row at each branch (a staircase), and the agent then placed
+shapes by hand.
+
+`--relayout` and the incremental plain `format` shipped in the same CLI release
+(1.207.0). A CLI that rejects `--relayout` is therefore one whose plain `format`
+lays out the whole diagram again, so falling back to it is correct and the
+canonical sentence saying so holds in every flavor.
+
+These checks fail if a later edit:
+
+* drops the template relayout step from the Studio Web validation loop,
+* stops a user's tidy-up request from running `--relayout`,
+* drops the plain `format` fallback for a CLI without `--relayout`, or
+* overrides the canonical "plain `format` re-lays out" sentence for one flavor.
+
+Run from repo root:
+    pytest tests/tasks/uipath-maestro-bpmn/_shared/test_skill_layout_contract.py -v
+"""
+
+from __future__ import annotations
+
+import re
+from pathlib import Path
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parents[4]
+SKILL = REPO_ROOT / "skills" / "uipath-maestro-bpmn"
+STUDIOWEB = REPO_ROOT / "skill-flavors" / "studioweb" / "uipath-maestro-bpmn"
+
+BLOCK = "format-no-relayout"
+
+
+def _flat(path: Path) -> str:
+    return re.sub(r"\s+", " ", path.read_text(encoding="utf-8"))
+
+
+REQUIRED = [
+    # Canonical: a tidy-up request runs --relayout, never hand-placed coordinates.
+    (SKILL / "SKILL.md", "When the user asks to tidy or re-lay out the diagram"),
+    (SKILL / "SKILL.md", "run `format --relayout`, then `refresh` and `validate`"),
+    (SKILL / "SKILL.md", "never set shape coordinates by hand"),
+    (SKILL / "references/bpmn-runtime.md", "Do not relayout a merged process unless the user asks for a tidy-up"),
+    # Studio Web: the template build and a tidy-up request both take step 5a.
+    (STUDIOWEB / "SKILL.md", "uip maestro bpmn format <Name>.bpmn --relayout"),
+    (STUDIOWEB / "SKILL.md", "Only when step 1 seeded a template"),
+    (STUDIOWEB / "SKILL.md", "or the user asks for a tidy-up"),
+    (STUDIOWEB / "SKILL.md", "Step 5a also runs, after step 4, on a tidy-up request"),
+    (STUDIOWEB / "SKILL.md", "Never set coordinates by hand"),
+    # A CLI without --relayout re-lays out with plain `format`; say so in every flavor.
+    (SKILL / "SKILL.md", "If `format --help` has no `--relayout`, plain `format` lays out the whole diagram again"),
+    (STUDIOWEB / "SKILL.md", "If `format` rejects `--relayout` (`unknown option`), run it with no flag"),
+    (STUDIOWEB / "SKILL.md", "tell the user it dropped pools, lanes and colors"),
+]
+
+
+@pytest.mark.parametrize(
+    "path,phrase",
+    REQUIRED,
+    ids=[f"{p.relative_to(REPO_ROOT)}:{phrase}" for p, phrase in REQUIRED],
+)
+def test_layout_rule_is_still_taught(path: Path, phrase: str) -> None:
+    assert phrase in _flat(path), f"{path.relative_to(REPO_ROOT)} no longer says {phrase!r}"
+
+
+def test_plain_format_sentence_is_not_flavor_specific() -> None:
+    # Plain `format` re-lays out exactly when `--relayout` is missing, in the
+    # terminal and in Studio Web alike, so no flavor may replace that sentence.
+    canonical = (SKILL / "SKILL.md").read_text(encoding="utf-8")
+    override = (STUDIOWEB / "SKILL.md").read_text(encoding="utf-8")
+    assert f"skill-flavor:{BLOCK}:" not in canonical
+    assert f"skill-flavor:{BLOCK}:" not in override
+    assert "only adds missing shapes" not in _flat(STUDIOWEB / "SKILL.md")
