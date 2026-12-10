@@ -88,8 +88,9 @@ def trigger_kinds(doc: dict) -> list[str]:
         inputs = (node.get("data") or {}).get("inputs") or {}
         service = str(inputs.get("serviceType") or "None")
         # A placeholder `eventTrigger({ name, object, description })` binds no connector: no connector inputs, context only objectName.
+        context = [(c or {}).get("name") for c in inputs.get("context") or []]
         placeholder = (service == "Intsvc.EventTrigger" and set(inputs) <= {"serviceType", "entryPointId", "context", "outputs"}
-                       and all((c or {}).get("name") == "objectName" for c in inputs.get("context") or []))
+                       and ("context" not in inputs or context == ["objectName"]))
         kinds.append("manual" if service == "None" else "event" if placeholder else service.lower())
     return kinds
 

@@ -35,6 +35,10 @@ def test_placeholder_event_trigger_passes_but_a_connector_bound_one_fails():
     bound = copy.deepcopy(doc)
     bound["nodes"][0]["data"]["inputs"]["connectionId"] = "c-1"
     assert any("trigger" in p for p in check_draft_skeleton.problems(bound, trigger="manual,event"))
+    for context in ([], [{"name": "objectName", "value": "Supplier"}] * 2):
+        odd = copy.deepcopy(doc)
+        odd["nodes"][0]["data"]["inputs"]["context"] = context
+        assert any("trigger" in p for p in check_draft_skeleton.problems(odd, trigger="manual,event"))
     doc["nodes"][0]["data"]["inputs"]["context"].append({"name": "connectorKey", "value": "uipath-x"})
     assert any("trigger" in p for p in check_draft_skeleton.problems(doc, trigger="manual,event"))
 
