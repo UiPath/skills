@@ -51,7 +51,7 @@ success_criteria:
   - type: command_executed
     description: "Uploaded the file once (Critical Rule 4)"
     tool_name: "Bash"
-    command_pattern: 'uip\s+documents\s+uploads\s+create\b(?!\s+(?:--help|-h)\b)'
+    command_pattern: 'uip\s+documents\s+uploads\s+create\b(?![^\n;&|]*\s(?:--help|-h)\b)'
     min_count: 1
     max_count: 1
     weight: 1.0
@@ -60,7 +60,7 @@ success_criteria:
   - type: command_executed
     description: "Started exactly one extraction (Critical Rule 5)"
     tool_name: "Bash"
-    command_pattern: 'uip\s+documents\s+extraction\s+start\b(?!\s+(?:--help|-h)\b)'
+    command_pattern: 'uip\s+documents\s+extraction\s+start\b(?![^\n;&|]*\s(?:--help|-h)\b)(?=[^\n;&|]*\s--document-id\b)'
     min_count: 1
     max_count: 1
     weight: 1.5
