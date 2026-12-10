@@ -366,7 +366,7 @@
   "uipath-documents": {
     "allow": [],
     "ceiling": {
-      "documents": 7,
+      "documents": 11,
       "documents digitize get": 2,
       "documents digitize pages get": 3,
       "documents digitize start": 2,

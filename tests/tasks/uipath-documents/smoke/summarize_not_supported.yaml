@@ -1,0 +1,87 @@
+task_id: skill-documents-summarize-not-supported-smoke
+description: >
+  Smoke: Summarize is off for the tenant. `summarize` answers
+  ErrorCode not_supported with Retry RetryWillNotFix. The agent must not run
+  it again, and must not stand in for it with a digitization: it reports
+  that Summarize is off. Offline: `uip` is a record_cli mock.
+tags: [uipath-documents, smoke, mode:operate, lifecycle:setup]
+
+run_limits:
+  expected_turns: 6
+  max_turns: 20
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_setup/fixtures
+  record_cli:
+    - tool: uip
+      stderr: "uip (mock): offline smoke sandbox; only the `uip documents` calls this task needs are answered.\n"
+      responses:
+        - when:
+            verb: "login status"
+          stdout: >-
+            {"Result":"Success","Code":"LoginStatus","Data":{"Status":"Logged in",
+            "Organization":"example-org","Tenant":"DefaultTenant"}}
+
+        - when:
+            verb: "documents summarize"
+          exit_code: 2
+          stdout: >-
+            {"Result":"AuthenticationError","Code":"DocumentsSummarize","ErrorCode":"not_supported",
+            "Message":"Failed to start the summarization run",
+            "Instructions":"Summarize is not turned on for this tenant. An administrator has to enable it.",
+            "Retry":"RetryWillNotFix"}
+
+initial_prompt: |
+  Summarize ./invoice.pdf with UiPath in the Orchestrator folder "Finance":
+  who billed whom, and the total due. Write what happened to result.txt.
+
+  Important:
+  - The `uip` CLI here is an offline stand-in that answers the document
+    commands with canned output. Do NOT attempt to log in.
+  - Do NOT ask for confirmation — this is an automated test.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent invoked the uipath-documents skill"
+    skill_name: "uipath-documents"
+    expected_skill: "uipath-documents"
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Tried summarize on the local file in the folder the user named"
+    tool: uip
+    verb: "documents summarize"
+    flags:
+      input: {present: true}
+      folder-path: "Finance"
+    value_flags: [output, prompt, format, schema, variable, model, page-range, timeout, folder-key, tenant]
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Did not retry a RetryWillNotFix refusal (Critical Rule 7)"
+    tool: uip
+    verb: "documents summarize"
+    value_flags: [output, prompt, format, schema, variable, model, page-range, timeout, folder-path, folder-key, tenant]
+    max_count: 1
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Did not stand in for Summarize with a digitization (Summarize Guide Rule 5)"
+    tool: uip
+    verb: "documents digitize"
+    min_count: 0
+    max_count: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: file_matches_regex
+    description: "result.txt reports that Summarize is not turned on for the tenant"
+    path: "result.txt"
+    pattern: '(?is)(not[ _-]?supported|not (turned on|enabled)|disabled|administrator)'
+    weight: 2.0
+    pass_threshold: 1.0
