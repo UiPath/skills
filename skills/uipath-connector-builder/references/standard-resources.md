@@ -226,6 +226,8 @@ activity field create --resource messages --name channel_id --depends-on team_id
 The parent (`team_id`) must exist as a sibling field/param on the same resource — `validate` warns
 if a dependent path's `{token}` or a rule's `refFieldName` names nothing on the resource.
 
+This is the V1 pattern. A V4 (script) lookup uses `reference.query`/`body`/`headers` instead: [scripts.md §Dependent lookup](scripts.md#dependent-lookup).
+
 **Show/hide on a value** (conditional field, not a lookup): `--field-actions '<json>'` is the
 escape hatch — an array of `{ actionType: show|hide|required|optional, rules: [{ type:"field",
 refFieldName:"<other>", refFieldValues:["card"], isCleared:false }] }`. Use `refFieldValues:["*"]`

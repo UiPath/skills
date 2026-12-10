@@ -36,6 +36,33 @@ A lookup fills a dropdown for an input that is a vendor ID (`ownerId`, `channel`
 - One list script can serve many fields, and can also be a list method's script.
 - A lookup whose choices come from the connection, not the vendor, makes no vendor call. Read them with `intsvc.connectionConfig.get` and return `{ ok: true, status: 200, headers: { 'content-type': 'application/json' }, body: records }`. A key the connection does not have gives `undefined` and an empty one reads `""`, so the check is `if (!cfg.get(k))`. For example, Slack keeps its bot and user tokens in the connection (`oauth.bot.token`, `oauth.user.token`), so a token picker lists the ones that are set and calls nothing.
 
+### Dependent lookup
+
+A lookup can use other fields of the activity. Add `query`, `body` or `headers` maps to the `reference` in `app/element/v4/objects/<obj>/metadata.json`. A `{field}` in a string value is replaced with that field's current value. Airtable's `tableId` lists the tables of the base chosen in `baseId`:
+
+```json
+"reference": {
+  "scriptRef": "listTables",
+  "query": { "baseId": "{baseId}" },
+  "lookupValue": "value",
+  "lookupNames": ["name"]
+}
+```
+
+The script reads the filled values from `context.request.query`, `context.request.body` and `context.request.headers`. Body and header values are strings.
+
+```javascript
+const q = context.request?.query ?? {};
+const base = q.baseId;
+```
+
+- A `{token}` is filled only when it names an input field of the activity (the field id, sanitized like a path token). Any other brace group is sent as written: an Airtable formula `{Status} = 'Active'`, `{}`, JSON.
+- Values are inserted exactly as typed.
+- Every field a placeholder reads becomes a parent. The dropdown makes no request until each parent has a value, clears when one changes, and caches its results per value.
+- Pair it with a show rule or `--depends-on <parent>`, so the field is hidden until the parent has a value.
+- Only for a lookup with a `scriptRef`. A V1 lookup keeps `{token}` in `reference.path`.
+- The `uip is connectors builder` commands (`activity create --fields-file`, `field create|set`, `param create|set`) drop `query`, `body` and `headers` when they write a V4 reference. Add them by editing `metadata.json` until the CLI preserves them.
+
 ## What is in scope
 
 Use only what is listed here. Nothing else is available.
