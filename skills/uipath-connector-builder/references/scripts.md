@@ -62,7 +62,7 @@ const base = q.baseId;
 - Every field a placeholder reads becomes a parent. The dropdown makes no request until each parent has a value, clears when one changes, and caches its results per value.
 - Pair it with a show rule or `--depends-on <parent>`, so the field is hidden until the parent has a value.
 - Only for a lookup with a `scriptRef`. A V1 lookup keeps `{token}` in `reference.path`.
-- The `uip is connectors builder` commands (`activity create --fields-file`, `field create|set`, `param create|set`) drop `query`, `body` and `headers` when they write a V4 reference. Add them by editing `metadata.json` until the CLI preserves them.
+- Set them with `field create` or `param create` and `--reference-query`, `--reference-body` or `--reference-headers` (a JSON object of strings), or in `--reference` or the `--fields-file` entry. `validate` rejects a map whose values are not strings.
 
 ## What is in scope
 
