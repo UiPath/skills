@@ -56,6 +56,7 @@ const q = context.request?.query ?? {};
 const base = q.baseId;
 ```
 
+- Put values in `query` by default; the script also gets its paging, search and cursor params there. Use `body` or `headers` only when the script forwards that value to the vendor in the body or as a header.
 - A `{token}` is filled only when it names an input field of the activity (the field id, sanitized like a path token). Any other brace group is sent as written: an Airtable formula `{Status} = 'Active'`, `{}`, JSON.
 - Values are inserted exactly as typed.
 - Every field a placeholder reads becomes a parent. The dropdown makes no request until each parent has a value, clears when one changes, and caches its results per value.
