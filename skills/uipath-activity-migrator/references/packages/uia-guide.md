@@ -1,22 +1,22 @@
 # UI Automation Package Guide
 
-Extension `UiAutomationActivities`. Applies when `project.json` lists `UiPath.UIAutomation.Activities`. Classic activities live in the `ui:` namespace (`xmlns:ui="http://schemas.uipath.com/workflow/activities"`, shared with classic System and Excel activities); modern ones in `UiPath.UIAutomationNext.Activities` under `uix:` (`NClick`, `NTypeInto`, `NApplicationCard`, `NCheckState`). Do not pre-scan the XAML for classic activities: no grep can be exhaustive and the `ui:` prefix over-matches. The `analyze` run is the detector, it reports every classic UI activity per file with a rule ID.
+Extension `UiAutomationActivities`, applicable when `project.json` lists `UiPath.UIAutomation.Activities`. Classic activities use `ui:` (`xmlns:ui="http://schemas.uipath.com/workflow/activities"`, shared with classic System and Excel); modern activities use `UiPath.UIAutomationNext.Activities` and `uix:` (`NClick`, `NTypeInto`, `NApplicationCard`, `NCheckState`). Do not pre-scan XAML: grep is not exhaustive and `ui:` over-matches. `analyze` detects every classic UI activity per file and reports a rule ID.
 
-The migration logic is not in the CLI. The extension loads the migration service shipped inside the **target** UIAutomation package, so what migrates and how depends on `--uia-package-version`. Newer patches migrate more.
+Migration is performed by the service in the **target** UIAutomation package, not the CLI; behavior depends on `--uia-package-version` and newer patches migrate more.
 
 ## Hook 1 — Before analyze
 
 ### Flags
 
-Availability and defaults come from `<MIGRATOR> analyze --help` on the installed build (Step 0). This table says what each flag does and when to use it. Other `--uia-*` flags may exist in a newer build; Step 0 says when an unlisted flag may be used.
+Availability and defaults come from `<MIGRATOR> analyze --help` on the installed build (Step 0). Other `--uia-*` flags may exist in a newer build; SKILL.md Step 0 says when an unlisted flag may be used.
 
 | Flag | Use |
 |---|---|
-| `--uia-package-version=<VER>` | Pass the resolved `<UIA_VERSION>`; omit the flag when Step 2 fell back to the tool default. A value below the tool's built-in minimum is refused and the minimum used instead, reported under `UIAUTOMATION-PACKAGE-UPGRADE` at warning level as `Cannot use version … Minimum required version is … Using minimum version.`; the summarizer's `Packages:` line shows it as "requested …, raised to the tool minimum …" and Step 3 relays that to the user |
-| `--uia-fix-selector-strategy=true` | Only on rerun, when the build fails with an ambiguous `SelectorStrategy` (`CS0104` / `BC30561`). Fully qualifies the enum in pre-existing expressions |
-| `--uia-enable-partial-migration=true` | Only when the user asks and `--help` lists it. Emits the closest modern activity even when fidelity is lost; the result needs manual review. Needs a package that supports it (see version gates); older packages ignore the flag |
+| `--uia-package-version=<VER>` | Pass resolved `<UIA_VERSION>`; omit when Step 2 fell back to the tool default. If below the built-in minimum, the minimum is used and reported under `UIAUTOMATION-PACKAGE-UPGRADE` at warning level as `Cannot use version … Minimum required version is … Using minimum version.`; the summarizer's `Packages:` line shows `requested …, raised to the tool minimum …`, and Step 3 relays it. |
+| `--uia-fix-selector-strategy=true` | Use only on rerun after an ambiguous `SelectorStrategy` build failure (`CS0104` / `BC30561`); it fully qualifies the enum in pre-existing expressions. |
+| `--uia-enable-partial-migration=true` | Use only when requested and listed by `--help`. It emits the closest modern activity despite lost fidelity and requires manual review; packages without support ignore it (see version gates). |
 
-All three are extension options: the `=` form only ([tool-behavior-guide.md § Option binding](../tool-behavior-guide.md#option-binding)).
+All three are extension options; use the `=` form only ([tool-behavior-guide.md § Option binding](../tool-behavior-guide.md#option-binding)).
 
 ### Version gates
 
@@ -24,22 +24,22 @@ Known thresholds at the time of writing; the tool's own minimum is the one it re
 
 | Package version | Unlocks |
 |---|---|
-| `25.10.21` | Minimum the tool accepted in build `25.10.0`; use as `--min` for the line resolver |
+| `25.10.21` | Minimum accepted by build `25.10.0`; use as `--min` for the line resolver |
 | `25.10.29` | WaitActive / WaitNotActive property migration |
 | `25.10.38` | `--uia-enable-partial-migration` honored |
 
 ### Resolve the target line
 
-Goal: the latest stable patch of the release line the client's robots run. The steps, the command, the one question and the feed-unreachable fallback are SKILL.md Step 2; this section holds what those steps rest on.
+Goal: latest stable patch in the release line used by the client's robots. The steps, command, one question, and feed-unreachable fallback are SKILL.md Step 2; this section defines their basis.
 
-- The line resolver drops prerelease versions, groups by `major.minor`, keeps LTS lines (minor `10`), takes the highest stable patch per line, drops lines below the minimum, and returns the two most recent lines. Set `UIPATH_ACTIVITY_MIGRATOR_FEED_URL` to a mirror's NuGet v3 flat-container base when the public feed is blocked.
-- Compatibility runs one way: a package version works on Studio and robots at or above the minimum its release notes list, and an older package always works on a newer host. That is why the newest line is the recommendation and the older line the safe pick when the fleet is behind.
+- The resolver drops prereleases, groups by `major.minor`, keeps LTS minor `10` lines, selects the highest stable patch per line, drops lines below the minimum, and returns the two newest lines. When the public feed is blocked, set `UIPATH_ACTIVITY_MIGRATOR_FEED_URL` to a mirror's NuGet v3 flat-container base.
+- Compatibility is one-way: a package works on Studio and robots at or above the minimum in its release notes, and an older package works on a newer host. That is why the newest line is the recommendation and the older line the safe pick when the fleet is behind.
 - `studioVersion` in `project.json` is not a signal: it records the Studio that last saved the Legacy project, not the one that will open the result or the robots that will run it.
-- Option descriptions for the question: newest, "Longest support ahead; requires Studio and robots at or above the minimum this package version lists in its release notes."; older, "Safe pick when the fleet is behind that minimum."
+- Question options: newest, "Longest support ahead; requires Studio and robots at or above the minimum this package version lists in its release notes."; older, "Safe pick when the fleet is behind that minimum."
 
 ### Stop conditions specific to this package
 
-None before analyze. Project setting conflicts and unsupported languages surface in the analyze results (Hook 2).
+None before analyze. Project-setting conflicts and unsupported languages appear in analyze results (Hook 2).
 
 ## What the extension does
 
@@ -55,39 +55,41 @@ None before analyze. Project setting conflicts and unsupported languages surface
 
 ## Hook 2 — Triage
 
-Classify by rule ID, never by level: an activity left classic arrives as `UIAUTOMATION-ACTIVITY-MIGRATION-ERROR-<Reason>` at note or warning level, so a level-only reading calls a run with unmigrated activities a success.
+Classify by rule ID, never level: a left-classic activity is `UIAUTOMATION-ACTIVITY-MIGRATION-ERROR-<Reason>` at note or warning level, so level-only success is invalid.
 
-Rule IDs follow one grammar: `UIAUTOMATION-` + scope (`PACKAGE`, `WORKFLOW`, `ACTIVITY`, `ACTIVITY-PROPERTY`, or a project-level condition such as `INVALID-UIA-PACKAGE`, `LANGUAGE-NOT-SUPPORTED`, `PROJECT-SETTINGS-CONFIGURATION-NOT-SUPPORTED`) + outcome (`SUCCESS`, `WARNING`, `ERROR`, `PARTIAL`) + optional `-<Reason>`. The summarizer buckets results by these tokens; a project-level error is a blocker and stops the run. New scopes, outcomes, or reasons appear with package versions and still fit the grammar.
+Rule IDs use `UIAUTOMATION-` + scope (`PACKAGE`, `WORKFLOW`, `ACTIVITY`, `ACTIVITY-PROPERTY`, or a project-level condition such as `INVALID-UIA-PACKAGE`, `LANGUAGE-NOT-SUPPORTED`, `PROJECT-SETTINGS-CONFIGURATION-NOT-SUPPORTED`) + outcome (`SUCCESS`, `WARNING`, `ERROR`, `PARTIAL`) + optional `-<Reason>`. The summarizer buckets these tokens. Project-level errors block and stop the run. New scopes, outcomes, and reasons may appear with package versions but follow this grammar.
 
-For the meaning of any rule or reason, use the rule's `fullDescription` in `tool.driver.rules` and the result's `message.text`, written by the migrator for that exact case. Quote the message in the report and derive the manual step from it. Do not keep lists of rule IDs or reasons in this guide.
+For each rule or reason, use `fullDescription` in `tool.driver.rules` and the result's migrator-written `message.text`; quote that message in the report and derive the manual step from it. Do not maintain rule or reason lists here.
 
 ## Hook 3 — After upgrade
 
-Actions, in this order, once the Step 5 build passed:
+After the Step 5 build passes, act in this order:
 
-1. **Annotations.** Migrated activities carry design-time annotations, one line per message: `[PostMigration Action Required]: <TYPE>: <message>`, followed by `[Existing annotation]: <user text>` when the classic activity had one. List them per file from the XAML; they are the needs-attention items of the report. In bash:
+1. **Annotations.** Migrated activities have design-time annotations, one line per message: `[PostMigration Action Required]: <TYPE>: <message>`, followed by `[Existing annotation]: <user text>` when the classic activity had one. List them per file from XAML as report needs-attention items. Run the listing even when summarizer output and build warnings appear to cover them.
+
+   Bash:
 
    ```bash
    grep -rn "PostMigration Action Required" --include=*.xaml "<OUTPUT_DIR>"
    ```
 
-   In PowerShell:
+   PowerShell:
 
    ```powershell
    Get-ChildItem -LiteralPath "<OUTPUT_DIR>" -Recurse -Filter *.xaml | Select-String -SimpleMatch 'PostMigration Action Required' | ForEach-Object { '{0}:{1}:{2}' -f $_.Path, $_.LineNumber, $_.Line.Trim() }
    ```
 
-   Nothing else stands in for this listing. Run the listing even when the summarizer and the build warnings already seem to cover the annotations.
+   Nothing substitutes for this listing.
 
 2. **Expression-selector defects.** When the output contains `.ToStringWithDelimiter()` markers, run the full procedure in [uia-post-migration-fix-guide.md](../uia-post-migration-fix-guide.md) with `<OUTPUT_DIR>` as its `<MIGRATED_DIR>`. Never rework or "improve" a selector that carries the marker; the defects are structural, and a selector rewrite destroys the variable binding.
 
 Report inputs:
 
-- **Left classic.** Activities the pinned package could not migrate compile and run as classic. They are the `<L>` count on the status line, and the summarizer's "UIA not migrated" section is their inventory (SKILL.md Step 6). Never name a modern equivalent for one: several classic activities (Wait Attribute, Anchor Base, Start Process among them) have no one-to-one counterpart. Never count `<ui:` elements as a cross-check: that prefix also covers classic System and Excel activities and property elements such as `<ui:Highlight.Target>`.
+- **Left classic.** Unsupported activities compile and run as classic. They are the `<L>` status-line count, and the summarizer's "UIA not migrated" section inventories them (SKILL.md Step 6). Never name a modern equivalent: several, including Wait Attribute, Anchor Base, and Start Process, lack one-to-one counterparts. Never use `<ui:` counts as a cross-check because the prefix includes classic System and Excel activities and property elements such as `<ui:Highlight.Target>`.
 
-Not part of this hook: a build error that calls for a rerun with a flag is handled in Step 5 by [build-verification-guide.md](../build-verification-guide.md) with the flags of Hook 1, and package versions on the output are never edited (Rule 7).
+A build error requesting a flag is handled in Step 5 by [build-verification-guide.md](../build-verification-guide.md), using Hook 1 flags; never edit package versions in output (Rule 7).
 
-On request only, never in the report. When the user asks what a specific activity became, find it by the display name the SARIF reported; the nearest opening tag above it is its modern type. The second command counts the modern activity elements the run produced (opening tags only, property elements such as `<uix:NClick.Target>` excluded); generated Use Application/Browser cards appear in it too, so it can exceed the number of migrated activities:
+On request only, never in the report, identify a specific result by the SARIF-reported display name; the nearest opening tag above it is its modern type. The second command counts produced modern activity elements by opening tags only, excluding property elements such as `<uix:NClick.Target>`; generated Use Application/Browser cards are included and may exceed migrated-activity counts:
 
 ```bash
 grep -rn -B6 "DisplayName=\"<SOURCE_ACTIVITY_DISPLAY_NAME>\"" --include=*.xaml "<OUTPUT_DIR>" | grep -oE "<[a-z]+:[A-Za-z]+" | tail -1
