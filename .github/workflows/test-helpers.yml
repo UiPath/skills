@@ -63,7 +63,7 @@ jobs:
           pytest tests/scripts/test_ontology_skill_contract.py tests/scripts/test_ontology_solution_golden.py tests/scripts/test_check_ontology_classes.py -v -rs
           pytest tests/scripts/test_check_sensitive_content.py -v
           pytest tests/scripts/test_required_checks_contract.py -v
-          pytest tests/scripts/test_bpmn_connector_request_contract.py tests/scripts/test_bpmn_doc_examples_parse.py tests/scripts/test_bpmn_draft_reply_contract.py tests/scripts/test_bpmn_project_scaffold_contract.py tests/scripts/test_bpmn_public_io_contract.py tests/scripts/test_bpmn_script_task_contract.py -v
+          pytest tests/scripts/test_bpmn_connector_request_contract.py tests/scripts/test_bpmn_doc_examples_parse.py tests/scripts/test_bpmn_draft_reply_contract.py tests/scripts/test_bpmn_layout_contract.py tests/scripts/test_bpmn_project_scaffold_contract.py tests/scripts/test_bpmn_public_io_contract.py tests/scripts/test_bpmn_script_task_contract.py -v
           pytest tests/tasks/uipath-admin/_shared/ -v
           pytest tests/scripts/test_check_skills_sh.py -v
           pytest tests/tasks/uipath-ixp/ -v

@@ -16,10 +16,11 @@ These checks fail if a later edit:
 * drops the template relayout step from the Studio Web validation loop,
 * stops a user's tidy-up request from running `--relayout`,
 * drops the plain `format` fallback for a CLI without `--relayout`, or
-* overrides the canonical "plain `format` re-lays out" sentence for one flavor.
+* moves a canonical layout sentence into a flavor block, where a flavor
+  override could replace it.
 
 Run from repo root:
-    pytest tests/tasks/uipath-maestro-bpmn/_shared/test_skill_layout_contract.py -v
+    pytest tests/scripts/test_bpmn_layout_contract.py -v
 """
 
 from __future__ import annotations
@@ -29,15 +30,27 @@ from pathlib import Path
 
 import pytest
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 SKILL = REPO_ROOT / "skills" / "uipath-maestro-bpmn"
 STUDIOWEB = REPO_ROOT / "skill-flavors" / "studioweb" / "uipath-maestro-bpmn"
 
-BLOCK = "format-no-relayout"
+
+def _flat_text(text: str) -> str:
+    return re.sub(r"\s+", " ", text)
 
 
 def _flat(path: Path) -> str:
-    return re.sub(r"\s+", " ", path.read_text(encoding="utf-8"))
+    return _flat_text(path.read_text(encoding="utf-8"))
+
+
+def _outside_flavor_blocks(text: str) -> str:
+    """Text every flavor inherits: a flavor override can only replace a named block."""
+    return re.sub(
+        r"<!--skill-flavor:([a-z0-9-]+):start-->.*?<!--skill-flavor:\1:end-->",
+        "",
+        text,
+        flags=re.S,
+    )
 
 
 REQUIRED = [
@@ -45,6 +58,7 @@ REQUIRED = [
     (SKILL / "SKILL.md", "When the user asks to tidy or re-lay out the diagram"),
     (SKILL / "SKILL.md", "run `format --relayout`, then `refresh` and `validate`"),
     (SKILL / "SKILL.md", "never set shape coordinates by hand"),
+    (SKILL / "SKILL.md", "For a tidy-up request, run `format --relayout`, then refresh/validate (Critical Rule 5)"),
     (SKILL / "references/bpmn-runtime.md", "Do not relayout a merged process unless the user asks for a tidy-up"),
     # Studio Web: the template build and a tidy-up request both take step 5a.
     (STUDIOWEB / "SKILL.md", "uip maestro bpmn format <Name>.bpmn --relayout"),
@@ -71,11 +85,27 @@ def test_layout_rule_is_still_taught(path: Path, phrase: str) -> None:
     assert phrase in _flat(path), f"{path.relative_to(REPO_ROOT)} no longer says {phrase!r}"
 
 
-def test_plain_format_sentence_is_not_flavor_specific() -> None:
+# Canonical sentences every flavor must inherit. A flavor override replaces
+# only named blocks, so a sentence outside every block reaches every build.
+INHERITED = [
+    (SKILL / "SKILL.md", "When the user asks to tidy or re-lay out the diagram"),
+    (SKILL / "SKILL.md", "never set shape coordinates by hand"),
+    (SKILL / "SKILL.md", "If `format --help` has no `--relayout`, plain `format` lays out the whole diagram again"),
+    (SKILL / "references/bpmn-runtime.md", "Do not relayout a merged process unless the user asks for a tidy-up"),
+]
+
+
+@pytest.mark.parametrize(
+    "path,phrase",
+    INHERITED,
+    ids=[f"{p.relative_to(REPO_ROOT)}:{phrase}" for p, phrase in INHERITED],
+)
+def test_layout_rule_is_outside_every_flavor_block(path: Path, phrase: str) -> None:
     # Plain `format` re-lays out exactly when `--relayout` is missing, in the
-    # terminal and in Studio Web alike, so no flavor may replace that sentence.
-    canonical = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-    override = (STUDIOWEB / "SKILL.md").read_text(encoding="utf-8")
-    assert f"skill-flavor:{BLOCK}:" not in canonical
-    assert f"skill-flavor:{BLOCK}:" not in override
+    # terminal and in Studio Web alike, so no flavor may replace these sentences.
+    inherited = _flat_text(_outside_flavor_blocks(path.read_text(encoding="utf-8")))
+    assert phrase in inherited, f"{path.relative_to(REPO_ROOT)} says {phrase!r} only inside a flavor block"
+
+
+def test_studioweb_does_not_contradict_the_fallback() -> None:
     assert "only adds missing shapes" not in _flat(STUDIOWEB / "SKILL.md")
