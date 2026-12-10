@@ -2,10 +2,11 @@
 
 A step outside the start event uses an input when it reads the variable a start
 row maps it into, or when a script task's body reads the input itself. A debug
-run (popoc/gary_tenant, smoke run 48603161551's ParkingFee) showed a script
-body receives every process input in `vars` with no start row, returns the
-right value, and the canvas flags nothing. An expression field that reads the
-input directly still does not count: the canvas shows it as unresolved.
+run (smoke run 48603161551's ParkingFee) showed a script body receives every
+process input in `vars` with no start row, returns the right value, and the
+canvas flags nothing. An expression field that reads the input directly still
+does not count: the canvas shows it as unresolved. Neither does a script
+comment that names an input.
 """
 
 from __future__ import annotations
@@ -63,10 +64,12 @@ CASES = [
     ("inputs declared and never read", BARE_START + _script("return 0;"), False),
     ("expression field reads an input directly", BARE_START + _row_task("=js:vars.pass ? 0 : vars.hours * 3"), False),
     ("script reads a longer name sharing the prefix", BARE_START + _script("return vars.passes ? 0 : vars.hoursTotal;"), False),
+    ("script names the inputs only in comments", BARE_START + _script("// vars.hours\n/* vars.pass */\nreturn 0;"), False),
+    ("script reads inputs after a // inside a string", BARE_START + _script('var u = "a//b"; return vars.pass ? 0 : vars.hours;'), True),
 ]
 
 
-@pytest.mark.parametrize("body,passes", [(b, p) for _, b, p in CASES], ids=[c[0] for c in CASES])
+@pytest.mark.parametrize("body,passes", [pytest.param(b, p, id=d) for d, b, p in CASES])
 def test_input_use(tmp_path: Path, body: str, passes: bool) -> None:
     result = _grade(tmp_path, body)
     assert (result.returncode == 0) is passes, result.stdout + result.stderr
