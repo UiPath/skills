@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 /**
- * Every rule of `skills/uipath-solution` has exactly one home in the rule map.
+ * Every rule of `skills/uipath-solution` has a home on both routes of the preview skill.
  *
- * Short version: the next generation of the solution skill
- * (`preview/skills/uipath-solution`, authored through the Maestro Solution
- * SDK) drops, moves or keeps each rule of today's skill. The map
- * (`docs/guides/uipath-solution-rule-map.md`) records which. This check fails
- * when today's skill gains a rule, an anti-pattern, a reference file or a
- * gotcha heading the map does not list, so nothing the skill teaches is lost
- * by the time the new generation is promoted.
+ * Short version: the preview solution skill (`preview/skills/uipath-solution`)
+ * routes between the CLI route (today's `uip solution` authoring, kept as main's
+ * own text) and the SDK route (the solution file and `solution-sdk`). The map
+ * (`docs/guides/uipath-solution-rule-map.md`) records, for each rule of today's
+ * skill, where the CLI route keeps it and whether the SDK route drops, moves or
+ * keeps it. This check fails when today's skill gains a rule, an anti-pattern, a
+ * reference file or a gotcha heading the map does not list, or when the CLI
+ * route no longer holds main's text for a row, so nothing the skill teaches is
+ * lost by the time the preview is promoted.
  *
  * What counts as an item of today's skill:
  *
@@ -19,9 +21,18 @@
  *                                and each `###` under a `## … gotchas` heading of any other
  *                                reference. A `###` is written `<parent ##> › <###>`.
  *
- * A map row is `| <item> | dropped / moved / kept | <where, or why> |`. A
- * `kept` row must link the preview file that keeps it, and that file must
- * exist. A row whose item the skill does not have (yet, or any more) is only
+ * A map row is
+ *
+ *   | <item> | <SDK home> | <SDK where, or why> | kept | <CLI where> |
+ *
+ * The SDK home is dropped / moved / kept; a `kept` one must link the preview file
+ * that keeps it, and that file must exist. The CLI home is always `kept`, and its
+ * link is checked against main's text:
+ *
+ *   rule / anti-pattern   main's whole numbered line is a line of the linked file,
+ *                         with its links rewritten for that file's folder
+ *   file / heading        the linked page is the preview's byte copy of main's page
+ * A row whose item the skill does not have (yet, or any more) is only
  * reported, never a failure: a skill PR that removes or rewords a rule then
  * cannot turn this check red, and a row can be added ahead of the skill PR
  * that brings its item.
@@ -43,6 +54,8 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+
+import { relinkFor } from "./sync-preview-solution.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const SKILL_DIR = path.join(REPO_ROOT, "skills", "uipath-solution");
@@ -74,7 +87,7 @@ function proseLines(text) {
   return out;
 }
 
-/** The bold leads of the numbered items under the `## <title>` section of `text`. */
+/** `[{ lead, line }]`: the bold lead and the whole line of each numbered item under `## <title>`. */
 function numberedLeads(text, title) {
   const leads = [];
   let inside = false;
@@ -86,7 +99,7 @@ function numberedLeads(text, title) {
     }
     if (!inside) continue;
     const item = /^\d+\.\s+\*\*(.+?)\*\*/.exec(line);
-    if (item) leads.push(normalize(item[1]));
+    if (item) leads.push({ lead: normalize(item[1]), line });
   }
   return leads;
 }
@@ -116,25 +129,35 @@ function markdownFiles(dir, base = dir) {
   return out;
 }
 
-/** Every item of the skill at `skillDir`, as the map spells it. */
-export function skillItems(skillDir = SKILL_DIR) {
-  const items = [];
+/**
+ * Every item of the skill at `skillDir` with its source: `[{ item, line?, file }]`.
+ * `line` is the whole numbered line of a rule or anti-pattern; `file` is the
+ * skill-relative file the item is in.
+ */
+export function skillItemSources(skillDir = SKILL_DIR) {
+  const out = [];
   const skill = readFileSync(path.join(skillDir, "SKILL.md"), "utf8");
-  for (const lead of numberedLeads(skill, "Critical Rules")) items.push(`rule: ${lead}`);
-  for (const lead of numberedLeads(skill, "Anti-patterns")) items.push(`anti-pattern: ${lead}`);
+  for (const { lead, line } of numberedLeads(skill, "Critical Rules")) out.push({ item: `rule: ${lead}`, line, file: "SKILL.md" });
+  for (const { lead, line } of numberedLeads(skill, "Anti-patterns")) out.push({ item: `anti-pattern: ${lead}`, line, file: "SKILL.md" });
 
   const refs = path.join(skillDir, "references");
   for (const rel of markdownFiles(refs)) {
-    items.push(`file: references/${rel}`);
+    const file = `references/${rel}`;
+    out.push({ item: `file: ${file}`, file });
     const text = readFileSync(path.join(refs, rel), "utf8");
-    const name = rel;
     for (const h of headings(text)) {
       const label = h.level === 3 ? `${h.parent} › ${h.text}` : h.text;
-      if (rel === "develop-solution.md") items.push(`heading: ${name} § ${label}`);
-      else if (h.level === 3 && /gotchas/i.test(h.parent ?? "")) items.push(`heading: ${name} § ${label}`);
+      if (rel === "develop-solution.md" || (h.level === 3 && /gotchas/i.test(h.parent ?? ""))) {
+        out.push({ item: `heading: ${rel} § ${label}`, file });
+      }
     }
   }
-  return items;
+  return out;
+}
+
+/** Every item of the skill at `skillDir`, as the map spells it. */
+export function skillItems(skillDir = SKILL_DIR) {
+  return skillItemSources(skillDir).map((s) => s.item);
 }
 
 /** Split one Markdown table row into its cells, honouring `\|`. */
@@ -143,7 +166,7 @@ function cells(row) {
   return inner.split(/(?<!\\)\|/).map((c) => c.trim().replace(/\\\|/g, "|"));
 }
 
-/** `[{ item, home, where, line }]` for every item row of the map. */
+/** `[{ item, home, where, cliHome, cliWhere, line }]` for every item row of the map. */
 export function mapRows(mapText) {
   const rows = [];
   let fence = null;
@@ -155,9 +178,16 @@ export function mapRows(mapText) {
       return;
     }
     if (fence !== null || !line.trim().startsWith("|")) return;
-    const [item, home, where] = cells(line);
+    const [item, home, where, cliHome, cliWhere] = cells(line);
     if (!item || !ITEM_KINDS.test(item)) return;
-    rows.push({ item: normalize(item), home: (home ?? "").toLowerCase(), where: where ?? "", line: i + 1 });
+    rows.push({
+      item: normalize(item),
+      home: (home ?? "").toLowerCase(),
+      where: where ?? "",
+      cliHome: (cliHome ?? "").toLowerCase(),
+      cliWhere: cliWhere ?? "",
+      line: i + 1,
+    });
   });
   return rows;
 }
@@ -165,7 +195,8 @@ export function mapRows(mapText) {
 /** Every problem with the map against the skill, as readable lines. Empty when the map is complete. */
 export function checkRuleMap({ skillDir = SKILL_DIR, mapFile = MAP_FILE, previewDir = PREVIEW_DIR } = {}) {
   const problems = [];
-  const items = skillItems(skillDir);
+  const sources = new Map(skillItemSources(skillDir).map((s) => [s.item, s]));
+  const items = [...sources.keys()];
   const rows = mapRows(readFileSync(mapFile, "utf8"));
   const byItem = new Map();
   for (const row of rows) {
@@ -179,7 +210,34 @@ export function checkRuleMap({ skillDir = SKILL_DIR, mapFile = MAP_FILE, preview
     seen.add(item);
     if (!byItem.has(item)) problems.push(`not in the rule map: ${item}`);
   }
+  const at = (row) => `${path.basename(mapFile)}:${row.line}`;
+  const previewLinks = (where) =>
+    [...where.matchAll(/\]\(([^)#\s]+)(?:#[^)\s]*)?\)/g)]
+      .map((m) => path.resolve(path.dirname(mapFile), m[1]))
+      .filter((p) => p === previewDir || p.startsWith(previewDir + path.sep));
   for (const row of rows) {
+    // CLI route: always kept, as main's own text.
+    if (row.cliHome !== "kept") {
+      problems.push(`${at(row)}: the CLI route keeps every rule of main; its home must be "kept", not "${row.cliHome}": ${row.item}`);
+    } else {
+      const links = previewLinks(row.cliWhere);
+      if (links.length === 0) problems.push(`${at(row)}: the CLI route column must link the preview file that keeps it: ${row.item}`);
+      for (const p of links) if (!existsSync(p)) problems.push(`${at(row)}: CLI route links ${path.relative(REPO_ROOT, p)}, which does not exist: ${row.item}`);
+      const source = sources.get(row.item);
+      const target = links.find((p) => existsSync(p));
+      if (source && target) {
+        const rel = path.relative(previewDir, target).split(path.sep).join("/");
+        if (source.line !== undefined) {
+          const want = relinkFor(rel)(source.line);
+          const lines = readFileSync(target, "utf8").replace(/\r\n/g, "\n").split("\n");
+          if (!lines.includes(want)) problems.push(`${at(row)}: ${rel} does not hold main's line for ${row.item} (copy it from ${source.file}, or run the sync script)`);
+        } else if (rel !== source.file) {
+          problems.push(`${at(row)}: the CLI route keeps ${source.file} as a byte copy at the same path; link ${source.file}, not ${rel}: ${row.item}`);
+        } else if (!readFileSync(target).equals(readFileSync(path.join(skillDir, source.file)))) {
+          problems.push(`${at(row)}: ${rel} is not a byte copy of main's ${source.file}: ${row.item}`);
+        }
+      }
+    }
     if (!HOMES.includes(row.home)) {
       problems.push(`${path.basename(mapFile)}:${row.line}: home must be one of ${HOMES.join(", ")}, not "${row.home}": ${row.item}`);
       continue;
@@ -205,10 +263,14 @@ export function unmatchedRows({ skillDir = SKILL_DIR, mapFile = MAP_FILE } = {})
     .map((row) => `${path.basename(mapFile)}:${row.line}: not in skills/uipath-solution (removed, reworded, or not merged yet): ${row.item}`);
 }
 
-/** `{ dropped, moved, kept }` row counts. */
+/** `{ dropped, moved, kept, cli: { kept } }` row counts: the SDK route's homes, and the CLI route's. */
 export function homeCounts(mapFile = MAP_FILE) {
   const counts = Object.fromEntries(HOMES.map((h) => [h, 0]));
-  for (const row of mapRows(readFileSync(mapFile, "utf8"))) if (row.home in counts) counts[row.home] += 1;
+  counts.cli = Object.fromEntries(HOMES.map((h) => [h, 0]));
+  for (const row of mapRows(readFileSync(mapFile, "utf8"))) {
+    if (row.home in counts) counts[row.home] += 1;
+    if (row.cliHome in counts.cli) counts.cli[row.cliHome] += 1;
+  }
   return counts;
 }
 
@@ -228,13 +290,13 @@ function main(argv) {
     for (const p of problems) console.error(p);
     console.error(
       `\n${problems.length} problem(s). Every rule, anti-pattern, reference file and gotcha heading of skills/uipath-solution ` +
-        "needs one row in docs/guides/uipath-solution-rule-map.md: dropped (why), moved (into which solution-sdk check or apply step) " +
-        "or kept (which preview/skills/uipath-solution file).",
+        "needs one row in docs/guides/uipath-solution-rule-map.md: on the SDK route dropped (why), moved (into which solution-sdk check " +
+        "or apply step) or kept (which preview/skills/uipath-solution file); on the CLI route kept, as main's text.",
     );
     return 1;
   }
   const c = homeCounts(opts.mapFile);
-  console.log(`rule map complete: ${c.dropped} dropped, ${c.moved} moved, ${c.kept} kept rows`);
+  console.log(`rule map complete: CLI route ${c.cli.kept} kept; SDK route ${c.dropped} dropped, ${c.moved} moved, ${c.kept} kept rows`);
   return 0;
 }
 

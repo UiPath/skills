@@ -2,8 +2,6 @@
 
 Create, pack, publish, deploy, and manage UiPath solution packages.
 
-**This generation authors through the Maestro Solution SDK.** Beside the `.uipx` you keep a `<Name>.solution.ts`: it states the members and resources, and `solution-sdk apply` / `build` make the folder match. You still type the `uip solution` commands for pack, publish, deploy and Studio Web.
-
 > For full option details on any command, use `--help` (e.g., `uip solution deploy run --help`).
 
 ---
@@ -49,11 +47,6 @@ This table is about the **Solutions feature** (`.uipx` bundling/deploy). Which p
 ```
 MySolution/
 ├── MySolution.uipx                       <- Manifest. Source of truth: project list + IDs + StudioMinVersion.
-├── MySolution.solution.ts                <- The solution file. You write it, or `solution-sdk decompile` does.
-├── MySolution.solution.json              <- The spec compiled from it (no resource keys). Committed.
-├── .solution-sdk/
-│   ├── last-applied.json                 <- What the last `apply` declared: member paths, resource kinds and names.
-│   └── compiled.json                     <- Hashes of each member's source and compiled file; decides `stale`.
 ├── <ProjectName>/
 │   ├── project.uiproj OR project.json    <- Required for add/import. Type auto-detected.
 │   ├── bindings.json                     <- Agent runtime bindings. NOT scanned by refresh.
@@ -63,10 +56,6 @@ MySolution/
 │   ├── project.uiproj OR project.json
 │   ├── bindings_v2.json
 │   └── ...
-├── <FlowProjectName>/                    <- A Flow member authored through the Flow SDK.
-│   ├── project.uiproj                    <- { "Name": "<FlowProjectName>", "ProjectType": "Flow" }
-│   ├── .flow-sdk/<FlowProjectName>.flow.ts   <- Its SDK source (Case: .flow-sdk/<Name>.case.ts; BPMN: .flow-sdk/<Name>.bpmn.ts)
-│   └── <FlowProjectName>.flow            <- Compiled; holds its bindings
 ├── <AppV2ProjectName>/                   <- AppV2 coded app (Coded or CodedAction).
 │   ├── project.uiproj                    <- ProjectType: "AppV2".
 │   ├── webAppManifest.json               <- Coded / CodedAction discriminator + bundlePath.
@@ -80,7 +69,7 @@ MySolution/
 └── userProfile/<user-uuid>/              <- Appears after first `projects remove`.
 ```
 
-> `.uipx` and `resources/solution_folder/` must always agree on the set of projects. `solution-sdk apply` compares them on every run and repairs a difference with `projects add` / `remove`; by hand, diffing them is the fastest way to detect a corrupted state — see [develop-solution.md - Field-tested gotchas](develop-solution.md#field-tested-gotchas).
+> `.uipx` and `resources/solution_folder/` must always agree on the set of projects. Diffing them is the fastest way to detect a corrupted state — see [develop-solution.md - Field-tested gotchas](develop-solution.md#field-tested-gotchas).
 >
 > The `.uipx` also carries a `StudioMinVersion` field (e.g. `2025.10.0`). If users hit a version-mismatch when opening the solution, that's the constraint to check.
 
@@ -88,17 +77,13 @@ MySolution/
 
 > **`.uis` bundles and the `pack` `.zip` are plain zip archives — unzip to inspect bundled contents.**
 
-> `uip solution pack` leaves `.solution-sdk/` out of the package. Keep each member's SDK source in its `.flow-sdk/`: pack packs a `.ts` at the member root into the project.
-
-> `uip solution init` also writes `AGENTS.md` and `CLAUDE.md` for coding agents. They describe the CLI generation (`uip solution projects …`). With a solution file, this skill's rules apply instead.
-
 ---
 
 ## Solution Lifecycle
 
 ```mermaid
 graph LR
-    A[MySolution.solution.ts] --> B["solution-sdk build<br/>(init, projects add, compile)"]
+    A[init] --> B[project add]
     B --> C[resources refresh]
     C --> D[pack]
     D --> E[publish]
@@ -111,31 +96,16 @@ Two distinct distribution paths from the same solution source:
 - **`pack` → `publish` → `deploy run`** — promotes a versioned package to Orchestrator.
 - **`upload`** — pushes the solution to Studio Web for browser-based debugging only. Does not produce a published package and cannot be deployed via `deploy run`.
 
-`solution-sdk build` runs `resources refresh` last, so the bundled artefact files and `userProfile/<userId>/debug_overwrites.json` reflect the current cloud state before either path.
+Always run `resources refresh` before either path so the bundled artefact files and `userProfile/<userId>/debug_overwrites.json` reflect the current cloud state.
 
 ---
-
-## Command Map
-
-| Want to | Command |
-|---|---|
-| Create a solution, add or remove members and local resources, import a cloud resource no member binds | Edit `<Name>.solution.ts`, then `solution-sdk apply` / `build` ([Solution file and commands](solution-file-guide.md)) |
-| Check, compile, validate every member at once | `solution-sdk check / build / validate` ([Check codes](check-codes.md)) |
-| Read what `apply` will do | [Read an apply plan](apply-plan-guide.md) |
-| Turn an existing solution into a solution file | `solution-sdk decompile` ([Adopt an existing solution](brownfield-guide.md)) |
-| A connection the deploy creates | `connection(name, { connectorKey })` in the file, then `apply` ([Solution file and commands](solution-file-guide.md#connection-a-connection-the-deploy-creates)) |
-| An index, entity or other kind with no constructor | `uip solution resources add`, then `rawResource()` ([Develop a Solution](develop-solution.md#resource-kinds-the-file-cannot-create)) |
-| Download a solution from Studio Web to adopt it | `uip solution download` ([Adopt an existing solution](brownfield-guide.md)) |
-| Install `solution-sdk`; what each verb needs | [SDK setup](sdk-setup-guide.md) |
-
-With a solution file, `apply` runs `init`, `projects add` / `remove` and `resources add` / `remove` / `edit` for you. You type the rest of the tree below.
 
 ## Command Tree
 
 ```
 uip solution
   ├── init <name>                         Create a new solution directory with .uipx manifest
-  │                                        (pre-rename CLIs expose this as `new`)
+  │                                        (pre-rename CLIs expose this as `new`; see SKILL.md "CLI Surface Probe")
   ├── delete <solution-id>                Delete a solution from Studio Web
   ├── upload <path>                       Upload solution to Studio Web
   ├── restore <solution>                  Resolve NuGet deps in place before pack (needs login; no package produced)
@@ -190,19 +160,14 @@ Each workflow doc covers a multi-command choreography for a specific goal. Load 
 
 | Workflow | File | Covers |
 |----------|------|--------|
-| Solution file | [solution-file-guide.md](solution-file-guide.md) | `<Name>.solution.ts`: members, resources, environments; `solution-sdk` commands |
-| Apply plans | [apply-plan-guide.md](apply-plan-guide.md) | Read `apply`'s plan lines before it runs |
-| Check codes | [check-codes.md](check-codes.md) | Every `SOLUTION_*` code and member status |
-| Adopt an existing solution | [brownfield-guide.md](brownfield-guide.md) | `solution-sdk decompile` |
-| SDK setup | [sdk-setup-guide.md](sdk-setup-guide.md) | Install `solution-sdk`; login and manifests per verb |
 | Develop a Solution | [develop-solution.md](develop-solution.md) | Create, add projects, manage resources, upload |
 | Pack & Deploy | [pack-and-deploy.md](pack-and-deploy.md) | Pack, publish, deploy run, deploy config |
 | Activate & Manage | [activate-and-manage.md](activate-and-manage.md) | Activate, uninstall, packages list/delete |
-| Scenarios | [scenarios.md](scenarios.md) | Multi-project recipes — same-name across folders, virtual assets at deploy |
+| Scenarios | [scenarios.md](scenarios.md) | Multi-project recipes — same-name across folders, intra-solution cross-refs, shared cloud resources, virtual assets at deploy |
 
 ---
 
 ## Related
 
-- **Orchestrator** (`uip or`) — folders, processes, jobs, machines → [/uipath:uipath-platform](/uipath:uipath-platform)
-- **Resources** (`uip or assets` / `queues` / `buckets` / …) — resources used by solutions → [/uipath:uipath-platform](/uipath:uipath-platform)
+- **Orchestrator** (`uip or`) — folders, processes, jobs, machines → [`uipath-platform`](../../uipath-platform/references/orchestrator/orchestrator.md)
+- **Resources** (`uip or assets` / `queues` / `buckets` / …) — resources used by solutions → [`uipath-platform`](../../uipath-platform/references/orchestrator/resources.md)
