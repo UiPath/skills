@@ -10,7 +10,7 @@ Run UiPath document capabilities with `uip documents`: upload a file to a folder
 ## When to Use This Skill
 
 - User has a document (PDF, scan, image) and wants its text, markdown, or its layout and words with their boxes
-- User wants OCR with a specific engine (non-Latin scripts), a PDF's text layer re-OCR'd, or layout parsing (merged table cells, forms, figures)
+- User wants OCR with a specific engine (non-Latin scripts), a PDF's text layer re-OCR'd, or layout parsing (merged table cells, forms, figures, a text description of each figure)
 - User asks which document capabilities or digitization engines a tenant has
 - User holds a `RunId` or `DocumentId` from an earlier call and wants its result or pages
 
