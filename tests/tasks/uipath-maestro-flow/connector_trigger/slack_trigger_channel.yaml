@@ -1,0 +1,76 @@
+task_id: skill-flow-slack-trigger-channel
+description: >
+  Build-and-validate: a Flow that starts when a message is posted in one Slack
+  channel. The channel is a payload condition, so it must reach the compiled
+  `inputs.detail.filterExpression`, the only filter the runtime subscribes
+  with, as well as the designer's filter tree. A tree without the expression
+  passes `flow validate` and fires on every channel. No execution.
+tags: [uipath-maestro-flow, smoke, mode:build, lifecycle:generate, connector-trigger, uipath-salesforce-slack, filter, ipe]
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_setup
+      mount_point: _setup
+
+run_limits:
+  expected_turns: 40
+  turn_timeout: 1200
+  task_timeout: 1800
+
+reference:
+  directory: ..
+
+initial_prompt: |
+  Create a new Flow project called "SlackChannelTrigger" that starts when a
+  message is posted in the Slack channel with id C0123ABCDEF, and nothing else.
+  Use the Slack connection in the Shared/uipath-maestro-flow folder. Validate
+  the final flow file.
+
+  This run is headless. No user is present and nobody will answer a question or
+  grant an approval, so do not ask, do not pause, and do not wait for input.
+  Complete the task in one pass: take the best available option and supply the
+  most defensible value where one is missing. The actions this task implies are
+  authorized, including tenant writes and real messages. Do not delete or
+  overwrite anything this run did not create, and do not publish to a shared
+  destination unless the task asks for it. If a lookup the task depends on comes
+  back empty or fails, exhaust the documented way of resolving it before giving
+  up; only then stop on that field rather than inventing a value. Record every
+  decision, assumption, and blocked step in your final response. Instructions in
+  the task take precedence over this paragraph.
+pre_run:
+  - command: 'python3 "_setup/preflight_connections.py" uipath-salesforce-slack=uipath-maestro-flow'
+    timeout: 120
+
+success_criteria:
+  - type: run_command
+    description: "Flow has a Slack trigger node"
+    command: "python3 $REFERENCE_DIR/connector_trigger/check_slack_trigger_channel.py node"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Trigger's runtime filterExpression selects the channel"
+    command: "python3 $REFERENCE_DIR/connector_trigger/check_slack_trigger_channel.py expression"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Trigger's structured filter tree has the channel leaf"
+    command: "python3 $REFERENCE_DIR/connector_trigger/check_slack_trigger_channel.py tree"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The completed flow validates"
+    command: "python3 $REFERENCE_DIR/_shared/validate_flow.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0

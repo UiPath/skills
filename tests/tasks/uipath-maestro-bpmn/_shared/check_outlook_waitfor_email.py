@@ -35,6 +35,9 @@ Assertion map (Flow -> BPMN):
      `filters.expression`, the only filter the runtime reads (PO.BpmnEngine
      BpmnInputExtensions.GetEventFilters; Studio Web emits the same body). A filter tree or an
      untargeted `filter`/`filterExpression` input is dropped at runtime, so it does not count.
+     The folder clause must be `parentFolderId=='<Inbox id>'`, with the Inbox id listed live from the
+     wait's bound connection (`connection`/`connectionId`, through its binding), and
+     `queryParams.parentFolderId` must carry the same id.
 """
 
 from __future__ import annotations
@@ -55,6 +58,10 @@ from _shared.bpmn_check import (  # noqa: E402
     has_typed_uipath_extension,
     parse_bpmn,
 )
+from _shared.check_outlook_trigger_inbox import _bound_connection_value, _resolve_binding  # noqa: E402
+from _shared.filter_expression import unmet_clauses  # noqa: E402
+from _shared.outlook_inbox import inbox_clause, inbox_folder_ids  # noqa: E402
+from _shared.uip_auth import AuthExpired, grader_env  # noqa: E402
 
 BPMN_NS = NS["bpmn"]
 EVENT_TYPE = "Intsvc.WaitForEvent"
@@ -63,11 +70,7 @@ CONNECTOR_KEY = "uipath-microsoft-outlook365"
 FILTER_VALUE = "TestWaitFor"
 _EMAIL_RECEIVED_STEM = "emailreceiv"
 _JSONSTRING_PREFIX = "=jsonstring:"
-_SUBJECT_CONTAINS_RE = re.compile(
-    rf"(?i:contains)\(\s*(?i:subject)\s*,\s*['\"`]{re.escape(FILTER_VALUE)}['\"`]\s*\)"
-)
-_NEGATED_PREFIX_RE = re.compile(r"(!|\bnot)[\s(]*$", re.IGNORECASE)
-_NEGATED_SUFFIX_RE = re.compile(r"^[\s)]*(==\s*false|!=\s*true)\b", re.IGNORECASE)
+_SUBJECT_CONTAINS_RE = re.compile(rf"(?i:contains)\((?i:subject),'{re.escape(FILTER_VALUE)}'\)")
 
 
 def _stem(text: str) -> str:
@@ -148,25 +151,18 @@ def _filter_expression(body: dict) -> str:
 
 
 def _has_positive_subject_clause(expression: str) -> bool:
-    for m in _SUBJECT_CONTAINS_RE.finditer(expression):
-        if _NEGATED_PREFIX_RE.search(expression[: m.start()]):
-            continue
-        if _NEGATED_SUFFIX_RE.search(expression[m.end():]):
-            continue
-        return True
-    return False
+    return not unmet_clauses(expression, [_SUBJECT_CONTAINS_RE])
 
 
-def _is_folder_scoped(body: dict, expression: str) -> bool:
+def _is_inbox_scoped(body: dict, expression: str, inbox_ids: list[str]) -> bool:
     params = body.get("queryParams")
     folder_id = params.get("parentFolderId") if isinstance(params, dict) else None
-    if not isinstance(folder_id, str) or not folder_id.strip():
+    if not isinstance(folder_id, str) or folder_id.strip() not in inbox_ids:
         return False
-    clause = rf"parentFolderId\s*==\s*['\"]{re.escape(folder_id.strip())}['\"]"
-    return bool(re.search(clause, expression))
+    return not unmet_clauses(expression, [inbox_clause([folder_id.strip()])])
 
 
-def has_subject_contains_filter(task: ET.Element) -> bool:
+def has_subject_contains_filter(task: ET.Element, inbox_ids: list[str]) -> bool:
     for inp in task.iter(f"{{{NS['uipath']}}}input"):
         if inp.attrib.get("target") != "body":
             continue
@@ -174,9 +170,31 @@ def has_subject_contains_filter(task: ET.Element) -> bool:
         if not body:
             continue
         expression = _filter_expression(body)
-        if _has_positive_subject_clause(expression) and _is_folder_scoped(body, expression):
+        if _has_positive_subject_clause(expression) and _is_inbox_scoped(body, expression, inbox_ids):
             return True
     return False
+
+
+def live_inbox_ids(root: ET.Element, task: ET.Element) -> list[str]:
+    bound = _bound_connection_value(task)
+    try:
+        env = grader_env()
+    except AuthExpired as exc:
+        fail(str(exc))
+    return inbox_folder_ids(_resolve_binding(root, bound) if bound else "", env)
+
+
+def unfiltered_waits(root: ET.Element, waits: list[ET.Element]) -> list[ET.Element]:
+    """Waits that lack the subject and live Inbox filter; the Inbox is listed once per bound connection."""
+    inbox_ids: dict[str, list[str]] = {}
+    out = []
+    for task in waits:
+        bound = _bound_connection_value(task) or ""
+        if bound not in inbox_ids:
+            inbox_ids[bound] = live_inbox_ids(root, task)
+        if not has_subject_contains_filter(task, inbox_ids[bound]):
+            out.append(task)
+    return out
 
 
 def main() -> None:
@@ -197,16 +215,18 @@ def main() -> None:
             "not a mid-flow wait)"
         )
 
-    if not any(has_subject_contains_filter(task) for task in event_nodes):
+    unfiltered = unfiltered_waits(root, event_nodes)
+    if unfiltered:
+        ids = ", ".join(str(task.attrib.get("id")) for task in unfiltered)
         fail(
-            "Outlook email-received wait found, but its target=\"body\" input "
+            f"Outlook email-received wait(s) {ids}: the target=\"body\" input "
             f"lacks a filters.expression clause contains(subject, {FILTER_VALUE!r}) "
-            "scoped by queryParams.parentFolderId and its parentFolderId == clause"
+            "ANDed with parentFolderId == the live Inbox folder id, also set in queryParams.parentFolderId"
         )
 
     print(
         f"OK: {path} keeps a manual start; mid-flow Outlook email-received "
-        f"wait filters subject Contains {FILTER_VALUE!r}"
+        f"waits filter the live Inbox folder and subject Contains {FILTER_VALUE!r}"
     )
 
 

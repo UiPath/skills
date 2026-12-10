@@ -22,6 +22,12 @@ source:
      into `inputs.detail.filterExpression`. We match the structured tree — a
      bare `filterExpression` string (which the CLI rejects as an INPUT field,
      MST-8802) cannot satisfy the check on its own.
+  4. The same node's compiled `inputs.detail.filterExpression` carries the
+     subject clause and `parentFolderId=='<Inbox id>'`, ANDed (no `||`, `!` or
+     `not`). The Inbox id is listed live from the node's bound connection
+     (`inputs.detail.connectionId`), so another folder's id does not pass. The
+     runtime subscribes with that expression alone, so a tree without them
+     waits on every email.
 """
 
 import json
@@ -29,7 +35,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from _shared.filter_expression import unmet_clauses  # noqa: E402
 from _shared.flow_check import find_flow_file  # noqa: E402
+from _shared.outlook_inbox import inbox_clause, inbox_folder_ids  # noqa: E402
 
 EVENT_MARKERS = (
     "uipath.connector.event",
@@ -37,6 +45,7 @@ EVENT_MARKERS = (
     "email-received",
 )
 FILTER_VALUE = "TestWaitFor"
+SUBJECT_CLAUSE = f"contains(subject,'{FILTER_VALUE}')"
 _JSONSTRING_PREFIX = "=jsonString:"
 
 
@@ -98,6 +107,22 @@ def _leaf_value(leaf: dict) -> str:
     return str(v) if v is not None else ""
 
 
+def _is_subject_leaf(leaf: dict) -> bool:
+    field = str(leaf.get("id", "")).lower()
+    operator = str(leaf.get("operator", "")).lower()
+    return "subject" in field and "contains" in operator and _leaf_value(leaf) == FILTER_VALUE
+
+
+def unmet_expression_clauses(detail: dict, inbox_ids: dict[str, list[str]]) -> list[str]:
+    """Clauses the node's filterExpression lacks; the Inbox is listed once per connection and cached in `inbox_ids`."""
+    connection_id = detail.get("connectionId")
+    connection_id = connection_id if isinstance(connection_id, str) else ""
+    if connection_id not in inbox_ids:
+        inbox_ids[connection_id] = inbox_folder_ids(connection_id)
+    inbox = inbox_clause(inbox_ids[connection_id])
+    return unmet_clauses(detail.get("filterExpression"), [SUBJECT_CLAUSE, inbox])
+
+
 def main() -> None:
     flow = _read_flow()
     nodes = flow.get("nodes") or []
@@ -122,28 +147,38 @@ def main() -> None:
             f"(type containing {' + '.join(EVENT_MARKERS)}). Types: {types_seen}"
         )
 
-    # 3. A subject / Contains / "TestWaitFor" leaf in the structured filter tree.
+    # 3. Every wait has a subject / Contains / "TestWaitFor" leaf in its structured filter tree.
+    details = []
+    without_tree = []
     for node in event_nodes:
         detail = (node.get("inputs") or {}).get("detail") or {}
-        if not isinstance(detail, dict):
-            continue
-        for tree in _filter_trees(detail):
-            for leaf in _iter_filter_leaves(tree):
-                field = str(leaf.get("id", "")).lower()
-                operator = str(leaf.get("operator", "")).lower()
-                value = _leaf_value(leaf)
-                if "subject" in field and "contains" in operator and value == FILTER_VALUE:
-                    print(
-                        "OK: start trigger preserved; mid-flow Outlook email-received "
-                        f"node filters subject Contains {FILTER_VALUE!r} via the filter tree"
-                    )
-                    return
+        detail = detail if isinstance(detail, dict) else {}
+        details.append(detail)
+        if not any(_is_subject_leaf(leaf) for tree in _filter_trees(detail) for leaf in _iter_filter_leaves(tree)):
+            without_tree.append(str(node.get("id")))
 
-    _fail(
-        "Outlook email-received node found, but no structured filter leaf matches "
-        f"subject / Contains / {FILTER_VALUE!r}. The subject filter must be a "
-        "`filter` tree leaf (id=subject, operator=Contains, value=TestWaitFor), "
-        "not a bare filterExpression string."
+    if without_tree:
+        _fail(
+            f"Outlook email-received node(s) {', '.join(without_tree)}: no structured filter leaf matches "
+            f"subject / Contains / {FILTER_VALUE!r}. The subject filter must be a "
+            "`filter` tree leaf (id=subject, operator=Contains, value=TestWaitFor), "
+            "not a bare filterExpression string."
+        )
+
+    # 4. Every wait's compiled expression ANDs in the subject and Inbox clauses.
+    inbox_ids: dict[str, list[str]] = {}
+    for node, detail in zip(event_nodes, details):
+        unmet = unmet_expression_clauses(detail, inbox_ids)
+        if unmet:
+            _fail(
+                f"node {node.get('id')}: the filter tree is set, but `inputs.detail.filterExpression` does not enforce "
+                f"{unmet} as ANDed clauses (missing, empty, negated or ORed). The runtime reads only "
+                "that expression, so this wait would resume on every email."
+            )
+
+    print(
+        "OK: start trigger preserved; every mid-flow Outlook email-received "
+        f"node filters the live Inbox folder id and subject Contains {FILTER_VALUE!r} in both the filter tree and filterExpression"
     )
 
 

@@ -50,7 +50,7 @@ calls the tenant.
    Expression values (`equals: { expression: '=vars.<PATH>' }`) are for a
    `wait-for-connector` rule or task only; `check` refuses one on a trigger.
 
-4. Run the [Validation loop](../SKILL.md#validation-loop) with `--strict`.
+4. Run the [Validation loop](../SKILL.md#validation-loop) with `--strict`. After compile, open the trigger and each wait-for-connector task in the `.case` and read the `body` input's `body.filters.expression`. It must contain a clause for every `filters` entry and every event-scope `where` value (a query or path parameter goes to `parameters` instead); with neither, an empty body is correct. The runtime reads only this expression; a filter tree without it matches every event, and `validate` still passes. If a clause is missing, fix the source and recompile. Never patch the JSON.
 
 ## Placeholder
 
