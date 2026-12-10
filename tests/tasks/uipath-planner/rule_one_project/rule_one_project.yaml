@@ -36,9 +36,9 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "The chained rule is ONE rules project: exactly two uipath-rules tasks in the plan (one build, one validation) — not one pair per decision table"
+    description: "The chained rule is ONE rules project: the plan names exactly one rules project in its Identity lines — not one per decision table"
     command: >-
-      test "$(grep -cE '^#+ *Task T[0-9]+.*uipath-rules' rules-plan.md)" = "2"
+      test "$(grep -oE '`(uipath-)?rules:[^:]+:' rules-plan.md | sort -u | wc -l)" = "1"
     timeout: 10
     expected_exit_code: 0
     weight: 3.0

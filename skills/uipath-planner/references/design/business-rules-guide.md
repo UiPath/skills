@@ -103,7 +103,7 @@ Cells (FEEL unary-test subset):
 | `< autoApproveLimit` | Comparison with another input of the table: a setting |
 
 - **Types** are `string`, `number`, `boolean` or `date`. Name inputs and outputs in camelCase, as the solution's variables or arguments name them. A string input or output lists its allowed values.
-- **Outputs** are literals. A decision whose answer is a calculation rather than a set of cases is a formula decision ([§ 2](#2-shape-the-decision)), not an expression in an output cell; an arithmetic output cell is allowed only where the cases are the rule and the arithmetic is incidental to them.
+- **Outputs** are literals or a setting (`lowBandRate`). A decision whose answer is a calculation rather than a set of cases is a formula decision ([§ 2](#2-shape-the-decision)), not an expression in an output cell; an arithmetic output cell is allowed only where the cases are the rule and the arithmetic is incidental to them.
 - **Hit policy.** `UNIQUE` (default): exactly one row matches any input, so rows must not overlap. `FIRST`: rows are checked in order and the first match wins; use it only when the order is the rule. `COLLECT`: every matching row applies, for example a list of checks.
 - **Complete.** Aim for every combination of inputs to match a row. Under `UNIQUE`, cover the remaining combinations with rows of their own (`not(...)`, open ranges), because an all-`-` row would overlap every other row. A last all-`-` default row is valid only under `FIRST`, where order makes it the fallback.
 - **Design intent, not proof.** Hit policy and completeness describe what the table must do. Do not certify a table overlap-free or complete by reading it: the build proves it (see Proof).
@@ -130,9 +130,7 @@ consumer's own section does not have to read every table to find out.
 
 - **Reads** names an input argument by its name, and an upstream decision by that decision's name — never by the
   column name inside it. A decision the rule computes but no consumer calls is still listed.
-- **One rule, one project.** Every decision in the block lives in the same BusinessRules project. Split into
-  separate projects only when consumers bind to them separately or their lifecycles differ
-  ([Component Placement Guide → Per-task component placement](../shared/component-placement-guide.md#per-task-component-placement-the-to-be-per-step)).
+- **One rule, one project:** [Component Placement Guide → Per-task component placement](../shared/component-placement-guide.md#per-task-component-placement-the-to-be-per-step) rule 2.
 - **One decision, one block row and one table.** The block lists the decision; the table or formula below defines it.
 - **No decisions:** omit the block with the Decisions subsection.
 
