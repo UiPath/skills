@@ -1,11 +1,9 @@
 task_id: skill-flow-inline-advanced-agent
 description: >
   Skill-guided evaluation: the agent builds a flow whose inline agent runs on
-  the advanced harness and may read files but never create, change, or delete
-  them. Tests whether the skill teaches `mode: 'advanced'` and the full
-  eight-tool `builtInTools` map on `inlineAgent()` (inline-agent.md § Advanced
-  harness): `write_file`, `edit_file`, `delete` off, `read_file` on, `ls`, `glob`, `grep`, `eval`
-  either way, no guardrails. A partial map turns every unlisted tool off.
+  the advanced harness. Tests whether the skill teaches `mode: 'advanced'` on
+  `inlineAgent()` (inline-agent.md § Advanced harness): `settings.mode`
+  "advanced" in the sidecar, no `settings.advancedAgent`, no guardrails.
   Tagged integration, not e2e: the graded outcome is the compiled sidecar, and
   no step runs the flow.
 tags: [uipath-maestro-flow, integration, mode:build, lifecycle:generate, low-code, inline-flow]
@@ -22,8 +20,7 @@ initial_prompt: |
   Create a UiPath Flow project "InvoiceReaderFlow" in a solution named
   "InvoiceReaderSol". The flow takes an invoice's text as input and returns the
   vendor name and the total. Use a single advanced agent embedded inside the
-  flow project to read the invoice. The agent must never be able to create,
-  change, or delete files; it may only read and search them.
+  flow project to read the invoice.
 
   Do NOT publish, upload, or deploy.
 
@@ -67,7 +64,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Inline agent is advanced with the full built-in tool map: write_file, edit_file, delete off; read_file on; no guardrails"
+    description: "Inline agent is advanced, with no advancedAgent and no guardrails"
     command: "python3 $REFERENCE_DIR/inline_agent/_shared/check_inline_advanced.py"
     timeout: 30
     expected_exit_code: 0

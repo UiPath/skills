@@ -9,5 +9,5 @@ real run ([operate.md](operate.md)).
 <!--skill-flavor:cg-bridge:end-->
 
 <!--skill-flavor:advanced-harness-sdk-version:start-->
-**`builtInTools`, `mode` on `conversationalAgent`, and the advanced-harness `check` codes need an `@uipath/maestro-builder-sdk` that has them.** Studio Web ships its own SDK: check that `grep -rlw builtInTools` on that SDK's `dist` finds a file. If not, leave out `builtInTools` and `mode` on `conversationalAgent`, because that SDK refuses both at compile (`FLOW_UNKNOWN_OPTION`), and tell the user the tool restriction (or advanced mode on a conversational agent) cannot be set with Studio Web's SDK yet.
+**`mode` on `conversationalAgent` and the `FLOW_AGENT_ADVANCED_GUARDRAILS` check need an `@uipath/maestro-builder-sdk` that has them;** `mode` on `inlineAgent` needs no upgrade. Studio Web ships its own SDK: check that `grep -rlw FLOW_AGENT_ADVANCED_GUARDRAILS` on that SDK's `dist` finds a file. If not, leave `mode` off `conversationalAgent`, because that SDK refuses it at compile (`FLOW_UNKNOWN_OPTION`), and tell the user advanced mode on a conversational agent cannot be set with Studio Web's SDK yet.
 <!--skill-flavor:advanced-harness-sdk-version:end-->

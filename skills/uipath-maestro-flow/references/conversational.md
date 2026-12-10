@@ -29,7 +29,7 @@ export default flow('support-chat')
 Work a live CHAT: wait for the person's message, answer it, post a reply. Every
 step is keyed by a `conversationId` — the conversation trigger publishes it.
 
-Signatures: `.trigger(conversationTrigger({ welcomeTitle?, welcomeDescription?, startingPrompts?, personalWorkspaceConnectionsOnly? }))`; `waitForMessage({ conversationId, numExchanges? })`; `conversationalAgent({ model, systemPrompt, settings, mode?, builtInTools?, tools?, context?, escalation? })`; `sendMessage({ conversationId, exchangeId, content, endExchange? })`; `conversationContext({ conversationId, exchangeLimit? })`.
+Signatures: `.trigger(conversationTrigger({ welcomeTitle?, welcomeDescription?, startingPrompts?, personalWorkspaceConnectionsOnly? }))`; `waitForMessage({ conversationId, numExchanges? })`; `conversationalAgent({ model, systemPrompt, settings, mode?, tools?, context?, escalation? })`; `sendMessage({ conversationId, exchangeId, content, endExchange? })`; `conversationContext({ conversationId, exchangeLimit? })`.
 
 ```ts
 .trigger(conversationTrigger())
@@ -134,12 +134,14 @@ does not carry back yet:
 
 ## Advanced harness
 
-`conversationalAgent` takes `mode` and `builtInTools` with the same rules and
-the same SDK check as `inlineAgent`
-([inline-agent.md](inline-agent.md#advanced-harness)). A conversational advanced
-agent also needs conversational advanced mode on the tenant; without it the run
-fails at start with "Conversational agents are not enabled in Advanced Mode".
-Workspace files and memory last for the conversation, not across conversations.
+`conversationalAgent` takes `mode` with the same rules and the same SDK check
+as `inlineAgent` ([inline-agent.md](inline-agent.md#advanced-harness)). A
+conversational advanced agent also needs conversational advanced mode on the
+tenant; without it the run fails at start with "Conversational agents are not
+enabled in Advanced Mode". Top-level `mode` sets the harness;
+`settings.mode` (`'simple'` or `'custom'`) sets how the agent gets its turn.
+Workspace files and memory last for the conversation, not across
+conversations.
 
 ## Evidence boundary
 

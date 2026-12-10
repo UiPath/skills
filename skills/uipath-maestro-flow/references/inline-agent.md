@@ -4,7 +4,7 @@
 
 An inline agent is defined in this Flow project and may use tenant context, callable tools, and human escalation.
 
-Signature: `inlineAgent({ model, systemPrompt, userPrompt, inputs?, returns?, source?, temperature?, maxTokenPerResponse?, modelMaxTokens?, maxIterations?, mode?, builtInTools?, guardrails?, context?, entities?, tools?, escalation? })`.
+Signature: `inlineAgent({ model, systemPrompt, userPrompt, inputs?, returns?, source?, temperature?, maxTokenPerResponse?, modelMaxTokens?, maxIterations?, mode?, guardrails?, context?, entities?, tools?, escalation? })`.
 
 ## At a glance
 
@@ -139,25 +139,11 @@ Guardrail behavior is runtime-side; offline rungs prove only emitted shape.
 `mode: 'standard' | 'advanced'` selects the harness and is written to the sidecar's `settings.mode`; it does not change the node's version. The advanced harness gives the agent a file workspace, subagents (`task`), and optional JavaScript (`eval`).
 
 <!--skill-flavor:advanced-harness-sdk-version:start-->
-**`builtInTools`, `mode` on `conversationalAgent`, and the advanced-harness `check` codes need an `@uipath/maestro-builder-sdk` that has them.** Check that `grep -rlw builtInTools` on the installed SDK's `dist` finds a file; an SDK without them refuses both options at compile (`FLOW_UNKNOWN_OPTION`) and does not report guardrails on an advanced agent. If it finds nothing, upgrade the copy in use: run `npm install @uipath/maestro-builder-sdk@latest` in a workspace with its own `node_modules` copy (used before the global one), else run `npm install -g @uipath/maestro-builder-sdk@latest`. If it still finds nothing, leave out `builtInTools` and `mode` on `conversationalAgent`, and tell the user the tool restriction (or advanced mode on a conversational agent) cannot be set from source with this SDK yet.
+**`mode` on `conversationalAgent` and the `FLOW_AGENT_ADVANCED_GUARDRAILS` check need an `@uipath/maestro-builder-sdk` that has them;** `mode` on `inlineAgent` needs no upgrade. Check that `grep -rlw FLOW_AGENT_ADVANCED_GUARDRAILS` on the installed SDK's `dist` finds a file; an SDK without it refuses `mode` on `conversationalAgent` at compile (`FLOW_UNKNOWN_OPTION`) and does not report guardrails on an advanced agent. If it finds nothing, upgrade the copy in use: run `npm install @uipath/maestro-builder-sdk@latest` in a workspace with its own `node_modules` copy (used before the global one), else run `npm install -g @uipath/maestro-builder-sdk@latest`. If it still finds nothing, leave `mode` off `conversationalAgent`, and tell the user advanced mode on a conversational agent cannot be set from source with this SDK yet.
 <!--skill-flavor:advanced-harness-sdk-version:end-->
 
-1. **Set `mode: 'advanced'` only when the request asks for an advanced agent.** On a tenant without advanced agents the run fails at start with "Advanced Mode is not enabled".
+1. **Set `mode: 'advanced'` only when the request asks for an advanced agent.** On a tenant without advanced agents the run fails at start with "Advanced Mode is not enabled". If you see that error, drop `mode` and tell the user.
 2. **No `guardrails` on an advanced agent.** The run fails at start; `check` reports the pair (`FLOW_AGENT_ADVANCED_GUARDRAILS`).
 3. **Memory spaces do not apply.** An advanced agent ignores a memory space attached with `uip agent memory add`. Its workspace (`/memory/`) lasts one job, or one conversation for a conversational agent, so it is not memory across runs.
-4. **`builtInTools` turns built-in tools on and off.** Omit it unless the request turns a tool off; without it the agent gets every tool. When given, list all eight as booleans; `check` and `compile` refuse a missing one (`FLOW_AGENT_BUILT_IN_TOOLS_INVALID`).
-5. **The map takes effect only where the tenant has built-in tool settings on** (Agent Builder shows **Capabilities** for the agent). Elsewhere every file tool stays on and `eval` follows the tenant's code execution setting alone. When the request restricts tools, set the map and tell the user the restriction is enforced only there.
 
-```ts
-.step('read', inlineAgent({ model: 'anthropic.claude-sonnet-4-6', systemPrompt: '…', userPrompt: '…', mode: 'advanced',
-  builtInTools: { ls: true, read_file: true, write_file: false, edit_file: false, delete: false, glob: true, grep: true, eval: false } }))
-```
-
-| Tool | Does |
-|---|---|
-| `ls`, `glob`, `grep` | List, find by name pattern, find text in workspace files |
-| `read_file` | Read a file, attachments included. Always `true` |
-| `write_file`, `edit_file`, `delete` | Create, change, delete a file. With `write_file` or `edit_file` off, workspace memory is off too |
-| `eval` | Run JavaScript in a sandbox. Needs code execution enabled on the tenant; `true` alone does not turn it on |
-
-`task` (subagents) is always on and is not a setting. Harness behavior is runtime-side; offline rungs prove only emitted shape.
+Harness behavior is runtime-side; offline rungs prove only emitted shape.

@@ -7,10 +7,6 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 FLOW_PROJECT = Path(os.getcwd()) / "InvoiceReaderSol" / "InvoiceReaderFlow"
 
-TOOLS = {"ls", "read_file", "write_file", "edit_file", "delete", "glob", "grep", "eval"}
-OFF = {"write_file", "edit_file", "delete"}
-EITHER = {"ls", "glob", "grep", "eval"}
-
 
 def main() -> None:
     from _shared.inline_wiring import (
@@ -29,23 +25,11 @@ def main() -> None:
 
     if settings.get("mode") != "advanced":
         sys.exit(f"FAIL: {path} settings.mode must be 'advanced', got {settings.get('mode')!r}")
+    print("OK: advanced mode")
 
-    tools = ((settings.get("advancedAgent") or {}).get("builtInTools"))
-    if not isinstance(tools, dict):
-        sys.exit(f"FAIL: {path} has no settings.advancedAgent.builtInTools map")
-    if set(tools) != TOOLS:
-        missing = sorted(TOOLS - set(tools))
-        extra = sorted(set(tools) - TOOLS)
-        sys.exit(f"FAIL: builtInTools must list exactly the eight tools; missing {missing}, extra {extra}")
-    for name, entry in tools.items():
-        enabled = entry.get("enabled") if isinstance(entry, dict) else None
-        if not isinstance(enabled, bool):
-            sys.exit(f"FAIL: builtInTools.{name}.enabled must be a boolean, got {entry!r}")
-        if name in EITHER:
-            continue
-        if enabled is (name in OFF):
-            sys.exit(f"FAIL: {name} must be {'off' if name in OFF else 'on'}")
-    print("OK: advanced mode; write_file, edit_file, delete off; read_file on")
+    if "advancedAgent" in settings:
+        sys.exit(f"FAIL: {path} settings.advancedAgent must be left out")
+    print("OK: no advancedAgent")
 
     if agent.get("guardrails"):
         sys.exit("FAIL: advanced agents must not have guardrails")

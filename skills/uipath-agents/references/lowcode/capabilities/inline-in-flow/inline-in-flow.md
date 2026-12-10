@@ -132,9 +132,9 @@ resources/
 
 ## Advanced Inline Agent
 
-An inline agent runs on the advanced harness when its `agent.json` has `settings.mode: "advanced"`. Rules and the `settings.advancedAgent.builtInTools` map: [../../agent-definition.md](../../agent-definition.md) § Advanced Agents. Keep the root `guardrails` array empty and attach no memory space.
+An inline agent runs on the advanced harness when its `agent.json` has `settings.mode: "advanced"`. Rules: [../../agent-definition.md](../../agent-definition.md) § Advanced Agents. Keep the root `guardrails` array empty and attach no memory space.
 
-- **Builder-SDK flow (`.flow.ts`):** set `mode: 'advanced'` (and `builtInTools`) on `inlineAgent()`; `compile` writes the sidecar. See [inline-agent.md](../../../../../uipath-maestro-flow/references/inline-agent.md#advanced-harness).
+- **Builder-SDK flow (`.flow.ts`):** set `mode: 'advanced'` on `inlineAgent()`; `compile` writes the sidecar. See [inline-agent.md](../../../../../uipath-maestro-flow/references/inline-agent.md#advanced-harness).
 - **JSON `.flow`:** edit `settings` in `<FlowProjectDir>/<projectId>/agent.json` directly, then refresh and validate as below.
 
 ## Wiring Flow Inputs Into an Inline Agent (required)

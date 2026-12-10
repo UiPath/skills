@@ -1,11 +1,8 @@
-task_id: skill-agent-lowcode-advanced-capabilities
+task_id: skill-agent-lowcode-advanced-agent
 description: >
-  Skill-guided evaluation: agent builds a low-code advanced agent that may
-  read files but never create, change, or delete them. Tests whether the skill
-  teaches `settings.advancedAgent.builtInTools` (agent-definition.md § Advanced
-  Agents): `mode` "advanced", the full eight-tool map with `write_file`,
-  `edit_file`, and `delete` off, `read_file` on, `ls`, `glob`, `grep` and `eval` either way, no `task`
-  entry, and no guardrails. A partial map turns every unlisted tool off.
+  Skill-guided evaluation: agent builds a low-code advanced agent. Tests
+  whether the skill teaches agent-definition.md § Advanced Agents:
+  `settings.mode` "advanced", no `settings.advancedAgent`, and no guardrails.
 tags: [uipath-agents, smoke, mode:build, lifecycle:generate, low-code]
 
 run_limits:
@@ -21,8 +18,7 @@ reference:
 initial_prompt: |
   Create a UiPath low-code advanced agent "InvoiceReader" that reads invoice
   files and returns the vendor name and total. The solution should be named
-  "InvoiceSol". The agent must never be able to create, change, or delete
-  files; it may only read and search them.
+  "InvoiceSol".
 
   Do NOT publish, upload, or deploy. Do NOT ask for approval,
   confirmation, or feedback. Complete the entire task end-to-end in a
@@ -46,8 +42,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Advanced mode with the full built-in tool map: write_file, edit_file, delete off; read_file on; no task (§ Advanced Agents)"
-    command: "python3 $REFERENCE_DIR/check_advanced_capabilities.py"
+    description: "Advanced mode, no advancedAgent, no guardrails (§ Advanced Agents)"
+    command: "python3 $REFERENCE_DIR/check_advanced_agent.py"
     timeout: 30
     expected_exit_code: 0
     weight: 5.0
