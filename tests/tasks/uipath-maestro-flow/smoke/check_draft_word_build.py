@@ -2,7 +2,8 @@
 """Grade a build whose content says "draft" but never asks to see the shape first.
 
 The word names a step (draft a reply), not draft mode, so the agent builds: the
-Flow holds at least one real action node (not only `core.logic.mock` boxes) and
+Flow holds at least one real action node (not only `core.logic.mock` boxes), or
+holds no mock box and answers from End nodes that bind the declared `reply` output, and
 `uip maestro flow validate` reports Valid. With `--no-outline-mocks`, a leftover
 `core.logic.mock` box with a `[Kind]` outline label also fails.
 
@@ -29,6 +30,13 @@ def main(argv: list[str] = ()) -> int:
         if outline:
             return fail(f"{path} keeps mock outline boxes: {outline}")
     real = [n for n in action_nodes(doc) if n.get("type") != MOCK]
+    if not real and not any(n.get("type") == MOCK for n in action_nodes(doc)):
+        # No mock box: Ends that bind the task's declared output `reply` to a source (`.return({reply: ...})`) are the build.
+        outs = {g.get("id") for g in (doc.get("variables") or {}).get("globals") or [] if g.get("direction") in ("out", "inout")}
+        real = [n for n in doc.get("nodes") or [] if n.get("type") == "core.control.end" and "reply" in outs
+                and ((n.get("outputs") or {}).get("reply") or {}).get("source")]
+        if not real:
+            return fail(f"{path} has no action node and no End binds the declared output `reply`")
     if not real:
         return fail(f"{path} has no real action node: only mock boxes, a draft-mode outline")
     print(f"Build OK: {len(real)} real action node(s) in {path}", flush=True)
