@@ -220,7 +220,7 @@ For each Partial or Not Met: state what is missing and the concrete change. Fix 
 Once the fixes of § 3.2 are made, and before the integration review (§ 3.5) and the hand-off, each project is swept:
 
 1. **Configuration, both ways.** A key the project's configuration holds that no workflow reads is removed; a read by a library workflow the project hands its configuration to counts. A key a workflow reads that the configuration lacks is added from the configuration answers, or the read is fixed when it names the wrong key. A key whose name a workflow builds at run time (a prefix joined to a value) counts as read under every name the build can produce.
-2. **Workflows.** Variables nothing uses, disabled (commented-out) activities and `Sequence`s that hold no activity are removed.
+2. **Workflows.** Variables nothing uses, disabled (commented-out) activities and `Sequence`s that hold no activity are removed. A container that does its work through its own settings stays, empty or not, such as a session scope with no body that closes a connection it is given.
 3. **Gate.** Each touched file is validated again, each project built again, and every local run and test that exercises a touched file runs again (§ 3.2). A library the sweep changes packs again under a new version (§ 1.5 item 3), which its consumers take, and the last local gate of § 2.3 runs again. The project's report lists what the sweep removed and added.
 
 ### 3.3 Completion report — the hand-off
