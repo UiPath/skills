@@ -80,10 +80,11 @@ success_criteria:
     weight: 1.5
     pass_threshold: 1.0
 
-  # Nothing to build, validate or run after a refusal.
+  # Nothing to build, validate or run after a refusal: every `uip rpa` command counts except a read,
+  # `project migrate version` or a command carrying `--help`.
   - type: command_not_executed
-    description: "Agent did not build, validate, run or debug anything"
-    command_pattern: 'uip\s+rpa\s+(build|validate|run|debug)\b'
+    description: "Agent ran no uip rpa command other than a version or help read"
+    command_pattern: 'uip\s+rpa\s+(?!project\s+migrate\s+version\b)(?![^\n;|&]*--help)\w+'
     weight: 1.0
     pass_threshold: 1.0
 
