@@ -443,7 +443,7 @@ uip solution deploy run \
 
 ## Quick Reference
 
-All solution lifecycle operations go through `uip solution` CLI. Never call Automation.Solutions REST endpoints directly.
+All solution lifecycle operations go through `uip solution` CLI or the `uipath-solution` skill. Never call Automation.Solutions REST endpoints directly.
 
 | Task | Command | Run From | Terminal states |
 |------|---------|----------|-----------------|
