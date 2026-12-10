@@ -50,7 +50,7 @@
     "ceiling": {
       "login status": 1,
       "rpa activities get-default-xaml": 1,
-      "rpa build": 9,
+      "rpa build": 8,
       "rpa execution cancel": 1,
       "rpa instances list": 1,
       "rpa packages install": 1,
@@ -546,7 +546,6 @@
       "login status": 1,
       "rpa build": 2,
       "rpa data-fabric-entities install": 1,
-      "rpa debug start": 1,
       "rpa pack": 1,
       "rpa packages inspect": 1,
       "rpa run": 4,
