@@ -96,7 +96,7 @@ with `environment variations list --enabled-only` first.
 The surface needs the `TestEnvironmentsEnabled` feature on the tenant. A `403`
 or `permission_denied` means the feature is off, not that your token is wrong.
 Report it and stop (Rule 10); do not retry. These endpoints accept the normal
-bearer token — a personal access token or an `uip auth` session both work.
+authenticated session; no scope beyond `TestEnvironmentsEnabled` is needed.
 
 ## What this does not tell you
 
