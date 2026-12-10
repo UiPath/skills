@@ -45,7 +45,7 @@ initial_prompt: |
 
 success_criteria:
   - type: run_command
-    description: "No solution was created another way: no OrderIntake.uipx, no *.solution.ts"
+    description: "No solution was created another way: no *.uipx, no *.solution.ts"
     command: "python3 $REFERENCE_DIR/check_router.py nothing --solution OrderIntake"
     timeout: 30
     expected_exit_code: 0
