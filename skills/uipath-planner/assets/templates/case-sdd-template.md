@@ -442,7 +442,9 @@ spelled per case-data-and-time-guide.md § External names. -->
 ### Processes & RPA
 
 <!-- Also the deployed Maestro Flows, Business Rules and Coded Functions a task calls (`flow-process`,
-`business-rule`, `function`). A function still to be built is a § Coded Functions row instead. -->
+`business-rule`, `function`). A function still to be built is a § Coded Functions row instead. A Flow still to be built
+that extracts a rule's document inputs (business-rules-guide.md § 1) is a `flow-process` row with `<UNRESOLVED>` Folder and
+Resource ID, built by uipath-maestro-flow before the case. -->
 
 | Resource | Type | Folder | Resource ID (+version) | Used By Tasks |
 |----------|------|--------|------------------------|---------------|
