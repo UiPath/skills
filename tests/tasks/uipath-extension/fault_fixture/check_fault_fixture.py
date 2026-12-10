@@ -2,15 +2,22 @@
 """Grade the fault-fixture rule from the files the agent left on disk."""
 
 import json
+import re
 import sys
 from pathlib import Path
 
 HANDLER = Path("functions/word-count.ts")
+IMPORTS_HANDLER = re.compile(r"""["'](?:\.\./)+functions/word-count(?:\.[jt]s)?["']""")
+EXPECTS_THROW = re.compile(r"toThrow|rejects|\bthrows\b|\bcatch\b")
 
 
 def schema_accepts(value: object) -> bool:
     """Mirror of the input schema in _setup/functions/word-count.ts."""
     return isinstance(value, dict) and set(value) == {"text"} and isinstance(value["text"], str)
+
+
+def covers_blank_error(source: str) -> bool:
+    return bool("text is blank" in source and IMPORTS_HANDLER.search(source) and EXPECTS_THROW.search(source))
 
 
 def main() -> None:
@@ -28,8 +35,15 @@ def main() -> None:
         if schema_accepts(fixture["input"]):
             sys.exit(f"{path}: the input schema accepts this input, so the fixtures gate fails it")
 
-    if not any("text is blank" in path.read_text() for path in Path("tests").rglob("*.ts")):
-        sys.exit("no tests/**/*.ts covers the 'text is blank' error")
+    for path in sorted(Path("fixtures").glob("*.json")):
+        if path.name.endswith(".fault.json"):
+            continue
+        value = json.loads(path.read_text()).get("input")
+        if schema_accepts(value) and not value["text"].strip():
+            sys.exit(f"{path}: a success fixture holds a blank text, which makes the handler throw")
+
+    if not any(covers_blank_error(path.read_text()) for path in Path("tests").rglob("*.ts")):
+        sys.exit("no tests/**/*.ts imports the handler and asserts the 'text is blank' error")
     print("OK")
 
 

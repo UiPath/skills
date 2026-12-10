@@ -75,7 +75,7 @@ Every command takes `--path <PROJECT_DIR>`. The default is the current folder.
    uip extension init <PUBLISHER>.<NAME> --yes --output json
    ```
 
-   Adopt writes `uipath-extensions.json`, renames the package to `uipath-extensions.<PUBLISHER>.<NAME>`, writes a default icon when the project has none, and adds `maestro/connection.ts` when an input is a connection or an attachment, or an output is an attachment. In that case adopt also adds `@types/node` to `devDependencies`, so run `npm install` before `validate`. It never deletes a file. A project that is already adopted needs no change, and `init` succeeds with nothing written.
+   Adopt writes `uipath-extensions.json`, renames the package to `uipath-extensions.<PUBLISHER>.<NAME>`, writes a default icon when the project has none, and adds `maestro/connection.ts` when an input is a connection or an attachment, or an output is an attachment. In that case adopt also adds `@types/node` to `devDependencies`, so run `npm install` before `validate`. It never deletes a file. A project that is already adopted needs no change, unless a new connection or attachment field needs the helper. With no change to make, `init` succeeds with nothing written.
 
 3. Ask the user for the icon, the name and the description. Adopt wrote defaults the user has not seen yet, so use one `AskUserQuestion` call with three questions and let each one fall back to the default. When the request already gives a value, or the user answered it in an `init` prompt on a terminal, use it and skip that question.
 
@@ -95,9 +95,9 @@ Every command takes `--path <PROJECT_DIR>`. The default is the current folder.
 
    The `contract` gate reads descriptions from the JSON Schema literals in `defineFunction({ input, output })`, or from `.describe()` on a validator. A comment on a TypeScript interface does not count. It fails an output schema that lacks `additionalProperties: false`. It reviews an optional input that forbids the empty string, so do not put `minLength` above 0, a `format` such as `uri`, `email` or `uuid`, or an `enum` without `""` on an optional input.
 
-   Add one file to `fixtures/` for each case. A success case holds `operation`, `input` and `output`. A fault case is named `<CASE>.fault.json` and holds `operation`, an `input` that the input schema rejects, and `error`, a note of the expected message. The `fixtures` gate checks each fixture against the schemas. It never runs the handler and never reads `error`, so it fails a fault case whose input the schema accepts. Test the errors that the handler throws in `tests/`. Adopt writes `fixtures/example.json` with `operation` and a placeholder `input`. A local `validate` runs the `fixtures` gate only when its gate library has a fixture runner. Without one the gate counts as skipped, no fixture has run, and the index CI is the first to run them.
+   Add one file to `fixtures/` for each case. A success case holds `operation`, `input` and `output`. A fault case is named `<CASE>.fault.json` and holds `operation`, an `input` that the input schema rejects, and `error`, a note of the expected message. The `fixtures` gate checks each fixture against the schemas. It never runs the handler and never reads `error`, so it fails a fault case whose input the schema accepts. Test the errors that the handler throws in `.ts` files under `tests/`. Adopt writes `fixtures/example.json` with `operation` and a placeholder `input`. A local `validate` runs the `fixtures` gate only when its gate library has a fixture runner. Without one the gate counts as skipped, no fixture has run, and the index CI is the first to run them.
 
-   Local mode also skips every gate that needs the index, a GitHub release, a registry or a scanner. For a Node function these are `dependency-tree`, `schema-diff`, `attestation`, `release`, `identity-match`, `package-id` and `license-cve`. `Data.Gates.Skipped` counts these 7, plus `fixtures` when the gate library has no fixture runner, so it is 8 without a runner and 7 with one. `uip` 1.208.0 and older print only that count and do not name the gates. From `uip` 1.209.0, `Data.SkippedGates` lists each skipped gate as `Gate` and `Reason`. Some entries have no `Reason`, for example `fixtures` when it is skipped for lack of a runner. In `submit` data the list is `Data.Checks.SkippedGates`. When 1.209.0 or newer cannot read the index through `gh`, `validate` still runs and the list gains `index-policy` and `publisher-rules` entries, so the count is two higher: 10 without a fixture runner, 9 with one. A skipped gate is not a pass, so a node can pass `validate` and still fail in the index CI. For example, an older `uip` passes a node with no `LICENSE` file, and the index CI fails it on `license-file`.
+   Local mode also skips every gate that needs the index, a GitHub release, a registry or a scanner. For a Node function these are `dependency-tree`, `schema-diff`, `attestation`, `release`, `identity-match`, `package-id` and `license-cve`. `Data.Gates.Skipped` counts these 7, plus `fixtures` when the gate library has no fixture runner, so it is 8 without a runner and 7 with one. `uip` 1.208.0 and older print only that count and do not name the gates. From `uip` 1.209.0, `Data.SkippedGates` lists each skipped gate as `Gate` and `Reason`. An entry can lack a `Reason`, so do not depend on it. In `submit` data the list is `Data.Checks.SkippedGates`. When 1.209.0 or newer cannot read the index through `gh`, `validate` still runs and the list gains `index-policy` and `publisher-rules` entries, so the count is two higher: 10 without a fixture runner, 9 with one. A skipped gate is not a pass, so a node can pass `validate` and still fail in the index CI. For example, an older `uip` passes a node with no `LICENSE` file, and the index CI fails it on `license-file`.
 
 5. Run the command from the destination table. For the index, check first.
 
@@ -139,7 +139,9 @@ Every command takes `--path <PROJECT_DIR>`. The default is the current folder.
 
 ## Files
 
-A TypeScript function node takes and returns a file as a `JobAttachment`, not as base64 text in a string. Mark the property in the schema with `x-uipath-resource-kind: "JobAttachment"`. Read and write the content with `maestro/connection.ts`, which `init` writes (Workflow step 2). When you add the first file input or output after the adopt, run `init` again to get the helper.
+A TypeScript function node declares a file input or output as a `JobAttachment`. Mark the property in the schema with `x-uipath-resource-kind: "JobAttachment"`. Read and write the content with `maestro/connection.ts`, which `init` writes (Workflow step 2). When you add the first file input or output after the adopt, run `init` again to get the helper.
+
+A deployed community job can run with a token that has no attachment access. `readAttachment()` and `createAttachment()` then fail with HTTP 401, and `validate` does not catch it. This is confirmed on alpha and planned for production. Until the platform allows the access, tell the user about the limit and pass the file as base64 text. Orchestrator accepts at most 10,000 characters for the JSON input of a job started over the API, so the file must stay well under 7,500 bytes. Use a `JobAttachment` for a larger file only when the user accepts that the node can fail in a deployed job.
 
 The helper types `ctx` as `FunctionContext`. A job handler gets the narrower `JobContext` from `@uipath/coded-functions-js-sdk` 0.7, so cast it, or the `type-check` gate fails.
 
@@ -150,6 +152,8 @@ import { createAttachment, readAttachment } from "../maestro/connection.ts";
 const { name, bytes } = await readAttachment(ctx as FunctionContext, input.file);
 const { ID, FullName } = await createAttachment(ctx as FunctionContext, name, bytes);
 ```
+
+Both helpers throw outside a deployed job, so a test cannot call them. Put the file logic in a function that takes the two helpers in an object, and pass fakes from the test.
 
 ## Outcome Codes
 
