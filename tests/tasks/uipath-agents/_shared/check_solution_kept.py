@@ -7,7 +7,8 @@ Grades the end state instead of the command that would break it. Re-running
 next to the fixture's means the work went somewhere else. So, from the sandbox
 root:
 
-- exactly one `.uipx` is in the workspace, at the fixture's path;
+- exactly one `.uipx` is in the workspace (outside the mounted `_setup/`), at
+  the fixture's path;
 - its `SolutionId` equals the fixture's;
 - every project row the fixture shipped (`Id` and `ProjectRelativePath`) is still there.
 
@@ -40,7 +41,9 @@ import json
 import os
 import sys
 
-SKIP_DIRS = {"node_modules", ".venv", ".git"}
+# `_setup/` is grader-owned: tasks mount it into the sandbox, and
+# solution_deploy_activate's holds the fixture `.uipx` its pre_run copies from.
+SKIP_DIRS = {"node_modules", ".venv", ".git", "_setup"}
 
 
 def load(path: str):

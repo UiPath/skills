@@ -70,8 +70,8 @@ success_criteria:
     weight: 1.5
     pass_threshold: 1.0
 
-  # Informational discovery criteria: the agent may read the fixture files
-  # instead of using CLI discovery. pass_threshold:0 means these never block.
+  # Informational discovery criterion: the agent may read the fixture files
+  # instead of using CLI discovery. pass_threshold:0 means it never blocks.
   - type: command_executed
     description: "Agent read the Flow's variables with uip maestro flow variables list (informational)"
     tool_name: "Bash"

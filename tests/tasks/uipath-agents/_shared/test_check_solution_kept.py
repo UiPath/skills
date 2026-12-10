@@ -123,13 +123,21 @@ def test_node_modules_solutions_are_ignored(tmp_path, monkeypatch):
 
 
 def seed_deploy(tmp_path: Path) -> Path:
-    """Run the task's own pre_run seed script in tmp_path; return the seeded .uipx."""
-    sys.path.insert(0, str(DEPLOY_FIXTURE.parents[2]))
-    import seed_deploy  # noqa: E402
+    """Stage the task's _setup/ as the sandbox mounts it, run its seed from there.
 
+    The mounted copy keeps _setup/_fixtures/EchoSol/EchoSol.uipx in the
+    sandbox, which the check must not count as a second solution.
+    """
+    import importlib.util
+
+    shutil.copytree(DEPLOY_FIXTURE.parents[2], tmp_path / "_setup")
+    spec = importlib.util.spec_from_file_location("seed_deploy_staged", tmp_path / "_setup" / "seed_deploy.py")
+    seed_deploy = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(seed_deploy)
     seed_deploy.ensure_parent_folder = lambda *_a, **_k: None  # no tenant call in a unit test
     rc = seed_deploy.main()
     assert rc == 0
+    assert (tmp_path / "_setup" / "_fixtures" / "EchoSol" / "EchoSol.uipx").is_file()
     name = json.loads((tmp_path / "deploy_seed.json").read_text())["solution_name"]
     return tmp_path / name / f"{name}.uipx"
 
