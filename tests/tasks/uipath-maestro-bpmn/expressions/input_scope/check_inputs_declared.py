@@ -3,9 +3,12 @@
 
 Guards check_canvas_ready.py --check scope from passing for the wrong reason:
 an input nothing reads leaves nothing to scope, so the scope check is vacuous.
-An input counts only when a start event maps it into a variable (a row whose
-source reads `vars.<input>`) and an element outside that start event reads
-that variable.
+An input counts when a start event maps it into a variable (a row whose source
+reads `vars.<input>`) and an element outside that start event reads that
+variable, or when a script task's body reads `vars.<input>` itself: a script
+receives every process input in `vars`, and the canvas flags no such read
+(debug run of smoke run 48603161551's ParkingFee). A direct read in an
+expression field still does not count; the canvas shows it as unresolved.
 
 Usage: check_inputs_declared.py <Name>.bpmn <min_inputs>
 """
@@ -38,15 +41,21 @@ starts = [el for el in root.iter() if el.tag.endswith("}startEvent")]
 in_start = {id(e) for s in starts for e in s.iter()}
 elsewhere = texts(e for e in root.iter() if id(e) not in in_start)
 rows = [o for s in starts for o in s.iter(f"{{{NS['uipath']}}}output") if o.get("var")]
+scripts = [
+    s.text or ""
+    for task in root.iter(f"{{{NS['bpmn']}}}scriptTask")
+    for s in task.iter(f"{{{NS['bpmn']}}}script")
+]
 
 used = []
 for name in inputs:
     mapped = [o.get("var") for o in rows if reads(o.get("source") or "", name)]
-    if any(reads(t, var) for var in mapped for t in elsewhere):
+    if any(reads(t, var) for var in mapped for t in elsewhere) or any(reads(t, name) for t in scripts):
         used.append(name)
 if len(used) < int(sys.argv[2]):
     fail(
         f"expected at least {sys.argv[2]} process inputs mapped by a start event"
-        f" into a variable a later step reads; declared {inputs}, used {used}"
+        f" into a variable a later step reads, or read by a script body;"
+        f" declared {inputs}, used {used}"
     )
-print(f"OK: {path} maps and reads process inputs {used}")
+print(f"OK: {path} reads process inputs {used}")
