@@ -62,6 +62,8 @@ Extension rule families:
 | `<CLASSIC-ACTIVITY>-ACTIVITY-MIGRATION` (e.g. `SEND-EMAIL-ACTIVITY-MIGRATION`) | Mail, GSuite, Office 365 | [packages/mail-guide.md](packages/mail-guide.md), [packages/gsuite-guide.md](packages/gsuite-guide.md) |
 | `MICROSOFT-*`, `UNSUPPORTED-MICROSOFT-ACTIVITY`, `ADD-OR-UPDATE-UIPATH-SYSTEM` (the summarizer counts each `MICROSOFT-ACTIVITY-MIGRATION-SUCCESS` as migrated, each `UNSUPPORTED-MICROSOFT-ACTIVITY` as a needs-attention item named after the activity type in its message, and puts the two package notes on the `Packages:` line) | Microsoft.Activities.Extensions | [packages/microsoft-activities-guide.md](packages/microsoft-activities-guide.md) |
 
+Custom extension rule: a result with `properties.customExtension: "<name>"` comes from an extension loaded with `--custom-extension`. The summarizer lists those rules under `## Custom extension rules` and the extensions on its `Custom extensions:` line; classify them by level like any other result, with the meaning their `shortDescription` gives ([custom-extension-guide.md § Reading its results](custom-extension-guide.md#reading-its-results)).
+
 Unknown rule: read its `shortDescription` and `fullDescription` in `tool.driver.rules` and classify by level.
 
 ## Stop conditions

@@ -1,0 +1,61 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    A custom extension for the UiPath Activity Migrator. Copy this file as it is, rename it to the extension's
+    assembly name, and change only the Version and the activity package references.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <!-- The workflow designer model (System.Activities.Presentation) builds on WPF and System.Xaml. -->
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+
+  <!--
+    Only when the extension creates activities of a package or uses its types: compile against the package, never
+    ship it. At run time the types come from the packages of the project being migrated. Uncomment and set the
+    version the migrated projects resolve.
+  <ItemGroup>
+    <PackageReference Include="UiPath.System.Activities" Version="25.10.0" ExcludeAssets="runtime" PrivateAssets="all" />
+  </ItemGroup>
+  -->
+
+  <!--
+    The migrator's own assemblies, never copied next to the extension (Private=false), from the folder of the
+    migrator uip runs: UiPathMigratorSdk. Set it to point elsewhere (an environment variable, -p:UiPathMigratorSdk=);
+    otherwise the build asks `uip rpa project migrate sdk-path` once and keeps the answer in obj\.
+  -->
+  <PropertyGroup>
+    <UiPathMigratorSdkCache>$(MSBuildProjectExtensionsPath)uipath-migrator-sdk.props</UiPathMigratorSdkCache>
+  </PropertyGroup>
+  <Import Project="$(UiPathMigratorSdkCache)" Condition="'$(UiPathMigratorSdk)' == '' and Exists('$(UiPathMigratorSdkCache)')" />
+  <Import Project="$(UiPathMigratorSdk)\UiPath.Upgrade.Extension.props" Condition="'$(UiPathMigratorSdk)' != '' and Exists('$(UiPathMigratorSdk)\UiPath.Upgrade.Extension.props')" />
+
+  <Target Name="FindUiPathMigratorSdk"
+          BeforeTargets="CollectPackageReferences;ResolveAssemblyReferences"
+          Condition="'$(UiPathMigratorSdk)' == '' or !Exists('$(UiPathMigratorSdk)\UiPath.Upgrade.Extension.props')">
+    <Exec Command="uip rpa project migrate sdk-path --output plain" ConsoleToMSBuild="true" StandardOutputImportance="low" StandardErrorImportance="low" IgnoreExitCode="true">
+      <Output TaskParameter="ConsoleOutput" ItemName="_UiPathMigratorSdkOutput" />
+      <Output TaskParameter="ExitCode" PropertyName="_UiPathMigratorSdkExitCode" />
+    </Exec>
+    <!-- The printed path; uip may also log other lines. -->
+    <ItemGroup>
+      <_UiPathMigratorSdkFound Include="@(_UiPathMigratorSdkOutput)" Condition="'$(_UiPathMigratorSdkExitCode)' == '0' and Exists('%(Identity)\UiPath.Upgrade.Extension.props')" />
+    </ItemGroup>
+    <PropertyGroup>
+      <UiPathMigratorSdk>@(_UiPathMigratorSdkFound)</UiPathMigratorSdk>
+    </PropertyGroup>
+    <Error Condition="'$(UiPathMigratorSdk)' == ''" Text="`uip rpa project migrate sdk-path` did not give the Activity Migrator's folder: @(_UiPathMigratorSdkOutput, ' ')" />
+
+    <!-- The next builds read the folder from obj\ and import the props file. -->
+    <WriteLinesToFile File="$(UiPathMigratorSdkCache)" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="&lt;Project&gt;&lt;PropertyGroup&gt;&lt;UiPathMigratorSdk Condition=&quot;'%24(UiPathMigratorSdk)' == ''&quot;&gt;$(UiPathMigratorSdk)&lt;/UiPathMigratorSdk&gt;&lt;/PropertyGroup&gt;&lt;/Project&gt;" />
+
+    <!-- This build: the props file's references, added while it runs. -->
+    <MSBuild Projects="$(UiPathMigratorSdk)\UiPath.Upgrade.Extension.props" Targets="GetUiPathMigratorReferences">
+      <Output TaskParameter="TargetOutputs" ItemName="Reference" />
+    </MSBuild>
+  </Target>
+</Project>
