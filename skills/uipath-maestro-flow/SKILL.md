@@ -1,6 +1,6 @@
 ---
 name: uipath-maestro-flow
-description: "UiPath Maestro Flow, UiPath Flow and Maestro Automate (`.flow` / `.flow.ts` files): build, edit, run, debug, fix, or evaluate a flow. Author with the TypeScript builder SDK (`@uipath/maestro-builder-sdk`): nodes, triggers, schedules, connectors, document extraction (published IXP models, or the Extract document node with an inline taxonomy), inline agents, HITL, chat/voice flows, bindings, brownfield edits, and the check/compile/validate loop. Operate: upload, publish, deploy, debug a real run, trigger a process, job status/traces, pause/resume/cancel/retry an instance. Diagnose: faulted runs, incidents, runtime variables, why validate passed but the run failed. Evaluate: eval sets, evaluators, simulations, eval runs, annotating Extract document test documents. Case plans (`caseplan.case` / `caseplan.json`)→uipath-maestro-case; BPMN (`.bpmn`, `.bpmn.ts`)→uipath-maestro-bpmn. For raw IXP labelling or prompt tuning outside a Flow→uipath-ixp; standalone agents→uipath-agents; C#/XAML→uipath-rpa."
+description: "UiPath Maestro Flow (`.flow` / `.flow.ts`): annotate Extract document test documents or ground truth in Studio Web, including teammate conflicts; build, edit, run, debug, fix, or evaluate flows (UiPath Flow / Maestro Automate). TypeScript builder SDK (`@uipath/maestro-builder-sdk`): nodes, triggers, schedules, connectors, document extraction (published IXP models, or the Extract document node with an inline taxonomy), inline agents, HITL, chat/voice flows, bindings, brownfield edits, and the check/compile/validate loop. Operate: upload, publish, deploy, debug a real run, trigger a process, job status/traces, pause/resume/cancel/retry an instance. Diagnose: incidents, runtime variables, validate/run mismatches. Evaluate: eval sets, evaluators, simulations, eval runs. Case plans (`caseplan.case` / `caseplan.json`)→uipath-maestro-case; BPMN (`.bpmn`, `.bpmn.ts`)→uipath-maestro-bpmn. For raw IXP labelling or prompt tuning outside a Flow→uipath-ixp; standalone agents→uipath-agents; C#/XAML→uipath-rpa."
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
 ---
 
@@ -25,7 +25,7 @@ UiPath Flow uses `@uipath/maestro-builder-sdk` to build type-safe graphs compile
 
 New extraction uses a [published IXP model](references/ixp.md). `dynamicExtract()` requires explicit opt-in, not "extract invoice fields" or `Available` ([gate](references/extract-document-node.md)).
 
-For Extract document annotation, stay in Flow, never IXP labelling: read [evaluate.md](references/evaluate.md) before discovery. Keep the requested project/solution/node. It also manages eval sets/evaluators/simulations; `inlineAgent()` creates none.
+**Extract document annotations:** read [evaluate.md](references/evaluate.md) first; keep the requested project/solution/node. Before every upload, including conflict retries, require a successful `--dry-run` of the same edits. Never use IXP labelling.
 
 ## Project layout
 
