@@ -4,7 +4,7 @@ Per-deployment configuration for a coded app: values such as a region, a brand c
 
 > **Availability.** Two gates, check both before relying on this:
 > 1. **The CLI.** `@uipath/cli` 1.207.0 or later (`uip --version`): it adds `--env-vars-file` and `--env` to `uip codedapp deploy`, the `.env.example` sync on push and the `.env.example` scaffold on init. On an older CLI, `uip codedapp deploy -h` does not list `--env-vars-file`; run `uip update` (or `npm install -g @uipath/cli@latest`) and check again.
-> 2. **The tenant.** The platform enables the feature per tenant. Where it is off, the Environment variables field is absent from the deploy forms and a deploy that carries variables is refused with `Environment variables are not enabled for this tenant`. Do not retry; tell the user the tenant does not have the feature yet and fall back to a build-time constant or an Orchestrator asset (see the table below). A tenant whose Apps service predates the current release validates the earlier `UIPATH_PUBLIC_` prefix and refuses `UIPATH_APPS_*` names with `must start with UIPATH_PUBLIC_`: keep the `UIPATH_APPS_` names, the service catches up with its next rollout.
+> 2. **The tenant.** The platform enables the feature per tenant. Where it is off, the Environment variables field is absent from the deploy forms and a deploy that carries variables is refused with `Environment variables are not enabled for this tenant`. Do not retry; tell the user the tenant does not have the feature yet and fall back to a build-time constant or an Orchestrator asset (see the table below).
 
 ## When to use which
 
@@ -47,7 +47,7 @@ declare module '@uipath/uipath-typescript' {
 }
 ```
 
-The `env` export exists from `@uipath/uipath-typescript` 1.8.2. Read `node_modules/@uipath/uipath-typescript/dist/index.d.ts` for the exact surface (Critical Rule 19). The doc comments of 1.8.2 to 1.8.4 name the variables `UIPATH_PUBLIC_*`, an earlier prefix; the code reads whatever the deployment published, so `UIPATH_APPS_*` names work on every 1.8.x, and from 1.8.5 the comments say `UIPATH_APPS_*` too.
+The `env` export exists from `@uipath/uipath-typescript` 1.8.2; use 1.8.5 or later, whose doc comments name the `UIPATH_APPS_*` variables. Read `node_modules/@uipath/uipath-typescript/dist/index.d.ts` for the exact surface (Critical Rule 19).
 
 ## Local development
 
@@ -114,4 +114,3 @@ Do not set a solution-installed app's variables through the standalone **Edit ap
 | Deploy refused: `not enabled for this tenant` | Feature is off for the tenant | Remove the variables; use a constant or an asset until the tenant has the feature |
 | Deploy refused: `only UIPATH_APPS_* variables are published to the app` | A private name in `--env` | Rename it, or move it to `.env.local` if it is only for local dev |
 | Refused: `must start with UIPATH_APPS_` | A private name in the Orchestrator form or the solution's text | Rename it, or drop the line |
-| Refused: `must start with UIPATH_PUBLIC_` | The tenant's Apps service predates the rename to `UIPATH_APPS_` | Keep the `UIPATH_APPS_` names and deploy once the service is updated; do not rename |

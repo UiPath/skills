@@ -83,7 +83,7 @@ For the app's **JS/TS function backend** — authoring the `defineFunction` endp
 26. **Confirm before publishing or deploying.** Building an app and running it locally need no confirmation. Before you pack an app to publish or deploy it, on its own or with its solution, fill any blank `orgName`, `tenantName` or `baseUrl` in `uipath.json` from the CLI session (base URL per the table below). Then show one summary and wait for a yes: the app name and version, the app type, the org, tenant and host the CLI is logged in to, the folder when deploying, new app (name checked, Rule 5) or update, and the OAuth client (its ID; "none: the app itself signs no one in" if `src/App.tsx` has no `AuthProvider`; otherwise "none yet: it cannot sign in until one is set"). If `uipath.json` names a different org, tenant or host than the session, say so in the summary. Skip the confirmation only when the request itself says the run is non-interactive. Dashboards confirm through their own deploy plan.
 27. **Web apps sign in automatically — never gate the app behind a "Sign in" click.** On load, complete the OAuth callback if present, then call `sdk.initialize()`: it returns at once when a token is stored and otherwise redirects to UiPath, which returns without a prompt when the user already has a UiPath session. If the callback fails, show the error and stop — never call `sdk.initialize()` again automatically, or the browser loops. Keep the scaffold's `useAuth.tsx` ([web-app-template.md](assets/templates/web-app-template.md)) rather than rewriting auth.
 28. **Solution apps reach tenant resources only through declared handles.** Declare each in `uipath_resources.ts`, add it to the solution (not tenant-scoped entities), and call `getByName(ProjectResources.<FIELD>)` (connection: `getById`): by-id, literal-name and `getAll()` lookups skip overrides. Public apps: Rule 25. See [the guide](references/solution-resources-guide.md).
-29. **Per-deployment configuration goes in `UIPATH_APPS_*` environment variables, read with `env` from `@uipath/uipath-typescript`; secrets never do.** The values are served in a public `env.js` next to the app, so anyone with the URL can read them. Use them for a region, a brand colour, a support email or a customer's feature toggle, always with a code fallback (`env.UIPATH_APPS_REGION ?? 'EU'`); a blank value is unset, not an empty string. A secret belongs in a Secret asset read by a coded function. List the names in `.env.example`, use `.env.local` for local values, and set the deployed values with `uip codedapp deploy --env-vars-file` / `--env` (standalone) or the solution's deploy configuration (in-solution). The feature is enabled per tenant; where it is off the deploy refuses the variables with `not enabled for this tenant`. See [environment-variables.md](references/environment-variables.md).
+29. **Per-deployment configuration goes in `UIPATH_APPS_*` environment variables, read with `env` from `@uipath/uipath-typescript`; secrets never do: `env.js` is public.** Keep a code fallback (`env.UIPATH_APPS_REGION ?? 'EU'`). See [environment-variables.md](references/environment-variables.md).
 
 ## Disambiguation — Apps vs Dashboards
 
@@ -200,7 +200,7 @@ uip login \
 
 ## SDK Config (web app)
 
-The web app initializes the SDK with `new UiPath()` (no config). At runtime the SDK reads `clientId`, `scope`, `orgName`, `tenantName`, `baseUrl`, and `redirectUri` from `<meta name="uipath:*">` tags. During local dev `@uipath/coded-apps-dev` injects those tags from `uipath.json` (committed) — the single config source, holding `clientId`, `scope`, `orgName`, `tenantName`, `baseUrl`, and `redirectUri` (the Vite dev URL for local). In production the UiPath platform injects the same tags directly.
+The web app initializes the SDK with `new UiPath()` (no config). At runtime the SDK reads `clientId`, `scope`, `orgName`, `tenantName`, `baseUrl`, and `redirectUri` from `<meta name="uipath:*">` tags. During local dev `@uipath/coded-apps-dev` injects those tags from `uipath.json` (committed), the single config source; its `redirectUri` is the Vite dev URL for local. In production the UiPath platform injects the same tags directly.
 
 To change any of these values, edit `uipath.json`.
 
@@ -209,8 +209,6 @@ To change any of these values, edit `uipath.json`.
 | Variable | Used By | Description |
 |----------|---------|-------------|
 | `UIPATH_PROJECT_ID` | `uip codedapp push` / `uip codedapp pull` | Studio Web project ID |
-
-These configure the **CLI**. The **app's own** per-deployment values are the `UIPATH_APPS_*` environment variables described in [environment-variables.md](references/environment-variables.md); the two never mix.
 
 **Base URL by environment** — derive from the portal host the user signed in to (`uip login status --output json` → `Data.BaseUrl`):
 
@@ -226,7 +224,7 @@ These configure the **CLI**. The **app's own** per-deployment values are the `UI
 
 **Standalone apps only.** An app in a solution is packed, published and deployed with the solution, not with this pipeline.
 
-1. **Auth** — `uip login status --output json`. If not logged in, have the user log in (Critical Rule 2). Then confirm as Critical Rule 26 says, before step 2. With **client credentials** (headless/CI), use `--scope "OR.Default Apps.Read Apps.Write"` — all three names are required: `OR.Default` for Orchestrator, `Apps.Read` and `Apps.Write` for the Apps-service registration in `uip codedapp publish`. The External Application itself needs only `Apps.Read` and `Apps.Write`; `OR.Default` is auto-granted and not portal-selectable, so name it in `--scope`. If publish or deploy then fails, see [debug.md](references/debug.md#publish--deploy-fails-under-a-client-credentials-login).
+1. **Auth** — `uip login status --output json`. If not logged in, have the user log in (Critical Rule 2). Then confirm as Critical Rule 26 says, before step 2. With **client credentials** (headless/CI), use `--scope "OR.Default Apps.Read Apps.Write"`, all three (the login note above says why). The External Application itself needs only `Apps.Read` and `Apps.Write`; `OR.Default` is auto-granted and not portal-selectable, so name it in `--scope`.
 2. **Build** — `npm run build`. Verify `ls dist/`.
 3. **Pack** — `uip codedapp pack dist -n <name> --version <version>`. Produces `.uipath/<name>.<version>.nupkg`. Bump version if previously published.
 4. **Publish** — `uip codedapp publish` (add `-t Action` for action apps). Verify `cat .uipath/app.config.json`.
