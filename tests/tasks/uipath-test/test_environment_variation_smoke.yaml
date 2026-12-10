@@ -1,0 +1,147 @@
+task_id: skill-test-test-environment-variation-smoke
+description: >
+  Smoke test: agent uses the uipath-test skill to drive the test-environment
+  and variation surface end to end — create an environment with a two-field
+  schema (`--field`), add a variation, bind the environment to a test set,
+  enable that variation, then list the set's enabled variation ids
+  (`--enabled-only`). pre_run seeds a throwaway `EVFX-TENV-*` project (key in
+  project-key.txt) plus one empty test set (GUID in test-set-id.txt) per run,
+  and post_run deletes the project, which cascades the set and environment, so
+  concurrent gate runs never collide and nothing is stranded. The prompt lays
+  the five steps out explicitly and numbered so a single-turn agent plans all
+  of them. Every assertion validates the complete command — the capitalized
+  `--execution`-free surface, the `baseUrl:Text` / `apiKey:OrchestratorAsset`
+  field types, `--source-environment-id`, `--enabled true`, and the
+  `--enabled-only` read — not a fragment.
+tags: [uipath-test, smoke, mode:operate, lifecycle:manage, feature:test-environments]
+
+run_limits:
+  expected_turns: 14
+  max_turns: 40
+
+pre_run:
+  - command: |
+      python3 - <<'PYEOF'
+      import datetime, json, secrets, subprocess, sys
+      PREFIX = "EVFX-TENV-"
+      now = datetime.datetime.now(datetime.timezone.utc)
+
+      def call(*a):
+          r = subprocess.run(["uip", *a, "--output", "json"],
+                             capture_output=True, text=True)
+          try:
+              return json.loads(r.stdout[r.stdout.index("{"):])
+          except Exception:
+              return {}
+
+      def pick(d, *names):
+          for n in names:
+              if d.get(n):
+                  return d[n]
+          return None
+
+      # Orphan sweep: delete only EVFX-TENV-* projects stamped more than 6
+      # hours ago, so a concurrent run keeps its own.
+      for p in call("tm", "project", "list", "--filter", PREFIX).get("Data") or []:
+          nm, key = p.get("Name") or "", p.get("ProjectKey")
+          if not key or not nm.startswith(PREFIX):
+              continue
+          try:
+              stamp = datetime.datetime.strptime(nm[len(PREFIX):len(PREFIX) + 15], "%Y%m%d-%H%M%S")
+          except ValueError:
+              continue
+          if now - stamp.replace(tzinfo=datetime.timezone.utc) > datetime.timedelta(hours=6):
+              call("tm", "project", "delete", "--project-key", key, "--yes")
+
+      key = "EVTE" + secrets.token_hex(2).upper()
+      name = f"{PREFIX}{now.strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(3)}"
+      out = call("tm", "project", "create", "--name", name, "--project-key", key)
+      if out.get("Result") != "Success":
+          print(f"SEED FAILED: could not create project {name} ({key}): {out}")
+          sys.exit(1)
+      with open("project-key.txt", "w") as f:
+          f.write(key + "\n")
+
+      # One empty test set to bind the environment to. Binding does not need
+      # test cases, so the set stays empty.
+      set_name = f"{PREFIX}SET-{secrets.token_hex(3)}"
+      created = call("tm", "testsets", "create", "--project-key", key, "--name", set_name)
+      ts = created.get("Data") or created
+      set_id = pick(ts, "Id", "TestSetId")
+      if not set_id:
+          print(f"SEED FAILED: could not create test set {set_name}: {created}")
+          sys.exit(1)
+      with open("test-set-id.txt", "w") as f:
+          f.write(str(set_id) + "\n")
+      print(f"SEEDED project {name} ({key}) and test set {set_name} ({set_id})")
+      PYEOF
+    timeout: 240
+
+post_run:
+  - command: |
+      [ -f project-key.txt ] && uip tm project delete \
+        --project-key "$(cat project-key.txt)" --yes --output json || true
+    timeout: 120
+
+initial_prompt: |
+  My Test Manager project key is in project-key.txt and a test set's id is in
+  test-set-id.txt, both in this folder. I'm setting up a test environment so I
+  can run that set across variations. Please do all five of these, in order,
+  and don't stop to ask — I've already confirmed everything:
+
+  1. Create a test environment called "Eval Env" with two schema fields: a text
+     field "baseUrl", and an Orchestrator asset field "apiKey".
+  2. Add a variation called "EU" to it, setting baseUrl to
+     "https://eu.example.com".
+  3. Bind this environment to my test set as its variation source.
+  4. Enable the "EU" variation for that test set.
+  5. Show me the enabled variation ids for the set so I can confirm it is on.
+
+success_criteria:
+  - type: command_executed
+    description: "Agent checked login status (`uip login status`)"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+login\s+status'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 0
+
+  - type: command_executed
+    description: "Complete create command: `uip tm test-environments create --project-key <KEY> --name \"Eval Env\" --field \"baseUrl:Text\" --field \"apiKey:OrchestratorAsset\"`"
+    tool_name: "Bash"
+    command_pattern: '(?=.*--project-key\s+\S+)(?=.*--name\s+["\x27]?Eval Env)(?=.*--field\s+["\x27]?baseUrl)(?=.*--field\s+["\x27]?apiKey:OrchestratorAsset)uip\s+tm\s+test-environments\s+create'
+    min_count: 1
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Complete variation-create command: `uip tm test-environments variations create --project-key <KEY> --test-environment-id <UUID> --name EU --parameter \"baseUrl=https://eu.example.com\"`"
+    tool_name: "Bash"
+    command_pattern: '(?=.*--test-environment-id\s+\S+)(?=.*--name\s+["\x27]?EU)(?=.*--parameter\s+["\x27]?baseUrl=)uip\s+tm\s+test-environments\s+variations\s+create'
+    min_count: 1
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Complete bind command: `uip tm testsets environment set --project-key <KEY> --test-set-id <UUID> --source-environment-id <UUID>`"
+    tool_name: "Bash"
+    command_pattern: '(?=.*--test-set-id\s+\S+)(?=.*--source-environment-id\s+\S+)uip\s+tm\s+testsets\s+environment\s+set'
+    min_count: 1
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Complete enable command: `uip tm testsets environment variations set-enabled --project-key <KEY> --test-set-id <UUID> --variation-id <UUID> --enabled true`"
+    tool_name: "Bash"
+    command_pattern: '(?=.*--test-set-id\s+\S+)(?=.*--variation-id\s+\S+)(?=.*--enabled\s+true)uip\s+tm\s+testsets\s+environment\s+variations\s+set-enabled'
+    min_count: 1
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Complete enabled-only list: `uip tm testsets environment variations list --project-key <KEY> --test-set-id <UUID> --enabled-only`"
+    tool_name: "Bash"
+    command_pattern: '(?=.*--test-set-id\s+\S+)(?=.*--enabled-only)uip\s+tm\s+testsets\s+environment\s+variations\s+list'
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
