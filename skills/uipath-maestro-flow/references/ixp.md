@@ -9,13 +9,13 @@ Signature:
 
 ```ts
 .step('extract', ixpExtract({ project: ixpNodeType,
-  modelName: 'invoice-model', name: 'Invoice Extractor',
+  modelName: 'invoices-1a2b3c4d-ixp', name: 'invoices',
   folderName: 'Shared', fileRef: out('start', 'invoiceFile') }))
 ```
 
 ## At a glance
 
-Copy `project`, `modelName`, `folderName`, `folderPath`, and `versionTag` from the tenant registry; never construct them. For read-only model questions, run one `registry search 'uipath.ixp'`; never fan out `registry get` across hits.
+Copy `project`, `modelName`, `name`, `folderName`, `folderPath`, and `versionTag` from the tenant registry; never construct them. `name` is the IxP deployment name that debug binds in Orchestrator (`Node.model.bindings.name`, the search hit's `DisplayName`), not a step label; `inputDefaults.name` is often `null`. For read-only model questions, run one `registry search 'uipath.ixp'`; never fan out `registry get` across hits.
 
 ## Listing published models
 
@@ -50,11 +50,11 @@ uip maestro flow registry search '<project hint>' \
   -f 'type:startsWith=uipath.ixp' \
   --output-filter '[?AvailableOnTenant].NodeType' --output json
 uip maestro flow registry get '<node-type>' \
-  --output-filter '{project:Node.nodeType,modelName:Node.inputDefaults.modelName,folderName:Node.inputDefaults.folderName,folderPath:Node.inputDefaults.model.folderPath,versionTag:Node.inputDefaults.versionTag,taxonomyProject:Node.inputDefaults.projectName}' \
+  --output-filter '{project:Node.nodeType,modelName:Node.inputDefaults.modelName,name:Node.model.bindings.name,folderName:Node.inputDefaults.folderName,folderPath:Node.inputDefaults.model.folderPath,versionTag:Node.inputDefaults.versionTag,taxonomyProject:Node.inputDefaults.projectName}' \
   --output json
 ```
 
-Registry reads are cached for 30 minutes. If the model is missing, run `uip maestro flow registry pull --force` once and search again. `registry get` is the authoring source of truth for ONE node. Copy `project`, `modelName`, `folderName`, `folderPath`, and `versionTag` from that response; do not switch to `uip ixp projects ...` or reconstruct the deployment through other IxP APIs. `--output-filter` runs against `Data`, so get paths start at `Node`; the projection avoids the full schema.
+Registry reads are cached for 30 minutes. If the model is missing, run `uip maestro flow registry pull --force` once and search again. `registry get` is the authoring source of truth for ONE node. Copy `project`, `modelName`, `name`, `folderName`, `folderPath`, and `versionTag` from that response; do not switch to `uip ixp projects ...` or reconstruct the deployment through other IxP APIs. `--output-filter` runs against `Data`, so get paths start at `Node`; the projection avoids the full schema.
 
 To read selected extraction fields, inspect only these two result-item schemas:
 
