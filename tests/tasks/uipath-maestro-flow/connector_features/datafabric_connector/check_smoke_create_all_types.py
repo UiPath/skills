@@ -74,7 +74,7 @@ def main() -> int:
             doc = json.load(f)
         for node in doc.get("nodes", []):
             ntype = node.get("type", "")
-            if not ntype.endswith(".create-entity-record"):
+            if not ntype.removesuffix("-preview-").endswith(".create-entity-record"):
                 continue
             detail = node.get("inputs", {}).get("detail", {})
             body = detail.get("bodyParameters") or {}

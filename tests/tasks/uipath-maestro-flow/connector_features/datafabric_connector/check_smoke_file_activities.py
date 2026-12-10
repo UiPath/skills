@@ -100,7 +100,7 @@ def main() -> int:
         # agent forgot the step" (2026-09-01 v2: the step was there, raw).
         unconfigured = []
         for n in doc.get("nodes", []):
-            t = n.get("type", "")
+            t = n.get("type", "").removesuffix("-preview-")
             detail = n.get("inputs", {}).get("detail", {})
             if t.startswith("uipath.connector.") and (not isinstance(detail, dict) or not detail):
                 unconfigured.append(f"{n.get('id')} ({t.rsplit('.', 1)[-1]})")

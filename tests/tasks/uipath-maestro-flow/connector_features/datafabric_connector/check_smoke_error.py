@@ -24,10 +24,10 @@ for path in glob.glob("**/*.flow", recursive=True):
         doc = json.load(f)
     nodes = doc.get("nodes", [])
     error_creates = [n for n in nodes
-                     if n.get("type", "").endswith(".create-entity-record")
+                     if n.get("type", "").removesuffix("-preview-").endswith(".create-entity-record")
                      and entity_of(n) == CREATE_ENTITY]
     good_queries = [n for n in nodes
-                    if n.get("type", "").endswith(".query-entity-records")
+                    if n.get("type", "").removesuffix("-preview-").endswith(".query-entity-records")
                     and entity_of(n) == QUERY_ENTITY]
 
     if not error_creates:
