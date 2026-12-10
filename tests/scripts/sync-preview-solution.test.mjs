@@ -138,10 +138,37 @@ test("both sides editing the same line is a conflict: markers written, the marke
   const text = read(root, `${PREVIEW}/references/rewritten.md`);
   assert.match(text, /^<{7} preview\nSDK rewritten 1\n={7}\nmain rewritten 1\n>{7} main\n/);
 
-  assert.throws(() => markResolved({ root }), /conflict markers remain in:\n {2}preview\/skills\/uipath-solution\/references\/rewritten\.md/);
+  assert.throws(() => markResolved({ root }), /remain in:\n {2}preview\/skills\/uipath-solution\/references\/rewritten\.md/);
   write(root, `${PREVIEW}/references/rewritten.md`, text.replace(/^<{7}[^]*?>{7} main\n/, "SDK main rewritten 1\n"));
   markResolved({ root });
   assert.equal(readMarker(root).tree, upstreamTree(root, "HEAD"));
+});
+
+test("a section main adds that the preview already added in its own form is a conflict, not a silent second copy", (t) => {
+  // git merge-file calls this clean: the preview's edit ends one blank line before
+  // main's insertion point, so the two inserts do not overlap and both are kept.
+  const root = fixture(t);
+  const section = (row) => `## Hand Off\n\n<!--skill-flavor:handoff:start-->\n${row}\n<!--skill-flavor:handoff:end-->\n\n`;
+  const skill = `${LINES(6, "skill")}probe 1\n\n## Rules\n${LINES(6, "rule")}`;
+  write(root, `${UPSTREAM}/SKILL.md`, skill);
+  write(root, `${PREVIEW}/SKILL.md`, skill.replace("probe 1\n\n", `sdk tool check\n\n${section("sdk row")}`));
+  const marker = readMarker(root);
+  commit(root, "seed");
+  write(root, MARKER, `${JSON.stringify({ ...marker, tree: upstreamTree(root, "HEAD") }, null, 2)}\n`);
+  commit(root, "sync");
+  editMain(root, "SKILL.md", "probe 1\n\n", `probe 1\n\n${section("cli row")}`);
+  commit(root, "main adds the section");
+
+  const r = sync({ root });
+  assert.deepEqual(r.results.map((x) => [x.file, x.outcome]), [["SKILL.md", "conflict"]]);
+  assert.match(r.results[0].detail, /repeats "## Hand Off", "<!--skill-flavor:handoff:start-->"/);
+  assert.equal(r.markerMoved, false);
+  const text = read(root, `${PREVIEW}/SKILL.md`);
+  assert.throws(() => markResolved({ root }), /flavor block handoff appears twice/);
+  write(root, `${PREVIEW}/SKILL.md`, text.replace(section("cli row"), ""));
+  markResolved({ root });
+  assert.equal(readMarker(root).tree, upstreamTree(root, "HEAD"));
+  assert.match(read(root, `${PREVIEW}/SKILL.md`), /sdk row/);
 });
 
 test("a new main file is copied in; a deleted one and an edit to a dropped one stop for review", (t) => {
