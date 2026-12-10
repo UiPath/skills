@@ -50,7 +50,7 @@ uip extension submit <PUBLISHER>.<NAME> --path <CONNECTOR_DIR> \
 uip extension submit <PUBLISHER>.<NAME> --path <CONNECTOR_DIR> --bump <LEVEL> --output json
 ```
 
-If `init` writes `assets/icon.png`, the CLI is too old to check a connector. Stop and tell the user to update `uip`.
+If `init` writes `<CONNECTOR_DIR>/assets/icon.png`, the CLI is too old to check a connector. Stop and tell the user to update `uip`.
 
 `--security-contact` by node id:
 
