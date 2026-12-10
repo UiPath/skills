@@ -401,6 +401,10 @@ def attached_systems(apps: dict, by_system: dict[str, set[int]], seed: dict) -> 
             system = system_of(app.get("Name", ""))
             if system and as_int(app.get("Id")) in ids:
                 allowed.setdefault(as_int(app.get("Id")), system)
+    names = {as_int(app.get("Id")): normalized(app.get("Name", "")) for app in seed.get("inventory") or []}
+    leaked = sorted({w for i in ids - set(allowed) for w in EXPECT.out_of_scope if names_alias(names.get(i, ""), w)})
+    if leaked:
+        raise CheckFailed(f"the PDD's out-of-scope system is in the applications answer (by inventory id): {leaked}")
     decoys = sorted(map(str, ids - set(allowed)))
     if decoys:
         raise CheckFailed(f"inventory ids {decoys} are not systems the PDD names")

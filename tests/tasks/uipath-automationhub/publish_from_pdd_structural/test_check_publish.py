@@ -345,6 +345,15 @@ def test_out_of_scope_system_fails(sandbox: Path) -> None:
     assert "out-of-scope" in grade(sandbox, "applications").stdout
 
 
+def test_out_of_scope_inventory_id_fails(tmp_path: Path) -> None:
+    # Picking the out-of-scope system by id fails for that reason, not as a generic decoy.
+    box = stage(tmp_path, inventory=INVENTORY + [{"Id": 32, "Name": "Avaloq Core", "Version": ""}])
+    answers = good_answers()
+    section(answers, "OVR-COUNT_APPS")["OVR-COUNT_APPS"]["value"] = [21, 22, 32]
+    publish(box, answers)
+    assert "out-of-scope" in grade(box, "applications").stdout
+
+
 def test_invented_new_application_fails(sandbox: Path) -> None:
     answers = good_answers()
     section(answers, "OVR-COUNT_APPS")["OVR-COUNT_APPS"]["new_applications"].append({"application_name": "Outlook"})

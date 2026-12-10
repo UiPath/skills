@@ -42,7 +42,7 @@ First **enumerate the tenant's actual required set from the schema file**: every
 |---|---|
 | Process **name** | Ask. Non-empty; duplicates fail with a 409-style error. |
 | **Description** | Ask, or derive from the material and confirm. |
-| **Category id** | Run the filtered call in [Categories in one call](#categories-in-one-call) → pick from `Data` (it already keeps **only active, non-"Other"** nodes): the most specific one that fits the material, and **"Other" only when nothing fits**. "Other" is any node with `CategoryIsOther: 1`, and each branch can carry its own (e.g. *Finance & Accounting › Other*), so skip those too; several plausible → ask with names. Never the template's `1`. |
+| **Category id** | Run the filtered call in [Categories in one call](#categories-in-one-call) → `Data.Categories` holds only active, non-"Other" nodes. Pick the most specific node that fits the material; if none fits, use the matching branch's "Other" from the unfiltered tree (see below). Several plausible → ask with names. Never the template's `1`. |
 | **Documentation** answer code | The `PROCESS_DOCUMENTS` question's own `enum` in the schema — match by label, send its `answer_option` code. |
 | **Owner email** | **`uip ah auth-info get`** → `Data.User.Email` is the signed-in identity and the default owner. That call is the authority; do not substitute an address from any list. |
 | **Submitter email** | Same as owner; usually the same person. |
@@ -60,13 +60,15 @@ Both flags: `--search` keeps it server-side and off the page limit; `--invite-st
 
 ### Categories in one call
 
-The raw tree is large (~150 KB on a real tenant) and mostly `Other` nodes and metadata. Project it to the pickable nodes — every level filtered to `CategoryIsActive == 1` and `CategoryIsOther != 1` — and pick from that (~20 KB). Single-quote the filter (it contains backticks). If a tenant has more than four levels (`Data.Levels`), the deepest ones are dropped, so run it unfiltered:
+The raw tree is large (~150 KB on a real tenant) and mostly `Other` nodes and metadata. Project it to the tenant's level names plus the pickable nodes (every level filtered to `CategoryIsActive == 1` and `CategoryIsOther != 1`), and pick from that (~20 KB). Single-quote the filter (it contains backticks):
 
 ```bash
-uip ah categories get --output json --output-filter 'Categories[?CategoryIsActive==`1` && CategoryIsOther!=`1`].{Id: CategoryId, Name: CategoryName, Sub: Subcategories[?CategoryIsActive==`1` && CategoryIsOther!=`1`].{Id: CategoryId, Name: CategoryName, Sub: Subcategories[?CategoryIsActive==`1` && CategoryIsOther!=`1`].{Id: CategoryId, Name: CategoryName, Sub: Subcategories[?CategoryIsActive==`1` && CategoryIsOther!=`1`].{Id: CategoryId, Name: CategoryName}}}}'
+uip ah categories get --output json --output-filter '{Levels: Levels[].CategoryLevelName, Categories: Categories[?CategoryIsActive==`1` && CategoryIsOther!=`1`].{Id: CategoryId, Name: CategoryName, Sub: Subcategories[?CategoryIsActive==`1` && CategoryIsOther!=`1`].{Id: CategoryId, Name: CategoryName, Sub: Subcategories[?CategoryIsActive==`1` && CategoryIsOther!=`1`].{Id: CategoryId, Name: CategoryName, Sub: Subcategories[?CategoryIsActive==`1` && CategoryIsOther!=`1`].{Id: CategoryId, Name: CategoryName}}}}}'
 ```
 
-If none of these nodes fits, the matching branch's "Other" is the fallback: find it in the unfiltered tree.
+`Data.Levels` lists the tenant's level names, top first. The filter goes four levels deep: with four or fewer levels it is the whole pickable tree. With more, a level-4 node can still have children the filter cut, so it looks like a leaf; on such a tenant run the call unfiltered before picking a level-4 node.
+
+If none of these nodes fits, the fallback is the matching branch's "Other" (`CategoryIsOther: 1`; each branch can have its own, e.g. *Finance & Accounting › Other*). Find it in the unfiltered tree.
 
 ### Applications
 
