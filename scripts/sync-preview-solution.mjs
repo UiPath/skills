@@ -462,6 +462,7 @@ function portSplit({ root, rel, home, base, theirs, dryRun }) {
   const baseLines = toLines(baseText);
   const theirsLines = toLines(theirsText);
   const unported = [];
+  const doubled = [];
   const views = new Map(
     targets.map((target) => {
       const relink = relinkFor(target.path);
@@ -477,6 +478,7 @@ function portSplit({ root, rel, home, base, theirs, dryRun }) {
     const hunk = queue.shift();
     let landed = false;
     const ambiguous = [];
+    const appliedIn = [];
     for (const target of targets) {
       const v = views.get(target.path);
       const local = { ...hunk, oldLines: hunk.oldLines.map(v.relink), newLines: hunk.newLines.map(v.relink) };
@@ -484,9 +486,16 @@ function portSplit({ root, rel, home, base, theirs, dryRun }) {
       if (r.status === "applied") {
         target.lines = r.lines;
         target.hunks += 1;
+        appliedIn.push(target.path);
       }
       if (r.status === "applied" || r.status === "already") landed = true;
       if (r.status === "ambiguous") ambiguous.push(target.path);
+    }
+    // New lines (a new rule) placed in two files by one-sided context, such as a rule main
+    // inserts between the CLI route's last rule and the router's first: a person picks one.
+    if (hunk.oldLines.length === 0 && appliedIn.length > 1) {
+      const first = (hunk.newLines.find((l) => l.trim()) ?? "").slice(0, 80);
+      doubled.push(`main line ${hunk.n + 1} ("${first}") went into ${appliedIn.join(" and ")}`);
     }
     if (!landed && hunk.oldLines.length > 1 && hunk.oldLines.length === hunk.newLines.length && !tried.has(hunk)) {
       const parts = hunk.oldLines.map((line, i) => ({ o: hunk.o + i, n: hunk.n + i, oldLines: [line], newLines: [hunk.newLines[i]] }));
@@ -510,6 +519,14 @@ function portSplit({ root, rel, home, base, theirs, dryRun }) {
     }
     rows.push(row);
     if (!dryRun) writeFileSync(target.dest, text);
+  }
+  if (doubled.length) {
+    rows.push({
+      file: rel,
+      preview: home.split.map((p) => `${PREVIEW}/${p}`).join(", "),
+      outcome: "conflict",
+      detail: `new text landed in more than one file: ${doubled.join("; ")}. Keep it in the file it belongs to (a rule both routes share goes in SKILL.md), delete the other copy, then --resolved`,
+    });
   }
   if (unported.length) {
     rows.push({
