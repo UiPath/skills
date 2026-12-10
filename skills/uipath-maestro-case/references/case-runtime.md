@@ -6,25 +6,11 @@ make from syntax alone. Exact signatures remain in the generated API.
 ## Triggers and live payloads
 
 <!-- RULE:case.trigger.event-resolution -->
-- A connector event without a subscription is a placeholder. A resolved event
-  needs a generated descriptor or connector key/event plus symbolic connection
-  and folder bindings. For an unresolved placeholder, put the watched object
-  in `object` (`@uipath/maestro-builder-sdk` 6.32.6 or later) and keep the
-  source system and event verbatim in the name or description. Do not fabricate a
-  connector descriptor or node type. This example keeps the source object
-  while remaining a valid placeholder:
-
-  ```ts
-  eventTrigger({ name: 'T02', object: 'aged_invoice_cases', description: 'record created' })
-  ```
-
-  `object` and `subscription` are mutually exclusive. Only a live
-  subscription proves the payload shape.
-  A placeholder trigger never starts the case. When you report the result
-  (the [final report](final-report-template.md)'s `Needs:`),
-  list each placeholder trigger and what the user must set in the designer:
-  connector, connection, object, event and filter. Say that the case cannot
-  start on its own until they do.
+- Resolve every connector event trigger and `wait-for-connector` rule: steps
+  and shape in [Connector events](connector-event-guide.md). Never delete one to
+  clear `CONNECTOR_ACTIVITY_MISSING`. A [draft skeleton](draft-skeleton.md)
+  makes no registry calls: it keeps a placeholder trigger and draws a connector
+  wait as the blank `wait-for-connector` box.
 
 <!-- RULE:case.connector.resource-picker -->
 - A Data Fabric entity on a trigger (`record-created`, `record-updated`), a

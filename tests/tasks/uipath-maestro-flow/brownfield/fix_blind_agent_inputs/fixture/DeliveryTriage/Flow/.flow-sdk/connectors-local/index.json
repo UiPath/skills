@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "1",
+  "entries": [
+    {
+      "nodeType": "uipath.connector.uipath-microsoft-outlook365.send-email",
+      "version": "1.0.0",
+      "connectorKey": "uipath-microsoft-outlook365",
+      "label": "Send Email",
+      "activityType": "Curated",
+      "objectName": "send-mail-v2",
+      "operationName": "Create",
+      "path": "descriptors/uipath-microsoft-outlook365/send-email@1.0.0.json"
+    }
+  ]
+}

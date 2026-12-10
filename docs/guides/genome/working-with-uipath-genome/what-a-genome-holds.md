@@ -152,7 +152,7 @@ Criterion 8 tests what Open Decisions entry 1 builds now. If you decide entry 1 
 | --- | --- | --- | --- |
 | `<name>-genome.md` | The genome | `uipath-planner` | Review it. Ask for changes in plain words |
 | `<name>-genome/` | One genome per project, when there are several | `uipath-planner` | The same |
-| `<name>-sdd.md` | The same automation as a solution design for people, ending with every question still open. Written when you design from a process document, when you extract to document an automation, or when you ask for it. With several projects, `<name>-solution-sdd.md` sits beside the process genome, holding the questions, and each project's SDD sits beside its genome in `<name>-genome/` | `uipath-planner` | Share it. Write answers after each `Answer` |
+| `<name>-sdd.md` | The same automation as a solution design for people, ending with every question still open. Written when you design from a process document, or when you ask for it. With several projects, `<name>-solution-sdd.md` sits beside the process genome, holding the questions, and each project's SDD sits beside its genome in `<name>-genome/` | `uipath-planner` | Share it. Write answers after each `Answer` |
 | `<name>-readiness.md` (optional) | The build's own questions and tasks, with the answers so far and the decisions still open | `uipath-genome`, with "Prepare the build" | Fill it in with the engineer and the system owners |
 | A preferences file (optional) | Your team's standing answers and development standards | You, from the planner's `preferences-template.md` | Give it once ([Write a preferences file](preferences-and-standards.md)) |
 | The projects | The automation itself | Each product's UiPath skill, through `uipath-genome` | Run, check, deploy |

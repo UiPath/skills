@@ -10,7 +10,7 @@ Workflows for `uip admin users`. See [identity-commands.md](identity-commands.md
    uip login status --output json
    ```
 
-   If not logged in, run `uip login`. The CLI reads the org ID from the active session automatically.
+   If not logged in, stop and ask the user to run `uip login`. The CLI reads the org ID from the active session automatically.
 
 2. Default to inviting human users:
 
