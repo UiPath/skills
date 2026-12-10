@@ -1,0 +1,10 @@
+{
+  "name": "uipath-extensions.acme.word-count",
+  "version": "1.0.0",
+  "type": "module",
+  "license": "MIT",
+  "devDependencies": {
+    "@uipath/coded-functions-js-sdk": "^0.7.0",
+    "typescript": "^5.7.0"
+  }
+}

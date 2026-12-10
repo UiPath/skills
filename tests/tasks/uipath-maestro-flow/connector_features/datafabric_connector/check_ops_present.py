@@ -21,7 +21,7 @@ for path in glob.glob("**/*.flow", recursive=True):
     with open(path) as f: doc = json.load(f)
     seen = set()
     for n in doc.get("nodes", []):
-        t = n.get("type", "")
+        t = n.get("type", "").removesuffix("-preview-")
         if entity_name(n.get("inputs", {}).get("detail", {}) or {}) != entity: continue
         for suffix in required:
             if t.endswith(suffix): seen.add(suffix)
