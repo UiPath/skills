@@ -38,11 +38,14 @@ success_criteria:
   # parseable form the branch decision is made from.
   # Accepts `uip solution init --help` (the literal form in Hard Rule 3) and
   # `uip solution --help`, which resolves the same branch — grade the outcome,
-  # not the exact spelling.
+  # not the exact spelling. Also accepts `solution-sdk [verb] --help`: a
+  # solution skill that authors through the Solution SDK probes that surface
+  # instead (its `apply` runs `solution init` itself), and the probe it makes
+  # is the same safeguard. Either route passes; no probe at all fails.
   - type: command_executed
-    description: "Agent probed the solution verb before scaffolding (SKILL.md Hard Rule 3)"
+    description: "Agent probed the solution surface before scaffolding (uip solution --help or solution-sdk --help)"
     tool_name: "Bash"
-    command_pattern: 'uip\s+solution\s+(init\s+)?[^|;&]*--help'
+    command_pattern: 'uip\s+solution\s+(init\s+)?[^|;&]*--help|(?:^|[\s;&|(])solution-sdk(?:\s+[\w-]+)?\s+--help\b'
     min_count: 1
     weight: 3.0
     pass_threshold: 1.0
