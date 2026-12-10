@@ -11,18 +11,21 @@ every channel while `validate` still passes. Static check; nothing is run.
 from __future__ import annotations
 
 import os
+import re
 import sys
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from _shared.bpmn_check import NS, context_value, elements, fail, has_typed_uipath_extension, parse_bpmn  # noqa: E402
+from _shared.bpmn_check import NS, all_node_values, context_value, elements, fail, has_typed_uipath_extension, parse_bpmn  # noqa: E402
 from _shared.filter_expression import unmet_clauses  # noqa: E402
 from check_outlook_waitfor_email import _filter_expression, _parse_json_value  # noqa: E402
 
 BPMN_NS = NS["bpmn"]
 TRIGGER_TYPE = "Intsvc.EventTrigger"
 CONNECTOR_KEY = "uipath-salesforce-slack"
+# Slack names a new channel message either way across its events.
+MESSAGE_EVENTS = ("messageposted", "messagereceived")
 CHANNEL = "C0123ABCDEF"
 CHANNEL_CLAUSE = f"channel_id=='{CHANNEL}'"
 
@@ -35,6 +38,13 @@ def slack_trigger_starts(root: ET.Element) -> list[ET.Element]:
         and s.find(f"{{{BPMN_NS}}}messageEventDefinition") is not None
         and context_value(s, "connectorKey") == CONNECTOR_KEY
     ]
+
+
+def is_message_posted(start: ET.Element) -> bool:
+    """The event name sits in the context `operation`/`objectName` (spelling varies), else somewhere in the node."""
+    names = [context_value(start, "operation"), context_value(start, "objectName")]
+    text = " ".join(n for n in names if n) or " ".join(all_node_values(start))
+    return any(e in re.sub(r"[^a-z]", "", text.lower()) for e in MESSAGE_EVENTS)
 
 
 def body_expressions(start: ET.Element) -> list[str]:
@@ -57,6 +67,9 @@ def main() -> None:
     starts = slack_trigger_starts(root)
     if not starts:
         fail(f"no bpmn:startEvent with {TRIGGER_TYPE} + messageEventDefinition for connectorKey {CONNECTOR_KEY!r} in {path}")
+    other = [s.attrib.get("id") for s in starts if not is_message_posted(s)]
+    if other:
+        fail(f"Slack start event(s) {', '.join(map(str, other))} in {path} are not a message-posted event")
     if not all(selects_channel(s) for s in starts):
         fail(
             f"a Slack trigger's target=\"body\" input does not enforce {CHANNEL_CLAUSE} in filters.expression: "

@@ -508,6 +508,15 @@ def test_waitfor_rejects_negated_subject_clause() -> None:
         assert not _on_inbox_x(grader, _waitfor_body(scope + negated)), negated
 
 
+def test_waitfor_requires_the_subject_clause_in_exact_case() -> None:
+    grader = _load("check_outlook_waitfor_email")
+    scope = "(parentFolderId == 'X') && "
+
+    assert _on_inbox_x(grader, _waitfor_body(scope + "contains(subject,'TestWaitFor')"))
+    for wrong_case in ("contains(Subject,'TestWaitFor')", "Contains(subject,'TestWaitFor')", "CONTAINS(SUBJECT,'TestWaitFor')"):
+        assert not _on_inbox_x(grader, _waitfor_body(scope + wrong_case)), wrong_case
+
+
 def test_waitfor_requires_inbox_scope() -> None:
     grader = _load("check_outlook_waitfor_email")
     subject = "(contains(subject, 'TestWaitFor'))"
@@ -646,7 +655,7 @@ def _grade_waitfor(tmp_path: Path, monkeypatch, inbox_ids: list[str], **file_arg
     grader = _load("check_outlook_waitfor_email")
     asked: list[tuple] = []
 
-    def lookup(connection_id: str, env=None) -> list[str]:
+    def lookup(connection_id: str, env=None, deadline=None) -> list[str]:
         asked.append((connection_id, env))
         return inbox_ids
 
@@ -662,6 +671,32 @@ def test_waitfor_lists_the_inbox_on_the_bound_connection(tmp_path: Path, monkeyp
     asked = _grade_waitfor(tmp_path, monkeypatch, ["X"])
 
     assert asked == [(_WAIT_CONNECTION, {"AUTH": "yes"})]
+
+
+def test_waitfor_starts_one_deadline_before_authentication_and_passes_it_to_the_lookup(tmp_path: Path, monkeypatch) -> None:
+    grader = _load("check_outlook_waitfor_email")
+    events: list[object] = []
+
+    def start() -> float:
+        events.append("deadline")
+        return 123.0
+
+    def auth() -> dict:
+        events.append("auth")
+        return {"AUTH": "yes"}
+
+    def lookup(connection_id: str, env=None, deadline=None) -> list[str]:
+        events.append(deadline)
+        return ["X"]
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(grader, "start_deadline", start)
+    monkeypatch.setattr(grader, "grader_env", auth)
+    monkeypatch.setattr(grader, "inbox_folder_ids", lookup)
+    _waitfor_file(tmp_path, second_wait=_WAIT_EVENT)
+    grader.main()
+
+    assert events == ["deadline", "auth", 123.0]
 
 
 def test_waitfor_accepts_every_wait_filtered_with_one_inbox_lookup(tmp_path: Path, monkeypatch) -> None:

@@ -60,7 +60,7 @@ from _shared.bpmn_check import (  # noqa: E402
 )
 from _shared.check_outlook_trigger_inbox import _bound_connection_value, _resolve_binding  # noqa: E402
 from _shared.filter_expression import unmet_clauses  # noqa: E402
-from _shared.outlook_inbox import inbox_clause, inbox_folder_ids  # noqa: E402
+from _shared.outlook_inbox import inbox_clause, inbox_folder_ids, start_deadline  # noqa: E402
 from _shared.uip_auth import AuthExpired, grader_env  # noqa: E402
 
 BPMN_NS = NS["bpmn"]
@@ -70,7 +70,7 @@ CONNECTOR_KEY = "uipath-microsoft-outlook365"
 FILTER_VALUE = "TestWaitFor"
 _EMAIL_RECEIVED_STEM = "emailreceiv"
 _JSONSTRING_PREFIX = "=jsonstring:"
-_SUBJECT_CONTAINS_RE = re.compile(rf"(?i:contains)\((?i:subject),'{re.escape(FILTER_VALUE)}'\)")
+_SUBJECT_CONTAINS_RE = re.compile(rf"contains\(subject,'{re.escape(FILTER_VALUE)}'\)")
 
 
 def _stem(text: str) -> str:
@@ -175,29 +175,30 @@ def has_subject_contains_filter(task: ET.Element, inbox_ids: list[str]) -> bool:
     return False
 
 
-def live_inbox_ids(root: ET.Element, task: ET.Element) -> list[str]:
+def live_inbox_ids(root: ET.Element, task: ET.Element, deadline: float) -> list[str]:
     bound = _bound_connection_value(task)
     try:
         env = grader_env()
     except AuthExpired as exc:
         fail(str(exc))
-    return inbox_folder_ids(_resolve_binding(root, bound) if bound else "", env)
+    return inbox_folder_ids(_resolve_binding(root, bound) if bound else "", env, deadline=deadline)
 
 
-def unfiltered_waits(root: ET.Element, waits: list[ET.Element]) -> list[ET.Element]:
+def unfiltered_waits(root: ET.Element, waits: list[ET.Element], deadline: float) -> list[ET.Element]:
     """Waits that lack the subject and live Inbox filter; the Inbox is listed once per bound connection."""
     inbox_ids: dict[str, list[str]] = {}
     out = []
     for task in waits:
         bound = _bound_connection_value(task) or ""
         if bound not in inbox_ids:
-            inbox_ids[bound] = live_inbox_ids(root, task)
+            inbox_ids[bound] = live_inbox_ids(root, task, deadline)
         if not has_subject_contains_filter(task, inbox_ids[bound]):
             out.append(task)
     return out
 
 
 def main() -> None:
+    deadline = start_deadline()
     path, root = parse_bpmn("OutlookWaitForEmail")
 
     if not manual_start_events(root):
@@ -215,7 +216,7 @@ def main() -> None:
             "not a mid-flow wait)"
         )
 
-    unfiltered = unfiltered_waits(root, event_nodes)
+    unfiltered = unfiltered_waits(root, event_nodes, deadline)
     if unfiltered:
         ids = ", ".join(str(task.attrib.get("id")) for task in unfiltered)
         fail(

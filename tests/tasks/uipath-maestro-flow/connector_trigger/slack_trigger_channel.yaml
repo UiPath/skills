@@ -4,7 +4,9 @@ description: >
   channel. The channel is a payload condition, so it must reach the compiled
   `inputs.detail.filterExpression`, the only filter the runtime subscribes
   with, as well as the designer's filter tree. A tree without the expression
-  passes `flow validate` and fires on every channel. No execution.
+  passes `flow validate` and fires on every channel. Unlike `trigger_with_filter`,
+  the field is a Slack payload field (`channel_id`) with a single clause, and the
+  compiled expression carries the weight. No execution.
 tags: [uipath-maestro-flow, smoke, mode:build, lifecycle:generate, connector-trigger, uipath-salesforce-slack, filter, ipe]
 
 sandbox:

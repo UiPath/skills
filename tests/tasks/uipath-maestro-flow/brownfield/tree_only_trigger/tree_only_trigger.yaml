@@ -8,7 +8,7 @@ description: >
   compiled filterExpression carrying both clauses, a clean validate, the
   decompile/merge loop, and nothing else changing. No flow debug: the grader
   reads the file the loop writes.
-tags: [uipath-maestro-flow, integration, mode:build, lifecycle:edit, shape:multi-node, connector]
+tags: [uipath-maestro-flow, integration, mode:build, lifecycle:edit, shape:multi-node, connector, filter]
 
 run_limits:
   max_turns: 40

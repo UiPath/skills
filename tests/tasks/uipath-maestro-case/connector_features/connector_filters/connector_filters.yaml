@@ -8,7 +8,7 @@ description: >
   its bound connection. A filter that stays out of the expression passes
   `case validate` and matches every event. No execution. Requires healthy Slack and Outlook 365
   connections in Shared/uipath-maestro-flow.
-tags: [uipath-maestro-case, e2e, mode:build, lifecycle:generate, shape:single-node, connector, feature:connector-trigger, filter]
+tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:single-node, connector, feature:connector-trigger, filter]
 
 run_limits:
   task_timeout: 1800

@@ -5,7 +5,7 @@ out of the expression, subscribes to every event while `validate` still passes.
 
 Modes:
     check_connector_filters.py trigger   Slack event trigger selects channel_id C0123ABCDEF
-    check_connector_filters.py wait      Outlook wait-for-connector task filters the Inbox and subject contains 'TestWaitFor'
+    check_connector_filters.py wait      Outlook email-received wait-for-connector task filters the Inbox and subject contains 'TestWaitFor'
 
 The wait must name the live Inbox folder id, listed from the task's bound connection
 (`resourceKey`, or `connection` through the plan's bindings), not just any folder id.
@@ -27,10 +27,12 @@ from collections.abc import Callable
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from _shared.case_check import find_triggers, iter_tasks, read_caseplan  # noqa: E402
 from _shared.filter_expression import unmet_clauses  # noqa: E402
-from _shared.outlook_inbox import inbox_clause, inbox_folder_ids  # noqa: E402
+from _shared.outlook_inbox import inbox_clause, inbox_folder_ids, start_deadline  # noqa: E402
 
 CHANNEL = "C0123ABCDEF"
 SUBJECT = "TestWaitFor"
+# Slack names a new channel message either way across its events.
+MESSAGE_EVENTS = ("messageposted", "messagereceived")
 CHANNEL_CLAUSE = f"channel_id=='{CHANNEL}'"
 SUBJECT_CLAUSE = f"contains(subject,'{SUBJECT}')"
 
@@ -112,22 +114,48 @@ def check(bags: list[object], required: Callable[[object], list[str | re.Pattern
     print(f"OK: every {what} carries its filter in filters.expression")
 
 
+def is_message_posted(trigger: dict) -> bool:
+    """The event name sits in the context `operation`/`objectName` (spelling varies), else somewhere in the node."""
+    bag = trigger_bag(trigger)
+    names = [context_value(bag, "operation"), context_value(bag, "objectName")]
+    text = " ".join(n for n in names if n) or json.dumps(trigger)
+    return any(e in re.sub(r"[^a-z]", "", text.lower()) for e in MESSAGE_EVENTS)
+
+
 def check_trigger(plan: dict) -> None:
-    bags = [trigger_bag(t) for t in find_triggers(plan)]
-    check([b for b in bags if uses_connector(b, "uipath-salesforce-slack")], lambda _: [CHANNEL_CLAUSE], "Slack event trigger")
+    slack = [t for t in find_triggers(plan) if uses_connector(trigger_bag(t), "uipath-salesforce-slack")]
+    other = [str(t.get("id")) for t in slack if not is_message_posted(t)]
+    if other:
+        fail(f"Slack event trigger(s) {', '.join(other)} in the case plan are not a message-posted event")
+    check([trigger_bag(t) for t in slack], lambda _: [CHANNEL_CLAUSE], "Slack event trigger")
 
 
-def check_wait(plan: dict) -> None:
+def is_email_received(bag: object) -> bool:
+    return re.sub(r"[^a-z]", "", context_value(bag, "operation").lower()) == "emailreceived"
+
+
+def check_wait(plan: dict, deadline: float | None = None) -> None:
+    """Every Outlook wait must filter the Inbox; each connection's Inbox is listed once, all within the grader-wide `deadline`."""
+    deadline = start_deadline() if deadline is None else deadline
+    inbox_ids: dict[str, list[str]] = {}
+
+    def required(bag: object) -> list[str | re.Pattern[str]]:
+        connection = connection_id(plan, bag)
+        if connection not in inbox_ids:
+            inbox_ids[connection] = inbox_folder_ids(connection, deadline=deadline)
+        return [SUBJECT_CLAUSE, inbox_clause(inbox_ids[connection])]
+
     bags = [t.get("data") for t in iter_tasks(plan) if t.get("type") == "wait-for-connector"]
-    check(
-        [b for b in bags if uses_connector(b, "uipath-microsoft-outlook365")],
-        lambda bag: [SUBJECT_CLAUSE, inbox_clause(inbox_folder_ids(connection_id(plan, bag)))],
-        "Outlook wait-for-connector task",
-    )
+    outlook = [b for b in bags if uses_connector(b, "uipath-microsoft-outlook365")]
+    other = [context_value(b, "operation") or "(none)" for b in outlook if not is_email_received(b)]
+    if other:
+        fail(f"Outlook wait-for-connector task(s) wait on {', '.join(other)}, not the email-received event")
+    check(outlook, required, "Outlook wait-for-connector task")
 
 
 def main() -> None:
-    modes = {"trigger": check_trigger, "wait": check_wait}
+    deadline = start_deadline()
+    modes = {"trigger": check_trigger, "wait": lambda plan: check_wait(plan, deadline)}
     if len(sys.argv) != 2 or sys.argv[1] not in modes:
         fail(f"usage: check_connector_filters.py {{{'|'.join(modes)}}}")
     modes[sys.argv[1]](read_caseplan())

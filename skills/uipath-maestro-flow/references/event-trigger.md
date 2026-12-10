@@ -129,7 +129,7 @@ A debug run applies the same filter as a deployed trigger, so a filter that neve
 
 ## Completion contract
 
-Unless the request explicitly requires a live subscription witness, a connector-event start is done after the last edit when both hold:
+Unless the request explicitly requires a live subscription witness, a connector-event start is done after the last edit when all of these hold:
 
 - `uip maestro flow validate` returns `Valid` for the emitted Flow.
 - The emitted `.flow` has the intended start-trigger type, scope/filter inputs, bindings, and downstream edges.

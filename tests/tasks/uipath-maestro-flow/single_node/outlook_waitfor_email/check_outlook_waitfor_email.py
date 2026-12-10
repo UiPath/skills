@@ -37,7 +37,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from _shared.filter_expression import unmet_clauses  # noqa: E402
 from _shared.flow_check import find_flow_file  # noqa: E402
-from _shared.outlook_inbox import inbox_clause, inbox_folder_ids  # noqa: E402
+from _shared.outlook_inbox import inbox_clause, inbox_folder_ids, start_deadline  # noqa: E402
 
 EVENT_MARKERS = (
     "uipath.connector.event",
@@ -113,17 +113,18 @@ def _is_subject_leaf(leaf: dict) -> bool:
     return "subject" in field and "contains" in operator and _leaf_value(leaf) == FILTER_VALUE
 
 
-def unmet_expression_clauses(detail: dict, inbox_ids: dict[str, list[str]]) -> list[str]:
+def unmet_expression_clauses(detail: dict, inbox_ids: dict[str, list[str]], deadline: float) -> list[str]:
     """Clauses the node's filterExpression lacks; the Inbox is listed once per connection and cached in `inbox_ids`."""
     connection_id = detail.get("connectionId")
     connection_id = connection_id if isinstance(connection_id, str) else ""
     if connection_id not in inbox_ids:
-        inbox_ids[connection_id] = inbox_folder_ids(connection_id)
+        inbox_ids[connection_id] = inbox_folder_ids(connection_id, deadline=deadline)
     inbox = inbox_clause(inbox_ids[connection_id])
     return unmet_clauses(detail.get("filterExpression"), [SUBJECT_CLAUSE, inbox])
 
 
 def main() -> None:
+    deadline = start_deadline()
     flow = _read_flow()
     nodes = flow.get("nodes") or []
     types_seen = sorted({str(n.get("type", "")) for n in nodes})
@@ -168,7 +169,7 @@ def main() -> None:
     # 4. Every wait's compiled expression ANDs in the subject and Inbox clauses.
     inbox_ids: dict[str, list[str]] = {}
     for node, detail in zip(event_nodes, details):
-        unmet = unmet_expression_clauses(detail, inbox_ids)
+        unmet = unmet_expression_clauses(detail, inbox_ids, deadline)
         if unmet:
             _fail(
                 f"node {node.get('id')}: the filter tree is set, but `inputs.detail.filterExpression` does not enforce "

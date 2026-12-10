@@ -55,6 +55,28 @@ def test_rejects_tree_without_compiled_channel(tmp_path: Path, expression: str |
     assert "filterExpression" in result.stdout + result.stderr
 
 
+@pytest.mark.parametrize("mode", ["node", "tree", "expression"])
+@pytest.mark.parametrize("event", ["chat-message-updated", "reaction-added-in-slack"])
+def test_rejects_a_slack_event_that_is_not_message_posted(tmp_path: Path, mode: str, event: str) -> None:
+    flow = _flow(TREE, f"channel_id=='{CHANNEL}'")
+    flow["nodes"][0]["type"] = NODE_TYPE.rsplit(".", 1)[0] + "." + event
+    result = _run(tmp_path, flow, mode)
+    assert result.returncode != 0
+    assert "not a message-posted event" in result.stdout + result.stderr
+
+
+def test_accepts_chat_message_posted(tmp_path: Path) -> None:
+    flow = _flow(TREE, f"channel_id=='{CHANNEL}'")
+    flow["nodes"][0]["type"] = NODE_TYPE.replace("channel-", "chat-")
+    assert _run(tmp_path, flow, "expression").returncode == 0
+
+
+def test_accepts_message_received_in_slack(tmp_path: Path) -> None:
+    flow = _flow(TREE, f"channel_id=='{CHANNEL}'")
+    flow["nodes"][0]["type"] = NODE_TYPE.rsplit(".", 1)[0] + ".message-received-in-slack"
+    assert _run(tmp_path, flow, "expression").returncode == 0
+
+
 def test_rejects_expression_without_tree(tmp_path: Path) -> None:
     result = _run(tmp_path, _flow(None, f"((channel_id=='{CHANNEL}'))"), "tree")
     assert result.returncode != 0 and "not a filter tree" in result.stdout + result.stderr

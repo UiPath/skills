@@ -143,3 +143,25 @@ def test_rejects_a_second_wait_without_a_filter_tree(tmp_path: Path, filtered_fi
     result = _run(tmp_path, _flow_of(*(waits if filtered_first else waits[::-1])))
     assert result.returncode != 0
     assert "treeless" in result.stdout + result.stderr
+
+
+def test_main_passes_one_deadline_to_every_inbox_lookup(tmp_path: Path, monkeypatch) -> None:
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("_check_outlook_waitfor_email", CHECKER)
+    grader = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(grader)
+    deadlines: list[object] = []
+
+    def lookup(connection_id: str, env=None, deadline=None) -> list[str]:
+        deadlines.append(deadline)
+        return ["AAMk="]
+
+    other = _wait("second", EXPRESSION, connection_id="other-connection")
+    (tmp_path / "OutlookWaitForEmail.flow").write_text(json.dumps(_flow_of(_wait("first", EXPRESSION), other)), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(grader, "start_deadline", lambda: 123.0)
+    monkeypatch.setattr(grader, "inbox_folder_ids", lookup)
+    grader.main()
+
+    assert deadlines == [123.0, 123.0]

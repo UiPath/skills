@@ -24,7 +24,7 @@ def inbox(monkeypatch) -> list[str]:
     """Stands in for the live MailFolder listing; records the connection ids it was asked about."""
     asked: list[str] = []
 
-    def lookup(connection_id: str, env=None) -> list[str]:
+    def lookup(connection_id: str, env=None, deadline=None) -> list[str]:
         asked.append(connection_id)
         if not connection_id:
             sys.exit("FAIL: the node has no bound Outlook connection")
@@ -46,9 +46,10 @@ def other_row(expression: str) -> dict:
     return {"name": "queryParameters", "type": "json", "target": "queryParameters", "body": {"filters": {"expression": expression}}}
 
 
-def context(connector: str, expression: str | None) -> list[dict]:
+def context(connector: str, expression: str | None, operation: str | None = None) -> list[dict]:
     metadata = json.dumps({"filters": {"expression": expression}}) if expression else ""
-    return [{"name": "connectorKey", "value": connector, "metadata": metadata}]
+    rows = [{"name": "connectorKey", "value": connector, "metadata": metadata}]
+    return rows + [{"name": "operation", "value": operation}] if operation else rows
 
 
 def trigger(
@@ -57,17 +58,24 @@ def trigger(
     node_type: str = "uipath.case.trigger",
     bag_key: str = "inputs",
     stray: str | None = None,
+    operation: str = "CHANNEL_MESSAGE_POSTED",
 ) -> dict:
-    bag = {"serviceType": "Intsvc.EventTrigger", "context": context(connector, stray), "inputs": rows}
+    bag = {"serviceType": "Intsvc.EventTrigger", "context": context(connector, stray, operation), "inputs": rows}
     return {"id": "trigger_1", "type": node_type, "data": {bag_key: bag}}
 
 
-def wait(rows: list[dict], stray: str | None = None, connector: str = OUTLOOK_KEY, connection: list[dict] | None = None) -> dict:
+def wait(
+    rows: list[dict],
+    stray: str | None = None,
+    connector: str = OUTLOOK_KEY,
+    connection: list[dict] | None = None,
+    operation: str | None = "EMAIL_RECEIVED",
+) -> dict:
     conditions = [{"rules": [{"rule": "current-stage-entered", "expression": stray}]}] if stray else []
     connection = [{"name": "resourceKey", "value": CONNECTION_ID}] if connection is None else connection
     return {
         "type": "wait-for-connector",
-        "data": {"serviceType": "Intsvc.WaitForEvent", "context": context(connector, stray) + connection, "inputs": rows},
+        "data": {"serviceType": "Intsvc.WaitForEvent", "context": context(connector, stray, operation) + connection, "inputs": rows},
         "entryConditions": conditions,
     }
 
@@ -116,6 +124,19 @@ def test_trigger_accepts_a_jsonstring_body() -> None:
 )
 def test_trigger_fails_when_the_expression_does_not_enforce_the_channel(expression) -> None:
     fails(lambda: grader.check_trigger(plan(trigger([body_row(expression)]))))
+
+
+@pytest.mark.parametrize("operation", ["CHAT_MESSAGE_UPDATED", "REACTION_ADDED_IN_SLACK"])
+def test_trigger_fails_for_a_slack_event_that_is_not_message_posted(operation) -> None:
+    fails(lambda: grader.check_trigger(plan(trigger([body_row(SLACK_EXPRESSION)], operation=operation))))
+    both = plan(trigger([body_row(SLACK_EXPRESSION)]), None)
+    both["nodes"].insert(0, trigger([body_row(SLACK_EXPRESSION)], operation=operation))
+    fails(lambda: grader.check_trigger(both))
+
+
+@pytest.mark.parametrize("operation", ["chat-message-posted", "Channel message posted"])
+def test_trigger_accepts_other_message_posted_spellings(operation) -> None:
+    grader.check_trigger(plan(trigger([body_row(SLACK_EXPRESSION)], operation=operation)))
 
 
 @pytest.mark.parametrize(
@@ -173,7 +194,7 @@ def test_wait_fails_when_the_folder_is_not_the_inbox() -> None:
 
 
 def test_wait_fails_when_the_inbox_lookup_fails(monkeypatch) -> None:
-    def broken(connection_id: str, env=None) -> list[str]:
+    def broken(connection_id: str, env=None, deadline=None) -> list[str]:
         sys.exit("FAIL: `uip is resources run list` exited 1")
 
     monkeypatch.setattr(grader, "inbox_folder_ids", broken)
@@ -257,3 +278,44 @@ def test_wait_fails_when_one_wait_is_filtered_and_another_is_not(unfiltered) -> 
 
 def test_wait_passes_when_every_wait_is_filtered() -> None:
     grader.check_wait(plan(None, wait([body_row(OUTLOOK_EXPRESSION)]), wait([body_row(OUTLOOK_EXPRESSION, True)])))
+
+
+def test_wait_lists_the_inbox_once_per_connection(inbox) -> None:
+    grader.check_wait(plan(None, wait([body_row(OUTLOOK_EXPRESSION)]), wait([body_row(OUTLOOK_EXPRESSION, True)])))
+    assert inbox == [CONNECTION_ID]
+
+
+def test_wait_lists_the_inbox_of_each_connection(inbox) -> None:
+    other = [{"name": "resourceKey", "value": "other-connection"}]
+    grader.check_wait(plan(None, wait([body_row(OUTLOOK_EXPRESSION)]), wait([body_row(OUTLOOK_EXPRESSION)], connection=other)))
+    assert inbox == [CONNECTION_ID, "other-connection"]
+
+
+def test_wait_passes_one_deadline_to_every_lookup(monkeypatch) -> None:
+    deadlines: list[object] = []
+
+    def lookup(connection_id: str, env=None, deadline=None) -> list[str]:
+        deadlines.append(deadline)
+        return ["AAMkADInbox="]
+
+    monkeypatch.setattr(grader, "inbox_folder_ids", lookup)
+    other = [{"name": "resourceKey", "value": "other-connection"}]
+    grader.check_wait(plan(None, wait([body_row(OUTLOOK_EXPRESSION)]), wait([body_row(OUTLOOK_EXPRESSION)], connection=other)), 123.0)
+    assert deadlines == [123.0, 123.0]
+
+
+@pytest.mark.parametrize("operation", ["email-received", "EmailReceived"])
+def test_wait_accepts_other_email_received_spellings(operation) -> None:
+    grader.check_wait(plan(task=wait([body_row(OUTLOOK_EXPRESSION)], operation=operation)))
+
+
+@pytest.mark.parametrize("operation", ["EMAIL_SENT", None], ids=["email-sent", "no-operation"])
+def test_wait_fails_when_the_wait_is_not_email_received(inbox, operation) -> None:
+    fails(lambda: grader.check_wait(plan(task=wait([body_row(OUTLOOK_EXPRESSION)], operation=operation))))
+    assert inbox == []
+
+
+def test_wait_fails_when_a_wrong_event_sits_beside_a_correct_wait() -> None:
+    correct = wait([body_row(OUTLOOK_EXPRESSION)])
+    wrong = wait([body_row(OUTLOOK_EXPRESSION)], operation="EMAIL_SENT")
+    fails(lambda: grader.check_wait(plan(None, correct, wrong)))
