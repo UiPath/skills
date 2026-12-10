@@ -21,6 +21,12 @@ UiPath Flow uses `@uipath/maestro-builder-sdk` to build type-safe graphs compile
 7. Simulate every side-effecting component before an eval set; never `solution upload` in an eval workflow without asking.
 8. Run the final pass with the workspace's selected [Lifecycle](#lifecycle) loop after the last edit.
 
+## Documents and evals
+
+New extraction uses a [published IXP model](references/ixp.md). `dynamicExtract()` requires explicit opt-in, not "extract invoice fields" or `Available` ([gate](references/extract-document-node.md)).
+
+For Extract document annotation, stay in Flow, never IXP labelling: read [evaluate.md](references/evaluate.md) before discovery. Keep the requested project/solution/node. It also manages eval sets/evaluators/simulations; `inlineAgent()` creates none.
+
 ## Project layout
 
 <!--skill-flavor:sdk-project-layout:start-->
@@ -146,7 +152,7 @@ Match one name; do not read either file end to end. Read the whole declaration a
 
 ## Supported node types
 
-This table is authoritative; read each node's `Reference` before writing it ([Critical Rule 2](#critical-rules)). `Example` names the one complete flow to copy from; paths under `examples/` resolve inside this skill folder.
+Read each node's `Reference` before writing it (Critical Rule 2). `Example` names a complete flow under this skill's `examples/`.
 
 | Node or surface | Emitted node type | Builder | Reference | Example |
 |---|---|---|---|---|
@@ -164,7 +170,7 @@ This table is authoritative; read each node's `Reference` before writing it ([Cr
 | Filter | `core.action.transform.filter` | `transform({ variant: 'filter', ... })` | [transform.md](references/transform.md) | `examples/TrailLogSummary.flow.ts` |
 | Map | `core.action.transform.map` | `transform({ variant: 'map', ... })` | [transform.md](references/transform.md) | `examples/TrailLogSummary.flow.ts` |
 | Group by | `core.action.transform.group-by` | `transform({ variant: 'group-by', ... })` | [transform.md](references/transform.md) | `examples/TrailLogSummary.flow.ts` |
-| Integration Service action | `uipath.connector.<key>.<action>` (Data Fabric/Data Service native-family gaps include file fields/events: `uipath.connector.uipath-uipath-dataservice.*`) | `connector(...)` | [connector-params.md](references/connector-params.md) | `examples/ClubDirectory.flow.ts` |
+| Integration Service action | `uipath.connector.<key>.<action>` | `connector(...)` | [connector-params.md](references/connector-params.md); Data Fabric: [data-fabric.md](references/data-fabric.md) | `examples/ClubDirectory.flow.ts` |
 | Data Fabric read | `core.datafabric.read` (`resultMode: 'multiple'` selects 1.4; `limit` max 1000) | `dataFabricRead(...)` | [data-fabric.md](references/data-fabric.md) | `examples/BeeHiveLedger.flow.ts` |
 | Data Fabric create | `core.datafabric.create` | `dataFabricCreate(...)` | [data-fabric.md](references/data-fabric.md) | `examples/BeeHiveLedger.flow.ts` |
 | Data Fabric update | `core.datafabric.update` | `dataFabricUpdate(...)` | [data-fabric.md](references/data-fabric.md) | `examples/BeeHiveLedger.flow.ts` |
@@ -218,10 +224,6 @@ Upload, deploy, debug, trigger, inspect jobs, and drive instance lifecycle only 
 ## Diagnosing a failed run
 
 Triage in order: existing debug response, incidents, runtime variables, deployed artifact, then traces. The builder removes some classic `.flow` defects but can leave expressions that are actually literals. Read [`references/diagnose.md`](references/diagnose.md).
-
-## Evaluating a flow
-
-An inline agent creates no evaluators, eval sets, data points, or simulations; the Flow eval CLI manages them as project files. Annotating an Extract document node's test documents (its ground truth) is `eval sets download`/`upload`. Read [`references/evaluate.md`](references/evaluate.md).
 
 ## Final evidence
 

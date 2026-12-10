@@ -129,6 +129,8 @@ After authoring, list the evaluator and eval set and read the generated JSON. Co
 
 ## Annotating an Extract document node's test documents
 
+For this request, never search for a similarly named IXP project or call `ixp labellings confirm`. A processor key identifies the node's resource, not an IXP project. If the Flow commands are unavailable, report the blocker instead of changing the target.
+
 When the user asks to annotate, label, or confirm the values of an Extract document node's test documents, write the ground truth its evaluations score against with `eval sets download`, edit, then `eval sets upload`. These read and write the node's dataset in Studio Web, not project files, so they take no `--path`. If `uip maestro flow eval sets --help --output json` lists no `download`, the installed CLI predates them: tell the user to update `uip`, and stop.
 
 ```bash
@@ -152,7 +154,7 @@ Run `uip login` first. Take `<project-id>` and `<solution-id>` from the Studio W
 
 `Data.Warnings` names each document missing a digitization (no extraction run yet) or a document file. Read the values from the document and its digitization. Change values only: keep every key and the shape the file came with, and format each value as the document shows it. Do not edit `manifest.json` or `schema.json`. Leave a document you did not check untouched; an unedited annotation uploads nothing. So a not-yet-annotated document whose predicted values are all correct shows `unchanged` in the dry run and stays unannotated: name those documents to the user as confirmed but not committed, never as annotated, and never alter a value to force a commit.
 
-Always run `--dry-run` first and read `Data.Documents`: one row per document, with `Action` and, for a commit, the `Changed` JSON pointers. Then upload. That commits the edited documents as ground truth, the same as saving in the annotation editor. When the request was only to propose values, show the dry run and ask before uploading.
+Always run `--dry-run` first, including after downloading a fresh folder to recover from a conflict; the previous folder's dry run does not cover the new edits. Read `Data.Documents`: one row per document, with `Action` and, for a commit, the `Changed` JSON pointers. Then upload. That commits the edited documents as ground truth, the same as saving in the annotation editor. When the request was only to propose values, show the dry run and ask before uploading.
 
 ```bash
 uip maestro flow eval sets upload --input ./dataset --dry-run --output json

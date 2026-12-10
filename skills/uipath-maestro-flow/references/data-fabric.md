@@ -37,8 +37,8 @@ node family. They are curated events with the object built in, so do not pass
 `object`: the registry serves them as `record-created-preview-` and
 `record-updated-preview-`. Record and file activities
 (`get-entity-record-by-id`, `upload-file-to-record-field`, …) compile to their
-`_V3` operation under the plain key on every environment. Write the plain key
-and select the entity with
+`_V3` operation; the registry may spell its key with a trailing `-preview-`.
+Use the spelling returned by `describe`/`prepare`, and select the entity with
 `{ entityScope: 'tenant', tenantEntityName: '<ENTITY_NAME>' }` or
 `{ entityScope: 'folder', folderEntityName: { name, folder } }`, never
 `entityName`. Keep v2 only for a step decompile already wrote with `object`;
@@ -276,6 +276,10 @@ uip maestro registry prepare uipath-uipath-dataservice --action get-entity-recor
 ```
 
 A folder entity is `-f folderEntityName=<ENTITY_NAME>` and `{ entityScope: 'folder', folderEntityName: { name, folder } }` ([activities](#one-product-two-surfaces)). Full rules, including parent-field shapes: [`connector-params.md`](connector-params.md).
+
+For create/update, pass the prepared entity columns directly as connector inputs, alongside the scope fields: `{ entityScope: 'tenant', tenantEntityName: 'Orders', title: 'Sample', description: 'Sample record', score: 42.5 }`. Do not wrap those columns in `body: { ... }`: that can emit `detail.bodyParameters.body`, which validates but sends the wrong record shape. After compile, check that `detail.bodyParameters` contains the columns themselves, with their intended types.
+
+If `prepare` reports that a plain action resolves to `_V3` and rejects `entityName`, use the reported action spelling and `-f tenantEntityName=<ENTITY_NAME>` (or the folder equivalent), remove the legacy `object` option, and retry. A failed prepare discards even bindings it reported staging. Do not retain a legacy object or invent a nested body to bypass that failure; check and compile against the successfully prepared operation. Names such as `DownloadFileFromRecordFieldV2` in a request describe file operations; use the supported registry operation for that behavior.
 
 ### A file field: connector example
 
