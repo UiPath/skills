@@ -447,6 +447,8 @@ If it exists, read its first-line metadata `<!-- discovery-metadata: cs=N xaml=N
 
 If absent, run the skip gate below; if it does not trip, run the discovery flow.
 
+Judge the project as you found it. Settle this check, and run the discovery flow when it calls for one, before this session's first `.xaml`/`.cs` `Write`/`Edit`, and wait for the discovery agent's result before that edit: the discovery agent runs the same gate on the files it reads, so an untouched `Main.xaml` you have already edited counts as authored content. If this session wrote or edited a `.xaml`/`.cs` file before the check ran, run it on the files as they were before that change: if the gate trips then (greenfield, empty, or untouched scaffold), dispatch nothing; otherwise run the discovery flow.
+
 ### Skip gate: nothing to discover yet
 
 **Do NOT spawn the discovery agent** when any condition holds:
@@ -458,8 +460,6 @@ If absent, run the skip gate below; if it does not trip, run the discovery flow.
 | Fresh scaffold | Count 1 and it is untouched `Main.xaml` process/template, `NewActivity*.xaml` library, `TestCase.xaml` test, or `Main.cs` coded, with no authored logic: empty root `Sequence` or only `Comment` activities, or empty coded `Execute` body |
 
 For a tripped gate, write no context files now; proceed, then **after the build** write both context files yourself using the discovery-flow paths and `AGENTS.md` marker logic.
-
-Judge the project as you found it. Run the gate, and the discovery flow when it does not trip, before this session's first workflow `Write`/`Edit`, and wait for the agent's result before that edit: the agent runs the same gate on the files it reads, so an untouched `Main.xaml` you have already edited counts as authored content. If this session edited a workflow before the gate ran, judge the files as they were: an untouched scaffold counts as a tripped gate, and any other project still gets the discovery flow.
 
 ### Discovery flow
 

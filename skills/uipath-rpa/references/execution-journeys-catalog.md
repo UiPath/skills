@@ -43,7 +43,7 @@ T1 is one message: `init`, every read, [xaml/xaml-basics-and-rules.md](xaml/xaml
 
 ## Journey: Brownfield coded edit
 
-Use the brownfield XAML journey with coded reads and no pitfalls-vet turn: T1 `Read` target `.cs` plus `.local/docs/.../coded/coded-api.md` for touched services, and `packages versions` for every package the edit uses; T2 `Edit`s, plus the package version question when one is due; T3 `packages install` at the settled versions `&&` gate; T4 report.
+Use the brownfield XAML journey with coded reads and no pitfalls-vet turn: T1 `Read` target `.cs` plus `.local/docs/.../coded/coded-api.md` for touched services, and `packages versions` for every package the edit uses; T2 `Edit`s, only after T1's discovery result has arrived or the skip gate tripped, plus the package version question when one is due; T3 `packages install` at the settled versions `&&` gate; T4 report.
 
 ## Journey: UIA capture + build (XAML)
 
@@ -62,6 +62,6 @@ Budget: **~4 fixed turns + ~3 turns per capture-screen + 2-turn debug cycle; a g
 
 Batch Object Repository definition updates, registration, and linking as sequential CLI loops/chains in one `Bash` call per phase, not one turn per entry. Split only when later calls need returned references or a file edit; keep screen-before-element linking and verify links in files. State advances and consent remain gates.
 
-For coded mode, install needed packages and `Write` the empty `[Workflow]` stub (SKILL.md § Capture-First Fast Path step 2) BEFORE T0's window-baseline `Bash`. The first `uip rpa` command that loads the project snapshots coded partials from the packages and `.cs` files present at that moment; if the stub is missing then, authoring gets `CS0246`/`CS0103`. In T-vet, run ONE `Bash` per-file `validate` to regenerate `.local/.codedworkflows/ObjectRepository.cs`; `Read` it at the start of T-author, and author targets as `Descriptors.*`, never string names.
+For coded mode, settle the skip gate and wait for any discovery it calls for, then install needed packages and `Write` the empty `[Workflow]` stub (SKILL.md § Capture-First Fast Path step 2) BEFORE T0's window-baseline `Bash`. The first `uip rpa` command that loads the project snapshots coded partials from the packages and `.cs` files present at that moment; if the stub is missing then, authoring gets `CS0246`/`CS0103`. In T-vet, run ONE `Bash` per-file `validate` to regenerate `.local/.codedworkflows/ObjectRepository.cs`; `Read` it at the start of T-author, and author targets as `Descriptors.*`, never string names.
 
 Default to author-once-after-capture; all OR refs are then in conversation. For long captures (5+ screens) with real context pressure, interleave per-screen authoring instead; run `validate`/`build` once at the end either way. For later screens in the same window, carry the prior OR screen reference into the next `uia-configure-target` invocation to skip OR-screen lookup; use the package's invocation guide routed from package-guide § Documentation. Keep indication fallback (physical user click) and every interact advance sequential, never batched or parallel. At debug-time selector failure, run the recover selector flow; never hand-edit selectors.
