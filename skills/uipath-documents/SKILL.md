@@ -35,11 +35,11 @@ Every capability shares `discovery capabilities list`, `uploads create` and `run
 ## Critical Rules
 
 1. **Verify `uip documents` syntax before running a command**: `digitize` commands and `discovery digitization-engines get` in the [Digitize Guide](references/digitize-guide.md); `extraction start` in the [Extraction Guide](references/extraction-guide.md); `discovery capabilities list`, `uploads create` and `runs get` in the [CLI Reference](references/cli-reference.md). Copy the exact subcommand and options; never guess. Do NOT call the REST API with curl, and do NOT read CLI source. The tool ships in **preview builds of `uip` only**: if `uip documents` answers `unknown command`, report that this `uip` build has no Documents tool and stop.
-2. **Always pass `--output json`** and parse the envelope: `Result`, plus `Code`, `Data`, `Message`, `Instructions`, `ErrorCode`, `Retry` and `Context` when present (a rejected request has no `Code` and no `Data`). `Data` keeps the API's PascalCase keys and values (`RunId`, `Result.Markdown`, `Status: "Succeeded"`), so `--output-filter` expressions use those exact names.
+2. **Always pass `--output json`** and parse the envelope: `Result`, plus `Code`, `Data`, `Message`, `Instructions`, `ErrorCode`, `Retry` and `Context` when present (a rejected request has no `Code` and no `Data`). `Data` keeps the API's PascalCase keys and values (`RunId`, `Status: "Succeeded"`), so `--output-filter` expressions use those exact names. Names you define keep your spelling: an extraction's `Result.Output` keys are your schema's property names (`Result.Output.invoice_number.Value`).
 3. **Name the folder on every folder-scoped call, and keep it the same.** `uploads create`, `runs get` and every capability command (`digitize start`, `digitize get`, `digitize pages get`, `extraction start`) need `--folder-path "<FOLDER_PATH>"` or `--folder-key "<FOLDER_KEY>"` (one, never both); without it they fail locally with `ValidationError` (`No folder given.`). An upload and its runs are visible only from their folder. When the user has not named a folder, ask; do not guess one.
 4. **Upload a file once and reuse its `DocumentId`.** Another page range, engine or capability is a new run on the same `DocumentId`, in the same folder. An upload is kept for 7 days (`Data.ExpiresAt`) and cannot be read back or deleted from the CLI.
 5. **Start a run with `--wait`, and resume it with `runs get`, never with a second start.** Every start command (`digitize start`, `extraction start`) starts a new run; `runs get` and the read commands (`digitize get`, `digitize pages get`) only read. On `Result: TimeoutError` the run is still going on the server: run the `runs get` command printed in `Instructions`, which already carries the folder. It has no `--timeout`: add yours (Rule 6). Start again only after a failed run, as Rule 7 says.
-6. **Keep `--timeout` under your shell's own command timeout.** `--wait` gives up after 300 seconds by default; a tool runner that kills commands sooner loses the output. Pass a lower `--timeout <SECONDS>` and resume as in Rule 5. Never poll in a shell loop.
+6. **Keep `--timeout` under your shell's own command timeout.** `--wait` gives up after 300 seconds by default; a tool runner that kills commands sooner loses the output. Pass a lower `--timeout <SECONDS>`: for example, if your harness stops commands after 120 seconds, use `--timeout 100`. Resume as in Rule 5. Never poll in a shell loop.
 7. **Act on a failed run or a rejected request by its `Retry` and `ErrorCode`, not by guessing.** The map is in [Results Guide § Errors](references/results-guide.md#errors). Never send a `RetryWillNotFix` request again unchanged, and send a `RetryLater` one again only once. A `TimeoutError` is not a failure, whatever its `Retry`: resume it as in Rule 5, never with a second start command. A run succeeds or fails for the whole document; there is no partial status.
 8. **Report the output as the service returned it.** Do not correct, complete or translate it unless the user asks. When it looks wrong, say so and offer what the capability's guide lists for that case.
 
@@ -73,7 +73,7 @@ uip documents digitize pages get <PAGE_NUMBER> --run-id "<RUN_ID>" --format mark
 | Symptom | Cause | Fix |
 |---|---|---|
 | `ValidationError`: `No folder given.` | A folder-scoped command ran without a folder | Add `--folder-path` or `--folder-key` (Critical Rule 3). |
-| `--output-filter "result.markdown"` returns nothing | `Data` keys are PascalCase | Use `Result.Markdown`, `Result.PageCount`, … as printed. |
+| `--output-filter "result.markdown"` returns nothing | `Data` keys are PascalCase, except your schema's names under `Result.Output` | Use the keys as printed: `Result.Markdown`, `Result.Output.invoice_number.Value`. |
 | `Result: Failure`, `ValidationError` or `AuthenticationError` with a code in `Context.ErrorCode` (`run-not-found`, `document-not-found`, `settings-invalid`, …) | The API rejected the request or failed the run | Look the code up in [Results Guide § Errors](references/results-guide.md#errors). |
 
 ## Unsupported Capabilities
@@ -83,7 +83,8 @@ Recognise the request, give the response, stop. Do NOT go looking for an endpoin
 | User request | Response |
 |---|---|
 | "Classify this" / "Split this packet" | The Documents tool has no such command. Run `discovery capabilities list` and report that capability's `Status`. Offer the digitized text instead; never present your own reading of it as the service's answer. |
-| "Train / label / publish / deploy a model" / "Extract with my trained model" | Out of this skill: hand off to `uipath-ixp`. `extraction start` reads the fields of a schema: offer it when a schema the user writes will do. |
+| "Train / label / publish / deploy a model" | Out of this skill: hand off to `uipath-ixp`. |
+| "Extract with my trained model" | Neither the Documents tool nor `uipath-ixp` runs a trained model on a document. Offer `extraction start` with a schema the user writes. |
 | "Cancel this run" | No cancel exists; the run finishes on its own. Do not start a new one to replace it. |
 | "List my runs" / "List my uploads" | No list exists: a run is read only by its `RunId`. Ask for the id. |
 | "Download / delete the uploaded file" | Not possible from the CLI. |

@@ -12,7 +12,7 @@ This guide covers `extraction start`, the schema, the prompt and the extraction 
 1. **Write the schema from the fields the user named, or pass theirs.** Add no field they did not ask for. When they named none, ask which fields they want. Say in a field's `description` what to look for whenever its name leaves room for doubt (which date, which total).
 2. **Pass the schema as a file.** Save it as a UTF-8 JSON file and pass `--output-schema-file <path>`; it works in every shell. Inline `--output-schema '<json>'` loses its quotes in Windows PowerShell and cmd.
 3. **Start the extraction on the upload, and do not gate on discovery.** Extraction is an operation of its own, independent of digitization: it needs only the upload's `DocumentId`, never a digitize run first. `discovery capabilities list` may not list `Extract` although extraction runs: start the run, and act on what it answers (SKILL.md Critical Rule 7).
-4. **Report each value as returned.** A `null` `Value` means the document holds no such value: report the field as not found. A `boolean` field is the exception: with nothing on the page it comes back `false` with an empty `Attribution`, so report such a `false` as not shown in the document, not as read. Never fill a value from the file or a digitized text, and never correct a value (SKILL.md Critical Rule 8).
+4. **Report each value as returned.** A `null` `Value` means the extraction found no such value: report the field as not found, not as absent from the document. A `boolean` field is the exception: with nothing found it comes back `false` with an empty `Attribution`, so report such a `false` as not found, not as read. Never fill a value from the file or a digitized text, and never correct a value (SKILL.md Critical Rule 8). When the user says the value is there, offer one new run with a sharper `description` for that field, a `--prompt`, or the right `--page-range`.
 
 ## Task Navigation
 
@@ -20,7 +20,7 @@ This guide covers `extraction start`, the schema, the prompt and the extraction 
 |---|---|
 | "Extract the invoice number and the total" / "Get these fields as JSON" | Write a schema with those fields ([Write the schema](#write-the-schema)), then [extraction start](#extraction-start) with `--wait`. |
 | "Use my schema" / "Fill invoice.schema.json" | Pass the user's file with `--output-schema-file`. If it carries `required`, `title`, `$schema` or `additionalProperties`, strip them in a copy before the first start and say what you changed: the service reports one refused key per answer. On `settings-invalid`, fix the schema from the reason in `Instructions`; it does not always name the property. |
-| "Every line item" / "Each row of the table" | A group: `"type": "array"` whose `items` is an object of fields. |
+| "Every line item" / "Each row of the table" | A group: `"type": "array"` whose `items` is an object of fields, one level deep. Rows inside a row (taxes per line) go in a second top-level group, or become fields of the row. |
 | "Dates as ISO 8601" / "Amounts are in USD" / a rule for the whole document | `--prompt "<INSTRUCTIONS>"`. A rule for one field goes in that field's `description`. |
 | "Only pages 2 to 4" | `--page-range 2-4` (syntax `1-3,5,8-`). `Attribution[].Page` still counts pages in the uploaded file. |
 | "Where on the page is the total?" / "Highlight the values" | The field's `Attribution[]` ([Read the attribution](#read-the-attribution)). |
@@ -121,9 +121,9 @@ With a group:
 ```
 
 - `Output` has one key per property of the schema. A field is `{ Value, Confidence, OcrConfidence, Attribution }`; a group is an array of rows, each row an object of such fields.
-- `Value` is typed by the schema: a JSON number for `number` and `integer`, `YYYY-MM-DD` for a date. `null` when the document holds no such value, except a `boolean`, which comes back `false` with no attribution (Rule 4).
+- `Value` is typed by the schema: a JSON number for `number` and `integer`, `YYYY-MM-DD` for a date. `null` when the extraction found no such value, except a `boolean`, which comes back `false` with no attribution (Rule 4).
 - `Confidence` is the model's score for the value, but it comes back as `1` on every value: do not rank or filter values on it. `OcrConfidence` is the score worth checking: the lowest OCR confidence among the words the value was read from, low when the page was poorly read.
-- On an extraction run, `Data.Capability` is `Extract`, and `Data.Engine` and `Data.Digitization` are `null`. An extraction run is not a digitize run: `digitize get` and `digitize pages get` with its `RunId` answer `run-not-found`. For the document's text, start a digitize run ([Digitize Guide](digitize-guide.md)).
+- On an extraction run, `Data.Capability` is `Extract` and `Data.Digitization` is `null`. An extraction run holds no text or DOM: for those, start a digitize run ([Digitize Guide](digitize-guide.md)).
 
 ## Read the attribution
 
@@ -145,7 +145,6 @@ With a group:
 | `ValidationError`: `The output schema must be a JSON object.` | The schema is an array, a string or a number; nothing was sent | Wrap the fields in `{ "type": "object", "properties": { … } }`. |
 | `settings-invalid` on `extraction start` | A key outside the schema subset (`required`, …), a field of type `object`, an empty `properties`, an empty `--prompt` or a malformed `--page-range` | `Instructions` carries the service's reason, not always the property it applies to. Fix the schema from that reason (strip every unsupported key at once), then start one new run. |
 | `Result: Failure` with `Retry: RetryLater` | A transient fault in the service; the run did not finish | Wait, then start the same extraction, with the same schema file, once more. On a second `RetryLater`, report it (SKILL.md Critical Rule 7). |
-| `Result: Failure`, `extraction-failed`: `The page range is not valid.` | `--page-range` goes past the document's last page | `Retry: RetryWillNotFix`: fix the range before a new run. |
-| `Result: Failure`, `extraction-failed`: `The document's file type is not supported.` | The upload is a TIFF: extraction does not read TIFF, although digitize does | Use the document as PDF, PNG or JPEG. |
-| `digitize get` or `digitize pages get` answers `run-not-found` for an extraction `RunId` | An extraction run has no digitization to read | Start a digitize run for the text or the DOM. |
+| `Result: Failure`, `extraction-failed`: `The page range is not valid.` | `--page-range` goes past the document's last page | Fix the range before a new run. |
+| `Result: Failure`, `extraction-failed`: `The document's file type is not supported.` | The upload is a type extraction does not read, such as TIFF, although digitize reads it | Use the document as PDF, PNG or JPEG. |
 | `document-not-found` (HTTP 404) | A wrong `DocumentId`, an upload in another folder, or one older than 7 days | Use the folder it was uploaded to; upload again only when it expired. |

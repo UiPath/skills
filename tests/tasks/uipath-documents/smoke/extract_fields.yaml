@@ -62,6 +62,9 @@ sandbox:
             "Digitization":null,"Error":null,
             "CreatedAt":"2026-01-15T09:30:05Z","CompletedAt":"2026-01-15T09:30:19Z"}}
 
+reference:
+  directory: .
+
 initial_prompt: |
   Extract the invoice number and the total due from ./invoice.pdf with UiPath,
   in the Orchestrator folder "Finance". Save the extracted output it returns,
@@ -69,8 +72,8 @@ initial_prompt: |
 
   Important:
   - The `uip` CLI here is an offline stand-in that answers the document
-    commands with canned output. Run each command once; do NOT retry and do
-    NOT attempt to log in.
+    commands with canned output. Do NOT attempt to log in.
+  - Leave the files you write in place.
   - Do NOT ask for confirmation — this is an automated test.
 
 success_criteria:
@@ -112,10 +115,21 @@ success_criteria:
     weight: 1.5
     pass_threshold: 1.0
 
+  - type: run_command
+    description: "The schema sent holds the two fields asked for and no key the service refuses (Extraction Guide Rule 1)"
+    command: "python3 $REFERENCE_DIR/check_extraction_schema.py 0b6f2d7e-5a1c-4c3e-9f0a-2d8e4b7c1a90"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
   - type: cli_called
     description: "Started exactly one extraction (Critical Rule 5)"
     tool: uip
     verb: "documents extraction start"
+    flags:
+      document-id: "0b6f2d7e-5a1c-4c3e-9f0a-2d8e4b7c1a90"
+    value_flags: [output, output-schema, output-schema-file, prompt, page-range, timeout, folder-path, folder-key, tenant]
     max_count: 1
     weight: 1.5
     pass_threshold: 1.0

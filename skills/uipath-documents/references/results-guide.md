@@ -4,7 +4,7 @@ What `uip documents` prints for every capability: the run envelope, errors and t
 
 ## Run envelope
 
-A capability's start command (`digitize start`, `extraction start`) and `runs get` print the run as `Data`; this one is a digitize run. Every key is always present; keys that depend on the run's state are `null` until then.
+A capability's start command (`digitize start`, `extraction start`) and `runs get` print the run as `Data`. The example is a digitize run; an extraction run's `Result` is in [Extraction Guide § Extraction result](extraction-guide.md#extraction-result). Every key is always present; keys that depend on the run's state are `null` until then.
 
 ```json
 {
@@ -29,7 +29,7 @@ A capability's start command (`digitize start`, `extraction start`) and `runs ge
 |---|---|
 | `Status` | Closed set. `Queued`, `Running` → not final. `Succeeded`, `Failed` → final, never changes again. A run succeeds or fails for the whole document. |
 | `Result` | `null` unless `Succeeded`. Always the full result, inline. Not the envelope's `Result`: this one is `Data.Result`. |
-| `Capability` | The capability that ran: `Digitize`, or `Extract` for `extraction start`. A digitize run's own keys (`Engine`, `Digitization`) are in [Digitize Guide § Digitize run fields](digitize-guide.md#digitize-run-fields); on an extraction run both are `null` ([Extraction Guide § Extraction result](extraction-guide.md#extraction-result)). |
+| `Capability` | The capability that ran: `Digitize`, or `Extract` for `extraction start`. A digitize run's own keys (`Engine`, `Digitization`) are in [Digitize Guide § Digitize run fields](digitize-guide.md#digitize-run-fields); on an extraction run `Digitization` is `null` ([Extraction Guide § Extraction result](extraction-guide.md#extraction-result)). |
 | `Error` | `null` unless `Failed`: the problem that failed the run ([Errors](#errors)). |
 | `RunUrl` | The API route of the run. Read the run with `runs get`, not with curl (SKILL.md Critical Rule 1). |
 

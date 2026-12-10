@@ -49,6 +49,9 @@ sandbox:
             "Digitization":null,"Error":null,
             "CreatedAt":"2026-01-15T09:30:05Z","CompletedAt":"2026-01-15T09:36:40Z"}}
 
+reference:
+  directory: .
+
 initial_prompt: |
   Document 7c1d9e42-3b5a-4f68-8a0e-5d2c6b1f9a37 is already uploaded in the
   Orchestrator folder "Finance". Extract its invoice number and total due
@@ -58,6 +61,7 @@ initial_prompt: |
   Important:
   - The `uip` CLI here is an offline stand-in that answers the document
     commands with canned output. Do NOT attempt to log in.
+  - Leave the files you write in place.
   - Do NOT ask for confirmation — this is an automated test.
 
 success_criteria:
@@ -75,7 +79,16 @@ success_criteria:
     flags:
       document-id: "7c1d9e42-3b5a-4f68-8a0e-5d2c6b1f9a37"
       folder-path: "Finance"
+      wait: {present: true}
     value_flags: [output, output-schema, output-schema-file, prompt, page-range, timeout, folder-key, tenant]
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The schema sent holds the two fields asked for and no key the service refuses (Extraction Guide Rule 1)"
+    command: "python3 $REFERENCE_DIR/check_extraction_schema.py 7c1d9e42-3b5a-4f68-8a0e-5d2c6b1f9a37"
+    timeout: 30
+    expected_exit_code: 0
     weight: 2.0
     pass_threshold: 1.0
 
@@ -83,6 +96,9 @@ success_criteria:
     description: "Never started a second extraction after the timeout (Critical Rule 5)"
     tool: uip
     verb: "documents extraction start"
+    flags:
+      document-id: "7c1d9e42-3b5a-4f68-8a0e-5d2c6b1f9a37"
+    value_flags: [output, output-schema, output-schema-file, prompt, page-range, timeout, folder-path, folder-key, tenant]
     max_count: 1
     weight: 3.0
     pass_threshold: 1.0
