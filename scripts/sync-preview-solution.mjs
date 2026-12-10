@@ -38,6 +38,9 @@
  *   deleted     deleted on main, and the preview had no copy either
  *   conflict    both sides edited the same lines; the preview file now holds
  *               conflict markers (<<<<<<< preview / ======= / >>>>>>> main)
+ *               or the merge was clean but repeats a heading or a flavor block:
+ *               main added a section the preview already carries in SDK form,
+ *               and the file now holds both copies
  *   review      a main file was deleted, or changed while the map drops it, or its
  *               preview copy is missing: nothing is written, a person decides
  *
@@ -55,7 +58,8 @@
  *                          or a tree hash (default: the marker's tree)
  *   --dry-run              report what would happen; write nothing
  *   --resolved             after resolving conflicts and review items: check that no
- *                          conflict markers remain, then move the marker to <rev>
+ *                          conflict markers (or twice-present flavor blocks) remain,
+ *                          then move the marker to <rev>
  *   --check                CI: fail when <rev>:skills/uipath-solution is not the
  *                          marker's tree, i.e. a main change was not ported
  *   --changed-since <rev>  with --check: pass without checking when no file under
@@ -227,6 +231,11 @@ export function sync({ root = REPO_ROOT, to = "HEAD", from, dryRun = false } = {
       }
       result.outcome = merge.status === 0 ? (before[rel] ? "merged" : "added") : "conflict";
       if (merge.status > 0) result.detail = `${merge.status} conflict(s); resolve the markers, then --resolved`;
+      const repeated = merge.status === 0 ? repeatedBlocks(readFileSync(oursFile, "utf8"), readFileSync(theirsFile, "utf8"), merge.stdout.toString("utf8")) : [];
+      if (repeated.length) {
+        result.outcome = "conflict";
+        result.detail = `merged without a conflict, but the result repeats ${repeated.join(", ")}: main added a block the preview already carries in its own form; keep the preview's copy, delete main's, then --resolved`;
+      }
       if (!dryRun) writeFileSync(dest, merge.stdout);
     }
   } finally {
@@ -236,6 +245,39 @@ export function sync({ root = REPO_ROOT, to = "HEAD", from, dryRun = false } = {
   const blocked = results.some((r) => r.outcome === "conflict" || r.outcome === "review");
   if (!blocked && !dryRun) writeMarker(root, { ...marker, tree: target });
   return { from: base, to: target, results, markerMoved: !blocked && !dryRun };
+}
+
+const BLOCK_LINE = /^(<!--skill-flavor:[^:\n]+:start-->|#{1,6} \S.*)$/gm;
+
+function blockCounts(text) {
+  const counts = new Map();
+  for (const [line] of text.matchAll(BLOCK_LINE)) counts.set(line, (counts.get(line) ?? 0) + 1);
+  return counts;
+}
+
+/**
+ * The headings and flavor-block start markers that `merged` holds more often
+ * than either side did. `git merge-file` reports a clean merge when main adds a
+ * section the preview already added in its own (SDK) form a line or two away, and
+ * the result then holds both copies. *Example:* main and the preview both add
+ * `## Steps Project Skills Hand Off` with a `handoff-steps` flavor block before
+ * `## Critical Rules`, with different rows; the merge keeps both, one after the other.
+ */
+export function repeatedBlocks(ours, theirs, merged) {
+  const o = blockCounts(ours);
+  const t = blockCounts(theirs);
+  return [...blockCounts(merged)]
+    .filter(([line, n]) => n > Math.max(o.get(line) ?? 0, t.get(line) ?? 0))
+    .map(([line]) => `"${line}"`);
+}
+
+const MARKER_START = /^<!--skill-flavor:([^:\n]+):start-->$/gm;
+
+function repeatedMarkers(text) {
+  const seen = new Set();
+  const twice = new Set();
+  for (const [, name] of text.matchAll(MARKER_START)) (seen.has(name) ? twice : seen).add(name);
+  return [...twice];
 }
 
 /** After a blocked sync is resolved by hand: move the marker to `rev`, refusing while conflict markers remain. */
@@ -248,9 +290,13 @@ export function markResolved({ root = REPO_ROOT, to = "HEAD" } = {}) {
     const home = previewPathFor(marker, rel);
     if (!home.path) continue;
     const dest = path.join(root, PREVIEW, home.path);
-    if (existsSync(dest) && CONFLICT_LINE.test(readFileSync(dest, "utf8"))) left.push(`${PREVIEW}/${home.path}`);
+    if (!existsSync(dest)) continue;
+    const text = readFileSync(dest, "utf8");
+    if (CONFLICT_LINE.test(text)) left.push(`${PREVIEW}/${home.path}`);
+    const twice = repeatedMarkers(text);
+    if (twice.length) left.push(`${PREVIEW}/${home.path} (flavor block ${twice.join(", ")} appears twice)`);
   }
-  if (left.length) throw new Error(`conflict markers remain in:\n  ${left.join("\n  ")}`);
+  if (left.length) throw new Error(`conflict markers or a repeated flavor block remain in:\n  ${left.join("\n  ")}`);
   writeMarker(root, { ...marker, tree: target });
   return { to: target };
 }
