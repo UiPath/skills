@@ -4,7 +4,7 @@ description: >
   sibling Coded Function project, then confirm the function is registered and
   synced as a local resource in the solution. Two distinct steps verified:
   (1) the function PROJECT is registered in the .uipx Projects manifest —
-  written either by explicit `uip solution project add` or by the
+  written either by explicit `uip solution projects add` or by the
   auto-registration `uip function init` performs in a parent solution; and
   (2) syncing resources (`uip solution resources refresh`, or a pack) mints a
   process resource file with a `resource.key` UUID under
@@ -75,7 +75,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Local resource file (resource.key) was minted during solution registration — explicit `uip solution project add` or `uip function init` auto-registration (accepts agent/ or function/ subdirectory)"
+    description: "Local resource file (resource.key) was minted during solution registration — explicit `uip solution projects add` or `uip function init` auto-registration (accepts agent/ or function/ subdirectory)"
     command: |
       python3 -c "
       import os, json, sys
