@@ -42,7 +42,7 @@ First **enumerate the tenant's actual required set from the schema file**: every
 |---|---|
 | Process **name** | Ask. Non-empty; duplicates fail with a 409-style error. |
 | **Description** | Ask, or derive from the material and confirm. |
-| **Category id** | Run the filtered call in [Categories in one call](#categories-in-one-call) → `Data.Categories` holds only active, non-"Other" nodes. Pick the most specific node that fits the material; if none fits, use the matching branch's "Other" from the unfiltered tree (see below). Several plausible → ask with names. Never the template's `1`. |
+| **Category id** | Run the filtered call in [Categories in one call](#categories-in-one-call) → `Data.Categories` holds only active, non-"Other" nodes. Pick the most specific node that fits the material; a broadly related node beats "Other". **"Other" only when no node fits at all**: then use the matching branch's "Other" from the unfiltered tree (see below). Several plausible → ask with names. Never the template's `1`. |
 | **Documentation** answer code | The `PROCESS_DOCUMENTS` question's own `enum` in the schema — match by label, send its `answer_option` code. |
 | **Owner email** | **`uip ah auth-info get`** → `Data.User.Email` is the signed-in identity and the default owner. That call is the authority; do not substitute an address from any list. |
 | **Submitter email** | Same as owner; usually the same person. |
@@ -68,7 +68,7 @@ uip ah categories get --output json --output-filter '{Levels: Levels[].CategoryL
 
 `Data.Levels` lists the tenant's level names, top first. The filter goes four levels deep: with four or fewer levels it is the whole pickable tree. With more, a level-4 node can still have children the filter cut, so it looks like a leaf; on such a tenant run the call unfiltered before picking a level-4 node.
 
-If none of these nodes fits, the fallback is the matching branch's "Other" (`CategoryIsOther: 1`; each branch can have its own, e.g. *Finance & Accounting › Other*). Find it in the unfiltered tree.
+Only if none of these nodes fits, even broadly, the fallback is the matching branch's "Other" (`CategoryIsOther: 1`; each branch can have its own, e.g. *Finance & Accounting › Other*). Find it in the unfiltered tree.
 
 ### Applications
 
