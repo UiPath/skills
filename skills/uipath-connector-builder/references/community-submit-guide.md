@@ -29,7 +29,8 @@ Ask the user which node id to use. Do not guess the publisher.
 ## Workflow
 
 ```bash
-# 1. Once per connector: write uipath-extensions.json and assets/icon.png.
+# 1. Once per connector: write uipath-extensions.json.
+#    The catalog icon is app/element/image.svg (icon.md). A connector has no assets/ folder and no PNG.
 #    The connector's key and version are not changed.
 uip extension init <PUBLISHER>.<NAME> --path <CONNECTOR_DIR> --yes
 
@@ -48,6 +49,8 @@ uip extension submit <PUBLISHER>.<NAME> --path <CONNECTOR_DIR> \
 # Pick the level with "Choosing the bump" below, and confirm it with the user.
 uip extension submit <PUBLISHER>.<NAME> --path <CONNECTOR_DIR> --bump <LEVEL> --output json
 ```
+
+If `init` writes `assets/icon.png`, the CLI is too old to check a connector. Stop and tell the user to update `uip`.
 
 `--security-contact` by node id:
 
