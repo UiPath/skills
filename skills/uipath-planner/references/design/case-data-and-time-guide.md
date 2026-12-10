@@ -93,6 +93,12 @@ Validation never reads trigger-node outputs. A trigger payload field is referenc
 
 Every consumer of `vars.X` needs a producer that fires earlier — stage order first, then task order within the stage: a trigger extraction, a task Outputs row, an action button's `Maps To`, `Category: In`, or a non-empty `Default`. Checked at [§ Layer closure](#layer-closure--the-design-checklist) and by the validator.
 
+**A value needs a writer too.** Every value a condition compares a variable with (`vars.appealStatus === "Overturned"`) is one a producer writes: the `Default`, a button's `Maps To`, or an Outputs row `<name> = "<value>"`. A variable that starts at one value and is compared with others nothing writes holds its stage open for ever. Name the task that sets each value:
+
+- a person's choice → that `action` task's buttons, one per value. A form field (`-> <name>`) names no value;
+- an outcome an outside party decides (a payer's answer, an appeal result) → the task that receives it: a `wait-for-connector` task whose Outputs row sets the value from its response, or the `action` task where a person records it, one button per outcome;
+- a step that changes the state (filing, sending) → an Outputs row on the task that does it.
+
 ### Expressions
 
 - `=js:`-prefixed JavaScript. Namespaces available to `=js:` evaluation: `vars`, `response`, `bindings`, `iterator`, `metadata`. Assignment operators are forbidden in every case expression.
@@ -102,7 +108,7 @@ Every consumer of `vars.X` needs a producer that fires earlier — stage order f
 
 ### External names — schema fields are lookup keys
 
-A schema field name is an **external lookup key**, not a label: the runtime matches it byte-for-byte, so `request_body`, `requestBody`, and `RequestBody` are three different fields and only one of them exists. This covers every place a design names a field it did not invent — `Input`/`Output Schema` cells, `response.<field>`, `=vars.<id>.<sub>`, `=trigger.<field>`, `<- "Stage"."Task".<out>`, and the Section 4 Output Fields list.
+A schema field name is an **external lookup key**, not a label: the runtime matches it byte-for-byte, so `request_body`, `requestBody`, and `RequestBody` are three different fields and only one of them exists. This covers every place a design names a field it did not invent — `Input`/`Output Schema` cells, `response.<field>`, `=vars.<id>.<sub>`, `=trigger.<field>`, `<- "Stage"."Task".<out>`, and the §7 Output Fields list.
 
 - **Carry the spelling, never derive it.** Copy the name from the user, the source document, or (at build time) the resource's own schema. Never re-case it, never convert between conventions, never make it match the case name or a neighbouring variable.
 - **Never read names off a `--output json` envelope.** `case spec` and `registry search` PascalCase object **keys** recursively (`request_body` → `RequestBody`, `poText` → `PoText`); the true names are the **values** under `Outputs.ResponseFields[].Name`. Wiring against the keys binds to fields the resource does not have and fails only after build — Studio Web reports *"RequestBody not found, did you mean request_body"*. Canonical statement of the trap, build side: the `uipath-maestro-case` skill, its registry-discovery reference, § "Do NOT read I/O field names from `Resource.{Inputs,Outputs}`".
@@ -255,6 +261,7 @@ ONE checklist. Settle every item before the Phase 2 Step 5 review and re-walk it
 6. **Data closure** — all of:
    - every configure/decide output lands in a variable or direct reference;
    - every `vars.<name>` a condition reads is spelled exactly as the Case Variables row or upstream output that produces it — a reference under any other name has no producer;
+   - every value a condition compares a variable with has a writer (§ Lineage closure) — an exit that waits on a value no task sets never fires;
    - every send/connector/agent required input maps to variables/literals/upstream outputs as far as knowable without schemas (rest resolves at build);
    - thresholded policy in executable cells (§ Expressions).
 7. **Task-surface classification** — human-performed required work `action`, optional user-launched `adhoc`; no compliance trigger phrase paired with a non-`action` type without explicit user reconciliation ([case-product-guide.md](case-product-guide.md) § Task-type override priority).
@@ -277,6 +284,7 @@ ONE checklist. Settle every item before the Phase 2 Step 5 review and re-walk it
 | Decision outcome unread | Decision task writes a variable no downstream rule reads | Consume the outcome, or drop its decision status |
 | Connector failure uncovered | Connector task in a primary stage, no failure lane (HIGH when ≥ 2 connector tasks share a critical path, zero cover) | Add a failure path for the connector task |
 | Substitute app (HIGH) | One Action App on ≥ 2 tasks WITHOUT a distinct `actionType` each, or declared fields outside the app schema (code-switched reuse exempt) | Code-switch the app, or deploy task-specific apps |
+| App per task | ≥ 2 `action` tasks of one persona each name an Action App of their own, and Decisions Made gives no reason | One app for the persona, a form per task ([case-product-guide.md § One Action App per persona](case-product-guide.md#one-action-app-per-persona)) |
 | Parallel bottleneck fan-in | ≥ 2 bottleneck stages fan into one downstream stage | Relieve one of the bottleneck stages |
-| Relay variable | A §1.5 `Variable` with one producing task output and one consuming binding (§ When to declare) | Reference the output directly and drop the row |
-| Aliased output | An Outputs `->` row whose `Field` leaf has no matching §1.5 row and lands in a differently-named variable | Declare a dedicated variable, or confirm the reuse |
+| Relay variable | A §5 Case Variables `Variable` with one producing task output and one consuming binding (§ When to declare) | Reference the output directly and drop the row |
+| Aliased output | An Outputs `->` row whose `Field` leaf has no matching §5 Case Variables row and lands in a differently-named variable | Declare a dedicated variable, or confirm the reuse |

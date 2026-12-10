@@ -14,7 +14,6 @@ description: >
   advisory. Text between the helper markers is lower-tier guidance
   (experiments/use-case-tiers.yaml) and is not graded.
 tags: [uipath-maestro-case, e2e, mode:build, lifecycle:generate, shape:single-node, feature:registry, path-to-ga, outcome-graded]
-max_iterations: 1
 sandbox:
   template_sources:
     - type: template_dir

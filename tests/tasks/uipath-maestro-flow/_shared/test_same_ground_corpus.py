@@ -37,6 +37,8 @@ FORBIDDEN_PROMPT_ALLOWLIST = {
 FORBIDDEN_PROMPT_EXCEPTIONS: set[str] = {
     "extract-document/annotate_commit/annotate_commit.yaml",
     "extract-document/annotate_conflict/annotate_conflict.yaml",
+    # Grades how the agent reports values when the user forbids a run.
+    "evidence/report_not_run/report_not_run.yaml",
 }
 
 # Commands whose JOB the other route does differently or internally, so a

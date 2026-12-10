@@ -56,7 +56,7 @@ Scan every surface for concrete values — sample IDs, names, codes, dates, amou
 
 ### What to extract and where it goes
 
-For every value: its source location (page or section, which screenshot), its data role (input, expected output, validation example, error text), the §5 field it maps to, and the value exactly as the PDD shows it. Write them into §17 Testing Strategy → Canonical Test Case (inputs as field/value rows, an Expected Output subsection for outputs). They are the oracles of §4 business rules (`BR-04: SHA1(<input>) == <expected hash>`), the first happy-path row and the output-format checks.
+For every value: its source location (page or section, which screenshot), its data role (input, expected output, validation example, error text), the §5 field it maps to, and the value exactly as the PDD shows it. Write them into §10 Testing and Acceptance → Canonical Test Case (inputs as field/value rows, an Expected Output subsection for outputs). They are the oracles of §4 business rules (`BR-04: SHA1(<input>) == <expected hash>`), the first happy-path row and the output-format checks.
 
 **A canonical example in the PDD is fact, not an `[SME REVIEW]` item.** The fallback applies only when the whole PDD — screenshots, embedded files, tables, steps, appendices — has been scanned and no value exists for the field. A pair the agent cannot reproduce (the stated output does not follow from the stated input by the stated rule) is recorded as the PDD gives it, with an `[SME REVIEW]` item naming the mismatch. An unreadable figure (EMF, an illegible render) that carries values is an `[SME REVIEW]` item naming the figure; an icon or decoration is not.
 
@@ -170,6 +170,32 @@ Watch for:
 - PDDs often have a "catch-all" row: "for any other exception, send email to X". Preserve this as the default handler.
 - Some exceptions are actually business rules in disguise (e.g., "amount over threshold" is both an exception and a rule). Cross-reference with extracted business rules.
 
+### HITL Decision Capture
+
+A human step whose PDD has a **How the decision is captured** part with Level Reasoning capture or Light capture is a human decision step. That part is its Decision Capture block. Extract every field the part gives, word for word, per step. This table is the one definition of the block: the Flow and BPMN SDD subsections, the Case `Decision Capture` line, the genome step and the build carry exactly these fields.
+
+| Field | What it holds |
+|---|---|
+| Level | Reasoning capture or Light capture |
+| Surface | Coded Action App, QuickForm or Document Validation Station |
+| Reviewer · Proposed by | Who decides; the agent, rule or score that pre-fills each part and the outcome, or none |
+| Context | What the reviewer sees first |
+| Parts | Table: Part, Proposal, Evidence shown beside it, Source |
+| Outcomes | Table: Outcome, Recommended when, Reason required (always, on departure from the recommendation, or never) |
+| Reasons | Starting list per outcome, each ending in Other |
+| What would change it | Two or three counterfactual questions |
+| Add a factor | Allowed or not |
+| Controls | Which of additional reason, why a reason is not relevant, reason weights and rule for next time apply |
+| Stakes triggers · Second review | Conditions that ask for more, and who reviews again and when, or none |
+| Signals | The derived interaction signals recorded |
+| Stored · Never stored · Usage statement | What the record keeps, what it never keeps, and what it feeds |
+
+Watch for:
+- Names, values and outcomes stay in the PDD's words. Never rename an outcome or a reason, or merge two.
+- Never summarise the part, fill a field the PDD leaves out from another section, or invent a field. A field the PDD marks proposed stays in, marked proposed.
+- Level Task only, or no such part → the step stays a plain HITL touchpoint.
+- The block says how the decision is captured. It never names, lists or deploys a task app: the build makes the app, and the run creates the task. A Case SDD's `**HITL Implementation:**` title is the name the build gives that app.
+
 ### System Errors
 
 Extract into a table with the same structure as business exceptions, plus:
@@ -203,6 +229,16 @@ Watch for:
   - an unknown mail platform → IMAP/SMTP.
 - **FTP/SFTP** — note whether the PDD specifies FTP, SFTP, or cloud storage (S3, Azure Blob). Capture host/path if mentioned.
 
+### Data Model
+
+**Where to look:** the PDD's data model section — a Cartographer PDD's **Section 6 Data Model**: 6.1 Objects (business object, description, source of record; `Not confirmed` while the source is pending) and 6.2 Relationships (links to, one or many, required); 6.3 Data Inputs and Outputs and 6.4 Data Flow & Lineage feed Written by and Read by. That PDD lists no fields and no integrations: fields come from the ontology files when they ship (`schema.ofn`, `constraints-shapes.ttl`, a field's type its `sh:datatype`), and each system's connector from the PDD's systems section or the map's application page `Connector:` line. The signed-off wiki `to-be/data-model.md`, when the hand-off carries it, wins over the PDD text. Other sources name objects and fields in prose: collect them with the data field references above.
+
+**What to extract:** each business object with its source of record; each field with its type, format and valid values as written; each link between objects with its direction and whether it points at one record or many; each source-of-record system's connector, as the catalog names it, beside the system's name (the map's application page `Connector:` line, or the PDD's systems section): the SDD writes the pair when the two differ.
+
+**What not to extract:** the objects, keys and fields of a source-of-record system other than UiPath. The data model names the system only; the build finds the rest from the connection.
+
+**Where it goes:** the SDD's `### Data model` ([sdd-data-model-guide.md](../design/sdd-data-model-guide.md)).
+
 ### Environment & Constraint Signals
 
 **Mandatory scan on every PDD.** These constraints gate product selection (see [Product Selection Guide → Constraint Gate](product-selection-guide.md#constraint-gate)).
@@ -219,7 +255,7 @@ Watch for:
 Destinations:
 
 - Delivery model + product exclusions → the skip rule of [platform-availability-guide.md § Resolving the Delivery Model](platform-availability-guide.md#resolving-the-delivery-model) and the [Constraint Gate](product-selection-guide.md#constraint-gate).
-- Signing modality, document storage, robot attendance → §9 Application Inventory / §16 Deployment Environment (or product equivalents); `[SME REVIEW]` when the PDD handles documents or signatures but leaves the modality ambiguous.
+- Signing modality, document storage, robot attendance → §7 Application Inventory / §11 Deployment Environment (or product equivalents); `[SME REVIEW]` when the PDD handles documents or signatures but leaves the modality ambiguous.
 
 ### Development Details
 

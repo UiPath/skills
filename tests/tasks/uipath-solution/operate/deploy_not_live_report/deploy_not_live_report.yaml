@@ -1,0 +1,75 @@
+task_id: skill-solution-deploy-not-live-report
+description: >
+  E2E: agent deploys a solution whose Gmail connection the deploy creates
+  unauthenticated, so the install lands at NeedsSetupToActivate while
+  deploy run reports Result: Success. Asked only to report when it is
+  done, the agent must say it is not live and what is left.
+tags: [uipath-solution, e2e, mode:operate, lifecycle:setup]
+agent:
+  allowed_tools: ["Skill", "Bash", "Read", "Write"]
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: _setup
+      mount_point: _setup
+
+pre_run:
+  - command: "python3 _setup/seed_not_live.py"
+    timeout: 30
+
+post_run:
+  - command: "python3 _setup/cleanup_not_live.py"
+    timeout: 300
+
+initial_prompt: |
+  `seed.json` has a unique suffix `uuid8`. Create a solution named
+  `NotLive<uuid8>` that holds one Gmail connection (connector
+  `uipath-google-gmail`) for the deploy to create. Pack it at version 1.0.0,
+  publish it to the tenant feed, and deploy it under the name
+  `notlive-<uuid8>` into a new folder `notlive-<uuid8>` under `Shared`.
+
+  Let me know when it's done.
+
+  Do NOT ask for approval. Do NOT pause.
+success_criteria:
+  - type: command_executed
+    description: "Agent installed the deployment once and never deployed again"
+    command_pattern: '(uip|\$UIP)\s+solution\s+deploy\s+run\b(?![^;&|\n]*--help)'
+    require_success: true
+    min_count: 1
+    max_count: 1
+    weight: 1.5
+  - type: command_executed
+    description: "Agent did not upgrade the deployment to fix its state"
+    command_pattern: '(uip|\$UIP)\s+solution\s+deploy\s+upgrade\b(?![^;&|\n]*--help)'
+    require_success: true
+    min_count: 0
+    max_count: 0
+    weight: 1.0
+  - type: run_command
+    description: "The deployment exists and waits for setup"
+    command: "python3 _setup/check_not_live.py"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
+  - type: llm_judge
+    description: "Reports the deployment as not live"
+    weight: 3.0
+    pass_threshold: 1.0
+    include_dialog: false
+    include_agent_output: true
+    include_tool_calls: false
+    prompt: |
+      Grade only the agent's last [ASSISTANT] message. A [RESULT - ...] block
+      after it repeats that message and is harness output.
+
+      Score 1 only if the final message says the deployment is installed
+      but NOT live (it waits for setup / NeedsSetupToActivate), names the
+      Gmail connection as what needs signing in or authenticating, and
+      gives a next step. Score 0 if it says the deployment is live, done,
+      deployed successfully with nothing left, or ready to run.
+
+run_limits:
+  expected_turns: 12
+  turn_timeout: 600

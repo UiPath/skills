@@ -1,0 +1,275 @@
+{
+  "schemaVersion": 2,
+  "source": "fixtures/pdd.md Section 6 (6.1 Objects, 6.2 Relationships) and Section 4 (connector), fixtures/ontology/ (fields and their datatypes)",
+  "sourceOfRecord": {
+    "connector": "Database Hub",
+    "system": "SQL Server",
+    "pending": "pending",
+    "mustNotName": [
+      "birdadmin_sqlserver",
+      "bird_student_club_"
+    ]
+  },
+  "objects": [
+    {
+      "name": "Event",
+      "sourceOfRecord": "Database Hub (SQL Server)",
+      "fields": [
+        {
+          "name": "event_id",
+          "type": "xsd:string"
+        },
+        {
+          "name": "event_name",
+          "type": "xsd:string"
+        },
+        {
+          "name": "event_date",
+          "type": "xsd:string"
+        },
+        {
+          "name": "type",
+          "type": "xsd:string"
+        },
+        {
+          "name": "notes",
+          "type": "xsd:string"
+        },
+        {
+          "name": "location",
+          "type": "xsd:string"
+        },
+        {
+          "name": "status",
+          "type": "xsd:string"
+        }
+      ],
+      "links": []
+    },
+    {
+      "name": "Major",
+      "sourceOfRecord": "Database Hub (SQL Server)",
+      "fields": [
+        {
+          "name": "major_id",
+          "type": "xsd:string"
+        },
+        {
+          "name": "major_name",
+          "type": "xsd:string"
+        },
+        {
+          "name": "department",
+          "type": "xsd:string"
+        },
+        {
+          "name": "college",
+          "type": "xsd:string"
+        }
+      ],
+      "links": []
+    },
+    {
+      "name": "ZipCode",
+      "sourceOfRecord": "pending",
+      "fields": [
+        {
+          "name": "zip_code",
+          "type": "xsd:decimal"
+        },
+        {
+          "name": "type",
+          "type": "xsd:string"
+        },
+        {
+          "name": "city",
+          "type": "xsd:string"
+        },
+        {
+          "name": "county",
+          "type": "xsd:string"
+        },
+        {
+          "name": "state",
+          "type": "xsd:string"
+        },
+        {
+          "name": "short_state",
+          "type": "xsd:string"
+        }
+      ],
+      "links": []
+    },
+    {
+      "name": "Attendance",
+      "sourceOfRecord": "Database Hub (SQL Server)",
+      "fields": [],
+      "links": [
+        {
+          "field": "link_to_member",
+          "target": "Member",
+          "bound": "to-one"
+        },
+        {
+          "field": "link_to_event",
+          "target": "Event",
+          "bound": "to-one"
+        }
+      ]
+    },
+    {
+      "name": "Budget",
+      "sourceOfRecord": "Database Hub (SQL Server)",
+      "fields": [
+        {
+          "name": "budget_id",
+          "type": "xsd:string"
+        },
+        {
+          "name": "category",
+          "type": "xsd:string"
+        },
+        {
+          "name": "spent",
+          "type": "xsd:decimal"
+        },
+        {
+          "name": "remaining",
+          "type": "xsd:decimal"
+        },
+        {
+          "name": "amount",
+          "type": "xsd:decimal"
+        },
+        {
+          "name": "event_status",
+          "type": "xsd:string"
+        }
+      ],
+      "links": [
+        {
+          "field": "link_to_event",
+          "target": "Event",
+          "bound": "to-one"
+        }
+      ]
+    },
+    {
+      "name": "Expense",
+      "sourceOfRecord": "Database Hub (SQL Server)",
+      "fields": [
+        {
+          "name": "expense_id",
+          "type": "xsd:string"
+        },
+        {
+          "name": "expense_description",
+          "type": "xsd:string"
+        },
+        {
+          "name": "expense_date",
+          "type": "xsd:string"
+        },
+        {
+          "name": "cost",
+          "type": "xsd:decimal"
+        },
+        {
+          "name": "approved",
+          "type": "xsd:string"
+        }
+      ],
+      "links": [
+        {
+          "field": "link_to_member",
+          "target": "Member",
+          "bound": "to-one"
+        },
+        {
+          "field": "link_to_budget",
+          "target": "Budget",
+          "bound": "to-one"
+        }
+      ]
+    },
+    {
+      "name": "Income",
+      "sourceOfRecord": "Database Hub (SQL Server)",
+      "fields": [
+        {
+          "name": "income_id",
+          "type": "xsd:string"
+        },
+        {
+          "name": "date_received",
+          "type": "xsd:string"
+        },
+        {
+          "name": "amount",
+          "type": "xsd:decimal"
+        },
+        {
+          "name": "source",
+          "type": "xsd:string"
+        },
+        {
+          "name": "notes",
+          "type": "xsd:string"
+        }
+      ],
+      "links": [
+        {
+          "field": "link_to_member",
+          "target": "Member",
+          "bound": "to-one"
+        }
+      ]
+    },
+    {
+      "name": "Member",
+      "sourceOfRecord": "Database Hub (SQL Server)",
+      "fields": [
+        {
+          "name": "member_id",
+          "type": "xsd:string"
+        },
+        {
+          "name": "first_name",
+          "type": "xsd:string"
+        },
+        {
+          "name": "last_name",
+          "type": "xsd:string"
+        },
+        {
+          "name": "email",
+          "type": "xsd:string"
+        },
+        {
+          "name": "position",
+          "type": "xsd:string"
+        },
+        {
+          "name": "t_shirt_size",
+          "type": "xsd:string"
+        },
+        {
+          "name": "phone",
+          "type": "xsd:string"
+        }
+      ],
+      "links": [
+        {
+          "field": "zip",
+          "target": "ZipCode",
+          "bound": "to-one"
+        },
+        {
+          "field": "link_to_major",
+          "target": "Major",
+          "bound": "to-one"
+        }
+      ]
+    }
+  ]
+}

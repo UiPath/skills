@@ -89,12 +89,12 @@ Combine `Title` and `Authors` filters with `||` when the org uses both conventio
 
    > No org-published libraries matched the search. How would you like to proceed?
    >
-   > 1. **Proceed without shared libraries** *(recommended)* — §14 will list only public NuGet dependencies; the reuse mandate becomes a forward note in §11 Reusable Components
+   > 1. **Proceed without shared libraries** *(recommended)* — §11 Packages will list only public NuGet dependencies; the reuse mandate becomes a forward note in §11 Reusable Components
    > 2. **Search a specific name or prefix** — re-run with the team's actual library naming convention
    > 3. **Provide names manually** — name libraries to include even if not yet deployed; each gets an `[SME REVIEW]` item to verify the deployment
    > 4. **Pause and re-authenticate to a different tenant** — if libraries live elsewhere
 
-6. **Record the user's selection.** Write each selected library into every sub-project's §14 Packages table and into §11 Reusable Components (reused rows). Implementation skills handle the install step downstream.
+6. **Record the user's selection.** Write each selected library into every sub-project's §11 Packages table and into §11 Reusable Components (reused rows). Implementation skills handle the install step downstream.
 
 ## Manual fallback (auth preflight failed)
 
@@ -116,6 +116,6 @@ If `uip` is unauthenticated, ask:
 3. **Using `--search` for multi-keyword scans.** `--search` takes one term; one call per keyword violates anti-pattern 7. Multi-keyword OR goes through `--output-filter`.
 4. **Calling `contains(Title, ...)` without `Title != null` guard.** Tenants commonly hold packages with null Title — the call fails fast with `Invalid type: contains() expected ... received type null`.
 5. **Listing all libraries with no `--limit` bump, or paginating past the end.** Default 50 truncates large tenants and silently misses candidates. Use `--limit 1000` for a filtered scan; paginate via `--offset` while `Pagination.HasMore` is `true` (with `--output-filter`, `Data.length` counts matches, not rows fetched). Once `HasMore` is `false`, you have seen the entire feed — stop searching, do not run more filtered queries hoping for hidden matches.
-6. **Auto-selecting a candidate in interactive mode.** Library selection drives §14 Packages and project compilability — confirm via a structured question; autonomous mode records the pick in Decisions Made.
+6. **Auto-selecting a candidate in interactive mode.** Library selection drives §11 Packages and project compilability — confirm via a structured question; autonomous mode records the pick in Decisions Made.
 7. **One CLI call per keyword, or running more keyword permutations after a zero-result filtered call.** Combine keywords into one OR-filtered call. On zero results, escalate to step 5b — do not loop back with new keyword sets hoping for hidden matches.
 8. **Repeating the search per sub-project in a Solution.** Run once per SDD generation; reuse the result across all sub-projects.

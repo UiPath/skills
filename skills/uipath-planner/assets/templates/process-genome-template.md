@@ -16,7 +16,7 @@
 
 ## Overview
 
-{2-4 paragraphs: business process, why it is automated, who owns it, volumes and cadence, what "done" means end to end.}
+{2-4 paragraphs: business process, why it is automated, who owns it, volumes and cadence, what "done" means end to end, naming every end an item can reach, failures included.}
 
 ## Actors and Systems
 
@@ -35,7 +35,7 @@ Build order follows the table unless **Handoffs** requires otherwise.
 
 ## Process Map
 
-{Numbered high-level stages. Each names the component that runs it and the exit condition.}
+{Numbered high-level stages in execution order (process genome sections guide § Process Map stages).}
 
 1. **{Stage}** — {component #}: {what happens}; exits when {condition}.
 2. **{Stage}** — {component #}: …
@@ -98,10 +98,13 @@ Legend: ⏰ time trigger · 🔔 queue trigger · ⚡ event or API trigger · �
 | Connection | Connector | Signs in as | Used by |
 |------------|-----------|-------------|---------|
 
-### Data Fabric entities
+### Data model objects
 
-| Entity | Fields | Written by | Read by |
-|--------|--------|------------|---------|
+| Object | Source of record | Fields | Links | Written by | Read by | Existing |
+|--------|------------------|--------|-------|------------|---------|----------|
+
+<!-- Optional: only when a data model ships; delete the line otherwise. With the line, the table has no Fields and Links columns. -->
+Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 
 ### Triggers
 
@@ -130,7 +133,7 @@ Legend: ⏰ time trigger · 🔔 queue trigger · ⚡ event or API trigger · �
 
 ## Business Rules
 
-{Cross-cutting rules of the work only (genome format guide § Two Levels rule 3). Rules scoped to one component stay in that component's genome.}
+{Cross-cutting rules of the work only (genome format guide § Two Levels rule 3), the item's statuses when several components set or read them included (§ Business Rules). Rules scoped to one component stay in that component's genome.}
 
 - {Rule}
 
@@ -205,7 +208,7 @@ Legend: ⏰ time trigger · 🔔 queue trigger · ⚡ event or API trigger · �
 
 ## Deployment
 
-- **Packaging and route:** {single solution (`uipath-solution`) / independent packages} — {solution name}; {each library and the feed it is published to, before its consumers}
+- **Packaging and route:** {single solution (`uipath-solution`) / several solutions, each with its projects and place in the deploy order / independent packages} — {solution names}; {each library and the feed it is published to, before its consumers}
 - **Entry points:** {each process's entry point, and who or what starts it; how each starts: Platform Dependencies, Triggers}
 - **Runtime:** {Windows / cross-platform / serverless, and unattended or attended, per component}
 - **Kept out of the logs:** {the data a run must not log, or none}
@@ -228,7 +231,7 @@ UI targets: {the environment whose screens the targets describe}
 |-----------|-----------------|-------|
 | Source framework | {`UiPath` for a UiPath source, else the framework name as the migration pack's README spells it} {version the source states} | |
 | Source export | {root path as read at extraction} | {identity: database or tenant, export date, process count — what recognises a moved copy} |
-| Requested change | {for a refactor or migration request: the user's words; otherwise —} | {each refactor-question decision — `Target: <component> → <product>`, `Retire: <entry point>`, `Fold: <reader> into <writer>`; a split decision is that flow's `Decided:` line alone} |
+| Requested change | {for a refactor or migration request: the user's words; otherwise —} | {each decision of the refactor questions and of the refactor review — `Target: <component> → <product>`, `Retire: <entry point>`, `Fold: <reader> into <writer>`, any other in the user's words; a split decision is that flow's `Decided:` line alone} |
 | {Component} | {Source framework}: {project / solution / object} — `{Name}` ({id}) per object where names repeat | {the source units whose actions became its steps' activities; ambiguity or unresolved reference} |
 | Not covered | {live entry points, public workflows or test cases of the extracted projects that no step is built from — `{Name}` ({id})} | {what each does, and why it is left out. It is a public workflow nothing reaches, and the Unused parts answer kept to what runs. Or it only works a technology UiPath's activities cover. Or the request named others} |
 | Unused | {workflows, pages and helpers no caller invokes that extraction left out — `{Name}` ({id})} | {what each does} |

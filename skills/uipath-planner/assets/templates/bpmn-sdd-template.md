@@ -1,8 +1,8 @@
 # Solution Design Document — <PROCESS_NAME>
 
 <!-- Template: Maestro BPMN — BPMN 2.0 process orchestration over RPA, agents, API workflows, connectors and HITL.
-     Layout: chapters 1–10 follow the PDD's order and say what the solution does, for the people who approve it; chapter 11 holds the BPMN wiring the build reads. Each fact has one home: a later chapter names an earlier one's rows, never restates them.
-     Phase 2 sections: §2, §3, §4, §5, §6, §11. Phase 3 sections: all others. -->
+     Layout: the shared SDD skeleton (sdd-writing-guide.md § SDD Skeleton). Chapters 1–10 state the design for the people who approve it; chapter 11 holds the BPMN wiring the build reads. Each fact has one home: a later chapter names an earlier one's rows, never restates them.
+     Phase 2 sections: §3, §4, §5, §6, §7, §11. Phase 3 sections: all others. -->
 
 ---
 
@@ -24,7 +24,7 @@
 | **Execution autonomy** | <autonomous \| interactive> |
 | **Delivery model** | <cloud \| automation-suite <VERSION_IF_KNOWN> \| standalone \| unspecified> |
 | **SDD scope** | <single-product \| solution> |
-| **Project list section** | §2 Steps + §6 Systems and Integrations |
+| **Project list section** | §3 Steps + §7 Systems and Integrations |
 | **Solution root SDD** | <PATH_TO_SOLUTION_ROOT_SDD — solution scope only; for single-product omit this row and the three below it (Solution ID, Project SDD role, Independently executable) — every other row stays> |
 | **Solution ID** | <SOLUTION_NAME_KEBAB> |
 | **Project SDD role** | child |
@@ -39,15 +39,15 @@
 ## Table of Contents
 
 1. Solution Overview
-2. Solution Flow
-3. Business Rules and Decisions
-4. Data
-5. People and Human Tasks
-6. Systems and Integrations
-7. Exceptions and Error Handling
-8. Running the Solution
-9. Testing and Acceptance
-10. Design Decisions
+2. Design Decisions
+3. Solution Flow
+4. Business Rules
+5. Data
+6. People and Human Tasks
+7. Systems and Integrations
+8. Exceptions and Error Handling
+9. Running the Solution
+10. Testing and Acceptance
 11. Build Specification
 12. Next Steps
 
@@ -61,7 +61,7 @@
 | **Process name** | <PROCESS_NAME> |
 | **Objective** | <OBJECTIVE> |
 | **Department / Function** | <DEPARTMENT> — <FUNCTION> |
-| **Solution** | <ONE_SENTENCE: the product that carries the process and why — §10> |
+| **Solution** | <ONE_SENTENCE: the product that carries the process and why — §2> |
 | **Source PDD** | <PATH_OR_LINK_TO_PDD> |
 
 ### In Scope
@@ -82,7 +82,47 @@
 
 ---
 
-## 2. Solution Flow
+## 2. Design Decisions
+
+<!-- Written in every execution mode: the architectural picks a reviewer checks first (sdd-writing-guide.md Step 4 item 3). -->
+
+### Decisions Made
+
+| # | Decision | Picked | One-sentence reason |
+|---|---|---|---|
+| 1 | **Platform constraints** (Constraint Gate) | <DELIVERY_MODEL; BLOCKED_PRODUCTS_OR_NONE> | <REASON> |
+| 2 | **Scope** (Level 1) | <SINGLE_PRODUCT_OR_SOLUTION_COMPOSITION> | <REASON> |
+| 3 | **Maestro engine** (Flow vs BPMN) | <BPMN \| Flow> — structures: <EACH_ROW_5_STRUCTURE_THE_PROCESS_NEEDS \| none> | <two or more → BPMN; none → Flow; exactly one → Flow, BPMN offered (product-selection-guide.md § Maestro disambiguation)> |
+| 4 | **Process trigger** | <the §9 Triggers row it picks, by its When> | <REASON_FROM_PDD> |
+
+### Recommended Scope
+
+<!-- Durable copy of the Phase 1 Recommended Scope summary — the SDD record of the Constraint Gate outcome. See scope-recommendation-guide.md → Summary block for the full format. -->
+
+**Recommendation:** <SINGLE_PRODUCT | SOLUTION(<PRODUCT_1>, ...)>
+**Delivery model:** <cloud | automation-suite <version-if-known> | standalone | unspecified — assumed cloud [SME REVIEW]>
+**Blocked by platform:** <PRODUCT → ALTERNATIVE_APPLIED (matrix | user exclusion), ... — every product the source signals that the gate blocks, the picked design's or not (on Automation Suite older than 2.2510.2 the line always names Maestro — Flow, BPMN and Case — with the alternative the design applies, even when no Maestro project was ever a candidate) | none>
+**Need profile:** <ONE_LINE_CORE_NEED_AND_TARGET_KPI>
+
+### Alternatives Considered
+
+<!-- Each alternative the design weighed and why it was not picked. OPTIONAL subsection — omit entirely when none was weighed (exempt from the template-superset check); a caller's `traceability: required` fills it from its facts (caller-request-guide.md). -->
+
+| Alternative | Why not picked |
+|---|---|
+| <ALTERNATIVE> | <REASON> |
+
+### Requirements Traceability
+
+<!-- Each requirement or business rule, from its source to the decision, data contract, NFR and test it leads to. OPTIONAL subsection — written only for a caller's `traceability: required` (caller-request-guide.md), omitted otherwise (exempt from the template-superset check). -->
+
+| Requirement / rule | Source section | Decision or interface | Data contract / NFR | Acceptance criterion | Open gap |
+|---|---|---|---|---|---|
+| <ID_AND_REQUIREMENT> | <SOURCE_HEADING_LINK> | <DECISION> | <CONTRACT_OR_NFR> | <TEST_OR_CRITERION> | <GAP_OR_—> |
+
+---
+
+## 3. Solution Flow
 
 <!-- Build from the Phase 1 extracted steps. One diagram node per Steps row; label nodes with the step's description, not its key.
      Show decisions as diamonds, parallel branches with fork/join, timeouts and caught failures annotated. -->
@@ -104,25 +144,25 @@ flowchart LR
      Step Kind says what the step does; the BPMN element that performs it is uipath-maestro-bpmn's choice, never named here.
      - Start (one row per way the process starts: manual, scheduled, message)
      - Compute (derives, converts, groups, ranks or assembles values the process already holds)
-     - Call (invokes one component of §6 — a process, agent, API workflow, connector operation, function or extraction model — and names it in Integrated Component)
-     - Rule (evaluates one decision table of §3; its rules project is a row of §6 Business Rules Projects)
-     - Human (a person decides, corrects or supplies data; the run waits for them, so a path that must not wait for people holds none; also a row of §5 Human Tasks)
+     - Call (invokes one component of §7 — a process, agent, API workflow, connector operation, function or extraction model — and names it in Integrated Component)
+     - Rule (evaluates one decision table of §4; its rules project is a row of §7 Business Rules Projects)
+     - Human (a person decides, corrects or supplies data; the run waits for them, so a path that must not wait for people holds none; also a row of §6 Human Tasks)
      - Subprocess (groups the steps §11 Subprocesses lists, once or per item)
      - Call process (starts a separate process instance, §11 Call Activities)
      - End (one row per way the process ends; it does no work: a record written or a notice sent is a Call row before it) -->
 
 | # | Node Key | Step Kind | Description | Inputs | Outputs | Integrated Component | Notes |
 |---|---|---|---|---|---|---|---|
-| 1 | `start` | Start | <DESCRIPTION> | — | — | — | Starts on: <the §8 Triggers row> |
-| 2 | `<NODE_KEY>` | <STEP_KIND> | <DESCRIPTION> | <INPUTS> | <OUTPUTS> | <§6_COMPONENT_NAME or —> | <NOTES> |
+| 1 | `start` | Start | <DESCRIPTION> | — | — | — | Starts on: <the §9 Triggers row> |
+| 2 | `<NODE_KEY>` | <STEP_KIND> | <DESCRIPTION> | <INPUTS> | <OUTPUTS> | <§7_COMPONENT_NAME or —> | <NOTES> |
 
 ---
 
-## 3. Business Rules and Decisions
+## 4. Business Rules
 
 ### Decision Tables
 
-<!-- references/design/business-rules-guide.md → Decision tables. Each decision runs in a Rule step (§2 Steps); gateways (§11) route on its output. Validation rules go in §4. Empty: `None. No rule decides an outcome.` -->
+<!-- references/design/business-rules-guide.md → Decision tables. Each decision runs in a Rule step (§3 Steps); gateways (§11) route on its output. Validation rules go in §5. Empty: `None. No rule decides an outcome.` -->
 
 #### DT1 — <DECISION_NAME>
 **Hit policy:** <UNIQUE / FIRST / COLLECT>
@@ -136,7 +176,7 @@ flowchart LR
 
 ### Rules That Need Reasoning
 
-<!-- references/design/business-rules-guide.md → Rules that need reasoning. Agent: a Call step naming the agent. Person: a Human step, also in §5 Human Tasks. Empty: `None. Every rule is deterministic.` -->
+<!-- references/design/business-rules-guide.md → Rules that need reasoning. Agent: a Call step naming the agent. Person: a Human step, also in §6 Human Tasks. Empty: `None. Every rule is deterministic.` -->
 
 | ID | Rule | Applied by | Inputs → Output | Where it runs |
 |---|---|---|---|---|
@@ -144,7 +184,7 @@ flowchart LR
 
 ---
 
-## 4. Data
+## 5. Data
 
 ### Data the Process Carries
 
@@ -154,34 +194,69 @@ flowchart LR
 |---|---|---|---|---|---|
 | <VAR_NAME> | <given at start / working / result> | <KIND_OF_VALUE> | `<NODE_KEY_OR_—>` | `<NODE_KEYS>` | <DESCRIPTION> |
 
+### Data model
+
+<!-- Optional: keep the section only when the input carries a data model; otherwise delete it, as does a project SDD of a solution (the overview SDD holds it). Never a blocking item. With the `Ontology:` line, drop the Fields and Links columns and write `Fields and links: see the model.` under the table; with no ontology, delete the line. Rules: sdd-data-model-guide.md. -->
+
+Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
+
+| Object | Source of record | Fields | Links | Written by | Read by | Existing |
+|---|---|---|---|---|---|---|
+| <OBJECT_NAME> | <UiPath / CONNECTOR_NAME / CONNECTOR_NAME (SYSTEM_NAME) / pending> | <FIELD>: <TYPE>, … | <FIELD> → <OBJECT_NAME> (<to-one / to-many>) | <PROJECT or —> | <PROJECT> | <ENTITY_NAME or —> |
+
+Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
+
 ---
 
-## 5. People and Human Tasks
+## 6. People and Human Tasks
 
 ### Roles
 
-<!-- Who owns which steps: one row per role, each §2 step under exactly one role. Whether roles are drawn as pools or lanes is uipath-maestro-bpmn's choice, never stated here. -->
+<!-- Who owns which steps: one row per role, each §3 step under exactly one role. Whether roles are drawn as pools or lanes is uipath-maestro-bpmn's choice, never stated here. -->
 
 | Role / Participant | Owns Steps (node keys) | Notes |
 |---|---|---|
-| <ROLE> | <NODE_KEYS_FROM_§2> | <NOTES> |
+| <ROLE> | <NODE_KEYS_FROM_§3> | <NOTES> |
 
 ### Human Tasks
 
-<!-- One row per human step. uipath-maestro-bpmn builds it inline — never route it to uipath-human-in-the-loop. Record business intent only
-     (who acts, what they decide); the BPMN specialist owns the task schema. -->
+<!-- One row per human step. uipath-maestro-bpmn builds it inline; the BPMN specialist owns the task schema. A step with a Decision Capture
+     subsection below also names uipath-human-in-the-loop in its genome Rationale. -->
 
-<!-- Every decision names the step the process continues at. A decision that leaves the work waiting names what ends the wait and the step it resumes at. Empty: `None. No person takes part in a run.` -->
+<!-- Every decision names the step the process continues at. A decision that leaves the work waiting names what ends the wait and the step it resumes at. Empty: `None. No person takes part in a run.` Capture: for a step whose PDD has a How the decision is captured part, a link to its Decision Capture subsection below; otherwise a dash. -->
 
-| Node Key | Who Acts | Decisions → Next Node | Shown / Entered |
+| Node Key | Who Acts | Decisions → Next Node | Shown / Entered | Capture |
+|---|---|---|---|---|
+| `<NODE_KEY>` | <ROLE> | <DECISION_1> → `<NODE_KEY>`; <DECISION_2> → `<NODE_KEY>` | <DATA_SHOWN> / <DATA_ENTERED> | <[Decision Capture: NODE_KEY](#decision-capture-node_key) or —> |
+
+<!-- One subsection per step with a Decision Capture block (pdd-analysis-guide.md § HITL Decision Capture); delete when none. Every field word for word from the PDD's How the decision is captured part. It says how the decision is captured, never which app captures it. -->
+
+#### Decision Capture: `<NODE_KEY>`
+
+- **Level:** <Reasoning capture / Light capture> · **Surface:** <SURFACE>
+- **Reviewer:** <ROLE> · **Proposed by:** <AGENT_RULE_OR_SCORE or none>
+- **Context:** <WHAT_THE_REVIEWER_SEES_FIRST>
+
+| Part | Proposal | Evidence shown beside it | Source |
 |---|---|---|---|
-| `<NODE_KEY>` | <ROLE> | <DECISION_1> → `<NODE_KEY>`; <DECISION_2> → `<NODE_KEY>` | <DATA_SHOWN> / <DATA_ENTERED> |
+| <PART> | <PROPOSAL> | <EVIDENCE> | <DOCUMENT_OR_SYSTEM> |
+
+| Outcome | Recommended when | Reason required |
+|---|---|---|
+| <OUTCOME> | <CONDITION> | <always / on departure from the recommendation / never> |
+
+- **Reasons:** <OUTCOME>: <LIST ending in Other>
+- **What would change it:** <TWO_OR_THREE_QUESTIONS>
+- **Add a factor:** <allowed / not allowed> · **Controls:** <CONTROLS_THAT_APPLY>
+- **Stakes triggers:** <CONDITIONS or none> · **Second review:** <WHO_AND_WHEN or none>
+- **Signals:** <SIGNALS>
+- **Stored:** <FIELDS> · **Never stored:** <FIELDS> · **Usage statement:** <TEXT>
 
 ---
 
-## 6. Systems and Integrations
+## 7. Systems and Integrations
 
-<!-- The components the process calls, keyed on Node Key from §2. Each flagged item becomes a genome component built by its owning skill. -->
+<!-- The components the process calls, keyed on Node Key from §3. Each flagged item becomes a genome component built by its owning skill. -->
 
 ### RPA Processes Invoked
 
@@ -223,6 +298,13 @@ flowchart LR
 |---|---|---|---|
 | `<IXP_PROJECT_NAME>` | `<NODE_KEY>` | <DOCUMENT_TYPES> | <PURPOSE> |
 
+<!-- Taxonomy: one row per field of each document class the model tells apart. Every class the source names has a row: a class with no fields (one the model only recognises, to route it or set it aside) is one row with `—` for the field, read by the step that routes on the class. Read By: the step or decision table that reads the field. Review Below: the confidence under which a person checks it, as the source states it, else `—`. sdd-writing-guide.md § Writing Rules rule 6. -->
+
+| Model / Project | Document Class | Field | Type | Read By | Review Below |
+|---|---|---|---|---|---|
+| `<IXP_PROJECT_NAME>` | <DOCUMENT_CLASS> | <FIELD_NAME> | <TYPE> | `<NODE_KEY_OR_DECISION_TABLE>` | <CONFIDENCE_CUT_OFF> |
+| `<IXP_PROJECT_NAME>` | <CLASS_WITH_NO_FIELDS> | — | — | `<NODE_KEY_OR_DECISION_TABLE>` | <CONFIDENCE_CUT_OFF> |
+
 ### Coded Functions
 
 <!-- Atomic deterministic logic in TypeScript, JavaScript, or Python (transform, parse, score, custom-auth API call, Integration Service connection query) invoked by this project. Implementation routes to uipath-functions; each function is built and published BEFORE its consumers. OPTIONAL subsection — omit entirely when no coded function is in scope (exempt from the template-superset check). -->
@@ -233,7 +315,7 @@ flowchart LR
 
 ### Business Rules Projects
 
-<!-- One row per decision table of §3 that a Rule step evaluates. One Rule step evaluates one table. Each table is a Business Rules project of its own, built by uipath-rules and deployed BEFORE the process; it is also a row of §11 Solution / Project Breakdown. OPTIONAL subsection — omit entirely when §3 has no decision table (exempt from the template-superset check). -->
+<!-- One row per decision table of §4 that a Rule step evaluates. One Rule step evaluates one table. Each table is a Business Rules project of its own, built by uipath-rules and deployed BEFORE the process; it is also a row of §11 Solution / Project Breakdown. OPTIONAL subsection — omit entirely when §4 has no decision table (exempt from the template-superset check). -->
 
 | Rules Project | Decision Table | Called From Node |
 |---|---|---|
@@ -241,10 +323,10 @@ flowchart LR
 
 ---
 
-## 7. Exceptions and Error Handling
+## 8. Exceptions and Error Handling
 
 <!-- Failure wording: sdd-writing-guide.md § Writing Rules.
-     One row per failure the design answers; each row names one §2 step. Attempts belong to that step: the process as a whole is never retried. Attempts is a number and the wait between them, or `—` for none (writing rule 7). A failure the run carries on from is caught by a §11 boundary error event on that step, or on the subprocess that holds it, and Then names the step that event leads to (the alert, the record written, the end event reached). That event is interrupting. A failure of one item inside a per-item loop that the other items carry on from is caught inside the loop: the event sits on the failing step, and Then is a step inside the same loop. `—` in Caught By means nothing catches it: the run ends as failed, and Then says exactly `run ends as failed`. A failure of the step named in Then is a row of its own. -->
+     One row per failure the design answers; each row names one §3 step. Attempts belong to that step: the process as a whole is never retried. Attempts is a number and the wait between them, or `—` for none (writing rule 7). A failure the run carries on from is caught by a §11 boundary error event on that step, or on the subprocess that holds it, and Then names the step that event leads to (the alert, the record written, the end event reached). That event is interrupting. A failure of one item inside a per-item loop that the other items carry on from is caught inside the loop: the event sits on the failing step, and Then is a step inside the same loop. `—` in Caught By means nothing catches it: the run ends as failed, and Then says exactly `run ends as failed`. A failure of the step named in Then is a row of its own. -->
 
 | Failing Node | Trigger | Attempts | Caught By | Then |
 |---|---|---|---|---|
@@ -253,7 +335,7 @@ flowchart LR
 
 ---
 
-## 8. Running the Solution
+## 9. Running the Solution
 
 ### Triggers
 
@@ -279,13 +361,13 @@ flowchart LR
 | **Security** | <personal data: the fields that hold it, by name, and where each may be shown or stored. That run history and logs leave it out is a Build Assumptions row, never a promise. Credentials in Orchestrator credential / secret assets. Least-privilege Integration Service connection scope. Do not expose entity / API calls in the network trace> |
 | **Performance** | <database vs file storage; webhooks vs polling; avoid license-consuming Windows processes where a headless / cross-platform path exists> |
 | **Scalability** | <expected concurrent process instances; multi-instance subprocess fan-out; peak-window sizing> |
-| **Availability / Resilience** | <what a failed instance leaves behind and how it is run again (§7); which steps are safe to run twice; graceful degradation> |
+| **Availability / Resilience** | <what a failed instance leaves behind and how it is run again (§8); which steps are safe to run twice; graceful degradation> |
 | **Logging & Monitoring** | <log level and sinks; alerting on instance failure; Maestro / Insights dashboards> |
 | **Compliance** | <REGULATION_OR_—> |
 
 ---
 
-## 9. Testing and Acceptance
+## 10. Testing and Acceptance
 
 <!-- Where the PDD states acceptance criteria, each test names the criterion it proves. -->
 
@@ -321,55 +403,28 @@ flowchart LR
 
 ### End-to-End Orchestration Test
 
-<!-- One run exercising the full path across every integrated component in §6. -->
+<!-- One run exercising the full path across every integrated component in §7. -->
 
 1. <STEP_1>
 
----
+### Extraction and Intake Tests
 
-## 10. Design Decisions
+<!-- OPTIONAL subsection — include when the design has an extraction model or is started by a message (a mail, a fax, an upload); omit entirely otherwise (exempt from the template-superset check). Model accuracy: one row per document class, its sample set and who supplies it, and the accuracy each field must reach as the source states it; no samples or no target is an `[SME REVIEW]` item each. Intake: keep the five rows below for a design a message starts. sdd-writing-guide.md § Step 2: Generate Remaining Sections, §10 Testing and Acceptance. -->
 
-<!-- Written in every execution mode: the architectural picks a reviewer checks first (sdd-writing-guide.md Step 4 item 3). -->
-
-### Decisions Made
-
-| # | Decision | Picked | One-sentence reason |
+| Test | Applies To | Setup | Expected Outcome |
 |---|---|---|---|
-| 1 | **Platform constraints** (Constraint Gate) | <DELIVERY_MODEL; BLOCKED_PRODUCTS_OR_NONE> | <REASON> |
-| 2 | **Scope** (Level 1) | <SINGLE_PRODUCT_OR_SOLUTION_COMPOSITION> | <REASON> |
-| 3 | **Maestro engine** (Flow vs BPMN) | <BPMN \| Flow> — structures: <EACH_ROW_5_STRUCTURE_THE_PROCESS_NEEDS \| none> | <two or more → BPMN; none → Flow; exactly one → Flow, BPMN offered (product-selection-guide.md § Maestro disambiguation)> |
-| 4 | **Process trigger** | <the §8 Triggers row it picks, by its When> | <REASON_FROM_PDD> |
-
-### Recommended Scope
-
-<!-- Durable copy of the Phase 1 Recommended Scope summary — the SDD record of the Constraint Gate outcome. See scope-recommendation-guide.md → Summary block for the full format. -->
-
-**Recommendation:** <SINGLE_PRODUCT | SOLUTION(<PRODUCT_1>, ...)>
-**Delivery model:** <cloud | automation-suite <version-if-known> | standalone | unspecified — assumed cloud [SME REVIEW]>
-**Blocked by platform:** <PRODUCT → ALTERNATIVE_APPLIED (matrix | user exclusion), ... — every product the source signals that the gate blocks, the picked design's or not (on Automation Suite older than 2.2510.2 the line always names Maestro — Flow, BPMN and Case — with the alternative the design applies, even when no Maestro project was ever a candidate) | none>
-**Need profile:** <ONE_LINE_CORE_NEED_AND_TARGET_KPI>
-
-### Alternatives Considered
-
-<!-- Each alternative the design weighed and why it was not picked. OPTIONAL subsection — omit entirely when none was weighed (exempt from the template-superset check); a caller's `traceability: required` fills it from its facts (caller-request-guide.md). -->
-
-| Alternative | Why not picked |
-|---|---|
-| <ALTERNATIVE> | <REASON> |
-
-### Requirements Traceability
-
-<!-- Each requirement or business rule, from its source to the decision, data contract, NFR and test it leads to. OPTIONAL subsection — written only for a caller's `traceability: required` (caller-request-guide.md), omitted otherwise (exempt from the template-superset check). -->
-
-| Requirement / rule | Source section | Decision or interface | Data contract / NFR | Acceptance criterion | Open gap |
-|---|---|---|---|---|---|
-| <ID_AND_REQUIREMENT> | <SOURCE_HEADING_LINK> | <DECISION> | <CONTRACT_OR_NFR> | <TEST_OR_CRITERION> | <GAP_OR_—> |
+| Model accuracy | <MODEL_NAME>: <DOCUMENT_CLASS> | <SAMPLE_SET_AND_WHO_SUPPLIES_IT> | <FIELD>: <ACCURACY_TARGET_AS_STATED> |
+| Several attachments | <INTAKE_STEP> | One message with several files | <EXPECTED_OUTCOME> |
+| File type it does not read | <INTAKE_STEP> | A file of a type the design does not read | <EXPECTED_OUTCOME> |
+| Automatic reply | <INTAKE_STEP> | An automatic reply or a bounce | <EXPECTED_OUTCOME> |
+| Nothing to process | <INTAKE_STEP> | A message with no file and no request | <EXPECTED_OUTCOME> |
+| Download or save fails | <INTAKE_STEP> | The file cannot be fetched or saved | <EXPECTED_OUTCOME> |
 
 ---
 
 ## 11. Build Specification
 
-<!-- For the build: the BPMN wiring that carries §2's steps, read by uipath-maestro-bpmn. Every key here is a §2 step or a gateway, event, sequence flow, subprocess or call activity of this chapter. Each Subprocess and Call Activity key equals the key of its §2 Subprocess or Call process step. -->
+<!-- For the build: the BPMN wiring that carries §3's steps, read by uipath-maestro-bpmn. Every key here is a §3 step or a gateway, event, sequence flow, subprocess or call activity of this chapter. Each Subprocess and Call Activity key equals the key of its §3 Subprocess or Call process step. -->
 
 ### Gateways
 
@@ -381,7 +436,7 @@ flowchart LR
 
 ### Sequence Flows
 
-<!-- Condition: in words, on a §4 value or a decision table output named as that table names it; only on a flow leaving a gateway. A flow into or out of a per-item subprocess carries none: the subprocess is left when every item is done. -->
+<!-- Condition: in words, on a §5 value or a decision table output named as that table names it; only on a flow leaving a gateway. A flow into or out of a per-item subprocess carries none: the subprocess is left when every item is done. -->
 
 | Flow Key | Source | Target | Condition | Notes |
 |---|---|---|---|---|
@@ -395,11 +450,11 @@ flowchart LR
 
 | Event Key | Event Kind | Definition | Attached To (boundary) | Interrupting? | Timer / Message / Error detail |
 |---|---|---|---|---|---|
-| `<EVENT_KEY>` | <start (one per §8 Triggers row) / intermediate-catch / intermediate-throw / boundary / end> | <none / message / timer / error / terminate> | `<ACTIVITY_KEY_OR_—>` | <yes / no / —> | <DETAIL> |
+| `<EVENT_KEY>` | <start (one per §9 Triggers row) / intermediate-catch / intermediate-throw / boundary / end> | <none / message / timer / error / terminate> | `<ACTIVITY_KEY_OR_—>` | <yes / no / —> | <DETAIL> |
 
 ### Subprocesses
 
-<!-- subProcess = runs in the SAME instance (embedded grouping). Nodes Inside: every §2 step key and gateway key the subprocess holds. A multi-instance subprocess repeats exactly these per item; a step that must run per item and is not listed here runs once. Items are worked one after another unless the source needs them worked at the same time. Result Kept In: where each item's result stays until the step that reads them all — a record per item, named in §4; that items worked at the same time can each add to one shared list is a Build Assumptions row, never assumed. -->
+<!-- subProcess = runs in the SAME instance (embedded grouping). Nodes Inside: every §3 step key and gateway key the subprocess holds. A multi-instance subprocess repeats exactly these per item; a step that must run per item and is not listed here runs once. Items are worked one after another unless the source needs them worked at the same time. Result Kept In: where each item's result stays until the step that reads them all — a record per item, named in §5; that items worked at the same time can each add to one shared list is a Build Assumptions row, never assumed. -->
 
 | Subprocess Key | Nodes Inside | Multi-instance? | Result Kept In |
 |---|---|---|---|
@@ -470,7 +525,7 @@ This SDD captures architecture and decisions. To build it, load `uipath-planner`
 
 **Build from the genome.** Once this SDD is approved, ask `uipath-planner` for its genome or for the build: it writes the genome beside this SDD (`author`), and `uipath-genome` builds every component from that genome through each component's owning skill. Without `uipath-genome` installed, the genome stays on disk for a later build.
 
-Implementation steps **do not live in this SDD** — the genome carries them.
+Implementation steps **do not live in this SDD** — the genome carries them, with the skill that builds each component and the build order.
 
 ---
 
