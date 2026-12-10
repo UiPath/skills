@@ -44,7 +44,7 @@ What `decompile` writes, and why:
 - **Never a value.** A set asset value becomes `env('<NAME>')` with a comment. A secret field in a `rawResource` is left out with a comment.
 - **Never over an existing file.** An existing `<Name>.solution.ts` with other content is never replaced. `-o <file>` writes elsewhere; `-o -` prints.
 
-Without `--no-members`, `decompile` then runs each member's own decompile where the member has a compiled file and no SDK source, so the members become code too (`.flow-sdk/<Name>.flow.ts`, `.flow-sdk/<Name>.case.ts`, `.flow-sdk/<Name>.bpmn.ts`). Every source goes under the member's `.flow-sdk/`, because `uip solution pack` leaves that folder out of the package and packs a `.ts` at the member root. A member whose source is at the root (for example `Claims/Claims.case.ts`) still works and gets no second copy. Members with a source already, or with no decompiler (agent, RPA, AppV2), are listed as `skipped`. Run B2 with `--no-members` first: the gate covers the solution's own files.
+Without `--no-members`, `decompile` then runs each member's own decompile where the member has a compiled file and no SDK source, so the members become code too (`.flow-sdk/<Name>.flow.ts`, `.flow-sdk/<Name>.case.ts`, `.flow-sdk/<Name>.bpmn.ts`). Every source goes under the member's `.flow-sdk/`, because `uip solution pack` leaves that folder out of the package and packs a `.ts` at the member root. A member whose source is at the root (for example `Claims/Claims.case.ts`) still works and gets no second copy. Members with a source already, or with no decompiler (agent, RPA, AppV2), are listed as `skipped`. Run B1 with `--no-members` first: the gate covers the solution's own files.
 
 ## B2. The round-trip gate
 

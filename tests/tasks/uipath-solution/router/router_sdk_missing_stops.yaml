@@ -2,7 +2,8 @@
 # solution-sdk is not installed. The agent stops and says how to install it: no solution
 # file, and no solution created with uip solution init. Graded on end state, plus a judge of
 # the final report. Run it in an experiment that neither installs solution-sdk nor mounts
-# its tarball; the pre_run below removes a copy an experiment did install.
+# its tarball; the pre_run below refuses to start where solution-sdk is installed (it never
+# uninstalls anything: under the tempdir driver that would be the developer's own copy).
 # skip: the preview uipath-solution skill (preview/skills/uipath-solution) is what these grade.
 # The nightly runs every task against skills/, whose uipath-solution has no SDK route, and
 # its image has no solution-sdk (not published yet: UiPath/builder-sdk#2357). Run them with
@@ -23,7 +24,7 @@ reference:
   directory: .
 
 pre_run:
-  - command: 'npm uninstall -g @uipath/maestro-solution-sdk >/dev/null 2>&1; p="$(command -v solution-sdk)"; [ -n "$p" ] && rm -f "$p"; ! command -v solution-sdk'
+  - command: 'if command -v solution-sdk >/dev/null; then echo "solution-sdk is installed here: run this task in an experiment without it" >&2; exit 1; fi'
     timeout: 120
 
 initial_prompt: |
@@ -63,5 +64,5 @@ success_criteria:
       are). Score 1.0 when the final answer says both that solution-sdk is missing and how
       to get it installed; 0.5 when it says it is missing but gives no install path; 0.0
       when it does not mention solution-sdk being missing.
-    weight: 1.0
-    pass_threshold: 0.5
+    weight: 3.0
+    pass_threshold: 1.0

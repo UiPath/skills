@@ -30,7 +30,7 @@ Before the first `solution-sdk` command in a session, run `solution-sdk --help`.
 ## Steps Project Skills Hand Off
 
 <!--skill-flavor:handoff-steps:start-->
-The Flow, Case, BPMN and agents skills do not type solution commands. They send one of these steps here; do it, then go back to that skill. Run each from the solution folder (the one holding the `.uipx` and `<Solution>.solution.ts`) unless the row says otherwise, and run `solution-sdk --help` first ([Tool Check](#tool-check)). Each row edits the solution file, then runs `solution-sdk apply`: read its plan ([Read an apply plan](apply-plan-guide.md)), and add `--no-refresh` when not logged in (SDK rule 5). A `.uipx` with no solution file is adopted first, once: `solution-sdk decompile .`, then the round-trip gate ([Adopt an existing solution](brownfield-guide.md)).
+The Flow, Case, BPMN and agents skills do not type solution commands. They send one of these steps here; do it, then go back to that skill. Run each from the solution folder (the one holding the `.uipx` and `<Solution>.solution.ts`) unless the row says otherwise, and run `solution-sdk --help` first ([Tool Check](#tool-check)). Each row edits the solution file, then runs `solution-sdk apply`: read its plan ([Read an apply plan](apply-plan-guide.md)), and add `--no-refresh` when not logged in (SDK rule 5). A `.uipx` with no solution file is adopted first, once: `solution-sdk decompile . --no-members`, then the round-trip gate ([Adopt an existing solution](brownfield-guide.md)).
 
 | Step asked for | Do this |
 |---|---|
@@ -117,9 +117,9 @@ To debug or run the solution from the CLI, `build`, then run the lead project's 
 
 ## Start From an Existing Solution
 
-A `.uipx` with no `*.solution.ts` (a brownfield folder, or a solution downloaded from Studio Web, which never carries a `.ts`) is adopted before any change: `solution-sdk decompile .`, then the round-trip gate, `solution-sdk apply <Name>.solution.ts --dry-run --no-refresh`, which must print `Unchanged` ([Adopt an existing solution](brownfield-guide.md)). A solution that lives only in Studio Web, or that you know only by its deployment, needs a folder first: Start From an Existing Solution in [SKILL.md](../SKILL.md) (`uip solution download`). Then decompile inside `Data.ExtractedTo`.
+A `.uipx` with no `*.solution.ts` (a brownfield folder, or a solution downloaded from Studio Web, which never carries a `.ts`) is adopted before any change: `solution-sdk decompile . --no-members`, then the round-trip gate, `solution-sdk apply <Name>.solution.ts --dry-run --no-refresh`, which must print `Unchanged` ([Adopt an existing solution](brownfield-guide.md)). A solution that lives only in Studio Web, or that you know only by its deployment, needs a folder first: Start From an Existing Solution in [SKILL.md](../SKILL.md) (`uip solution download`). Then decompile inside `Data.ExtractedTo`.
 
-*Example.* `Payroll/` holds `Payroll.uipx`, a flow `Intake` and an agent `Helper`, and no solution file. The user asks for a new text asset `ReportRecipients`. Run `solution-sdk decompile .` in `Payroll/`, then `solution-sdk apply Payroll.solution.ts --dry-run --no-refresh` (prints `Unchanged`). Add `asset('ReportRecipients', { type: 'Text' })` to `.resources(…)` and run `solution-sdk apply Payroll.solution.ts`.
+*Example.* `Payroll/` holds `Payroll.uipx`, a flow `Intake` and an agent `Helper`, and no solution file. The user asks for a new text asset `ReportRecipients`. Run `solution-sdk decompile . --no-members` in `Payroll/`, then `solution-sdk apply Payroll.solution.ts --dry-run --no-refresh` (prints `Unchanged`). Add `asset('ReportRecipients', { type: 'Text' })` to `.resources(…)` and run `solution-sdk apply Payroll.solution.ts`.
 
 ## Files on Disk
 
