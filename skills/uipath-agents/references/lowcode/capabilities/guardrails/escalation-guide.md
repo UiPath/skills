@@ -83,8 +83,9 @@ Prefer `type: 3` (UserEmail) when adding manually — it requires no GUID or ass
 <!--skill-flavor:scaffolding-gate:start-->
 **Scaffolding gate (MANDATORY):** when the request includes creating an agent,
 scaffold it with `uip agent init "<SOLUTION>/<AGENT>"` before app discovery. Create
-a solution only when the request asks for a new one and the target directory
-has no `.uipx` — never over an existing solution (`uipath-solution` skill). An incompatible or
+the solution for an agent project with the `uipath-solution` skill only when the
+request asks for a new one and the target directory has no `.uipx`; never
+create one over an existing solution. An incompatible or
 missing escalation app rejects only the guardrail; it does not cancel the
 requested scaffolding.
 <!--skill-flavor:scaffolding-gate:end-->

@@ -107,7 +107,7 @@ These authoring verbs require a prerelease of `@uipath/cli` that exposes them.
 ## Product-CLI scaffold
 
 <!--skill-flavor:product-cli-scaffold:start-->
-The scaffold (the solution from the `uipath-solution` skill, `flow init --sdk-source` for the seed, and `--automate` for a Maestro Automate project) is in [SKILL.md — Project layout](../SKILL.md#project-layout); keep it there so copies cannot drift.
+The scaffold (the solution created for a Flow project with the `uipath-solution` skill, `flow init --sdk-source` for the seed, and `--automate` for a Maestro Automate project) is in [SKILL.md — Project layout](../SKILL.md#project-layout); keep it there so copies cannot drift.
 <!--skill-flavor:product-cli-scaffold:end-->
 
 ## Eval/product-CLI packaging: emit-only

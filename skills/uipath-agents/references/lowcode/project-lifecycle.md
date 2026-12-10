@@ -169,7 +169,7 @@ Returns `Code: "AgentDebug"` with `Data.State`, `Data.Output`, `Data.TraceId`, a
 <!--skill-flavor:create-solution:start-->
 ### Create Solution
 
-Create the solution `<SOLUTION_NAME>` with the `uipath-solution` skill.
+Create the solution `"<SOLUTION_NAME>"` for an agent project with the `uipath-solution` skill.
 
 Only for a new solution. If the folder already holds a `.uipx`, do not create one there ([Critical Rule 10](critical-rules/critical-rules.md)): it overwrites the manifest with a new `SolutionId` and an empty `Projects` list.
 <!--skill-flavor:create-solution:end-->
@@ -195,7 +195,7 @@ Verify via `Data.SolutionRegistration.Status` in the `agent init` response. The 
 
 ```bash
 # Fallback — when Status is Skipped / Failed / NotInSolution (not needed for OptedOut or Registered):
-# register "<AGENT_PROJECT_DIR>" in the solution with the uipath-solution skill
+# register the agent project <AGENT_PROJECT_DIR> with the uipath-solution skill
 ```
 
 The `uipath-solution` skill takes the agent project folder and finds the nearest `.uipx` above it.
@@ -349,7 +349,8 @@ All commands run from the same working directory — no `cd` needed. Pass paths 
 
 <!--skill-flavor:e2e-scaffold:start-->
 ```bash
-# Create <SOLUTION_NAME> with the uipath-solution skill, unless <SOLUTION_NAME>/
+# Create the solution "<SOLUTION_NAME>" for an agent project with the
+# uipath-solution skill, unless <SOLUTION_NAME>/
 # already holds a `.uipx`: creating it again empties the manifest (new
 # SolutionId, empty Projects).
 # `agent init` auto-registers the project in the parent `.uipx` because
@@ -359,7 +360,7 @@ All commands run from the same working directory — no `cd` needed. Pass paths 
 uip agent init "<SOLUTION_NAME>/<AGENT_NAME>" --output json
 # (fallback only — run if Data.SolutionRegistration.Status is `NotInSolution` / `Skipped` / `Failed`;
 #  `OptedOut` means `--skip-solution-registration` was passed and registration was skipped on purpose)
-# register "<SOLUTION_NAME>/<AGENT_NAME>" with the uipath-solution skill
+# register the agent project <SOLUTION_NAME>/<AGENT_NAME> with the uipath-solution skill
 ```
 
 Creating the solution first is optional: running `uip agent init "<AGENT_NAME>"` alone outside any solution auto-scaffolds `<AGENT_NAME>Solution/<AGENT_NAME>/` and registers the project (response carries `Data.AutoCreatedSolution`). Create it first when you want a solution name distinct from the agent name.
@@ -448,12 +449,12 @@ All solution lifecycle operations go through `uip solution` CLI. Never call Auto
 |------|---------|----------|-----------------|
 | Login check | `uip login status --output json` | Any directory | — |
 <!--skill-flavor:create-solution-row:start-->
-| Create solution | `uipath-solution` skill: create the solution `<NAME>` | Any directory | — |
+| Create solution | `uipath-solution` skill: create the solution `"<NAME>"` for an agent project | Any directory | — |
 <!--skill-flavor:create-solution-row:end-->
 | Scaffold agent | `uip agent init "<NAME>" --output json` | Any directory (auto-scaffolds `<NAME>Solution/` if outside a solution) | — |
 | Scaffold inline agent | `uip agent init "<FLOW_PROJECT_DIR>" --inline-in-flow --output json` | Any directory | — |
 | Verify project registration | Check `Data.SolutionRegistration.Status` from `agent init` response (`Registered` / `AlreadyRegistered` = done; `OptedOut` = `--skip-solution-registration` passed) | Solution directory | — |
-| Register project (fallback) | `uipath-solution` skill: register `<PATH>` — when `agent init` returned `Skipped` / `Failed` / `NotInSolution` | Solution directory | — |
+| Register project (fallback) | `uipath-solution` skill: register the agent project `<PATH>` — when `agent init` returned `Skipped` / `Failed` / `NotInSolution` | Solution directory | — |
 | Refresh + regenerate derived files | `uip agent refresh [path] --output json` | Agent dir or any with path | — |
 | Validate (strict read-only) | `uip agent validate [path] --output json` | Agent dir or any with path | — |
 | Debug / run end-to-end on Studio Web | `uip agent debug <AgentDir> --inputs '{...}' [--attachment <FIELD>=<FILE_PATH>] --output json` | Agent dir | `Successful`, `Faulted`, `Stopped`; `--attachment` binds a local file to a `job-attachment` input |

@@ -77,7 +77,7 @@ is not published yet, so it has no folder. Write it with
   fills in, what it refuses, and when to fall back to the ids below.
 - **Where the two ids come from.**
 <!--skill-flavor:function-sibling-register:start-->
-  Register the sibling and refresh resources
+  Register the function project `<FunctionProject>` and refresh resources
   (both with the `uipath-solution` skill), then
 <!--skill-flavor:function-sibling-register:end-->
   run `uip maestro flow registry list --local --output json` from the Flow

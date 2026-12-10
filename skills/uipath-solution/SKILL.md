@@ -63,24 +63,6 @@ uip solution init --help --output json
 All other `solution` subcommands (`pack`, `publish`, `deploy activate/status/uninstall`, `upload`, `resources …`, `projects add/remove/list`) are unchanged on both surfaces.
 <!--skill-flavor:rename-table:end-->
 
-## Steps Project Skills Hand Off
-
-<!--skill-flavor:handoff-steps:start-->
-The Flow, Case, BPMN and agents skills do not type solution commands. They send one of these steps here; do it, then go back to that skill. Run each from the solution folder (the one holding the `.uipx`) unless the row says otherwise, and probe the CLI surface first (Critical Rule 1).
-
-| Step asked for | Do this |
-|---|---|
-| Create the solution `<Solution>` | From the folder that will contain it: `test ! -e "<Solution>" && uip solution init "<Solution>" --output json`. The guard matters: `init` over an existing solution reports success but writes a new `SolutionId` and empties `Projects`. When `<Solution>` is taken, stop and hand the choice of name back to the calling skill. |
-| Register a project folder inside the solution | Skip it when the project's own `init` reported `Data.SolutionRegistration.Status` `Registered` or `AlreadyRegistered`. Otherwise `uip solution projects add "<ProjectDir>" --output json` ([Step 2](references/develop-solution.md#step-2-add-existing-projects)). |
-| Bring in a project folder from outside the solution | `uip solution projects import "<path>" --output json` ([Step 3](references/develop-solution.md#step-3-import-external-projects)). It copies; delete the original when only one copy may exist. |
-| Refresh the solution's resources (before debug, upload, pack or publish, and after a binding change) | `uip solution resources refresh --solution-folder "<SolutionDir>" --output json` ([Step 7](references/develop-solution.md#step-7-refresh-resources)). Then check that `Data.Created + Data.Imported + Data.Skipped` covers every resource in the members' `bindings_v2.json` and that `Data.Warnings` names none of them. |
-| Declare a cloud resource that no binding brings in (for example a `MemorySpace` or an `IxpDeployment`) | `uip solution resources add --source remote --kind <Kind> --name "<Name>" --folder-path "<Folder>" --output json` ([Step 9](references/develop-solution.md#step-9-add-a-resource-atomically)). |
-| Remove a resource by key (an orphan the calling skill found) | `uip solution resources remove <key> --solution-folder "<SolutionDir>" --output json` ([Step 10](references/develop-solution.md#step-10-remove-a-resource)). |
-| Remove a project | `uip solution projects remove "<ProjectDir>" --output json` ([Step 4](references/develop-solution.md#step-4-remove-a-project)). |
-
-*Example.* The Flow skill asks for a new solution `Billing`, then for a refresh before `flow debug`. Run the first row's command with `Billing` for `<Solution>`. The Flow skill then runs `flow init` inside `Billing/`, which registers the project, so the register row is skipped. Before the debug, run the refresh row with `Billing` for `<SolutionDir>`.
-<!--skill-flavor:handoff-steps:end-->
-
 ## Critical Rules
 
 <!--skill-flavor:probe-rule:start-->
