@@ -96,22 +96,23 @@ Link every `secret` and `credential` asset. Never fill `secretValue` instead.
 
 ## Editing a flow that already reads an asset
 
-Decompile does not lift asset rows back into `.asset()`. An asset the canvas
-declared comes back as a bare `$assets.<alias>`, which `check` reports as
-`EXPR_UNDECLARED_ASSET` (pre-existing), and `merge` warns once per row:
-`the round trip drops the binding row for asset/<type> "<asset>" …; merge keeps
-the original's row`. The rows are kept, so the run still works.
+Decompile turns each asset the canvas declared back into `.asset(...)`, so the
+source already declares it. Don't declare it again: a second `.asset()` for the
+same alias fails with `DUP_ASSET`.
 
-When an edit touches a step that reads such an asset, declare it in the source;
-`merge` refuses an edited step with an undeclared alias
-(`✗ [EXPR_UNDECLARED_ASSET] … Nothing written`). Take the declaration from its
-rows in `uip maestro flow bindings list <Name>.flow --output json`: the alias is
-the `asset_<alias>` id, `name` is the row's `ResourceKey`, and `folderPath` is
-the `_folderPath` row's default. `merge` keeps a single pair. In every step you
-edit, rewrite each bare `$assets.<alias>` as `${asset('<alias>')}` inside the
-`js` template, so the flow reads every asset one way. Leave steps you don't edit
-as they are. A new asset in a brownfield edit is a normal `.asset()`
-declaration, and `merge` adds its rows.
+A binding row decompile cannot read back comes out as a
+`// TODO: asset binding …` line plus a decompile warning. When an edit touches
+a step that reads that asset, declare it by hand; `merge` refuses an edited step
+with an undeclared alias (`✗ [EXPR_UNDECLARED_ASSET] … Nothing written`). Take
+the declaration from its rows in
+`uip maestro flow bindings list <Name>.flow --output json`: the alias is the
+`asset_<alias>` id, `name` is the row's `ResourceKey`, and `folderPath` is the
+`_folderPath` row's default. `merge` keeps a single pair.
+
+In every step you edit, rewrite each bare `$assets.<alias>` as
+`${asset('<alias>')}` inside the `js` template, so the flow reads every asset
+one way. Leave steps you don't edit as they are. A new asset in a brownfield
+edit is a normal `.asset()` declaration, and `merge` adds its rows.
 
 ## Older SDKs
 
