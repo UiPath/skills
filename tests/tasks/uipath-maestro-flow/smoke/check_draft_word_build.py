@@ -20,6 +20,15 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from _shared.draft_flow import KIND_SUFFIX, MOCK, action_nodes, fail, label_of, load_flow, validate  # noqa: E402
 
 
+def reply_ends(doc: dict) -> list[dict]:
+    """Ends that bind the declared output `reply` to a source: `.return({ reply: ... })`."""
+    globals_ = (doc.get("variables") or {}).get("globals") or []
+    if not any(g.get("id") == "reply" and g.get("direction") in ("out", "inout") for g in globals_):
+        return []
+    return [n for n in doc.get("nodes") or []
+            if n.get("type") == "core.control.end" and ((n.get("outputs") or {}).get("reply") or {}).get("source")]
+
+
 def main(argv: list[str] = ()) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-outline-mocks", action="store_true")
@@ -29,12 +38,10 @@ def main(argv: list[str] = ()) -> int:
         outline = [n.get("id") for n in action_nodes(doc) if n.get("type") == MOCK and KIND_SUFFIX.search(label_of(n))]
         if outline:
             return fail(f"{path} keeps mock outline boxes: {outline}")
-    real = [n for n in action_nodes(doc) if n.get("type") != MOCK]
-    if not real and not any(n.get("type") == MOCK for n in action_nodes(doc)):
-        # No mock box: Ends that bind the task's declared output `reply` to a source (`.return({reply: ...})`) are the build.
-        outs = {g.get("id") for g in (doc.get("variables") or {}).get("globals") or [] if g.get("direction") in ("out", "inout")}
-        real = [n for n in doc.get("nodes") or [] if n.get("type") == "core.control.end" and "reply" in outs
-                and ((n.get("outputs") or {}).get("reply") or {}).get("source")]
+    nodes = action_nodes(doc)
+    real = [n for n in nodes if n.get("type") != MOCK]
+    if not nodes:
+        real = reply_ends(doc)
         if not real:
             return fail(f"{path} has no action node and no End binds the declared output `reply`")
     if not real:
