@@ -412,6 +412,22 @@ test("split: a section main inserts after CLI-only lines lands in the CLI route 
   assert.deepEqual(again.results.map((x) => x.detail), ["already carried"]);
 });
 
+test("split: a new rule main inserts where the CLI rules meet the shared ones is a conflict, not a silent second copy", (t) => {
+  const root = splitFixture(t);
+  // Rules 1-4 in the CLI route, 5-6 in the router: the boundary is between 4 and 5.
+  const rule3 = "3. **Use the CLI, never roll your own REST for solution operations.**\n";
+  write(root, `${PREVIEW}/SKILL.md`, read(root, `${PREVIEW}/SKILL.md`).replace(rule3, ""));
+  write(root, `${PREVIEW}/references/cli-route.md`, read(root, `${PREVIEW}/references/cli-route.md`).replace("4. **Never", `${rule3}4. **Never`));
+  commit(root, "move rule 3 to the CLI route");
+  editMain(root, "SKILL.md", "because it desyncs.**\n", "because it desyncs.**\n4b. **A brand-new rule that could belong to either file.**\n");
+  commit(root, "main inserts a rule between 4 and 5");
+  const r = sync({ root });
+  const conflict = r.results.find((x) => x.outcome === "conflict");
+  assert.ok(conflict, JSON.stringify(r.results));
+  assert.match(conflict.detail, /went into SKILL\.md and references\/cli-route\.md/);
+  assert.equal(r.markerMoved, false);
+});
+
 test("split: a change to text the preview words its own way stops for review and names the line", (t) => {
   const root = splitFixture(t);
   editMain(root, "SKILL.md", "description: main words its own description", "description: main rewords its description");
