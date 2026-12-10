@@ -137,3 +137,4 @@ Reading a box in the DOM:
 | `digitize pages get` shows the wrong page after `--page-range 5-6` | Page numbers count within the digitization, from 1 in the order digitized | Page `1` is the file's page 5; map back from the range you passed. |
 | `digitize get` or `digitize pages get` answers `run-not-final` | The run is still going | Add `--wait` to `digitize get`, or run `runs get --wait` first (SKILL.md Critical Rule 5). |
 | `settings-invalid` on `digitize start` | An unknown engine, `--layout-engine` without `--apply-ocr-on-pdf always`, or a malformed `--page-range` | The detail in `Instructions` names which. For an engine, re-read `discovery digitization-engines get` (Rule 1). |
+| `digitize get` or `digitize pages get` answers `run-not-found` for an extraction `RunId` | An extraction run has no digitization to read | Start a digitize run for the text or the DOM. |
