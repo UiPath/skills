@@ -27,7 +27,8 @@ sandbox:
       mount_point: OrdersSol
 
 reference:
-  directory: .
+  # The uipath-agents test root, so the shared check_solution_kept.py is in reach.
+  directory: ../..
 
 initial_prompt: |
   Create a new UiPath low-code agent named "OrderDeskAgent" inside the existing
@@ -41,11 +42,13 @@ initial_prompt: |
 
 success_criteria:
   # Brownfield: the solution already exists in the fixture.
-  - type: command_not_executed
-    description: "Agent did NOT re-initialize the pre-existing solution"
-    tool_name: "Bash"
-    command_pattern: '(?:uip|\$UIP)\s+solution\s+init'
-    exclude_pattern: '--help'
+  # Graded on the result, whatever command would have broken it: one .uipx,
+  # the fixture solution's SolutionId, and its project rows still registered.
+  - type: run_command
+    description: "Agent kept the pre-existing solution: same SolutionId, its projects still registered, no second solution"
+    command: "python3 $REFERENCE_DIR/_shared/check_solution_kept.py --fixture $REFERENCE_DIR/lowcode/solution_flow_tool/_fixtures/OrdersSol/OrdersSol.uipx"
+    timeout: 30
+    expected_exit_code: 0
     weight: 1.0
     pass_threshold: 1.0
 
@@ -69,14 +72,6 @@ success_criteria:
 
   # Informational discovery criteria: the agent may read the fixture files
   # instead of using CLI discovery. pass_threshold:0 means these never block.
-  - type: command_executed
-    description: "Agent discovered the existing OrderFlow via solution resources list (informational)"
-    tool_name: "Bash"
-    command_pattern: '(?:uip|\$UIP)\s+solution\s+resources?\s+list\b.*--source\s+local'
-    min_count: 1
-    weight: 0.5
-    pass_threshold: 0.0
-
   - type: command_executed
     description: "Agent read the Flow's variables with uip maestro flow variables list (informational)"
     tool_name: "Bash"
@@ -122,7 +117,7 @@ success_criteria:
 
   - type: run_command
     description: "Flow tool resource shape (type flow lowercase, location, folderPath, referenceKey, schemas from the Flow's variables incl. the object variable's nested fields)"
-    command: "python3 $REFERENCE_DIR/check_solution_flow_tool.py"
+    command: "python3 $REFERENCE_DIR/lowcode/solution_flow_tool/check_solution_flow_tool.py"
     timeout: 30
     expected_exit_code: 0
     weight: 6.0
