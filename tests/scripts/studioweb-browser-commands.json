@@ -1341,6 +1341,11 @@
         "file": "references/extraction-guide.md",
         "command": "login",
         "reason": "Prose in the digitize fallback: a missing `uip login` is named as a reason to build without citations, not an instruction to run it."
+      },
+      {
+        "file": "references/inputs-guide.md",
+        "command": "rules inputs extract",
+        "reason": "`uip rules inputs extract` shipped in UiPath/cli#6858 but is not in the browser bundle catalog yet; remove this entry when the catalog lists it."
       }
     ],
     "ceiling": {

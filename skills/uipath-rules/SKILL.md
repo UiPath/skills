@@ -149,6 +149,7 @@ Binding a rule into a process, workflow, or case belongs to that artifact's skil
 | [Extraction Guide](references/extraction-guide.md) | The rule comes from a policy, guideline or checklist document: read it in full before you digitize, store or design anything; a PDF or image is digitized with its commands, never with the file reader, and not by loading `uipath-documents` first |
 | [Failure Modes Guide](references/failure-modes-guide.md) | A `uip rules` command reports an error — after Critical Rule 12. `uip rules eval` adds its own errors in the Evaluate Guide's Failures table |
 | [Evaluate Guide](references/evaluate-guide.md) | Writing, running, or reading a rule's evaluation sets (`uip rules eval`) |
+| [Inputs Guide](references/inputs-guide.md) | Checking a rule's document inputs (`uipath:fromDocument`) on sample documents, before building the solution that extracts them |
 
 ## Anti-patterns
 
