@@ -94,8 +94,8 @@ Run `uv sync` before `init`: `uip codedagent init` imports the entry-point graph
 Register the sibling, refresh, and read both identifiers back:
 
 ```bash
-# register the agent project <SolutionName>/<AgentProject> and refresh the
-# solution's resources, both with the uipath-solution skill, then:
+# register the agent project <SolutionName>/<AgentProject> with the
+# uipath-solution skill, then refresh the solution's resources with it, then:
 uip maestro flow registry list --local --output json
 ```
 

@@ -449,12 +449,12 @@ All solution lifecycle operations go through `uip solution` CLI or the `uipath-s
 |------|---------|----------|-----------------|
 | Login check | `uip login status --output json` | Any directory | — |
 <!--skill-flavor:create-solution-row:start-->
-| Create solution | `uipath-solution` skill: create the solution `"<NAME>"` for an agent project | Any directory | — |
+| Create solution | create the solution `"<NAME>"` for an agent project with the `uipath-solution` skill | Any directory | — |
 <!--skill-flavor:create-solution-row:end-->
 | Scaffold agent | `uip agent init "<NAME>" --output json` | Any directory (auto-scaffolds `<NAME>Solution/` if outside a solution) | — |
 | Scaffold inline agent | `uip agent init "<FLOW_PROJECT_DIR>" --inline-in-flow --output json` | Any directory | — |
 | Verify project registration | Check `Data.SolutionRegistration.Status` from `agent init` response (`Registered` / `AlreadyRegistered` = done; `OptedOut` = `--skip-solution-registration` passed) | Solution directory | — |
-| Register project (fallback) | `uipath-solution` skill: register the agent project `<PATH>` — when `agent init` returned `Skipped` / `Failed` / `NotInSolution` | Solution directory | — |
+| Register project (fallback) | register the agent project `<PATH>` with the `uipath-solution` skill — when `agent init` returned `Skipped` / `Failed` / `NotInSolution` | Solution directory | — |
 | Refresh + regenerate derived files | `uip agent refresh [path] --output json` | Agent dir or any with path | — |
 | Validate (strict read-only) | `uip agent validate [path] --output json` | Agent dir or any with path | — |
 | Debug / run end-to-end on Studio Web | `uip agent debug <AgentDir> --inputs '{...}' [--attachment <FIELD>=<FILE_PATH>] --output json` | Agent dir | `Successful`, `Faulted`, `Stopped`; `--attachment` binds a local file to a `job-attachment` input |

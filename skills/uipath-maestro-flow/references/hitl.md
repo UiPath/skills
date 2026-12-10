@@ -108,7 +108,7 @@ A coded Action App in the SAME solution is not yet deployed to a folder. Use `lo
 
 - **Where the key comes from.**
 <!--skill-flavor:app-sibling-register:start-->
-  Register the app project `<App>` and refresh resources (both with the `uipath-solution` skill). The
+  Register the app project `<App>` with the `uipath-solution` skill, then refresh resources with it. The
 <!--skill-flavor:app-sibling-register:end-->
   generated `resources/solution_folder/app/codedAction/<App>.json` carries `resource.key` → `key` and `resource.name` → `name`. Never invent the key; the full recipe is in [agent.md](agent.md#task-created-in-solution-coded-agent).
 - Never give `folderPath` with `location: 'in-solution'`; a literal `'solution_folder'` reaches the engine and is refused; `check` refuses any non-empty `folderPath` (`HITL_APP_LOCAL_HAS_FOLDER`). Decompiled in-solution tasks with folder `''` or `'solution_folder'` return as `location: 'in-solution'`. Do not transfer this rule to an agent escalation's app, which is an agent resource and does carry `'solution_folder'` ([agent-resources.md](agent-resources.md#escalation)).

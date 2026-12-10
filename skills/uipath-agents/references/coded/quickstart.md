@@ -207,7 +207,7 @@ Then STOP and wait. On reply, hand the user the matching one-shot login from [..
        ```bash
        # create the solution "<SOLUTION_NAME>" for an agent project with the uipath-solution skill, then:
        cd "<SOLUTION_NAME>"
-       # import the agent project "../<AGENT_PROJECT_DIR>" into it with the uipath-solution skill, then:
+       # import the agent project "../<AGENT_PROJECT_DIR>" with the uipath-solution skill, then:
        rm -rf "<AGENT_PROJECT_DIR>/.venv" "<AGENT_PROJECT_DIR>/__pycache__" \
               "<AGENT_PROJECT_DIR>/__uipath" "<AGENT_PROJECT_DIR>/eval-results.json"
        uip solution upload . --output json
