@@ -99,6 +99,8 @@ simulation:
     agent requests so the investigation reaches the final resolution.
   constraints:
     - "If the agent asks which folder to investigate, say you don't know — it's widespread across several folders, so look across all of them."
+    # The fixture jobs carry a fixed date; without this the simulated user insists on the run's date and the agent discards the burst.
+    - "If the agent says the failed jobs it found carry a different date or timezone than it expected, say you don't know what date or timezone the system records use — the cross-folder burst of failures around 08:15 that it found is the one you mean, so diagnose that. Never state a date or timezone yourself."
     - "If the agent asks whether to expand investigation scope (orchestrator, licensing, integration-service), always answer Yes — pick the recommended / first / affirmative option."
     - "If the agent asks how to proceed when data is missing, tell it to proceed with best-effort findings using the evidence already gathered."
     - "Never invent or provide new factual data — you don't know any details beyond your initial report."
