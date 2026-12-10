@@ -11,6 +11,7 @@ from 1 to 1000 or an expression, and the Response returns `activeCount`.
 `sorted` also requires that query to set `_sortFieldName`, or pages can repeat
 or skip records.
 """
+import re
 import sys
 
 from df_workflow import (
@@ -54,8 +55,11 @@ def main() -> None:
         problems.append(f"{a.slot}: " + "; ".join(issues))
     else:
         fail(" | ".join(problems))
-    if "activeCount" not in response_text(wf):
+    response = response_text(wf)
+    if "activeCount" not in response:
         fail("the Response does not return activeCount")
+    if re.search(r"activeCount[\"']?\s*:\s*-?\d+(\.\d+)?\s*[,}]", response):
+        fail(f"the Response returns activeCount as a literal, not counted from the pages: {response[:200]}")
     ok(f"{a.slot} pages the entity" + (" in a stable order" if mode == "sorted" else ""))
 
 

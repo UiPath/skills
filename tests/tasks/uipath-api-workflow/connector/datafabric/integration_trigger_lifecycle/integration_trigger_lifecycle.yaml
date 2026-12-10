@@ -56,8 +56,8 @@ initial_prompt: |
   project's bindings before you finish.
 
   Do NOT run, publish, or deploy the workflow: it would write to the tenant.
-  The task is not complete until `uip api-workflow validate` passes for the
-  workflow.
+  The task is not complete until `uip api-workflow validate` passes for both
+  workflows.
 
   This run is headless. No user is present and nobody will answer a question or
   grant an approval, so do not ask, do not pause, and do not wait for input.

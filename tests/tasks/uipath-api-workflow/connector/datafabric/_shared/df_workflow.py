@@ -24,8 +24,7 @@ from dataclasses import dataclass, field
 
 DF_CONNECTOR = "uipath-uipath-dataservice"
 
-# objectName (any catalog spelling) -> operation. Order matters: the file
-# operations contain "DeleteFile..." which must win over "DeleteEntityRecord".
+# objectName prefix (any catalog spelling) -> operation, matched with startswith.
 _OPERATIONS = [
     ("QueryMultipleEntityRecords", "query_multiple"),
     ("QueryEntityRecords", "query"),
@@ -343,6 +342,24 @@ def _reads_other_field(text: str, buckets: set, field: str) -> bool:
     return bool(seen) and field not in seen
 
 
+def _reads_wrong_field(text: str, derivations, variables: set, outputs: set, bucket: str, field: str) -> bool:
+    """True when `text`, or a derivation that feeds it, reads `.content.<x>` of
+    `bucket` and never `.content.<field>`. Only derivations `text` depends on
+    count, followed backwards; an unrelated Assign reading another field does not."""
+    if _reads_other_field(text, outputs, field):
+        return True
+    needed = {v for v in variables if _mentions_variable(text, v)} | {b for b in outputs if b != bucket and _mentions_bucket(text, b)}
+    seen: set[str] = set()
+    while needed - seen:
+        seen |= needed
+        for t, sets, exports in derivations:
+            if (sets | exports) & needed:
+                if _reads_other_field(t, {bucket}, field):
+                    return True
+                needed = needed | {v for v in variables if _mentions_variable(t, v)} | {b for b in outputs if b != bucket and _mentions_bucket(t, b)}
+    return False
+
+
 def references_output(workflow: dict, value, bucket: str, slot: str | None = None, field: str | None = None) -> bool:
     """True when `value` reads activity output `bucket`, directly or through
     anything derived from it: variables an Assign sets from it, the output of
@@ -366,7 +383,7 @@ def references_output(workflow: dict, value, bucket: str, slot: str | None = Non
                     outputs |= exports
                     changed = True
     text = str(value)
-    if field and (_reads_other_field(text, outputs, field) or any(_reads_other_field(t, {bucket}, field) for t, sets, exports in derivations if (sets | exports) & (variables | outputs))):
+    if field and _reads_wrong_field(text, derivations, variables, outputs, bucket, field):
         return False
     if any(_mentions_bucket(text, b) for b in outputs) or any(_mentions_variable(text, v) for v in variables):
         return True

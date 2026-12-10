@@ -27,6 +27,7 @@ from df_workflow import (  # noqa: E402
     by_operation,
     data_fabric_activities,
     derivations,
+    walk_activities,
     references_output,
     fail,
     find_workflow,
@@ -49,6 +50,16 @@ def env() -> dict:
     except ImportError:
         return dict(os.environ)
     return grader_env()
+
+
+def refuse_unsafe(path: str) -> None:
+    """The grader runs with the tenant login: run only workflows whose connector
+    and HTTP activities are all Data Fabric reads (Query, Query Multiple, Get)."""
+    workflow = load(path)
+    reads = {id(a.body) for a in data_fabric_activities(workflow) if a.operation in ("query", "query_multiple", "get")}
+    for act in walk_activities(workflow):
+        if act.body.get("call") in ("UiPath.IntSvc", "UiPath.IntSvcEvent", "UiPath.Http") and id(act.body) not in reads:
+            fail(f"{act.slot}: only Data Fabric read activities may run under the grader login; not running the workflow")
 
 
 def run_case(path: str, raw: str) -> dict:
@@ -85,6 +96,7 @@ def main() -> None:
         if not (is_expression(expr) and from_input):
             fail(f"query filter {expr!r} is not an invoiceNumber condition computed from the input")
         ok("the query filters invoiceNumber on the server, from the input")
+    refuse_unsafe(path)
     problems = []
     for raw, invoice, count, label in CASES:
         data = run_case(path, raw)

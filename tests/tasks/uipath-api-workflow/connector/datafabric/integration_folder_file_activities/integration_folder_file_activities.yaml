@@ -5,7 +5,8 @@ description: >
   source record, Create a record, Upload the downloaded file to it, Delete
   the file from it. Same wiring as `smoke_file_activities`, plus every
   activity's folder scope and picker. Covers the folder scope of the three
-  file activities.
+  file activities; the tenant/folder pair with `smoke_file_activities` is
+  deliberate, since the folder picker and solution context are a separate path.
 tags: [uipath-api-workflow, integration, "mode:build", "lifecycle:generate", "shape:multi-node", connector, "feature:records", "feature:entities"]
 
 sandbox:
