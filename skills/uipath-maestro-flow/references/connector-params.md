@@ -143,7 +143,11 @@ A connector published to one tenant (key `custom-<ORG>-<NAME>`, built with `uip 
    uip maestro registry prepare <CONNECTOR_KEY> --action <ACTION>
    ```
 
-   When `prepare` finds no connection for the connector, create one with `uip is connections create <CONNECTOR_KEY> --output json`, give the user `Data.AuthUrl`, wait until they say it is created, then re-run `prepare`. Keep the connector node; never replace it with `http()` for want of a connection.
+<!--skill-flavor:no-connection:start-->
+   When `prepare` finds no connection for the connector, create one with `uip is connections create <CONNECTOR_KEY> --output json`, give the user `Data.AuthUrl`, and re-run `prepare` after they confirm it is created. The link expires within minutes; re-run `create` for a fresh link when the user is ready to authorize.
+<!--skill-flavor:no-connection:end-->
+
+   If authorization is declined, the link expires, no reply arrives, or the run is non-interactive, stop connection setup and report `not runnable yet` with `Needs: a <CONNECTOR> connection`. Keep the connector node; never replace it with `http()` for want of a connection.
 
 3. Write each with `connector(<Descriptor>, inputs, { connection, folder })`, the descriptor imported from `.flow-sdk/connectors-local/<CONNECTOR_KEY>.ts`.
 

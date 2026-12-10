@@ -707,3 +707,30 @@ test("the default BPMN skill carries no Studio Web Rule 13", (t) => {
   assert.doesNotMatch(skill, /^1\d\. A new process goes into/m);
   assert.ok(!skill.includes("/solution"));
 });
+
+for (const [flavor, build] of [["default", buildDefault], ["studioweb", buildStudioweb]]) {
+  test(`${flavor} custom connector guidance preserves the node when authorization is unavailable`, (t) => {
+    const root = build(t);
+    const text = readFileSync(join(root, "uipath-maestro-flow/references/connector-params.md"), "utf8");
+    const ownConnector = text.split("## A tenant's own connector")[1].split("## Structured filters")[0];
+    assert.match(ownConnector, /re-run `(?:uip maestro registry )?prepare/);
+    assert.match(ownConnector, /non-interactive/);
+    assert.match(ownConnector, /not runnable yet/);
+    assert.match(ownConnector, /Needs: a <CONNECTOR> connection/);
+    assert.match(ownConnector, /Keep the connector node; never replace it with `http\(\)`/);
+    if (flavor === "studioweb") {
+      assert.match(ownConnector, /ask the user to create the connection through Studio Web/);
+      assert.doesNotMatch(ownConnector, /uip is connections create|Data\.AuthUrl/);
+    } else {
+      assert.match(ownConnector, /uip is connections create <CONNECTOR_KEY> --output json/);
+      assert.match(ownConnector, /expires within minutes/);
+    }
+    const report = readFileSync(join(root, "uipath-maestro-flow/references/final-report-template.md"), "utf8");
+    assert.match(report, /Never report a fallback the flow does not have/);
+    const publish = readFileSync(join(root, "uipath-connector-builder/references/v4-flow.md"), "utf8");
+    assert.match(publish, /\[Connection after publish\]\(#connection-after-publish\)/);
+    assert.match(publish, /connections list <CONNECTOR_KEY> --all-folders --output json/);
+    assert.match(publish, /A standalone build has no flow project: skip this section/);
+    assert.match(publish, /Needs: a <CONNECTOR> connection/);
+  });
+}
