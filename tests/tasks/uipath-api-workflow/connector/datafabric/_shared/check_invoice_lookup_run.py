@@ -25,6 +25,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(
 
 from df_workflow import (  # noqa: E402
     by_operation,
+    DF_CONNECTOR,
     data_fabric_activities,
     derivations,
     walk_activities,
@@ -52,14 +53,46 @@ def env() -> dict:
     return grader_env()
 
 
+# The runtime sends a connector call to `with.endpoint`, so the gate reads that,
+# not the configuration: exactly these Data Fabric _V3 reads may run.
+SAFE_READS = {
+    ("POST", "/v3/QueryEntityRecords/query"),
+    ("POST", "/v3/QueryMultipleEntityRecords/query"),
+    ("GET", "/v3/GetEntityRecord/read"),
+}
+
+
 def refuse_unsafe(path: str) -> None:
-    """The grader runs with the tenant login: run only workflows whose connector
-    and HTTP activities are all Data Fabric reads (Query, Query Multiple, Get)."""
+    """The grader runs with the tenant login. Deny by default: every activity
+    with a `call` must be a Data Fabric _V3 read on its endpoint, or the
+    workflow is not run. JavaScript, Assign, control flow and Response carry
+    no `call` and stay allowed; they run inside the CLI process either way."""
     workflow = load(path)
-    reads = {id(a.body) for a in data_fabric_activities(workflow) if a.operation in ("query", "query_multiple", "get")}
+
+    def odd_calls(node):
+        if isinstance(node, dict):
+            if "call" in node and not isinstance(node["call"], str):
+                yield node
+            for value in node.values():
+                yield from odd_calls(value)
+        elif isinstance(node, list):
+            for value in node:
+                yield from odd_calls(value)
+
+    if any(True for _ in odd_calls(workflow.get("do") or [])):
+        fail("an activity has a non-string `call`; not running the workflow under the grader login")
     for act in walk_activities(workflow):
-        if act.body.get("call") in ("UiPath.IntSvc", "UiPath.IntSvcEvent", "UiPath.Http") and id(act.body) not in reads:
-            fail(f"{act.slot}: only Data Fabric read activities may run under the grader login; not running the workflow")
+        with_ = act.body.get("with") if isinstance(act.body.get("with"), dict) else {}
+        read = (
+            act.body.get("call") == "UiPath.IntSvc"
+            and with_.get("connector") == DF_CONNECTOR
+            and (str(with_.get("method", "")).upper(), with_.get("endpoint")) in SAFE_READS
+        )
+        if not read:
+            fail(
+                f"{act.slot}: call={act.body.get('call')!r} endpoint={with_.get('endpoint')!r} is not a Data Fabric"
+                " _V3 read; not running the workflow under the grader login"
+            )
 
 
 def run_case(path: str, raw: str) -> dict:
