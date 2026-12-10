@@ -66,7 +66,9 @@ uip maestro flow registry get '<node-type>' \
 
 Scalar results are `ExtractionResult.ResultsDocument.Fields[]`; table results are `ExtractionResult.ResultsDocument.Tables[]`. In both, `FieldName` identifies the model field and `Values` carries extracted values.
 
-If no suitable published extractor exists: for a runtime or published-model requirement, report the missing capability and offer to build one in this chat; on yes, invoke `uipath-ixp` yourself and ask for sample documents if none is attached; headless, with no one to ask, invoke `uipath-ixp` yourself, and use the Extract document node only when the request names it; for a validate-only topology showing where extraction belongs, put `mock()` in the extraction position, complete and validate the surrounding flow, and report the placeholder as the capability gap. Do not block validate-only topology on unavailable extractors or downstream endpoints when placeholders preserve the requested graph. `pageRange` is a product string; `1-5` is illustrative because no local grammar is published.
+**No suitable published extractor, including "we have no trained model yet":** use the IXP project route for any request to extract documents. Offer to build one; on yes, invoke `uipath-ixp` and ask for sample documents if none is attached. Headless, invoke `uipath-ixp` directly and report any missing samples or capability that blocks it. Do not substitute `dynamicExtract()`, run `extraction check` to justify it, or treat headless authorization as opting into that node. Only the user's explicit request for the Extract document node selects that route.
+
+For an explicitly validate-only topology showing where extraction belongs, put `mock()` in the extraction position, complete and validate the surrounding flow, and report the placeholder as the capability gap. Do not block validate-only topology on unavailable extractors or downstream endpoints when placeholders preserve the requested graph. `pageRange` is a product string; `1-5` is illustrative because no local grammar is published.
 
 ## File input from a connector event
 

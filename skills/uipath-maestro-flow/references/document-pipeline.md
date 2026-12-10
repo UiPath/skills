@@ -8,9 +8,9 @@ not name it. Every other extraction request, including one with no model yet,
 goes to a published IXP model or an IXP project ([ixp.md](ixp.md)), never to
 this node.
 
-Two document steps that need no trained IxP fields: classification
-(`uipath.document.classify`) labels a document, and the Extract document node
-pulls fields against a taxonomy you author INLINE
+Choose the extraction route from the request **before** checking tenant capability or copying an example. No trained model is a reason to follow the IXP project route, not permission for inline extraction. Headless execution cannot supply missing opt-in.
+
+Classification (`uipath.document.classify`) labels a document. The extraction examples below apply only after the user explicitly requests the Extract document node; they are not a fallback for a missing published model
 ([Authoring it](#authoring-it-the-processor-and-the-sdk-it-needs)).
 
 Signatures: `documentClassify({ fileRef, pageRange?, splitPages?, modelConfig? })`;
@@ -26,9 +26,7 @@ Signatures: `documentClassify({ fileRef, pageRange?, splitPages?, modelConfig? }
 
 ## At a glance
 
-Classify a document (`uipath.document.classify`), or extract fields against an
-INLINE taxonomy (`uipath.ixp.extract-document-builder`) instead of a published
-IxP project's trained fields.
+Classify with `documentClassify()`. Only for an explicitly requested Extract document node, use `dynamicExtract()` with an inline taxonomy; otherwise use [ixp.md](ixp.md).
 Signatures: `documentClassify({ fileRef, pageRange?, splitPages?, modelConfig? })`;
 `dynamicExtract({ fileRef, schema?, pageRange?, modelConfig? })`.
 
