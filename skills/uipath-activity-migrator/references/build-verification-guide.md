@@ -47,15 +47,15 @@ Run at most 3 iterations. For each:
 
    Keep `--min-severity error`; migrated projects commonly have pre-existing warnings.
 
-2. Classify and act:
+2. Classify the error:
 
    | Error pattern | Cause and action |
    |---|---|
    | `CS0104` / `BC30561` ambiguous `SelectorStrategy` | Classic and modern enums with the same name are imported. Do not hand-fix. Rerun Step 4 into the same `<OUTPUT_DIR>` with `--uia-fix-selector-strategy=true` added to the same flags. The rerun reuses the Step 3 analyze (Rule 4 names it as the exception) and counts as one iteration. Fix-only entry: no Step 4 ran, so mark needs attention. |
    | Missing package type reported as `TYPE-MISSING` or `RESTORE-INCOMPATIBLE-PACKAGE` | The package has no Windows version. Mark needs attention, report the activities, and do not stub them. |
-   | Expression compile error in an unchanged expression (`BC30451`, `CS0103` on a variable) | Replace the legacy-only API or implicit `mscorlib` type with the equivalent modern .NET Windows-framework API; keep the change minimal. |
+   | Expression compile error in an unchanged expression (`BC30451`, `CS0103` on a variable) | Legacy-only API or implicit `mscorlib` type. Fix: the equivalent modern .NET Windows-framework API; keep the change minimal. |
    | Error inside an activity the migrator generated (Assign, Sequence, Application Card) | Migration defect. Mark needs attention with the activity name; do not blindly rewrite the generated construct. |
-   | Anything else | Unknown. Ask one yes/no question stating what would change, in which file and activity, and why it should clear the error. On yes, apply that one targeted fix and count one iteration; on no, mark it needs attention. |
+   | Anything else | Unknown. Ask one yes/no question stating what would change, in which file and activity, and why it should clear the error. On yes, that one targeted fix is handed over and counts one iteration; on no, mark it needs attention. |
 
 3. Hand the fix over (SKILL.md Rule 15). The brief: the file's validate errors from step 1 and the one to fix, with its failing construct; the fix as intent and constraints, never XAML mechanics; no classic activity is reintroduced; the edited construct carries its SKILL.md Rule 12 mark. A fix that comes back not applied is a needs-attention item.
 4. Rebuild.
