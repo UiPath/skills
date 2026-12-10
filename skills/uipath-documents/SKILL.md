@@ -62,7 +62,7 @@ uip documents digitize pages get <PAGE_NUMBER> --run-id "<RUN_ID>" --format mark
 
 | User request | Action |
 |---|---|
-| "What can I do here?" / "Is digitize available?" | `uip documents discovery capabilities list --output json`. Each row's `Status` is `Available`, `Preview`, `Deprecated`, `NotAvailable` (with `Reason`) or `Planned`. Call only `Available` and `Preview` ones. The list may not show `Extract` yet, although extraction runs: do not hold an extraction back for that. |
+| "What can I do here?" / "Is digitize available?" / "Can I extract here?" | `uip documents discovery capabilities list --output json`. Each row's `Status` is `Available`, `Preview`, `Deprecated`, `NotAvailable` (with `Reason`) or `Planned`. Call only `Available` and `Preview` ones; for a `NotAvailable` one, report its `Reason`. |
 | "Get the text / markdown of this document" / "OCR this" | [Quick Start](#quick-start). |
 | Another OCR engine, a garbled PDF, tables and forms, a page range, one page, the whole document as text or DOM | [Digitize Guide § Task Navigation](references/digitize-guide.md#task-navigation). |
 | "Extract the invoice number and the total" / "Get these fields as JSON" / "Fill this schema from the document" | [Extraction Guide](references/extraction-guide.md). |
