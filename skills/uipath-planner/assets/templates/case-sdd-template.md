@@ -298,7 +298,7 @@ N 1-based per label kind — never invent a label otherwise. -->
 
 ### Decision Tables
 
-<!-- business-rules-guide.md → Decision tables. Runs in: the `business-rule` task that evaluates it, or the `=js:` condition that routes on it, its `=js:` cell written from the table. Empty: `None. No rule decides an outcome.` -->
+<!-- business-rules-guide.md → Decision tables. Runs in: the `business-rule` task that evaluates it; conditions route on its output. Only when Business Rules is ruled out: the `=js:` condition that routes on it, its `=js:` cell written from the table. Empty: `None. No rule decides an outcome.` -->
 
 #### DT1 — <DECISION_NAME>
 **Hit policy:** <UNIQUE / FIRST / COLLECT>
@@ -352,6 +352,18 @@ Config-as-In and `file`: case-data-and-time-guide.md § Category semantics.
 | Name | Category | Type | sourceTriggers | sourceFields | Default | Description |
 |------|----------|------|----------------|--------------|---------|-------------|
 | <camelCase name> | <In \| Out \| Variable> | <string \| integer \| float \| double \| boolean \| datetime \| date \| jsonSchema \| file> | <T02, blank, or CSV only for Variable rows> | <payload path or keyed T-number paths> | <default or blank — see below> | <what this variable represents> |
+
+### Data model
+
+<!-- Optional: keep the section only when the input carries a data model; otherwise delete it, as does a project SDD of a solution (the overview SDD holds it). Never a blocking item. With the `Ontology:` line, drop the Fields and Links columns and write `Fields and links: see the model.` under the table; with no ontology, delete the line. Rules: sdd-data-model-guide.md. -->
+
+Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
+
+| Object | Source of record | Fields | Links | Written by | Read by | Existing |
+|---|---|---|---|---|---|---|
+| <OBJECT_NAME> | <UiPath / CONNECTOR_NAME / CONNECTOR_NAME (SYSTEM_NAME) / pending> | <FIELD>: <TYPE>, … | <FIELD> → <OBJECT_NAME> (<to-one / to-many>) | <PROJECT or —> | <PROJECT> | <ENTITY_NAME or —> |
+
+Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
 
 ---
 
@@ -455,6 +467,13 @@ spelled per case-data-and-time-guide.md § External names. -->
 | Model / Project | Called From Task | Document Types | Purpose |
 |---|---|---|---|
 | <IXP_PROJECT_NAME> | <TASK_NAME> | <DOCUMENT_TYPES> | <PURPOSE> |
+
+<!-- Taxonomy: one row per field of each document class the model tells apart. Every class the source names has a row: a class with no fields (one the model only recognises, to route it or set it aside) is one row with `—` for the field, read by the step that routes on the class. Read By: the step or decision table that reads the field. Review Below: the confidence under which a person checks it, as the source states it, else `—`. sdd-writing-guide.md § Writing Rules rule 6. -->
+
+| Model / Project | Document Class | Field | Type | Read By | Review Below |
+|---|---|---|---|---|---|
+| <IXP_PROJECT_NAME> | <DOCUMENT_CLASS> | <FIELD_NAME> | <TYPE> | <TASK_NAME_OR_DECISION_TABLE> | <CONFIDENCE_CUT_OFF> |
+| <IXP_PROJECT_NAME> | <CLASS_WITH_NO_FIELDS> | — | — | <TASK_NAME_OR_DECISION_TABLE> | <CONFIDENCE_CUT_OFF> |
 
 ### Coded Functions
 
@@ -568,6 +587,19 @@ the `sla-status-change` rows: checklist item 8. -->
 | Happy path | <canonical input values> | <case completes with expected variables and outputs> |
 | Exception path | <trigger condition> | <secondary stage / return / terminal outcome> |
 | SLA breach | <timer or condition setup> | <at-risk / breach action fires> |
+
+### Extraction and Intake Tests
+
+<!-- OPTIONAL subsection — include when the design has an extraction model or is started by a message (a mail, a fax, an upload); omit entirely otherwise (exempt from the template-superset check). Model accuracy: one row per document class, its sample set and who supplies it, and the accuracy each field must reach as the source states it; no samples or no target is an `[SME REVIEW]` item each. Intake: keep the five rows below for a design a message starts. sdd-writing-guide.md § Step 2: Generate Remaining Sections, §10 Testing and Acceptance. -->
+
+| Test | Applies To | Setup | Expected Outcome |
+|---|---|---|---|
+| Model accuracy | <MODEL_NAME>: <DOCUMENT_CLASS> | <SAMPLE_SET_AND_WHO_SUPPLIES_IT> | <FIELD>: <ACCURACY_TARGET_AS_STATED> |
+| Several attachments | <INTAKE_STEP> | One message with several files | <EXPECTED_OUTCOME> |
+| File type it does not read | <INTAKE_STEP> | A file of a type the design does not read | <EXPECTED_OUTCOME> |
+| Automatic reply | <INTAKE_STEP> | An automatic reply or a bounce | <EXPECTED_OUTCOME> |
+| Nothing to process | <INTAKE_STEP> | A message with no file and no request | <EXPECTED_OUTCOME> |
+| Download or save fails | <INTAKE_STEP> | The file cannot be fetched or saved | <EXPECTED_OUTCOME> |
 
 ---
 

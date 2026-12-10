@@ -135,6 +135,30 @@ def bindings_xml(conn_id: str, folder_key: str) -> str:
     )
 
 
+START_EVENT_RE = re.compile(r'(<bpmn:startEvent id="Event_start"[^>]*>.*?)(\n\s*</bpmn:startEvent>)', re.S)
+
+IMPLICIT_END_XML = """
+    <bpmn:endEvent id="_Implicit_EndEvent">
+      <bpmn:incoming>_Implicit_EndEvent_Flow</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="_Implicit_EndEvent_Flow" sourceRef="Event_start" targetRef="_Implicit_EndEvent" />"""
+
+
+def with_implicit_end(text: str) -> str:
+    """uip 1.209+ `bpmn init` writes the start event alone (cli #6782); earlier
+    versions wired it to `_Implicit_EndEvent`. Add that wiring when missing."""
+    if "_Implicit_EndEvent_Flow" in text:
+        return text
+
+    match = START_EVENT_RE.search(text)
+    if not match:
+        print("FAIL: Event_start not found in uip maestro bpmn init output", file=sys.stderr)
+        sys.exit(1)
+
+    start = match.group(1) + "\n      <bpmn:outgoing>_Implicit_EndEvent_Flow</bpmn:outgoing>" + match.group(2)
+    return text[:match.start()] + start + IMPLICIT_END_XML + text[match.end():]
+
+
 def main():
     if os.path.exists("MovieReportSolution/MovieReportBpmn/MovieReportBpmn.bpmn"):
         print("OK: MovieReportBpmn already scaffolded")
@@ -148,7 +172,20 @@ def main():
     os.chdir("MovieReportBpmn")
 
     with open("MovieReportBpmn.bpmn") as f:
-        text = f.read()
+        text = splice_query_task(f.read(), conn_id, folder_key)
+
+    with open("MovieReportBpmn.bpmn", "w") as f:
+        f.write(text)
+
+    uip("maestro", "bpmn", "format", "MovieReportBpmn.bpmn")
+
+    # Snapshot the initial state next to the .bpmn
+    shutil.copyfile("MovieReportBpmn.bpmn", "pre_state.bpmn")
+    print("OK: scaffolded MovieReportBpmn with Task_Query (pre_state snapshot saved)")
+
+
+def splice_query_task(text: str, conn_id: str, folder_key: str) -> str:
+    text = with_implicit_end(text)
 
     for pattern in INIT_FLOW_PATTERNS:
         text = re.sub(pattern, "", text, flags=re.DOTALL)
@@ -178,14 +215,7 @@ def main():
             sys.exit(1)
         text = text.replace(old, new, 1)
 
-    with open("MovieReportBpmn.bpmn", "w") as f:
-        f.write(text)
-
-    uip("maestro", "bpmn", "format", "MovieReportBpmn.bpmn")
-
-    # Snapshot the initial state next to the .bpmn
-    shutil.copyfile("MovieReportBpmn.bpmn", "pre_state.bpmn")
-    print("OK: scaffolded MovieReportBpmn with Task_Query (pre_state snapshot saved)")
+    return text
 
 
 if __name__ == "__main__":

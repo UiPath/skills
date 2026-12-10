@@ -22,7 +22,7 @@
 /skill-flavors/studioweb/uipath-maestro-bpmn/ @astridstaicu @UiPath/maestro-cli-team
 /skill-flavors/studioweb/uipath-maestro-case/ @astridstaicu @UiPath/maestro-cli-team
 /skill-flavors/studioweb/uipath-maestro-flow/ @astridstaicu @UiPath/maestro-cli-team
-/skill-flavors/studioweb/uipath-rules/ @astridstaicu @UiPath/maestro-cli-team
+/skill-flavors/studioweb/uipath-rules/ @astridstaicu @UiPath/maestro-cli-team @UiPath/business-rules
 /preview/skill-flavors/studioweb/ @astridstaicu
 
 # preview skills
@@ -71,6 +71,7 @@
 /tests/scripts/test_ontology_skill_contract.py @diwakar-jha3110 @venkat202 @UiPath/DatafabricCodingAgent
 /tests/scripts/test_ontology_solution_golden.py @diwakar-jha3110 @venkat202 @UiPath/DatafabricCodingAgent
 /tests/scripts/test_check_ontology_classes.py @diwakar-jha3110 @venkat202 @UiPath/DatafabricCodingAgent
+/tests/scripts/ontology-manifest-contract.test.mjs @diwakar-jha3110 @venkat202 @UiPath/DatafabricCodingAgent
 
 # Agents skill (coded + low-code)
 /skills/uipath-agents/ @UiPath/team-coded-agents @AlexandruCGhimisi @andreibalas-uipath @al3xanndru @andreitava-uip @UiPath/team-agents-cli
@@ -183,9 +184,9 @@
 /tests/tasks/activation/uipath-maestro-bpmn.jsonl @dmetzgar @tmatup @UiPath/maestro-cli-team
 
 # Rules skill
-/skills/uipath-rules/ @UiPath/maestro-cli-team
-/tests/tasks/uipath-rules/ @UiPath/maestro-cli-team
-/tests/tasks/activation/uipath-rules.jsonl @UiPath/maestro-cli-team
+/skills/uipath-rules/ @UiPath/maestro-cli-team @UiPath/business-rules
+/tests/tasks/uipath-rules/ @UiPath/maestro-cli-team @UiPath/business-rules
+/tests/tasks/activation/uipath-rules.jsonl @UiPath/maestro-cli-team @UiPath/business-rules
 
 # API Workflow skill
 /skills/uipath-api-workflow/ @rares-baesu-uipath @liviubobocu @mirastroie

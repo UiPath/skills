@@ -76,7 +76,7 @@ Before every `publish`, ask the user (`AskUserQuestion`). Use these option label
 - **Publish `<KEY>` `<VERSION>` to your private tenant**
 - **Publish `<KEY>` `<VERSION>` to your private tenant, and Test** — publish, then follow [Publish and test](#publish-and-test)
 
-Offer no other option, and no decline option. Never publish without a yes; a yes covers that one publish. Any answer other than one of the two options is a no.
+When the connector is built for use in a flow, list the first option first and add ` (Recommended)` to its label: an unpublished connector cannot be used in the flow. Offer no other option, and no decline option. Never publish without a yes; a yes covers that one publish. Any answer other than one of the two options is a no.
 
 `--wait` is required on this route. With it, publishing a version the tenant already has fails with `versionNotNewer`. Without it, that publish ends as `SUCCESS` and publishes nothing.
 
@@ -135,6 +135,7 @@ uip is resources run script --connection-id <CONNECTION_ID> \
      --reference '{"scriptRef":"listUsers"}' --lookup-value id --lookup-names name
    ```
    `--reference-object` and `--reference-path` are legacy only.
+   A lookup that depends on another field uses `reference.query` or `body` ([scripts.md §Dependent lookup](scripts.md#dependent-lookup)). It replaces the V1 `{parent}`-in-path pattern.
 3. **Parameters are `query` or `multipart`.** A path value (`{id}`) is a `query` input, named as the method declares it, not always `id` ([scripts.md](scripts.md) rule 6); the script sends it the way the vendor accepts it (for `/contacts/{id}`, in the URL). Headers, body shaping and constants go in the script. A `multipart` parameter is a file input (Rule 9).
 4. **`--has-ceql` adds a `where` query input.** The script must apply it.
 5. **No hooks and no system resources.** `auth system create` is refused; there is no hook on an activity and no `--global` hook. Put the logic in the script.

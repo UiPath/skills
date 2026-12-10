@@ -129,6 +129,8 @@ Before `import` or `publish`, on either route, ask the user (`AskUserQuestion`).
 - **Publish `<KEY>` `<VERSION>` to your private tenant**
 - **Publish `<KEY>` `<VERSION>` to your private tenant, and Test** — community route only, leave this option out on the legacy route: publish, then run the activities on a real connection ([references/v4-flow.md](references/v4-flow.md), "Publish and test")
 
+The connector cannot be used in a flow until it is published. When it is built for use in a flow, list the first publish option first and add ` (Recommended)` to its label. Offer no build-only option.
+
 Offer no decline option on the community route. The legacy route has one publish option, and `AskUserQuestion` needs two, so add **Not now** there only.
 
 Never import or publish without a yes; a yes covers that one publish (and its import). Any answer other than a publish option is a no.

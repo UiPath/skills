@@ -1,0 +1,52 @@
+task_id: skill-planner-design-sdd-extraction-intake-tests
+description: >
+  The SDD tests its extraction model (sample documents, the accuracy each field
+  must reach) and its message intake (several attachments, a file type it does
+  not read, an automatic reply, nothing to process, a failed download). The
+  agent writes one SDD section from a short source, so the check is quick
+  enough for the PR gate. Guards MW-34: a test section with the happy path only.
+tags: [uipath-planner, smoke, lifecycle:generate]
+
+run_limits:
+  expected_turns: 12
+  task_timeout: 1500
+  turn_timeout: 1200
+
+reference:
+  directory: .
+
+initial_prompt: |
+  We are designing a Maestro Flow, "Supplier Invoice Intake", with the
+  uipath-planner skill. Load the skill first. Read its Flow SDD template and
+  the part of its SDD writing guide that governs the testing section.
+
+  Write ONLY the `## 10. Testing and Acceptance` section of the SDD, exactly as
+  the template and the guide require it, to `testing.md` in the current
+  directory. Do not write any other section, do not ask questions, do not run
+  `uip` commands, do not create a project.
+
+  The source says this about the process:
+
+  - The flow starts when an email reaches the shared mailbox
+    `ap-invoices@example.com`. It saves the email's attachment to a storage
+    bucket, and the extraction model `SupplierInvoiceModel` reads the invoice
+    number, the supplier's tax ID, the total and the due date from it.
+  - The flow then posts the invoice to the ERP. An invoice over 10,000 EUR
+    goes to the AP lead for approval first.
+  - The AP lead supplies 60 past invoices as test documents. The invoice
+    number and the total must be read correctly on at least 97% of them.
+
+success_criteria:
+  - type: file_exists
+    description: "The section was written"
+    path: "testing.md"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The section tests the extraction model and the message intake"
+    command: "python3 $REFERENCE_DIR/check_extraction_intake_tests.py testing.md"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0
