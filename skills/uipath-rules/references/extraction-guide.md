@@ -47,8 +47,7 @@ and confirm it before building. When they have no catalog, design the inputs wit
 Where it gives none, propose the outcomes from the document and go on without confirming. Write every proposal, every
 assumption and every catalog gap, each with its page, in the notes file the request names (else `notes.md` in the
 working directory), and say in the summary which of the three the request did not supply. Test at the level the request
-names, else
-standard.
+names, else standard.
 
 With a catalog, the input patterns below become checks on it: a criterion the catalog has no field for, or a field that
 bundles several criteria, is reported (with the page) rather than silently approximated.
@@ -102,20 +101,20 @@ after the build.
 - **A checklist's side columns state criteria too.** Read every column, including one headed Notes, Comments or
   Instructions. Each comparison it names ("validated against", "must match the approval memo") is its own input, one
   per pair of documents or fields compared, even when the main column does not repeat it.
-- **One input per element of a clause.** "Must state A, B and C" is one input or row per element, never one "executed" or
-  "complete" boolean; signing a document is not its contents. A duty with a day count, period or date (a payment
+- **One input per element of a clause.** "Must state A, B and C" is one input or row per element, never one "executed"
+  or "complete" boolean; signing a document is not its contents. A duty with a day count, period or date (a payment
   deadline, a retention period) is a number or date input tested in the cell.
 - **Scope is an input.** What the decision applies to (product, indication, diagnosis, therapy stage, plan, line of
   business) is tested in the table, not assumed from its title. A request outside scope must not reach an approval.
 - **Sub-types route their own checks.** When a check applies to one type only (loan type, product, exhibit), add the
   type input and guard each such check with it.
 - **A section's condition guards everything in it.** A heading ("For self-employed applicants"), a parenthesis
-  ("required on all new, renewal or increases") or a document the section depends on ("if a loan agreement is
-  present", "environmental report required") makes every criterion in that section apply only when it holds. Add the
-  guarding fact as an input and test it with each of those criteria. A request it does not apply to is *not
-  applicable*, which passes; never route it as *not met*. For something that may be absent (an optional
-  charge or an add-on), keep one input for whether it is present and one for the fact, and guard the deny row with the first; never
-  one input worded "all X have Y" that the caller sets to true when there is no X.
+  ("required on all new, renewal or increases") or a document the section depends on ("if a loan agreement is present",
+  "environmental report required") makes every criterion in that section apply only when it holds. Add the guarding fact
+  as an input and test it with each of those criteria. A request it does not apply to is *not applicable*, which passes;
+  never route it as *not met*. For something that may be absent (an optional charge or an add-on), keep one input for
+  whether it is present and one for the fact, and guard the deny row with the first; never one input worded "all X have
+  Y" that the caller sets to true when there is no X.
 - **Several values can hold at once → one boolean per value**, not a single-select enum and not a list (a list needs
   `list contains(...)`, which no simple cell test can say).
 - **A list the document names keeps its items**, even an open one ("including but not limited to"): one value or
@@ -131,14 +130,14 @@ after the build.
 - **Units and periods are part of the input.** Put the unit in the name or the description (`dose_mg`,
   `headache_days_per_month`, `months_since_last_injection`), and test the threshold in the document's own unit. A
   number in a criterion is a number input tested in the cell, never a "meets the threshold" boolean the caller decides.
-- **Tables and code lists are in the rule, not in a verdict.** A code list is one code input and one cell test
-  (`"a", "b", "c"`), never a boolean "is a listed code"; over about 50 codes, one cell per outcome, not a row per code.
-  For a table, the input is the value the request carries (the item or amount, plus the key that selects the table
-  row), and the entries sit in the row's cell tests or an upstream decision: one criterion for the table, not one per
-  entry. Never an input that answers "is it within the table" or "does it match the rate", however named or typed
-  (boolean, or an enum such as "over"/"under"), nor one that holds the table's own value (the limit, the rate): each is
-  the caller's verdict (unless the catalog supplies that field). A table you cannot write either way is "not encodable" (ledger); its key and
-  value inputs stay when the outcome depends on them.
+- **Tables and code lists are in the rule, not in a verdict.** A code list is one code input and one cell test (`"a",
+  "b", "c"`), never a boolean "is a listed code"; over about 50 codes, one cell per outcome, not a row per code. For a
+  table, the input is the value the request carries (the item or amount, plus the key that selects the table row), and
+  the entries sit in the row's cell tests or an upstream decision: one criterion for the table, not one per entry. Never
+  an input that answers "is it within the table" or "does it match the rate", however named or typed (boolean, or an
+  enum such as "over"/"under"), nor one that holds the table's own value (the limit, the rate): each is the caller's
+  verdict (unless the catalog supplies that field). A table you cannot write either way is "not encodable" (ledger); its
+  key and value inputs stay when the outcome depends on them.
 - **Name a categorical input's values.** An input tested against named values (`"secundum_asd"`, `"high"`) lists
   every value it can take, including `other` where the list is open, in its description. An extraction step reading
   the `.dmn` returns only values it is given; without them it writes free text that no cell matches. With a catalog,
@@ -294,6 +293,11 @@ comes from the document, never from reading your own table.
   ids are unique across the `.dmn` (e.g. `<decision>_<row>`) and use only letters, digits and `_`, starting with a
   letter. When a fix splits or renames a row, update `rule` in your own cases to match; never edit the user's cases.
   Every field is required.
+
+**Keep the criteria as data.** For a new project, hold the criteria (id, page, fact, outcome) once as data in the script
+that builds the table and cases; print `notes.md` and each case's `checks` and `rule` from it, never retype them. Write
+flips (kind 2) and missing-input cases (kind 4) as one loop; type by hand only exceptions and boundaries. Never
+regenerate an existing `.dmn` from a script.
 
 Put the user's own cases first, exactly as given; never change their expected outcome to make them pass. Then write
 cases in the order below, as far as the testing level goes:
