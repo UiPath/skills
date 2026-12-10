@@ -85,7 +85,7 @@ V2_RULES = [
     ("references/diagnose.md", "compare with the local `.bpmn.ts` and its compiled `.bpmn`"),
     # a binding repair that needs a redeploy still ends at the fix (smoke run 48603161551)
     ("references/diagnose.md", "The repair ends at the fix even when a redeploy or republish must follow"),
-    ("references/diagnose.md", "that redeploy is an Operate decision on its own line"),
+    ("references/diagnose.md", "that step is an Operate decision on its own line"),
     ("references/diagnose.md", "Name the binding fix without its redeploy"),
     # operate: upload overwrite safety, standalone publish, offline checks
     ("references/operate.md", "### Check the cloud copy before editing"),
