@@ -27,6 +27,18 @@ def test_timer_skeleton_passes_and_names_its_trigger():
     assert any("trigger" in p for p in check_draft_skeleton.problems(TIMER_SKELETON, trigger="manual"))
 
 
+def test_placeholder_event_trigger_passes_but_a_connector_bound_one_fails():
+    doc = copy.deepcopy(SKELETON)
+    doc["nodes"][0]["data"]["inputs"] = {"serviceType": "Intsvc.EventTrigger", "context": [{"name": "objectName", "value": "Supplier"}]}
+    assert check_draft_skeleton.problems(doc, trigger="manual,event", routed=True) == []
+    assert any("trigger" in p for p in check_draft_skeleton.problems(doc, trigger="manual"))
+    bound = copy.deepcopy(doc)
+    bound["nodes"][0]["data"]["inputs"]["connectionId"] = "c-1"
+    assert any("trigger" in p for p in check_draft_skeleton.problems(bound, trigger="manual,event"))
+    doc["nodes"][0]["data"]["inputs"]["context"].append({"name": "connectorKey", "value": "uipath-x"})
+    assert any("trigger" in p for p in check_draft_skeleton.problems(doc, trigger="manual,event"))
+
+
 def test_built_task_fails_the_skeleton():
     doc = copy.deepcopy(SKELETON)
     doc["nodes"][1]["data"]["tasks"][0][0]["data"] = {"name": "x", "folderPath": "Shared"}

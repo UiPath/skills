@@ -82,11 +82,15 @@ def label_of(task: dict) -> str:
 
 
 def trigger_kinds(doc: dict) -> list[str]:
-    """`manual`, `timer` or the trigger's own service type, one per trigger."""
+    """`manual`, `timer`, `event` (a placeholder event trigger) or the trigger's own service type, one per trigger."""
     kinds = []
     for node in find_triggers(doc):
-        service = str(((node.get("data") or {}).get("inputs") or {}).get("serviceType") or "None")
-        kinds.append("manual" if service == "None" else service.lower())
+        inputs = (node.get("data") or {}).get("inputs") or {}
+        service = str(inputs.get("serviceType") or "None")
+        # A placeholder `eventTrigger({ name, object, description })` binds no connector: no connector inputs, context only objectName.
+        placeholder = (service == "Intsvc.EventTrigger" and set(inputs) <= {"serviceType", "entryPointId", "context", "outputs"}
+                       and all((c or {}).get("name") == "objectName" for c in inputs.get("context") or []))
+        kinds.append("manual" if service == "None" else "event" if placeholder else service.lower())
     return kinds
 
 
