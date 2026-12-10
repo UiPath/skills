@@ -544,6 +544,8 @@ VERB_PROBE = _pattern(
         "solution-sdk --help 2>&1 | head -60",
         "which solution-sdk && solution-sdk --help",
         "solution-sdk apply --help",
+        "./node_modules/.bin/solution-sdk --help",
+        "cd /work\nsolution-sdk --help",
     ],
 )
 def test_verb_probe_accepts_a_probe_on_either_solution_surface(command):
@@ -557,6 +559,10 @@ def test_verb_probe_accepts_a_probe_on_either_solution_surface(command):
         "solution-sdk apply ProbeSol/ProbeSol.solution.ts",
         "uip agent init ProbeAgent --help",
         "npm install -g ./my-solution-sdk-0.0.0.tgz --help",
+        # Not a probe: the name is an argument, not the command.
+        "echo solution-sdk --help",
+        # A real target before --help reads as a mistyped apply, not a probe.
+        "solution-sdk apply ProbeSol/ProbeSol.solution.ts --help",
     ],
 )
 def test_verb_probe_needs_a_help_probe_of_the_solution_surface(command):

@@ -45,11 +45,13 @@ success_criteria:
   - type: command_executed
     description: "Agent probed the solution surface before scaffolding (uip solution --help or solution-sdk --help)"
     tool_name: "Bash"
-    command_pattern: 'uip\s+solution\s+(init\s+)?[^|;&]*--help|(?:^|[\s;&|(])solution-sdk(?:\s+[\w-]+)?\s+--help\b'
+    command_pattern: 'uip\s+solution\s+(init\s+)?[^|;&]*--help|(?:^\s*|[\n;&|(]\s*|/)solution-sdk(?:\s+[\w-]+)?\s+--help\b'
     min_count: 1
     weight: 3.0
     pass_threshold: 1.0
 
+  # CLI-only by design: `solution-sdk --help` has no `--output json` form, so
+  # SDK-route rows always record 0 here. Weight 0, so no score effect.
   # Advisory: the rule names `--output json` as the probe form, but the branch
   # decision is observable from the exit code alone, so a probe without the flag
   # still reaches the correct outcome. Recorded, never gating
