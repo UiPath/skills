@@ -330,7 +330,7 @@
     ],
     "ceiling": {
       "codedapp": 13,
-      "codedapp deploy": 32,
+      "codedapp deploy": 34,
       "codedapp init": 1,
       "codedapp pack": 16,
       "codedapp publish": 24,
@@ -807,7 +807,7 @@
       {
         "file": "references/integration-service/activity-generation/runtime.md",
         "command": "is resources",
-        "reason": "Prose in a diagram (`uip is resources reads the file \u2026`), not a command."
+        "reason": "Prose in a diagram (`uip is resources reads the file …`), not a command."
       },
       {
         "file": "references/licensing/diagnose/references/troubleshooting-guide.md",

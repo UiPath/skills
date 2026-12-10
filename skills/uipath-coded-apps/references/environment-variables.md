@@ -3,8 +3,8 @@
 Per-deployment configuration for a coded app: values such as a region, a brand colour, a support email or a feature toggle that differ between the deployments of one app, set by whoever deploys it, read by the app before sign-in. The platform writes them into a small `env.js` next to the app's `index.html`, so **anyone who can open the app URL can read them**. They are for public configuration only.
 
 > **Availability.** Two gates, check both before relying on this:
-> 1. **The CLI.** `uip codedapp deploy -h` must list `--env-vars-file`; `uip` 1.206.0 and earlier do not have it, nor the `.env.example` sync on push or the `.env.example` scaffold on init. If it is absent, run `uip update` (or `npm install -g @uipath/cli@latest`) and check again; until the next release only the `preview` tag (`npm install -g @uipath/cli@preview`) carries it.
-> 2. **The tenant.** The platform enables the feature per tenant. Where it is off, the Environment variables field is absent from the deploy forms and a deploy that carries variables is refused with `Environment variables are not enabled for this tenant`. Do not retry; tell the user the tenant does not have the feature yet and fall back to a build-time constant or an Orchestrator asset (see the table below).
+> 1. **The CLI.** `@uipath/cli` 1.207.0 or later (`uip --version`): it adds `--env-vars-file` and `--env` to `uip codedapp deploy`, the `.env.example` sync on push and the `.env.example` scaffold on init. On an older CLI, `uip codedapp deploy -h` does not list `--env-vars-file`; run `uip update` (or `npm install -g @uipath/cli@latest`) and check again.
+> 2. **The tenant.** The platform enables the feature per tenant. Where it is off, the Environment variables field is absent from the deploy forms and a deploy that carries variables is refused with `Environment variables are not enabled for this tenant`. Do not retry; tell the user the tenant does not have the feature yet and fall back to a build-time constant or an Orchestrator asset (see the table below). A tenant whose Apps service predates the current release validates the earlier `UIPATH_PUBLIC_` prefix and refuses `UIPATH_APPS_*` names with `must start with UIPATH_PUBLIC_`: keep the `UIPATH_APPS_` names, the service catches up with its next rollout.
 
 ## When to use which
 
@@ -21,7 +21,7 @@ Never put a secret in an environment variable. The value is served in a public f
 
 The text is dotenv syntax, one `NAME=value` per line, and the platform validates it on deploy, on edit (the Orchestrator forms show the reasons under the field as you type) and when a solution installs or changes its configuration:
 
-- Every name starts with `UIPATH_APPS_` and appears once. Other names are refused on deploy; the CLI and the dev plugin skip them silently when they read a `.env` file, so the developer's private names never reach the app.
+- Every name starts with `UIPATH_APPS_` and appears once. Other names are refused on deploy; when the CLI reads a `.env` file it leaves them out and lists them in a warning (`Not publishing X from the env file`), and the dev plugin ignores them, so the developer's private names never reach the app.
 - Blank lines and `#` comments are allowed. **A blank value (`UIPATH_APPS_REGION=`) leaves the variable unset**, so `env.UIPATH_APPS_REGION ?? 'EU'` falls back; it does not read as an empty string.
 - A value fits on one line. Quote a value that contains `#` (`UIPATH_APPS_ACCENT='#0f2f27'`): unquoted, dotenv reads `#` as a comment, so the text is refused rather than published cut. A `#` after a space (`UIPATH_APPS_REGION=EU # default`) is an inline comment and is fine.
 - No `%ASSETS/...%` references: for an agent that syntax resolves a secret server-side; in a public file it would expose it, so it is refused.
@@ -47,7 +47,7 @@ declare module '@uipath/uipath-typescript' {
 }
 ```
 
-The `env` export exists from `@uipath/uipath-typescript` 1.8.2. Read `node_modules/@uipath/uipath-typescript/dist/index.d.ts` for the exact surface (Critical Rule 19). The 1.8.x doc comments still name the variables `UIPATH_PUBLIC_*`, an earlier prefix; the code reads whatever the deployment published, so `UIPATH_APPS_*` names work on 1.8.2 and later and the comments catch up in 1.9.
+The `env` export exists from `@uipath/uipath-typescript` 1.8.2. Read `node_modules/@uipath/uipath-typescript/dist/index.d.ts` for the exact surface (Critical Rule 19). The doc comments of 1.8.2 to 1.8.4 name the variables `UIPATH_PUBLIC_*`, an earlier prefix; the code reads whatever the deployment published, so `UIPATH_APPS_*` names work on every 1.8.x, and from 1.8.5 the comments say `UIPATH_APPS_*` too.
 
 ## Local development
 
@@ -80,7 +80,7 @@ uip codedapp deploy -n <APP_NAME> --folder-key <FOLDER_KEY> --env-vars-file .env
 uip codedapp deploy -n <APP_NAME> --folder-key <FOLDER_KEY> --env UIPATH_APPS_REGION=EU --env UIPATH_APPS_SUPPORT_EMAIL=<SUPPORT_EMAIL>
 ```
 
-- Omit both flags to keep the deployed values. An empty file clears them on purpose; a file whose names are all private is refused, so a typo cannot wipe the values.
+- Omit both flags to keep the deployed values. An empty file clears them on purpose; a file that holds only comments, or whose names are all private, is refused, so a typo cannot wipe the values.
 - A change to the values rewrites only `env.js`: no rebuild, no new version. The edge keeps `env.js` for about 60 seconds, so a reload inside that window can still show the old values.
 - A version deployed before the app had any variables does not load `env.js`. Adding variables to it saves them with a warning (`This version was deployed without environment variables...`); deploy a new version to apply them.
 
@@ -112,4 +112,6 @@ Do not set a solution-installed app's variables through the standalone **Edit ap
 | New values do not show after an edit | Edge cache, up to about 60 seconds | Reload after a minute; `env.js` is served with `no-cache`, so the browser itself does not keep it |
 | Edit saved but the app never loads the values | Version deployed before it had variables, so `index.html` does not link `env.js` | Deploy a new version |
 | Deploy refused: `not enabled for this tenant` | Feature is off for the tenant | Remove the variables; use a constant or an asset until the tenant has the feature |
-| Deploy refused: `must start with UIPATH_APPS_` | A private name in `--env`, or in the solution's text | Rename it, or move it to `.env.local` if it is only for local dev |
+| Deploy refused: `only UIPATH_APPS_* variables are published to the app` | A private name in `--env` | Rename it, or move it to `.env.local` if it is only for local dev |
+| Refused: `must start with UIPATH_APPS_` | A private name in the Orchestrator form or the solution's text | Rename it, or drop the line |
+| Refused: `must start with UIPATH_PUBLIC_` | The tenant's Apps service predates the rename to `UIPATH_APPS_` | Keep the `UIPATH_APPS_` names and deploy once the service is updated; do not rename |
