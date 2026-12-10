@@ -38,6 +38,13 @@ Signature: `http({ method?, url, managed, connection?, folder?, targetConnector?
 Connector auth needs both `connection` and `folder` from `.flow-sdk/bindings.json`; omit both bindings for manual/implicit mode.
 A `branch-<name>` side exit uses `.stepToList`.
 
+## No connector
+
+When `uip maestro registry search` returns `"total": 0` for an external service:
+
+- A public API that needs no auth uses managed `http()` without a connection, as [Managed authentication](#managed-authentication) says. Do not offer a connector build.
+- An API that needs credentials: first offer to build a connector for it as an extension with `uipath-connector-builder` (community route). If the user declines, use managed `http()` with a connection. Never keep credentials outside the platform.
+
 ## Choosing the node
 
 Use managed for every request. A scenario that says “standalone” or

@@ -152,7 +152,7 @@ Before product selection, create a need profile — not a keyword match. No sing
 - **Integration surface:** per external system:
   - Assess its stable API or **Integration Service connector**, and whether the executor's runtime reaches it under the delivery model (on-prem HTTP(S) → Automation Relay, placement rule 5). Reuse connectors first.
   - Verify with `uip is connectors list`; never assume a connector exists.
-  - No connector: offer to build one with `uipath-connector-builder` first. Integration Service-only surfaces (Maestro Flow / BPMN / Case connector nodes, low-code Agent tools) need it or an API Workflow wrapper; API Workflows, RPA and coded Agents may use Direct HTTP if the user declines, through an Integration Service connection where one exists ([Component Placement Guide → Integration Service](../shared/component-placement-guide.md#integration-service)).
+  - No connector: for an API that needs credentials, offer to build one with `uipath-connector-builder` first. Integration Service-only surfaces (Maestro Flow / BPMN / Case connector nodes, low-code Agent tools) need it or an API Workflow wrapper; API Workflows, RPA and coded Agents may use Direct HTTP if the user declines, through an Integration Service connection where one exists ([Component Placement Guide → Integration Service](../shared/component-placement-guide.md#integration-service)).
   - UI-only system → RPA.
 - **Interaction model:** system-to-system; UI; human-in-the-loop (immediate attended vs **asynchronous approval**—async inside one process → long-running RPA + Action Center); user-facing app.
 - **State:** atomic; transactional/retryable; long-running/suspends/waits. Long-running in one process → RPA long-running workflow; across products → Maestro.
