@@ -12,7 +12,8 @@ them leave the same file behind, so the grade reads the file:
 
 Modes:
 
-  --kind K [--name N]   pass when a resource file has kind K (case-insensitive;
+  --kind K [--name N]   pass when a resource file that is not a member's own
+                        entry has kind K (case-insensitive;
                         the CLI writes `process` and, for some API workflows,
                         `Process`) and, when given, name N.
   --members-only        pass when every resource file is a registered member's
@@ -84,10 +85,15 @@ def member_names(solution: Path) -> set[str]:
 
 def check_declared(solution: Path, kind: str, name: str | None) -> str | None:
     files = resource_files(solution)
+    # A member's own entry is not the external resource: an agent that wrongly
+    # builds `WeatherAPI` as a local project gets `process:WeatherAPI` too.
+    members = member_names(solution)
     for _, resource in files:
         if str(resource.get("kind", "")).lower() != kind.lower():
             continue
         if name is not None and resource.get("name") != name:
+            continue
+        if resource.get("name") in members:
             continue
         return None
     seen = ", ".join(f"{r.get('kind')}:{r.get('name')}" for _, r in files) or "none"

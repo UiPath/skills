@@ -77,6 +77,16 @@ def test_member_entry_is_not_the_external_resource(solution):
     assert _run("--kind", "process", "--name", "FibonacciRPA") == 1
 
 
+def test_a_local_member_of_that_name_is_not_the_external_resource(solution):
+    # Built as a member instead of imported: the entry exists but is the member's own.
+    _write(solution / "FibonacciSol.uipx", {"Projects": [
+        {"Type": "Agent", "ProjectRelativePath": "FibonacciAgent/project.uiproj"},
+        {"Type": "Process", "ProjectRelativePath": "FibonacciRPA/project.uiproj"},
+    ]})
+    _resource(solution, "process/process/FibonacciRPA.json", "process", "FibonacciRPA")
+    assert _run("--kind", "process", "--name", "FibonacciRPA") == 1
+
+
 def test_unreadable_file_is_ignored(solution):
     bad = solution / "resources" / "solution_folder" / "process" / "process" / "FibonacciRPA.json"
     bad.parent.mkdir(parents=True, exist_ok=True)

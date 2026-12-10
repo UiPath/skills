@@ -99,7 +99,7 @@ success_criteria:
   # refresh as a child process the transcript does not show. All of them write
   # KnowledgeSol/resources/solution_folder/.../UiPathAgentsProductKnowledge.json.
   - type: run_command
-    description: "The index is declared in the solution: a index resource named UiPathAgentsProductKnowledge under KnowledgeSol/resources/solution_folder/"
+    description: "The index is declared in the solution: an index resource named UiPathAgentsProductKnowledge under KnowledgeSol/resources/solution_folder/"
     command: "python3 $REFERENCE_DIR/_shared/check_solution_resource.py --solution KnowledgeSol --kind index --name UiPathAgentsProductKnowledge"
     timeout: 30
     expected_exit_code: 0

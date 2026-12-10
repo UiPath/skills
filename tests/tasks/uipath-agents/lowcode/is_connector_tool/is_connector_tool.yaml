@@ -4,9 +4,10 @@ description: >
   standalone low-code agent that exposes an IS connector activity as
   a tool. The agent under test must discover the connector via
   `uip is`, author a `type: "integration"` resource.json, create a
-  `bindings_v2.json` with the connection binding, and run
-  `uip solution resources refresh` so the solution provisions the
-  connection resource. Verifies design-time artifacts only (no
+  `bindings_v2.json` with the connection binding, and get the
+  connection resource into the solution (`uip solution resources
+  refresh`, `resources add`, or `solution-sdk build`; the grade reads
+  the resulting file, not the command). Verifies design-time artifacts only (no
   runtime connector invocation). Cloud auth required — depends on
   the staging tenant having the `uipath-uipath-airdk` (GenAI
   Activities) connector available. The prompt names the connector and its
