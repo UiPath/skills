@@ -66,7 +66,9 @@ Grep the playbook corpus for each extracted signal — fixed-string, filenames o
 
 ## 6. Verification checklist — mandatory before presenting
 
-**Evidence is decisive.** The conclusion is the cause the correlated evidence singles out — follow it. A plausible-but-unsupported alternative (a source-reading theory, a prior, the cause that is "common in production") NEVER overrides a documented cause the evidence supports; strongest correlated evidence wins over narrative plausibility. When the evidence does NOT single out one cause, do not pick — take the insufficient-evidence path below.
+**Evidence is decisive.** The conclusion is the cause the correlated evidence singles out — follow it. A plausible-but-unsupported alternative (a source-reading theory, a prior, the cause that is "common in production") NEVER overrides a documented cause the evidence supports; strongest correlated evidence wins over narrative plausibility. When the evidence does NOT single out one cause, do not pick — take the insufficient-evidence path below (sole exception: the unambiguous-playbook rule below, which names a verification-pending lead, never a confirmed cause).
+
+**Exception — unambiguous playbooks.** When the matched playbook's `## Resolution` says the error is unambiguous, a missing item-2 discriminator alone does not trigger the insufficient-evidence path or escalation. Item 2 still gates any *confirmed* cause, so do not present one: name the leading candidate — the cause the runtime data leans toward, otherwise the one its Resolution calls most common — as the most likely cause, labeled verification-pending, and present the Resolution's check and fix steps as the deliverable. The §5 precondition check and §7 triggers 2, 3 and 6 still apply.
 
 Write the answers in notes.md; do not skip items, do not present without them:
 
