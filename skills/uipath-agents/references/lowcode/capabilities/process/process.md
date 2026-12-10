@@ -280,11 +280,11 @@ When two agent projects in the same solution call each other (parent-tool topolo
 # 2. Add a second agent. When run from inside the solution directory,
 #    `uip agent init` auto-registers the project with the parent `.uipx`
 #    (confirm via `Data.SolutionRegistration.Status` in the response).
-#    Registering it with the uipath-solution skill is the fallback when it was
+#    Registering the agent project with the uipath-solution skill is the fallback when it was
 #    `NotInSolution` / `Skipped` / `Failed` (not for `OptedOut`, which means
 #    `--skip-solution-registration` was passed and the skip was intentional).
 uip agent init "ToolAgent" --output json
-# (fallback) register "ToolAgent" in the solution with the uipath-solution skill
+# (fallback) register the agent project ToolAgent with the uipath-solution skill
 # Either path creates resources/solution_folder/package/ToolAgent.json and
 # resources/solution_folder/process/agent/ToolAgent.json automatically.
 

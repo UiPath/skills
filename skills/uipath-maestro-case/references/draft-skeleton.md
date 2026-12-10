@@ -149,7 +149,7 @@ The header lines, the trigger and the last line are the ones the decompiled seed
 ## Steps
 
 <!--skill-flavor:draft-steps:start-->
-1. Scaffold as steps 1 and 2 of the [Workflow](../SKILL.md#workflow) say: the solution from the `uipath-solution` skill, then `uip maestro case init` from inside the solution dir, and the SDK.
+1. Scaffold as steps 1 and 2 of the [Workflow](../SKILL.md#workflow) say: the solution created for a Case project with the `uipath-solution` skill, then `uip maestro case init` from inside the solution dir, and the SDK.
    `<project>/<plan>` below is the plan `case init` seeded.
 2. Seed `<Name>.case.ts` by decompiling that plan, as step 5 of the Workflow says. Then rewrite the chain between `.trigger(...)` and `.build()` as the skeleton, in one write.
    Keep the first comment line, the case id, `.schemaVersion(...)`, `.name(...)`, `.identifier(...)`, the trigger and the trailing `preserveCaseJson(...)`.

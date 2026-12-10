@@ -202,12 +202,12 @@ Then STOP and wait. On reply, hand the user the matching one-shot login from [..
      On reply:
      - **A** → wait for the project ID, write `UIPATH_PROJECT_ID=<id>` to `.env`, then run `uip codedagent push`.
 <!--skill-flavor:delivery-option-b:start-->
-     - **B** → run the local-solution flow. Create the solution `<SOLUTION_NAME>` with the `uipath-solution` skill from the parent directory of the agent: it lands at `<cwd>/<SOLUTION_NAME>/` (sibling, not ancestor). `uip solution upload` archives verbatim and does NOT honor `packOptions.directoriesExcluded` — strip `.venv` from the imported copy or upload fails with `code 20001: solution archive is corrupt`. From the parent directory of the agent:
+     - **B** → run the local-solution flow. Create the solution `"<SOLUTION_NAME>"` for an agent project with the `uipath-solution` skill from the parent directory of the agent: it lands at `<cwd>/<SOLUTION_NAME>/` (sibling, not ancestor). `uip solution upload` archives verbatim and does NOT honor `packOptions.directoriesExcluded` — strip `.venv` from the imported copy or upload fails with `code 20001: solution archive is corrupt`. From the parent directory of the agent:
 
        ```bash
-       # create "<SOLUTION_NAME>" with the uipath-solution skill, then:
+       # create the solution "<SOLUTION_NAME>" for an agent project with the uipath-solution skill, then:
        cd "<SOLUTION_NAME>"
-       # import "../<AGENT_PROJECT_DIR>" into it with the uipath-solution skill, then:
+       # import the agent project "../<AGENT_PROJECT_DIR>" into it with the uipath-solution skill, then:
        rm -rf "<AGENT_PROJECT_DIR>/.venv" "<AGENT_PROJECT_DIR>/__pycache__" \
               "<AGENT_PROJECT_DIR>/__uipath" "<AGENT_PROJECT_DIR>/eval-results.json"
        uip solution upload . --output json
@@ -252,7 +252,7 @@ Execute the following in order, end-to-end, in one pass — do not pause for con
 <!--skill-flavor:flow-project-creation:start-->
 1. **Scaffold the solution.** From the working directory:
 
-   Create the solution `<SolutionName>` with the `uipath-solution` skill.
+   Create the solution `"<SolutionName>"` for a Flow project with the `uipath-solution` skill.
 
    It creates `<SolutionName>/<SolutionName>.uipx`. All subsequent project paths are relative to the solution root.
 
@@ -301,7 +301,7 @@ Execute the following in order, end-to-end, in one pass — do not pause for con
    ```bash
 <!--skill-flavor:agent-solution-registration:start-->
    cd ..
-   # register "<AgentName>" in the solution with the uipath-solution skill
+   # register the agent project <AgentName> with the uipath-solution skill
 <!--skill-flavor:agent-solution-registration:end-->
    ```
 

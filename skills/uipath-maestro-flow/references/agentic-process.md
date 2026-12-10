@@ -78,7 +78,7 @@ with `form: 'flow'` — set `location: 'in-solution'` and `projectId`, and omit
   fills in, what it refuses, and when to fall back to the ids below.
 - **Where the two ids come from.**
 <!--skill-flavor:agentic-sibling-register:start-->
-  Register the sibling and refresh resources
+  Register the sibling's Flow, Case or BPMN project `<Project>` and refresh resources
   (both with the `uipath-solution` skill), then
 <!--skill-flavor:agentic-sibling-register:end-->
   run `uip maestro flow registry list --local --output json` from the Flow

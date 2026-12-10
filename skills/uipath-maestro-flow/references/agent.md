@@ -57,12 +57,12 @@ When asked to CREATE a coded agent in this solution, scaffold it as a sibling pr
 <!--skill-flavor:agent-scaffold:start-->
 1. Scaffold the solution and Flow project.
 2. Scaffold and implement the coded agent as a sibling directory.
-3. Register the sibling in the solution with the `uipath-solution` skill.
+3. Register the agent project `<AgentProject>` with the `uipath-solution` skill.
 4. Read both identifiers back, then author the Flow with `agent({ location: 'in-solution', ... })`.
 5. Compile into the nested Flow project, validate, refresh resources, and debug the Flow ([ask first](operate.md#debug--a-real-end-to-end-run)).
 
 ```bash
-# create <SolutionName> with the uipath-solution skill, then:
+# create the solution "<SolutionName>" for a Flow project with the uipath-solution skill, then:
 ( cd <SolutionName> && uip maestro flow init <FlowName> --output json )
 
 mkdir -p <SolutionName>/<AgentProject>
@@ -94,8 +94,8 @@ Run `uv sync` before `init`: `uip codedagent init` imports the entry-point graph
 Register the sibling, refresh, and read both identifiers back:
 
 ```bash
-# register <SolutionName>/<AgentProject> and refresh the solution's resources,
-# both with the uipath-solution skill, then:
+# register the agent project <SolutionName>/<AgentProject> and refresh the
+# solution's resources, both with the uipath-solution skill, then:
 uip maestro flow registry list --local --output json
 ```
 

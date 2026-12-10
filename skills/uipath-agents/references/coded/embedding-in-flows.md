@@ -50,7 +50,7 @@ The full end-to-end workflow (create solution → flow scaffold → agent scaffo
 <!--skill-flavor:flow-integration-ownership:end-->
 
 <!--skill-flavor:flow-project-creation:start-->
-If the solution and flow project don't yet exist, create the solution `<SolutionName>` with the `uipath-solution` skill and then run `uip maestro flow init "<FlowName>"` from inside the solution **before** the steps below — those calls are the start of Scenario 2.
+If the solution and flow project don't yet exist, create the solution `"<SolutionName>"` for a Flow project with the `uipath-solution` skill and then run `uip maestro flow init "<FlowName>"` from inside the solution **before** the steps below — those calls are the start of Scenario 2.
 <!--skill-flavor:flow-project-creation:end-->
 
 1. From the solution directory, create the agent folder and scaffold inside it:
@@ -80,7 +80,7 @@ If the solution and flow project don't yet exist, create the solution `<Solution
 4. Register the agent in the solution — **this is the step that mints the `resource.key`** the flow will reference:
 
    ```bash
-   # in <SolutionDir>: register <CodedAgentProject> in the solution with the
+   # in <SolutionDir>: register the agent project <CodedAgentProject> with the
    # uipath-solution skill
    ```
 
