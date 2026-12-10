@@ -32,6 +32,8 @@ Read `./ah-schema.json`: the field catalog is under `properties.schema.propertie
 
 > ⚠️ **Do NOT submit `user_inputs` verbatim** — its example values are placeholders the API rejects (category `1`, placeholder answer codes, example emails). Shape only.
 
+> **The schema is the only source of the answer format.** Every key, wrapper and answer code comes from `./ah-schema.json` and its `user_inputs` shape. Don't open processes already on the tenant (their records, schemas or documents) to copy answers or a category from them. They were filled in by other people, other flows or earlier runs, and reading them costs turns without telling you anything the schema doesn't.
+
 ## Step 4: Collect the inputs, then assemble the answers file
 
 **Collect every required input BEFORE creating** — same rules as the API flow, with CLI discovery:
