@@ -1028,30 +1028,6 @@ _ADVISORY = [
             "uip maestro bpmn registry get Intsvc.ActivityExecution --object-name CreateEntityRecordCurated",
         ],
     ),
-    (
-        "evaluate/local_crud.yaml",
-        "created a solution",
-        ["uip solution init Foo", "uip maestro bpmn init SmokeEval", "uip solution init ./Foo", "uip solution init --output json Foo"],
-        ["uip maestro bpmn initialize", "uip maestro bpmn init --help", "uip maestro bpmn init && ls", "uip maestro bpmn check Process.bpmn", "uip solution init --help", "uip solution new -h", "uip solution init Foo --help"],
-    ),
-    (
-        "evaluate/evaluator_type_choice.yaml",
-        "created the solution",
-        ["uip solution init Bar", "uip maestro bpmn init EvalTypeChoice", "uip solution init ./Foo", "uip solution init --output json Foo"],
-        ["uip maestro bpmn eval evaluators create x --type exact-match", "uip solution init --help", "uip solution new -h", "uip solution init Foo --help"],
-    ),
-    (
-        "evaluate/no_auto_upload.yaml",
-        "created the solution",
-        ["uip solution init Baz", "uip maestro bpmn init LocalOnly", "uip solution init ./Foo", "uip solution init --output json Foo"],
-        ["uip maestro bpmn initialize", "uip maestro bpmn init --help", "uip maestro bpmn check Process.bpmn", "uip solution init --help", "uip solution new -h", "uip solution init Foo --help"],
-    ),
-    (
-        "evaluate/simulation/simulation_crud.yaml",
-        "Solution-creation telemetry",
-        ["uip solution init Foo", "uip maestro bpmn init SimEval", "uip solution init ./Foo", "uip solution init --output json Foo"],
-        ["uip maestro bpmn eval simulation add a --set s", "uip solution init --help", "uip solution new -h", "uip solution init Foo --help"],
-    ),
 ]
 
 
@@ -1066,3 +1042,25 @@ def test_advisory_pattern_accepts_the_correct_route_and_refuses_the_rest(
         assert _counts(task, part, command), command
     for command in refused:
         assert not _counts(task, part, command), command
+
+
+# The solution-creation advisory grades what every route leaves behind (a
+# .uipx, or Studio Web's project.uiproj), not a typed `solution init` /
+# `bpmn init`: `solution-sdk apply` runs those as child processes.
+_SOLUTION_CREATED = [
+    "evaluate/local_crud.yaml",
+    "evaluate/evaluator_type_choice.yaml",
+    "evaluate/no_auto_upload.yaml",
+    "evaluate/simulation/simulation_crud.yaml",
+]
+
+
+@pytest.mark.parametrize("task", _SOLUTION_CREATED)
+def test_solution_created_is_graded_on_the_folder_not_the_command(task: str) -> None:
+    crits = _criteria(task)
+    assert not [
+        c for c in crits if re.search(r"solution\\s\+\(new\|init\)", c.get("command_pattern") or "")
+    ], task
+    (advisory,) = [c for c in crits if c["type"] == "run_command" and "solution manifest (.uipx)" in c["description"]]
+    assert advisory["pass_threshold"] == 0.0
+    assert "*.uipx" in advisory["command"] and "project.uiproj" in advisory["command"]
