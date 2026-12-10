@@ -73,9 +73,12 @@ def require_uipath_element(root: ET.Element, local_name: str, description: str) 
 def has_preserve_only_generic_activity(root: ET.Element) -> bool:
     if root.findall(".//uipath:Activity", NS):
         return True
+    # The registry places uipath:Activity on bpmn:ServiceTask or bpmn:Task
+    # (maestro-sdk bpmn-spec.json placements); either needs the typed shell.
     return any(
         has_typed_uipath_extension(task, "activity", "uipath:Activity")
-        for task in elements(root, "serviceTask")
+        for name in ("serviceTask", "task")
+        for task in elements(root, name)
     )
 
 
