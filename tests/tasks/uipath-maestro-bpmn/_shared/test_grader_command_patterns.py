@@ -1045,8 +1045,9 @@ def test_advisory_pattern_accepts_the_correct_route_and_refuses_the_rest(
 
 
 # The solution-creation advisory grades what every route leaves behind (a
-# .uipx, or Studio Web's project.uiproj), not a typed `solution init` /
-# `bpmn init`: `solution-sdk apply` runs those as child processes.
+# .uipx), not a typed `solution init` / `bpmn init`: `solution-sdk apply`
+# runs those as child processes. No project.uiproj alternative: `bpmn init`
+# always writes one, so it would pass without a solution.
 _SOLUTION_CREATED = [
     "evaluate/local_crud.yaml",
     "evaluate/evaluator_type_choice.yaml",
@@ -1063,4 +1064,4 @@ def test_solution_created_is_graded_on_the_folder_not_the_command(task: str) -> 
     ], task
     (advisory,) = [c for c in crits if c["type"] == "run_command" and "solution manifest (.uipx)" in c["description"]]
     assert advisory["pass_threshold"] == 0.0
-    assert "*.uipx" in advisory["command"] and "project.uiproj" in advisory["command"]
+    assert "*.uipx" in advisory["command"] and "project.uiproj" not in advisory["command"]
