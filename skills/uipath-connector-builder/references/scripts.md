@@ -64,7 +64,7 @@ const base = q.baseId;
 - Every field a placeholder reads becomes a parent. The dropdown makes no request until each parent has a value, clears when one changes, and caches its results per value.
 - Pair it with a show rule or `--depends-on <parent>`, so the field is hidden until the parent has a value.
 - Only for a lookup with a `scriptRef`. A V1 lookup keeps `{token}` in `reference.path`.
-- Set the maps with `field create` or `param create` and `--reference-query` or `--reference-body` (a JSON object of strings), or in `--reference` or the `--fields-file` entry. `validate` rejects a map whose values are not strings.
+- Set the maps with `field create` or `param create` and `--reference-query` or `--reference-body` (a JSON object of strings), or in `--reference` or the `--fields-file` entry. `validate` rejects a map whose values are not strings. The flags are refused on a legacy (non-V4) connector.
 
 ## What is in scope
 
