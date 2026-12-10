@@ -64,8 +64,8 @@ These files are refused before anything is sent, with one line per file:
 | File | Message | What to do |
 |------|---------|------------|
 | `type` 2 (Contains), 3 (Regex), 8 (ContextPrecision), 9 (Faithfulness) or 10 (CSVColumnExactMatch) | `<Label> (<type>) isn't supported for import yet` | No runtime type exists for it yet. Tell the user it was left out, or create a close equivalent with Step 2b. |
-| `type` 4, 5 or 7 with no `model` key | `... has no "model", so it was saved by an older version. Open the agent project in Studio Web to upgrade it, then retry the import` | Ask the user to open the project in Studio Web, which upgrades the file, then import again. If the file was written by hand and only lacks the key, add `"model": "same-as-agent"`. |
-| Already in the new format (`evaluatorTypeId` and `version`, as coded-agent evaluators are) | `the file is already in the new evaluator format ...` | Use Step 2b once with the file's `evaluatorTypeId`, `evaluatorConfig` and `version`. The evaluator gets a new `ExternalId`; add it to the eval set's `--evaluator-refs` together with the refs already there, because that flag replaces the list. |
+| `type` 4, 5 or 7 with no `model` key | `... has no "model", so it was saved by an older version. Open the agent project in Studio Web to upgrade it, then retry the import, or add "model": "same-as-agent"` | Ask the user to open the project in Studio Web, which upgrades the file, then import again. If the file was written by hand and only lacks the key, add `"model": "same-as-agent"`. |
+| Already in the new format (`evaluatorTypeId` and `version`, as coded-agent evaluators are) | `the file is already in the new evaluator format ...` | Use Step 2b once with the file's `evaluatorTypeId`, `evaluatorConfig` and `version`. The evaluator gets a new `ExternalId`; add it to the eval set's `--evaluator-refs` together with the refs already there (`Data.EvaluatorRefs` of `uip eval eval-set get`), because that flag replaces the list. |
 
 ## Step 2b — Create an evaluator
 
@@ -141,9 +141,9 @@ Then add data points and run: [runtime-eval-run.md](runtime-eval-run.md) § Typi
 | Error | Cause | Fix |
 |-------|-------|-----|
 | `Nothing was imported. <file>: "model" is required for type 5` | `"model"` is present but empty | Set `"model"` to a model ID or `"same-as-agent"` |
-| `<file>: ... has no "model", so it was saved by an older version` | A file from an older storage version | Open the project in Studio Web to upgrade it, then import again |
+| `<file>: ... has no "model", so it was saved by an older version` | A file from an older storage version, or a hand-written file without the key | See the no-model row in the refused-files table above: upgrade in Studio Web, or add `"model": "same-as-agent"` to a hand-written file |
 | `<file>: Regex (3) isn't supported for import yet` (or Contains, ContextPrecision, Faithfulness, CSVColumnExactMatch) | No runtime type for that legacy evaluator | Leave it out and tell the user, or use Step 2b |
-| `<file>: the file is already in the new evaluator format` | A coded / new-format evaluator file | Create it with Step 2b from its `evaluatorTypeId` / `evaluatorConfig` |
+| `<file>: the file is already in the new evaluator format` | A coded / new-format evaluator file | See the new-format row in the refused-files table above: run Step 2b once with its `evaluatorTypeId`, `evaluatorConfig` and `version`, then add the new `ExternalId` to `--evaluator-refs` alongside the existing refs |
 | `Nothing was imported. <file>: "type" undefined is not a low-code evaluator type` | Neither a low-code nor a new-format file | Check the file is an evaluator |
 | `Nothing was imported. <file>: "id" ... is also used by <file>` | Two files share an `id` | Give one a new UUID |
 | `The agent does not have a model configured; cannot resolve 'same-as-agent'` | The deployed agent has no model setting | Put an explicit model ID in the file |
