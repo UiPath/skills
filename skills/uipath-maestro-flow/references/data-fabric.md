@@ -282,6 +282,10 @@ uip maestro registry prepare uipath-uipath-dataservice --action get-entity-recor
 
 A folder entity is `-f folderEntityName=<ENTITY_NAME>` and `{ entityScope: 'folder', folderEntityName: { name, folder } }` ([activities](#one-product-two-surfaces)). Full rules, including parent-field shapes: [`connector-params.md`](connector-params.md).
 
+For create/update, pass the prepared entity columns directly as connector inputs, alongside the scope fields: `{ entityScope: 'tenant', tenantEntityName: 'Orders', title: 'Sample', description: 'Sample record', score: 42.5 }`. Do not wrap those columns in `body: { ... }`: that can emit `detail.bodyParameters.body`, which validates but sends the wrong record shape. After compile, check that `detail.bodyParameters` contains the columns themselves, with their intended types.
+
+If `prepare` reports that a plain action resolves to `_V3` and rejects `entityName`, use the reported action spelling and `-f tenantEntityName=<ENTITY_NAME>` (or the folder equivalent), remove the legacy `object` option, and retry. A failed prepare discards even bindings it reported staging. Do not retain a legacy object or invent a nested body to bypass that failure; check and compile against the successfully prepared operation. Names such as `DownloadFileFromRecordFieldV2` in a request describe file operations; use the supported registry operation for that behavior.
+
 ### A file field: connector example
 
 File-record-field operations take a Flow file input ([`connector-params.md` § file uploads](connector-params.md#file-uploads-are-multipart-flow-inputs)):
