@@ -38,7 +38,7 @@ A lookup fills a dropdown for an input that is a vendor ID (`ownerId`, `channel`
 
 ### Dependent lookup
 
-A lookup can use other fields of the activity. Add `query`, `body` or `headers` maps to the `reference` in `app/element/v4/objects/<obj>/metadata.json`. A `{field}` in a string value is replaced with that field's current value. Airtable's `tableId` lists the tables of the base chosen in `baseId`:
+A lookup can use other fields of the activity. Add `query` or `body` maps to the `reference` in `app/element/v4/objects/<obj>/metadata.json`. A `{field}` in a string value is replaced with that field's current value. Airtable's `tableId` lists the tables of the base chosen in `baseId`:
 
 ```json
 "reference": {
@@ -49,20 +49,22 @@ A lookup can use other fields of the activity. Add `query`, `body` or `headers` 
 }
 ```
 
-The script reads the filled values from `context.request.query`, `context.request.body` and `context.request.headers`. Body and header values are strings.
+The script reads the filled values from `context.request.query` and `context.request.body`. Values are strings.
 
 ```javascript
 const q = context.request?.query ?? {};
 const base = q.baseId;
 ```
 
-- Put values in `query` by default; the script also gets its paging, search and cursor params there. Use `body` or `headers` only when the script forwards that value to the vendor in the body or as a header.
+- Use `query` by default, for selectors such as a parent id; the script also gets its paging, search and cursor params there. Use `body` for a payload the script forwards to the vendor as the request body (a SOQL statement, a filter object), as V4 object actions already read `context.request.body`.
+- There is no `headers` map. The script sets the vendor's headers and the connection supplies the auth. `validate` rejects `headers` on a V4 lookup reference.
+- Both maps reach the script in the JSON envelope of `POST /v4/execute`. Neither goes into a URL, and the script picks the vendor method (it can POST).
 - A `{token}` is filled only when it names an input field of the activity (the field id, sanitized like a path token). Any other brace group is sent as written: an Airtable formula `{Status} = 'Active'`, `{}`, JSON.
 - Values are inserted exactly as typed.
 - Every field a placeholder reads becomes a parent. The dropdown makes no request until each parent has a value, clears when one changes, and caches its results per value.
 - Pair it with a show rule or `--depends-on <parent>`, so the field is hidden until the parent has a value.
 - Only for a lookup with a `scriptRef`. A V1 lookup keeps `{token}` in `reference.path`.
-- Set them with `field create` or `param create` and `--reference-query`, `--reference-body` or `--reference-headers` (a JSON object of strings), or in `--reference` or the `--fields-file` entry. `validate` rejects a map whose values are not strings.
+- Set the maps with `field create` or `param create` and `--reference-query` or `--reference-body` (a JSON object of strings), or in `--reference` or the `--fields-file` entry. `validate` rejects a map whose values are not strings.
 
 ## What is in scope
 
