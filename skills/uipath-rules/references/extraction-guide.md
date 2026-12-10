@@ -55,9 +55,12 @@ becomes a criterion. A table you cannot write as cell tests or an upstream decis
 
 End the ledger with its count: the items excluded, and how many of them are not encodable.
 
-**Page ledger (documents over 40 pages).** Also write one line per page: the criterion ids found on it, or
-`none: <reason>`. A page whose tables, limits, code lists or durations are not modelled also appears in the exclusion
-ledger.
+**Page ledger (over about 15 pages, exhibits counted).** Also write one line per page (exhibits and forms included) as
+you read it, so no page is read twice: the criterion ids found on it, or `none: <reason>`. A page with unmodelled
+tables, limits, code lists or durations is also in the exclusion ledger. Once, when the ledger is written and before the
+first build, scan the text read for must, shall, only, unless, within or a number of days, months or years on pages
+marked `none` that no exclusion-ledger line covers: each becomes a criterion or a valid ledger line. No reread or sweep
+after the build.
 
 ## Inputs
 
@@ -71,6 +74,9 @@ ledger.
 - **A checklist's side columns state criteria too.** Read every column, including one headed Notes, Comments or
   Instructions. Each comparison it names ("validated against", "must match the approval memo") is its own input, one
   per pair of documents or fields compared, even when the main column does not repeat it.
+- **One input per element of a clause.** "Must state A, B and C" is one input or row per element, never one "executed" or
+  "complete" boolean; signing a document is not its contents. A duty with a day count, period or date (a payment
+  deadline, a retention period) is a number or date input tested in the cell.
 - **Scope is an input.** What the decision applies to (product, indication, diagnosis, therapy stage, plan, line of
   business) is tested in the table, not assumed from its title. A request outside scope must not reach an approval.
 - **Sub-types route their own checks.** When a check applies to one type only (loan type, product, exhibit), add the
