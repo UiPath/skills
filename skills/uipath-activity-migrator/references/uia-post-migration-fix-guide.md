@@ -99,8 +99,8 @@ Open with one line stating how many marker constructions were scanned, how many 
 
 This procedure decides the changes; Fix 1, Fix 2 and Annotation rewrite below define each one. Hand all confirmed changes over in one brief, as SKILL.md Rule 15 says. Next to that rule's lines, the brief carries:
 
-1. Per file, each change: the activity's `DisplayName` and `IdRef`, the change in this section's words, the annotation line to replace, copied from the file since texts differ between package versions, and the line that replaces it.
-2. Only those constructs change. No selector value is authored or rewritten; Fix 1's OCR branch is the one exception.
+1. Per file, each change: the activity's `DisplayName` and `IdRef`, the change in this section's words, the migrator's own `[PostMigration Action Required]` line to replace, copied from the file since texts differ between package versions, never the `[Existing annotation]` text, and the line that replaces it.
+2. No selector value is authored or rewritten; Fix 1's OCR branch is the one exception.
 3. Validate only: this procedure builds.
 
 ### Fix 1 — unwrap generated card (S1-nested, element-only value)
