@@ -50,6 +50,11 @@ both ways: a criterion no row names is missing, a row that names none is invente
 and page range you did not turn into criteria, one line each, with its page and a reason tied to the decision question
 or the outcome profile ("the profile's outcomes do not depend on it"). A section's label ("supporting",
 "administrative") is a reason only when the question or the profile says that content does not decide the outcome.
+
+Not valid reasons: "the caller computes it" for a value the document defines (compute it upstream, see Inputs); a page
+range over pages that state criteria. A requirement the document says "may" apply, or that someone "reserves the right"
+to apply, is the document's refer or pend outcome with an input for its trigger: never a deny row, and never excluded.
+
 "Covered by" another input is a reason only when that input carries the table's values. An entry without a valid reason
 becomes a criterion. A table you cannot write as cell tests or an upstream decision is listed as "not encodable: <why>".
 
