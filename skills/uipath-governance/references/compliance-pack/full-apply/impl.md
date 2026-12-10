@@ -32,16 +32,16 @@ Every decision below is the admin's. Ask, wait for the answer, and never fill on
 
 ### Step 1 — Ask how the standard should run
 
-The admin chooses from coverage's [Enable view](../coverage/enable-view.md#enable-view): its APPLICATION MODE block (what each mode covers), YOUR DEPLOYED POLICIES, WHAT HAPPENS TO YOUR AOPS POLICIES and the conflicts by requirement. Ask the mode with a selectable prompt ([SKILL.md Critical Rule 13](../../../SKILL.md#critical-rules)) right after the Enable view, as its first and only question; when the view isn't in view (or the template was shown instead: older server, no `CheckerSummary`), show the blocks first, then ask:
+The admin chooses from the short reply for this case ([output.md § By case](../output.md#by-case), "Asked to apply, enable or enforce": what each mode covers and changes, and the conflict count); the sections of the full [Enable view](../coverage/enable-view.md#enable-view) are printed through `Show details` ([output.md § Show details](../output.md#show-details)). Ask the mode with a selectable prompt ([SKILL.md Critical Rule 13](../../../SKILL.md#critical-rules)) right after that reply, as its only question; when it isn't on screen, give it first, then ask:
 
 - Question `How should <packName> run on <tenantName>?`, header `Mode`.
 - Option `Enforce`, description `Block violations across the whole tenant. For each conflict (C1–C<N>) you then keep the current value or update to the standard's recommendation.` (no conflicts: drop the second sentence).
 - Option `Observe`, description `Monitor and report without blocking anything. Nothing changes in your AOps policies; you can enforce later.`
-- Option `Show full details`, description `Every setting in each requirement, then this question again.`
+- Option `Show details`, description `Pick what to see: the conflicts, your AOps policies, requirements or every setting. Then this question again.`
 - No option is marked recommended: the mode is the admin's choice.
 - Without a selectable prompt: the numbered list `1. Enforce — …` / `2. Observe — …`, then `Reply 1 or 2.`, and END YOUR REPLY.
 
-**When the mode is already chosen, don't ask it.** The admin picked `Enforce <packName>` or `Observe <packName>` from a posture view's next actions, or the request names the mode ("enforce ISO 42001", "turn on ISO 42001 in Observe"): go straight to step 2 (Enforce) or step 4 (Observe), and still show the Enable view's blocks if they are not in view.
+**When the mode is already chosen, don't ask it.** The admin picked `Enforce <packName>` or `Observe <packName>` from a posture view's next actions, or the request names the mode ("enforce ISO 42001", "turn on ISO 42001 in Observe"): go straight to step 2 (Enforce) or step 4 (Observe).
 
 - Ask even when the user said "apply" or "enable": neither names a mode.
 - Standard already applied (`state.json` `Data.Active == true`): say its current mode first ("<packName> is in Observe"). A reply naming the current mode changes nothing — say so; for Enforce → Enforce this is only useful to correct changed settings (step 2 onward).
@@ -52,11 +52,11 @@ Observe → go to step 4 (no choices: Observe changes none of the conflicting va
 
 ### Step 2 — Show the conflicts
 
-The conflicts were shown with coverage (CONFLICTS TO RESOLVE, by requirement, in the Enable view). Don't print them again in the same reply; if they are no longer in view, render them again as in [coverage § Enable view](../coverage/enable-view.md#enable-view). 0 conflicts → step 4.
+Print the conflicts as [output.md § By case](../output.md#by-case) "Choosing keep or update" says: one line on what enforce does to each of the admin's policies with conflicts (the paragraph rule under step 3's list), then one table row per conflict, `C1`… numbered as in the Enable view. Don't print them twice in one reply. 0 conflicts → step 4.
 
 ### Step 3 — Ask, for every conflict: keep the current value or update to the standard's recommendation
 
-Print the list below as text, then ask with a selectable prompt (Critical Rule 13). The question and the two options use the Governance portal's words, so the CLI and the portal ask the same thing. The admin answers with **keep** and **update**; `keep` / `pack` are only the values sent to the service, never shown.
+The step-2 table is the list the admin answers from; the longer form below is printed only when the admin asks to see each conflict in full, and its rules (groups, values, `↳` notes) also decide what the table rows say. Ask with a selectable prompt (Critical Rule 13). The question and the two options use the Governance portal's words, so the CLI and the portal ask the same thing. The admin answers with **keep** and **update**; `keep` / `pack` are only the values sent to the service, never shown.
 
 ```
 Keep the current value or update to the standard's recommendation?
@@ -128,6 +128,8 @@ The tool's Other field (and, without a selectable prompt, the numbered fallback)
 
 ### Step 4 — Confirm
 
+By default, confirm with the short form in [output.md § By case](../output.md#by-case) "Confirming an apply": the verdict question and at most 4 bullets (the admin's policies, the conflict choices — kept and per-license-type ones by name, updated ones as a count — the settings that still need a value, and the counts below adding up). The full confirmation below is printed only when the admin asks to see every choice.
+
 ```
 <Enforce | Apply in Observe> <packName> on <tenantName>?
 
@@ -177,8 +179,8 @@ Then ask with a selectable prompt (Critical Rule 13): question `<Enforce | Apply
   - Never fold this into a sentence or the "Your choices" list.
 - "Your choices" lists every conflict with the value it will hold (`Recommended` for update, `Current` for keep). Its line count equals `Summary.ConflictCount`; check before printing.
 - The ⚠ list is coverage `Clauses[].Controls[]` with `StatusAfterApply == "manual"`, with the `ManualConfigChecks[]` expectation as the prompt.
-- "Your choices" always lists every conflict, also when the admin answered with `all` / `rest` / a range — this is where a shortcut is checked.
-- Require the `Yes, …` option (or `y`). Halt on `Cancel` or anything else. A change of mind ("keep C3") updates that conflict and shows this confirmation again.
+- In the full form, "Your choices" lists every conflict, also when the admin answered with `all` / `rest` / a range. In the short form, every kept or per-license-type conflict is named and the updated ones are counted, so a shortcut is still checked.
+- Require the `Yes, …` option (or `y`). On `Cancel` or anything else, change nothing: reply `Nothing changed on <tenantName>.` and ask the Next question from before again. A change of mind ("keep C3") updates that conflict and shows this confirmation again.
 
 ### Step 5 — Enable
 
@@ -226,7 +228,7 @@ The service's code is in the failure's `Message` (`HTTP 409: {"error":"coverage_
 
 Build this table from `catalog.clauses[].editorialPolicies[].controls[]` filtered to products where `coverage.deploymentPolicies[].status == "new"`. Group settings by impact. List the settings that will still need user-supplied values after apply — coverage `Clauses[].Controls[]` with `StatusAfterApply == "manual"`, with the `ManualConfigChecks[]` expectation as the plain-English prompt (fall back to `synthesize-formdata` notEmpty warnings only when `StatusAfterApply` is absent).
 
-Always add the conflict banner to the confirmation (below the ⚠ section), so the admin sees the conflict count right before `y` — ✓ `0 CONFLICTS` when there are none. With modes off every conflicting setting is replaced with the standard's value. Render it exactly as [coverage § Conflicts with your existing policies](../coverage/apply-and-conflicts.md#conflicts-with-your-existing-policies), with the modes-off footer.
+By default, confirm with the short form in [output.md § By case](../output.md#by-case) "Confirming an apply": settings applied by impact (counts), the settings that will still need a value (count, named when 5 or fewer), and the conflict count with `applying replaces them with the standard's values` (`No conflicts with your policies.` when 0) — so the admin sees the conflict count right before `y`. The full confirmation below, with the conflict banner rendered as in [coverage § Conflicts with your existing policies](../coverage/apply-and-conflicts.md#conflicts-with-your-existing-policies) and its modes-off footer, is printed only when the admin asks to see it in full.
 
 ```
 Configure <packName> settings on <tenantName>?
@@ -251,7 +253,7 @@ Configure <packName> settings on <tenantName>?
 <conflict banner from coverage — ⚠ <N> CONFLICTS with its per-policy blocks and footer, or ✓ 0 CONFLICTS — unchanged>
 ```
 
-Then ask with a selectable prompt (Critical Rule 13): question `Apply <packName> on <tenantName>?`, options `Yes, apply` / `Cancel`. Without the tool: `Proceed? (y/n)`. Require `Yes, apply` (or `y`). Halt on anything else.
+Then ask with a selectable prompt (Critical Rule 13): question `Apply <packName> on <tenantName>?`, options `Yes, apply` / `Cancel`. Without the tool: `Proceed? (y/n)`. Require `Yes, apply` (or `y`). On anything else, change nothing: reply `Nothing changed on <tenantName>.` and ask the Next question from before again.
 
 ```bash
 TENANT_ID=$(uip login status --output json | sed -n 's/.*"TenantId": *"\([^"]*\)".*/\1/p')
@@ -270,9 +272,9 @@ Parse `Data.Active` (must be `true`), `Data.Mode` (modes on: the mode the admin 
 
 ## Report
 
-**Modes on, Enforce:** report with [coverage § Enforced view](../coverage/views.md#enforced-view), built from `catalog-checker.json` and the coverage read again in Verify. Open with one line, `<packName> is now enforced on <tenantName> ✓`, then the view, then the `Applied by` and `Note` lines below. The view's own offers (correct drifted settings, configure manual ones, turn the standard off and apply it again for an Unverifiable policy) follow it, asked as one pick list as in [coverage § Next action](../coverage/posture-view.md#next-action), with `Show full details` and `Done for now` last. The Observe and modes-off reports end with the same pick list.
+Report as [output.md § After every action](../output.md#after-every-action--the-guided-loop) says: `**<packName> is now enforced on <tenantName>.**` (or `applied` / `in Observe`), the posture reply of the new state (for Enforce, the [Enforced view](../coverage/views.md#enforced-view)'s counts, built from `catalog-checker.json` and the coverage read again in Verify), `Applied by <Identity> · <date>. Your auditor determines compliance status.` (the identity as in the full report below), then the one pick list ([coverage § Next action](../coverage/posture-view.md#next-action)): correct changed settings, configure manual ones, disable and apply it again for a missing policy ([output.md § Recreating a missing policy](../output.md#recreating-a-missing-policy)), the disable option, `Show details`, `Done for now`. `Show details` offers the Enforced view's sections ([output.md § Show details](../output.md#show-details)), or for Observe / modes off prints the report below, whole.
 
-Otherwise (Observe, or modes off):
+Full report (Observe, or modes off), on `Show details`:
 
 ```
 <packName> settings configured on <tenantName> ✓
