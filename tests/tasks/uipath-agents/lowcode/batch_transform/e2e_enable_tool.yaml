@@ -2,7 +2,7 @@ task_id: skill-agents-batch-transform-lowcode-e2e-enable-tool
 description: >
   E2E: scaffold a low-code agent that enables the built-in
   batch-transform tool. Verifies that the solution registers the agent
-  project (however the solution was created), that the agent runs
+  project (however the solution was created), that the coding agent runs
   `uip agent refresh` and `uip agent validate`, and that resource.json
   uses the exact built-in shape
   (type=internal, referenceKey=null, properties.toolType=batch-transform).
@@ -49,7 +49,7 @@ success_criteria:
     pass_threshold: 1.0
 
   # Outcome-based check (auto-registration via `uip agent init` OR explicit
-  # `uip solution project add` both populate Projects[] in the .uipx).
+  # `uip solution projects add` both populate Projects[] in the .uipx).
   - type: json_check
     description: "Project is registered in the parent solution .uipx"
     path: "BatchSol/BatchSol.uipx"
