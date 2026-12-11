@@ -124,6 +124,7 @@ The canonical ambiguous prompt is *"Block ChatGPT for my finance team using Stud
 - Do NOT activate this skill for platform ops. Route to `uipath-platform`.
 - Do NOT propose skill edits when intent doesn't map to either branch. Ask the user to clarify.
 - Do NOT use `deployed-policy list` for gap detection — it returns all rules in priority order, not the merged effective value. Use `deployed-policy get <license-type> <product-name> <tenant-identifier>` to get the single effective merged policy.
+- Do NOT end a diagnosis without the fix. Name the cause, then name the step that fixes it. Example: "The policy is in the registry, but no deployment assigns it to a scope. Deploy it." When the user says not to change anything, still name the fix, but do not run it. See [`references/diagnose/troubleshooting-guide.md` § Outputs](./references/diagnose/troubleshooting-guide.md#outputs).
 - Do NOT skip the post-apply report even if apply partially fails — show what succeeded and what needs manual attention.
 - For compliance pack posture analysis, use `uip gov compliance-packs state coverage` — do NOT use `aops-policy deployed-policy` commands; those are for AOps policy debugging (Branch A), not compliance pack flows.
 - To apply a standard, use `state enable` — do NOT call `aops-policy create` for its products. `state enable` applies the full standard, and a standard is never applied in part (Critical Rule 12).
