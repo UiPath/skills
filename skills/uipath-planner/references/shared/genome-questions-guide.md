@@ -25,6 +25,16 @@ Format: `N. {Question}? ({setting | constant}; default: {value})` — every ques
 
    Default: the key name and "not in the export".
 3. **A choice the source never faced** — the target platform offers a way the source had no counterpart for: an Integration Service connection beside the source's token. Default: the source's way. The run's log is the exception: its default is the job's log in Orchestrator, keeping the source's own run log the option ([extract-guide.md](../extract/extract-guide.md) Step 4, evidence policy). The mirror case is open too: the target lacks the source's way, as for an inbound endpoint that took the caller's own token where the target authenticates every caller itself. Default: the target's way, named.
+
+   The mirror case covers a way of doing something, never an effect a later step reads.
+
+   - **When it applies:** the target's way loses an effect a later step needs: the source's spreadsheet read trims each cell before a later step matches its keys, and the target's read keeps the spaces.
+   - **What the genome states:** what the later step delivers (every key matched), in the steps and the acceptance criteria. Never the effect itself (cells trimmed): that would rule out B.
+   - **What the question asks:** where the rebuild bridges the gap.
+     - **A. The producer restores the effect** (a trim step after the read); the reader is unchanged. Fits a reader whose business logic is hard to test.
+     - **B. The reader accepts the target's output** (the match ignores surrounding spaces); the producer is unchanged. Fits a simple or well-tested reader.
+     - **C. A conversion step between them**; both are unchanged, and the step documents the translation. Fits a complex conversion, or a producer and reader in separate components.
+   - **Default:** the option cheapest to test, never one that reworks a business rule. Across components, the question is the process genome's, and its default keeps what the producer hands the reader as the source does (A, or C on the producer's side); B and C on the reader's side change that hand-off.
 4. **Read from the source's own configuration store** — a key the source reads from a config table, or from a properties file or workbook the export holds outside the project's own files, whatever it carries (a host, a timeout, a poll interval, a limit, a flag). The source's owners change it without a release, so the rebuild keeps it changeable. Default: the source's value. A configuration file among the project's own files ships in its package and changes only with a release: its keys are facts unless item 1 makes one open, or the source's reader lets a value given at run time replace the file's (a value passed at start, an environment variable). Such a key is open as the store's keys are, whatever it holds: a setting whose default is the file's value, and the question says that the source falls back to that value when nothing replaces it. A key that only names another resource is a fact (below); the same value written only in the code is a fact.
 
 Every other value is a fact, written once where its reader looks:
