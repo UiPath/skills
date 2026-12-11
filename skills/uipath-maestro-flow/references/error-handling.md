@@ -41,6 +41,23 @@ A `.doWhile()` can carry a handler like `.loop()`: `.onError()` after `.doWhile(
 
 `.stepToRef(target)` without a port leaves the default `output` port and HANDS THE PATH OFF; nothing may follow it in that list. Its target may be anywhere in the same scope, including BACKWARD of the naming step, because Flow JSON can express that.
 
+## A shared error handler
+
+A `.stepToRef` target may sit on another port's path, such as one error handler that every step's error edge leads to; decompile writes it inside the first step's `.onError` and refs it from the rest. The step runs whichever edge arrives, and only the failing step's `$vars.<step>.error` is set (the others are `null`), so read each one with a guard:
+
+```ts
+.step('a', …).onError((h) => h
+  .step('logError', script({ code: 'return { a: $vars.a.error ? $vars.a.error.message : null, b: $vars.b.error ? $vars.b.error.message : null };' }))
+  .return({}, { name: 'endError' }))
+.step('b', …).onError((h) => h.stepToRef('logError'))
+```
+
+Require SDK 6.134.5+; older SDKs refuse that ref as `REF_INTO_PORT_LIST`,
+<!--skill-flavor:port-step-ref-sdk-upgrade:start-->
+so upgrade with
+`npm install -g @uipath/maestro-builder-sdk@latest`.
+<!--skill-flavor:port-step-ref-sdk-upgrade:end-->
+
 ## Choosing the path
 
 Do not add recovery merely because an error port exists. Decide whether the operation should fail loud, return an alternate answer, stop all work, or compensate and rejoin. An exhausted handler ends separately; use `.stepToRef(...)` only when failure should deliberately resume shared success-path work.
