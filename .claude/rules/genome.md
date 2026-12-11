@@ -10,7 +10,7 @@ paths:
 
 # Genome Skills — Subject Homes
 
-`uipath-planner` writes, checks and keeps current genomes and SDDs; `uipath-genome` builds genomes. Each subject is stated in full in one file per skill; a fact both skills need is written in each and listed under § Copies kept in both skills; every other mention points to it. Edit the home, leave the pointers.
+`uipath-planner` writes, checks and keeps current genomes, SDDs and the PDDs written from genomes; `uipath-genome` builds genomes. Each subject is stated in full in one file per skill; a fact both skills need is written in each and listed under § Copies kept in both skills; every other mention points to it. Edit the home, leave the pointers.
 
 ## Home per subject
 
@@ -28,6 +28,7 @@ Paths are relative to the skill folder.
 | Extraction pipeline, its questions (the refactor questions Retire, Fold and Target, and the rule that inputs and outputs change only on the user's word: § Step 10), sizing, reading plan | `references/extract/extract-guide.md`; UiPath source facts: `references/extract/uipath-source-guide.md` with `uipath-rpa-signals-guide.md` and `uipath-non-rpa-signals-guide.md`; framework pack resolution: `references/extract/source-frameworks-guide.md`; extraction in parts: `references/shared/extraction-parts-guide.md` |
 | Defect verification | `references/shared/defect-verification-guide.md` |
 | The open questions an SDD puts to people (its Action Required): the item form, the groups, where the answers go | `references/shared/open-questions-guide.md`; the SDD written from a genome: `references/shared/sdd-from-genome-guide.md`; applying the answers: `references/edit/edit-guide.md` (§ Applying the Answers) |
+| The PDD written from a genome; the business-activity steps and the large-genome part plan an SDD written from a genome follows too | `references/shared/pdd-from-genome-guide.md`; template `assets/templates/pdd-template.md`; check `scripts/pdd-check.mjs` |
 | `author`: genome from an idea, PDD, TO-BE or SDD; scenario proposals | `references/author/author-guide.md`; from an agreed SDD: `references/author/genome-from-sdd-guide.md`; scenarios: `references/author/scenario-proposal-guide.md` |
 | `edit`: edit requests and what each updates, partial re-extraction | `references/edit/edit-guide.md` |
 | Interview: the offer, the gap list and its coverage, asking order, where answers go (inside `design`, `author`, `extract`, and the `interview` verb) | `references/interview/interview-guide.md` |
@@ -124,7 +125,7 @@ One change, every file in its row, same PR.
 | New building skill | `references/shared/skill-mapping-guide.md`; `scripts/check-genome.mjs` `VALID_SKILLS` / `OPERATE_SKILLS` | — | `tests/tasks/uipath-planner/_shared/test_genome_check.py` asserts both |
 | A subject of § Copies kept in both skills | its planner file | its builder file | — |
 | Data-model manifest format (the entity-set compiler's input) | — | none: `uipath-ontology`'s `references/data-model/data-model-output-shapes-guide.md` § Shape — the manifest, and `uipath-platform`'s `scripts/entities-compile.mjs`, `references/data-fabric/entities.schema.json` and `references/data-fabric/entities-from-schema-guide.md` | `tests/scripts/ontology-manifest-contract.test.mjs`; `tests/scripts/df-entities-compile.test.mjs` |
-| SDD fingerprint change | `scripts/sdd-fingerprint.mjs` (`check-genome.mjs` imports it) | — | `tests/tasks/uipath-planner/_shared/test_sdd_fingerprint.py` |
+| SDD fingerprint change | `scripts/sdd-fingerprint.mjs` (`check-genome.mjs` and `pdd-check.mjs` import it) | — | `tests/tasks/uipath-planner/_shared/test_sdd_fingerprint.py`; `test_pdd_check.py` |
 | `Decided:` line form (option, unit, source, project chain) | `references/shared/transactional-shape-guide.md`; `assets/templates/component-genome-template.md`; `assets/templates/process-genome-template.md`; `scripts/check-genome.mjs` | `references/transactional-execution-guide.md` | `tests/tasks/uipath-planner/_shared/test_genome_check_findings.py` |
 
 ## Where to put new content
