@@ -50,7 +50,7 @@ calls the tenant.
    Expression values (`equals: { expression: '=vars.<PATH>' }`) are for a
    `wait-for-connector` rule or task only; `check` refuses one on a trigger.
 
-4. Run the [Validation loop](../SKILL.md#validation-loop) with `--strict`. After compile, open the trigger and each wait-for-connector task in the `.case` and read `inputs[name=body].body.filters.expression`. It must contain a clause for every `filters` entry and every event-scope `where` value (a query or path parameter goes to `parameters` instead); with neither, an empty body is correct. The runtime reads only this expression; a filter tree without it matches every event, and `validate` still passes. If a clause is missing, fix the source and recompile. Never patch the JSON.
+4. Run the [Validation loop](../SKILL.md#validation-loop) with `--strict`. After compile, open the trigger, each wait-for-connector task and each wait-for-connector rule in the `.case` and read `inputs[name=body].body.filters.expression`. A trigger's is under `data.inputs` (`data.uipath` on the legacy trigger), a task's under `data`, and a rule's under its `uipath`, in a stage's `entryConditions`/`exitConditions`, a task's `entryConditions` or `metadata.caseExitRules` (`rules[][].uipath`). It must contain a clause for every `filters` entry and every event-scope `where` value (a query or path parameter goes to `parameters` instead); with neither, an empty body is correct. The runtime reads only this expression; a filter tree without it matches every event. `validate` may still pass (older CLI) or refuse with `TRIGGER_FILTER_NOT_COMPILED` (newer CLI); either way read the expression. If a clause is missing, fix the source and recompile. Never patch the JSON.
 
 ## Placeholder
 

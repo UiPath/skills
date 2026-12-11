@@ -131,7 +131,7 @@ $ uip maestro flow check <Name>.flow.ts --source --baseline <original>.flow
 
 ### Triggers and waits: read `filterExpression` first
 
-Before editing a trigger or wait you did not author, read `inputs.detail.filterExpression`. `decompile` lifts the filter into the source, so `merge` sees no change. A newer SDK rebuilds it (`event-filter-repaired`). On `event-filter-unsupported` (nested/OR groups, or a value the SDK won't compile: simplify it, or recompile in the designer), or an older SDK that says nothing and leaves it empty: remove the `filters`/`where` entry, `merge`, add it back, `merge` again. Check per the [completion contract](event-trigger.md#completion-contract).
+Before editing a trigger or wait you did not author, read its `inputs.detail.filterExpression`. `decompile` lifts the filter into the source, so `merge` sees no change. A newer SDK's `merge` rebuilds it and reports `event-filter-repaired`. On `event-filter-unsupported` (nested or OR groups, or a value the SDK will not compile: simplify the filter to what it writes, or recompile it in the designer), or on an older SDK that reports nothing and leaves it empty, remove the `filters` (or `where`) entry and `merge`, then add it back and `merge` again. Then check the emitted `filterExpression` per the [completion contract](event-trigger.md#completion-contract).
 
 ### Edit inline agents in the flow source
 

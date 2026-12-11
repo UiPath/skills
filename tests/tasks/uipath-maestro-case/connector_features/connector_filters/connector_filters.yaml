@@ -8,7 +8,7 @@ description: >
   its bound connection. A filter that stays out of the expression passes
   `case validate` and matches every event. No execution. Requires healthy Slack and Outlook 365
   connections in Shared/uipath-maestro-flow.
-tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:single-node, connector, feature:connector-trigger, filter]
+tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:single-node, connector, feature:trigger, filter]
 
 run_limits:
   task_timeout: 1800
@@ -74,7 +74,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "The Outlook wait-for-connector task's body.filters.expression filters the live Inbox folder id and the subject"
+    description: "The Outlook wait-for-connector task's (or rule's) body.filters.expression filters the live Inbox folder id and the subject"
     command: "python3 $REFERENCE_DIR/_shared/check_connector_filters.py wait"
     timeout: 300
     expected_exit_code: 0

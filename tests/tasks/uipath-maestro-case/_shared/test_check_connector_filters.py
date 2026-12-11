@@ -319,3 +319,63 @@ def test_wait_fails_when_a_wrong_event_sits_beside_a_correct_wait() -> None:
     correct = wait([body_row(OUTLOOK_EXPRESSION)])
     wrong = wait([body_row(OUTLOOK_EXPRESSION)], operation="EMAIL_SENT")
     fails(lambda: grader.check_wait(plan(None, correct, wrong)))
+
+
+def wait_rule(
+    rows: list[dict],
+    connector: str = OUTLOOK_KEY,
+    operation: str | None = "EMAIL_RECEIVED",
+    connection: list[dict] | None = None,
+) -> dict:
+    connection = [{"name": "resourceKey", "value": CONNECTION_ID}] if connection is None else connection
+    bag = {"serviceType": "Intsvc.WaitForEvent", "context": context(connector, None, operation) + connection, "inputs": rows}
+    return {"rule": "wait-for-connector", "id": "Rule_1", "uipath": bag}
+
+
+def conditions(rule: dict) -> list[dict]:
+    return [{"id": "Condition_1", "rules": [[rule]]}]
+
+
+def rule_plan(rule: dict, where: str) -> dict:
+    """A plan whose only wait is `rule`, placed in the entry/exit conditions of a stage or task, or the case exit rules."""
+    task = {"type": "process", "data": {}}
+    stage = {"type": "case-management:Stage", "data": {"tasks": [[task]]}}
+    case = {"nodes": [stage], "metadata": {}}
+    if where == "stage-entry":
+        stage["data"]["entryConditions"] = conditions(rule)
+    elif where == "stage-exit":
+        stage["data"]["exitConditions"] = conditions(rule)
+    elif where == "task-entry":
+        task["entryConditions"] = conditions(rule)
+    else:
+        case["metadata"]["caseExitRules"] = conditions(rule)
+    return case
+
+
+RULE_PLACES = ["stage-entry", "stage-exit", "task-entry", "case-exit"]
+
+
+@pytest.mark.parametrize("where", RULE_PLACES)
+def test_wait_rule_passes_with_inbox_and_subject_expression(where) -> None:
+    grader.check_wait(rule_plan(wait_rule([body_row(OUTLOOK_EXPRESSION)]), where))
+
+
+@pytest.mark.parametrize("where", RULE_PLACES)
+def test_wait_rule_fails_without_the_expression(where) -> None:
+    fails(lambda: grader.check_wait(rule_plan(wait_rule([body_row(None)]), where)))
+
+
+def test_wait_fails_when_a_rule_is_unfiltered_beside_a_filtered_task() -> None:
+    case = plan(task=wait([body_row(OUTLOOK_EXPRESSION)]))
+    case["nodes"][0]["data"]["exitConditions"] = conditions(wait_rule([body_row(None)]))
+    fails(lambda: grader.check_wait(case))
+
+
+def test_wait_rule_fails_for_another_event() -> None:
+    fails(lambda: grader.check_wait(rule_plan(wait_rule([body_row(OUTLOOK_EXPRESSION)], operation="EMAIL_SENT"), "stage-entry")))
+
+
+def test_wait_ignores_a_wait_rule_of_another_connector() -> None:
+    case = plan(task=wait([body_row(OUTLOOK_EXPRESSION)]))
+    case["nodes"][0]["data"]["exitConditions"] = conditions(wait_rule([body_row(None)], connector=SLACK_KEY))
+    grader.check_wait(case)

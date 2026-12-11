@@ -5,13 +5,15 @@ out of the expression, subscribes to every event while `validate` still passes.
 
 Modes:
     check_connector_filters.py trigger   Slack event trigger selects channel_id C0123ABCDEF
-    check_connector_filters.py wait      Outlook email-received wait-for-connector task filters the Inbox and subject contains 'TestWaitFor'
+    check_connector_filters.py wait      Outlook email-received wait-for-connector task or rule filters the Inbox and subject contains 'TestWaitFor'
 
 The wait must name the live Inbox folder id, listed from the task's bound connection
 (`resourceKey`, or `connection` through the plan's bindings), not just any folder id.
 
 Only the `body` row of the node's `inputs` list is read: the trigger's `data.inputs`
-(`data.uipath` on the legacy trigger) or the task's `data`. Its `body` is an object or
+(`data.uipath` on the legacy trigger), the task's `data`, or a rule's `uipath`. A
+wait-for-connector rule sits in a stage's entry or exit conditions, a task's entry
+conditions, or `metadata.caseExitRules`. Its `body` is an object or
 a JSON string, and the expression must AND in the required clause (no `||`, `!` or `not`).
 Every matching node must do so: one unfiltered node still matches every event.
 """
@@ -95,6 +97,29 @@ def connection_id(plan: dict, bag: object) -> str:
     return ""
 
 
+def iter_wait_rules(plan: dict):
+    """Yield every wait-for-connector rule in stage and task entry conditions, stage exit conditions and the case exit rules."""
+
+    def in_conditions(conditions: object):
+        for condition in conditions if isinstance(conditions, list) else []:
+            groups = condition.get("rules") if isinstance(condition, dict) else None
+            for group in groups if isinstance(groups, list) else []:
+                for rule in group if isinstance(group, list) else [group]:
+                    if isinstance(rule, dict) and rule.get("rule") == "wait-for-connector":
+                        yield rule
+
+    for node in plan.get("nodes") or []:
+        data = node.get("data") if isinstance(node, dict) else None
+        if not isinstance(data, dict):
+            continue
+        yield from in_conditions(data.get("entryConditions"))
+        yield from in_conditions(data.get("exitConditions"))
+    for task in iter_tasks(plan):
+        yield from in_conditions(task.get("entryConditions"))
+    metadata = plan.get("metadata")
+    yield from in_conditions(metadata.get("caseExitRules") if isinstance(metadata, dict) else None)
+
+
 def fail(message: str) -> None:
     sys.exit(f"FAIL: {message}")
 
@@ -135,7 +160,7 @@ def is_email_received(bag: object) -> bool:
 
 
 def check_wait(plan: dict, deadline: float | None = None) -> None:
-    """Every Outlook wait must filter the Inbox; each connection's Inbox is listed once, all within the grader-wide `deadline`."""
+    """Every Outlook wait, task or rule, must filter the Inbox; each connection's Inbox is listed once, all within the grader-wide `deadline`."""
     deadline = start_deadline() if deadline is None else deadline
     inbox_ids: dict[str, list[str]] = {}
 
@@ -146,11 +171,12 @@ def check_wait(plan: dict, deadline: float | None = None) -> None:
         return [SUBJECT_CLAUSE, inbox_clause(inbox_ids[connection])]
 
     bags = [t.get("data") for t in iter_tasks(plan) if t.get("type") == "wait-for-connector"]
+    bags += [r.get("uipath") for r in iter_wait_rules(plan)]
     outlook = [b for b in bags if uses_connector(b, "uipath-microsoft-outlook365")]
     other = [context_value(b, "operation") or "(none)" for b in outlook if not is_email_received(b)]
     if other:
         fail(f"Outlook wait-for-connector task(s) wait on {', '.join(other)}, not the email-received event")
-    check(outlook, required, "Outlook wait-for-connector task")
+    check(outlook, required, "Outlook wait-for-connector task or rule")
 
 
 def main() -> None:
