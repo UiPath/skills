@@ -1,0 +1,14 @@
+{
+  "DocVersion": "1.0.0",
+  "StudioMinVersion": "2025.04.0",
+  "SolutionId": "f863ef0a-8e85-4e7c-3d2c-08df50b16362",
+  "SolutionName": "entityFixture",
+  "Projects": [
+    {
+      "Type": "CaseManagement",
+      "ProjectRelativePath": "intake/project.uiproj",
+      "Id": "33449780-e35c-40a2-a506-b81fef8f9a1e"
+    }
+  ],
+  "AutomationHubIdeaUrl": null
+}

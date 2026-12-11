@@ -32,7 +32,7 @@ Assign user-bundle licenses (e.g., `RPADEVPRONU`, `ATTUNU`, `TSTNU`) directly to
 | `uip platform users licenses get <user>` | List user-bundle leases a user currently holds, with `source` (`direct` or `group`) |
 | `uip platform users licenses set <user> --input <path>` | Replace the user's direct bundle allocation |
 | `uip platform groups rules get` | List all group rules with quota config and current usage (paginated) |
-| `uip platform groups rules details <group>` | Per-user view of a single group: who holds which bundle, plus quota summary on stderr |
+| `uip platform groups rules details <group>` | Group metadata, entitled bundles and quotas in `Data.Bundles`, plus member leases in `Data.Users` |
 | `uip platform groups rules set <group> --input <path>` | Replace the bundle entitlement + quotas for a group |
 
 ---
@@ -217,29 +217,39 @@ uip platform groups rules details "<GROUP_NAME_PREFIX>" --output json
 uip platform groups rules details "<GROUP_NAME_PREFIX>" --limit 100 --offset 0 --output json
 ```
 
-The CLI writes a summary header to **stderr** (rule entitlements and quota totals), then emits one row per `(user, bundle leased)` to stdout. Users in the group with no bundle leased appear as a single row with `bundleCode: null`.
+Read the rule and its members from the JSON envelope: `Data` is an object containing `GroupId`, `GroupName`, `UseExternalLicense`, `Bundles`, and `Users`. `Data.Bundles` holds the entitled bundles and quota totals. `Data.Users` contains one row per `(user, bundle leased)`; users with no bundle leased have one row with `BundleCode: null`. The command no longer writes a rule summary to stderr.
 
 ```json
 {
   "Result": "Success",
   "Code": "GroupRuleDetails",
-  "Data": [
-    {
-      "userDisplayName": "Dan Dinu",
-      "email": "dan.dinu@uipath.com",
-      "lastInUse": "2026-05-10T08:15:00.000Z",
-      "orphan": false,
-      "bundleCode": "RPADEVPRONU",
-      "bundleName": "RPADEVPRONU",
-      "quota": 25,
-      "currentUsage": 12
-    }
-  ],
+  "Data": {
+    "GroupId": "<GROUP_ID>",
+    "GroupName": "<GROUP_NAME>",
+    "UseExternalLicense": false,
+    "Bundles": [
+      {"Code": "RPADEVPRONU", "Name": "RPADEVPRONU", "Quota": 25, "CurrentUsage": 12}
+    ],
+    "Users": [
+      {
+        "UserDisplayName": "<USER_DISPLAY_NAME>",
+        "Email": "<USER_EMAIL>",
+        "LastInUse": "<LAST_IN_USE_TIMESTAMP>",
+        "Orphan": false,
+        "BundleCode": "RPADEVPRONU",
+        "BundleName": "RPADEVPRONU",
+        "Quota": 25,
+        "CurrentUsage": 12
+      }
+    ]
+  },
   "Pagination": {"Returned": 1, "Limit": 50, "Offset": 0, "HasMore": false}
 }
 ```
 
-`orphan: true` means the user still holds a lease but is no longer a member of the group — clean these up by re-running `groups rules set` or removing the user from the group.
+`Pagination` counts users, not the flattened rows in `Data.Users`; one user can lease several bundles. Continue with `--offset` and `--limit` while `Pagination.HasMore` is true. A group with no users still returns its rule with `Data.Users: []`.
+
+`Orphan: true` means the user still holds a lease but is no longer a member of the group — clean these up by re-running `groups rules set` or removing the user from the group.
 
 ### Set a Group Rule
 
@@ -316,7 +326,7 @@ Both mechanisms can co-exist for the same user; rows appear with separate `sourc
 - **`orphan: true` rows** still consume a lease until the rule is re-applied or the user is fully removed.
 - **`useExternalLicense`** in `groups rules get` is informational — set externally, not via these commands.
 - **`uip admin groups` does not answer licensing questions.** It lists group membership; it knows nothing about bundles or leases. Any question of the form "who in this group holds which bundle" is `groups rules details`.
-- **Group rule summary goes to stderr.** When piping `groups rules details` output, the rule header (entitled bundles, quotas) is on `stderr` so the JSON on `stdout` stays clean for `jq`. When saving to a file, redirect stdout alone (`> details.json`) — `2>&1` puts the header above the JSON and the file stops parsing.
+- **Group details return an object.** Read entitled bundles from `.Data.Bundles` and member lease rows from `.Data.Users`, not `.Data[]`. Save stdout alone (`> details.json`) to keep the envelope separate from diagnostic logs.
 
 ---
 

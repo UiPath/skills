@@ -10,6 +10,8 @@ import json
 import re
 import sys
 
+from df_entity import entity_name
+
 ENTITY = "FlowCodeEvalEntity"
 UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -72,17 +74,16 @@ def main() -> int:
             doc = json.load(f)
         for node in doc.get("nodes", []):
             ntype = node.get("type", "")
-            if not ntype.endswith(".create-entity-record"):
+            if not ntype.removesuffix("-preview-").endswith(".create-entity-record"):
                 continue
             detail = node.get("inputs", {}).get("detail", {})
             body = detail.get("bodyParameters") or {}
-            path_params = detail.get("pathParameters") or {}
             missing = set(EXPECTED) - set(body.keys())
             if missing:
                 print(f"FAIL: {path} Create node missing bodyParameters: {sorted(missing)}", file=sys.stderr)
                 return 1
-            if path_params.get("entityName") != ENTITY:
-                print(f"FAIL: {path} Create pathParameters.entityName={path_params.get('entityName')!r}, expected {ENTITY!r}", file=sys.stderr)
+            if entity_name(detail) != ENTITY:
+                print(f"FAIL: {path} Create entity={entity_name(detail)!r}, expected {ENTITY!r}", file=sys.stderr)
                 return 1
             type_errors = []
             for field, (label, check) in EXPECTED.items():

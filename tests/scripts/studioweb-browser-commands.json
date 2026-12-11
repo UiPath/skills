@@ -50,7 +50,7 @@
     "ceiling": {
       "login status": 1,
       "rpa activities get-default-xaml": 1,
-      "rpa build": 9,
+      "rpa build": 8,
       "rpa execution cancel": 1,
       "rpa instances list": 1,
       "rpa packages install": 1,
@@ -60,12 +60,27 @@
     }
   },
   "uipath-admin": {
-    "allow": [],
+    "allow": [
+      {
+        "file": "SKILL.md",
+        "command": "login",
+        "reason": "Critical Rules 2, 4 and 29 tell the agent to ask the user to run `uip login` and never to run it itself; prose, not a step."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "login refresh",
+        "reason": "Critical Rule 4 forbids the agent from running `uip login refresh`; prose, not a step."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "logout",
+        "reason": "Critical Rule 4 forbids the agent from running `uip logout`; prose, not a step."
+      }
+    ],
     "ceiling": {
       "admin audit tenant": 2,
-      "login": 22,
-      "login status": 13,
-      "logout": 4
+      "login": 23,
+      "login status": 13
     }
   },
   "uipath-agents": {
@@ -297,7 +312,7 @@
       "codedapp pull": 14,
       "codedapp push": 17,
       "function serve": 1,
-      "login": 51,
+      "login": 49,
       "login status": 14,
       "tools install": 4,
       "tools list": 2
@@ -337,7 +352,7 @@
       },
       {
         "file": "references/v4-flow.md",
-        "command": "is connectors",
+        "command": "is connectors versions",
         "reason": "`uip is connectors versions` is not in the CLI catalog yet; it ships with the v4 publish change, and it is read as the bare `uip is connectors` until the catalog is refreshed."
       }
     ],
@@ -346,6 +361,21 @@
       "is resources run": 1,
       "login": 5,
       "login status": 1
+    }
+  },
+  "uipath-documents": {
+    "allow": [],
+    "ceiling": {
+      "documents": 7,
+      "documents digitize get": 2,
+      "documents digitize pages get": 3,
+      "documents digitize start": 2,
+      "documents discovery capabilities list": 2,
+      "documents discovery digitization-engines get": 2,
+      "documents extraction start": 1,
+      "documents runs get": 2,
+      "documents uploads create": 2,
+      "login": 2
     }
   },
   "uipath-extension": {
@@ -517,7 +547,6 @@
       "login status": 1,
       "rpa build": 2,
       "rpa data-fabric-entities install": 1,
-      "rpa debug start": 1,
       "rpa pack": 1,
       "rpa packages inspect": 1,
       "rpa run": 4,
@@ -652,18 +681,17 @@
     "ceiling": {
       "login": 1,
       "maestro": 1,
-      "maestro flow": 20,
+      "maestro flow": 21,
       "maestro flow eval": 16,
       "maestro flow eval sets download": 1,
       "maestro flow eval sets upload": 2,
-      "maestro flow nodes": 1,
       "solution pack": 2
     }
   },
   "uipath-mcp-servers": {
     "allow": [],
     "ceiling": {
-      "agenthub mcp": 1,
+      "agenthub mcp check": 1,
       "login": 1,
       "mcp serve": 2
     }
@@ -671,17 +699,17 @@
   "uipath-ontology": {
     "allow": [
       {
-        "file": "SKILL.md",
+        "file": "references/legacy/ontology-modes-guide.md",
         "command": "df",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
       {
-        "file": "SKILL.md",
+        "file": "references/legacy/ontology-modes-guide.md",
         "command": "login",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
       {
-        "file": "SKILL.md",
+        "file": "references/legacy/ontology-modes-guide.md",
         "command": "login status",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
@@ -691,12 +719,12 @@
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
       {
-        "file": "SKILL.md",
+        "file": "references/legacy/ontology-modes-guide.md",
         "command": "ont files",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
       {
-        "file": "SKILL.md",
+        "file": "references/legacy/ontology-modes-guide.md",
         "command": "solution pack",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
@@ -864,7 +892,7 @@
       }
     ],
     "ceiling": {
-      "api": 12,
+      "api": 11,
       "codedagent": 1,
       "context-grounding": 11,
       "df entities": 1,
@@ -872,12 +900,12 @@
       "eval run": 1,
       "gov aops-policy deployed-policy": 1,
       "llm-configuration": 1,
-      "login": 32,
+      "login": 30,
       "login refresh": 2,
-      "login status": 20,
+      "login status": 19,
       "login tenant list": 3,
       "login tenant set": 10,
-      "login which": 2,
+      "login which": 1,
       "logout": 1,
       "mcp serve": 2,
       "or": 1,
@@ -885,7 +913,7 @@
       "rpa instances list": 1,
       "rpa studio start": 2,
       "skills install": 1,
-      "solution pack": 5,
+      "solution pack": 1,
       "tools": 2,
       "traces feedback": 1,
       "traces feedback create": 3,

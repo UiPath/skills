@@ -26,7 +26,9 @@ objects is guessable from another run.
 Safe by construction: an allowlist entry has no effect while enforcement is
 Disabled, and these tests never enable it.
 
-Always exits 0.
+Exits 1 (abort_setup) when the allowlist cannot be read or no block could be
+claimed: the scenario would have nothing real to act on, so coder-eval records
+an ERROR instead of an agent FAILURE. Missing env configuration still only warns.
 """
 
 import ipaddress
@@ -34,7 +36,7 @@ import logging
 import os
 import sys
 
-from admin_helpers import run_cli, run_id, scoped, update_seed
+from admin_helpers import abort_setup, run_cli, run_id, scoped, update_seed
 
 logging.basicConfig(level=logging.INFO, format="setup_apms_ip_range: %(message)s")
 logger = logging.getLogger(__name__)
@@ -113,6 +115,10 @@ def main():
     to_claim = count if raw_claim == "" else int(raw_claim)
 
     if to_claim == 0:
+        # The agent will create the entry, but it still needs a reachable tenant.
+        if allowlist() is None:
+            abort_setup("could not read the IP allowlist, so the agent would have no tenant "
+                        "to add the entry to")
         # Nothing to reserve: the agent creates the entry, so publish the name and
         # the networks it should use. Blocks are derived from the run id, keeping
         # concurrent runs on different networks without pre-creating anything.
@@ -123,8 +129,8 @@ def main():
 
     claimed = claim(name, to_claim)
     if not claimed:
-        logger.warning("Could not claim any block for '%s' — the pool may be saturated", name)
-        return
+        abort_setup(f"could not claim any allowlist block for '{name}' — the allowlist was "
+                    "unreadable or the pool is saturated")
 
     # Extra networks the scenario needs but must NOT exist yet (a re-CIDR target).
     planned = [c for c in planned_blocks(run_id(), count + len(claimed))

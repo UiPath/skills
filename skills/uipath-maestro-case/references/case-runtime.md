@@ -6,28 +6,16 @@ make from syntax alone. Exact signatures remain in the generated API.
 ## Triggers and live payloads
 
 <!-- RULE:case.trigger.event-resolution -->
-- A connector event without a subscription is a placeholder. A resolved event
-  needs a generated descriptor or connector key/event plus symbolic connection
-  and folder bindings. For an unresolved placeholder, put the watched object
-  in `object` (`@uipath/maestro-builder-sdk` 6.32.6 or later) and keep the
-  source system and event verbatim in the name or description. Do not fabricate a
-  connector descriptor or node type. This example keeps the source object
-  while remaining a valid placeholder:
-
-  ```ts
-  eventTrigger({ name: 'T02', object: 'aged_invoice_cases', description: 'record created' })
-  ```
-
-  `object` and `subscription` are mutually exclusive. Only a live
-  subscription proves the payload shape.
-  A placeholder trigger never starts the case. When you report the result,
-  list each placeholder trigger and what the user must set in the designer:
-  connector, connection, object, event and filter. Say that the case cannot
-  start on its own until they do.
+- Resolve every connector event trigger and `wait-for-connector` rule: steps
+  and shape in [Connector events](connector-event-guide.md). Never delete one to
+  clear `CONNECTOR_ACTIVITY_MISSING`. A [draft skeleton](draft-skeleton.md)
+  makes no registry calls: it keeps a placeholder trigger and draws a connector
+  wait as the blank `wait-for-connector` box.
 
 <!-- RULE:case.connector.resource-picker -->
 - A Data Fabric entity on a trigger, a `waitForConnector` task or a `_V3`
-  connector task (`get-entity-record-by-id-preview-`, …):
+  connector task (`get-entity-record-by-id-preview-`, …); not the case's own
+  entity → [Case entity](case-entity.md):
   - **Scope fields** are plain values in the subscription `where` or the task
     inputs: `{ entityScope: 'tenant', tenantEntityName: '<ENTITY_NAME>' }`, or
     `{ entityScope: 'folder', folderEntityName: { name: '<ENTITY_NAME>',
@@ -151,16 +139,22 @@ make from syntax alone. Exact signatures remain in the generated API.
 - A literal `recipient: '<email>'` compiles to `{ Type: 2, Value: <email> }`
   and bakes the address into the plan: going live means editing every action
   and publishing a new version. When the request names a test, placeholder or
-  not-yet-known assignee, wire it through a case input instead:
+  not-yet-known assignee, wire it through a case input with no `default`:
 
   ```ts
-  .input({ approver: { type: 'string', default: '<TEST_EMAIL>' } }, { from: manual })
+  .input({ approver: 'string' }, { from: manual })
   // ...
   .action({ ..., recipient: { type: 3, value: '=vars.approver' } })
   ```
 
-  Going live then means changing the input default, or passing the real
-  address when the case starts; the actions stay unchanged.
+  Never store a test value as the input's `default`: a default is the
+  production value, and a test address there ships. Pass the test address
+  when the case starts: `uip maestro case debug <PROJECT> --inputs
+  '{"approver":"<TEST_EMAIL>"}'` (Studio Web; locally, a `uip` whose
+  `case debug --help` lists `--inputs`), else `uip maestro case process run
+  <PROCESS_KEY> <FOLDER_KEY> --inputs '{"approver":"<TEST_EMAIL>"}'` on a
+  deployed case. Going live then means passing the real address, or setting
+  the `default` to it; the actions stay unchanged.
   Recipient types are `0` user id, `1` group name, `2` email, `3` expression.
   Type `3` evaluates `value` and assigns the result as a user when it is an
   email, and as a group name otherwise. An expression needs type `3`: a bare
@@ -174,8 +168,11 @@ make from syntax alone. Exact signatures remain in the generated API.
 <!-- RULE:case.recipient.no-silent-default -->
 - Before `uip solution upload` or `uip solution publish`, tell the user the
   list below, and repeat that list in the final summary of every build or
-  edit. List each assignee the user did not name as the production assignee: an input default, a literal
-  `recipient`, or an SLA escalation target (`toUser`, `toGroup`). These include
+  edit (the [final report](final-report-template.md)'s `Assumed:`). List each assignee the user did not name as the production assignee: an input default, a literal
+  `recipient`, or an SLA escalation target (`toUser`, `toGroup`). An input
+  that feeds a recipient and has no `default` goes on the list too, as
+  unset. Nothing enforces it: a start without it creates the action
+  unassigned, and the case waits. These include
   a test mailbox, the user's own email, and `<UNRESOLVED: ...>`. For each one,
   give the address or group, the actions or escalations it routes, and what
   going live changes: the input default, or each literal in the source plus a

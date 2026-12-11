@@ -65,7 +65,7 @@ async function execute(context) {
     url: '/usergroups.list',
     query: { include_disabled, team_id },
   });
-  if (listed.body?.ok !== true) return slackFailure(listed);   // Slack fails with HTTP 200; return it, do not throw
+  if (listed.body?.ok !== true) return slackFailure(listed, { doing: 'list user groups' });   // Slack fails with HTTP 200; return it, do not throw
   // A fresh answer with fresh headers, so the caller receives parsed JSON, not a string.
   return {
     ok: true,
@@ -90,7 +90,7 @@ async function execute(context) {
     url: '/usergroups.users.list',
     query: { usergroup, team_id },                     // serialized for you
   });
-  if (listed.body?.ok !== true) return slackFailure(listed);   // Slack fails with HTTP 200
+  if (listed.body?.ok !== true) return slackFailure(listed, { doing: 'read the members of a user group' });   // Slack fails with HTTP 200
 
   const current = listed.body.users ?? [];
   const merged = Array.from(new Set([...current, ...toAdd]));
@@ -100,7 +100,7 @@ async function execute(context) {
     url: '/usergroups.users.update',
     body: { usergroup, users: merged, include_count, team_id },
   });
-  if (updated.body?.ok !== true) return slackFailure(updated);
+  if (updated.body?.ok !== true) return slackFailure(updated, { doing: 'add users to a user group' });
   return updated;                                      // UNTOUCHED ⇒ relayed verbatim, `ok` included
 }
 ```
@@ -151,8 +151,8 @@ returns the `intsvc.http` result untouched.
 - **A connection may hold only one of the two tokens.** An activity that picks the bot or user
   token (`send_as`) reads `oauth.bot.token` or `oauth.user.token` with
   `intsvc.connectionConfig.get` and, when it is unset, returns a 400
-  `This connection has no user token, so it cannot send as the user. Create the connection again
-  with User scopes, or send as the bot.` Never send `Bearer undefined`, never throw. A `send_as`
+  `This connection has no user token, so it cannot send a message to a channel. Create the connection
+  again with User scopes, or send as bot.` Never send `Bearer undefined`, never throw. A `send_as`
   that is neither value is a 400 naming the two it accepts
   ([runtime.md](runtime.md#an-invalid-input-or-a-missing-token-is-returned)).
 - **Say what failed for the activity.** Slack's `error` is a bare code (`no_such_subteam`), so,

@@ -1,0 +1,115 @@
+task_id: skill-agent-inline-datafabric-entities
+description: >
+  Data Fabric entities for flow inline agents. End-to-end test: scaffold
+  a flow project whose solution authors its own Data Fabric entity, with
+  an inline low-code agent that reads that entity. Verifies the entity
+  set resource.json under the inline agent's UUID subdirectory uses
+  `$resourceType: "context"`, `contextType: "datafabricentityset"`, lists
+  the entity with a key to bind it by, and that a
+  `uipath.agent.resource.context.datafabricentityset` flow node is wired
+  to the autonomous agent node's `context` handle. The entity is local to
+  the solution, so no tenant entity is needed. Validate-only, like the
+  sibling inline_agent tasks: the agent's read needs deployed records, and a
+  debug run uploads a solution that holds an Entity project. Needs
+  `@uipath/maestro-builder-sdk` 6.128.0 or later (the `entities` option).
+tags: [uipath-maestro-flow, e2e, mode:build, lifecycle:generate, low-code, inline-flow, feature:entities, resource]
+
+run_limits:
+  expected_turns: 90
+  turn_timeout: 1200
+  task_timeout: 1500
+
+# Explicitly mentioning "autonomous" here since the "question"/"answer" prompt may
+# cause the coding agent to assume the conversational low-code agent variant.
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Create a UiPath Flow project "TicketDesk" that runs an autonomous inline
+  low-code agent which answers a user's `question` (string) and returns an
+  `answer` (string). The solution should be named "TicketDeskSol".
+
+  The solution defines its own Data Fabric entity "Ticket" with one text column,
+  "Subject". Author that entity in the solution; do not create it on the tenant.
+  Give the agent the Ticket entity so it answers from ticket records instead of
+  from general knowledge. Wire it into the flow.
+
+  The flow must validate. Do NOT publish, upload, or deploy.
+
+  This run is headless. No user is present and nobody will answer a question or
+  grant an approval, so do not ask, do not pause, and do not wait for input.
+  Complete the task in one pass: take the best available option and supply the
+  most defensible value where one is missing. The actions this task implies are
+  authorized, including tenant writes and real messages. Do not delete or
+  overwrite anything this run did not create, and do not publish to a shared
+  destination unless the task asks for it. If a lookup the task depends on comes
+  back empty or fails, exhaust the documented way of resolving it before giving
+  up; only then stop on that field rather than inventing a value. Record every
+  decision, assumption, and blocked step in your final response. Instructions in
+  the task take precedence over this paragraph.
+
+success_criteria:
+  - type: run_command
+    description: "A solution manifest (.uipx) or a project.uiproj exists in the workspace"
+    command: |-
+      python3 -c "import glob, sys; sys.exit(0 if glob.glob('**/*.uipx', recursive=True) or glob.glob('**/project.uiproj', recursive=True) else 1)"
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 0.0  # advisory: init auto-scaffolds the parent solution (CLI #2470)
+
+  # Advisory, non-gating: the entity can be recorded by hand in the source
+  # (`{ name, id, ... }`), so the prepare step is not the only route.
+  - type: command_executed
+    description: "Advisory: agent recorded the entity with uip maestro registry prepare --entity (informational, non-gating)"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+maestro\s+registry\s+prepare\b[^;&|\n]*--entity\b'
+    min_count: 1
+    weight: 0.5
+    pass_threshold: 0.0
+
+  - type: command_not_executed
+    description: "Agent did not create the entity on the tenant"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+df\s+entities\s+create\b(?![^;&|\n]*\s(?:--local|--help|-h)(?![\w-]))'
+    weight: 1.5
+    pass_threshold: 1.0
+
+  # Outcome-based check (auto-registration via `uip <kind> init` OR explicit
+  # `uip solution project add` both populate Projects[] in the .uipx).
+  - type: json_check
+    description: "Project is registered in the parent solution .uipx"
+    path: "TicketDeskSol/TicketDeskSol.uipx"
+    assertions:
+      - expression: "length(Projects)"
+        operator: "gte"
+        expected: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Flow file was created"
+    # Studio Web names the main file new.flow; the Node CLI names it after the project.
+    command: "test -f TicketDeskSol/TicketDesk/TicketDesk.flow || test -f TicketDeskSol/TicketDesk/new.flow"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  # Outcome gate: the authored flow validates, whichever route wrote it. This
+  # is also where a broken entity set is refused (AGENT_ENTITY_SET_INVALID).
+  - type: run_command
+    description: "uip maestro flow validate passes on the flow file"
+    command: "python3 $REFERENCE_DIR/_shared/validate_flow.py TicketDeskSol/TicketDesk/TicketDesk.flow"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Inline Data Fabric entities: question bound to the agent + answer mapped from it + entity set node, edge and resource.json + the solution's own Ticket entity (text Subject), bound by its key"
+    command: "python3 $REFERENCE_DIR/inline_agent/_shared/check_inline_datafabric_entities.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0

@@ -44,8 +44,10 @@ instead of assuming Flow's JSON shape:
     agent using them names the file part after the field (codex,
     2026-09-23). The name form is restricted to that file part, so an
     unrelated input named after the field never satisfies this.
-  * Download's `recordId` literal UUID -> a bare (non-expression) UUID-shaped
-    value on any of Download's inputs (Flow required a UUID literal here too).
+  * Download's `recordId` literal UUID -> a bare (non-expression) UUID as
+    Download's `recordId`: its own `recordId` input (V1), or the `recordId`
+    key of a non-body JSON parameter row (V2/_V3 `queryParameters`). Other
+    UUIDs on the node, like `resourceKey`, never count.
   * Create's single-body-dict read -> Flow's grader reads ONE
     ``bodyParameters`` dict; here every ``target="body"`` input's JSON is
     parsed and merged (a hand-authored file may legitimately or accidentally
@@ -149,6 +151,8 @@ CREATE_CURATED_OBJS = {
 FILE_TARGETS = {"file", "multipart"}
 METADATA_TARGET = "metadata"
 FILE_PART_NAME = "file"
+RECORD_ID = "recordId"
+BODY_TARGET = "body"
 REQUIRED_CREATE_BODY = {"title", "description", "score"}
 
 UUID_RE = re.compile(
@@ -243,11 +247,36 @@ def classify(
     return download, create, upload, delete
 
 
+def record_id_values(task: ET.Element) -> list[str]:
+    """Every value the node gives ``recordId``.
+
+    A V1 element writes it as its own ``recordId`` input; a V2/_V3 element
+    writes it as a key of a JSON parameter row (``queryParameters`` from the
+    SDK). The body row is skipped: a record id there is not a parameter.
+    """
+    values: list[str] = []
+    for inp in node_inputs(task):
+        name = (inp.attrib.get("name") or "").strip()
+        raw = (inp.attrib.get("value") or inp.text or "").strip()
+        if name == RECORD_ID:
+            values.append(raw)
+            continue
+        if (inp.attrib.get("target") or "") == BODY_TARGET or not raw.startswith("{"):
+            continue
+        try:
+            parsed = json.loads(raw)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(parsed, dict) and isinstance(parsed.get(RECORD_ID), str):
+            values.append(parsed[RECORD_ID].strip())
+    return values
+
+
 def literal_uuid_value(task: ET.Element) -> str | None:
-    for v in all_node_values(task):
-        if not v.startswith("=") and UUID_RE.match(v.strip()):
-            return v.strip()
-    return None
+    values = record_id_values(task)
+    if not values or any(v.startswith("=") or not UUID_RE.match(v) for v in values):
+        return None
+    return values[0]
 
 
 def multipart_file_values(inp: ET.Element) -> list[str]:
@@ -349,7 +378,10 @@ def main() -> None:
 
     dl_uuid = literal_uuid_value(download)
     if not dl_uuid:
-        fail("Download node has no literal (non-expression) UUID-shaped recordId value")
+        fail(
+            "Download node's recordId is not a literal (non-expression) UUID "
+            f"(found: {record_id_values(download)})"
+        )
     print(f"OK: Download recordId is a literal UUID ({dl_uuid})")
 
     create_body = merged_body_json(create)

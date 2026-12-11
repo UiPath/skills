@@ -1,7 +1,7 @@
 """Pin the hand-tuned command_patterns PR #4574 rewrote to recorded agent commands.
 
 Each pattern is loaded from its task YAML (never a copy) and searched with and
-without re.DOTALL: coder-eval 1.x compiles command patterns with DOTALL, and the
+without re.DOTALL: coder-eval 0.20 compiles command patterns with DOTALL, and the
 grade must be the same on both versions.
 """
 
@@ -399,3 +399,126 @@ def test_declaring_the_resource_counts_refresh_or_add(pattern, call):
 )
 def test_declaring_the_resource_needs_add_of_the_same_kind(pattern, call):
     assert _hits(pattern, call) == {False}
+
+
+# --- uipath-agents: lowcode debug passes its input via --inputs or -i ----------
+
+DEBUG = _pattern("uipath-agents/lowcode/debug/debug.yaml", "Agent ran a successful `uip agent debug` with both --inputs")
+DEBUG_INPUT = """'{"input": "What is 2 plus 2? Reply with just the number."}'"""
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        # Shapes recorded in the 2026-11-24/25 nightly runs.
+        f"uip agent debug MathSolution/MathAgent -i {DEBUG_INPUT} --output json",
+        f"cd /work/output/artifacts/skill-agent-lowcode-debug; uip agent debug MathSolution/MathAgent --inputs {DEBUG_INPUT} --output json",
+        f'uip agent validate "MathSolution/MathAgent" --output json && uip agent debug "MathSolution/MathAgent" --inputs {DEBUG_INPUT} --output json',
+        # A redirect before the flag stays inside the debug command.
+        f"uip agent debug MathSolution/MathAgent 2>&1 -i {DEBUG_INPUT}",
+        f"uip agent debug MathSolution/MathAgent >&2 --inputs {DEBUG_INPUT}",
+    ],
+)
+def test_debug_counts_inputs_or_its_alias(command):
+    assert _hits(DEBUG, command) == {True}
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "uip agent debug MathSolution/MathAgent --output json",
+        "uip agent debug MathSolution/MathAgent --output json | grep -i state",
+        f"uip agent debug MathSolution/MathAgent; uip agent eval -i {DEBUG_INPUT}",
+        "uip agent debug MathSolution/MathAgent && grep -i ok log",
+        "uip agent debug MathSolution/MathAgent --output json\ngrep -i foo out.json",
+        "uip agent debug MathSolution/MathAgent --input-file in.json",
+        "uip agent debug MathSolution/MathAgent --inputs-file in.json",
+    ],
+)
+def test_debug_needs_the_input_on_the_debug_command(command):
+    assert _hits(DEBUG, command) == {False}
+
+
+def test_debug_does_not_backtrack_on_many_redirects():
+    # An ambiguous segment class takes ~0.6 s here, doubling with every extra `>&>`.
+    command = "uip agent debug " + ">&>" * 22
+    for flags in FLAGS:
+        start = time.perf_counter()
+        assert not re.search(DEBUG, command, flags)
+        assert time.perf_counter() - start < 0.05
+
+
+# --- uipath-agents: a published agent recorded via registry prepare ------------
+
+PUBLISHED_REFRESH = _pattern(
+    "uipath-agents/coded/coded_in_flow_published/coded_in_flow_published.yaml",
+    "Agent refreshed the flow registry or looked up the published agent (registry get, or registry prepare --kind Process)",
+)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "cd triage-flowSolution/triage-flow; uip maestro registry prepare --kind Process --name triage-agent 2>&1 | tail -20",
+        "uip maestro registry prepare --name triage-agent --kind=Process --output json",
+        "npx flow-sdk registry prepare --kind Process --name triage-agent",
+        "uip maestro flow registry pull --force",
+        "uip maestro flow registry search triage-agent",
+        'uip maestro flow registry get "uipath.core.agent.4f1c2b7e-9d3a-4e5b-8c6d-1a2b3c4d5e6f" --output json',
+    ],
+)
+def test_published_refresh_accepts_prepare_or_registry_refresh(command):
+    assert _hits(PUBLISHED_REFRESH, command) == {True}
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "uip maestro registry prepare --kind ProcessX --name triage-agent",
+        "uip maestro registry prepare --kind Connector --name triage-agent",
+        # The kind belongs to a later command, not to this prepare.
+        "uip maestro registry prepare --entity X; echo --kind Process",
+        "uip maestro registry prepare --entity X && uip solution resources list --kind Process",
+        # The grader also matches the shell-normalized command, which joins lines with spaces.
+        "uip maestro registry prepare --kind Connector uip maestro flow validate --kind Process",
+        "npx flow-sdk registry prepare --kind Connector npx flow-sdk registry list --kind Process",
+        "uip maestro flow registry get triage-agent",
+        'uip maestro flow registry get "uipath.core.rpa.4f1c2b7e" --output json',
+    ],
+)
+def test_published_refresh_needs_prepare_of_kind_process(command):
+    assert _hits(PUBLISHED_REFRESH, command) == {False}
+
+
+PUBLISHED_DEPLOY = _pattern(
+    "uipath-agents/coded/coded_in_flow_published/coded_in_flow_published.yaml",
+    "Agent deployed to the personal workspace (deploy or publish, --my-workspace)",
+)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "source .venv/bin/activate && uip codedagent deploy --my-workspace --output json",
+        "uip codedagent deploy --my-workspace 2>&1 | tee publish.log",
+        "uip codedagent publish --my-workspace",
+    ],
+)
+def test_published_deploy_counts_the_personal_workspace_flag(command):
+    assert _hits(PUBLISHED_DEPLOY, command) == {True}
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        # The flag belongs to a later command, not to this deploy.
+        "uip codedagent deploy; echo --my-workspace",
+        "uip codedagent deploy && uip solution deploy --my-workspace",
+        "uip codedagent deploy\necho --my-workspace",
+        # The grader also matches the shell-normalized command, which joins lines with spaces.
+        "uip codedagent deploy uip solution deploy --my-workspace",
+        "uip codedagent deployx --my-workspace",
+    ],
+)
+def test_published_deploy_needs_the_flag_on_the_deploy_itself(command):
+    assert _hits(PUBLISHED_DEPLOY, command) == {False}

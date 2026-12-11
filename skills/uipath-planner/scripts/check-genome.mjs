@@ -30,15 +30,20 @@
 //           holding references only; Open Decisions entries open, decided or withdrawn, each leading with its own
 //           question, and numbered without a gap,
 //           every `*[Inferred]*` mark naming an open entry or a Configuration Question that exists (`*[Inferred: D3]*`,
-//           `process D3`, `CQ2`), a withdrawn configuration question kept in place, an entry withdrawn as Configuration Question <n> with a line marked
+//           `process D3`, `CQ2`) and every `(ruling open: CQ<n>)` of a component genome naming a Configuration Question that exists,
+//           a withdrawn configuration question kept in place, an entry withdrawn as Configuration Question <n> with a line marked
 //           `*[Inferred: CQ<n>]*`; Platform Dependencies' tables
-//           in the kinds' order, and a process genome's Deployment with its four bullets; a process genome beside
+//           in the kinds' order, the Data model objects table with its columns (the seven, the five of a table with an `Ontology:` line, or the earlier four) and
+//           its `Ontology:` line when present (a `.ofn` schema, optionally a `.ttl` constraints file, each existing
+//           relative to the genome, the table's rows then the schema's classes and no other, a pending source of record
+//           reading `pending` alone or with its `*[Inferred: Dn]*` mark, a native one `UiPath`), and a process genome's Deployment with its four bullets; a process genome beside
 //           its `<slug>-genome/` component folder, never inside it; no process genome of a dispatcher and a performer alone; a case component (Build With `uipath-maestro-case`) beside a Case
 //           Management SDD naming that SDD in its Interface or its `Designed in:` line; no H2 heading twice; no
 //           component genome linked twice; no cross-part reference left unfilled (`{{ref:…}}`); the `Source framework`
 //           row in the Source Map of a process or standalone component genome; a `Designed in:` line carrying its
 //           `sdd-sha256` fingerprint, linking an SDD that can be read (a solution root with every child SDD it
-//           lists) and still has that fingerprint, and a component genome carrying its SDD's Action Required items; an SDD written from the genome (`<slug>-sdd.md`, a process
+//           lists), still has that fingerprint and, unless the genome is `Part of:` a process, records it in a `Genome`
+//           handoff row, and a component genome carrying its SDD's Action Required items; an SDD written from the genome (`<slug>-sdd.md`, a process
 //           genome's `<slug>-solution-sdd.md`) whose `Genome` row carries the genome's current genome-sha256; a component
 //           genome's SDD, designed or written from it, whose Action Required asks each open entry (a reading may be
 //           left out) and each Configuration Question under the genome's id.
@@ -75,7 +80,7 @@ export const VALID_SKILLS = new Set([
 export const OPERATE_SKILLS = new Set([ // allowed in Platform Dependencies / Deployment, never in Build With or Components
   "uipath-platform", "uipath-tasks", "uipath-test", "uipath-admin", "uipath-insights",
   "uipath-troubleshoot", "uipath-governance", "uipath-review", "uipath-planner", "uipath-aops",
-  "uipath-automationhub", "uipath-feedback",
+  "uipath-automationhub", "uipath-feedback", "uipath-documents",
   "uipath-activity-migrator", "uipath-bundles", "uipath-extension", "uipath-vertical-solutions",
 ]);
 // build skills that never own a Build With or Components row (skill-mapping-guide.md § Build Skills)
@@ -100,7 +105,15 @@ export const PROCESS_SECTIONS = [
   "Complexity", "Tags",
 ];
 // Platform Dependencies: one `###` table per kind, in this order, then any other service's
-export const DEPENDENCY_KINDS = ["Queues", "Assets", "Credentials", "Storage buckets", "Connections", "Data Fabric entities", "Triggers"];
+export const DEPENDENCY_KINDS = ["Queues", "Assets", "Credentials", "Storage buckets", "Connections", "Data model objects", "Triggers"];
+// a kind's earlier heading, still accepted in its place
+const KIND_ALIASES = { "Data Fabric entities": "Data model objects" };
+// the Data model objects table: one row per object of the model, never per entity; the earlier columns stay valid
+export const DF_OBJECT_COLUMNS = [
+  ["object", "source of record", "fields", "links", "written by", "read by", "existing"],
+  ["object", "source of record", "written by", "read by", "existing"],
+  ["entity", "fields", "written by", "read by"],
+];
 const NO_DEPENDENCIES = "No Orchestrator or Integration Service resources required";
 // a process genome's Deployment: what holds wherever it is deployed; the environments themselves are not the genome's
 export const DEPLOYMENT_LABELS = ["Packaging and route", "Entry points", "Runtime", "Kept out of the logs"];
@@ -420,7 +433,7 @@ export function namedEntries(text, processScope = false) {
   return named;
 }
 
-function checkOpenDecisions(text, r, processEntries = null, namedElsewhere = new Set()) {
+function checkOpenDecisions(text, r, processEntries = null, namedElsewhere = new Set(), component = true) {
   const section = sectionBody(text, "Open Decisions");
   const entries = openDecisions(text);
   if (section.trim() && !entries.size && !section.includes(NO_DECISIONS)) r.strict("Open Decisions: neither numbered entries nor the stub line");
@@ -454,6 +467,10 @@ function checkOpenDecisions(text, r, processEntries = null, namedElsewhere = new
     else if (pool.get(num) !== "open") r.strict(`${mark} names entry ${num} of ${where}, which is ${pool.get(num)}: a settled point keeps no marker`);
   }
   if (unnamed.length) r.strict(`${unnamed.length} *[Inferred]* mark(s) name no Open Decisions entry or Configuration Question (write *[Inferred: D<n>]*), first: ${unnamed[0]}`);
+  // a process genome's defect index names its components' questions (component 2's `(ruling open: CQ5)`)
+  for (const [mark, n] of component ? text.matchAll(/\(ruling open:\s*CQ(\d+)\)/g) : []) {
+    if (!questions.has(Number(n))) r.strict(`${mark} names Configuration Question ${n}, which this genome does not have`);
+  }
   // an entry withdrawn into a Configuration Question keeps its point marked on the line that uses the question
   for (const [, num, n] of section.matchAll(/^(\d+)\. .*\(withdrawn: asked as Configuration Question (?:CQ)?(\d+)/gm)) {
     if (!new RegExp(`\\*\\[Inferred:\\s*CQ${n}\\]\\*`).test(text)) r.strict(`Open Decisions entry ${num} is withdrawn as Configuration Question ${n}, and no line carries *[Inferred: CQ${n}]*: mark the line that uses the question, *[Inferred: CQ${n}]* (SDD [SME REVIEW]: <note>)`);
@@ -473,6 +490,7 @@ function checkDesignedIn(path, text, level, r) {
   // a line taken over the whole SDD, its Action Required section included, still matches an SDD that has not changed
   try { matches = sddFingerprint(sdd) === m[2] || sddFingerprint(sdd, { keepOpenQuestions: true }) === m[2]; } catch { r.strict(`Designed in: ${m[1]} or a child SDD it lists cannot be read`); return; }
   if (!matches) r.strict(`Designed in: sdd-sha256 does not match ${m[1]}; the SDD changed since the genome was written — write the value \`node sdd-fingerprint.mjs <SDD>\` prints (not sha256sum: the fingerprint leaves out the Genome row)`);
+  checkGenomeRow(path, text, sdd, m[1], r);
   checkBuildAssumptions(path, text, sdd, m[1], r);
   // a component genome holds every gap of its SDD: an SDD with Action Required items, a genome with none of them
   if (level !== "component") return;
@@ -533,6 +551,20 @@ function checkActionRequiredIds(sdd, text, r) {
   r.strict(`${baseName(sdd)}: Action Required asks ${misplaced.length} of the genome's open entries and Configuration Questions under another id or not at all; write it again from the genome, each under the genome's id: ${each.join("; ")}`);
 }
 
+/** strict: the SDD a `Designed in:` line links records this genome as its `| **Genome** |` handoff row — the link back
+ * every later `design` revise and `interview` reads to find the genome. A component of a process is exempt: only the
+ * root SDD's handoff carries the row, and the child SDDs are not edited. */
+function checkGenomeRow(path, text, sdd, sddName, r) {
+  if (/^>\s*Part of:/m.test(text)) return;
+  let body;
+  try { body = readFileSync(sdd, "utf8"); } catch { return; }
+  // an SDD with no handoff table (a host's published copy that drops the Planner Handoff) has nowhere to hold the row
+  if (!/^\|\s*\*\*(?:Status|Genome)\*\*\s*\|/m.test(body)) return;
+  const row = body.match(/^\|\s*\*\*Genome\*\*\s*\|([^\n]*)$/m);
+  if (!row) { r.strict(`${sddName} has no '| **Genome** | ${baseName(path)} |' row: add it as the last row of its Planner Handoff table (the fingerprint leaves the row out, so the Designed in: line stays valid)`); return; }
+  if (!row[1].includes(baseName(path))) r.strict(`${sddName}: its 'Genome' handoff row does not name ${baseName(path)}`);
+}
+
 /** strict: every Build Assumptions row of the linked SDD is an open Open Decisions entry of this genome or one of its component genomes. */
 function checkBuildAssumptions(path, text, sdd, sddName, r) {
   // a component of a process is covered by the process genome's check, which reads every component beside it
@@ -589,21 +621,67 @@ function checkWrittenSdd(path, text, level, r) {
 
 /** strict: Platform Dependencies holds the stub or a table per kind in the kinds' order, another service's after
  * them; a process genome's Deployment holds its bullets. */
-function checkPlatformDependencies(text, level, r) {
+function checkPlatformDependencies(path, text, level, r) {
   const body = sectionBody(text, "Platform Dependencies");
   const tables = [...body.matchAll(/^### (.+)$/gm)].map((m) => m[1].trim());
   if (!tables.length && !body.includes(NO_DEPENDENCIES)) r.strict(`Platform Dependencies: neither a table per kind nor the stub line '${NO_DEPENDENCIES}.'`);
   let last = -1, other = null;
   for (const h of tables) {
-    const kind = DEPENDENCY_KINDS.indexOf(h);
+    const kind = DEPENDENCY_KINDS.indexOf(KIND_ALIASES[h] ?? h);
     if (kind === -1) { other ??= h; continue; }
     if (other) r.strict(`Platform Dependencies: '### ${h}' after '### ${other}'; another service's table follows the kinds`);
     else if (kind < last) r.strict(`Platform Dependencies: '### ${h}' out of the kinds' order ${repr(DEPENDENCY_KINDS)}`);
     last = Math.max(last, kind);
   }
+  checkDataFabricEntities(path, body, r);
   if (level !== "process") return;
   const missing = DEPLOYMENT_LABELS.filter((l) => !new RegExp(`^- \\*\\*${esc(l)}:\\*\\*`, "m").test(sectionBody(text, "Deployment")));
   if (missing.length) r.strict(`Deployment: no bullet for ${repr(missing)}`);
+}
+
+/** strict: the Data model objects table has one of the format's column sets; its `Ontology:` line, when there is
+ * one, names a `.ofn` schema and optionally a `.ttl` constraints file, each present relative to the genome, and the
+ * table's rows are then the schema's classes, each once and no other; a pending source of record reads `pending`
+ * alone, and a native one `UiPath`; an Existing cell is `—` or one entity name. */
+function checkDataFabricEntities(path, dependencies, r) {
+  const m = dependencies.match(/^### (?:Data model objects|Data Fabric entities)\s*$([\s\S]*?)(?=^#{2,3} |(?![\s\S]))/m);
+  if (!m) return;
+  const header = lines(m[1]).find((l) => l.trim().startsWith("|"));
+  if (header) {
+    const got = cells(header).map((c) => c.toLowerCase()).join("|");
+    if (!DF_OBJECT_COLUMNS.some((c) => c.join("|") === got)) r.strict(`Data model objects: columns ${repr(cells(header))}, expected ${repr(DF_OBJECT_COLUMNS.map((c) => c.join(" · ")))}`);
+  }
+  const rows = lines(m[1]).filter((l) => l.trim().startsWith("|")).slice(2).map(cells).filter((c) => c.length > 1);
+  const sourceAt = header ? cells(header).map((c) => c.toLowerCase()).indexOf("source of record") : -1;
+  const existingAt = header ? cells(header).map((c) => c.toLowerCase()).indexOf("existing") : -1;
+  for (const row of rows) {
+    const source = sourceAt < 0 ? "" : row[sourceAt].trim();
+    if (/^pending\b/i.test(source) && !/^pending(\s+\*\[Inferred: [^\]]+\]\*)?$/i.test(source)) {
+      r.strict(`Data model objects: '${row[0]}' source of record '${source}': a pending source reads 'pending' alone, or with the *[Inferred: Dn]* mark of its open decision; a proposed system goes into that decision`);
+    }
+    if (/^UiPath Data Fabric$/i.test(source)) r.strict(`Data model objects: '${row[0]}' source of record 'UiPath Data Fabric': write 'UiPath'`);
+    const existing = existingAt < 0 ? "" : (row[existingAt] ?? "").replace(/`/g, "").trim();
+    if (existing && existing !== "—" && !/^[A-Za-z][A-Za-z0-9_]*$/.test(existing)) {
+      r.strict(`Data model objects: '${row[0]}' existing '${existing}': the cell is '—', or the one name of the tenant entity the build reuses`);
+    }
+  }
+  const line = lines(m[1]).find((l) => /^Ontology:/i.test(l.trim()));
+  if (!line) return;
+  const files = line.trim().replace(/^Ontology:\s*/i, "").split("·").map((f) => f.trim().replace(/^`|`$/g, ""));
+  const [schema, constraints] = files;
+  if (files.length > 2 || !schema || !/\.ofn$/i.test(schema) || (files.length === 2 && !/\.ttl$/i.test(constraints))) {
+    r.strict(`Data model objects: 'Ontology:' line '${line.trim()}' is not 'Ontology: <schema>.ofn' or 'Ontology: <schema>.ofn · <constraints>.ttl'`);
+    return;
+  }
+  for (const f of files) if (!existsSync(resolvePath(dirname(path), f))) r.strict(`Data model objects: 'Ontology:' names '${f}', which does not exist relative to the genome`);
+  const schemaPath = resolvePath(dirname(path), schema);
+  if (!existsSync(schemaPath)) return;
+  const classes = [...readFileSync(schemaPath, "utf8").matchAll(/Declaration\(\s*Class\(\s*:([A-Za-z_][\w.-]*)\s*\)\s*\)/g)].map((c) => c[1]);
+  const named = rows.map((c) => c[0].replace(/[`*]/g, "").trim());
+  const missing = classes.filter((c) => !named.includes(c));
+  const extra = named.filter((n) => !classes.includes(n));
+  if (missing.length) r.strict(`Data model objects: no row for the schema's ${repr(missing)}; with an 'Ontology:' line the rows are the schema's classes`);
+  if (extra.length) r.strict(`Data model objects: ${repr(extra)} not a class of '${schema}'; with an 'Ontology:' line the rows are the schema's classes only`);
 }
 
 /** [flows, headed]: the '### Flow N' blocks, or — when there is no such heading but the section names a
@@ -756,7 +834,7 @@ export function componentLinks(path, text) {
 }
 
 /** strict: a case component (Build With `uipath-maestro-case`) beside a Case Management SDD — in its folder or the
- * one above, the SDD whose first section is `## Section 1: Case Definition` — names that SDD as its build input, in
+ * one above, the SDD holding `### Case Metadata` (or the earlier `## Section 1: Case Definition`) — names that SDD as its build input, in
  * its Interface or its own `Designed in:` line. */
 function checkCaseBuildInput(path, text, r) {
   if (!/uipath-maestro-case/.test(sectionBody(text, "Build With"))) return;
@@ -764,7 +842,7 @@ function checkCaseBuildInput(path, text, r) {
   const caseSdds = [here, dirname(here)].flatMap((dir) => {
     let names;
     try { names = readdirSync(dir); } catch { return []; }
-    return names.filter((n) => /-sdd\.md$/i.test(n) && /^## Section 1: Case Definition\b/m.test(read(join(dir, n))));
+    return names.filter((n) => /-sdd\.md$/i.test(n) && /^(?:## Section 1: Case Definition\b|### Case Metadata\s*$)/m.test(read(join(dir, n))));
   });
   if (!caseSdds.length) return;
   const named = sectionBody(text, "Interface") + (text.match(DESIGNED_IN)?.[0] ?? "");
@@ -796,7 +874,7 @@ function checkComponent(path, a, partOf, shape = true, library = false, processE
   if (!cq.trim()) r.core("Configuration Questions section is empty");
   else if (!questions.length && !cq.includes("no configuration needed")) r.strict("Configuration Questions: neither a numbered list of questions nor the stub line");
   checkOpenDecisions(text, r, processEntries);
-  checkPlatformDependencies(text, "component", r);
+  checkPlatformDependencies(path, text, "component", r);
   if (a.sourceMap.length) {
     const sm = sectionBody(text, "Source Map");
     if (!sm.trim()) r.core("missing or empty '## Source Map' section");
@@ -851,8 +929,8 @@ function checkProcess(path, a) {
     if (!existsSync(target)) continue;
     try { for (const n of namedEntries(read(target), true)) namedByComponents.add(n); } catch (e) { if (!(e instanceof InputError)) throw e; }
   }
-  checkOpenDecisions(text, r, null, namedByComponents);
-  checkPlatformDependencies(text, "process", r);
+  checkOpenDecisions(text, r, null, namedByComponents, false);
+  checkPlatformDependencies(path, text, "process", r);
   const processEntries = openDecisions(text);
   const componentErrors = [];
   for (const [link, target, isLibrary] of links.filter((_, i) => first(i))) {
