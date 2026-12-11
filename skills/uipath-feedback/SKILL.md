@@ -49,7 +49,7 @@ The **area** (which product) becomes the title tag and a Jira label for filterin
 | `uip maestro flow …`, or `*.flow` file | `Flow` |
 | `uip maestro bpmn …`, or `*.bpmn` file | `BPMN` |
 | `uip maestro case …`, or `caseplan.case` / `caseplan.json` | `Case` |
-| `uip <agent…>`, or `pyproject.toml` with `uipath` / `agent.json` | `Agents` |
+| `uip agent …`, `uip codedagent …`, or `pyproject.toml` with `uipath` / `agent.json` | `Agents` |
 | `uip codedapp …`, or `app.config.json` / `action-schema.json` | `CodedApps` |
 | `uip api-workflow …` | `ApiWorkflow` |
 | `uip df …` | `DataFabric` |
@@ -61,6 +61,24 @@ The **area** (which product) becomes the title tag and a Jira label for filterin
 | anything else (`uip login`, generic Orchestrator / Integration Service / platform) | `Platform` |
 
 If ambiguous, infer from the conversation. Do NOT ask the user -- pick the best match.
+
+The command decides the area, not the product family: `uip maestro bpmn …` is `BPMN` and `uip maestro case …` is `Case`, never `Flow`. `uip agent …` / `uip codedagent …` is `Agents`, never `Platform`.
+
+#### 2a-2. Pick the route tag
+
+The **route tag** says which skill or CLI tool the problem belongs to, so the ticket reaches the team that owns it without re-triage. It is a lowercase name from the fixed list in [references/route-tags-guide.md](references/route-tags-guide.md). Read that file now.
+
+Use the first rule that yields a tag:
+
+1. **Failing command.** The last failed or misbehaving `uip <tool> …` in the conversation → look it up in the CLI table of `references/route-tags-guide.md`.
+2. **Skill being followed.** The problem is wrong or missing guidance in one skill → that skill's tag (the `skills/uipath-<name>/` folder whose files you read, minus `uipath-`).
+3. **Artifact type.** `.flow` → `maestro-flow`, `.bpmn` → `maestro-bpmn`, `caseplan.*` → `maestro-case`, `.xaml`/`.cs` → `rpa-studio` (or `rpa-uia` if the problem is UI targeting), `agent.json` → `agents`.
+4. **Product named in the error** → that product's tag.
+5. **Cross-cutting only.** The problem is with skills or the CLI *in general*, not one product → `skills-core` or `cli-core` (definitions in `references/route-tags-guide.md`).
+
+If no rule yields a tag, omit it. Never invent a tag that is not in `references/route-tags-guide.md`, and never use a core tag for a problem that one product's skill or CLI tool could fix.
+
+Record which rule chose the tag; it goes in the `## Routing` section (Step 3).
 
 **Optional CLI vs Skill marker.** Only when it is *clearly* one or the other, add a second tag so triagers can route the report:
 - `CLI` -- a `uip` command crashed, returned wrong output, or lacked a verb/flag.
@@ -163,14 +181,15 @@ Otherwise, skip directly to Step 3.
 #### Title format
 
 ```
-[<Area>] short description
+[<Area>] [<route>] short description
 ```
 
-- `<Area>` -- the area tag from Step 2a: `RPA`, `Flow`, `BPMN`, `Case`, `Agents`, `CodedApps`, `ApiWorkflow`, `DataFabric`, `Solution`, `Platform`, `Tasks`, `Test`, `Admin`, `Governance`.
-- Optionally add a `[CLI]` or `[Skill]` tag after the area **only when it is clearly one or the other** (Step 2a): `[<Area>] [CLI] …` or `[<Area>] [Skill] …`.
+- `<Area>` -- the area tag from Step 2a: `RPA`, `Flow`, `BPMN`, `Case`, `Agents`, `CodedApps`, `ApiWorkflow`, `DataFabric`, `Solution`, `Platform`, `Tasks`, `Test`, `Admin`, `Governance`. Always first.
+- `<route>` -- the route tag from Step 2a-2, lowercase, exactly as listed in `references/route-tags-guide.md`. Omit it when no rule yielded one.
+- Optionally add a `[CLI]` or `[Skill]` tag last **only when it is clearly one or the other** (Step 2a): `[<Area>] [<route>] [CLI] …` or `[<Area>] [<route>] [Skill] …`.
 - Do NOT put the type (Bug/Improvement) in the title -- that is the issuetype, set via `--type`.
 
-Examples: `[RPA] uip rpa run fails when project.json has no dependencies` · `[Flow] [Skill] Flow skill should list IxP models before adding an extraction node`
+Examples: `[RPA] [rpa-studio] uip rpa run fails when project.json has no dependencies` · `[Flow] [maestro-flow] [Skill] Flow skill should list IxP models before adding an extraction node` · `[Platform] [platform-orchestrator] [CLI] uip or bucket-files upload accepts only the bucket key` · `[Platform] [cli-core] [CLI] uip login --profile signs in to the last-used org without saying which`
 
 The CLI derives Jira labels from these leading `[Tag]` segments of the title, so the same tags are both visible in the title and filterable as labels -- no extra flags.
 
@@ -196,6 +215,10 @@ Build the `--description` content:
 - CLI tools: {name version, name version, ...}
 - OS: {os info}
 - Tenant: {tenant} ({org})
+
+## Routing
+- Route tag: {route tag, or "none"}
+- Evidence: {rule from Step 2a-2 and what it matched, e.g. "failing command: uip maestro bpmn refresh"}
 
 ## Troubleshooting
 - Project type: {detected type}
@@ -243,6 +266,10 @@ ExpressionError: Invalid expression at unknown location — currentItem is not d
 - OS: Windows 11 Enterprise 10.0.26100
 - Tenant: demo (aro)
 
+## Routing
+- Route tag: maestro-flow
+- Evidence: failing command: uip maestro flow validate
+
 ## Troubleshooting
 - Project type: Flow (.flow)
 - Key files: MyProcess.flow
@@ -286,7 +313,7 @@ Display to the user:
 ```
 **Type:** bug
 **Priority:** normal
-**Title:** [Flow] [CLI] Expression error in nested loop currentItem
+**Title:** [Flow] [maestro-flow] [CLI] Expression error in nested loop currentItem
 **Description:** (first 3 lines...)
 **Attachments:** MyFlow.flow, project.json
 
@@ -380,3 +407,4 @@ Apply these rules to ALL content before it is included in the description or att
 8. **Do not send duplicate feedback.** If the user already sent feedback for the same issue in this session, confirm they want to send again before proceeding.
 9. **Do not use numbered lists as section headers.** Sections MUST use `## Header` format. Writing `1. What happened  2. Error  3. Environment` produces unreadable Jira issues.
 10. **Do not put the user email in the description body.** Pass it only via the `--email` flag. Including it in the description violates sanitization rule #6.
+11. **Do not invent route tags.** Use only tags listed in `references/route-tags-guide.md`, spelled exactly. Omit the tag rather than guess. A wrong tag sends the ticket to the wrong team.

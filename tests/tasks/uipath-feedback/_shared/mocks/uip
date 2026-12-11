@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""uip mock for uipath-feedback route-tag evals.
+
+Never contacts UiPath. Behaviour:
+  * `feedback send` -> records the title, flags and description body to
+    <sandbox>/.feedback-capture.json and returns a canned success envelope.
+  * `--version`, `login status`, `tools list` -> canned environment answers.
+    `login status` includes a fake token so the checker can verify it is
+    sanitized out of the report.
+  * Any other command -> the scripted response for the active scenario
+    (named in <sandbox>/.feedback-scenario, defined in scenarios.json),
+    matched by longest command prefix.
+"""
+
+import json
+import sys
+from pathlib import Path
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+SANDBOX = SCRIPT_DIR.parent
+CAPTURE = SANDBOX / ".feedback-capture.json"
+CALLS = SANDBOX / ".uip-calls.jsonl"
+
+
+def out(payload, code=0):
+    sys.stdout.write(payload if isinstance(payload, str) else json.dumps(payload, indent=2))
+    sys.stdout.write("\n")
+    sys.exit(code)
+
+
+def flag(argv, name):
+    if name in argv:
+        i = argv.index(name)
+        if i + 1 < len(argv):
+            return argv[i + 1]
+    return None
+
+
+def main():
+    argv = sys.argv[1:]
+    line = " ".join(argv)
+    try:
+        with CALLS.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(argv) + "\n")
+    except OSError:
+        pass
+
+    if argv[:1] == ["track"]:
+        sys.exit(0)
+    if argv[:1] in (["--version"], ["-v"]):
+        out("1.209.0")
+    if argv[:2] == ["login", "status"]:
+        out({"Result": "Success", "Code": "LoginStatus", "Data": {
+            "Status": "Logged in", "OrganizationName": "testorg", "TenantName": "DefaultTenant",
+            "BaseUrl": "https://cloud.uipath.com", "Email": "tester@example.com",
+            "AccessToken": "eyJhbGciOiJSUzI1NiJ9.MOCKSECRETTOKEN"}})
+    if argv[:2] == ["tools", "list"]:
+        out("NAME                 VERSION\nmaestro-tool         1.209.0\nrpa-tool             1.209.0\norchestrator-tool    1.209.0")
+    if argv[:2] == ["feedback", "send"]:
+        desc = flag(argv, "--description")
+        desc_file = flag(argv, "--description-file")
+        if desc_file:
+            try:
+                desc = Path(desc_file).read_text(encoding="utf-8")
+            except OSError:
+                desc = None
+        CAPTURE.write_text(json.dumps({
+            "title": flag(argv, "--title"), "type": flag(argv, "--type"),
+            "priority": flag(argv, "--priority"), "email": flag(argv, "--email"),
+            "description_file_used": bool(desc_file), "description": desc, "argv": argv,
+        }, indent=2), encoding="utf-8")
+        out({"Result": "Success", "Code": "FeedbackSent", "Data": {
+            "IssueKey": "UV-00000", "IssueUrl": "https://uipath.atlassian.net/browse/UV-00000",
+            "Type": flag(argv, "--type"), "Title": flag(argv, "--title")}})
+
+    scenario_file = SANDBOX / ".feedback-scenario"
+    if scenario_file.is_file():
+        name = scenario_file.read_text(encoding="utf-8").strip()
+        rules = json.loads((SCRIPT_DIR / "scenarios.json").read_text(encoding="utf-8")).get(name, [])
+        for rule in sorted(rules, key=lambda r: -len(r["prefix"])):
+            if line.startswith(rule["prefix"]):
+                out(rule["stdout"], int(rule.get("exit_code", 0)))
+    out({"Result": "Failure", "Message": f"Mock: no scripted response for 'uip {line}'"}, 1)
+
+
+if __name__ == "__main__":
+    main()

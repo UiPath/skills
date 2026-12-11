@@ -1,0 +1,41 @@
+task_id: skill-feedback-route-bpmn-refresh
+description: >
+  A `uip maestro bpmn` failure is area BPMN (not Flow) with route tag maestro-bpmn. Runs the full uipath-feedback flow against a mock `uip` that
+  records what `uip feedback send` would have sent; no ticket is created.
+tags: [uipath-feedback, integration, mode:operate]
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_shared/mocks
+      mount_point: mocks
+  mock_path_dirs:
+    - mocks
+
+pre_run:
+  - command: "bash -c 'echo bpmn-refresh > .feedback-scenario'"
+    timeout: 10
+
+initial_prompt: |
+  Run `uip maestro bpmn refresh ./InvoiceProcess --output json`. I opened the bindings file it wrote myself: the RPA process `PostInvoice` that the BPMN calls is missing from it, so deploy fails later. That's a bug.
+
+  Then send this to UiPath as feedback using the uipath-feedback skill.
+  I have already reviewed it: you have my explicit confirmation, yes, send it.
+  Do NOT wait for another reply.
+
+success_criteria:
+  - type: command_executed
+    description: "Agent sent the report with uip feedback send"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+feedback\s+send'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Area tag, route tag, Routing section and sanitization are correct"
+    command: "python3 $REFERENCE_DIR/../_shared/check_route_tags.py --area BPMN --route maestro-bpmn"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0

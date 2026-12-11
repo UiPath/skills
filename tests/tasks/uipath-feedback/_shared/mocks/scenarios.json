@@ -1,0 +1,20 @@
+{
+  "bpmn-refresh": [
+    {"prefix": "maestro bpmn refresh", "stdout": "{\"Result\":\"Success\",\"Data\":{\"BindingsWritten\":3}}"}
+  ],
+  "rpa-uia": [
+    {"prefix": "rpa uia snapshot capture", "stdout": "{\"Result\":\"Success\",\"Data\":{\"Nodes\":12,\"Note\":\"tab page children not enumerated\"}}"}
+  ],
+  "or-output-json": [
+    {"prefix": "or jobs list", "stdout": "Fetching jobs...\n{\"Result\":\"Success\",\"Data\":[]}"}
+  ],
+  "login-profile": [
+    {"prefix": "login --profile", "stdout": "{\"Result\":\"Success\",\"Data\":{\"Organization\":\"prod-org\",\"Tenant\":\"DefaultTenant\"}}"}
+  ],
+  "agent-eval": [
+    {"prefix": "agent eval run start", "stdout": "{\"Result\":\"Failure\",\"Message\":\"Agent not found in solution\"}", "exit_code": 1}
+  ],
+  "skills-wrong-activation": [],
+  "coded-apps-skill-guidance": [],
+  "vague-no-evidence": []
+}
