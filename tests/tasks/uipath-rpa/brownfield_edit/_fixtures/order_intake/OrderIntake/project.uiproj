@@ -1,0 +1,6 @@
+{
+  "Name": "OrderIntake",
+  "ProjectType": "Process",
+  "Description": "Project",
+  "MainFile": "Main.xaml"
+}

@@ -29,7 +29,7 @@ export default flow('support-chat')
 Work a live CHAT: wait for the person's message, answer it, post a reply. Every
 step is keyed by a `conversationId` — the conversation trigger publishes it.
 
-Signatures: `.trigger(conversationTrigger({ welcomeTitle?, welcomeDescription?, startingPrompts?, personalWorkspaceConnectionsOnly? }))`; `waitForMessage({ conversationId, numExchanges? })`; `conversationalAgent({ model, systemPrompt, settings, tools?, context?, escalation? })`; `sendMessage({ conversationId, exchangeId, content, endExchange? })`; `conversationContext({ conversationId, exchangeLimit? })`.
+Signatures: `.trigger(conversationTrigger({ welcomeTitle?, welcomeDescription?, startingPrompts?, personalWorkspaceConnectionsOnly? }))`; `waitForMessage({ conversationId, numExchanges? })`; `conversationalAgent({ model, systemPrompt, settings, mode?, tools?, context?, escalation? })`; `sendMessage({ conversationId, exchangeId, content, endExchange? })`; `conversationContext({ conversationId, exchangeLimit? })`.
 
 ```ts
 .trigger(conversationTrigger())
@@ -131,6 +131,17 @@ conversationalAgent({
 The SDK version these options need, their `check` codes, and what decompile
 does not carry back yet:
 [agent-resources.md](agent-resources.md#voice-and-conversational-agents).
+
+## Advanced harness
+
+`conversationalAgent` takes `mode` with the same rules and the same SDK check
+as `inlineAgent` ([inline-agent.md](inline-agent.md#advanced-harness)). A
+conversational advanced agent also needs conversational advanced mode on the
+tenant; without it the run fails at start with "Conversational agents are not
+enabled in Advanced Mode". Top-level `mode` sets the harness;
+`settings.mode` (`'simple'` or `'custom'`) sets how the agent gets its turn.
+Workspace files and memory last for the conversation, not across
+conversations.
 
 ## Evidence boundary
 

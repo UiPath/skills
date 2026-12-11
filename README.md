@@ -59,8 +59,8 @@ The repository ships skills covering authoring, platform operations, and diagnos
 
 | Skill | Description |
 |-------|-------------|
-| **uipath-planner** | Solution planner, designer and genome writer, driven by verbs — `design` an SDD from a Process Definition Document, `decompose` a multi-project request into a multi-skill task list, `author`, `extract`, `edit` or `check` an automation genome (`*-genome.md`) — the spec `uipath-genome` builds — and, on request, the SDD written from it, which opens on what to settle before the build; `interview` asks what is open, and the genome is kept current when its SDD changes. Guide for people: [working with UiPath genomes](docs/guides/genome/working-with-uipath-genome.md). |
-| **uipath-genome** | Builds an automation from its genome (`*-genome.md`) through the owning skills — including refactors of a UiPath project and migrations from another framework — and, with `prepare`, writes the architecture decisions and every question the build would ask into the genome's readiness file ahead of the build. Supervising a live build: [live healing pass](docs/guides/genome/live-healing-pass.md). |
+| **uipath-planner** | Solution planner, designer and genome writer, driven by verbs — `design` an SDD from a Process Definition Document, `decompose` a multi-project request into a multi-skill task list, `author`, `extract`, `edit` or `check` an automation genome (`*-genome.md`) — the spec `uipath-genome` builds — and, on request, the SDD written from it, which opens on what to settle before the build; `interview` asks what is open, and the genome is kept current when its SDD changes. |
+| **uipath-genome** | Builds an automation from its genome (`*-genome.md`) through the owning skills — including refactors of a UiPath project and migrations from another framework — and, with `prepare`, writes the architecture decisions and every question the build would ask into the genome's readiness file ahead of the build. Supervising a live build: [live healing pass](docs/guides/genome/working-with-uipath-genome/live-healing-pass.md). |
 | **uipath-solution** | Solution lifecycle (`.uipx`) — `uip solution init/pack/publish/deploy/activate`. |
 | **uipath-review** | Read-only auditor — structural, quality, and best-practice review across RPA, agents, flows, BPMN, coded apps, and solutions. |
 
@@ -71,7 +71,7 @@ The repository ships skills covering authoring, platform operations, and diagnos
 | **uipath-platform** | Platform ops via `uip` CLI — auth, Orchestrator (folders, assets, queues, buckets, jobs, triggers), Integration Service, Data Fabric (entities and records), LLM Gateway, traces, licensing. |
 | **uipath-admin** | UiPath Admin — Identity Server, Authorization (custom roles, role assignments, PDP), OMS (org, tenants, services, regions), IP restriction, audit; governance policies (AOps product policies and Access ToolUsePolicy). |
 | **uipath-test** | Test Manager — manage projects, cases, sets, executions; generate persona-tailored test reports. |
-| **uipath-documents** | Document capabilities (`uip documents`) — upload a file to a folder, digitize it to markdown, choose OCR and layout engines, read the whole document or single pages. |
+| **uipath-documents** | Document capabilities (`uip documents`) — upload a file to a folder, digitize it to markdown, choose OCR and layout engines, read the whole document or single pages, extract the fields of a schema you write. |
 
 ### Diagnostics & Feedback
 

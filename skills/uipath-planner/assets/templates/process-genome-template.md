@@ -29,7 +29,7 @@
 
 | # | Component | Type | Skill | Genome | Summary |
 |---|-----------|------|-------|--------|---------|
-| 1 | {Component name} | {BPMN process / Flow / RPA process / Agent / API workflow / Coded app / Function / Case plan} | `{uipath-skill}` | `{process-slug}-genome/{slug}-genome.md` (as a markdown link) | {one line} |
+| 1 | {Component name} | {BPMN process / Flow / RPA process / Agent / API workflow / Coded app / Function / Business rule / Case plan} | `{uipath-skill}` | `{process-slug}-genome/{slug}-genome.md` (as a markdown link) | {one line} |
 
 Build order follows the table unless **Handoffs** requires otherwise.
 
@@ -98,10 +98,13 @@ Legend: ⏰ time trigger · 🔔 queue trigger · ⚡ event or API trigger · �
 | Connection | Connector | Signs in as | Used by |
 |------------|-----------|-------------|---------|
 
-### Data Fabric entities
+### Data model objects
 
-| Entity | Fields | Written by | Read by |
-|--------|--------|------------|---------|
+| Object | Source of record | Fields | Links | Written by | Read by | Existing |
+|--------|------------------|--------|-------|------------|---------|----------|
+
+<!-- Optional: only when a data model ships; delete the line otherwise. With the line, the table has no Fields and Links columns. -->
+Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 
 ### Triggers
 

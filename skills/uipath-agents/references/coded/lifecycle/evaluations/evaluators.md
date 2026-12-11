@@ -37,7 +37,7 @@ Every evaluator needs a JSON config in `evaluations/evaluators/`. All follow thi
 
 Strict string comparison. Binary scoring (1.0 or 0.0).
 
-**Config:** `targetOutputKey` (default `"*"`), `ignoreCase` (default false), `negated` (default false)
+**Config:** `targetOutputKey` (default `"*"`), `caseSensitive` (default false), `negated` (default false)
 
 **Eval criteria:**
 ```json

@@ -35,19 +35,56 @@ case status or case comments, or a gate on one of its fields.
   Case table plus `CaseComment`, `CaseDocument` and custom tables, all scoped
   to the running case. It is not the Data Fabric entity picked on an event or
   connector activity (that bullet under [Triggers and live
-  payloads](case-runtime.md#triggers-and-live-payloads)). The SDK cannot
-  create one: it must already be enabled on the case in the Case Designer
-  (Studio Web, case properties, "Case entity"). Before any read or write, look
-  for `entityTables` in the decompiled source's `preserveCaseJson(...)`
-  payload.
+  payloads](case-runtime.md#triggers-and-live-payloads)). A case gets one in
+  the Case Designer (Studio Web, case properties, "Case entity"), or from
+  `.caseEntity()` (create rule below). Before any read or write, look for
+  `entityTables` in the decompiled source's `preserveCaseJson(...)` payload,
+  or a `.caseEntity(...)` call in the source.
 
 <!-- RULE:case.entity.absent -->
-- `entityTables` absent: the case has no case entity. `check` reports a write
-  as `ENTITY_NOT_ENABLED` and a read only as the generic
-  `EXPR_UNDECLARED_REF`. Stop: tell the user to enable it in the Case
-  Designer, then decompile the saved plan again. With `entityTables` present,
+- `entityTables` and `.caseEntity(...)` both absent: the case has no case
+  entity. `check` reports a write as `ENTITY_NOT_ENABLED` and a read only as
+  the generic `EXPR_UNDECLARED_REF`. Create one only when the user asks for
+  a case entity and every field the request reads or writes is a standard
+  field (create rule). Otherwise stop: tell the user to enable it in the Case
+  Designer and add the fields there, then decompile the saved plan again.
+  With `entityTables` present,
   `EXPR_UNDECLARED_REF` on a `vars.<name>` read means `<name>` is not a table
   id: use an id the payload lists.
+
+<!-- RULE:case.entity.create -->
+- **Create.** `.caseEntity('<Name>')` on the case builder creates the entity
+  the Designer's toggle creates. It needs SDK 6.131.0+ (earlier SDKs
+  have no such method). Check the SDK
+  `uip` resolves first: below that floor, never call `.caseEntity()`; upgrade
+  it as the versions rule above says, against this floor instead of the one
+  there. Where that rule says stop, or the method is still missing after the
+  upgrade, stop as for an absent entity: the user enables the entity in the
+  Case Designer. Call it once, before the stages. `<Name>` starts with a
+  letter and holds only letters, digits and `_`.
+
+  ```ts
+  casePlan('claims').caseEntity('Claim', { displayName: 'Claim' })
+  ```
+
+  It creates the three standard tables, `<Name>Case`,
+  `<Name>CaseComment` and `<Name>CaseDocument`, and no other field:
+  `<Name>Case` holds only `CaseId`, which is reserved, so a new entity has no
+  field an `.entityWrite` can set. For a custom field (a status, an amount),
+  stop, as for an absent entity: the user adds it in the Case Designer.
+  Reads of the standard fields work at once (`=vars.ClaimCase.CaseId`).
+
+  `case compile` writes the entity's resource file,
+  `resources/solution_folder/entity/case/<Name>.json`, into the solution
+  that holds the project (the platform creates the entity from it at deploy),
+  and prints the path. It writes the file only when it is absent and never
+  rewrites it: the Designer adds its custom fields there. Outside a solution
+  it warns `CASE_ENTITY_FILE_PENDING` and writes only the plan: compile
+  again inside the solution before packing. Never write or edit that file by
+  hand. A case decompiled from a plan with a standard entity reads back as
+  `.caseEntity('<Name>')`, or with `{ key: '…' }` when the entity's key is
+  not the one derived from the case id and name. Keep the call as printed:
+  never add a `key` to the bare form, and never drop one that is printed.
 
 <!-- RULE:case.entity.tables -->
 - The entity's own rows (two bindings and one table variable per table) travel
@@ -144,4 +181,10 @@ case status or case comments, or a gate on one of its fields.
   | `ENTITY_READ_IN_ENCODED_CONFIG` / `CASE_ENTITY_READ_IN_ENCODED_CONFIG` | A `=jsonString:` value reads a table: read the field into an ordinary variable or task input first |
   | `ENTITY_VERBATIM_UNMATCHED` (warning; SDK newer than 6.130.0) | An expression the Designer saved, listed in the payload's `entityVerbatim`, was edited, moved or removed: remove that entry from the payload |
   | `CASE_ENTITY_BINDING_MISSING` | The table's entity or folder binding is gone: keep the bindings in the payload |
+  | `CASE_ENTITY_DECLARED_TWICE` | Call `.caseEntity()` once, and not on a case whose payload already has `entityTables` |
+  | `CASE_ENTITY_NAME_INVALID` / `CASE_ENTITY_KEY_INVALID` | Give a name that starts with a letter (letters, digits, `_`); a `key` is a lower-case uuid |
+  | `CASE_ENTITY_KEY_MISMATCH` | The solution already has `<Name>.json` with another key: pass that key, `.caseEntity('<Name>', { key: '…' })`, as the message says, or use another name |
+  | `CASE_ENTITY_FILE_PENDING` (warning) | No solution holds the project: compile again inside the solution |
+  | `STRICT_CASE_ENTITY_RESOURCE_MISSING` (warning) / `STRICT_CASE_ENTITY_RESOURCE_KEY_MISMATCH` (`validate --strict`, `uip` 1.209.0+; an older `uip` does not check the file, so a clean `--strict` there is no proof it exists) | The entity's resource file is missing from the solution, or has another key: run `case compile` again inside the solution; for a key mismatch, pass the key the message names |
+  | `STRICT_CASE_ENTITY_RESOURCE_INVALID` (`validate --strict`, `uip` 1.209.0+) | The file at the entity's path is not a case entity resource (not JSON, or not `kind: entity`, `type: case`): never edit it by hand; the user restores it, or use another name |
   | `PRESERVATION_COLLISION` | The message names `entityVerbatim`: the source was decompiled by an older SDK, so decompile the plan again. Otherwise an entity table row is not as the Designer writes it: the user saves the case in the Case Designer again (tables rule) |

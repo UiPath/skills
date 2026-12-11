@@ -1,0 +1,94 @@
+<Activity mc:Ignorable="sap sap2010" x:Class="Main" mva:VisualBasic.Settings="{x:Null}"
+xmlns="http://schemas.microsoft.com/netfx/2009/xaml/activities"
+xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+xmlns:mva="clr-namespace:Microsoft.VisualBasic.Activities;assembly=System.Activities"
+xmlns:sap="http://schemas.microsoft.com/netfx/2009/xaml/activities/presentation"
+xmlns:sap2010="http://schemas.microsoft.com/netfx/2010/xaml/activities/presentation"
+xmlns:sco="clr-namespace:System.Collections.ObjectModel;assembly=mscorlib"
+xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+xmlns:ui="http://schemas.uipath.com/workflow/activities"
+xmlns:scg="clr-namespace:System.Collections.Generic;assembly=System.Private.CoreLib">
+    <TextExpression.NamespacesForImplementation>
+        <sco:Collection x:TypeArguments="x:String">
+            <x:String>System.Activities</x:String>
+            <x:String>System.Activities.Statements</x:String>
+            <x:String>System.Activities.Expressions</x:String>
+            <x:String>System.Activities.Validation</x:String>
+            <x:String>System.Activities.XamlIntegration</x:String>
+            <x:String>Microsoft.VisualBasic</x:String>
+            <x:String>Microsoft.VisualBasic.Activities</x:String>
+            <x:String>System</x:String>
+            <x:String>System.Collections</x:String>
+            <x:String>System.Collections.Generic</x:String>
+            <x:String>System.Collections.ObjectModel</x:String>
+            <x:String>System.Data</x:String>
+            <x:String>System.Diagnostics</x:String>
+            <x:String>System.Drawing</x:String>
+            <x:String>System.IO</x:String>
+            <x:String>System.Linq</x:String>
+            <x:String>System.Net.Mail</x:String>
+            <x:String>System.Xml</x:String>
+            <x:String>System.Xml.Linq</x:String>
+            <x:String>UiPath.Core</x:String>
+            <x:String>UiPath.Core.Activities</x:String>
+            <x:String>System.Windows.Markup</x:String>
+        </sco:Collection>
+    </TextExpression.NamespacesForImplementation>
+    <TextExpression.ReferencesForImplementation>
+        <sco:Collection x:TypeArguments="AssemblyReference">
+            <AssemblyReference>System.Activities</AssemblyReference>
+            <AssemblyReference>Microsoft.VisualBasic</AssemblyReference>
+            <AssemblyReference>System.Private.CoreLib</AssemblyReference>
+            <AssemblyReference>mscorlib</AssemblyReference>
+            <AssemblyReference>System.Data</AssemblyReference>
+			<AssemblyReference>System.Data.Common</AssemblyReference>
+            <AssemblyReference>System</AssemblyReference>
+            <AssemblyReference>System.Linq</AssemblyReference>
+            <AssemblyReference>System.Drawing</AssemblyReference>
+            <AssemblyReference>System.Drawing.Primitives</AssemblyReference>
+            <AssemblyReference>System.Drawing.Common</AssemblyReference>
+            <AssemblyReference>System.Core</AssemblyReference>
+            <AssemblyReference>System.Xml</AssemblyReference>
+            <AssemblyReference>System.Xml.Linq</AssemblyReference>
+            <AssemblyReference>System.Xaml</AssemblyReference>
+            <AssemblyReference>UiPath.System.Activities</AssemblyReference>
+            <AssemblyReference>UiPath.UiAutomation.Activities</AssemblyReference>
+            <AssemblyReference>System.Data.DataSetExtensions</AssemblyReference>
+            <AssemblyReference>System.Net.Mail</AssemblyReference>
+        </sco:Collection>
+    </TextExpression.ReferencesForImplementation>
+        <Sequence DisplayName="Main Sequence" sap2010:WorkflowViewState.IdRef="Sequence_1">
+        <Sequence.Variables>
+            <Variable x:TypeArguments="x:String" Default="ORD-1001" Name="orderId" />
+            <Variable x:TypeArguments="x:Int32" Default="3" Name="quantity" />
+            <Variable x:TypeArguments="x:Decimal" Default="[19.99D]" Name="unitPrice" />
+            <Variable x:TypeArguments="x:Boolean" Name="isValid" />
+            <Variable x:TypeArguments="x:Decimal" Name="total" />
+        </Sequence.Variables>
+        <ui:LogMessage DisplayName="Log start" Level="Info" Message="[&quot;Starting intake for &quot; + orderId]" sap2010:WorkflowViewState.IdRef="LogMessage_1" />
+        <ui:InvokeWorkflowFile DisplayName="Invoke ValidateOrder" WorkflowFileName="Workflows\ValidateOrder.xaml" sap2010:WorkflowViewState.IdRef="InvokeWorkflowFile_1">
+            <ui:InvokeWorkflowFile.Arguments>
+                <InArgument x:TypeArguments="x:String" x:Key="in_OrderId">[orderId]</InArgument>
+                <InArgument x:TypeArguments="x:Int32" x:Key="in_Quantity">[quantity]</InArgument>
+                <OutArgument x:TypeArguments="x:Boolean" x:Key="out_IsValid">[isValid]</OutArgument>
+            </ui:InvokeWorkflowFile.Arguments>
+        </ui:InvokeWorkflowFile>
+        <If Condition="[isValid]" DisplayName="If order is valid" sap2010:WorkflowViewState.IdRef="If_1">
+            <If.Then>
+                <Sequence DisplayName="Price order" sap2010:WorkflowViewState.IdRef="Sequence_2">
+                    <ui:InvokeWorkflowFile DisplayName="Invoke CalculateTotal" WorkflowFileName="Workflows\CalculateTotal.xaml" sap2010:WorkflowViewState.IdRef="InvokeWorkflowFile_2">
+                        <ui:InvokeWorkflowFile.Arguments>
+                            <InArgument x:TypeArguments="x:Int32" x:Key="in_Quantity">[quantity]</InArgument>
+                            <InArgument x:TypeArguments="x:Decimal" x:Key="in_UnitPrice">[unitPrice]</InArgument>
+                            <OutArgument x:TypeArguments="x:Decimal" x:Key="out_Total">[total]</OutArgument>
+                        </ui:InvokeWorkflowFile.Arguments>
+                    </ui:InvokeWorkflowFile>
+                    <ui:LogMessage DisplayName="Log total" Level="Info" Message="[&quot;Order &quot; + orderId + &quot; total: &quot; + total.ToString]" sap2010:WorkflowViewState.IdRef="LogMessage_2" />
+                </Sequence>
+            </If.Then>
+            <If.Else>
+                <ui:LogMessage DisplayName="Log rejected" Level="Warn" Message="[&quot;Order &quot; + orderId + &quot; rejected&quot;]" sap2010:WorkflowViewState.IdRef="LogMessage_3" />
+            </If.Else>
+        </If>
+    </Sequence>
+</Activity>

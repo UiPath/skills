@@ -1,0 +1,81 @@
+task_id: skill-rpa-brownfield-edit-discount
+description: >
+  Brownfield edit: the sandbox holds an existing Portable VB process
+  (OrderIntake) with three authored workflows and no AGENTS.md or
+  project-context file, so the skill's skip gate does not trip and the
+  project-context discovery path runs before the first edit. The request is
+  a small change to one workflow. Graded on the outcome: CalculateTotal.xaml
+  run with quantity 10 returns the discounted total, with quantity 3 the
+  undiscounted one, Main.xaml still validates, and the untouched workflows
+  are still there.
+tags: [uipath-rpa, windows, integration, mode:build, lifecycle:generate, edit]
+
+run_limits:
+  expected_turns: 25
+  max_turns: 60
+  # task_timeout must be >= turn_timeout; it also covers grading, which runs
+  # the workflow twice and validates Main (each a cold Helm call).
+  turn_timeout: 1800
+  task_timeout: 2400
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: _fixtures/order_intake
+
+initial_prompt: |
+  This folder holds an existing UiPath process, OrderIntake, that validates an
+  order and prices it. Orders of 10 items or more now get a 10% discount on the
+  total. Change the pricing so the total reflects that, and log a message when
+  the discount applies. Keep the rest of the project as it is.
+
+  The change is done when the project validates and Main runs successfully.
+  No user is present: do not ask questions, pause, or wait for input.
+
+success_criteria:
+  # Outcome, not structure: the agent may put the discount in an Assign, an If
+  # or a new activity, as long as the workflow's out_Total is right. The JSON
+  # is parsed from the `"Result"` object, after any log lines `run` prints.
+  - type: run_command
+    description: "CalculateTotal with quantity 10 at 10.00 returns 90 (discount applied)"
+    command: |-
+      python3 -c "import subprocess, os, sys, shutil, json; uip = shutil.which('uip') or 'uip'; p = subprocess.run([uip, 'rpa', 'run', '--file-path', 'Workflows/CalculateTotal.xaml', '--project-dir', os.path.abspath('OrderIntake'), '--input-arguments', '{\"in_Quantity\":10,\"in_UnitPrice\":10}', '--output', 'json'], capture_output=True, text=True); t = p.stdout; i = t.rfind('{', 0, t.find('\"Result\"')); d = json.loads(t[i:]); print(d.get('Result'), (d.get('Data') or {}).get('output')); sys.exit(0 if d.get('Result') == 'Success' and abs(float(json.loads(d['Data']['output'])['out_Total']) - 90) < 0.001 else 1)"
+    expected_exit_code: 0
+    timeout: 300
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "CalculateTotal with quantity 3 at 10.00 still returns 30 (no discount)"
+    command: |-
+      python3 -c "import subprocess, os, sys, shutil, json; uip = shutil.which('uip') or 'uip'; p = subprocess.run([uip, 'rpa', 'run', '--file-path', 'Workflows/CalculateTotal.xaml', '--project-dir', os.path.abspath('OrderIntake'), '--input-arguments', '{\"in_Quantity\":3,\"in_UnitPrice\":10}', '--output', 'json'], capture_output=True, text=True); t = p.stdout; i = t.rfind('{', 0, t.find('\"Result\"')); d = json.loads(t[i:]); print(d.get('Result'), (d.get('Data') or {}).get('output')); sys.exit(0 if d.get('Result') == 'Success' and abs(float(json.loads(d['Data']['output'])['out_Total']) - 30) < 0.001 else 1)"
+    expected_exit_code: 0
+    timeout: 300
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "uip rpa validate exits 0 on Main.xaml (and what it invokes)"
+    command: |-
+      python3 -c "import subprocess, os, sys, shutil; uip = shutil.which('uip') or 'uip'; sys.exit(subprocess.call([uip, 'rpa', 'validate', '--file-path', 'Main.xaml', '--project-dir', os.path.abspath('OrderIntake'), '--output', 'json']))"
+    expected_exit_code: 0
+    timeout: 180
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: file_contains
+    description: "CalculateTotal.xaml logs a message (the discount log)"
+    path: "OrderIntake/Workflows/CalculateTotal.xaml"
+    includes:
+      - "LogMessage"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: file_contains
+    description: "Main.xaml and ValidateOrder.xaml are still in place"
+    path: "OrderIntake/Main.xaml"
+    includes:
+      - "ValidateOrder.xaml"
+      - "CalculateTotal.xaml"
+    weight: 1.0
+    pass_threshold: 1.0
