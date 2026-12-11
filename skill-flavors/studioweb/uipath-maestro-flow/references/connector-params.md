@@ -56,7 +56,3 @@ Output field names are case-sensitive and `check` does not verify them:
 (`octet-stream`, such as a download's `Response`): it is the whole output, so
 read it as `out('<step>')`.
 <!--skill-flavor:output-names:end-->
-
-<!--skill-flavor:no-connection:start-->
-   When `prepare` finds no connection for the connector, ask the user to create the connection through Studio Web, then re-run `uip maestro registry prepare <CONNECTOR_KEY> --action <ACTION>` from the flow project after they confirm it is created.
-<!--skill-flavor:no-connection:end-->
