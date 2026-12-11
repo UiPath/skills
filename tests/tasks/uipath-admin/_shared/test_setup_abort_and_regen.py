@@ -564,13 +564,13 @@ def test_no_admin_task_adds_a_user_outside_the_qa_domain():
 
 
 ONBOARD = "ce-identity-onboard@uipath-qa.com"
-AUTOMATION_DEVELOPER = {"Id": "g-dev", "Name": "Automation Developer"}
+AUTOMATION_DEVELOPERS = {"Id": "g-dev", "Name": "Automation Developers"}
 
 
 def onboarded_responder(users):
     def responder(args, timeout=30, quiet=False):
         if args[:3] == ["admin", "groups", "list"]:
-            return envelope([{"Id": "g-everyone", "Name": "Everyone"}, AUTOMATION_DEVELOPER])
+            return envelope([{"Id": "g-everyone", "Name": "Everyone"}, AUTOMATION_DEVELOPERS])
         if args[:3] == ["admin", "users", "list"]:
             return envelope(users)
         return envelope({})

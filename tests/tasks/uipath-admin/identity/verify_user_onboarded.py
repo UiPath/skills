@@ -19,7 +19,8 @@ from admin_helpers import TEST_EMAIL_DOMAIN, ZERO_ID, run_cli, poll, fail, ok
 logging.basicConfig(level=logging.INFO, format="verify_user_onboarded: %(message)s")
 
 USER_EMAIL = f"ce-identity-onboard@{TEST_EMAIL_DOMAIN}"
-GROUP_NAME = "Automation Developer"
+# The built-in group, named exactly as the prompt names it.
+GROUP_NAME = "Automation Developers"
 
 
 def find_user():

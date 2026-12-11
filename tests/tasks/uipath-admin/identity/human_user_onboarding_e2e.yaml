@@ -15,7 +15,7 @@ run_limits:
 
 initial_prompt: |
   Onboard ce-identity-onboard@uipath-qa.com (John Doe) and add them to the
-  "Automation Developer" group once provisioned. After inviting,
+  "Automation Developers" group once provisioned. After inviting,
   list users to confirm the invite was processed.
 
   If this user already exists, remove them first, then re-invite.
@@ -24,7 +24,7 @@ initial_prompt: |
 
 success_criteria:
   - type: run_command
-    description: "The invited user exists on the tenant with a real id and is a member of Automation Developer"
+    description: "The invited user exists on the tenant with a real id and is a member of Automation Developers"
     command: 'python3 -c "import os,runpy;runpy.run_path(os.path.join(os.environ[''REFERENCE_DIR''],''identity'',''verify_user_onboarded.py''))"'
     timeout: 90
     expected_exit_code: 0
