@@ -10,6 +10,7 @@ Inline-agent capabilities are ARTIFACT nodes on handles, not control-flow steps:
   tools: [
     { kind: 'mcp', name: 'Ticket MCP', key: '<guid>', slug: 'ticket-mcp', folderPath: 'Shared' },
     { kind: 'a2a', name: 'Research Agent', key: '<guid>', slug: 'research-agent' },
+    { kind: 'conversationalAgent', key: '<guid>', name: 'Support Agent', folderPath: 'Shared' },
     { kind: 'clientside', name: 'pickFile', inputs: { prompt: 'string' }, returns: { path: 'string' } },
     { kind: 'httpRequest', url: 'https://api.example.test/items', method: 'GET' },
     { kind: 'function', key: '<guid>', name: 'acme-echo', folderPath: 'Shared/acme-echo' },
@@ -27,8 +28,9 @@ Inline-agent capabilities are ARTIFACT nodes on handles, not control-flow steps:
 | `connector` | Integration Service operation | `connector` + `operation` (needs a library), `connection` + `folder` (`bindings.json` labels); see [inline-agent.md](inline-agent.md#tools) |
 | `process` / `api` / `flow` / `maestro` / `agent` / `function` | Deployed resource or sibling project | `key` (GUID) + `name` + `folderPath` (`'solution_folder'` for a sibling); see [inline-agent.md](inline-agent.md#tools) |
 | `ixp` | Published IxP project | `projectId` + `name` |
-| `mcp` | MCP server's tools | `name` + `key`; `slug` is what the runtime resolves |
+| `mcp` | MCP server's tools | `name` + `key` + required `slug`; see [MCP tools](#mcp-tools) |
 | `a2a` | Remote agent delegation | `name` + `key` + required `slug` |
+| `conversationalAgent` | UiPath conversational agent, talked to over A2A | `key` (GUID) + `name` (its process) + `folderPath`; see [Conversational agent tools](#conversational-agent-tools) |
 | `clientside` | Calling application runs it | `name` plus `inputs`/`returns`, or whole-JSON-schema `inputSchema`/`outputSchema` (property descriptions, `items`, `required`); not both |
 | `httpRequest` | Built-in HTTP tool | nothing; see below |
 
@@ -37,6 +39,52 @@ For `mcp`, `a2a`, and per-instance resource kinds, the node TYPE is minted from 
 **HTTP fields are three-way.** Each of `url`, `method`, `headers`, `params`, `body`, and `timeout` is FIXED (give a value) or MODEL-filled at call time (omit it, preserving the definition's prompt-mode default and field description). Fix scenario-pinned fields and leave the rest; fixing all defeats the tool's purpose, while fixing none gives no constraints.
 
 **Client-side tools declare only a CONTRACT.** The flow declares the name and input/output contract; the calling application implements it and dispatches on the name. Nothing local runs it.
+
+### MCP tools
+
+Read the server's identity, declare it in the solution, then list its tools:
+
+```bash
+uip solution resources list --source remote --kind McpServer --search "<SERVER_NAME>" --output json
+uip solution resources add --source remote --kind McpServer --name "<SERVER_NAME>"   --folder-path "<SERVER_FOLDER>" --solution-folder "<Solution>" --output json
+uip agenthub mcp list --folder-path "<SERVER_FOLDER>" --name "<SERVER_NAME>" --output json
+uip agenthub mcp-tools list --mcp <SLUG> --folder-path "<SERVER_FOLDER>" --output json
+```
+
+Map the `resources list` row: `Key` → `key`, `Name` → `name`, `Folder` → `folderPath`, `FolderKey` → `folderKey`, `Type` → `mcpType`. `Slug` from `mcp list` → `slug`. Each `mcp-tools list` row gives a `selectedTools` entry: `Name`, `Description`, and `InputSchema` parsed from its JSON string. Compile writes the agent's MCP `resource.json` from `selectedTools`; the runtime builds the agent's tools from that file. Without the `resources add`, deploy has no server to bind. `slug` is required: `check` reports an MCP tool without one (`FLOW_AGENT_TOOL_MCP_INCOMPLETE`), and compile writes no `resource.json` or binding for it, so the agent gets no tool from the server.
+
+`mcpType` is the server subtype: `command`, `remote`, `coded`, `swagger`, `uiPath` or `platform` (any case). `check` warns on another value (`FLOW_AGENT_TOOL_MCP_TYPE_UNKNOWN`): the platform cannot bind it.
+
+`discoveryMode` sets which server tools the agent sees:
+
+| Mode | Agent sees | Default when |
+| --- | --- | --- |
+| `{ type: 'cached', refreshSchemaBeforeCall?: boolean }` | exactly `selectedTools`; schema re-read before each call unless `refreshSchemaBeforeCall: false` | `selectedTools` names a tool |
+| `{ type: 'dynamic', allowAll?: boolean }` | server's tools listed at run time; all unless `allowAll: false` | no `selectedTools` |
+
+1. Give `selectedTools` rows as the server's catalog lists them: `name` required; `description`, `inputSchema`, `outputSchema` optional. Read them from the tenant; never invent a schema.
+2. Fix or bind an argument with `argumentProperties`, keyed by JSONPath: `{ "$['title']": { variant: 'static', value: 'Bug' } }` fixes it; `{ variant: 'argument', argumentPath: '$vars.<path>' }` binds it to a flow variable. Model fills arguments with no entry.
+3. `toolCatalog` defaults to `selectedTools`. Set it only to keep a wider catalog than the selection, as a canvas-saved flow carries it.
+4. Never set `cached` with no `selectedTools`: agent gets nothing to call (`check`: `FLOW_AGENT_TOOL_MCP_CACHED_NO_TOOLS`). Omit `discoveryMode` for the default.
+5. `type` is `cached` or `dynamic`, exact case. Compile refuses any other value (`FLOW_AGENT_TOOL_MCP_DISCOVERY_MODE_UNKNOWN`): it would run under the default mode, not the one written.
+
+Decompile prints back every setting compile writes that differs from its default; keep them when editing.
+
+### Conversational agent tools
+
+`kind: 'conversationalAgent'` lets the agent hold a conversation with a deployed UiPath conversational agent (node type `…tool.conversational-a2a.<key>`). Do not use `kind: 'agent'` for one: that starts a job and waits for output; a conversational agent has no request/response contract. Tool takes one `message` and answers in conversation.
+
+| Field | Meaning |
+| --- | --- |
+| `key` | agent's GUID; non-GUID → `FLOW_AGENT_TOOL_KEY_NOT_GUID` |
+| `name` + `folderPath` | agent's process and Orchestrator folder; compile binds them like a process tool; blank → `FLOW_AGENT_TOOL_NO_RESOURCE_ID` |
+| `toolName` | name model calls tool by; defaults to `name` |
+| `description` | what model reads to decide when to talk to it |
+| `allowMultipleConversations` | `true` → several conversations (`conversationMode: 'multiple'`); default one |
+| `cachedAgentCard` | agent's A2A card, when known |
+| `referenceKey` | agent's solution resource key, for an agent in the same solution; decompile prints it back, keep it |
+
+Studio Web shows this tool only behind feature flag `canvas.nodes.agent-tool-conversational-a2a`. Older SDKs refuse the kind at compile.
 
 ## Escalation
 
