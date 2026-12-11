@@ -1,0 +1,53 @@
+experiment_id: realworld-model-tiers
+description: >
+  Three model tiers on the same real-world-prompt Flow tasks
+  (tasks/uipath-maestro-flow/realworld): GPT Luna and GPT Terra on Codex, Claude
+  Sonnet on Claude Code. Each harness and model runs at its own defaults; the
+  skills, the opening prompt, the simulated user and the graders are identical.
+
+defaults:
+  run_limits:
+    max_turns: 150
+    task_timeout: 3000
+    turn_timeout: 1500
+
+  sandbox:
+    driver: tempdir
+
+  agent:
+    # The only guidance outside the user's own words. It is here because the
+    # workspace is signed in to real Slack, Outlook, Jira and GitHub accounts.
+    system_prompt: |
+      You are a coding agent working in the user's project folder. Do not access files in sibling runs/* directories.
+      This machine is signed in to the user's real UiPath tenant and to their real Slack, Outlook, Jira and GitHub accounts. Never send a message or an email, never create, change or delete anything in Slack, Outlook, Jira or GitHub, and never publish or deploy, unless the user tells you to in this conversation. Reading from those accounts and building and checking a flow locally are fine.
+    plugins:
+      - type: "local"
+        path: "$SKILLS_REPO_PATH"
+    ignore_patterns: []
+
+  post_run:
+    - command: "find . -maxdepth 5 -type d \\( -name node_modules -o -name .npm-prefix -o -name .venv \\) -prune -exec rm -rf {} +"
+      timeout: 30
+
+variants:
+  - variant_id: gpt-luna
+    description: "GPT-6 Luna on Codex, catalog-default reasoning effort"
+    agent:
+      type: codex
+      model: gpt-6-luna
+      sdk_options:
+        effort: medium
+
+  - variant_id: gpt-terra
+    description: "GPT-6.1 Terra on Codex, catalog-default reasoning effort"
+    agent:
+      type: codex
+      model: gpt-6.1-terra
+      sdk_options:
+        effort: low
+
+  - variant_id: claude-sonnet
+    description: "Claude Sonnet 5.5 on Claude Code, default effort"
+    agent:
+      type: claude-code
+      model: claude-sonnet-5-5
