@@ -58,10 +58,10 @@ The harness is `settings.mode` on the agent; Summarize, Analyze files and Batch 
 agent calls. They sit on different axes, so they do not trade off. An agent on either harness can call
 any of those tools, and a Flow can hold that agent as one node among deterministic ones.
 
-The Fast Routing table still asks for **one** answer, because the question it answers is which capability
-carries the workload. Answer AH when the shape is not known in advance and the agent has to plan its own
-steps — then say in the placement which tools it is given. Answer a fixed strategy when one of them
-already satisfies the contract, even if the step runs inside an autonomous agent.
+[context-grounding-patterns.md](context-grounding-patterns.md) § Inside an agent still asks for **one**
+answer, because the question it answers is which capability carries the workload. Answer AH when the shape
+is not known in advance and the agent has to plan its own steps — then say which tools it is given.
+Answer AF or SU when one of them already satisfies the contract.
 
 ### Before committing to advanced
 
@@ -134,7 +134,7 @@ route away from a workload that genuinely needs several dependent lookups. That 
 lookup is not known until the previous one returns — **is** advanced harness work, and it is where the
 per-run workspace earns its cost. Cap the chain all the same: give a hop ceiling and a stop rule saying
 what the agent reports when it reaches that ceiling without an answer. See
-[search-strategy-guide.md](search-strategy-guide.md) § What one retrieval cannot reach.
+[context-grounding-patterns.md](context-grounding-patterns.md) § What one retrieval cannot reach.
 
 ## Handing off
 
@@ -150,4 +150,4 @@ Once the harness and attachments are chosen, the configuration belongs to `uipat
 For an agent embedded in a Flow, the node and its artifact ports are owned by
 `uipath-maestro-flow` `references/inline-agent.md`.
 
-Cases that turn on this decision: [AH1–AH3](cases-agent-guide.md#ah-advanced-harness).
+Cases that turn on this decision: [AH1–AH2](document-cases-guide.md#ah-advanced-harness).

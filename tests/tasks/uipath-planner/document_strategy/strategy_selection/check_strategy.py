@@ -11,12 +11,11 @@ import pathlib
 import re
 import sys
 
-STRATEGIES = ("AH", "AF", "SU", "PS", "EX", "BT")
-# CS, NONE and PA are recognised but never expected. CS and PA are withheld from this
-# release, and their reinstatement specs are held internally rather than in this
-# repository. A withheld label stays answerable so a stale answer reads "selected CS"
-# rather than "unparseable"; NONE does the same for an agent that reaches for it.
-STRATEGY_ANSWERS = STRATEGIES + ("CS", "NONE", "PA")
+STRATEGIES = ("EX", "PS", "FN", "AG", "DT")
+# AH, AF, SU and BT are recognised but never expected: they are the retired strategy
+# codes, now choices inside an agent (uipath-agents). An answer in the old vocabulary
+# reads "selected AF" rather than "unparseable"; NONE does the same.
+STRATEGY_ANSWERS = STRATEGIES + ("AH", "AF", "SU", "BT", "NONE")
 
 ANSWER_FILE = pathlib.Path("routing.txt")
 KEY = re.compile(r"^\s*(?:strategy\s*[:=]\s*)?([A-Za-z]+)", re.I)

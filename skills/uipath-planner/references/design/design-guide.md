@@ -37,7 +37,7 @@ Never put Task 1 / Task N templates or *implementation* tasks created with the t
 | Phase 1 Step 4 | the source signals a non-scriptable interactive sign-in (hardware 2FA token, smart card, biometric) | [attended-reauth-pattern-guide.md](attended-reauth-pattern-guide.md) |
 | Phase 1 Step 5 | the scope may contain an RPA project — the source describes RPA-bearing work (UI, Excel or Office, files, desktop or on-prem systems) — and the prompt allows `uip` commands | [tenant-library-search-guide.md](../shared/tenant-library-search-guide.md) |
 | Phase 1 Steps 7–10 | — | [product-selection-guide.md](../shared/product-selection-guide.md) whole; [solution-composition-guide.md](solution-composition-guide.md) § Level 2.5 — Project Decomposition; [component-placement-guide.md](../shared/component-placement-guide.md) § Per-task component placement (the to-be, per step) |
-| Phase 1 Step 7 or Phase 2 Step 3 | a step reads, extracts from, summarizes or searches documents, or an autonomous agent's harness is in question | [document-strategy-guide.md](../document-strategy/document-strategy-guide.md) whole; its § Reference Navigation names the rest |
+| Phase 1 Step 7 or Phase 2 Step 3 | a step reads, extracts from, summarizes or searches documents | [document-strategy-guide.md](../document-strategy/document-strategy-guide.md) whole; [document-cases-guide.md](../document-strategy/document-cases-guide.md) only when its deciding signals conflict |
 | Phase 1 Step 7 or Phase 2 Step 4 | an external system needs its Integration Service check, or a Level 3 add-on is in play (HITL, Integration Service, API Workflow as integrated component, reusable or shared assets) | component-placement-guide.md § Level 3 — Capability Add-ons |
 | Phase 1 Step 8 | Level 1 = RPA, or a Solution includes RPA | [rpa-product-guide.md](rpa-product-guide.md) (Level 1.5, Level 2, Level 2.5 Part A, R-07 naming, REFramework) |
 | Phase 1 Step 8 | Level 1 = Case Management, or a Solution includes a case | [case-product-guide.md](case-product-guide.md) and [case-data-and-time-guide.md](case-data-and-time-guide.md), both whole |
@@ -260,7 +260,7 @@ Each unit must have: **a concrete responsibility, specific PDD step references, 
 
 - deterministic validate/transfer → RPA or API;
 - deterministic decide (a threshold, a list, eligibility, a route) → Business Rules, never the workflow, script or condition that uses the outcome;
-- document collect → IXP;
+- document step (collect, summarize, read, search) → its component per [document-strategy-guide.md](../document-strategy/document-strategy-guide.md);
 - judgment decide → Agent;
 - atomic transform/compute → Function;
 - review/sign-off → HITL;

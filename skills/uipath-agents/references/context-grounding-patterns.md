@@ -50,3 +50,47 @@ These hold regardless of mode or surface:
 4. **Folder context is required.** Explicit folder key/path or env var. Missing → `400 "A folder is required for this action."`
 5. **Permissions live on the folder.** Coded: the invoking user's role must grant the index permission. Low-code: the agent's runtime identity must have it in the folder where the agent is published. `403 "User is missing required index permissions."` → switch folders (personal workspace is the safe default for self-serve).
 6. **Async / event-driven.** Both modes are long-running. Coded agents use plain `interrupt()` with the matching `Create*` / `Wait*` resume-trigger models from `uipath.platform.common`; low-code agents get this for free via the runtime.
+
+## Inside an agent: Analyze files, Summarize or the advanced harness
+
+Once a document step is an agent (`uipath-planner` decides that), three capabilities of that one agent
+read a closed-ish pile and answer a question. Pick one; the harness is `settings.mode`, the other two are
+tools, so they combine — name which tools an AH agent is given.
+
+| ID | Capability | Decisive positive signal | Reject or escalate when |
+|---|---|---|---|
+| **AF** | Analyze files tool | Bounded file reading inside the agent step; the input demonstrably fits the model budget. The answer is a plain read of what was handed over — no citation trail and no coverage guarantee asked for | A cited, defensible assessment of the whole set is wanted (SU), or production field extraction, exact arithmetic or calibrated field review is required |
+| **SU** | Summarize (DeepRAG) tool | A **cited** assessment somebody will have to defend, every statement traceable to its source, over a defined, closed set of PDF or TXT files | No citation trail is asked for (AF), or the set is open-ended and the agent must discover what to read next (AH) |
+| **AH** | Advanced harness | Two or more of the four signals in [agent-harness-guide.md](agent-harness-guide.md) § Selecting advanced; the agent decides what to read next and when it has enough | One signal only, or AF or SU already satisfies the contract. A defined, closed source set is SU, however much weighing it needs |
+
+Two tests separate them:
+
+1. *Who fixed the reading list?* A human did → AF or SU. The agent works it out as it goes → **AH**.
+2. *What does the answer have to survive?* Someone will challenge it line by line → **SU**. Somebody just
+   wants to know what the file says → **AF**.
+
+Depth of reasoning does not move AF to SU — the citation obligation does. AH costs more LLM calls per run:
+name the two signals you counted. Worked cases: [document-cases-guide.md](document-cases-guide.md).
+
+## What one retrieval cannot reach
+
+Three shapes need more than a single scoped lookup. Recognise each one and route it, rather than
+answering from a partial read:
+
+- **Dependent retrieval** — evidence returned by one lookup determines what to look up next. An
+  identifier, code, or cross-reference found in the first result is the input to the second query.
+  Widening the query does not help: the second query is not known until the first has returned. When the
+  chain is open-ended — the agent decides how many hops it needs and when it has enough — **this is
+  AH**. The advanced harness plans its own next step, and the per-run file workspace carries each hop's
+  evidence into the next, which is the two-signal bar in
+  [agent-harness-guide.md](agent-harness-guide.md) met by a long run plus persisted intermediate work.
+  Bound it even so: a stated numeric ceiling on lookups and a stop rule naming what the agent reports
+  when it hits that ceiling. A chain of fixed, known length — look up the code, then look up that
+  code's record — is not AH; that is a deterministic sequence of two scoped lookups.
+- **Enumerative deliverable** — "list all X", "which of the N documents reference Y". Top-k from a single
+  query structurally cannot cover the answer set; that needs deterministic enumeration, and where the
+  deliverable is a written review of a defined set, it is a planning decision (`uipath-planner`, SU1).
+- **Heterogeneous corpus** — the right sub-corpus must be discovered before the real question can be
+  asked. Resolve the domain first, as PS3 does, or the question is unanswerable as posed.
+
+Where the needed metadata was never ingested, no amount of querying recovers it — repair the corpus.

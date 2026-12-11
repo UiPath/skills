@@ -1,25 +1,32 @@
 # Case Template
 
-How to add, replace, or revise a case in [cases-agent-guide.md](cases-agent-guide.md) (AH, AF, SU) or
-[cases-data-guide.md](cases-data-guide.md) (PS, EX, BT).
+How to add, replace, or revise a document-strategy case. Cases live with the skill whose decision they
+teach:
+
+| Library | Decision it teaches | Cases |
+|---|---|---|
+| `skills/uipath-planner/references/document-strategy/document-cases-guide.md` | Which components a document step needs | AH3, SU1 |
+| `skills/uipath-agents/references/document-cases-guide.md` | A choice inside one agent: harness, Analyze files, Summarize tool, retrieval, per-row detail | AH1, AH2, AF1–AF3, SU2, SU3, PS1–PS3, BT1–BT3 |
+| `skills/uipath-ixp/references/extraction-cases-guide.md` | Extraction strategy and field review | EX1–EX3 |
 
 ## Rules
 
-- **Keep exactly three cases per category** (AH, AF, SU, PS, EX, BT) unless the user changes
-  the library size. Replace a weaker case rather than adding a twenty-second.
+- **A case goes in the library whose decision it changes.** A case that changes which components the
+  design holds is the planner's; one that changes a choice inside an agent is `uipath-agents`'; one that
+  changes extraction strategy is `uipath-ixp`'s. Replace a weaker case rather than adding another.
 - **Preserve stable IDs.** `EX1` stays `EX1`. If a case is replaced, the ID carries to the replacement and
   every inbound link is repaired. This holds for case *replacement*. Correcting a category that was filed
   on the wrong axis is a deliberate one-time repair that renames the IDs and updates every inbound link in
   the same change, and every inbound link is repaired in that change.
 - **Titles describe the workload shape**, never a customer, vendor, or product name.
-- **A case must change a routing decision.** Another industry wearing the same shape is not a new case.
+- **A case must change a decision.** Another industry wearing the same shape is not a new case.
 
 ## Publishing constraints
 
 This repository is public. Every case must pass the provenance scrub before it lands:
 
 ```bash
-grep -rniE "FOR-[0-9]{3,4}|LAW-[0-9]{3}|20[0-9]{2}-[0-9]{2}-[0-9]{2}" skills/uipath-planner/references/document-strategy/cases-*-guide.md
+grep -rniE "FOR-[0-9]{3,4}|LAW-[0-9]{3}|20[0-9]{2}-[0-9]{2}-[0-9]{2}" skills/uipath-planner/references/document-strategy/document-cases-guide.md skills/uipath-agents/references/document-cases-guide.md skills/uipath-ixp/references/extraction-cases-guide.md
 ```
 
 | Never include | Use instead |
@@ -69,7 +76,7 @@ was the one used.
 
 - Can an agent locate the actual configuration without mistaking a tool, a context, or a harness for a node?
 - Is any absent capability marked as a dependency rather than implemented through an invented node or endpoint?
-- Does the case change a routing decision rather than add another industry?
+- Does the case change a decision rather than add another industry?
 - Is the negative outcome labelled accurately, and does the boundary name a real mechanism?
 - For BT: does the per-row work genuinely need natural-language reasoning, does it avoid cross-row
   context and external lookups, and does the output fit the column ceiling?
@@ -80,8 +87,9 @@ was the one used.
   For EX: are extraction strategies kept separate from harness selection?
 - Are calculations and known data operations in deterministic components? Are evidence gaps preserved?
 - Does every surviving number change the design rather than report a result?
-- Do the links, the fast-routing table in [document-strategy-guide.md](document-strategy-guide.md), the
-  boundary lookup, and the 18-case distribution all still agree?
+- Do the links, the deciding table the library points to (the planner's component table, or
+  `context-grounding-patterns.md` § Inside an agent in `uipath-agents`), and the library's Boundary
+  Lookup all still agree?
 
 After editing, run `npm run skills:check-links` from the repository root — the library is heavily
 cross-linked and anchors break easily.

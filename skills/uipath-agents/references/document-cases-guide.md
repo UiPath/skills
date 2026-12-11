@@ -1,11 +1,15 @@
-# Case Library — Agents, Analyze files, Summarize
+# Document Cases — Choices Inside an Agent
 
-18 cases · 6 decision categories · 3 per category. This file: how to read a case, the AH, AF and SU
-cases, and the Boundary Lookup. PS, EX and BT cases: [cases-data-guide.md](cases-data-guide.md).
+Worked cases for choices made inside one agent: the advanced harness (AH), Analyze files (AF), Summarize as an
+agent tool (SU), persistent-index retrieval (PS) and per-row Batch transform detail (BT). Which components a
+document workload needs — an extraction model, an index, a fixed Flow node, an agent or a deterministic step —
+is decided before this, by `uipath-planner`; extraction cases live in `uipath-ixp`.
 
-Match on **document shape and failure mechanism**, not on industry. Read the fast-routing table in
-[document-strategy-guide.md](document-strategy-guide.md) first, then the nearest case, then one boundary
-case only if the decisive signals conflict. Do not read the whole library for a routing decision.
+Match on **document shape and failure mechanism**, not on industry. Read
+[context-grounding-patterns.md](context-grounding-patterns.md) § Inside an agent first, then the nearest case,
+then one boundary row only if the deciding signals conflict.
+
+---
 
 ## Reading a case
 
@@ -32,6 +36,8 @@ and costs against the target environment before building.
 
 ---
 
+---
+
 ## AH Advanced harness
 
 Workloads whose shape is not known in advance: the agent plans its own steps, follows evidence where it
@@ -42,7 +48,9 @@ leads, and decides when it is done. Each case names the signals it counts agains
 |---|---|---|
 | **AH1** | 1 (dozens of lookups per contract) · 4 (agreement plus its amendment chain exceeds one prompt) | Precedence that can only be resolved by following the chain; a single extraction pass cannot |
 | **AH2** | 1 · 3 (each charge line is independently checkable) · 4 | A one-document-at-a-time tool cannot read a hierarchy no matter how it is configured |
-| **AH3** | none — **boundary against reaching for AH** | Most of the work is exact. The deterministic split is the design; only a residue is judgment |
+
+The boundary case against reaching for AH — most of the work is exact, so the deterministic split is
+the design — is a component decision and lives in `uipath-planner` (AH3).
 
 ### AH1 Amendment-aware contract audit
 
@@ -105,40 +113,6 @@ have fixed it.
 **Boundary.** Length alone reaches neither axis: a long field-only document is EX3, and a long run is not
 an advanced-harness signal. Do not call a package compliant while required documents, amendment
 applicability, or unprocessed segments remain open.
-
-### AH3 Control testing with exact calculations
-
-**Problem description.** A couple of hundred controls have to be tested against evidence files, often
-spreadsheet exports. A single control may need a data transformation, some exact arithmetic, and a
-judgment about whether the evidence actually satisfies a policy — and the inputs and procedures differ
-from one control to the next. This case exists mainly as a boundary against reaching for an agent when
-the work is arithmetic. Working behaviour: identical evidence yields identical computed totals across
-reruns; a missing input blocks the corresponding conclusion rather than defaulting it; and easy, medium
-and complex procedures are all exercised, not just the easiest subset.
-
-**Best-fit solution.** Script and Data operations for every control whose procedure is exact; an
-autonomous agent only for the residual judgment, on the standard harness. Count the signals and the
-answer is none of them: each control is a short, well-scoped check, not dozens of tool calls over
-material that exceeds a prompt. The deterministic split is the design.
-
-**Decision reasoning.** The decisive signal is that most of the work is deterministic and only a residue
-is judgment — so the split, not the harness, is the design. Define the procedure and evidence
-requirements first. Run spreadsheet manipulation and reconciliation in deterministic tools. Feed computed
-results plus evidence to the judgment step. Retain an audit trail. Fixed controls need no agent at all.
-
-**Negative example — observed failure.** A single file-reading tool was used for everything, with no
-deterministic tools built, although the work involved heavy spreadsheet manipulation. That tool could
-not accept evidence above its size ceiling, putting roughly a tenth of the controls out of reach with no
-mitigation designed or recorded as a risk. Calculation logic sat with the model rather than in code, so
-numeric accuracy could not be verified. Controls had been bucketed easy, medium and complex, but only
-the easy bucket was ever designed and built. In a live demonstration the customer found unevaluated
-evidence in the output, asked for a re-run, and the same control returned a different result — which is
-what broke confidence in the solution, not any individual wrong answer.
-
-**Boundary.** Arithmetic is code, not reasoning. A small qualitative file inspection is AF2. An
-underspecified control or unread evidence produces "not evaluated", never "pass". Do not manufacture
-calibrated confidence from a model's self-rating. NONE is not a licence to send everything to the agent:
-the Tier 1 split comes first, and the observed failure above is what skipping it looks like.
 
 ---
 
@@ -237,44 +211,9 @@ disappear and the whole load falls on the visual path — establish which you ha
 fields are a separate Extract step, not this one. A severity band is a routing decision and never an
 investigator's conclusion.
 
+---
+
 ## SU Summarize
-
-### SU1 Identify open gaps against a guideline set
-
-**Problem description.** An agentic system reviews patient records, identifies open clinical care gaps
-against a set of clinical guidelines, and raises tasks in the workflow tools the organisation already
-uses, replacing manual chart review at a volume in the hundreds of thousands of cases a year. The
-deliverable is an absence claim by construction: an open gap asserts that nothing anywhere in the record
-shows the required action happened. Both directions of error are real and are measured separately for
-each gap type against clinician ground truth — a missed gap leaves a patient without needed care, a
-fabricated one wastes clinical time and erodes trust in the whole system. Working behaviour: a genuinely
-open gap is raised with the guideline it is measured against and the evidence searched; a gap already
-satisfied elsewhere in the record is not re-raised; and a record section that could not be processed
-produces an explicit coverage limitation rather than an open gap.
-
-**Best-fit solution.** Summarize over the defined record set, with the guideline set supplied as the
-standard to measure against. Task creation and routing are deterministic steps afterwards.
-
-**Decision reasoning.** The decisive signal is that the output is an absence claim over a defined input,
-and retrieval can only ever support a positive finding. Supply the guidelines and the distinction between
-absent, ambiguous and already-satisfied. Track review coverage and cite the evidence behind every gap
-raised and every gap closed. Evaluate false positives and false negatives separately per gap type — an
-aggregate accuracy figure hides the gap types that matter, and the ones that matter are not evenly
-distributed.
-
-**Negative example — observed constraint.** Proving clinical accuracy was the engagement's hard part, and
-it could only be done through live clinician review of real records. No model-reported confidence
-substituted for it, and no aggregate score answered it: the acceptance measure had to be false-positive
-and false-negative rates per gap type. The complete-review path also carried a latency cost significant
-enough to be tracked as a risk in its own right, and the resolution was infrastructure and model choice —
-not narrowing what gets reviewed, which would have quietly converted the absence claim into a retrieval
-result.
-
-**Boundary.** One named value from the record belongs in Extract or a bounded read. Positive lookups
-against a persistent corpus can use PS2, but an absence claim needs full coverage. Unprocessed sections,
-missing pages or uncertain digitization must qualify the conclusion rather than default it to "no gap".
-Where the deliverable is a written synthesis across a document set rather than a per-item absence
-judgement, that is SU2.
 
 ### SU2 Produce a cross-document assessment
 
@@ -329,31 +268,221 @@ after synthesis.
 
 ---
 
+## PS Persistent index — semantic search
+
+Shared configuration: a persistent corpus in the agent's context, `retrievalMode: "semantic"`. Search
+returns evidence; the agent forms the answer. Retrieval proves neither absence nor exhaustive coverage.
+See [context-grounding-patterns.md](context-grounding-patterns.md) § What one retrieval cannot reach.
+
+### PS1 Answer support questions from a shared knowledge base
+
+**Problem description.** Staff repeatedly ask policy and system-support questions against a standing
+document collection. A typical question is satisfied by one procedure or a handful of passages, and the
+corpus is genuinely reused rather than assembled per request. The failure strategy that matters here is not
+retrieval quality — it is ingestion. Working behaviour: a supported procedure question is answered with
+its source, and for a file that was skipped at ingestion the answer reports unavailable evidence rather
+than claiming the policy does not exist.
+
+**Best-fit solution.** Autonomous agent, Context with a persistent index, semantic search, standard
+harness. Fixed live-system lookups are a Flow-owned request; agent-selected ones are an agent tool.
+
+**Decision reasoning.** The decisive signal is a reusable corpus plus bounded questions — one retrieval
+answers most of them. Use the existing access-scoped corpus. Retrieve once for a bounded question,
+inspect relevance, and answer with source references. Use a deterministic system-of-record tool for live
+transaction status.
+
+**Negative example — observed ingestion failure.** Legacy office formats — `.doc`, `.xls`, `.ppt` —
+were silently dropped at ingestion. The symptom reached users as "missing source" complaints rather than
+as an ingestion error, so it was investigated as a retrieval problem first. The fix was a pre-processing
+conversion step before re-ingestion, not a change to search. Repeated queries cannot recover content that
+never entered the index, and rebuilding the corpus per request wastes the ingestion work.
+
+**Boundary.** Verify ingestion and freshness before interpreting an empty result. If a question requires
+dependent searches, one retrieval cannot answer it: a chain of known length is a deterministic sequence
+of scoped lookups, and an open-ended one — where the agent decides how many hops it needs — is AH.
+Live system data is not necessarily current in indexed documents.
+
+### PS2 Look up a provision in plan documents
+
+**Problem description.** Analysts need bounded, source-backed lookups of plan language: the applicable
+plan is known, its indexed version is current, and the provision they want is answerable locally without
+chasing cross-references. The decision itself stays with the analyst. Working behaviour: the applicable
+clause and its version are retrieved; a missing hit is reported as unresolved rather than as "no such
+right"; and competing retrieval routes are compared on adjudicated answers and latency, not on whether
+their free-text wording happens to match.
+
+**Best-fit solution.** Autonomous agent, Context with a persistent index, semantic search, scoped to the
+applicable plan and version. Harness chosen independently.
+
+**Decision reasoning.** The decisive signal is a known plan and a locally answerable provision — scoping
+does more work here than search strategy. Scope to the plan and version, return the relevant provisions
+with citations, and reserve the decision for the analyst or a downstream reasoning step. Confirm the
+corpus is genuinely reused; transient documents belong in a bounded read instead.
+
+**Negative example — observed comparison.** A heavier just-in-time retrieval path was presumed more
+accurate, but was measured slower while agreeing with the validated regular-index answers on the large
+majority of questions. Output agreement is not accuracy. A later report also found semantic-search
+timeouts and tool-call limits — neither route is universally reliable.
+
+**Boundary.** If exclusions and related provisions require dependent searches, one scoped retrieval is
+not enough: chain the lookups deterministically when the chain is of known length, and escalate to AH
+when the agent has to work out for itself what to look up next. If the conclusion
+requires proving no contrary provision exists, use SU1. Do not select a heavier path merely because the
+surrounding business process is complex.
+
+### PS3 Answer a domain-scoped knowledge question
+
+**Problem description.** A shared body of knowledge is partitioned by office or bureau, and the same term
+can mean different things in different partitions. A question asks for a definition, a required artifact,
+or a documented procedure that is answerable within one known domain. Getting the domain right matters
+more than getting the retrieval clever. Working behaviour: where the same term appears in two domains
+with different expectations, the answer comes from the selected domain and cites its source, without
+blending the two definitions.
+
+**Best-fit solution.** Autonomous agent, Context with a persistent index, semantic search with domain
+scoping, standard harness.
+
+**Decision reasoning.** The decisive signal is that the corpus is partitioned and the partition is known
+— scoping before retrieval is what prevents the wrong office's answer. Apply domain scoping before
+retrieval. Attach canonical term definitions and document provenance, then return the bounded cited
+answer. Reuse the same knowledge service other consumers use.
+
+**Negative example — counterexample.** Searching all domains together can return a plausible but wrong
+office's terminology or requirement. Starting a multi-step loop for one well-defined term adds latency
+with no demonstrated benefit.
+
+**Boundary.** An unknown domain is a routing ambiguity to resolve first. Enrichment that needs related
+terms and supporting obligations reaches past one scoped retrieval. Without an evaluation set, do not
+describe the design as having
+validated accuracy.
+
+---
+
+## BT Batch transform
+
+Per-row LLM work over a tabular file, appending generated columns to each row. The node sees one row at
+a time plus the prompt — never another row, never an external document, and it cannot perform side
+effects. Those three limits are what most BT routing decisions turn on.
+
+### BT1 Parse a free-text operational note into charge intent
+
+**Problem description.** Every shipment record in a freight-invoicing system carries an operational notes
+field written by whoever handled the job. It has no format at all — terse fragments, inline rates,
+status shorthand — and most of it is written in a mix of two languages. Operators read those notes
+alongside a per-customer rate table and key the resulting charges into a billing system, tens of
+thousands of records a month. The goal is to produce the charge lines automatically. Two properties
+shape the design: the rate table is per-customer and changes without notice, and a single note can
+imply several separate charges. Working behaviour: a note stating an inline rate yields a charge intent
+carrying that rate and marked as an override; a note that is pure status shorthand yields no charge at
+all rather than a speculative one; and a note implying three charges is not silently reduced to one.
+
+**Best-fit solution.** `Data → Batch transform` over an exported record table, emitting charge intent
+columns. Rate resolution and arithmetic are deterministic downstream nodes, never part of the prompt.
+
+**Decision reasoning.** The decisive signal is that the per-row work is genuine natural-language
+interpretation of a short field against a closed intent vocabulary, and nothing about one row depends on
+another. Export the records, run one batch pass to append the intent columns, then explode any multi-
+charge result into separate rows in a Script, then join to the rate table and compute amounts
+deterministically. Keep the rate table out of the node entirely: it is reference data the row cannot
+see, and treating rate lookup as part of the same reasoning step is what makes the result unauditable.
+
+**Negative example — illustrative counterexample.** Asking the node to read the note *and* apply the
+customer's rate card in one prompt fails twice over: the rate table is not visible to a row, and folding
+a keyed lookup into a language judgement removes the deterministic step that made the charge defensible.
+Expecting one input row to emit several charge lines fails too — the node appends columns to the row it
+was given. Emit a structured multi-charge value in one column and expand it downstream.
+
+**Boundary.** If the note field is absent and the charge is derivable from structured columns alone, this
+is a Transform, not BT. If a single record needs evidence gathered from several reference sources before
+it can be interpreted, that is a grounded lookup outside BT — not a column on the row. If the notes
+arrive as document images rather than a table column, the documents must be separated and
+extracted first.
+
+### BT2 Classify a line item against a condensed reference matrix
+
+**Problem description.** Invoice line items have to be assigned a tax category drawn from a set of a few
+hundred. Today only items above a value threshold get reviewed by a specialist team; everything below it
+is processed without review, so the business wants coverage extended downward and the reviewed path
+sped up. The reference material is a taxability matrix, and the pivotal question turned out to be not
+which model to use but where that matrix lives: condensed to a couple of hundred rows it is small enough
+to travel with every row, while the full category set is not. Working behaviour: a line item whose
+wording matches no matrix row returns an explicit no-category result routed to review, rather than the
+nearest-looking category.
+
+**Best-fit solution.** `Data → Batch transform` appending a single category column, with the condensed
+matrix carried in the prompt. Review routing is a downstream Decision plus Human node.
+
+**Decision reasoning.** The decisive signal is a per-row classification into a closed label set where the
+entire reference table can be condensed small enough to fit alongside the row — that is what keeps it in
+BT rather than pushing it into a grounded search loop. Condense the matrix first and treat that
+condensation as a design artifact to be reviewed, not a preprocessing detail. Then one batch pass per
+file. Do not let the node call out for reference data; if the matrix stops fitting, the route changes.
+
+**Negative example — observed.** No labeled evaluation set existed on the business side — correct
+categories were hand-researched during review, so there was no answer key to score the classifier
+against. Category and reference-data quality gated the outcome harder than model quality did, and no
+amount of prompt work substitutes for a matrix whose ownership and correctness are unsettled.
+
+**Boundary.** If the reference table cannot be condensed to fit a row, this becomes a grounded lookup —
+PS2 when one scoped retrieval answers it; when resolution depends on what an earlier lookup returned,
+that is a dependent chain and belongs in AH. If the label is a routing decision over whole documents rather than a column
+on a row, this is not BT at all and the documents need Classify & Split first. If categories must be assigned
+by exact keyed mapping, use a deterministic lookup and skip the model.
+
+### BT3 Independent per-row judgements feeding a case-level decision
+
+**Problem description.** A claim case carries several documents, a couple of dozen extracted fields per
+document, and multiple line items. Each line item is then put through five separate judgements —
+diagnosis matching, beneficiary exclusion, policy exclusion, treatment validation, benefit
+classification — and the business wants a high no-touch straight-through rate with essentially no false
+positives. The structural problem is arithmetic: a case is safe to auto-process only if every field and
+every one of the five judgements on every line item is right, so per-row accuracy multiplies rather than
+averages. Working behaviour: the release gate is evaluated at case level, not per judgement, and a case
+containing one low-confidence line item routes to review as a whole.
+
+**Best-fit solution.** `Data → Batch transform` for the five per-line-item judgements as appended
+columns; a deterministic Script to roll line-item results up to a case-level verdict; a consolidated
+review surface showing documents, citations, line items and every judgement together.
+
+**Decision reasoning.** The decisive signal is that each judgement is independent per row and none of
+them needs another row — which is exactly BT's shape — while the *decision* they feed is case-level and
+therefore cannot be made inside the node. Run the judgements as appended columns, then aggregate
+deterministically, then gate. Size the review surface to the case, not the row: a reviewer asked to
+approve a case cannot do it from five disconnected per-row outputs.
+
+**Negative example — observed.** Extraction confidence was treated as the release gate, and a high
+confidence threshold still admitted a substantial share of incorrect fields. Because one wrong
+high-confidence field or one wrong judgement makes the whole case unsafe, a per-field gate that looks
+strong in isolation did not produce a safe case-level result. Model confidence alone was not a usable
+release control.
+
+**Boundary.** If the five judgements are actually dependent — if one determines whether another applies —
+they are not five BT columns but a sequence, and the dependency belongs in a Flow. If a judgement needs
+evidence from outside the row, it leaves BT. Never read a high aggregate per-field score as evidence that
+the case-level outcome is safe.
+
+---
+
 ## Boundary Lookup
 
 Direct jumps when the symptom is already known. Do not scan the library.
 
 | Symptom | Read first | Counter-boundary |
 |---|---|---|
-| A simple lookup sent through a heavy reasoning path | PS2 | SU1 when the claim is complete review |
+| A simple lookup sent through a heavy reasoning path | PS2 | `uipath-planner` SU1 when the claim is complete review |
 | One semantic hit misses related rules or identifiers | PS1 — repair ingestion and metadata first | AH when the agent must work out each next lookup from the last; a fixed-length chain stays deterministic |
-| "All impacted documents" or "nothing contradicts" | SU1 | A result limit is not a coverage test |
-| A long task times out or cannot resume | Orchestration — a durable store plus polling. Not a harness feature | AH1 only if the run also needs dozens of lookups over material exceeding one prompt |
-| An agent loops until the runtime terminates it (`170002`) | AH3 — cap and stop-rule every tool and context handle | A missing cap, not a missing harness feature |
-| No fixed strategy's output contract matches the deliverable | AH — count the signals before committing | A composition of fixed strategies first; AH is the last stop, not the easy one |
-| The same control produces different computed results | AH3 | Deterministic tools before judgment |
 | A file read has grown into bulk spreadsheet processing | AF1 | EX2 when field review is required |
-| Confidence-based approval misses critical errors | EX1 — calibrated field-level review | A looser threshold is not a fix when a critical error is unacceptable |
-| Header groups or signatures come from the wrong document | Classify & Split the packet into separate documents before extracting — a prerequisite step, handed off per [strategy-routing-guide.md](strategy-routing-guide.md#which-extract-node--published-model-or-extract-document) | EX3 when boundaries are already reliable and only entity density is the problem |
-| Partial results or missing repeated entities | EX3 | AH1 when precedence is also required |
 | Search misses files or source metadata | PS1 | Repair ingestion and metadata; do not loop blindly |
 | A "summary" task also requires research and external actions | SU3 | Separate collection and orchestration from synthesis |
 | Per-row work needs a reference table the row cannot see | BT2 | PS2 when one scoped retrieval answers it; a deterministic lookup when the mapping is exact |
-| One input row must produce several output rows | BT1 | The node appends columns; expand downstream in a Script |
 | Per-row scores look strong but the case-level result is unsafe | BT3 | Errors multiply across rows; gate at the decision level |
-| An appended column is a formula, regex, or date reformat | Transform or Script | BT only when the row needs language reasoning |
+
+| An agent loops until the runtime terminates it (`170002`) | [agent-harness-guide.md](agent-harness-guide.md) § Every tool and context handle needs a cap | A missing cap, not a missing harness feature |
+| No fixed strategy's output contract matches the deliverable | AH — count the signals before committing | A composition of fixed strategies first; AH is the last stop, not the easy one |
+| One input row must produce several output rows | BT1 | The node appends columns; expand downstream in a Script |
 
 ## Maintaining the library
 
-Keep exactly three cases per category. Replace a weaker case rather than adding a nineteenth — see
-[case-template.md](case-template.md).
+Keep a case only when it changes a choice inside one agent. Replace a weaker case rather than adding
+one; keep IDs stable. The case template is `docs/guides/document-strategy/case-template.md` in the
+repository.

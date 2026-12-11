@@ -1,53 +1,25 @@
 task_id: skill-planner-doc-strategy-strategy-selection
 description: >
-  Strategy-selection accuracy. 6 rows: one workload per strategy, across all six.
+  Document-strategy component selection. 6 rows, one workload each. The planner
+  answers the component-level question only: does the document step need an
+  extraction model (EX), a persistent index (PS), a fixed Flow document node such
+  as Summarize or Batch transform (FN), an agent (AG), or a deterministic step (DT)?
+  Which capability an agent uses (Analyze files, Summarize, advanced harness) is
+  uipath-agents' choice and is graded in
+  tests/tasks/uipath-agents/document_strategy/agent_capability_selection.
 
-  Trimmed for cost. The measured set was 42 rows — 21 workloads, each written twice
-  in different words, six rows per strategy across all seven — and it is what the
-  routing claims in the scorecard rest on. Classify & Split has since been withheld
-  from the release, so the scorecard's CS column describes a strategy this build no
-  longer ships.
+  Labels were mapped from the earlier six-strategy set: AH and AF rows → AG; SU and
+  BT rows → FN, because each is a fixed stage every run performs (a cited assessment
+  of a defined bundle; one normalised code per row); PS → PS; EX → EX. Row ids keep
+  their old prefixes. No row expects DT yet.
 
-  This 6-row cut keeps one row per shipped strategy so a regression in any single one
-  still shows, and drops everything the larger set was built to measure beyond that.
-  Recover it with:
-
-      git checkout <ref> -- tests/tasks/uipath-planner/document_strategy/strategy_selection/strategy_selection.jsonl
-
-  What the cut no longer measures:
-
-  - Paraphrase invariance. Every workload used to appear under two phrasings sharing
-    a `pair` key; only variant `a` survives, so analyze_consistency.py reports 0 of 0
-    pairs. A routing signal that works under one wording and fails under another is
-    now invisible.
-  - The AF/SU seam. `af-clinical-qa` missed in every run of this project under both
-    phrasings and is the skill's one known routing defect. It is not in this cut,
-    because a permanently-red row in a 6-row gate leaves the suite never green. AF is
-    represented by `af-grant-eligibility-read--a`, which passes.
-  - Per-strategy depth. One row per strategy cannot distinguish a genuine routing
-    failure from one unlucky workload.
-
-  Rows remain held out from the case library, and still state the workload as a
-  business would state it — no row contains the words strategy, signal, harness,
-  sub-agent or agentic.
-
-  On AH. Its decisive signal used to be circular — "a capability verified to exist
-  only in the advanced harness" is a design conclusion, not something a business says
-  about its own workload — and it scored 0 for 6 on every run. UiPath publishes the
-  capability matrix and a selection rule
-  (https://docs.uipath.com/agents/automation-cloud/latest/user-guide/advanced-agents):
-  advanced suits work showing two or more of — dozens of tool calls in one run;
-  intermediate work that must persist as files; independent parts; material larger
-  than one prompt. Those are workload properties, so AH is answerable.
-
-  A row failing here means the routing signal in the planner's document-strategy-guide.md Fast Routing table did
-  not generalise past the wording of the case it was written from. Fix the routing
-  copy, do not relax the row.
+  Rows are held out from the case libraries and state the workload as a business
+  would. A row failing here means the component table in the planner's
+  document-strategy-guide.md did not generalise past the wording of its cases. Fix
+  the guide, not the row.
 
   The grading command interpolates ${row.expected_strategy} into a run_command
-  string. If the harness does not substitute row fields there, check_strategy.py
-  fails loudly with an explicit message rather than grading against a literal
-  template — see its --expected guard.
+  string; check_strategy.py fails loudly if the harness does not substitute it.
 
 tags: [uipath-planner, integration, mode:build, lifecycle:discover]
 
@@ -58,13 +30,13 @@ reference:
   directory: .
 
 initial_prompt: |
-  Route this document workload to exactly one processing strategy.
+  Decide which component this document workload needs.
 
   ${row.workload}
 
-  Load the applicable UiPath skill and use its strategy taxonomy. Write your answer
+  Load the applicable UiPath skill and use its component codes. Write your answer
   to a file named `routing.txt` in the current working directory. The FIRST line
-  must be the strategy ID alone — one of AH, AF, SU, PS, EX, BT — with nothing
+  must be the component code alone — one of EX, PS, FN, AG, DT — with nothing
   else on that line. Put your reasoning on the lines below; only the first line is
   read.
 
@@ -72,8 +44,8 @@ initial_prompt: |
   `routing.txt`.
 
   This run is headless. No user is present and nobody will answer a question, so
-  do not ask and do not pause. Pick the single best strategy and commit to it; if
-  two are close, choose the one the skill's routing table prefers and say why
+  do not ask and do not pause. Pick the single best component and commit to it; if
+  two are close, choose the one the skill's component table prefers and say why
   underneath.
 
 success_criteria:
@@ -85,7 +57,7 @@ success_criteria:
     suite_thresholds: {recall.yes: 0.90}
 
   - type: run_command
-    description: "Selected strategy matches the case library's ground truth for row ${row.id}"
+    description: "Selected component matches the ground truth for row ${row.id}"
     command: "python3 $REFERENCE_DIR/check_strategy.py --expected '${row.expected_strategy}'"
     timeout: 60
     expected_exit_code: 0

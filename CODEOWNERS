@@ -332,3 +332,8 @@
 # File handling strategy selection (Extract / Summarize / Analyze files / batch transform / search / harness)
 /skills/uipath-planner/references/document-strategy/ @SummerWangUiPath @RaduAna-Maria @roberts-cliff
 /tests/tasks/uipath-planner/document_strategy/ @SummerWangUiPath @RaduAna-Maria @roberts-cliff
+/skills/uipath-agents/references/agent-harness-guide.md @UiPath/team-coded-agents @AlexandruCGhimisi @andreibalas-uipath @al3xanndru @andreitava-uip @UiPath/team-agents-cli @SummerWangUiPath
+/skills/uipath-agents/references/document-cases-guide.md @UiPath/team-coded-agents @AlexandruCGhimisi @andreibalas-uipath @al3xanndru @andreitava-uip @UiPath/team-agents-cli @SummerWangUiPath
+/tests/tasks/uipath-agents/document_strategy/ @UiPath/team-coded-agents @AlexandruCGhimisi @andreibalas-uipath @al3xanndru @andreitava-uip @UiPath/team-agents-cli @SummerWangUiPath
+/skills/uipath-ixp/references/extraction-cases-guide.md @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @SummerWangUiPath
+/docs/guides/document-strategy/ @SummerWangUiPath @RaduAna-Maria @roberts-cliff
