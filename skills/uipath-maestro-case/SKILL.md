@@ -84,7 +84,7 @@ three entry points; each file's header spells the paths its rows resolve against
 | External agents and workflows | `externalAgent`, `externalWorkflow`; `mode` is the connector object's `executionType`, not whether the stage waits (`.required(false)` decides that) | [Connections](references/case-runtime.md#connections-and-external-work) | `examples/NotifyOnApproval.case.ts` |
 | Timers | `waitForTimer`; duration from case input: `'=js:vars.<input id>'` (`inputOutputs` id, not name) (`uip` 1.207.0+, [timers](references/case-timers.md)) | [TimerSpecData](#api-index) | `examples/NightlyRollup.case.ts` |
 | Deadlines and escalation | `sla`, `escalation`, `toUser`, `toGroup` | [SLA](references/case-runtime.md#sla-and-runtime-semantics) | `examples/ClaimReviewSLA.case.ts` |
-| Case App and layout | `caseApp`, `layout`; build an SDD's Case App settings (`Case App` row, `### Case App` subsection) as [Case App](references/case-app.md) says | [CaseBuilder](#api-index) | — |
+| Case App and layout | `caseApp`, `layout`; build stated Case App settings (request or SDD) as [Case App](references/case-app.md) says | [CaseBuilder](#api-index) | — |
 | Existing Case plans | `case decompile --no-pipeline`, then `compile -o <plan>` | [Brownfield](references/case-runtime.md#brownfield-editing) | `examples/ClaimReviewSLA.case.ts` |
 | Draft skeleton | `.task('<Action> [<Kind>]', t => t.unresolved('<kind>'))` | [draft-skeleton.md](references/draft-skeleton.md) | — |
 | Task activation modes (parallel, parallel-after-predecessor, sequential) | `rule('runs-sequentially')`, `.task(name, fn, { lane })`; chain: [one `lane` per task](#minimal-shape) | [Activation modes](references/case-runtime.md#activation-modes) | `examples/PermitIssuance.case.ts` |
