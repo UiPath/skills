@@ -34,6 +34,7 @@ Paths are relative to the skill folder.
 | Skill mapping: Build With names, Decision Tree, target choice (a refactor's targets included), operate-only skills, common combinations | `references/shared/skill-mapping-guide.md` |
 | Refactor review, on the user's request: where to look for a place the rebuild may be better shaped than the source, discussing each with the user, the source's shape among its options, and applying the design agreed | `references/shared/refactor-hotspots-guide.md` |
 | `design`: SDD phases, products, packages, solution composition, caller requests | `references/design/design-guide.md`; Phase 3: `references/design/sdd-writing-guide.md`; the rest of `references/design/` per subject |
+| Document strategy: which components a document step needs (extraction model, persistent index, fixed Flow document node, agent, deterministic step), inside `design`, `author` without an SDD, or as a standalone question; the cases that change components. Choices inside an agent are `uipath-agents`'; extraction strategy is `uipath-ixp`'s | `references/document-strategy/document-strategy-guide.md`; cases: `references/document-strategy/document-cases-guide.md` |
 | SDD and genome fingerprints | `scripts/sdd-fingerprint.mjs` |
 | `check` and the strict check after `author`, `extract` and `edit`; genome checker: what it checks | `SKILL.md`; checker: `scripts/check-genome.mjs` header comment |
 | `decompose`: dated plan and tasks | `references/decompose/decompose-guide.md`; format: `references/decompose/plan-and-tasks-format-guide.md` |

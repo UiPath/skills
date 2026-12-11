@@ -113,3 +113,7 @@
 {"id": "uipath-planner-116", "prompt": "Check that ./artemis-2-mission-monitor-genome.md is a valid genome before we build it", "expected_skill": "uipath-planner"}
 {"id": "uipath-planner-117", "prompt": "Validate the genome format of ./claims-genome.md after my manual edits", "expected_skill": "uipath-planner"}
 {"id": "uipath-planner-118", "prompt": "Write the decision tables section of the SDD for this claims PDD", "expected_skill": "uipath-planner"}
+{"id": "uipath-planner-119", "prompt": "We need a fixed set of fields off incoming supplier forms. Which file handling strategy should this be before I start building?", "expected_skill": "uipath-planner"}
+{"id": "uipath-planner-120", "prompt": "Should this workload use Extract or Summarize? The output is a written assessment with citations back to the source.", "expected_skill": "uipath-planner"}
+{"id": "uipath-planner-122", "prompt": "An agent was used to do arithmetic across evidence files and the results are not reproducible. What should this have been routed to?", "expected_skill": "uipath-planner"}
+{"id": "uipath-planner-123", "prompt": "Which document strategy handles a mailbox where some messages carry the request in the body and some in one of several attachments?", "expected_skill": "uipath-planner"}

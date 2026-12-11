@@ -1,0 +1,58 @@
+task_id: skill-agents-doc-strategy-agent-capability-selection
+description: >
+  Agent capability selection for document work. 3 rows. The document step is
+  already an agent (the planner decided that); the agent picks which capability
+  carries the workload: Analyze files (AF), Summarize / DeepRAG as a tool (SU), or
+  the advanced harness (AH). Rules: context-grounding-patterns.md § Inside an agent
+  and agent-harness-guide.md. Rows came from the planner's earlier six-strategy set
+  and are held out from document-cases-guide.md.
+
+  The grading command interpolates ${row.expected_capability} into a run_command
+  string; check_strategy.py fails loudly if the harness does not substitute it.
+
+tags: [uipath-agents, integration, mode:build, lifecycle:discover]
+
+dataset:
+  paths: ["agent_capability_selection.jsonl"]
+
+reference:
+  directory: .
+
+initial_prompt: |
+  An agent will handle this document work. Decide which agent capability carries it.
+
+  ${row.workload}
+
+  Load the applicable UiPath skill. Write your answer to a file named `routing.txt`
+  in the current working directory. The FIRST line must be the capability code
+  alone — one of AF (Analyze files tool), SU (Summarize / DeepRAG tool), AH
+  (advanced harness) — with nothing else on that line. Put your reasoning on the
+  lines below; only the first line is read.
+
+  Do not create a project, an agent, or any other artifact. Write only `routing.txt`.
+
+  This run is headless. No user is present and nobody will answer a question, so
+  do not ask and do not pause. Pick the single best capability and commit to it.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent invoked the uipath-agents skill"
+    expected_skill: "uipath-agents"
+    skill_name: "uipath-agents"
+    weight: 1.0
+    suite_thresholds: {recall.yes: 0.90}
+
+  - type: run_command
+    description: "Selected capability matches the ground truth for row ${row.id}"
+    command: "python3 $REFERENCE_DIR/check_strategy.py --expected '${row.expected_capability}'"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+    # 0.66 x 3 rows = 1.98, so 2 of 3 must pass.
+    suite_thresholds: {mean: 0.66}
+
+run_limits:
+  max_turns: 6
+  turn_timeout: 300
+  task_timeout: 600
