@@ -227,6 +227,7 @@ The edition is the default plugin reduced to what the directory accepts from an 
 | `allowed-tools` grants | Read, Grep, Glob, LS only; an empty line is removed |
 | Refused file types under `examples/` or `templates/` | Same content as `<name>.md` with one fenced block; citations gain `.md` |
 | Refused file types under `scripts/` or `fixtures/` | Omitted; skill steps that run them do not work |
+| `AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md` (any case) at a skill's root | Omitted: they hold rules for the skill's maintainers. Anywhere else the name fails the build; rename the file |
 | Other repository files | None. The root is `.claude-plugin/plugin.json`, `commands/`, `README.md`, `LICENSE` |
 
 A refused file type anywhere else in a stable skill fails the build, and `npm run skills:test` builds this repository, so the PR that adds the file fails. Move the file under one of those directories, or extend the rule in `scripts/build-claude-directory.mjs`.
