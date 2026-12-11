@@ -66,6 +66,7 @@ Map the `resources list` row: `Key` → `key`, `Name` → `name`, `Folder` → `
 2. Fix or bind an argument with `argumentProperties`, keyed by JSONPath: `{ "$['title']": { variant: 'static', value: 'Bug' } }` fixes it; `{ variant: 'argument', argumentPath: '$vars.<path>' }` binds it to a flow variable. Model fills arguments with no entry.
 3. `toolCatalog` defaults to `selectedTools`. Set it only to keep a wider catalog than the selection, as a canvas-saved flow carries it.
 4. Never set `cached` with no `selectedTools`: agent gets nothing to call (`check`: `FLOW_AGENT_TOOL_MCP_CACHED_NO_TOOLS`). Omit `discoveryMode` for the default.
+5. `type` is `cached` or `dynamic`, exact case. Compile refuses any other value (`FLOW_AGENT_TOOL_MCP_DISCOVERY_MODE_UNKNOWN`): it would run under the default mode, not the one written.
 
 Decompile prints back every setting compile writes that differs from its default; keep them when editing.
 
@@ -81,6 +82,7 @@ Decompile prints back every setting compile writes that differs from its default
 | `description` | what model reads to decide when to talk to it |
 | `allowMultipleConversations` | `true` → several conversations (`conversationMode: 'multiple'`); default one |
 | `cachedAgentCard` | agent's A2A card, when known |
+| `referenceKey` | agent's solution resource key, for an agent in the same solution; decompile prints it back, keep it |
 
 Studio Web shows this tool only behind feature flag `canvas.nodes.agent-tool-conversational-a2a`. Older SDKs refuse the kind at compile.
 
