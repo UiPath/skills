@@ -142,7 +142,7 @@ Exports: `uip tm testcases export` writes `.xlsx` (`--test-case-ids`, otherwise 
 
 `uip tm wait --execution-id <EXECUTION_ID>` waits for terminal state; optionally `--project-key`, `--test-set-key`, `--timeout <SECONDS>`. Wait only when the run's result was asked for (a triggered run is reported by its `ExecutionId`), with `--timeout <SECONDS>` below your shell's command time limit so the call returns. `uip tm user get` gets the authenticated profile.
 
-Project-scoped custom-field definitions attach to Requirement/TestCase/TestSet, with per-object label/value/URL-value rows, via `uip tm customfield …`. For full surface, scopes, case-sensitive `--object-type`/`--data-type` enums (`Requirement|TestCase|TestSet`, `Text|Label|Url`), `--values` JSON semantics, and every label/value/url-value verb, read [references/custom-fields-guide.md](references/custom-fields-guide.md).
+Project-scoped custom-field definitions attach to Requirement/TestCase/TestSet, with per-object label/value rows (values of `Url` fields via `value … --data-type Url`), via `uip tm customfield …`. For full surface, scopes, case-sensitive `--object-type`/`--data-type` enums (`Requirement|TestCase|TestSet`, `Text|Label|Url`), `--values` JSON semantics, and every label/value verb, read [references/custom-fields-guide.md](references/custom-fields-guide.md).
 
 Use `uip tm objectlabel …` for metadata on `Requirement`, `TestCase`, `TestSet`, `TestExecution`, or `TestCaseLog`. Read [references/object-labels-guide.md](references/object-labels-guide.md), especially label id versus object id and `--remove-other-labels` deleting hidden internal labels.
 
