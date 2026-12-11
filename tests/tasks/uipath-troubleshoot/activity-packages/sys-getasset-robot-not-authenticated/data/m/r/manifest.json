@@ -31,6 +31,10 @@
       "file": "5894eac7f1.json"
     },
     {
+      "match": "or jobs list --all-folders --state Faulted",
+      "file": "5894eac7f1.json"
+    },
+    {
       "match": "or jobs get \"5b8c4d2a-9e3f-4a6b-7c8d-1e2f3a4b5c6d\" --output json",
       "file": "93f4239e9d.json"
     },
