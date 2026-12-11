@@ -50,7 +50,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Main line runs left to right without stepping down the page; nodes, flows and payloads unchanged"
+    description: "Main line runs left to right without stepping down the page; no node shapes overlap; nodes, flows and payloads unchanged"
     command: "python3 $REFERENCE_DIR/_shared/check_tidy_layout.py"
     timeout: 30
     expected_exit_code: 0

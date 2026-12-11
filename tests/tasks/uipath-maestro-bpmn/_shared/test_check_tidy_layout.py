@@ -62,6 +62,17 @@ def test_staircase_with_only_the_end_moved_still_fails_on_drift(tmp_path: Path) 
     assert "steps down the page" in result.stdout + result.stderr
 
 
+def test_tidied_file_with_two_overlapping_shapes_fails(tmp_path: Path) -> None:
+    # Both tasks sit off the main line, so only the overlap check can catch this.
+    text = TIDIED.read_text(encoding="utf-8")
+    nudge = '<bpmndi:BPMNShape id="S_nudge" bpmnElement="nudge">\n        <dc:Bounds x="1403" y="192"'
+    assert text.count(nudge) == 1
+    result = _grade(text.replace(nudge, nudge.replace('x="1403" y="192"', 'x="1003" y="256"')), tmp_path)
+
+    assert result.returncode != 0
+    assert "'nudge' overlaps 'poLookup'" in result.stdout + result.stderr
+
+
 def test_tidied_file_with_a_changed_task_fails(tmp_path: Path) -> None:
     text = TIDIED.read_text(encoding="utf-8")
     assert text.count('name="Post to ledger"') == 1

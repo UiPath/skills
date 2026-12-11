@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Tidy-up must re-lay out the main line left to right and change nothing but the diagram."""
+"""Tidy-up must re-lay out the main line left to right, overlap no node shapes, and change nothing but the diagram."""
 
 from __future__ import annotations
 
 import os
 import sys
 from collections import Counter
+from itertools import combinations
 from xml.etree import ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -14,11 +15,13 @@ from _shared.bpmn_check import parse_bpmn, require_di_for_visible_elements, requ
 from _shared.edit_check import (  # noqa: E402
     assert_no_orphan_di,
     canonical_ex,
+    elements_local,
     fail,
     flow_node_ids,
     flows,
     load_original,
     local,
+    shape_bounds,
     shape_centre,
 )
 
@@ -98,6 +101,32 @@ def assert_main_line_tidy(edited) -> None:
         fail(f"main line still steps down the page: its centres span {drift:.0f} px (limit {MAX_MAIN_LINE_DRIFT:.0f})")
 
 
+def _overlaps(a: tuple[float, ...], b: tuple[float, ...]) -> bool:
+    return a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
+
+
+def _allowed_overlaps(root: ET.Element) -> set[frozenset[str]]:
+    """Pairs drawn on top of each other by design: a sub-process and what it contains,
+    and a boundary event and the activity it sits on."""
+    allowed = set()
+    for sub in elements_local(root, "subProcess"):
+        for inner in sub.iter():
+            if inner is not sub and inner.get("id"):
+                allowed.add(frozenset({sub.get("id"), inner.get("id")}))
+    for event in elements_local(root, "boundaryEvent"):
+        allowed.add(frozenset({event.get("id"), event.get("attachedToRef")}))
+    return allowed
+
+
+def assert_no_overlapping_nodes(edited: ET.Element) -> None:
+    nodes = flow_node_ids(edited) | {e.get("id") for e in elements_local(edited, "boundaryEvent")}
+    boxes = {n: box for n in sorted(nodes) if (box := shape_bounds(edited, n)) is not None}
+    allowed = _allowed_overlaps(edited)
+    for (left, left_box), (right, right_box) in combinations(boxes.items(), 2):
+        if frozenset({left, right}) not in allowed and _overlaps(left_box, right_box):
+            fail(f"{left!r} overlaps {right!r}")
+
+
 def main() -> None:
     _path, edited = parse_bpmn("InvoiceEscalation")
     original = load_original("edit/tidy_layout", "InvoiceEscalation.bpmn")
@@ -107,7 +136,8 @@ def main() -> None:
     require_di_for_visible_elements(edited)
     assert_no_orphan_di(edited)
     assert_main_line_tidy(edited)
-    print("OK: diagram laid out left to right, process unchanged")
+    assert_no_overlapping_nodes(edited)
+    print("OK: diagram laid out left to right, no shapes overlap, process unchanged")
 
 
 if __name__ == "__main__":

@@ -507,10 +507,15 @@ def _bounds(shape: ET.Element) -> tuple[float, float, float, float] | None:
     return tuple(float(b.attrib[k]) for k in ("x", "y", "width", "height"))
 
 
+def shape_bounds(root: ET.Element, element_id: str) -> tuple[float, float, float, float] | None:
+    """(x, y, width, height) of the element's diagram shape, or None when it has no shape or bounds."""
+    shape = _shapes(root).get(element_id)
+    return _bounds(shape) if shape is not None else None
+
+
 def shape_centre(root: ET.Element, element_id: str) -> tuple[float, float] | None:
     """Centre of the element's diagram shape, or None when it has no shape or bounds."""
-    shape = _shapes(root).get(element_id)
-    box = _bounds(shape) if shape is not None else None
+    box = shape_bounds(root, element_id)
     if box is None:
         return None
     x, y, width, height = box
@@ -527,7 +532,7 @@ def _plane_target(root: ET.Element) -> str | None:
     return None if plane is None else plane.attrib.get("bpmnElement")
 
 
-def assert_diagram_preserved(original: ET.Element, edited: ET.Element, removed: frozenset[str] = frozenset()) -> None:
+def assert_diagram_preserved(original: ET.Element, edited: ET.Element, exempt: frozenset[str] = frozenset()) -> None:
     """The diagram the user arranged survives the edit.
 
     - The plane still targets the same root (collaboration stays collaboration).
@@ -539,7 +544,8 @@ def assert_diagram_preserved(original: ET.Element, edited: ET.Element, removed: 
       room for an insertion); an independent re-layout of everything fails.
     - Every surviving flow keeps its edge.
 
-    ``removed`` lists element ids the edit was asked to delete.
+    ``exempt`` lists element ids the edit was asked to delete or move; their shapes,
+    edges and lane membership are not compared.
     """
     if _plane_target(edited) != _plane_target(original):
         fail(f"diagram plane re-targeted from {_plane_target(original)!r} to {_plane_target(edited)!r}")
@@ -548,9 +554,9 @@ def assert_diagram_preserved(original: ET.Element, edited: ET.Element, removed: 
     before, after = _shapes(original), _shapes(edited)
 
     for el_id, kind in kinds.items():
-        if kind in _CONTAINER_KINDS and el_id not in removed and el_id in before and el_id not in after:
+        if kind in _CONTAINER_KINDS and el_id not in exempt and el_id in before and el_id not in after:
             fail(f"{kind} {el_id!r} lost its diagram shape")
-        if kind in _ARTIFACT_KINDS and el_id not in removed:
+        if kind in _ARTIFACT_KINDS and el_id not in exempt:
             if by_id(edited, el_id) is None:
                 fail(f"{kind} {el_id!r} was deleted from the model")
             if el_id in before and el_id not in after:
@@ -562,18 +568,18 @@ def assert_diagram_preserved(original: ET.Element, edited: ET.Element, removed: 
     }
     for lane in elements_local(original, "lane"):
         lane_id = lane.attrib.get("id")
-        if lane_id in removed:
+        if lane_id in exempt:
             continue
         if lane_id not in edited_lanes:
             fail(f"lane {lane_id!r} was deleted from the model")
         for ref in lane:
             node = (ref.text or "").strip()
-            if local(ref.tag) == "flowNodeRef" and node not in removed and node not in edited_lanes[lane_id]:
+            if local(ref.tag) == "flowNodeRef" and node not in exempt and node not in edited_lanes[lane_id]:
                 fail(f"{node!r} dropped from lane {lane_id!r}")
 
     offsets = set()
     for el_id, shape in before.items():
-        if el_id in removed or el_id not in after:
+        if el_id in exempt or el_id not in after:
             continue
         if _style(shape) != _style(after[el_id]):
             fail(f"{el_id!r} lost or changed its colors")
@@ -596,7 +602,7 @@ def assert_diagram_preserved(original: ET.Element, edited: ET.Element, removed: 
 
     edges_after = _edges(edited)
     for el_id, edge in _edges(original).items():
-        if el_id in removed or by_id(edited, el_id) is None:
+        if el_id in exempt or by_id(edited, el_id) is None:
             continue
         if el_id not in edges_after:
             fail(f"{kinds.get(el_id, 'flow')} {el_id!r} lost its diagram edge")

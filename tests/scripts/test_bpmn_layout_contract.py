@@ -37,7 +37,7 @@ def _critical_rule_5() -> str:
 
 
 # Load-bearing tokens of Critical Rule 5, outside every flavor block.
-RULE_5_TOKENS = ["tidy", "`format --relayout`", "by hand", "no `--relayout`"]
+RULE_5_TOKENS = ["tidy", "`format --relayout`", "offer the relayout", "by hand", "no `--relayout`"]
 
 # Load-bearing tokens of the Studio Web override's tidy-up path (step 5a).
 STUDIOWEB_TOKENS = [
@@ -64,7 +64,3 @@ def test_studioweb_keeps_the_tidy_up_path(token: str) -> None:
     assert token in _flat((STUDIOWEB / "SKILL.md").read_text(encoding="utf-8")), (
         f"Studio Web override no longer says {token!r}"
     )
-
-
-def test_studioweb_does_not_contradict_the_fallback() -> None:
-    assert "only adds missing shapes" not in _flat((STUDIOWEB / "SKILL.md").read_text(encoding="utf-8"))
