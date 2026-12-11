@@ -114,13 +114,19 @@ uip is connectors builder activity field create --resource accounts --name email
 uip is connectors builder validate
 
 # 6. Publish to the tenant. Ask the user first (below). The route decides the commands:
-#    - Legacy: import (create-or-update the design connector), then publish.
+#    - Legacy: import (create-or-update the design connector), connect the draft,
+#      then publish.
 #    - Community (flags.v4Compatible: true): publish only. It zips the folder and
 #      publishes it; `import` is refused. First check the CLI has this route and
 #      the tenant's version, then pass --version; --wait is required
 #      (references/v4-flow.md, "Workflow").
 uip login
 uip is connectors import                # legacy route only
+# Legacy route only: the builder's Add connection on the imported draft. A
+# connector without authentication connects at once; otherwise it opens the
+# authorization page and waits (--no-wait returns it as AuthUrl). Test the
+# draft before you publish.
+uip is connectors test-connections create
 uip is connectors publish --wait        # blocks until SUCCESS; live in Studio Web then
                                         # (legacy only: fire-and-forget without --wait,
                                         #  allow ~5-10 min)
@@ -206,6 +212,7 @@ uip is connectors                      # tenant/catalog + design-connector lifec
   list | get <key> | swagger <key> | export <key> | audit-logs | event-operations
   download <key> | import | publish | publish-status <id> | probe
   versions <key>                       # versions published on the tenant, latest marked
+  test-connections create | list | delete <name-or-id>   # the draft's test connections, before publish (legacy route)
   builder                              # author a connector ON DISK
     init                               # create-or-EDIT the connector shell in ONE verb
                                        #   (folds the old scaffold / metadata / global / base+pagination preset)
