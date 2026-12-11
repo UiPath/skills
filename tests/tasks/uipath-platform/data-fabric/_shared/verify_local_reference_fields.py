@@ -14,7 +14,7 @@ Finds the single .uipx solution under the cwd, then checks:
     set's name is read off the field, never asserted: nothing tells the agent
     what to call it.
   - a `relation:` field carries ReferenceEntity.Name == <TargetEntity>,
-    ReferenceField.Name == <TargetField> (default Id), and IsForeignKey
+    ReferenceField.Definition.Name == <TargetField> (default Id), and IsForeignKey
 
 Names are compared case-insensitively, as the CLI resolves them.
 Exits 0 on success, 1 with a reason on the first failed check.
@@ -92,7 +92,8 @@ def check_relation(field: dict, spec: list[str]) -> None:
     target = (field.get("ReferenceEntity") or {}).get("Name")
     if not isinstance(target, str) or target.lower() != entity.lower():
         fail(f"field {name!r} names entity {target!r}, expected {entity!r}")
-    got_field = (field.get("ReferenceField") or {}).get("Name")
+    # The CLI writes, validates and binds the target field as ReferenceField.Definition.Name.
+    got_field = ((field.get("ReferenceField") or {}).get("Definition") or {}).get("Name")
     if not isinstance(got_field, str) or got_field.lower() != want_field.lower():
         fail(f"field {name!r} points at field {got_field!r}, expected {want_field!r}")
     if field.get("IsForeignKey") is not True:
