@@ -74,6 +74,8 @@ Ask for confirmation before using `create`. Explain that `users invite` is stand
    uip admin users create "<USERNAME>" --email "<EMAIL>" --name "<FIRST_NAME>" --surname "<LAST_NAME>" --output json
    ```
 
+   Check `Data.Succeeded`. `Result: "Success"` only means Identity answered. When `Data.Succeeded` is `false`, report `Data.Errors` verbatim and stop; do not retry the same request.
+
 3. Verify:
 
    ```bash
@@ -93,6 +95,8 @@ Ask for confirmation before using `create`. Explain that `users invite` is stand
    ```bash
    uip admin users update <USER_ID> --email "<NEW_EMAIL>" --output json
    ```
+
+   Check `Data.Succeeded`. `Result: "Success"` only means Identity answered. When `Data.Succeeded` is `false`, report `Data.Errors` verbatim and stop; do not retry the same request.
 
 ## Delete a User
 

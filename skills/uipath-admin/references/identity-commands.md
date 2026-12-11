@@ -14,8 +14,8 @@ Every command accepts `--output <format>` (`json`, `table`, `yaml`, or `plain`; 
 |---|---|---|---|
 | `list` | `uip admin users list --output json` | `-s, --search <term>`; `--sort-by <field>` (for example, `UserName`, `Email`); `--sort-order <asc\|desc>` (default `asc`); `-l, --limit <number>` (default `20`); `--offset <number>` (default `0`) | `UserList` |
 | `get` | `uip admin users get <USER_ID> --output json` | `<USER_ID>` required, UUID | `UserDetails` |
-| `create` | `uip admin users create <USERNAME> --email <EMAIL> --output json` | `<USERNAME>` and `-e, --email <email>` required; `-n, --name <name>`; `--surname <surname>` | `UserCreated` |
-| `update` | `uip admin users update <USER_ID> --email <NEW_EMAIL> --output json` | `<USER_ID>` required, UUID; at least one of `-e, --email <email>`, `-n, --name <name>`, `--surname <surname>` required | `UserUpdated` |
+| `create` | `uip admin users create <USERNAME> --email <EMAIL> --output json` | `<USERNAME>` and `-e, --email <email>` required; `-n, --name <name>`; `--surname <surname>`. `UserCreated` can carry `Data.Succeeded: false` ([check](user-management.md#create-a-user-direct-provisioning)). | `UserCreated` |
+| `update` | `uip admin users update <USER_ID> --email <NEW_EMAIL> --output json` | `<USER_ID>` required, UUID; at least one of `-e, --email <email>`, `-n, --name <name>`, `--surname <surname>` required. `UserUpdated` can carry `Data.Succeeded: false` ([check](user-management.md#update-a-user)). | `UserUpdated` |
 | `delete` | `uip admin users delete <USER_ID> --output json` | `<USER_ID>` required | `UserDeleted` |
 | `invite` | `uip admin users invite --email <EMAIL> --output json` | `-e, --email <email>` required; `-n, --name <name>`; `--surname <surname>`. Always include name and surname when known; invite one user at a time. Returns `UsersInvited` even when the address is refused: read `Data.Users[]` ([outcomes](user-management.md#onboard-a-user-canonical-flow)). | `UsersInvited` |
 
