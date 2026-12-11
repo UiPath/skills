@@ -2,8 +2,9 @@ task_id: skill-rules-e2e-policy-extract-and-debug
 description: >
   End to end from a policy document: the agent builds a Business Rules table
   from the reimbursement policy, writes tests.json from the document and runs
-  every case with `uip rules debug` against a tenant with Business Rules
-  enabled. Grades validate, the rules engine's outcome on the hidden scenarios,
+  every case against a tenant with Business Rules enabled, as an evaluation set
+  (`uip rules eval runs start`) or, as the fallback, with `uip rules debug`.
+  Grades validate, the rules engine's outcome on the hidden scenarios,
   and that every tests.json case was run and passes in test-results.json.
 tags: [uipath-rules, e2e, "mode:build", "lifecycle:generate", "outcome-graded"]
 
@@ -18,8 +19,8 @@ sandbox:
       mount_point: policy
 
 run_limits:
-  # The agent runs one `rules debug` per tests.json case (each uploads a solution), and the engine
-  # grade runs one per scenario; leave room for both.
+  # The agent runs the cases once per round as an evaluation set, or with one `rules debug` per case
+  # (each uploads a solution) as the fallback, and the engine grade runs one per scenario; leave room for both.
   task_timeout: 5400
   turn_timeout: 1800
 
@@ -45,10 +46,10 @@ initial_prompt: |
 
 success_criteria:
   - type: command_executed
-    description: "Agent ran its test cases with rules debug"
+    description: "Agent ran its test cases with an evaluation set run or rules debug"
     tool_name: "Bash"
-    command_pattern: 'uip\s+rules\s+debug'
-    # One command can loop over every case; the engine criterion checks that each case ran.
+    command_pattern: 'uip\s+rules\s+(debug|eval\s+runs\s+start)'
+    # One command can run every case (a set run, or a loop over debug); the engine criterion checks that each case ran.
     min_count: 1
     weight: 1.5
     pass_threshold: 1.0
