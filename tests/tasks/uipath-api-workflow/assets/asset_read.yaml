@@ -1,0 +1,80 @@
+task_id: skill-api-workflow-asset-read
+description: >
+  Build smoke for solution assets (rule 25): the agent authors an API workflow
+  that reads a Text asset `ApiBaseUrl` and a JSON asset `ApiConfig` (its
+  `retries` property) and returns both. Grades the declaration in
+  `document.metadata.assets` (valueType text and json), `$assets.<alias>`
+  reads, one `asset` binding per name in the project's bindings_v2.json, both
+  assets in the solution with their types and values, no hard-coded URL or Get
+  Asset activity, and a Valid `validate`. Validate-only because the smoke gate
+  has no tenant holding the assets: a run reads them from Orchestrator before
+  the first task.
+tags: [uipath-api-workflow, smoke, mode:build, lifecycle:generate]
+
+reference:
+  directory: .
+
+run_limits:
+  expected_turns: 14
+  max_turns: 30
+
+initial_prompt: |
+  Create a UiPath API Workflow project `ApiSettings` in a new solution. The
+  workflow reads its settings from two solution assets: a Text asset
+  `ApiBaseUrl` with value `https://api.example.com`, and a JSON asset
+  `ApiConfig` with value `{"retries": 3}`. It returns
+  `{ "baseUrl": <ApiBaseUrl>, "retries": <the retries property of ApiConfig> }`.
+  Changing either asset in Orchestrator must change the response without
+  editing the workflow, and the solution must ship both assets with those
+  values.
+
+  No tenant is available, so do not run the workflow. It is complete when
+  `uip api-workflow validate` reports it valid.
+
+success_criteria:
+  - type: run_command
+    description: "document.metadata.assets declares ApiBaseUrl (text) and ApiConfig (json), and expressions read both through $assets (retries from the JSON asset)"
+    command: "python3 $REFERENCE_DIR/check_asset_read.py workflow"
+    timeout: 20
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Workflow.json neither hard-codes the base URL nor uses a Get Asset activity"
+    command: "python3 $REFERENCE_DIR/check_asset_read.py no-shortcut"
+    timeout: 20
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The project's bindings_v2.json has one asset binding keyed by each asset name"
+    command: "python3 $REFERENCE_DIR/check_asset_read.py bindings"
+    timeout: 20
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The solution carries ApiBaseUrl as a Text asset and ApiConfig as a Json asset, with the requested values"
+    command: "python3 $REFERENCE_DIR/check_asset_read.py solution-resources"
+    timeout: 20
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "uip api-workflow validate returns Valid"
+    command: "python3 $REFERENCE_DIR/check_asset_read.py validation"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent respected the request not to execute the workflow"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+api-workflow\s+run(?![^\n]*--help)'
+    weight: 1.0
+    pass_threshold: 1.0

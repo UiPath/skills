@@ -43,6 +43,7 @@ An API workflow is a JSON object with required `document`, `do`, and `evaluate` 
 | `document.version` | string | yes | SemVer; independent of solution version. |
 | `document.namespace` | string | yes | Logical grouping; `"default"` is fine. |
 | `document.metadata.variables` | object | yes | Variables JSON Schema; see **Variables**. |
+| `document.metadata.assets` | array | optional | Solution assets the workflow reads as `$assets.<alias>`; see **Solution Assets**. |
 | `input.schema` | object | optional | Workflow input JSON Schema. |
 | `output.schema` | object | optional | Workflow output JSON Schema. |
 | `evaluate.language` | string | yes | MUST be `"javascript"`. |
@@ -134,6 +135,46 @@ A `Sequence` groups child tasks. Most workflows have one root `Sequence_1`:
 
 Child tasks execute in order. `$context` flows between tasks through `export.as`.
 
+## Solution Assets
+
+Declare each Text, Integer, Bool or JSON asset the workflow reads in `document.metadata.assets`; tasks read it as `$assets.<alias>` ([expressions-and-context.md § Solution Assets](expressions-and-context.md#solution-assets-assets)). Example: [../assets/templates/asset-read-example.json](../assets/templates/asset-read-example.json).
+
+```json
+"metadata": {
+  "variables": { "...": "..." },
+  "assets": [
+    { "alias": "baseUrl", "name": "ApiBaseUrl", "valueType": "text" },
+    { "alias": "config", "name": "ApiConfig", "valueType": "json" }
+  ]
+}
+```
+
+| Field | Rule |
+|---|---|
+| `alias` | JavaScript identifier (`/^[A-Za-z_$][\w$]*$/`), unique in the workflow. |
+| `name` | Name of the solution asset. Two aliases may point at the same name. |
+| `valueType` | `"text"`, `"integer"`, `"bool"` or `"json"`, lowercase. Must match the asset's type in Orchestrator. Secret and Credential assets cannot be declared. |
+
+<!--skill-flavor:asset-binding:start-->
+Each distinct asset `name` also needs one `asset` binding in the project's `bindings_v2.json`:
+
+```json
+{
+  "resource": "asset",
+  "key": "ApiBaseUrl",
+  "value": { "name": { "defaultValue": "ApiBaseUrl", "isExpression": false } },
+  "metadata": { "BindingsVersion": "2.2" }
+}
+```
+
+- `key` and `defaultValue` are the asset **name**, never the alias. Two aliases for one asset share one binding.
+- The file itself stays `"version": "2.0"`.
+- Studio Web writes the binding. Outside Studio Web, add it to `resources` by hand until a future CLI version emits it.
+- `uip api-workflow bindings sync` does not emit asset bindings but keeps existing ones (counted in `PreservedResources`).
+<!--skill-flavor:asset-binding:end-->
+
+At run time `@uipath/api-workflow-executor` 14.3.0 or later reads every declared asset from Orchestrator before the first task. A workflow invoked through `run.workflow` reads its own declarations. When the solution overrides the asset's name or folder, the run reads the overridden asset. A malformed declaration fails the run. The Studio Web designer types `$assets` only while the `FE.ApiWfAssets` feature flag is on, and only for declared assets that exist in the solution; otherwise it reports the reads as errors, which do not affect the run. Steps to create the asset: [cli-reference.md § Add a solution asset](cli-reference.md#add-a-solution-asset). Errors: [troubleshooting.md § Solution Asset Errors](troubleshooting.md#solution-asset-errors).
+
 <!--skill-flavor:project-structure:start-->
 ## Project Structure (Studio Web editable contract)
 
@@ -146,7 +187,7 @@ An API workflow project that must open and edit in **Studio Web** ships the foll
     ├── project.uiproj              # { "ProjectType": "Api", "Name": "...", "Description": null, "MainFile": "Workflow.json" }
     ├── Workflow.json               # the API workflow — canonical fixed name, project root
     ├── entry-points.json           # entryPoints[0]: filePath "content/Workflow.json", type "Api"
-    ├── bindings_v2.json            # IntSvc connector bindings ({"version":"2.0","resources":[]} when none)
+    ├── bindings_v2.json            # IntSvc connector and asset bindings ({"version":"2.0","resources":[]} when none)
     └── .local/ProjectSettings.json # NOT written by init — Studio Web creates it on first open. Do not author by hand.
 ```
 
