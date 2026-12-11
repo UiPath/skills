@@ -56,8 +56,8 @@ When the tenant has no enabled connection for a connector (`prepare` says `no en
 
 1. List the connectors the flow needs and the ones that have no connection. Tell the user which, in one message.
 2. For each one, run `uip is connections create <connector-key> --no-wait`, plus `--folder-path <folder>` when the flow runs from a folder other than the user's Personal Workspace (the default). It prints `AuthUrl`: the link to set up that connection on the user's own host, organization and tenant. Give the user the whole link as it prints, query string included, and say when it expires (`ExpiresAt` is epoch time: give it as local time or minutes from now); after that, run the command again for a new link. Never build or guess a connections URL (for example `https://<host>/<org>/<tenant>/integrationservice_/connections`), and never send the user to Orchestrator or another host.
-3. Ask the user to finish the setup in the browser and tell you when done. Then run `uip is connections list <connector-key> --all-folders --output-filter "[?State=='Enabled'].{Name:Name,Folder:Folder}"` to confirm it is `Enabled`.
-4. Re-run `prepare <connector-key> --action <action>`. It binds the connection into `bindings.json`. Do this for every node of that connector, so no node keeps a red mark.
+3. Ask the user to finish the setup in the browser and tell you when done. Then run `uip is connections list <connector-key> --all-folders --output-filter "[?State=='Enabled'].{Name:Name,Folder:Folder}" --output json` to confirm it is `Enabled`.
+4. Re-run `uip maestro registry prepare <connector-key> --action <action>`. It binds the connection into `bindings.json`. Do this for every node of that connector, so no node keeps a red mark.
 5. A tenant that returns an error for `connections create` is not proof that Integration Service is off. Quote the error to the user.
 
 ## Where both values come from
