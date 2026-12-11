@@ -29,6 +29,7 @@
 /preview/skills/uipath-maestro-case @dmetzgar @tmatup @UiPath/maestro-cli-team
 /preview/skills/uipath-maestro-bpmn @dmetzgar @tmatup @UiPath/maestro-cli-team
 /preview/skills/uipath-maestro-flow @chandusailella @mukundbayyaram @UiPath/maestro-cli-team
+/preview/skills/uipath-solution/ @tmatup @UiPath/team-merlot @UiPath/team-orange @dragossandu-dev @PopaIuliana @lucianaparaschivei @dragospopa-up @gabi-raducu
 
 # Activity references (bundled inside uipath-rpa skill)
 /skills/uipath-rpa/references/activity-docs/ @DragosUnguru
@@ -161,6 +162,12 @@
 # Solution skill (uip solution lifecycle)
 /skills/uipath-solution/ @UiPath/team-merlot @UiPath/team-orange @dragossandu-dev @PopaIuliana @lucianaparaschivei @dragospopa-up @gabi-raducu
 /tests/tasks/uipath-solution/ @UiPath/team-merlot @UiPath/team-orange @dragossandu-dev @PopaIuliana @lucianaparaschivei @dragospopa-up @gabi-raducu
+/docs/guides/uipath-solution-rule-map.md @tmatup @UiPath/team-merlot @UiPath/team-orange
+/scripts/check-solution-rule-map.mjs @tmatup @UiPath/team-merlot @UiPath/team-orange
+/tests/scripts/check-solution-rule-map.test.mjs @tmatup @UiPath/team-merlot @UiPath/team-orange
+/preview/skills/uipath-solution.upstream.json @tmatup @UiPath/team-merlot @UiPath/team-orange
+/scripts/sync-preview-solution.mjs @tmatup @UiPath/team-merlot @UiPath/team-orange
+/tests/scripts/sync-preview-solution.test.mjs @tmatup @UiPath/team-merlot @UiPath/team-orange
 
 # Flow skill
 /skills/uipath-maestro-flow/ @chandusailella @mukundbayyaram @UiPath/maestro-cli-team
