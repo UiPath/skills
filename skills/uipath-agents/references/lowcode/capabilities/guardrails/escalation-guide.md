@@ -82,7 +82,9 @@ Prefer `type: 3` (UserEmail) when adding manually — it requires no GUID or ass
 
 <!--skill-flavor:scaffolding-gate:start-->
 **Scaffolding gate (MANDATORY):** when the request includes creating an agent,
-scaffold it with `uip agent init "<SOLUTION>/<AGENT>"` before app discovery. Create
+scaffold it with `uip agent init "<SOLUTION>/<AGENT>"` before app discovery, then
+register the agent project `<SOLUTION>/<AGENT>` with the `uipath-solution` skill
+(skip it for `OptedOut`). Create
 the solution for an agent project with the `uipath-solution` skill only when the
 request asks for a new one and the target directory has no `.uipx`; never
 create one over an existing solution. An incompatible or

@@ -55,7 +55,7 @@ When asked to CREATE a coded agent in this solution, scaffold it as a sibling pr
 ## Task-created in-solution coded agent
 
 <!--skill-flavor:agent-scaffold:start-->
-1. Scaffold the solution and Flow project, then register the Flow project `<FlowName>` with the `uipath-solution` skill. `flow init` already registered it in the `.uipx`; the hand-off lets the solution skill record it, and whether it is already registered is that skill's call.
+1. Scaffold the solution and Flow project, then register the Flow project `<FlowName>` with the `uipath-solution` skill. `flow init` already registered it in the `.uipx`; the hand-off lets the solution skill record it, and whether it is already registered is that skill's call (an "already exists" answer means carry on).
 2. Scaffold and implement the coded agent as a sibling directory.
 3. Register the agent project `<AgentProject>` with the `uipath-solution` skill.
 4. Read both identifiers back, then author the Flow with `agent({ location: 'in-solution', ... })`.

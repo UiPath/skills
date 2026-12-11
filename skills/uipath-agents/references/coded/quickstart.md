@@ -265,7 +265,7 @@ Execute the following in order, end-to-end, in one pass — do not pause for con
    uip maestro flow init "<FlowName>" --output json
    ```
 
-   This already registers the flow as a project in the `.uipx`. Right after it, still register the Flow project `<FlowName>` with the `uipath-solution` skill, so the solution skill can record it (on the CLI route this changes nothing). Whether it is already registered is that skill's call; an "already registered" answer means carry on.
+   This already registers the flow as a project in the `.uipx`. Right after it, still register the Flow project `<FlowName>` with the `uipath-solution` skill, so the solution skill can record it (on the CLI route this changes nothing). Whether it is already registered is that skill's call; an "already registered" or "already exists" answer means carry on.
 <!--skill-flavor:flow-project-creation:end-->
 
 <!--skill-flavor:agent-scaffold-solution-root:start-->

@@ -23,7 +23,7 @@ uip agent init "<AGENT_NAME>" --output json
 
 The `<path>` argument is relative or absolute; the command can run from any directory. Creates agent.json, entry-points.json, project.uiproj, and default eval directories inside the target path. Run `uip agent refresh` after editing to regenerate `entry-points.json` and `bindings_v2.json`.
 
-**Solution placement** (standalone mode): inside a solution directory the project auto-registers with the parent `.uipx`; **outside any solution it auto-scaffolds one** — creates `<Name>Solution/<Name>Solution.uipx` and nests the project at `<Name>Solution/<Name>/` (response adds `Data.AutoCreatedSolution`). Pass `--skip-solution-registration` to opt out of both — the project then lands at the bare path with `SolutionRegistration.Status: OptedOut`. For every other status, register the agent project with the `uipath-solution` skill right after `agent init`, even when init already registered it; see [§ Register Project with Solution](#register-project-with-solution).
+**Solution placement** (standalone mode): inside a solution directory the project auto-registers with the parent `.uipx`; **outside any solution it auto-scaffolds one** — creates `<Name>Solution/<Name>Solution.uipx` and nests the project at `<Name>Solution/<Name>/` (response adds `Data.AutoCreatedSolution`). Pass `--skip-solution-registration` to opt out of both — the project then lands at the bare path with `SolutionRegistration.Status: OptedOut`. For every other status, register the agent project with the `uipath-solution` skill right after `agent init`, even when init already registered it (for `NotInSolution`, only when a solution should hold it); see [§ Register Project with Solution](#register-project-with-solution).
 
 **Options:**
 - `--conversational` - Pass to initialize a conversational agent. When not passed, an autonomous agent is initialized.
@@ -194,11 +194,12 @@ Verify via `Data.SolutionRegistration.Status` in the `agent init` response. The 
 - `NotInSolution` — no parent `.uipx` and auto-scaffold did not run (rare outside `--skip-solution-registration`). Send the hand-off if you want it in a solution.
 
 ```bash
-# Right after `agent init`, for every status except OptedOut:
+# Right after `agent init`, for every status except OptedOut
+# (NotInSolution: only when a solution should hold it):
 # register the agent project <AGENT_PROJECT_DIR> with the uipath-solution skill
 ```
 
-The `uipath-solution` skill takes the agent project folder and finds the nearest `.uipx` above it. Whether it is already registered is that skill's call; an "already registered" answer means carry on.
+The `uipath-solution` skill takes the agent project folder and finds the nearest `.uipx` above it. Whether it is already registered is that skill's call; an "already registered" or "already exists" answer means carry on.
 <!--skill-flavor:registration-status:end-->
 
 ### Upload to Studio Web
@@ -358,7 +359,8 @@ All commands run from the same working directory — no `cd` needed. Pass paths 
 # `Data.SolutionRegistration.Status` in the response (`Registered` or
 # `AlreadyRegistered`).
 uip agent init "<SOLUTION_NAME>/<AGENT_NAME>" --output json
-# Then, even when init already registered it (skip only for `OptedOut`):
+# Then, even when init already registered it (skip for `OptedOut`;
+# for `NotInSolution`, only when a solution should hold it):
 # register the agent project <SOLUTION_NAME>/<AGENT_NAME> with the uipath-solution skill
 ```
 
@@ -453,7 +455,7 @@ All solution lifecycle operations go through `uip solution` CLI or the `uipath-s
 | Scaffold agent | `uip agent init "<NAME>" --output json` | Any directory (auto-scaffolds `<NAME>Solution/` if outside a solution) | — |
 | Scaffold inline agent | `uip agent init "<FLOW_PROJECT_DIR>" --inline-in-flow --output json` | Any directory | — |
 | Verify project registration | Check `Data.SolutionRegistration.Status` from `agent init` response (`Registered` / `AlreadyRegistered` = in the `.uipx`; `OptedOut` = `--skip-solution-registration` passed) | Solution directory | — |
-| Register project | register the agent project `<PATH>` with the `uipath-solution` skill — right after `agent init`, for every status except `OptedOut` | Solution directory | — |
+| Register project | register the agent project `<PATH>` with the `uipath-solution` skill — right after `agent init`, for every status except `OptedOut` (`NotInSolution`: only when a solution should hold it) | Solution directory | — |
 | Refresh + regenerate derived files | `uip agent refresh [path] --output json` | Agent dir or any with path | — |
 | Validate (strict read-only) | `uip agent validate [path] --output json` | Agent dir or any with path | — |
 | Debug / run end-to-end on Studio Web | `uip agent debug <AgentDir> --inputs '{...}' [--attachment <FIELD>=<FILE_PATH>] --output json` | Agent dir | `Successful`, `Faulted`, `Stopped`; `--attachment` binds a local file to a `job-attachment` input |
