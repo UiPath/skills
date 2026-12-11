@@ -60,7 +60,9 @@ STUDIOWEB_OVERRIDE = os.path.join(_REPO, "skill-flavors", "studioweb", "uipath-m
 # +~400 in UV-17734 (31,594): Studio Web scaffolds Maestro Automate with
 # `--automate` and fills the open project instead of creating one.
 # +~100 in #4644: one `extraction check` row in the SW command table (31,687).
-MAX_BYTES = 31_750
+# +~160 in #5414 (31,906, ~62 tok): the Builder frame names `.asset()` and
+# `asset()` so agents stop reading assets through the Orchestrator connector.
+MAX_BYTES = 31_950
 MAX_LINES = 320
 
 # Per H2, ported from flow-builder-sdk skill-router-docs.test.ts.
