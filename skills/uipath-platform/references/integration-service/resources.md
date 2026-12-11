@@ -169,6 +169,8 @@ Do not drop the picker field and retry when the lookup fails: a design action wi
 
 > **Update** (PATCH) = change specific fields. **Replace** (PUT) = overwrite entire record. Default to **Update** unless the user says "replace" or "overwrite".
 
+When Update's `requestFields` are `op`, `path`, `value` (JSON-Patch operation), send `--body` as one operation object by default, not an array: `--body '{"op":"replace","path":"/<FIELD>","value":"<VALUE>"}'` (the Test Manager connector rejects an array body). `<FIELD>` is the key exactly as `run get` returns it, after a leading `/`; one field per call. If the connector answers `400` with `The requested patch path is not allowed.`, check the body shape (object vs array) and the path casing.
+
 ### `run script` — run an action script
 
 A v4 activity is an action script, not a CRUD object, so `run <verb>` cannot
