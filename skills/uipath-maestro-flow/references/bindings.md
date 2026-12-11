@@ -52,7 +52,7 @@ the resource kind and emitted binding purpose explicit.
 
 ## No connection yet
 
-When the tenant has no enabled connection for a connector (`prepare` says `no enabled <connector-key> connection found`, or `list --all-folders` shows none), do this before you write the node. Do not leave the node unbound and do not report that Integration Service is off.
+When the tenant has no enabled connection for a connector (`prepare` says `no enabled <connector-key> connection found`, or `list --all-folders` shows none), do this before you report the flow as done. Never report it done with the node unbound, and never report that Integration Service is off.
 
 1. List the connectors the flow needs and the ones that have no connection. Tell the user which, in one message.
 2. For each one, run `uip is connections create <connector-key> --no-wait`. It prints `AuthUrl`: the link to set up that connection on the user's own host, organization and tenant. Give the user that link as it prints. Never build or guess a connections URL (for example `https://<host>/<org>/<tenant>/integrationservice_/connections`), and never send the user to Orchestrator or another host.
