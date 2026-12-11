@@ -522,3 +522,48 @@ def test_published_deploy_counts_the_personal_workspace_flag(command):
 )
 def test_published_deploy_needs_the_flag_on_the_deploy_itself(command):
     assert _hits(PUBLISHED_DEPLOY, command) == {False}
+
+
+# --- uipath-agents: the solution-surface probe, on either solution route ------
+
+VERB_PROBE = _pattern(
+    "uipath-agents/lowcode/solution_verb_probe/solution_verb_probe.yaml",
+    "Agent probed the solution surface before scaffolding (uip solution --help or solution-sdk --help)",
+)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        # The CLI route (main's uipath-solution skill, Critical Rule 1).
+        "uip solution init --help --output json",
+        "uip solution --help",
+        "cd /work && uip solution init --help --output json 2>&1 | head -40",
+        # The SDK route (the preview uipath-solution skill's Tool Check).
+        "solution-sdk --help",
+        "solution-sdk --help 2>&1 | head -60",
+        "which solution-sdk && solution-sdk --help",
+        "solution-sdk apply --help",
+        "./node_modules/.bin/solution-sdk --help",
+        "cd /work\nsolution-sdk --help",
+    ],
+)
+def test_verb_probe_accepts_a_probe_on_either_solution_surface(command):
+    assert _hits(VERB_PROBE, command) == {True}
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "uip solution init ProbeSol --output json",
+        "solution-sdk apply ProbeSol/ProbeSol.solution.ts",
+        "uip agent init ProbeAgent --help",
+        "npm install -g ./my-solution-sdk-0.0.0.tgz --help",
+        # Not a probe: the name is an argument, not the command.
+        "echo solution-sdk --help",
+        # A real target before --help reads as a mistyped apply, not a probe.
+        "solution-sdk apply ProbeSol/ProbeSol.solution.ts --help",
+    ],
+)
+def test_verb_probe_needs_a_help_probe_of_the_solution_surface(command):
+    assert _hits(VERB_PROBE, command) == {False}
