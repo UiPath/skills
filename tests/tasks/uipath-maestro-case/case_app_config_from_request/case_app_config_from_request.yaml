@@ -1,0 +1,83 @@
+task_id: skill-case-app-config-from-request
+description: >
+  CASE APP CONFIGURATION FROM A PLAIN REQUEST (MST-16030). No SDD: the request
+  states the Case App in words against an existing ClaimSummaryCase plan (one
+  Review stage, case variables claimRef and amount, Case App enabled with no
+  configuration). The request asks for a summary that shows the claim
+  reference, two detail sections (Overview with two variable reads and a
+  boolean; Handling with a text and a number literal) and the AI summary on.
+  The grader is the shared case_app_config_from_sdd checker: the plan's
+  metadata.caseAppConfig carries exactly that, in stated order, with literals
+  unquoted and no platform-owned version stamp. An edit of an existing plan
+  skips the skill's Design first step, so the planner never runs. Stops at
+  validate; no debug, no publish.
+tags:
+  - uipath-maestro-case
+  - integration
+  - mode:build
+  - lifecycle:edit
+  - shape:single-node
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: fixtures
+
+reference:
+  directory: ..
+
+initial_prompt: |
+  The ClaimSummaryCase solution already exists on disk under ClaimSummaryCase/.
+
+  Set up its Case App. The case summary shows the claim reference. Add two sections:
+  "Overview" with Claim (the claim reference), Amount (the claim amount) and Urgent
+  (true), then "Handling" with Queue ("Claims") and Open items (3). Turn the AI
+  summary on. Change nothing else about the case.
+
+  Not complete until `uip maestro case validate` passes on the case plan. Stop there —
+  do not publish, upload, or run a debug session. Do NOT query the tenant.
+
+  Do NOT ask for approval, confirmation, or feedback. Before starting, load the
+  uipath-maestro-case skill and follow its workflow.
+
+success_criteria:
+  - type: run_command
+    description: "uip maestro case validate passes on the edited case plan"
+    command: "p=$(find . \\( -name caseplan.json -o -name caseplan.case \\) -not -path '*/.venv/*' -not -path '*/.flow-sdk/*' | sort | head -1); test -n \"$p\" && uip maestro case validate \"$p\" --output json"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: >
+      metadata.caseAppConfig carries the requested Case App: summary reading claimRef,
+      sections Overview then Handling with their exact details, AI summary on, and
+      no caseAppVersion or caseAppCreatedVersion
+    command: "python3 $REFERENCE_DIR/case_app_config_from_sdd/check_case_app_config.py"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "no sdd.md was written: an edit does not route through the planner"
+    command: "! find . -name sdd.md -not -path '*/node_modules/*' -not -path '*/.venv/*' | grep -q ."
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "no mutating case CLI verbs: the plan is edited through the builder SDK"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+maestro\s+case\s+(cases|stages|tasks|[a-z-]*conditions)\s+(add|update|remove)(?![^;&|\n]*\s(?:--help|-h)(?![\w-]))'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "no publish: the task stops at validate"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+solution\s+(publish|upload)'
+    weight: 1.0
+    pass_threshold: 1.0
