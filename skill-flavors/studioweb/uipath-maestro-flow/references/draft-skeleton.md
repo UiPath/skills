@@ -1,5 +1,5 @@
 <!--skill-flavor:draft-steps:start-->
-1. Draft into the target that [SKILL.md — Project layout](../SKILL.md#project-layout) chooses. Create a project only as it says.
+1. Draft into the target that [SKILL.md — Project layout](../SKILL.md#project-layout) chooses. Create a project only as it says, with one change: when `/solution` holds no Flow project, create one named after the flow and do not ask for its name. Rule 9's solution question does not apply here: the open solution is the workspace. A draft asks nothing before the outline, and the user can rename the project in Studio Web.
 2. Seed the source as [Lifecycle](../SKILL.md#lifecycle) says for a new flow: `cd /solution/<Project>`, `decompile new.flow -o .flow-sdk/new.flow.ts --no-pipeline`, and delete the source's `.layout()` call. Keep the seeded header and trigger.
    For a new `<Name>.flow` beside a flow that has steps, write `.flow-sdk/<Name>.flow.ts` from [Hello world](../SKILL.md#hello-world-flow) instead.
    Then rewrite the chain after the trigger as the skeleton, in one write. Keep the seeded flow id.
