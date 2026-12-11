@@ -18,7 +18,7 @@ A two-decision graph. `rate` reads the band `risk` decides. It carries `surface=
              xmlns:dmndi="https://www.omg.org/spec/DMN/20230324/DMNDI/"
              xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/"
              xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/"
-             xmlns:uipath="http://uipath.com/schema/1.0/dmn/authoring"
+             xmlns:uipath="https://uipath.com/schema/1.0/dmn/extensions"
              id="definitions_loan" name="LoanRules" namespace="http://uipath.com/dmn/ns_loan">
   <extensionElements>
     <uipath:authoring surface="decision-graph" />
@@ -133,7 +133,7 @@ Give `name` a plain identifier — no spaces, no leading digit. Put the readable
 
 ## The authoring marker
 
-`<uipath:authoring surface="decision-graph" />` in the `definitions` `extensionElements` says the file is a graph. Declare `xmlns:uipath="http://uipath.com/schema/1.0/dmn/authoring"` on `definitions` — a prefix bound anywhere else is not read.
+`<uipath:authoring surface="decision-graph" />` in the `definitions` `extensionElements` says the file is a graph. Declare `xmlns:uipath="https://uipath.com/schema/1.0/dmn/extensions"` on `definitions` — a prefix bound anywhere else is not read.
 
 The other value is `decision-table`, and it is the one `uip rules init` scaffolds. Which to write:
 
