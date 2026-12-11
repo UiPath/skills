@@ -282,10 +282,10 @@ When two agent projects in the same solution call each other (parent-tool topolo
 #    (confirm via `Data.SolutionRegistration.Status` in the response).
 #    Then register the agent project with the uipath-solution skill, even when
 #    init already registered it, so the solution skill can record it; skip it
-#    only for `OptedOut` (`--skip-solution-registration` was passed on purpose).
+#    for `OptedOut` (`--skip-solution-registration` was passed on purpose).
 uip agent init "ToolAgent" --output json
 # register the agent project ToolAgent with the uipath-solution skill
-# Either path creates resources/solution_folder/package/ToolAgent.json and
+# Registration creates resources/solution_folder/package/ToolAgent.json and
 # resources/solution_folder/process/agent/ToolAgent.json automatically.
 
 # 3. From ParentAgent, add ToolAgent as a tool — discovery via the unified flow.
