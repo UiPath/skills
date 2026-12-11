@@ -182,6 +182,12 @@
       "tools list": 4
     }
   },
+  "uipath-api-workflow": {
+    "allow": [],
+    "ceiling": {
+      "api-workflow": 5
+    }
+  },
   "uipath-automationhub": {
     "allow": [],
     "ceiling": {
@@ -1094,6 +1100,7 @@
       }
     ],
     "ceiling": {
+      "api-workflow": 1,
       "codedagent init": 1,
       "codedapp": 1,
       "codedapp init": 2,

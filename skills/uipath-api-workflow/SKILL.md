@@ -136,6 +136,13 @@ Do not use for `.flow` Maestro flows (`uipath-maestro-flow`), `.xaml` or coded R
 
 24. **Per-activity retry lives in `catch.retry` of a `try` task, never on the activity.** A Try/Catch carries it beside `as` and `do`; Studio Web stores an HTTP Request's own Retry section as an `<id>#Retry` wrapper — preserve it and never add `catch.do`. A retrying `try` replaces `httpRetryConfig` for every call inside it. Task-level retry re-sends POST/PUT/DELETE; confirm idempotency first. Some `validate` releases reject a string `retry.when` and the wrapper; before treating those errors as real, read [references/http-retry-config.md](references/http-retry-config.md#validation-gap), which also holds the shapes and defaults.
 
+25. **Read constants and configuration from assets as `$assets.<alias>`.** For a Text, Integer, Bool or JSON value kept in Orchestrator (a base URL, a limit, a flag, a settings object), declare the asset and read `$assets.<alias>` instead of hard-coding it. Keep the Get Asset connector activity when you need its explicit step: a specific Orchestrator connection, a name or folder known only at run time, a value re-read mid-run, a visible step in logs and traces, or a Secret or Credential asset (never exposed through `$assets`).
+    - **Three parts, always together:** the declaration `{ alias, name, valueType }` in `document.metadata.assets`, its `asset` binding beside the workflow, and the asset in the solution with the matching type. Never hand-edit one without the others; a declared asset that is missing or of another type fails the run before its first task.
+<!--skill-flavor:assets-authoring-rule:start-->
+    - **Add with `uip api-workflow assets create --workflow <Workflow.json> --name <name> --type <text|integer|bool|json> [--value <v>] --output json`, remove with `assets delete --alias <alias>`.** A run that reads assets needs `uip login` and `--folder-key <guid>`, and is refused under `--no-auth`.
+<!--skill-flavor:assets-authoring-rule:end-->
+    Contract, value types, flow, and errors: [references/assets-guide.md](references/assets-guide.md).
+
 ## Workflow Phases
 
 ### Phase 0: Discovery
@@ -144,7 +151,7 @@ Check the project directory for `evals/`, then read `evals/<scope>/eval-sets/*.j
 
 ### Phase 1: Plan
 
-Choose activities, unique keys, variables, inputs, outputs, and nesting. Use Assign for variables, JavaScript/JsInvoke for custom logic, Log Message for logging, If for branching, ForEach for collections, DoWhile for repetition, TryCatch for errors, Wait for pauses, Response for termination, Break inside an If, and registry-generated `UiPath.Http` or `UiPath.IntSvc` for HTTP/connectors. For files/base64, **File to Base64** encodes a file (input or downloaded) as base64 for an inline API body and **Base64 to File** turns a base64 payload back into a file (rule 23). Use generic connector activities only when registry discovery finds no curated operation. Read [references/task-types.md](references/task-types.md).
+Choose activities, unique keys, variables, inputs, outputs, and nesting. Use Assign for variables, JavaScript/JsInvoke for custom logic, Log Message for logging, If for branching, ForEach for collections, DoWhile for repetition, TryCatch for errors, Wait for pauses, Response for termination, Break inside an If, and registry-generated `UiPath.Http` or `UiPath.IntSvc` for HTTP/connectors. For files/base64, **File to Base64** encodes a file (input or downloaded) as base64 for an inline API body and **Base64 to File** turns a base64 payload back into a file (rule 23). Read Orchestrator-held constants from `$assets` (rule 25). Use generic connector activities only when registry discovery finds no curated operation. Read [references/task-types.md](references/task-types.md).
 
 ### Phase 2: Generate or Edit
 
@@ -215,6 +222,7 @@ uip solution publish ./build/<package>.zip --tenant <TenantName> --output json
 | [references/connector-activity-discovery.md](references/connector-activity-discovery.md) | Authoring HTTP Request / Gmail / Outlook / GitHub / Slack / etc. activities via `uip api-workflow registry resolve` + `stub` — discovery flow, connection verification, field-shape rules, paging, multipart |
 | [references/trigger-authoring-guide.md](references/trigger-authoring-guide.md) | Connector-event triggers: `registry resolve --kind trigger` + `stub`, `UiPath.IntSvcEvent` shape, mandatory `EventTrigger` binding, JMESPath filters, polling vs webhooks |
 | [references/expressions-and-context.md](references/expressions-and-context.md) | Expressions, context, inputs, scripts, exports, strict mode |
+| [references/assets-guide.md](references/assets-guide.md) | **Assets** — `$assets.<alias>`, the `document.metadata.assets` declaration and its binding, value types, adding and removing an asset, running, errors |
 | [references/files-and-base64.md](references/files-and-base64.md) | **Files & base64** — `JobAttachment` references, the File to Base64 / Base64 to File activities (exact JSON, `$helpers.file.*`), `serializeData()` for inline bodies/Responses, passing local files in and getting files out of a run, pitfalls |
 <!--skill-flavor:cli-reference-navigation:start-->
 | [references/cli-reference.md](references/cli-reference.md) | API workflow, solution, login, build, pack, validate, publish |
@@ -253,6 +261,7 @@ uip solution publish ./build/<package>.zip --tenant <TenantName> --output json
 - Do not read later workflow inputs from `$input.<name>`.
 - **Do NOT** treat a file input or a File to Base64 result as a string — both are `JobAttachment` references. Inline a file's content only with `<ref>.serializeData()` inside an HTTP body / Response, never in an Assign or script — and inside a JSON body field only on the File to Base64 output (`$workflow.input.document.serializeData()` nested in a body fails with "Raw bytes cannot be embedded in JSON"). See rule 23.
 - **Do NOT** write `$helpers.fileToBase64(...)` / `$helpers.base64ToFile(...)` — the helpers live under `$helpers.file.`; `validate` rejects the task and the runtime says `is not a function`. See rule 23.
+- **Do NOT** hard-code a value kept in an Orchestrator asset, or write a `document.metadata.assets` entry without its binding and solution asset. Read it as `$assets.<alias>`, or with the Get Asset activity where rule 25 lists a reason.
 - **Do NOT** wrap an HTTP Request JSON body in `JSON.stringify` — the activity encodes `body` itself; pass the object. See [references/connector-activity-discovery.md](references/connector-activity-discovery.md#http-kind).
 <!--skill-flavor:runtime-execution-antipattern:start-->
 - Do not run autonomously or authenticated vendor calls without consent.
