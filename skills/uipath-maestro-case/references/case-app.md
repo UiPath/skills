@@ -39,8 +39,9 @@ existing case. Exact signatures: `CaseAppConfig` in the SDK API index
 - SDK `case check`: at most six details per section; each value a string,
   number, boolean or null (`CASE_APP_DETAILS_LIMIT`, `CASE_APP_DETAILS_TYPE`).
   `compile` alone does not stop on them.
-- Case Designer dialog: zero to four sections (`sections: []` is valid). SDK
-  builds without `CASE_APP_SECTIONS_LIMIT` do not check the section count.
+- Case Designer dialog: an author can add at most four sections (`sections: []`
+  is valid). A plan with more still opens and saves. SDK builds without
+  `CASE_APP_SECTIONS_LIMIT` do not check the section count.
 - Stated settings past either limit: stop and report the counts to the user.
   Never trim, merge or split sections to fit.
 <!--skill-flavor:case-app-sdk-floor:start-->
