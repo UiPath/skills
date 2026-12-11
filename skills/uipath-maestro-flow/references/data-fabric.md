@@ -252,7 +252,7 @@ Do not look it up on the tenant before deploy. Skipping that `prepare` leaves th
 A decompiled flow uses `folderKey` and `resourceKey`; leave that form unless the entity changes.
 
 <!--skill-flavor:local-entity-debugging:start-->
-**Debugging:** `uip maestro flow debug` works once for a solution with a local entity and fails from the second run because each later run overwrites the same Studio Web solution, which Studio Web cannot do for one holding an Entity project. Tell the user up front and recommend the UiPath extension for VS Code for repeated debugging. `pack` / `publish` / `deploy run` are unaffected.
+**Debugging:** `uip maestro flow debug` runs a solution with a local entity as often as needed. Studio Web imports and overwrites Entity projects, so every run uploads the Entity project with the flow and provisions the entity into the `Debug_<project>` folder. An older Studio Web does not: there the first run works and every later run fails with `Context.ErrorCode: 20039` and `This type of project has no import functionality implemented`, and retrying fails the same way. On that error, tell the user their Studio Web does not import Entity projects yet and recommend the UiPath extension for VS Code for repeated debugging. `pack` / `publish` / `deploy run` are unaffected.
 <!--skill-flavor:local-entity-debugging:end-->
 
 ## A delete publishes nothing
