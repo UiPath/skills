@@ -144,7 +144,7 @@ A connector published to one tenant (key `custom-<ORG>-<NAME>`, built with `uip 
    ```
 
 <!--skill-flavor:no-connection:start-->
-   When `prepare` refuses with `CONNECTION_NONE`, create one with `uip is connections create <CONNECTOR_KEY> --output json`, give the user `Data.AuthUrl`, and re-run `prepare` after they confirm it is created. The link expires within minutes; re-run `create` for a fresh link when the user is ready to authorize.
+   When `prepare` refuses with `CONNECTION_NONE` (it prints `no enabled <CONNECTOR_KEY> connection found`), create one with `uip is connections create <CONNECTOR_KEY> --output json`, give the user `Data.AuthUrl`, and re-run `prepare` after they confirm it is created. The link expires within minutes; re-run `create` for a fresh link when the user is ready to authorize.
 <!--skill-flavor:no-connection:end-->
 
    If the user does not create the connection, no reply arrives, or the run is non-interactive, stop connection setup and report `not runnable yet` with `Needs: a <CONNECTOR> connection`. Keep the connector node; never replace it with `http()` for want of a connection.

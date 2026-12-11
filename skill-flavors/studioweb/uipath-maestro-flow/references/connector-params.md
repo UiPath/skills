@@ -58,5 +58,5 @@ read it as `out('<step>')`.
 <!--skill-flavor:output-names:end-->
 
 <!--skill-flavor:no-connection:start-->
-   When `prepare` refuses with `CONNECTION_NONE`, ask the user to create the connection through Studio Web, then re-run `uip maestro registry prepare <CONNECTOR_KEY> --action <ACTION>` from the flow project after they confirm it is created.
+   When `prepare` refuses with `CONNECTION_NONE` (it prints `no enabled <CONNECTOR_KEY> connection found`), ask the user to create the connection through Studio Web, then re-run `uip maestro registry prepare <CONNECTOR_KEY> --action <ACTION>` from the flow project after they confirm it is created.
 <!--skill-flavor:no-connection:end-->

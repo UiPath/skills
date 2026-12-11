@@ -719,10 +719,10 @@ for (const [flavor, build] of [["default", buildDefault], ["studioweb", buildStu
     assert.match(ownConnector, /Needs: a <CONNECTOR> connection/);
     assert.match(ownConnector, /Keep the connector node; never replace it with `http\(\)`/);
     if (flavor === "studioweb") {
-      assert.match(ownConnector, /When `prepare` refuses with `CONNECTION_NONE`, ask the user to create the connection through Studio Web/);
+      assert.match(ownConnector, /When `prepare` refuses with `CONNECTION_NONE` \(it prints `no enabled <CONNECTOR_KEY> connection found`\), ask the user to create the connection through Studio Web/);
       assert.doesNotMatch(ownConnector, /uip is connections create|Data\.AuthUrl|expires/);
     } else {
-      assert.match(ownConnector, /When `prepare` refuses with `CONNECTION_NONE`, create one with `uip is connections create <CONNECTOR_KEY> --output json`/);
+      assert.match(ownConnector, /When `prepare` refuses with `CONNECTION_NONE` \(it prints `no enabled <CONNECTOR_KEY> connection found`\), create one with `uip is connections create <CONNECTOR_KEY> --output json`/);
       assert.match(ownConnector, /expires within minutes/);
     }
     const report = readFileSync(join(root, "uipath-maestro-flow/references/final-report-template.md"), "utf8");
