@@ -139,6 +139,10 @@ At most one bounded direct-input debug may be used for a downstream behavior que
 
 If the stated acceptance bar requires live delivery, cause one real platform event and record that witness once. If the environment cannot provide it, report that boundary instead of repeating debug launches.
 
+## Editing an unauthored trigger or wait
+
+Read the node's `inputs.detail.filterExpression` before editing. `decompile` lifts the filter into the source, so `merge` sees no change to the node. From SDK 6.134.9, `merge` rebuilds a missing expression from the filter tree and reports `event-filter-repaired`. On `event-filter-unsupported` (nested or OR groups, or a value the SDK will not compile), simplify the filter to what the SDK writes, or recompile it in the designer. On an older SDK, which reports nothing and leaves the expression empty, remove the `filters` (or `where`) entry and `merge`, then add it back and `merge` again. Then check the emitted `filterExpression` per the [completion contract](#completion-contract).
+
 ## Testing a polling event live
 
 Apply this section only when the request needs a live event. A polling-mode event (any mode other than `webhooks`) checks for new events once per polling interval, often 5 minutes. Before you cause the event, offer to set the interval to 1 minute: `uip is connections update-polling-interval <connection-id> --polling-interval 1 --output json`. `uip is connections list` does not show the current value, so ask the user for it. When the test is done, set it back to that value, or to 5 if the user does not know it, and tell the user. If the connector rejects the value, keep the interval and tell the user how long one cycle takes.

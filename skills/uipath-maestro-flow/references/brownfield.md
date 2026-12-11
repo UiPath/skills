@@ -131,7 +131,7 @@ $ uip maestro flow check <Name>.flow.ts --source --baseline <original>.flow
 
 ### Trigger/wait filters
 
-Read `filterExpression`: `decompile` copies it as-is, so `merge` skips it untouched. Rebuild: drop, re-add `filters`/`where`, merging each time — [contract](event-trigger.md#completion-contract).
+Before editing one you did not author, follow [event-trigger.md](event-trigger.md#editing-an-unauthored-trigger-or-wait): SDK 6.134.9+ `merge` repairs its filter.
 
 ### Edit inline agents in the flow source
 
