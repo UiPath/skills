@@ -363,7 +363,7 @@ For responses without declared fields, read the whole output into a script local
 ` }))
 ```
 
-Measured list operations return bare arrays; prefer that for unmeasured lists while allowing live evidence to disprove it. Add genuine wrappers found in product debug to the list-envelope ledger. One call is one page; use operation filtering/paging for narrower or later pages.
+Measured list operations return bare arrays; prefer that for unmeasured lists while allowing live evidence to disprove it. Add genuine wrappers found in product debug to the list-envelope ledger. One call is one page; use operation filtering/paging for narrower or later pages. Never page a list inside the flow to find one item by name: resolve it before the flow runs, or, when the name only arrives at run time, with one server-side filtered call ([anti-pattern](author.md#anti-patterns)).
 
 ## Scenario and evidence boundary
 

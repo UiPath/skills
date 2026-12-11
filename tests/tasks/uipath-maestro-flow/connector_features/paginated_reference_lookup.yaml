@@ -100,3 +100,22 @@ success_criteria:
     expected_exit_code: 0
     weight: 3.0
     pass_threshold: 1.0
+
+# PILOT-9163: a flow that lists every channel at run time and filters by name
+# scanned thousands of Slack channels per run. The id is resolved before the
+# flow runs; no step may call the channel list (`/conversations`, Slack's
+# `conversations.list`, `users.conversations`). `curated_channels` is left out:
+# compiled send-to-channel nodes carry it as reference metadata.
+# What this does not catch: a list step on `curated_channels` passes it. The id
+# criterion above fails a flow that resolves the channel at run time anyway (no
+# literal C083AN4E61E), so this one decides only a flow with both. It can also
+# fail falsely on a script that has a key named `conversations`.
+  - type: run_command
+    description: "Flow has no step that lists Slack channels to find `simple` at run time"
+    command: >-
+      python3 $REFERENCE_DIR/_shared/flow_contains.py --flow-name SlackPaginationTest
+      --absent-regex 'conversations\.list|users[._]conversations|[/"]conversations[?\\"]'
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
