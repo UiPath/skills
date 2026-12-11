@@ -65,7 +65,8 @@ entry against it: one it does not cover is modelled.
 Before choosing inputs, list every criterion in the notes, one line each: an id, the page, the fact it tests, the
 outcome the document attaches to it, and how it joins the others (and / or / unless). A long document gets the same
 list, section by section, never a summary: work from an index of its sections and pages, and read each section in
-turn; do not search the document for keywords. Each row's annotation names the ids it implements; before testing, check
+turn; do not search the document for keywords to find criteria (the page ledger's single check of `none` pages is the
+one exception). Each row's annotation names the ids it implements; before testing, check
 both ways: a criterion no row names is missing, a row that names none is invented.
 
 **Exclusion ledger.** After the list, write a "Not modelled" list in the notes: every table, limit, code list, duration
@@ -148,8 +149,7 @@ after the build.
   with its unit, the page it comes from, the document or system its value comes from, and what a blank means for it:
   *unknown* (the request goes to the missing-information row) or *not met*. *Does not apply* is allowed only for an
   input the document makes optional; name the one presence input that says so (its criterion's cells accept blank, as
-  with a guarded section). A blank applicability or violation flag is *unknown*, never *does not apply*. It is the only
-  record of the input's meaning.
+  with a guarded section). It is the only record of the input's meaning.
 - **Guard blank inputs.** An input can arrive blank: omitted (`--inputs '{}'`), never `""`, which is not null. A plain
   cell test (`>= 18`, `"x"`) needs no guard: a blank never matches it and falls through to a later row. In an input or
   literal expression, guard an input used in arithmetic, a comparison, `between`, or `sum`, `min`, `max` of a list (on
@@ -212,7 +212,8 @@ missing-information row.
 **Shape a long document by section, not as one wide table.** One outcome table with a column per criterion grows with
 criteria times criteria: hundreds of criteria give a multi-MB `.dmn`, almost all blank cells. When the document has more
 than about 40 criteria, give each section its own guard decision of at most about 20 input columns, returning a boolean
-or a category, and let the profile's outcome decision, the one the caller reads, test those outputs. The section
+or a category, and let the profile's outcome decision, the one the caller reads, test those outputs explicitly
+(`true` or a listed category), so a null section output falls through to the missing-information row. The section
 decisions become entry points of a decision graph: name each for its section; the rule switches to
 `surface="decision-graph"`, so run `format` (see the [Decision Graphs Guide](drd-guide.md)). This is the exception to
 SKILL.md step 2's rule against splitting one answer. A top-decision row that only tests section outputs carries its
@@ -295,9 +296,10 @@ comes from the document, never from reading your own table.
   Every field is required.
 
 **Keep the criteria as data.** For a new project, hold the criteria (id, page, fact, outcome) once as data in the script
-that builds the table and cases; print `notes.md` and each case's `checks` and `rule` from it, never retype them. Write
-flips (kind 2) and missing-input cases (kind 4) as one loop; type by hand only exceptions and boundaries. Never
-regenerate an existing `.dmn` from a script.
+that builds the first `.dmn`, `tests.json` and `notes.md`; print each case's `checks` and `rule` from it, never retype
+them. Generate flips (kind 2) and missing-input cases (kind 4) in one loop of that script; type by hand only exceptions
+and boundaries. The script only writes files: it never runs `debug`; cases run one call each, as below. After the
+first build, fixes are hand edits to the `.dmn`; never regenerate an existing `.dmn` from a script.
 
 Put the user's own cases first, exactly as given; never change their expected outcome to make them pass. Then write
 cases in the order below, as far as the testing level goes:
@@ -309,8 +311,9 @@ cases in the order below, as far as the testing level goes:
 | Thorough | 1 to 6 | 80 cases |
 
 Write kinds 5 and 6 only for the criteria that have an exception or a threshold. When the document needs more cases than
-the limit, keep the lower kinds; when kinds 2 and 4 together exceed it, split it evenly between them and list the
-criteria left uncovered in the notes and the summary.
+the limit, keep the lower kinds; when kinds 2 and 4 together exceed it, split the cases left after kinds 1 and 3 evenly
+between kinds 2 and 4 (the all-omitted and per-section cases come first in kind 4) and list the criteria left uncovered
+in the notes and the summary.
 
 1. **One per outcome.**
 2. **Criterion flips**: for each criterion, fail it alone from `base`. Each flip must give the outcome the document
