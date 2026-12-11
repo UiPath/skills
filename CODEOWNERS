@@ -279,6 +279,11 @@
 /skills/uipath-test/ @UiPath/test-manager-cli-owners
 /tests/tasks/uipath-test/ @UiPath/test-manager-cli-owners
 
+# Mobile skill (device sessions, screens and actions, test runs on a device)
+/skills/uipath-mobile/ @rshreyasp11 @ganeshborle @KunalC-2026
+/tests/tasks/uipath-mobile/ @rshreyasp11 @ganeshborle @KunalC-2026
+/tests/tasks/activation/uipath-mobile.jsonl @rshreyasp11 @ganeshborle @KunalC-2026
+
 
 # Tasks skill (Action Center Operate)
 /skills/uipath-tasks/ @UiPath/ActionCenterDev

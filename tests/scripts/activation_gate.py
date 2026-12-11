@@ -113,6 +113,9 @@ BASELINES_PCT: dict[str, int] = {
     # Measured as uipath-idp 2026-11-26 and 2026-12-02 on claude-opus-5-5 with this gate (max_turns: 1, full positive
     # set), two runs: actions/runs/45847215739 and 46836992096.
     "uipath-documents": 100,  # 25/25
+    # Measured 2026-12-10 on claude-opus-5-5 with this gate (max_turns: 1, full positive set), two runs:
+    # actions/runs/48519241030 and 48521141061.
+    "uipath-mobile": 100,  # 40/40
 }
 
 DROP_PP = 10

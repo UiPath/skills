@@ -1,0 +1,13 @@
+Usage: uip mobile screens get [options]
+
+Get the current screen of a session: its elements as a table with refs, and the
+path of a screenshot
+
+Options:
+  --session <name>    Session name: up to 64 letters, digits, '-' and '_'
+  --detail <level>    'summary' lists 80 elements; 'full' lists up to 1,000 and
+                      saves the page source of a native screen (choices:
+                      "summary", "full", default: "summary")
+  --state-dir <path>  Folder that holds the session folders (default:
+                      ~/.uipath/mobile)
+  -h, --help          display help for command

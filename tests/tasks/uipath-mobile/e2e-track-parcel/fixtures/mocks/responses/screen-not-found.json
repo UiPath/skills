@@ -1,0 +1,70 @@
+{
+  "Result": "Success",
+  "Code": "ScreensGet",
+  "Data": {
+    "Session": "parcel",
+    "Platform": "Android",
+    "AppId": "com.example.parcelpoint",
+    "Width": 1080,
+    "Height": 2400,
+    "NodeCount": 5,
+    "WebViews": 0,
+    "ElementCount": 4,
+    "HiddenRows": 0,
+    "Elements": {
+      "Columns": [
+        "Ref",
+        "Class",
+        "Text",
+        "Id",
+        "Description",
+        "X",
+        "Y",
+        "Flags"
+      ],
+      "Rows": [
+        [
+          "e1",
+          "TextView",
+          "Track a parcel",
+          "screen_title",
+          "",
+          540,
+          230,
+          ""
+        ],
+        [
+          "e2",
+          "EditText",
+          "__STATE:code__",
+          "input_code",
+          "Tracking code",
+          540,
+          490,
+          "clickable focusable__STATE:focus__"
+        ],
+        [
+          "e3",
+          "Button",
+          "Find",
+          "btn_find",
+          "",
+          540,
+          710,
+          "clickable focusable"
+        ],
+        [
+          "e4",
+          "TextView",
+          "No parcel found for this code",
+          "result_message",
+          "",
+          540,
+          900,
+          ""
+        ]
+      ]
+    },
+    "Screenshot": "__SANDBOX__/mobile-state/parcel/screens/0004.png"
+  }
+}

@@ -1,0 +1,14 @@
+Usage: uip mobile contexts switch [options] <context-name>
+
+Switch a session to another context: later commands read and act on the page of
+a web context, or on the native screen
+
+Arguments:
+  context-name        Context name from 'uip mobile contexts list', such as
+                      NATIVE_APP
+
+Options:
+  --session <name>    Session name: up to 64 letters, digits, '-' and '_'
+  --state-dir <path>  Folder that holds the session folders (default:
+                      ~/.uipath/mobile)
+  -h, --help          display help for command

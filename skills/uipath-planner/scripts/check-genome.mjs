@@ -80,7 +80,7 @@ export const VALID_SKILLS = new Set([
 export const OPERATE_SKILLS = new Set([ // allowed in Platform Dependencies / Deployment, never in Build With or Components
   "uipath-platform", "uipath-tasks", "uipath-test", "uipath-admin", "uipath-insights",
   "uipath-troubleshoot", "uipath-governance", "uipath-review", "uipath-planner", "uipath-aops",
-  "uipath-automationhub", "uipath-feedback", "uipath-documents",
+  "uipath-automationhub", "uipath-feedback", "uipath-documents", "uipath-mobile",
   "uipath-activity-migrator", "uipath-bundles", "uipath-extension", "uipath-vertical-solutions",
 ]);
 // build skills that never own a Build With or Components row (skill-mapping-guide.md § Build Skills)

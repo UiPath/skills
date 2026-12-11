@@ -1,0 +1,21 @@
+Usage: uip mobile [options] [command]
+
+Drive Android and iOS devices through an Appium server
+
+Options:
+  -V, --version   output the version number
+  -h, --help      display help for command
+
+Commands:
+  sessions        Device sessions on an Appium server
+  screens         The screen of a device session
+  elements        The elements of a device session's screen
+  keys            The keyboard and the keys of a device session
+  gestures        Touch gestures in a device session
+  links           Links that open a screen of an app in a device session
+  apps            The apps on the device of a session
+  contexts        The contexts of a device session: its native screen, and the
+                  page of each web view or browser
+  traces          The step trace of a test run on a device session: one file per
+                  test step, as a web autonomous run writes it
+  help [command]  display help for command

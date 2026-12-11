@@ -1,0 +1,1 @@
+error: required option '--key <name>' not specified

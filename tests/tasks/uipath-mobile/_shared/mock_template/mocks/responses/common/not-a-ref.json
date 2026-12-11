@@ -1,0 +1,8 @@
+{
+  "Result": "ValidationError",
+  "Code": "__CODE__",
+  "ErrorCode": "invalid_argument",
+  "Message": "'__RE:value__' is not an element ref: a ref looks like e5.",
+  "Instructions": "Run 'uip mobile screens get --session __OPT:--session__' and use a ref from its table.",
+  "Retry": "RetryWillNotFix"
+}

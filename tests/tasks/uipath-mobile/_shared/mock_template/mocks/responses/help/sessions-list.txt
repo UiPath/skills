@@ -1,0 +1,10 @@
+Usage: uip mobile sessions list [options]
+
+List the sessions in the state folder, newest first
+
+Options:
+  --limit <n>         Max sessions (default: 20)
+  --offset <n>        Sessions to skip (default: 0)
+  --state-dir <path>  Folder that holds the session folders (default:
+                      ~/.uipath/mobile)
+  -h, --help          display help for command

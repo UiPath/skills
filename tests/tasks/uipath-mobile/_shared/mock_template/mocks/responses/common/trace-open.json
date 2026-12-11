@@ -1,0 +1,8 @@
+{
+  "Result": "ValidationError",
+  "Code": "TracesStart",
+  "ErrorCode": "invalid_argument",
+  "Message": "Session '__OPT:--session__' already has an open trace, '__STATE:trace_id__'.",
+  "Instructions": "Finish it with 'uip mobile traces finish --session __OPT:--session__', then start the new one.",
+  "Retry": "RetryWillNotFix"
+}

@@ -1,0 +1,122 @@
+{
+  "Result": "Success",
+  "Code": "ScreensGet",
+  "Data": {
+    "Session": "web",
+    "Platform": "Android",
+    "Context": "CHROMIUM",
+    "Url": "https://parcelpoint.example/checkout",
+    "Title": "Checkout",
+    "Width": 412,
+    "Height": 760,
+    "NodeCount": 9,
+    "WebViews": 0,
+    "ElementCount": 9,
+    "HiddenRows": 0,
+    "Elements": {
+      "Columns": [
+        "Ref",
+        "Class",
+        "Text",
+        "Id",
+        "Description",
+        "X",
+        "Y",
+        "Flags"
+      ],
+      "Rows": [
+        [
+          "e1",
+          "h1",
+          "Checkout",
+          "",
+          "",
+          206,
+          80,
+          ""
+        ],
+        [
+          "e2",
+          "p",
+          "1 parcel label",
+          "",
+          "",
+          206,
+          150,
+          ""
+        ],
+        [
+          "e3",
+          "p",
+          "From: Parcel Point shop",
+          "",
+          "",
+          206,
+          210,
+          ""
+        ],
+        [
+          "e4",
+          "input[text]",
+          "",
+          "#postcode",
+          "Postcode",
+          206,
+          280,
+          "focusable"
+        ],
+        [
+          "e5",
+          "p",
+          "Delivery: standard",
+          "",
+          "",
+          206,
+          360,
+          ""
+        ],
+        [
+          "e6",
+          "p",
+          "Price: 4.50 EUR",
+          "",
+          "",
+          206,
+          420,
+          ""
+        ],
+        [
+          "e7",
+          "a",
+          "Help",
+          "",
+          "/help",
+          206,
+          500,
+          "clickable"
+        ],
+        [
+          "e8",
+          "p",
+          "See the terms before you pay",
+          "",
+          "",
+          206,
+          620,
+          ""
+        ],
+        [
+          "e9",
+          "a",
+          "Terms",
+          "",
+          "/terms",
+          206,
+          700,
+          "clickable"
+        ]
+      ]
+    },
+    "Screenshot": "__SANDBOX__/mobile-state/web/screens/0001.png"
+  }
+}

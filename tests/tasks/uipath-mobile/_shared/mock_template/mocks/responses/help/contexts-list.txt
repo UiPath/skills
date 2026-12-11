@@ -1,0 +1,11 @@
+Usage: uip mobile contexts list [options]
+
+List the contexts of a session and mark the one it is in, as the server knows it
+
+Options:
+  --session <name>    Session name: up to 64 letters, digits, '-' and '_'
+  --limit <n>         Max contexts (default: 20)
+  --offset <n>        Contexts to skip (default: 0)
+  --state-dir <path>  Folder that holds the session folders (default:
+                      ~/.uipath/mobile)
+  -h, --help          display help for command
