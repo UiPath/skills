@@ -9,7 +9,8 @@ variable, or when a script task's body reads `vars.<input>` itself: a script
 receives every process input in `vars`, and the canvas flags no such read
 (debug run of smoke run 48603161551's ParkingFee). A direct read in an
 expression field still does not count; the canvas shows it as unresolved.
-Neither does an input named only in a script comment.
+Neither does an input named only in a script comment or a plain string, nor a
+read in a script task no sequence flow reaches.
 
 A script-body read is a correct shape that the scope check has nothing to flag
 in, so a process whose inputs are read only in scripts passes both criteria
@@ -33,15 +34,35 @@ def reads(text: str, var: str) -> bool:
 
 
 # A string literal is matched first, so a `//` inside one is not taken for a
-# comment. Strings are kept: a template literal's `${vars.x}` is a real read.
+# comment. Only a template literal's `${...}` parts survive: `${vars.x}` is a
+# real read, `'vars.x'` is just text.
 JS_STRING_OR_COMMENT = re.compile(
-    r"""("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|//[^\n]*|/\*.*?\*/""",
+    r"""(`(?:\\.|[^`\\])*`)|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|//[^\n]*|/\*.*?\*/""",
     re.S,
 )
+TEMPLATE_SLOT = re.compile(r"\$\{[^}]*\}")
 
 
-def strip_comments(script: str) -> str:
-    return JS_STRING_OR_COMMENT.sub(lambda m: m.group(1) or " ", script)
+def code_only(script: str) -> str:
+    def keep(m: re.Match) -> str:
+        return " ".join(TEMPLATE_SLOT.findall(m.group(1))) if m.group(1) else " "
+
+    return JS_STRING_OR_COMMENT.sub(keep, script)
+
+
+def reachable(root) -> set[str]:
+    """Ids a sequence flow reaches from a start or boundary event."""
+    edges: dict[str, list[str]] = {}
+    for flow in root.iter(f"{{{NS['bpmn']}}}sequenceFlow"):
+        edges.setdefault(flow.get("sourceRef"), []).append(flow.get("targetRef"))
+    seen: set[str] = set()
+    todo = [el.get("id") for el in root.iter() if el.tag.endswith(("}startEvent", "}boundaryEvent"))]
+    while todo:
+        node = todo.pop()
+        if node not in seen:
+            seen.add(node)
+            todo.extend(edges.get(node, []))
+    return seen
 
 
 def texts(elements) -> list[str]:
@@ -59,9 +80,11 @@ starts = [el for el in root.iter() if el.tag.endswith("}startEvent")]
 in_start = {id(e) for s in starts for e in s.iter()}
 elsewhere = texts(e for e in root.iter() if id(e) not in in_start)
 rows = [o for s in starts for o in s.iter(f"{{{NS['uipath']}}}output") if o.get("var")]
+live = reachable(root)
 scripts = [
-    strip_comments(s.text or "")
+    code_only(s.text or "")
     for task in root.iter(f"{{{NS['bpmn']}}}scriptTask")
+    if task.get("id") in live
     for s in task.iter(f"{{{NS['bpmn']}}}script")
 ]
 

@@ -6,7 +6,9 @@ description: >
   event, so a step reading `vars.<inputId>` downstream is unresolved on the
   canvas and only a VARIABLE_NOT_SET warning in validate, which compile and a
   passing validate both hide. The grader fails on any VARIABLE_NOT_SET or
-  VARIABLE_DOES_NOT_EXIST. Authoring only, no cloud effects.
+  VARIABLE_DOES_NOT_EXIST. A script body may read `vars.<inputId>` directly,
+  so a process that reads its inputs only in scripts passes without meeting
+  that trap. Authoring only, no cloud effects.
 tags: [uipath-maestro-bpmn, smoke, "mode:build", "lifecycle:generate"]
 
 run_limits:

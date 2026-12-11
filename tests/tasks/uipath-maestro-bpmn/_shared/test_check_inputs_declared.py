@@ -6,7 +6,8 @@ run (smoke run 48603161551's ParkingFee) showed a script body receives every
 process input in `vars` with no start row, returns the right value, and the
 canvas flags nothing. An expression field that reads the input directly still
 does not count: the canvas shows it as unresolved. Neither does a script
-comment that names an input.
+comment or plain string that names an input, nor a script task no sequence flow
+reaches.
 """
 
 from __future__ import annotations
@@ -32,8 +33,9 @@ MAPPED_START = (
 )
 
 
-def _script(body: str) -> str:
-    return f'<bpmn:scriptTask id="calc" scriptFormat="JavaScript"><bpmn:script>{body}</bpmn:script></bpmn:scriptTask>'
+def _script(body: str, *, wired: bool = True) -> str:
+    flow = '<bpmn:sequenceFlow id="f1" sourceRef="start" targetRef="calc"/>' if wired else ""
+    return f'<bpmn:scriptTask id="calc" scriptFormat="JavaScript"><bpmn:script>{body}</bpmn:script></bpmn:scriptTask>{flow}'
 
 
 def _row_task(source: str) -> str:
@@ -66,6 +68,9 @@ CASES = [
     ("script reads a longer name sharing the prefix", BARE_START + _script("return vars.passes ? 0 : vars.hoursTotal;"), False),
     ("script names the inputs only in comments", BARE_START + _script("// vars.hours\n/* vars.pass */\nreturn 0;"), False),
     ("script reads inputs after a // inside a string", BARE_START + _script('var u = "a//b"; return vars.pass ? 0 : vars.hours;'), True),
+    ("script names the inputs only in plain strings", BARE_START + _script("return 'vars.pass' + \"vars.hours\";"), False),
+    ("script reads the inputs inside a template literal", BARE_START + _script("return `${vars.pass ? 0 : vars.hours}`;"), True),
+    ("script task no sequence flow reaches", BARE_START + _script("return vars.pass ? 0 : vars.hours;", wired=False), False),
 ]
 
 
