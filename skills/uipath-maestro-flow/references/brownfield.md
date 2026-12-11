@@ -129,9 +129,9 @@ $ uip maestro flow check <Name>.flow.ts --source --baseline <original>.flow
 <!--skill-flavor:check-baseline-lowering:end-->
 - **`CHECK_INCOMPLETE`**: fix the whole-flow refusal first (for example two Ends whose names produce one node id), even if pre-existing, then check again.
 
-### Triggers and waits: read `filterExpression` first
+### Trigger/wait filters
 
-Before editing a trigger or wait you did not author, read its `inputs.detail.filterExpression`. `decompile` lifts the filter into the source, so `merge` sees no change. A newer SDK's `merge` rebuilds it and reports `event-filter-repaired`. On `event-filter-unsupported` (nested or OR groups, or a value the SDK will not compile: simplify the filter to what it writes, or recompile it in the designer), or on an older SDK that reports nothing and leaves it empty, remove the `filters` (or `where`) entry and `merge`, then add it back and `merge` again. Then check the emitted `filterExpression` per the [completion contract](event-trigger.md#completion-contract).
+Read `filterExpression`: `decompile` copies it as-is, so `merge` skips it untouched. Rebuild: drop, re-add `filters`/`where`, merging each time — [contract](event-trigger.md#completion-contract).
 
 ### Edit inline agents in the flow source
 
