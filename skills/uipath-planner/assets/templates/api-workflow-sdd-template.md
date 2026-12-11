@@ -278,17 +278,6 @@ None. No person takes part in a run.
 |---|---|---|---|---|
 | <SYSTEM_NAME> | <GET/POST/PUT/DELETE> | <ENDPOINT_URL> | <STEP_NUMBER> | <PURPOSE> |
 
-### Business Rules
-
-<!-- Every BusinessRules project the workflow evaluates, so the build gets a rule project of its own. One row per
-project, not per decision: a rule holds one decision table or several linked decisions and its `.dmn` holds them
-all. Decisions and their tables: §4 Decision Tables. The key a step binds with is the deployed rule's — the build
-reads it from `uip rules describe`, so this table never names it. Empty: `> None.` -->
-
-| Project | Decisions | Called In Step | Skill |
-|---|---|---|---|
-| <PROJECT_NAME> | <DECISION_IDS_AND_NAMES> | <STEP_NUMBER> | `uipath-rules` |
-
 ### Integration Service Connections
 
 <!-- Consolidated view of every Integration Service connection and how it is provisioned: reuse an existing Integration Service connector, custom-build a connector, or call the system over direct HTTP. Access Method values: `Integration Service — <CONNECTOR_SLUG>`, `Custom connector — <CONNECTOR_SLUG>`, or `Direct HTTP`. Ties the Integration Service Connectors and Direct HTTP Calls tables above to an explicit access method. Build prerequisites: sdd-writing-guide.md § Writing Rules. -->

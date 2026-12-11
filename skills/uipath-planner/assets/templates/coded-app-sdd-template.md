@@ -266,17 +266,6 @@ Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
 |---|---|---|---|
 | `<API_WORKFLOW_NAME>` | <COMPONENT_OR_PAGE> | <INPUT_SCHEMA> | <OUTPUT_SCHEMA> |
 
-### Business Rules
-
-<!-- Every BusinessRules project the app evaluates, so the build gets a rule project of its own. One row per
-project, not per decision: a rule holds one decision table or several linked decisions and its `.dmn` holds them
-all. Decisions and their tables: §4 Decision Tables. The key a page or service binds with is the deployed rule's —
-the build reads it from `uip rules describe`, so this table never names it. Empty: `> None.` -->
-
-| Project | Decisions | Called From | Skill |
-|---|---|---|---|
-| <PROJECT_NAME> | <DECISION_IDS_AND_NAMES> | <CALLING_PAGE_OR_SERVICE> | `uipath-rules` |
-
 ### Integration Service Connections
 
 <!-- Every Integration Service connection the app relies on and how it is provisioned: reuse an existing Integration Service connector, custom-build a connector, or call the system over direct HTTP. Access Method values: `Integration Service — <CONNECTOR_SLUG>`, `Custom connector — <CONNECTOR_SLUG>`, or `Direct HTTP`. Build prerequisites: sdd-writing-guide.md § Writing Rules. -->
