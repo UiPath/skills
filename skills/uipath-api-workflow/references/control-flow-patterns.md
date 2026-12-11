@@ -175,6 +175,8 @@ To include the If's output, reference `$context.outputs.If_1`; the wrapper expor
 
 ### 11. Paging a connector list or search
 
+A Data Fabric query pages by `start` and `limit` instead: see [Data Fabric](connector-activity-discovery.md#data-fabric-data-service), rule 7.
+
 To collect all records from a GET list, set `maximumRecordsReturned: -1` on the activity and write no loop. Loop for another method, or when each page needs its own processing: leave `maximumRecordsReturned` unset, and drive the loop from the activity's `.page` output, never from the `elements-next-page-token` header or page length. Declare `nextPage` with no default, so the first call sends none, and `pageCount` with default `0`. In a workflow edited in Studio Web, prefer `maximumRecordsReturned`: the designer can drop `nextPage` on save. Rules: [connector-activity-discovery.md](connector-activity-discovery.md#paging-list-and-search-results).
 
 ```text

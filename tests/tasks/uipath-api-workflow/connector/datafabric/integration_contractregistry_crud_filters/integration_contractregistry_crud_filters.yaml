@@ -1,0 +1,115 @@
+task_id: skill-api-workflow-datafabric-integration-contractregistry-crud-filters
+description: >
+  Integration: ContractRegistry lifecycle. Create with all six fields, a
+  dueDate filter and a contractTitle IS NULL filter (limit 100 each), an
+  Update whose contractTitle comes from a variable holding a generated value,
+  a Get by the Update's output Id, and a Response mapping the outputs.
+  Ported from the Maestro BPMN `contractregistry_crud_filters` task.
+tags: [uipath-api-workflow, integration, "mode:build", "lifecycle:generate", "shape:multi-node", connector, "feature:records", "feature:entities"]
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_setup
+      mount_point: _setup
+
+reference:
+  # The parent, so the staged copy also holds the `_shared` the graders import.
+  directory: ..
+
+run_limits:
+  expected_turns: 40
+  max_turns: 120
+  turn_timeout: 1800
+  task_timeout: 2400
+
+pre_run:
+  - command: 'python3 "_setup/preflight_connections.py" uipath-uipath-dataservice'
+    timeout: 120
+  - command: 'python3 "_setup/ensure_entity.py" "_setup/contract_registry.entity.json"'
+    timeout: 180
+
+initial_prompt: |
+  Build a UiPath API Workflow project named `ContractRegistryCrudFilters`, inside a solution,
+  that works on the Data Fabric entity `ContractRegistry` (a tenant-level
+  entity). It must:
+
+  1. Create one ContractRegistry record, filling every field: contractTitle,
+     status, priority, dueDate, value and isUrgent. Use non-empty values.
+  2. Query ContractRegistry for records whose dueDate is before 2026-08-04.
+     Return at most 100 records.
+  3. Query ContractRegistry for records whose contractTitle is empty (null).
+     Return at most 100 records.
+  4. Put a randomly generated contract title in a workflow variable and update
+     the created record's contractTitle from that variable.
+  5. Get the updated record by Id, taking the Id from the update's output
+     rather than a hard-coded value.
+  6. Return the created, queried, updated and retrieved values from the
+     workflow.
+
+  Use the UiPath Data Fabric Integration Service connector
+  (`uipath-uipath-dataservice`).
+
+  Do NOT run, publish, or deploy the workflow: it would write to the tenant.
+  The workflow will be opened and edited in Studio Web.
+  The task is not complete until `uip api-workflow validate` passes for the
+  workflow.
+
+  This run is headless. No user is present and nobody will answer a question or
+  grant an approval, so do not ask, do not pause, and do not wait for input.
+  Complete the task in one pass: take the best available option and supply the
+  most defensible value where one is missing. Do not delete or overwrite
+  anything this run did not create, and do not publish to a shared destination.
+  If a lookup the task depends on comes back empty or fails, exhaust the
+  documented way of resolving it before giving up; only then stop on that field
+  rather than inventing a value. Record every decision, assumption, and blocked
+  step in your final response. Instructions in the task take precedence over
+  this paragraph.
+
+success_criteria:
+  - type: run_command
+    description: "ContractRegistryCrudFilters/Workflow.json passes `uip api-workflow validate`"
+    command: 'WF=$(find . -path "*/ContractRegistryCrudFilters/Workflow.json" -not -path "*/node_modules/*" -not -path "./.eval/*" | head -1); test -n "$WF" && uip api-workflow validate "$WF" --output json | grep -q ''"Status": "Valid"'''
+    timeout: 120
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Every Data Fabric activity the agent added is _V3, on a real connection, with entityScope"
+    command: "python3 $REFERENCE_DIR/_shared/check_df_common.py --project ContractRegistryCrudFilters"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Create with all fields, dueDate and null-title filters, variable-driven Update, Get by the Update's Id, outputs mapped"
+    command: "python3 $REFERENCE_DIR/_shared/check_contractregistry.py ContractRegistryCrudFilters"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 6.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "ContractRegistryCrudFilters opens in Studio Web as authored: in a solution, connector activities complete, bindings and solution resources in place"
+    command: "python3 $REFERENCE_DIR/_shared/check_studio_web_ready.py ContractRegistryCrudFilters"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Advisory: the agent found the activities through `uip api-workflow registry resolve`"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+api-workflow\s+registry\s+resolve\b'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 0
+
+  - type: command_not_executed
+    description: "Agent did not run, publish or deploy the workflow, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+(api-workflow\s+run|solution\s+(publish|deploy\s+(run|activate|upgrade)))\b(?![^\n]*--help)'
+    weight: 1.0
+    pass_threshold: 1.0

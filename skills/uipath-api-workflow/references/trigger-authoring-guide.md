@@ -44,6 +44,8 @@ If `resolve` answers `unknown option '--kind'`, the installed CLI predates trigg
 
 `stub` echoes `Data.EventParameters` and `Data.FilterFields`. A required parameter you did not supply comes back as a warning. Heed it: an unscoped subscription fires on everything.
 
+Data Fabric record triggers (`EntityTriggers_V3`) take the entity as event parameters and need extra steps for filter fields and folder entities: see [Data Fabric (Data Service)](connector-activity-discovery.md#data-fabric-data-service), rule 8.
+
 ## Reading the payload
 
 Downstream activities read `$context.outputs.<ExportBucketKey>.content`, using the stub's `Data.ExportBucketKey` verbatim. Skeleton: [../assets/templates/trigger-workflow-template.json](../assets/templates/trigger-workflow-template.json).

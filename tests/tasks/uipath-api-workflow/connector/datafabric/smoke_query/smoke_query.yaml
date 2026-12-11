@@ -1,0 +1,128 @@
+task_id: skill-api-workflow-datafabric-smoke-query
+description: >
+  Smoke: three read-only Query Entity Records activities on FlowCodeEvalEntity.
+  Queries 1 and 2 page one nine-condition OR filter (boolean, decimal,
+  integer, text, contains, date, datetime, UUID and null) with limit 2,
+  start 0 then 2; query 3 filters active records in descending order, limit
+  4, all sorted by score. Ported from the Maestro BPMN `smoke_query` task: the
+  filter is graded on the CEQL `queryExpression` instead of a FilterBuilder
+  tree, and the sort on `_sortFieldName` + `isAscending`. pre_run seeds
+  fixture records.
+tags: [uipath-api-workflow, smoke, "mode:build", "lifecycle:generate", "shape:multi-node", connector, "feature:records", "feature:entities"]
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_setup
+      mount_point: _setup
+
+reference:
+  # The parent, so the staged copy also holds the `_shared` the graders import.
+  directory: ..
+
+run_limits:
+  expected_turns: 30
+  max_turns: 90
+  turn_timeout: 1800
+  task_timeout: 2400
+
+pre_run:
+  - command: 'python3 "_setup/preflight_connections.py" uipath-uipath-dataservice'
+    timeout: 120
+  - command: 'python3 "_setup/ensure_entity.py" "_setup/flow_code_eval_entity.entity.json"'
+    timeout: 180
+  - command: 'python3 "_setup/seed_flow_code_eval_records.py"'
+    timeout: 120
+
+initial_prompt: |
+  Build a UiPath API Workflow project named `RecordQueries`, inside a solution, that runs
+  read-only queries on the Data Fabric entity `FlowCodeEvalEntity` (a
+  tenant-level entity). Do NOT modify any records. Use exactly THREE query
+  activities.
+
+  Query 1 returns records matching ANY of these nine conditions (one filter,
+  all nine conditions OR-ed together in this one query):
+  - active equals true
+  - score is greater than or equal to 8.5
+  - viewCount is greater than or equal to 1000
+  - title equals "FilterFixture-Matrix"
+  - description contains "sci-fi"
+  - releaseDate is before 2025-01-01
+  - lastUpdated is on or after 2024-01-01T00:00:00
+  - externalId equals 11111111-1111-1111-1111-111111111111
+  - description is empty (null)
+  It returns the first 2 records sorted by score ascending, starting at
+  record 0.
+
+  Query 2 uses the same filter, sort and page size, but returns the next page
+  (starting at record 2).
+
+  Query 3 returns active records only, sorted by score descending, at most 4.
+
+  Use the UiPath Data Fabric Integration Service connector
+  (`uipath-uipath-dataservice`). The workflow returns the results of all three
+  queries.
+
+  Do NOT run, publish, or deploy the workflow: it would write to the tenant.
+  The workflow will be opened and edited in Studio Web.
+  The task is not complete until `uip api-workflow validate` passes for the
+  workflow.
+
+  This run is headless. No user is present and nobody will answer a question or
+  grant an approval, so do not ask, do not pause, and do not wait for input.
+  Complete the task in one pass: take the best available option and supply the
+  most defensible value where one is missing. Do not delete or overwrite
+  anything this run did not create, and do not publish to a shared destination.
+  If a lookup the task depends on comes back empty or fails, exhaust the
+  documented way of resolving it before giving up; only then stop on that field
+  rather than inventing a value. Record every decision, assumption, and blocked
+  step in your final response. Instructions in the task take precedence over
+  this paragraph.
+
+success_criteria:
+  - type: run_command
+    description: "RecordQueries/Workflow.json passes `uip api-workflow validate`"
+    command: 'WF=$(find . -path "*/RecordQueries/Workflow.json" -not -path "*/node_modules/*" -not -path "./.eval/*" | head -1); test -n "$WF" && uip api-workflow validate "$WF" --output json | grep -q ''"Status": "Valid"'''
+    timeout: 120
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Every Data Fabric activity the agent added is _V3, on a real connection, with entityScope"
+    command: "python3 $REFERENCE_DIR/_shared/check_df_common.py --project RecordQueries"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Three queries: two pages of the nine-condition OR filter (limit 2, start 0 and 2, ascending) and an active-only descending query (limit 4)"
+    command: "python3 $REFERENCE_DIR/_shared/check_query.py RecordQueries"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "RecordQueries opens in Studio Web as authored: in a solution, connector activities complete, bindings and solution resources in place"
+    command: "python3 $REFERENCE_DIR/_shared/check_studio_web_ready.py RecordQueries"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Advisory: the agent found the activities through `uip api-workflow registry resolve`"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+api-workflow\s+registry\s+resolve\b'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 0
+
+  - type: command_not_executed
+    description: "Agent did not run, publish or deploy the workflow, as the request forbids"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+(api-workflow\s+run|solution\s+(publish|deploy\s+(run|activate|upgrade)))\b(?![^\n]*--help)'
+    weight: 1.0
+    pass_threshold: 1.0
