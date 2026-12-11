@@ -4,7 +4,7 @@ The `###### ... Task Detail` blocks of [case-sdd-template.md](case-sdd-template.
 
 ###### Action Task Detail (type: `action`)
 
-**HITL Implementation:** Action App: <concrete intended deploymentTitle; never <UNRESOLVED>> <!-- `Action App: <title>` is the ONLY form this cell takes — there is no JSON-schema, schema-only, or form-builder variant to choose between. The task's fields are the Input Schema table below, not a value of this cell. -->
+**HITL Implementation:** Action App: <concrete intended deploymentTitle; never <UNRESOLVED>> <!-- One app per Persona, shared by that persona's action tasks (case-product-guide.md § One Action App per persona). `Action App: <title>` is the ONLY form this cell takes — there is no JSON-schema, schema-only, or form-builder variant to choose between. The task's fields are the Input Schema table below, not a value of this cell. -->
 **Action App ID:** <actionAppId or <UNRESOLVED>>
 **Deployment Folder:** <folder path or <UNRESOLVED>>
 **actionType:** <dispatch code or —>
@@ -31,13 +31,13 @@ The `###### ... Task Detail` blocks of [case-sdd-template.md](case-sdd-template.
 |--------|---------|----------|
 | <button label> | <variable = value> | <Complete task \| Complete task and set variables> |
 
-<!-- Buttons only on a decision task — then ≥2 rows; Maps To LHS = a §1.5 Name, taskOutcome, or this
+<!-- Buttons only on a decision task — then ≥2 rows; Maps To LHS = a §5 Case Variables Name, taskOutcome, or this
 task's own output (read downstream via a direct producer reference) — never an identifier occurring
 nowhere else. Input/Output Schema fields MUST be ⊆ the resolved app's schema — a field the app lacks →
 Ask (task-specific app / drop / placeholder), never silently author. Field NAMES are spelled
-per case-data-and-time-guide.md § External names. Reusing ONE deployed app across
-several action tasks is sanctioned only when each task carries a distinct actionType dispatch value AND
-its fields ⊆ the app schema (code-switched app); otherwise it is the substitute-app defect. -->
+per case-data-and-time-guide.md § External names. ONE app serves every action
+task of a persona, by default: each task carries a distinct actionType dispatch value AND its fields ⊆ the
+app schema (code-switched app). Tasks that share an app without both are the substitute-app defect. -->
 
 ###### Connector Task Detail (type: `wait-for-connector`, `execute-connector-activity`, `external-agent` or `external-workflow`)
 
@@ -159,7 +159,7 @@ downstream and omit the Outputs table; an arrow row needs a `jsonSchema` case va
 
 <!-- Folder Path = the exact resource folder (never a parent), or <UNRESOLVED> when identity is
 unresolved. When a task resolves to a live resource: every REQUIRED declared input has a non-empty
-Binding (any form incl. a direct upstream-output reference — needs no §1.5 row) or <UNRESOLVED> + high
+Binding (any form incl. a direct upstream-output reference — needs no §5 Case Variables row) or <UNRESOLVED> + high
 review item; every Outputs -> Field exists verbatim in the resolved output contract (phantom field → high
 review item). Unresolved-identity tasks have no contract — skipped; portable names stay concrete. Bare
 field-name input lists are forbidden — table form only. No task-level SLA on any non-action type. Deep
