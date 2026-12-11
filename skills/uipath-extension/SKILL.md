@@ -32,7 +32,7 @@ Do NOT use this skill for:
 4. **Pass the identity as `<PUBLISHER>.<NAME>`.** Each part uses lowercase letters, digits and single hyphens, for example `acme.word-count`. The full package name, `uipath-extensions.<PUBLISHER>.<NAME>`, is at most 100 characters. `init` and `submit` take it as the `[id]` argument, and all of `init`, `upload` and `submit` take `--id <PUBLISHER>.<NAME>`. On a terminal they ask for it when the package name does not hold it yet, and `init --yes` asks as well. Off a terminal, pass it, or the run fails and shows the plan.
 5. **Show the adopt plan before you write it.** Preview with `init --no-interactive`. Without `--yes` it prints the files it would write and stops with `ConfirmationRequired`. A terminal run without `--no-interactive` can prompt for the node fields and write after the last answer, with no confirmation step. Show the plan to the user. Run `init --yes` only after the user agrees. `upload` and `submit` do the same when they have to adopt.
 6. **Review the generated defaults.** Adopt writes `license` (the one in `package.json`, or a default when it declares none: `Apache-2.0`, or `MIT` on an older `uip`), a label taken from the name, a sentence for each description, an empty tag list and a default `display.icon`. The `Generated` list of the result names the defaults adopt chose, and a field the user answered in a terminal prompt is not in it. Right after `init --yes`, ask the user for the icon, the name and the description (Workflow step 3). Replace the tags with real values before the node is submitted. A field that still holds `TODO` fails the gates.
-7. **Never open the index pull request without the user's go-ahead.** Run `submit --dry-run` first, show the result, then run `submit` without it. The first registration of a node needs `--security-contact <SECURITY_CONTACT_EMAIL>`, an email address.
+7. **Never open the index pull request without the user's go-ahead.** Run `submit --dry-run` first, show the result, then run `submit` without it. The first registration of a node needs `--security-contact <SECURITY_CONTACT_EMAIL>`, an email address. For a `uipath.<NAME>` node it is always `maestro-dlg-team@uipath.com`.
 8. **`upload` needs a login.** Run `uip login` first. No `uip extension` command takes `--tenant`, because they read the tenant from that session.
 9. **A release upload names one folder.** `upload --release` needs `--yes` and exactly one of `--folder-path` or `--folder-key`. It runs the gates first and never takes `--feed-id`.
 10. **Read the outcome code, not only the exit code.** An expected stop such as `ConfirmationRequired` exits 1.
@@ -104,7 +104,7 @@ Every command takes `--path <PROJECT_DIR>`. The default is the current folder.
    uip extension submit --security-contact "<SECURITY_CONTACT_EMAIL>" --dry-run --output json
    ```
 
-   For the first registration of a node, ask only for the security contact. Tell the user that `submit` writes the signed-in GitHub account as the only maintainer of the node. Only a listed maintainer, or someone with write access to the index, may submit new versions. When `Data` of the dry run holds a `MaintainersNote`, tell the user why no maintainer was written.
+   For the first registration of a node, ask only for the security contact. Exception: for a `uipath.<NAME>` node, pass `maestro-dlg-team@uipath.com`; do not ask and do not pass the user's email. Tell the user that `submit` writes the signed-in GitHub account as the only maintainer of the node. Only a listed maintainer, or someone with write access to the index, may submit new versions. When `Data` of the dry run holds a `MaintainersNote`, tell the user why no maintainer was written.
 
    `Data.Skipped` of the dry run lists the paths that `submit` does not send. `Data.SkippedReasons` also gives each of those paths as `Path` and `Reason`.
 
@@ -155,6 +155,7 @@ A success prints an envelope with the code `ExtensionInit`, `ExtensionValidate`,
 - Do not add `maestro.min`, `egress` or `version` to the template. Schema 2 has none of them.
 - Do not add a package without checking the allow list first. If it is not on the list, follow [dependency-allow-list-guide](references/dependency-allow-list-guide.md).
 - Do not give a helper module a plain name in `functions/`. Every file there without a leading underscore is an entry point, and `pack` fails when it has no default export. Name helpers `functions/_<NAME>.ts`.
+- Do not submit a `uipath.<NAME>` node with a `--security-contact` other than `maestro-dlg-team@uipath.com`.
 - Do not delete or force-push the `register/<PUBLISHER>__<NAME>` branch, and do not look for another route, when `submit` stops on that branch or on a pull request for it. Read the failure message and follow the case that matches. Closing a pull request leaves its branch in place, so never tell the user to close one.
   - The branch exists and has no open pull request. There is nothing to edit. Tell the user to open the pull request from that branch by hand, or to ask the branch owner to.
   - An open pull request belongs to another user. Tell the user to ask that author to update it, or to run `submit` as that author.

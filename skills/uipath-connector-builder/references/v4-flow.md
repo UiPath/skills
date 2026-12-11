@@ -72,12 +72,54 @@ uip is connectors publish --wait --version <NEXT_VERSION>  # otherwise
 | `Data: []` | no `--version` (the folder's `latestVersion`, `1.0.0` from `init`) |
 | versions | `--version` one patch above the entry with `IsLatest: true` (`1.0.2` → `1.0.3`) |
 
-Before every `publish`, ask the user (`AskUserQuestion`): **Publish `custom-<ORG>-<SLUG>` `<VERSION>` to tenant `<TENANT>`** or **Not now**. `<TENANT>` is `Data.Tenant` in the login status output (SKILL.md, step 0, with `--output json`). Never publish without a yes; a yes covers that one publish.
+Before every `publish`, ask the user (`AskUserQuestion`). Use these option labels as written. `<KEY>` is `custom-<ORG>-<SLUG>`. The tenant name (`Data.Tenant` in the login status output, SKILL.md step 0, with `--output json`) goes in the option's description:
+- **Publish `<KEY>` `<VERSION>` to your private tenant**
+- **Publish `<KEY>` `<VERSION>` to your private tenant, and Test** — publish, then follow [Publish and test](#publish-and-test)
+
+Offer no other option, and no decline option. Never publish without a yes; a yes covers that one publish. Any answer other than one of the two options is a no.
 
 `--wait` is required on this route. With it, publishing a version the tenant already has fails with `versionNotNewer`. Without it, that publish ends as `SUCCESS` and publishes nothing.
 
 `--version` goes into the uploaded zip only; the folder is not changed. `publish` zips the folder and publishes it as `custom-{org}-{slug}`. `--connector-id` does nothing here.
-After `publish --wait` succeeds, ask the user whether to submit it to the community catalog (SKILL.md, "Share with the community catalog"). On a yes, follow [community-submit-guide.md](community-submit-guide.md).
+After `publish --wait` succeeds (and after the test, when the user picked the **and Test** option), ask the user: **Do you want to share the extension to Community?** — **Yes** or **No** (SKILL.md, "Share with the community catalog"). On a yes, follow [community-submit-guide.md](community-submit-guide.md).
+
+## Publish and test
+
+Only when the user picked the **and Test** option. Start after `publish --wait` ends in `SUCCESS`; if the publish fails, stop and report it.
+
+```bash
+# 1. Create a connection on the published connector.
+#    <CONNECTOR_KEY> is the published key, custom-<ORG>-<SLUG>.
+uip is connections create <CONNECTOR_KEY> --output json
+
+# 2. After the user has authorized it, find the connection and check it.
+uip is connections list <CONNECTOR_KEY> --output json
+uip is connections ping <CONNECTION_ID>
+
+# 3. Run one script per call. Inputs: --query for query inputs, --body for request fields.
+uip is resources run script --connection-id <CONNECTION_ID> \
+  --connector-key <CONNECTOR_KEY> --script-ref <SCRIPT_NAME> \
+  --query '<KEY>=<VALUE>' --body '<JSON>' --output json
+```
+
+1. **Create the connection.** Run from your shell, `create` returns `AuthorizationPending` with `Data.AuthUrl`. Give the user that link at once (it expires within minutes) and wait until they say the connection is created. Never ask for a credential in the chat.
+2. **Find it.** Take the newest connection of the connector from `list`, and go on only when `ping` succeeds.
+3. **Ask what to test** (`AskUserQuestion`), with these three options as written:
+
+   | Option | Scripts to run |
+   |---|---|
+   | **Read** | every `GET` and `GETBYID` method, every lookup |
+   | **Read and safe write** | those, then every safe write |
+   | **All operations** | those, then every other write |
+
+   A write is **safe** when its whole effect is a record the test itself creates and can delete afterward: a create, then an update and a delete of that same record. A write is **not safe** when it reaches other people (send an email, post a message), cannot be undone (a payment, a create the connector cannot delete), or changes a record the test did not create. When unsure, treat it as not safe.
+
+4. **Run the scripts.** `<SCRIPT_NAME>` is the script file's name without `.js`. Run lists and lookups first and take the ids for `GETBYID`, updates and deletes from their output; never invent an id.
+5. **Writes change the user's real account.** Use clearly named test data (`CB test …`) and delete what the test created at the end. On **All operations**, before each write that is not safe, tell the user what it will do and get the target from them (the recipient, the channel, the record to change); never pick one yourself. Tell the user what is left behind.
+6. **A script passes when** the status is 2xx and the body has the declared response fields. Skip `auth` (`ping` covers it).
+7. **Never run a file upload method** (one with a `multipart` parameter, Rule 9). `run script` has no option to pass a file, so `context.attachments` is empty and the run proves nothing. Report it as `not tested: file upload`, and tell the user to test it from a flow. A file sent as a request field (Base64 text, a URL) is not a `multipart` parameter: run it with `--body`.
+8. **On a failure**, fix the script in the folder and re-run it with `--inline-script app/element/v4/scripts/<SCRIPT_NAME>.js` in place of `--connector-key` and `--script-ref`. A fixed script reaches the tenant only with a new publish: ask again first.
+9. **Report** one row per script: script, method, status, pass or fail, and what was fixed or skipped.
 
 ## Rules
 
@@ -118,6 +160,8 @@ After `publish --wait` succeeds, ask the user whether to submit it to the commun
 
    The plain segment is correct, not a leftover: it keeps `GET` and `GETBYID` apart, and two methods of one object with the same verb and path fail to publish (`Duplicate key GET`). The value still arrives as a `query` input, under that segment's name.
    When a method's vendor path differs from the object's, pass it whole, placeholder included: `--method-vendor-path 'GETBYID=/v1/voices/{voice_id}'`, never `GETBYID=/v1/voices`.
+   A collection path that ends in a placeholder (`/{parentId}/{listId}`) reads to the CLI like a by-id path, so also pass the by-id path: `--method-vendor-path 'GETBYID=/{parentId}/{listId}/{itemId}'`. Otherwise `GETBYID` can be stored on the `GET` path.
+   An object written by an older CLI can hold one path for `GET` and `GETBYID` (`/v1/sessions` twice). A re-run of `activity create` without `--vendor-path` keeps the stored paths, so re-run it with `--vendor-path` (and `--method-vendor-path` as above). When `activity create` answers `Code: pathConflict`, do what its `Instructions` say. `validate --checks rules` fails this as `CB-045`, but an older CLI's rules miss it, so before publishing also read `metadata.method` in each `v4/objects/<NAME>/metadata.json`: no two methods may share a verb (`GETBYID` counts as `GET`) and a `path`. If two do, re-run `activity create` as above; never edit `path` by hand.
 8. **A method that returns a file needs `--response-type file`**, on `activity create` or `activity method set`. It adds the response field `Response` (`type: octet-stream`, display name `File`) that makes the output a file; the script returns the vendor result unchanged ([scripts.md](scripts.md), "Download"). On `activity create` it needs `--methods` and applies to every method named there.
 9. **A method that takes a file needs a `multipart` parameter.** Create the method first, then add the file input:
    ```bash
@@ -167,7 +211,7 @@ Scripts are hand-written. Copy a script before removing its method or activity i
 2. Writing a hook for an activity. Put the logic in its script.
 3. Expecting `--root-key` or `--pagination-type` to shape a list. The script returns the array and pages.
 4. Passing `--reference-object`/`--reference-path` for a lookup.
-5. Reporting done on `validate --checks rules` alone, without the hand checks of Rule 6.
+5. Reporting done on `validate --checks rules` alone, without the hand checks of Rules 6 and 7.
 6. Editing a method `path` in `v4/objects/<NAME>/metadata.json` by hand, or removing its plain segment (`/contacts/id` → `/contacts`). Rule 7.
 7. Passing a by-id vendor path without its `{placeholder}`.
 8. Publishing on a CLI where `uip is connectors versions --help` is an unknown command. Update the CLI; do not fall back to `import`.
@@ -178,3 +222,7 @@ Scripts are hand-written. Copy a script before removing its method or activity i
 13. Publishing without asking the user first. A request to build the connector is not a yes to publish it.
 14. Publishing with `auth.js` still a skeleton. Rule 10.
 15. A templated base URL (`https://{site}.atlassian.net`) with a `site` config. Rule 11.
+16. Publishing an object whose `GET` and `GETBYID` have the same `path`. Periodic refuses it with `Duplicate key GET`. Rule 7.
+17. Running a write the user's choice does not cover: any write on **Read**, a write that is not safe on **Read and safe write**. Or, on **All operations**, running a write that is not safe on a target the user did not give.
+18. Re-publishing a fixed script after a test without asking again.
+19. Running a file upload method with `run script`, or reporting it as passed or failed.
