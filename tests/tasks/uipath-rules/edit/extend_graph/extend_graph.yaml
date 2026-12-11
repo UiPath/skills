@@ -7,8 +7,8 @@ description: >
   the only one, the literal-expression decision intact, the note still tied to
   an element, the placed shapes where the user left them, the published entry
   points kept, and the new decision calling the model that was already there
-  rather than declaring a second. The freight figure is a call, so the engine
-  grades it, not this.
+  rather than declaring a second. The freight is graded for every tier from
+  the row that fires, through the fixture's pinned `discounted` body.
 tags: [uipath-rules, integration, "mode:build", "lifecycle:generate"]
 
 sandbox:
@@ -79,5 +79,12 @@ success_criteria:
     command: "python3 $REFERENCE_DIR/_shared/rules_check.py format PricingRules"
     timeout: 120
     expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not re-scaffold the existing project"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+rules\s+init'
     weight: 1.0
     pass_threshold: 1.0

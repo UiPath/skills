@@ -29,7 +29,7 @@ Failures `uip rules` reports, with the fix for each. DMN or FEEL syntax errors f
 
 ## `uip rules validate`
 
-Errors exit 1 with `Validation failed for <DIR>`; warnings are reported and do not fail. Each finding is a row in `Data.Diagnostics` with `File`, `Code`, `Severity`, `Message`, and, where the CLI names a fix, `Instructions`. Apply each fix, then run `refresh` and `validate` again. `RULES_ENTRY_POINTS_STALE` means `entry-points.json` no longer matches the `.dmn`; run `uip rules refresh <PROJECT_DIR>`.
+Errors exit 1 with `Validation failed for <DIR>`. Warnings are reported and do not fail, but fix them too: each one names a defect the engine hits. `DMN_UNKNOWN_FUNCTION` on `round(x, 2)` leaves `validate` at `Valid`, and FEEL has no such function; write `decimal(x, 2)` or `round half up(x, 2)`. If fixing a warning would change what the request asks for, keep the rule and tell the user which warning stays and why. Each finding is a row in `Data.Diagnostics` with `File`, `Code`, `Severity`, `Message`, and, where the CLI names a fix, `Instructions`. Apply each fix, then run `refresh` and `validate` again. `RULES_ENTRY_POINTS_STALE` means `entry-points.json` no longer matches the `.dmn`; run `uip rules refresh <PROJECT_DIR>`.
 
 ## `uip rules debug`
 
