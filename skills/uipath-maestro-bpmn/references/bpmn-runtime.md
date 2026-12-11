@@ -204,10 +204,48 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 - Replace every `{name}` or `<NAME>` in an HTTP URL before compile with a discovered/given value or `=js:` expression; never invent one. `/repos/{owner}/{repo}` passes static checks but is sent literally.
 
 <!-- RULE:bpmn.orchestrator.business-rule -->
-- A deployed rule is `.businessRule(id, { process, folder, input, outputs })`, nothing else; the builder writes version, `BusinessRule` bindings, and `output`/`Error` rows. Results are decision-keyed: use `=result.<decisionKey>.<column>`, as in `outputs: { tier: '=result.eligibility.tier' }`, or `vars.<id>_businessRuleResponse.eligibility.tier`, never `=result.tier` or `=response.tier`. `releaseKey` is refused; rules are not addressed by process key.
+- A deployed rule is `.businessRule(id, { process, folder, input, outputs })`, nothing else (one exception follows); the builder writes version, `BusinessRule` bindings, and `output`/`Error` rows. Results are decision-keyed: use `=result.<decisionKey>.<column>`, as in `outputs: { decision: '=result.eligibility.tier' }`, or `vars.<id>_businessRuleResponse.eligibility.tier`, never `=result.tier` or `=response.tier`. `releaseKey` is refused; rules are not addressed by process key.
 <!--skill-flavor:business-rule-key:start-->
   `<decisionKey>` is the property name under `OutputArguments.properties` from `uip rules describe <RULE_NAME> --folder-path <FOLDER_PATH> --output json` (e.g. `decision1`), not the entry point's `DisplayName`: a display name reads null. Whole `=result` mapping also works. Only a decision-keyed rule with `x-uipath-decision-keyed` fits this row.
 <!--skill-flavor:business-rule-key:end-->
+  The exception is writing a rule result into a process `.var()`, such as `.var('<var>', '<var type>')`: an `outputs` row for it warns `UNMARKED_VARIABLE_UPDATE`. On the custom row, read `=js:vars.<id>_businessRuleResponse.<decisionKey>.<column>`. `<id>` below is the business rule's id. Keep the decision key from above.
+<!--skill-flavor:business-rule-update-merge:start-->
+  `.businessRule()` has no `outputRows` option, and `.activity()` does not read `process` or `folder`. Write the scratch as `.businessRule(...)`. Keep existing `outputs` whose variable is not `<var>`. Do not leave `<var>` in `outputs` and also put it in `updates`. Put `<var>`, and any existing `updates` for a different variable, in `updates: { <var>: '=js:vars.<id>_businessRuleResponse.<decisionKey>.<column>' }`. If `<var>` was an `outputs` entry, such as `outputs: { tier: '=result.eligibility.tier' }`, drop it from `outputs` and put the rewritten source in `updates` only. An `outputs` value that reads `=result.<path>` is the activity result. Rewrite a result expression that moves onto a custom row from `=result.<path>` to `=js:vars.<id>_businessRuleResponse.<path>`. Run `mkdir -p /tmp/bpmn-scratch/<Name>`, `compile` that source to `/tmp/bpmn-scratch/<Name>/<Name>.bpmn`, `uip maestro bpmn format` that file, and `validate` it. A scratch compile has no diagram until `format`; without it `validate` reports `BPMN_PARSE_ERROR` (`No diagrams found`). On the released SDK that `validate` reports `BPMN.Variables cannot be attached to bpmn:businessRuleTask`.
+  `decompile /tmp/bpmn-scratch/<Name>/<Name>.bpmn -o /tmp/bpmn-scratch/<Name>/<Name>.out.bpmn.ts --style nested` (always pass `-o`; without it `decompile` writes into `.flow-sdk/`). The scratch call comes back as `.activity(...)` with `typeVersion: 'v3'`, `context: { name: '=bindings.<id>_name', folderPath: '=bindings.<id>_folderPath', _label: '<process>' }`, and the `.bindings()` entries those references use (`resource: 'BusinessRule'`, `propertyAttribute` `name` and `folderPath`). Keep that context and those bindings. On that call, each `updateRows` row replaces the `outputRows` row with the same `var`, or is appended after `output` and `Error` when no row has that `var`. Each variable has exactly one row. The `<var>` row is `source` `=js:vars.<id>_businessRuleResponse.<decisionKey>.<column>`, `type` `<var type>`, `custom: true`. Unrelated output rows stay, even one that warns `UNMARKED_VARIABLE_UPDATE`. The `output` and `Error` rows stay. Delete `updateRows`. Do not pass `outputRows` to `.businessRule()`. `outputRows` replaces the builder's rows, so keep the `output` row (`source: '=result'`, `var: '<id>_businessRuleResponse'`) and the `Error` row. Compiling `updateRows` writes the same mapping. A new process compiles that corrected source to `<Project>/<Name>.bpmn`. In the program below, the `tier` row replaced `outputs: { tier: '=result.eligibility.tier' }`. `auditId` is a different variable the user did not ask to change, so its `=result.eligibility.id` row stays, and `validate` still warns `UNMARKED_VARIABLE_UPDATE` for it:
+
+  ```ts
+  import { bpmn } from '@uipath/maestro-builder-sdk/bpmn';
+
+  export default bpmn('rule-rows')
+    .name('RuleRows')
+    .bindings([
+      { id: 'rule_name', name: 'Business rule', value: 'EligibilityRules', resource: 'BusinessRule', resourceKey: 'Shared.EligibilityRules', propertyAttribute: 'name' },
+      { id: 'rule_folderPath', name: 'folderPath', value: 'Shared', resource: 'BusinessRule', resourceKey: 'Shared.EligibilityRules', propertyAttribute: 'folderPath' },
+    ])
+    .vars([
+      { id: 'tier', type: 'string' },
+      { id: 'auditId', type: 'string' },
+      { id: 'rule_businessRuleResponse', type: 'object', elementId: 'rule' },
+      { id: 'rule_Error', type: 'object', elementId: 'rule' },
+    ])
+    .flowMode('sequence')
+    .startEvent('start')
+    .activity('rule', 'Orchestrator.BusinessRules', {
+      typeVersion: 'v3',
+      context: { name: '=bindings.rule_name', folderPath: '=bindings.rule_folderPath', _label: 'EligibilityRules' },
+      contextVerbatim: true,
+      outputRows: [
+        { name: 'output', type: 'jsonSchema', var: 'rule_businessRuleResponse', source: '=result' },
+        { name: 'Error', type: 'jsonSchema', var: 'rule_Error', source: '=Error' },
+        { name: 'auditId', type: 'string', var: 'auditId', source: '=result.eligibility.id' },
+        { name: 'tier', type: 'string', var: 'tier', source: '=js:vars.rule_businessRuleResponse.eligibility.tier', custom: true },
+      ],
+    })
+    .endEvent('done')
+    .build();
+  ```
+  An existing process is a brownfield edit (`bpmn.brownfield.merge`): its source is the stamped `<Name>.bpmn.ts` from `decompile <Project>/<Name>.bpmn -o <Name>.bpmn.ts --style nested`. Replace the node's `.businessRule(...)` call with that scratch `.activity(...)` call. If the node is already `.activity(...)`, copy the moved rows onto its `outputRows` and do not replace the call. Add the `.bindings()` and `.vars()` entries that call uses and this file does not declare (`EXPR_UNDECLARED_REF`). Do not `compile` into `<Project>/<Name>.bpmn`, and do not replace this file with the scratch decompile (`MERGE_ORIGINAL_CHANGED`).
+<!--skill-flavor:business-rule-update-merge:end-->
 
 <!-- RULE:bpmn.runtime.metadata -->
 - `metadata.*` is empty in local `flow-debug`; for offline checks use literals or `vars.*`.
@@ -245,7 +283,7 @@ Operation choice and the author → check → prepare → check → compile loop
 - `folderKey` is a connection companion, not a resource of its own: its `resourceKey` is the connection key; only `value` is the folder key. Declare the pair once, `.binding(c, { resource: 'Connection', propertyAttribute: 'ConnectionId', value })` and `.binding(f, { resource: 'Connection', propertyAttribute: 'folderKey', value })`, and read both from one node (`connection: '=bindings.c'`, `folderKey: '=bindings.f'`). A folder-keyed folder binding fails `validate` `MISSING_BINDING`; `check` warns `FOLDER_BINDING_KEYED_BY_FOLDER`/`FOLDER_BINDING_UNPAIRED` on bad pairing.
 
 <!-- RULE:bpmn.connector.data-service -->
-- Data Fabric records/files use `.dataService(id, { entity, connection, folder, op, … })`, with exactly `create`, `update`, `get`, `query`, `delete`, `downloadFile`, `uploadFile`, `deleteFile`. It writes `Intsvc.ActivityExecution`, needs no connector library or `prepare`, and declares `<id>_response`/`<id>_Error`; read record id as `=js:vars.<id>_response.Id`. Map results at the end event (`payload: { type: 'BPMN.Variables', outputRows: [{ name, type, var, source: '=js:vars.<id>_response' }] }`). Do not hand-fill `.activity('Intsvc.ActivityExecution', …)` for these operations; the library ships one Data Service operation (`query-entity-records`), so `.connector()` cannot author the rest; keep `.dataService()` as the default. `examples/ContractRegistry.bpmn.ts` is the full lifecycle.
+- Data Fabric records/files use `.dataService(id, { entity, connection, folder, op, … })`, with exactly `create`, `update`, `get`, `query`, `delete`, `downloadFile`, `uploadFile`, `deleteFile`. It writes `Intsvc.ActivityExecution`, needs no connector library or `prepare`, and declares `<id>_response`/`<id>_Error`; read record id as `=js:vars.<id>_response.Id`. A `downloadFile` response is a job attachment: pass `=js:vars.<id>_response` as an `uploadFile`'s `file`. Map results at the end event (`payload: { type: 'BPMN.Variables', outputRows: [{ name, type, var, source: '=js:vars.<id>_response' }] }`). Do not hand-fill `.activity('Intsvc.ActivityExecution', …)` for these operations; the library ships one Data Service operation (`query-entity-records`), so `.connector()` cannot author the rest; keep `.dataService()` as the default. `examples/ContractRegistry.bpmn.ts` is the full lifecycle.
 
 <!-- RULE:bpmn.connector.data-service-paging -->
 - A `query` returns at most `limit` records (`100` when omitted), and `limit` stops at `1000`: the connector returns the first 1,000 and nothing says the rest were dropped.
@@ -270,24 +308,27 @@ Operation choice and the author → check → prepare → check → compile loop
 <!--skill-flavor:sdk-df-query-paging:end-->
 
 <!-- RULE:bpmn.connector.data-service-folder-entity -->
-- Folder entities (picker shows it under a folder; request says "folder entity" or "entity scope: folder") use `entity: { name, folder: '<folder path>' }`, not plain name/hand-found keys. On `bpmn check --source` `RESOURCE_UNRESOLVED`, run `uip maestro registry prepare --entity <name> --folder-path <path>` in the `bpmn check`/`compile` directory (records `./.flow-sdk/resources.json`), then `check` again. Without a folder, `prepare` searches all folders: it records one match and names the folder to pin, or lists several and records none. `entity.folder` holds the ENTITY; the `folder` option holds the CONNECTION: two options even when the same folder. Record operations use `_V3` (`CreateEntityRecord_V3`, …); `create`, `update`, `get`, `query` use V2 picker bindings; `delete` stays V1 with `entityScope=folder`, `folderEntityName`, `folderEntityName_folderKey`. Tenant entities use curated V2 operations (`CreateEntityRecordCurated`, `UpdateEntityRecordV2`, `GetEntityRecordByIdCurated`, `QueryEntityRecordsCurated`, `DeleteEntityRecordCurated`) with entity in `pathParameters`.
+- Folder entities (picker shows it under a folder; request says "folder entity" or "entity scope: folder") use `entity: { name, folder: '<folder path>' }`, not plain name/hand-found keys. On `bpmn check --source` `RESOURCE_UNRESOLVED`, run `uip maestro registry prepare --entity <name> --folder-path <path>` in the `bpmn check`/`compile` directory (records `./.flow-sdk/resources.json`), then `check` again. Without a folder, `prepare` searches all folders: it records one match and names the folder to pin, or lists several and records none. `entity.folder` holds the ENTITY; the `folder` option holds the CONNECTION: two options even when the same folder. Every operation, file operations included, writes `_V3` (`CreateEntityRecord_V3`, …, `UploadFileToRecordField_V3`) as a V2 task: a folder entity as a picker binding, a tenant entity as `entityScope: 'tenant'` and `tenantEntityName` in `queryParameters`, a file field as `{"_fieldName": …}` in `body`.
 <!--skill-flavor:sdk-upgrade:start-->
   Needs `@uipath/maestro-builder-sdk` 6.73.0 or later; an older SDK refuses `{ name, folder }` and has no key-less `prepare`, so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`. If `uip maestro registry prepare --entity …` reports `missing required argument 'connector-key'`, run `npx flow-sdk registry prepare --entity …`.
 <!--skill-flavor:sdk-upgrade:end-->
 <!--skill-flavor:sdk-df-folder-v2:start-->
   Needs `@uipath/maestro-builder-sdk` 6.122.0 or later; an older SDK writes every record operation on a folder entity as a V1 task, which still validates and runs, so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest` and compile again when a V2 task is asked for; do not hand-convert its rows.
 <!--skill-flavor:sdk-df-folder-v2:end-->
+<!--skill-flavor:sdk-df-v3:start-->
+  An older SDK writes a tenant entity's record operations on the curated operations (`CreateEntityRecordCurated`, …), every file operation as a V1 task, and refuses a folder entity's file operation with `BPMN_DATA_SERVICE_FOLDER_FILE_OP`: upgrade with `npm install -g @uipath/maestro-builder-sdk@latest` and compile again; do not hand-convert its rows.
+<!--skill-flavor:sdk-df-v3:end-->
 <!--skill-flavor:folder-entity-resources:start-->
   Run `uip maestro bpmn refresh <project>` after `compile`, then, when the project has a solution, `uip solution resources refresh --solution-folder <SolutionDir>` (the folder holding the `.uipx`, `<Name>Solution/` in the default scaffold); the first writes the entity row to `bindings_v2.json`, the second declares it in the solution.
 <!--skill-flavor:folder-entity-resources:end-->
-- Do not pass folder entity name as plain `entity`, hand-fill `.activity()`, or add entity bindings; compile writes the pair. A V2 task reads it, so its entity can be re-pointed per environment at deploy; a `delete` task's entity is fixed at compile time. `entity: { name, folderKey }` is allowed for a known key; run the `uip maestro registry prepare --entity <name> --folder-key <key>` that `check` prints, then check again.
+- Do not pass folder entity name as plain `entity`, hand-fill `.activity()`, or add entity bindings; compile writes the pair. A V2 task reads it, so its entity can be re-pointed per environment at deploy. `entity: { name, folderKey }` is allowed for a known key; run the `uip maestro registry prepare --entity <name> --folder-key <key>` that `check` prints, then check again.
 <!--skill-flavor:sdk-folder-key:start-->
   If `uip` answers `unknown option '--folder-key'`, run `npx flow-sdk registry prepare --entity <name> --folder-key <key>`. If `uip` says `--folder-key` needs a builder SDK release that supports it, or `npx flow-sdk` answers `unknown option '--folder-key'`, use `{ name, folder }` instead.
 <!--skill-flavor:sdk-folder-key:end-->
-- An `=` folder key cannot be recorded and produces V1 with no solution declaration; prefer `{ name, folder }`. Decompile keeps any connector task with a saved picker, folder entity included, as `.activity()` with its rows and bindings; it compiles back unchanged. File operations refuse folder-scoped entities; tell the user unsupported; do not fall back to tenant entity or hand-fill. `.eventTrigger()` takes the folder entity in its picker parameter, `parameters: { entityScope: 'folder', folderEntityName: { name, folder } }`, and shares the entity's pair with a `.dataService()` on it ([connector events](connectors.md#6-connector-events)).
+- An `=` folder key cannot be recorded and produces V1 with no solution declaration; prefer `{ name, folder }`. Decompile keeps any connector task with a saved picker, folder entity included, as `.activity()` with its rows and bindings; it compiles back unchanged. `.eventTrigger()` takes the folder entity in its picker parameter, `parameters: { entityScope: 'folder', folderEntityName: { name, folder } }`, and shares the entity's pair with a `.dataService()` on it ([connector events](connectors.md#6-connector-events)).
 
 <!-- RULE:bpmn.connector.parameter-rows -->
-- `.connector()`, `.dataService()`, `.eventTrigger()`, `.waitForEvent()` write V2 (`activityConfigurationVersion: v2`), as Studio Web's connector panel saves and `uip maestro bpmn registry get --input-details` builds: path parameters in one JSON `pathParameters` row (`target="pathParameters"`), query parameters in `queryParameters` (`target="queryParameters"`), body in one `target="body"` row, multipart parts in `target="file"`; use library names (`send_as`, not `sendAs`). `.dataService()` still writes V1 for file operations (`downloadFile`, `uploadFile`, `deleteFile`) and the folder-entity V1 cases above.
+- `.connector()`, `.dataService()`, `.eventTrigger()`, `.waitForEvent()` write V2 (`activityConfigurationVersion: v2`), as Studio Web's connector panel saves and `uip maestro bpmn registry get --input-details` builds: path parameters in one JSON `pathParameters` row (`target="pathParameters"`), query parameters in `queryParameters` (`target="queryParameters"`), body in one `target="body"` row, multipart parts in `target="file"`; use library names (`send_as`, not `sendAs`). `.dataService()` writes V1 only for an `=` folder key.
 <!--skill-flavor:sdk-v2-connector:start-->
   Needs `@uipath/maestro-builder-sdk` 6.84.0 or later; an older SDK writes a new `.connector()` task as V1 (rows below), so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest` and compile again; do not hand-convert old rows.
 <!--skill-flavor:sdk-v2-connector:end-->
@@ -363,11 +404,34 @@ Operation choice and the author → check → prepare → check → compile loop
 <!--skill-flavor:sdk-typed-element:end-->
 
 <!-- RULE:bpmn.brownfield.variable-updates -->
-- A node whose canvas "update variables" rows assign variables after it runs (a second
-  `uipath:mapping` after its payload) decompiles with `updateRows`, e.g.
-  `.scriptTask('sum', { script, updateRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:vars.sum.output.total', custom: true }] })`.
-  Keep the rows when you edit the node; change a row only when the user asked to change that
-  assignment. A header comment that starts `// VARIABLE UPDATES LEFT TO THE ORIGINAL` names
+- A plain `bpmn:task` decompiles its primary `BPMN.Variables` rows as `.task(id, { set })`,
+  for example `.task('sum', { set: { total: '=js:1' } })`.
+  A script task keeps a `custom` row of that mapping in `outputRows`,
+  for example `.scriptTask('sum', { script: 'return { total: 1 };', outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:1', custom: true }] })`.
+  A start event, an end event, and a subprocess keep that mapping in `payload`.
+  A subprocess row the edit writes to a process variable is `custom: true`; without it `validate` warns `UNMARKED_VARIABLE_UPDATE`. A start or end event row needs no `custom`.
+
+  ```ts
+  import { bpmn } from '@uipath/maestro-builder-sdk/bpmn';
+
+  export default bpmn('payloads')
+    .name('Payloads')
+    .flowMode('sequence')
+    .var('total', 'number')
+    .startEvent('start', { payload: { type: 'BPMN.Variables', outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:1' }] } })
+    .subProcess('box', (sp) => sp.startEvent('boxStart').endEvent('boxEnd'), { payload: { type: 'BPMN.Variables', outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:vars.total', custom: true }] } })
+    .endEvent('done', { payload: { type: 'BPMN.Variables', outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:vars.total' }] } })
+    .build();
+  ```
+
+  `decompile` writes `updateRows` only for a second `BPMN.Variables` mapping after the payload.
+  Any other activity, such as a business rule, keeps those rows as `custom` outputs of its
+  `uipath:activity`, which `decompile` writes in `outputRows`.
+  Keep the option `decompile` emitted. Do not move a payload row into `updateRows`.
+  Move a second-mapping row into the payload only when `validate` refused that mapping
+  (`bpmn.orchestrator.business-rule`). `validate` refuses a `BPMN.Variables` mapping on
+  any other activity and names the elements that can carry one.
+  Change a row only when the user asked to change that assignment. A header comment that starts `// VARIABLE UPDATES LEFT TO THE ORIGINAL` names
   a node whose extra mapping the source cannot state; keep it, and merge the edit
   (`bpmn.brownfield.merge`), which keeps that mapping from the original.
 

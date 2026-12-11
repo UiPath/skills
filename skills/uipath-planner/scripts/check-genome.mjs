@@ -33,7 +33,10 @@
 //           `process D3`, `CQ2`) and every `(ruling open: CQ<n>)` of a component genome naming a Configuration Question that exists,
 //           a withdrawn configuration question kept in place, an entry withdrawn as Configuration Question <n> with a line marked
 //           `*[Inferred: CQ<n>]*`; Platform Dependencies' tables
-//           in the kinds' order, and a process genome's Deployment with its four bullets; a process genome beside
+//           in the kinds' order, the Data model objects table with its columns (the seven, the five of a table with an `Ontology:` line, or the earlier four) and
+//           its `Ontology:` line when present (a `.ofn` schema, optionally a `.ttl` constraints file, each existing
+//           relative to the genome, the table's rows then the schema's classes and no other, a pending source of record
+//           reading `pending` alone or with its `*[Inferred: Dn]*` mark, a native one `UiPath`), and a process genome's Deployment with its four bullets; a process genome beside
 //           its `<slug>-genome/` component folder, never inside it; no process genome of a dispatcher and a performer alone; a case component (Build With `uipath-maestro-case`) beside a Case
 //           Management SDD naming that SDD in its Interface or its `Designed in:` line; no H2 heading twice; no
 //           component genome linked twice; no cross-part reference left unfilled (`{{ref:…}}`); the `Source framework`
@@ -102,7 +105,15 @@ export const PROCESS_SECTIONS = [
   "Complexity", "Tags",
 ];
 // Platform Dependencies: one `###` table per kind, in this order, then any other service's
-export const DEPENDENCY_KINDS = ["Queues", "Assets", "Credentials", "Storage buckets", "Connections", "Data Fabric entities", "Triggers"];
+export const DEPENDENCY_KINDS = ["Queues", "Assets", "Credentials", "Storage buckets", "Connections", "Data model objects", "Triggers"];
+// a kind's earlier heading, still accepted in its place
+const KIND_ALIASES = { "Data Fabric entities": "Data model objects" };
+// the Data model objects table: one row per object of the model, never per entity; the earlier columns stay valid
+export const DF_OBJECT_COLUMNS = [
+  ["object", "source of record", "fields", "links", "written by", "read by", "existing"],
+  ["object", "source of record", "written by", "read by", "existing"],
+  ["entity", "fields", "written by", "read by"],
+];
 const NO_DEPENDENCIES = "No Orchestrator or Integration Service resources required";
 // a process genome's Deployment: what holds wherever it is deployed; the environments themselves are not the genome's
 export const DEPLOYMENT_LABELS = ["Packaging and route", "Entry points", "Runtime", "Kept out of the logs"];
@@ -547,6 +558,8 @@ function checkGenomeRow(path, text, sdd, sddName, r) {
   if (/^>\s*Part of:/m.test(text)) return;
   let body;
   try { body = readFileSync(sdd, "utf8"); } catch { return; }
+  // an SDD with no handoff table (a host's published copy that drops the Planner Handoff) has nowhere to hold the row
+  if (!/^\|\s*\*\*(?:Status|Genome)\*\*\s*\|/m.test(body)) return;
   const row = body.match(/^\|\s*\*\*Genome\*\*\s*\|([^\n]*)$/m);
   if (!row) { r.strict(`${sddName} has no '| **Genome** | ${baseName(path)} |' row: add it as the last row of its Planner Handoff table (the fingerprint leaves the row out, so the Designed in: line stays valid)`); return; }
   if (!row[1].includes(baseName(path))) r.strict(`${sddName}: its 'Genome' handoff row does not name ${baseName(path)}`);
@@ -606,21 +619,67 @@ function checkWrittenSdd(path, text, level, r) {
 
 /** strict: Platform Dependencies holds the stub or a table per kind in the kinds' order, another service's after
  * them; a process genome's Deployment holds its bullets. */
-function checkPlatformDependencies(text, level, r) {
+function checkPlatformDependencies(path, text, level, r) {
   const body = sectionBody(text, "Platform Dependencies");
   const tables = [...body.matchAll(/^### (.+)$/gm)].map((m) => m[1].trim());
   if (!tables.length && !body.includes(NO_DEPENDENCIES)) r.strict(`Platform Dependencies: neither a table per kind nor the stub line '${NO_DEPENDENCIES}.'`);
   let last = -1, other = null;
   for (const h of tables) {
-    const kind = DEPENDENCY_KINDS.indexOf(h);
+    const kind = DEPENDENCY_KINDS.indexOf(KIND_ALIASES[h] ?? h);
     if (kind === -1) { other ??= h; continue; }
     if (other) r.strict(`Platform Dependencies: '### ${h}' after '### ${other}'; another service's table follows the kinds`);
     else if (kind < last) r.strict(`Platform Dependencies: '### ${h}' out of the kinds' order ${repr(DEPENDENCY_KINDS)}`);
     last = Math.max(last, kind);
   }
+  checkDataFabricEntities(path, body, r);
   if (level !== "process") return;
   const missing = DEPLOYMENT_LABELS.filter((l) => !new RegExp(`^- \\*\\*${esc(l)}:\\*\\*`, "m").test(sectionBody(text, "Deployment")));
   if (missing.length) r.strict(`Deployment: no bullet for ${repr(missing)}`);
+}
+
+/** strict: the Data model objects table has one of the format's column sets; its `Ontology:` line, when there is
+ * one, names a `.ofn` schema and optionally a `.ttl` constraints file, each present relative to the genome, and the
+ * table's rows are then the schema's classes, each once and no other; a pending source of record reads `pending`
+ * alone, and a native one `UiPath`; an Existing cell is `—` or one entity name. */
+function checkDataFabricEntities(path, dependencies, r) {
+  const m = dependencies.match(/^### (?:Data model objects|Data Fabric entities)\s*$([\s\S]*?)(?=^#{2,3} |(?![\s\S]))/m);
+  if (!m) return;
+  const header = lines(m[1]).find((l) => l.trim().startsWith("|"));
+  if (header) {
+    const got = cells(header).map((c) => c.toLowerCase()).join("|");
+    if (!DF_OBJECT_COLUMNS.some((c) => c.join("|") === got)) r.strict(`Data model objects: columns ${repr(cells(header))}, expected ${repr(DF_OBJECT_COLUMNS.map((c) => c.join(" · ")))}`);
+  }
+  const rows = lines(m[1]).filter((l) => l.trim().startsWith("|")).slice(2).map(cells).filter((c) => c.length > 1);
+  const sourceAt = header ? cells(header).map((c) => c.toLowerCase()).indexOf("source of record") : -1;
+  const existingAt = header ? cells(header).map((c) => c.toLowerCase()).indexOf("existing") : -1;
+  for (const row of rows) {
+    const source = sourceAt < 0 ? "" : row[sourceAt].trim();
+    if (/^pending\b/i.test(source) && !/^pending(\s+\*\[Inferred: [^\]]+\]\*)?$/i.test(source)) {
+      r.strict(`Data model objects: '${row[0]}' source of record '${source}': a pending source reads 'pending' alone, or with the *[Inferred: Dn]* mark of its open decision; a proposed system goes into that decision`);
+    }
+    if (/^UiPath Data Fabric$/i.test(source)) r.strict(`Data model objects: '${row[0]}' source of record 'UiPath Data Fabric': write 'UiPath'`);
+    const existing = existingAt < 0 ? "" : (row[existingAt] ?? "").replace(/`/g, "").trim();
+    if (existing && existing !== "—" && !/^[A-Za-z][A-Za-z0-9_]*$/.test(existing)) {
+      r.strict(`Data model objects: '${row[0]}' existing '${existing}': the cell is '—', or the one name of the tenant entity the build reuses`);
+    }
+  }
+  const line = lines(m[1]).find((l) => /^Ontology:/i.test(l.trim()));
+  if (!line) return;
+  const files = line.trim().replace(/^Ontology:\s*/i, "").split("·").map((f) => f.trim().replace(/^`|`$/g, ""));
+  const [schema, constraints] = files;
+  if (files.length > 2 || !schema || !/\.ofn$/i.test(schema) || (files.length === 2 && !/\.ttl$/i.test(constraints))) {
+    r.strict(`Data model objects: 'Ontology:' line '${line.trim()}' is not 'Ontology: <schema>.ofn' or 'Ontology: <schema>.ofn · <constraints>.ttl'`);
+    return;
+  }
+  for (const f of files) if (!existsSync(resolvePath(dirname(path), f))) r.strict(`Data model objects: 'Ontology:' names '${f}', which does not exist relative to the genome`);
+  const schemaPath = resolvePath(dirname(path), schema);
+  if (!existsSync(schemaPath)) return;
+  const classes = [...readFileSync(schemaPath, "utf8").matchAll(/Declaration\(\s*Class\(\s*:([A-Za-z_][\w.-]*)\s*\)\s*\)/g)].map((c) => c[1]);
+  const named = rows.map((c) => c[0].replace(/[`*]/g, "").trim());
+  const missing = classes.filter((c) => !named.includes(c));
+  const extra = named.filter((n) => !classes.includes(n));
+  if (missing.length) r.strict(`Data model objects: no row for the schema's ${repr(missing)}; with an 'Ontology:' line the rows are the schema's classes`);
+  if (extra.length) r.strict(`Data model objects: ${repr(extra)} not a class of '${schema}'; with an 'Ontology:' line the rows are the schema's classes only`);
 }
 
 /** [flows, headed]: the '### Flow N' blocks, or — when there is no such heading but the section names a
@@ -813,7 +872,7 @@ function checkComponent(path, a, partOf, shape = true, library = false, processE
   if (!cq.trim()) r.core("Configuration Questions section is empty");
   else if (!questions.length && !cq.includes("no configuration needed")) r.strict("Configuration Questions: neither a numbered list of questions nor the stub line");
   checkOpenDecisions(text, r, processEntries);
-  checkPlatformDependencies(text, "component", r);
+  checkPlatformDependencies(path, text, "component", r);
   if (a.sourceMap.length) {
     const sm = sectionBody(text, "Source Map");
     if (!sm.trim()) r.core("missing or empty '## Source Map' section");
@@ -869,7 +928,7 @@ function checkProcess(path, a) {
     try { for (const n of namedEntries(read(target), true)) namedByComponents.add(n); } catch (e) { if (!(e instanceof InputError)) throw e; }
   }
   checkOpenDecisions(text, r, null, namedByComponents, false);
-  checkPlatformDependencies(text, "process", r);
+  checkPlatformDependencies(path, text, "process", r);
   const processEntries = openDecisions(text);
   const componentErrors = [];
   for (const [link, target, isLibrary] of links.filter((_, i) => first(i))) {

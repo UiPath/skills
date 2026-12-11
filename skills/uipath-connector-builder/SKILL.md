@@ -58,7 +58,13 @@ Community is the v4 route: the CLI calls it v4 (`--v4`, `flags.v4Compatible`).
 New connector:
 1. Run `uip is connectors builder init --help`.
 2. No `--v4` option → **legacy route**: the workflows below. The CLI is too old for the community route.
-3. `--v4` is listed → ask the user (`AskUserQuestion`): **Legacy** or **Community (only for Flow)**.
+3. `--v4` is listed → ask the user (`AskUserQuestion`), with these options and descriptions as written:
+
+   | Option | Description |
+   |---|---|
+   | **Community (Flow only - Recommended)** | Editable with a coding agent through the UiPath CLI. Can be shared to Community. Works in Flow only. |
+   | **Legacy** | Editable in the Connector Builder UI. Cannot be shared to Community. |
+
    - Legacy → the workflows below.
    - Community → only for `basic`, `apiKey` or `oauth2` auth; any other auth type is refused there, so use legacy. Follow [references/v4-flow.md](references/v4-flow.md). Write scripts per [references/scripts.md](references/scripts.md), and the auth script per [references/auth-script.md](references/auth-script.md).
 
@@ -119,16 +125,32 @@ uip is connectors publish --wait        # blocks until SUCCESS; live in Studio W
                                         # (legacy only: fire-and-forget without --wait,
                                         #  allow ~5-10 min)
 ```
-Before `import` or `publish`, on either route, ask the user (`AskUserQuestion`): **Publish `<KEY>` `<VERSION>` to tenant `<TENANT>`** or **Not now**. `<TENANT>` is `Data.Tenant` in the login status output (step 0, with `--output json`). Never import or publish without a yes; a yes covers that one publish (and its import).
+Before `import` or `publish`, on either route, ask the user (`AskUserQuestion`). Use these option labels as written. `<KEY>` is the published key (`custom-<ORG>-<SLUG>`). The tenant name (`Data.Tenant` in the login status output, step 0, with `--output json`) goes in the option's description, not in a long question:
+- **Publish `<KEY>` `<VERSION>` to your private tenant**
+- **Publish `<KEY>` `<VERSION>` to your private tenant, and Test** — community route only, leave this option out on the legacy route: publish, then run the activities on a real connection ([references/v4-flow.md](references/v4-flow.md), "Publish and test")
+
+The connector cannot be used in a flow until it is published. When it is built for use in a flow, list the first publish option first and add ` (Recommended)` to its label. Offer no build-only option.
+
+Offer no decline option on the community route. The legacy route has one publish option, and `AskUserQuestion` needs two, so add **Not now** there only.
+
+Never import or publish without a yes; a yes covers that one publish (and its import). Any answer other than a publish option is a no.
 
 Publishing a NEW connector needs no `--version` (init seeded `1.0.0`). **Re-publishing** an existing connector requires a HIGHER version — bump `element-metadata.json:latestVersion` (or pass `--version 1.0.1`); the server rejects an equal version.
 
 ### Share with the community catalog
 Community-route connectors only (`flags.v4Compatible: true`). A legacy connector is not submitted: stop and say so.
 
-After `publish --wait` succeeds on a community-route connector, ask the user once (`AskUserQuestion`): **Submit to the community catalog** or **Keep it private**. Never submit without a yes.
-- Submit → follow [references/community-submit-guide.md](references/community-submit-guide.md): `uip extension init` → `validate` → `submit --dry-run` → `submit`.
-- Keep it private → done. Do not ask again unless the user brings it up.
+After `publish --wait` succeeds on a community-route connector (and after the test, when the user picked the **and Test** option), ask the user once (`AskUserQuestion`), with exactly this question and these options: **Do you want to share the extension to Community?** — **Yes** or **No**. Never submit without a yes.
+
+| Option | Description |
+|---|---|
+| **Yes** | Submit the connector to the community catalog for review. |
+| **No** | Keep the connector in your private tenant. |
+
+Use the descriptions as written. Never put a command or a step list (`uip extension …`) in an option's description.
+
+- Yes → follow [references/community-submit-guide.md](references/community-submit-guide.md): `uip extension init` → `validate` → `submit --dry-run` → `submit`.
+- No → done. Do not ask again unless the user brings it up.
 
 In Studio Web, do not ask: tell the user these steps run from a terminal.
 
@@ -219,7 +241,7 @@ Depth lives in `references/` — each self-contained. SKILL.md owns the workflow
 | Authentication setup: all 19 auth types (incl. JWT Bearer claims, FPS, none) and the OAuth/JWT scope surface | [references/auth.md](references/auth.md) |
 | Auth-system resources: auth-validation, onProvision/onDelete, OAuth token overrides | [references/system-resources.md](references/system-resources.md) |
 | When to write a hook vs use a built-in (decision table + good/avoidable patterns), execution order, context vars, done(), naming | [references/hooks.md](references/hooks.md) |
-| Community route (Flow only): workflow, rules, what differs from legacy | [references/v4-flow.md](references/v4-flow.md) |
+| Community route (Flow only): workflow, rules, what differs from legacy, publish and test on a real connection | [references/v4-flow.md](references/v4-flow.md) |
 | Submitting a published community-route connector to the community catalog: node id, `uip extension` commands, versions, fixing a failed pull request | [references/community-submit-guide.md](references/community-submit-guide.md) |
 | Writing a script: what is in scope (`context`, `intsvc`), patterns, limits | [references/scripts.md](references/scripts.md) |
 | Writing the auth script (`auth.js`) for basic and API key on the community route | [references/auth-script.md](references/auth-script.md) |

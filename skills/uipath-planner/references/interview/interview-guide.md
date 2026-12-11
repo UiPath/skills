@@ -73,7 +73,7 @@ SDD homes are the shared chapters ([sdd-writing-guide.md § SDD Skeleton](../des
 | Scope boundaries | in-scope and out-of-scope statements conflict, or a step's side is unstated | P0 | the process owner | § 1 In Scope / Out of Scope | Overview | before writing |
 | Inputs | where items come from or their format is unstated | P1 | whoever knows the process | § 3; § 5 Data Definitions | Interface; Workflow | before writing |
 | Outputs and recipients | what is written, sent or reported, or to whom, is unstated | P1 | the process owner | § 3; § 5 | Workflow; Interface | before writing |
-| Decisions and outcomes | a decision has an outcome with no next step | P1 | the process owner | § 3 Step Details; § 4 Decision Tables | Workflow; Business Rules | before writing |
+| Decisions and outcomes | a decision has an outcome with no next step | P1 | the process owner | § 3 Step Details; § 4 Decisions | Workflow; Business Rules | before writing |
 | Business rules | a threshold, validation or calculation is named but not stated | P1 | the process owner | § 4 Business Rules | Business Rules | before writing |
 | Business exceptions | an exception has no handling, or no one to tell | P1 | the process owner | § 8 Exception Handling | Error Handling; Transactional Shape outcomes | before writing |
 | Failure on a critical step | what a run does when a write, a payment or a send fails is unstated | P1 | the process owner | § 8 Error Handling | Error Handling | before writing |

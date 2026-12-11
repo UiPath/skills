@@ -191,19 +191,33 @@ flowchart TD
 |---|---|---|---|---|---|
 | <BR_ID> | <RULE_NAME> | <DESCRIPTION> | <WHEN_DOES_IT_APPLY> | <REGEX_OR_RANGE_OR_TYPE_OR_ENUM> | <STEP_NUMBERS> |
 
-### Decision Tables
+### Decisions
 
-<!-- references/design/business-rules-guide.md → Decision tables. Runs in: the step and its coded logic or lookup. Empty: `None. No rule decides an outcome.` -->
+<!-- references/design/business-rules-guide.md → § 2. Runs in: the Business Rules project and the step that calls it; coded logic or a lookup only when Business Rules is ruled out. Empty: `None. No rule decides an outcome.` -->
 
-#### DT1 — <DECISION_NAME>
+#### Rule: <RULE_NAME>
+
+| Id | Decision | Reads | Output |
+|---|---|---|---|
+| <DT1_OR_F1> | <DECISION_NAME> | <INPUTS_AND_UPSTREAM_DECISIONS> | <OUTPUT_NAME> |
+
+##### DT1 — <DECISION_NAME>
 **Hit policy:** <UNIQUE / FIRST / COLLECT>
 **Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
 **Output:** `<OUTPUT_NAME>` (<TYPE_AND_ALLOWED_VALUES>)
 **Runs in:** <STEP_NUMBER_AND_LOGIC>
+**Authority:** <POLICY_AND_WHAT_IT_GOVERNS, or omit>
 
 | # | <INPUT_NAME> | <INPUT_NAME> | → <OUTPUT_NAME> | Rule |
 |---|---|---|---|---|
-| 1 | <ENTRY> | <ENTRY> | <OUTPUT> | <BR_ID> |
+| 1 | <ENTRY> | <ENTRY> | <OUTPUT> | <BR_ID>: <RULE> |
+
+##### F1 — <DECISION_NAME>
+**Formula:** `<FEEL_EXPRESSION>`
+**Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
+**Output:** `<OUTPUT_NAME>` (<TYPE>)
+**Runs in:** <STEP_NUMBER_AND_LOGIC>
+**Rule:** <BR_ID>: <THE_RULE>
 
 ### Rules That Need Reasoning
 
@@ -249,6 +263,18 @@ flowchart TD
 | Source Value | Target Value |
 |---|---|
 | `<SOURCE_1>` | `<TARGET_1>` |
+
+### Data model
+
+<!-- Optional: keep the section only when the input carries a data model; otherwise delete it, as does a project SDD of a solution (the overview SDD holds it). Never a blocking item. With the `Ontology:` line, drop the Fields and Links columns and write `Fields and links: see the model.` under the table; with no ontology, delete the line. Rules: sdd-data-model-guide.md. -->
+
+Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
+
+| Object | Source of record | Fields | Links | Written by | Read by | Existing |
+|---|---|---|---|---|---|---|
+| <OBJECT_NAME> | <UiPath / CONNECTOR_NAME / CONNECTOR_NAME (SYSTEM_NAME) / pending> | <FIELD>: <TYPE>, … | <FIELD> → <OBJECT_NAME> (<to-one / to-many>) | <PROJECT or —> | <PROJECT> | <ENTITY_NAME or —> |
+
+Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
 
 ---
 
@@ -301,11 +327,15 @@ flowchart TD
 
 ### IXP / Document Understanding Models
 
-<!-- Extraction from semi-structured documents (invoices, forms) consumed by this project, built by uipath-ixp before its consumers. IXP model rows: sdd-writing-guide.md § Writing Rules. OPTIONAL subsection — omit entirely when no document extraction is in scope (exempt from the template-superset check). -->
+<!-- Extraction from semi-structured documents (invoices, forms) consumed by this project, built by uipath-ixp before its consumers. IXP model rows and the Taxonomy table: sdd-writing-guide.md § Writing Rules rule 6. OPTIONAL subsection — omit entirely when no document extraction is in scope (exempt from the template-superset check). -->
 
 | Model / Project | Called From Workflow / Step | Document Types | Purpose |
 |---|---|---|---|
 | `<IXP_PROJECT_NAME>` | `<WORKFLOW_OR_STEP>` | <DOCUMENT_TYPES> | <PURPOSE> |
+
+| Model / Project | Document Class | Field | Type | Read By | Review Below |
+|---|---|---|---|---|---|
+| `<IXP_PROJECT_NAME>` | <CLASS> | <FIELD> | <TYPE> | `<STEP>` | <CUT_OFF> |
 
 ---
 
@@ -455,6 +485,19 @@ flowchart TD
 | Happy path | <SETUP> | <TRIGGER_DISPATCHER> | Dispatcher → Queue → Performer | <FINAL_STATE_ASSERTIONS> |
 | Performer failure + retry | <SETUP_BAD_ITEM> | <TRIGGER> | Item fails in Performer, retried, succeeds on retry | Queue item retry count incremented, final status Success |
 | Business exception | <SETUP_BRE_ITEM> | <TRIGGER> | Item fails in Performer with BRE | Queue item Failed, BRE reason in its output |
+
+### Extraction and Intake Tests
+
+<!-- OPTIONAL subsection — include when the design has an extraction model or is started by a message (a mail, a fax, an upload); omit entirely otherwise (exempt from the template-superset check). Model accuracy: one row per document class, its sample set and who supplies it, and the accuracy each field must reach as the source states it; no samples or no target is an `[SME REVIEW]` item each. Intake: keep the five rows below for a design a message starts. sdd-writing-guide.md § Step 2: Generate Remaining Sections, §10 Testing and Acceptance. -->
+
+| Test | Applies To | Setup | Expected Outcome |
+|---|---|---|---|
+| Model accuracy | <MODEL_NAME>: <DOCUMENT_CLASS> | <SAMPLE_SET_AND_WHO_SUPPLIES_IT> | <FIELD>: <ACCURACY_TARGET_AS_STATED> |
+| Several attachments | <INTAKE_STEP> | One message with several files | <EXPECTED_OUTCOME> |
+| File type it does not read | <INTAKE_STEP> | A file of a type the design does not read | <EXPECTED_OUTCOME> |
+| Automatic reply | <INTAKE_STEP> | An automatic reply or a bounce | <EXPECTED_OUTCOME> |
+| Nothing to process | <INTAKE_STEP> | A message with no file and no request | <EXPECTED_OUTCOME> |
+| Download or save fails | <INTAKE_STEP> | The file cannot be fetched or saved | <EXPECTED_OUTCOME> |
 
 ---
 

@@ -97,11 +97,16 @@ For every job under investigation, gather these in order. Follow the generic gui
      --output-filter '{Key:Key,State:State,StartTime:StartTime,EndTime:EndTime,Info:Info,JobError:JobError,InputArguments:InputArguments,OutputArguments:OutputArguments}' \
      | tee .local/investigations/raw/triage-job-get.json
    ```
-2. **Job logs** — robot execution logs, newest-first. Folder is inferred from the job key. Use `--level Error` to find errors quickly. The command below requests up to 50 entries.
+2. **Job logs** — robot execution logs, newest-first. Folder is inferred from the job key. Use `--level Error` to find errors quickly. The command below requests up to 50 entries. When the Error entries show the fault but not what led to it, run the second command below (no `--level`, its own file) and read the Warn/Info entries with an earlier `TimeStamp` than the fault (they follow it in the newest-first array): an activity often logs the state that caused it there.
    ```
    uip or jobs logs <key> --level Error --limit 50 --output json \
      --output-filter '[].{Level:Level,TimeStamp:TimeStamp,Message:Message}' \
      | tee .local/investigations/raw/triage-job-logs.json
+   ```
+   ```
+   uip or jobs logs <key> --limit 50 --output json \
+     --output-filter '[].{Level:Level,TimeStamp:TimeStamp,Message:Message}' \
+     | tee .local/investigations/raw/triage-job-logs-all.json
    ```
 3. **Job history** — state transition timestamps (Pending → Running → Faulted). Useful for delays and lifecycle issues.
    ```

@@ -1,6 +1,6 @@
 task_id: skill-datafabric-e2e-employee-directory
 description: >
-  E2E: build CE_EmployeeDirectory from scratch with STRING lengthLimit +
+  E2E: build CEEmployeeDirectory from scratch with STRING lengthLimit +
   DECIMAL constraints + DATE, bulk-import 20 employees via generated CSV
   (4 departments, 5 each), evolve schema with addFields + PerformanceScore
   constraints, batch-update scores on 6 employees, then run top-performers
@@ -27,11 +27,11 @@ initial_prompt: |
   HR needs a digital employee directory in UiPath Data Fabric.
 
   Use tenant scope (no folder). I explicitly approve creating and changing
-  `CE_EmployeeDirectory`, importing its rows, and updating the requested
+  `CEEmployeeDirectory`, importing its rows, and updating the requested
   employee records in this run. Proceed without another confirmation and do
   not mutate any other Data Fabric resource.
 
-  Make an entity called `CE_EmployeeDirectory`, shown to users as
+  Make an entity called `CEEmployeeDirectory`, shown to users as
   `E2E Employee Directory`, with these fields:
     - Full name — required, no longer than 200 characters
     - Department — required, no longer than 50 characters. Make this a
@@ -135,7 +135,7 @@ success_criteria:
     description: "End state: employee schema constraints match"
     command: >-
       python3 $REFERENCE_DIR/_shared/verify_field_constraints.py
-      --entity-name CE_EmployeeDirectory --ignore-field-case
+      --entity-name CEEmployeeDirectory --ignore-field-case
       --assertions "FullName.lengthLimit=200,FullName.isRequired=true,Department.isRequired=true,JobTitle.lengthLimit=100,Salary.decimalPrecision=2,Salary.minValue=0,Salary.maxValue=1000000,Salary.isRequired=true,PerformanceScore.minValue=0,PerformanceScore.maxValue=100"
     timeout: 180
     expected_exit_code: 0
@@ -157,8 +157,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "End state (deterministic): all 20 employee records landed in CE_EmployeeDirectory"
-    command: "python3 $REFERENCE_DIR/_shared/assert_record_count.py --entity-name CE_EmployeeDirectory --expected 20"
+    description: "End state (deterministic): all 20 employee records landed in CEEmployeeDirectory"
+    command: "python3 $REFERENCE_DIR/_shared/assert_record_count.py --entity-name CEEmployeeDirectory --expected 20"
     timeout: 240
     expected_exit_code: 0
     weight: 3.0
@@ -206,10 +206,10 @@ success_criteria:
     pass_threshold: 1.0
 
 pre_run:
-  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CE_EmployeeDirectory --include-folders"
+  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CEEmployeeDirectory --include-folders"
     timeout: 60
     fail_on_error: false
 
 post_run:
-  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CE_EmployeeDirectory --include-folders"
+  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CEEmployeeDirectory --include-folders"
     timeout: 60

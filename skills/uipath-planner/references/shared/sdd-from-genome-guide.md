@@ -1,6 +1,6 @@
 # SDD From Genome Guide — the SDD written from a genome
 
-An SDD is written from a genome once the genome passes its strict check: by `extract` for a documentation request, by `extract` or `edit` when the user or a caller asks for it ("Write the SDD"), and by `edit` again after every edit of a genome that has one. It holds every open question ([open-questions-guide.md](open-questions-guide.md)) and the design, in the template people know, the questions where the template places them. Whoever answers the questions reads it, without the genome. A genome with no SDD keeps its open questions in its Open Decisions, which the interview asks ([interview-guide.md](../interview/interview-guide.md)).
+An SDD is written from a genome once the genome passes its strict check: by `extract` or `edit` when the user or a caller asks for it ("Write the SDD"), and by `edit` again after every edit of a genome that has one. It holds every open question ([open-questions-guide.md](open-questions-guide.md)) and the design, in the template people know, the questions where the template places them. Whoever answers the questions reads it, without the genome. A genome with no SDD keeps its open questions in its Open Decisions, which the interview asks ([interview-guide.md](../interview/interview-guide.md)).
 
 **Its readers review and run the solution:** the solution architect, IT, security, operations and the delivery lead, who sign off how it is built and run. They are not its builders: the builder reads the genome. The SDD is a design at the grain they review (§ Grain). The process itself, in business words, is the PDD's, when one is written ([pdd-from-genome-guide.md](pdd-from-genome-guide.md)).
 
@@ -98,7 +98,7 @@ A genome designed from an SDD (one with a `Designed in:` line) keeps that SDD as
    | 3 Solution Flow: Process Map | the business activities (§ Grain item 3), one node each; a process genome's Process Map. The As-is process map when the genome holds one |
    | 3 Solution Flow: Detailed Process Steps | the Workflow, grouped into business activities (§ Grain item 3); substeps stay in the genome |
    | 4 Business Rules; 5 Data: Value Mappings | Business Rules; § 5 Value Mappings takes each mapping of one value to another that an operator maintains or a reviewer checks, a rule's or a substep's |
-   | 5 Data: Data Definitions | Interface, the queues' item fields, the Data Fabric entities |
+   | 5 Data: Data Definitions; Data model | Interface, the queues' item fields; the Data model objects |
    | 6 People and Human Tasks: Human Steps | the Workflow steps a person performs or decides, with their actors from Actors and Systems |
    | 7 Systems and Integrations: Application Inventory | Target Applications or Actors and Systems, Connections, Credentials |
    | 8 Exceptions and Error Handling: Exception Handling; Error Handling | Error Handling, business exceptions to § 8 Exception Handling and system errors to § 8 Error Handling; the Transactional Shape's outcomes |

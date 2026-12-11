@@ -4,7 +4,7 @@ import glob, json, sys
 for path in glob.glob("**/*.flow", recursive=True):
     with open(path) as f: doc = json.load(f)
     for n in doc.get("nodes", []):
-        if not n.get("type","").endswith(".update-entity-record"): continue
+        if not n.get("type","").removesuffix("-preview-").endswith(".update-entity-record"): continue
         body = (n.get("inputs",{}).get("detail",{}).get("bodyParameters") or {})
         keys = set(body.keys())
         if keys == {"score"}:
