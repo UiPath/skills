@@ -302,11 +302,11 @@ and Studio Web keeps it in the cloud copy.
 `Debug_<project>` folder, so the flow reads and writes records normally, and
 overwrites the same cloud solution, Entity project included.
 
-**An older Studio Web does not import Entity projects yet.** There the first
-`flow debug` works, and every later run fails, like any `uip solution upload`
-that overwrites the solution: HTTP 500, `Context.ErrorCode: 20039`,
+**An older Studio Web does not import Entity projects yet.** There
+`uip solution upload` and `flow debug` fail with HTTP 500,
+`Context.ErrorCode: 20039`,
 `This type of project has no import functionality implemented`. Retrying fails
-the same way. On that error, tell the user before they rely on `flow debug`:
+the same way. On that error, tell the user:
 
 - **To debug repeatedly, use the UiPath extension for VS Code**, which debugs
   the local solution and handles Entity projects.
