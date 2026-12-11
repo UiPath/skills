@@ -53,13 +53,13 @@ Although most of the lifecycle and capabilities are shared between both autonomo
 Standard workflow for any low-code agent task:
 
 <!--skill-flavor:scaffold-step:start-->
-1. **Scaffold** — `uip solution init "<SOLUTION_NAME>" --output json` (if no solution exists), then `uip agent init "<SOLUTION_NAME>/<AGENT_NAME>" --output json` per agent. Bare `"<AGENT_NAME>"` outside a solution auto-creates a separate `<AGENT_NAME>Solution/` (response carries `Data.AutoCreatedSolution`). Full walkthrough in [project-lifecycle.md](project-lifecycle.md) § End-to-End Example.
+1. **Scaffold** — create the solution `"<SOLUTION_NAME>"` for an agent project with the `uipath-solution` skill (if no solution exists), then `uip agent init "<SOLUTION_NAME>/<AGENT_NAME>" --output json` per agent, and right after each, register the agent project `<SOLUTION_NAME>/<AGENT_NAME>` with the `uipath-solution` skill (unless `Data.SolutionRegistration.Status` is `OptedOut`). `agent init` already registers it in the `.uipx`; the hand-off lets the solution skill record it. Whether it is already registered is that skill's call; an "already registered" or "already exists" answer means carry on. Bare `"<AGENT_NAME>"` outside a solution auto-creates a separate `<AGENT_NAME>Solution/` (response carries `Data.AutoCreatedSolution`). Full walkthrough in [project-lifecycle.md](project-lifecycle.md) § End-to-End Example.
 <!--skill-flavor:scaffold-step:end-->
 2. **Edit** — open `agent.json` and `entry-points.json`. Schema reference in [agent-definition.md](agent-definition.md). **Override the scaffold model** (`gpt-4o-2024-11-20`) per [model-selection-guide.md](model-selection-guide.md) and write robust prompts per [prompting/agent-prompting-guide.md](prompting/agent-prompting-guide.md) — the scaffold ships a stale model and toy prompts.
 3. **Add capabilities** — pick from the Capability Registry below. Most add `resources/{Name}/resource.json`; memory uses `uip agent memory` and writes `features/{Name}/feature.json`.
 4. **Refresh** — `uip agent refresh --output json`. Applies pending migrations and regenerates `entry-points.json` and `bindings_v2.json`. Confirm `MigrationApplied`, `StorageVersion`.
 5. **Validate** — `uip agent validate --output json`. Strict read-only. Confirm `Status: "Valid"`, `Validated` counts.
-6. **Refresh solution resources** — `uip solution resources refresh --output json` if any capability needs solution-level files (external tools, IS tools, index contexts, memory spaces, escalations).
+6. **Refresh solution resources** — with the `uipath-solution` skill, if any capability needs solution-level files (external tools, IS tools, index contexts, memory spaces, escalations).
 7. **Upload** — `uip solution upload . --output json` (bundles and uploads in one pass; with user consent per Rule 6).
 
 To **run the agent end-to-end** (test it live, not just upload), use `uip agent debug <AGENT_PROJECT_DIR> --inputs '<json>' --output json` — it uploads the enclosing solution and runs it on Studio Web in one step, so it's an alternative to the Upload step, not an addition. Bind a local file to a `job-attachment` input with `--attachment <FIELD>=<FILE_PATH>` (repeatable). Executes the agent for real — confirm with the user first (Rule 6). See [debug.md](debug.md).
@@ -77,7 +77,7 @@ Capabilities are **orthogonal**: there is no ordering requirement among them. Ad
 | Editing `agent.json` (prompts, schemas, model, contentTokens) or `entry-points.json` | [agent-definition.md](agent-definition.md) |
 | Choosing the LLM (`settings.model`) — discover tenant models, override the scaffold default | [model-selection-guide.md](model-selection-guide.md) |
 | Writing a robust system/user prompt — skeleton, tool-call criteria, output contract, production checklist | [prompting/agent-prompting-guide.md](prompting/agent-prompting-guide.md); variant guides: [autonomous](prompting/autonomous-agent-prompting-guide.md), [conversational](prompting/conversational-agent-prompting-guide.md) |
-| External tools / IS tools / index contexts / memory spaces / escalations behave unexpectedly after `uip solution resources refresh` | [solution-resources.md](solution-resources.md) |
+| External tools / IS tools / index contexts / memory spaces / escalations behave unexpectedly after the solution's resource refresh | [solution-resources.md](solution-resources.md) |
 | Running evaluations, adding test cases, managing evaluators | [evaluations/evaluate.md](evaluations/evaluate.md) |
 
 ### Capability Registry
@@ -119,7 +119,7 @@ Capabilities are **orthogonal**: there is no ordering requirement among them. Ad
 See [critical-rules/critical-rules.md](critical-rules/critical-rules.md) § What NOT to Do for the canonical list. Most expensive to get wrong:
 
 - Editing `content` without updating `contentTokens` (causes silent rendering failures)
-- Skipping `uip solution resources refresh` after adding external tools (`bindings_v2.json` never reaches the solution)
+- Skipping the solution's resource refresh after adding external tools (`bindings_v2.json` never reaches the solution)
 - Hand-editing memory feature JSON instead of using `uip agent memory`
 - camelCasing `contextType` / `retrievalMode` enum values (validate accepts it, Studio Web silently drops the resource)
 - Copy-pasting UUIDs across resources (every resource needs its own)

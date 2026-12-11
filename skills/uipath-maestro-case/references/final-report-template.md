@@ -10,7 +10,7 @@ When the request already named the next step (*publish it*, *debug it*), do it f
 <!--skill-flavor:final-upload:start-->
 Upload only when the request asks for it, or when the last draft gate reply said `, uploaded`, and only after `validate --strict` passed on the plan as it is now.
 When it did not pass, keep the build local and skip the upload, so the Studio Web copy keeps what it had. Say so in the first line's one sentence.
-Then run `uip solution resources refresh --solution-folder "<SolutionDir>" --output json` and `uip solution upload "<SolutionDir>" --output json`. The returned `Data.DesignerUrl` goes on the path line.
+Then refresh `<SolutionDir>`'s resources with the `uipath-solution` skill and run `uip solution upload "<SolutionDir>" --output json`. The returned `Data.DesignerUrl` goes on the path line.
 When this run did not create the solution, the upload first needs the user's consent: a request to upload or publish that solution counts. When that consent is missing, do not ask in this reply: skip the upload and say in the first line's one sentence that it waits for the user's go-ahead.
 After a gate reply that said `, uploaded`, the cloud-copy check of [After the answer](draft-skeleton.md#after-the-answer) owns this upload: it uploads its second download, not `<SolutionDir>`.
 When that check tells you not to upload, skip the upload and say why in the first line's one sentence.

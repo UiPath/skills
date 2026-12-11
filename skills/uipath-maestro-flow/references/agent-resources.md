@@ -48,8 +48,8 @@ Do not give `inlineAgent` a `memory`; `check` refuses it (`AGENT_MEMORY_NOT_AUTH
 
 ```bash
 uip solution resources list --source remote --kind MemorySpace --search "<MEMORY_SPACE_NAME>" --output json
-uip solution resources add --source remote --kind MemorySpace --name "<MEMORY_SPACE_NAME>" \
-  --folder-path "<MEMORY_SPACE_FOLDER>" --solution-folder "<Solution>" --output json
+# declare it in "<Solution>": a remote MemorySpace "<MEMORY_SPACE_NAME>" in folder
+# "<MEMORY_SPACE_FOLDER>", with the uipath-solution skill
 uip agent memory add <FeatureName> --memory-space "<MEMORY_SPACE_NAME>" \
   --folder-path "<MEMORY_SPACE_FOLDER>" --field <inputSchema-key>=1 \
   --path "<Solution>/<Name>/<source>" --output json
@@ -57,7 +57,7 @@ uip agent refresh "<Solution>/<Name>/<source>" --inline-in-flow \
   --bindings-target "<Solution>/<Name>/bindings_v2.json" --output json
 ```
 
-If `memory add` reports `SolutionResource.Status: NotDeclared`, run the `resources add` line, then run `memory add` again. Check threshold, result count, and search mode with `uip agent memory add --help`. Do not add items: real runs add them after deploy (`uip agent memory item add --help`).
+If `memory add` reports `SolutionResource.Status: NotDeclared`, declare the space as above, then run `memory add` again. Check threshold, result count, and search mode with `uip agent memory add --help`. Do not add items: real runs add them after deploy (`uip agent memory item add --help`).
 
 ## Evidence boundary
 

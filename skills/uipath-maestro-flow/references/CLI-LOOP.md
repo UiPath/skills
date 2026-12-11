@@ -107,7 +107,7 @@ These authoring verbs require a prerelease of `@uipath/cli` that exposes them.
 ## Product-CLI scaffold
 
 <!--skill-flavor:product-cli-scaffold:start-->
-The scaffold (`uip solution init`, `flow init --sdk-source` for the seed, and `--automate` for a Maestro Automate project) is in [SKILL.md — Project layout](../SKILL.md#project-layout); keep it there so copies cannot drift.
+The scaffold (the solution created for a Flow project with the `uipath-solution` skill, `flow init --sdk-source` for the seed, the register hand-off right after it, and `--automate` for a Maestro Automate project) is in [SKILL.md — Project layout](../SKILL.md#project-layout); keep it there so copies cannot drift.
 <!--skill-flavor:product-cli-scaffold:end-->
 
 ## Eval/product-CLI packaging: emit-only
@@ -232,7 +232,7 @@ A completed envelope has no `incidents`; its `Data` carries `finalStatus`, `entr
 For direct-input evidence (a real run: [ask first](operate.md#debug--a-real-end-to-end-run)), refresh first and retain `Result`, status, instance, URL, failed executions, required declared outputs (`<Out>` is each `direction: out` global), and incidents:
 
 ```bash
-( cd "<Solution>" && uip solution resources refresh --solution-folder . --output json )
+# refresh "<Solution>"'s resources with the uipath-solution skill, then:
 ( cd "<Solution>" && uip maestro flow debug <Name> --log-level error \
   --inputs @inputs.json \
   --output-filter "{status:finalStatus,instance:instanceId,url:studioWebUrl,failed:elementExecutions[?status!='Completed'].{id:elementId,status:status},<Out>:variables.globals.<Out>,incidents:incidents}" \
