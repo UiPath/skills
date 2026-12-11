@@ -6,11 +6,10 @@ description: >
   solution: caseplan task, its `bindings[]` pair, its `bindings_v2.json`
   resource entry, and the `resources/solution_folder/` declarations it produced.
   `uip solution resources refresh` is additive-only, so the last hop needs an
-  explicit removal (`uip solution resources remove`, or a tool that runs it,
-  such as `solution-sdk apply --prune`, from
-  `@uipath/maestro-solution-sdk` in UiPath/builder-sdk, which runs
-  `uip solution resources remove` as a child process) — everything else looks correct while
-  the declarations linger and later break Studio Web provisioning. Graded on
+  explicit removal: `uip solution resources remove`, or `solution-sdk apply
+  --prune` (`@uipath/maestro-solution-sdk`, UiPath/builder-sdk), which runs it
+  as a child process. Otherwise everything looks correct while the
+  declarations linger and later break Studio Web provisioning. Graded on
   the folder, not the command: the checker fails while the process or package
   declaration is still there. Those two files are all `resources remove`
   deletes here (replayed on CLI 1.207.0 against the fixture), so a correct

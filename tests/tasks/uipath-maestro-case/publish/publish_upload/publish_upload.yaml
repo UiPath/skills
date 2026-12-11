@@ -7,8 +7,11 @@ description: >
   upload is not graded: this timer-only case binds nothing, so the sync leaves
   no file to check, and it can run as a typed `uip solution resources refresh`
   or inside an SDK-based tool that runs it as a child process
-  (`solution-sdk build`, from `@uipath/maestro-solution-sdk` in UiPath/builder-sdk). Requires cloud auth; the uploaded
-  solution is removed by the post-run cleanup.
+  (`solution-sdk build`, from `@uipath/maestro-solution-sdk` in
+  UiPath/builder-sdk). The upload stays graded on the typed command: no
+  solution-sdk verb runs `uip solution upload`, so every route types it.
+  Requires cloud auth; the uploaded solution is removed by the post-run
+  cleanup.
 tags: [uipath-maestro-case, integration, mode:operate, lifecycle:setup]
 sandbox:
   template_sources:
