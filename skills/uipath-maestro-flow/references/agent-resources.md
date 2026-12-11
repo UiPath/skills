@@ -28,7 +28,7 @@ Inline-agent capabilities are ARTIFACT nodes on handles, not control-flow steps:
 | `connector` | Integration Service operation | `connector` + `operation` (needs a library), `connection` + `folder` (`bindings.json` labels); see [inline-agent.md](inline-agent.md#tools) |
 | `process` / `api` / `flow` / `maestro` / `agent` / `function` | Deployed resource or sibling project | `key` (GUID) + `name` + `folderPath` (`'solution_folder'` for a sibling); see [inline-agent.md](inline-agent.md#tools) |
 | `ixp` | Published IxP project | `projectId` + `name` |
-| `mcp` | MCP server's tools | `name` + `key`; `slug` is what the runtime resolves; see [MCP tools](#mcp-tools) |
+| `mcp` | MCP server's tools | `name` + `key` + required `slug`; see [MCP tools](#mcp-tools) |
 | `a2a` | Remote agent delegation | `name` + `key` + required `slug` |
 | `conversationalAgent` | UiPath conversational agent, talked to over A2A | `key` (GUID) + `name` (its process) + `folderPath`; see [Conversational agent tools](#conversational-agent-tools) |
 | `clientside` | Calling application runs it | `name` plus `inputs`/`returns`, or whole-JSON-schema `inputSchema`/`outputSchema` (property descriptions, `items`, `required`); not both |
@@ -51,7 +51,7 @@ uip agenthub mcp list --folder-path "<SERVER_FOLDER>" --name "<SERVER_NAME>" --o
 uip agenthub mcp-tools list --mcp <SLUG> --folder-path "<SERVER_FOLDER>" --output json
 ```
 
-Map the `resources list` row: `Key` → `key`, `Name` → `name`, `Folder` → `folderPath`, `FolderKey` → `folderKey`, `Type` → `mcpType`. `Slug` from `mcp list` → `slug`. Each `mcp-tools list` row gives a `selectedTools` entry: `Name`, `Description`, and `InputSchema` parsed from its JSON string. Compile writes the agent's MCP `resource.json` from `selectedTools`; the runtime builds the agent's tools from that file. Without the `resources add`, deploy has no server to bind.
+Map the `resources list` row: `Key` → `key`, `Name` → `name`, `Folder` → `folderPath`, `FolderKey` → `folderKey`, `Type` → `mcpType`. `Slug` from `mcp list` → `slug`. Each `mcp-tools list` row gives a `selectedTools` entry: `Name`, `Description`, and `InputSchema` parsed from its JSON string. Compile writes the agent's MCP `resource.json` from `selectedTools`; the runtime builds the agent's tools from that file. Without the `resources add`, deploy has no server to bind. `slug` is required: `check` reports an MCP tool without one (`FLOW_AGENT_TOOL_MCP_INCOMPLETE`), and compile writes no `resource.json` or binding for it, so the agent gets no tool from the server.
 
 `mcpType` is the server subtype: `command`, `remote`, `coded`, `swagger`, `uiPath` or `platform` (any case). `check` warns on another value (`FLOW_AGENT_TOOL_MCP_TYPE_UNKNOWN`): the platform cannot bind it.
 
