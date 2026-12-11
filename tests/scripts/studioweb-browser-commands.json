@@ -1146,7 +1146,13 @@
       "tm objectlabel": 1,
       "tm project": 1,
       "tm schedules": 1,
-      "tm testcases": 1
+      "tm test-environments": 2,
+      "tm test-environments list": 2,
+      "tm test-environments variations list": 1,
+      "tm testcases": 1,
+      "tm testsets environment": 2,
+      "tm testsets environment get": 1,
+      "tm testsets environment variations list": 1
     }
   },
   "uipath-troubleshoot": {
