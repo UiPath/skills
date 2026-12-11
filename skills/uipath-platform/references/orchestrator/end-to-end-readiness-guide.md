@@ -40,6 +40,10 @@ Each row of `Data` has `Type`, `Total`, `Connected` and `Available`. Read the ro
 | `Connected` > `0`, `Available` is `0` | **Will queue** | Robots are connected but busy. Jobs start when one frees up. |
 | `Available` > `0` | **Ready** | — |
 
+**Serverless rows don't count connections.** For a `Serverless` or `ServerlessTestAutomation` row, `Total` > `0` means **Ready**: a serverless machine starts for each job, so there is no robot to connect. Orchestrator never counts connections for these rows. `Connected` and `Available` are `null` (`0` on older CLI versions) however many jobs run. Don't read that as "no robot connected" or "busy". `Total` is the number of serverless machines in the folder (each counts 1, unless the machine is licensed by slots), not how many jobs can run at once.
+
+**Some jobs need no runtime in the folder.** When every row has `Total` `0`, the CLI warns on stderr that the folder has no runtime with slots. That blocks Process jobs. It doesn't block Api or ProcessOrchestration jobs, since Orchestrator starts them on a machine it picks, or low-code agents, which run on the tenant's Agent Service. Coded agents and MCP servers still need a serverless machine in the folder.
+
 `uip or sessions unattended list --folder-path "<folder>" --runtime-type <type> --output json` names the machines behind those numbers when the user asks which robot will run it. For a job that stays `Pending`, `uip or jobs get <job-key> --output json` includes the reasons (robot availability, capacity).
 
 ## Offer the Plan
