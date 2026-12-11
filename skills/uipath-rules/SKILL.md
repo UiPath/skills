@@ -43,6 +43,8 @@ A Business Rules project holds one `.dmn` rule of one or more decisions. DMN and
 uip rules init <RULE_NAME> --output json
 ```
 
+`init` needs a `uip login` session whose organization or tenant is in the Business Rules preview; it checks before writing anything. On a refusal, follow its [Failure Modes Guide](references/failure-modes-guide.md#uip-rules-init) row; never write the project files by hand.
+
 Run `init` from the solution folder when one exists; outside a solution it creates `<RULE_NAME>Solution/<RULE_NAME>/`. The rule is the one `.dmn` file in the project folder. After `Data.RuleStatus: "Created"`, the scaffolded table is a placeholder; step 3 replaces it. The **table** is the placeholder — not the root element, and not its `extensionElements`, which already carry the right authoring surface. `Data.RuleStatus: "Preserved"` means the project already held a rule and `init` left it untouched: Critical Rule 11 applies.
 <!--skill-flavor:scaffold:end-->
 
