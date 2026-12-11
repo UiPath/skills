@@ -191,24 +191,57 @@ instead.
 with your reading, re-read the document, follow the case, and record the change. Fix the rule the case exposes; never
 special-case a case's inputs.
 
-<!-- TODO[evals]: write these cases as an evaluation set (`uip rules eval`, Evaluate Guide) and run them with
-`uip rules eval runs start` once Studio Web can run evaluation sets itself. Today it cannot (`runs start` needs a
-`.uipx` on disk, which Studio Web does not keep), so the cases are kept in tests.json and run one by one with
-`uip rules debug` in every flavor. SKILL.md Critical Rule 7 sends user-requested tests to evaluation sets; these
-cases are the extraction's own check, not tests the user asked for. -->
+These cases are the extraction's own check, not tests the user asked for (SKILL.md Critical Rule 7).
 
 <!--skill-flavor:extraction-run-cases:start-->
-Run every case, one call each, with the case's input object (`base` with its `inputs` laid over it and its `omit`
-names removed) in a file:
+Run the cases as an evaluation set ([Evaluate Guide](evaluate-guide.md))
+when there are about 8 or more, one `runs start` per round; with fewer, run them with `debug` and skip the set. The set
+run replaces SKILL.md Verify's single `debug`. `runs start` uploads the solution and overwrites the project's Studio Web
+solution as `debug` does (the first `debug` creates it), so it needs no consent beyond `debug`'s. With no login or
+tenant, write `test-results.json` with the cases marked not run, and skip the set run. Once the table validates, create
+an exact-match evaluator narrowed to the decision `tests.json` checks (several decisions: one evaluator each, and
+`--evaluators <A> <B>` on the set), a set and its first case, and run it once, so a missing robot shows before any bulk
+work:
+
+```bash
+uip rules eval evaluators create <EVALUATOR_NAME> --type exact-match --target-key <DECISION_NAME> --path <PROJECT_DIR> --output json
+uip rules eval sets create <SET_NAME> --evaluators <EVALUATOR_NAME> --path <PROJECT_DIR> --output json
+uip rules eval create <CASE_NAME> --set <SET_NAME> --inputs '<INPUTS_JSON>' --expected '<EXPECTED_JSON>' --path <PROJECT_DIR> --output json
+```
+
+`<INPUTS_JSON>` is `base` with the case's `inputs` laid over it and its `omit` names removed; `<EXPECTED_JSON>` is
+`{"<DECISION_NAME>":{"<OUTPUT_NAME>":<VALUE>}}` (Evaluate Guide, Critical Rule 2).
+
+```bash
+uip rules eval runs start --set <SET_NAME> --wait --path <PROJECT_DIR> --output json
+uip rules eval runs results <RUN_ID> --only-failed --verbose --path <PROJECT_DIR> --output json
+```
+
+When `eval` is missing (`unknown command 'eval'`) or `runs start` fails with `Cannot find a personal robot configured`,
+keep the set already written and run the cases with `debug` instead, and say so in the summary:
 
 ```bash
 uip rules debug <PROJECT_DIR> --inputs @<CASE_FILE> --output json
 ```
 
-`actual` is the decision's value in `Data.result.decisions[].outputs` (SKILL.md, Verify). Write `test-results.json` next
-to `tests.json`: a JSON list with one object per case, each with `name`, `expected`, `actual` and `pass`. A case that
-was not run is not a pass. Between fixes, re-run the cases you need; run every case once before you report. After 3
-rounds of fixes with failures left, stop and list the failing cases (SKILL.md rule 7).
+`<CASE_FILE>` holds one case's input object; `actual` is the decision's value in `Data.result.decisions[].outputs`
+(SKILL.md, Verify).
+
+Once that run works, add the other cases: with up to about 15, `eval create` each; with more, in one script. Append to
+the set's file under `evals/rule/eval-sets/` one data point per case, copying the fields of the first (new id, name,
+inputs, expected output, also under each evaluator's id in `evaluationCriterias`, timestamps). `eval list --set
+<SET_NAME>` only lists them: the run is the first check against the `.dmn`. A point whose result is `workloadFailed` or
+an input-type error is a problem with the set, not the rule: make that point again with `eval create`. The set stays in
+the project; later edits treat it like any other set (delete and create through the CLI).
+
+`runs results` gives each case's `Score` and `Error`, no actual output. A case passes at `Score` 1. Build
+`test-results.json` next to `tests.json` in code that reads the run: a JSON list, one object per case, with `name`,
+`expected`, `actual` and `pass`. `pass` comes from `Score`. For a case with `Score` 1 the code records `actual` as the
+case's `expected` (the run returns no actual output, so this records the match, not an observation); for a failing case
+read `actual` from one `debug` of it, then its trace (`traces spans get <TRACE_ID>`) rather than a second run. A case
+that was not run is not a pass. After each fix, re-run only the failing cases with `debug` (more than 5 failing: the
+set instead); after the last fix run every case once before you report. After 3 rounds of fixes with failures left,
+stop and list the failing cases (SKILL.md rule 7).
 <!--skill-flavor:extraction-run-cases:end-->
 
 Report how many cases ran, how many failed at first, how many still fail, and which kinds within the testing level you
