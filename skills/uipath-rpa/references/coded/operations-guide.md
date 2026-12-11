@@ -240,7 +240,7 @@ namespace MyProject
     {
         public static string ExtractInvoiceNumber(string text)
         {
-            var match = Regex.Match(text, @"INV-\d{6}");
+            var match = Regex.Match(text, "INV-\\d{6}");
             return match.Success ? match.Value : string.Empty;
         }
 
@@ -520,7 +520,7 @@ UiPath ships first-class types for the patterns coded workflows most commonly ne
 ```csharp
 using UiPath.Core;     // brings BusinessRuleException into scope
 
-if (!System.Text.RegularExpressions.Regex.IsMatch(hash, @"^[0-9a-f]{40}$"))
+if (!System.Text.RegularExpressions.Regex.IsMatch(hash, "^[0-9a-f]{40}$"))
 {
     throw new BusinessRuleException(
         $"Computed hash '{hash}' does not match expected SHA1 format (40 lowercase hex chars).");
@@ -570,11 +570,11 @@ Many activities (O365, GSuite, Mail, file operations) require `IResource` or `IL
 
 ```csharp
 // Direct conversion — preferred when you know the file exists
-IResource file = system.GetResourceForLocalPath(@"C:\Reports\report.pdf", PathType.File);
-IResource folder = system.GetResourceForLocalPath(@"C:\Archive", PathType.Folder);
+IResource file = system.GetResourceForLocalPath("C:\\Reports\\report.pdf", PathType.File);
+IResource folder = system.GetResourceForLocalPath("C:\\Archive", PathType.Folder);
 
 // With existence check
-if (system.PathExists(@"C:\Reports\report.pdf", PathType.File, out ILocalResource localFile))
+if (system.PathExists("C:\\Reports\\report.pdf", PathType.File, out ILocalResource localFile))
 {
     // use localFile
 }

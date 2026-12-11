@@ -47,7 +47,7 @@ namespace MyProject
             Log($"Runbook: {runbookById.Name}");
 
             // Get by path
-            Runbook runbookByPath = await runbookService.GetRunbookByPath(@"\IT Operations\Restart Service");
+            Runbook runbookByPath = await runbookService.GetRunbookByPath("\\IT Operations\\Restart Service");
             Log($"Runbook: {runbookByPath.Name}, ID: {runbookByPath.Id}");
         }
     }
@@ -69,7 +69,7 @@ namespace MyProject
             var runbookService = systemCenter.RunbookService(clientProvider);
 
             // Get the runbook and a server to run it on
-            Runbook runbook = await runbookService.GetRunbookByPath(@"\IT Operations\Restart Service");
+            Runbook runbook = await runbookService.GetRunbookByPath("\\IT Operations\\Restart Service");
             RunbookServer[] servers = await runbookService.GetRunbookServers();
             string serverId = servers[0].Id;
 
@@ -104,7 +104,7 @@ namespace MyProject
             var runbookService = systemCenter.RunbookService(clientProvider);
 
             // Start a runbook
-            Runbook runbook = await runbookService.GetRunbookByPath(@"\IT Operations\Health Check");
+            Runbook runbook = await runbookService.GetRunbookByPath("\\IT Operations\\Health Check");
             RunbookServer[] servers = await runbookService.GetRunbookServers();
 
             var parameters = new DataTable();
@@ -172,7 +172,7 @@ namespace MyProject
             var runbookService = systemCenter.RunbookService(clientProvider);
 
             // 1. Find the runbook and pick a server
-            Runbook runbook = await runbookService.GetRunbookByPath(@"\Deployments\Deploy App");
+            Runbook runbook = await runbookService.GetRunbookByPath("\\Deployments\\Deploy App");
             RunbookServer[] servers = await runbookService.GetRunbookServers();
             Log($"Using server: {servers[0].Name}");
 

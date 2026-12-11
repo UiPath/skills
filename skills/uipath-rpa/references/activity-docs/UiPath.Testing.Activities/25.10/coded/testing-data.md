@@ -112,7 +112,7 @@ string RandomValue(string filePath);
 | `filePath` | `string` | Path to the source file |
 
 ```csharp
-string city = testing.RandomValue(@"C:\TestData\cities.txt");
+string city = testing.RandomValue("C:\\TestData\\cities.txt");
 ```
 
 ### Address
@@ -153,8 +153,8 @@ void AttachDocument(string filePath, IEnumerable<string> tags);
 | `tags` | `IEnumerable<string>` | Tags to add to the test case |
 
 ```csharp
-testing.AttachDocument(@"C:\Output\report.pdf");
-testing.AttachDocument(@"C:\Output\screenshot.png", new[] { "evidence", "login-test" });
+testing.AttachDocument("C:\\Output\\report.pdf");
+testing.AttachDocument("C:\\Output\\screenshot.png", new[] { "evidence", "login-test" });
 ```
 
 ---

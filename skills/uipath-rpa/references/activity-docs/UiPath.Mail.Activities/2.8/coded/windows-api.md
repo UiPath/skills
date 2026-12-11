@@ -89,7 +89,7 @@ mail.Outlook().SendMail(
         .WithSubject("Hello")
         .WithBody("<h1>HTML Body</h1>")
         .WithHtmlBody(true)
-        .WithAttachments(new List<string> { @"C:\file.pdf" })
+        .WithAttachments(new List<string> { "C:\\file.pdf" })
 );
 ```
 
@@ -105,7 +105,7 @@ mail.Outlook().SendMail(
         .WithBcc(new List<string> { "bcc@example.com" })
         .WithSubject("Important Update")
         .WithBody("Please review the attached report.")
-        .WithAttachments(new List<string> { @"C:\report.pdf" })
+        .WithAttachments(new List<string> { "C:\\report.pdf" })
         .WithAccount("my.account@company.com")
         .WithImportance(MailImportance.High)
         .WithSensitivity(MailSensitivity.Confidential)
@@ -187,8 +187,8 @@ mail.Outlook().MoveMail(message, "Archive", "my.account@company.com");
 ### SaveMail
 
 ```csharp
-mail.Outlook().SaveMail(message, @"C:\SavedMails");
-mail.Outlook().SaveMail(message, @"C:\SavedMails", "invoice.msg",
+mail.Outlook().SaveMail(message, "C:\\SavedMails");
+mail.Outlook().SaveMail(message, "C:\\SavedMails", "invoice.msg",
     ESaveMessageAsType.OutlookMessageFormatUnicode, replaceExisting: true);
 ```
 

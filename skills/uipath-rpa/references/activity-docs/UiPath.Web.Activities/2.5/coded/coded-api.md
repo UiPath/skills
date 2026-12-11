@@ -538,7 +538,7 @@ public void Execute()
     var parts = new List<FormDataPart>
     {
         new TextFormDataPart("Quarterly report", "title"),
-        new FileFormDataPart(@"C:\\Temp\\report.pdf", "document"),
+        new FileFormDataPart("C:\\\\Temp\\\\report.pdf", "document"),
         new BinaryFormDataPart(new byte[] { 1, 2, 3, 4 }, "signature", "application/octet-stream")
     };
 
@@ -558,7 +558,7 @@ public void Execute()
 {
     var response = http.DownloadFileAsync(
             "https://example.com/files/data.csv",
-            @"C:\\Temp\\Downloads",
+            "C:\\\\Temp\\\\Downloads",
             "data.csv")
         .GetAwaiter()
         .GetResult();

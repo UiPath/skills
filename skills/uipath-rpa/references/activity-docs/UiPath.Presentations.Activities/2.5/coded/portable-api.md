@@ -11,7 +11,7 @@ Cross-platform PowerPoint API using `powerpoint.UsePresentationDocument(...)` re
 Opens a PowerPoint document using OpenXml. The returned handle is `IDisposable` and should be disposed when done.
 
 ```csharp
-using var doc = powerpoint.UsePresentationDocument(@"C:\Reports\report.pptx");
+using var doc = powerpoint.UsePresentationDocument("C:\\Reports\\report.pptx");
 ```
 
 **Note:** The portable API does not support creating new files — the file must already exist.

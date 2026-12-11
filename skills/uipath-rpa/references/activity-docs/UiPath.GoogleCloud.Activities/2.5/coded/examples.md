@@ -70,7 +70,7 @@ namespace MyProject
             GCPObject uploaded = await objectService.UploadObject(
                 bucket,
                 objectName: "reports/monthly-report.pdf",
-                fileToUpload: @"C:\Output\monthly-report.pdf",
+                fileToUpload: "C:\\Output\\monthly-report.pdf",
                 contentType: "application/pdf",
                 storage: Storage.Standard,
                 metadata: metadata,
@@ -85,7 +85,7 @@ namespace MyProject
             // Download an object
             ILocalResource downloaded = await objectService.DownloadObject(
                 obj, generation: obj.Generation,
-                folder: @"C:\Downloads",
+                folder: "C:\\Downloads",
                 filename: "monthly-report.pdf",
                 overwrite: true);
             Log("Object downloaded");
