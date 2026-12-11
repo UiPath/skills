@@ -79,7 +79,7 @@ Always pass `--all-folders` when discovering connections; otherwise only the act
    ```bash
    uip is connections list "<connector-key>" --all-folders --refresh --output json
    ```
-   If still empty, run `uip is connections create "<connector-key>" --no-wait` (add `--folder-path` for a folder other than Personal Workspace) and give the user the whole `AuthUrl` it prints; it expires at `ExpiresAt`. Never build a connections URL by hand. After the user finishes, list again.
+   If still empty, run `uip is connections create "<connector-key>" --no-wait --output json` (add `--folder-path` or `--folder-key` for a folder other than Personal Workspace) and give the user the whole `AuthUrl` it prints, and say when it expires (`ExpiresAt` is epoch time: give it as local time or minutes from now). Never build a connections URL by hand. After the user finishes, list again.
 
 ### For BYOA Connections (Webhook Triggers)
 
