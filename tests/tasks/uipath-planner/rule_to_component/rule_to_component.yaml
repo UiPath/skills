@@ -10,11 +10,14 @@ tags: [uipath-planner, integration, mode:build, lifecycle:generate]
 
 run_limits:
   expected_turns: 24
-  # Same budget as pdd_to_sdd: `design` authors the SDD in one long autonomous turn,
-  # and this task also asks for the genome, so the end-to-end wall clock is the cap
-  # that matters.
-  task_timeout: 2700
-  turn_timeout: 1800
+  # pdd_to_sdd's budget (2700/1800) is for ONE artifact; this task asks for the SDD
+  # AND the genome, and `design` plus `author` run as one unbroken autonomous turn —
+  # so turn_timeout, not task_timeout, is the real cap (coder_eval warns as much at
+  # startup). At 1800s a local run was hard-killed 3 minutes after both files landed:
+  # SDD at ~18 min, genome at ~27 min, watchdog at 30. Both raised, keeping
+  # task_timeout above turn_timeout so the end-to-end clock still has headroom.
+  task_timeout: 3300
+  turn_timeout: 2700
 
 initial_prompt: |
   Analyze the Process Definition Document below, design the solution, and write
