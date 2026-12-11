@@ -42,6 +42,8 @@ Parse `data.properties.schema.properties` for the field catalog (Assessment Type
 
 > ⚠️ **Do NOT POST `data.user_inputs` verbatim.** The template ships **example/placeholder values that the API rejects** — e.g. `OVERVIEW_CATEGORY: 1` (→ `Invalid Category Id`), an example `PROCESS_DOCUMENTS` answer that has nothing to do with the real documents, and `First.last@example.com` owner/submitter emails. Treat the template as **shape only** and replace every value with a real one (below).
 
+> **The schema is the only source of the answer format.** Every key, wrapper and answer code comes from the schema you just fetched and its `data.user_inputs` shape. Don't open processes already on the tenant (their records, schemas or documents) to copy answers or a category from them. They were filled in by other people, other flows or earlier runs, and reading them costs turns without telling you anything the schema doesn't.
+
 ## Step 4: Collect the inputs, then assemble the payload
 
 **Collect every required input BEFORE the first POST** — do not discover gaps one 400 at a time.

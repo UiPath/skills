@@ -184,11 +184,14 @@ def the_create(calls: list[dict]) -> dict:
     return success
 
 
-# The gateway can fail a create the service has already committed: the agent sees a
-# 503 for a process that exists. The skill says to look the record up rather than
-# create again, so such a create counts when exactly one process carries the run's
-# token on the tenant.
-GATEWAY_FAILURE = re.compile(r"\b50[234]\b|service unavailable|upstream connect error|gateway time-?out", re.I)
+# The gateway or the service can fail a create the service has already committed: the
+# agent sees a 503, a 500, or Automation Hub's raw "connection is broken" SQL error for
+# a process that exists (2026-12-03: two corpus rows, records 1924 and 1925). The skill
+# says to look the record up rather than create again, so such a create counts when
+# exactly one process carries the run's token on the tenant. A 5xx that committed
+# nothing still fails: the tenant then holds no process with the token.
+sys.path.insert(0, str(SETUP_DIR))
+from ah_cli import TRANSIENT_FAILURE as GATEWAY_FAILURE, set_deadline  # noqa: E402  one pattern for retries and grading
 
 
 def is_gateway_failure(create: dict) -> bool:
@@ -398,6 +401,10 @@ def attached_systems(apps: dict, by_system: dict[str, set[int]], seed: dict) -> 
             system = system_of(app.get("Name", ""))
             if system and as_int(app.get("Id")) in ids:
                 allowed.setdefault(as_int(app.get("Id")), system)
+    names = {as_int(app.get("Id")): normalized(app.get("Name", "")) for app in seed.get("inventory") or []}
+    leaked = sorted({w for i in ids - set(allowed) for w in EXPECT.out_of_scope if names_alias(names.get(i, ""), w)})
+    if leaked:
+        raise CheckFailed(f"the PDD's out-of-scope system is in the applications answer (by inventory id): {leaked}")
     decoys = sorted(map(str, ids - set(allowed)))
     if decoys:
         raise CheckFailed(f"inventory ids {decoys} are not systems the PDD names")
@@ -565,6 +572,7 @@ CHECKS = {
 
 def main(argv: list[str]) -> int:
     global EXPECT
+    set_deadline(26)  # every check runs under a 30 s criterion timeout
     args = argv[1:]
     expect_path = DEFAULT_EXPECT
     if len(args) == 3 and args[1] == "--expect":

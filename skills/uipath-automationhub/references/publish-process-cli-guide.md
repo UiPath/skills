@@ -32,6 +32,8 @@ Read `./ah-schema.json`: the field catalog is under `properties.schema.propertie
 
 > ⚠️ **Do NOT submit `user_inputs` verbatim** — its example values are placeholders the API rejects (category `1`, placeholder answer codes, example emails). Shape only.
 
+> **The schema is the only source of the answer format.** Every key, wrapper and answer code comes from `./ah-schema.json` and its `user_inputs` shape. Don't open processes already on the tenant (their records, schemas or documents) to copy answers or a category from them. They were filled in by other people, other flows or earlier runs, and reading them costs turns without telling you anything the schema doesn't.
+
 ## Step 4: Collect the inputs, then assemble the answers file
 
 **Collect every required input BEFORE creating** — same rules as the API flow, with CLI discovery:
@@ -42,7 +44,7 @@ First **enumerate the tenant's actual required set from the schema file**: every
 |---|---|
 | Process **name** | Ask. Non-empty; duplicates fail with a 409-style error. |
 | **Description** | Ask, or derive from the material and confirm. |
-| **Category id** | `uip ah categories get` → pick from `Data.Categories` (**`category_is_active: 1` only**): the most specific one that fits the material, and **"Other" only when nothing fits**. "Other" is any node with `CategoryIsOther: 1`, and each branch can carry its own (e.g. *Finance & Accounting › Other*), so skip those too; several plausible → ask with names. Never the template's `1`. |
+| **Category id** | Run the filtered call in [Categories in one call](#categories-in-one-call) → `Data.Categories` holds only active, non-"Other" nodes. Pick the most specific node that fits the material; a broadly related node beats "Other". **"Other" only when no node fits at all**: then use the matching branch's "Other" from the unfiltered tree (see below). Several plausible → ask with names. Never the template's `1`. |
 | **Documentation** answer code | The `PROCESS_DOCUMENTS` question's own `enum` in the schema — match by label, send its `answer_option` code. |
 | **Owner email** | **`uip ah auth-info get`** → `Data.User.Email` is the signed-in identity and the default owner. That call is the authority; do not substitute an address from any list. |
 | **Submitter email** | Same as owner; usually the same person. |
@@ -57,6 +59,18 @@ uip ah users list --search "<owner-email>" --invite-status all
 ```
 
 Both flags: `--search` keeps it server-side and off the page limit; `--invite-status all` is required because the default filter hides users who can still own a process. Whatever it returns, use the `auth-info` email verbatim, submit, and let the API decide — only a real `Cannot identify owner by email` from the create is an owner problem (Step 5).
+
+### Categories in one call
+
+The raw tree is large (~150 KB on a real tenant) and mostly `Other` nodes and metadata. Project it to the tenant's level names plus the pickable nodes (every level filtered to `CategoryIsActive == 1` and `CategoryIsOther != 1`), and pick from that (~20 KB). Single-quote the filter (it contains backticks):
+
+```bash
+uip ah categories get --output json --output-filter '{Levels: Levels[].CategoryLevelName, Categories: Categories[?CategoryIsActive==`1` && CategoryIsOther!=`1`].{Id: CategoryId, Name: CategoryName, Sub: Subcategories[?CategoryIsActive==`1` && CategoryIsOther!=`1`].{Id: CategoryId, Name: CategoryName, Sub: Subcategories[?CategoryIsActive==`1` && CategoryIsOther!=`1`].{Id: CategoryId, Name: CategoryName, Sub: Subcategories[?CategoryIsActive==`1` && CategoryIsOther!=`1`].{Id: CategoryId, Name: CategoryName}}}}}'
+```
+
+`Data.Levels` lists the tenant's level names, top first. The filter goes four levels deep: with four or fewer levels it is the whole pickable tree. With more, a level-4 node can still have children the filter cut, so it looks like a leaf; on such a tenant run the call unfiltered before picking a level-4 node.
+
+Only if none of these nodes fits, even broadly, the fallback is the matching branch's "Other" (`CategoryIsOther: 1`; each branch can have its own, e.g. *Finance & Accounting › Other*). Find it in the unfiltered tree.
 
 ### Applications
 
@@ -151,6 +165,7 @@ The create can take 20–30 s. Run it as its own command, not chained behind the
 **Run `automations create` once per process, whatever happens next.** If you lost its envelope, find the record instead: `uip ah automations list --search "<reference code or 2–3 distinctive words>" --limit 20 --output json`. Don't search on the full title: punctuation such as `:` can make that search miss a record that exists, and a record created seconds ago may not be listed yet. An empty result is not proof the create failed. Search again with a shorter term after a few seconds; if the record still doesn't show, tell the user the create's outcome is unknown rather than creating again.
 
 - `Result: Success` → **`Data.Id`** is the new process id. A success means it WAS created — never re-run on a confusing field read (that duplicates).
+- **A server error** (`status code 5xx`, `Service Unavailable`, a gateway timeout, or a raw SQL query ending in `The connection is broken`) **does not mean nothing was created**: the process may exist. Treat it as a lost envelope and follow **Run `automations create` once per process** above; never re-run the create.
 - `ValidationError`/`Failure` → the `Message`/`Instructions` carry the service's validation text; the same causes as the API flow apply (unnamed `Please fill in all the required information` → re-run the preflight: a missing required answer or an enum code that is not verbatim from the schema; `Invalid Category Id`; `Automation name cannot be empty.` → `OVR-OVERVIEW_NAME` is missing, empty, or a bare string instead of `{ "value": … }`; `errorDetails` with `An answer selection is required for submission` on a field → that field's enum code isn't copied verbatim from its `enum`; on newer builds `Question "<key>" has no answer option matching "<value>". Allowed values: …` → replace exactly that answer with the matching code from that field's own `enum` in `ah-schema.json` (the message lists at most 25), and `… expects an array of answer option values` → wrap the multiple-choice answer as `{"value": ["<code>"]}`). Fix and retry **once**.
 - `Cannot set properties of undefined (setting 'co_question_answer_option_value')`, or `Question "<key>" can't be answered on this tenant: it has no answer slot to hold a value…` → **a server-side defect: this tenant has nowhere to store one of your free-text answers** (an answer whose schema `value` is a plain `string` or `number` with no `enum`). Your values aren't wrong, so don't rewrite them. Newer builds return `Question "<key>" can't be answered on this tenant: it has no answer slot to hold a value…` instead, naming the question: drop exactly that key. The older message names nothing: drop every **optional** free-text answer. In both cases keep every `required` answer and owner/submitter, retry **once**, and tell the user which answers were left out. If it still fails, or the named question is `required`, stop and report it with the tenant and `--idea-flow-id`.
 - `Cannot identify owner by email` → **not a typo'd address; do not retry with a different email.** The account is authenticated but has never been activated on this tenant. Confirm with `uip ah auth-info get` — `IsActive: 1` plus a role list proves the identity is real — then tell them to open Automation Hub in a browser once and sign in, and retry unchanged:
