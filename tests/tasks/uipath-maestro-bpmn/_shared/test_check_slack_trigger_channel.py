@@ -106,7 +106,7 @@ def test_fails_when_one_slack_start_is_filtered_and_another_is_not(run, unfilter
     assert run(_process(*(starts if filtered_first else starts[::-1]))) == 1
 
 
-@pytest.mark.parametrize("operation", ["CHANNEL_MESSAGE_POSTED", "chat-message-posted", "Channel message posted"])
+@pytest.mark.parametrize("operation", ["SLACK_EVENT_MESSAGE", "CHANNEL_MESSAGE_POSTED", "chat-message-posted", "Channel message posted"])
 def test_accepts_message_posted_spellings(run, operation) -> None:
     assert run(_process(_start(FILTERED, operation=operation))) == 0
 

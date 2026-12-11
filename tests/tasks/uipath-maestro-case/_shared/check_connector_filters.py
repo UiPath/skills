@@ -33,8 +33,9 @@ from _shared.outlook_inbox import inbox_clause, inbox_folder_ids, start_deadline
 
 CHANNEL = "C0123ABCDEF"
 SUBJECT = "TestWaitFor"
-# Slack names a new channel message either way across its events.
-MESSAGE_EVENTS = ("messageposted", "messagereceived")
+# Slack names a new channel message either way across its events. BPMN and Case write the
+# operation as the Integration Service event operation (message-received-in-slack: SLACK_EVENT_MESSAGE).
+MESSAGE_EVENTS = ("messageposted", "messagereceived", "slackeventmessage")
 CHANNEL_CLAUSE = f"channel_id=='{CHANNEL}'"
 SUBJECT_CLAUSE = f"contains(subject,'{SUBJECT}')"
 

@@ -134,7 +134,7 @@ def test_trigger_fails_for_a_slack_event_that_is_not_message_posted(operation) -
     fails(lambda: grader.check_trigger(both))
 
 
-@pytest.mark.parametrize("operation", ["chat-message-posted", "Channel message posted"])
+@pytest.mark.parametrize("operation", ["SLACK_EVENT_MESSAGE", "chat-message-posted", "Channel message posted"])
 def test_trigger_accepts_other_message_posted_spellings(operation) -> None:
     grader.check_trigger(plan(trigger([body_row(SLACK_EXPRESSION)], operation=operation)))
 
