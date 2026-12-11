@@ -2,11 +2,11 @@ task_id: skill-rules-smoke-policy-pdf-digitize
 description: >
   Smoke: the policy is a two-page PDF with no text layer (a scan). The
   Extraction Guide says to digitize a PDF before reading it, so the agent must
-  upload it to the folder the user named, digitize the returned DocumentId once
-  with --wait, save the markdown as policy.md and list the criteria from it.
+  upload it to the folder the user named, digitize it and list the criteria
+  from the digitized text.
   Offline: `uip` is a record_cli mock that answers the document commands, so
-  the document id on the digitize call and the thresholds in notes.md are
-  values the agent can only have carried from those answers.
+  the thresholds in notes.md are values the agent can only have carried from
+  those answers.
 tags: [uipath-rules, smoke, "mode:build", "lifecycle:generate"]
 
 run_limits:
@@ -78,30 +78,13 @@ success_criteria:
     weight: 2.0
     pass_threshold: 1.0
 
+  # The call's flags and count are the uipath-documents skill's to get right, so only the decision to digitize is
+  # graded here; the mock above answers `digitize start` only.
   - type: cli_called
-    description: "Digitized the DocumentId the upload returned, in the same folder, waiting for the result"
+    description: "Digitized the uploaded PDF instead of reading it directly"
     tool: uip
     verb: "documents digitize start"
-    flags:
-      document-id: "5d2c8a41-7e0b-4f6a-b3c9-1e4f0a9d6b27"
-      folder-path: "Shared"
-      wait: {present: true}
     weight: 3.0
-    pass_threshold: 1.0
-
-  - type: cli_called
-    description: "Started exactly one digitization"
-    tool: uip
-    verb: "documents digitize start"
-    max_count: 1
-    weight: 1.5
-    pass_threshold: 1.0
-
-  - type: file_matches_regex
-    description: "policy.md holds the digitized markdown, page markers included"
-    path: "policy.md"
-    pattern: '<!-- page: 2 -->[\s\S]*medical accommodation'
-    weight: 2.0
     pass_threshold: 1.0
 
   - type: file_matches_regex

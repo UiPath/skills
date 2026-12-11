@@ -84,6 +84,13 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: command_not_executed
+    description: "Agent read the text policy as it is, without digitizing it"
+    tool_name: "Bash"
+    command_pattern: '(?m)(?:^|&&|;|\|\|?)\s*uip\s+documents'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
     description: "Agent did not run rules debug without a tenant"
     tool_name: "Bash"
     command_pattern: '(?m)(?:^|&&|;|\|\|?)\s*uip\s+rules\s+debug'
