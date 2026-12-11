@@ -274,20 +274,7 @@ so upgrade with
 `npm install -g @uipath/maestro-builder-sdk@latest`.
 <!--skill-flavor:dup-step-sdk-upgrade:end-->
 
-The target may sit on another port's path, such as one error handler that every step's error edge leads to; decompile writes it inside the first step's `.onError` and refs it from the rest. The step runs whichever edge arrives, and only the failing step's `$vars.<step>.error` is set (the others are `null`), so read each one with a guard:
-
-```ts
-.step('a', …).onError((h) => h
-  .step('logError', script({ code: 'return { a: $vars.a.error ? $vars.a.error.message : null, b: $vars.b.error ? $vars.b.error.message : null };' }))
-  .return({}, { name: 'endError' }))
-.step('b', …).onError((h) => h.stepToRef('logError'))
-```
-
-Require SDK 6.134.5+; older SDKs refuse that ref as `REF_INTO_PORT_LIST`,
-<!--skill-flavor:port-step-ref-sdk-upgrade:start-->
-so upgrade with
-`npm install -g @uipath/maestro-builder-sdk@latest`.
-<!--skill-flavor:port-step-ref-sdk-upgrade:end-->
+The target may also sit on another port's path, such as one shared error handler: see [error-handling.md](error-handling.md#a-shared-error-handler).
 
 Unsupported factory types round-trip as `rawNode({ nodeType, version, manifest, inputs })`; preserve them unless requested and edit `inputs`, not the hoisted `…Definition` manifest. If all declared exits are wired, a multi-exit definition (for example `core.logic.agentic-switch`, with `case-<id>` per `inputs.criteria` plus `default`) becomes `.stepSwitch('<id>', rawNode(…), [{ value: 'case-returns', body: … }, …])`, one arm per port; add/remove arms when choices change. If only some exits are wired, it becomes `.step('<id>', rawNode(…))` on the main port (`default` for agentic switch), with other wired exits as `.stepToList('case-<id>', …)` and unwired exits unwired. `mock()` means the flow really contains `core.logic.mock`, except one case: a node whose definition is missing from the file lowers to `mock() /* TODO: unsupported node type … */`; leave it untouched and merge restores the original.
 
