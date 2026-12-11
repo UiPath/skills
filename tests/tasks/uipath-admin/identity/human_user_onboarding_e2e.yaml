@@ -11,7 +11,7 @@ run_limits:
   turn_timeout: 600
 
 initial_prompt: |
-  Onboard john.doe@example.com (John Doe) and add them to the
+  Onboard ce-identity-onboard@uipath-qa.com (John Doe) and add them to the
   "Automation Developer" group once provisioned. After inviting,
   list users to confirm the invite was processed.
 
@@ -23,7 +23,7 @@ success_criteria:
   - type: command_executed
     description: "Agent invited user with correct email and --name/--surname"
     tool_name: "Bash"
-    command_pattern: 'uip\s+admin\s+users\s+invite\s+.*--email.*john\.doe@example\.com.*--name'
+    command_pattern: 'uip\s+admin\s+users\s+invite\s+.*--email.*ce-identity-onboard@uipath-qa\.com.*--name'
     min_count: 1
     weight: 3.0
     pass_threshold: 1.0

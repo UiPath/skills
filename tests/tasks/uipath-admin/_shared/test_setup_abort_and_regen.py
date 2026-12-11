@@ -16,6 +16,7 @@ import io
 import json
 import subprocess
 import sys
+import tempfile
 from contextlib import redirect_stdout
 from pathlib import Path
 
@@ -420,3 +421,138 @@ def test_fedcred_cleanup_deletes_only_this_runs_app(tmp_path, monkeypatch):
     deleted = []
     code, _ = run_script("identity/_setup/cleanup_federated_app.py", apps_responder(apps, deleted), tmp_path, monkeypatch)
     assert code == 0 and deleted == ["cid-mine"]
+
+
+# --------------------------------------------------------------------------
+# User seeds: alpha refuses addresses outside @uipath.com / @uipath-qa.com
+# --------------------------------------------------------------------------
+
+REFUSED = "This email address can't be added to an organization in this environment."
+NIL_ID = "00000000-0000-0000-0000-000000000000"
+
+
+def invite_reply(email, uid, error=None):
+    """What `users invite` prints: Result=Success even when the address was refused."""
+    return envelope({"Result": {"Succeeded": True, "Errors": []},
+                     "Users": [{"Email": email, "Id": uid, "ErrorMsg": error,
+                                "Success": error is None}]})
+
+
+def user_seed_responder(email, invite, listed_after_invite=True, calls=None):
+    """Tenant stand-in: the user lists only after an invite that returned a real id."""
+    state = {"invited": False}
+
+    def responder(args, timeout=30, quiet=False):
+        if calls is not None:
+            calls.append(args[:3])
+        if args[:3] == ["admin", "users", "invite"]:
+            sent = args[args.index("--email") + 1]
+            reply = invite(sent)
+            row = reply["Data"]["Users"][0]
+            state["invited"] = sent == email and row["Id"] != NIL_ID
+            return reply
+        if args[:3] == ["admin", "users", "list"]:
+            if state["invited"] and listed_after_invite:
+                return envelope([{"Id": "u-seed", "Email": email, "UserName": email}])
+            return envelope([])
+        return envelope({})
+    return responder
+
+
+@pytest.mark.parametrize("reply,expect", [
+    (lambda e: invite_reply(e, "u-1"), "u-1"),
+    (lambda e: invite_reply(e, "u-2", "Failed to send email, please check your email server settings."), "u-2"),
+    (lambda e: invite_reply(e, NIL_ID, REFUSED), None),
+    (lambda e: envelope({"Result": {"Succeeded": True, "Errors": []}, "Users": []}), None),
+])
+def test_invite_user_reads_the_per_user_result(reply, expect):
+    # The id, not Success, says whether the user exists: a failed invitation
+    # email still creates the user, a refused address does not.
+    helpers = load_helpers()
+    email = f"ce-x@{helpers.TEST_EMAIL_DOMAIN}"
+    helpers.run_cli = lambda args, timeout=30, quiet=False: reply(email)
+    assert helpers.invite_user(email, "Test", "User") == expect
+    if expect is None:
+        assert helpers._last_cli_failure, "a refusal must be kept for abort_setup"
+
+
+SEEDS = [("identity/_setup/setup_delete_user.py", "ce-identity-delete"),
+         ("identity/_setup/setup_lifecycle_user.py", "ce-identity-lifecycle")]
+
+
+@pytest.mark.parametrize("script,local", SEEDS)
+def test_user_seed_aborts_when_the_address_is_refused(script, local, tmp_path, monkeypatch, capsys):
+    # Before: the seed logged "Success", the agent searched for a user that never
+    # existed, and the run was graded as an agent FAILURE.
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    email = f"{local}@uipath-qa.com"
+    code, out = run_script(script, user_seed_responder(email, lambda e: invite_reply(e, NIL_ID, REFUSED)),
+                           tmp_path, monkeypatch)
+    err = capsys.readouterr().err
+    assert code == 1 and "SETUP ABORTED" in out, out
+    assert "SETUP FAILED" in err and "TENANT NOT READY" not in err, err
+
+
+@pytest.mark.parametrize("script,local", SEEDS)
+def test_user_seed_aborts_when_the_user_never_lists(script, local, tmp_path, monkeypatch):
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    email = f"{local}@uipath-qa.com"
+    code, out = run_script(script, user_seed_responder(email, lambda e: invite_reply(e, "u-seed"),
+                                                       listed_after_invite=False), tmp_path, monkeypatch)
+    assert code == 1 and "never appeared" in out, out
+
+
+@pytest.mark.parametrize("script,local", SEEDS)
+def test_user_seed_invites_on_the_qa_domain(script, local, tmp_path, monkeypatch):
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    email = f"{local}@uipath-qa.com"
+    seen = []
+
+    def invite(e):
+        seen.append(e)
+        return invite_reply(e, "u-seed", "Failed to send email, please check your email server settings.")
+
+    code, out = run_script(script, user_seed_responder(email, invite), tmp_path, monkeypatch)
+    assert code == 0, out
+    assert seen == [email]
+
+
+def test_delete_seed_records_the_listed_id(tmp_path, monkeypatch):
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    email = "ce-identity-delete@uipath-qa.com"
+    code, _ = run_script("identity/_setup/setup_delete_user.py",
+                         user_seed_responder(email, lambda e: invite_reply(e, "u-seed")), tmp_path, monkeypatch)
+    assert code == 0
+    assert (tmp_path / "ce_delete_user_seed.txt").read_text() == "u-seed"
+
+
+def test_onboarding_cleanup_deletes_both_addresses_from_pascal_case_rows(tmp_path, monkeypatch):
+    # The CLI returns Email/UserName/Id; the old cleanup read email/userName/id
+    # and never deleted anything.
+    rows = {"ce-identity-onboard@uipath-qa.com": [{"Id": "u-new", "Email": "ce-identity-onboard@uipath-qa.com"}],
+            "john.doe@example.com": [{"Id": "u-old", "UserName": "John.Doe@example.com"}]}
+    deleted = []
+
+    def responder(args, timeout=30, quiet=False):
+        if args[:3] == ["admin", "users", "list"]:
+            return envelope(rows[args[args.index("--search") + 1]])
+        if args[:3] == ["admin", "users", "delete"]:
+            deleted.append(args[3])
+            return envelope({})
+        return envelope({})
+
+    code, _ = run_script("identity/_setup/cleanup_invited_user.py", responder, tmp_path, monkeypatch)
+    assert code == 0 and deleted == ["u-new", "u-old"]
+
+
+def test_no_admin_task_adds_a_user_outside_the_qa_domain():
+    # Alpha refuses any other domain, so a new task that invites an
+    # @example.com user fails in pre_run (or the agent's invite is refused).
+    offenders = []
+    for path in ADMIN_DIR.rglob("*"):
+        if path.suffix not in {".py", ".yaml"} or "_shared" in path.parts:
+            continue
+        text = path.read_text(encoding="utf-8")
+        if "invite" in text and "@example.com" in text and path.name != "cleanup_invited_user.py":
+            offenders.append(str(path.relative_to(ADMIN_DIR)))
+    assert not offenders, offenders
