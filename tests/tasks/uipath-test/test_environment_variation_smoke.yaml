@@ -66,10 +66,19 @@ pre_run:
       # test cases, so the set stays empty.
       set_name = f"{PREFIX}SET-{secrets.token_hex(3)}"
       created = call("tm", "testsets", "create", "--project-key", key, "--name", set_name)
-      ts = created.get("Data") or created
-      set_id = pick(ts, "Id", "TestSetId")
-      if not set_id:
+      if created.get("Result") != "Success":
           print(f"SEED FAILED: could not create test set {set_name}: {created}")
+          sys.exit(1)
+      # `testsets create` returns only TestSetKey, not the GUID Id that
+      # `environment set --test-set-id` needs, so resolve the id by listing.
+      set_id = None
+      for s in call("tm", "testsets", "list", "--project-key", key,
+                    "--filter", set_name).get("Data") or []:
+          if s.get("Name") == set_name:
+              set_id = pick(s, "Id", "TestSetId")
+              break
+      if not set_id:
+          print(f"SEED FAILED: could not resolve test set id for {set_name}: {created}")
           sys.exit(1)
       with open("test-set-id.txt", "w") as f:
           f.write(str(set_id) + "\n")
