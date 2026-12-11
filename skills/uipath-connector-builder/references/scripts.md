@@ -206,6 +206,8 @@ Await every call. A run allows 4.
 - no throw for a vendor failure or an invalid input;
 - a built answer sets `content-type` and only fresh headers: no stale `content-length` or `content-encoding` from the vendor.
 
+`validate` never runs a script. A dry run does, against a vendor mock, and reports most of these as findings ([v4-flow.md §Dry run](v4-flow.md#dry-run)).
+
 ## Patterns
 
 **By id** — the value arrives in the query under the declared name (rule 6); the vendor takes it in the path

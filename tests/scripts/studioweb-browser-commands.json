@@ -354,6 +354,11 @@
         "file": "references/v4-flow.md",
         "command": "is connectors versions",
         "reason": "`uip is connectors versions` is not in the CLI catalog yet; it ships with the v4 publish change, and it is read as the bare `uip is connectors` until the catalog is refreshed."
+      },
+      {
+        "file": "references/v4-flow.md",
+        "command": "is connectors builder",
+        "reason": "`uip is connectors builder dry-run` runs the connector's scripts in node:vm on the author's machine: the browser bundle lists it as unavailable, and it is preview-only, so the CLI catalog does not have it yet. The guide runs it from a terminal."
       }
     ],
     "ceiling": {

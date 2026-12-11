@@ -112,6 +112,8 @@ uip is connectors builder activity field create --resource accounts --name email
 # 5. Validate — must be 0 errors AND no unresolved warnings (fieldless activity,
 #    broken SR link) before import.
 uip is connectors builder validate
+#    Community route: validate with the rule set, then dry-run the scripts against
+#    a vendor mock (references/v4-flow.md, "Dry run").
 
 # 6. Publish to the tenant. Ask the user first (below). The route decides the commands:
 #    - Legacy: import (create-or-update the design connector), then publish.
@@ -222,6 +224,7 @@ uip is connectors                      # tenant/catalog + design-connector lifec
     trigger  create                    # --event-kind polling|webhook|all (folds the event preset + polling)
     inspect                            # read-only whole-connector rollup
     validate                           # full check set; exits non-zero on failure
+    dry-run                            # community route: run the scripts against a vendor mock (preview builds)
     state    query <pointer> | patch <pointer>
 ```
 
@@ -241,7 +244,7 @@ Depth lives in `references/` — each self-contained. SKILL.md owns the workflow
 | Authentication setup: all 19 auth types (incl. JWT Bearer claims, FPS, none) and the OAuth/JWT scope surface | [references/auth.md](references/auth.md) |
 | Auth-system resources: auth-validation, onProvision/onDelete, OAuth token overrides | [references/system-resources.md](references/system-resources.md) |
 | When to write a hook vs use a built-in (decision table + good/avoidable patterns), execution order, context vars, done(), naming | [references/hooks.md](references/hooks.md) |
-| Community route (Flow only): workflow, rules, what differs from legacy, publish and test on a real connection | [references/v4-flow.md](references/v4-flow.md) |
+| Community route (Flow only): workflow, rules, what differs from legacy, a dry run against a vendor mock, publish and test on a real connection | [references/v4-flow.md](references/v4-flow.md) |
 | Submitting a published community-route connector to the community catalog: node id, `uip extension` commands, versions, fixing a failed pull request | [references/community-submit-guide.md](references/community-submit-guide.md) |
 | Writing a script: what is in scope (`context`, `intsvc`), patterns, limits | [references/scripts.md](references/scripts.md) |
 | Writing the auth script (`auth.js`) for basic and API key on the community route | [references/auth-script.md](references/auth-script.md) |

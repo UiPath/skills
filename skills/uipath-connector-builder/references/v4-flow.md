@@ -46,6 +46,9 @@ uip is connectors builder activity create --name contacts --vendor-path /v1/cont
 # 5. Check what was written, then validate with the rule set.
 uip is connectors builder inspect --output json
 uip is connectors builder validate --checks rules
+
+# 6. Run the scripts against a vendor mock you write (§Dry run).
+uip is connectors builder dry-run --mock-file ./mock.json --output json
 ```
 
 When a change set mixes unrelated script edits, build each version from the original script and diff it, so only the intended lines move.
@@ -82,6 +85,43 @@ When the connector is built for use in a flow, list the first option first and a
 
 `--version` goes into the uploaded zip only; the folder is not changed. `publish` zips the folder and publishes it as `custom-{org}-{slug}`. `--connector-id` does nothing here.
 After `publish --wait` succeeds (and after the test, when the user picked the **and Test** option), ask the user: **Do you want to share the extension to Community?** — **Yes** or **No** (SKILL.md, "Share with the community catalog"). On a yes, follow [community-submit-guide.md](community-submit-guide.md).
+
+## Dry run
+
+Runs the auth script's stages and every activity's script on this machine, with no tenant, connection or vendor. Each `intsvc.http` call is answered by a route in a mock file you write. Run it after `validate --checks rules` and before every publish. It tests the scripts, not the vendor: a pass means they work against your mock.
+
+```bash
+# 0. The command is in preview CLI builds only. If this fails with "unknown command",
+#    tell the user the dry run needs a preview build, and skip it.
+uip is connectors builder dry-run --help
+
+# 1. Write the mock (below), then run every activity, or some by activity or object name.
+uip is connectors builder dry-run --mock-file ./mock.json --output json
+uip is connectors builder dry-run --mock-file ./mock.json --activities <ACTIVITY_NAME> --output json
+```
+
+Keep the mock outside `app/`:
+
+```json
+{
+  "connection": { "api.key": "<ANY_VALUE>" },
+  "inputs": { "<ACTIVITY_NAME>": { "query": { "id": "7" } } },
+  "routes": [
+    { "method": "GET", "path": "/contacts/{id}", "status": 200, "body": { "id": "7", "name": "Ada" } },
+    { "method": "GET", "path": "/contacts", "status": 200, "body": [] }
+  ]
+}
+```
+
+- **Routes are tried in order; the first match answers.** A route matches when its `activity` (if set; `auth` for the auth script) is the one running, its `method` is the call's, its `path` matches under `base.url` (`{name}` is one segment, a trailing `*` the rest, a full `https://` URL for a host in `allowedHosts`), and every `query` value it lists is equal. No match: `200 {}`, reported as a warning.
+- **`inputs`** is keyed by the activity's `name` in `v4/activities.json`. Without it, required inputs get sample values.
+- **`connection`** sets settings. A secret setting stays `$secret(<KEY>)` in the scripts and the report, whatever value it gets.
+- **Test each vendor error the scripts handle** (401, 404, 429 with `retry-after`): a second mock whose route answers that error, scoped with `activity` and placed before the general route for the same path.
+
+Reading the output:
+- Exit 0, `Code: ConnectorDryRun`: no error finding. Exit 1, `Code: ConnectorDryRunFailed`: `Message` names the first errors and `Data` holds the whole report.
+- `Data.Auth.Stages[]` and `Data.Activities[]` each have `Calls` (URL, query, headers, and `Route`: the index that answered, or `null`), `Answer` and `Findings` (`error`, `warning`, `info`). Fix every `error` and `warning`, in the script or, for a call no route answered, in the mock; then run it again.
+- A refused input stops before any script runs (`mockInvalid` names each problem; `activityNotFound`, `notV4`): fix what `Message` names.
 
 ## Publish and test
 
@@ -201,6 +241,7 @@ uip is resources run script --connection-id <CONNECTION_ID> \
 | Remove one method | `state patch v4/objects/<NAME>/metadata/method/<METHOD> --op remove` — also deletes its script if nothing else names it |
 | Remove an activity | `activity delete <NAME>` — also deletes its scripts that nothing else names |
 | Read or write a slice | `state query\|patch v4/objects/<NAME>/…`, `v4/scripts/<FILE>` |
+| Run the scripts against a vendor mock | `dry-run --mock-file <FILE>` — preview CLI builds ([§Dry run](#dry-run)) |
 
 By-id methods are keyed `GETBYID` here, not `GET`.
 
@@ -227,3 +268,5 @@ Scripts are hand-written. Copy a script before removing its method or activity i
 17. Running a write the user's choice does not cover: any write on **Read**, a write that is not safe on **Read and safe write**. Or, on **All operations**, running a write that is not safe on a target the user did not give.
 18. Re-publishing a fixed script after a test without asking again.
 19. Running a file upload method with `run script`, or reporting it as passed or failed.
+20. Reporting a dry run as a test of the vendor. It runs the scripts against your mock; only **Publish and test** reaches the vendor.
+21. Placing an activity's error route after the general route for the same path. The general route matches first, so the error path never runs.
