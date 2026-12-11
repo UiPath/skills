@@ -1,11 +1,7 @@
 task_id: skill-bpmn-edit-tidy-layout
 description: >
-  The user calls a valid process's diagram unreadable and asks for a tidy-up.
-  The fixture is the staircase Studio Web's build path produced (CA-237): the
-  main line steps about 650 px down the page and the end event sits left of the
-  last task, so the final flow runs backwards. validate passes on it and plain
-  format leaves it unchanged; only `format --relayout` fixes it. The agent must
-  lay the diagram out again and change nothing else in the process.
+  Asked to tidy an unreadable but valid diagram, the agent re-lays it out with
+  `format --relayout` and changes nothing else in the process.
 tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node"]
 
 run_limits:

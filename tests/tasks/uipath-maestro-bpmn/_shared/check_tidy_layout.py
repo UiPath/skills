@@ -1,16 +1,5 @@
 #!/usr/bin/env python3
-"""Tidy a process whose diagram came out as a staircase (CA-237).
-
-The fixture is what Studio Web's build path produced before the skill named
-`format --relayout`: InvoiceEscalation merged into the init template, so the main
-line drops about 650 px after the start event, and the end event stays where the
-template drew it, left of the last task, so the final flow runs backwards across
-the diagram. `validate` passes on it, and plain `format` leaves it byte-identical.
-
-Asked to tidy it, the agent must lay the diagram out again and change nothing
-else: the same nodes, flows and payloads, every element drawn, the main line
-running left to right without stepping down the page.
-"""
+"""Tidy-up must re-lay out the main line left to right and change nothing but the diagram."""
 
 from __future__ import annotations
 
@@ -23,8 +12,6 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from _shared.bpmn_check import parse_bpmn, require_di_for_visible_elements, require_sequence_integrity  # noqa: E402
 from _shared.edit_check import (  # noqa: E402
-    _bounds,
-    _shapes,
     assert_no_orphan_di,
     canonical_ex,
     fail,
@@ -32,6 +19,7 @@ from _shared.edit_check import (  # noqa: E402
     flows,
     load_original,
     local,
+    shape_centre,
 )
 
 # Each node's incoming/outgoing refs restate the sequence flows, which the
@@ -56,13 +44,11 @@ MAIN_LINE = (
 MAX_MAIN_LINE_DRIFT = 300.0
 
 
-def _centre(element_id: str, shapes: dict) -> tuple[float, float]:
-    shape = shapes.get(element_id)
-    box = _bounds(shape) if shape is not None else None
-    if box is None:
+def _centre(root: ET.Element, element_id: str) -> tuple[float, float]:
+    centre = shape_centre(root, element_id)
+    if centre is None:
         fail(f"main-line node {element_id!r} has no diagram shape")
-    x, y, width, height = box
-    return x + width / 2, y + height / 2
+    return centre
 
 
 def _process_parts(root: ET.Element) -> dict[str, tuple]:
@@ -102,8 +88,7 @@ def assert_process_unchanged(original: ET.Element, edited: ET.Element) -> None:
 
 
 def assert_main_line_tidy(edited) -> None:
-    shapes = _shapes(edited)
-    centres = [(element_id, *_centre(element_id, shapes)) for element_id in MAIN_LINE]
+    centres = [(element_id, *_centre(edited, element_id)) for element_id in MAIN_LINE]
     for (left, left_x, _), (right, right_x, _) in zip(centres, centres[1:]):
         if right_x <= left_x:
             fail(f"main line runs backwards: {right!r} (x={right_x:.0f}) is not right of {left!r} (x={left_x:.0f})")

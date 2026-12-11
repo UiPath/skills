@@ -187,7 +187,7 @@ uip maestro bpmn refresh <Project> --output json   # entry-points.json + operate
 uip maestro bpmn validate <Project>/<Name>.bpmn --output json
 ```
 
-For an existing process, decompile first ([Brownfield](references/bpmn-runtime.md#brownfield-editing)), edit, run both `check` commands, then `merge` instead of `compile`/`format`, followed by `refresh` and `validate`. Format without `--relayout` only for `BPMN_PARSE_ERROR` with `No diagrams found`, `MISSING_DI_SHAPE`, or `MISSING_DI_EDGE`; then repeat refresh/validate. For a tidy-up request, run `format --relayout`, then refresh/validate (Critical Rule 5). If `format --help` lacks `--relayout`, report layout reset unless the report was `No diagrams found`.
+For an existing process, decompile first ([Brownfield](references/bpmn-runtime.md#brownfield-editing)), edit, run both `check` commands, then `merge` instead of `compile`/`format`, followed by `refresh` and `validate`. Format without `--relayout` only for `BPMN_PARSE_ERROR` with `No diagrams found`, `MISSING_DI_SHAPE`, or `MISSING_DI_EDGE`; then repeat refresh/validate. Tidy-up request: Critical Rule 5. If `format --help` lacks `--relayout`, report layout reset unless the report was `No diagrams found`.
 
 For connector nodes, run `check` and `compile` from the directory where `prepare` ran ([Connectors §3](references/connectors.md#3-the-loop-author--check--prepare--check--compile)).
 <!--skill-flavor:validation-loop:end-->

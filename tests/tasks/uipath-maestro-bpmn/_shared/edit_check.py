@@ -507,6 +507,16 @@ def _bounds(shape: ET.Element) -> tuple[float, float, float, float] | None:
     return tuple(float(b.attrib[k]) for k in ("x", "y", "width", "height"))
 
 
+def shape_centre(root: ET.Element, element_id: str) -> tuple[float, float] | None:
+    """Centre of the element's diagram shape, or None when it has no shape or bounds."""
+    shape = _shapes(root).get(element_id)
+    box = _bounds(shape) if shape is not None else None
+    if box is None:
+        return None
+    x, y, width, height = box
+    return x + width / 2, y + height / 2
+
+
 def _style(shape: ET.Element) -> tuple:
     """Color attributes only (bioc:fill, color:background-color, ...), namespace-qualified."""
     return tuple(sorted((k, v) for k, v in shape.attrib.items() if "color" in k))
