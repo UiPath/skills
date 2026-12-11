@@ -21,7 +21,7 @@ A definition resolved from a live capture is never a seed: a definition built fr
 
 A screen's definition is a `uix:TargetApp`, filled from its seed by `uip rpa uia target-app update-definition`, then registered and linked (§ Order of commands, offline).
 
-- `--selector` sets the window selector; a literal selector also sets `BrowserType`.
+- `--selector` sets the window selector and, from a literal `app`, `BrowserType` (`chrome.exe` Chrome, `msedge.exe` Edge). A browser screen's `app` stays literal: a variable `app` sets no `BrowserType`, a later call without `--selector` writes `BrowserType="IE"`, and `--url` with it fails with `The URL requires a browser.`
 - Launch settings, which the card opens the application with: `--url` on a browser screen; `--file-path` and `--working-directory` on a desktop one. `Arguments` has no option: it is written in the seed, a variable in the form `link-screen` writes ([package-doc-errata-guide.md](package-doc-errata-guide.md) § Tools). After `create-screen`, read the screen back with `object-repository get-screen-xaml` to check that it holds them.
 - A variable launch setting must be in scope in every workflow with a card linked to the screen; where it is not, `link-screen` fails with `Failed to save the workflow after updating the activity.` and the file stays as it was.
 - The input method the application notes record for the application ([live-application-guide.md § Exploring](live-application-guide.md)) is `--input-mode`, which `link-screen` applies to the card.
