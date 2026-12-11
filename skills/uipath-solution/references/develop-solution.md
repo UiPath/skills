@@ -28,7 +28,7 @@ graph LR
     B --> F[project remove]
 ```
 
-`refresh` does bulk reconciliation from `bindings_v2.json`. `add`, `remove`, and `edit` are the atomic, single-resource siblings — use them when you're mutating one resource at a time (a coding agent making a single change, scripted CI step, etc.) and don't want to re-scan the whole solution. `add` is idempotent (a re-run returns `Status: "Unchanged"`); `remove` fails cleanly with `Resource not found in solution` if the key is already gone; `edit` is the only command that mutates an existing resource — `refresh` never overwrites. `edit` takes the new values either from you (`--patch`) or from the cloud definition the resource was imported from (`--source remote`).
+`refresh` reconciles resources from every project's bindings. Use `add`, `remove`, or `edit` for one resource without a resource sync. `add` reuses existing local stubs and non-bundle imports; bundle snapshots follow [Step 9](#select-a-bundle-snapshot). `remove` fails with `Resource not found in solution` when the key is gone. `edit` applies a patch or a changed cloud definition.
 
 ---
 
@@ -150,6 +150,8 @@ uip solution resources refresh --solution-folder ./InvoiceAutomation --output js
 
 Refresh pulls in any choice set a Data Fabric `Entity` references automatically as a dependency of the entity — don't add it separately.
 
+**Bundle exception:** only explicit `resources refresh` re-exports a known bundle. Pack and upload keep the snapshot selected with `resources add --version` and import only missing bundles. Refresh exports each bundle once, using a literal digest pinned by its consuming bindings or `latest` when none is pinned. A changed snapshot counts as `Imported`; an identical digest counts as `Skipped`. Its local name and file are preserved. See [Select a bundle snapshot](#select-a-bundle-snapshot) to choose a version with `add`.
+
 ### What `refresh` actually does
 
 > **`Result: Success` only means the CLI executed — not that the refresh service inside it succeeded.** The underlying service can fail (e.g., schema errors in `bindings_v2.json` logged to stderr as `ERROR [ResourceBuilder:BindingsMetadataSerializer] ...`) while the JSON still returns `Result: Success` with `Created: 0, Imported: 0, Skipped: 0`. Always inspect stderr for `ERROR` lines, and treat `Created==0 && Imported==0 && Skipped==0` while bindings exist on disk as a refresh failure.
@@ -218,7 +220,7 @@ The placeholder `solution_folder` (and `.`) in a binding's folder field means "n
 
 ### Repointing a connection leaves the old resource behind
 
-Repointing a connector activity to a *different* connection (a different connection GUID) does **not** update the existing connection resource in place. Refresh is import-only, so it imports the new connection as a new resource and leaves the old one alone. Because both carry the same connection display name, the newcomer gets suffixed:
+Repointing a connector activity to a *different* connection (a different connection GUID) does **not** update the existing connection resource in place. For connections, refresh only imports new resources, so it adds the new connection and leaves the old one alone. Because both carry the same connection display name, the newcomer gets suffixed:
 
 ```
 resources/solution_folder/connection/<connector>/<name>.json      # old GUID — now unreferenced
@@ -240,7 +242,7 @@ This is intentional. Refresh never removes resources, so it cannot silently drop
 
 > A connection can be `Enabled` and pingable and still not be importable: the Resource Catalog is indexed per folder, so `refresh` may warn `Connection <guid> not found in Resource Catalog in the required folder "<folder>"` and import nothing. Membership in `uip is connections list` does not guarantee a connection is refresh-resolvable from a given `folderPath`.
 
-> For single-resource mutations that don't need a full project scan, see [Step 9: Add a Resource Atomically](#step-9-add-a-resource-atomically), [Step 10: Remove a Resource](#step-10-remove-a-resource), and [Step 11: Edit a Resource](#step-11-edit-a-resource). `refresh` and these solve different problems — `refresh` reconciles every binding in every project (and **never overwrites** a resource already in the solution); `add`/`remove`/`edit` operate on one resource at a time. To change an existing resource's spec, `edit` is the only path — `refresh` won't. That includes picking up a change made **in the cloud** after the import: see [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote).
+> For single-resource mutations, see [Step 9: Add a Resource Atomically](#step-9-add-a-resource-atomically), [Step 10: Remove a Resource](#step-10-remove-a-resource), and [Step 11: Edit a Resource](#step-11-edit-a-resource). `refresh` and these solve different problems — `refresh` reconciles every binding in every project; `add`/`remove`/`edit` operate on one resource at a time. Use `edit` to patch a resource's spec. That includes picking up a change made **in the cloud** after the import: see [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote).
 
 ## Step 8: Get a Single Resource Configuration
 
@@ -288,12 +290,12 @@ If you need the full server spec for a resource that's already in the solution (
 
 ## Step 9: Add a Resource Atomically
 
-Add a single resource to the solution without touching `bindings_v2.json` or re-scanning every project. Two modes:
+Add a single resource without changing the authored bindings. Two modes:
 
 - `--source local` — create a *virtual stub*: a local-only resource record under `resources/solution_folder/<kind>/<name>.json` with no Orchestrator counterpart, to be provisioned at deploy time. Useful for new queues / assets / buckets that ship with the solution, and for a connection authenticated after deployment ([Virtualizable vs non-virtualizable](#virtualizable-vs-non-virtualizable-resources)).
 - `--source remote` — import an existing Orchestrator resource into the solution via RCS lookup.
 
-`--source` is required, no default — pick the path explicitly. The command is idempotent: a second identical call returns `Status: "Unchanged"` instead of mutating, both on the local path (matched on `(kind, name, folder)`, suffix-aware so `name_<N>` siblings re-match) and the remote path (matched on resource key, case-insensitive).
+`--source` is required, no default — pick the path explicitly. For local stubs and non-bundle remote resources, the command is idempotent: a second identical call returns `Status: "Unchanged"` instead of mutating, both on the local path (matched on `(kind, name, folder)`, suffix-aware so `name_<N>` siblings re-match) and the remote path (matched on resource key, case-insensitive).
 
 ```bash
 # Create a local virtual queue (no auth required)
@@ -324,6 +326,7 @@ uip solution resources add --source remote --kind Queue --name InvoiceQueue \
 | `--type <type>` | Resource subtype, case-insensitive (asset: `Text`/`Integer`/`Bool`/`Credential`/`Secret` or `stringAsset`/`integerAsset`/`booleanAsset`/`credentialAsset`/`secretAsset`; connection: connector type). Refused for a kind with no subtypes (Queue) and for a subtype the kind lacks (`Instructions` lists the valid ones). `--type ""` is refused for every kind — omit the option instead. On `--source remote` it must match the resource's own type: it only narrows same-name matches and never changes what is imported; omitted, the type comes from the match | None |
 | `--folder-path <path>` | Orchestrator folder for remote lookup. **Not valid with `--source local`** — virtual stubs live under the solution folder | None |
 | `--cloud-key <guid>` | Skip RCS search, import this exact resource key. Only valid with `--source remote`; must be a GUID | None |
+| `--version <selector>` | Preview only; remote `knowledgeBundle` / `skillBundle`. See [Select a bundle snapshot](#select-a-bundle-snapshot) | Binding pin, else latest |
 | `--solution-folder <path>` | Path to solution root (must directly contain a `.uipx`) | Current working directory |
 | `--login-validity <minutes>` | Minimum minutes left on token before refresh. Only used on `--source remote`; `--source local` is offline | `10` |
 
@@ -346,17 +349,40 @@ uip solution resources add --source remote --kind Queue --name InvoiceQueue \
 }
 ```
 
-`Status` is `"Added"` (newly created), `"Unchanged"` (the resource is already in the solution) or `"Updated"` (a remote import of a new resource that also changed resources already in the solution: their dependency links, or hidden resources). `add` never re-imports a resource already in the solution, even when its cloud definition changed: pull that change with [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote). For local stubs `Folder` is always `solution_folder` and `Source` is `"local"`; for remote imports, the resource lands locally under `solution_folder` regardless of which cloud folder it came from (debug overwrites carry the cloud-folder context for deploy).
+`Status` is `"Added"` (newly created), `"Unchanged"` (the resource is already in the solution) or `"Updated"` (a remote import of a new resource that also changed resources already in the solution: their dependency links, or hidden resources). For non-bundle resources, `add` never re-imports a resource already in the solution, even when its cloud definition changed: pull that change with [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote). For local stubs `Folder` is always `solution_folder` and `Source` is `"local"`; for remote imports, the resource lands locally under `solution_folder` regardless of which cloud folder it came from (debug overwrites carry the cloud-folder context for deploy).
 
 A local stub starts from the kind's defaults: a queue has automatic retry on, `maxNumberOfRetries: 1` and `enforceUniqueReference: false`; an asset has an empty value, which deploy refuses until a value is set or an existing asset linked ([Local virtual asset § What happens at deploy](scenarios/virtual-resource.md#what-happens-at-deploy)). When the design needs other values, set them with [`resources edit`](#step-11-edit-a-resource) right after `add`.
 
+### Select a bundle snapshot
+
+1. Check `uip solution resources add --help` for `--version` before selecting a version explicitly: the option is preview only. If the option or tenant bundle support is unavailable, stop and report that requirement.
+<!--skill-flavor:bundle-version-discovery:start-->
+2. Discover snapshots with `uip or kb versions <BUNDLE_KEY> --folder-path <FOLDER_PATH> --output json` or `uip or skill-bundles versions <BUNDLE> --folder-path <FOLDER_PATH> --output json`, or use a selector supplied by the user.
+<!--skill-flavor:bundle-version-discovery:end-->
+3. Add the bundle by its GUID or name, with an optional selector:
+
+```bash
+uip solution resources add --source remote --kind skillBundle --cloud-key <BUNDLE_KEY> --version <SELECTOR> --folder-path <FOLDER_PATH> --output json
+uip solution resources add --source remote --kind knowledgeBundle --name <BUNDLE_NAME> --folder-path <FOLDER_PATH> --output json
+```
+
+`Data.Key` identifies the bundle. Read `Data.Digest` and `Data.VersionNumber` when present to see the snapshot export selected. The solution carries the exported snapshot's files. A bundle with no published version has no file, digest or version number.
+
+Each solution carries one snapshot per bundle. `add` reads digest pins from the projects' authored bindings. Omitted or empty `--version` uses a pin, else `latest`. With a pin and an explicit selector, Orchestrator resolves the selector first: a different digest fails with the pin and binding named in the error. Drop `--version` or change the pin. Non-empty selectors pass unchanged to Orchestrator. To select another snapshot, call `add` for the same GUID with a new selector. That version survives pack and upload; only an explicit `resources refresh` replaces it from binding pins, or `latest`. Remote bundle imports re-export even without the flag: the SDK returns `Status: "Updated"` when the digest changes and `Status: "Unchanged"` when it matches. A binding pinned to another digest, or two bindings pinning different digests for the same bundle, is an error at pack: reconcile the binding pins, then run `uip solution resources refresh`.
+
+If a bundle binding has no matching catalog resource in its folder, refresh creates a stub with no files and warns: `<kind> "<name>" not found in Orchestrator. Link it before deploy: uip solution deploy config link <file> "<name>" --name <existing-name>`. At deploy, link that stub to an existing bundle or install it as an empty bundle.
+
+A linked bundle that lacks the selected version makes its agents use `latest`; deploy validation reports a warning. Knowledge bundles with non-empty `references.yaml` cannot be packaged.
+
+`--version` for another kind or with `--source local` fails with `invalid_argument`. An unknown selector is reported by Orchestrator; do not rewrite it or retry with a guessed selector.
+
 ### `--source local` does not check the kind
 
-Only queues, assets, buckets and connections can be virtual (created by the deploy); a connection is created as its `authenticationType` says ([Virtualizable vs non-virtualizable](#virtualizable-vs-non-virtualizable-resources)). Processes, apps, indexes and entities must already exist. `resources add --source local` does **not** enforce this: it prints `Result: Success` and writes a stub for any kind, and the deploy fails later. Catch it early:
+Queues, assets, buckets and connections can be virtual (created by the deploy); a connection is created as its `authenticationType` says ([Virtualizable vs non-virtualizable](#virtualizable-vs-non-virtualizable-resources)). Processes, apps, indexes and entities must already exist; bundle placeholders follow [Select a bundle snapshot](#select-a-bundle-snapshot). `resources add --source local` does **not** enforce these distinctions: it prints `Result: Success` and writes a stub for any kind. For a kind that must already exist, deploy fails until that resource is provided. Catch it early:
 
-- Refresh does not check a stub `add --source local` wrote: it skips one that covers a binding, and an unbound process or app gets only the unused-declaration warning. Its `Link it before deploy: uip solution deploy config link <file> "<name>" --name <existing-name>` warning comes only for a stub refresh mints itself from a binding the Resource Catalog lacks: link that resource at deploy with `deploy config link` ([Link to an Existing Orchestrator Resource](pack-and-deploy.md#link-to-an-existing-orchestrator-resource)), or import it with `--source remote`. A connection never gets that warning: a declared connection gets `Connection <key> not found in Resource Catalog`, expected until the deploy creates it.
+- For non-bundle kinds, refresh does not check a stub `add --source local` wrote: it skips one that covers a binding, and an unbound process or app gets only the unused-declaration warning. Its `Link it before deploy: uip solution deploy config link <file> "<name>" --name <existing-name>` warning comes only for a stub refresh mints itself from a binding the Resource Catalog lacks: link that resource at deploy with `deploy config link` ([Link to an Existing Orchestrator Resource](pack-and-deploy.md#link-to-an-existing-orchestrator-resource)), or import it with `--source remote`. A connection never gets that warning: a declared connection gets `Connection <key> not found in Resource Catalog`, expected until the deploy creates it.
 - A local connection's stub needs an `authenticationType`, a `connectorKey` and a `pollingInterval` before deploy accepts it; a stub from an older CLI lacks them, and the rule for spotting and patching one is in [Virtualizable vs non-virtualizable](#virtualizable-vs-non-virtualizable-resources).
-- For a kind Orchestrator owns, confirm the target exists first: `uip solution resources list --source remote --kind <kind> --output json`.
+- For a kind that must already exist, confirm the target exists first: `uip solution resources list --source remote --kind <kind> --output json`.
 
 Adding a name that already exists locally with a different `--type` fails; it does not return the existing resource.
 
@@ -412,14 +438,14 @@ Two cases produce this:
 
 Distinguish this from a **transient lookup failure**: if the Orchestrator search itself errors (RCS/API outage), `add` reports a separate `"Failed to look up the resource in Orchestrator by key"` instead of the not-found message above. Treat that one as retry-able; treat `"No remote resource found with key …"` as a key/folder to fix.
 
-An *already-imported* key is not an error — the idempotency check runs first, so re-adding it returns `Status: "Unchanged"`. On a successful by-key import the resource's subtype is taken from the match automatically (same as the name-search path); a `--type` passed there must match it.
+For non-bundle resources, an *already-imported* key is not an error — the idempotency check runs first, so re-adding it returns `Status: "Unchanged"`. On a successful by-key import the resource's subtype is taken from the match automatically (same as the name-search path); a `--type` passed there must match it.
 
 ### How it relates to `refresh`
 
 | Mechanism | When to use | Behavior |
 |---|---|---|
 | `resources refresh` | A `bindings_v2.json` was edited (by Studio Web, Maestro Flow/Case scaffolds, `maestro flow new`) and you need to reconcile all projects | Scans every project's bindings, creates / imports for everything new, suffixes name collisions across folders |
-| `resources add` | One specific resource that's not driven by a binding (CI provisioning a queue, an agent that knows exactly what it wants to import) | Single resource, idempotent, no project scan |
+| `resources add` | One specific resource that's not driven by a binding (CI provisioning a queue, an agent that knows exactly what it wants to import) | Single resource. See [Select a bundle snapshot](#select-a-bundle-snapshot) for bundles |
 
 `add` does **not** mutate any `bindings_v2.json`. If a binding references this resource, you still need the binding file to be present — `add` just creates the solution-level artefact so deploy validation passes.
 
@@ -471,7 +497,7 @@ If the key isn't in the local solution, the command exits with `Failure` and `Re
 
 ## Step 11: Edit a Resource
 
-Change a resource's `spec` properties by key. This is the only command that mutates an existing resource — `refresh` is import-only (it skips resources already in the solution, never overwrites them). Two sources for the new values: `--patch` (you supply them, below) and `--source remote` (the cloud definition supplies them, [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote)). Repointing a binding to a different connection is not an edit either: refresh imports the new one and leaves the old behind for you to `remove` — see [Repointing a connection leaves the old resource behind](#repointing-a-connection-leaves-the-old-resource-behind).
+Change a resource's `spec` properties by key. Two sources for the new values: `--patch` (you supply them, below) and `--source remote` (the cloud definition supplies them, [Step 11a](#step-11a-pull-a-changed-cloud-definition---source-remote)). Repointing a binding to a different connection is not an edit either: refresh imports the new one and leaves the old behind for you to `remove` — see [Repointing a connection leaves the old resource behind](#repointing-a-connection-leaves-the-old-resource-behind).
 
 ```bash
 # Patch a single spec property
@@ -735,7 +761,7 @@ See [Step 4](#step-4-remove-a-project). After `remove`, manually delete `resourc
 
 ### `resources refresh` is the sync mechanism
 
-Adding a project does not automatically sync its resources. The refresh scans all registered projects for `bindings_v2.json`, creates solution resources for untracked bindings, imports from Orchestrator when a match exists, and skips already-tracked bindings.
+Adding a project does not automatically sync its resources. The refresh scans all registered projects for `bindings_v2.json`, creates solution resources for untracked bindings, imports from Orchestrator when a match exists, and skips already-tracked non-bundle resources. See [Step 7](#step-7-refresh-resources) for the bundle exception.
 
 ### Virtualizable vs non-virtualizable resources
 
@@ -744,7 +770,7 @@ Adding a project does not automatically sync its resources. The refresh scans al
 | Queue, Asset, Bucket, Connection | Process, App |
 | Can exist as local placeholders (created at deploy time) | Must reference an existing Orchestrator/Apps resource |
 
-If a non-virtualizable resource isn't found in cloud, refresh emits a warning and the deployment will fail until the resource is provisioned (or the binding is fixed/removed).
+If a process or app isn't found in cloud, refresh emits a warning and the deployment will fail until the resource is provisioned (or the binding is fixed/removed).
 
 A connection is declared locally with its `authenticationType`: `AuthenticateAfterDeployment` for one a person signs in to after deploying; with `ConfigurableByUsers` the deploy creates no connection and the deployment activates. `add --source local` writes `AuthenticateAfterDeployment`, the `--type` as `connectorKey` and `pollingInterval: 1`, which deploy accepts as is. An older CLI wrote an empty `authenticationType` and `connectorKey` and no `pollingInterval`, which deploy refuses before install (`[CNS1055]`, `[CNS1059]`, `[CNS1039]`), leaving a pending draft. **If the stub's `spec.authenticationType` is `""`, run the `edit` below before deploying.** `refresh` and `pack` also warn `connection "<name>" has no …, and deploy refuses it` with the `resources edit` command that sets the missing values. On a new stub, run the `edit` only to change `authenticationType`, set `connectorVersion` or change `pollingInterval`. `<RESOURCE_KEY>` is `Data.Key` from `add`; `<CONNECTOR_VERSION>` is `Data[0].Version` from `uip is connectors metadata <CONNECTOR_KEY> --output json`, which needs no connection of that connector; a version the connector lacks fails the install (`[CNS1056] Unexpected error creating connection`). `connectorName` is read-only and stays `""` until the deploy fills it:
 
@@ -823,7 +849,7 @@ Because `get` falls back to RCS + FPS export when the key isn't local, it works 
 | Add a virtual queue / asset / bucket | `uip solution resources add --source local --kind <kind> --name <name>` | Offline-friendly; idempotent (re-run returns `Status: "Unchanged"`) |
 | Import an existing remote resource | `uip solution resources add --source remote --kind <kind> --name <name> --folder-path <folder>` | On ambiguous match, the error lists every candidate with its key — pick one and re-call |
 | Remove a single resource | `uip solution resources remove <resource-key>` | Purely local — no auth; doesn't touch `bindings_v2.json`, next `refresh` re-imports if a binding still references it |
-| Edit a resource's spec | `uip solution resources edit <resource-key> --patch '{...}'` | Only command that mutates an existing resource; unknown/reference/read-only props are silently ignored. JSON is the only input — types preserved verbatim |
+| Edit a resource's spec | `uip solution resources edit <resource-key> --patch '{...}'` | Bundle snapshots change through `add --version` or refresh, not `edit`; unknown/reference/read-only props are silently ignored. JSON is the only input — types preserved verbatim |
 | List resources | `uip solution resources list --solution-folder <solution-dir> --source local` | Good sanity check after any mutation; add `--kind <kind>` to narrow to one resource kind |
 | Pack | `uip solution pack <solution-dir> <output-dir>` | See [pack-and-deploy.md](pack-and-deploy.md) for full pack/publish/deploy flow |
 
