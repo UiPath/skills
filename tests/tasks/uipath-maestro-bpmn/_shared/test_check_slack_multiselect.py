@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 import xml.etree.ElementTree as ET
 
@@ -126,6 +127,60 @@ def test_require_connection(tmp_path, monkeypatch) -> None:
     grader.require_connection(None, CONNECTION_ID)
     with pytest.raises(SystemExit):
         grader.require_connection(None, OTHER_CONNECTION_ID)
+
+
+def _record(tmp_path, connection_id: str = CONNECTION_ID):
+    record = tmp_path / grader.CONNECTION_RECORD
+    record.write_text(json.dumps({"sha256": grader.fingerprint(connection_id)}), encoding="utf-8")
+    return record
+
+
+def test_recorded_accepted(tmp_path, monkeypatch) -> None:
+    (tmp_path / "P.bpmn").write_text(_process([]), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    _record(tmp_path)
+    grader.require_recorded_connection(None)
+
+
+def test_recorded_case_ignored(tmp_path, monkeypatch) -> None:
+    (tmp_path / "P.bpmn").write_text(_process([]), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    _record(tmp_path, CONNECTION_ID.upper())
+    grader.require_recorded_connection(None)
+
+
+def test_recorded_other_rejected(tmp_path, monkeypatch) -> None:
+    (tmp_path / "P.bpmn").write_text(_process([]), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    _record(tmp_path, OTHER_CONNECTION_ID)
+    with pytest.raises(SystemExit, match="not to the Enabled Slack connection of the folder"):
+        grader.require_recorded_connection(None)
+
+
+@pytest.mark.parametrize("content", [None, "not json", "[]", "{}", '{"sha256": ""}'])
+def test_record_unusable(tmp_path, monkeypatch, content) -> None:
+    (tmp_path / "P.bpmn").write_text(_process([]), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    if content is not None:
+        (tmp_path / grader.CONNECTION_RECORD).write_text(content, encoding="utf-8")
+    with pytest.raises(SystemExit, match="connection record"):
+        grader.require_recorded_connection(None)
+
+
+def test_recorded_no_tenant_call(tmp_path, monkeypatch) -> None:
+    (tmp_path / "P.bpmn").write_text(_process([]), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    _record(tmp_path)
+
+    def not_called(*_args, **_kwargs):
+        raise AssertionError("the connection check called a subprocess")
+
+    monkeypatch.setattr(subprocess, "run", not_called)
+    grader.require_recorded_connection(None)
+
+
+def test_record_hides_id(tmp_path) -> None:
+    assert CONNECTION_ID not in _record(tmp_path).read_text(encoding="utf-8")
 
 
 def test_require_ids(tmp_path, monkeypatch) -> None:
