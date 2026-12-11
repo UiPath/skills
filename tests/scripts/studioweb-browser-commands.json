@@ -636,6 +636,11 @@
         "file": "references/evaluate.md",
         "command": "maestro bpmn eval",
         "reason": "Studio Web override note at the top of the page: eval does not run in the browser, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/bpmn-runtime.md",
+        "command": "rules",
+        "reason": "`uip rules inputs` is not in the browser bundle yet; the studioweb extract-rule-inputs flavor tells the agent to show the unknown-command error and stop."
       }
     ],
     "ceiling": {
@@ -652,6 +657,11 @@
         "file": "SKILL.md",
         "command": "login",
         "reason": "Studio Web override note: the host is authenticated and there is no `uip login` here."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "rules",
+        "reason": "`uip rules inputs` is not in the browser bundle yet; the studioweb extract-rule-inputs flavor tells the agent to show the unknown-command error and stop."
       }
     ],
     "ceiling": {
@@ -676,6 +686,11 @@
         "file": "references/inline-agent.md",
         "command": "context-grounding",
         "reason": "Studio Web note that the `uip context-grounding` bridge does not run there (no Python environment)."
+      },
+      {
+        "file": "references/extract-document-node.md",
+        "command": "rules",
+        "reason": "`uip rules inputs` is not in the browser bundle yet; the studioweb extract-rule-inputs flavor tells the agent to show the unknown-command error and stop."
       }
     ],
     "ceiling": {
@@ -762,7 +777,18 @@
     "ceiling": {}
   },
   "uipath-planner": {
-    "allow": [],
+    "allow": [
+      {
+        "file": "assets/templates/flow-sdd-template.md",
+        "command": "rules",
+        "reason": "`uip rules inputs` is not in the browser bundle yet; the mention names the command that exports and checks a rule's document inputs, not a Studio Web step."
+      },
+      {
+        "file": "references/design/business-rules-guide.md",
+        "command": "rules",
+        "reason": "`uip rules inputs` is not in the browser bundle yet; the mention names the command that exports and checks a rule's document inputs, not a Studio Web step."
+      }
+    ],
     "ceiling": {
       "codedapp deploy": 1,
       "codedapp init": 1,

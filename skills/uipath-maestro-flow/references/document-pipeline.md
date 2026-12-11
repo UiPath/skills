@@ -6,7 +6,8 @@ The Extract document node (`uipath.ixp.extract-document-builder`) is opt-in:
 add it only when the user names it. "We don't have a trained model yet" does
 not name it. Every other extraction request, including one with no model yet,
 goes to a published IXP model or an IXP project ([ixp.md](ixp.md)), never to
-this node.
+this node, except a business rule's document inputs
+([extract-document-node.md](extract-document-node.md#which-extraction-node-the-user-wants)).
 
 Two document steps that need no trained IxP fields: classification
 (`uipath.document.classify`) labels a document, and the Extract document node
