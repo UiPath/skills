@@ -129,13 +129,13 @@ $ uip maestro flow check <Name>.flow.ts --source --baseline <original>.flow
 <!--skill-flavor:check-baseline-lowering:end-->
 - **`CHECK_INCOMPLETE`**: fix the whole-flow refusal first (for example two Ends whose names produce one node id), even if pre-existing, then check again.
 
-### Inline agents: merge carries `agent.json`
+### Edit inline agents in the flow source
 
-An inline agent is two files: the node in the `.flow`, and its prompts, model
-and run settings in `<source>/agent.json` beside it. An edit to a prompt
-changes only that file. Merge compares the baseline's copy with the edited
-copy, applies only your change to the project's `agent.json`, and writes the
-result beside the merged `.flow`:
+Edit the agent's prompt, model, or settings in `.flow.ts`, then run `check` and
+`merge`. Merge applies the change where the original flow stores the agent's
+configuration. For an embedded agent, it updates the node in `.flow` and
+requires SDK 6.117.2 or later. For a file-backed agent, it updates
+`<source>/agent.json`, as in this example:
 
 ```text
 flow-merge: wrote Deployed.flow (12 nodes, 13 edges)
@@ -158,8 +158,9 @@ Merge warns, omits carrying, and refuses with `--strict` when:
   your edit from the round trip's own changes (`the edited <source>/agent.json
   differs from the original's ... The change is NOT carried`). Keep a baseline
   file in a directory of its own, as [a supplied source](#a-supplied-source) does.
+  From SDK 6.131.5, merge refuses embedded prompt or model edits in this case
+  even without `--strict`.
 - an agent resource changed/removed cannot pair with a project resource because the canvas gave its node an id compile does not reproduce and its `resource.json` has fields compile does not write; make the change on the canvas;
-- with an SDK older than 6.117.2, an older canvas save embeds prompts on the agent node, so an `agent.json` edit would not change runtime behavior; edit on the canvas. From 6.117.2, merge carries a prompt, model or settings edit onto such a node; see [the embedded-agent warning](#merge-warnings-what-the-round-trip-changed).
 
 Never copy a compiled `<source>/` directory into the project by hand: it
 carries the round trip's changes along with yours.
@@ -300,10 +301,17 @@ flow-merge: warning: the merged edge route1@case-case_1 -> review1@input leaves 
 
 `agent "<id>" carries its prompts, model and settings on the node (embedded) …` means configuration is in `.flow`, not `<source>/agent.json`; merge keeps it embedded and applies node edits (input, output, label).
 From SDK 6.117.2, merge also writes a prompt, model or settings edit to an embedded agent onto the node and prints `flow-merge: carried the agent.json edit onto embedded agent "<id>"`.
-If merge prints no such line for your edit, the SDK does not carry it; edit it on the canvas.
+From SDK 6.131.5, a carried prompt lands in canvas form, `{{ $vars.<node>.output.<field> }}`, not `{{input.<name>}}`.
 Deleting a setting from the source is carried as its default value when compile writes one (for example `maxTokenPerResponse` becomes 16384); to keep a value, leave the setting in the source.
-A deletion merge cannot carry, such as `model`, warns `NOT carried`, and the node keeps its value.
-`--strict` refuses an edit merge cannot carry onto the node, a merged node that drops or changes configuration you did not edit, a prompt you edited that uses a new `{{input.X}}` the node does not declare, or a prompt that still uses an input your edit removed.
+From SDK 6.131.5, merge refuses (exit 1, nothing written), even without `--strict`, an embedded agent's prompt or model edit it cannot carry:
+
+- a deleted `model` (`… (settings.model) … Nothing is written`): restore or replace the model value in `.flow.ts`, then rerun merge;
+- no baseline: the `// @decompiled-from` stamp is gone and no `--baseline` was passed (`… merge has no baseline to carry the edit with`); keep the stamp, or pass `--baseline`;
+- a `--baseline` compiled into the edited flow's directory: give it its own directory.
+
+Another setting merge cannot carry (a deleted `temperature`) warns `NOT carried`; the node keeps its value.
+Before SDK 6.131.5, an uncarried prompt or model edit can warn `NOT carried` and exit 0 without `--strict`. Look for the carried line to confirm merge applied the edit.
+`--strict` also refuses an uncarried setting, a merged node that drops or changes configuration you did not edit, a prompt you edited that uses a new `{{input.X}}` the node does not declare, or a prompt that still uses an input your edit removed.
 An undeclared placeholder the original prompt already had is not refused.
 <!--skill-flavor:strict-merge:start-->
 - Pass `--strict` to make merge refuse (exit 1, no file written) instead of

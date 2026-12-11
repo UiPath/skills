@@ -368,7 +368,7 @@ test("the default uipath-planner keeps its task tools (the guard is not vacuous)
 // folder, so each planner check script call fails there (coder_eval studio-web
 // run 2026-11-30_09-22-20: 54 of 55 calls). The studioweb planner gives the
 // checks as reading steps in SKILL.md § Check and names none of the scripts.
-const PLANNER_CHECK_SCRIPTS = ["scope-check.mjs", "case-sdd-check.mjs", "case-draft-parity.mjs", "check-genome.mjs"];
+const PLANNER_CHECK_SCRIPTS = ["scope-check.mjs", "case-sdd-check.mjs", "case-draft-parity.mjs", "check-genome.mjs", "pdd-check.mjs"];
 // The SDD templates name br-coverage.mjs inside HTML comments, where a flavor
 // block cannot sit, so the studioweb planner drops only its command.
 const BR_COVERAGE_COMMAND = "scripts/br-coverage.mjs";

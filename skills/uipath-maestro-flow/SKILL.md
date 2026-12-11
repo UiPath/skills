@@ -1,6 +1,6 @@
 ---
 name: uipath-maestro-flow
-description: "UiPath Maestro Flow, UiPath Flow and Maestro Automate (`.flow` / `.flow.ts` files): build, edit, run, debug, fix, or evaluate a flow. Author with the TypeScript builder SDK (`@uipath/maestro-builder-sdk`): nodes, triggers, schedules, connectors, document extraction (published IXP models, or the Extract document node with an inline taxonomy), inline agents, HITL, chat/voice flows, bindings, brownfield edits, and the check/compile/validate loop. Operate: upload, publish, deploy, debug a real run, trigger a process, job status/traces, pause/resume/cancel/retry an instance. Diagnose: faulted runs, incidents, runtime variables, why validate passed but the run failed. Evaluate: eval sets, evaluators, simulations, eval runs, annotating Extract document test documents. Case plans (`caseplan.case` / `caseplan.json`)→uipath-maestro-case; BPMN (`.bpmn`, `.bpmn.ts`)→uipath-maestro-bpmn. For raw IXP labelling or prompt tuning outside a Flow→uipath-ixp; standalone agents→uipath-agents; C#/XAML→uipath-rpa."
+description: "UiPath Maestro Flow (`.flow` / `.flow.ts`): annotate Extract document test documents or ground truth in Studio Web, including teammate conflicts; build, edit, run, debug, fix, or evaluate flows (UiPath Flow / Maestro Automate). TypeScript builder SDK (`@uipath/maestro-builder-sdk`): nodes, triggers, schedules, connectors, document extraction (published IXP models, or the Extract document node with an inline taxonomy), inline agents, HITL, chat/voice flows, bindings, brownfield edits, and the check/compile/validate loop. Operate: upload, publish, deploy, debug a real run, trigger a process, job status/traces, pause/resume/cancel/retry an instance. Diagnose: incidents, runtime variables, validate/run mismatches. Evaluate: eval sets, evaluators, simulations, eval runs. Case plans (`caseplan.case` / `caseplan.json`)→uipath-maestro-case; BPMN (`.bpmn`, `.bpmn.ts`)→uipath-maestro-bpmn. For raw IXP labelling or prompt tuning outside a Flow→uipath-ixp; standalone agents→uipath-agents; C#/XAML→uipath-rpa."
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
 ---
 
@@ -20,6 +20,12 @@ UiPath Flow uses `@uipath/maestro-builder-sdk` to build type-safe graphs compile
 6. Never re-run `flow debug` to inspect a failed run.
 7. Simulate every side-effecting component before an eval set; never `solution upload` in an eval workflow without asking.
 8. Run the final pass with the workspace's selected [Lifecycle](#lifecycle) loop after the last edit.
+
+## Documents and evals
+
+New extraction uses a [published IXP model](references/ixp.md). `dynamicExtract()` requires explicit opt-in, not "extract invoice fields" or `Available` ([gate](references/extract-document-node.md)).
+
+**Extract document annotations:** read [evaluate.md](references/evaluate.md) first; keep the requested project/solution/node. Before every upload, including conflict retries, require a successful `--dry-run` of the same edits. Never use IXP labelling.
 
 ## Project layout
 
@@ -48,7 +54,7 @@ When `<Solution>/<Name>/` existed before this turn, skip `init`; edit its `<Name
 <!--skill-flavor:sdk-project-layout:end-->
 
 <!--skill-flavor:sdk-connector-discovery:start-->
-For an external service or data (weather, Slack, a REST API), choose the node before writing it: run `uip maestro registry search '<brand or service name>'`, unless the request names the transport itself ("over HTTP, not a connector" means `http()`). A hit is a connector; `"total": 0` means `http()` (not for an external agent: see the table; not for a tenant's own `custom-…` connector, which the library never holds: [`references/connector-params.md`](references/connector-params.md#a-tenants-own-connector)). With none pulled, `registry search` searches the tenant through `uip`. For capabilities outside the connector library (agent/process), run the family's `uip maestro flow registry search` ([`references/agent.md`](references/agent.md)). For document extraction, default to a published IXP model ([`references/ixp.md`](references/ixp.md)); use the Extract document node only when named or already present ([`references/extract-document-node.md`](references/extract-document-node.md)). Never replace such a step with fixed-value `script()`; `mock()` only marks a capability the search proved absent.
+For an external service or data (weather, Slack, a REST API), choose the node before writing it: run `uip maestro registry search '<brand or service name>'`, unless the request names the transport itself ("over HTTP, not a connector" means `http()`). A hit is a connector; `"total": 0` means `http()`, after [No connector](references/http.md#no-connector) (not for an external agent: see the table; not for a tenant's own `custom-…` connector, which the library never holds: [`references/connector-params.md`](references/connector-params.md#a-tenants-own-connector)). With none pulled, `registry search` searches the tenant through `uip`. For capabilities outside the connector library (agent/process), run the family's `uip maestro flow registry search` ([`references/agent.md`](references/agent.md)). For document extraction, default to a published IXP model ([`references/ixp.md`](references/ixp.md)); use the Extract document node only when named or already present ([`references/extract-document-node.md`](references/extract-document-node.md)). Never replace such a step with fixed-value `script()`; `mock()` only marks a capability the search proved absent.
 
 Connectors require [`.flow-sdk/bindings.json`](references/bindings.md). `uip maestro registry pull` writes descriptors to `.flow-sdk/connectors/<key>.ts` and caches the library outside the project. If download fails, `pull` fetches through `uip` into `connectors-local/`; with none pulled, so do `check` and `compile`. Prepared modules are `.flow-sdk/connectors-local/<key>.ts`, with descriptors under `.flow-sdk/connectors-local/descriptors/<key>/`; because the source sits in `.flow-sdk/` too, import pulled descriptors as `./connectors/<key>.ts` and prepared modules as `./connectors-local/<key>.ts`.
 
@@ -146,7 +152,7 @@ Match one name; do not read either file end to end. Read the whole declaration a
 
 ## Supported node types
 
-This table is authoritative; read each node's `Reference` before writing it ([Critical Rule 2](#critical-rules)). `Example` names the one complete flow to copy from; paths under `examples/` resolve inside this skill folder.
+Read each node's `Reference` before writing it (Critical Rule 2). `Example` names a complete flow under this skill's `examples/`.
 
 | Node or surface | Emitted node type | Builder | Reference | Example |
 |---|---|---|---|---|
@@ -164,7 +170,7 @@ This table is authoritative; read each node's `Reference` before writing it ([Cr
 | Filter | `core.action.transform.filter` | `transform({ variant: 'filter', ... })` | [transform.md](references/transform.md) | `examples/TrailLogSummary.flow.ts` |
 | Map | `core.action.transform.map` | `transform({ variant: 'map', ... })` | [transform.md](references/transform.md) | `examples/TrailLogSummary.flow.ts` |
 | Group by | `core.action.transform.group-by` | `transform({ variant: 'group-by', ... })` | [transform.md](references/transform.md) | `examples/TrailLogSummary.flow.ts` |
-| Integration Service action | `uipath.connector.<key>.<action>` (Data Fabric/Data Service native-family gaps include file fields/events: `uipath.connector.uipath-uipath-dataservice.*`) | `connector(...)` | [connector-params.md](references/connector-params.md) | `examples/ClubDirectory.flow.ts` |
+| Integration Service action | `uipath.connector.<key>.<action>` | `connector(...)` | [connector-params.md](references/connector-params.md); Data Fabric: [data-fabric.md](references/data-fabric.md) | `examples/ClubDirectory.flow.ts` |
 | Data Fabric read | `core.datafabric.read` (`resultMode: 'multiple'` selects 1.4; `limit` max 1000) | `dataFabricRead(...)` | [data-fabric.md](references/data-fabric.md) | `examples/BeeHiveLedger.flow.ts` |
 | Data Fabric create | `core.datafabric.create` | `dataFabricCreate(...)` | [data-fabric.md](references/data-fabric.md) | `examples/BeeHiveLedger.flow.ts` |
 | Data Fabric update | `core.datafabric.update` | `dataFabricUpdate(...)` | [data-fabric.md](references/data-fabric.md) | `examples/BeeHiveLedger.flow.ts` |
@@ -218,10 +224,6 @@ Upload, deploy, debug, trigger, inspect jobs, and drive instance lifecycle only 
 ## Diagnosing a failed run
 
 Triage in order: existing debug response, incidents, runtime variables, deployed artifact, then traces. The builder removes some classic `.flow` defects but can leave expressions that are actually literals. Read [`references/diagnose.md`](references/diagnose.md).
-
-## Evaluating a flow
-
-An inline agent creates no evaluators, eval sets, data points, or simulations; the Flow eval CLI manages them as project files. Annotating an Extract document node's test documents (its ground truth) is `eval sets download`/`upload`. Read [`references/evaluate.md`](references/evaluate.md).
 
 ## Final evidence
 

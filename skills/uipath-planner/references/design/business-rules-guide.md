@@ -1,13 +1,13 @@
 # Business Rules Guide
 
-Business rules in an SDD: validation rules, DMN-style decision tables, and rules that need reasoning.
+Business rules in an SDD: validation rules, deterministic decisions, and rules that need reasoning. The SDD names each rule's shape and what feeds what; `uipath-rules` owns how the `.dmn` is authored.
 
 ## 1. Classify every rule
 
 | Type | Test | Lands in |
 |---|---|---|
 | **Deterministic: validation** | Checks a value's form: regex, range, type, allowed values. | The validation rules ([Homes per template](#homes-per-template)) |
-| **Deterministic: decision** | Explicit logic over structured data decides an outcome: thresholds, lists, lookups, dates, calculations. The same inputs always give the same output. | A decision table ([Decision tables](#2-decision-tables)) |
+| **Deterministic: decision** | Explicit logic over structured data decides an outcome: thresholds, lists, lookups, dates, calculations. The same inputs always give the same output. | A decision of the shape [§ 2](#2-shape-the-decision) picks |
 | **Deterministic: behaviour** | When a condition holds, the process does something set: a fallback when a system is down, a deadline or reminder, a route, what a screen shows, what is kept or sent. | The rules applied in the process, each naming the element that applies it |
 | **Reasoning: agent** | It takes interpretation or unstructured input (free text, a document, a judgment call), and an agent can apply it from its inputs. | The reasoning list ([Rules that need reasoning](#3-rules-that-need-reasoning)), applied by an agent |
 | **Reasoning: person** | It needs a person's authority or accountability, or knowledge the inputs don't carry. | The reasoning list, applied by a person (HITL) |
@@ -18,8 +18,8 @@ Every rule has one home, in the SDD of the template that applies it:
 
 | Template | Validation | Decision | Behaviour | Reasoning |
 |---|---|---|---|---|
-| RPA | §4 table | §4 Decision Tables | the §3 step or §8 exception row that applies it, opening `BR-12: <the rule>` | §4 Rules That Need Reasoning |
-| BPMN | the variable's `Description` in §5 Data | §4 Decision Tables | the §3 step, the §11 gateway or the §8 error row that applies it, opening `BR-12: <the rule>` | §4 Rules That Need Reasoning |
+| RPA | §4 table | §4 Decisions | the §3 step or §8 exception row that applies it, opening `BR-12: <the rule>` | §4 Rules That Need Reasoning |
+| BPMN | the variable's `Description` in §5 Data | §4 Decisions | the §3 step, the §11 gateway or the §8 error row that applies it, opening `BR-12: <the rule>` | §4 Rules That Need Reasoning |
 | Case, Flow, API workflow, Coded app | §4 Validation Rules | §4 Decision Tables | §4 Rules Applied in the <Case \| Flow \| Workflow \| App> | §4 Rules That Need Reasoning |
 | Agent | §4 Business Rules | §4 Business Rules | §4 Business Rules | §4 Business Rules (Applied by: instructions) |
 
@@ -32,17 +32,44 @@ In the Case, Flow, API workflow and Coded app templates, the element that applie
 
 ### A decision runs in Business Rules
 
-By default a Business Rules decision table evaluates every `Deterministic: decision` rule, wherever the host can call a deployed rule ([Component Placement Guide](../shared/component-placement-guide.md#per-task-component-placement-the-to-be-per-step) rule 2: Maestro BPMN, Flow and Case, and RPA). An RPA workflow, a script, an API workflow or a flow reads and writes systems; none of them holds the rule. A changed policy is then a changed table or setting, never a changed workflow.
+By default a Business Rules decision evaluates every `Deterministic: decision` rule, wherever the host can call a deployed rule ([Component Placement Guide](../shared/component-placement-guide.md#per-task-component-placement-the-to-be-per-step) rule 2: Maestro BPMN, Flow and Case, and RPA). An RPA workflow, a script, an API workflow or a flow reads and writes systems; none of them holds the rule. A changed policy is then a changed table or setting, never a changed workflow.
 
 - **The table decides, the process routes.** A gateway, a stage or task condition and a branch compare the table's output (`approvalRoute === "manager"`). None repeats the rule's threshold, day count or list, and no step computes the outcome a second time.
-- **Every table is written out** as [§ 2](#2-decision-tables) lays it out: hit policy, typed inputs and output, every row. A table the SDD lists by name only is a missing section.
+- **Every table is written out** as [§ 2a](#2a-decision-tables) lays it out: hit policy, typed inputs and output, every row. A table the SDD lists by name only is a missing section.
 - **A value the business can change is a setting.** A threshold, a day count, a keyword list, a list of what is in scope: each is a named setting, listed once where the template keeps configuration, and an input of the table that uses it (`< autoApproveLimit`). Its value appears in no condition, workflow or script. A value that is part of the rule's definition (a status, a category) stays a cell literal.
 - **A decision keeps its rules version.** Where the design records a decision (a case variable, a queue item's output, an audit entry), it records the version of the rule that made it.
 - **The architecture review names it.** The Phase 2 Step 5 review lists the Business Rules component and the decisions it holds, never a workflow per decision.
 
 A decision runs in its host only when the host cannot call a deployed rule, or the delivery model or the user rules Business Rules out. Then one place holds it, written from the table (a coded function, a Case `=js:` condition), its values still settings, and Decisions Made says why. A role chosen by a value keeps the cell its template gives it (a Case task's Recipient).
 
-## 2. Decision tables
+## 2. Shape the decision
+
+A deterministic decision is not always a table. Pick the shape before writing anything, because the shape decides
+what the rule project holds.
+
+| The logic is | Shape | SDD id |
+|---|---|---|
+| A set of cases — thresholds, tiers, lists, lookups | Decision table | `DT1`, `DT2`, … |
+| One formula over the inputs, with no cases to enumerate | Formula decision | `F1`, `F2`, … |
+| More than one answer, or one answer that feeds the next | Several decisions in **one** rule, each of the shapes above | the ids above, linked |
+
+- **Prefer a decision table whenever the logic is a set of cases.** A table shows its cases to a reviewer; a nested
+  `if` in one formula does not.
+- **Never split one answer across two decisions to make each table shorter.** Every split is part of the rule's
+  public shape, so make it only where the business asks two questions.
+- **A calculation the business reuses is one sentence, not a specification.** "The same capacity formula applies to
+  the applicant and the co-applicant" is the whole of it; `uipath-rules` decides whether that becomes a knowledge
+  model, and with what parameters.
+- **Shape only — never DMN.** The SDD names the shape, the inputs, the output and which decision reads which. Ids,
+  requirement edges, authoring surface and per-element types belong to `uipath-rules`; writing them here duplicates
+  that skill and dates the SDD.
+- **Where a rule comes from is authority, not logic, and it is supported.** A policy, a regulation or a person who
+  signs off is recorded, not expressed: it holds no logic and changes no answer. Carry the PDD's `Source` for a rule
+  as an `**Authority:**` line on the decision that follows it — the document or body, and what it governs — and
+  `uipath-rules` writes it as a knowledge source the decision cites. Several decisions may cite one authority.
+  Never turn an authority into a decision or an input to make it fit a shape.
+
+## 2a. Decision tables
 
 One decision per output decided from the same inputs: one table, one row per rule or tier, numbered `DT1`, `DT2`, … (`D<n>` is an open item of Action Required). Example:
 
@@ -76,15 +103,67 @@ Cells (FEEL unary-test subset):
 | `< autoApproveLimit` | Comparison with another input of the table: a setting |
 
 - **Types** are `string`, `number`, `boolean` or `date`. Name inputs and outputs in camelCase, as the solution's variables or arguments name them. A string input or output lists its allowed values.
-- **Outputs** are literals, or a simple expression over the inputs (`invoiceAmount * 0.02`).
+- **Outputs** are literals or a setting (`lowBandRate`). A decision whose answer is a calculation rather than a set of cases is a formula decision ([§ 2](#2-shape-the-decision)), not an expression in an output cell; an arithmetic output cell is allowed only where the cases are the rule and the arithmetic is incidental to them.
 - **Hit policy.** `UNIQUE` (default): exactly one row matches any input, so rows must not overlap. `FIRST`: rows are checked in order and the first match wins; use it only when the order is the rule. `COLLECT`: every matching row applies, for example a list of checks.
 - **Complete.** Aim for every combination of inputs to match a row. Under `UNIQUE`, cover the remaining combinations with rows of their own (`not(...)`, open ranges), because an all-`-` row would overlap every other row. A last all-`-` default row is valid only under `FIRST`, where order makes it the fallback.
 - **Design intent, not proof.** Hit policy and completeness describe what the table must do. Do not certify a table overlap-free or complete by reading it: the build proves it (see Proof).
 - **Traceable.** Every row cites its BR in `Rule`; a row that only completes the table cites `[DEFAULT]` or `[SME REVIEW]` instead. Every decision BR appears in at least one row.
 - **Independent test cases.** Write one test case per row in §10 Testing and Acceptance (BPMN: its Gateway / Branch Coverage). Take its inputs and expected output from a PDD example or an SME-confirmed value, never from the row itself: a case derived from the row passes even when the row is wrong. When neither source gives one, write the case with `[SME REVIEW]` in place of the expected output.
-- **Proof.** The genome component that hosts the decision (the BPMN or RPA component) carries its test cases as acceptance criteria, and the build proves the table with tools. For a `.dmn` business rule: `uip rules validate <PROJECT_DIR> --output json`, then `uip rules debug <PROJECT_DIR> --inputs '<INPUTS_JSON>' --output json` once per test case. For coded logic in an RPA process: one unit test per test case. A failing case is a defect in the row or in the test case's source; resolve it with the SME, never by editing the expected output to match.
-- **Runs in.** The Business Rules project, and where the process calls it ([§ A decision runs in Business Rules](#a-decision-runs-in-business-rules)). BPMN: the Rule step's node key; gateways route on its output. RPA: the step that calls the rule. Case: the `business-rule` task that evaluates it; conditions route on its output. Flow: the Rule node, its table a Business Rules Projects row. API workflow: the step. Coded app: the page or component. Placement: [Component Placement Guide → Per-task component placement](../shared/component-placement-guide.md#per-task-component-placement-the-to-be-per-step).
+- **Proof.** The genome component that *is* the rule — the `uipath-rules` component, one per rule project — carries one acceptance criterion per row as its own, and the build proves the table, or the formula, with tools. The calling component carries only the criteria of the route the answer drives (which branch a value takes), never a copy of the rows. For a decision built as coded logic inside a process rather than as a rule project, that process is the component and carries them. For a `.dmn` business rule: `uip rules validate <PROJECT_DIR> --output json`, then `uip rules debug <PROJECT_DIR> --inputs '<INPUTS_JSON>' --output json` once per test case. For coded logic in an RPA process: one unit test per test case. A failing case is a defect in the row or in the test case's source; resolve it with the SME, never by editing the expected output to match.
+- **Runs in.** The Business Rules project, and where the process calls it ([§ A decision runs in Business Rules](#a-decision-runs-in-business-rules)). BPMN: the Rule step's node key; gateways route on its output. RPA: the step that calls the rule, or the coded logic or lookup that evaluates it when Business Rules is ruled out. Case: the `business-rule` task that evaluates it, or the `=js:` condition that routes on it. Flow: the Rule node, its table a Business Rules Projects row. API workflow: the step. Coded app: the page or component. Placement: [Component Placement Guide → Per-task component placement](../shared/component-placement-guide.md#per-task-component-placement-the-to-be-per-step).
 - **No decision rules:** write `None. No rule decides an outcome.`
+
+## 2b. Decision requirements
+
+One block per rule, above its decisions. It states what the rule answers and which decision reads which, so the
+consumer's own section does not have to read every table to find out.
+
+```markdown
+#### Rule: LoanRules
+
+| Id  | Decision | Reads                       | Output         |
+|-----|----------|-----------------------------|----------------|
+| DT1 | risk     | `creditScore`, `income`     | `riskBand`     |
+| DT2 | rate     | DT1 `risk`, `loanAmount`    | `interestRate` |
+| F1  | fee      | `loanAmount`                | `feeAmount`    |
+```
+
+- **Reads** names an input argument by its name, and an upstream decision by that decision's name — never by the
+  column name inside it. A decision the rule computes but no consumer calls is still listed.
+- **One rule, one project:** [Component Placement Guide → Per-task component placement](../shared/component-placement-guide.md#per-task-component-placement-the-to-be-per-step) rule 2.
+- **One decision, one block row and one table.** The block lists the decision; the table or formula below defines it.
+- **No decisions:** omit the block with the Decisions subsection.
+
+## 2c. Carrying a decision into the genome
+
+A `uipath-rules` component genome states its decisions as tables, not as prose. The genome's no-code-syntax rule is
+for behaviour a build authors as activities; a decision the build authors as a `.dmn` is specified, and prose loses
+what the `.dmn` needs. Under the step that evaluates it, carry the [§ 2a](#2a-decision-tables) block over — the same block, not re-worded:
+
+```markdown
+### Step 2: Resolve the making-charge percentage
+
+#### DT1 — makingChargePolicy
+**Hit policy:** UNIQUE
+**Inputs:** `carat` (string: "22kt", "18kt", "14kt")
+**Output:** `makingChargePercent` (number)
+
+| # | carat | → makingChargePercent | Rule |
+|---|---|---|---|
+| 1 | "22kt" | 18 | BR-001: the making charge is 18% for 22kt gold |
+```
+
+- **Hit policy, types and cells are part of the specification**, not code syntax: without them the build picks a
+  hit policy and a type itself, and `UNIQUE` versus `FIRST` changes which row answers.
+- **A formula decision carries its formula**, with the same inputs, output and `Rule` line — the formula is
+  arithmetic, which the genome's Business Rules section already allows in prose.
+- **An authority carries its `Authority:` line** on the decision that follows it ([§ 2](#2-shape-the-decision)):
+  the policy, regulation or signing body, and what it governs. The build writes it as a knowledge source the
+  decision cites.
+- **A decision that reads an upstream one names that decision**, never the column inside it
+  ([§ 2b](#2b-decision-requirements)).
+- **Only a `uipath-rules` component writes tables here.** Every other component keeps the prose form: a rule it
+  evaluates is a call, and the table lives in the rule's own component genome.
 
 ## 3. Rules that need reasoning
 
