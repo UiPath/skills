@@ -38,6 +38,13 @@ Signature: `http({ method?, url, managed, connection?, folder?, targetConnector?
 Connector auth needs both `connection` and `folder` from `.flow-sdk/bindings.json`; omit both bindings for manual/implicit mode.
 A `branch-<name>` side exit uses `.stepToList`.
 
+## No connector
+
+When `uip maestro registry search` returns `"total": 0` for an external service:
+
+- A public API that needs no auth uses managed `http()` without a connection, as [Managed authentication](#managed-authentication) says. Do not offer a connector build.
+- An API that needs credentials: if the `uipath-connector-builder` skill is available, first offer to build a connector for it as an extension (community route). If the user declines, or no one can answer (headless), use managed `http()` with a `uipath-uipath-http` connection, as [Managed authentication](#managed-authentication) says. In headless mode, also list the offer under Open questions. If no such connection exists, list it under `Needs:` and stop. Never put the token in `headers`.
+
 ## Choosing the node
 
 Use managed for every request. A scenario that says “standalone” or
@@ -116,6 +123,10 @@ Use the plain method, not an `admin.*` variant, unless asked:
 ```
 
 `targetConnector` requires both bindings.
+
+## Dotted keys in the body
+
+A response body key containing `.` is not readable ([script.md](script.md#dotted-keys-in-values)): `body.time['5.3.0']` is `undefined`, the run `Completed`. Do not read such keys from the body (an npm registry record's `time` map has them); pick a field without dots, or a source that has none.
 
 ## Failure fields
 

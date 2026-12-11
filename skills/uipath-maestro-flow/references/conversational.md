@@ -29,7 +29,7 @@ export default flow('support-chat')
 Work a live CHAT: wait for the person's message, answer it, post a reply. Every
 step is keyed by a `conversationId` — the conversation trigger publishes it.
 
-Signatures: `.trigger(conversationTrigger({ welcomeTitle?, welcomeDescription?, startingPrompts?, personalWorkspaceConnectionsOnly? }))`; `waitForMessage({ conversationId, numExchanges? })`; `conversationalAgent({ model, systemPrompt, settings, tools?, context?, escalation? })`; `sendMessage({ conversationId, exchangeId, content, endExchange? })`; `conversationContext({ conversationId, exchangeLimit? })`.
+Signatures: `.trigger(conversationTrigger({ welcomeTitle?, welcomeDescription?, startingPrompts?, personalWorkspaceConnectionsOnly? }))`; `waitForMessage({ conversationId, numExchanges? })`; `conversationalAgent({ model, systemPrompt, settings, mode?, tools?, context?, escalation? })`; `sendMessage({ conversationId, exchangeId, content, endExchange? })`; `conversationContext({ conversationId, exchangeLimit? })`.
 
 ```ts
 .trigger(conversationTrigger())
@@ -132,11 +132,49 @@ The SDK version these options need, their `check` codes, and what decompile
 does not carry back yet:
 [agent-resources.md](agent-resources.md#voice-and-conversational-agents).
 
+## Advanced harness
+
+`conversationalAgent` takes `mode` with the same rules and the same SDK check
+as `inlineAgent` ([inline-agent.md](inline-agent.md#advanced-harness)). A
+conversational advanced agent also needs conversational advanced mode on the
+tenant; without it the run fails at start with "Conversational agents are not
+enabled in Advanced Mode". Top-level `mode` sets the harness;
+`settings.mode` (`'simple'` or `'custom'`) sets how the agent gets its turn.
+Workspace files and memory last for the conversation, not across
+conversations.
+
 ## Evidence boundary
 
 The whole family is `AvailableOnTenant: false` today — the definitions are
 bundled from the workbench manifests, so a flow compiles and `validate`s
 offline, but nothing local starts a conversation or delivers a message. A green
 ladder proves the node types, the conversation/exchange wiring and the derived
-turn settings. A real thread, a real reply, and the agent's answer quality are
-platform evidence.
+turn settings. A real reply comes only from a deployed run
+([Chat with a deployed flow](#chat-with-a-deployed-flow)); without one, report
+the conversation as not run. Never write a reply no command returned.
+
+## Chat with a deployed flow
+
+<!--skill-flavor:conversational-run:start-->
+`flow debug` does not chat ([operate.md](operate.md#debug--a-real-end-to-end-run)).
+A deployed conversational flow is a conversational release, and
+`uip conversational` talks to it. Publish ([operate.md](operate.md#publish)) and
+deploy (`uip solution deploy run`) first, only when the user asked for a
+deployed or tested chat, then:
+
+```bash
+uip conversational agents list --output json
+uip conversational conversations create --release-id <RELEASE_ID> --folder-id <FOLDER_ID> --output json
+uip conversational chat <CONVERSATION_ID> -m "<MESSAGE>"
+uip conversational exchanges list <CONVERSATION_ID> --output json
+uip conversational conversations delete <CONVERSATION_ID> --yes --output json
+```
+
+1. Find the release in `agents list` by `processKey` `<Solution>.Flow.<Project>`; take its `id` and `folderId`. Not listed: the flow is not deployed.
+2. `conversations create` returns the conversation id in `Data.id`.
+3. `chat -m` sends one message, waits for the exchange to end, and prints the reply as plain text even with `--output json` (agent flows add tool-call and citation lines).
+4. `exchanges list` holds every turn: `Data.items[].messages[]`, each with `role` and `contentParts[].data.inline`. Its keys are camelCase.
+5. One conversation is one flow run. When the run ends, the next message fails with `This conversation has ended` (`CLIENT_MESSAGE_DISPATCH_FAILED`): create a new conversation. To test several turns in one conversation, the flow must loop back to `waitForMessage`.
+6. Report each reply as `chat` printed it or `exchanges list` holds it, with the conversation id. `chat` has no timeout: give the shell call a 120 s limit. When the call stops with no reply, or `exchanges list` has no `assistant` message, report the reply as not received. Never take a reply from another conversation.
+7. Delete the conversations you created.
+<!--skill-flavor:conversational-run:end-->

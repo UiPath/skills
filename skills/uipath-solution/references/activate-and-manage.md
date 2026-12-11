@@ -107,7 +107,7 @@ When refused, run the command with a user session, or drop the feed flag to use 
 
 ## Upgrade a Deployment In Place
 
-When the package is **already deployed**, `deploy run` stops before installing and points you here. Under an external app (client-credentials) login it does not stop: it reports the existing deployment as a warning and deploys anyway, so a CI job that re-runs `deploy run` keeps working (on a server without the Pipelines deployment search the check is skipped, also with a warning). Re-running `deploy run` under the same `--name` would not add a second copy — the install is keyed on the name, so it updates that deployment in place with the configuration you pass. To move a deployment to another version while keeping the values already set on it, upgrade it in place (the same as the Orchestrator UI's "Upgrade" button). `deploy upgrade` does that from the CLI, so you don't have to open the UI:
+When the package is **already deployed**, `deploy run` stops before installing and points you here. Under an external app (client-credentials) login it does not stop: it reports the existing deployment as a warning and deploys anyway, so a CI job that re-runs `deploy run` keeps working (on a server without the Pipelines deployment search the check is skipped, also with a warning). Re-running `deploy run` under the same `--name` would not add a second copy — the install is keyed on the name, so it updates that deployment in place with the configuration you pass. To move a deployment to another version while keeping the configuration already set on it, upgrade it in place (the same as the Orchestrator UI's "Upgrade" button). `deploy upgrade` does that from the CLI, so you don't have to open the UI:
 
 ```bash
 # By key (the Key from `deploy list`): name, package and feed are read from
@@ -135,6 +135,10 @@ uip solution deploy upgrade <DEPLOYMENT_KEY> --version 2.0.0 --discard-draft --o
 # Change only the configuration: same version, edited config file
 uip solution deploy upgrade <DEPLOYMENT_KEY> --version <DEPLOYED_VERSION> --config-file config.json --output json
 
+# Replace the deployment's tags and business area with the upgrade (newer CLI builds)
+uip solution deploy upgrade --name <DEPLOYMENT_NAME> --package-name <PACKAGE_NAME> \
+  --tags critical region=EMEA --business-area Finance --output json
+
 # Confirm the permanent deletion of resources the upgrade stops using (newer CLI builds)
 uip solution deploy upgrade <DEPLOYMENT_KEY> --version 2.0.0 --acknowledge-permanent-deletion --output json
 ```
@@ -143,11 +147,23 @@ Find the deployment's key, name and package with `uip solution deploy list`. On 
 
 Use the returned [deployment links](pack-and-deploy.md#open-the-deployment-in-orchestrator); `FolderUrl` is present only when the installed folder key is known.
 
+`--tags` and `--business-area` **replace** the deployment's tag set (the
+package version's own tags are added back); the server-version traps and the
+lack of a CLI read-back are in
+[Deployment metadata](pack-and-deploy.md#deployment-metadata-business-owner-tags-and-business-area).
+The business owner is set at `deploy run` only. With the key form, give the
+key **before** `--tags`: a variadic option swallows the arguments after it,
+so `--tags a b <DEPLOYMENT_KEY>` reads the key as a third tag and the command
+is refused for naming no deployment. When such an upgrade is refused (a
+pending draft, the permanent-deletion confirmation), the retry command the
+refusal prints carries the same `--tags` / `--business-area`, like
+`--config-file` — run it as printed and the metadata write is kept.
+
 On newer CLI builds a successful upgrade also checks that the deployment's folder can run the unattended jobs of the new version's RPA processes, test cases and MCP servers. It reports any missing runtime in `Data.Warnings` (also logged on stderr unless `--log-level` or `--log-file` says otherwise) and still exits as a success. Assign a machine to the folder instead of upgrading again — see [Folder runtime check](deploy-folder-runtimes.md).
 
 **Behavior and limits:**
 
-- The deployment's **existing configuration is preserved** — the server carries each unchanged resource's configuration forward and takes only changed specs from the new package, so an upgrade does not regenerate a credential asset's secret. Resources the new version adds are created. This is the reason to use `deploy upgrade` rather than uninstall-and-redeploy.
+- The deployment's **existing configuration is preserved** — the server carries each unchanged resource's configuration forward and takes only changed specs from the new package, so an upgrade does not regenerate a credential asset's secret. Resources the new version adds are created. This is the reason to use `deploy upgrade` rather than uninstall-and-redeploy. The configuration is what the deploy and each `--config-file` upgrade set: an asset value edited after the deploy, in Orchestrator or with `uip or assets update`, is put back to the configuration's value by the next upgrade, a credential's rotated password included. Change a value through the configuration instead ([Change a live deployment's configuration](#change-a-live-deployments-configuration)); a value changed that way survives later upgrades that pass no file.
 - **Both forms work from CI/CD.** The key form resolves the key through a Pipelines lookup that external apps (client-credentials) can call, so it needs neither `--package-name` nor `--personal-workspace`: name, package and feed come from the deployment itself, and a key stored before an earlier upgrade still resolves to the deployment's current generation — so pass either the `Key` from `deploy list` or an `InstallDeploymentKey` you stored; both reach the live deployment. The name form needs `--package-name` because nothing name-keyed in Pipelines reports the package; with `--version` as well it makes no version lookup. It does check the name exists first — the install route treats an unknown name as a fresh install, so a typo fails with `ErrorCode: not_found` instead of creating a deployment. On a server that predates the by-key lookup, a key answers `ErrorCode: not_found` and the message points at the name form.
 - **An external app upgrades a Personal Workspace or folder-feed deployment only by key, and only on a server that passes the [feed check](#external-apps-and-folder-feeds).** Without the check the upgrade could run against the tenant feed and create a new deployment under the same name. The name form with `--personal-workspace` is always refused to an external app. Tenant-feed deployments work everywhere.
 - **`Operation` is what tells you a version moved.** The install endpoint is unified, so asking for the version *already* deployed is a configuration change, not an upgrade. `Operation: "VersionChange"` means the version moved; `"ConfigurationChange"` means it did not and the configuration was re-applied instead. Read it rather than treating `DeploymentSucceeded` as proof of a new version — there is no pre-flight refusal: the name form makes no read that knows the deployed version, and the key form reports what the server did rather than second-guessing it (its `FromVersion` is there for the comparison if you want one).
@@ -171,8 +187,8 @@ On newer CLI builds a successful upgrade also checks that the deployment's folde
 <!--skill-flavor:headless-sign-in-2:start-->
 - **A shell connection from a deploy needs a sign-in before activation.** For basic, API key, personal access token or custom auth, load the uipath-platform skill and sign it in with `uip is connections edit <connection-id> --auth-type <auth-type> --field <key>=env.NAME`. Ask the person which auth type the account uses. Run the command first with no `--field` to list the missing fields: when the key is wrong, a `Data.MissingFields` row named `authType` lists the allowed keys in `Hint`. Check `uip is connections edit --help` for `--field` first. Never ask for the secret in chat and never write it in the command: the person sets `NAME` in the agent's shell. After the sign-in, re-validate with `uip solution deploy upgrade <DEPLOYMENT_KEY> --version <DEPLOYED_VERSION>`. When `ActivationStatus` is `ReadyToActivate`, run `uip solution deploy activate <deployment-name>`. For an OAuth connector, click **Activate deployment** in Orchestrator.
 <!--skill-flavor:headless-sign-in-2:end-->
-- **An abandoned activation wizard has an exit.** Starting the wizard in Orchestrator and leaving it creates an `ActivationSetup` / `Draft` record on top (`Actions: [Install, Delete]`). `uip solution deploy delete <deployment-name> --yes` removes that record alone; the installed record is the head again, still `NeedsSetupToActivate`, folder and resources untouched. Finishing the wizard instead lands `ActivationSetup` / `Successful` / `Active`.
-- The server decides what may be upgraded, and refuses synchronously — before any `PipelineDeploymentId` exists — when the deployment name does not exist, when it belongs to a different package than `--package-name`, when an operation is already in progress on it, when a pending draft for another version stands in the way (reported as the pending-draft refusal above), or when it is not in an upgradeable state. A deployment an **earlier CLI version** left in `ValidateError` (the late-validation state described above) is upgradeable on current Orchestrator, which is how you move it on; on an older Automation Solutions build it is refused, and uninstall-and-redeploy is the only way out.
+- **An abandoned activation wizard has an exit.** Starting the wizard in Orchestrator and leaving it creates an `ActivationSetup` / `Draft` record on top (`Actions: [Install, Delete]`). `uip solution deploy delete <deployment-name> --yes` removes that record alone, so ask the user before you run it: it throws away the setup they started. The installed record is the head again, still `NeedsSetupToActivate`, folder and resources untouched. Finishing the wizard instead lands `ActivationSetup` / `Successful` / `Active`.
+- The server decides what may be upgraded, and refuses synchronously — before any `PipelineDeploymentId` exists — when the deployment name does not exist, when it belongs to a different package than `--package-name`, when an operation is already in progress on it, when a pending draft for another version stands in the way (reported as the pending-draft refusal above), or when it is not in an upgradeable state. A deployment an **earlier CLI version** left in `ValidateError` (the late-validation state described above) is upgradeable on current Orchestrator, which is how you move it on; on an older Automation Solutions build it is refused, and uninstall-and-redeploy is the only way out. That loses the deployment's folder, resources and history, so take it only after the user agrees ([Step 3](#step-3-uninstall-a-deployment)).
 
 ### Change a live deployment's configuration
 
@@ -186,15 +202,27 @@ uip solution deploy upgrade <DEPLOYMENT_KEY> --version <DEPLOYED_VERSION> --conf
 uip solution deploy activate <DEPLOYMENT_NAME> --output json
 ```
 
-1. **Keep only the resources you change in the file.** Each resource the file names is applied as written, so a file straight from `config get` resets those resources to the package defaults (an empty required value, such as an asset's, is refused). A resource the file leaves out keeps its current values.
+1. **Keep only the resources you change in the file.** Each resource the file names is applied as written, so a file straight from `config get` resets those resources to the package defaults (an empty required value, such as an asset's, is refused). A resource the file leaves out keeps its configured values ([Behavior and limits](#upgrade-a-deployment-in-place)).
 2. **Always pin `--version`** to the deployed one, on `config get` and on `upgrade`. Without it, the upgrade moves to the newest published version.
 3. Add the deployment's `--personal-workspace` / `--feed` to `config get` when it is not on the tenant feed.
 4. A link keeps the copy the deployment installed unless it says `deleteInstalledCopy: true` (`config link --delete-installed-copy`); a link without the key is sent as `false`.
-5. A rejected attempt leaves a pending draft. Fix the file, then run the `--discard-draft` command the refusal prints; it carries the same `--config-file`.
+5. A rejected attempt leaves a pending draft. Fix the file, then run the `--discard-draft` command the refusal prints; it carries the same `--config-file` — and the same `--tags` / `--business-area` when they were passed.
 
 ## Step 3: Uninstall a Deployment
 
-Remove a deployment, including all provisioned resources and the Orchestrator folder:
+Remove a deployment, including all provisioned resources and the Orchestrator folder.
+
+**Only when the user asks for it.** Uninstall a deployment only when the user asked for it to be removed. When it is your idea, or a CLI message suggests it (`deploy run` offers it when the package is already deployed), ask first. Name the deployment and say what goes: its Orchestrator folder, every resource it provisioned there with their data, and its history, since a later deploy under the same name starts a new deployment. There is no undo. The CLI requires `--yes`, but `--yes` is not the user's consent.
+
+Uninstall is never a step toward changing a deployment. Use these instead:
+
+| To | Run |
+|---|---|
+| Point a live deployment at other connections or resources, or change its settings | `deploy upgrade <key> --version <deployed-version> --config-file <file>` ([Change a live deployment's configuration](#change-a-live-deployments-configuration)) |
+| Finish a deployment that is `NeedsSetupToActivate` | Setup activation in Orchestrator, or `uip is connections edit` for the connection, then `deploy upgrade` at the deployed version and `deploy activate` ([Behavior and limits](#upgrade-a-deployment-in-place)) |
+| Move it to another version | `deploy upgrade` ([Upgrade a Deployment In Place](#upgrade-a-deployment-in-place)) |
+| Get past `deploy run` refusing a package that is already deployed | `deploy upgrade` for that deployment, or `deploy run --yes` with a new `--name` for a second copy |
+| Drop a pending draft on a live deployment | `deploy upgrade <key> --discard-draft` |
 
 ```bash
 uip solution deploy uninstall "MyDeployment" --yes --output json
@@ -231,7 +259,7 @@ A CLI build that predates the flag rejects `--force` as an unknown option: updat
 
 ### Then Delete the Deployment Record
 
-Uninstall does not remove the deployment itself. It stays in `deploy list`, and Orchestrator refuses to uninstall it a second time. Remove it with:
+Uninstall does not remove the deployment itself. It stays in `deploy list`, and Orchestrator refuses to uninstall it a second time. Ask before you remove it, as for the uninstall: `deploy delete` removes the record and its history (for a draft, the version and configuration it holds), and there is no undo. Remove it with:
 
 ```bash
 uip solution deploy delete "MyDeployment" --yes --output json
@@ -249,7 +277,7 @@ So a full clean-up is two commands, and the two are never interchangeable. `depl
 
 **It works from CI/CD.** On a server with the Pipelines delete route, an external app (client-credentials) login can delete tenant-feed records, so a pipeline can clean up after its own uninstalls and failed installs. On an older server, a user session falls back to the previous route, and an external app is refused (`ErrorCode: permission_denied`, `Retry: RetryWillNotFix`) with nothing deleted: run that delete with a user session. A draft that is still being validated cannot be deleted yet (`Retry: RetryLater`); wait for its run to finish, then retry.
 
-The leftover record does not block a redeploy of the same package, so the delete is housekeeping. Do it when a tenant is shared, where uninstalled and failed deployments otherwise accumulate in every `deploy list`.
+The leftover record does not block a redeploy of the same package, so the delete is housekeeping. Suggest it when a tenant is shared, where uninstalled and failed deployments otherwise accumulate in every `deploy list`, and run it once the user agrees.
 
 ## Step 4: List Published Packages
 
@@ -324,7 +352,7 @@ This removes the solution from Studio Web. It does **not** affect any deployed i
 
 ## Complete Example
 
-List deployments, uninstall an old one, and clean up the published package version:
+List deployments, uninstall an old one the user asked to remove, and clean up the published package version:
 
 ```bash
 # List current deployments
@@ -374,7 +402,7 @@ Activation is not instant. It provisions processes, queues, assets, and other re
 
 ### Uninstall is Destructive
 
-`deploy uninstall` removes the Orchestrator folder and all resources inside it. There is no undo. Verify the deployment name carefully before running this command. `--force` goes further -- it abandons unfinished jobs and deletes resources replaced by links with their data -- so pass it only with the user's consent ([When the uninstall is refused](#when-the-uninstall-is-refused)).
+`deploy uninstall` removes the Orchestrator folder and all resources inside it. There is no undo. Run it only when the user asked for that deployment to be removed, and verify the deployment name carefully before running this command. To change a deployment's connections or settings, use `deploy upgrade --config-file` at the deployed version instead ([Change a live deployment's configuration](#change-a-live-deployments-configuration)). `--force` goes further -- it abandons unfinished jobs and deletes resources replaced by links with their data -- so pass it only with the user's consent ([When the uninstall is refused](#when-the-uninstall-is-refused)).
 
 ### Polling Units
 

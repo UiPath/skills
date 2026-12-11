@@ -50,7 +50,7 @@
     "ceiling": {
       "login status": 1,
       "rpa activities get-default-xaml": 1,
-      "rpa build": 9,
+      "rpa build": 8,
       "rpa execution cancel": 1,
       "rpa instances list": 1,
       "rpa packages install": 1,
@@ -60,12 +60,27 @@
     }
   },
   "uipath-admin": {
-    "allow": [],
+    "allow": [
+      {
+        "file": "SKILL.md",
+        "command": "login",
+        "reason": "Critical Rules 2, 4 and 29 tell the agent to ask the user to run `uip login` and never to run it itself; prose, not a step."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "login refresh",
+        "reason": "Critical Rule 4 forbids the agent from running `uip login refresh`; prose, not a step."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "logout",
+        "reason": "Critical Rule 4 forbids the agent from running `uip logout`; prose, not a step."
+      }
+    ],
     "ceiling": {
       "admin audit tenant": 2,
-      "login": 22,
-      "login status": 13,
-      "logout": 4
+      "login": 23,
+      "login status": 13
     }
   },
   "uipath-agents": {
@@ -274,6 +289,11 @@
       },
       {
         "file": "references/pack-publish-deploy.md",
+        "command": "codedapp validate",
+        "reason": "The name check before a new app's first publish. Studio Web's host-scope override at the top of this file says `uip codedapp` does not run here; the mention is Node-only guidance under that banner."
+      },
+      {
+        "file": "references/pack-publish-deploy.md",
         "command": "codedapp delete",
         "reason": "Studio Web's host-scope override at the top of this file says `uip codedapp` does not run here; the delete mention is Node-only guidance under that banner."
       },
@@ -292,7 +312,7 @@
       "codedapp pull": 14,
       "codedapp push": 17,
       "function serve": 1,
-      "login": 51,
+      "login": 49,
       "login status": 14,
       "tools install": 4,
       "tools list": 2
@@ -329,6 +349,11 @@
         "file": "references/community-submit-guide.md",
         "command": "extension validate",
         "reason": "`uip extension` submits a connector to the community catalog through the desktop CLI and `gh`; the guide says to run it from a terminal, not in Studio Web."
+      },
+      {
+        "file": "references/v4-flow.md",
+        "command": "is connectors versions",
+        "reason": "`uip is connectors versions` is not in the CLI catalog yet; it ships with the v4 publish change, and it is read as the bare `uip is connectors` until the catalog is refreshed."
       }
     ],
     "ceiling": {
@@ -338,8 +363,33 @@
       "login status": 1
     }
   },
+  "uipath-documents": {
+    "allow": [],
+    "ceiling": {
+      "documents": 6,
+      "documents digitize get": 2,
+      "documents digitize pages get": 3,
+      "documents digitize start": 2,
+      "documents discovery capabilities list": 2,
+      "documents discovery digitization-engines get": 2,
+      "documents extraction start": 1,
+      "documents runs get": 2,
+      "documents uploads create": 2,
+      "login": 2
+    }
+  },
   "uipath-extension": {
     "allow": [
+      {
+        "file": "SKILL.md",
+        "command": "codedagent",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "codedagent new",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
       {
         "file": "SKILL.md",
         "command": "extension",
@@ -349,6 +399,11 @@
         "file": "SKILL.md",
         "command": "extension init",
         "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, so the commands below are not to be run here."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "extension run",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
       },
       {
         "file": "SKILL.md",
@@ -379,6 +434,56 @@
         "file": "SKILL.md",
         "command": "login",
         "reason": "Studio Web override note at the top of the page: the commands below are not to be run in the browser."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "codedagent init",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "codedagent new",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "codedagent run",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "codedagent setup",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension init",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension run",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension submit",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension upload",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
+      },
+      {
+        "file": "references/coded-agent-node-guide.md",
+        "command": "extension validate",
+        "reason": "Studio Web override note at the top of the page: uip extension does not run in the browser, and neither does the coded agent workflow it adopts, so the commands below are not to be run here."
       }
     ],
     "ceiling": {}
@@ -442,7 +547,6 @@
       "login status": 1,
       "rpa build": 2,
       "rpa data-fabric-entities install": 1,
-      "rpa debug start": 1,
       "rpa pack": 1,
       "rpa packages inspect": 1,
       "rpa run": 4,
@@ -491,12 +595,13 @@
       "gov compliance-packs": 2,
       "gov compliance-packs catalog get": 8,
       "gov compliance-packs catalog list": 2,
-      "gov compliance-packs state": 6,
       "gov compliance-packs state coverage": 6,
       "gov compliance-packs state disable": 2,
+      "gov compliance-packs state disable-all": 2,
       "gov compliance-packs state enable": 5,
       "gov compliance-packs state get": 6,
       "gov compliance-packs state list": 3,
+      "gov compliance-packs state settings": 4,
       "login": 50,
       "login status": 50,
       "login tenant list": 3,
@@ -511,7 +616,6 @@
       "codedapp pack": 1,
       "login": 4,
       "login status": 1,
-      "maestro flow hitl": 2,
       "traces decisions": 1,
       "update": 1
     }
@@ -577,15 +681,17 @@
     "ceiling": {
       "login": 1,
       "maestro": 1,
-      "maestro flow": 25,
+      "maestro flow": 21,
       "maestro flow eval": 16,
-      "maestro flow nodes": 1,
+      "maestro flow eval sets download": 1,
+      "maestro flow eval sets upload": 2,
       "solution pack": 2
     }
   },
   "uipath-mcp-servers": {
     "allow": [],
     "ceiling": {
+      "agenthub mcp check": 1,
       "login": 1,
       "mcp serve": 2
     }
@@ -593,17 +699,17 @@
   "uipath-ontology": {
     "allow": [
       {
-        "file": "SKILL.md",
+        "file": "references/legacy/ontology-modes-guide.md",
         "command": "df",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
       {
-        "file": "SKILL.md",
+        "file": "references/legacy/ontology-modes-guide.md",
         "command": "login",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
       {
-        "file": "SKILL.md",
+        "file": "references/legacy/ontology-modes-guide.md",
         "command": "login status",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
@@ -613,12 +719,12 @@
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
       {
-        "file": "SKILL.md",
+        "file": "references/legacy/ontology-modes-guide.md",
         "command": "ont files",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
       {
-        "file": "SKILL.md",
+        "file": "references/legacy/ontology-modes-guide.md",
         "command": "solution pack",
         "reason": "The studioweb flavor stops this skill before any command (host-support-extra): it builds a local solution folder with --local commands that only the local uip CLI runs."
       },
@@ -786,7 +892,7 @@
       }
     ],
     "ceiling": {
-      "api": 12,
+      "api": 11,
       "codedagent": 1,
       "context-grounding": 11,
       "df entities": 1,
@@ -794,12 +900,12 @@
       "eval run": 1,
       "gov aops-policy deployed-policy": 1,
       "llm-configuration": 1,
-      "login": 32,
+      "login": 30,
       "login refresh": 2,
-      "login status": 20,
+      "login status": 19,
       "login tenant list": 3,
       "login tenant set": 10,
-      "login which": 2,
+      "login which": 1,
       "logout": 1,
       "mcp serve": 2,
       "or": 1,
@@ -807,7 +913,7 @@
       "rpa instances list": 1,
       "rpa studio start": 2,
       "skills install": 1,
-      "solution pack": 5,
+      "solution pack": 1,
       "tools": 2,
       "traces feedback": 1,
       "traces feedback create": 3,

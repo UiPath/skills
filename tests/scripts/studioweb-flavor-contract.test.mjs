@@ -364,6 +364,35 @@ test("the default uipath-planner keeps its task tools (the guard is not vacuous)
   assert.ok(plannerBodyLinesNaming(output, TASK_TOOLS).length > 0);
 });
 
+// The Studio Web shell's `node` cannot open a file in a skill's `scripts/`
+// folder, so each planner check script call fails there (coder_eval studio-web
+// run 2026-11-30_09-22-20: 54 of 55 calls). The studioweb planner gives the
+// checks as reading steps in SKILL.md § Check and names none of the scripts.
+const PLANNER_CHECK_SCRIPTS = ["scope-check.mjs", "case-sdd-check.mjs", "case-draft-parity.mjs", "check-genome.mjs", "pdd-check.mjs"];
+// The SDD templates name br-coverage.mjs inside HTML comments, where a flavor
+// block cannot sit, so the studioweb planner drops only its command.
+const BR_COVERAGE_COMMAND = "scripts/br-coverage.mjs";
+
+test("the built studioweb uipath-planner names no check script", (t) => {
+  const planner = join(buildStudioweb(t), "uipath-planner");
+
+  for (const script of PLANNER_CHECK_SCRIPTS) {
+    assert.deepEqual(filesMentioning(planner, script), [], `studioweb uipath-planner still names ${script}`);
+  }
+  assert.deepEqual(filesMentioning(planner, BR_COVERAGE_COMMAND), [], "studioweb uipath-planner still gives the br-coverage.mjs command");
+  const skill = readFileSync(join(planner, "SKILL.md"), "utf8");
+  assert.ok(skill.includes("the check scripts do not run in Studio Web"), "§ Check must say that the scripts do not run");
+});
+
+test("the default uipath-planner keeps its check scripts (the guard is not vacuous)", (t) => {
+  const planner = join(buildDefault(t), "uipath-planner");
+
+  for (const script of PLANNER_CHECK_SCRIPTS) {
+    assert.ok(filesMentioning(planner, script).length > 0, `the default uipath-planner must still run ${script}`);
+  }
+  assert.ok(filesMentioning(planner, BR_COVERAGE_COMMAND).length > 0, "the default uipath-planner must still run br-coverage.mjs");
+});
+
 // Studio Web intercepts `uip maestro <flow|case|bpmn> debug|pack`, the form the
 // Node CLI ships, and its debug takes a project name and prints plain text. A
 // two-token spelling, a path positional, or a JSON-parsing debug example sends

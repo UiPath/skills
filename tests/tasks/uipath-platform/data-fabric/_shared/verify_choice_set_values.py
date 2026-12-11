@@ -11,7 +11,7 @@ invocations into one Bash call).
 Usage:
     verify_choice_set_values.py --name CE_SmokePaymentStatus \\
         --required paid,unpaid,refunded \\
-        [--bound-entity-name CE_SmokeExpense]
+        [--bound-entity-name CESmokeExpense]
 
 Exit codes:
     0 — choice set exists, every required value is present (case-insensitive),

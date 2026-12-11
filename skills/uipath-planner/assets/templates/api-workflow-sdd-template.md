@@ -1,7 +1,8 @@
 # Solution Design Document — <API_WORKFLOW_NAME>
 
-> **Template:** UiPath API Workflows — serverless, bot-less, synchronous request-response integrations.
-> **Phase 2 sections:** §2, §3, §4, §5, §10. **Phase 3 sections:** all others.
+<!-- Template: UiPath API Workflows — serverless, bot-less, synchronous request-response integrations.
+     Layout: the shared SDD skeleton (sdd-writing-guide.md § SDD Skeleton). Chapters 1–10 state the design for the people who approve it; chapter 11 holds the API workflow build specification the build reads. Each fact has one home: a later chapter names an earlier one's rows, never restates them.
+     Phase 2 sections: §3, §5, §7, §11. Phase 3 sections: all others. -->
 
 ---
 
@@ -23,7 +24,7 @@
 | **Execution autonomy** | <autonomous \| interactive> |
 | **Delivery model** | <cloud \| automation-suite <VERSION_IF_KNOWN> \| standalone \| unspecified> |
 | **SDD scope** | <single-product \| solution> |
-| **Project list section** | §10 Project Structure + §5 Connectors |
+| **Project list section** | §11 Project Structure + §7 Systems and Integrations |
 | **Solution root SDD** | <PATH_TO_SOLUTION_ROOT_SDD — solution scope only; for single-product omit this row and the three below it (Solution ID, Project SDD role, Independently executable) — every other row stays> |
 | **Solution ID** | <SOLUTION_NAME_KEBAB> |
 | **Project SDD role** | child |
@@ -35,88 +36,25 @@
 
 ---
 
-<!--
-EMIT THIS BLOCK ONLY when Execution autonomy: autonomous.
-Skip entirely in interactive mode (decisions were checkpoint-reviewed).
-See sdd-writing-guide.md Step 2 item 3 for the format spec.
-Non-RPA scope: Platform constraints, Scope and the product row.
--->
-## Decisions Made
-
-> Autonomous mode picked the architectural decisions below without a user checkpoint. Override by rerunning in Interactive mode or by editing the relevant SDD section.
-
-| # | Decision | Picked | One-sentence reason |
-|---|---|---|---|
-| 1 | **Platform constraints** (Constraint Gate) | <DELIVERY_MODEL; BLOCKED_PRODUCTS_OR_NONE> | <REASON> |
-| 2 | **Scope** (Level 1) | <SINGLE_PRODUCT_OR_SOLUTION_COMPOSITION> | <REASON> |
-| 3 | **Primary consumer** | <AGENT_TOOL_OR_FLOW_NODE_OR_CASE_TASK_OR_EXTERNAL_HTTP> | <REASON_FROM_PDD> |
-
----
-
-<!--
-EMIT THIS BLOCK ALWAYS (both execution modes).
-Durable copy of the Phase 1 Recommended Scope summary — the SDD record of the
-Constraint Gate outcome. See scope-recommendation-guide.md → Summary block for the full format.
--->
-## Recommended Scope
-
-**Recommendation:** <SINGLE_PRODUCT | SOLUTION(<PRODUCT_1>, ...)>
-**Delivery model:** <cloud | automation-suite <version-if-known> | standalone | unspecified — assumed cloud [SME REVIEW]>
-**Blocked by platform:** <PRODUCT → ALTERNATIVE_APPLIED (matrix | user exclusion), ... — every product the source signals that the gate blocks, the picked design's or not (on Automation Suite older than 2.2510.2 the line always names Maestro — Flow, BPMN and Case — with the alternative the design applies, even when no Maestro project was ever a candidate) | none>
-**Need profile:** <ONE_LINE_CORE_NEED_AND_TARGET_KPI>
-
----
-
-<!--
-EMIT THIS BLOCK ONLY when at least one [SME REVIEW] item remains after Step 1.5 resolution.
-Skip entirely when no review items are open. Once the genome is written, uipath-planner writes this
-section again from it, with every open question. See open-questions-guide.md for the item form.
--->
-## Action Required — SME Review Items
-
-<COUNT> questions are open: <COUNT_NEEDED> needed before the genome is written, the rest with a default applied in its section. By role: <ROLE> <COUNT>; <ROLE> <COUNT>.
-
-How to answer:
-1. After an item's `Answer`, write the letter of the option you choose, a value, `default` to keep a value's default, or your own words. An item left blank stays open.
-2. Then ask `uipath-planner` to interview you on the rest: "Interview me on the open questions", adding a role to be asked only that person's. The interview writes your answers into this document.
-
-**D1. <QUESTION>**
-- **Context:** <WHAT_IS_UNKNOWN>
-- **See:** <SECTION>
-- **Options:**
-  - a. <DEFAULT_APPLIED> (built now)
-  - b. <ANOTHER_OPTION>
-- **Answer (by <ROLE>):**
-
-**D2. <QUESTION_WITH_NO_DEFENSIBLE_DEFAULT>**
-- **Context:** <WHAT_IS_UNKNOWN>
-- **See:** <SECTION>
-- **Until answered:** the SDD stays `draft` and no genome is written
-- **Answer (by <ROLE>):**
-
-> Each item is marked `[SME REVIEW] D<n>` in its section. A default-carried item blocks neither the genome nor the build: the automation is built on the option marked `(built now)`, or a value item's `Default:`, which must be verified before production sign-off. An item with an `Until answered:` line keeps the handoff at `Status: draft`.
-
----
-
 ## Table of Contents
 
-1. API Workflow Overview
-2. Input Schema
-3. Output Schema
-4. Execution Flow
-5. Connectors & External Calls
-6. Error Handling
-7. Performance & Scaling
-8. Security & Authentication
-9. Consumers
-10. Project Structure
-11. Testing Strategy
+1. Solution Overview
+2. Design Decisions
+3. Solution Flow
+4. Business Rules
+5. Data
+6. People and Human Tasks
+7. Systems and Integrations
+8. Exceptions and Error Handling
+9. Running the Solution
+10. Testing and Acceptance
+11. Build Specification
 12. Next Steps
 
 ---
 
 <!-- planner-sdd-body:v1 -->
-## 1. API Workflow Overview
+## 1. Solution Overview
 
 | Field | Value |
 |---|---|
@@ -146,47 +84,48 @@ How to answer:
 
 ---
 
-## 2. Input Schema
+## 2. Design Decisions
 
-<!-- JSON schema for the parameters the caller provides.
-     Use a table for clarity; the implementation skill will generate the actual JSON schema. -->
+<!-- Written in every execution mode: the architectural picks a reviewer checks first (sdd-writing-guide.md Step 4 item 3). -->
 
-| Field | Type | Required | Description | Example |
-|---|---|---|---|---|
-| <FIELD_NAME> | <string / number / boolean / object / array> | <YES/NO> | <DESCRIPTION> | `<EXAMPLE_VALUE>` |
+### Decisions Made
 
-### Sample Input
+| # | Decision | Picked | One-sentence reason |
+|---|---|---|---|
+| 1 | **Platform constraints** (Constraint Gate) | <DELIVERY_MODEL; BLOCKED_PRODUCTS_OR_NONE> | <REASON> |
+| 2 | **Scope** (Level 1) | <SINGLE_PRODUCT_OR_SOLUTION_COMPOSITION> | <REASON> |
+| 3 | **Primary consumer** | <AGENT_TOOL_OR_FLOW_NODE_OR_CASE_TASK_OR_EXTERNAL_HTTP> | <REASON_FROM_PDD> |
 
-```json
-{
-  "<FIELD_NAME>": "<EXAMPLE_VALUE>"
-}
-```
+### Recommended Scope
+
+<!-- Durable copy of the Phase 1 Recommended Scope summary — the SDD record of the Constraint Gate outcome. See scope-recommendation-guide.md → Summary block for the full format. -->
+
+**Recommendation:** <SINGLE_PRODUCT | SOLUTION(<PRODUCT_1>, ...)>
+**Delivery model:** <cloud | automation-suite <version-if-known> | standalone | unspecified — assumed cloud [SME REVIEW]>
+**Blocked by platform:** <PRODUCT → ALTERNATIVE_APPLIED (matrix | user exclusion), ... — every product the source signals that the gate blocks, the picked design's or not (on Automation Suite older than 2.2510.2 the line always names Maestro — Flow, BPMN and Case — with the alternative the design applies, even when no Maestro project was ever a candidate) | none>
+**Need profile:** <ONE_LINE_CORE_NEED_AND_TARGET_KPI>
+
+### Alternatives Considered
+
+<!-- Each alternative the design weighed and why it was not picked. OPTIONAL subsection — omit entirely when none was weighed (exempt from the template-superset check); a caller's `traceability: required` fills it from its facts (caller-request-guide.md). -->
+
+| Alternative | Why not picked |
+|---|---|
+| <ALTERNATIVE> | <REASON> |
+
+### Requirements Traceability
+
+<!-- Each requirement or business rule, from its source to the decision, data contract, NFR and test it leads to. OPTIONAL subsection — written only for a caller's `traceability: required` (caller-request-guide.md), omitted otherwise (exempt from the template-superset check). -->
+
+| Requirement / rule | Source section | Decision or interface | Data contract / NFR | Acceptance criterion | Open gap |
+|---|---|---|---|---|---|
+| <ID_AND_REQUIREMENT> | <SOURCE_HEADING_LINK> | <DECISION> | <CONTRACT_OR_NFR> | <TEST_OR_CRITERION> | <GAP_OR_—> |
 
 ---
 
-## 3. Output Schema
+## 3. Solution Flow
 
-<!-- JSON schema for the data returned to the caller. -->
-
-| Field | Type | Always Present | Description | Example |
-|---|---|---|---|---|
-| <FIELD_NAME> | <TYPE> | <YES/NO> | <DESCRIPTION> | `<EXAMPLE_VALUE>` |
-
-### Sample Output
-
-```json
-{
-  "<FIELD_NAME>": "<EXAMPLE_VALUE>"
-}
-```
-
----
-
-## 4. Execution Flow
-
-<!-- High-level steps the API workflow performs. DO NOT include JavaScript — the implementation skill
-     handles that. Describe logical steps and data flow. -->
+<!-- The logical steps and data flow, never code: the scripts are uipath-api-workflow's. -->
 
 ```mermaid
 flowchart LR
@@ -200,13 +139,130 @@ flowchart LR
 
 ### Step Details
 
-| # | Step | Activity Type | Input | Output | Notes |
+<!-- One row per step, one kind of work per row. Step Kind says what the step does; the activity that performs it is uipath-api-workflow's choice, never named here.
+     - Decide (routes on a condition and produces nothing: a value a later step needs is produced by a Compute row before it)
+     - Repeat (works a list item by item; Notes names the steps it repeats)
+     - Compute (derives, converts, ranks or assembles values the workflow already holds)
+     - Call (invokes one connector operation, HTTP endpoint or component of §7, and names it)
+     - End (returns the output of §5 or an error of §8, and nothing else) -->
+
+| # | Step | Step Kind | Input | Output | Notes |
 |---|---|---|---|---|---|
-| 1 | <STEP_NAME> | <CONNECTOR / HTTP / SCRIPT / IF / FOR_EACH / TRY_CATCH> | <INPUT_FIELDS> | <OUTPUT_FIELDS> | <NOTES> |
+| 1 | <STEP_NAME> | <STEP_KIND> | <INPUT_FIELDS> | <OUTPUT_FIELDS> | <NOTES> |
 
 ---
 
-## 5. Connectors & External Calls
+## 4. Business Rules
+
+<!-- Every rule the source states has one home here: [Business Rules Guide](../../references/design/business-rules-guide.md) § Homes per template.
+     - Keep the source's rule IDs verbatim (`BR-001`, `BR-F01`); only a source that numbers none gets `BR-01`, `BR-02`, …. A rule the design adds takes the next free ID and its `[DEFAULT]` or `[SME REVIEW]` marker.
+     - Each row carries the rule in the source's words, never the ID alone. The element that applies a rule (§3 step) names its ID there; this row stays its one definition.
+     - Every subsection but Rules Not Carried stays: an empty one holds its `None.` line.
+     - Before the ready flip, `br-coverage.mjs` prints `OK` against the source (business-rules-guide.md § 4. Coverage). -->
+
+### Validation Rules
+
+<!-- A rule that checks a value's form. Empty: `None. No rule checks a value's form.` -->
+
+| ID | Rule | Field | Check (regex / range / type / allowed values) | Checked at |
+|---|---|---|---|---|
+| <BR_ID> | <RULE> | <FIELD> | <CHECK> | <STEP> |
+
+### Decision Tables
+
+<!-- business-rules-guide.md → Decision tables. Runs in: the §3 step that evaluates it. Empty: `None. No rule decides an outcome.` -->
+
+#### DT1 — <DECISION_NAME>
+**Hit policy:** <UNIQUE / FIRST / COLLECT>
+**Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
+**Output:** `<OUTPUT_NAME>` (<TYPE_AND_ALLOWED_VALUES>)
+**Runs in:** <RUNS_IN>
+
+| # | <INPUT_NAME> | <INPUT_NAME> | → <OUTPUT_NAME> | Rule |
+|---|---|---|---|---|
+| 1 | <ENTRY> | <ENTRY> | <OUTPUT> | <BR_ID>: <RULE> |
+
+### Rules Applied in the Workflow
+
+<!-- A rule that sets what the workflow does when a condition holds: a fallback when a system is down or a check cannot run, a deadline or reminder, a route, what is shown, sent or kept. Applied by: the §3 step — a step or a §8 error row — that applies it. Empty: `None. Every rule is a validation, a decision or a reasoning rule.` -->
+
+| ID | Rule | When | What happens | Applied by |
+|---|---|---|---|---|
+| <BR_ID> | <RULE> | <CONDITION> | <OUTCOME> | <APPLIED_BY> |
+
+### Rules That Need Reasoning
+
+<!-- business-rules-guide.md → Rules that need reasoning. Agent: a step calling the agent. Person: none — an API workflow waits on no person; such a rule belongs to its caller, a Rules Not Carried row naming it. Empty: `None. Every rule is deterministic.` -->
+
+| ID | Rule | Applied by | Inputs → Output | Where it runs |
+|---|---|---|---|---|
+| <BR_ID> | <RULE> | <Agent / Person> | <INPUTS> → <OUTPUT> | <WHERE_IT_RUNS> |
+
+### Rules Not Carried
+
+<!-- OPTIONAL subsection — omit entirely when the design applies every rule the source states (exempt from the template-superset check). A source rule this design does not apply: another SDD of the solution applies it (name it), or the source's future state retires it. Any other reason is an [SME REVIEW] item. -->
+
+| ID | Rule | Why not here |
+|---|---|---|
+| <BR_ID> | <RULE> | <REASON> |
+
+---
+
+## 5. Data
+
+### Input Schema
+
+<!-- The parameters the caller provides. A table only: the JSON schema is uipath-api-workflow's. -->
+
+| Field | Type | Required | Description | Example |
+|---|---|---|---|---|
+| <FIELD_NAME> | <string / number / boolean / object / array> | <YES/NO> | <DESCRIPTION> | `<EXAMPLE_VALUE>` |
+
+#### Sample Input
+
+```json
+{
+  "<FIELD_NAME>": "<EXAMPLE_VALUE>"
+}
+```
+
+### Output Schema
+
+<!-- JSON schema for the data returned to the caller. -->
+
+| Field | Type | Always Present | Description | Example |
+|---|---|---|---|---|
+| <FIELD_NAME> | <TYPE> | <YES/NO> | <DESCRIPTION> | `<EXAMPLE_VALUE>` |
+
+#### Sample Output
+
+```json
+{
+  "<FIELD_NAME>": "<EXAMPLE_VALUE>"
+}
+```
+
+### Data model
+
+<!-- Optional: keep the section only when the input carries a data model; otherwise delete it, as does a project SDD of a solution (the overview SDD holds it). Never a blocking item. With the `Ontology:` line, drop the Fields and Links columns and write `Fields and links: see the model.` under the table; with no ontology, delete the line. Rules: sdd-data-model-guide.md. -->
+
+Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
+
+| Object | Source of record | Fields | Links | Written by | Read by | Existing |
+|---|---|---|---|---|---|---|
+| <OBJECT_NAME> | <UiPath / CONNECTOR_NAME / CONNECTOR_NAME (SYSTEM_NAME) / pending> | <FIELD>: <TYPE>, … | <FIELD> → <OBJECT_NAME> (<to-one / to-many>) | <PROJECT or —> | <PROJECT> | <ENTITY_NAME or —> |
+
+Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
+
+---
+
+## 6. People and Human Tasks
+
+None. No person takes part in a run.
+
+---
+
+## 7. Systems and Integrations
 
 ### Integration Service Connectors
 
@@ -224,15 +280,23 @@ flowchart LR
 
 ### Integration Service Connections
 
-<!-- Consolidated view of every Integration Service connection and how it is provisioned: reuse an existing IS connector, custom-build a connector, or call the system over direct HTTP. Access Method values: `Integration Service — <CONNECTOR_SLUG>`, `Custom connector — <CONNECTOR_SLUG>`, or `Direct HTTP`. Ties the Integration Service Connectors and Direct HTTP Calls tables above to an explicit access method. -->
+<!-- Consolidated view of every Integration Service connection and how it is provisioned: reuse an existing Integration Service connector, custom-build a connector, or call the system over direct HTTP. Access Method values: `Integration Service — <CONNECTOR_SLUG>`, `Custom connector — <CONNECTOR_SLUG>`, or `Direct HTTP`. Ties the Integration Service Connectors and Direct HTTP Calls tables above to an explicit access method. Build prerequisites: sdd-writing-guide.md § Writing Rules. -->
 
 | Connector | System | Access Method | Used By |
 |---|---|---|---|
 | <CONNECTOR_NAME> | <SYSTEM> | <ACCESS_METHOD> | <STEPS> |
 
+### Consumers
+
+<!-- Who calls this API workflow? -->
+
+| Consumer Type | Consumer Name | Usage Pattern |
+|---|---|---|
+| <AGENT / FLOW / CASE_MANAGEMENT / EXTERNAL_SYSTEM> | <NAME> | <WHEN_AND_WHY> |
+
 ---
 
-## 6. Error Handling
+## 8. Exceptions and Error Handling
 
 ### Known Error Scenarios
 
@@ -244,13 +308,17 @@ flowchart LR
 
 ### Retry Policy
 
-| Operation | Retry Count | Backoff | Timeout |
-|---|---|---|---|
-| <OPERATION> | <NUMBER> | <STRATEGY> | <SECONDS> |
+<!-- Failure wording: sdd-writing-guide.md § Writing Rules. Every row names one §3 step. -->
+
+| Operation | What Must Happen |
+|---|---|
+| <OPERATION> | <ATTEMPTS_AND_WAIT_THEN_OUTCOME> |
 
 ---
 
-## 7. Performance & Scaling
+## 9. Running the Solution
+
+### Performance & Scaling
 
 | Metric | Target |
 |---|---|
@@ -262,72 +330,86 @@ flowchart LR
 
 **Note:** API Workflows run on a serverless runtime that auto-scales. Optimization focuses on external call latency, not compute.
 
----
+### Security & Authentication
 
-## 8. Security & Authentication
+#### Authentication to the API Workflow
 
-### Authentication to the API Workflow
+<!-- Who may call this workflow, with what identity, and what they may do. How callers authenticate is uipath-api-workflow's. -->
 
-<!-- How callers authenticate when invoking this workflow. -->
-
-- [ ] UiPath Orchestrator token (default)
-- [ ] Agent tool invocation (within agent context)
-- [ ] Flow node invocation (within flow context)
-- [ ] External HTTP (via Orchestrator-exposed endpoint)
-
-### Authentication to External Systems
-
-| External System | Auth Type | Credential Source |
+| Caller (§7 Consumers) | Calls As | Allowed To |
 |---|---|---|
-| <SYSTEM_NAME> | <OAUTH / API_KEY / BASIC> | <UIPATH_ASSET / CONNECTOR_CONFIG> |
+| <CALLER> | <USER_OR_SERVICE_IDENTITY> | <WHAT_THEY_MAY_DO> |
 
-### Rate Limits
+#### Authentication to External Systems
+
+<!-- The identity each external call is made with and the credential it uses (a §7 connection or an asset). How it authenticates is the owning skill's. -->
+
+| External System | Calls As | Credential |
+|---|---|---|
+| <SYSTEM_NAME> | <IDENTITY> | <CONNECTION_OR_ASSET_NAME> |
+
+#### Rate Limits
 
 | Scope | Limit |
 |---|---|
 | Per caller | <CALLS_PER_MINUTE> |
 | Global | <CALLS_PER_SECOND> |
 
-### Non-Functional Requirements (supplement)
+### Non-Functional Requirements
 
-<!-- Performance / scaling → §7; security / auth → §8 above. These are the remaining cross-cutting NFRs. Fill each row; use [SME REVIEW] where unconfirmed. -->
+<!-- Performance / scaling → §9 Performance & Scaling; security / auth → §9 Security & Authentication above. These are the remaining cross-cutting NFRs. Fill each row; use [SME REVIEW] where unconfirmed. -->
 
 | Dimension | Requirement / Design decision |
 |---|---|
-| **Availability / Resilience** | <serverless auto-scale (§7); idempotency so caller retries are safe; retry / timeout per §6 Retry Policy> |
+| **Availability / Resilience** | <what a caller sees when a call fails (§8 Retry Policy); whether a caller may send the same call again, as the source states it; scaling per §9 Performance & Scaling> |
 | **Logging & Monitoring** | <request / response logging excluding sensitive fields; alerting on error-rate spikes; Insights / Orchestrator dashboards> |
 | **Compliance** | <REGULATION_OR_—> |
 
 ---
 
-## 9. Consumers
+## 10. Testing and Acceptance
 
-<!-- Who calls this API workflow? -->
+### Canonical Test Cases
 
-| Consumer Type | Consumer Name | Usage Pattern |
+| Test ID | Input | Expected Output | Expected Latency |
+|---|---|---|---|
+| T-01 | `<INPUT_JSON>` | `<OUTPUT_JSON>` | < <MILLISECONDS> |
+
+### Error Path Tests
+
+| Test ID | Input | Expected HTTP Status | Expected Error Body |
+|---|---|---|---|
+| T-E1 | `<INVALID_INPUT>` | 400 | `<EXPECTED_ERROR>` |
+
+### Load Tests
+
+<!-- For high-throughput API workflows. -->
+
+| Scenario | Load Profile | Success Criteria |
 |---|---|---|
-| <AGENT / FLOW / CASE_MANAGEMENT / EXTERNAL_SYSTEM> | <NAME> | <WHEN_AND_WHY> |
+| <SCENARIO> | <CALLS_PER_SECOND_AND_DURATION> | <p99_LATENCY_AND_ERROR_RATE> |
 
 ---
 
-## 10. Project Structure
+## 11. Build Specification
 
-<!-- Layout per the owning skill's scaffold (`uip api-workflow` inside a solution):
-     Workflow.json carries the document.dsl definition; entry-points.json and bindings_v2.json
-     are generated/CLI-managed. Never invent project.json / api-workflow.json / data-manager.json. -->
+### Build Assumptions
 
-```text
-<SOLUTION_NAME>/                     (API Workflow projects live inside a solution)
-└── <API_WORKFLOW_PROJECT_NAME>/
-    ├── project.uiproj
-    ├── Workflow.json                (workflow definition — document.dsl)
-    ├── entry-points.json
-    └── bindings_v2.json
-```
+<!-- What this design needs a product to be able to do, beyond what this template states (sdd-writing-guide.md § Writing Rules). One row per capability; its owning skill confirms it at build, before the steps that rely on it are built. `None.` when the design relies on nothing unconfirmed. -->
+
+| # | The Design Relies On | Relied On By | Confirmed By | If It Does Not Hold |
+|---|---|---|---|---|
+| A1 | <CAPABILITY_IN_PLAIN_WORDS> | <STEPS_OR_COMPONENTS> | `<OWNING_SKILL>` | <FALLBACK_STEP_OR_COMPONENT> |
+
+### Project Structure
+
+<!-- The API workflow project is scaffolded by uipath-api-workflow, which owns its files and folders: never draw a file tree here. -->
+
+**API workflow project:** `<API_WORKFLOW_PROJECT_NAME>` — built by `uipath-api-workflow`.
 
 ### Deployment Target
 
-- Published to **Orchestrator** for consumption by agents, flows, or external callers
+- Runs in **Orchestrator**, called by agents, flows or external callers
 
 ### Solution / Project Breakdown
 
@@ -357,39 +439,48 @@ flowchart LR
 
 ---
 
-## 11. Testing Strategy
-
-### Canonical Test Cases
-
-| Test ID | Input | Expected Output | Expected Latency |
-|---|---|---|---|
-| T-01 | `<INPUT_JSON>` | `<OUTPUT_JSON>` | < <MILLISECONDS> |
-
-### Error Path Tests
-
-| Test ID | Input | Expected HTTP Status | Expected Error Body |
-|---|---|---|---|
-| T-E1 | `<INVALID_INPUT>` | 400 | `<EXPECTED_ERROR>` |
-
-### Load Tests
-
-<!-- For high-throughput API workflows. -->
-
-| Scenario | Load Profile | Success Criteria |
-|---|---|---|
-| <SCENARIO> | <CALLS_PER_SECOND_AND_DURATION> | <p99_LATENCY_AND_ERROR_RATE> |
-
----
-
 ## 12. Next Steps
 
 This SDD captures architecture and decisions. To build it, load `uipath-planner` with this SDD path:
 
 > Load `uipath-planner`. SDD path: `<this-file>`.
 
-**Build from the genome.** On the turn after this SDD is `Status: ready`, `uipath-planner` writes its genome beside it (`author`) and records the path in the `Genome` row of the Planner Handoff. `uipath-genome` builds every component from that genome through each component's owning skill. Without `uipath-genome` installed, the genome stays on disk for a later build.
+**Build from the genome.** Once this SDD is approved, ask `uipath-planner` for its genome or for the build: it writes the genome beside this SDD (`author`), and `uipath-genome` builds every component from that genome through each component's owning skill. Without `uipath-genome` installed, the genome stays on disk for a later build.
 
-Implementation steps **do not live in this SDD** — the genome carries them.
+Implementation steps **do not live in this SDD** — the genome carries them, with the skill that builds each component and the build order.
+
+---
+
+<!--
+EMIT THIS BLOCK ONLY when at least one [SME REVIEW] item remains after Step 3 resolution.
+Skip entirely when no review items are open. Once the genome is written, uipath-planner writes this section again
+from it, with every open question and its count: no other section counts them, since the SDD's fingerprint covers
+every section but this one. See open-questions-guide.md for the item form.
+Build prerequisites: sdd-writing-guide.md § Writing Rules.
+-->
+## Action Required — SME Review Items
+
+<COUNT> questions are open: <COUNT_NEEDED> needed before the genome is written, the rest with a default applied in its section. By role: <ROLE> <COUNT>; <ROLE> <COUNT>.
+
+How to answer:
+1. After an item's `Answer`, write the letter of the option you choose, a value, `default` to keep a value's default, or your own words. An item left blank stays open.
+2. Then ask `uipath-planner` to interview you on the rest: "Interview me on the open questions", adding a role to be asked only that person's. The interview writes your answers into this document.
+
+**D1. <QUESTION>**
+- **Context:** <WHAT_IS_UNKNOWN>
+- **See:** <SECTION>
+- **Options:**
+  - a. <DEFAULT_APPLIED> (built now)
+  - b. <ANOTHER_OPTION>
+- **Answer (by <ROLE>):**
+
+**D2. <QUESTION_WITH_NO_DEFENSIBLE_DEFAULT>**
+- **Context:** <WHAT_IS_UNKNOWN>
+- **See:** <SECTION>
+- **Until answered:** the SDD stays `draft` and no genome is written
+- **Answer (by <ROLE>):**
+
+> Each item is marked `[SME REVIEW] D<n>` in its section. A default-carried item blocks neither the genome nor the build: the automation is built on the option marked `(built now)`, or a value item's `Default:`, which must be verified before production sign-off. An item with an `Until answered:` line keeps the handoff at `Status: draft`.
 
 ---
 

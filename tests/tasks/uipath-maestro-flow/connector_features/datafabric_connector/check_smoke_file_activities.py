@@ -15,6 +15,8 @@ import json
 import re
 import sys
 
+from df_entity import entity_name
+
 ENTITY = "FlowCodeEvalEntity"
 FIELD = "file1"
 UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
@@ -98,15 +100,14 @@ def main() -> int:
         # agent forgot the step" (2026-09-01 v2: the step was there, raw).
         unconfigured = []
         for n in doc.get("nodes", []):
-            t = n.get("type", "")
+            t = n.get("type", "").removesuffix("-preview-")
             detail = n.get("inputs", {}).get("detail", {})
             if t.startswith("uipath.connector.") and (not isinstance(detail, dict) or not detail):
                 unconfigured.append(f"{n.get('id')} ({t.rsplit('.', 1)[-1]})")
                 detail = {}
-            pp = detail.get("pathParameters") or {}
             query = detail.get("queryParameters") or {}
             body = detail.get("bodyParameters") or {}
-            if resolve_entity(pp.get("entityName"), globals_by_id) != ENTITY:
+            if resolve_entity(entity_name(detail), globals_by_id) != ENTITY:
                 continue
             if t.endswith(".create-entity-record") and not create_node:
                 create_node = n
@@ -150,7 +151,7 @@ def main() -> int:
 
         # create-entity-record on ENTITY must exist and upload+delete recordId must reference its output
         if not create_node:
-            print(f"FAIL: {path} — no create-entity-record on {ENTITY} with inputs.detail.pathParameters.entityName={ENTITY!r}.{unconfigured_note}", file=sys.stderr)
+            print(f"FAIL: {path} — no create-entity-record on {ENTITY}.{unconfigured_note}", file=sys.stderr)
             return 1
         create_body = (create_node.get("inputs", {}).get("detail", {}).get("bodyParameters") or {})
         required_body = {"title", "description", "score"}

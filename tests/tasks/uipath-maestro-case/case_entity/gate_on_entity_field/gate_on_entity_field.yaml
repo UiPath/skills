@@ -1,0 +1,92 @@
+task_id: skill-case-entity-gate-on-entity-field
+description: >
+  Case entity (MST-18413), read. Starting from a Designer-saved case that already has a case
+  entity, the user asks that the "Payout" stage start only when the case record's Status is
+  'Docs collected', in addition to the stage's existing entry rule. A correct edit puts, as a
+  conditionExpression on the Payout stage's existing entry rule, a condition that reads the
+  case record's Status through the table's runtime expression (the IntakeCase variable's reference expression, then .Status),
+  never through vars.IntakeCase, which has no value at run time. The entity bindings, the table
+  variables and the existing writes stay as the Designer saved them. Asked the way a user would
+  ask: the prompt never names the entity API, variables or table ids. Local only, not run under
+  debug. Needs
+  SDK 6.130.0+, `uip` 1.209.0+
+  (SDK 6.130.0 is released; `uip` 1.209.0 is not yet, and the task stays skipped until it is). The task carries no version field.
+tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:entities]
+skip: true  # MST-18413: until uip 1.209.0, the first release with case entity validation, is out
+
+run_limits:
+  max_turns: 60
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../fixtures
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  You are a coding agent in a project that already contains a claims-intake case
+  (solution entityFixture, case project intake), saved from Studio Web's Case Designer.
+  No user is present, and nobody will answer a question or grant approval, so do not
+  ask, do not pause, and do not wait for input. Do not delete or overwrite anything this
+  run did not create, except what the task asks you to change, and do not publish to a
+  shared destination unless the task asks for it.
+
+  The copy here is current; do not pull. The case has a "Review" stage with a "Collect
+  Docs" task and a "Payout" stage with a "Pay Claim" task, and the case has its own
+  case record.
+
+  The "Payout" stage may start only when the case record's Status is 'Docs collected'. Keep
+  the stage's existing entry rule too.
+
+  Leave everything else in the case as it is. Do NOT run `uip maestro case debug`,
+  publish, or upload anything. Do NOT ask for approval, confirmation, or feedback: make
+  the change end-to-end in a single pass and finish with `uip maestro case validate --strict`
+  passing on the case plan. Before starting, load the uipath-maestro-case skill and follow
+  its workflow.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Advisory: agent invoked the uipath-maestro-case skill"
+    skill_name: "uipath-maestro-case"
+    expected_skill: "uipath-maestro-case"
+    weight: 1.0
+    pass_threshold: 0.0
+
+  - type: run_command
+    description: "uip maestro case validate --strict passes (exit 0, Result Success) on the Designer's plan file"
+    # --strict: the fixture's bindings_v2.json is the Designer's own empty sidecar (resources: []) although the
+    # plan has two Entity bindings, which --strict reports as the warning STRICT_BINDINGS_SIDECAR_STALE. The SDK
+    # compile the agent runs writes the entity's entry, and only then is the sidecar in sync.
+    # The platform validator reports the warning ASSIGNMENT_NOT_ALLOWED on a rule holding a lowered entity
+    # read (the stored Data Fabric expression contains "operator":"="): it is expected. Both warnings are why
+    # this criterion keys on the exit code and Result, never on "no warnings".
+    command: "uip maestro case validate entityFixture/intake/caseplan.case --strict --output json"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No second plan file was created beside caseplan.case"
+    command: "test ! -e entityFixture/intake/caseplan.json && test ! -e entityFixture/intake/case.stage.json && test ! -e entityFixture/intake/default.stage.json"
+    timeout: 10
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Payout's entry keeps its one condition and one rule, and that rule carries a conditionExpression that is exactly one equality between the IntakeCase runtime expression's Status and 'Docs collected'; no rule expression reads vars.IntakeCase, and everything else in the plan equals the starting plan"
+    command: "python3 $REFERENCE_DIR/_shared/check_case_entity.py --plan entityFixture/intake/caseplan.case --baseline $REFERENCE_DIR/case_entity/fixtures/entityFixture/intake/caseplan.case --gate-stage Payout --gate-table IntakeCase --gate-field Status --gate-value 'Docs collected'"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 6.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Nothing uploaded, published, or debugged"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+(solution\s+(publish|upload|deploy)|maestro\s+case\s+debug)\b(?!\s+--help)'
+    weight: 1.0
+    pass_threshold: 1.0

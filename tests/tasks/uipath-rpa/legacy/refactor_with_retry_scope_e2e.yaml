@@ -16,7 +16,6 @@ description: >
   preserve baseline assemblies, and emit XAML that matches the legacy
   schema.
 tags: [uipath-rpa, windows, legacy, e2e, mode:build, lifecycle:generate]
-max_iterations: 2
 
 initial_prompt: |
   A legacy UiPath RPA project exists at `./InvoiceReader/`. It currently

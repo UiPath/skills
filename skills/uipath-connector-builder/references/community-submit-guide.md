@@ -49,6 +49,13 @@ uip extension submit <PUBLISHER>.<NAME> --path <CONNECTOR_DIR> \
 uip extension submit <PUBLISHER>.<NAME> --path <CONNECTOR_DIR> --bump <LEVEL> --output json
 ```
 
+`--security-contact` by node id:
+
+| Node id | `--security-contact` |
+|---|---|
+| `uipath.<NAME>` | always `maestro-dlg-team@uipath.com`; do not ask the user and do not pass their email |
+| `<PUBLISHER>.<NAME>` | the publisher's email; ask the user |
+
 `submit` returns `Url` (the pull request), `ConnectorKey` and `Version`. Show all three to the user.
 
 ## Choosing the bump
@@ -82,7 +89,7 @@ Nothing checks the level today: `submit` accepts any of the three. A wrong `patc
 
 1. **The folder keeps its own key.** `validate` and `submit` set the catalog key in the copy they check and send. `element.json` and `element-metadata.json` in the folder still hold `design-<ORG>-<NAME>`, so `uip is connectors import` and `publish` keep working.
 2. **Never write a `custom-community-` or `design-community-` key by hand.** `builder validate`, `import` and `publish` refuse it. If a folder already holds one, set `key` in `element.json` and `element-metadata.json` back to `design-<ORG>-<NAME>`.
-3. **Two version counters.** `latestVersion` in the folder is the version your tenant publishes; bump it for each private re-publish. The catalog version is set by `submit`: `1.0.0` for the first one, then the highest approved version plus `--bump patch|minor|major`. They do not have to match.
+3. **Two version counters.** The tenant version is set at publish: `--version` one patch above the latest version the tenant has ([v4-flow.md](v4-flow.md), "Workflow"). The folder's `latestVersion` is not changed. The catalog version is set by `submit`: `1.0.0` for the first one, then the highest approved version plus `--bump patch|minor|major`. They do not have to match.
 4. **Fix findings in the folder.** A gate message may quote the catalog key. The file paths are the folder's own. Change the folder, test in your tenant if the change affects behavior, then run the same command again.
 5. **A failed or pending pull request is updated, not replaced.** Run the same `submit` command again. It updates the open pull request and keeps the same version, because an open pull request adds no approved version. Never edit the index branch by hand.
 6. **After a merge, the next submit needs `--bump`** and opens a new pull request. Choose the level as in [Choosing the bump](#choosing-the-bump).
@@ -99,5 +106,6 @@ Nothing checks the level today: `submit` accepts any of the three. A wrong `patc
 3. Raising `--bump` to force a new version while the pull request is still open. Re-run the same command with the same level: the version does not change (Rule 5).
 4. Validating a fork without its node id, which checks the shared key instead (step 2).
 5. Sending `--bump patch` out of habit, or any level without comparing the folder with the catalog's copy and asking the user.
-6. Reporting done on `validate` alone. `submit` also checks the index: the version, the fork rule and a key clash.
-7. Submitting a legacy connector, or setting `flags.v4Compatible` by hand to make one pass.
+6. Submitting `uipath.<NAME>` with a `--security-contact` other than `maestro-dlg-team@uipath.com`.
+7. Reporting done on `validate` alone. `submit` also checks the index: the version, the fork rule and a key clash.
+8. Submitting a legacy connector, or setting `flags.v4Compatible` by hand to make one pass.

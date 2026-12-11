@@ -2,7 +2,7 @@ task_id: skill-datafabric-integration-local-entity-authoring
 description: >
   Integration test: the agent authors a Data Fabric entity INSIDE an existing
   solution (a local entity that ships with the solution) rather than on the
-  tenant. Covers routing to references/data-fabric/local-entities.md: the
+  tenant. Covers routing to references/data-fabric/solution-entities.md: the
   --local verbs, the whole-number field (INTEGER is rejected locally, so it must
   become DECIMAL with precision 0), and the `entities validate --local` loop.
   Fully offline: no tenant call is needed or allowed. Needs a CLI with

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="OpenMeteoWeatherHttp" name="OpenMeteoWeatherHttp" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:inputOutput id="weather_code" name="code" type="number" elementId="weather" />
+        <uipath:inputOutput id="weather_headers" name="headers" type="json" elementId="weather" />
+        <uipath:inputOutput id="weather_response" name="body" type="json" elementId="weather" />
+        <uipath:inputOutput id="weather_Error" name="Error" type="jsonSchema" elementId="weather" />
+        <uipath:output id="temperature" name="temperature" type="number" elementId="done" />
+      </uipath:variables>
+      <uipath:bindings version="v1">
+        <uipath:binding id="bodyYna9C" name="uipath-uipath-http connection" type="string" default="ImplicitConnection" resource="Connection" resourceKey="ImplicitConnection" propertyAttribute="ConnectionId" />
+      </uipath:bindings>
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="start">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="6f562ba0-3494-4ed1-0c16-0ae6eb96ab37" />
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_start_weather</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="weather">
+      <bpmn:extensionElements>
+        <uipath:activity version="v1">
+          <uipath:type value="Intsvc.UnifiedHttpRequest" version="v1" />
+          <uipath:context>
+            <uipath:input name="connectorKey" type="string" value="uipath-uipath-http" />
+            <uipath:input name="connection" type="string" value="=bindings.bodyYna9C" />
+            <uipath:input name="resourceKey" type="string" />
+            <uipath:input name="method" type="string" value="POST" />
+            <uipath:input name="path" type="string" value="/http-request" />
+            <uipath:input name="objectName" type="string" value="http-request" />
+            <uipath:input name="metadata" type="json"><![CDATA[{"activityPropertyConfiguration":{"configuration":"=jsonString:{\"essentialConfiguration\":{\"connectorVersion\":\"1.4.50\",\"executionType\":null,\"customFieldsRequestDetails\":null,\"instanceParameters\":{\"connectorKey\":\"uipath-uipath-http\",\"objectName\":\"http-request\",\"httpMethod\":\"POST\",\"activityType\":\"Curated\",\"version\":\"1.0.0\"},\"objectName\":\"http-request\",\"operation\":\"create\",\"packageVersion\":\"1.0.0\",\"httpMethod\":\"POST\",\"path\":\"/http-request\",\"unifiedTypesCompatible\":true,\"savedJitInputFieldId\":\"in_http-request\"}}","uiPathActivityTypeId":"5c4cc855-b42a-37e6-b910-de8588998fce","errorState":{"issues":[]}},"activityMetadata":{"activity":{"displayName":"HTTP Request","description":"Use HTTP requests to interact with APIs via the selected connector and connection configuration.","category":"","configuration":"{\"connectorKey\":\"uipath-uipath-http\",\"objectName\":\"http-request\",\"httpMethod\":\"POST\",\"activityType\":\"Curated\",\"version\":\"1.0.0\",\"supportsStreaming\":false,\"subType\":\"method\"}","uiPathActivityTypeId":"5c4cc855-b42a-37e6-b910-de8588998fce","isEnabled":true}},"inputMetadata":{},"telemetryData":{"connectorKey":"uipath-uipath-http","connectorName":"HTTP","operationType":"create","objectName":"http-request","objectDisplayName":"HTTP Request","primaryKeyName":""}}]]></uipath:input>
+            <uipath:input name="activityConfigurationVersion" type="string" value="v2" />
+          </uipath:context>
+          <uipath:input name="pathParameters" type="json" target="pathParameters"><![CDATA[{}]]></uipath:input>
+          <uipath:input name="queryParameters" type="json" target="queryParameters"><![CDATA[{}]]></uipath:input>
+          <uipath:input name="body" type="json" target="body"><![CDATA[{"authentication":"manual","method":"GET","url":"https://api.open-meteo.com/v1/forecast?latitude=47.6101&longitude=-122.2015&current=temperature_2m"}]]></uipath:input>
+          <uipath:output name="code" type="number" source="=response.code" var="weather_code" />
+          <uipath:output name="headers" type="object" source="=response.headers" var="weather_headers" />
+          <uipath:output name="body" type="object" source="=response.body" var="weather_response" />
+          <uipath:output name="Error" type="jsonSchema" source="=Error" var="weather_Error" />
+        </uipath:activity>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_start_weather</bpmn:incoming>
+      <bpmn:outgoing>Flow_weather_done</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:endEvent id="done">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="temperature" type="number" source="=js:vars.weather_response.current.temperature_2m" var="temperature" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_weather_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_start_weather" sourceRef="start" targetRef="weather" />
+    <bpmn:sequenceFlow id="Flow_weather_done" sourceRef="weather" targetRef="done" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="OpenMeteoWeatherHttp">
+      <bpmndi:BPMNShape id="S_done" bpmnElement="done"><dc:Bounds x="488" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_start" bpmnElement="start"><dc:Bounds x="252" y="214" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_weather" bpmnElement="weather"><dc:Bounds x="338" y="192" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_start_weather" bpmnElement="Flow_start_weather"><di:waypoint x="288" y="232" /><di:waypoint x="338" y="232" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_weather_done" bpmnElement="Flow_weather_done"><di:waypoint x="438" y="232" /><di:waypoint x="488" y="232" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

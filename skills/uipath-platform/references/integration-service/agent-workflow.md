@@ -33,77 +33,64 @@ Copy and track progress:
 
 ## Step 1: Find the Connector
 
+Run:
+
 ```bash
 uip is connectors list --filter "<vendor>" --output json
 ```
 
-| Outcome | Action |
-|---|---|
-| Native connector found | Use its **`Key`**. Proceed to Step 2. |
-| Not found | Fall back to HTTP connector (`uipath-uipath-http`). See [connectors.md — HTTP Connector Fallback](connectors.md#http-connector-fallback). |
+Use the native connector's **`Key`** for Step 2. If none is found, use `uipath-uipath-http`; see [connectors.md — HTTP Connector Fallback](connectors.md#http-connector-fallback).
 
 ## Step 2: Find a Connection
+
+Run:
 
 ```bash
 uip is connections list "<connector-key>" --output json
 ```
 
-- **Always present options using names, not UUIDs** — show `Name`, `Owner`, `Folder`, `State`, and `IsDefault`. Never show `Id` or `FolderKey` to the user. Recommend the default enabled connection (`IsDefault: Yes`, `State: Enabled`) but let the user confirm or choose another.
-- **HTTP fallback**: Match connection by vendor **Name** (case-insensitive substring). Present matches to user.
+Present options by name, never UUID: show `Name`, `Owner`, `Folder`, `State`, and `IsDefault`; never show `Id` or `FolderKey`. Recommend the default enabled connection (`IsDefault: Yes`, `State: Enabled`), but let the user confirm or choose another. For HTTP fallback, match connections by vendor **Name** using a case-insensitive substring and present matches. If the connector has no connections, ask the user to create one via `is connections create "<connector-key>"`.
 <!--skill-flavor:headless-sign-in-1:start-->
-- **None**: Ask user to create via `is connections create "<connector-key>"`. For basic, API key, personal access token or custom auth, add `--auth-type` and `--field` options as in [connections.md — Create or re-authenticate with no browser](connections.md#create-or-re-authenticate-with-no-browser).
+For basic, API key, personal access token or custom auth, add the `--auth-type` and `--field` options as in [connections.md — Create or re-authenticate with no browser](connections.md#create-or-re-authenticate-with-no-browser).
 <!--skill-flavor:headless-sign-in-1:end-->
 
-> **Do NOT auto-select a connection silently.** Even if there is exactly one default enabled connection, present it to the user: "I found connection **<Name>** by <Owner> in **<Folder>** folder (default, enabled). Should I use this one?"
+**Do NOT auto-select a connection silently.** Even with exactly one default enabled connection, present: "I found connection **<Name>** by <Owner> in **<Folder>** folder (default, enabled). Should I use this one?"
 
-See [connections.md — Selecting a Connection](connections.md#selecting-a-connection) for full selection logic.
+See [connections.md — Selecting a Connection](connections.md#selecting-a-connection).
 
 ## Step 3: Ping the Connection
+
+Run:
 
 ```bash
 uip is connections ping "<connection-id>" --output json
 ```
 
-| Result | Action |
-|---|---|
-| `Enabled` | Healthy. Proceed to Step 4. |
+If the result is `Enabled`, proceed to Step 4. If it fails, run `is connections edit <id>` to re-authenticate, ping again, and if it still fails ask the user to choose another or create one.
 <!--skill-flavor:headless-sign-in-2:start-->
-| Fails | Run `is connections edit <id>` to re-authenticate. For basic, API key, personal access token or custom auth, add `--field` options as in [connections.md — Create or re-authenticate with no browser](connections.md#create-or-re-authenticate-with-no-browser). Then ping again. If still fails, ask user to choose another or create new. |
+To re-authenticate basic, API key, personal access token or custom auth with no browser, add `--field` options as in [connections.md — Create or re-authenticate with no browser](connections.md#create-or-re-authenticate-with-no-browser).
 <!--skill-flavor:headless-sign-in-2:end-->
 
 ## Step 4: Discover Capabilities
 
-**4a. Check activities first** — activities are pre-built actions (e.g., "Send Email", "Create Invoice") that may directly accomplish the task:
+**4a. Check activities first** — run:
 
 ```bash
 uip is activities list "<connector-key>" --output json
 ```
 
-| Outcome | Action |
-|---|---|
-| Matching activity found for the user's task | Use the activity. See [activities.md](activities.md) for details. |
-| No matching activity | Proceed to Step 4b (resources). |
+Use a matching activity; see [activities.md](activities.md). If none matches, list resources.
 
-**4b. List resources** — if no activity matches, discover CRUD-capable objects. **Always pass `--connection-id`** to include custom objects, and **`--operation`** to filter to the intended action:
+**4b. List resources** — run with both required filters:
 
 ```bash
 uip is resources list "<connector-key>" \
   --connection-id "<id>" --operation <Create|List|Retrieve|Update|Delete|Replace> --output json
 ```
 
-A connector's resource surface is generally much larger than its curated activity
-list, because resources are generated from its endpoints while activities are
-hand-curated. So an operation with no activity is often still reachable here —
-search the full list, not just exact name matches. (Measured on Slack: **22
-curated activities, 187 resources.**)
+Search the full resource list, not just exact names: resources are endpoint-generated and generally exceed curated activities. If one covers the operation, proceed to 4c. Otherwise **generate the activity, then execute it**—see [activity-generation.md](activity-generation.md); generation first checks whether the connector can host it and stops if it cannot. If the vendor has no such operation, tell the user and do not synthesise one.
 
-| Outcome | Action |
-|---|---|
-| A resource covers the operation | Proceed to Step 4c. |
-| No resource covers it | **Generate the activity, then execute it** — see [activity-generation.md](activity-generation.md). It checks first whether the connector can host a generated activity, and stops if it cannot. |
-| The vendor has no such operation at all | Tell the user. Do not synthesise one. |
-
-**4c. Describe the target resource** — get field metadata for the matched object:
+**4c. Describe the target resource** — run either:
 
 ```bash
 # All operations + all fields
@@ -115,72 +102,59 @@ uip is resources describe "<connector-key>" "<object>" \
   --connection-id "<id>" --operation <Create|List|Retrieve|Update|Delete|Replace> --output json
 ```
 
-Without `--operation`, returns a list of `availableOperations` with a hint to use `--operation`. With `--operation`, returns per-operation detail: `requestFields` (what to send), `responseFields` (what comes back), and `parameters` (path/query params). Results are cached locally — subsequent calls for the same object are instant.
+Always use `--operation` for field-level detail. Without it, results contain `availableOperations` and a hint to use `--operation`; with it, they contain `requestFields`, `responseFields`, and `parameters`. Results are cached locally. Always pass `--connection-id` for connection-specific metadata, including custom fields.
 
-> **Always use `--operation`** to get field-level detail (e.g., `--operation Create`). Without it you only see which operations exist.
+If fields depend on a parent value, or a parameter's `design` has `solutionResourceKind` (a solution-resource picker, e.g. a Data Fabric folder entity), re-run with parent values as `-f <field>=<value>`; for a picker, use the resource name plus `--solution-folder` for a local solution. See [resources.md — Parent-Field-Driven Custom Fields](resources.md#parent-field-driven-custom-fields-api-type-objectactions) and its "Solution-resource pickers" subsection.
 
-| Describe outcome | Action |
-|---|---|
-| Returns `requestFields` + `responseFields` + `parameters` | Use field metadata. Check `required` flags and `reference` sections. Proceed to Step 5. |
-| Returns `availableOperations` (no `--operation`) | Pick the operation you need, re-run with `--operation`. |
-| Fields depend on a parent value, or a parameter's `design` has `solutionResourceKind` (a solution-resource picker, e.g. a Data Fabric folder entity) | Re-run with the parent values as `-f <field>=<value>` — for a picker, the resource name (plus `--solution-folder` for a local solution). See [resources.md — Parent-Field-Driven Custom Fields](resources.md#parent-field-driven-custom-fields-api-type-objectactions) and its "Solution-resource pickers" subsection. |
-| Returns error or empty | **Metadata gap** — skip describe, proceed to Step 5 with inferred fields. See [resources.md — Describe Failures](resources.md#describe-failures). |
-
-**Always pass `--connection-id`** for connection-specific metadata including custom fields.
+- With `requestFields` + `responseFields` + `parameters`: check `required` flags and `reference` sections, then proceed to Step 5.
+- With `availableOperations` only: choose the needed operation and re-run with `--operation`.
+- On error or empty output: treat as a **metadata gap**, skip describe, and proceed to Step 5 with inferred fields. See [resources.md — Describe Failures](resources.md#describe-failures).
 
 ## Step 4T: Trigger Metadata (if user needs trigger/event configuration)
 
-If the user's task involves **event triggers** (e.g., "when a record is created", "listen for updates"), discover trigger metadata instead of (or in addition to) CRUD resources.
+For event triggers (for example, when a record is created or updates are listened for), discover trigger metadata instead of or in addition to CRUD resources.
 
-**4T-a. List trigger activities** to see what events the connector supports:
+1. List and present trigger activities:
 
-```bash
-uip is activities list "<connector-key>" --triggers --output json
-```
+   ```bash
+   uip is activities list "<connector-key>" --triggers --output json
+   ```
 
-Present trigger activities to the user. Note the **Operation** field (e.g., CREATED, UPDATED, DELETED).
+   Note **Operation** (for example, `CREATED`, `UPDATED`, `DELETED`). If none are found, inform the user that the connector does not support events.
 
-**4T-b. For CREATED/UPDATED/DELETED operations** — get available trigger objects:
+2. For `CREATED`/`UPDATED`/`DELETED`, list trigger objects and let the user choose:
 
-```bash
-uip is triggers objects "<connector-key>" "<OPERATION>" \
-  --connection-id "<id>" --output json
-```
+   ```bash
+   uip is triggers objects "<connector-key>" "<OPERATION>" \
+     --connection-id "<id>" --output json
+   ```
 
-Present objects to the user and let them choose.
+3. Describe the selected object:
 
-**4T-c. Get trigger field metadata** for the selected object:
+   ```bash
+   uip is triggers describe "<connector-key>" "<OPERATION>" "<object-name>" \
+     --connection-id "<id>" --output json
+   ```
 
-```bash
-uip is triggers describe "<connector-key>" "<OPERATION>" "<object-name>" \
-  --connection-id "<id>" --output json
-```
+4. For non-CRUD trigger operations, skip object listing, use the activity's **ObjectName** as `<object-name>`, and run step 3 (describe the selected object) directly.
 
-**4T-d. For non-CRUD trigger operations** — skip 4T-b. Use the activity's **ObjectName** as the `<object-name>` and go directly to 4T-c.
-
-| Trigger outcome | Action |
-|---|---|
-| Trigger activities found | Present to user, proceed to 4T-b or 4T-c based on operation type |
-| No trigger activities | Connector doesn't support events. Inform user. |
-| No objects for operation | Verify operation name is uppercase (CREATED/UPDATED/DELETED). Check connector `hasEvents`. |
-
-See [triggers.md](triggers.md) for full trigger domain reference and response fields.
+If no objects are returned, verify the operation is uppercase (`CREATED`/`UPDATED`/`DELETED`) and check connector `hasEvents`. See [triggers.md](triggers.md) for the trigger domain reference and response fields.
 
 ## Step 5: Resolve Reference Fields
 
-**When describe succeeded:** Check output for reference fields. If none exist, skip to Step 5a. For each reference field: list the referenced object, collect valid IDs, and present options to the user.
-
-**When describe was unavailable (metadata gap):** Infer references from the user's request — fields ending in `Id` (e.g., `PromotionId`) typically reference the object with the matching base name (`Promotion`). List that object to resolve the ID before executing.
+When describe succeeds, inspect reference fields. If none exist, skip to Step 5a. For each, list the referenced object, collect valid IDs, and present options to the user. When describe is unavailable, infer references from the request: fields ending in `Id` (for example, `PromotionId`) typically reference the matching base object (`Promotion`); list that object to resolve the ID before execution.
 
 See [reference-resolution.md — Reference Fields](reference-resolution.md#reference-fields-critical) and [reference-resolution.md — Field Dependency Chains](reference-resolution.md#field-dependency-chains).
 
 ## Step 5a: Validate Required Fields
 
-After resolving references, **check every required field** against what the user provided. This is a hard gate — do NOT execute until all required fields have values. If any are missing, ask the user.
+After resolving references, check every required field against the user's input. This is a hard gate: do **NOT** execute until all required fields have values. Ask the user for missing values.
 
 See [reference-resolution.md — Validate Required Fields Before Executing](reference-resolution.md#validate-required-fields-before-executing).
 
 ## Step 6: Execute
+
+Run:
 
 ```bash
 uip is resources run <verb> "<connector-key>" "<object>" \
@@ -191,13 +165,11 @@ See [resources.md — Execute Operations](resources.md#execute-operations) for t
 
 ### Pagination (list operations)
 
-`run list` may not return all results. Check `Data.Pagination.HasMore` / `NextPageToken`, paginate with `--query "nextPage=<token>"`, stop early on match. See [resources.md#pagination](resources.md#pagination) for the full protocol, anti-patterns, and offset/limit fallback.
-
----
+`run list` may omit results. Check `Data.Pagination.HasMore` / `NextPageToken`; paginate with `--query "nextPage=<token>"`, stop early on a match, and follow [resources.md#pagination](resources.md#pagination) for the full protocol, anti-patterns, and offset/limit fallback.
 
 ## Error Recovery
 
-When Step 6 returns a `Failure` result, follow this loop instead of retrying blindly or giving up. The CLI returns the HTTP status in `Message` and the raw vendor error body in `Instructions`.
+When Step 6 returns a `Failure`, use this loop rather than retrying blindly or giving up. The CLI returns the HTTP status in `Message` and raw vendor error body in `Instructions`.
 
 ### Recovery Loop
 
@@ -226,10 +198,10 @@ Step 6c: Correct and retry (max 2 retries)
 
 ### Rules
 
-1. **Max 2 semantic retries** — each retry must address a specific diagnosed issue. Not blind retries.
-2. **Never retry the same query unchanged** — if you can't identify what to fix, escalate to the user.
-3. **Discover before guessing** — use `describe` and `list` to find correct field names and values. Do not hallucinate.
-4. **Escalate with context** — when presenting to the user, show: original query, error message, what was tried, and the suggested manual fix.
+1. **Max 2 semantic retries**; each must address a specific diagnosed issue, never be blind.
+2. **Never retry the same query unchanged**; if no fix can be identified, escalate to the user.
+3. **Discover before guessing**; use `describe` and `list` to find correct field names and values. Do not hallucinate.
+4. **Escalate with context**; show the original query, error message, attempted fixes, and suggested manual fix.
 
 ---
 
@@ -288,17 +260,17 @@ uip is connections list "uipath-salesforce-sfdc" --output json
 uip is connections ping "228624" --output json
 # → Status: Enabled
 
-# 4T-a. List trigger activities
+# Step 4T.1: List trigger activities
 uip is activities list "uipath-salesforce-sfdc" --triggers --output json
 # → Trigger activities with Operation: CREATED, UPDATED, DELETED
 
-# 4T-b. Get objects for CREATED operation
+# Step 4T.2: Get objects for CREATED operation
 uip is triggers objects "uipath-salesforce-sfdc" CREATED \
   --connection-id "228624" --output json
 # → [AccountHistory, Contact, Lead, ...]
 # → User picks "AccountHistory"
 
-# 4T-c. Get trigger metadata (fields) for AccountHistory
+# Step 4T.3: Get trigger metadata (fields) for AccountHistory
 uip is triggers describe "uipath-salesforce-sfdc" CREATED "AccountHistory" \
   --connection-id "228624" --output json
 # → Returns eventParameters, filterFields, outputFields

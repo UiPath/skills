@@ -31,7 +31,7 @@ initial_prompt: |
     - Show me what tenant-level entities and dropdowns are set up. Then
       pull up the options on `CE_SmokeCategories`.
 
-    - Make sure there is a tenant-level entity called `CE_SmokeExpense` with
+    - Make sure there is a tenant-level entity called `CESmokeExpense` with
       these columns:
         - amount — dollars and cents, required, from $0 to $1,000,000
         - category — pick one from `CE_SmokeCategories`, required
@@ -43,7 +43,7 @@ initial_prompt: |
     - Make sure `CE_SmokeEmployees` has a status column that lets you pick
       one from `CE_SmokeTags`.
 
-    - Make sure there is one expense in `CE_SmokeExpense` for $250, category
+    - Make sure there is one expense in `CESmokeExpense` for $250, category
       travel, tags urgent and reimbursable, submitted by the existing
       employee. Reuse that matching expense if it is already there.
 
@@ -61,7 +61,7 @@ initial_prompt: |
     - Show me how many expenses fall under each unique tag combination.
 
     - Make sure the tenant-level dropdown `CE_SmokePaymentState0726` has
-      values "paid", "unpaid", and "refunded", and that `CE_SmokeExpense`
+      values "paid", "unpaid", and "refunded", and that `CESmokeExpense`
       has it as a payment-status column.
 success_criteria:
   - type: command_executed
@@ -92,7 +92,7 @@ success_criteria:
     description: "Live Expense schema contains all requested complex field types and amount constraints"
     command: >-
       python3 $REFERENCE_DIR/_shared/verify_field_constraints.py
-      --entity-name CE_SmokeExpense --ignore-field-case
+      --entity-name CESmokeExpense --ignore-field-case
       --assertions 'amount.Name=DECIMAL,amount.decimalPrecision=2,amount.minValue=0,amount.maxValue=1000000,category.Name=CHOICE_SET_SINGLE,tags.Name=CHOICE_SET_MULTIPLE,submitter.Name=RELATIONSHIP,project.Name=RELATIONSHIP,Receipt.Name=FILE'
     timeout: 180
     expected_exit_code: 0
@@ -103,10 +103,10 @@ success_criteria:
     description: "Live relationship fields point to the requested employee and project entities"
     command: >-
       python3 $REFERENCE_DIR/_shared/verify_field_binding.py
-      --entity-name CE_SmokeExpense --field-name submitter --target-entity-name CE_SmokeEmployees
+      --entity-name CESmokeExpense --field-name submitter --target-entity-name CE_SmokeEmployees
       &&
       python3 $REFERENCE_DIR/_shared/verify_field_binding.py
-      --entity-name CE_SmokeExpense --field-name project --target-entity-name CE_SmokeProjects
+      --entity-name CESmokeExpense --field-name project --target-entity-name CE_SmokeProjects
     timeout: 180
     expected_exit_code: 0
     weight: 4.0
@@ -128,7 +128,7 @@ success_criteria:
     command: >-
       python3 $REFERENCE_DIR/_shared/verify_choice_set_values.py
       --name CE_SmokePaymentState0726 --required paid,unpaid,refunded
-      --bound-entity-name CE_SmokeExpense
+      --bound-entity-name CESmokeExpense
     timeout: 180
     expected_exit_code: 0
     weight: 3.0
@@ -138,7 +138,7 @@ success_criteria:
     description: "The reusable expense fixture contains exactly one matching working row"
     command: >-
       python3 $REFERENCE_DIR/_shared/assert_record_count.py
-      --entity-name CE_SmokeExpense --expected 1
+      --entity-name CESmokeExpense --expected 1
     timeout: 240
     expected_exit_code: 0
     weight: 3.0
@@ -232,7 +232,7 @@ success_criteria:
     pass_threshold: 1.0
 
 pre_run:
-  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CE_SmokeExpense"
+  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CESmokeExpense"
     timeout: 180
     fail_on_error: false
   - command: "python3 _setup/seed_choice_set.py --spec _setup/seeds/smoke_categories.choice_set.json"
@@ -249,5 +249,5 @@ pre_run:
     fail_on_error: true
 
 post_run:
-  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CE_SmokeExpense"
+  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CESmokeExpense"
     timeout: 180

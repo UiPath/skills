@@ -18,7 +18,6 @@ description: >
   CLI omits processType on that read; fixed in UiPath/cli#5038). Agents that
   trust it lose turns, hence the 80-turn budget.
 tags: [uipath-maestro-case, integration, mode:diagnose, lifecycle:discover]
-max_iterations: 1
 
 run_limits:
   task_timeout: 1200

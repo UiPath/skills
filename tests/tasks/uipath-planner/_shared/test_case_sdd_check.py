@@ -14,6 +14,44 @@ REPO = HERE.parents[3]
 SCRIPT = REPO / "skills" / "uipath-planner" / "scripts" / "case-sdd-check.mjs"
 SOUND = REPO / "tests" / "tasks" / "uipath-maestro-case" / "sla_from_sdd" / "fixtures" / "sdd.md"
 START_TASK = "| stage: Intake | Intake SLA | Breached | start-task | Chase Missing Paperwork | — |"
+CHAPTERS = [
+    "## 1. Solution Overview", "## 2. Design Decisions", "## 3. Solution Flow", "## 4. Business Rules", "## 5. Data",
+    "## 6. People and Human Tasks", "## 7. Systems and Integrations", "## 8. Exceptions and Error Handling",
+    "## 9. Running the Solution", "## 10. Testing and Acceptance", "## 11. Build Specification", "## 12. Next Steps",
+]
+# where case-sdd-template.md places each section of the earlier `## Section N:` layout, by chapter index
+EARLIER = {"## Section 1: Case Definition": 0, "## Section 2: Stages & Tasks": 2,
+           "## Section 3: Personas & App Views": 5, "## Section 4: Integrations": 6}
+HOMES = {
+    "Recommended Scope": 1, "Case Exit Conditions": 2, "Case Variables": 4,
+    "Case Triggers": 8, "Trigger Filter": 8, "Business Events": 8, "Case-Level SLA Escalation Rules": 8,
+    "SLA Response Map": 8, "Variable SLA Rules": 8,
+}
+
+
+def on_the_chapters(text):
+    """Move an SDD on the earlier `## Section N:` layout onto the twelve chapters, each section where the template puts it."""
+    lines = text.split("\n")
+    start = next(i for i, line in enumerate(lines) if line in EARLIER)
+    front, body = lines[:start], lines[start:]
+    chapters = [[] for _ in CHAPTERS]
+    if "## Recommended Scope" in front:  # front matter on the earlier layout; §2 on the chapters
+        at = front.index("## Recommended Scope")
+        end = next((i for i in range(at + 1, len(front)) if front[i].startswith("## ")), len(front))
+        chapters[1] += ["### Recommended Scope"] + front[at + 1:end]
+        front = front[:at] + front[end:]
+    home = target = None
+    for line in body:
+        if line in EARLIER:
+            home = target = EARLIER[line]
+            continue
+        if line.startswith("### "):
+            target = HOMES.get(line[4:].strip(), home)
+        chapters[target].append(line)
+    out = "\n".join(front).rstrip("\n") + "\n\n<!-- planner-sdd-body:v1 -->\n"
+    for heading, content in zip(CHAPTERS, chapters):
+        out += f"\n{heading}\n\n" + ("\n".join(content).strip("\n") or "None.") + "\n"
+    return out
 
 
 @pytest.fixture
@@ -43,13 +81,38 @@ PERSONAS = """| Persona | Scope | Stages | Permissions | Description | Notes |
 def sound():
     text = SOUND.read_text(encoding="utf-8").replace("\r\n", "\n")
     assert PERSONAS_IN in text
-    return text.replace(PERSONAS_IN, PERSONAS)
+    return on_the_chapters(text.replace(PERSONAS_IN, PERSONAS))
 
 
 def test_a_sound_case_sdd_prints_ok(check, sound):
     rc, out = check(sound)
     assert rc == 0, out
     assert out.startswith("OK:")
+
+
+def test_a_final_on_the_earlier_section_layout_fails(check):
+    text = SOUND.read_text(encoding="utf-8").replace("\r\n", "\n").replace(PERSONAS_IN, PERSONAS)
+    rc, out = check(text)
+    assert rc == 1
+    assert "the SDD is on the earlier '## Section N:' layout" in out
+    assert "missing heading '## 3. Solution Flow'" in out
+
+
+def test_chapters_out_of_order_fail(check, sound):
+    moved = sound.replace("## 2. Design Decisions\n", "", 1).rstrip("\n") + "\n\n## 2. Design Decisions\n"
+    rc, out = check(moved)
+    assert rc == 1
+    assert "the chapters are out of order" in out
+
+
+def test_a_stage_block_ends_at_the_next_section(check, sound):
+    # the last stage's block stops at the next level 1-3 heading: a Tasks heading under §4 does not belong to it
+    last = [m for m in re.finditer(r"^### Secondary Stage: (.+?)\s*$", sound, re.M)][-1]
+    tasks = sound.index("#### Tasks\n", last.start())
+    text = sound[:tasks] + sound[tasks + len("#### Tasks\n"):]
+    rc, out = check(text.replace("## 4. Business Rules\n", "## 4. Business Rules\n\n#### Tasks\n", 1))
+    assert rc == 1
+    assert f"stage '{last.group(1)}': missing #### Tasks" in out
 
 
 def test_a_start_task_row_marked_interrupting_no_fails(check, sound):
@@ -134,12 +197,19 @@ def test_a_template_draft_passes_draft_mode(draft):
     assert done.stdout.startswith("OK (draft):")
 
 
+def test_a_draft_on_the_chapters_passes_draft_mode(tmp_path, sound):
+    draft = tmp_path / "sdd.draft.md"
+    draft.write_text(sound, encoding="utf-8")
+    done = subprocess.run(["node", str(SCRIPT), "--draft", str(draft)], capture_output=True, text=True, encoding="utf-8", check=False)
+    assert done.returncode == 0, done.stdout
+
+
 def test_a_draft_off_the_template_fails_draft_mode(tmp_path):
     draft = tmp_path / "sdd.draft.md"
     draft.write_text("# Sample — Solution Design Draft\n\n## Stages & Tasks\n\n### 1. Intake\n\n### 2. Review\n", encoding="utf-8")
     done = subprocess.run(["node", str(SCRIPT), "--draft", str(draft)], capture_output=True, text=True, encoding="utf-8", check=False)
     assert done.returncode == 1
-    for line in ("first line is not '# SDD — <Case Name>'", "missing heading '## Section 2: Stages & Tasks'",
+    for line in ("first line is not '# SDD — <Case Name>'", "missing heading '## 3. Solution Flow'",
                  "no '### Stage <N>: <Name>' block", "a stage heading reads '### <N>. <Name>'"):
         assert line in done.stdout
 
@@ -147,7 +217,7 @@ def test_a_draft_off_the_template_fails_draft_mode(tmp_path):
 def test_a_task_without_its_type_detail_block_fails(check, sound):
     rc, out = check(sound.replace("**Type:** api-workflow", "**Type:** http-request", 1))
     assert rc == 1
-    assert "a http-request task needs its type detail block" in out
+    assert "a http-request task needs its type detail block — '###### HTTP Request Task Detail'" in out
 
 
 def test_an_undeclared_variable_fails(check, sound):
@@ -244,3 +314,126 @@ def test_a_table_activation_mode_in_other_case_or_with_prose_passes(check, sound
     row = "| 1 | Validate Claim Details | api-workflow | sequential |"
     rc, out = check(sound.replace(row, row.replace("sequential |", "Sequential (after intake) |")))
     assert "Tasks table Activation Mode" not in out, out
+
+
+VARIABLE_ROW = "| claimReference | In | string | | | | Claim reference supplied by the caller |"
+FILE_ROW = "| claimForm | In | file | | | | Claim form the caller supplies |"
+READ_ROW = "| claimForm | file | =vars.claimForm |"
+ASSUMPTIONS = "\n### Build Assumptions\n\n| # | The Design Relies On | Relied On By | Confirmed By | If It Does Not Hold |\n|---|---|---|---|---|\n"
+OPEN_ROW = "| A1 | The identity Validate Claim Details runs as can open the file where it was saved | Validate Claim Details | `uipath-maestro-case` | A step inside the run fetches and attaches it |\n"
+
+
+def with_file(sound, tail=""):
+    assert VARIABLE_ROW in sound
+    return sound.replace(VARIABLE_ROW, VARIABLE_ROW + "\n" + FILE_ROW) + tail
+
+
+def test_a_file_variable_no_task_reads_fails(check, sound):
+    rc, out = check(with_file(sound, ASSUMPTIONS + OPEN_ROW))
+    assert rc == 1
+    assert "file variable(s) no task reads: claimForm" in out
+    assert "Build Assumptions has no row" not in out
+
+
+def test_a_file_variable_without_its_build_assumption_fails(check, sound):
+    rc, out = check(with_file(sound, "\n" + READ_ROW + "\n" + ASSUMPTIONS + "| A1 | The business calendar holds the holidays | Assessment SLA | `uipath-maestro-case` | Manual due-time review |\n"))
+    assert rc == 1
+    assert "no task reads" not in out
+    assert "§ Build Assumptions has no row for the file the design reads (claimForm)" in out
+
+
+def test_a_file_variable_read_by_a_task_and_covered_passes(check, sound):
+    rc, out = check(with_file(sound, "\n" + READ_ROW + "\n" + ASSUMPTIONS + OPEN_ROW))
+    assert rc == 0, out
+
+
+def test_a_sdd_without_a_file_variable_owes_neither(check, sound):
+    rc, out = check(sound)
+    assert rc == 0, out
+
+
+DELIVERED_FILE_ROW = "| claimForm | In | file | T02 | attachment | | Claim form the customer mails in |"
+INTAKE_ROWS = """| Several attachments | Validate Claim Details | One mail with several files | Each file is kept on the one case |
+| File type it does not read | Validate Claim Details | A file of a type the design does not read | The case goes to a Claims Handler |
+| Automatic reply | Validate Claim Details | An automatic reply or a bounce | No case is opened |
+| Nothing to process | Validate Claim Details | A mail with no file and no request | No case is opened |
+| Download or save fails | Validate Claim Details | The file cannot be fetched or saved | The case goes to a Claims Handler |"""
+TESTS_HEAD = "\n### Extraction and Intake Tests\n\n| Test | Applies To | Setup | Expected Outcome |\n|---|---|---|---|\n"
+MODEL = "\n### IXP / Document Understanding Models\n\n| Model / Project | Called From Task | Document Types | Purpose |\n|---|---|---|---|\n| ClaimForms | Validate Claim Details | Claim form | Reads the claim form |\n"
+
+
+def with_delivered_file(sound):
+    assert VARIABLE_ROW in sound
+    return sound.replace(VARIABLE_ROW, VARIABLE_ROW + "\n" + DELIVERED_FILE_ROW)
+
+
+def test_a_file_from_a_trigger_without_intake_tests_fails(check, sound):
+    rc, out = check(with_delivered_file(sound))
+    assert rc == 1
+    assert "§10 has no '### Extraction and Intake Tests' table and the design has a file its trigger delivers (claimForm)" in out
+
+
+def test_a_file_from_a_trigger_with_the_five_intake_rows_passes(check, sound):
+    rc, out = check(with_delivered_file(sound) + TESTS_HEAD + INTAKE_ROWS + "\n")
+    assert "Extraction and Intake Tests" not in out, out
+
+
+def test_an_intake_table_missing_a_scenario_names_it(check, sound):
+    rows = "\n".join(r for r in INTAKE_ROWS.split("\n") if not r.startswith("| Automatic reply"))
+    rc, out = check(with_delivered_file(sound) + TESTS_HEAD + rows + "\n")
+    assert rc == 1
+    assert "Extraction and Intake Tests: no intake row for Automatic reply" in out
+
+
+def test_an_extraction_model_without_a_model_accuracy_row_fails(check, sound):
+    rc, out = check(sound + MODEL)
+    assert rc == 1
+    assert "the design has an extraction model" in out
+    rc, out = check(sound + MODEL + TESTS_HEAD + "| Model accuracy | ClaimForms: Claim form | — | — |\n")
+    assert rc == 1
+    assert "Extraction and Intake Tests: no 'Model accuracy' row with its Setup" in out
+
+
+def test_an_extraction_model_with_a_model_accuracy_row_passes(check, sound):
+    row = "| Model accuracy | ClaimForms: Claim form | [SME REVIEW] sample claim forms, supplied by Claims Lead | serialNumber: [SME REVIEW] no target stated |\n"
+    rc, out = check(sound + MODEL + TESTS_HEAD + row)
+    assert rc == 0, out
+
+
+def test_a_sdd_without_a_model_or_a_delivered_file_needs_no_such_table(check, sound):
+    rc, out = check(sound)
+    assert "Extraction and Intake Tests" not in out, out
+
+
+REJECT_BUTTON = '| Reject | assessorDecision = "Reject" | Routes the claim to the rejected lane, which closes the case. |\n'
+
+
+def test_a_condition_on_a_value_no_task_writes_fails(check, sound):
+    assert REJECT_BUTTON in sound
+    rc, out = check(sound.replace(REJECT_BUTTON, ""))
+    assert rc == 1
+    assert 'assessorDecision: a condition compares it with "Reject" and nothing writes that value' in out
+
+
+def test_a_default_other_than_the_value_a_condition_waits_on_fails(check, sound):
+    row = "| assessorDecision | Variable | string | | | | Assessor outcome — Settle or Reject |"
+    assert row in sound
+    text = sound.replace(row, row.replace("| | | | Assessor", '| | | "NotStarted" | Assessor')).replace(REJECT_BUTTON, "")
+    rc, out = check(text)
+    assert rc == 1
+    assert 'assessorDecision: a condition compares it with "Reject"' in out
+
+
+def test_a_value_set_by_an_outputs_row_passes(check, sound):
+    outputs = "| Action | string | -> assessorDecision |"
+    text = sound.replace(REJECT_BUTTON, "").replace(outputs, outputs + '\n| — | — | assessorDecision = =js:(vars.damageCategory === "None" ? "Reject" : "Settle") |')
+    rc, out = check(text)
+    assert "compares it with" not in out, out
+
+
+def test_a_value_from_a_task_that_is_not_an_action_task_is_not_checked(check, sound):
+    block = "##### Task 2.2: Assessor Decision"
+    assert block in sound
+    head, tail = sound.split(block, 1)
+    rc, out = check(head + block + tail.replace("**Type:** action", "**Type:** agent", 1).replace(REJECT_BUTTON, ""))
+    assert "compares it with" not in out, out

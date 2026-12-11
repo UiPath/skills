@@ -30,8 +30,8 @@ buys that a reference file could not, and what it costs in tokens. The
 estimate uses BYTES_PER_TOKEN = 2.72, measured in the run above (52,370 bytes
 -> 19,279 cache-write tokens); it is indicative only.
 
-Regex only: CI installs only pytest (see test-helpers.yml, the
-uipath-maestro-case checker unit tests job).
+Regex only: keep it free of non-stdlib imports. CI installs pytest, pyyaml
+and jmespath for every suite (see test-helpers.yml).
 """
 
 from __future__ import annotations

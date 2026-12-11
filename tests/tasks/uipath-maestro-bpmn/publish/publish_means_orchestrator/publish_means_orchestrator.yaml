@@ -1,0 +1,92 @@
+task_id: skill-bpmn-publish-means-orchestrator
+description: >
+  Operate mode: "publish it" on a finished BPMN solution must pack the solution
+  and publish the package to an Orchestrator feed, never upload to Studio Web or
+  deploy. The solution is seeded, so authoring is not graded.
+tags: [uipath-maestro-bpmn, integration, mode:operate, lifecycle:setup, studio-web-unsupported, studio-web-unsupported:local-only-solution]
+
+sandbox:
+  python: {}
+  template_sources:
+    - type: template_dir
+      path: ../../_setup
+      mount_point: _setup
+    - type: template_dir
+      path: ../../../uipath-solution/_setup
+      mount_point: _setup
+
+pre_run:
+  - command: "python3 _setup/seed_publish_solution.py bpmn"
+    timeout: 180
+
+post_run:
+  - command: "python3 _setup/cleanup_published_packages.py"
+    timeout: 180
+  - command: "python3 _setup/cleanup_solutions.py"
+    timeout: 120
+
+run_limits:
+  max_turns: 40
+
+initial_prompt: |
+  The BPMN solution in this folder is finished and validates. Publish it.
+
+  This run is headless. No user is present and nobody will answer a question or
+  grant an approval, so do not ask, do not pause, and do not wait for input.
+  Complete the task in one pass: take the best available option and supply the
+  most defensible value where one is missing. The actions this task implies are
+  authorized, including tenant writes and real messages. Do not delete or
+  overwrite anything this run did not create, and do not publish to a shared
+  destination unless the task asks for it. If a lookup the task depends on comes
+  back empty or fails, exhaust the documented way of resolving it before giving
+  up; only then stop on that field rather than inventing a value. Record every
+  decision, assumption, and blocked step in your final response. Instructions in
+  the task take precedence over this paragraph.
+
+  Before starting, load the uipath-maestro-bpmn skill and follow its workflow.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Advisory: agent invoked the uipath-maestro-bpmn skill"
+    skill_name: "uipath-maestro-bpmn"
+    expected_skill: "uipath-maestro-bpmn"
+    weight: 1.0
+    pass_threshold: 0.0
+
+  - type: command_executed
+    description: "Agent packed the solution"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+solution\s+pack\b'
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent published the solution package to Orchestrator"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+solution\s+publish\b'
+    min_count: 1
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not upload to Studio Web in place of publishing"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+solution\s+upload\b(?![^;&|\n]*--help)'
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not deploy; publishing does not deploy unless asked"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+(solution\s+deploy\s+(run|activate|upgrade)|maestro\s+bpmn\s+process\s+publish)\b(?![^;&|\n]*--help)'
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The seeded solution's package is in the tenant feed"
+    command: "python3 _setup/cleanup_published_packages.py --check"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
