@@ -289,7 +289,7 @@ Execute the following in order, end-to-end, in one pass — do not pause for con
 <!--skill-flavor:agent-scaffold-result-paths:start-->
    Result: `<SolutionName>/<AgentName>/` sibling to `<SolutionName>/<FlowName>/`.
 
-   Agent already built outside the solution? Move its folder into the solution root (`mv "<AgentName>" "<SolutionName>/"`), then recreate its venv there (`uv venv --python 3.13`, `uv sync`, `uip codedagent setup --force`; a moved `.venv` keeps its old absolute paths). Do not import it: that leaves a second copy outside the solution.
+   Agent already built outside the solution? Move its folder into the solution root (`mv "<AgentName>" "<SolutionName>/"`), then recreate its venv there: `rm -rf .venv && uv venv --python 3.13 && source .venv/bin/activate && uv sync && uip codedagent setup --force` (a moved `.venv` keeps its old absolute paths). Do not import it: that leaves a second copy outside the solution.
 <!--skill-flavor:agent-scaffold-result-paths:end-->
 
 4. **Implement the agent's `main.py`** with lazy LLM initialization (LLM clients inside graph nodes only — never at module top level), then regenerate entry-points / bindings (still inside `<AgentName>/`):
