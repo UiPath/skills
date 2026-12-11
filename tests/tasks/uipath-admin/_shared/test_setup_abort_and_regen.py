@@ -14,6 +14,7 @@ import datetime
 import importlib.util
 import io
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -545,14 +546,45 @@ def test_onboarding_cleanup_deletes_both_addresses_from_pascal_case_rows(tmp_pat
     assert code == 0 and deleted == ["u-new", "u-old"]
 
 
+ADDS_A_USER = re.compile(r"invite|users\W+create|--email")
+
+
 def test_no_admin_task_adds_a_user_outside_the_qa_domain():
-    # Alpha refuses any other domain, so a new task that invites an
-    # @example.com user fails in pre_run (or the agent's invite is refused).
+    # Alpha refuses any other domain for an invite, a create or an email change,
+    # so a task that adds an @example.com user fails in pre_run or has its
+    # agent's request refused.
     offenders = []
     for path in ADMIN_DIR.rglob("*"):
         if path.suffix not in {".py", ".yaml"} or "_shared" in path.parts:
             continue
         text = path.read_text(encoding="utf-8")
-        if "invite" in text and "@example.com" in text and path.name != "cleanup_invited_user.py":
+        if ADDS_A_USER.search(text) and "@example.com" in text and path.name != "cleanup_invited_user.py":
             offenders.append(str(path.relative_to(ADMIN_DIR)))
     assert not offenders, offenders
+
+
+ONBOARD = "ce-identity-onboard@uipath-qa.com"
+AUTOMATION_DEVELOPER = {"Id": "g-dev", "Name": "Automation Developer"}
+
+
+def onboarded_responder(users):
+    def responder(args, timeout=30, quiet=False):
+        if args[:3] == ["admin", "groups", "list"]:
+            return envelope([{"Id": "g-everyone", "Name": "Everyone"}, AUTOMATION_DEVELOPER])
+        if args[:3] == ["admin", "users", "list"]:
+            return envelope(users)
+        return envelope({})
+    return responder
+
+
+@pytest.mark.parametrize("label,users,want_code,expect", [
+    ("onboarded", [{"Id": "u-1", "Email": ONBOARD, "GroupIDs": ["g-everyone", "g-dev"]}], 0, "OK:"),
+    ("invite refused", [], 1, "the invite was refused or never ran"),
+    ("nil id", [{"Id": NIL_ID, "Email": ONBOARD, "GroupIDs": ["g-dev"]}], 1, "the invite was refused or never ran"),
+    ("not in group", [{"Id": "u-1", "Email": ONBOARD, "GroupIDs": ["g-everyone"]}], 1, "is not a member"),
+])
+def test_onboarding_verifier_reads_the_tenant(label, users, want_code, expect, tmp_path, monkeypatch):
+    # The command patterns pass even when the invite was refused; this criterion
+    # is the one that reads the end state.
+    code, out = run_script("identity/verify_user_onboarded.py", onboarded_responder(users), tmp_path, monkeypatch)
+    assert code == want_code and expect in out, f"{label}: {out}"
