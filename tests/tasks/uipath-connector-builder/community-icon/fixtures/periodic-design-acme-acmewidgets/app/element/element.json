@@ -1,0 +1,220 @@
+{
+  "elementMetadata": {
+    "image": "elements/design-acme-acmewidgets/image",
+    "notes": "",
+    "displayOrder": 0,
+    "active": true,
+    "description": "",
+    "eventTypes": [],
+    "hasSandboxWarnings": false,
+    "paginationMetadata": {},
+    "tags": [],
+    "authenticationTypes": [
+      "apiKey"
+    ],
+    "discovery": {
+      "nativeObjectMetadataDiscovery": false,
+      "vendorSupportCustomFieldsDiscovery": false,
+      "supportCustomFieldsDiscovery": false,
+      "nativeObjectDiscovery": false,
+      "objectDiscoverySupport": false,
+      "crudsSupported": true
+    },
+    "captured": true,
+    "name": "Acmewidgets",
+    "api": {
+      "vendorDocumentationUrl": "",
+      "vendorSupportWebhooks": false,
+      "type": "rest",
+      "contentType": "application/json",
+      "version": "varies"
+    },
+    "extendable": false,
+    "bulk": {
+      "download": false,
+      "upload": false,
+      "ceSupportNativeBulkUpload": false,
+      "vendorSupportNativeBulkDownload": false,
+      "ceSupportNativeBulkDownload": false,
+      "vendorSupportNativeBulkUpload": false
+    },
+    "beta": false,
+    "key": "design-acme-acmewidgets"
+  },
+  "configuration": [
+    {
+      "name": "Base URL",
+      "key": "base.url",
+      "description": "Base URL for API requests",
+      "defaultValue": "https://api.acme.example.com",
+      "type": "TEXTFIELD_1000",
+      "displayOrder": 1,
+      "internal": false,
+      "required": false,
+      "hide": true,
+      "hideFromConsole": true,
+      "groupControl": false,
+      "configScreenType": "none",
+      "active": true,
+      "companyConfig": false,
+      "resellerConfig": false,
+      "isPrivate": false,
+      "encrypt": false
+    },
+    {
+      "name": "Max Page Size",
+      "key": "pagination.max",
+      "description": "The maximum number of records the API provider returns in a response",
+      "defaultValue": "100",
+      "type": "TEXTFIELD_32",
+      "displayOrder": 1,
+      "internal": false,
+      "required": false,
+      "hide": true,
+      "hideFromConsole": true,
+      "groupControl": false,
+      "configScreenType": "none",
+      "active": true,
+      "companyConfig": false,
+      "resellerConfig": false,
+      "isPrivate": false,
+      "encrypt": false
+    },
+    {
+      "name": "Pagination Type",
+      "key": "pagination.type",
+      "description": "Pagination type",
+      "defaultValue": "",
+      "type": "TEXTFIELD_32",
+      "displayOrder": 1,
+      "internal": false,
+      "required": false,
+      "hide": true,
+      "hideFromConsole": true,
+      "groupControl": false,
+      "configScreenType": "none",
+      "active": true,
+      "companyConfig": false,
+      "resellerConfig": false,
+      "isPrivate": false,
+      "encrypt": false
+    },
+    {
+      "name": "Filter Response Nulls",
+      "key": "filter.response.nulls",
+      "description": "Used to enable/disable filtering of null values",
+      "defaultValue": "true",
+      "type": "BOOLEAN",
+      "displayOrder": 99,
+      "internal": false,
+      "required": false,
+      "hide": true,
+      "hideFromConsole": true,
+      "groupControl": false,
+      "configScreenType": "none",
+      "active": true,
+      "companyConfig": false,
+      "resellerConfig": false,
+      "isPrivate": false,
+      "encrypt": false
+    },
+    {
+      "name": "API Key",
+      "key": "api.key",
+      "description": "Secret value for apiKey authentication",
+      "defaultValue": "",
+      "type": "PASSWORD",
+      "displayOrder": 1,
+      "internal": false,
+      "required": true,
+      "hide": false,
+      "hideFromConsole": false,
+      "groupControl": false,
+      "configScreenType": "pre",
+      "active": true,
+      "companyConfig": false,
+      "resellerConfig": false,
+      "isPrivate": true,
+      "encrypt": true,
+      "groupBy": "apiKey"
+    },
+    {
+      "key": "auth.request_base",
+      "name": "Auth Request Base",
+      "type": "PASSWORD",
+      "hidden": true,
+      "active": false
+    },
+    {
+      "key": "auth.expires_at",
+      "name": "Auth Expires At",
+      "type": "TEXTFIELD_128",
+      "hidden": true,
+      "active": false
+    },
+    {
+      "key": "auth.refreshed_at",
+      "name": "Auth Refreshed At",
+      "type": "TEXTFIELD_128",
+      "hidden": true,
+      "active": false
+    }
+  ],
+  "transformations": [],
+  "trialAccount": false,
+  "logo": "",
+  "hooks": [],
+  "beta": false,
+  "key": "design-acme-acmewidgets",
+  "authentication": {
+    "type": "apiKey"
+  },
+  "typeOauth": false,
+  "bulkUploadEnabled": false,
+  "image": "elements/design-acme-acmewidgets/image",
+  "signupURL": "",
+  "active": true,
+  "resources": [
+    {
+      "path": "/dummy_resource",
+      "method": "GET",
+      "vendorPath": "/dummy_resource",
+      "vendorMethod": "GET",
+      "type": "apiNoDocumentation",
+      "kind": "eb",
+      "description": "Placeholder so the connector has a non-empty resource list"
+    }
+  ],
+  "protocolType": "http",
+  "transformationsEnabled": true,
+  "childTransformationsEnabled": true,
+  "deleted": false,
+  "name": "Acmewidgets",
+  "description": "",
+  "extendable": false,
+  "extended": false,
+  "cloneable": true,
+  "paginatorVersion": 2,
+  "publishStatus": "draft",
+  "displayOrder": 0,
+  "parameters": [
+    {
+      "vendorName": "Accept",
+      "vendorType": "header",
+      "name": "application/json",
+      "type": "value",
+      "source": "request",
+      "description": "The Accept header"
+    },
+    {
+      "vendorName": "Content-Type",
+      "vendorType": "header",
+      "name": "application/json",
+      "type": "value",
+      "source": "request",
+      "description": "The Content-Type header"
+    }
+  ],
+  "v4compatibility": true,
+  "v4Auth": true
+}

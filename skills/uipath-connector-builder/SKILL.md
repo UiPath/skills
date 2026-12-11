@@ -254,7 +254,7 @@ Depth lives in `references/` — each self-contained. SKILL.md owns the workflow
 2. Hand-rolling auth via `state patch` instead of `auth set` (Rule 3) — leaves the auth block inconsistent.
 3. Editing a config entry with a partial value (Rule 5) — `state patch` REPLACES the node, dropping omitted fields. Query the whole entry and patch the complete object back.
 4. Re-running `activity create` with a name that already exists when you meant a SEPARATE activity — it's an idempotent upsert that MERGES into the same-named activity (appends methods, preserves existing field definitions unless `--overwrite-fields`); it does not error, so a wrong name silently merges instead of warning.
-5. Modeling `GETBYID` for a search/list endpoint (Rule 4) — by-id verbs auto-add the `/{id}` param; reserve them for true single-record reads.
+5. Modeling `GETBYID` for a search/list endpoint (Rule 4) — by-id verbs auto-add the `/{id}` param; reserve them for true single-record reads. A read that takes no id (a singleton such as `/key`) is `GET`: `GETBYID` would add a required id input.
 6. Putting a real secret in an example or expecting the connector to store one (Rule 9) — secrets are encrypted fields (usually PASSWORD) supplied at connection time.
 7. Re-publishing without bumping the version — the server rejects an equal version; bump `latestVersion` or pass `--version`.
 8. Invented `--categories` values — they must come from the approved enum; `validate` reports the list.
