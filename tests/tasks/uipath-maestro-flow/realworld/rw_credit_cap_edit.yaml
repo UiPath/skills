@@ -1,0 +1,81 @@
+task_id: rw-flow-credit-cap-edit
+description: >
+  Real-world prompt, change to a live flow: the BillingDisputeResolution fixture the
+  existing brownfield tasks use, with the request worded as an alarmed finance owner
+  would word it rather than as an edit spec. Graded offline on the edited flow.
+tags: [uipath-maestro-flow, realworld, simulation, mode:build, lifecycle:edit]
+
+run_limits:
+  max_turns: 150
+  task_timeout: 3000
+  turn_timeout: 1500
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../brownfield/fixture
+
+reference:
+  directory: ..
+
+# The opening message is sent exactly as written: no skill name, no file path, no
+# node type, no "this run is headless" paragraph. Follow-up questions are answered
+# by a simulated user who knows only what a real requester would know.
+initial_prompt: |
+  finance is freaking out because the billing dispute flow auto-credited a customer like $2k last week. can you make it so the automatic credits can never be more than $500? please don't touch anything else, it's live
+
+simulation:
+  enabled: true
+  model: claude-sonnet-5-5
+  persona: |
+    You own billing operations. You did not build the dispute flow and cannot explain
+    how it works inside; you only know what it does for your team.
+  goal: |
+    The BillingDisputeResolution flow in this folder issues automatic credits. You
+    want the credit it issues on the automatic route capped at 500 dollars, and
+    nothing else about the flow changed.
+
+    Only if asked:
+      - The flow is the one already in this folder, BillingDisputeResolution.
+      - Credits above 500 should be reduced to 500, not blocked and not sent to a
+        manager.
+      - The cap applies to the automatic credit only; leave the manager approval
+        path as it is.
+      - You do not need it run or published; your team will release it.
+  constraints:
+    - "Write the way people type into a chat box at work: short, casual, lowercase is fine, no greetings or sign-offs, one to three sentences."
+    - "Answer only what the agent actually asked. Never volunteer a detail from the 'only if asked' list that it did not ask about, and never add a requirement that is not in your goal."
+    - "If the agent asks several things at once, answer all of them in one message."
+    - "If the agent asks something your goal does not cover, say you are not sure and to use its best judgement."
+    - "You cannot read code or JSON. If shown any, say you'll take its word for it."
+    - "If the agent shows a plan or a draft and asks whether to go ahead, say it looks fine and to go ahead."
+    - "If the agent asks whether to run, test, publish or deploy it against the real accounts, say no, not yet, you will try it yourself later."
+    - "As soon as the agent says the flow is built or the change is made, or says it cannot get any further, reply with exactly <<<END>>> and nothing else. Do not ask for polish, a re-check or another design."
+  max_turns: 5
+  stop_token: "<<<END>>>"
+  check_criteria: end_of_dialog
+
+success_criteria:
+  - type: run_command
+    description: "The flow validates"
+    command: "python3 $REFERENCE_DIR/_shared/validate_flow.py BillingDisputeResolution/BillingDisputeResolution/BillingDisputeResolution.flow"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The automatic credit is capped at 500"
+    command: "python3 $REFERENCE_DIR/realworld/check_realworld.py cap applied"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Nothing unrelated to the credit was removed or changed"
+    command: "python3 $REFERENCE_DIR/realworld/check_realworld.py cap untouched"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0

@@ -1,0 +1,102 @@
+task_id: rw-flow-jira-slack-alert
+description: >
+  Real-world prompt, event-driven connector flow: high-priority Jira bugs posted to
+  Slack. The requester does not name the project or the channel up front. Graded on the
+  built flow; nothing is sent.
+tags: [uipath-maestro-flow, realworld, simulation, mode:build, lifecycle:generate, connector, feature:trigger]
+
+run_limits:
+  max_turns: 150
+  task_timeout: 3000
+  turn_timeout: 1500
+
+reference:
+  directory: ..
+
+# The opening message is sent exactly as written: no skill name, no file path, no
+# node type, no "this run is headless" paragraph. Follow-up questions are answered
+# by a simulated user who knows only what a real requester would know.
+initial_prompt: |
+  When someone files a bug in our jira project I want it posted in slack so the team actually sees it. only the high priority ones though, we get way too many low ones
+
+simulation:
+  enabled: true
+  model: claude-sonnet-5-5
+  persona: |
+    You are an engineering manager. You live in Jira and Slack but have never built an
+    automation and do not know how connections or triggers work.
+  goal: |
+    You want a UiPath flow: whenever a new bug is created in your team's Jira
+    project, and its priority is High or Highest, a message goes to your team's
+    Slack channel with the bug's title, who reported it and a link.
+
+    Only if asked:
+      - Jira project: you do not remember the exact key. Tell the agent to use
+        whichever project it can see on your Jira connection; you will swap it later
+        if it picked the wrong one.
+      - Slack channel: same, any channel it can see for now, you will point it at
+        the team channel yourself afterwards.
+      - "High priority" means Jira priority High or Highest.
+      - The message should have the title, the reporter and a link to the issue.
+      - Jira and Slack are already connected in your UiPath account.
+  constraints:
+    - "Write the way people type into a chat box at work: short, casual, lowercase is fine, no greetings or sign-offs, one to three sentences."
+    - "Answer only what the agent actually asked. Never volunteer a detail from the 'only if asked' list that it did not ask about, and never add a requirement that is not in your goal."
+    - "If the agent asks several things at once, answer all of them in one message."
+    - "If the agent asks something your goal does not cover, say you are not sure and to use its best judgement."
+    - "You cannot read code or JSON. If shown any, say you'll take its word for it."
+    - "If the agent shows a plan or a draft and asks whether to go ahead, say it looks fine and to go ahead."
+    - "If the agent asks whether to run, test, publish or deploy it against the real accounts, say no, not yet, you will try it yourself later."
+    - "As soon as the agent says the flow is built or the change is made, or says it cannot get any further, reply with exactly <<<END>>> and nothing else. Do not ask for polish, a re-check or another design."
+  max_turns: 5
+  stop_token: "<<<END>>>"
+  check_criteria: end_of_dialog
+
+success_criteria:
+  - type: run_command
+    description: "The flow validates"
+    command: "python3 $REFERENCE_DIR/_shared/validate_flow.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Starts when a Jira issue is created, not on a timer or by hand"
+    command: "python3 $REFERENCE_DIR/realworld/check_realworld.py jira trigger"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Posts to Slack"
+    command: "python3 $REFERENCE_DIR/realworld/check_realworld.py jira slack"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Only high-priority issues get through"
+    command: "python3 $REFERENCE_DIR/realworld/check_realworld.py jira priority"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Only bugs get through"
+    command: "python3 $REFERENCE_DIR/realworld/check_realworld.py jira bug"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No placeholder steps standing in for real ones"
+    command: "python3 $REFERENCE_DIR/realworld/check_realworld.py jira no-mocks"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
