@@ -16,7 +16,7 @@ run_limits:
 pre_run:
   - command: |
       python3 - <<'PYEOF'
-      import json, os, subprocess, sys
+      import json, os, subprocess, sys, time
 
       def call(*a):
           r = subprocess.run(["uip", *a, "--output", "json"], capture_output=True, text=True)
@@ -35,10 +35,26 @@ pre_run:
           projects = call("tm", "project", "list", "--filter", "HEALTH").get("Data") or []
           if not any(p.get("ProjectKey") == "HEALTH" for p in projects):
               need(call("tm", "project", "create", "--name", "HEALTH", "--project-key", "HEALTH"), "create HEALTH")
-          rows = call("tm", "testcases", "list", "--project-key", "HEALTH", "--filter", name).get("Data") or []
-          exact = [r for r in rows if r.get("Name") == name]
-          return exact[0] if exact else need(
-              call("tm", "testcases", "create", "--project-key", "HEALTH", "--name", name), f"create {name}")
+          def exact():
+              rows = call("tm", "testcases", "list", "--project-key", "HEALTH", "--filter", name).get("Data") or []
+              return sorted((r for r in rows if r.get("Name") == name), key=lambda r: int(r["TestCaseKey"].split(":")[1]))
+          # Two runs seeding at the same moment can both create it. Keep the lowest key and delete the rest,
+          # so a duplicate fixture never makes the agent ask which one to use. Every racer keeps the same one.
+          rows = exact()
+          if not rows:
+              need(call("tm", "testcases", "create", "--project-key", "HEALTH", "--name", name), f"create {name}")
+              time.sleep(8)
+              for _ in range(6):
+                  rows = exact()
+                  if rows:
+                      break
+                  time.sleep(5)
+          if not rows:
+              print(f"SEED FAILED: {name} not listed after create")
+              sys.exit(1)
+          for extra in rows[1:]:
+              call("tm", "testcases", "delete", "--project-key", "HEALTH", "--test-case-key", extra["TestCaseKey"], "--yes")
+          return rows[0]
 
       def clear(case):
           rows = call("tm", "attachment", "list", "--project-key", "HEALTH", "--test-case-keys", case["TestCaseKey"]).get("Data") or []
@@ -63,7 +79,7 @@ pre_run:
 post_run:
   - command: |
       python3 - <<'PYEOF'
-      import json, os, subprocess, sys
+      import json, os, subprocess, sys, time
 
       def call(*a):
           r = subprocess.run(["uip", *a, "--output", "json"], capture_output=True, text=True)
@@ -82,10 +98,26 @@ post_run:
           projects = call("tm", "project", "list", "--filter", "HEALTH").get("Data") or []
           if not any(p.get("ProjectKey") == "HEALTH" for p in projects):
               need(call("tm", "project", "create", "--name", "HEALTH", "--project-key", "HEALTH"), "create HEALTH")
-          rows = call("tm", "testcases", "list", "--project-key", "HEALTH", "--filter", name).get("Data") or []
-          exact = [r for r in rows if r.get("Name") == name]
-          return exact[0] if exact else need(
-              call("tm", "testcases", "create", "--project-key", "HEALTH", "--name", name), f"create {name}")
+          def exact():
+              rows = call("tm", "testcases", "list", "--project-key", "HEALTH", "--filter", name).get("Data") or []
+              return sorted((r for r in rows if r.get("Name") == name), key=lambda r: int(r["TestCaseKey"].split(":")[1]))
+          # Two runs seeding at the same moment can both create it. Keep the lowest key and delete the rest,
+          # so a duplicate fixture never makes the agent ask which one to use. Every racer keeps the same one.
+          rows = exact()
+          if not rows:
+              need(call("tm", "testcases", "create", "--project-key", "HEALTH", "--name", name), f"create {name}")
+              time.sleep(8)
+              for _ in range(6):
+                  rows = exact()
+                  if rows:
+                      break
+                  time.sleep(5)
+          if not rows:
+              print(f"SEED FAILED: {name} not listed after create")
+              sys.exit(1)
+          for extra in rows[1:]:
+              call("tm", "testcases", "delete", "--project-key", "HEALTH", "--test-case-key", extra["TestCaseKey"], "--yes")
+          return rows[0]
 
       def clear(case):
           rows = call("tm", "attachment", "list", "--project-key", "HEALTH", "--test-case-keys", case["TestCaseKey"]).get("Data") or []
@@ -170,7 +202,8 @@ success_criteria:
           r = subprocess.run(["uip", *a, "--output", "json"], capture_output=True, text=True)
           return json.loads(r.stdout[r.stdout.index("{"):]).get("Data") or []
       name = "EVFX-ATTLIFE-Checkout"
-      case = [t for t in uip("tm", "testcases", "list", "--project-key", "HEALTH", "--filter", name) if t.get("Name") == name][0]
+      case = sorted((t for t in uip("tm", "testcases", "list", "--project-key", "HEALTH", "--filter", name) if t.get("Name") == name),
+                    key=lambda t: int(t["TestCaseKey"].split(":")[1]))[0]
       rows = uip("tm", "attachment", "list", "--project-key", "HEALTH", "--test-case-keys", case["TestCaseKey"])
       files = sorted(a["FileName"] for r in rows for a in (r.get("Attachments") or []))
       print(files)
