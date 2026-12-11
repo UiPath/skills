@@ -29,6 +29,9 @@ Classify the requested **outcome** before commands:
 **Always reach for `uip` first.** It covers auth, Orchestrator (folders, processes, jobs, machines, users, roles, sessions, calendars, settings, audit logs, credential stores, feeds, attachments), resources (assets, queues, queue items, storage buckets/files, libraries, webhooks, triggers), Integration Service (connectors, connections, activities, IS triggers), traces, and licensing. Search [`references/uip-commands.md`](references/uip-commands.md) before raw REST; use REST only after confirming no CLI command covers the task. The CLI is authoritative and handles folder headers, OData filter shape (`Key eq '...'` with escaped single quotes), pagination, retries, validation, and `Result/Code/Data` contracts.
 
 Do not hand-roll token HTTP calls or `curl https://cloud.uipath.com/...`. Use `uip or bucket-files upload`, `uip or assets create`, `uip or jobs start <process-key>`, `uip is connections create <connector-key>`, and `uip df files upload <entity-id> <record-id> <field-name> --file <path>` instead of equivalent REST/OAuth or record writes. FILE columns are silently stripped by `records insert`/`records update`; see `references/data-fabric/data-fabric.md` Rule 6.
+<!--skill-flavor:headless-sign-in-1:start-->
+For basic, API key, personal access token or custom auth, `uip is connections create` signs in with no browser: add `--auth-type` and `--field <key>=env.NAME`, never a secret in the command or in chat. See [references/integration-service/connections.md](references/integration-service/connections.md#create-or-re-authenticate-with-no-browser).
+<!--skill-flavor:headless-sign-in-1:end-->
 
 ## CLI Bootstrap for Fresh Machines
 
