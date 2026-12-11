@@ -125,9 +125,11 @@ uip is resources run script --connection-id <CONNECTION_ID> \
 
 A flow can bind the connector only when the tenant has a connection for it. When the connector is built for a flow, after a `publish --wait` that ends in `SUCCESS`, whatever the user picked, run `uip is connections list <CONNECTOR_KEY> --all-folders --output json`. A standalone build has no flow project: skip this section.
 
+<!--skill-flavor:connection-create:start-->
 When no row has `State: Enabled`, create one as in step 1 above (`uip is connections create <CONNECTOR_KEY> --output json`) and give the user `Data.AuthUrl`. After they confirm it is created, hand back to the flow project to bind the connection with `uip maestro registry prepare <CONNECTOR_KEY> --action <ACTION>`, using the action the flow uses. If no flow project is available, report that binding is still needed.
 
 If authorization is declined, the link expires, no reply arrives, or the run is non-interactive, stop connection setup and report the flow as `not runnable yet` with `Needs: a <CONNECTOR> connection`. Re-run `create` for a fresh link when the user is ready to authorize. Keep the connector node; a missing connection is never a reason to replace it with `http()`.
+<!--skill-flavor:connection-create:end-->
 
 ## Rules
 
