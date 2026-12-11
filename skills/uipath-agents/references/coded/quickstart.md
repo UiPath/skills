@@ -74,7 +74,7 @@ Each stage has a reference file with detailed instructions. Read **only** the re
 Two top-level build paths. Pick one before starting — the lifecycle and publish mechanism differ.
 
 - **Scenario 1 — Standalone Coded Agent** — the agent is its own tenant resource, published via `uip codedagent deploy`. Use when the agent runs on its own, is called from multiple flows, or needs independent versioning.
-- **Scenario 2 — In-Solution Coded Agent in a Flow** — the agent lives as a **sibling folder** to a flow project, registered into the solution (the `uipath-solution` skill). The flow references it as an in-solution `uipath.core.agent.<resourceKey>` node, where `<resourceKey>` is the local UUID minted when the agent is registered in the solution and discoverable via `uip maestro flow registry list --local`. Use when the agent is tightly coupled to one flow.
+- **Scenario 2 — In-Solution Coded Agent in a Flow** — the agent lives as a **sibling folder** to a flow project, registered into the solution (the `uipath-solution` skill). The flow references it as an in-solution `uipath.core.agent.<resourceKey>` node, where `<resourceKey>` is the local UUID minted when the agent is registered in the solution and discoverable via `uip maestro flow registry list --local`. Use when the agent is tightly coupled to one flow. Start with the solution and the flow, and scaffold the agent inside the solution — even when the request describes the agent first.
 
 ## Quick Start: Scenario 1 — Standalone Coded Agent
 
@@ -250,9 +250,11 @@ Use when the coded agent is tightly coupled to one flow and lives as a sibling f
 Execute the following in order, end-to-end, in one pass — do not pause for confirmation between steps.
 
 <!--skill-flavor:flow-project-creation:start-->
-1. **Scaffold the solution.** From the working directory:
+1. **Scaffold the solution first — before the agent, even when the request describes the agent first.** From the working directory:
 
    Create the solution `"<SolutionName>"` for a Flow project with the `uipath-solution` skill.
+
+   Do not build the agent in the working directory and bring it into the solution later: importing copies the folder and leaves the original outside the solution.
 
    It creates `<SolutionName>/<SolutionName>.uipx`. All subsequent project paths are relative to the solution root.
 
@@ -286,6 +288,8 @@ Execute the following in order, end-to-end, in one pass — do not pause for con
 
 <!--skill-flavor:agent-scaffold-result-paths:start-->
    Result: `<SolutionName>/<AgentName>/` sibling to `<SolutionName>/<FlowName>/`.
+
+   Agent already built outside the solution? Move its folder into the solution root (`mv "<AgentName>" "<SolutionName>/"`), then recreate its venv there (`uv venv --python 3.13`, `uv sync`, `uip codedagent setup --force`; a moved `.venv` keeps its old absolute paths). Do not import it: that leaves a second copy outside the solution.
 <!--skill-flavor:agent-scaffold-result-paths:end-->
 
 4. **Implement the agent's `main.py`** with lazy LLM initialization (LLM clients inside graph nodes only — never at module top level), then regenerate entry-points / bindings (still inside `<AgentName>/`):
