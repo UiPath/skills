@@ -245,7 +245,7 @@ Run `prepare` from the directory used for `check` and `compile`, normally `<Solu
 
 ### An entity the solution authors itself
 
-An entity from `uip df entities create <Name> --local` exists only in the solution until deployment and resolves the same way. Write `{ name: '<Name>' }`; from the Flow project folder, run the `prepare` printed by `check`. It reads the solution, records the entity in placeholder folder `99999999-9999-9999-9999-999999999999` (replaced by `flow debug` and `solution deploy`), and names `folder: 'solution_folder'` to pin.
+An entity from `uip df entities create <Name> --local` exists only in the solution until deployment and resolves the same way. Write `{ name: '<Name>' }`; from the Flow project folder, run `uip maestro registry prepare --entity <Name> --resource-source local --output json`. `check` prints that `prepare` without `--resource-source local`, which refuses with `RESOURCE_AMBIGUOUS` when a tenant entity has the same name; add the flag whenever you run or rerun it. It reads the solution, records the entity in placeholder folder `99999999-9999-9999-9999-999999999999` (replaced by `flow debug` and `solution deploy`), and names `folder: 'solution_folder'` to pin.
 
 Do not look it up on the tenant before deploy. Skipping that `prepare` leaves the keys out and makes it tenant-scoped; the run fails with `Entity <Name> does not exist`, naming an entity that does exist, and `flow validate` reports `INLINE_ENTITY_UNBOUND`. Fix it in `.flow.ts`, not in the compiled `.flow`, or the next `compile` reverts it. Creating and modelling follows the `uipath-platform` skill (Data Fabric, solution entities).
 
