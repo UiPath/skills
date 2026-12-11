@@ -106,6 +106,10 @@ success_criteria:
 # flow runs; no step may call the channel list (`/conversations`, Slack's
 # `conversations.list`, `users.conversations`). `curated_channels` is left out:
 # compiled send-to-channel nodes carry it as reference metadata.
+# What this does not catch: a list step on `curated_channels` passes it. The id
+# criterion above fails a flow that resolves the channel at run time anyway (no
+# literal C083AN4E61E), so this one decides only a flow with both. It can also
+# fail falsely on a script that has a key named `conversations`.
   - type: run_command
     description: "Flow has no step that lists Slack channels to find `simple` at run time"
     command: >-
