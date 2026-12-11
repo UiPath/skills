@@ -50,6 +50,16 @@ the resource kind and emitted binding purpose explicit.
 | `default` | one of `resourceKey` / `default` | Fallback when `resourceKey` is absent. Shipped examples repeat the resource key here. |
 | `propertyAttribute` | no | `"ConnectionId"` for a connection or `"FolderKey"` for a folder. |
 
+## No connection yet
+
+When the tenant has no enabled connection for a connector (`prepare` says `no enabled <connector-key> connection found`, or `list --all-folders` shows none), do this before you write the node. Do not leave the node unbound and do not report that Integration Service is off.
+
+1. List the connectors the flow needs and the ones that have no connection. Tell the user which, in one message.
+2. For each one, run `uip is connections create <connector-key> --no-wait`. It prints `AuthUrl`: the link to set up that connection on the user's own host, organization and tenant. Give the user that link as it prints. Never build or guess a connections URL (for example `https://<host>/<org>/<tenant>/integrationservice_/connections`), and never send the user to Orchestrator or another host.
+3. Ask the user to finish the setup in the browser and tell you when done. Then run `uip is connections list <connector-key> --all-folders` to confirm it is `Enabled`.
+4. Re-run `prepare <connector-key> --action <action>`. It binds the connection into `bindings.json`. Do this for every node of that connector, so no node keeps a red mark.
+5. A tenant that returns an error for `connections create` is not proof that Integration Service is off. Quote the error to the user.
+
 ## Where both values come from
 
 **Usually you do not fill these in at all.**
