@@ -461,10 +461,12 @@ jobs:
       # StudioWebBackend; an External App client_credentials token can report a
       # valid login while still receiving 401 from the guardrail endpoints.
       #
-      # Reuse the same ROPC helper as the nightly workflow. It writes the
-      # standard ~/.uipath/.auth file. The smoke experiment mounts it read-only
-      # and each Docker sandbox copies it to its own /.uipath
-      # (tests/docker/seed-uipath-auth.sh).
+      # Mint through the nightly's rotate-auth.sh: it records the tokens in
+      # $RUNNER_TEMP/issued-tokens before installing ~/.uipath/.auth, and the
+      # artifact scrub below redacts every recorded token. The smoke experiment
+      # mounts ~/.uipath read-only and each Docker sandbox copies it to its own
+      # /.uipath without the refresh token (tests/docker/seed-uipath-auth.sh),
+      # so no sandbox can mint a token the record does not hold.
       - name: Mint UiPath Alpha bot token (ROPC)
         env:
           UIPATH_URL:               https://alpha.uipath.com
@@ -478,14 +480,9 @@ jobs:
           CE_PASSWORD:              ${{ secrets.UIPATH_BOT_PASSWORD }}
         run: |
           set -euo pipefail
-          bash .github/scripts/refresh-auth.sh
-
-          # coder-eval 0.11+ drops DAC_OVERRIDE/DAC_READ_SEARCH from task
-          # containers (reference anti-cheat), so container-root can no longer
-          # read the host-owned ~/.uipath extra_mount by capability. Widen it
-          # recursively via the "other" bits so the mounted .auth file (mode
-          # 600) is readable. Read only: containers copy it, never write it.
-          chmod -R o+rX "$HOME/.uipath"
+          # Also widens ~/.uipath via the "other" bits: coder-eval 0.11+ task
+          # containers lack DAC_OVERRIDE/DAC_READ_SEARCH and read it as "other".
+          bash .github/scripts/rotate-auth.sh
 
           # Fail once at setup, with a direct error, rather than letting every
           # guardrail task discover an unusable auth context independently.
@@ -597,62 +594,6 @@ jobs:
           echo "HTML report artifact: eval-report-${{ github.run_id }}"
           echo "Download under the workflow run's Artifacts section and open experiment.html."
 
-      - name: Redact secrets from eval report
-        if: always()
-        env:
-          AWS_BEARER_TOKEN_BEDROCK: ${{ secrets.AWS_BEARER_TOKEN_BEDROCK }}
-        run: |
-          python - <<'PY'
-          import os
-          import pathlib
-
-          names = (
-              "UIPATH_CLI_AUTH_TOKEN",
-              "AWS_BEARER_TOKEN_BEDROCK",
-          )
-          values = [os.environ[name] for name in names if len(os.environ.get(name, "")) >= 8]
-          if not values:
-              raise SystemExit(0)
-
-          suffixes = {".html", ".json", ".log", ".md"}
-          for path in pathlib.Path("/tmp/runs").rglob("*"):
-              if not path.is_file() or path.suffix not in suffixes:
-                  continue
-              text = path.read_text(encoding="utf-8", errors="ignore")
-              redacted = text
-              for value in values:
-                  redacted = redacted.replace(value, "***")
-              if redacted != text:
-                  path.write_text(redacted, encoding="utf-8")
-          PY
-
-      - name: Clean up artifacts (remove .venv and node_modules)
-        if: always()
-        run: |
-          find /tmp/runs -type d \( -name .venv -o -name node_modules \) -path "*/artifacts/*" -exec rm -rf {} + || true
-
-      - name: Upload HTML / JSON eval report
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
-        with:
-          name: eval-report-${{ github.run_id }}
-          # Use ** so the pattern still matches the replicate-index segment
-          # that coder_eval adds to per-task run dirs (/tmp/runs/<ts>/<variant>/<task>/<NN>/).
-          path: |
-            /tmp/runs/*/experiment.html
-            /tmp/runs/*/experiment.md
-            /tmp/runs/*/experiment.json
-            /tmp/runs/*/experiment.log
-            /tmp/runs/*/*/variant.html
-            /tmp/runs/*/*/variant.md
-            /tmp/runs/*/*/variant.json
-            /tmp/runs/**/task.html
-            /tmp/runs/**/task.json
-            /tmp/runs/**/task.log
-            /tmp/runs/**/artifacts
-          if-no-files-found: warn
-          retention-days: 14
-
       # Quality gate: fail the job if any task's LLM reviewer score is
       # below 0.7, independent of deterministic criteria. The reviewer
       # catches skill-adherence regressions that file-exists /
@@ -755,6 +696,52 @@ jobs:
               print(f'::error::Pass rate {rate:.1%} < threshold {threshold:.0%}')
               sys.exit(1)
           PY
+
+      - name: Clean up artifacts (remove .venv and node_modules)
+        if: always()
+        run: |
+          find /tmp/runs -type d \( -name .venv -o -name node_modules \) -path "*/artifacts/*" -exec rm -rf {} + || true
+
+      # Reduces /tmp/runs to an allow-list of result files and replaces every
+      # forwarded secret and every issued UiPath token in them
+      # (.github/scripts/scrub-run-artifacts.py, shared with run-coder-eval.yml).
+      # Fails closed: on any error the run dir is wiped and this step fails, and
+      # the upload below requires its success. Runs after the gates above, which
+      # read task.json fields the reduced report drops.
+      - name: Redact secrets from eval report
+        id: scrub
+        if: always()
+        env:
+          AWS_BEARER_TOKEN_BEDROCK:  ${{ secrets.AWS_BEARER_TOKEN_BEDROCK }}
+          CODEX_API_KEY:             ${{ secrets.CODEX_API_KEY }}
+          UIPATH_ROPC_CLIENT_SECRET: ${{ secrets.UIPATH_ROPC_CLIENT_SECRET }}
+          UIPATH_BOT_PASSWORD:       ${{ secrets.UIPATH_BOT_PASSWORD }}
+        run: python3 .github/scripts/scrub-run-artifacts.py /tmp/runs
+
+      - name: Upload HTML / JSON eval report
+        if: always() && steps.scrub.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: eval-report-${{ github.run_id }}
+          # `--run-dir /tmp/runs` makes /tmp/runs itself the run dir: reports at
+          # /tmp/runs/{run,experiment}.*, /tmp/runs/<variant>/variant.*, and
+          # per-task files under /tmp/runs/<variant>/<task>/<NN>/ (hence `**`).
+          # The same files the scrub keeps.
+          path: |
+            /tmp/runs/run.json
+            /tmp/runs/run.md
+            /tmp/runs/experiment.html
+            /tmp/runs/experiment.md
+            /tmp/runs/experiment.json
+            /tmp/runs/experiment.log
+            /tmp/runs/*/variant.html
+            /tmp/runs/*/variant.md
+            /tmp/runs/*/variant.json
+            /tmp/runs/**/task.html
+            /tmp/runs/**/task.json
+            /tmp/runs/**/task.log
+          if-no-files-found: warn
+          retention-days: 14
 
   # Advisory consistency gate. Does every task YAML in the repo still load
   # under the pinned coder_eval's TaskDefinition schema (tests/.coder-eval-version
