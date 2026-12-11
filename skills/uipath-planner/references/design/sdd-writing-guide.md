@@ -6,9 +6,10 @@ Phase 3 of `design` writes the full SDD to disk incrementally, resolves the SME 
 
 | Phase | Condition | Read |
 |---|---|---|
-| Step 2 | filling the template's Business Rules section (RPA §4, BPMN §3, Case § Business Rules, Flow §9, API workflow §7, Coded app §9, Agent §2), and [business-rules-guide.md](business-rules-guide.md) is not yet open from Phase 2 | [business-rules-guide.md](business-rules-guide.md) |
+| Step 2 | filling §4 Business Rules, and [business-rules-guide.md](business-rules-guide.md) is not yet open from Phase 2 | [business-rules-guide.md](business-rules-guide.md) |
 | Step 1 (finalizing a draft) or Step 4 item 8 | the template's Validation footer names a conformance guide (Case: [case-sdd-conformance-guide.md](case-sdd-conformance-guide.md)) | that guide whole |
 | Step 2 | — | [gap-markers-guide.md](../shared/gap-markers-guide.md) whole |
+| Step 3 and Step 4 item 8 | — | [sdd-finalize-guide.md](sdd-finalize-guide.md) whole |
 | Step 4 item 4 | an `[SME REVIEW]` item remains | [open-questions-guide.md](../shared/open-questions-guide.md) whole |
 | Step 5, next turn | the SDD is `Status: ready`, no build skill handed the design over, and the request or a later message asks for its genome or a build (Step 5 item 3) | [author-guide.md](../author/author-guide.md) whole — the `author` verb; its § Read Plan names the rest |
 <!--skill-flavor:client-word-read-row:start-->
@@ -46,10 +47,46 @@ Every sentence of an SDD obeys these. Step 2 writes by them; the Step 4 item 8 w
    - that each document reaches it in the form it takes from the step that received it.
 
    A document that arrives inside a message or a connector response is saved by a step of the inventory, before the first step that reads it, to where that step reads it. The save is a step, never only a Build Assumption.
+
+   The model's taxonomy is written out under its row, in the template's `Taxonomy` table:
+   - every document class the model tells apart, named as the source names it. A class it only recognises, to set a document aside or send it elsewhere (`other`, a cover sheet), is a class too: one row with `—` for the field, read by the step that routes on the class. A class the source names that has no row is a defect;
+   - every field it extracts, with its type and the step or decision table that reads it. A value a rule or a step reads from a document is a field here, under the name they read it by; a field nothing reads is left out;
+   - the confidence below which a person checks a class or a field, as the source states it. A cut-off nobody stated is an `[SME REVIEW]` item, never a number the design picks (rule 10).
+
+   A model row with no taxonomy is a missing section. A class or a field the source does not give is an `[SME REVIEW]` item that names it; `resolve at build` is never the default of a model the SDD cannot specify.
 7. **A failure states its attempts, its wait and its end.** Write the attempts worth making, the wait between them and what happens when they run out ("three attempts a minute apart, then the instance fails and support is alerted"). Attempts are a number and a wait, or none — never "the platform's policy" or a default. A failure a person resolves is a human step, not an error row.
 8. **Work the source states of each item runs once per item.** When a rule, check, exception or decision applies to each item of a batch (each invoice, each unit, each line, each attachment), the design iterates the items. One loop or multi-instance scope holds every step from the first per-item read to the last per-item decision, and its row names what it iterates and where each item's result is kept until the step that reads them all (rule 4). Items the source nests (units within a system) are iterated with that nesting. A gateway that routes the whole batch on one item's outcome, or a loop around one step of several per-item steps, is a design defect.
 9. **Every system, connection and service the design names comes from somewhere.** It is in the source, the tenant or connector lookup returned it, or a template or guide pattern calls for it. A need nothing names ("a worklist", "an alert channel") is written as the need, with an `[SME REVIEW]` item asking which system serves it; never an invented connector or service name. Data the platform holds itself (Data Fabric entities, storage buckets, queues) is read and written through its own nodes and activities, never through an Integration Service connection.
 10. **A number or guarantee nobody stated is not written.** A speed ("sub-second"), a volume, an availability, idempotency or exactly-once delivery appears only when the source states it. A need for one is an `[SME REVIEW]` item.
+11. **A file a step reads has a path to that step.** When the source or its sample inputs show files (a mail's attachments, an uploaded document, a file in a folder), the inventory carries each file from where it arrives to every step that reads it:
+   - the step that receives it and where that step saves it (rule 6);
+   - how the reader takes it. An agent that reads a file has a file input and a tool that reads files, both listed with its inputs and tools; a workflow or a function has a file argument. When the source's content is in the attachment, the text of the message alone is never the input;
+   - a list, when one item can carry several files.
+
+   Two Build Assumptions rows go with every file a component reads: that the identity the reader runs as can open the file where it was saved, with the step inside the run that fetches and attaches it as the fallback; and that the reader takes the file's format (rule 6).
+
+## SDD Skeleton
+
+Every SDD template shares one skeleton. Chapters 1–10 state the design for the people who approve it, in the same order and under the same headings in every template; chapter 11 holds the product's own build detail, and only its subsections differ by product. The skeleton is the SDD's own, never the source's: a PDD's facts land in the chapter that owns their subject, whatever order the PDD gives them.
+
+Front matter, in order: title, `## Document History`, `## Planner Handoff`, `## Table of Contents`, then the `<!-- planner-sdd-body:v1 -->` line. The body:
+
+| H2 | Holds | When the product has nothing for it |
+|---|---|---|
+| `## 1. Solution Overview` | what the solution is and does; `### In Scope`, `### Out of Scope`, `### Assumptions` | — |
+| `## 2. Design Decisions` | `### Decisions Made`, `### Recommended Scope`; `### Alternatives Considered` and `### Requirements Traceability` when their notes hold | — |
+| `## 3. Solution Flow` | the diagram where the template draws one, and the inventory of the product's unit of work (steps, nodes, stages and tasks, user flows) | — |
+| `## 4. Business Rules` | every business rule, in the homes of [business-rules-guide.md § Homes per template](business-rules-guide.md#homes-per-template) | `None. The source states no business rule.` with its `[SME REVIEW]` item (Step 4 item 8) |
+| `## 5. Data` | the values the solution receives, carries and returns | — |
+| `## 6. People and Human Tasks` | who takes part in a run, and each human step | `None. No person takes part in a run.`; a Coded App: `None. The app's users are §1's Primary users.` |
+| `## 7. Systems and Integrations` | every system, component, connector, connection, extraction model and function the solution calls or is called by | — |
+| `## 8. Exceptions and Error Handling` | each business exception and system failure, per § Writing Rules rule 7 | — |
+| `## 9. Running the Solution` | what starts it and how much it handles, where the template does not state them in §1, and `### Non-Functional Requirements` | — |
+| `## 10. Testing and Acceptance` | the tests that prove the design, each naming the criterion it proves | — |
+| `## 11. Build Specification` | the product's build detail first, then whichever of these the template defines, in this order: `### Build Assumptions`, `### Project Structure`, the product's deployment target, `### Solution / Project Breakdown`, `### Reusable Components`, `### Environments (DEV / UAT / PROD)` | — |
+| `## 12. Next Steps` | how to build it | — |
+
+`## Action Required — SME Review Items` follows §12 when an `[SME REVIEW]` item remains (Step 4 item 4). A chapter is never dropped or renumbered: one with nothing to record keeps its heading and says so.
 
 ## Phase 3 — Full SDD Generation
 
@@ -57,7 +94,9 @@ Every sentence of an SDD obeys these. Step 2 writes by them; the Step 4 item 8 w
 
 **Write the file to disk now, before generating any Phase 3 section.** This is an action, not advice: Step 2 does not begin until a file write has created the SDD file (Step 4 item 7 resolves the path and the Solution-scope file set). Do NOT hold the entire SDD in context and write only at the very end.
 
-**A lighter request keeps the template's shape.** A request that limits effort — a draft (`*.draft.md`), a first pass, "a version to review", "keep it compact", "just the outline", "don't polish or validate it yet" — sets how much detail each block carries, never which blocks exist. Write every heading, table and per-item block the product template defines, one block per item it inventories (each project, step, stage, task, gateway, integration), and every trigger, entry, exit and business rule as the executable condition the template asks for. Missing detail is shorter prose or an `[SME REVIEW]` marker inside its block. Never merge per-item blocks into one summary table, drop a section because it is thin (one with nothing to record says so), or leave a rule only in prose. Every later step — finalize, the template check, the genome — adds detail to the structure the SDD already has and cannot rebuild a structure it never had. A Case Management draft is checked before the turn ends: `node "<SKILL_DIR>/scripts/case-sdd-check.mjs" --draft "<NAME>.draft.md"` prints `OK` — its first line `# SDD — <Case Name>` (never `# SDD Draft — …` or `# <Name> — Solution Design Draft`), `## Section 1: Case Definition` with its `### Case Variables`, `## Section 2: Stages & Tasks`, and a `### Stage <N>: <Name>` block for every primary stage the source names, a `### Secondary Stage: <Name>` block per lane; repair each `FAIL:` line in place and run it again.
+**A lighter request keeps the template's shape.** A request that limits effort — a draft (`*.draft.md`), a first pass, "a version to review", "keep it compact", "just the outline", "don't polish or validate it yet" — sets how much detail each block carries, never which blocks exist. Write every heading, table and per-item block the product template defines, one block per item it inventories (each project, step, stage, task, gateway, integration), and every trigger, entry, exit and business rule as the executable condition the template asks for. Missing detail is shorter prose or an `[SME REVIEW]` marker inside its block. Never merge per-item blocks into one summary table, drop a section because it is thin (one with nothing to record says so), or leave a rule only in prose. Every later step — finalize, the template check, the genome — adds detail to the structure the SDD already has and cannot rebuild a structure it never had. A Case Management draft is checked before the turn ends:
+`node "<SKILL_DIR>/scripts/case-sdd-check.mjs" --draft "<NAME>.draft.md"` prints `OK`
+— its first line `# SDD — <Case Name>` (never `# SDD Draft — …` or `# <Name> — Solution Design Draft`), the twelve chapters, `### Case Variables` in §5 Data, and in §3 Solution Flow a `### Stage <N>: <Name>` block for every primary stage the source names, a `### Secondary Stage: <Name>` block per lane; repair each `FAIL:` line in place and run it again.
 
 **First, run the collision check — the skeleton write is the write that can clobber.** Before writing anything, check each target file (Step 4 item 7). When one already exists, read its handoff `Status` and ask with a structured question:
 
@@ -93,13 +132,12 @@ Step 3 and the Step 4 superset check patch and verify the file already on disk; 
 
 Write every section by [§ Writing Rules](#writing-rules).
 
-Fill in all sections of the chosen template not covered in Phase 1 or Phase 2. Section assignments per phase:
+Fill in all sections of the chosen template not covered in Phase 1 or Phase 2. Section assignments per phase, unless the template's `Phase 2 sections:` line names the section — then Phase 2 writes it:
 
 **Phase 1 produces (for all templates):**
 - Header & Document History (process name, today's date, version 1.0; the title as the template writes it). When the Phase 1 Step 10 interview ran, a second Document History row, as [interview-guide.md](../interview/interview-guide.md) § Where Answers Go words it.
-- Overview section (§1)
-- Process/Flow/Lifecycle diagram (§2 for most templates)
-- Detailed steps / nodes description where applicable
+- §1 Solution Overview
+- §3 Solution Flow: the diagram, and the steps, nodes or stages where the template inventories them
 
 **Phase 2 produces:** See [design-guide.md](design-guide.md) Phase 2 Step 2 (template-specific architectural core)
 
@@ -108,7 +146,7 @@ Fill in all sections of the chosen template not covered in Phase 1 or Phase 2. S
 - Value Mappings (RPA)
 - Exception / Error Handling (all)
 - Credentials & Assets (RPA)
-- Deployment Environment (RPA — Orchestrator, Studio/Robot versions, environments, scalability; robot type lives in §11 Project Mode Decision). Fill the Orchestrator row from the Step 1 delivery model (Cloud / Automation Suite + version / standalone); fill `[SME REVIEW]` for the rest when the PDD does not specify — these fields typically come from the deployment team, not the PDD. Never invent VM names, version pins, or robot types.
+- Deployment Environment (RPA — §11 Deployment Environment and Environments for Orchestrator, Studio/Robot versions and environments; §9 Scalability & Concurrency; robot type lives in §11 Project Mode Decision). Fill the Orchestrator row from the Step 1 delivery model (Cloud / Automation Suite + version / standalone); fill `[SME REVIEW]` for the rest when the PDD does not specify — these fields typically come from the deployment team, not the PDD. Never invent VM names, version pins, or robot types.
 - Triggers (Flow)
 - Evaluation Criteria (Agents)
 - **Non-Functional Requirements — always.** Each worded per [§ Writing Rules](#writing-rules) rule 2:
@@ -118,43 +156,21 @@ Fill in all sections of the chosen template not covered in Phase 1 or Phase 2. S
   - availability;
   - logging / monitoring.
 
-  Applies to every product; the API Workflow template carries §Performance & Scaling and §Security & Authentication — other templates capture the equivalent under a Non-Functional Requirements subsection.
+  Applies to every product, in §9 Running the Solution; the API Workflow template adds its Performance & Scaling and Security & Authentication subsections there.
 - **Reusable Components / Libraries — always (best practice).** List both, each built before its consumers:
   - reused existing shared assets (tenant Libraries discovered in Phase 1 Step 5, Marketplace / org components, existing connectors);
   - new reusable assets to build (shared workflows → an RPA **Library** routed to `uipath-rpa`; a missing integration → a **custom connector** routed to `uipath-connector-builder`).
 
   Assets used by 2+ projects live at the parent-folder / solution level. See [Component Placement Guide → Reusability & shared assets](../shared/component-placement-guide.md#reusability--shared-assets).
-- **Testing Strategy — always** ([design-guide.md](design-guide.md) Verb Rule 5); never ask the user about test depth.
-- **Next Steps — points at the build** ([design-guide.md](design-guide.md) Verb Rule 2).
+- **§10 Testing and Acceptance — always** ([design-guide.md](design-guide.md) Verb Rule 5); never ask the user about test depth.
+  Both of these go in the template's `### Extraction and Intake Tests` table, which is then no longer optional:
+  - A design with an extraction model (IXP) tests the model: the sample documents it is tested on, for each document class, and who supplies them; and the accuracy each field must reach, as the source states it. No samples, or no target, is an `[SME REVIEW]` item each, never a percentage the design picks (Writing Rules rule 10).
+  - A design a message starts (a mail, a fax, an upload) tests its intake, one scenario each: several attachments, a file of a type it does not read, an automatic reply, a message with nothing to process, and a download or a save that fails.
+- **§12 Next Steps — points at the build** ([design-guide.md](design-guide.md) Verb Rule 2).
 
 ### Step 3: Resolve SME Review Items
 
-Before finalizing the SDD (the skeleton is already on disk from Step 1), collect all `[SME REVIEW]` items. One item is one decision: the same gap marked in several sections is asked once. When the Phase 1 Step 10 interview ran, ask only the items whose answerer is one of the user's roles ([interview-guide.md](../interview/interview-guide.md) § Asking rule 1), and none the interview put to the user: an item not asked keeps its default, or is `blocking` when it has none (rule 5). Otherwise every item is asked. In autonomous mode, ask only the items with no defensible default (the candidates for `blocking`, rule 5), in one structured question; every other item stays in the Action Required table with its default applied. If there are any to ask:
-
-> **Batching rule.** One item per question, with the item's own options (the default applied first) or its default named, within the caps of [SKILL.md § Prompt Budget](../../SKILL.md#prompt-budget). Items beyond one structured question take further ones, grouped by SDD section, waiting for answers between them. Never drop an item to fit a prompt.
-
-1. Batch them into one or more structured questions. Example for 1-4 items:
-
-> Before I finalize the SDD, these items need your input:
->
-> 1. **<ITEM_NAME>** (<SDD_SECTION>) — <QUESTION>. Default: `<DEFAULT_VALUE>`
-> 2. **<ITEM_NAME>** (<SDD_SECTION>) — <QUESTION>. Default: `<DEFAULT_VALUE>`
->
-> You can answer each, accept all defaults by replying "use defaults", or skip specific items.
-
-2. Update the SDD sections with the user's answers.
-3. If the user partially answers or asks follow-ups, do one more round, within the round cap of [SKILL.md § Prompt Budget](../../SKILL.md#prompt-budget). After the last round, keep remaining unresolved items as `[SME REVIEW]`, apply each item's recorded default in its section, and proceed to Step 4.
-4. Any items the user explicitly skips remain as `[SME REVIEW]` in the final file with their defaults applied.
-5. **Classify every surviving item** `default-carried` (a recorded default is applied in its section — the normal case) or `blocking`. An item is `blocking` only when no defensible default exists AND the answer changes the architecture — one of these:
-   - the source says the platform is self-hosted but not which one (Automation Suite or standalone), and a selected product's availability differs between them. An unknown delivery model with no such signal is `unspecified — assumed cloud`, default-carried ([product-selection-guide.md](../shared/product-selection-guide.md) § Constraint Gate);
-   - an in-scope system has no access route the source or a default can supply (no API, no UI and no file interface known);
-   - the source's scope statements contradict each other and Level 0/1 could not resolve them;
-   - the user rejected the Level 1 recommendation without choosing an alternative.
-
-   An access *detail* that is unknown (a mail protocol, an API version) takes its default and is default-carried. An item answered with "use defaults" stays `[SME REVIEW]`, default-carried: a default nobody with business knowledge confirmed is still a gap. Record the class in the Action Required section (Step 4 item 4). Blocking items keep the SDD at `Status: draft` (Step 4 item 9).
-6. If there are zero `[SME REVIEW]` items, skip this step entirely.
-
-This step runs in BOTH Autonomous and Interactive modes — it is a hard blocker to producing a complete SDD. A caller's design request asks nothing here: every item keeps its default and class, and `blocking` items go to the caller in the result ([caller-request-guide.md](caller-request-guide.md) § The Run).
+Follow [sdd-finalize-guide.md](sdd-finalize-guide.md) § Resolve SME Review Items: collect every `[SME REVIEW]` item, ask the ones this mode asks, apply the answers, and classify each surviving item `default-carried` or `blocking` (its rule 5). The step runs in every mode; with zero items, skip it.
 
 ### Step 4: Finalize the SDD File(s)
 
@@ -173,7 +189,7 @@ This step runs in BOTH Autonomous and Interactive modes — it is a hard blocker
 
    **Keep the `<!-- planner-sdd-body:v1 -->` line** the template places directly above the first body section, after the Table of Contents. It is not a template instruction: a caller's host reads every H2 above it as front matter ([caller-request-guide.md](caller-request-guide.md) § SDD Signals a Caller's Host May Read).
 
-3. **Decisions Made block.** Write it when `Execution autonomy` is `autonomous` or the run is a caller's design request; a template that makes it a body chapter (BPMN §10 Design Decisions) writes it in every mode. Write it where the template places it. It makes the highest-leverage architectural picks scannable.
+3. **Decisions Made block.** Write it in every mode, under §2 Design Decisions. It makes the highest-leverage architectural picks scannable.
 
    The template holds the table, row 1 always **Platform constraints**.
 
@@ -187,9 +203,10 @@ This step runs in BOTH Autonomous and Interactive modes — it is a hard blocker
    - For non-RPA scopes (e.g., Single-product Agent), rows 3-5 are replaced by the template's own product row (framework choice, app type, trigger) — never `N/A` rows. A Flow or BPMN SDD also carries the **Maestro engine** row: the row-5 structures the process needs, counted ([product-selection-guide.md § Maestro disambiguation](../shared/product-selection-guide.md#maestro-disambiguation--bpmn-vs-flow-vs-case)); two or more on a Flow template means the wrong template — rewrite it on the BPMN template.
    - The block does NOT replace the per-section detail later in the SDD — the product body still carries the full justification in its architecture, stage/task, framework, or project-structure sections. The block is the **scannable index** of those decisions.
 
-   In both modes, also write the Recommended Scope block where the template places it: copy the Phase 1 summary's `Recommendation:`, `Delivery model:`, `Blocked by platform:`, and `Need profile:` lines ([scope-recommendation-guide.md → Summary block](scope-recommendation-guide.md#summary-block), its only durable record in autonomous mode). Then run `node "<SKILL_DIR>/scripts/scope-check.mjs" "<SDD_PATH>"` on every SDD file written; a `FAIL:` line is a defect — fix the line or table it names (`Blocked by platform:`, `Need profile:`, an RPA SDD's §11 `### Project Mode Decision`) and rerun until it prints `OK`.
+   In both modes, also write §2's Recommended Scope block: copy the Phase 1 summary's `Recommendation:`, `Delivery model:`, `Blocked by platform:`, and `Need profile:` lines ([scope-recommendation-guide.md → Summary block](scope-recommendation-guide.md#summary-block), its only durable record in autonomous mode).
+   Then run `node "<SKILL_DIR>/scripts/scope-check.mjs" "<SDD_PATH>"` on every SDD file written; a `FAIL:` line is a defect — fix the line or table it names (`Blocked by platform:`, `Need profile:`, an RPA SDD's §11 `#### Project Mode Decision`) and rerun until it prints `OK`.
 
-4. If any `[SME REVIEW]` items remain, add the `## Action Required — SME Review Items` section where the template places it. It is written in the item form of [open-questions-guide.md](../shared/open-questions-guide.md), one item per decision, as the template's block shows:
+4. If any `[SME REVIEW]` items remain, add the `## Action Required — SME Review Items` section after §12 Next Steps. It is written in the item form of [open-questions-guide.md](../shared/open-questions-guide.md), one item per decision, as the template's block shows:
    - each item is numbered `D1`, `D2`, … in the order of the sections it concerns;
    - its marker in the body names it (`[SME REVIEW] D2: <note>`);
    - a `default-carried` item lists its options, the default applied marked `(built now)`, or as a value its `Default:`. For a value or material nobody has yet (a production amount, sample documents), the `Default:` is what the design builds until it arrives (an empty setting, a placeholder document), never an invented value;
@@ -206,38 +223,9 @@ This step runs in BOTH Autonomous and Interactive modes — it is a hard blocker
    - **Single-product scope:** one file at `<PROCESS_NAME_KEBAB>-sdd.md`.
    - **Solution scope:** the solution overview at `<SOLUTION_NAME_KEBAB>-solution-sdd.md` PLUS one per-project SDD at `<PROJECT_NAME_KEBAB>-sdd.md` for each project in the unified project list. Put the `[SME REVIEW]` warning block in the solution overview AND in any per-project file where a review item lives in that project. Each per-project SDD gets its own `## Planner Handoff` header.
 
-8. **Template-superset check (mandatory before the item 9 ready flip).** After writing each SDD file, re-read it and extract every H2 (`## `) and H3 (`### `) heading. Compare against the template's Table of Contents and required subsections. The generated SDD's heading set MUST be a superset — extra subsections are fine, missing template sections are an SDD defect. A template heading is not required when the template itself makes it conditional:
-   - an alternative the design did not pick ("Generate EITHER Option A OR Option B — delete the other");
-   - a subsection whose own note sets a condition that does not hold ("Include only when…", "omit when…", "Master Project only").
+8. **Template-superset check (mandatory before the item 9 ready flip).** Run every check of [sdd-finalize-guide.md](sdd-finalize-guide.md) § Template-Superset Check on each SDD file written: the headings against the template, `case-sdd-check.mjs` for a Case Management SDD, the template's conformance checklist, the wording check, the consistency check and `br-coverage.mjs`. `Template validation: passed` needs all of them.
 
-   A subsection the template repeats per sub-project ("repeat this section per sub-project") may sit one heading level deeper. Every other template H2 and H3 is required. An RPA SDD's §11 Project Structure always carries `### Project Type`, `### Project Mode Decision` (its ten-column table, one row per project) and `### Recommended Structure`, for a Single Project too; `scope-check.mjs` fails one whose Project Mode Decision is missing or compressed.
-
-   **A Case Management SDD** is first run through `node "<SKILL_DIR>/scripts/case-sdd-check.mjs" "<NAME>.md"` (a `*.draft.md` takes `--draft`); each `FAIL:` line is a defect in the file: repair it in place and run it again until it prints `OK`.
-
-   **A template whose Validation footer holds a conformance checklist, or names the guide that holds one,** is checked against it in the same pass, after the headings:
-   1. **When:** against the written file, before the `Status: ready` flip, in every mode.
-   2. **Who:** a read-only subagent when the host has one — it returns the PASS/FAIL table and the parent edits; otherwise inline, in the transcript.
-   3. **How:** read the written file once. Answer every item PASS or FAIL with one verbatim quote from the file — the line that violates (FAIL) or the line that satisfies (PASS). Judge structure by the role and position of a block (which heading level, which table, which column), not by prose wording.
-   4. **Repair:** fix every FAIL with a targeted edit, then answer only the failed items again — at most 3 rounds, then stop and present what remains.
-
-   `Template validation: passed` needs every heading present, every checklist item PASS and `br-coverage.mjs` printing `OK` (below).
-
-   The SDD's own Table of Contents then lists exactly the H2 sections the SDD has: an omitted conditional section leaves no entry behind.
-
-   **Wording check, in the same pass.** Re-read every section below `<!-- planner-sdd-body:v1 -->` for a sentence that says how a UiPath product behaves, is configured, is laid out on disk or is commanded, beyond the template's own instructions. Reword each as what must hold, move it to Build Assumptions, or delete it ([§ Writing Rules](#writing-rules)). Then check each property claimed of a run against the inventory once more (§ Writing Rules rule 4), and that every per-item rule sits inside its loop (rule 8).
-
-   **Consistency check, in the same pass.** Every step name, rule ID, exception ID and decision reference (`D3`) in the body names the one place that defines it, and means what that place and the source mean by it: an exception the PDD defines keeps the PDD's trigger and handling. Every route in the diagram matches the inventory, the human-step section and the tests. Every step, rule and exception of the source appears. Fix each mismatch where it is wrong, never by deleting the reference. `Template validation: passed` records that the sections are present, worded this way and consistent; it never certifies that a product can do what a Build Assumption names.
-
-   For any missing required H2:
-   1. Regenerate that section from the template + Phase 1 extraction data + Phase 2 architecture.
-   2. If the template's contents for that section depend on a Phase 1 / Phase 2 input that is genuinely absent (e.g. §4 Business Rules but the PDD has zero rule signals), emit the section with an explicit "No business rules extracted from the PDD" note. With that note, add an `[SME REVIEW]` row asking the user to supply any.
-   3. Never silently drop a section.
-
-   **Business rules, in the same pass.** Run `node "<SKILL_DIR>/scripts/br-coverage.mjs" --source "<PDD_PATH>" "<SDD_PATH>" [<CHILD_SDD_PATH> ...]` on every SDD file of the design ([business-rules-guide.md](business-rules-guide.md) § 4); each `FAIL:` line is a rule lost, cited by its ID alone or renumbered: repair it in its home and run it again until it prints `OK`. `Template validation: passed` needs it, in every template. A source that is not a text file takes the guide's check by hand.
-
-   Every template: a source with no dedicated rules section still holds rules (remarks, step descriptions, screenshots — the PDD analysis guide's "Embedded business rules"), so zero extracted rules is a regeneration trigger, not a finished section.
-
-9. **Ready flip — the final write of `design`.** When every required heading is present, `br-coverage.mjs` prints `OK`, and every remaining `[SME REVIEW]` item is classified `default-carried` (Step 3 rule 5), update the handoff: `Status: ready` (`Template validation: passed` is already set — item 2). Open default-carried items do NOT block ready — they gate production sign-off, not the genome or the build. Any `blocking` item keeps `Status: draft` with `Template validation: passed`; the item 10 summary names it and asks. Skipping the flip leaves the file at `draft` and `author` will refuse to write its genome.
+9. **Ready flip — the final write of `design`.** When every required heading is present, `br-coverage.mjs` prints `OK`, and every remaining `[SME REVIEW]` item is classified `default-carried` (Step 3 rule 5), update the handoff: `Status: ready` (`Template validation: passed` is already set — item 2). Open default-carried items do NOT block ready — they gate production sign-off, not the genome or the build. `ready` never says that nothing is open: the item 10 summary names what the build still has to resolve. Any `blocking` item keeps `Status: draft` with `Template validation: passed`; the item 10 summary names it and asks. Skipping the flip leaves the file at `draft` and `author` will refuse to write its genome.
 
 10. Output a summary in the conversation. When items are open, it counts them by the role that answers them and names `interview <SDD_PATH>` as the way to have them asked. A caller's design request replaces it with the `planner-design-result` block, its prose in the request's `audience` ([caller-request-guide.md](caller-request-guide.md) § The Result):
 
@@ -249,9 +237,10 @@ This step runs in BOTH Autonomous and Interactive modes — it is a hard blocker
 ...
 
 <SME_REVIEW_COUNT> open SME review items (if any — list each with its class and default).
+<BUILD_NEEDS_COUNT> of them name something the build must look up or create before it can finish (if any — list each).
 
 **Next — branch on the handoff `Status`:**
-- `ready` — `design` is complete and the SDD is on disk. Open default-carried SME items gate production sign-off — confirm them before production. <REQUEST ASKED FOR A GENOME OR A BUILD: "The genome, the step-by-step build specification a coding agent follows, is written from it on the next turn, then <the build, which asks only the setup questions this SDD does not already answer, first offering to take the defaults it carries | nothing more>."> <OTHERWISE: one line offering the genome and the build: "Ask for its genome to get the build blueprint, or to build it."> A design a build skill handed over gets no genome.
+- `ready` — `design` is complete and the SDD is on disk. Open default-carried SME items gate production sign-off — confirm them before production. Never call a design with items the build must resolve "ready to build with nothing open". <REQUEST ASKED FOR A GENOME OR A BUILD: "The genome, the step-by-step build specification a coding agent follows, is written from it on the next turn, then <the build, which asks only the setup questions this SDD does not already answer, first offering to take the defaults it carries | nothing more>."> <OTHERWISE: one line offering the genome and the build: "Ask for its genome to get the build blueprint, or to build it."> A design a build skill handed over gets no genome.
 - `draft` (blocking SME items) — Blocked on: <BLOCKING_ITEMS>. Answer these and the SDD finalizes to `ready`; no genome is written until then.
 ```
 

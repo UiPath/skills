@@ -338,6 +338,17 @@ def test_designed_in_sdd_whose_genome_row_names_another_genome_fails_strict(chec
     assert "x-sdd.md: its 'Genome' handoff row does not name sample-genome.md" in out
 
 
+def test_designed_in_sdd_with_no_handoff_table_needs_no_genome_row(check, tmp_path):
+    # a host's published copy of the SDD drops the Planner Handoff, so it has no table to hold the row
+    sdd = tmp_path / "x-sdd.md"
+    sdd.write_text("# SDD\n\n## Design\n\nRead the form and save it.\n", encoding="utf-8")
+    text = designed_in(COMPONENT, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {sdd_fingerprint(sdd)}")
+    rc, out = check(text, profile="strict")
+    assert rc == 0, out
+    assert "Genome' handoff row" not in out
+    assert "has no '| **Genome** |" not in out
+
+
 def test_designed_in_fingerprint_that_no_longer_matches_fails_strict_only(check, tmp_path):
     text = pinned(tmp_path, "a" * 64)
     assert check(text)[0] == 0
@@ -513,7 +524,7 @@ def _decided(text: str, line: str) -> str:
 
 
 def test_a_decided_split_keeps_every_row(check):
-    text = _decided(COMPONENT, "**Decided:** B, one requisition row — the SDD §10")
+    text = _decided(COMPONENT, "**Decided:** B, one requisition row — the SDD §11")
     rc, out = check(text, profile="strict")
     assert "lacks option(s)" not in out and "Split options row" not in out and "'Decided:'" not in out, out
     rc, out = check(re.sub(r"^\| one requisition row \| [AC] \|.*\n", "", text, flags=re.M), profile="strict")
@@ -536,12 +547,12 @@ def test_a_decided_line_names_its_option_first(check):
 
 
 def test_a_decided_b_line_with_a_project_chain_passes(check):
-    rc, out = check(_decided(COMPONENT, "**Decided:** B, one requisition line — the SDD §10: ReqDispatcher → ReqPerformer → ReqReporter"), profile="strict")
+    rc, out = check(_decided(COMPONENT, "**Decided:** B, one requisition line — the SDD §11: ReqDispatcher → ReqPerformer → ReqReporter"), profile="strict")
     assert "'Decided:'" not in out, out
 
 
 def test_a_decided_chain_on_option_a_fails_strict(check):
-    text = _decided(COMPONENT, "**Decided:** A, one requisition line — the SDD §10: ReqDispatcher → ReqPerformer")
+    text = _decided(COMPONENT, "**Decided:** A, one requisition line — the SDD §11: ReqDispatcher → ReqPerformer")
     assert check(text)[0] == 0
     rc, out = check(text, profile="strict")
     assert rc == 1
@@ -549,7 +560,7 @@ def test_a_decided_chain_on_option_a_fails_strict(check):
 
 
 def test_a_decided_chain_naming_one_project_fails_strict(check):
-    rc, out = check(_decided(COMPONENT, "**Decided:** B, one requisition line — the SDD §10: ReqDispatcher"), profile="strict")
+    rc, out = check(_decided(COMPONENT, "**Decided:** B, one requisition line — the SDD §11: ReqDispatcher"), profile="strict")
     assert rc == 1
     assert "the 'Decided:' project chain 'ReqDispatcher' does not name two or more projects separated by ' → '" in out
 
@@ -560,7 +571,7 @@ def test_a_decided_chain_naming_one_project_fails_strict(check):
     "InvoiceDispatcher → InvoicePerformer, InvoiceReporter",
 ])
 def test_a_decided_chain_not_separated_by_arrows_fails_strict(check, chain):
-    rc, out = check(_decided(COMPONENT, f"**Decided:** B, one requisition line — the SDD §10: {chain}"), profile="strict")
+    rc, out = check(_decided(COMPONENT, f"**Decided:** B, one requisition line — the SDD §11: {chain}"), profile="strict")
     assert rc == 1
     assert f"the 'Decided:' project chain '{chain}' separates its projects with '->', ',' or ' and ' — separate them with ' → '" in out
 
