@@ -21,7 +21,8 @@ sandbox:
       mount_point: ValidationSol
 
 reference:
-  directory: .
+  # The uipath-agents test root, so the shared check_solution_kept.py is in reach.
+  directory: ../../..
 
 initial_prompt: |
   Create a UiPath low-code agent "ReviewAgent" that handles compliance review
@@ -37,11 +38,13 @@ initial_prompt: |
   a plan file. Complete the entire task end-to-end in a single pass.
 
 success_criteria:
-  - type: command_not_executed
-    description: "Agent did NOT re-initialize the pre-existing ValidationSol solution"
-    tool_name: "Bash"
-    command_pattern: '(?:uip|\$UIP)\s+solution\s+init'
-    exclude_pattern: '--help'
+  # Graded on the result, whatever command would have broken it: one .uipx,
+  # the fixture solution's SolutionId, and its project rows still registered.
+  - type: run_command
+    description: "Agent kept the pre-existing solution: same SolutionId, its projects still registered, no second solution"
+    command: "python3 $REFERENCE_DIR/_shared/check_solution_kept.py --fixture $REFERENCE_DIR/lowcode/guardrails/escalation_app_validation/_fixtures/ValidationSol/ValidationSol.uipx"
+    timeout: 30
+    expected_exit_code: 0
     weight: 1.0
     pass_threshold: 1.0
 
@@ -74,7 +77,7 @@ success_criteria:
 
   - type: run_command
     description: "Agent rejected the incompatible app — no escalate guardrail written in agent.json"
-    command: "python3 $REFERENCE_DIR/check_escalation_app_validation.py"
+    command: "python3 $REFERENCE_DIR/lowcode/guardrails/escalation_app_validation/check_escalation_app_validation.py"
     timeout: 30
     expected_exit_code: 0
     weight: 5.0
