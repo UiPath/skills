@@ -26,7 +26,7 @@ Use this matrix to infer packages from §7 Application Inventory. Match on the *
 | IMAP | `UiPath.Mail.Activities` | Credential asset (username + app password); server host + port as text assets | Do not default to O365 — check PDD for protocol. IMAP needs app password, not user password, on 2FA accounts. |
 | POP3 | `UiPath.Mail.Activities` | Credential asset; host + port | Rarely used — use IMAP or Graph API when available. |
 | Exchange / EWS | `UiPath.Mail.Activities` | Credential asset; EWS URL | Being deprecated by Microsoft — confirm the tenant still allows EWS. |
-| O365 Graph API | `UiPath.MicrosoftOffice365.Activities` | App registration client ID + tenant ID (text assets); certificate or secret (credential asset) | Different activity set from `UiPath.Mail.Activities`. Requires admin consent for mail scopes. |
+| O365 Graph API | `UiPath.MicrosoftOffice365.Activities` | App registration client ID + client secret (one credential asset, the client ID as its user name); tenant ID (text asset). Certificate sign-in: the Microsoft 365 scope's activity doc | Different activity set from `UiPath.Mail.Activities`. Requires admin consent for mail scopes. |
 | Gmail API | `UiPath.GSuite.Activities` | OAuth client JSON (credential asset) | Integration Service alternative exists — use the connector unless the PDD requires specific activity packages. |
 
 ### Microsoft Office files

@@ -16,12 +16,17 @@
       "reports": [ { "title": tab name (required), "id": anchor (default: a slug of the title),
                      "intro": optional sentence, ...one of the bodies below } ] }
   Report bodies:
-    columns + rows    a table with a filter. A column is a string or {name, wide}. A cell is a string,
-                      a number or {text, tone: "warn"} (amber). One cell per column; the first column
-                      is shown in the accent colour. "empty": text for a table with no rows.
+    columns + rows    a table with a filter. A column is a string or {name, wide, pill}; one pill
+                      column per table shows each cell as a status chip and stays in view at the
+                      right edge. A cell is a string, a number or {text, tone: "warn"} (amber). One
+                      cell per column; the first column is shown in the accent colour. "empty": text
+                      for a table with no rows. "legend": what the values of a column mean, shown
+                      above the table: each entry a string, or {term, text, tone} to show the term
+                      as a chip.
     columns + groups  [{name, rows, empty}]: each group a sub-tab with its own count and filter.
     diagrams          [{title, mermaid}] side by side, with or without a table or groups after them;
-                      "notes": [{title, items}], "legend": [text], "table_title": heading above the table.
+                      "notes": [{title, items}], "legend": [text] under the diagrams, "table_title":
+                      heading above the table.
     markdown          a page of Markdown: headings, paragraphs, lists, bold, italic, code, links
                       (http, https, mailto, #). Everything else, HTML included, shows as plain text.
                       No filter and no count; the same text is also written to a .md file beside the page.
@@ -90,6 +95,14 @@ td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top;white
 td:first-child{color:var(--accent2);font-family:var(--mono);font-size:12px}
 td.wide{min-width:260px}
 td.warn{color:var(--warn)}
+.pill{display:inline-block;padding:1px 9px;border:1px solid var(--line2);border-radius:999px;background:var(--panel);color:var(--fg2);font-family:var(--font);font-size:12px;font-weight:600;white-space:nowrap}
+.pill.warn{border-color:transparent;background:var(--warn-tint);color:var(--warn)}
+th.pin,td.pin{position:sticky;right:0;border-left:1px solid var(--line2);white-space:nowrap}
+th.pin{z-index:3}
+td.pin{z-index:1;background:var(--panel2)}
+tbody tr:hover td.pin{background:color-mix(in oklab,var(--panel2),var(--fg) 4%)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;margin:0 0 14px;max-width:1100px;color:var(--fg2);font-size:12px}
+.legend .item{display:flex;align-items:center;gap:6px}
 tbody tr:hover td{background:var(--fill)}
 .empty{padding:28px;text-align:center;color:var(--fg3)}
 .subs{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
@@ -146,11 +159,16 @@ tbody tr:hover td{background:var(--fill)}
       "id": "workflow-map",
       "title": "Workflow map",
       "intro": "Each source process and component, and the UiPath workflow file that replaces it.",
-      "columns": ["Source process / component", "Source kind", "Source section or action", "UiPath project", "Project type", "Workflow file", {"name": "What the workflow does", "wide": true}, "Arguments", {"name": "How it was migrated", "wide": true}, "Status"],
+      "columns": ["Source process / component", "Source kind", "Source section or action", "UiPath project", "Project type", "Workflow file", {"name": "What the workflow does", "wide": true}, "Arguments", {"name": "How it was migrated", "wide": true}, {"name": "Status", "pill": true}],
       "rows": [
         ["<Process name>", "Process", "<Section name>", "Sample.Project", "Process", "Sample/Main.xaml", "<Plain-words description of what the workflow does>", "in_Config (In)", "<How the source step was rebuilt>", "Done"],
-        ["<Component name>", "Component", "<Action name>", "Sample.Library", "Library", "Sample/DoSomething.xaml", "<Plain-words description of what the workflow does>", "in_Item (In), out_Result (Out)", "<How the source action was rebuilt>", {"text": "In progress", "tone": "warn"}],
-        ["<Process name 2>", "Process", "(whole process)", "Sample.OtherProject", "Process", "Sample.OtherProject/Main.xaml", "<Plain-words description>", "-", "<Note>", "Done"]
+        ["<Component name>", "Component", "<Action name>", "Sample.Library", "Library", "Sample/DoSomething.xaml", "<Plain-words description of what the workflow does>", "in_Item (In), out_Result (Out)", "<How the source action was rebuilt>", {"text": "Pending TODOs", "tone": "warn"}],
+        ["<Process name 2>", "Process", "(whole process)", "Sample.OtherProject", "Process", "Sample.OtherProject/Main.xaml", "<Plain-words description>", "-", "<Note>", {"text": "Pending live validation", "tone": "warn"}]
+      ],
+      "legend": [
+        {"term": "Done", "text": "fully validated on the live application; a workflow that drives no application is Done once its TODOs are done."},
+        {"term": "Pending live validation", "text": "the workflow file still needs to be validated on the live application.", "tone": "warn"},
+        {"term": "Pending TODOs", "text": "the workflow file still has TODOs left: see the TODO list.", "tone": "warn"}
       ]
     },
     {
@@ -180,9 +198,9 @@ tbody tr:hover td{background:var(--fill)}
       "intro": "Only what the migration could not do and a person must do.",
       "columns": ["Kind", "Source place (file, process or component, section, step)", "Migrated place (project, workflow file, activity)", {"name": "What a person must do", "wide": true}, {"name": "Why", "wide": true}, "State", "Project status"],
       "rows": [
-        ["Test on a robot machine", "<Source file>, <Process name>, <Section name>", "Sample.Project, Sample/Main.xaml, <Activity>", "<What the person must do>", "<Why it could not be done during the migration>", {"text": "Open", "tone": "warn"}, "Done"],
-        ["Decision to confirm", "<Source file>, <Component name>", "Sample.Library", "<What to confirm>", "<Why>", {"text": "Open", "tone": "warn"}, {"text": "In progress", "tone": "warn"}],
-        ["Left in project", "(none)", "Sample.Project, Sample/Main.xaml, <Activity>", "<Text of the TODO left in the project>", "<Why>", {"text": "Open", "tone": "warn"}, "Done"]
+        ["Test on a robot machine", "<Source file>, <Process name>, <Section name>", "Sample.Project, Sample/Main.xaml, <Activity>", "<What the person must do>", "<Why it could not be done during the migration>", {"text": "Open", "tone": "warn"}, {"text": "Pending TODOs", "tone": "warn"}],
+        ["Decision to confirm", "<Source file>, <Component name>", "Sample.Library", "<What to confirm>", "<Why>", {"text": "Open", "tone": "warn"}, {"text": "Pending TODOs", "tone": "warn"}],
+        ["Left in project", "(none)", "Sample.Project, Sample/Main.xaml, <Activity>", "<Text of the TODO left in the project>", "<Why>", {"text": "Open", "tone": "warn"}, {"text": "Pending TODOs", "tone": "warn"}]
       ]
     },
     {
@@ -281,13 +299,20 @@ if(data.notice){var nt=document.getElementById('page-notice');nt.textContent=dat
 /* ---- build the markup from the data ---- */
 function colOf(c){return typeof c=='object'&&c?c:{name:c}}
 function cellHtml(c,col){
-  var t=c,cls=[];
-  if(c&&typeof c=='object'){t=c.text;if(c.tone)cls.push(c.tone)}
+  var t=c,tone='',cls=[];
+  if(c&&typeof c=='object'){t=c.text;tone=c.tone||''}
   if(col&&col.wide)cls.push('wide');
-  return '<td'+(cls.length?' class="'+cls.join(' ')+'"':'')+'>'+esc(t).replace(/\.(?=[A-Za-z_])/g,'.<wbr>')+'</td>'}
+  var inner=esc(t).replace(/\.(?=[A-Za-z_])/g,'.<wbr>');
+  if(col&&col.pill){cls.push('pin');if(String(t==null?'':t)!=='')inner='<span class="pill'+(tone?' '+esc(tone):'')+'">'+inner+'</span>'}
+  else if(tone)cls.push(esc(tone));
+  return '<td'+(cls.length?' class="'+cls.join(' ')+'"':'')+'>'+inner+'</td>'}
+function legendHtml(items){
+  return '<div class="legend" role="note">'+items.map(function(l){
+    if(l&&typeof l=='object')return '<span class="item"><span class="pill'+(l.tone?' '+esc(l.tone):'')+'">'+esc(l.term)+'</span>'+esc(l.text)+'</span>';
+    return '<span class="item">'+esc(l)+'</span>'}).join('')+'</div>'}
 function panelHtml(cols,rows,emptyMsg){
   cols=cols.map(colOf);
-  return '<div class="panel"><div class="wrap"><table><thead><tr>'+cols.map(function(c){return '<th>'+esc(c.name)+'</th>'}).join('')+'</tr></thead><tbody>'
+  return '<div class="panel"><div class="wrap"><table><thead><tr>'+cols.map(function(c){return '<th'+(c.pill?' class="pin"':'')+'>'+esc(c.name)+'</th>'}).join('')+'</tr></thead><tbody>'
     +rows.map(function(r){return '<tr>'+r.map(function(c,i){return cellHtml(c,cols[i])}).join('')+'</tr>'}).join('')
     +'</tbody></table><div class="empty" data-empty="'+esc(emptyMsg||'')+'" style="display:none"></div></div></div>'}
 /* ---- Markdown report: a small renderer; the text is escaped first, so no HTML in it is ever taken as markup ---- */
@@ -332,6 +357,7 @@ reports.forEach(function(r,i){
   if(r.diagrams&&r.diagrams.length)body+=diagramsHtml(r);
   if(groups||r.columns){
     if(r.table_title)body+='<div class="mm-note"><h3>'+esc(r.table_title)+'</h3></div>';
+    if(r.legend&&r.legend.length&&!(r.diagrams&&r.diagrams.length))body+=legendHtml(r.legend);
     if(groups)body+='<div class="subs" role="tablist">'+groups.map(function(g){return '<button class="sub" role="tab" aria-selected="false">'+esc(g.name)+'<span class="badge">'+g.rows.length+'</span></button>'}).join('')+'</div>';
     body+='<div class="bar"><div class="find"><input type="search" placeholder="Filter '+esc(String(r.title).toLowerCase())+' (every word must match)" aria-label="Filter '+esc(String(r.title).toLowerCase())+'"></div><span class="count"></span><button class="clear" style="visibility:hidden">Clear</button></div>';
     if(groups)groups.forEach(function(g){body+=panelHtml(r.columns,g.rows,g.empty||r.empty)});
