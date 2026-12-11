@@ -145,7 +145,7 @@ flowchart LR
      - Start (one row per way the process starts: manual, scheduled, message)
      - Compute (derives, converts, groups, ranks or assembles values the process already holds)
      - Call (invokes one component of §7 — a process, agent, API workflow, connector operation, function or extraction model — and names it in Integrated Component)
-     - Rule (evaluates one decision table of §4; its rules project is a row of §7 Business Rules Projects)
+     - Rule (evaluates one decision of §4; its rules project is a row of §7 Business Rules Projects)
      - Human (a person decides, corrects or supplies data; the run waits for them, so a path that must not wait for people holds none; also a row of §6 Human Tasks)
      - Subprocess (groups the steps §11 Subprocesses lists, once or per item)
      - Call process (starts a separate process instance, §11 Call Activities)
@@ -160,19 +160,35 @@ flowchart LR
 
 ## 4. Business Rules
 
-### Decision Tables
+### Decisions
 
-<!-- references/design/business-rules-guide.md → Decision tables. Each decision runs in a Rule step (§3 Steps); gateways (§11) route on its output. Validation rules go in §5. Empty: `None. No rule decides an outcome.` -->
+<!-- references/design/business-rules-guide.md → § 2 Shape the decision. Each decision runs in a Rule step (§3 Steps); gateways (§11) route on its output. Validation rules go in §5.
+     One BusinessRules project per rule, whatever the number of decisions in it.
+     Empty: `None. No rule decides an outcome.` -->
 
-#### DT1 — <DECISION_NAME>
+#### Rule: <RULE_NAME>
+
+| Id | Decision | Reads | Output |
+|---|---|---|---|
+| <DT1_OR_F1> | <DECISION_NAME> | <INPUT_NAMES_AND_UPSTREAM_DECISIONS> | <OUTPUT_NAME> |
+
+##### DT1 — <DECISION_NAME>
 **Hit policy:** <UNIQUE / FIRST / COLLECT>
 **Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
 **Output:** `<OUTPUT_NAME>` (<TYPE_AND_ALLOWED_VALUES>)
 **Runs in:** `<RULE_STEP_NODE_KEY>`
+**Authority:** <POLICY_OR_REGULATION_AND_WHAT_IT_GOVERNS, or omit>
 
 | # | <INPUT_NAME> | <INPUT_NAME> | → <OUTPUT_NAME> | Rule |
 |---|---|---|---|---|
-| 1 | <ENTRY> | <ENTRY> | <OUTPUT> | <BR_ID> |
+| 1 | <ENTRY> | <ENTRY> | <OUTPUT> | <BR_ID>: <RULE> |
+
+##### F1 — <DECISION_NAME>
+**Formula:** `<FEEL_EXPRESSION_OVER_THE_INPUTS>`
+**Inputs:** `<INPUT_NAME>` (<string / number / boolean / date>), …
+**Output:** `<OUTPUT_NAME>` (<TYPE>)
+**Runs in:** `<RULE_STEP_NODE_KEY>`
+**Rule:** <BR_ID>: <THE_RULE_IN_THE_SOURCE'S_WORDS>
 
 ### Rules That Need Reasoning
 
@@ -315,11 +331,11 @@ Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
 
 ### Business Rules Projects
 
-<!-- One row per decision table of §4 that a Rule step evaluates. One Rule step evaluates one table. Each table is a Business Rules project of its own, built by uipath-rules and deployed BEFORE the process; it is also a row of §11 Solution / Project Breakdown. OPTIONAL subsection — omit entirely when §4 has no decision table (exempt from the template-superset check). -->
+<!-- One row per rule project of §4, listing the decisions its Rule steps call. One project per rule, whatever the number of decisions in it; it is built by uipath-rules and deployed BEFORE the process, and is also a row of §11 Solution / Project Breakdown. OPTIONAL subsection — omit entirely when §4 has no decision (exempt from the template-superset check). -->
 
-| Rules Project | Decision Table | Called From Node |
+| Rules Project | Decisions | Called From Node |
 |---|---|---|
-| `<RULES_PROJECT_NAME>` | <DT_ID_AND_NAME> | `<RULE_STEP_NODE_KEY>` |
+| `<RULES_PROJECT_NAME>` | <DECISION_IDS_AND_NAMES> | `<RULE_STEP_NODE_KEYS>` |
 
 ---
 

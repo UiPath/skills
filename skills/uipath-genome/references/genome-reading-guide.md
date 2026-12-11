@@ -6,7 +6,7 @@ The build reads the genome as written ([SKILL.md](../SKILL.md) Critical Rule 2).
 
 | Level | File | Scope |
 |---|---|---|
-| **Component genome** | `<slug>-genome.md` | One buildable project (RPA process, Flow, BPMN, agent, API workflow, coded app, function, IXP model, decision table, case plan) |
+| **Component genome** | `<slug>-genome.md` | One buildable project (RPA process, Flow, BPMN, agent, API workflow, coded app, function, IXP model, business rule, case plan) |
 | **Process genome** | `<slug>-genome.md` plus `<slug>-genome/<component-slug>-genome.md` per component | Business process realised by two or more buildable projects |
 
 Rules:
@@ -28,6 +28,7 @@ One skill per row names the build skill that owns each component. **The build fi
 
 - A Type cell names the component type (`RPA process`), never a role: a split chosen at build may turn one `uipath-rpa` component into several `uipath-rpa` projects with the skill unchanged.
 - **A human approval or validation checkpoint** inside a Flow, BPMN process, Case plan or agent is built by the containing component's skill; a Rationale naming `uipath-human-in-the-loop` means the builder consults it for the gate design. A Workflow step carrying a `**Decision Capture:**` block is built in this order: the host skill builds the node; `uipath-human-in-the-loop` builds the step's task app from the block, whole, through `uipath-coded-apps`; the host skill names the app the way it names an app that is not yet published. The app is published with the rest of the build on the deploy answer ([execution-guide.md § 3.6](execution-guide.md)), never mid-build. A host that left the app unresolved fills it in once the deploy publishes the app, and the deploy republishes that host; on Not now, the open items name it.
+- **A business rule is one project per rule**, whatever the number of decisions in its rows: a `uipath-rules` component's `.dmn` holds every decision the component names, linked by what each reads. Several `uipath-rules` rows for one component are steps of one project, never one project each.
 - **Solution packaging** (`.uipx`) is under Deployment with `uipath-solution`, never a Build With row.
 - **A retired skill name** — `uipath-rpa-workflows`, `uipath-coded-workflows`, `uipath-coded-agents` — builds through `uipath-rpa`, and the report names the row for a `uipath-planner` edit.
 - **A skill the host lacks**: [build-guide.md § Start](build-guide.md) (name it and stop).

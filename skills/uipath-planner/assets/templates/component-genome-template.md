@@ -138,6 +138,25 @@ Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 ### General
 - {Rule that applies across steps; the item's statuses, when several steps set or read them}
 
+{Business rule component (Build With `uipath-rules`): under the step that evaluates each decision, carry the decision block the SDD's Business Rules section wrote — hit policy, typed inputs and output, the rows with their `Rule` cells, or the formula — not a prose paraphrase of it (genome format guide § Business Rules).}
+
+#### {DT1} — {decisionName}
+**Hit policy:** {UNIQUE | FIRST | COLLECT}
+**Inputs:** `{input}` ({string | number | boolean | date})
+**Output:** `{output}` ({type and allowed values})
+**Authority:** {policy, regulation or signing body, and what it governs — omit when the source states none}
+
+| # | {input} | → {output} | Rule |
+|---|---|---|---|
+| 1 | {entry} | {output} | {BR_ID}: {the rule in the source's words} |
+
+#### {F1} — {decisionName}
+**Formula:** `{FEEL expression over the inputs}`
+**Inputs:** `{input}` ({string | number | boolean | date})
+**Output:** `{output}` ({type})
+**Authority:** {policy, regulation or signing body, and what it governs — omit when the source states none}
+**Rule:** {BR_ID}: {the rule in the source's words}
+
 *Stub when none: "No business rules beyond the Workflow substeps."*
 
 ## Error Handling
