@@ -100,7 +100,7 @@ and `command_executed` on `registry get … --object-name` alone — also accept
 A fifth shape (2026-09-27, `-script-jint-guidance`): grading the canvas script-task TEMPLATE — a task-scoped `scriptResponse` variable, a task-scoped `Error`, whole-state `args` (`{vars, metadata}`) with its inputSchema, and start/end bridge mappings — where the runtime contract is only the `=result.response` row and the args keys.
 The SDK writes per-input args, lands `=result.response` in the public output, and writes no Error unless asked; `check_script_jint_guidance.py` now grades that the values FLOW (each input reaches the script under some name, the result reaches `riskScore`, an Error row when written is the platform envelope) and accepts either spelling.
 It also accepts the SDK's other typed-error design, an error boundary on the script task that ends its own path, and a row reading one field of the result (`=result.response.<field>`) (builder-sdk#1884).
-These graders are the source of truth: change them here only. UiPath/builder-sdk (formerly flow-builder-sdk) keeps older copies under `typescript/tasks/bpmn/` that nothing syncs or checks, so a grader change here needs no matching PR there.
+These graders are the source of truth. Any copies in UiPath/builder-sdk (formerly flow-builder-sdk) are not synced or checked, so a grader change here needs no matching PR there.
 
 **What is still open.** `flow-v2-preview.yaml`'s `extra_mounts` binds the repo root read-only, so the v1 skill tree stays *readable* from inside the preview container even though the working-directory copy is gone.
 Invariant 3 is what keeps that from mattering: nothing points an agent at it, so nothing finds it.
