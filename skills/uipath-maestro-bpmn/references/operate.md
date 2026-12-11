@@ -35,7 +35,9 @@ Two Studio Web uploads are the exceptions, as [Studio Web upload](#studio-web-up
 2. Confirm the `.bpmn` passes `uip maestro bpmn validate` (no `MISSING_DI_SHAPE` or `MISSING_DI_EDGE`),
    and that every connector node has been through the
    CLI's Integration Service enrichment — a draft with unresolved enrichment is
-   not executable.
+   not executable. For each event trigger and wait, the `target="body"` input's
+   `filters.expression` must contain every `filters` and `filter` value from
+   the source; an event node without it fires on every event.
 3. Regenerate the package metadata from the compiled BPMN:
 
    ```bash

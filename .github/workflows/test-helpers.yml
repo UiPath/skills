@@ -74,6 +74,7 @@ jobs:
           pytest tests/scripts/test_runtime_payload_key_casing.py -v
           pytest tests/tasks/uipath-coded-apps/ -v
           pytest tests/scripts/test_catalog_build_guards.py -v
+          pytest tests/scripts/test_maestro_filter_expression_copies.py -v
           pytest tests/tasks/uipath-functions/_shared/ -v
           EOF
           mkdir -p "$RUNNER_TEMP/logs"

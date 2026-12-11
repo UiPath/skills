@@ -129,6 +129,10 @@ $ uip maestro flow check <Name>.flow.ts --source --baseline <original>.flow
 <!--skill-flavor:check-baseline-lowering:end-->
 - **`CHECK_INCOMPLETE`**: fix the whole-flow refusal first (for example two Ends whose names produce one node id), even if pre-existing, then check again.
 
+### Trigger/wait filters
+
+Before editing one you did not author, follow [event-trigger.md](event-trigger.md#editing-an-unauthored-trigger-or-wait): SDK 6.134.9+ `merge` repairs its filter.
+
 ### Edit inline agents in the flow source
 
 Edit the agent's prompt, model, or settings in `.flow.ts`, then run `check` and

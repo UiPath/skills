@@ -41,7 +41,7 @@ That one command replaces the manual sequence: it discovers the connection; writ
 
 `check` validates every `where` key and `filters[].field` against the prepared vocabulary. An unknown filter leaf is an ERROR, `EVENT_FILTER_UNKNOWN_FIELD`, because the platform would silently drop it and the deployed trigger would fire on events the filter should exclude. Prepare refuses an event object requiring a BYOA (bring-your-own-app) connection and reports usable connections, instead of a runtime fault with an unrelated webhook error. For a `webhooks`-mode event, it prints the URL-registration step; it cannot be tested locally, so deploy to test it.
 
-Do not run `uip is triggers objects` / `triggers describe` / `resources run list` manually or paste ids into `where`: prepare performs the same calls deterministically, and pasted ids become invalid after a connection move. Before finishing, inspect `inputs.detail.eventParameters` and confirm it contains the selected id and that connection/folder bindings use the discovery connection.
+Do not run `uip is triggers objects` / `triggers describe` / `resources run list` manually or paste ids into `where`: prepare performs the same calls deterministically, and pasted ids become invalid after a connection move. Before finishing, inspect `inputs.detail.eventParameters` and confirm it contains the selected id and that connection/folder bindings use the discovery connection. Then run the compiled-filter check in the completion contract.
 
 `contains` is case-sensitive substring matching; preserve scenario casing. If a known tenant event is absent after refreshing the registry/cache, report a cache-generation gap. Do not invent a node type, binding, or field, or patch a prebuilt sample/cache entry to make the event appear.
 
@@ -125,16 +125,23 @@ Ordering a plain string is refused with `EVENT_FILTER_BAD_VALUE`: JMESPath compa
 
 A local start-trigger run injects a payload; it does not fire a subscription. For a wait, seed matching and nonmatching payloads to establish routing. Only a real platform event proves connection, scope, and subscription delivery.
 
+A debug run applies the same filter as a deployed trigger, so a filter that never matches shows up in debug too. Never add an in-script filter check, or a comment saying debug ignores the filter, to cover for a filter that is not compiled. A missing `filterExpression` is a compile defect.
+
 ## Completion contract
 
-Unless the request explicitly requires a live subscription witness, a connector-event start is done after the last edit when both hold:
+Unless the request explicitly requires a live subscription witness, a connector-event start is done after the last edit when all of these hold:
 
 - `uip maestro flow validate` returns `Valid` for the emitted Flow.
 - The emitted `.flow` has the intended start-trigger type, scope/filter inputs, bindings, and downstream edges.
+- In the compiled `.flow`, each event trigger and wait-for-event node's `inputs.detail.filterExpression` contains a clause for every `where` key that `uip maestro registry describe <event node type>` lists under `eventParameters`, and every `filters` entry. An empty expression is correct only when the node has neither; query and path `where` values go in `queryParameters`/`pathParameters`, not the expression. The runtime reads only this expression. A filter tree in `inputs.detail.configuration`, or `eventParameters` alone, subscribes to every event. `validate` may still return `Valid` (older CLI) or refuse with `TRIGGER_FILTER_NOT_COMPILED` (newer CLI); either way read the expression. If a clause is missing, fix the source and recompile. Never patch the JSON.
 
 At most one bounded direct-input debug may be used for a downstream behavior question; stop when answered; it is not subscription proof. Do not poll or sleep on debug instances, create a scratch solution, or upload seed content solely to manufacture a trigger event.
 
 If the stated acceptance bar requires live delivery, cause one real platform event and record that witness once. If the environment cannot provide it, report that boundary instead of repeating debug launches.
+
+## Editing an unauthored trigger or wait
+
+Read the node's `inputs.detail.filterExpression` before editing. `decompile` lifts the filter into the source, so `merge` sees no change to the node. From SDK 6.134.9, `merge` rebuilds a missing expression from the filter tree and reports `event-filter-repaired`. On `event-filter-unsupported` (nested or OR groups, or a value the SDK will not compile), simplify the filter to what the SDK writes, or recompile it in the designer. On an older SDK, which reports nothing and leaves the expression empty, remove the `filters` (or `where`) entry and `merge`, then add it back and `merge` again. Then check the emitted `filterExpression` per the [completion contract](#completion-contract).
 
 ## Testing a polling event live
 

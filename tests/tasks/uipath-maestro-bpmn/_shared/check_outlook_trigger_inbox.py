@@ -314,7 +314,7 @@ def _resolve_binding(root: ET.Element, value: str) -> str:
             if resolved:
                 return resolved
     sys.exit(
-        f"FAIL: trigger connection references binding {binding_id!r}, which has no "
+        f"FAIL: the node's connection references binding {binding_id!r}, which has no "
         "resolvable Connection binding declared in the process-level uipath:bindings"
     )
 
