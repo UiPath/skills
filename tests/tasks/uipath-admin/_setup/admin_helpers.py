@@ -191,6 +191,49 @@ def pat_holders(rows=None) -> str:
     return f"{len(rows)} PATs held: {names or 'none'}"
 
 
+# Alpha and staging accept only these domains when a user is added to an org
+# (invite, create, or an email change). Any other address is refused with "This
+# email address can't be added to an organization in this environment." Every
+# user a test invites must use TEST_EMAIL_DOMAIN.
+TEST_EMAIL_DOMAIN = "uipath-qa.com"
+ZERO_ID = "00000000-0000-0000-0000-000000000000"
+
+
+def invite_user(email: str, name: str, surname: str) -> str | None:
+    """Invite one user and return their id, or None when no user was created.
+
+    `users invite` answers Result=Success whenever Identity replies, even when
+    Identity refused the address: the per-user outcome is in Data.Users[]. A
+    refused user comes back with the all-zero id and an ErrorMsg. A user whose
+    invitation email failed to send also has Success=false, but has a real id,
+    so the id, not Success, says whether the user exists. The ErrorMsg is logged
+    and kept for abort_setup.
+    """
+    res = run_cli(["admin", "users", "invite", "--email", email,
+                   "--name", name, "--surname", surname])
+    if not res or res.get("Result") != "Success":
+        return None
+    data = res.get("Data")
+    if not isinstance(data, dict):
+        data = {}
+    rows = data.get("Users") or data.get("users") or []
+    for row in rows:
+        if (row.get("Email") or row.get("email") or "").lower() != email.lower():
+            continue
+        uid = row.get("Id") or row.get("id") or ""
+        error = row.get("ErrorMsg") or row.get("errorMsg") or ""
+        if uid and uid != ZERO_ID:
+            if error:
+                logger.info("Invited '%s' (id=%s); Identity also reported: %s", email, uid, error)
+            return uid
+        record_cli_failure(error or "the invite returned no user id")
+        logger.warning("Invite of '%s' was refused: %s", email, error or "no user id returned")
+        return None
+    record_cli_failure("the invite response has no entry for the address")
+    logger.warning("Invite response has no entry for '%s': %s", email, data)
+    return None
+
+
 def first_list(o):
     """Return the first list found anywhere in a nested dict/list structure.
 
