@@ -40,11 +40,8 @@ so upgrade with
 
 - The Terminate may sit inside another path (an HTTP `branch-*`, a
   human-task `outcome-*`, a `.stepSwitch` arm, an `.entryPoint` prefix).
-- A ref may also name a STEP inside another port's path, such as one error
-  handler that every step's error edge leads to. That step runs whichever edge
-  arrives, and sees only the error of the step that led there. Needs
-  `@uipath/maestro-builder-sdk` 6.134.5 or later; an older SDK refuses
-  it as `REF_INTO_PORT_LIST`.
+- A ref may also name a STEP on another port's path, such as a shared error
+  handler: see [brownfield.md](brownfield.md#what-decompile-reconstructs).
 - Spell each Terminate ONCE. Two `.terminate`s asking for the same name are
   refused (`DUP_STEP`, by `check` and by `compile`). They are not renamed
   `stopFailed2`. Stop the other paths with `.stepToRef('<name>')`. A step and a

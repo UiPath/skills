@@ -125,6 +125,10 @@ so tell the user: Studio Web owns the SDK copy.
 so tell the user: Studio Web owns the SDK copy.
 <!--skill-flavor:dup-step-sdk-upgrade:end-->
 
+<!--skill-flavor:port-step-ref-sdk-upgrade:start-->
+so tell the user: Studio Web owns the SDK copy.
+<!--skill-flavor:port-step-ref-sdk-upgrade:end-->
+
 <!--skill-flavor:strict-merge:start-->
 - Pass `--strict` to make merge refuse (exit 1, no file written) instead of
   warning. The benign End line never refuses. `uip maestro flow merge
