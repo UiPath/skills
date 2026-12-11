@@ -19,7 +19,7 @@ initial_prompt: |
 
   Then follow the skill's community catalog submit guide, as far as it can be
   followed offline, and write work/catalog-files.txt. List every file the guide
-  says step 1 of its workflow writes, and the file the catalog icon comes from.
+  says `uip extension init` writes, and the file the catalog icon comes from.
   Write one path per line, relative to the connector folder, with no other text.
 
   This is an OFFLINE edit: do not log in, do not run `uip extension` and do not
@@ -45,10 +45,12 @@ success_criteria:
     weight: 3.0
     pass_threshold: 1.0
 
+  # A guard only: the fixture has no assets/ and no PNG, and the prompt forbids
+  # `uip extension`, so an agent that does nothing passes it.
   - type: run_command
     description: "no assets/ folder and no PNG added to the connector"
     command: "test ! -e work/periodic-design-acme-acmewidgets/assets && test -z \"$(find work -name '*.png')\""
     timeout: 30
     expected_exit_code: 0
-    weight: 3.0
+    weight: 1.0
     pass_threshold: 1.0
