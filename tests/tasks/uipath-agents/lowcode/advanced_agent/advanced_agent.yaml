@@ -1,0 +1,58 @@
+task_id: skill-agent-lowcode-advanced-agent
+description: >
+  Skill-guided evaluation: agent builds a low-code advanced agent. Tests
+  whether the skill teaches agent-definition.md § Advanced Agents:
+  `settings.mode` "advanced", no `settings.advancedAgent`, and no guardrails.
+tags: [uipath-agents, smoke, mode:build, lifecycle:generate, low-code]
+
+run_limits:
+  max_turns: 50
+  turn_timeout: 1200
+
+sandbox:
+  python: {}
+
+reference:
+  directory: .
+
+initial_prompt: |
+  Create a UiPath low-code advanced agent "InvoiceReader" that reads invoice
+  files and returns the vendor name and total. The solution should be named
+  "InvoiceSol".
+
+  Do NOT publish, upload, or deploy. Do NOT ask for approval,
+  confirmation, or feedback. Complete the entire task end-to-end in a
+  single pass.
+
+success_criteria:
+  - type: command_executed
+    description: "Agent refreshed the project to regenerate derived files"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+agent\s+refresh'
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent validated the project"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+agent\s+validate'
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Advanced mode, no advancedAgent, no guardrails (§ Advanced Agents)"
+    command: "python3 $REFERENCE_DIR/check_advanced_agent.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "uip agent validate passes on the final project (storage-schema check)"
+    command: "uip agent validate InvoiceSol/InvoiceReader --output json"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
