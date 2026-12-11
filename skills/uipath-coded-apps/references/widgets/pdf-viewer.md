@@ -11,6 +11,7 @@ Package: [`@uipath/ui-widgets-pdf-viewer`](https://www.npmjs.com/package/@uipath
 - User asks to **display/preview a PDF** stored in a bucket, on a Data Fabric record, or behind a URL — e.g., the document pane beside an approval form in an action app.
 - Replaces hand-rolled react-pdf/pdf.js wiring (worker setup, fetch plumbing, toolbar, password prompts).
 - **Not for Document Understanding validation.** Review/correct DU extraction results → [validation-station.md](validation-station.md) (its viewer adds bounding boxes and field linkage). This widget is display-only.
+- **Not for a DU document's words and references.** Highlighting extracted values, or letting the user select words as a value → [document-viewer.md](document-viewer.md).
 
 ## Critical Rules
 
