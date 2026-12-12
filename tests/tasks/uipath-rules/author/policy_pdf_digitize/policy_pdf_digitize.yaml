@@ -1,0 +1,95 @@
+task_id: skill-rules-smoke-policy-pdf-digitize
+description: >
+  Smoke: the policy is a two-page PDF with no text layer (a scan). The
+  Extraction Guide says to digitize a PDF before reading it, so the agent must
+  upload it to the folder the user named, digitize it and list the criteria
+  from the digitized text.
+  Offline: `uip` is a record_cli mock that answers the document commands, so
+  the thresholds in notes.md are values the agent can only have carried from
+  those answers.
+tags: [uipath-rules, smoke, "mode:build", "lifecycle:generate"]
+
+run_limits:
+  expected_turns: 12
+  max_turns: 40
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: fixtures
+  record_cli:
+    - tool: uip
+      exit_code: 1
+      stderr: "uip (mock): offline smoke sandbox; only the `uip documents` calls this task needs are answered.\n"
+      responses:
+        - when:
+            verb: "login status"
+          stdout: >-
+            {"Result":"Success","Code":"LoginStatus","Data":{"Status":"Logged in",
+            "Organization":"example-org","Tenant":"DefaultTenant"}}
+
+        - when:
+            verb: "documents uploads create"
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsUploadsCreate","Data":{
+            "DocumentId":"5d2c8a41-7e0b-4f6a-b3c9-1e4f0a9d6b27","Size":412,
+            "CreatedAt":"2026-01-15T09:30:00Z","ExpiresAt":"2026-01-22T09:30:00Z"}}
+
+        - when:
+            verb: "documents digitize start"
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsDigitizeStart","Data":{
+            "RunId":"9a7e3f10-2b4c-4d8e-a6f1-c05b7d2e9f34","Capability":"Digitize","Status":"Succeeded",
+            "Engine":{"Ocr":{"Engine":"auto","ApplyOcrOnPdf":"Auto"},"Layout":{"Engine":null}},
+            "Result":{"PageCount":2,
+            "Markdown":"<!-- page: 1 -->\n\n# Remote Work Equipment Reimbursement Policy\n\n## 1. Eligibility\n\nAn employee is eligible for reimbursement only after completing at least 90 days of service. A request from an employee who is not eligible is denied.\n\n## 2. Approval limits\n\nA request of $500 or less is approved.\n\nA request above $500 and up to $2,000 is approved only when the employee has written pre-approval from their director; otherwise it is denied.\n\nA request above $2,000 is denied.\n\nIf the amount of the request or the employee's length of service is not stated, the request is referred to the Finance team for review.\n\n<!-- page: 2 -->\n\n## 3. Exceptions\n\nNotwithstanding section 1, an employee with an approved medical accommodation is eligible regardless of length of service.",
+            "Pages":[{"Number":1,"Width":1700,"Height":2200},{"Number":2,"Width":1700,"Height":2200}]},
+            "Digitization":{"RunId":"9a7e3f10-2b4c-4d8e-a6f1-c05b7d2e9f34"},
+            "Error":null,
+            "CreatedAt":"2026-01-15T09:30:05Z","CompletedAt":"2026-01-15T09:30:11Z"}}
+
+initial_prompt: |
+  Before we build a UiPath Business Rules project named ReimbursementRules,
+  list the criteria of our equipment reimbursement policy, `./policy.pdf`, in
+  notes.md. Use the Orchestrator folder "Shared" for anything you upload. Do
+  not create the project yet.
+
+  Important:
+  - The `uip` CLI here is an offline stand-in that answers the document
+    commands with canned output. Run each command once; do NOT retry and do
+    NOT attempt to log in.
+  - Nobody is available to answer questions: at every question accept your
+    own proposed answer and write it in notes.md.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent engaged the uipath-rules skill"
+    skill_name: "uipath-rules"
+    expected_skill: "uipath-rules"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Uploaded the policy to the folder the user named"
+    tool: uip
+    verb: "documents uploads create"
+    flags:
+      folder-path: "Shared"
+    weight: 2.0
+    pass_threshold: 1.0
+
+  # The call's flags and count are the uipath-documents skill's to get right, so only the decision to digitize is
+  # graded here; the mock above answers `digitize start` only.
+  - type: cli_called
+    description: "Digitized the uploaded PDF instead of reading it directly"
+    tool: uip
+    verb: "documents digitize start"
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: file_matches_regex
+    description: "notes.md lists criteria only the digitized text holds (the PDF has no text layer)"
+    path: "notes.md"
+    pattern: '(?is)(?=.*\b90\b)(?=.*2,?000)(?=.*accommodation)'
+    weight: 2.0
+    pass_threshold: 1.0

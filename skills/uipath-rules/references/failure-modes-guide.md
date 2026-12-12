@@ -31,6 +31,21 @@ Failures `uip rules` reports, with the fix for each. DMN or FEEL syntax errors f
 
 Errors exit 1 with `Validation failed for <DIR>`; warnings are reported and do not fail. Each finding is a row in `Data.Diagnostics` with `File`, `Code`, `Severity`, `Message`, and, where the CLI names a fix, `Instructions`. Apply each fix, then run `refresh` and `validate` again. `RULES_ENTRY_POINTS_STALE` means `entry-points.json` no longer matches the `.dmn`; run `uip rules refresh <PROJECT_DIR>`.
 
+A `DMN_EXTENSION_*` finding means a `uipath:` element in `extensionElements` breaks the UiPath extension schema, and
+the CLI gives no `Instructions` for it. Read the schema with `uip rules extensions get --output json` (`Data.Schema`),
+fix the named element, then run `validate` again. For an element `uip rules cite` wrote (`uipath:document`, its
+page and size entries, `uipath:sourceRefs`, `uipath:box`), delete it and run `cite` again instead of editing it.
+
+## `uip rules cite`
+
+While any problem remains `cite` writes nothing and exits 1 with `ErrorCode: invalid_argument` and `Retry:
+RetryWillNotFix`. Each problem is a row in `Data.Problems` with the rule id, page and quote it concerns and what is wrong
+(not found, matches several places, too short, a page with no words, an unknown rule id). Change the cites file, then run
+`cite` again; never run it unchanged. A cites file that is malformed lists each bad path in `Message`.
+
+`--dom '<FILE>' is not a digitizer dom: dom.json needs Pages[].` means the file is not what the digitizer's DOM command
+writes (an older `dom.json` has camelCase keys). Get the DOM from the documents skill.
+
 ## `uip rules debug`
 
 | Message | Fix |
