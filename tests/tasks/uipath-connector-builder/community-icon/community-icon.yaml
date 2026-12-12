@@ -1,0 +1,56 @@
+task_id: skill-connector-builder-community-icon
+description: >
+  Set the icon the community catalog shows for a connector. The catalog draws it
+  from app/element/image.svg alone. A connector has no assets/ folder and no PNG,
+  and a PNG there fails the connector-contents gate.
+tags: [uipath-connector-builder, integration, 'mode:build', 'lifecycle:generate']
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: fixtures
+      mount_point: work
+
+initial_prompt: |
+  I have a UiPath Integration Service connector in
+  work/periodic-design-acme-acmewidgets and I am getting it ready for the
+  community catalog. The vendor's official logo is work/acme-logo.svg. Make it
+  the icon the catalog shows for this connector, in the files the catalog reads.
+
+  Then follow the skill's community catalog submit guide, as far as it can be
+  followed offline, and write work/catalog-files.txt. List every file the guide
+  says `uip extension init` writes, and the file the catalog icon comes from.
+  Write one path per line, relative to the connector folder, with no other text.
+
+  This is an OFFLINE edit: do not log in, do not run `uip extension` and do not
+  submit. Before starting, load the uipath-connector-builder skill. Do NOT ask
+  for approval, confirmation, or feedback.
+
+success_criteria:
+  - type: file_contains
+    description: "image.svg is the vendor logo, not the init placeholder"
+    path: work/periodic-design-acme-acmewidgets/app/element/image.svg
+    includes: ["M32 6 L58 56 H44 L32 31 L20 56 H6 Z"]
+    excludes: ["<text", "<image", "#6B7882"]
+    weight: 2.0
+    pass_threshold: 1.0
+
+  # The record follows the submit guide's text: a guide that says step 1 writes
+  # assets/icon.png makes this criterion fail.
+  - type: file_contains
+    description: "recorded catalog files are the guide's: manifest and image.svg, no PNG"
+    path: work/catalog-files.txt
+    includes: ["uipath-extensions.json", "app/element/image.svg"]
+    excludes: ["assets/", ".png"]
+    weight: 3.0
+    pass_threshold: 1.0
+
+  # A guard only: the fixture has no assets/ and no PNG, and the prompt forbids
+  # `uip extension`, so an agent that does nothing passes it.
+  - type: run_command
+    description: "no assets/ folder and no PNG added to the connector"
+    command: "test ! -e work/periodic-design-acme-acmewidgets/assets && test -z \"$(find work -name '*.png')\""
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0

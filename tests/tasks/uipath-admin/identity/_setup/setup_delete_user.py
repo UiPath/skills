@@ -2,7 +2,11 @@
 """Pre-run seed for the user-delete smoke: (re)invite the marker user the agent
 will be asked to delete. Records the created user's id to a state file so the
 verify step can prove the seed existed — otherwise a do-nothing agent would
-"pass" because the user is trivially absent. Always exits 0 (best-effort seed).
+"pass" because the user is trivially absent.
+
+Exits 1 through abort_setup when the user cannot be seeded, so the agent never
+runs against a user that does not exist (it would correctly find nothing to
+delete and be graded as a failure).
 
 Assumes serial execution: the marker email and the state-file name are fixed
 (org-wide singletons), so two concurrent instances of this task on the same org
@@ -15,12 +19,12 @@ import sys
 import tempfile
 import time
 
-from admin_helpers import run_cli, poll
+from admin_helpers import TEST_EMAIL_DOMAIN, abort_setup, invite_user, run_cli, poll
 
 logging.basicConfig(level=logging.INFO, format="setup_delete_user: %(message)s")
 logger = logging.getLogger(__name__)
 
-MARKER_EMAIL = "ce-identity-delete@example.com"
+MARKER_EMAIL = f"ce-identity-delete@{TEST_EMAIL_DOMAIN}"
 SEARCH = "ce-identity-delete"
 STATE_FILE = os.path.join(tempfile.gettempdir(), "ce_delete_user_seed.txt")
 
@@ -56,23 +60,20 @@ def main():
                     break
                 time.sleep(3)
 
-    res = run_cli(["admin", "users", "invite", "--email", MARKER_EMAIL,
-                   "--name", "Test", "--surname", "DeleteUser"])
-    if not res or res.get("Result") != "Success":
-        logger.warning("Seed user invite failed: %s", res)
-        return
+    if not invite_user(MARKER_EMAIL, "Test", "DeleteUser"):
+        abort_setup(f"could not invite the delete-target user '{MARKER_EMAIL}'")
 
-    # Resolve the invited user's id and record it as authoritative proof of the
-    # seed. User provisioning is eventually-consistent — poll so a listing lag
-    # does not leave verify with no state file (which would fail a correct agent).
+    # Resolve the invited user's id from the listing the agent will search, and
+    # record it as authoritative proof of the seed. User provisioning is
+    # eventually-consistent — poll so a listing lag does not hand the agent a
+    # user it cannot find yet.
     u = poll(find_user)
     seed_id = (u.get("Id") or u.get("id")) if u else None
-    if seed_id:
-        with open(STATE_FILE, "w") as f:
-            f.write(seed_id)
-        logger.info("Seeded delete-target user '%s' id=%s", MARKER_EMAIL, seed_id)
-    else:
-        logger.warning("Could not resolve seeded user id")
+    if not seed_id:
+        abort_setup(f"the invited user '{MARKER_EMAIL}' never appeared in the users list")
+    with open(STATE_FILE, "w") as f:
+        f.write(seed_id)
+    logger.info("Seeded delete-target user '%s' id=%s", MARKER_EMAIL, seed_id)
 
 
 main()

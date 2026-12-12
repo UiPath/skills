@@ -167,6 +167,7 @@ Await every call. A run allows 4.
 6. **A path value is a query input, under the name the method declares.** There is no `context.request.path`: a path value reaches the script only in `query`. Never assume `query.id`. `activity create` makes every `{placeholder}` in the method's own path, plus the by-id item token, a query input under that placeholder's name:
    - The method's path is its `--method-vendor-path` when one is given, else `--vendor-path`. For GETBYID, a `--vendor-path` that does not end in a `{placeholder}` gets `/{<primary key>}` appended.
    - The primary key is `--primary-key`, else the field marked `primaryKey: true` in `--fields-file`, else the key an earlier `activity create` stored, else `id`.
+   - A read that takes no id (a singleton such as `/key`) is a `GET` method, not `GETBYID`: `GETBYID` would add a required id input.
    - A by-id method also takes the item token (the trailing `{placeholder}` of `--vendor-path`, else the primary key), even when `--method-vendor-path` names no placeholder or a different one.
 
    | `activity create` flags | GETBYID inputs |
