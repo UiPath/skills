@@ -63,7 +63,7 @@ MySolution/
 │       └── dist/                         <- Build output (bundlePath: "source/dist").
 ├── resources/                            <- Auto-generated on add/import. NEVER hand-edit.
 │   └── solution_folder/
-│       ├── package/<name>.json           <- Auto-created on add. NOT cleaned by `projects remove`.
+│       ├── package/<name>.json           <- Auto-created on add. Auto-cleaned on remove.
 │       ├── process/{process,flow}/<name>.json   <- Auto-created on add. Auto-cleaned on remove.
 │       └── app/{Coded,CodedAction}/<name>.json  <- AppV2 apps only. `kind: "app"`, `apiVersion: apps.uipath.com/v1`.
 └── userProfile/<user-uuid>/              <- Appears after first `projects remove`.
@@ -73,7 +73,7 @@ MySolution/
 >
 > The `.uipx` also carries a `StudioMinVersion` field (e.g. `2025.10.0`). If users hit a version-mismatch when opening the solution, that's the constraint to check.
 
-> **AppV2 coded apps are first-class solution members when authored inside a `.uipx`.** They emit under `resources/solution_folder/app/{Coded,CodedAction}/`, pack / publish / deploy via `uip solution`, and are registered by `uip codedapp init` (run from inside the solution — auto-registers), `uip solution projects add`, or `uip solution projects import`. `uip codedapp init` is the solution-side entry point, and it writes the app's React + Vite starter under `source/`, which pack installs and builds. Standalone coded apps skip init: they are created outside any solution and deploy through `uip codedapp pack` / `publish` / `deploy`. See [SKILL.md Rule 7](../SKILL.md#critical-rules) and [/uipath:uipath-coded-apps](/uipath:uipath-coded-apps).
+> **AppV2 coded apps are first-class solution members when authored inside a `.uipx`.** They emit under `resources/solution_folder/app/{Coded,CodedAction}/`, pack / publish / deploy via `uip solution`, and are registered by `uip codedapp init` (run from inside the solution — auto-registers), `uip solution projects add`, or `uip solution projects import`. `uip codedapp init` is the solution-side entry point, and it writes the app's React + Vite starter under `source/`, which pack installs and builds. Standalone coded apps skip init: they are created outside any solution and deploy through `uip codedapp pack` / `publish` / `deploy`. See [SKILL.md Rule 6](../SKILL.md#critical-rules) and [/uipath:uipath-coded-apps](/uipath:uipath-coded-apps).
 
 > **`.uis` bundles and the `pack` `.zip` are plain zip archives — unzip to inspect bundled contents.**
 
@@ -96,7 +96,7 @@ Two distinct distribution paths from the same solution source:
 - **`pack` → `publish` → `deploy run`** — promotes a versioned package to Orchestrator.
 - **`upload`** — pushes the solution to Studio Web for browser-based debugging only. Does not produce a published package and cannot be deployed via `deploy run`.
 
-Always run `resources refresh` before either path so the bundled artefact files and `userProfile/<userId>/debug_overwrites.json` reflect the current cloud state.
+Both paths sync the resource files and `userProfile/<userId>/debug_overwrites.json` from the members' bindings before they bundle, the same sync `resources refresh` runs, so neither needs a refresh first.
 
 ---
 

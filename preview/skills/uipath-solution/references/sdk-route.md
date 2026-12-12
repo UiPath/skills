@@ -58,7 +58,7 @@ Before the debug, run the refresh row: `solution-sdk apply Billing.solution.ts` 
 
 ## SDK Critical Rules
 
-These are the rules of this route, numbered "SDK rule N". The rules both routes share (Critical Rules 3 and 8–14) are in [SKILL.md](../SKILL.md#critical-rules).
+These are the rules of this route, numbered "SDK rule N". The rules both routes share (Critical Rules 3 and 7–13) are in [SKILL.md](../SKILL.md#critical-rules).
 
 1. **Change members and local resources through the solution file.** This applies when a `<Name>.solution.ts` exists, or when you create a solution or change its members or resources. Edit the file, then run `solution-sdk apply` or `build`. They run `uip solution init`, `projects add/remove` and `resources add/edit/remove/refresh`, and re-read the files after each one. Do not type those commands yourself. A connection is `connection()` in the file, so `apply` creates and patches it too. One exception: a resource kind with no constructor (an index, an entity). Add it with `uip solution resources add`, then declare it with `rawResource()` ([Resource kinds the file cannot create](sdk-develop-solution.md#resource-kinds-the-file-cannot-create)).
 2. **The folder is named after the solution, and the file sits in it.** `Billing/Billing.solution.ts`. No dot in the name. Otherwise `apply` refuses (`SOLUTION_FOLDER_NAME`, `SOLUTION_NAME_DOTTED`).
