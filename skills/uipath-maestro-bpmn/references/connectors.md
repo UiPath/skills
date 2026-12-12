@@ -87,7 +87,7 @@ For missing schema, lookup, or binding, run the named `uip maestro registry prep
 uip maestro registry search retrieve --connector <CONNECTOR_KEY> --limit 50 --output json
 ```
 
-Read each row's field reference; rerun with `--limit <TOTAL>` when `Data.Total` is higher. If none exists, each lookup is an open question: ask the user, or, when the request says nobody will answer, choose one of that lookup's listed values and put it on the final report's `Assumed:` line.
+Read each row's field reference; rerun with `--limit <TOTAL>` when `Data.Total` is higher. If none exists, each lookup is an open question: ask the user, or, when nobody will answer ([SKILL.md Critical Rule 8](../SKILL.md#critical-rules)), choose one of that lookup's listed values and put it on the final report's `Assumed:` line.
 
 `--object`, `--resolve`, and `-f NAME=VALUE` compose in one invocation, for example:
 
@@ -117,7 +117,7 @@ uip is connections list <CONNECTOR_KEY> --all-folders --output json   # Id, Name
 uip is connections ping <CONNECTION_ID> --output json                 # Data.Status must be "Enabled"
 ```
 
-If several Enabled matches exist, `prepare` refuses and lists them; rerun with `--connection-id <CONNECTION_ID>` (or `--connection <CONNECTION_NAME>`, `--connection-folder <FOLDER>`). It never chooses the default. Ask the user which one when the request does not say; when the request says nobody will answer, bind the Enabled match in the process folder, else `IsDefault: Yes`, else first listed, skipping every connection the next paragraph rules out (including the requester's own personal one), and report it on `Assumed:`.
+If several Enabled matches exist, `prepare` refuses and lists them; rerun with `--connection-id <CONNECTION_ID>` (or `--connection <CONNECTION_NAME>`, `--connection-folder <FOLDER>`). It never chooses the default. Ask the user which one when the request does not say; when nobody will answer ([SKILL.md Critical Rule 8](../SKILL.md#critical-rules)), bind the Enabled match in the process folder, else `IsDefault: Yes`, else first listed, skipping every connection the next paragraph rules out (including the requester's own personal one), and report it on `Assumed:`.
 
 A connection is a sender's identity. Never bind or offer another person's personal connection (folder `<USER_NAME>'s workspace`). A shared-folder connection belongs to the team whoever its `Owner` is, even when its Name is an email: a normal candidate, chosen by the preceding rule. "Use whatever exists" means nobody will answer which one. Never bind any connection as a stand-in for a mailbox, channel or account the request names (`ar@…`) that has no connection. Bind the requester's personal connection only when explicitly requested or *Build it* is selected on a draft gate naming it. If none remains, leave the step unbound (§7; for `http()`, use the next rule) and put the missing connection on `Needs:`.
 
