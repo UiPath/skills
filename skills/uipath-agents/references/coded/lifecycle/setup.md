@@ -110,7 +110,7 @@ fixtures/
 !important.log
 ```
 
-A pattern that would drop a project the `.uipx` lists (its folder name, or `*.uiproj`) is refused with `ErrorCode: invalid_argument` — remove the project with `uip solution projects remove` instead. `uip solution pack` does not read `.uipignore`.
+A pattern that would drop a project the `.uipx` lists (its folder name, or `*.uiproj`) is refused with `ErrorCode: invalid_argument` — remove the project from the solution with the `uipath-solution` skill instead. `uip solution pack` does not read `.uipignore`.
 
 `packOptions.directoriesExcluded` in `uipath.json` is a different mechanism: it controls the `.nupkg` contents at pack time (see [deployment](deployment.md)) and has no effect on what `uip solution upload` bundles.
 

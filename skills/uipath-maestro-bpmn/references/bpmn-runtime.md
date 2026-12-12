@@ -319,7 +319,7 @@ Operation choice and the author → check → prepare → check → compile loop
   An older SDK writes a tenant entity's record operations on the curated operations (`CreateEntityRecordCurated`, …), every file operation as a V1 task, and refuses a folder entity's file operation with `BPMN_DATA_SERVICE_FOLDER_FILE_OP`: upgrade with `npm install -g @uipath/maestro-builder-sdk@latest` and compile again; do not hand-convert its rows.
 <!--skill-flavor:sdk-df-v3:end-->
 <!--skill-flavor:folder-entity-resources:start-->
-  Run `uip maestro bpmn refresh <project>` after `compile`, then, when the project has a solution, `uip solution resources refresh --solution-folder <SolutionDir>` (the folder holding the `.uipx`, `<Name>Solution/` in the default scaffold); the first writes the entity row to `bindings_v2.json`, the second declares it in the solution.
+  Run `uip maestro bpmn refresh <project>` after `compile`, then, when the project has a solution, refresh `<SolutionDir>`'s resources with the `uipath-solution` skill (the folder holding the `.uipx`, `<Name>Solution/` in the default scaffold); the first writes the entity row to `bindings_v2.json`, the second declares it in the solution.
 <!--skill-flavor:folder-entity-resources:end-->
 - Do not pass folder entity name as plain `entity`, hand-fill `.activity()`, or add entity bindings; compile writes the pair. A V2 task reads it, so its entity can be re-pointed per environment at deploy. `entity: { name, folderKey }` is allowed for a known key; run the `uip maestro registry prepare --entity <name> --folder-key <key>` that `check` prints, then check again.
 <!--skill-flavor:sdk-folder-key:start-->

@@ -10,7 +10,7 @@ Run a low-code autonomous agent end-to-end on Studio Web and stream the result â
 2. **Solution resources refreshed â€” only if the agent has solution-level bindings.** If it uses external process/IS tools, index contexts, memory spaces, or escalations, refresh first so those declarations stay in sync with its bindings. Agents with only built-in tools (or no resources) don't need this (see [critical-rules/critical-rules.md](critical-rules/critical-rules.md) Rule 20):
 
    ```bash
-   uip solution resources refresh --solution-folder <SOLUTION_DIR> --output json
+   # refresh <SOLUTION_DIR>'s resources with the uipath-solution skill
    ```
 
 ## Consent gate
@@ -70,5 +70,5 @@ uip traces spans get <TraceId> --output json
 ## Anti-patterns
 
 - **Never use `uip agent debug` as a validation step.** Use `uip agent validate` for correctness; debug is for end-to-end execution.
-- **Don't skip `uip solution resources refresh` before debug when the agent has solution-level bindings** (external tools, IS, indexes, memory spaces, escalations). Stale declarations cause runtime binding failures even when `agent.json` is correct. Agents with only built-in tools don't need it.
+- **Don't skip the solution's resource refresh before debug when the agent has solution-level bindings** (external tools, IS, indexes, memory spaces, escalations). Stale declarations cause runtime binding failures even when `agent.json` is correct. Agents with only built-in tools don't need it.
 - **Never attempt `uip agent debug` for low-code conversational agents.** The debug command for conversational agents is not yet supported.
