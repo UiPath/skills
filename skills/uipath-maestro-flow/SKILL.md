@@ -70,7 +70,7 @@ What `prepare` binds or refuses: [bindings.md](references/bindings.md#where-both
 ### Hello world Flow
 
 ```ts
-import { flow, script, input, out, types } from '@uipath/maestro-builder-sdk';
+import { flow, script, out, types } from '@uipath/maestro-builder-sdk';
 export default flow('hello').name('Hello')
   .input({ name: types.string }).output({ greeting: types.string })
   .step('greet', script({ code: 'return `Hello ${$vars.start.output.name}`;' }))
@@ -133,7 +133,7 @@ The turn ends with [`gate-reply-template.md`](references/gate-reply-template.md)
 
 Use `flow(id)`, declarations, nodes, `.return(...)`, and `.build()`. The `start` step is the manual trigger's default name and carries the flow's inputs; outputs return to the caller only on success.
 
-- `.var(name, types.*, default?)` declares state written/read by multiple steps; `.input` and `.output` are the caller contract. A step writes a var with `{ updates: { name: <expr> } }`. Inputs, outputs and vars allow only `types.string`, `types.number`, `types.boolean`, `types.object`, `types.array`, and `types.file`; `float`, `double`, `date`, `datetime`, and `jsonSchema` are refused: [variable types](references/author.md#variable-types). An Orchestrator asset is declared with `.asset(alias, { kind, name?, folderPath? })` and read with `asset(alias)` only in the inputs of a step that calls a service; never read it through the Orchestrator connector: [assets](references/assets.md).
+- `.var(name, types.*, default?)` declares state written/read by multiple steps; `.input` and `.output` are the caller contract. A step writes a var with `{ updates: { name: <expr> } }`. Inputs, outputs and vars allow only `types.string`, `types.number`, `types.boolean`, `types.object`, `types.array`, and `types.file`; `float`, `double`, `date`, `datetime`, and `jsonSchema` are refused: [variable types](references/author.md#variable-types). Declare an Orchestrator asset with `.asset(alias, { kind })`; read it as `asset(alias)` only in service-call inputs, never through the Orchestrator connector: [assets](references/assets.md).
 - `.return(...)` ends a PATH; `.terminate(...)` ends the RUN. In a `.parallel` arm, terminate aborts sibling arms, while return lets them continue.
 - **Expressions are how a step names something that is not a literal:** `input(name)` flow input; `v(name)` flow variable; `out(step, path?)` whole or field result; `err(step, field?)` failed-step error envelope only inside its handler; `ran(step)` whether a step ran; `lit(value)` a constant, where a raw value would be ambiguous; ``js`…` `` / ``tmpl`…` `` an authored expression/string. When arms converge, prefer one shared continuation over duplicating work per arm; `ran` tells it whether the value it wants was produced.
 
