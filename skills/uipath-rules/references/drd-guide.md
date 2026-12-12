@@ -6,7 +6,7 @@ Read this when a request needs more than one answer, or when one answer feeds an
 
 ## When to split
 
-Split when the rule has to answer more than one question, or when one answer is an input to the next. The shape table in [SKILL.md step 2](../SKILL.md#2-design-and-review) decides which: one decision, one each, a decision several answers require, or a knowledge model. Each decision becomes an entry point a consumer can bind to, so every split is part of the rule's public shape.
+Split when the rule has to answer more than one question, or when one answer is an input to the next. The shape table in [SKILL.md step 2](../SKILL.md#2-design-and-review) decides which: one decision, one each, a decision several answers require, or a knowledge model. Each decision becomes an entry point a consumer can bind to, so every split is part of the rule's public shape. A long policy document is the one exception: its per-section guard decisions are entry points too, named for their section (see the [Extraction Guide](extraction-guide.md)).
 
 ## Skeleton
 
@@ -312,7 +312,7 @@ Never write the unsupported element.
 - Reading an upstream decision without counting its outputs first ([Reading an upstream decision](#reading-an-upstream-decision))
 - A table that reads a name with no requirement edge to what declares it
 - Changing a decision's `id` to tidy it up, after consumers have bound to it
-- Splitting one answer across two decisions so each table is shorter
+- Splitting one answer across two decisions so each table is shorter (a long document's per-section guard decisions, [Extraction Guide](extraction-guide.md), are the exception)
 <!--skill-flavor:graph-anti-debug:start-->
 - Reading only the last decision in the `debug` result
 <!--skill-flavor:graph-anti-debug:end-->

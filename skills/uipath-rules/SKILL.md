@@ -59,7 +59,7 @@ Choose the shape first, from what the caller reads:
 | One calculation run on *different* arguments — the same city tax on the room charge and on the spa charge | A [knowledge model](references/drd-guide.md#knowledge-models) each answer calls |
 | A column the caller never reads, carried only to reach the next row | Still one decision; a column is not a decision |
 
-Never split one answer across tables to make each table smaller: each decision is an entry point a consumer can bind to. More than one decision, or a knowledge model, needs the [Decision Graphs Guide](references/drd-guide.md); read it before authoring.
+Never split one answer across tables to make each table smaller: each decision is an entry point a consumer can bind to. Exception: a document with more than about 40 criteria, see the [Extraction Guide](references/extraction-guide.md). More than one decision, or a knowledge model, needs the [Decision Graphs Guide](references/drd-guide.md); read it before authoring.
 
 Then choose each table's hit policy from how its rows relate:
 
