@@ -34,11 +34,16 @@ To let an inline agent query entities while it reasons, not in a flow step, use 
 Data Fabric **events** (Record Created / Record Updated on an entity) are
 Integration Service connector events on `uipath-uipath-dataservice`, not this
 node family. They are curated events with the object built in, so do not pass
-`object`: the registry serves them as `record-created-preview-` and
-`record-updated-preview-`. Record and file activities
+`object`: write `record-created` or `record-updated`. When `check` refuses
+one with `EVENT_UNKNOWN` listing `record-created-preview-`, the SDK predates
+plain event names: write that `-preview-` spelling. Record and file activities
 (`get-entity-record-by-id`, `upload-file-to-record-field`, …) compile to their
-`_V3` operation; the registry may spell its key with a trailing `-preview-`.
-Use the spelling returned by `describe`/`prepare`, and select the entity with
+`_V3` operation. Write the plain key, and run `uip maestro registry prepare
+uipath-uipath-dataservice --action <KEY>` for each Data Fabric action and event
+before `compile`, even when `check` passes (the one `prepare` to run
+unasked): it records the spelling the tenant serves (alpha: `<KEY>-preview-`).
+Without it, a plain key on alpha gets a node type alpha serves as v2 and
+`validate` passes. Select the entity with
 `{ entityScope: 'tenant', tenantEntityName: '<ENTITY_NAME>' }` or
 `{ entityScope: 'folder', folderEntityName: { name, folder } }`, never
 `entityName`. Keep v2 only for a step decompile already wrote with `object`;
@@ -63,7 +68,7 @@ See also
 
 - **Events.** The entity is plain fields in `where`; `waitForEvent` takes
   `where` the same way:
-  - tenant: `onEvent({ connector: 'uipath-uipath-dataservice', event: 'record-created-preview-', connection, folder, where: { entityScope: 'tenant', tenantEntityName: '<ENTITY_NAME>' } })`;
+  - tenant: `onEvent({ connector: 'uipath-uipath-dataservice', event: 'record-created', connection, folder, where: { entityScope: 'tenant', tenantEntityName: '<ENTITY_NAME>' } })`;
   - folder: `where: { entityScope: 'folder', folderEntityName: { name: '<ENTITY_NAME>', folder: '<FOLDER_PATH>' } }`, or the token `entity('<ENTITY_NAME>', { folder: '<FOLDER_PATH>' })`.
 
   `check` may warn `LOOKUP_LITERAL_ID` on `entityScope` and `tenantEntityName`:
@@ -82,7 +87,7 @@ See also
   deployment folder and re-points every picker there: test records go into that
   copy, not the source folder's entity. Decompile writes it back as
   `{ name, folderKey, resourceKey }`, which recompiles as is.
-- **Two-entity query** (`query-multiple-entity-records-preview-`):
+- **Two-entity query** (`query-multiple-entity-records`):
   - two pickers, `primaryFolderEntityName` and `secondaryFolderEntityName`
     (tenant: `primaryTenantEntityName` / `secondaryTenantEntityName`);
   - `queryExpression` is a filter, not a query: name each field
