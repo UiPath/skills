@@ -100,7 +100,7 @@ def test_a_builder_sdk_check_is_offline(tasks_root: Path) -> None:
 # The CLI's local Business Rules verbs, from its own catalog, so a verb dropped from
 # OFFLINE_VERBS, or one the CLI adds under `rules eval`, fails here instead of tiering a task hard.
 CATALOG = json.loads((tc.REPO / "assets" / "uip-catalog-snapshot.json").read_text(encoding="utf-8"))["verbs"]
-RULES_LOCAL = ["rules init", "rules refresh", "rules format", "rules validate"] + [
+RULES_LOCAL = ["rules refresh", "rules format", "rules validate"] + [
     verb for verb in CATALOG
     if verb.startswith("rules eval ") and verb.split()[2] not in ("runs", "run")
 ]
@@ -143,6 +143,30 @@ def test_a_business_rules_tenant_verb_is_behind_the_preview_gate(command: str, v
     entry = task(report(tasks_root), "demo-br")
     assert entry["tier"] == "hard"
     assert entry["blocking"] == [{"dependency": f"service:::{tc.BR_PREVIEW}", "disposition": "unavailable"}]
+
+
+def test_rules_init_needs_studio_webs_project_flag_not_the_service_preview(tasks_root: Path) -> None:
+    assert tc.verbs_in("uip rules init RiskRules --output json") == {"rules init"}
+    assert tc.services_for_verb("rules init") == ("Studio Web",)
+    write(tasks_root / "demo" / "init" / "init.yaml", task_yaml("demo-init", """
+        pre_run:
+          - command: "uip rules init RiskRules --output json"
+        """))
+    entry = task(report(tasks_root), "demo-init")
+    assert entry["tier"] == "hard"
+    assert entry["blocking"] == [{"dependency": f"service:::{tc.SW_BR_PROJECT}", "disposition": "unavailable"}]
+
+
+def test_a_command_pattern_that_ends_in_the_verb_sends_the_agent_to_the_tenant(tasks_root: Path) -> None:
+    write(tasks_root / "demo" / "scaffold" / "scaffold.yaml", task_yaml("demo-scaffold", r"""
+        success_criteria:
+          - type: command_executed
+            tool_name: "Bash"
+            command_pattern: 'uip\s+rules\s+init'
+        """))
+    entry = task(report(tasks_root), "demo-scaffold")
+    assert entry["tier"] == "soft"
+    assert entry["tier_evidence"] == ["command_executed requires: rules init"]
 
 
 def test_a_uip_lookup_in_python_is_not_a_command() -> None:

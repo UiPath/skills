@@ -10,6 +10,12 @@ Failures `uip rules` reports, with the fix for each. DMN or FEEL syntax errors f
 | `error: unknown command 'rules'` | The installed CLI is older than `uip rules`. If the nearest `.uipath/config.json` (this folder or a parent, else `~/.uipath/config.json`) has `versions.cli` (`<CLI_PIN>`), run `npm i -g @uipath/cli@<CLI_PIN>`, then `uip update`, but only if `<CLI_PIN>` is an exact `major.minor.patch[-prerelease]` version; otherwise show the value to the user and stop: a committed `npm:` alias, git URL or path would install another package. With no `versions.cli`, run `uip update`. Then retry. If the retry's `Message` says `automatic tool installation is disabled`, the user turned automatic installs off: show them the `Message` and `Instructions` and ask before running `uip update`. Otherwise, when the retry's `Instructions` start with `Run 'uip update'`, run `uip update` once, then retry; if anything fails again, or a step fails, show the user the error and stop. Install no other CLI version and don't change the pins (no `@latest` install, `uip update --force`, `uip tools install --force`, `uip config freeze` or `uip config unfreeze`). |
 <!--skill-flavor:unknown-rules-command:end-->
 | `Invalid project name "<NAME>". Name can only contain letters, numbers, underscores (_), and hyphens (-).` | Rename the project with only those characters. |
+<!--skill-flavor:init-login:start-->
+| `Not logged in. …` (exit 2) | Run `uip login`, then `init` again. Never write the project files by hand instead. |
+<!--skill-flavor:init-login:end-->
+| `Business rules is a preview feature and is not enabled for your organization. …` | Stop and show the user the error's `Instructions`: their UiPath representative, or the registration link. Never write the project files by hand: Studio Web does not offer the project type there either. |
+| `The feature-flags service did not answer the Business Rules preview check …` or `… sent an answer … that the CLI could not read.` | `Retry: RetryLater`: run `init` again in a few minutes. If it fails again, show the user the error and stop. |
+| `Business Rules isn't supported on the connected environment.` | The environment (Automation Suite, an on-premises Orchestrator) has no Business Rules projects. Stop and tell the user. |
 | `Directory "<NAME>" already exists and is not empty. Use --force to overwrite.` | A project with that name exists: SKILL.md Critical Rule 11 applies. Never pass `--force` on it: it rewrites `project.uiproj` and re-registers the project even when it keeps the `.dmn` (`Data.RuleStatus: "Preserved"`). |
 
 ## Any command that takes a project path (`refresh`, `validate`, `debug`)
@@ -36,7 +42,7 @@ Errors exit 1 with `Validation failed for <DIR>`; warnings are reported and do n
 | Message | Fix |
 |---|---|
 | `Business Rules is not available on tenant '<TENANT>': it is not enabled there, or not offered in the tenant's region.` | Stop; the user switches to a tenant that has it with `uip login tenant set <TENANT_NAME>`, or asks their UiPath representative to enable it for this tenant. |
-| `Business Rules is a preview feature and is not enabled for your organization.` | Stop; the user asks their UiPath representative to enroll the organization in the Business Rules preview. No role, login, or tenant change fixes it. |
+| `Business rules is a preview feature and is not enabled for your organization. …` | Stop and show the user the error's `Instructions`: their UiPath representative, or the registration link. No role, login, or tenant change fixes it. |
 | `<DIR> holds no .uipx, so the rules project is not inside a solution.` | Move the project directly inside its solution folder, or scaffold it with `rules init`. |
 | `Studio Web returned no project named '<NAME>' for the uploaded solution.` | The project is missing from the solution's `.uipx`; register it with `uip solution projects add` (uipath-solution skill). |
 | `Studio Web did not let the rules engine read the uploaded project.` | The account cannot open the uploaded solution in Studio Web; ask the user to check their access. |
