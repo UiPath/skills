@@ -165,8 +165,11 @@ uip or roles users list <role-key> --output json
 Principals are managed in Identity Service (IS), not in Orchestrator. `users import` is the **single integration point** between IS and the tenant: it references an existing IS principal and provisions the matching tenant user record. Everything downstream (`users assign`, `users assign-roles`, `roles assign`, etc.) takes the resolved Orchestrator user-key — no further IS round-trips. (The legacy `users create` / `users delete` commands are gone — they called endpoints reserved for `ProvisionType=Manual`, which is not how cloud or IS-backed users are managed.)
 
 ```bash
-# Human user (cloud SSO or AD)
-uip or users import --username "jane.doe@example.com" --type DirectoryUser --domain "uipath" --output json
+# User not from Active Directory: Automation Cloud, or a local IS user on premises (same for a group with --type DirectoryGroup): --domain autogen
+uip or users import --username "jane.doe@example.com" --type DirectoryUser --domain autogen --output json
+
+# Active Directory group, on premises (same for an AD user with --type DirectoryUser): the AD domain configured in IS
+uip or users import --username "<GROUP_NAME>" --type DirectoryGroup --domain "<AD_DOMAIN>" --output json
 
 # Robot account — requires --directory-id (the IS UUID)
 uip admin robot-accounts create "InvoiceRunner" --output json   # capture .Data.id
@@ -185,11 +188,13 @@ Required options:
   - `DirectoryRobot` — a **robot account** in IS. Standard way to give a folder an unattended robot identity. Without it (or a `DirectoryUser` with unattended permissions), `jobs start` returns `HTTP 409: Couldn't find any user with unattended robot permissions in the current folder.`
   - `DirectoryExternalApplication` — an IS-registered external app (client-credentials principal) for service-to-service flows.
 
-- `--domain <domain>` — IS directory domain. `autogen` for `DirectoryRobot` / `DirectoryExternalApplication`. For `DirectoryUser` / `DirectoryGroup`, the tenant's IS directory domain (typically the cloud org slug or the on-prem AD domain).
+- `--domain <domain>` — IS directory domain. `DirectoryRobot` / `DirectoryExternalApplication`: `autogen` (CLI default). `DirectoryUser` / `DirectoryGroup`:
+  - Principal not from Active Directory (every Automation Cloud user or group, and local IS users or groups on premises): `autogen`. Only this value makes Orchestrator look up `--username` in IS as given. Any other value, the org slug included, makes it look up `<name>@<domain>`, which usually finds no user or group outside AD.
+  - Principal from Active Directory (on premises): the AD domain configured in IS.
 
 Principal identifier — provide exactly one of:
 
-- `--username <name>` — IS principal name. Works for `DirectoryUser` / `DirectoryGroup` when the principal resolves as `<domain>\<name>` in IS (on-prem AD setups, classic IS configurations). For cloud SSO users this lookup typically fails — use `--directory-id` instead.
+- `--username <name>` — IS principal name: user email or group name; for an AD principal, its AD account or group name. For `DirectoryUser` / `DirectoryGroup`, pass `--domain` as described above. Name unknown to IS → HTTP 404, no user created. To import by UUID instead, use `--directory-id`.
 - `--directory-id <uuid>` — IS UUID. **Required for `DirectoryRobot` and `DirectoryExternalApplication`** — the server-side `UserService.CreateAsync` rejects these types with HTTP 400 unless the tenant user-record `Key` matches the IS identifier, and `Key` is only populated when `--directory-id` is set. Find the UUID via:
   - `uip admin robot-accounts create <name>` — returns the new robot's `.Data.id`.
   - `uip admin robot-accounts list --search <name>` — `.Data[].id` of an existing robot.
@@ -363,8 +368,8 @@ uip or roles update r1r2r3r4-... \
   --add-permissions "Assets.View,Assets.Edit,Queues.View,Jobs.Create,Jobs.View,Processes.View" \
   --output json
 
-# 4. Import a user from Identity Service (--type is required; --directory-id required for Robot/ExtApp)
-uip or users import --username "jane.doe@example.com" --type DirectoryUser --domain "uipath" --output json
+# 4. Import a user from Identity Service (--type is required; --domain autogen on Automation Cloud; --directory-id required for Robot/ExtApp)
+uip or users import --username "jane.doe@example.com" --type DirectoryUser --domain autogen --output json
 # (Look up the assigned Key with: uip or users list --username "jane.doe@example.com")
 
 # 5. Assign user to folder with role
