@@ -160,7 +160,7 @@ next: uip solution deploy run --name <deployment> --package-name InvoiceReader -
 - `link` writes `linkToResource: { name, folderPath, deleteInstalledCopy: false }`.
 - Getting the default config needs a login and a published package (`pack`, then `publish`). `--from <file>` reads a file `deploy config get -d` wrote instead.
 - The file is the whole config. Passed to `deploy upgrade --config-file`, it also resets every resource it does not patch to the package default.
-- `deploy run` stays a command a person or pipeline types, with its consent flags (SKILL.md rules 9-14).
+- `deploy run` stays a command a person or pipeline types, with its consent flags (SKILL.md rules 8-13).
 
 ## Verbs
 

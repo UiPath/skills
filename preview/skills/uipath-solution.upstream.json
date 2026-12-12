@@ -1,6 +1,6 @@
 {
   "$comment": "The preview solution skill is a fork of skills/uipath-solution. 'tree' is the git tree hash of skills/uipath-solution it was last synced from (git rev-parse <rev>:skills/uipath-solution). A main file not listed in 'files' is kept as a byte copy at the same path, and must stay byte-identical. 'files' lists the exceptions: 'split' spreads main's SKILL.md over the router and the CLI route, ported hunk by hunk; 'also' keeps a byte copy plus an SDK-route fork. Do not edit 'tree' by hand: run node scripts/sync-preview-solution.mjs. See docs/guides/uipath-solution-rule-map.md.",
-  "tree": "7515aba03cc8a7fd049546b5b2fa693e8b26ffb5",
+  "tree": "72bc053c8d4c5ae5bc99a60a0002595572522dba",
   "files": {
     "SKILL.md": {
       "split": [
