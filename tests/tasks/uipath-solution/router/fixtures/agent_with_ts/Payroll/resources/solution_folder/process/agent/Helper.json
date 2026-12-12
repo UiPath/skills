@@ -1,0 +1,38 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "Helper",
+    "kind": "process",
+    "type": "agent",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "e684c03c-115c-466e-9f95-183b24bbafe5",
+    "dependencies": [
+      {
+        "kind": "package",
+        "name": "Helper"
+      }
+    ],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "type": "Agent",
+      "name": "Helper",
+      "package": {
+        "key": "2aea85bc-e4a8-4862-a96c-bf546773625b"
+      },
+      "inputArguments": "{}",
+      "targetFrameworkValue": "Portable",
+      "retentionAction": "Delete",
+      "retentionPeriod": 30,
+      "staleRetentionAction": "Delete",
+      "staleRetentionPeriod": 180
+    },
+    "locks": [],
+    "key": "e8654c40-f5ce-4f8c-9501-8d4829b87e7e",
+    "files": []
+  }
+}
