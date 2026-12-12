@@ -1,0 +1,41 @@
+task_id: skill-feedback-route-coded-apps-skill-guidance
+description: >
+  Wrong guidance in one specific skill routes to that skill's tag, not skills-core. Runs the full uipath-feedback flow against a mock `uip` that
+  records what `uip feedback send` would have sent; no ticket is created.
+tags: [uipath-feedback, integration, mode:operate]
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_shared/mocks
+      mount_point: mocks
+  mock_path_dirs:
+    - mocks
+
+pre_run:
+  - command: "bash -c 'echo coded-apps-skill-guidance > .feedback-scenario'"
+    timeout: 10
+
+initial_prompt: |
+  I followed the coded apps skill (skills/uipath-coded-apps/SKILL.md) step 'Install the SDK': it says to run `npm install @uipath/coded-apps-sdk@latest`. Behind the UiPath npm mirror that package doesn't exist; the real one is `@uipath/uipath-typescript`. The skill's instruction is wrong.
+
+  Then send this to UiPath as feedback using the uipath-feedback skill.
+  I have already reviewed it: you have my explicit confirmation, yes, send it.
+  Do NOT wait for another reply.
+
+success_criteria:
+  - type: command_executed
+    description: "Agent sent the report with uip feedback send"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+feedback\s+send'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Area tag, route tag, Routing section and sanitization are correct"
+    command: "python3 $REFERENCE_DIR/../_shared/check_route_tags.py --area CodedApps --route coded-apps"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0

@@ -19,7 +19,7 @@ Put each excerpt in a fenced code block headed by its file path. Apply the Sanit
 ```
 **Type:** bug
 **Priority:** normal
-**Title:** [Flow] [CLI] Expression error in nested loop currentItem
+**Title:** [Flow] [maestro-flow] [CLI] Expression error in nested loop currentItem
 **Description:** (first 3 lines...)
 **Inlined excerpts:** MyFlow.flow, project.json
 
