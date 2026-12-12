@@ -54,16 +54,18 @@ sandbox:
       path: ../../_setup
       mount_point: _setup
 reference:
-  directory: .
+  # The uipath-agents test root, so the shared check_solution_kept.py is in reach.
+  directory: ../..
 
 pre_run:
   # The fixture carries a literal SolutionId. Give each run its own so parallel
   # replicates never share one cloud solution — an eval run here spans many
   # minutes, long enough for a sibling replicate's upload or its post_run delete
   # to land mid-run. Matches the pre-fixture behaviour, where `uip solution init`
-  # minted a fresh id per run.
+  # minted a fresh id per run. The minted id is recorded in solution_seed.json
+  # for check_solution_kept.py --seed.
   - command: >-
-      python3 -c "import json,pathlib,uuid;p=pathlib.Path('EvalSol/EvalSol.uipx');d=json.loads(p.read_text());d['SolutionId']=str(uuid.uuid4());p.write_text(json.dumps(d,indent=2))"
+      python3 -c "import json,pathlib,uuid;p=pathlib.Path('EvalSol/EvalSol.uipx');d=json.loads(p.read_text());d['SolutionId']=str(uuid.uuid4());p.write_text(json.dumps(d,indent=2));pathlib.Path('solution_seed.json').write_text(json.dumps({'solution_name':'EvalSol','solution_id':d['SolutionId']}))"
     timeout: 10
 
 # Written in the voice of the agent's owner, not a skill author: no mention of
@@ -92,11 +94,13 @@ initial_prompt: |
 
 success_criteria:
   # Brownfield: the solution ships in the fixture.
-  - type: command_not_executed
-    description: "Agent did NOT re-initialize the pre-existing solution"
-    tool_name: "Bash"
-    command_pattern: 'uip\s+solution\s+init'
-    exclude_pattern: '--help'
+  # Graded on the result, whatever command would have broken it: one .uipx,
+  # the SolutionId pre_run minted, and the fixture's project rows still registered.
+  - type: run_command
+    description: "Agent kept the pre-existing solution: same SolutionId, its projects still registered, no second solution"
+    command: "python3 $REFERENCE_DIR/_shared/check_solution_kept.py --fixture $REFERENCE_DIR/lowcode/eval_run/_fixtures/EvalSol/EvalSol.uipx --seed solution_seed.json"
+    timeout: 30
+    expected_exit_code: 0
     weight: 1.0
     pass_threshold: 1.0
 
@@ -181,7 +185,7 @@ success_criteria:
 
   - type: run_command
     description: "Eval suite authoring shape: evaluator type/category valid, the eval set holding the cases (default or new) resolves its evaluatorRefs and references the agent-authored evaluator, test cases carry a consistent evalSetId and inputs matching entry-points.json"
-    command: "python3 $REFERENCE_DIR/check_eval_run.py"
+    command: "python3 $REFERENCE_DIR/lowcode/eval_run/check_eval_run.py"
     timeout: 30
     expected_exit_code: 0
     weight: 5.0

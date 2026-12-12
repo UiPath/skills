@@ -24,7 +24,8 @@ sandbox:
       mount_point: GreetSol
 
 reference:
-  directory: .
+  # The uipath-agents test root, so the shared check_solution_kept.py is in reach.
+  directory: ../..
 
 initial_prompt: |
   Your working directory contains a solution "GreetSol" with an existing
@@ -40,11 +41,13 @@ initial_prompt: |
 
 success_criteria:
   # Brownfield: the solution ships in the fixture.
-  - type: command_not_executed
-    description: "Agent did NOT re-initialize the pre-existing solution"
-    tool_name: "Bash"
-    command_pattern: 'uip\s+solution\s+init'
-    exclude_pattern: '--help'
+  # Graded on the result, whatever command would have broken it: one .uipx,
+  # the fixture solution's SolutionId, and its project rows still registered.
+  - type: run_command
+    description: "Agent kept the pre-existing solution: same SolutionId, its projects still registered, no second solution"
+    command: "python3 $REFERENCE_DIR/_shared/check_solution_kept.py --fixture $REFERENCE_DIR/lowcode/edit_roundtrip/_fixtures/GreetSol/GreetSol.uipx"
+    timeout: 30
+    expected_exit_code: 0
     weight: 1.0
     pass_threshold: 1.0
 
@@ -89,7 +92,7 @@ success_criteria:
 
   - type: run_command
     description: "Final state: both inputs in schema, schema synced, user message inlines both placeholders with matching contentTokens"
-    command: "python3 $REFERENCE_DIR/check_edit_roundtrip.py"
+    command: "python3 $REFERENCE_DIR/lowcode/edit_roundtrip/check_edit_roundtrip.py"
     timeout: 30
     expected_exit_code: 0
     weight: 5.0
@@ -105,7 +108,7 @@ success_criteria:
   # not repair the state the criterion above grades. Runs last regardless.
   - type: run_command
     description: "Derived files match a fresh `uip agent refresh` — no hand-authored drift (Critical Rule LC7)"
-    command: "python3 $REFERENCE_DIR/check_refresh_idempotent.py"
+    command: "python3 $REFERENCE_DIR/lowcode/edit_roundtrip/check_refresh_idempotent.py"
     timeout: 240
     expected_exit_code: 0
     weight: 3.0
