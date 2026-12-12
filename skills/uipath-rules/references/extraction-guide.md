@@ -4,23 +4,37 @@ Read when the rule comes from a policy, guideline or checklist document. A table
 disagree with the document; most such tables drop a criterion, merge several into one input, join criteria with the
 wrong connective, give a criterion the wrong outcome, or approve a request whose information is missing.
 
+<!--skill-flavor:extraction-working-files:start-->
 Working files (the digitized text and DOM, `tests.json`, `test-results.json`, `cites.json`, `notes.md`) go in the
 working directory: the directory that holds the solution folder. Never inside the project directory, which
 `solution upload` and `pack` ship; only `documents/<DOC_NAME>.pdf` (Cite each row) belongs there.
+<!--skill-flavor:extraction-working-files:end-->
 
 ## Digitize the document
 
-Digitize before anything else: the questions below need the document read. Hand it to the `uipath-documents` skill:
-invoke it, or spawn a subagent that invokes it where the host cannot. Ask for the document's text, with each page
-identifiable (counted from 1), and its layout DOM, each saved to a file in the working directory, and for the file paths
-back, or the failure. Follow that skill's instructions for the digitize.
+<!--skill-flavor:extraction-digitize:start-->
+Digitize a PDF or an image before anything else: the questions below need the document read. A text, markdown or
+pasted policy is read as it is (the digitizer refuses it): skip this section and Cite each row. Never read a PDF or an
+image with the file reader instead: it returns text with no page numbers and no layout DOM, so a row cannot be cited,
+and it can cut a long table short. Hand the document to the
+`uipath-documents` skill: invoke it, or spawn a subagent that invokes it where the host cannot. Ask for the document's
+text, with each page identifiable (counted from 1), and its layout DOM, each saved to a file in the working directory,
+and for the file paths back, or the failure. Follow that skill's instructions for the digitize, and never put
+`--output-filter` on `digitize start`: it drops the `RunId` the text and the DOM are read with. When nobody can answer
+questions (a headless run), digitize in the Orchestrator folder the request names.
+
+`uip documents` runs in an Orchestrator folder. When the request names none, ask before the digitize: offer the user's
+Personal Workspace (find it with `uip or folders list --all --type personal`), a folder they name, or skipping the
+digitize. Use the same folder on every `uip documents` call. Skipping takes the fallback below.
+<!--skill-flavor:extraction-digitize:end-->
 
 - Read the document from the text file; each criterion's page comes from it.
 - The DOM is for `uip rules cite` only (Cite each row), which refuses any other file and names the digitizer command
   that writes the right one.
-- **When `uipath-documents` is not available, the digitize run fails, or there is no `uip login`:** build the table
-  from the document as you can read it, skip Cite each row, and say in the summary that no citations were written, and
-  why. Never write a box, a page size or any `uipath:` citation element by hand.
+- **When `uipath-documents` is not available or the digitize run fails (no DOM file):** build the table from the
+  document as you can read it, skip Cite each row, and say in the summary that no citations were written, and why. A
+  DOM file and the PDF that came with the request are enough to cite; a missing `uip login` does not stop `cite`.
+  Never write a box, a page size or any `uipath:` citation element by hand.
 
 ## Ask first: the outcome profile and any catalog
 
@@ -37,17 +51,21 @@ the document (a value it leaves open is asked: Critical Rule 15), with your prop
 3. **Cases with a known outcome, if they have any**: even 5 to 10 real requests with the outcome the document gives
    them catch more errors than any number of cases you write yourself.
 
-The testing level (basic, standard or thorough, see Test from the document) is standard unless the request names one; it
+<!--skill-flavor:extraction-test-level:start-->
+The testing level (basic, standard or thorough, see Test from the document) is basic unless the request names one; it
 is not asked.
+<!--skill-flavor:extraction-test-level:end-->
 
 Use what they give exactly. When they have no outcome list, propose one from the document (each outcome with its page)
 and confirm it before building. When they have no catalog, design the inputs with the patterns below.
 
+<!--skill-flavor:extraction-headless:start-->
 **When the user cannot be asked** (a headless run): use the outcome profile, catalog and cases the request points to.
 Where it gives none, propose the outcomes from the document and go on without confirming. Write every proposal, every
 assumption and every catalog gap, each with its page, in the notes file the request names (else `notes.md` in the
 working directory), and say in the summary which of the three the request did not supply. Test at the level the request
-names, else standard.
+names, else basic.
+<!--skill-flavor:extraction-headless:end-->
 
 With a catalog, the input patterns below become checks on it: a criterion the catalog has no field for, or a field that
 bundles several criteria, is reported (with the page) rather than silently approximated.
@@ -156,9 +174,9 @@ after the build.
   null these give null or an engine error): test it first (`x != null and x > 10`), or route blanks to the
   missing-information row. A blank applicability or violation flag is *unknown*, never *does not apply*: write `if f =
   null then null else if f then (fact) else true` and `if x = null then null else not(x)`, never `x != true` or `if x =
-  null then true`. Include one case with every input omitted and, with section decisions, one case per section decision
-  omitting that section's inputs on a request that reaches it (set its gating input); each must return the
-  missing-information outcome, never approve or error.
+  null then true`. When more than one case per outcome is asked for, include one case with every input omitted and, with
+  section decisions, one case per section decision omitting that section's inputs on a request that reaches it (set its
+  gating input); each must return the missing-information outcome, never approve or error.
 - **Names**: snake_case; never a FEEL reserved word (`date`, `time`, `list`, `function`, `context`, `and`, `or`, `not`,
   `in`, `between`, `instance`, `of`, `satisfies`, `every`, `some`, `if`, `then`, `else`, `for`, `return`, `null`,
   `true`, `false`) as a name or property name.
@@ -270,6 +288,7 @@ the cases. Citations never change a row's outcome.
 
 ## Test from the document
 
+<!--skill-flavor:extraction-test-intro:start-->
 Write `tests.json` in the working directory **before authoring the table**, from the document alone; the expected outcome
 comes from the document, never from reading your own table.
 
@@ -294,20 +313,24 @@ comes from the document, never from reading your own table.
   ids are unique across the `.dmn` (e.g. `<decision>_<row>`) and use only letters, digits and `_`, starting with a
   letter. When a fix splits or renames a row, update `rule` in your own cases to match; never edit the user's cases.
   Every field is required.
+<!--skill-flavor:extraction-test-intro:end-->
 
+<!--skill-flavor:extraction-criteria-data:start-->
 **Keep the criteria as data.** For a new project, hold the criteria (id, page, fact, outcome) once as data in the script
 that builds the first `.dmn`, `tests.json` and `notes.md`; print each case's `checks` and `rule` from it, never retype
 them. Generate flips (kind 2) and missing-input cases (kind 4) in one loop of that script; type by hand only exceptions
 and boundaries. The script only writes files: it never runs `debug`; cases run one call each, as below. After the
 first build, fixes are hand edits to the `.dmn`; never regenerate an existing `.dmn` from a script.
+<!--skill-flavor:extraction-criteria-data:end-->
 
+<!--skill-flavor:extraction-test-suite:start-->
 Put the user's own cases first, exactly as given; never change their expected outcome to make them pass. Then write
 cases in the order below, as far as the testing level goes:
 
 | Level | Kinds | Limit |
 |---|---|---|
-| Basic | 1 and 4 | 20 cases |
-| Standard (default) | 1 to 4 | 40 cases |
+| Basic (default) | 1 | One per outcome |
+| Standard | 1 to 4 | 40 cases |
 | Thorough | 1 to 6 | 80 cases |
 
 Write kinds 5 and 6 only for the criteria that have an exception or a threshold. When the document needs more cases than
@@ -321,7 +344,7 @@ in the notes and the summary.
    guarded by a presence input, `base` has the item present.
 3. **Out of scope**: one case outside the decision's scope; it must not reach an approval.
 4. **Missing input**: one per required input, with that input omitted; it must not approve. The all-inputs-omitted case
-   and the per-section cases (see Guard blank inputs) count here, at every level. A case with a presence input false is
+   and the per-section cases (see Guard blank inputs) count here. A case with a presence input false is
    separate: it returns the outcome the document gives when the item is absent, usually the approval.
 5. **Exceptions both ways**: for every "unless" / "except", one case with the exception holding and one without.
 6. **Boundaries**: each threshold and date at, just below and just above, inclusive or exclusive as the document says.
@@ -332,6 +355,7 @@ instead.
 **Cases the user supplies are authoritative.** Translate each into the table's inputs and add it. Where one disagrees
 with your reading, re-read the document, follow the case, and record the change. Fix the rule the case exposes; never
 special-case a case's inputs.
+<!--skill-flavor:extraction-test-suite:end-->
 
 These cases are the extraction's own check, not tests the user asked for (SKILL.md Critical Rule 7).
 
@@ -386,5 +410,7 @@ set instead); after the last fix run every case once before you report. After 3 
 stop and list the failing cases (SKILL.md rule 7).
 <!--skill-flavor:extraction-run-cases:end-->
 
+<!--skill-flavor:extraction-report:start-->
 Report how many cases ran, how many failed at first, how many still fail, which kinds within the testing level you did
 not write, and the ledger count.
+<!--skill-flavor:extraction-report:end-->
