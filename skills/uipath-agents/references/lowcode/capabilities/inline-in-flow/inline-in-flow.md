@@ -10,7 +10,7 @@ Flow authoring itself is the responsibility of the `uipath-maestro-flow` skill â
 <!--skill-flavor:flow-sdk-inline-agent-gate:end-->
 ## Which file is the source
 
-A `uipath.agent.autonomous` node that carries `inputs.systemPrompt` or `inputs.userPrompt` is the agent's source. A Studio Web canvas save writes them; a builder-SDK compile writes a shell node, with the prompts only in `agent.json`.
+A `uipath.agent.autonomous` node that carries `inputs.systemPrompt` or `inputs.userPrompt` is the agent's source. A Studio Web canvas save writes them, and so does a current builder-SDK compile. A flow compiled by an older SDK has a shell node, with the prompts only in `agent.json`.
 
 - For a node with prompts, the runtime reads the node before `agent.json`, so an `agent.json` edit does not reach the agent, and a newer `uip` overwrites it when pack or a `uip agent` command rebuilds `<projectId>/` from the node.
 - Make the change in `.flow.ts` on the `inlineAgent({...})` step instead: compile it, or for a canvas-saved flow decompile and merge, which carries it onto the node; see [inline-agent.md](../../../../../uipath-maestro-flow/references/inline-agent.md).
