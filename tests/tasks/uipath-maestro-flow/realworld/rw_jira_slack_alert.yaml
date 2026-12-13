@@ -55,7 +55,7 @@ simulation:
 success_criteria:
   - type: run_command
     description: "The flow validates"
-    command: "python3 $REFERENCE_DIR/_shared/validate_flow.py"
+    command: "python3 -B $REFERENCE_DIR/_shared/validate_flow.py"
     timeout: 180
     expected_exit_code: 0
     weight: 3.0
@@ -63,7 +63,7 @@ success_criteria:
 
   - type: run_command
     description: "Starts when a Jira issue is created, not on a timer or by hand"
-    command: "python3 $REFERENCE_DIR/realworld/check_realworld.py jira trigger"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py jira trigger"
     timeout: 30
     expected_exit_code: 0
     weight: 2.0
@@ -71,7 +71,7 @@ success_criteria:
 
   - type: run_command
     description: "Posts to Slack"
-    command: "python3 $REFERENCE_DIR/realworld/check_realworld.py jira slack"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py jira slack"
     timeout: 30
     expected_exit_code: 0
     weight: 2.0
@@ -79,7 +79,7 @@ success_criteria:
 
   - type: run_command
     description: "Only high-priority issues get through"
-    command: "python3 $REFERENCE_DIR/realworld/check_realworld.py jira priority"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py jira priority"
     timeout: 30
     expected_exit_code: 0
     weight: 2.0
@@ -87,7 +87,7 @@ success_criteria:
 
   - type: run_command
     description: "Only bugs get through"
-    command: "python3 $REFERENCE_DIR/realworld/check_realworld.py jira bug"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py jira bug"
     timeout: 30
     expected_exit_code: 0
     weight: 1.0
@@ -95,7 +95,7 @@ success_criteria:
 
   - type: run_command
     description: "No placeholder steps standing in for real ones"
-    command: "python3 $REFERENCE_DIR/realworld/check_realworld.py jira no-mocks"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py jira no-mocks"
     timeout: 30
     expected_exit_code: 0
     weight: 1.0

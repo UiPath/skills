@@ -53,7 +53,7 @@ simulation:
 success_criteria:
   - type: run_command
     description: "The flow validates"
-    command: "python3 $REFERENCE_DIR/_shared/validate_flow.py"
+    command: "python3 -B $REFERENCE_DIR/_shared/validate_flow.py"
     timeout: 180
     expected_exit_code: 0
     weight: 3.0
@@ -61,7 +61,7 @@ success_criteria:
 
   - type: run_command
     description: "Runs on weekdays at 8am"
-    command: "python3 $REFERENCE_DIR/realworld/check_realworld.py digest schedule"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py digest schedule"
     timeout: 30
     expected_exit_code: 0
     weight: 2.0
@@ -69,7 +69,7 @@ success_criteria:
 
   - type: run_command
     description: "Reads the repo's issues from GitHub"
-    command: "python3 $REFERENCE_DIR/realworld/check_realworld.py digest github"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py digest github"
     timeout: 30
     expected_exit_code: 0
     weight: 2.0
@@ -77,7 +77,7 @@ success_criteria:
 
   - type: run_command
     description: "Keeps only issues untouched for two weeks"
-    command: "python3 $REFERENCE_DIR/realworld/check_realworld.py digest stale"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py digest stale"
     timeout: 30
     expected_exit_code: 0
     weight: 2.0
@@ -85,7 +85,7 @@ success_criteria:
 
   - type: run_command
     description: "Emails a list with title, link and assignee"
-    command: "python3 $REFERENCE_DIR/realworld/check_realworld.py digest email"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py digest email"
     timeout: 30
     expected_exit_code: 0
     weight: 2.0
@@ -93,7 +93,7 @@ success_criteria:
 
   - type: run_command
     description: "No placeholder steps standing in for real ones"
-    command: "python3 $REFERENCE_DIR/realworld/check_realworld.py digest no-mocks"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py digest no-mocks"
     timeout: 30
     expected_exit_code: 0
     weight: 1.0

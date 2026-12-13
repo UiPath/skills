@@ -64,7 +64,7 @@ simulation:
 success_criteria:
   - type: run_command
     description: "The flow validates"
-    command: "python3 $REFERENCE_DIR/_shared/validate_flow.py"
+    command: "python3 -B $REFERENCE_DIR/_shared/validate_flow.py"
     timeout: 180
     expected_exit_code: 0
     weight: 3.0
@@ -72,7 +72,7 @@ success_criteria:
 
   - type: run_command
     description: "Run on four real orders, the flow returns the right final price each time"
-    command: "python3 $REFERENCE_DIR/realworld/check_realworld.py discount runs"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py discount runs"
     timeout: 1500
     expected_exit_code: 0
     weight: 6.0

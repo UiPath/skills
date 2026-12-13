@@ -54,7 +54,7 @@ simulation:
 success_criteria:
   - type: run_command
     description: "The flow validates"
-    command: "python3 $REFERENCE_DIR/_shared/validate_flow.py"
+    command: "python3 -B $REFERENCE_DIR/_shared/validate_flow.py"
     timeout: 180
     expected_exit_code: 0
     weight: 3.0
@@ -62,7 +62,7 @@ success_criteria:
 
   - type: run_command
     description: "Starts on each new email in the inbox"
-    command: "python3 $REFERENCE_DIR/realworld/check_realworld.py ap trigger"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py ap trigger"
     timeout: 30
     expected_exit_code: 0
     weight: 2.0
@@ -70,7 +70,7 @@ success_criteria:
 
   - type: run_command
     description: "An AI step works out whether it is an invoice and reads vendor and amount"
-    command: "python3 $REFERENCE_DIR/realworld/check_realworld.py ap ai"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py ap ai"
     timeout: 30
     expected_exit_code: 0
     weight: 2.0
@@ -78,7 +78,7 @@ success_criteria:
 
   - type: run_command
     description: "A person approves the large ones"
-    command: "python3 $REFERENCE_DIR/realworld/check_realworld.py ap approval"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py ap approval"
     timeout: 30
     expected_exit_code: 0
     weight: 2.0
@@ -86,7 +86,7 @@ success_criteria:
 
   - type: run_command
     description: "The 5,000 threshold decides who needs approval"
-    command: "python3 $REFERENCE_DIR/realworld/check_realworld.py ap threshold"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py ap threshold"
     timeout: 30
     expected_exit_code: 0
     weight: 1.5
@@ -94,7 +94,7 @@ success_criteria:
 
   - type: run_command
     description: "The vendor is emailed back"
-    command: "python3 $REFERENCE_DIR/realworld/check_realworld.py ap reply"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py ap reply"
     timeout: 30
     expected_exit_code: 0
     weight: 1.5
@@ -102,7 +102,7 @@ success_criteria:
 
   - type: run_command
     description: "No placeholder steps standing in for real ones"
-    command: "python3 $REFERENCE_DIR/realworld/check_realworld.py ap no-mocks"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py ap no-mocks"
     timeout: 30
     expected_exit_code: 0
     weight: 1.0

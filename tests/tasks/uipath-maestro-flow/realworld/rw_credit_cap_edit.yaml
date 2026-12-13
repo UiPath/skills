@@ -58,7 +58,7 @@ simulation:
 success_criteria:
   - type: run_command
     description: "The flow validates"
-    command: "python3 $REFERENCE_DIR/_shared/validate_flow.py BillingDisputeResolution/BillingDisputeResolution/BillingDisputeResolution.flow"
+    command: "python3 -B $REFERENCE_DIR/_shared/validate_flow.py BillingDisputeResolution/BillingDisputeResolution/BillingDisputeResolution.flow"
     timeout: 180
     expected_exit_code: 0
     weight: 3.0
@@ -66,7 +66,7 @@ success_criteria:
 
   - type: run_command
     description: "The automatic credit is capped at 500"
-    command: "python3 $REFERENCE_DIR/realworld/check_realworld.py cap applied"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py cap applied"
     timeout: 30
     expected_exit_code: 0
     weight: 4.0
@@ -74,7 +74,7 @@ success_criteria:
 
   - type: run_command
     description: "Nothing unrelated to the credit was removed or changed"
-    command: "python3 $REFERENCE_DIR/realworld/check_realworld.py cap untouched"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py cap untouched"
     timeout: 30
     expected_exit_code: 0
     weight: 3.0
