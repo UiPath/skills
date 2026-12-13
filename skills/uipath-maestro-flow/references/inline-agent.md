@@ -124,7 +124,7 @@ Whether and when to escalate is model judgment; completion also requires a deplo
 
 Headless local live mode calls a real model but substitutes a reachable model and remains ungrounded: it has no tenant tool loop or human escalation. Treat it as evidence that a real prompt produced the declared shape. Product debug is evidence for the configured model and cloud resources.
 
-Compile emits the node plus a stable `<source>/agent.json` sidecar. Prompt variables use `{{input.<name>}}`; `inputs` binds those names to flow references and `returns` declares what the agent hands back.
+Compile emits the node plus a stable `<source>/agent.json` sidecar. Prompt variables use `{{input.<name>}}`; `inputs` binds those names to flow references and `returns` declares what the agent hands back. A current SDK writes the node with its prompts, model and settings on it, as Studio Web does, and the runtime and `uip` build the agent from the node: change the agent in `.flow.ts` and recompile, never in `agent.json` or `resources/`.
 
 ## Guardrails
 
