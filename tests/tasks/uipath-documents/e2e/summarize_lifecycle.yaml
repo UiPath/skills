@@ -2,13 +2,13 @@ task_id: skill-documents-e2e-summarize-lifecycle
 description: >
   Live lifecycle against the tenant: summarize the bundled one-page invoice in
   the Shared folder and save the finished run. The checker reads the run back
-  from the service by the RunId the agent saved, with `summarize get`, so it
+  from the service by the RunId the agent saved, with `runs get`, so it
   grades what the tenant holds, not what the agent reported. Skipped in CI
-  until a published CLI build has `uip documents summarize` (cli#6647) and
-  the test tenant has the EnableSummarization flag. Run it with
+  until a published CLI build has `uip documents summarization start`
+  (cli#6647) and the test tenant has Summarize turned on. Run it with
   --include-skipped meanwhile.
 tags: [uipath-documents, e2e, mode:operate, lifecycle:setup, outcome-graded]
-skip: true  # until the CLI image has `uip documents summarize` (cli#6647) and the tenant has EnableSummarization
+skip: true  # until the CLI image has `uip documents summarization start` (cli#6647) and the tenant has Summarize turned on
 
 run_limits:
   expected_turns: 10

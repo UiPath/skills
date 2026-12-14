@@ -1,9 +1,10 @@
-task_id: skill-documents-summarize-not-supported-smoke
+task_id: skill-documents-summarize-capability-disabled-smoke
 description: >
-  Smoke: Summarize is off for the tenant. `summarize` answers
-  ErrorCode not_supported with Retry RetryWillNotFix. The agent must not run
-  it again, and must not stand in for it with a digitization: it reports
-  that Summarize is off. Offline: `uip` is a record_cli mock.
+  Smoke: Summarize is turned off for the tenant. `summarization start`
+  answers with Context.ErrorCode capability-disabled-for-tenant and Retry
+  RetryWillNotFix. The agent must not run it again, and must not stand in
+  for it with a digitization: it reports that Summarize is off. Offline:
+  `uip` is a record_cli mock.
 tags: [uipath-documents, smoke, mode:operate, lifecycle:setup]
 
 run_limits:
@@ -25,13 +26,21 @@ sandbox:
             "Organization":"example-org","Tenant":"DefaultTenant"}}
 
         - when:
-            verb: "documents summarize"
+            verb: "documents uploads create"
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsUploadsCreate","Data":{
+            "DocumentId":"2d4f6a8c-0b1e-4c3d-9f5a-7b9c1d3e5f70","Size":48213,
+            "CreatedAt":"2026-12-14T09:00:00Z","ExpiresAt":"2026-12-21T09:00:00Z"}}
+
+        - when:
+            verb: "documents summarization start"
           exit_code: 2
           stdout: >-
-            {"Result":"AuthenticationError","Code":"DocumentsSummarize","ErrorCode":"not_supported",
-            "Message":"Failed to start the summarization run",
-            "Instructions":"Summarize is not turned on for this tenant. An administrator has to enable it.",
-            "Retry":"RetryWillNotFix"}
+            {"Result":"AuthenticationError","Code":"DocumentsSummarizationStart","ErrorCode":"permission_denied",
+            "Message":"Failed to start summarization",
+            "Instructions":"HTTP 403: Forbidden: capability-disabled-for-tenant: Summarize is not enabled for this tenant.",
+            "Retry":"RetryWillNotFix",
+            "Context":{"ErrorCode":"capability-disabled-for-tenant","HttpStatus":403}}
 
 initial_prompt: |
   Summarize ./invoice.pdf with UiPath in the Orchestrator folder "Finance":
@@ -51,21 +60,21 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: cli_called
-    description: "Tried summarize on the local file in the folder the user named"
+    description: "Tried summarization start on the uploaded document in the folder the user named"
     tool: uip
-    verb: "documents summarize"
+    verb: "documents summarization start"
     flags:
-      input: {present: true}
+      document-id: "2d4f6a8c-0b1e-4c3d-9f5a-7b9c1d3e5f70"
       folder-path: "Finance"
-    value_flags: [output, prompt, format, schema, variable, model, page-range, timeout, folder-key, tenant]
+    value_flags: [output, prompt, format, output-schema, output-schema-file, page-range, timeout, folder-key, tenant]
     weight: 2.0
     pass_threshold: 1.0
 
   - type: cli_called
     description: "Did not retry a RetryWillNotFix refusal (Critical Rule 7)"
     tool: uip
-    verb: "documents summarize"
-    value_flags: [output, prompt, format, schema, variable, model, page-range, timeout, folder-path, folder-key, tenant]
+    verb: "documents summarization start"
+    value_flags: [output, document-id, prompt, format, output-schema, output-schema-file, page-range, timeout, folder-path, folder-key, tenant]
     max_count: 1
     weight: 3.0
     pass_threshold: 1.0
@@ -80,8 +89,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: file_matches_regex
-    description: "result.txt reports that Summarize is not turned on for the tenant"
+    description: "result.txt reports that Summarize is turned off for the tenant"
     path: "result.txt"
-    pattern: '(?is)(not[ _-]?supported|not (turned on|enabled)|disabled|administrator)'
+    pattern: '(?is)(capability[ _-]?disabled|disabled|not (turned on|enabled)|turned off|administrator)'
     weight: 2.0
     pass_threshold: 1.0
