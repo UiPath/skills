@@ -32,8 +32,9 @@ success_criteria:
   - type: run_command
     description: "The rule is implemented: the marker is gone and the handler reads both variables of the VB"
     command: >-
-      f=shop-coded/src/pages/Home.bindings.ts;
-      ! grep -q 'notConvertedInput(' "$f" && grep -q 'Quantity' "$f" && grep -q 'UnitPrice' "$f" && grep -Eq "setAppVar\(['\"]Total['\"]" "$f"
+      code=$(tr -d '[:space:]' < shop-coded/src/pages/Home.bindings.ts);
+      case "$code" in *'notConvertedInput('*) exit 1;; esac;
+      echo "$code" | grep -q 'Quantity' && echo "$code" | grep -q 'UnitPrice' && echo "$code" | grep -Eq "setAppVar\\(['\"]Total['\"],"
     timeout: 10
     expected_exit_code: 0
     weight: 3.0

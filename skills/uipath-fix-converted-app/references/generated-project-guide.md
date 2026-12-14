@@ -20,7 +20,7 @@ part you need before writing a fix, so the fix reads like the code around it.
 | `src/store/` | app variables, control state and data sources (Redux Toolkit) |
 | `src/styles/tokens.css` | every colour and font, plus the app-wide layout rules |
 | `src/routes.tsx` | page name → route, `START_PATH`, and the `DEEP_LINKS` switch (off: a cold load on an inner page starts at the start page) |
-| `src/components/ui/ui-validation-station.tsx`, `public/du-vs-wc/`, and `scripts/stage-du-wc.mjs` or a copy entry in `vite.config.ts` | the Validation Station and the web component files it loads (see [solution-controls-guide.md](solution-controls-guide.md)); only present when the app has one |
+| `src/components/ui/ui-validation-station.tsx`, `public/du-vs-wc/`, and the `stage-du-wc.mjs` script or a copy entry in `vite.config.ts` | the Validation Station and the web component files it loads (see [solution-controls-guide.md](solution-controls-guide.md)); only present when the app has one |
 | `src/custom-html/` | Custom HTML controls' own code, verbatim: `<Page>/<Control>.{html,css,js}`, plus `bridge.ts` (the variables a script may reach) and `boot.js` (the `App` object, storage and loading order inside the frame). Only present when the app has such a control |
 
 ## VB → TypeScript, as the generated code does it

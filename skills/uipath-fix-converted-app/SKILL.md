@@ -82,7 +82,19 @@ always a handler that threw, and the console names it.
    directory beside the report. It is how a page that shows the report knows what is left;
    see [The fix record](#the-fix-record).
 
-## Path A — the Report
+## Anti-patterns
+
+- Do not change the report, the log, or the converter.
+- Do not rename generated symbols, reorder files, or reformat code you did not need to touch.
+- Do not remove a `notConverted…` marker without replacing it with a real implementation.
+- Do not fix `source-app` or `by-design` issues — two exceptions: the optional rewrite of a
+  `custom-html-verbatim` control, under [custom-html-guide.md](references/custom-html-guide.md), and an
+  `InvokeCode`, which you port by hand under [invoke-code-guide.md](references/invoke-code-guide.md).
+- Do not claim a fix works because it should. Say what you ran and what you saw.
+
+## Workflow
+
+### Path A — the Report
 
 Before fixing the first issue, read [report-issues-guide.md](references/report-issues-guide.md):
 it says, for every issue code, what you will find in the code and what to do.
@@ -112,7 +124,7 @@ it says, for every issue code, what you will find in the code and what to do.
 <!--skill-flavor:verify-build:end-->
 4. Write the log, update `conversion-fixes.json`, and report back.
 
-### The fix record
+#### The fix record
 
 `conversion-fixes.json` says which of the report's issues are dealt with. The report itself
 never changes (rule 2), so this is the only place that is recorded.
@@ -144,7 +156,7 @@ never changes (rule 2), so this is the only place that is recorded.
   `conversion-fixes.md` only.
 - If the report's issues have no `id` (an older conversion), do not write this file.
 
-## Path B — a Bug the Developer Found by Hand
+### Path B — a Bug the Developer Found by Hand
 
 This is the common case once the app runs, and the report will not mention it. Work in this
 order; skipping step 2 is how a wrong "fix" gets written.
@@ -185,7 +197,7 @@ order; skipping step 2 is how a wrong "fix" gets written.
 <!--skill-flavor:verify-behaviour:end-->
 7. **Log it**, including what you verified, how, and what is still unconfirmed.
 
-## Path C — Two Screenshots, Side by Side
+### Path C — Two Screenshots, Side by Side
 
 The developer gives you a picture of the low-code app and a picture of the converted one, and
 you find the differences by LOOKING at them. Use this whenever the complaint is about how a page
@@ -208,13 +220,3 @@ is not finished until a second pair of screenshots agrees.
 | [invoke-code-guide.md](references/invoke-code-guide.md) | An `InvokeCode` activity: porting its VB.NET or C# by hand |
 | [solution-controls-guide.md](references/solution-controls-guide.md) | A Validation Station or a Multi File Uploader |
 | [first-run-guide.md](references/first-run-guide.md) | A Solution app's backend calls fail on a first run: folder, scopes, start page, station documents |
-
-## What You Must Not Do
-
-- Do not change the report, the log, or the converter.
-- Do not rename generated symbols, reorder files, or reformat code you did not need to touch.
-- Do not remove a `notConverted…` marker without replacing it with a real implementation.
-- Do not fix `source-app` or `by-design` issues — two exceptions: the optional rewrite of a
-  `custom-html-verbatim` control, under [custom-html-guide.md](references/custom-html-guide.md), and an
-  `InvokeCode`, which you port by hand under [invoke-code-guide.md](references/invoke-code-guide.md).
-- Do not claim a fix works because it should. Say what you ran and what you saw.

@@ -51,10 +51,10 @@ success_criteria:
   - type: run_command
     description: "The converter's two items are implemented, and the by-design marker is left in place"
     command: >-
-      f=orders-coded/src/workflows.ts;
-      ! grep -q 'MultipleAssign was not converted' "$f" && ! grep -q 'notConvertedValue(' "$f" &&
-      grep -q 'SendInterimResult was not converted' "$f" &&
-      grep -Eq "setAppVar\(['\"]OrderTotal['\"]" "$f" && grep -Eq "setAppVar\(['\"]Status['\"], *['\"]Ready['\"]\)" "$f"
+      code=$(tr -d '[:space:]' < orders-coded/src/workflows.ts);
+      case "$code" in *'MultipleAssignwasnotconverted'*|*'notConvertedValue('*) exit 1;; esac;
+      echo "$code" | grep -q 'SendInterimResultwasnotconverted' &&
+      echo "$code" | grep -Eq "setAppVar\\(['\"]OrderTotal['\"]," && echo "$code" | grep -Eq "setAppVar\\(['\"]Status['\"],['\"]Ready['\"]"
     timeout: 10
     expected_exit_code: 0
     weight: 3.0

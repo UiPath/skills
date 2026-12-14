@@ -5,7 +5,7 @@ behaviour lives, because it is spread over the component, the runtime and the wo
 
 **Validation Station** — `UiValidationStation` in `src/components/ui/ui-validation-station.tsx`,
 built on `@uipath/ui-widgets-validation-station`. The web component itself is copied out of
-`node_modules` into `du-vs-wc`: by `npm run stage-du-wc` (`scripts/stage-du-wc.mjs`), which runs
+`node_modules` into `du-vs-wc`: by `npm run stage-du-wc` (the `stage-du-wc.mjs` script of the project), which runs
 before every `npm run dev` and `npm run build`, or, in a project converted in Studio Web, by a
 `vite-plugin-static-copy` entry in `vite.config.ts`. A station that never appears usually means
 those files are missing — on a developer machine run the script, or `npm install` first.
