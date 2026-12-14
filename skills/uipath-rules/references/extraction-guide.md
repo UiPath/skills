@@ -4,29 +4,28 @@ Read when the rule comes from a policy, guideline or checklist document. A table
 disagree with the document; most such tables drop a criterion, merge several into one input, join criteria with the
 wrong connective, give a criterion the wrong outcome, or approve a request whose information is missing.
 
-<!--skill-flavor:extraction-working-files:start-->
-Working files (the digitized text and DOM, `tests.json`, `test-results.json`, `cites.json`, `notes.md`) go in the
+Working files (the digitized text and DOM, `cites.json`, `notes.md`) go in the
 working directory: the directory that holds the solution folder. Never inside the project directory, which
 `solution upload` and `pack` ship; only `documents/<DOC_NAME>.pdf` (Cite each row) belongs there.
-<!--skill-flavor:extraction-working-files:end-->
 
 ## Digitize the document
 
-<!--skill-flavor:extraction-digitize:start-->
-Digitize a PDF or an image before anything else: the questions below need the document read. A text, markdown or
-pasted policy is read as it is (the digitizer refuses it): skip this section and Cite each row. Never read a PDF or an
-image with the file reader instead: it returns text with no page numbers and no layout DOM, so a row cannot be cited,
-and it can cut a long table short. Hand the document to the
-`uipath-documents` skill: invoke it, or spawn a subagent that invokes it where the host cannot. Ask for the document's
-text, with each page identifiable (counted from 1), and its layout DOM, each saved to a file in the working directory,
-and for the file paths back, or the failure. Follow that skill's instructions for the digitize, and never put
-`--output-filter` on `digitize start`: it drops the `RunId` the text and the DOM are read with. When nobody can answer
-questions (a headless run), digitize in the Orchestrator folder the request names.
+A PDF or an image is digitized before anything else, and before you open it: do not read it with the file reader, not
+even to look. The file reader returns text with no page numbers and no layout DOM, so a row cannot be cited, and it can
+cut a long table short. A text, markdown or pasted policy is read as it is (the digitizer refuses it): skip this
+section and Cite each row.
 
-`uip documents` runs in an Orchestrator folder. When the request names none, ask before the digitize: offer the user's
-Personal Workspace (find it with `uip or folders list --all --type personal`), a folder they name, or skipping the
-digitize. Use the same folder on every `uip documents` call. Skipping takes the fallback below.
-<!--skill-flavor:extraction-digitize:end-->
+`uip documents` runs in an Orchestrator folder. When the request names one, use it. When it names none, the first thing
+you do is ask which folder to digitize in, in a message of its own, before any question about outcomes or a catalog:
+offer the user's Personal Workspace (find it with `uip or folders list --all --type personal`), a folder they name, or
+skipping the digitize. When nobody can answer questions (a headless run), digitize in the folder the request names.
+Use the same folder on every `uip documents` call. Skipping takes the fallback below.
+
+Then hand the document to the `uipath-documents` skill: invoke it, or spawn a subagent that invokes it where the host
+cannot. Ask for the document's text, with each page identifiable (counted from 1), and its layout DOM, each saved to a
+file in the working directory, and for the file paths back, or the failure. Follow that skill's instructions for the
+digitize, and never put `--output-filter` on `digitize start`: it drops the `RunId` the text and the DOM are read with.
+The questions in Ask first come after the digitize, from the digitized text.
 
 - Read the document from the text file; each criterion's page comes from it.
 - The DOM is for `uip rules cite` only (Cite each row), which refuses any other file and names the digitizer command
@@ -51,21 +50,13 @@ the document (a value it leaves open is asked: Critical Rule 15), with your prop
 3. **Cases with a known outcome, if they have any**: even 5 to 10 real requests with the outcome the document gives
    them catch more errors than any number of cases you write yourself.
 
-<!--skill-flavor:extraction-test-level:start-->
-The testing level (basic, standard or thorough, see Test from the document) is basic unless the request names one; it
-is not asked.
-<!--skill-flavor:extraction-test-level:end-->
-
 Use what they give exactly. When they have no outcome list, propose one from the document (each outcome with its page)
 and confirm it before building. When they have no catalog, design the inputs with the patterns below.
 
-<!--skill-flavor:extraction-headless:start-->
 **When the user cannot be asked** (a headless run): use the outcome profile, catalog and cases the request points to.
 Where it gives none, propose the outcomes from the document and go on without confirming. Write every proposal, every
 assumption and every catalog gap, each with its page, in the notes file the request names (else `notes.md` in the
-working directory), and say in the summary which of the three the request did not supply. Test at the level the request
-names, else basic.
-<!--skill-flavor:extraction-headless:end-->
+working directory), and say in the summary which of the three the request did not supply.
 
 With a catalog, the input patterns below become checks on it: a criterion the catalog has no field for, or a field that
 bundles several criteria, is reported (with the page) rather than silently approximated.
@@ -174,9 +165,7 @@ after the build.
   null these give null or an engine error): test it first (`x != null and x > 10`), or route blanks to the
   missing-information row. A blank applicability or violation flag is *unknown*, never *does not apply*: write `if f =
   null then null else if f then (fact) else true` and `if x = null then null else not(x)`, never `x != true` or `if x =
-  null then true`. When more than one case per outcome is asked for, include one case with every input omitted and, with
-  section decisions, one case per section decision omitting that section's inputs on a request that reaches it (set its
-  gating input); each must return the missing-information outcome, never approve or error.
+  null then true`. A request with every input omitted returns the missing-information outcome, never an approval or an error.
 - **Names**: snake_case; never a FEEL reserved word (`date`, `time`, `list`, `function`, `context`, `and`, `or`, `not`,
   `in`, `between`, `instance`, `of`, `satisfies`, `every`, `some`, `if`, `then`, `else`, `for`, `return`, `null`,
   `true`, `false`) as a name or property name.
@@ -235,7 +224,7 @@ or a category, and let the profile's outcome decision, the one the caller reads,
 decisions become entry points of a decision graph: name each for its section; the rule switches to
 `surface="decision-graph"`, so run `format` (see the [Decision Graphs Guide](drd-guide.md)). This is the exception to
 SKILL.md step 2's rule against splitting one answer. A top-decision row that only tests section outputs carries its
-section's criterion ids and needs no citation; a case's `rule` names the row that fires, in whichever decision holds it.
+section's criterion ids and needs no citation; the row a case fires is in whichever decision holds it.
 
 **Write each connective as the document words it.** "All of the following" is AND, each item its own criterion. A
 comparison ("validated against", "supported by", "consistent with") is not automatically `=`: choose `=`, `>=`, `<=` or
@@ -255,11 +244,11 @@ Applies when the document was digitized. `uip rules cite` finds each quote on th
 { "rules": { "<RULE_ID>": [ { "page": 2, "quote": "limit the duration of use to 12 monthly doses" } ] } }
 ```
 
-- `<RULE_ID>` is the row's `<rule id>`, the same id a `tests.json` case names in `rule`. Cite every row that
+- `<RULE_ID>` is the row's `<rule id>`, given when the table is authored (Test from the document). Cite every row that
   implements a criterion; the last (missing-information) row has no passage.
 - `page` counts from 1. `quote` is copied word for word from that page of the document's text: at least 2 words, found once on
-  the page. Take the shortest span that is unique; a quote that repeats elsewhere on the page is ambiguous. The case's
-  `checks` text is usually the right quote.
+  the page. Take the shortest span that is unique; a quote that repeats elsewhere on the page is ambiguous. The criterion's
+  clause is usually the right quote.
 - A row read from several places has one entry per place.
 
 Once the table passes `validate` (SKILL.md step 4), store the PDF in the project, so its citations resolve to a
@@ -288,74 +277,23 @@ the cases. Citations never change a row's outcome.
 
 ## Test from the document
 
-<!--skill-flavor:extraction-test-intro:start-->
-Write `tests.json` in the working directory **before authoring the table**, from the document alone; the expected outcome
-comes from the document, never from reading your own table.
+Before authoring the table, work out one case per outcome the document defines, from the document alone: its inputs and
+the outcome the document gives for them, never the outcome your own table gives. A case is an `inputData` object (a
+request that meets every criterion, changed only where that outcome needs it; dates are ISO strings) and its expected
+output value, or an object keyed by output name when the decision has several outputs. Write no case file.
 
-```json
-{ "base": { "patient_age": 40, "neurologist_involved": true, "headache_days_per_month": 20 },
-  "cases": [
-    { "name": "age_17_denied", "rule": "deny_age", "page": 1,
-      "checks": "Patient must be at least 18 years of age",
-      "inputs": { "patient_age": 17 }, "expected": "Deny: initial criteria not met" },
-    { "name": "age_missing_pends", "rule": "missing_info", "page": 1,
-      "checks": "Patient must be at least 18 years of age",
-      "omit": ["patient_age"], "expected": "Pend: information missing" } ] }
-```
+Give each table row an id: the `id` attribute of its `<rule>` element, unique across the `.dmn` (e.g.
+`<decision>_<row>`), using only letters, digits and `_`, starting with a letter. Cite each row uses it.
 
-- `base` is one request that meets every criterion, keyed by `inputData` name (what `uip rules debug --inputs` takes).
-  Each case's input is `base`, with its `inputs` laid over it and the names in `omit` removed.
-- `expected` is the decision's output value; when the decision has several outputs, or other decisions' outputs are
-  checked too, an object keyed by output name. Dates are ISO strings (`"2026-04-01"`).
-- `checks` is the clause the case tests, copied verbatim from the page; `page` counts from 1. `rule` is the id of the
-  row the case expects to fire: the `id` attribute of its `<rule>` element (`<rule id="deny_age">` for the first case
-  above). Choose row ids when you write the cases and give each `<rule>` exactly that id when you author the table. Row
-  ids are unique across the `.dmn` (e.g. `<decision>_<row>`) and use only letters, digits and `_`, starting with a
-  letter. When a fix splits or renames a row, update `rule` in your own cases to match; never edit the user's cases.
-  Every field is required.
-<!--skill-flavor:extraction-test-intro:end-->
-
-<!--skill-flavor:extraction-criteria-data:start-->
 **Keep the criteria as data.** For a new project, hold the criteria (id, page, fact, outcome) once as data in the script
-that builds the first `.dmn`, `tests.json` and `notes.md`; print each case's `checks` and `rule` from it, never retype
-them. Generate flips (kind 2) and missing-input cases (kind 4) in one loop of that script; type by hand only exceptions
-and boundaries. The script only writes files: it never runs `debug`; cases run one call each, as below. After the
-first build, fixes are hand edits to the `.dmn`; never regenerate an existing `.dmn` from a script.
-<!--skill-flavor:extraction-criteria-data:end-->
+that builds the first `.dmn` and `notes.md`; print each row's id from it, never retype them. The script only writes
+files: it never runs `debug`. After the first build, fixes are hand edits to the `.dmn`; never regenerate an existing
+`.dmn` from a script.
 
-<!--skill-flavor:extraction-test-suite:start-->
-Put the user's own cases first, exactly as given; never change their expected outcome to make them pass. Then write
-cases in the order below, as far as the testing level goes:
-
-| Level | Kinds | Limit |
-|---|---|---|
-| Basic (default) | 1 | One per outcome |
-| Standard | 1 to 4 | 40 cases |
-| Thorough | 1 to 6 | 80 cases |
-
-Write kinds 5 and 6 only for the criteria that have an exception or a threshold. When the document needs more cases than
-the limit, keep the lower kinds; when kinds 2 and 4 together exceed it, split the cases left after kinds 1 and 3 evenly
-between kinds 2 and 4 (the all-omitted and per-section cases come first in kind 4) and list the criteria left uncovered
-in the notes and the summary.
-
-1. **One per outcome.**
-2. **Criterion flips**: for each criterion, fail it alone from `base`. Each flip must give the outcome the document
-   attaches to that criterion; a flip that leaves the outcome unchanged is a missing or shadowed criterion. For a check
-   guarded by a presence input, `base` has the item present.
-3. **Out of scope**: one case outside the decision's scope; it must not reach an approval.
-4. **Missing input**: one per required input, with that input omitted; it must not approve. The all-inputs-omitted case
-   and the per-section cases (see Guard blank inputs) count here. A case with a presence input false is
-   separate: it returns the outcome the document gives when the item is absent, usually the approval.
-5. **Exceptions both ways**: for every "unless" / "except", one case with the exception holding and one without.
-6. **Boundaries**: each threshold and date at, just below and just above, inclusive or exclusive as the document says.
-
-Once the table is authored, the suite is fixed: do not add cases after it passes. Suggest further cases in the summary
-instead.
-
-**Cases the user supplies are authoritative.** Translate each into the table's inputs and add it. Where one disagrees
-with your reading, re-read the document, follow the case, and record the change. Fix the rule the case exposes; never
-special-case a case's inputs.
-<!--skill-flavor:extraction-test-suite:end-->
+**Cases the user supplies are authoritative.** Put them first, exactly as given; translate each into the table's
+inputs and add it. Where one disagrees with your reading, re-read the document, follow the case, and record the
+change. Fix the rule the case exposes; never special-case a case's inputs. Once the table is authored, the cases are
+fixed: do not add cases after it passes.
 
 These cases are the extraction's own check, not tests the user asked for (SKILL.md Critical Rule 7).
 
@@ -364,8 +302,8 @@ Run the cases as an evaluation set ([Evaluate Guide](evaluate-guide.md))
 when there are about 8 or more, one `runs start` per round; with fewer, run them with `debug` and skip the set. The set
 run replaces SKILL.md Verify's single `debug`. `runs start` uploads the solution and overwrites the project's Studio Web
 solution as `debug` does (the first `debug` creates it), so it needs no consent beyond `debug`'s. With no login or
-tenant, write `test-results.json` with the cases marked not run, and skip the set run. Once the table validates, create
-an exact-match evaluator narrowed to the decision `tests.json` checks (several decisions: one evaluator each, and
+tenant, say the cases were not run, and skip the set run. Once the table validates, create
+an exact-match evaluator narrowed to the decision the cases check (several decisions: one evaluator each, and
 `--evaluators <A> <B>` on the set), a set and its first case, and run it once, so a missing robot shows before any bulk
 work:
 
@@ -375,7 +313,7 @@ uip rules eval sets create <SET_NAME> --evaluators <EVALUATOR_NAME> --path <PROJ
 uip rules eval create <CASE_NAME> --set <SET_NAME> --inputs '<INPUTS_JSON>' --expected '<EXPECTED_JSON>' --path <PROJECT_DIR> --output json
 ```
 
-`<INPUTS_JSON>` is `base` with the case's `inputs` laid over it and its `omit` names removed; `<EXPECTED_JSON>` is
+`<INPUTS_JSON>` is the case's input object; `<EXPECTED_JSON>` is
 `{"<DECISION_NAME>":{"<OUTPUT_NAME>":<VALUE>}}` (Evaluate Guide, Critical Rule 2).
 
 ```bash
@@ -400,17 +338,13 @@ inputs, expected output, also under each evaluator's id in `evaluationCriterias`
 an input-type error is a problem with the set, not the rule: make that point again with `eval create`. The set stays in
 the project; later edits treat it like any other set (delete and create through the CLI).
 
-`runs results` gives each case's `Score` and `Error`, no actual output. A case passes at `Score` 1. Build
-`test-results.json` in the working directory, in code that reads the run: a JSON list, one object per case, with `name`,
-`expected`, `actual` and `pass`. `pass` comes from `Score`. For a case with `Score` 1 the code records `actual` as the
-case's `expected` (the run returns no actual output, so this records the match, not an observation); for a failing case
-read `actual` from one `debug` of it, then its trace (`traces spans get <TRACE_ID>`) rather than a second run. A case
-that was not run is not a pass. A case run with `debug` gets the `actual` that run printed, read by code and never typed. After each fix, re-run only the failing cases with `debug` (more than 5 failing: the
-set instead); after the last fix run every case once before you report. After 3 rounds of fixes with failures left,
-stop and list the failing cases (SKILL.md rule 7).
+`runs results` gives each case's `Score` and `Error`, no actual output. A case passes at `Score` 1. For a failing
+case read `actual` from one `debug` of it, then its trace (`traces spans get <TRACE_ID>`) rather than a second run. Show
+the results in the summary as a table of case, expected and actual (a passing case's `actual` is its `expected`: the run
+returns no actual output, so this records the match, not an observation); write no results file. A case that was not
+run is not a pass. After each fix, re-run only the failing cases with `debug` (more than 5 failing: the set instead);
+after the last fix run every case once before you report. After 3 rounds of fixes with failures left, stop and list
+the failing cases (SKILL.md rule 7).
 <!--skill-flavor:extraction-run-cases:end-->
 
-<!--skill-flavor:extraction-report:start-->
-Report how many cases ran, how many failed at first, how many still fail, which kinds within the testing level you did
-not write, and the ledger count.
-<!--skill-flavor:extraction-report:end-->
+Report how many cases ran, how many failed at first, how many still fail, and the ledger count.

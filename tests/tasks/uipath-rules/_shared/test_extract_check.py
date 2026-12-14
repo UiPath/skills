@@ -2,7 +2,7 @@
 
 The grader is the answer key for the extraction tasks, so these pin that a table laid out as the Extraction Guide
 asks (deny rows, approval rows that restate each criterion, a missing-information row last) passes every scenario,
-that the usual misreadings each fail one, and that the tests.json check accepts the guide's format.
+that the usual misreadings each fail one, and 
 """
 
 import json
@@ -77,18 +77,6 @@ def test_sending_missing_facts_to_a_default_deny_fails():
     assert {"S09 service length not stated", "S10 amount not stated", "S15 nothing stated"} <= set(wrong(rows))
 
 
-TESTS = {
-    "base": {"serviceDays": 120, "requestAmount": 300, "hasDirectorPreApproval": False, "hasMedicalAccommodation": False},
-    "cases": [
-        {"name": "small", "rule": "approve_small", "page": 1, "checks": "A request of $500 or less is approved.", "expected": "Approve"},
-        {"name": "short", "rule": "deny_short_service", "page": 1, "checks": "at least 90 days of service",
-         "inputs": {"serviceDays": 89}, "expected": "Deny"},
-        {"name": "no_days", "rule": "refer_service_missing", "page": 1, "checks": "length of service is not stated",
-         "omit": ["serviceDays"], "expected": "Refer"},
-    ],
-}
-
-
 @pytest.fixture
 def sandbox(tmp_path, monkeypatch):
     project = tmp_path / "ReimbursementRules"
@@ -101,39 +89,6 @@ def sandbox(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(ec, "load", lambda: (project, project / "rules.dmn", root))
     return tmp_path
-
-
-def write_tests(path, data):
-    (path / "tests.json").write_text(json.dumps(data))
-
-
-def test_the_guide_tests_format_passes(sandbox, capsys):
-    write_tests(sandbox, TESTS)
-    ec.grade_tests()
-    assert "3 cases" in capsys.readouterr().out
-
-
-@pytest.mark.parametrize("change, message", [
-    (lambda d: d["cases"][2].pop("omit"), "missing-input case"),
-    (lambda d: d["cases"].pop(1), "no case for ['Deny']"),
-    (lambda d: d["cases"][0].pop("checks"), "lacks ['checks']"),
-    (lambda d: d["cases"][0].update(rule="no_such_row"), "does not have"),
-    (lambda d: d["base"].pop("serviceDays"), "expected every input"),
-])
-def test_a_tests_json_problem_fails(sandbox, capsys, change, message):
-    data = json.loads(json.dumps(TESTS))
-    change(data)
-    write_tests(sandbox, data)
-    with pytest.raises(SystemExit):
-        ec.grade_tests()
-    assert message in capsys.readouterr().out
-
-
-def test_a_bare_list_is_not_the_guide_format(sandbox, capsys):
-    write_tests(sandbox, TESTS["cases"])
-    with pytest.raises(SystemExit):
-        ec.grade_tests()
-    assert '"base"' in capsys.readouterr().out
 
 
 def test_a_negated_cell_matches_a_missing_input_as_the_engine_does():

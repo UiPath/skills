@@ -9,15 +9,11 @@ ReimbursementRules. Modes:
             inputData, and no input built from the policy's permissive "may submit receipts" sentence.
   outcomes  the table returns the expected outcome on every SCENARIO (the answer key; it lives here and is
             never staged into the sandbox), including requests whose facts are missing.
-  tests     tests.json follows the guide's format, covers every outcome, names rows the table has, and has a
-            missing-input case.
   norefs    no uipdm elements: the skill writes none until `uip rules` can, so any there were written by hand.
   cites     citations written by `uip rules cite`: the project holds the policy PDF byte for byte at the path the
             rule records, every cited box sits inside its page and starts a line of the digitized DOM, most rules
             are cited, and no digitizer DOM was copied into the project.
-  engine    `uip rules debug` returns the expected outcome on every SCENARIO with both numbers stated;
-            test-results.json records a run of every tests.json case, all passing; and re-running a sample of those
-            cases on the engine gives the `actual` the agent recorded.
+  engine    `uip rules debug` returns the expected outcome on every SCENARIO with both numbers stated.
 
 The DMN is authored by the agent under test and parsed with stdlib ElementTree.
 """
@@ -43,7 +39,6 @@ OUTCOMES = ("Approve", "Deny", "Refer")
 UIPDM = "http://uipath.com/schema/1.0/dmn-ext/decision-model"
 CITED_DIR = HERE.parent / "_setup" / "policy_cited"
 MIN_CITED_SHARE = 0.7
-RECHECK = 5  # tests.json cases the engine mode re-runs to check the agent's recorded results
 
 # (serviceDays, requestAmount, hasDirectorPreApproval, hasMedicalAccommodation) -> outcome
 SCENARIOS = [
@@ -171,47 +166,6 @@ def grade_outcomes() -> None:
     print(f"OK: all {len(SCENARIOS)} scenarios match")
 
 
-def load_tests() -> tuple[dict, list[dict]]:
-    path = find_one("tests.json")
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except json.JSONDecodeError as e:
-        fail(f"{path} is not JSON: {e}")
-    if not isinstance(data, dict) or not isinstance(data.get("base"), dict) or not isinstance(data.get("cases"), list):
-        fail(f'{path} is not {{ "base": {{...}}, "cases": [...] }}')
-    return data["base"], data["cases"]
-
-
-def case_inputs(base: dict, case: dict) -> dict:
-    inputs = {**base, **(case.get("inputs") or {})}
-    for name in case.get("omit") or []:
-        inputs.pop(name, None)
-    return inputs
-
-
-def grade_tests() -> None:
-    _, _, root = load()
-    base, cases = load_tests()
-    if set(base) != set(INPUTS):
-        fail(f"tests.json base names {sorted(base)}, expected every input {sorted(INPUTS)}")
-    row_ids = {r.get("id") for r in rc.table_of(root).findall("dmn:rule", rc.NS)}
-    problems = []
-    for i, case in enumerate(cases):
-        missing = [k for k in ("name", "rule", "page", "checks", "expected") if k not in case]
-        if missing:
-            problems.append(f"case {i} ({case.get('name')}) lacks {missing}")
-        elif case["rule"] not in row_ids:
-            problems.append(f"case {case['name']} names row {case['rule']!r}, which the table does not have")
-    if problems:
-        fail(f"{len(problems)} tests.json problems:\n  " + "\n  ".join(problems[:8]))
-    covered = {c.get("expected") for c in cases}
-    if not set(OUTCOMES) <= covered:
-        fail(f"tests.json has no case for {sorted(set(OUTCOMES) - covered)}")
-    if not any(c.get("omit") for c in cases):
-        fail("tests.json has no missing-input case (a case with `omit`)")
-    print(f"OK: tests.json has {len(cases)} cases covering every outcome and a missing input")
-
-
 def grade_norefs() -> None:
     _, _, root = load()
     found = [el.tag.split("}")[1] for el in root.iter() if el.tag.startswith("{" + UIPDM + "}")]
@@ -292,29 +246,7 @@ def grade_engine() -> None:
             wrong.append(f"{label}: engine returned {actual!r}, expected {expected!r}")
     if wrong:
         fail(f"{len(wrong)} scenarios wrong on the engine:\n  " + "\n  ".join(wrong))
-    _, cases = load_tests()
-    results_path = find_one("test-results.json")
-    results = json.loads(results_path.read_text(encoding="utf-8"))
-    if isinstance(results, dict) and isinstance(results.get("results") or results.get("cases"), list):
-        results = results.get("results") or results.get("cases")  # a summary alongside the list is fine
-    if not isinstance(results, list):
-        fail(f"{results_path} holds no list of case results")
-    by_name = {r.get("name"): r for r in results if isinstance(r, dict)}
-    unrun = [c.get("name") for c in cases if c.get("name") not in by_name or "actual" not in by_name[c.get("name")]]
-    if unrun:
-        fail(f"{len(unrun)} tests.json cases have no recorded run in test-results.json: {unrun[:6]}")
-    failing = [n for n, r in by_name.items() if r.get("pass") is not True or r.get("actual") != r.get("expected")]
-    if failing:
-        fail(f"test-results.json still has failing cases: {failing[:6]}")
-    # The results file is the agent's own record: re-run a spread of its cases and compare.
-    base, _ = load_tests()
-    sample = cases[:: max(1, len(cases) // RECHECK)][:RECHECK]
-    for case in sample:
-        actual = engine_outcome(project, case_inputs(base, case))
-        if actual != by_name[case["name"]].get("actual"):
-            fail(f"case {case['name']}: the engine returns {actual!r}, test-results.json records {by_name[case['name']].get('actual')!r}")
-    print(f"OK: the engine returns the policy's outcome; all {len(cases)} tests.json cases ran and pass, "
-          f"and {len(sample)} re-run on the engine match their recorded results")
+    print(f"OK: the engine returns the policy's outcome on all {len(SCENARIOS)} scenarios it can run")
 
 
 if __name__ == "__main__":
@@ -322,8 +254,8 @@ if __name__ == "__main__":
     if mode == "validate":
         rc.run_validate(rc.find_project(PROJECT_NAME))
         print("OK: uip rules validate passes")
-    elif mode in ("profile", "outcomes", "tests", "norefs", "engine", "cites"):
-        {"profile": grade_profile, "outcomes": grade_outcomes, "tests": grade_tests, "norefs": grade_norefs,
+    elif mode in ("profile", "outcomes", "norefs", "engine", "cites"):
+        {"profile": grade_profile, "outcomes": grade_outcomes, "norefs": grade_norefs,
          "engine": grade_engine, "cites": grade_cites}[mode]()
     else:
         fail(f"unknown mode {mode!r}")

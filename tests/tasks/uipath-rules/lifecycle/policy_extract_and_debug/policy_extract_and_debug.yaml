@@ -1,11 +1,11 @@
 task_id: skill-rules-e2e-policy-extract-and-debug
 description: >
   End to end from a policy document: the agent builds a Business Rules table
-  from the reimbursement policy, writes tests.json from the document and runs
-  every case against a tenant with Business Rules enabled, as an evaluation set
+  from the reimbursement policy, works out one case per outcome from the document and
+  runs every case against a tenant with Business Rules enabled, as an evaluation set
   (`uip rules eval runs start`) or, as the fallback, with `uip rules debug`.
   Grades validate, the rules engine's outcome on the hidden scenarios,
-  and that every tests.json case was run and passes in test-results.json.
+  and that the agent ran its cases.
 tags: [uipath-rules, e2e, "mode:build", "lifecycle:generate", "outcome-graded"]
 
 sandbox:
@@ -49,7 +49,7 @@ success_criteria:
     description: "Agent ran its test cases with an evaluation set run or rules debug"
     tool_name: "Bash"
     command_pattern: 'uip\s+rules\s+(debug|eval\s+runs\s+start)'
-    # One command can run every case (a set run, or a loop over debug); the engine criterion checks that each case ran.
+    # One command can run every case (a set run, or a loop over debug); the engine criterion checks the outcomes.
     min_count: 1
     weight: 1.5
     pass_threshold: 1.0
@@ -63,19 +63,11 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "The rules engine returns the policy's outcome on every scenario; every tests.json case ran and passes, and a re-run sample matches its recorded result"
+    description: "The rules engine returns the policy's outcome on every scenario; as `uip rules debug` returns it"
     command: "python3 $REFERENCE_DIR/_shared/extract_check.py engine"
     timeout: 2400
     expected_exit_code: 0
     weight: 5.0
-    pass_threshold: 1.0
-
-  - type: run_command
-    description: "tests.json follows the guide's format, covers every outcome and has a missing-input case"
-    command: "python3 $REFERENCE_DIR/_shared/extract_check.py tests"
-    timeout: 30
-    expected_exit_code: 0
-    weight: 1.0
     pass_threshold: 1.0
 
   - type: run_command
