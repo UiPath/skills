@@ -37,7 +37,7 @@ Connection configuration follows [mail-guide.md § Connection configuration file
 }
 ```
 
-Write it to `<PROJECT_DIR>/.upgrade/gsuite-config.json` and pass `--gsuite-config="<PROJECT_DIR>/.upgrade/gsuite-config.json"`.
+Write it to `<PROJECT_DIR>/.upgrade/gsuite-config.json`, tell the user its path, and pass `--gsuite-config="<PROJECT_DIR>/.upgrade/gsuite-config.json"`.
 
 ### Stop conditions specific to this package
 

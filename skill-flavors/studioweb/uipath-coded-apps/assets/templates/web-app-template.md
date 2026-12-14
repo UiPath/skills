@@ -17,7 +17,7 @@ Studio Web cannot run `create-vite`, so write these files yourself: they are wha
     "preview": "vite preview"
   },
   "dependencies": {
-    "@uipath/uipath-typescript": "^1.8.1",
+    "@uipath/uipath-typescript": "^1.8.5",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },

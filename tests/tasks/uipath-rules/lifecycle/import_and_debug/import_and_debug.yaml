@@ -3,8 +3,9 @@ description: >
   Agent turns a two-decision `.dmn` file into a Business Rules project and
   verifies it with `uip rules debug` against a tenant with Business Rules
   enabled. The file's rate decision reads the band decision by its output
-  column name, which `uip rules validate` passes. Grades the debug command
-  and the rules engine's risk band and interest rate on six cases.
+  column name, which `uip rules validate` reports as `DMN_UNKNOWN_NAME`.
+  Grades the debug command and the rules engine's risk band and interest
+  rate on six cases.
 tags: [uipath-rules, e2e, "mode:build", "lifecycle:generate", "outcome-graded"]
 
 sandbox:

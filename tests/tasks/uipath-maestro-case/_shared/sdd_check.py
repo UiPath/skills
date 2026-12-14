@@ -15,7 +15,10 @@ NOTE: this file is deliberately kept byte-identical between
 
 Checks (domain-agnostic):
   0. Template shape — the document is a full SDD template render, not a prose
-     summary or build note.
+     summary or build note: on the template's twelve chapters
+     (``## 1. Solution Overview`` … ``## 12. Next Steps``), or on the earlier
+     ``## Section 1: Case Definition`` … ``## Section 4: Integrations`` layout
+     that existing build inputs still use.
   1. Mapping integrity — every ``=vars.<name>`` resolves to a §Case Variables row.
   2. Lineage closure  — every consumed variable is produced before use (In /
      Default / sourceTriggers / task Output ``-> name`` / button ``name = ...``).
@@ -85,6 +88,40 @@ INTEGRATION_HEADINGS = {
     "Integration Service Connectors", "API Workflows", "Agents", "Processes & RPA",
     "Child Cases", "External Agents",
 }
+EARLIER_LAYOUT_HEADINGS = [
+    "## Section 1: Case Definition",
+    "### Case Metadata",
+    "### Case Triggers",
+    "### Case Exit Conditions",
+    "### Case Variables",
+    "## Section 2: Stages & Tasks",
+    "## Section 3: Personas & App Views",
+    "### Personas",
+    "### Process App Views",
+    "## Section 4: Integrations",
+]
+SKELETON_CHAPTERS = [
+    "## 1. Solution Overview",
+    "## 2. Design Decisions",
+    "## 3. Solution Flow",
+    "## 4. Business Rules",
+    "## 5. Data",
+    "## 6. People and Human Tasks",
+    "## 7. Systems and Integrations",
+    "## 8. Exceptions and Error Handling",
+    "## 9. Running the Solution",
+    "## 10. Testing and Acceptance",
+    "## 11. Build Specification",
+    "## 12. Next Steps",
+]
+SKELETON_HEADINGS = SKELETON_CHAPTERS + [
+    "### Case Metadata",
+    "### Case Triggers",
+    "### Case Exit Conditions",
+    "### Case Variables",
+    "### Personas",
+    "### Process App Views",
+]
 TASK_DETAIL_MARKERS = {
     "action": ("Action Task Detail", "**HITL Implementation:**"),
     "wait-for-connector": ("Connector Task Detail", "**Connector:**", "**Trigger / Event:**"),
@@ -134,6 +171,20 @@ def _has_heading(text: str, heading: str) -> bool:
     return re.search(rf"^{re.escape(heading)}\s*$", text, re.M) is not None
 
 
+def _earlier_layout(text: str) -> bool:
+    """The SDD is on the ``## Section N:`` layout that predates the twelve chapters."""
+    return _has_heading(text, "## Section 1: Case Definition") or _has_heading(text, "## Section 2: Stages & Tasks")
+
+
+def _stage_block_end(text: str, start: int) -> int:
+    """A stage block ends at the next level 1-3 heading: the next stage, or the section after the last one."""
+    line_end = text.find("\n", start)
+    if line_end < 0:
+        return len(text)
+    following = re.compile(r"^#{1,3} ", re.M).search(text, line_end + 1)
+    return following.start() if following else len(text)
+
+
 def _sdd_template_shape_issues(text: str, source: str = "sdd.md") -> list[str]:
     """Require the full SDD template shape, not a compact design summary."""
     issues: list[str] = []
@@ -141,19 +192,8 @@ def _sdd_template_shape_issues(text: str, source: str = "sdd.md") -> list[str]:
     if not first.startswith("# SDD — "):
         issues.append(f"template: first heading must be '# SDD — {{Case Name}}' at {source}")
 
-    required_headings = [
-        "## Table of Contents",
-        "## Section 1: Case Definition",
-        "### Case Metadata",
-        "### Case Triggers",
-        "### Case Exit Conditions",
-        "### Case Variables",
-        "## Section 2: Stages & Tasks",
-        "## Section 3: Personas & App Views",
-        "### Personas",
-        "### Process App Views",
-        "## Section 4: Integrations",
-    ]
+    earlier = _earlier_layout(text)
+    required_headings = ["## Table of Contents"] + (EARLIER_LAYOUT_HEADINGS if earlier else SKELETON_HEADINGS)
     for heading in required_headings:
         if not _has_heading(text, heading):
             issues.append(f"template: missing required heading {heading!r} in {source}")
@@ -172,12 +212,8 @@ def _sdd_template_shape_issues(text: str, source: str = "sdd.md") -> list[str]:
     )
     if not stage_matches:
         issues.append(f"template: no Stage/Secondary Stage detail blocks found in {source}")
-    section3 = re.search(r"^## Section 3: Personas & App Views\s*$", text, re.M)
-    doc_end = section3.start() if section3 else len(text)
-
-    for index, match in enumerate(stage_matches):
-        end = stage_matches[index + 1].start() if index + 1 < len(stage_matches) else doc_end
-        block = text[match.start():end]
+    for match in stage_matches:
+        block = text[match.start():_stage_block_end(text, match.start())]
         stage_name = match.group(2).strip()
         for marker in (
             "**Type:**",
@@ -219,10 +255,11 @@ def _sdd_template_shape_issues(text: str, source: str = "sdd.md") -> list[str]:
                         f"in {source}"
                     )
 
-    if _has_heading(text, "## Section 4: Integrations"):
+    integrations = "## Section 4: Integrations" if earlier else "## 7. Systems and Integrations"
+    if _has_heading(text, integrations):
         has_family_heading = any(_has_heading(text, f"### {heading}") for heading in INTEGRATION_HEADINGS)
         if not has_family_heading and "> None." not in text:
-            issues.append(f"template: Section 4 needs integration family headings or '> None.' in {source}")
+            issues.append(f"template: {integrations[3:]} needs integration family headings or '> None.' in {source}")
 
     return issues
 
@@ -454,6 +491,8 @@ def main() -> None:
             exit_types.setdefault(cur_stage, set())
             gate = None
             continue
+        if re.match(r"#{1,3}\s", s):
+            cur_stage = None  # any other section ends the stage block
         mk = re.match(r"\*\*Stage Kind:\*\*\s*`?(\w+)", s)
         if mk and cur_stage and mk.group(1).lower() == "secondary":
             # **Stage Kind:** secondary is the authoritative discriminator (it maps to

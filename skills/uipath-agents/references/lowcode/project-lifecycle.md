@@ -239,7 +239,7 @@ uip solution deploy run \
   --output json
 ```
 
-Creates the folder, provisions resources, and activates the deployment in one call. A successful run returns `Status: DeploymentSucceeded` and `ActivationStatus: SuccessfulActivate`. Pass `--skip-activate` to opt out of auto-activation (legacy behaviour — leaves the deployment in `Inactive (Ready to activate)`).
+Creates the folder, provisions resources, and activates the deployment in one call. A successful run returns `Status: DeploymentSucceeded` and `ActivationStatus: SuccessfulActivate`. Any other `ActivationStatus` is still `Result: Success` but the agent is not live (typically `NeedsSetupToActivate`: a connection to authenticate). For `ReadyToActivate`, run `deploy activate` ([Activate Existing Deployment](#activate-existing-deployment)). Otherwise tell the user so, with `PendingResources` and `NextSteps`, and do not deploy again. Pass `--skip-activate` to opt out of auto-activation (legacy behaviour — leaves the deployment in `Inactive (Ready to activate)`).
 
 ### Activate Existing Deployment
 

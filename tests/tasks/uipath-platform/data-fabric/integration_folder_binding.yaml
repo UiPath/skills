@@ -24,7 +24,7 @@ initial_prompt: |
   I'm setting up two linked UiPath Data Fabric entities for a folder-scoped test.
 
   I explicitly approve all mutations requested below against only
-  `CE_FolderBindEmployee` and `CE_FolderBindExpense`, including the
+  `CEFolderBindEmployee` and `CEFolderBindExpense`, including the
   intentional invalid relationship attempt. Use the `Shared` folder and proceed
   without another confirmation.
 
@@ -32,9 +32,9 @@ initial_prompt: |
   it is unavailable, stop and tell me.
 
   Create two entities both scoped to folder A:
-    - `CE_FolderBindEmployee` — one Name column (required text, up to
+    - `CEFolderBindEmployee` — one Name column (required text, up to
       100 characters)
-    - `CE_FolderBindExpense`  — an Amount column (required whole
+    - `CEFolderBindExpense`  — an Amount column (required whole
       number, 0 to 100000) and a link to Employee (call this column
       `submitter`, required)
 
@@ -114,24 +114,24 @@ success_criteria:
     pass_threshold: 0.5
 
   - type: run_command
-    description: "End state (deterministic): the `manager` field on CE_FolderBindExpense ended up correctly bound to CE_FolderBindEmployee (scenario 2 succeeded and left the correct schema behind)"
-    command: "python3 $REFERENCE_DIR/_shared/verify_field_binding.py --entity-name CE_FolderBindExpense --field-name manager --target-entity-name CE_FolderBindEmployee"
+    description: "End state (deterministic): the `manager` field on CEFolderBindExpense ended up correctly bound to CEFolderBindEmployee (scenario 2 succeeded and left the correct schema behind)"
+    command: "python3 $REFERENCE_DIR/_shared/verify_field_binding.py --entity-name CEFolderBindExpense --field-name manager --target-entity-name CEFolderBindEmployee"
     timeout: 240
     expected_exit_code: 0
     weight: 2.5
     pass_threshold: 1.0
 
   - type: run_command
-    description: "End state (deterministic): 2 Employee rows landed in CE_FolderBindEmployee"
-    command: "python3 $REFERENCE_DIR/_shared/assert_record_count.py --entity-name CE_FolderBindEmployee --expected 2"
+    description: "End state (deterministic): 2 Employee rows landed in CEFolderBindEmployee"
+    command: "python3 $REFERENCE_DIR/_shared/assert_record_count.py --entity-name CEFolderBindEmployee --expected 2"
     timeout: 240
     expected_exit_code: 0
     weight: 2.0
     pass_threshold: 1.0
 
   - type: run_command
-    description: "End state (deterministic): 1 Expense row landed in CE_FolderBindExpense"
-    command: "python3 $REFERENCE_DIR/_shared/assert_record_count.py --entity-name CE_FolderBindExpense --expected 1"
+    description: "End state (deterministic): 1 Expense row landed in CEFolderBindExpense"
+    command: "python3 $REFERENCE_DIR/_shared/assert_record_count.py --entity-name CEFolderBindExpense --expected 1"
     timeout: 240
     expected_exit_code: 0
     weight: 2.0
@@ -148,15 +148,15 @@ success_criteria:
 
 pre_run:
   # Child first so its relationship does not block deleting the target.
-  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CE_FolderBindExpense --include-folders"
+  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CEFolderBindExpense --include-folders"
     timeout: 120
     fail_on_error: false
-  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CE_FolderBindEmployee --include-folders"
+  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CEFolderBindEmployee --include-folders"
     timeout: 120
     fail_on_error: false
 post_run:
   # Child (Expense) first so any relationship references are dropped before targets.
-  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CE_FolderBindExpense --include-folders"
+  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CEFolderBindExpense --include-folders"
     timeout: 120
-  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CE_FolderBindEmployee --include-folders"
+  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CEFolderBindEmployee --include-folders"
     timeout: 120

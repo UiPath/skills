@@ -14,6 +14,7 @@ reference:
   directory: ..
 
 initial_prompt: |
+  Use the uipath-ontology skill (its legacy ontology-resource modes).
   I only want the ontology files for an orders domain, no solution. Name the
   ontology "orders" and put the files under ./orders.
 
@@ -49,21 +50,14 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: file_contains
-    description: "Mapping reads both entities by name"
+    description: "Mapping reads both entities by name and types the decimal and date-time properties"
     path: "orders/orders-mapping.yarrrml.yml"
     includes:
       - "table: SalesOrder"
       - "table: Customer"
-    weight: 1.0
-    pass_threshold: 1.0
-
-  - type: file_contains
-    description: "The schema types the decimal and date-time properties"
-    path: "orders/orders.ofn"
-    includes:
       - "xsd:decimal"
       - "xsd:dateTime"
-    weight: 1.0
+    weight: 2.0
     pass_threshold: 1.0
 
   - type: file_contains

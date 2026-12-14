@@ -3,7 +3,8 @@ description: >
   Smoke test (outcome-graded): single CLI scenario — retrieve the permission
   catalog for one owning service (Orchestrator). Graded on the slice the service
   returned: every row is Orchestrator-owned (plus the AuthZ and scope-agnostic
-  rows the service includes in every filter) and tenant-shaped, so the service
+  rows the service includes in every filter) and tenant-shaped (its Folder rows
+  are tolerated: the prompt asks for all it contributes), so the service
   filter is verified by its effect on the data rather than by the flag typed.
 
   Read-only, no tenant state is touched.
@@ -24,7 +25,7 @@ initial_prompt: |
 success_criteria:
   - type: run_command
     description: "orchestrator-permissions.json holds the Orchestrator slice of the catalog"
-    command: 'AUTHZ_PERM_FILE="orchestrator-permissions.json" AUTHZ_EXPECT_SCOPE="TENANT" AUTHZ_EXPECT_NAMESPACE="ORCHESTRATOR" AUTHZ_MIN_ROWS="30" python3 -c "import os,runpy;runpy.run_path(os.path.join(os.environ[''REFERENCE_DIR''],''authz'',''verify_authz_permission_listing.py''))"'
+    command: 'AUTHZ_PERM_FILE="orchestrator-permissions.json" AUTHZ_EXPECT_SCOPE="TENANT" AUTHZ_ALSO_ALLOW_SCOPE="FOLDER" AUTHZ_EXPECT_NAMESPACE="ORCHESTRATOR" AUTHZ_MIN_ROWS="30" python3 -c "import os,runpy;runpy.run_path(os.path.join(os.environ[''REFERENCE_DIR''],''authz'',''verify_authz_permission_listing.py''))"'
     timeout: 30
     expected_exit_code: 0
     weight: 3.0

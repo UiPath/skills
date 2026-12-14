@@ -47,6 +47,9 @@ jobs:
         with:
           use_bedrock: "true"
           github_token: ${{ secrets.GITHUB_TOKEN }}
+          # skill-doctor (GitHub App) opens draft PRs from in-repo branches and marks them
+          # ready; without this the action refuses its ready_for_review ("non-human actor").
+          allowed_bots: "skill-doctor"
           track_progress: true
           claude_args: "--model us.anthropic.claude-opus-5-5"
           prompt: |

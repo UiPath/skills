@@ -25,14 +25,21 @@ from rules_check import (
     POLICY,
     UNEVALUABLE,
     check_named_rules,
+    check_exact_match_only,
+    check_point_shape,
+    check_scored_by_exact_match,
+    data_point_inputs,
     evaluate,
     fail,
+    find_eval_set,
     find_project,
     input_columns,
+    literal,
     load_graph,
     output_names,
     output_properties,
     read_entry_points,
+    read_name,
     unary_test,
 )
 
@@ -126,7 +133,7 @@ def executable_text(decision: ET.Element) -> str:
     return "\n".join(parts)
 
 
-def outside_strings(text: str) -> str:
+def outside_strings(text: str, fill: str = " ") -> str:
     """`text` with every FEEL string literal blanked, its length unchanged.
 
     A cell may hold `"discounted(50, tier)"` as data, which the engine never calls, and a string
@@ -136,7 +143,7 @@ def outside_strings(text: str) -> str:
     out, quote, escaped = [], "", False
     for char in text:
         if quote:
-            out.append(" ")
+            out.append(fill)
             if escaped:
                 escaped = False
             elif char == "\\":
@@ -144,7 +151,7 @@ def outside_strings(text: str) -> str:
             elif char == quote:
                 quote = ""
         elif char in ('"', "'"):
-            quote, _ = char, out.append(" ")
+            quote, _ = char, out.append(fill)
         else:
             out.append(char)
     return "".join(out)
@@ -276,10 +283,110 @@ def resolve(context: dict, path: str) -> tuple[bool, object]:
     return True, value
 
 
+def split_top(text: str, word: str) -> list[str]:
+    """`text` split on `word` where it stands outside strings and brackets."""
+    scan, parts, depth, start = outside_strings(text, "_"), [], 0, 0
+    for match in re.finditer(rf"[()\[\]]|\s+{word}\s+", scan):
+        token = match.group()
+        if token in "([":
+            depth += 1
+        elif token in ")]":
+            depth -= 1
+        elif depth == 0:
+            parts.append(text[start:match.start()])
+            start = match.end()
+    return parts + [text[start:]]
+
+
+def operand(text: str, context: dict) -> object:
+    """A name the expression reads, or a literal. A bare word that is neither is unevaluable."""
+    found, value = read_name(context, text)
+    if found:
+        return value
+    value = literal(text)
+    if isinstance(value, str) and not re.fullmatch(r'\s*"[^"]*"\s*', text):
+        return UNEVALUABLE
+    return value
+
+
+def condition(text: str, context: dict) -> object:
+    """A comparison, `x in (...)`, or `and` / `or` of them, as True, False, None (FEEL null) or UNEVALUABLE."""
+    text = unwrapped(text)
+    for word, combine in (("or", any), ("and", all)):
+        parts = split_top(text, word)
+        if len(parts) > 1:
+            values = [condition(part, context) for part in parts]
+            if UNEVALUABLE in values:
+                return UNEVALUABLE
+            return combine(values)
+    scan = outside_strings(text, "_")
+    member = re.fullmatch(r"(.+?)\s+in\s+(.+)", scan, re.S)
+    if member:
+        value = operand(text[:member.end(1)], context)
+        listed = unwrapped(text[member.start(2):].strip().removeprefix("[").removesuffix("]"))
+        return value if value is UNEVALUABLE else unary_test(listed, value)
+    compared = re.fullmatch(r"(.+?)\s*(<=|>=|!=|=|<|>)\s*(.+)", scan, re.S)
+    if not compared:
+        return operand(text, context)
+    left, right = operand(text[:compared.end(1)], context), operand(text[compared.start(3):], context)
+    if UNEVALUABLE in (left, right):
+        return UNEVALUABLE
+    op = compared.group(2)
+    if left is None or right is None:
+        return None
+    if op in ("=", "!="):
+        return same_value(left, right) == (op == "=")
+    if any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in (left, right)):
+        return UNEVALUABLE
+    return {"<": left < right, "<=": left <= right, ">": left > right, ">=": left >= right}[op]
+
+
+def literal_value(text: str, context: dict) -> object:
+    """The value of a literal expression in the subset a policy's single conditional needs.
+
+    `if <condition> then <value> else <value>` (nested in either branch), a bare condition, a
+    name or a literal. Each condition is a comparison, `x in (...)`, or `and` / `or` of them.
+    Arithmetic and calls are UNEVALUABLE: only the engine runs them.
+    """
+    # ponytail: a regex subset of FEEL, not a parser; a nested `if` inside `then` needs parens.
+    text = unwrapped(text)
+    # Strings are filled, not blanked, so a string stays one token and its words are not keywords.
+    branch = re.fullmatch(r"if\s+(.+?)\s+then\s+(.+?)\s+else\s+(.+)", outside_strings(text, "_"), re.S)
+    if branch:
+        test = condition(text[branch.start(1):branch.end(1)], context)
+        if test is UNEVALUABLE:
+            return UNEVALUABLE
+        chosen = branch.span(2) if test is True else branch.span(3)
+        return literal_value(text[chosen[0]:chosen[1]], context)
+    return condition(text, context)
+
+
 # A decision the offline evaluator cannot run — a literal expression, or a table whose cells call
 # a knowledge model. Distinct from `None`, which is a table that matched no rule and so really
 # does answer nothing.
 UNEVALUATED = object()
+# The operators and calls that make an input column an expression rather than a name.
+EXPRESSION = re.compile(r"[()+*/]|\s-\s")
+# A name an expression reads, not one it calls (`abs(`), with no string literal mistaken for one.
+EXPRESSION_NAME = re.compile(r"[A-Za-z_][\w.]*(?![\w.]*\s*\()")
+FEEL_WORDS = {"and", "or", "not", "true", "false", "null", "if", "then", "else", "in", "between",
+              "instance", "of", "for", "return", "some", "every", "satisfies"}
+
+
+def unresolved_names(column: str, context: dict) -> list[str]:
+    names = EXPRESSION_NAME.findall(outside_strings(column))
+    return [name for name in names if name not in FEEL_WORDS and not resolve(context, name)[0]]
+
+
+def declared_outputs(decision: ET.Element) -> list[str]:
+    """The output names a caller reads the decision by.
+
+    A literal expression, and a table whose one output has no name, answer under the decision's
+    own name, as the CLI and the Evaluate Guide key them.
+    """
+    table = decision.find("dmn:decisionTable", NS)
+    names = output_names(table) if table is not None else [""]
+    return [decision.get("name") or ""] if names == [""] else names
 
 
 def evaluate_graph(root: ET.Element, inputs: dict) -> dict:
@@ -314,12 +421,21 @@ def evaluate_graph(root: ET.Element, inputs: dict) -> dict:
             single = hit is not None and len(hit) == 1
             context[reference_name(by_id[upstream_id])] = next(iter(hit.values())) if single else hit
         table = decision.find("dmn:decisionTable", NS)
-        if table is None or unevaluated:
+        if unevaluated:
             hits[decision_id] = UNEVALUATED
+            return
+        if table is None:
+            text = decision.findtext("dmn:literalExpression/dmn:text", default="", namespaces=NS) or ""
+            value = literal_value(text, context) if text.strip() else UNEVALUABLE
+            hits[decision_id] = UNEVALUATED if value is UNEVALUABLE else {decision.get("name") or "": value}
             return
         values = {}
         for column in input_columns(table):
             found, value = resolve(context, column)
+            if not found and EXPRESSION.search(column) and not unresolved_names(column, context):
+                # `income / 12`: an expression column only the engine evaluates, not a missing name.
+                hits[decision_id] = UNEVALUATED
+                return
             if not found:
                 fail(f"decision {decision.get('name')!r} reads {column!r}, which is not an input or decision it requires")
             if value is UNEVALUABLE:
@@ -341,18 +457,14 @@ def evaluate_graph(root: ET.Element, inputs: dict) -> dict:
     owner: dict[str, str] = {}
     for decision_id, decision in by_id.items():
         table = decision.find("dmn:decisionTable", NS)
-        # An unevaluated decision publishes no output, so a case that names one fails on the
-        # "no decision table returns an output named ..." branch rather than on a value the
-        # evaluator never worked out.
-        if table is None:
-            continue
         hit = hits[decision_id]
-        for name in output_names(table):
+        keys = output_names(table) if table is not None else [decision.get("name") or ""]
+        for name, key in zip(declared_outputs(decision), keys):
             if name in owner:
                 fail(f"decisions {owner[name]!r} and {decision.get('name')!r} both answer with an output "
                      f"named {name!r}; a reader cannot tell them apart")
             owner[name] = decision.get("name") or decision_id
-            value = None if hit in (None, UNEVALUATED) else hit.get(name)
+            value = None if hit in (None, UNEVALUATED) else hit.get(key)
             # An output only the engine can work out publishes nothing, so a case naming it fails
             # on the "no decision table returns ..." branch instead of on a value never computed.
             if hit is UNEVALUATED or value is UNEVALUABLE:
@@ -384,8 +496,8 @@ def check_graph_cases(root: ET.Element, cases: list) -> None:
         actual = evaluate_graph(root, inputs)
         for name, value in expected.items():
             if name not in actual:
-                fail(f"no decision table returns an output named {name} that this check can evaluate; "
-                     f"a literal expression, a call or a formula is graded by the engine "
+                fail(f"no decision returns an output named {name} that this check can evaluate; "
+                     f"a call, a formula or a FEEL form outside this check's subset is graded by the engine "
                      f"(graph_check.py engine), not here")
             got = actual[name]
             # A list is a COLLECT result, whose order DMN leaves to the engine: compare it as a
@@ -394,6 +506,50 @@ def check_graph_cases(root: ET.Element, cases: list) -> None:
                 got, value = sorted(got, key=repr), sorted(value, key=repr)
             if not same_value(got, value):
                 fail(f"{inputs} returned {name}={actual[name]!r}, expected {expected[name]!r}")
+
+
+def check_graph_data_points(eval_set: dict, root: ET.Element, refs: list[str]) -> None:
+    """Each data point expects every output of every decision, keyed by decision name.
+
+    Every decision, because `runs start` sends a declared output a data point leaves out as null,
+    so exact match on `*` misses it. A value this check cannot compute (a call, a formula, an
+    expression column) is the engine's to grade, so it is skipped, never failed.
+    """
+    points = eval_set.get("evaluations") or []
+    if not points:
+        fail(f"eval set {eval_set.get('name')!r} has no data points")
+    input_names = {e.get("name") for e in root.findall("dmn:inputData", NS)}
+    names = {d.get("name") for d in decisions(root)}
+    for point in points:
+        name = point.get("name")
+        expected = check_point_shape(point, input_names, refs)
+        actual = evaluate_graph(root, point.get("inputs") or {})
+        if set(expected) != names:
+            fail(f"data point {name!r} expects decisions {sorted(expected)}, the rule holds {sorted(names)}")
+        for decision in decisions(root):
+            outputs = expected[decision.get("name")]
+            declared = declared_outputs(decision)
+            if not isinstance(outputs, dict) or set(outputs) != set(declared):
+                fail(f"data point {name!r} expects {outputs} for {decision.get('name')!r}, which returns {declared}")
+            for output, value in outputs.items():
+                if output in actual and not same_value(actual[output], value):
+                    fail(f"data point {name!r} expects {output}={value!r}, the rule returns {actual[output]!r}")
+
+
+def check_eval_set(project: Path, root: ET.Element, set_name: str, cases: list[dict]) -> tuple[dict, list[str]]:
+    """The checks every eval task runs on one set; returns the set and the evaluators it links.
+
+    Every evaluator is exact match, the set is scored by them, each data point expects what the
+    rule returns, and a data point gives each of `cases` as its inputs.
+    """
+    check_exact_match_only(project)
+    eval_set = find_eval_set(project, set_name)
+    refs = check_scored_by_exact_match(project, eval_set)
+    check_graph_data_points(eval_set, root, refs)
+    absent = [case for case in cases if case not in data_point_inputs(eval_set)]
+    if absent:
+        fail(f"no data point in {set_name!r} has the inputs {absent}")
+    return eval_set, refs
 
 
 def requires(root: ET.Element, decision: ET.Element, upstream: ET.Element) -> bool:

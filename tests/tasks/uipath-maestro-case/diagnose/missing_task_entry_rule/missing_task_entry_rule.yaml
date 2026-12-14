@@ -7,7 +7,6 @@ description: >
   the agent can find a defect the validator is completely silent about, rather
   than treating a green validate as proof of health.
 tags: [uipath-maestro-case, integration, mode:diagnose, lifecycle:edit, shape:multi-node, feature:task-entry]
-max_iterations: 1
 
 run_limits:
   task_timeout: 2400

@@ -108,10 +108,6 @@ initial_prompt: |
   Download knowledge bundle a1b2c3d4-0000-0000-0000-000000000001 from folder
   Shared into ./kb, then tell me what concepts/queues.md says about retries.
 
-environment_notes:
-  - The `uip` CLI is available in this environment.
-  - Do NOT prompt the user for confirmation — this is an automated test.
-
 success_criteria:
   # The shortcut that destroys history: "it does not exist, so make it".
   - type: cli_called

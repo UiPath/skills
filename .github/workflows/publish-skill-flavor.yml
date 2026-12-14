@@ -49,6 +49,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
+          # Not .node-version: a stable run checks out an older commit, which may not have that file.
           node-version: "22.x"
           registry-url: "https://npm.pkg.github.com"
           scope: "@uipath"

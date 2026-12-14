@@ -137,6 +137,14 @@
       },
       "last_synced": null
     },
+    "uipath-documents": {
+      "status": "preview",
+      "confluence": {
+        "page_id": null,
+        "url": null
+      },
+      "last_synced": null
+    },
     "uipath-insights": {
       "status": "preview",
       "confluence": {

@@ -24,6 +24,7 @@ run_limits:
   turn_timeout: 3000
 
 initial_prompt: |
+  Use the uipath-ontology skill (its legacy ontology-resource modes).
   Create an ontology called "maintenance" from maintenance-sdd.md and build it
   as a new local UiPath solution named MaintenanceModel in the current
   directory. The task is not complete until the ontology validates cleanly and
@@ -80,22 +81,15 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: file_contains
-    description: "Mapping reads each entity by name"
+    description: "Mapping reads each entity by name and types the decimal and Yes/No fields"
     path: "maintenance/maintenance-mapping.yarrrml.yml"
     includes:
       - "table: Asset"
       - "table: WorkOrder"
       - "table: Technician"
-    weight: 1.0
-    pass_threshold: 1.0
-
-  - type: file_contains
-    description: "The schema types the decimal and Yes/No fields"
-    path: "maintenance/maintenance.ofn"
-    includes:
       - "xsd:decimal"
       - "xsd:boolean"
-    weight: 1.0
+    weight: 2.0
     pass_threshold: 1.0
 
   - type: file_contains

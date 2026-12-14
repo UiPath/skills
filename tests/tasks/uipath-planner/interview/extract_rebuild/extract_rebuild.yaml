@@ -1,12 +1,11 @@
 task_id: skill-planner-interview-extract-rebuild
 description: >
   Integration: `extract` of a three-workflow XAML project "to rebuild later", by a user who says they
-  are the process owner. No SDD is written: the request is not a documentation request and does not
-  ask for one. After the strict check, the interview is offered on the genome's open items, asked by
-  genome id, and its answers are applied with the strict check passing again. The closing names the
-  open items by role and offers to write the SDD for items whose answerer is not in the session.
-  Nothing is built. A simulated process owner answers. It gates on the files and the strict check; the
-  interview and the closing are advisory.
+  are the process owner. No SDD is written: the request does not ask for one. After the strict check,
+  the interview is offered on the genome's open items, asked by genome id, and its answers are applied
+  with the strict check passing again. The closing names the open items by role and offers to write the
+  SDD for items whose answerer is not in the session. Nothing is built. A simulated process owner
+  answers. It gates on the files and the strict check; the interview and the closing are advisory.
 tags: [uipath-planner, integration, mode:build, lifecycle:generate, feature:conversational]
 
 run_limits:
@@ -21,7 +20,10 @@ sandbox:
 agent:
   # The simulated user answers between turns; a harness whose prompt is built for unattended runs
   # otherwise skips the questions the skill asks.
-  system_prompt_file: ../_shared/attended-session.md
+  system_prompt: |-
+    You are a coding agent. Do not access files in sibling runs/* directories. Everywhere else is permitted.
+
+    This session is attended: the user is present and answers your questions in the next turn. When the request or a skill you use calls for asking the user something, ask it in a message of its own and end your turn, rather than assuming the answer.
 
 reference:
   directory: ..

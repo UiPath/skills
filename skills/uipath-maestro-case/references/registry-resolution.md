@@ -73,7 +73,9 @@ either type stays unresolved as a placeholder — never record it as
 
    Never settle `ambiguous` by position: the cache lists resources in the order
    they were registered, which says nothing about which one the SDD means.
-6. Write each answer into that task's entry under `resolved` with Edit:
+6. Write each answer into that task's entry under `resolved` with the Edit tool
+   (`apply_patch` where that is the edit tool), never a `python`/`node`/`jq`/`sed -i`/`perl -pi`
+   script, a shell redirect, or a temp file moved or copied over it:
    - Pick: set `selected` to the chosen candidate exactly as resolve normalized it
      (`{name, identifierField, identifier, folder}`), add `"gateDecision": "pick:<name>"`,
      update `rationale`, and drop the row from `unresolved`.

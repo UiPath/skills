@@ -1,0 +1,41 @@
+{
+  "version": "1.0",
+  "id": "5d2e8f10-3b4c-4a61-9f07-2c8e6b1d4a93",
+  "name": "Scratch",
+  "evaluatorRefs": [
+    "exact-7c3d91f2"
+  ],
+  "evaluations": [
+    {
+      "id": "9b1f4c2e-7a3d-4e58-b6c0-1d2e3f4a5b6c",
+      "name": "Draft",
+      "inputs": {
+        "creditScore": 550,
+        "income": 90000
+      },
+      "expectedOutput": {
+        "decision1": {
+          "riskBand": "High"
+        }
+      },
+      "evaluationCriterias": {
+        "exact-7c3d91f2": {
+          "expectedOutput": {
+            "decision1": {
+              "riskBand": "High"
+            }
+          }
+        }
+      },
+      "createdAt": "2026-11-25T12:24:57.620Z",
+      "updatedAt": "2026-11-25T12:24:57.620Z"
+    }
+  ],
+  "fileName": "evaluation-set-scratch-5d2e8f10.json",
+  "createdAt": "2026-11-25T12:24:57.436Z",
+  "updatedAt": "2026-11-25T12:24:57.976Z",
+  "selectedEntrypoint": "__br_eval_trigger__",
+  "target": {
+    "kind": "flow"
+  }
+}

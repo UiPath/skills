@@ -1,13 +1,18 @@
-"""seed-uipath-auth.sh: each smoke container gets a private copy of the login, never the host's own."""
+"""seed-uipath-auth.sh: each container gets a private copy of the login, never the host's own."""
 
 from __future__ import annotations
 
+import base64
+import json
 import os
 import pathlib
 import stat
 import subprocess
+import sys
+import time
 
-SCRIPT = pathlib.Path(__file__).resolve().parents[2] / "tests/docker/seed-uipath-auth.sh"
+REPO = pathlib.Path(__file__).resolve().parents[2]
+SCRIPT = REPO / "tests/docker/seed-uipath-auth.sh"
 LOGIN = "UIPATH_ACCESS_TOKEN=not-a-real-token\nUIPATH_URL=https://x\n"
 
 
@@ -20,8 +25,9 @@ def _host(tmp_path):
     return src
 
 
-def _run(*args):
-    return subprocess.run(["sh", str(SCRIPT), *map(str, args)], capture_output=True, text=True, timeout=30)
+def _run(*args, sync_seconds="0"):
+    env = {**os.environ, "SEED_UIPATH_AUTH_SYNC_SECONDS": sync_seconds}
+    return subprocess.run(["sh", str(SCRIPT), *map(str, args)], capture_output=True, text=True, timeout=30, env=env)
 
 
 def _mode(path):
@@ -65,3 +71,110 @@ def test_an_existing_destination_is_not_overwritten(tmp_path):
 def test_the_script_is_executable_in_git():
     # The image installs it with COPY --chmod=0755; the bit here keeps a local run working too.
     assert os.access(SCRIPT, os.X_OK)
+
+
+def _jwt(name: str) -> str:
+    claims = base64.urlsafe_b64encode(json.dumps({"exp": time.time() + 3600, "n": name}).encode()).decode().rstrip("=")
+    return f"h.{claims}.s"
+
+
+def _login(token: str, tenant: str = "t1") -> str:
+    return (
+        f"UIPATH_ACCESS_TOKEN={token}\nUIPATH_REFRESH_TOKEN=refresh-{token}\nUIPATH_URL=https://x\n"
+        f"UIPATH_ORGANIZATION_NAME=o\nUIPATH_ORGANIZATION_ID=oid\nUIPATH_TENANT_NAME=tn\nUIPATH_TENANT_ID={tenant}\n"
+    )
+
+
+def _seeded(tmp_path, token):
+    src, dst = _host(tmp_path), tmp_path / "container" / ".uipath"
+    (src / ".auth").write_text(_login(token), encoding="utf-8")
+    assert _run(src, dst).returncode == 0
+    return src, dst
+
+
+def _value(path, key):
+    lines = path.read_text(encoding="utf-8").splitlines()
+    return next((line.partition("=")[2] for line in lines if line.startswith(key + "=")), None)
+
+
+def test_no_refresh_token(tmp_path):
+    # Without one, `uip` in the container cannot mint a token the host's issued-tokens record lacks.
+    _, dst = _seeded(tmp_path, "first")
+    assert _value(dst / ".auth", "UIPATH_ACCESS_TOKEN") == "first"
+    assert _value(dst / ".auth", "UIPATH_REFRESH_TOKEN") is None
+
+
+def test_sync_access_token_only(tmp_path):
+    src, dst = _seeded(tmp_path, "first")
+    with (dst / ".auth").open("a", encoding="utf-8") as handle:
+        handle.write("UIPATH_LOCAL_ONLY=kept\n")
+    (src / ".auth").write_text(_login("second"), encoding="utf-8")
+    assert _run("--sync-once", src, dst).returncode == 0
+    assert _value(dst / ".auth", "UIPATH_ACCESS_TOKEN") == "second"
+    assert _value(dst / ".auth", "UIPATH_REFRESH_TOKEN") is None
+    assert _value(dst / ".auth", "UIPATH_LOCAL_ONLY") == "kept"
+    assert _mode(dst / ".auth") & 0o077 == 0
+
+
+def test_sync_skips_tenant_logout(tmp_path):
+    src, dst = _seeded(tmp_path, "first")
+    (src / ".auth").write_text(_login("second", tenant="t2"), encoding="utf-8")
+    assert _run("--sync-once", src, dst).returncode == 0
+    assert _value(dst / ".auth", "UIPATH_ACCESS_TOKEN") == "first"
+
+    (dst / ".auth").write_text("UIPATH_URL=https://x\nUIPATH_TENANT_ID=t2\n", encoding="utf-8")
+    assert _run("--sync-once", src, dst).returncode == 0
+    assert _value(dst / ".auth", "UIPATH_ACCESS_TOKEN") is None
+
+
+def test_sync_waits_for_cli_lock(tmp_path):
+    # `uip logout` holds .auth.lock while it removes .auth. A sync in that window must not
+    # restore the old login, neither while the lock is held nor after logout releases it.
+    src, dst = _seeded(tmp_path, "first")
+    (src / ".auth").write_text(_login("second"), encoding="utf-8")
+    lock = dst / ".auth.lock"
+    lock.write_text("cli-owner", encoding="utf-8")
+    assert _run("--sync-once", src, dst).returncode == 0
+    assert _value(dst / ".auth", "UIPATH_ACCESS_TOKEN") == "first"
+    assert lock.read_text(encoding="utf-8") == "cli-owner"
+
+    (dst / ".auth").unlink()
+    lock.unlink()
+    assert _run("--sync-once", src, dst).returncode == 0
+    assert not (dst / ".auth").exists() and not lock.exists()
+
+
+def test_sync_reclaims_stale_lock(tmp_path):
+    # A `uip` killed while it held the lock stops touching it; after 15s it is abandoned.
+    src, dst = _seeded(tmp_path, "first")
+    (src / ".auth").write_text(_login("second"), encoding="utf-8")
+    lock = dst / ".auth.lock"
+    lock.write_text("dead-cli-owner", encoding="utf-8")
+    os.utime(lock, (time.time() - 16, time.time() - 16))
+    assert _run("--sync-once", src, dst).returncode == 0
+    assert _value(dst / ".auth", "UIPATH_ACCESS_TOKEN") == "second"
+    assert not lock.exists()
+
+
+def test_grader_token_rotation(tmp_path):
+    sys.path.insert(0, str(REPO / "tests/tasks/uipath-maestro-bpmn/_shared"))
+    import uip_auth
+
+    first, second = _jwt("first"), _jwt("second")
+    src, dst = _host(tmp_path), tmp_path / "container" / ".uipath"
+    (src / ".auth").write_text(_login(first), encoding="utf-8")
+    loop = _run(src, dst, sync_seconds="1")
+    assert loop.returncode == 0
+    try:
+        read = lambda: uip_auth.grader_env({}, candidates=(str(dst / ".auth"),))["UIPATH_CLI_AUTH_TOKEN"]
+        assert read() == first
+        (src / ".auth").write_text(_login(second), encoding="utf-8")
+        deadline = time.time() + 10
+        while read() != second and time.time() < deadline:
+            time.sleep(0.2)
+        assert read() == second
+    finally:
+        # The loop ends once the copy is gone.
+        for child in dst.iterdir():
+            child.unlink()
+        dst.rmdir()

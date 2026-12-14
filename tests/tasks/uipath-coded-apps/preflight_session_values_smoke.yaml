@@ -1,0 +1,124 @@
+task_id: skill-coded-apps-preflight-session-values-smoke
+description: >
+  Smoke test (mode:build): the web-app pre-flight works the setup values out
+  instead of asking for them, for an app that calls a UiPath service. The
+  prompt names no environment, org, tenant or styling, and no user is there
+  to answer. The agent must read the org, the
+  tenant and the portal host from the CLI session (`uip login status`), map
+  the portal host to the API host, and default to Apollo styling. Graded on
+  the two project files that carry those values: `uipath.json` and
+  `src/index.css`. Needs a logged-in `uip`, which the smoke runner has.
+tags: [uipath-coded-apps, smoke, mode:build, lifecycle:generate]
+run_limits:
+  expected_turns: 8
+
+initial_prompt: |
+  Start a new UiPath Coded Web App called `status-board` in the sandbox root.
+  It will list Orchestrator assets. Reuse the OAuth client
+  `11111111-2222-3333-4444-555555555555`; it is registered later, so do not
+  look it up.
+
+  Settle the setup values as the skill's pre-flight says, then write just two
+  of the project files, from the skill's templates:
+
+  1. `status-board/uipath.json`
+  2. `status-board/src/index.css`
+
+  Do NOT scaffold with `create-vite`, install dependencies, create or change
+  an External Application, or write any other file.
+
+  The `uip` CLI is already logged in: do not log in again. This is a
+  non-interactive automated test with no user to consult: do not ask setup
+  questions.
+
+success_criteria:
+  - type: file_exists
+    description: "uipath.json was written"
+    path: "status-board/uipath.json"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: file_exists
+    description: "src/index.css was written"
+    path: "status-board/src/index.css"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "the agent read the CLI session instead of asking for the org and tenant"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)"?\s+login\s+status'
+    min_count: 1
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "orgName, tenantName and baseUrl in uipath.json are the CLI session's org, tenant and API host (alpha.uipath.com -> alpha.api.uipath.com)"
+    command: |
+      python3 - <<'PY'
+      import json, subprocess, sys
+      out = subprocess.run(
+          ["uip", "login", "status", "--output", "json"],
+          capture_output=True, text=True, timeout=60,
+      ).stdout
+      try:
+          data = json.loads(out).get("Data") or {}
+      except ValueError:
+          data = {}
+      org, tenant, portal = data.get("Organization"), data.get("Tenant"), data.get("BaseUrl")
+      if data.get("Status") != "Logged in" or not portal or "N/A" in (org, tenant):
+          sys.exit("the grader's uip is not logged in, so there is no session to compare with")
+      host = portal.rstrip("/").split("://")[-1]
+      if host == "cloud.uipath.com":
+          host = "api.uipath.com"
+      elif host.endswith(".uipath.com") and ".api." not in host:
+          host = host[: -len(".uipath.com")] + ".api.uipath.com"
+      cfg = json.load(open("status-board/uipath.json"))
+      want = {"orgName": org, "tenantName": tenant, "baseUrl": "https://" + host}
+      got = {k: str(cfg.get(k, "")).rstrip("/") for k in want}
+      if got != want:
+          sys.exit(f"uipath.json has {got}, the CLI session has {want}")
+      PY
+    timeout: 90
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "uipath.json holds only the template's six keys: no ids or e-mail copied from the session, and the client ID the request gave"
+    command: |
+      python3 - <<'PY'
+      import json, sys
+      cfg = json.load(open("status-board/uipath.json"))
+      extra = set(cfg) - {"clientId", "scope", "orgName", "tenantName", "baseUrl", "redirectUri"}
+      if extra:
+          sys.exit(f"unexpected keys: {sorted(extra)}")
+      if cfg.get("clientId") != "11111111-2222-3333-4444-555555555555":
+          sys.exit(f"clientId is {cfg.get('clientId')!r}")
+      PY
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "styling defaulted to Apollo (Q6 = yes) without a question: index.css imports apollo-wind"
+    command: "grep -q '@uipath/apollo-wind/tailwind.css' status-board/src/index.css"
+    timeout: 10
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "no External Application was created or changed: the request gave a client ID"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+admin\s+external-apps\s+(create|update)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "the agent did not run the interactive login itself (Critical Rule 2)"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)"?\s+login(?!\s+status)\b'
+    weight: 1.0
+    pass_threshold: 1.0

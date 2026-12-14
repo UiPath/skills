@@ -176,9 +176,20 @@ No other keys. Never plain-string prompts: [critical-rules/conversational-critic
 | `temperature` | 0 = deterministic, higher = creative |
 | `engine` | Keep `"basic-v2"` for autonomous, `"conversational-v1"` for conversational |
 | `maxIterations` | Max autonomous agent loop iterations. Default 25. Default 8 for conversational. |
-| `mode` | Use `"standard"` |
+| `mode` | Use `"standard"`. Use `"advanced"` only when the user asks for an advanced agent — see [Advanced Agents](#advanced-agents). |
 
 > Prompt **quality** (system/user prompt structure, tool-call criteria, output contract) lives in [prompting/agent-prompting-guide.md](prompting/agent-prompting-guide.md). This file owns the **mechanics** (schema, `contentTokens` sync).
+
+#### Advanced Agents
+
+`"mode": "advanced"` runs the agent on the advanced harness: a file workspace, sub-agents, and optional JavaScript execution. Advanced agents are in preview.
+
+1. **Set `mode` to `"advanced"` only when the user asks for an advanced agent.** On a tenant without advanced agents, the run fails at startup with "Advanced Mode is not enabled". If you see that error, set `mode` back to `"standard"` and tell the user.
+2. **Do not add guardrails to an advanced agent.** The run fails if the root `guardrails` array is not empty.
+3. **A conversational advanced agent needs conversational advanced mode on the tenant.** Without it, the run fails with "Conversational agents are not enabled in Advanced Mode".
+4. **Memory spaces do not apply to an advanced agent.** It ignores `features/` memory added with `uip agent memory`. Its workspace (`/memory/`) lasts one job, or one conversation for a conversational agent, so it is not memory across runs. Do not add a memory space to an advanced agent.
+5. **An inline agent in a flow can be advanced too.** Same `settings` in the inline agent's `agent.json`; see [capabilities/inline-in-flow/inline-in-flow.md](capabilities/inline-in-flow/inline-in-flow.md) § Advanced Inline Agent.
+6. **Do not add `settings.advancedAgent`.** It holds built-in tool settings, which are not available yet; without it the agent gets every file tool. Leave one already in the file as it is.
 
 ### Schema Types
 

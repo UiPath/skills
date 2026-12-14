@@ -10,9 +10,9 @@ expected target entity by NAME.
 
 Usage:
     verify_field_binding.py \\
-        --entity-name CE_FolderBindExpense \\
+        --entity-name CEFolderBindExpense \\
         --field-name manager \\
-        --target-entity-name CE_FolderBindEmployee \\
+        --target-entity-name CEFolderBindEmployee \\
         [--folder-key <GUID>]                 # scope of the parent entity
         [--target-folder-key <GUID>]          # scope of the target entity
         [--allow-missing-target]              # exit 0 if target entity not

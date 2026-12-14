@@ -62,8 +62,9 @@ V1_RULES = [
     ("references/operate.md", "**Never reuse a previous run's inputs silently.**"),
     ("references/operate.md", "Never retry a faulted instance before reading its incidents and deployed asset"),
     ("references/operate.md", "After every lifecycle command, fetch the instance again"),
-    ("references/operate.md", "never use the deprecated `update-metadata`"),
-    ("references/operate.md", '**"Publish" means Studio Web upload**'),
+    ("references/operate.md", "`refresh` rewrites them, including the `Intsvc.*` connection bindings in `bindings_v2.json`"),
+    ("references/operate.md", '**"Publish" means Orchestrator**'),
+    ("references/operate.md", "Never upload to Studio Web because the user said \"publish\""),
     ("references/operate.md", "Never use `debug` as validation"),
     # evaluate
     ("references/evaluate.md", "`--output-schema` is required"),
@@ -82,6 +83,10 @@ V2_RULES = [
     ("references/diagnose.md", "These are the ones that survive both"),
     ("references/diagnose.md", "`EXPR_UNDECLARED_REF`"),
     ("references/diagnose.md", "compare with the local `.bpmn.ts` and its compiled `.bpmn`"),
+    # a binding repair that needs a redeploy still ends at the fix
+    ("references/diagnose.md", "The repair ends at the fix even when a redeploy or republish must follow"),
+    ("references/diagnose.md", "that step is an Operate decision on its own line"),
+    ("references/diagnose.md", "Name the binding fix without its redeploy"),
     # operate: upload overwrite safety, standalone publish, offline checks
     ("references/operate.md", "### Check the cloud copy before editing"),
     ("references/operate.md", '`Data.Action: "Overwritten"`'),

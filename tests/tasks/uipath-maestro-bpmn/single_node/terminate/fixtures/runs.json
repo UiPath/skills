@@ -1,0 +1,84 @@
+[
+ {
+  "inputs": {},
+  "debug": {
+   "JobKey": "2b0e46b4-b829-43c9-9199-8557ff81afbc",
+   "InstanceId": "2b0e46b4-b829-43c9-9199-8557ff81afbc",
+   "FinalStatus": "Completed",
+   "ElementExecutions": [
+    {
+     "ElementId": "start",
+     "ElementType": "StartEvent",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T22:30:08.797Z",
+     "CompletedAt": "2026-11-30T22:30:09.064Z"
+    },
+    {
+     "ElementId": "split",
+     "ElementType": "ParallelGateway",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T22:30:09.148Z",
+     "CompletedAt": "2026-11-30T22:30:09.242Z"
+    },
+    {
+     "ElementId": "stopAll",
+     "ElementType": "EndEvent",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T22:30:09.327Z",
+     "CompletedAt": "2026-11-30T22:30:09.580Z"
+    },
+    {
+     "ElementId": "waitB",
+     "ElementType": "IntermediateCatchEvent",
+     "Status": "Terminated",
+     "StartedAt": "2026-11-30T22:30:09.470Z",
+     "CompletedAt": "2026-11-30T22:30:09.833Z"
+    }
+   ]
+  },
+  "variables": {
+   "Variables": [
+    {
+     "Elements": [
+      {
+       "ElementId": "stopAll",
+       "ElementRunId": "4aaa662e-2336-4e69-9994-29f02e6e984f",
+       "IsMarker": false,
+       "Inputs": {},
+       "InputDefinitions": {},
+       "Outputs": {}
+      },
+      {
+       "ElementId": "waitB",
+       "ElementRunId": "c4863bf6-2453-41e5-aade-140bba401d2b",
+       "IsMarker": false,
+       "Inputs": {},
+       "InputDefinitions": {},
+       "Outputs": {}
+      },
+      {
+       "ElementId": "start",
+       "ElementRunId": "e8cb1402-9d27-4f9c-936d-f814fec62e61",
+       "IsMarker": false,
+       "Inputs": {},
+       "InputDefinitions": {},
+       "Outputs": {}
+      }
+     ],
+     "Globals": {
+      "BranchB": "pending"
+     },
+     "InstanceId": "2b0e46b4-b829-43c9-9199-8557ff81afbc",
+     "WorkflowId": "2b0e46b4-b829-43c9-9199-8557ff81afbc/BpmnGenericWorkflow",
+     "ParentElementId": null,
+     "GlobalDefinitions": {
+      "BranchB": {
+       "Name": "branchB",
+       "Type": "string"
+      }
+     }
+    }
+   ]
+  }
+ }
+]

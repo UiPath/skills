@@ -21,7 +21,7 @@ mappings:
     po:
       - [a, ont:SalesOrder]
       - [ont:SalesOrder.orderNumber, $(orderNumber)]
-      - [ont:SalesOrder.status, $(status)]
+      - [ont:SalesOrder.status, $(status), xsd:string]
       - p: ont:placedBy
         o:
           mapping: Customer

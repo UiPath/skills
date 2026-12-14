@@ -6,24 +6,71 @@ make from syntax alone. Exact signatures remain in the generated API.
 ## Triggers and live payloads
 
 <!-- RULE:case.trigger.event-resolution -->
-- A connector event without a subscription is a placeholder. A resolved event
-  needs a generated descriptor or connector key/event plus symbolic connection
-  and folder bindings. For an unresolved placeholder, put the watched object
-  in `object` (`@uipath/maestro-builder-sdk` 6.32.6 or later) and keep the
-  source system and event verbatim in the name or description. Do not fabricate a
-  connector descriptor or node type. This example keeps the source object
-  while remaining a valid placeholder:
+- Resolve every connector event trigger and `wait-for-connector` rule: steps
+  and shape in [Connector events](connector-event-guide.md). Never delete one to
+  clear `CONNECTOR_ACTIVITY_MISSING`. A [draft skeleton](draft-skeleton.md)
+  makes no registry calls: it keeps a placeholder trigger and draws a connector
+  wait as the blank `wait-for-connector` box.
 
-  ```ts
-  eventTrigger({ name: 'T02', object: 'aged_invoice_cases', description: 'record created' })
-  ```
-
-  `object` and `subscription` are mutually exclusive. Only a live
-  subscription proves the payload shape.
-  A placeholder trigger never starts the case. When you report the result,
-  list each placeholder trigger and what the user must set in the designer:
-  connector, connection, object, event and filter. Say that the case cannot
-  start on its own until they do.
+<!-- RULE:case.connector.resource-picker -->
+- A Data Fabric entity on a trigger, a `waitForConnector` task or a `_V3`
+  connector task (`get-entity-record-by-id-preview-`, …); not the case's own
+  entity → [Case entity](case-entity.md):
+  - **Scope fields** are plain values in the subscription `where` or the task
+    inputs: `{ entityScope: 'tenant', tenantEntityName: '<ENTITY_NAME>' }`, or
+    `{ entityScope: 'folder', folderEntityName: { name: '<ENTITY_NAME>',
+    folder: '<FOLDER_PATH>' } }`. `check` may warn `LOOKUP_LITERAL_ID` on them:
+    expected, keep them as text. Never write the other scope's field
+    (`EVENT_PARAMETER_CLEARED`). There is no `entity` option
+    (`CASE_UNKNOWN_OPTION`).
+  - **Resource pickers:** a field with a `<FIELD>_folderKey` input beside it in
+    `uip maestro registry describe` picks a solution resource, and takes
+    `{ name, folder }`. Compile writes the picker, its folder key and the
+    binding pair, so a deploy re-points it to the entity copy it provisions;
+    test records go into that copy. Never write the `_folderKey` input in source
+    (`RESOURCE_PICKER_COMPANION`). A resource in a field that picks none is
+    refused (`RESOURCE_PICKER_UNSUPPORTED`). Only entity pickers are written:
+    on another kind (an Orchestrator asset, queue or process field), `check`
+    refuses the object (`RESOURCE_PICKER_KIND_UNSUPPORTED`, or `CONNECTOR_INPUT`
+    where the definition does not mark the field). Write its value as text, or
+    tell the user to pick it in Studio Web.
+  - **Keys:** `RESOURCE_UNRESOLVED` prints the `uip maestro registry prepare
+    --entity <ENTITY_NAME> --folder-path <FOLDER_PATH>` that records them. Run
+    it, then `check` again.
+  - **Record fields** come from `uip maestro registry prepare
+    uipath-uipath-dataservice --action <OPERATION> -f
+    folderEntityName=<ENTITY_NAME>` (or `-f tenantEntityName=<ENTITY_NAME>`):
+    one scope's fields. When several folders hold the name, add `-f
+    <PICKER>_folderKey=<FOLDER_KEY>` on that command for the picker that names
+    it (`folderEntityName_folderKey`, or on the two-entity query
+    `primaryFolderEntityName_folderKey` / `secondaryFolderEntityName_folderKey`),
+    the only place the `_folderKey` is written. It takes the folder's key, not its path: `uip
+    solution resources list --source remote --kind Entity --search
+    <ENTITY_NAME>` prints each one's `FolderKey`.
+  - **Two-entity query** (`query-multiple-entity-records-preview-`): pickers
+    `primaryFolderEntityName` and `secondaryFolderEntityName` (tenant:
+    `primaryTenantEntityName`, `secondaryTenantEntityName`). Its
+    `queryExpression` names each field `<ENTITY>_<FIELD>`, with `=` or `!=`
+    joined by `AND`/`OR`, or the designer shows no conditions. After its
+    `prepare` it also requires `_joinType` (`INNER JOIN` or `LEFT JOIN`),
+    `_primaryEntityJoinField` and `_secondaryEntityJoinField`.
+  - `registry prepare` may list `entityScope`, the entity fields and their
+    `_folderKey` as lookup fields to resolve: keep the forms above, with no
+    `lookup()` and no `--resolve`.
+<!--skill-flavor:df-entity-sdk:start-->
+  - **Version:** needs `@uipath/maestro-builder-sdk` 6.127.0 or later; an older
+    SDK cannot write the picker. From the directory you run `uip` in (the
+    workspace root), print the copy `uip` resolves and its version:
+    `node -p "const p=require.resolve('@uipath/maestro-builder-sdk/package.json',{paths:[process.cwd()]}); p+' '+require(p).version"`.
+    On error the copy is global (`npm ls -g @uipath/maestro-builder-sdk`).
+    Below 6.127.0, upgrade that copy: when a `package.json` sits beside the
+    `node_modules` holding it (possibly in a parent directory), run
+    `npm install --save-dev @uipath/maestro-builder-sdk@latest` there;
+    otherwise tell the user the path, and never create a `package.json`. A
+    global copy: `npm install -g @uipath/maestro-builder-sdk@latest`. Then
+    compile again. When you cannot upgrade, tell the user that this SDK cannot
+    write a folder entity's picker. Tenant fields need no upgrade.
+<!--skill-flavor:df-entity-sdk:end-->
 
 ## Human and on-demand work
 
@@ -92,16 +139,22 @@ make from syntax alone. Exact signatures remain in the generated API.
 - A literal `recipient: '<email>'` compiles to `{ Type: 2, Value: <email> }`
   and bakes the address into the plan: going live means editing every action
   and publishing a new version. When the request names a test, placeholder or
-  not-yet-known assignee, wire it through a case input instead:
+  not-yet-known assignee, wire it through a case input with no `default`:
 
   ```ts
-  .input({ approver: { type: 'string', default: '<TEST_EMAIL>' } }, { from: manual })
+  .input({ approver: 'string' }, { from: manual })
   // ...
   .action({ ..., recipient: { type: 3, value: '=vars.approver' } })
   ```
 
-  Going live then means changing the input default, or passing the real
-  address when the case starts; the actions stay unchanged.
+  Never store a test value as the input's `default`: a default is the
+  production value, and a test address there ships. Pass the test address
+  when the case starts: `uip maestro case debug <PROJECT> --inputs
+  '{"approver":"<TEST_EMAIL>"}'` (Studio Web; locally, a `uip` whose
+  `case debug --help` lists `--inputs`), else `uip maestro case process run
+  <PROCESS_KEY> <FOLDER_KEY> --inputs '{"approver":"<TEST_EMAIL>"}'` on a
+  deployed case. Going live then means passing the real address, or setting
+  the `default` to it; the actions stay unchanged.
   Recipient types are `0` user id, `1` group name, `2` email, `3` expression.
   Type `3` evaluates `value` and assigns the result as a user when it is an
   email, and as a group name otherwise. An expression needs type `3`: a bare
@@ -115,8 +168,11 @@ make from syntax alone. Exact signatures remain in the generated API.
 <!-- RULE:case.recipient.no-silent-default -->
 - Before `uip solution upload` or `uip solution publish`, tell the user the
   list below, and repeat that list in the final summary of every build or
-  edit. List each assignee the user did not name as the production assignee: an input default, a literal
-  `recipient`, or an SLA escalation target (`toUser`, `toGroup`). These include
+  edit (the [final report](final-report-template.md)'s `Assumed:`). List each assignee the user did not name as the production assignee: an input default, a literal
+  `recipient`, or an SLA escalation target (`toUser`, `toGroup`). An input
+  that feeds a recipient and has no `default` goes on the list too, as
+  unset. Nothing enforces it: a start without it creates the action
+  unassigned, and the case waits. These include
   a test mailbox, the user's own email, and `<UNRESOLVED: ...>`. For each one,
   give the address or group, the actions or escalations it routes, and what
   going live changes: the input default, or each literal in the source plus a

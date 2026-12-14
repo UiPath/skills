@@ -1,0 +1,23 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "intake",
+    "kind": "package",
+    "apiVersion": "orchestrator.uipath.com/v1",
+    "projectKey": "33449780-e35c-40a2-a506-b81fef8f9a1e",
+    "isOverridable": true,
+    "dependencies": [],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "name": "intake"
+    },
+    "locks": [],
+    "key": "11ce5154-9159-4501-9d2a-b10467c3752d",
+    "files": []
+  }
+}

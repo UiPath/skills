@@ -1,0 +1,54 @@
+task_id: skill-planner-design-sdd-file-path-to-agent
+description: >
+  A file a step reads has a designed path to it: the step that saves it, the
+  agent's file input and file-reading tool, a list when a message carries
+  several, and the Build Assumption that the agent's identity can open it. The
+  agent writes two SDD subsections from a short source, so the check is quick
+  enough for the PR gate. Guards MW-228: an agent handed the email's text while
+  the content it needed was in the attachment.
+tags: [uipath-planner, smoke, lifecycle:generate]
+
+run_limits:
+  expected_turns: 12
+  task_timeout: 1500
+  turn_timeout: 1200
+
+reference:
+  directory: .
+
+initial_prompt: |
+  We are designing a UiPath agent, "Referral Triage Agent", with the
+  uipath-planner skill. Load the skill first. Read its Agent SDD template and
+  the writing rules of its SDD writing guide that govern these parts of an SDD.
+
+  Write ONLY two subsections of the agent's SDD, exactly as the template and
+  the writing rules require them, to `agent-files.md` in the current directory:
+  `### Tools` (of §7) and `### Build Assumptions` (of §11). Before the two
+  subsections, list the agent's inputs in a short table under the heading
+  `### Inputs`. Do not write any other section, do not ask questions, do not
+  run `uip` commands, do not create a project.
+
+  The source says this about the process:
+
+  - A referring clinic emails a referral to `referrals@example.com`. The email
+    body is one line ("Please see attached"); the referral itself is in the
+    attachments: one or more scanned PDFs.
+  - A Maestro Flow receives the email and calls the Referral Triage Agent.
+  - The agent reads the referral documents and returns the urgency (`Routine`
+    or `Urgent`) with its reason.
+  - The agent runs unattended under a robot account.
+
+success_criteria:
+  - type: file_exists
+    description: "The subsections were written"
+    path: "agent-files.md"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The attachments have a path to the agent: a file input, a file-reading tool, and the access assumption"
+    command: "python3 $REFERENCE_DIR/check_file_path_to_agent.py agent-files.md"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0

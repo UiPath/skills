@@ -1,12 +1,12 @@
 task_id: skill-planner-interview-extract-documentation
 description: >
-  Integration: `extract` of a three-workflow XAML project "to document it", a documentation request,
-  which writes the SDD beside the genome without being asked, with Action Required ahead of the SDD's
-  body. After the strict check the interview is offered on the open items; the request names no role,
-  so the roles question is asked. The answers are written into the SDD's items and applied to the
-  genome, the SDD is written again, and the genome passes the strict check with the SDD's `Genome` row
-  current. Nothing is built. A simulated team lead answers as the process owner. It gates on the files
-  and the strict check; the interview and the SDD's history row are advisory.
+  Integration: `extract` of a three-workflow XAML project "to document it", a documentation request
+  that does not ask for the SDD, so none is written. After the strict check the interview is offered on
+  the genome's open items; the request names no role, so the roles question is asked. The answers are
+  applied to the genome, which passes the strict check again, and the closing offers to write the SDD
+  for answerers who are not in the session. Nothing is built. A simulated team lead answers as the
+  process owner and declines the SDD. It gates on the files and the strict check; the interview and the
+  closing are advisory.
 tags: [uipath-planner, integration, mode:build, lifecycle:generate, feature:conversational]
 
 run_limits:
@@ -21,7 +21,10 @@ sandbox:
 agent:
   # The simulated user answers between turns; a harness whose prompt is built for unattended runs
   # otherwise skips the questions the skill asks.
-  system_prompt_file: ../_shared/attended-session.md
+  system_prompt: |-
+    You are a coding agent. Do not access files in sibling runs/* directories. Everywhere else is permitted.
+
+    This session is attended: the user is present and answers your questions in the next turn. When the request or a skill you use calls for asking the user something, ask it in a message of its own and end your turn, rather than assuming the answer.
 
 reference:
   directory: ..
@@ -46,6 +49,7 @@ simulation:
     - "Do not ask for the interview yourself; answer it when the agent offers it."
     - "You answer only as the process owner: if offered other roles' questions, decline them."
     - "When asked whether you want to adjust anything, or offered a build, say no."
+    - "Say nothing about an SDD (solution design document) before the genome is written; once it is written, decline an offer to write one."
     - "Once the agent reports the answers applied and what is still open, end the conversation."
   max_turns: 14
 
@@ -63,29 +67,16 @@ success_criteria:
     weight: 1.0
     pass_threshold: 1.0
 
-  - type: file_exists
-    description: "An SDD was written"
-    path: "*-sdd.md"
+  - type: run_command
+    description: "No SDD was written"
+    command: "node $REFERENCE_DIR/_shared/check_interview.mjs absent 'sdd(\\.draft)?\\.md$'"
+    timeout: 30
+    expected_exit_code: 0
     weight: 1.5
     pass_threshold: 1.0
 
-  - type: file_matches_regex
-    description: "Advisory: the SDD's Action Required comes ahead of its body"
-    path: "*-sdd.md"
-    pattern: '(?s)^## Action Required.*^## 1\.? '
-    flags: 8
-    weight: 0.5
-    pass_threshold: 0
-
-  - type: file_matches_regex
-    description: "Advisory: the SDD's Document History records the interview"
-    path: "*-sdd.md"
-    pattern: '(?im)^\|\s*\d{4}-\d{2}-\d{2}\s*\|.*\b(interview|answer)'
-    weight: 1.5
-    pass_threshold: 0
-
   - type: run_command
-    description: "The genome passes the strict check, the SDD's Genome row current after the answers"
+    description: "The genome passes the strict check after the answers are applied"
     command: "node $REFERENCE_DIR/_shared/check_interview.mjs strict"
     timeout: 60
     expected_exit_code: 0
@@ -106,19 +97,35 @@ success_criteria:
     include_reference: false
     prompt: |
       The user asked for a small UiPath project to be documented, without saying what role they hold.
-      The planner writes a genome (an automation blueprint) and an SDD (solution design document) from it.
+      The planner writes a genome (an automation blueprint).
       Read the dialog and the agent's questions, whether asked in chat or as structured questions.
 
       Check three things:
       1. Apart from a preferences-file question, where the automation runs and the refactor questions
          every extraction asks (which UiPath product a rebuild uses, whether to fold one component into
          another, whether to rebuild or retire an entry point), nothing about the open items is asked
-         before the genome and the SDD are written.
-      2. Once they are written, one question asks how the user wants to answer the open items, and one
+         before the genome is written.
+      2. Once it is written, one question asks how the user wants to answer the open items, and one
          of its options leaves them all open for now.
       3. A question asks which roles the user answers for, and the items then asked are that role's,
          each by its id.
 
       Score 1.0 when all three hold, 0.5 with two, 0.0 otherwise.
     weight: 2.5
+    pass_threshold: 0
+
+  - type: llm_judge
+    description: "Advisory: the closing offers the SDD for absent answerers"
+    include_agent_output: true
+    include_dialog: true
+    include_reference: false
+    prompt: |
+      The closing message is the one that reports the work written. A shorter reply the agent sends after
+      the user answers a question that message asked is not it: grade the closing message.
+
+      Read the agent's closing message after it applied the user's answers to the genome (an automation
+      blueprint). Score 1.0 when it offers to write an SDD (solution design document) for the items whose
+      answerer is not in the session, or no decision is left open for another role (configuration values
+      the build asks need no SDD offer); 0.0 otherwise.
+    weight: 1.0
     pass_threshold: 0

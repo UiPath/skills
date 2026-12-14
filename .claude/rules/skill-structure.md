@@ -65,7 +65,7 @@ When adding or changing a skill, set its entry under `skills` in the manifest to
 python3 scripts/check-skill-status.py --write-readme
 ```
 
-`scripts/check-skill-status.py` (run in CI by `validate-skill-status.yml`) enforces that every skill has a manifest entry with a valid status, that the README table is current, and that no status markers leak into SKILL.md frontmatter or body.
+`scripts/check-skill-status.py` (run in CI by `fast-checks.yml`) enforces that every skill has a manifest entry with a valid status, that the README table is current, and that no status markers leak into SKILL.md frontmatter or body.
 
 ## skills.sh Grouping
 
@@ -90,7 +90,7 @@ python3 scripts/check-skills-sh.py --fix    # removes stale entries for renamed/
 
 `--fix` will NOT place a newly added skill. Which of the four sections a skill belongs to (Authoring, Solution & Planning, Platform & Operations, Diagnostics & Feedback — the same four the README catalog uses) is an editorial judgement, so choose it by hand.
 
-`scripts/check-skills-sh.py` (run in CI by `validate-skills-sh.yml`) validates the whole tree but scopes its exit code to drift the PR introduces, via `--baseline-ref`. A finding reported as **pre-existing** was already on the base branch and does not block the PR — but do not treat it as someone else's problem if the PR is the one renaming that skill.
+`scripts/check-skills-sh.py` (run in CI by `fast-checks.yml`) validates the whole tree but scopes its exit code to drift the PR introduces, via `--baseline-ref`. A finding reported as **pre-existing** was already on the base branch and does not block the PR — but do not treat it as someone else's problem if the PR is the one renaming that skill.
 
 ## Naming Conventions
 

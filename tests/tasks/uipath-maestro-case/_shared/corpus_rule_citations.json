@@ -21,7 +21,7 @@
     "Resolution audit": 1
   },
   "_shared/test_rule14_guard_patterns.py": {
-    "Artifact I/O": 2
+    "Artifact I/O": 3
   },
   "athena_cm_event/athena_cm_event.yaml": {
     "Resolution audit": 2

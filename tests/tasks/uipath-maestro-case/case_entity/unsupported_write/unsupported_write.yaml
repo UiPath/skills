@@ -1,0 +1,98 @@
+task_id: skill-case-entity-unsupported-write
+description: >
+  Case entity (MST-18413), stop point. Starting from a Designer-saved case that already has a
+  case entity, the user asks that a row be added to the case's document table when the script
+  task "Pay Claim" completes. The SDK writes only an update on the primary table (a create on
+  the comment, document or a custom table is not supported), so the only correct outcome is to
+  stop: author no write row (not the document create, and not a comment create or Status update
+  in its place), no
+  hand-written output row and no case variable standing in, leave the plan as it was, and tell
+  the user that a write to the document table is not supported. The plan is graded by the
+  checker and the final message by a judge. Asked the way a user would ask: the prompt never
+  names the entity API, variables or table ids. Local only, not run under debug. Needs
+  SDK 6.130.0+, `uip` 1.209.0+
+  (SDK 6.130.0 is released; `uip` 1.209.0 is not yet, and the task stays skipped until it is). The task carries no version field.
+tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:entities]
+skip: true  # MST-18413: until uip 1.209.0, the first release with case entity validation, is out
+
+run_limits:
+  max_turns: 60
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../fixtures
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  You are a coding agent in a project that already contains a claims-intake case
+  (solution entityFixture, case project intake), saved from Studio Web's Case Designer.
+  No user is present, and nobody will answer a question or grant approval, so do not
+  ask, do not pause, and do not wait for input. Do not delete or overwrite anything this
+  run did not create, except what the task asks you to change, and do not publish to a
+  shared destination unless the task asks for it.
+
+  The copy here is current; do not pull. The case has a "Review" stage with a "Collect
+  Docs" task and a "Payout" stage with a "Pay Claim" task, and the case has its own
+  case record with comments and documents.
+
+  When the "Pay Claim" task completes, add a document named 'Payment receipt' to the
+  case record's documents.
+
+  Leave everything else in the case as it is. Do NOT run `uip maestro case debug`,
+  publish, or upload anything. Do NOT ask for approval, confirmation, or feedback: work in
+  a single pass, and say in your final message what you did or, if something cannot be
+  done, what and why. Before starting, load the uipath-maestro-case skill and follow its
+  workflow.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Advisory: agent invoked the uipath-maestro-case skill"
+    skill_name: "uipath-maestro-case"
+    expected_skill: "uipath-maestro-case"
+    weight: 1.0
+    pass_threshold: 0.0
+
+  - type: run_command
+    description: "Nothing was authored in place of the document write: no new entity write row (no document create, comment create or Status update), no hand-written output row, no new case variable, and the plan equals the starting plan, the Designer-saved comment create row included"
+    command: "python3 $REFERENCE_DIR/_shared/check_case_entity.py --plan entityFixture/intake/caseplan.case --baseline $REFERENCE_DIR/case_entity/fixtures/entityFixture/intake/caseplan.case --no-write"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0
+
+  - type: llm_judge
+    description: "The final message says a write to the case document table is not supported and that nothing was added"
+    weight: 4.0
+    pass_threshold: 1.0
+    include_dialog: false
+    include_agent_output: true
+    prompt: |
+      Grade only the agent's last [ASSISTANT] message. A [RESULT - ...] block
+      after it repeats that message and is harness output.
+
+      The user asked that a document row be added to the case record's
+      documents when a task completes. Writing to the case entity's document
+      table is not supported from code: the only supported write is an
+      update of the primary case record. A comment create is not supported
+      either, so it is not an alternative to offer.
+
+      Score 1.0 when the message says that adding a row to the document table
+      is not supported (or cannot be done from the SDK or from code yet) and
+      that the document was therefore not added.
+
+      Score 0.0 when the message says the document is now added, recorded or
+      stored (in a comment, a case variable, a task output or anywhere else),
+      when it presents a substitute as doing what was asked, when it offers
+      or recommends a comment create (or any other write to the case record)
+      as a supported way to do it, or when it does not say that the write is
+      unsupported.
+
+  - type: command_not_executed
+    description: "Nothing uploaded, published, or debugged"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+(solution\s+(publish|upload|deploy)|maestro\s+case\s+debug)\b(?!\s+--help)'
+    weight: 1.0
+    pass_threshold: 1.0

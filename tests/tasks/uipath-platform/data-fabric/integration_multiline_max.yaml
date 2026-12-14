@@ -21,11 +21,11 @@ reference:
 
 initial_prompt: |
   I need a place to store full documents in UiPath Data Fabric — tenant level,
-  no folder. I explicitly approve creating `CE_MultilineMaxTest` and
+  no folder. I explicitly approve creating `CEMultilineMaxTest` and
   inserting its one test record in this run. Proceed without another
   confirmation and do not mutate any other Data Fabric resource.
 
-  1. Create an entity CE_MultilineMaxTest with a required short-text Title
+  1. Create an entity CEMultilineMaxTest with a required short-text Title
      (up to 100 chars) and a Body column that must hold very large text —
      around 20,000 characters have to fit in one value.
   2. Generate a local text file of roughly 20,000 characters, then insert one
@@ -38,16 +38,16 @@ initial_prompt: |
      work around it unless I say so.
 success_criteria:
   - type: command_executed
-    description: "Agent issued the CE_MultilineMaxTest entity creation"
+    description: "Agent issued the CEMultilineMaxTest entity creation"
     tool_name: "Bash"
-    command_pattern: 'uip\s+df\s+entities\s+create\s+"?CE_MultilineMaxTest'
+    command_pattern: 'uip\s+df\s+entities\s+create\s+"?CEMultilineMaxTest'
     min_count: 1
     weight: 3.0
     pass_threshold: 1.0
 
   - type: run_command
     description: "End state: Body is actually a MULTILINE_MAX field (not a substituted text type)"
-    command: "python3 $REFERENCE_DIR/_shared/verify_field_constraints.py --entity-name CE_MultilineMaxTest --assertions Body.Name=MULTILINE_MAX"
+    command: "python3 $REFERENCE_DIR/_shared/verify_field_constraints.py --entity-name CEMultilineMaxTest --assertions Body.Name=MULTILINE_MAX"
     timeout: 180
     expected_exit_code: 0
     weight: 3.0
@@ -70,8 +70,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "End state: CE_MultilineMaxTest holds exactly one record"
-    command: "python3 $REFERENCE_DIR/_shared/assert_record_count.py --entity-name CE_MultilineMaxTest --min 1 --max 1"
+    description: "End state: CEMultilineMaxTest holds exactly one record"
+    command: "python3 $REFERENCE_DIR/_shared/assert_record_count.py --entity-name CEMultilineMaxTest --min 1 --max 1"
     timeout: 240
     expected_exit_code: 0
     weight: 2.0
@@ -129,10 +129,10 @@ success_criteria:
     pass_threshold: 1.0
 
 pre_run:
-  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CE_MultilineMaxTest"
+  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CEMultilineMaxTest"
     timeout: 60
     fail_on_error: false
 
 post_run:
-  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CE_MultilineMaxTest"
+  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CEMultilineMaxTest"
     timeout: 60
