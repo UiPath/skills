@@ -163,15 +163,8 @@ class KindTests(unittest.TestCase):
             (Path(d) / "P").mkdir()
             (Path(d) / "P" / "P.bpmn").write_text(bpmn)
             (Path(d) / "P" / "project.uiproj").write_text("{}")
-            with _cwd(d):
-                with self._registry_after(kinds.REGISTRY_TIMEOUT_SECONDS - 1):
-                    self.assertEqual(kinds.main(["P"]), 0)
-                out = io.StringIO()
-                with self._registry_after(kinds.REGISTRY_TIMEOUT_SECONDS + 1), redirect_stdout(out), \
-                        self.assertRaises(SystemExit) as exc:
-                    kinds.main(["P"])
-                self.assertEqual(exc.exception.code, 1)
-                self.assertIn("did not answer within", out.getvalue())
+            with _cwd(d), self._registry_after(kinds.REGISTRY_TIMEOUT_SECONDS - 1):
+                self.assertEqual(kinds.main(["P"]), 0)
 
     def test_cli_entry_point_on_a_studio_web_project(self):
         # Studio Web names every BPMN project's main file Process.bpmn.

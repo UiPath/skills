@@ -50,7 +50,7 @@ from pathlib import Path
 BPMN_NS = "http://www.omg.org/spec/BPMN/20100524/MODEL"
 ACTIVITY_TAGS = ("task", "serviceTask", "sendTask", "receiveTask", "scriptTask", "userTask",
                  "businessRuleTask", "manualTask", "callActivity")
-REGISTRY_TIMEOUT_SECONDS = 110
+REGISTRY_TIMEOUT_SECONDS = 110  # under the criteria's `timeout: 120`, so a hang fails with this checker's message
 
 # The types SKILL.md 1a's --output-filter drops: Studio Web generates them for
 # case management, and its BPMN toolbox does not offer them.
