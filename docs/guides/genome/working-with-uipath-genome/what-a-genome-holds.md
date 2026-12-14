@@ -25,7 +25,7 @@ A genome is a PDD (process definition document) and an SDD (solution design docu
 | What is still to decide | Open Decisions | Asks the business outcomes and the missing material nobody has answered, and reports the other open entries as not confirmed |
 | What it does | Workflow, Business Rules, Error Handling, Transactional Shape | Builds each step, rule and failure handler; asks how to split work done item by item |
 | When it is done | Acceptance Criteria | Gives each numbered criterion a verdict in the completion report |
-| Where it came from (extracted genomes only) | Source Map | Carries the UI targets and test data over from the source. In a genome of several projects whose rebuild changes the source's shape, its as-is process map draws the source as it runs and marks what each part becomes: a project, part of another, or not rebuilt |
+| Where it came from (extracted genomes only) | Source Map | Carries the UI targets and test data over from the source |
 
 One project gives a **component genome**, a single file named `<name>-genome.md`. Two or more projects give a **process genome**: that file then holds the process map, the handoffs between the projects and the deployment, and each project has its own component genome in the folder `<name>-genome/` beside it.
 

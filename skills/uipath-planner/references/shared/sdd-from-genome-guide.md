@@ -95,7 +95,7 @@ A genome designed from an SDD (one with a `Designed in:` line) keeps that SDD as
    | RPA template section | Written from |
    |---|---|
    | 1 Solution Overview | Overview, and Actors and Systems. In Scope: the work built, by business activity. Out of Scope: the Source Map's `Not covered` and `Unused` rows and retired targets. Assumptions: each open reading, marked `[SME REVIEW]` |
-   | 3 Solution Flow: Process Map | the business activities (§ Grain item 3), one node each; a process genome's Process Map. The As-is process map when the genome holds one |
+   | 3 Solution Flow: Process Map | the business activities (§ Grain item 3), one node each; a process genome's Process Map |
    | 3 Solution Flow: Detailed Process Steps | the Workflow, grouped into business activities (§ Grain item 3); substeps stay in the genome |
    | 4 Business Rules; 5 Data: Value Mappings | Business Rules; § 5 Value Mappings takes each mapping of one value to another that an operator maintains or a reviewer checks, a rule's or a substep's |
    | 5 Data: Data Definitions; Data model | Interface, the queues' item fields; the Data model objects |

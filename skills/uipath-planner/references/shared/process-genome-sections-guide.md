@@ -8,19 +8,12 @@ A Process Map stage is one component's work. It names the component that runs it
 
 ## Process Map diagrams (process)
 
-One Mermaid component-view diagram (`flowchart TB`), kept under `## Process Map` after the numbered stage list, with no subheading above it. Sequence and order live in the stage list, never in the diagram.
-- **Nodes:** the automation's own components and its queues only; no people or outside systems, so no lanes. One node per queue, never a grouped node, drawn as a cylinder `[( )]` with no number. Every component node carries its number from the Components table in brackets.
-- **Trigger marks** prefix a component node:
-  - ⏰ time trigger;
-  - 🔔 queue trigger (a component that consumes a queue);
-  - ⚡ event or API trigger (a mail, a file, a connector event or a call to its API endpoint starts it);
-  - 👤 started by a person (an attended robot, a form, an app).
-
-  A component with no mark is invoked by another component; one with several entry points carries the mark of each triggered one. A trigger is *[Inferred]* when the source holds no schedules. A short legend under the diagram names the marks and the arrows; when the Source Map holds an as-is process map ([extracted-genome-guide.md § Source Map](extracted-genome-guide.md)), a line after the legend points to it.
-- **Arrows** point the way the data or work travels; never a double-headed arrow, draw two. Solid: a component adds to a queue (component → queue), takes from or reads a queue (queue → component), or calls another component (caller → callee). Dotted: a handoff between components through a file, a mail or a shared store (a Data Fabric entity, a database table) rather than a queue or a call. A queue inside one component (the stages a decided split realises) is drawn in that component's label — `2 InvoiceProcess<br/>Dispatcher → queue → Performer` — never as a loop from the component back to itself.
-- **Layout:** wrap node labels with `<br/>` at about 34 characters per line and edge labels at about 26; never put `<br/>` in a subgraph title (a test project's components may share one subgraph). A Mermaid parse success does not catch clipped text: when a renderer (mermaid-cli) is installed, render the diagram and look at it; otherwise keep to the wrap widths above.
-
-Mermaid cannot render BPMN 2.0 itself; when the customer wants a formal model, add a sidecar `<process-slug>-process.bpmn` authored from the Process Map (the `uipath-maestro-bpmn` skill knows the format) and link it from this section.
+Two diagrams follow the numbered stage list under `## Process Map`, with no subheading above them: the process map
+(BPMN, one lane per actor: who does what, in order) and the container view (how the components work together: who
+starts or calls whom, and the queues, events and tasks between them). Each component genome carries its own context
+diagram at the end of `## Overview`, and one page beside the process genome shows every diagram. What each holds, how
+each SVG is drawn and checked, and the exact links: [genome-diagrams-guide.md](genome-diagrams-guide.md). Sequence and
+order live in the stage list; the diagrams draw it, they never add to it.
 
 ## Handoffs (process)
 
