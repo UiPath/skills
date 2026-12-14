@@ -15,7 +15,8 @@
 //
 // The check: exit 0 and `OK` when the SDD has no `### Data model`, the section has no `Ontology:` line (the table then
 // holds the Fields and Links columns itself), or the listing has one row per class of the schema, no other row, and in
-// each row exactly the fields and links --print gives, in any order. Exit 1 with one `FAIL:` line per difference, each
+// each row exactly the fields and links --print gives, in any order, and the table beside it has no Fields or Links
+// column. Exit 1 with one `FAIL:` line per difference, each
 // quoting the entry as the model gives it. Exit 2 on a usage error.
 // check-genome.mjs imports checkSddDataModel: its strict profile runs it on the SDD a `Designed in:` line links.
 import { existsSync, readFileSync, realpathSync } from "node:fs";
@@ -177,8 +178,9 @@ export function checkSddDataModel(sddPath, { requireListing = true } = {}) {
   const section = rest.split(new RegExp(`^#{1,${heading[1].length}}\\s`, "m"))[0];
   const line = section.match(/^Ontology:\s*(.+)$/im);
   if (!line) return { fails: [], ok: "`### Data model` has no `Ontology:` line: its table holds the fields and links" };
-  const table = section.split(/\n(?!\s*\|)/).map((t) => t.split("\n").filter((l) => l.trim().startsWith("|")))
-    .find((t) => t.length && cells(t[0]).map((c) => c.toLowerCase()).join("|") === LISTING_HEADER.join("|"));
+  const tables = section.split(/\n(?!\s*\|)/).map((t) => t.split("\n").filter((l) => l.trim().startsWith("|"))).filter((t) => t.length)
+    .map((t) => ({ header: cells(t[0]).map((c) => c.toLowerCase()), lines: t }));
+  const table = tables.find((t) => t.header.join("|") === LISTING_HEADER.join("|"))?.lines;
   if (!table && !requireListing) return { fails: [], ok: "`### Data model` has no fields and links listing" };
   const [schema, constraints] = line[1].split("·").map((f) => f.trim().replace(/^`|`$/g, ""));
   const schemaPath = resolve(dirname(sddPath), schema);
@@ -192,8 +194,12 @@ export function checkSddDataModel(sddPath, { requireListing = true } = {}) {
     const print = `node data-model-check.mjs --print "${schema}"${constraintsPath ? ` "${constraints}"` : ""}`;
     return { fails: [`\`### Data model\` has an \`Ontology:\` line and no \`| Object | Fields | Links |\` listing: add the table \`${print}\` prints`] };
   }
-  const rows = new Map(table.slice(2).map(cells).filter((c) => c.length > 1).map((c) => [clean(c[0]), { fields: entries(c[1] ?? ""), links: entries(c[2] ?? "") }]));
   const fails = [];
+  // a Fields or Links column of the table beside the listing is a second copy, and nothing checks it
+  if (tables.some((t) => t.lines !== table && t.header[0] === "object" && t.header.some((h) => h === "fields" || h === "links"))) {
+    fails.push("the `### Data model` table has a Fields or Links column beside the listing: remove the column, the listing holds them");
+  }
+  const rows = new Map(table.slice(2).map(cells).filter((c) => c.length > 1).map((c) => [clean(c[0]), { fields: entries(c[1] ?? ""), links: entries(c[2] ?? "") }]));
   for (const name of rows.keys()) if (!model.some((o) => o.name === name)) fails.push(`listing row '${name}' is not a class of ${schema}: remove it`);
   for (const object of model) {
     const row = rows.get(object.name);

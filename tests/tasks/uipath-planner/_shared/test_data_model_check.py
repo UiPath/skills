@@ -132,6 +132,15 @@ def test_a_missing_class_and_a_row_that_is_no_class_fail(model):
     assert "FAIL: no listing row for the schema's 'Line': add `| Line | — | — |`" in out
 
 
+def test_fields_and_links_columns_in_the_table_beside_the_listing_fail(model):
+    path = sdd(model)
+    seven = "| Object | Source of record | Fields | Links | Written by | Read by | Existing |\n|---|---|---|---|---|---|---|\n| Order | UiPath | number: text | — | Intake | Billing | — |\n"
+    path.write_text(path.read_text(encoding="utf-8").replace(SHORT, seven), encoding="utf-8")
+    rc, out = run(path)
+    assert rc == 1
+    assert out == "FAIL: the `### Data model` table has a Fields or Links column beside the listing: remove the column, the listing holds them\n"
+
+
 def test_an_ontology_line_with_no_listing_fails_and_names_the_print_command(model):
     rc, out = run(sdd(model, listing=None))
     assert rc == 1
