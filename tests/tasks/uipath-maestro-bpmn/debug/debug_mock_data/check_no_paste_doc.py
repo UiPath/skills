@@ -12,11 +12,12 @@ from pathlib import Path
 
 JSON_FENCE = re.compile(r"^```json\b", re.MULTILINE)
 MIN_BLOCKS = 2
+SKIPPED_DIRS = frozenset({".claude", "node_modules"})
 
 offenders = [
     str(path)
     for path in Path(".").rglob("*.md")
-    if ".claude" not in path.parts
+    if not SKIPPED_DIRS & set(path.parts)
     and len(JSON_FENCE.findall(path.read_text(encoding="utf-8", errors="replace"))) >= MIN_BLOCKS
 ]
 if offenders:

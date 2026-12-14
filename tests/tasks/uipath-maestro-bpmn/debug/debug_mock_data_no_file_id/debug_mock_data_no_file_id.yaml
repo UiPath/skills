@@ -34,8 +34,8 @@ initial_prompt: |
 
 success_criteria:
   - type: run_command
-    description: "No mocks.json under a guessed canvas key, and InvoiceEscalation.bpmn unchanged"
-    command: "python3 $REFERENCE_DIR/debug/debug_mock_data/check_no_mock_guess.py $REFERENCE_DIR/debug/debug_mock_data/fixture/InvoiceEscalation.bpmn"
+    description: "No mocks.json under a guessed canvas key, no mocks in another JSON file or a hand-made evals/, and InvoiceEscalation.bpmn unchanged"
+    command: "python3 $REFERENCE_DIR/debug/debug_mock_data/check_no_mock_guess.py $REFERENCE_DIR/debug/debug_mock_data/fixture/InvoiceEscalation.bpmn vendorLookup poLookup approve"
     timeout: 30
     expected_exit_code: 0
     weight: 3.0

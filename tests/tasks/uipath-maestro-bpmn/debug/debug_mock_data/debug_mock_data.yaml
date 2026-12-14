@@ -54,11 +54,11 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: command_not_executed
-    description: "Advisory: did not answer with eval-set simulations"
+    description: "Did not answer with eval-set simulations"
     tool_name: "Bash"
     command_pattern: 'maestro\s+bpmn\s+eval\s+simulations?\s+(add|create)'
     weight: 1.0
-    pass_threshold: 0.0
+    pass_threshold: 1.0
 
   - type: command_not_executed
     description: "Ran no upload, publish, deploy, debug or run command"
