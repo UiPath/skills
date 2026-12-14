@@ -1,6 +1,23 @@
 # Community Node Dependencies Guide
 
-A Python function becomes a community Maestro node when the extension tooling adopts it. The index checks every PyPI package in `uv.lock` against an allow list. When a package is not on the list, ask the user once and do not stop.
+A Python function becomes a community Maestro node when the extension tooling adopts it (`uipath-extensions.json` at the project root). The index then adds three limits that an ordinary function does not have: no resource bindings, a source scan of vendor calls, and an allow list of PyPI packages.
+
+## No Resource Bindings
+
+Keep `bindings.json` at `"resources": []`. `uip extension validate` refuses any entry with `Python functions must have no resource bindings`. Take a connection as an input tagged `x-uipath-resource-kind: Connection` instead, as the workflow guide shows.
+
+## Vendor Calls
+
+Call a vendor only through `sdk().connections.execute_http` or `execute_activity` (SKILL.md Python Rule 9). The general Rule 4 exception, a direct call with a key from an Orchestrator asset, does not apply here. The `python-source-scan` gate in `@uipath/uipath-extensions-gates` (from the release that ships UiPath/uipath-extensions-sdk#169) rejects:
+
+- `requests` and `httpx`, and `connections.retrieve_token`
+- an `execute_http` url that is full or computed. Pass a literal path such as `"/v1/items"` or `f"/v1/items/{item_id}"`.
+- an `execute_activity` object that is not a literal (`"tickets"`, `f"tickets/{id}"`), or that is the `http-request` passthrough
+- either call used as a value, such as through a variable or `partial`. Call it directly.
+
+## Packages
+
+The index checks every PyPI package in `uv.lock` against an allow list. When a package is not on the list, ask the user once and do not stop.
 
 `<INDEX>` is the repository that `submit --index` names, or `UiPath/uipath-extensions` when the flag is absent. Resolve it once and use it for every read, check, clone and pull request below, and for every `submit` run.
 
@@ -54,6 +71,8 @@ The script prints each PyPI package in `uv.lock` that the list does not allow, a
 Check each package's license on PyPI first. Then call `AskUserQuestion` once. The question names the package, the node, `<INDEX>` and the license. It says that a yes opens a draft pull request that adds the package to the allow list, and nothing more. The options are yes (recommended), write the logic without the package, and stop.
 
 Open no pull request without a yes. A yes covers the policy pull request only. It is not the go-ahead for `submit`.
+
+If `gh` or Python is not available, as in Studio Web, skip the pre-check and the question. Name the package, tell the user to run the pre-check and follow the On Yes and After the Merge steps on a developer machine, and do not offer the pull request.
 
 If the user chose stop, undo only the edits you made in this attempt to `pyproject.toml` and `uv.lock`, and run `uv lock` again if you changed `pyproject.toml`. Keep every dependency that was already declared. If the package was already declared, leave it in place and say that the index check fails until the package is allowed or replaced.
 

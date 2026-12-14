@@ -1,0 +1,14 @@
+Usage: uip mobile elements list [options]
+
+Read the current screen and list its elements, or those whose text, description
+or id holds a text
+
+Options:
+  --session <name>    Session name: up to 64 letters, digits, '-' and '_'
+  --search <text>     Text to look for in the text, description and id of each
+                      element, in any case
+  --limit <n>         Max elements (default: 50)
+  --offset <n>        Elements to skip (default: 0)
+  --state-dir <path>  Folder that holds the session folders (default:
+                      ~/.uipath/mobile)
+  -h, --help          display help for command

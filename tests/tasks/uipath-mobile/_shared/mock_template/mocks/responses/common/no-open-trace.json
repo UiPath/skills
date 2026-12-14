@@ -1,0 +1,8 @@
+{
+  "Result": "Failure",
+  "Code": "__CODE__",
+  "ErrorCode": "not_found",
+  "Message": "No open trace in session '__OPT:--session__'.",
+  "Instructions": "Start one with 'uip mobile traces start --session __OPT:--session__ --input <path>'.",
+  "Retry": "RetryWillNotFix"
+}
