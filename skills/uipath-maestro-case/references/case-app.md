@@ -40,11 +40,11 @@ existing case. Exact signatures: `CaseAppConfig` in the SDK API index
 - SDK `case check`: at most six details per section; each value a string,
   number, boolean or null (`CASE_APP_DETAILS_LIMIT`, `CASE_APP_DETAILS_TYPE`).
   `compile` alone does not stop on them.
-- Case Designer dialog: an author can add at most four sections (`sections: []`
-  is valid). A plan with more still opens and saves. SDK builds without
-  `CASE_APP_SECTIONS_LIMIT` do not check the section count.
-- Stated settings past either limit: stop and report the counts to the user.
-  Never trim, merge or split sections to fit.
+- Sections: `case check` refuses more than four (`CASE_APP_SECTIONS_LIMIT`), the
+  most a Designer author can add; `sections: []` is valid. An older SDK does not
+  check the count, and the Designer still opens and saves a plan with more.
+- Stated settings past either limit, on any SDK: stop and report the counts to
+  the user. Never trim, merge or split sections to fit.
 <!--skill-flavor:case-app-sdk-floor:start-->
 - `aiSummary` needs SDK 6.74.10+. Type or compile error on `aiSummary`: run
   `npm install -g @uipath/maestro-builder-sdk@latest`, then compile again.
