@@ -1,5 +1,5 @@
 <!--skill-flavor:sdk-install:start-->
-Resource handles need `@uipath/uipath-typescript` `1.8.5` or newer (`/resources` subpath). The Studio Web base files pin `^1.8.5`; when `package.json` allows an older release, set `"@uipath/uipath-typescript": "^1.8.5"`.
+Resource handles need `@uipath/uipath-typescript` `1.8.5` or newer (`/resources` subpath). When `package.json` allows an older release, set `"@uipath/uipath-typescript": "^1.8.5"`.
 <!--skill-flavor:sdk-install:end-->
 
 <!--skill-flavor:declare-shortcut:start-->
