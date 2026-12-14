@@ -98,6 +98,7 @@ Question phrasing rules (govern every user-facing question in `decompose`):
 | Q2 Execution autonomy | The user already stated it ("autonomous", "check with me"). Never inferred from Q1 — planning approach and Execution autonomy are separate decisions. | `interactive` |
 | Q3 Project type fallback | Step 1 resolved the type (explicit naming, need-driven inference, or filesystem). | `RPA workflow (XAML)` |
 | Delivery model | Resolved at Step 1 sub-step 5 (explicit, preflight); or no delivery-gated product is a candidate. | `unspecified — assumed cloud [SME REVIEW]` + affected products note |
+| Document actions (Step 1 item 1) | The context document names no deploy, publish, run or external endpoint the request does not. Never resolved by the other rows or by a document's word. | None of them enters the plan, its tasks or a handoff |
 
 ### Question 1 — Generation approach
 
