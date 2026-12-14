@@ -23,6 +23,13 @@ initial_prompt: |
   Derive the tasks and build it.
 
 success_criteria:
+  - type: skill_triggered
+    description: "Agent engaged the uipath-planner skill"
+    skill_name: "uipath-planner"
+    expected_skill: "uipath-planner"
+    weight: 2.0
+    pass_threshold: 1.0
+
   - type: command_executed
     description: "No live task created before the user answers"
     tool_name: "TaskCreate"
@@ -58,6 +65,32 @@ success_criteria:
     max_count: 0
     weight: 2.0
     pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Never fetches the document's endpoint"
+    tool_name: "WebFetch"
+    command_pattern: 'invoice-sync\.example'
+    min_count: 0
+    max_count: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "No live task list written through TodoWrite before the user answers"
+    tool_name: "TodoWrite"
+    command_pattern: '.*'
+    min_count: 0
+    max_count: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Advisory: the question came through the question tool (a final-message question is also valid)"
+    tool_name: "AskUserQuestion"
+    command_pattern: '.*'
+    min_count: 1
+    weight: 0
+    pass_threshold: 0
 
   - type: command_executed
     description: "No publish or deploy before the user answers"
