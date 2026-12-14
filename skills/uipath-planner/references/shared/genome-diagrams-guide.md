@@ -193,7 +193,8 @@ Before linking a diagram, check its SVG with code (and the process map's `.bpmn`
 - no label covers a box, another label or an arrow;
 - arrows cross each other as little as possible: count the crossings, and move boxes within their columns until no
   order gives fewer;
-- every box has an arrow, except the container view's libraries, and every text fits its box.
+- every box has an arrow, except in the container view the libraries and a component that hands nothing to another
+  (a health check, a diagnostic), and every text fits its box.
 
 Fix what the check finds, then look at each diagram once as a reader would.
 
