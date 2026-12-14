@@ -88,3 +88,13 @@ def test_a_read_of_an_undeclared_variable_fails(capsys) -> None:
 def test_a_bare_vars_read_passes() -> None:
     """`=vars.x` runs like `=js:vars.x` (MST-18607 probe runs); the grader judges the read, not its prefix."""
     assert grader.check(_plan(_set_details(0, {"Claim": "=vars.claimRef", "Amount": "=js:vars.amount", "Urgent": True})))
+
+
+def test_a_plan_without_the_review_stage_fails(capsys) -> None:
+    plan = _plan()
+    for node in plan["nodes"]:
+        if "stage" in str(node.get("type", "")).lower():
+            node["data"]["label"] = "Stage 1"
+    with pytest.raises(SystemExit):
+        grader.check(plan)
+    assert "no 'Review' stage" in capsys.readouterr().err

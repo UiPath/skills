@@ -55,7 +55,17 @@ def _variable_ids(plan: dict) -> set[str]:
     return {str(r.get("id")) for r in rows if r.get("id")}
 
 
+def _stage_names(plan: dict) -> list[str]:
+    return [
+        str((n.get("data") or {}).get("label") or (n.get("data") or {}).get("name") or "")
+        for n in plan.get("nodes") or []
+        if "stage" in str(n.get("type", "")).lower()
+    ]
+
+
 def check(plan: dict) -> str:
+    if "Review" not in _stage_names(plan):
+        fail(f"no 'Review' stage (stages: {_stage_names(plan)}): the case was rebuilt or its stage dropped, not configured")
     meta = plan.get("metadata") or {}
     if meta.get("caseAppEnabled") is not True:
         fail(f"Case App is not enabled (caseAppEnabled={meta.get('caseAppEnabled')!r})")

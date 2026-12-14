@@ -15,7 +15,7 @@ tags:
   - uipath-maestro-case
   - integration
   - mode:build
-  - lifecycle:edit
+  - lifecycle:generate
   - shape:single-node
 
 sandbox:

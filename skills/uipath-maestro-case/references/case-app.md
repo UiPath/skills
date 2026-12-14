@@ -13,8 +13,9 @@ existing case. Exact signatures: `CaseAppConfig` in the SDK API index
    call; never add a second (last call wins, so a leftover one silently
    overrides).
 2. Nothing stated about the Case App: leave the seed's call as is.
-3. Case App stated off or disabled → `.caseApp(false)`. Settings stated
-   alongside it are not built: say so in the final report.
+3. Case App stated off or disabled → `.caseApp(false)`, in place of the seed's
+   call (`.caseApp(false)` after a configured call leaves its settings in the
+   plan). Settings stated alongside it are not built: say so in the final report.
 4. Case App stated on with no settings → `.caseApp()`.
 5. Settings stated → `.caseApp({ summary, sections, aiSummary })`:
    - The case summary → `summary`. None stated → `summary: ''`.
