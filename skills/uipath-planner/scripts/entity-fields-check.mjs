@@ -49,7 +49,7 @@ export const PENDING_LINE = "Entities: written once the entity set is created.";
 export const COPIED_LINE = "Entities, copied from the created entity set; the build reads the tenant:";
 const NO_ENTITY = "No entity yet:";
 
-const readText = (path) => readFileSync(path, "utf8").replace(/^﻿/, "").replace(/\r\n?/g, "\n");
+const readText = (path) => readFileSync(path, "utf8").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
 const cells = (line) => line.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).map((c) => c.trim());
 const clean = (text) => text.replace(/[`*]/g, "").replace(/\\\|/g, "|").replace(/->/g, "→").replace(/<-/g, "←").replace(/\s+/g, " ").trim();
 const key = (entry) => entry.replace(/\s+/g, "");
