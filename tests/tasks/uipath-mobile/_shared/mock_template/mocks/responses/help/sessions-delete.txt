@@ -1,0 +1,23 @@
+Usage: uip mobile sessions delete [options] [session-name]
+
+End a device session on its Appium server, which frees the device, and mark it
+closed in the state folder; with --stale, every session that has been idle
+
+Arguments:
+  session-name              Session name: up to 64 letters, digits, '-' and '_'.
+                            Left out with --stale
+
+Options:
+  --stale                   End every open session that has had no command for
+                            --idle-seconds, in place of one named session
+  --idle-seconds <seconds>  With --stale: seconds without a command after which
+                            a session is stale (default: 1800)
+  --purge                   Also remove the session's folder with its
+                            screenshots and trace files. With --stale: the
+                            folder of every session ended, and of every session
+                            closed for --idle-seconds
+  -y, --yes                 Confirm this irreversible operation (required; the
+                            CLI never prompts)
+  --state-dir <path>        Folder that holds the session folders (default:
+                            ~/.uipath/mobile)
+  -h, --help                display help for command

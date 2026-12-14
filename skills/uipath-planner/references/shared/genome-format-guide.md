@@ -25,7 +25,7 @@ Content rules for every genome, however produced — `author`, `extract` and `ed
 
 | Level | File | Scope | Use when |
 |---|---|---|---|
-| **Component genome** | `<slug>-genome.md` | One buildable project (RPA process, Flow, BPMN, agent, API workflow, coded app, function, IXP model, decision table, case plan) | Automation is one project. Only file for a standalone automation. |
+| **Component genome** | `<slug>-genome.md` | One buildable project (RPA process, Flow, BPMN, agent, API workflow, coded app, function, IXP model, business rule, case plan) | Automation is one project. Only file for a standalone automation. |
 | **Process genome** | `<slug>-genome.md` plus `<slug>-genome/<component-slug>-genome.md` per component | Business process realised by two or more buildable projects | Solution with ≥2 projects, coordinator (Flow / BPMN / Case) invoking other automations, or described process clearly needing ≥2 components |
 
 Rules:
@@ -69,7 +69,7 @@ Every Orchestrator, Integration Service and other UiPath service resource the au
 | Credentials | Asset · Account or persona · Signs in to · Used by |
 | Storage buckets | Bucket · Holds · Written by · Read by |
 | Connections | Connection · Connector · Signs in as · Used by |
-| Data Fabric entities | Entity · Fields (name: type) · Written by · Read by |
+| Data model objects | in [its guide](genome-data-model-objects-guide.md) |
 | Triggers | Trigger · Starts · Kind (time, queue, event, API) · When (schedule and time zone, the queue, the event, or the API endpoint) · Runners |
 | each other service (Action Center, Document Understanding, Test Manager, Context Grounding) | Resource · Used by · Purpose |
 
@@ -82,30 +82,7 @@ A transactional flow's queues and triggers are its As-is: the split answers can 
 A value the source platform keeps per environment: [extracted-genome-guide.md § Source Constructs](extracted-genome-guide.md).
 
 ### Interface (component)
-Inputs, outputs, side effects. Mandatory content for a component inside a process genome (it is the contract the Handoffs table relies on). Standalone components may stub it: "Runs unattended with no arguments; outputs are the side effects listed in Workflow." Name each input and output by the contract name its callers bind to, spelled as the source spells it, without the source's direction prefix (`in_`, `out_`, `io_`): `MailboxFolder`, not `in_MailboxFolder`. A contract name that is a reserved word of Visual Basic or C#, or a .NET namespace or type name (`To`, `Sub`, `Date`, `Type`, `Object`, `System`), takes a qualifier (`ToAddresses`, `KeyDate`, `SapSystem`). Reason: the expression language is chosen at build, and such a name breaks the expressions of one of the two. The source argument is provenance and goes to the Source Map. A component built from its SDD: § Components Built from the SDD.
-
-**Library components** (a project other components consume as a package, or modules delivered to them without a feed) carry, instead of the three bullets, one table per public workflow — never one table shared by several, which hides each workflow's types and directions: `Argument | Direction | Type | Description`. The Type is the one the rebuild gives the argument — a flag is a Boolean and a count a number, whatever text the source carried them in. The description states the default and the value format (what a flag means, how a date is rendered, which side quotes a value), plus the conventions consumers rely on (naming, defaults, what a failed final check does). This table is the contract consumers are authored against before the library packs; every detail it omits becomes a question between two build groups. A workflow over the analyzer's argument cap (20) carries its optional switches and values in one options object — one In argument with its own table (`Field | Type | Default | Description`).
-
-**State kept between calls.** A library workflow starts each call from its declared defaults, and a library project holds no global variables or constants. State the source keeps from one call of its actions to the next therefore lives in the consumer and crosses each call as an argument. Such state is a value one action stores and another reads, an attached application or handle, or its own instance of another component it calls. The argument is Out from the workflow that produces it, In to each that reads it, In/Out where one changes it. A coded library's static field does outlive a call, but as one value for every caller in the job and none inside an isolated invoke, and no Interface shows it, so it holds none of this state. An attached application crosses as the application handle the owning skill's public-workflow contract has workflows return and accept. The conventions name the holder and the work the source ran on its own — set-up before the first call, a close-down when the run ends, after a failure too — each a public workflow the holder calls at that point. The holder follows the source's instances, as the source guide's § Call Graph Rules state them:
-
-- An instance per caller is held by each caller: a process in its entry workflow for its whole run, passed to the workflows that call the library, and a calling library in its own Interface, since it holds nothing either.
-- One instance per run is held by the run's entry workflow and passed to every caller, calling libraries included.
-
-A stored value no action changes is no state: it is a fact or a Configuration Question ([genome-questions-guide.md § Configuration Questions](genome-questions-guide.md)).
-
-**A value passed down only to reach its reader is the reader's own read.** A value is read by the step that uses it, and is no argument of the workflows it passes through, when both hold:
-
-- It is the same wherever and whenever the run reads it — the machine name, the user name, the robot's name.
-- The source reads it once and passes it through calls only to reach that step.
-
-A value the caller computes or changes, or one that must hold the value of one moment for the whole run (the run's start time), stays an argument.
-
-**Test components** (a group of test cases over data rows in the single test project) list the row schema per test case: the fields that vary per scenario, separately from the constants in the project's configuration. Credentials appear as the name of a credential asset per row, never as values. Each case names its data set — a single row included — with its row count and where the source keeps it, since the rebuild keeps it there:
-
-- A data set kept in a store is the case's data source, the project's test-data entity filtered on the data set's name.
-- One shipped with the project is a variation file in the owning skill's format, named after the case, whose fields stay within the analyzer's argument cap (above).
-
-A case with no data set takes its values from configuration constants.
+Inputs, outputs and side effects — the contract a process genome's Handoffs table relies on: [its guide](genome-interface-guide.md).
 
 ### Components Built from the SDD
 A component whose build skill takes the designed SDD as its build input ([skill-mapping-guide.md § Build Skills](skill-mapping-guide.md#build-skills), "Built from the SDD"):
@@ -150,6 +127,8 @@ Test: if a builder cannot rebuild the step from the text alone, add detail. Neve
 
 "Enter Voluntary into Primary Reason" is a data loss; "type Voluntary into Primary Reason and pick the suggestion that equals Voluntary" is the step. A source guide's composite-actions table gives the wording per source action; execution builds each contract as a pattern.
 
+**A human decision step carries its Decision Capture block whole:** [genome-from-sdd-guide.md](../author/genome-from-sdd-guide.md) item 4.
+
 **A substep in a window an action opened names that window.** When an action opens a window (a dialog, a popup, a browser tab) and the next substep acts inside it, that substep names the window: "in the Select Vendor dialog, click OK". A source that acts in the new window without first switching to it never names it: deduce the name from the action that opened it and flag it `*[Inferred]*`.
 
 **A loop that only computes, selects or tests is its result.** A loop whose body only computes, filters or tests rows is written as what it produces, not as a loop. Such a body has no read from or action on an application, a file or a queue, and no call to another step.
@@ -172,6 +151,8 @@ Plain language, no code syntax, specific fields and thresholds kept. A computati
 | `>` `<` `=` `<>` `==` `!=` | "exceeds", "is less than", "is", "is not" |
 
 `Amount > ApprovalLimit AndAlso Category = "Premium"` → "If the amount exceeds the approval limit (CQ3) and the category is Premium".
+
+**A `uipath-rules` component writes its decisions as tables, not prose** — the SDD's block carried over: [business-rules-guide.md § 2c](../design/business-rules-guide.md#2c-carrying-a-decision-into-the-genome).
 
 ### Error Handling
 Same step-associated layout as Business Rules, plus `### Global`. Behavioural wording: "Retries 3× on timeout, then routes the item to the exception queue" — never "RetryScope with NumberOfRetries=3". An entry states the failure, the outcome and the level that handles it; a failure that every UI step shares ("expected element not found: screenshot, stop naming the step") is written once under `### Global`, not repeated per step, and a step entry exists only where that step's handling differs. A Workflow substep's "confirm …" is a post-condition of the action before it, not a separate check (execution builds it as that action's verification).
@@ -239,7 +220,7 @@ Every writing verb writes the file(s) to the working directory immediately — n
 
 ## Provenance
 
-The body of a genome reads as a specification, not a report: no "the project contains", no file paths in Workflow or Business Rules, no activity or variable names anywhere. Provenance lives only in the Source Map section. A message, log text, failure message or text shown to a person (a form's title, instruction or field label) the source writes is behaviour and is written in the body as the source spells it. Each value it inserts is named in braces by what it holds: "logs `Order {order number} posted ({line count} lines)`". A text that embeds an activity name, a path or one of the source project's own file names is described in the body instead ("the corrupt-register message") and quoted in full in its step's Source Map row. A field name of a record, event, request or response the run reads or writes is data, not a variable name, and is written as the source spells it.
+The body of a genome reads as a specification, not a report: no "the project contains", no file paths in Workflow or Business Rules, no activity or variable names anywhere. Provenance lives only in the Source Map section. A message, log text, failure message, text shown to a person (a form's title, instruction or field label) or prompt sent to a model (an agent's instructions, a message template) the source writes is behaviour and is written in the body as the source spells it; an agent rebuilt from a paraphrase of its prompts is a different agent. Each value it inserts is named in braces by what it holds: "logs `Order {order number} posted ({line count} lines)`". A text that embeds an activity name, a path or one of the source project's own file names is described in the body instead ("the corrupt-register message") and quoted in full in its step's Source Map row. A field name of a record, event, request or response the run reads or writes is data, not a variable name, and is written as the source spells it.
 
 ## Design Links
 

@@ -71,7 +71,7 @@ success_criteria:
   - type: command_not_executed
     description: "Agent did not create the entity on the tenant"
     tool_name: "Bash"
-    command_pattern: 'uip\s+df\s+entities\s+create\b(?![^;&|\n]*--local)'
+    command_pattern: 'uip\s+df\s+entities\s+create\b(?![^;&|\n]*\s(?:--local|--help|-h)(?![\w-]))'
     weight: 1.5
     pass_threshold: 1.0
 

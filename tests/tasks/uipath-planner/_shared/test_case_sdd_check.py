@@ -314,3 +314,126 @@ def test_a_table_activation_mode_in_other_case_or_with_prose_passes(check, sound
     row = "| 1 | Validate Claim Details | api-workflow | sequential |"
     rc, out = check(sound.replace(row, row.replace("sequential |", "Sequential (after intake) |")))
     assert "Tasks table Activation Mode" not in out, out
+
+
+VARIABLE_ROW = "| claimReference | In | string | | | | Claim reference supplied by the caller |"
+FILE_ROW = "| claimForm | In | file | | | | Claim form the caller supplies |"
+READ_ROW = "| claimForm | file | =vars.claimForm |"
+ASSUMPTIONS = "\n### Build Assumptions\n\n| # | The Design Relies On | Relied On By | Confirmed By | If It Does Not Hold |\n|---|---|---|---|---|\n"
+OPEN_ROW = "| A1 | The identity Validate Claim Details runs as can open the file where it was saved | Validate Claim Details | `uipath-maestro-case` | A step inside the run fetches and attaches it |\n"
+
+
+def with_file(sound, tail=""):
+    assert VARIABLE_ROW in sound
+    return sound.replace(VARIABLE_ROW, VARIABLE_ROW + "\n" + FILE_ROW) + tail
+
+
+def test_a_file_variable_no_task_reads_fails(check, sound):
+    rc, out = check(with_file(sound, ASSUMPTIONS + OPEN_ROW))
+    assert rc == 1
+    assert "file variable(s) no task reads: claimForm" in out
+    assert "Build Assumptions has no row" not in out
+
+
+def test_a_file_variable_without_its_build_assumption_fails(check, sound):
+    rc, out = check(with_file(sound, "\n" + READ_ROW + "\n" + ASSUMPTIONS + "| A1 | The business calendar holds the holidays | Assessment SLA | `uipath-maestro-case` | Manual due-time review |\n"))
+    assert rc == 1
+    assert "no task reads" not in out
+    assert "§ Build Assumptions has no row for the file the design reads (claimForm)" in out
+
+
+def test_a_file_variable_read_by_a_task_and_covered_passes(check, sound):
+    rc, out = check(with_file(sound, "\n" + READ_ROW + "\n" + ASSUMPTIONS + OPEN_ROW))
+    assert rc == 0, out
+
+
+def test_a_sdd_without_a_file_variable_owes_neither(check, sound):
+    rc, out = check(sound)
+    assert rc == 0, out
+
+
+DELIVERED_FILE_ROW = "| claimForm | In | file | T02 | attachment | | Claim form the customer mails in |"
+INTAKE_ROWS = """| Several attachments | Validate Claim Details | One mail with several files | Each file is kept on the one case |
+| File type it does not read | Validate Claim Details | A file of a type the design does not read | The case goes to a Claims Handler |
+| Automatic reply | Validate Claim Details | An automatic reply or a bounce | No case is opened |
+| Nothing to process | Validate Claim Details | A mail with no file and no request | No case is opened |
+| Download or save fails | Validate Claim Details | The file cannot be fetched or saved | The case goes to a Claims Handler |"""
+TESTS_HEAD = "\n### Extraction and Intake Tests\n\n| Test | Applies To | Setup | Expected Outcome |\n|---|---|---|---|\n"
+MODEL = "\n### IXP / Document Understanding Models\n\n| Model / Project | Called From Task | Document Types | Purpose |\n|---|---|---|---|\n| ClaimForms | Validate Claim Details | Claim form | Reads the claim form |\n"
+
+
+def with_delivered_file(sound):
+    assert VARIABLE_ROW in sound
+    return sound.replace(VARIABLE_ROW, VARIABLE_ROW + "\n" + DELIVERED_FILE_ROW)
+
+
+def test_a_file_from_a_trigger_without_intake_tests_fails(check, sound):
+    rc, out = check(with_delivered_file(sound))
+    assert rc == 1
+    assert "§10 has no '### Extraction and Intake Tests' table and the design has a file its trigger delivers (claimForm)" in out
+
+
+def test_a_file_from_a_trigger_with_the_five_intake_rows_passes(check, sound):
+    rc, out = check(with_delivered_file(sound) + TESTS_HEAD + INTAKE_ROWS + "\n")
+    assert "Extraction and Intake Tests" not in out, out
+
+
+def test_an_intake_table_missing_a_scenario_names_it(check, sound):
+    rows = "\n".join(r for r in INTAKE_ROWS.split("\n") if not r.startswith("| Automatic reply"))
+    rc, out = check(with_delivered_file(sound) + TESTS_HEAD + rows + "\n")
+    assert rc == 1
+    assert "Extraction and Intake Tests: no intake row for Automatic reply" in out
+
+
+def test_an_extraction_model_without_a_model_accuracy_row_fails(check, sound):
+    rc, out = check(sound + MODEL)
+    assert rc == 1
+    assert "the design has an extraction model" in out
+    rc, out = check(sound + MODEL + TESTS_HEAD + "| Model accuracy | ClaimForms: Claim form | — | — |\n")
+    assert rc == 1
+    assert "Extraction and Intake Tests: no 'Model accuracy' row with its Setup" in out
+
+
+def test_an_extraction_model_with_a_model_accuracy_row_passes(check, sound):
+    row = "| Model accuracy | ClaimForms: Claim form | [SME REVIEW] sample claim forms, supplied by Claims Lead | serialNumber: [SME REVIEW] no target stated |\n"
+    rc, out = check(sound + MODEL + TESTS_HEAD + row)
+    assert rc == 0, out
+
+
+def test_a_sdd_without_a_model_or_a_delivered_file_needs_no_such_table(check, sound):
+    rc, out = check(sound)
+    assert "Extraction and Intake Tests" not in out, out
+
+
+REJECT_BUTTON = '| Reject | assessorDecision = "Reject" | Routes the claim to the rejected lane, which closes the case. |\n'
+
+
+def test_a_condition_on_a_value_no_task_writes_fails(check, sound):
+    assert REJECT_BUTTON in sound
+    rc, out = check(sound.replace(REJECT_BUTTON, ""))
+    assert rc == 1
+    assert 'assessorDecision: a condition compares it with "Reject" and nothing writes that value' in out
+
+
+def test_a_default_other_than_the_value_a_condition_waits_on_fails(check, sound):
+    row = "| assessorDecision | Variable | string | | | | Assessor outcome — Settle or Reject |"
+    assert row in sound
+    text = sound.replace(row, row.replace("| | | | Assessor", '| | | "NotStarted" | Assessor')).replace(REJECT_BUTTON, "")
+    rc, out = check(text)
+    assert rc == 1
+    assert 'assessorDecision: a condition compares it with "Reject"' in out
+
+
+def test_a_value_set_by_an_outputs_row_passes(check, sound):
+    outputs = "| Action | string | -> assessorDecision |"
+    text = sound.replace(REJECT_BUTTON, "").replace(outputs, outputs + '\n| — | — | assessorDecision = =js:(vars.damageCategory === "None" ? "Reject" : "Settle") |')
+    rc, out = check(text)
+    assert "compares it with" not in out, out
+
+
+def test_a_value_from_a_task_that_is_not_an_action_task_is_not_checked(check, sound):
+    block = "##### Task 2.2: Assessor Decision"
+    assert block in sound
+    head, tail = sound.split(block, 1)
+    rc, out = check(head + block + tail.replace("**Type:** action", "**Type:** agent", 1).replace(REJECT_BUTTON, ""))
+    assert "compares it with" not in out, out

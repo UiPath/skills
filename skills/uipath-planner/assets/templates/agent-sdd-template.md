@@ -192,6 +192,18 @@ flowchart LR
 |---|---|---|---|
 | <SOURCE_NAME> | <DOCUMENT_STORE / VECTOR_DB / KNOWLEDGE_BASE> | <DESCRIPTION> | <CHUNKING_AND_INDEXING> |
 
+### Data model
+
+<!-- Optional: keep the section only when the input carries a data model; otherwise delete it, as does a project SDD of a solution (the overview SDD holds it). Never a blocking item. With the `Ontology:` line, drop the Fields and Links columns and write `Fields and links: see the model.` under the table; with no ontology, delete the line. Rules: sdd-data-model-guide.md. -->
+
+Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
+
+| Object | Source of record | Fields | Links | Written by | Read by | Existing |
+|---|---|---|---|---|---|---|
+| <OBJECT_NAME> | <UiPath / CONNECTOR_NAME / CONNECTOR_NAME (SYSTEM_NAME) / pending> | <FIELD>: <TYPE>, … | <FIELD> → <OBJECT_NAME> (<to-one / to-many>) | <PROJECT or —> | <PROJECT> | <ENTITY_NAME or —> |
+
+Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
+
 ---
 
 ## 6. People and Human Tasks
@@ -211,7 +223,8 @@ flowchart LR
 ### Tools
 
 <!-- List every tool the agent can call. Tools can be: Python functions, RPA processes, API Workflows,
-     Integration Service connectors, other agents. -->
+     Integration Service connectors, other agents. An agent that reads a file names its file input and lists
+     the tool that reads files here (sdd-writing-guide.md § Writing Rules rule 11). -->
 
 | Tool Name | Tool Type | Repo / Integration Service URL | Purpose | Input Schema | Output Schema |
 |---|---|---|---|---|---|
@@ -257,6 +270,13 @@ flowchart LR
 | Model / Project | Used By Tool | Document Types | Purpose |
 |---|---|---|---|
 | `<IXP_PROJECT_NAME>` | `<TOOL_NAME>` | <DOCUMENT_TYPES> | <PURPOSE> |
+
+<!-- Taxonomy: one row per field of each document class the model tells apart. Every class the source names has a row: a class with no fields (one the model only recognises, to route it or set it aside) is one row with `—` for the field, read by the step that routes on the class. Read By: the step or decision table that reads the field. Review Below: the confidence under which a person checks it, as the source states it, else `—`. sdd-writing-guide.md § Writing Rules rule 6. -->
+
+| Model / Project | Document Class | Field | Type | Read By | Review Below |
+|---|---|---|---|---|---|
+| `<IXP_PROJECT_NAME>` | <DOCUMENT_CLASS> | <FIELD_NAME> | <TYPE> | `<TOOL_OR_STEP>` | <CONFIDENCE_CUT_OFF> |
+| `<IXP_PROJECT_NAME>` | <CLASS_WITH_NO_FIELDS> | — | — | `<TOOL_OR_STEP>` | <CONFIDENCE_CUT_OFF> |
 
 ### Coded Functions
 
@@ -346,6 +366,19 @@ flowchart LR
 ### Regression Strategy
 
 - Minimum pass rate on the evaluation dataset: <THRESHOLD>%
+
+### Extraction and Intake Tests
+
+<!-- OPTIONAL subsection — include when the design has an extraction model or is started by a message (a mail, a fax, an upload); omit entirely otherwise (exempt from the template-superset check). Model accuracy: one row per document class, its sample set and who supplies it, and the accuracy each field must reach as the source states it; no samples or no target is an `[SME REVIEW]` item each. Intake: keep the five rows below for a design a message starts. sdd-writing-guide.md § Step 2: Generate Remaining Sections, §10 Testing and Acceptance. -->
+
+| Test | Applies To | Setup | Expected Outcome |
+|---|---|---|---|
+| Model accuracy | <MODEL_NAME>: <DOCUMENT_CLASS> | <SAMPLE_SET_AND_WHO_SUPPLIES_IT> | <FIELD>: <ACCURACY_TARGET_AS_STATED> |
+| Several attachments | <INTAKE_STEP> | One message with several files | <EXPECTED_OUTCOME> |
+| File type it does not read | <INTAKE_STEP> | A file of a type the design does not read | <EXPECTED_OUTCOME> |
+| Automatic reply | <INTAKE_STEP> | An automatic reply or a bounce | <EXPECTED_OUTCOME> |
+| Nothing to process | <INTAKE_STEP> | A message with no file and no request | <EXPECTED_OUTCOME> |
+| Download or save fails | <INTAKE_STEP> | The file cannot be fetched or saved | <EXPECTED_OUTCOME> |
 
 ---
 

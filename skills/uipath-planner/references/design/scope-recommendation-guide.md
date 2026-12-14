@@ -41,7 +41,7 @@ The solution overview SDD includes:
 2. Planner Handoff — solution-level handoff header with `Project SDD role: root`, `Solution ID: <SOLUTION_NAME_KEBAB>`, `Solution root SDD: <its own filename>`, plus cross-project ordering notes (integrated components built before their consumers) for the solution's one genome to carry. Position 2 keeps the header inside the first ~50 lines § Choosing the Verb reads — do not move it lower. Do not include a task list here.
 3. Project Inventory — the unified project list from Level 2.5 Part B
 4. Cross-Project Data Flow — how projects call each other (Flow → RPA, Agent tool → API Workflow, RPA Performer → Library)
-5. Shared Assets & Queues — assets, credentials, and queues referenced by more than one project
+5. Shared Assets & Queues — assets, credentials, and queues referenced by more than one project; then, when the input carries a data model, its one `### Data model` ([sdd-data-model-guide.md](sdd-data-model-guide.md))
 6. Per-Project SDD Index — one row per project: its SDD as a relative markdown link to `<PROJECT_NAME_KEBAB>-sdd.md`, never a bare filename, + one-line scope. The genome's SDD fingerprint finds the child SDDs by these links.
 
 Put the `<!-- planner-sdd-body:v1 -->` line on its own directly above item 3: items 1–2 are the overview's front matter ([caller-request-guide.md](caller-request-guide.md) § SDD Signals a Caller's Host May Read).

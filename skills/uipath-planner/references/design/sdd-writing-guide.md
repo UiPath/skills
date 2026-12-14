@@ -46,10 +46,23 @@ Every sentence of an SDD obeys these. Step 2 writes by them; the Step 4 item 8 w
    - that each document reaches it in the form it takes from the step that received it.
 
    A document that arrives inside a message or a connector response is saved by a step of the inventory, before the first step that reads it, to where that step reads it. The save is a step, never only a Build Assumption.
+
+   The model's taxonomy is written out under its row, in the template's `Taxonomy` table:
+   - every document class the model tells apart, named as the source names it. A class it only recognises, to set a document aside or send it elsewhere (`other`, a cover sheet), is a class too: one row with `—` for the field, read by the step that routes on the class. A class the source names that has no row is a defect;
+   - every field it extracts, with its type and the step or decision table that reads it. A value a rule or a step reads from a document is a field here, under the name they read it by; a field nothing reads is left out;
+   - the confidence below which a person checks a class or a field, as the source states it. A cut-off nobody stated is an `[SME REVIEW]` item, never a number the design picks (rule 10).
+
+   A model row with no taxonomy is a missing section. A class or a field the source does not give is an `[SME REVIEW]` item that names it; `resolve at build` is never the default of a model the SDD cannot specify.
 7. **A failure states its attempts, its wait and its end.** Write the attempts worth making, the wait between them and what happens when they run out ("three attempts a minute apart, then the instance fails and support is alerted"). Attempts are a number and a wait, or none — never "the platform's policy" or a default. A failure a person resolves is a human step, not an error row.
 8. **Work the source states of each item runs once per item.** When a rule, check, exception or decision applies to each item of a batch (each invoice, each unit, each line, each attachment), the design iterates the items. One loop or multi-instance scope holds every step from the first per-item read to the last per-item decision, and its row names what it iterates and where each item's result is kept until the step that reads them all (rule 4). Items the source nests (units within a system) are iterated with that nesting. A gateway that routes the whole batch on one item's outcome, or a loop around one step of several per-item steps, is a design defect.
 9. **Every system, connection and service the design names comes from somewhere.** It is in the source, the tenant or connector lookup returned it, or a template or guide pattern calls for it. A need nothing names ("a worklist", "an alert channel") is written as the need, with an `[SME REVIEW]` item asking which system serves it; never an invented connector or service name. Data the platform holds itself (Data Fabric entities, storage buckets, queues) is read and written through its own nodes and activities, never through an Integration Service connection.
 10. **A number or guarantee nobody stated is not written.** A speed ("sub-second"), a volume, an availability, idempotency or exactly-once delivery appears only when the source states it. A need for one is an `[SME REVIEW]` item.
+11. **A file a step reads has a path to that step.** When the source or its sample inputs show files (a mail's attachments, an uploaded document, a file in a folder), the inventory carries each file from where it arrives to every step that reads it:
+   - the step that receives it and where that step saves it (rule 6);
+   - how the reader takes it. An agent that reads a file has a file input and a tool that reads files, both listed with its inputs and tools; a workflow or a function has a file argument. When the source's content is in the attachment, the text of the message alone is never the input;
+   - a list, when one item can carry several files.
+
+   Two Build Assumptions rows go with every file a component reads: that the identity the reader runs as can open the file where it was saved, with the step inside the run that fetches and attaches it as the fallback; and that the reader takes the file's format (rule 6).
 
 ## SDD Skeleton
 
@@ -129,7 +142,7 @@ Fill in all sections of the chosen template not covered in Phase 1 or Phase 2. S
 
 **Phase 2 produces:** See [design-guide.md](design-guide.md) Phase 2 Step 2 (template-specific architectural core)
 
-**Phase 3 produces:** All remaining sections — typically:
+**Phase 3 produces:** All remaining sections, typically:
 - Business Rules (every template; its home per rule type: [Business Rules Guide § Homes per template](business-rules-guide.md#homes-per-template))
 - Value Mappings (RPA)
 - Exception / Error Handling (all)
@@ -137,6 +150,7 @@ Fill in all sections of the chosen template not covered in Phase 1 or Phase 2. S
 - Deployment Environment (RPA — §11 Deployment Environment and Environments for Orchestrator, Studio/Robot versions and environments; §9 Scalability & Concurrency; robot type lives in §11 Project Mode Decision). Fill the Orchestrator row from the Step 1 delivery model (Cloud / Automation Suite + version / standalone); fill `[SME REVIEW]` for the rest when the PDD does not specify — these fields typically come from the deployment team, not the PDD. Never invent VM names, version pins, or robot types.
 - Triggers (Flow)
 - Evaluation Criteria (Agents)
+- Data model (optional; a solution's is in its overview SDD only): [sdd-data-model-guide.md](sdd-data-model-guide.md)
 - **Non-Functional Requirements — always.** Each worded per [§ Writing Rules](#writing-rules) rule 2:
   - security — which credentials and data must be protected and from whom; each part reaches only the systems and data it needs; the fields that must not be shown or kept, and where;
   - performance — how fast each path must respond and how much it must handle;
@@ -151,6 +165,9 @@ Fill in all sections of the chosen template not covered in Phase 1 or Phase 2. S
 
   Assets used by 2+ projects live at the parent-folder / solution level. See [Component Placement Guide → Reusability & shared assets](../shared/component-placement-guide.md#reusability--shared-assets).
 - **§10 Testing and Acceptance — always** ([design-guide.md](design-guide.md) Verb Rule 5); never ask the user about test depth.
+  Both of these go in the template's `### Extraction and Intake Tests` table, which is then no longer optional:
+  - A design with an extraction model (IXP) tests the model: the sample documents it is tested on, for each document class, and who supplies them; and the accuracy each field must reach, as the source states it. No samples, or no target, is an `[SME REVIEW]` item each, never a percentage the design picks (Writing Rules rule 10).
+  - A design a message starts (a mail, a fax, an upload) tests its intake, one scenario each: several attachments, a file of a type it does not read, an automatic reply, a message with nothing to process, and a download or a save that fails.
 - **§12 Next Steps — points at the build** ([design-guide.md](design-guide.md) Verb Rule 2).
 
 ### Step 3: Resolve SME Review Items
@@ -171,11 +188,14 @@ Before finalizing the SDD (the skeleton is already on disk from Step 1), collect
 2. Update the SDD sections with the user's answers.
 3. If the user partially answers or asks follow-ups, do one more round, within the round cap of [SKILL.md § Prompt Budget](../../SKILL.md#prompt-budget). After the last round, keep remaining unresolved items as `[SME REVIEW]`, apply each item's recorded default in its section, and proceed to Step 4.
 4. Any items the user explicitly skips remain as `[SME REVIEW]` in the final file with their defaults applied.
-5. **Classify every surviving item** `default-carried` (a recorded default is applied in its section — the normal case) or `blocking`. An item is `blocking` only when no defensible default exists AND the answer changes the architecture — one of these:
+5. **Classify every surviving item** `default-carried` (a recorded default is applied in its section — the normal case) or `blocking`. An item is `blocking` only when no defensible default exists AND one of these holds — the first four change the architecture, the fifth leaves the build nothing to build:
    - the source says the platform is self-hosted but not which one (Automation Suite or standalone), and a selected product's availability differs between them. An unknown delivery model with no such signal is `unspecified — assumed cloud`, default-carried ([product-selection-guide.md](../shared/product-selection-guide.md) § Constraint Gate);
    - an in-scope system has no access route the source or a default can supply (no API, no UI and no file interface known);
    - the source's scope statements contradict each other and Level 0/1 could not resolve them;
-   - the user rejected the Level 1 recommendation without choosing an alternative.
+   - the user rejected the Level 1 recommendation without choosing an alternative;
+   - the build cannot finish without it and cannot get it itself: only a person has the answer or the material (an outside system's interface contract, a data schema or a policy value nobody supplied, access nothing names), and the design has nothing to build in its place.
+
+   `resolve at build` is a default only for what the build looks up or creates in the tenant by itself: an identifier or folder of a resource that exists, the schema of a deployed resource, a resource the SDD specifies fully enough to create. An item the build would have to take back to the business or the tenant's owner is `blocking`, however it is worded. Never give an item a default to keep the SDD `ready`.
 
    An access *detail* that is unknown (a mail protocol, an API version) takes its default and is default-carried. An item answered with "use defaults" stays `[SME REVIEW]`, default-carried: a default nobody with business knowledge confirmed is still a gap. Record the class in the Action Required section (Step 4 item 4). Blocking items keep the SDD at `Status: draft` (Step 4 item 9).
 6. If there are zero `[SME REVIEW]` items, skip this step entirely.
@@ -271,7 +291,7 @@ This step runs in BOTH Autonomous and Interactive modes — it is a hard blocker
 
    Every template: a source with no dedicated rules section still holds rules (remarks, step descriptions, screenshots — the PDD analysis guide's "Embedded business rules"), so zero extracted rules is a regeneration trigger, not a finished section.
 
-9. **Ready flip — the final write of `design`.** When every required heading is present, `br-coverage.mjs` prints `OK`, and every remaining `[SME REVIEW]` item is classified `default-carried` (Step 3 rule 5), update the handoff: `Status: ready` (`Template validation: passed` is already set — item 2). Open default-carried items do NOT block ready — they gate production sign-off, not the genome or the build. Any `blocking` item keeps `Status: draft` with `Template validation: passed`; the item 10 summary names it and asks. Skipping the flip leaves the file at `draft` and `author` will refuse to write its genome.
+9. **Ready flip — the final write of `design`.** When every required heading is present, `br-coverage.mjs` prints `OK`, and every remaining `[SME REVIEW]` item is classified `default-carried` (Step 3 rule 5), update the handoff: `Status: ready` (`Template validation: passed` is already set — item 2). Open default-carried items do NOT block ready — they gate production sign-off, not the genome or the build. `ready` never says that nothing is open: the item 10 summary names what the build still has to resolve. Any `blocking` item keeps `Status: draft` with `Template validation: passed`; the item 10 summary names it and asks. Skipping the flip leaves the file at `draft` and `author` will refuse to write its genome.
 
 10. Output a summary in the conversation. When items are open, it counts them by the role that answers them and names `interview <SDD_PATH>` as the way to have them asked. A caller's design request replaces it with the `planner-design-result` block, its prose in the request's `audience` ([caller-request-guide.md](caller-request-guide.md) § The Result):
 
@@ -283,9 +303,10 @@ This step runs in BOTH Autonomous and Interactive modes — it is a hard blocker
 ...
 
 <SME_REVIEW_COUNT> open SME review items (if any — list each with its class and default).
+<BUILD_NEEDS_COUNT> of them name something the build must look up or create before it can finish (if any — list each).
 
 **Next — branch on the handoff `Status`:**
-- `ready` — `design` is complete and the SDD is on disk. Open default-carried SME items gate production sign-off — confirm them before production. <REQUEST ASKED FOR A GENOME OR A BUILD: "The genome, the step-by-step build specification a coding agent follows, is written from it on the next turn, then <the build, which asks only the setup questions this SDD does not already answer, first offering to take the defaults it carries | nothing more>."> <OTHERWISE: one line offering the genome and the build: "Ask for its genome to get the build blueprint, or to build it."> A design a build skill handed over gets no genome.
+- `ready` — `design` is complete and the SDD is on disk. Open default-carried SME items gate production sign-off — confirm them before production. Never call a design with items the build must resolve "ready to build with nothing open". <REQUEST ASKED FOR A GENOME OR A BUILD: "The genome, the step-by-step build specification a coding agent follows, is written from it on the next turn, then <the build, which asks only the setup questions this SDD does not already answer, first offering to take the defaults it carries | nothing more>."> <OTHERWISE: one line offering the genome and the build: "Ask for its genome to get the build blueprint, or to build it."> A design a build skill handed over gets no genome.
 - `draft` (blocking SME items) — Blocked on: <BLOCKING_ITEMS>. Answer these and the SDD finalizes to `ready`; no genome is written until then.
 ```
 

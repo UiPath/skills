@@ -63,10 +63,13 @@
 | Connection | Connector | Signs in as | Used by |
 |------------|-----------|-------------|---------|
 
-### Data Fabric entities
+### Data model objects
 
-| Entity | Fields | Written by | Read by |
-|--------|--------|------------|---------|
+| Object | Source of record | Fields | Links | Written by | Read by | Existing |
+|--------|------------------|--------|-------|------------|---------|----------|
+
+<!-- Optional: only when a data model ships; delete the line otherwise. With the line, the table has no Fields and Links columns. -->
+Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 
 ### Triggers
 
@@ -116,7 +119,16 @@
 2. **{Step name}** (input: {data in}; output: {data out}):
    a. {Substep with specific field/data detail}
    b. {Conditional: if {condition}, then {action}; otherwise {action}}
-3. **Output**: {What the automation produces}
+<!-- Human decision step: always kept. The **Decision Capture:** lines only when the SDD holds a Decision Capture block for the step, every field word for word; drop those lines otherwise. Name no task app. -->
+3. **{Human decision step}** (input: {data shown}; output: {the decision and its reasons}):
+   a. {The person decides; the run waits for the outcome}
+   **Decision Capture:**
+   - Level {Reasoning capture / Light capture} · Surface {surface} · Reviewer {role} · Proposed by {agent, rule or score, or none} · Context {what the reviewer sees first}
+   - Parts {Part: Proposal, Evidence shown beside it, Source; one per part}
+   - Outcomes {Outcome: Recommended when {condition}, Reason required {always / on departure from the recommendation / never}; one per outcome} · Reasons {outcome: list ending in Other}
+   - What would change it {questions} · Add a factor {allowed / not allowed} · Controls {controls that apply} · Stakes triggers {conditions or none} · Second review {who and when, or none}
+   - Signals {signals} · Stored {fields} · Never stored {fields} · Usage statement {text}
+4. **Output**: {What the automation produces}
 
 ## Business Rules
 
@@ -125,6 +137,25 @@
 
 ### General
 - {Rule that applies across steps; the item's statuses, when several steps set or read them}
+
+{Business rule component (Build With `uipath-rules`): under the step that evaluates each decision, carry the decision block the SDD's Business Rules section wrote — hit policy, typed inputs and output, the rows with their `Rule` cells, or the formula — not a prose paraphrase of it (genome format guide § Business Rules).}
+
+#### {DT1} — {decisionName}
+**Hit policy:** {UNIQUE | FIRST | COLLECT}
+**Inputs:** `{input}` ({string | number | boolean | date})
+**Output:** `{output}` ({type and allowed values})
+**Authority:** {policy, regulation or signing body, and what it governs — omit when the source states none}
+
+| # | {input} | → {output} | Rule |
+|---|---|---|---|
+| 1 | {entry} | {output} | {BR_ID}: {the rule in the source's words} |
+
+#### {F1} — {decisionName}
+**Formula:** `{FEEL expression over the inputs}`
+**Inputs:** `{input}` ({string | number | boolean | date})
+**Output:** `{output}` ({type})
+**Authority:** {policy, regulation or signing body, and what it governs — omit when the source states none}
+**Rule:** {BR_ID}: {the rule in the source's words}
 
 *Stub when none: "No business rules beyond the Workflow substeps."*
 

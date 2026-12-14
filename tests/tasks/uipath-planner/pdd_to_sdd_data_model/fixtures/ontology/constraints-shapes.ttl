@@ -1,0 +1,68 @@
+@prefix : <https://club.example.edu/ontology/student-club-insights#> .
+@prefix shape: <https://club.example.edu/ontology/student-club-insights/shape/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+shape:Event a sh:NodeShape ; sh:targetClass :Event ;
+  sh:property [ sh:path :Event.event_id ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ,
+    [ sh:path :Event.event_name ; sh:datatype xsd:string ; sh:maxCount 1 ] ,
+    [ sh:path :Event.event_date ; sh:datatype xsd:string ; sh:maxCount 1 ] ,
+    [ sh:path :Event.type ; sh:datatype xsd:string ; sh:maxCount 1 ] ,
+    [ sh:path :Event.notes ; sh:datatype xsd:string ; sh:maxCount 1 ] ,
+    [ sh:path :Event.location ; sh:datatype xsd:string ; sh:maxCount 1 ] ,
+    [ sh:path :Event.status ; sh:datatype xsd:string ; sh:maxCount 1 ] .
+
+shape:Major a sh:NodeShape ; sh:targetClass :Major ;
+  sh:property [ sh:path :Major.major_id ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ,
+    [ sh:path :Major.major_name ; sh:datatype xsd:string ; sh:maxCount 1 ] ,
+    [ sh:path :Major.department ; sh:datatype xsd:string ; sh:maxCount 1 ] ,
+    [ sh:path :Major.college ; sh:datatype xsd:string ; sh:maxCount 1 ] .
+
+shape:ZipCode a sh:NodeShape ; sh:targetClass :ZipCode ;
+  sh:property [ sh:path :ZipCode.zip_code ; sh:datatype xsd:decimal ; sh:minCount 1 ; sh:maxCount 1 ] ,
+    [ sh:path :ZipCode.type ; sh:datatype xsd:string ; sh:maxCount 1 ] ,
+    [ sh:path :ZipCode.city ; sh:datatype xsd:string ; sh:maxCount 1 ] ,
+    [ sh:path :ZipCode.county ; sh:datatype xsd:string ; sh:maxCount 1 ] ,
+    [ sh:path :ZipCode.state ; sh:datatype xsd:string ; sh:maxCount 1 ] ,
+    [ sh:path :ZipCode.short_state ; sh:datatype xsd:string ; sh:maxCount 1 ] .
+
+shape:Attendance a sh:NodeShape ; sh:targetClass :Attendance ;
+  sh:property [ sh:path :Attendance.link_to_member ; sh:class :Member ; sh:maxCount 1 ] ,
+    [ sh:path :Attendance.link_to_event ; sh:class :Event ; sh:maxCount 1 ] .
+
+shape:Budget a sh:NodeShape ; sh:targetClass :Budget ;
+  sh:property [ sh:path :Budget.budget_id ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ,
+    [ sh:path :Budget.category ; sh:datatype xsd:string ; sh:maxCount 1 ] ,
+    [ sh:path :Budget.spent ; sh:datatype xsd:decimal ; sh:maxCount 1 ] ,
+    [ sh:path :Budget.remaining ; sh:datatype xsd:decimal ; sh:maxCount 1 ] ,
+    [ sh:path :Budget.amount ; sh:datatype xsd:decimal ; sh:maxCount 1 ] ,
+    [ sh:path :Budget.event_status ; sh:datatype xsd:string ; sh:maxCount 1 ] ,
+    [ sh:path :Budget.link_to_event ; sh:class :Event ; sh:maxCount 1 ] .
+
+shape:Expense a sh:NodeShape ; sh:targetClass :Expense ;
+  sh:property [ sh:path :Expense.expense_id ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ,
+    [ sh:path :Expense.expense_description ; sh:datatype xsd:string ; sh:maxCount 1 ] ,
+    [ sh:path :Expense.expense_date ; sh:datatype xsd:string ; sh:maxCount 1 ] ,
+    [ sh:path :Expense.cost ; sh:datatype xsd:decimal ; sh:maxCount 1 ] ,
+    [ sh:path :Expense.approved ; sh:datatype xsd:string ; sh:maxCount 1 ] ,
+    [ sh:path :Expense.link_to_member ; sh:class :Member ; sh:maxCount 1 ] ,
+    [ sh:path :Expense.link_to_budget ; sh:class :Budget ; sh:maxCount 1 ] .
+
+shape:Income a sh:NodeShape ; sh:targetClass :Income ;
+  sh:property [ sh:path :Income.income_id ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ,
+    [ sh:path :Income.date_received ; sh:datatype xsd:string ; sh:maxCount 1 ] ,
+    [ sh:path :Income.amount ; sh:datatype xsd:decimal ; sh:maxCount 1 ] ,
+    [ sh:path :Income.source ; sh:datatype xsd:string ; sh:maxCount 1 ] ,
+    [ sh:path :Income.notes ; sh:datatype xsd:string ; sh:maxCount 1 ] ,
+    [ sh:path :Income.link_to_member ; sh:class :Member ; sh:maxCount 1 ] .
+
+shape:Member a sh:NodeShape ; sh:targetClass :Member ;
+  sh:property [ sh:path :Member.member_id ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ,
+    [ sh:path :Member.first_name ; sh:datatype xsd:string ; sh:maxCount 1 ] ,
+    [ sh:path :Member.last_name ; sh:datatype xsd:string ; sh:maxCount 1 ] ,
+    [ sh:path :Member.email ; sh:datatype xsd:string ; sh:maxCount 1 ] ,
+    [ sh:path :Member.position ; sh:datatype xsd:string ; sh:maxCount 1 ] ,
+    [ sh:path :Member.t_shirt_size ; sh:datatype xsd:string ; sh:maxCount 1 ] ,
+    [ sh:path :Member.phone ; sh:datatype xsd:string ; sh:maxCount 1 ] ,
+    [ sh:path :Member.zip ; sh:class :ZipCode ; sh:maxCount 1 ] ,
+    [ sh:path :Member.link_to_major ; sh:class :Major ; sh:maxCount 1 ] .
