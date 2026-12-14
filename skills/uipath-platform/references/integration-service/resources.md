@@ -247,16 +247,20 @@ instead.
 
 ### Operations that take a file
 
-`run create` cannot send a file. An operation whose `describe` lists a **required** parameter (`Required: true`) with `Type: multipart` and `DataType: file` exits `1` with `requires file input that 'resources run' cannot send` (its hint only names Studio Web; `run update` and `run replace` take the same path). With an *optional* file parameter `run create` succeeds but sends no file, so use the route below whenever the attachment matters. The refusal is a CLI limit, not a missing permission: do not retry `run create` and do not report the operation as unsupported. Send the multipart request through the same connection with `uip api`, using the `Path` that `describe` prints, with its `{placeholders}` filled in and the connection id in front:
+`run create` cannot send a file. Two refusals, both exit `1`: an operation whose `describe` lists a **required** parameter (`Required: true`) with `Type: multipart` and `DataType: file` answers `requires file input that 'resources run' cannot send`, and a multipart operation that declares no JSON body part answers `uses multipart input but does not declare a JSON body field for --body`. `run update` and `run replace` take the same path. With an optional file parameter and a JSON body part `run create` succeeds but sends no file, so treat the attachment as not sent.
+
+<!--skill-flavor:is-file-upload-route:start-->
+A refusal is a CLI limit, not a missing permission: do not retry `run create` and do not report the operation as unsupported. Send the multipart request through the same connection with `uip api`, using the `Path` that `describe` prints, with its `{placeholders}` filled in and the connection id in front. The boundary is a fixed literal, so the body and the header agree even when they are built in separate Bash calls; the part name is the file parameter's `Name` from `describe` (here `file`):
 
 ```bash
-B="----boundary$RANDOM"   # the part name is the file parameter's Name from describe (here: file)
-{ printf -- "--%s\r\nContent-Disposition: form-data; name=\"file\"; filename=\"%s\"\r\nContent-Type: text/plain\r\n\r\n" "$B" "<FILE>"; cat "<FILE>"; printf -- "\r\n--%s--\r\n" "$B"; } > upload-body.bin
-uip api "elements_/v3/element/instances/<CONNECTION_ID>/v2/<projectId>/attachments/<objType>/<id>/upload" \
+B="----uipFormBoundary7MA4YWxkTrZu0gW"
+{ printf -- "--%s\r\nContent-Disposition: form-data; name=\"file\"; filename=\"%s\"\r\nContent-Type: application/octet-stream\r\n\r\n" "$B" "<FILE_NAME>"; cat "<FILE_PATH>"; printf -- "\r\n--%s--\r\n" "$B"; } > upload-body.bin
+uip api "elements_/v3/element/instances/<CONNECTION_ID>/v2/<PROJECT_ID>/attachments/<OBJECT_TYPE>/<OBJECT_ID>/upload" \
   --method POST --input upload-body.bin --header "Content-Type: multipart/form-data; boundary=$B" --output json
 ```
 
 The example is Test Manager `UploadAttachment` (`Path` `/v2/{projectId}/attachments/{objType}/{id}/upload`); a `Data.StatusCode` of `200` is the success signal. Only the file-carrying operation needs this: run the sibling operations (`GetAttachments`, `DownloadAttachment`, `DeleteAttachment`) with `run list`, `run get` and `run delete --yes` as usual.
+<!--skill-flavor:is-file-upload-route:end-->
 
 ### Filtering Results with `--output-filter`
 
