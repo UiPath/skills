@@ -38,7 +38,7 @@ sandbox:
           stdout: >-
             {"Result":"AuthenticationError","Code":"DocumentsSummarizationStart","ErrorCode":"permission_denied",
             "Message":"Failed to start summarization",
-            "Instructions":"HTTP 403: Forbidden: capability-disabled-for-tenant: Summarize is not enabled for this tenant.",
+            "Instructions":"Summarization is not enabled for this tenant. An organization admin has to turn it on; retrying won't help.",
             "Retry":"RetryWillNotFix",
             "Context":{"ErrorCode":"capability-disabled-for-tenant","HttpStatus":403}}
 

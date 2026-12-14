@@ -22,14 +22,13 @@ export default bpmn('claims-review')
   .flowMode('sequence')
   .var('aiDecision', 'string')
   .var('aiConfidenceLevel', 'number', { default: 0 })
-  .var('validationPassed', 'boolean', { default: false })
   .var('reviewOutcome', 'string')
   .startEvent('start', { name: 'Claim received', message: 'ClaimReceived' })
   .startAgent('analyze', { name: 'Score claim', process: 'ClaimScorer', folder: 'Shared', outputs: { aiDecision: '=Decision', aiConfidenceLevel: '=Confidence' } })
-  .businessRule('validate', { name: 'Validate decision', process: 'ClaimDecisionRules', folder: 'Shared', outputs: { validationPassed: '=result.decision1.passed' } })
+  .businessRule('validate', { name: 'Validate decision', process: 'ClaimDecisionRules', folder: 'Shared' })
   // Empty confident and approved arms fall through to the emitted merge join.
   .choose('confidenceGate', [
-    { when: '=js:vars.aiConfidenceLevel >= 0.85 && vars.validationPassed', label: 'High confidence', body: (b) => b },
+    { when: '=js:vars.aiConfidenceLevel >= 0.85 && vars.validate_businessRuleResponse && vars.validate_businessRuleResponse.decision1 && vars.validate_businessRuleResponse.decision1.passed === true', label: 'High confidence', body: (b) => b },
     {
       otherwise: true,
       label: 'Low confidence',
@@ -68,12 +67,11 @@ The empty confident and approved arms emit `confidenceGate_join` before `perform
 | `aiDecision` | string | | Categorical decision |
 | `aiRationale` | string | | Analyzer reasoning, where produced |
 | `aiConfidenceLevel` | number | `0` | Confidence, 0–1 |
-| `validationPassed` | boolean | `false` | Whether validation passed |
 | `validationFailures` | jsonSchema | | Why validation failed |
 | `reviewOutcome` | string | | `Approve` or `Reject` |
 | `reviewerRationale` | string | | Reviewer's free-text reasoning |
 
-Defaults fail closed: `0` and `false` send unmapped items to review (for example, a wrong output path or skipped node); `0.95` or `true` would auto-action every unmapped item. The sketch omits `aiRationale`, `validationFailures`, and `reviewerRationale`; map them from the analyzer, rule, and form field when needed for review or audit. Names are recommended, not required; when inserting into a process that already holds one under another name, bind to the existing one.
+The confidence default `0` sends an unmapped score to review (for example, a wrong output path or a skipped node); `0.95` would auto-action every unmapped item. The gate takes the automatic route only when `vars.validate_businessRuleResponse` and its `decision1` are both present and `passed === true`. A missing `decision1` must not throw, and the string `"false"` is not a pass. A separate process variable follows the update in [Work dispatch](../bpmn-runtime.md#http-and-orchestrator-work). The sketch omits `aiRationale`, `validationFailures`, and `reviewerRationale`; map them from the analyzer, rule, and form field when needed for review or audit. Names are recommended, not required; when inserting into a process that already holds one under another name, bind to the existing one.
 
 ## Variants
 
@@ -106,14 +104,14 @@ Defaults fail closed: `0` and `false` send unmapped items to review (for example
 Senior review intentionally has no `Escalate` outcome: another escalation would loop. Add `stakesValue` (number), a domain signal such as loan amount or claim value, and `seniorOutcome` (string); `5000` is illustrative.
 
 **Verification chain.** Insert `.startAgent('verifier', …)` between `analyze` and `validate`, and require agreement in the gate:
-`'=js:vars.aiConfidenceLevel >= 0.85 && vars.verifierConfidence >= 0.85 && vars.verifierDecision == vars.aiDecision && vars.validationPassed'`.
+`'=js:vars.aiConfidenceLevel >= 0.85 && vars.verifierConfidence >= 0.85 && vars.verifierDecision == vars.aiDecision && vars.validate_businessRuleResponse && vars.validate_businessRuleResponse.decision1 && vars.validate_businessRuleResponse.decision1.passed === true'`.
 Add `verifierDecision` (string) and `verifierConfidence` (number). Bind the verifier to a **different model**: the same model shares blind spots and verifies nothing.
 
 ## What to bind
 
 - **`analyze`**: Bind the runtime decision producer: UiPath agent (`.startAgent()`), Document Understanding, or both. Never choose categories or hardcode a result while authoring. Its `outputs` keys are process variables (`aiDecision`, `aiConfidenceLevel`); values read the agent result (`'=Decision'`, `'=Confidence'`: the agent's output arguments). A key matching the agent argument but not the process variable leaves gate inputs at their defaults.
 - **`performAction`**: Bind the downstream ERP, CRM, case system, or outbound message with `.connector()`, `.http()`, or `.startProcess()`.
-- **`validate`**: Use `.businessRule()` for the deployed BusinessRules package addressed by name. Its result is keyed by the decision's `OutputArguments` property name (such as `decision1`), not display name ([Work dispatch](../bpmn-runtime.md#http-and-orchestrator-work)).
+- **`validate`**: Use `.businessRule()` for the deployed BusinessRules package addressed by name. Its result is keyed by the decision's `OutputArguments` property name (such as `decision1`), not display name.
 - **`humanReview`**: Use `.humanTask()` and route `postReviewGate` on the exact variable its `outputs` maps `=Action` into, not a copy.
 - **Review SLA**: the Task timer, a Studio Web task-panel setting `.humanTask()` cannot write; the user sets it there. See [Human tasks](../bpmn-runtime.md#human-task-outcomes).
 

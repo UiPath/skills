@@ -52,5 +52,7 @@ displayName | accountId`) already told you e-mail was not searchable.
 Output field names are case-sensitive and `check` does not verify them:
 `out('upload', 'WebUrl')` compiles and reads `null` at run time when the field is
 `webUrl`. Copy each name from the operation's `## Outputs`, which
-`uip maestro registry describe <node-type>` prints.
+`uip maestro registry describe <node-type>` prints, except a file output
+(`octet-stream`, such as a download's `Response`): it is the whole output, so
+read it as `out('<step>')`.
 <!--skill-flavor:output-names:end-->

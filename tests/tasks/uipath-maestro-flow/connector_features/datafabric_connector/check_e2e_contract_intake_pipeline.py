@@ -14,6 +14,8 @@ import glob
 import json
 import sys
 
+from df_entity import entity_name
+
 ENTITY = "ContractRegistry"
 
 
@@ -22,7 +24,7 @@ def detail(node):
 
 
 def targets_entity(node):
-    return (detail(node).get("pathParameters") or {}).get("entityName") == ENTITY
+    return entity_name(detail(node)) == ENTITY
 
 
 def qparams(node):

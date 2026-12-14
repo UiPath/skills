@@ -6,7 +6,9 @@ description: >
   event, so a step reading `vars.<inputId>` downstream is unresolved on the
   canvas and only a VARIABLE_NOT_SET warning in validate, which compile and a
   passing validate both hide. The grader fails on any VARIABLE_NOT_SET or
-  VARIABLE_DOES_NOT_EXIST. Authoring only, no cloud effects.
+  VARIABLE_DOES_NOT_EXIST. A script body may read `vars.<inputId>` directly,
+  so a process that reads its inputs only in scripts passes without meeting
+  that trap. Authoring only, no cloud effects.
 tags: [uipath-maestro-bpmn, smoke, "mode:build", "lifecycle:generate"]
 
 run_limits:
@@ -45,7 +47,7 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "The start values are process inputs, mapped by the start event and read by a later step (otherwise the scope check is vacuous)"
+    description: "The start values are process inputs a later step reads, through a start-event row or in a script body (otherwise the scope check is vacuous)"
     command: "python3 $REFERENCE_DIR/expressions/input_scope/check_inputs_declared.py ParkingFee.bpmn 2"
     timeout: 30
     expected_exit_code: 0

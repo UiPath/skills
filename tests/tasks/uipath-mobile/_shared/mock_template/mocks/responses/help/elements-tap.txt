@@ -1,0 +1,25 @@
+Usage: uip mobile elements tap [options] [ref]
+
+Tap an element by its ref, by a locator, or at a point, then return the new
+screen
+
+Arguments:
+  ref                   Element ref from the table of the latest 'screens get',
+                        such as e5
+
+Options:
+  --session <name>      Session name: up to 64 letters, digits, '-' and '_'
+  --description <text>  What the action does for the test step
+  --locator <value>     Locator of the element, read as --strategy says
+  --strategy <name>     How --locator is read (choices: "accessibility-id",
+                        "id", "xpath", "css", "uiautomator", "class-chain")
+  --x <n>               X of the point to tap, as in the X column of the table
+  --y <n>               Y of the point to tap, as in the Y column of the table
+  --count <n>           Taps to send; 2 is a double tap (on a web page, two
+                        clicks) (default: 1)
+  --duration <ms>       Milliseconds each tap is held; 2000 is a long press
+  --force               On a web page, click an element another one covers, by a
+                        script past what covers it
+  --state-dir <path>    Folder that holds the session folders (default:
+                        ~/.uipath/mobile)
+  -h, --help            display help for command

@@ -48,6 +48,8 @@ uip is connectors builder inspect --output json
 uip is connectors builder validate --checks rules
 ```
 
+`--fields-file` takes the field schema: its shapes are in [standard-resources.md "Bulk field authoring"](standard-resources.md#bulk-field-authoring----fields----fields-file), and `uip is connectors builder activity field schema` prints the accepted keys.
+
 When a change set mixes unrelated script edits, build each version from the original script and diff it, so only the intended lines move.
 
 Then publish, with no import. Check the CLI, then what the tenant has, and pass the next version:
@@ -72,12 +74,54 @@ uip is connectors publish --wait --version <NEXT_VERSION>  # otherwise
 | `Data: []` | no `--version` (the folder's `latestVersion`, `1.0.0` from `init`) |
 | versions | `--version` one patch above the entry with `IsLatest: true` (`1.0.2` → `1.0.3`) |
 
-Before every `publish`, ask the user (`AskUserQuestion`): **Publish `custom-<ORG>-<SLUG>` `<VERSION>` to tenant `<TENANT>`** or **Not now**. `<TENANT>` is `Data.Tenant` in the login status output (SKILL.md, step 0, with `--output json`). Never publish without a yes; a yes covers that one publish.
+Before every `publish`, ask the user (`AskUserQuestion`). Use these option labels as written. `<KEY>` is `custom-<ORG>-<SLUG>`. The tenant name (`Data.Tenant` in the login status output, SKILL.md step 0, with `--output json`) goes in the option's description:
+- **Publish `<KEY>` `<VERSION>` to your private tenant**
+- **Publish `<KEY>` `<VERSION>` to your private tenant, and Test** — publish, then follow [Publish and test](#publish-and-test)
+
+When the connector is built for use in a flow, list the first option first and add ` (Recommended)` to its label: an unpublished connector cannot be used in the flow. Offer no other option, and no decline option. Never publish without a yes; a yes covers that one publish. Any answer other than one of the two options is a no.
 
 `--wait` is required on this route. With it, publishing a version the tenant already has fails with `versionNotNewer`. Without it, that publish ends as `SUCCESS` and publishes nothing.
 
 `--version` goes into the uploaded zip only; the folder is not changed. `publish` zips the folder and publishes it as `custom-{org}-{slug}`. `--connector-id` does nothing here.
-After `publish --wait` succeeds, ask the user whether to submit it to the community catalog (SKILL.md, "Share with the community catalog"). On a yes, follow [community-submit-guide.md](community-submit-guide.md).
+After `publish --wait` succeeds (and after the test, when the user picked the **and Test** option), ask the user: **Do you want to share the extension to Community?** — **Yes** or **No** (SKILL.md, "Share with the community catalog"). On a yes, follow [community-submit-guide.md](community-submit-guide.md).
+
+## Publish and test
+
+Only when the user picked the **and Test** option. Start after `publish --wait` ends in `SUCCESS`; if the publish fails, stop and report it.
+
+```bash
+# 1. Create a connection on the published connector.
+#    <CONNECTOR_KEY> is the published key, custom-<ORG>-<SLUG>.
+uip is connections create <CONNECTOR_KEY> --output json
+
+# 2. After the user has authorized it, find the connection and check it.
+uip is connections list <CONNECTOR_KEY> --output json
+uip is connections ping <CONNECTION_ID>
+
+# 3. Run one script per call. Inputs: --query for query inputs, --body for request fields.
+uip is resources run script --connection-id <CONNECTION_ID> \
+  --connector-key <CONNECTOR_KEY> --script-ref <SCRIPT_NAME> \
+  --query '<KEY>=<VALUE>' --body '<JSON>' --output json
+```
+
+1. **Create the connection.** Run from your shell, `create` returns `AuthorizationPending` with `Data.AuthUrl`. Give the user that link at once (it expires within minutes) and wait until they say the connection is created. Never ask for a credential in the chat.
+2. **Find it.** Take the newest connection of the connector from `list`, and go on only when `ping` succeeds.
+3. **Ask what to test** (`AskUserQuestion`), with these three options as written:
+
+   | Option | Scripts to run |
+   |---|---|
+   | **Read** | every `GET` and `GETBYID` method, every lookup |
+   | **Read and safe write** | those, then every safe write |
+   | **All operations** | those, then every other write |
+
+   A write is **safe** when its whole effect is a record the test itself creates and can delete afterward: a create, then an update and a delete of that same record. A write is **not safe** when it reaches other people (send an email, post a message), cannot be undone (a payment, a create the connector cannot delete), or changes a record the test did not create. When unsure, treat it as not safe.
+
+4. **Run the scripts.** `<SCRIPT_NAME>` is the script file's name without `.js`. Run lists and lookups first and take the ids for `GETBYID`, updates and deletes from their output; never invent an id.
+5. **Writes change the user's real account.** Use clearly named test data (`CB test …`) and delete what the test created at the end. On **All operations**, before each write that is not safe, tell the user what it will do and get the target from them (the recipient, the channel, the record to change); never pick one yourself. Tell the user what is left behind.
+6. **A script passes when** the status is 2xx and the body has the declared response fields. Skip `auth` (`ping` covers it).
+7. **Never run a file upload method** (one with a `multipart` parameter, Rule 9). `run script` has no option to pass a file, so `context.attachments` is empty and the run proves nothing. Report it as `not tested: file upload`, and tell the user to test it from a flow. A file sent as a request field (Base64 text, a URL) is not a `multipart` parameter: run it with `--body`.
+8. **On a failure**, fix the script in the folder and re-run it with `--inline-script app/element/v4/scripts/<SCRIPT_NAME>.js` in place of `--connector-key` and `--script-ref`. A fixed script reaches the tenant only with a new publish: ask again first.
+9. **Report** one row per script: script, method, status, pass or fail, and what was fixed or skipped.
 
 ## Rules
 
@@ -93,6 +137,7 @@ After `publish --wait` succeeds, ask the user whether to submit it to the commun
      --reference '{"scriptRef":"listUsers"}' --lookup-value id --lookup-names name
    ```
    `--reference-object` and `--reference-path` are legacy only.
+   A lookup that depends on another field uses `reference.query` or `body` ([scripts.md §Dependent lookup](scripts.md#dependent-lookup)). It replaces the V1 `{parent}`-in-path pattern.
 3. **Parameters are `query` or `multipart`.** A path value (`{id}`) is a `query` input, named as the method declares it, not always `id` ([scripts.md](scripts.md) rule 6); the script sends it the way the vendor accepts it (for `/contacts/{id}`, in the URL). Headers, body shaping and constants go in the script. A `multipart` parameter is a file input (Rule 9).
 4. **`--has-ceql` adds a `where` query input.** The script must apply it.
 5. **No hooks and no system resources.** `auth system create` is refused; there is no hook on an activity and no `--global` hook. Put the logic in the script.
@@ -100,6 +145,8 @@ After `publish --wait` succeeds, ask the user whether to submit it to the commun
    - a missing `standard-resources/` or `hooks/` folder: this route has neither;
    - CB-039 on `auth.js`, "No method or lookup uses script 'auth'": the platform runs it, no method does;
    - CB-021, no `provisionAuthValidation` resource: the auth script's `test` stage does that work.
+
+   The community catalog's validate step ([community-submit-guide.md](community-submit-guide.md)) reports the last two as review findings too, not failures: CB-021 under the `connector-rules` gate, and the unused `auth.js` under `connector-format` ("no scriptRef names this script"). Leave them.
 
    Fix every other error and warning. The rule set checks the `v4/` files (each activity names an object and a method that exist, each `scriptRef` names a script file, each script is one the engine can run) and the ANS script rules (all warnings): ANS-001, a built answer whose object or array body has no `content-type`, or whose literal headers set `content-encoding`; ANS-002, a `throw` or `Promise.reject` that no `try … catch` encloses; ANS-003, a vendor call that sends `context.request?.headers`, directly, spread or through a helper; ANS-004, a built failure that is not in the failure shape. For what the rules do not cover, check by hand:
    - every answer carries a boolean `ok` that follows the vendor's real outcome, a failure inside a 2xx body included;
@@ -181,3 +228,6 @@ Scripts are hand-written. Copy a script before removing its method or activity i
 14. Publishing with `auth.js` still a skeleton. Rule 10.
 15. A templated base URL (`https://{site}.atlassian.net`) with a `site` config. Rule 11.
 16. Publishing an object whose `GET` and `GETBYID` have the same `path`. Periodic refuses it with `Duplicate key GET`. Rule 7.
+17. Running a write the user's choice does not cover: any write on **Read**, a write that is not safe on **Read and safe write**. Or, on **All operations**, running a write that is not safe on a target the user did not give.
+18. Re-publishing a fixed script after a test without asking again.
+19. Running a file upload method with `run script`, or reporting it as passed or failed.

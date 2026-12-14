@@ -1,0 +1,8 @@
+{
+  "Result": "ValidationError",
+  "Code": "__CODE__",
+  "ErrorCode": "invalid_argument",
+  "Message": "--locator and --strategy go together.",
+  "Instructions": "Pass one target: a ref from 'uip mobile screens get', or --locator with --strategy, or --x with --y.",
+  "Retry": "RetryWillNotFix"
+}

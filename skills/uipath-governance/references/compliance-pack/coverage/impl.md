@@ -2,7 +2,7 @@
 
 **Preview gate:** Compliance Standards is a preview feature. Append the disclaimer to user-facing output; on any compliance-packs **403**, stop (org not enrolled). See [preview-gate.md](../preview-gate.md).
 
-**Output:** print the template for the case (posture, Enable view, Observe view, Enforced view) filled in, in one fenced code block, with every section, box line and table row it defines. Never paraphrase it as prose or bullets, drop or merge sections, or add lines it doesn't have (SKILL.md critical rule 11). A preference for short answers applies to the text around it, not to the template.
+**Output:** the admin gets the scorecard in [output.md](../output.md): Status, Coverage, In place, Missing, If you…, Next. The views named below (posture, Enable, Observe, Enforced) are the full views behind it: their rules decide every number and word of the short reply, and the view is printed a section at a time through `Show details`, or whole when the admin asks for it ([output.md § Show details](../output.md#show-details), [SKILL.md Critical Rule 11](../../../SKILL.md#critical-rules)).
 
 Compares the compliance standard's recommended settings against what is currently deployed on the tenant. Does NOT require the standard to be enabled first. Does NOT certify compliance — it identifies which settings from the standard are not yet configured.
 
@@ -159,7 +159,7 @@ Coverage compares the pack against **whatever policies the tenant already has**,
 
 `DriftedControlCount > 0` and any `unverifiable` product each prove the pack IS active (both only exist on an active pack), but their absence proves nothing. Call `state get` — do not guess.
 
-Evaluate IN THIS ORDER (first match wins):
+Evaluate IN THIS ORDER (first match wins). "Render the <X> view" below means: reply as [output.md § By case](../output.md#by-case) says for that case, with the view's counts and offers; its sections are printed through `Show details`.
 
 0. **Pack active in Observe** (modes on, `Data.Active == true`, `Data.Mode == "audit"`): render the [Observe view](./views.md#observe-view) in place of the template below and of the All settings applied block, then the next actions of case 3 (3·0 first: `'Enforce <packName>'` with its [If you enforce](./apply-and-conflicts.md#if-you-apply--if-you-enforce) block).
    **Pack active in Enforce** (modes on, `Data.Active == true`, `Data.Mode == "enforce"`): render the [Enforced view](./views.md#enforced-view) in place of the template below and of the All settings applied block — it is the admin portal's page for an enforced standard. Then the view's own offers (3a′ drift, 3a Unverifiable, manual), asked as one pick list; with none to offer, only `Done for now`. A null or absent `Mode` (Mode not chosen) is not Observe here: it keeps the template, as the admin portal does. If the catalog has no Observe requirements to show (see the view's fallback), go on to case 2 / 3.
@@ -170,8 +170,8 @@ Evaluate IN THIS ORDER (first match wins):
    - **3a′. Modes on and the pack is Enforced, with conflicts** (`ConflictStatus == "evaluated"`, `ConflictCount > 0`): the conflicts are the drifted settings. Offer `'Correct the changed <packName> settings'` and hand off to [`../full-apply/impl.md` § Modes on](../full-apply/impl.md#modes-on) (Enforce again): for each one the admin chooses `pack` (put the standard's value back) or `keep` (accept the change). Settings kept on an earlier apply come back as conflicts too — say so. Use 3a for a Cannot-Be-Checked product.
    - **3a. If `Summary.DriftedControlCount > 0` OR any product is `unverifiable`** (and 3a′ does not cover it). There is no reset of a standard: the admin portal doesn't offer one, so never run or offer `state restore`.
      - ⟳ drifted settings: offer `'Correct the changed <packName> settings'` — the ⟳ items ARE that list. On yes, put the standard's value back on the existing pack policy through the [AOps handoff](./posture-view.md#configuring-manual-settings--aops-handoff). Do NOT tell the user to hand-edit a ⟳ setting in the product's own settings.
-     - Cannot-Be-Checked product (its policy was deleted outside the standard): say so, and offer `'Turn <packName> off and apply it again'` — applying recreates the deleted policy. Warn that the standard's settings are removed between the two steps; run [`../disable/impl.md`](../disable/impl.md), then [`../full-apply/impl.md`](../full-apply/impl.md), each behind its own confirmation.
-   - If any ⚙ `manual` controls exist: `'Configure the manual <packName> settings'` — the ⚙ items with expected/actual (in DETAILS, shown on 'show full details' or when the admin accepts this offer) ARE the to-do list. When the user accepts, hand off to the AOps plugin to update the existing pack policy — see [Configuring manual settings (AOps handoff)](./posture-view.md#configuring-manual-settings--aops-handoff). When a turn-off-and-apply-again also applies, sequence it FIRST, then the manual values — the re-apply would overwrite manual values configured before it.
+     - Cannot-Be-Checked product (its policy was deleted outside the standard): say so, and offer the recreate option worded as [output.md § Recreating a missing policy](../output.md#recreating-a-missing-policy) says (`Disable <packName> and apply it again`, or `Disable all <N> compliance standards and apply <packName> again` when modes are on and more standards are active) — applying recreates the deleted policy. Warn that the standard's settings are removed between the two steps, and with modes on, every other active standard's too; run [`../disable/impl.md`](../disable/impl.md), then [`../full-apply/impl.md`](../full-apply/impl.md), each behind its own confirmation.
+   - If any ⚙ `manual` controls exist: `'Configure the manual <packName> settings'` — the ⚙ items with expected/actual (in DETAILS, shown as the `The <M> manual settings` section of `Show details` or when the admin accepts this offer) ARE the to-do list. When the user accepts, hand off to the AOps plugin to update the existing pack policy — see [Configuring manual settings (AOps handoff)](./posture-view.md#configuring-manual-settings--aops-handoff). When a disable-and-apply-again also applies, sequence it FIRST, then the manual values — the re-apply would overwrite manual values configured before it.
    - On an active pack there is no other remedy: a plain ✗ (not-deployed, not drifted, not a conflict) only occurs under a Cannot-Be-Checked product whose policy is missing — turning the standard off and applying it again recreates it (3a). Never tell the user to configure an active pack's settings in the product's own UI. (Exception: an older server that doesn't return drift fields at all — then ✗ under an active pack is indistinguishable drift: treat it as ⟳.)
    - Fallback, if that ever fails to hold — ✗ settings on an active pack with no drift, no conflict and no Cannot-Be-Checked product: do NOT leave them unexplained. Treat them as ⟳ (the AOps handoff above) and say the settings are not in place for a reason the posture data doesn't explain.
 
@@ -213,6 +213,7 @@ This file is split so that each part fits in one read. Read this file, then the 
 
 | Part | File |
 |---|---|
+| The scorecard every case gets by default (Status, Coverage, In place, Missing, If you…, Next) | [../output.md](../output.md) |
 | Posture template (cases 1 and 3), its layout rules and the **Next action** pick list every view ends with; configuring manual settings | [posture-view.md](./posture-view.md) |
 | Observe view (case 0) and Enforced view | [views.md](./views.md) |
 | Enable view (the admin asked to apply, enable or enforce) | [enable-view.md](./enable-view.md) |
@@ -228,7 +229,7 @@ Next-action case 2 only: `state get` says `Data.Active == true` **AND** `Summary
 All <packName> recommended settings are Applied on <tenantName>.
 <fullyDeployedCount> / <totalClauses> clauses fully deployed  ·  all settings Applied ✓
 
-To remove them: 'Remove <packName> settings'
+To remove them: 'Disable <packName>' (or 'Disable all <N> compliance standards' — see output.md § The disable option)
 ```
 
 Do NOT call `state enable` in this case.
@@ -256,8 +257,8 @@ Always run fresh before presenting a posture plan. Coverage reflects live tenant
 - **Routing a conflict to the AOps handoff or the product UI** — a ✗ setting in `Conflicts[]` is fixed by applying/enforcing the standard. Never say re-applying won't change it: applying takes the standard's value for every conflict.
 - **Hiding conflicts before an apply** — when `ConflictCount > 0`, the user sees the list and the "replaces these values" warning before any `y`. Never offer apply when `ConflictStatus == "unavailable"`.
 - **Counting settings left after apply from anything but `StatusAfterApply` / `ManualConfigControlCountAfterApply`** — counting `ManualConfigChecks[]` keys or products gives the wrong number.
-- **Paraphrasing the template or using HTML** — prose bullets instead of the boxes, `<details>` / `<summary>` to fold sections, or the conflict result folded into a sentence ("…updated. There are no conflicts, because …"). Print the template; the banner gets its own box.
+- **Printing a full view the admin didn't ask for** — the default reply is [output.md](../output.md)'s. When a full view *is* asked for: never paraphrase it as prose bullets, use `<details>` / `<summary>` (the terminal shows them raw), or fold the conflict banner into a sentence.
 - **Vague policy labels** — "this standard's policy", "a pack policy", "the policy". Every policy cell names a policy: its `PolicyName`, `P<i>`, or the catalog title (with the reuse note under the table).
 - **Choosing for the admin** — picking Enforce or Observe, or keep or update for any conflict the admin's reply (directly, or through `all` / `rest` / a range) did not cover, because the user said "apply", or because the service treats a missing choice as pack. Ask; every conflict is covered by the admin's reply ([full-apply § Modes on](../full-apply/impl.md#modes-on)).
-- **Compressing the layout** — "N other requirements", a requirement named only in the conflict list, or policies listed in a sentence. Every requirement and every policy gets its own line.
+- **Compressing a full view** — in a full view the admin asked for: "N other requirements", a requirement named only in the conflict list, or policies listed in a sentence. There, every requirement and every policy gets its own line.
 - **Printing raw formData keys or live policy names** — follow the line rules; card titles use the catalog `PolicyName`.

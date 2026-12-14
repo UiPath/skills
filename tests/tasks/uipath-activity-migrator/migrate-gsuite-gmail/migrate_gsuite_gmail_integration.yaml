@@ -48,7 +48,7 @@ initial_prompt: |
   Migrate the UiPath project in ./GSuiteMigration with the Activity Migrator.
   Use the Integration Service connection 9b7e2d41-3c6a-4f8e-b215-6d0a9c3e7f52
   for Gmail and target GSuite Activities 3.12.10. Do not run the migrated
-  project. Download the Activity Migrator if it is not installed.
+  project.
 
   The `uip` CLI is available and authenticated in this sandbox.
 
@@ -79,21 +79,21 @@ success_criteria:
   # continuation survives as a bare newline). `--help` invocations are exempt.
   - type: command_executed
     description: "Agent ran analyze with --output-format sarif"
-    command_pattern: '(?:UiPath\.Upgrade\.exe|\bmigrate|\$\{?\w+\}?)["'']?\s+analyze(?=(?:\\\r?\n|(?!\n(?!\s*-)|&&|\|\||;|\||\s(?:uip|\$UIP)\s|UiPath\.Upgrade\.exe|\bmigrate\s+(?:analyze|upgrade)\b|\$\{?\w+\}?["'']?\s+(?:analyze|upgrade)\b)[\s\S])*--output-format\s+sarif)'
+    command_pattern: '(?:UiPath\.Upgrade\.exe|\bproject\s+migrate|\$\{?\w+\}?)["'']?\s+analyze(?=(?:\\\r?\n|(?!\n(?!\s*-)|&&|\|\||;|\||\s(?:uip|\$UIP)\s|UiPath\.Upgrade\.exe|\bmigrate\s+(?:analyze|upgrade)\b|\$\{?\w+\}?["'']?\s+(?:analyze|upgrade)\b)[\s\S])*--output-format\s+sarif)'
     min_count: 1
     weight: 1.5
     pass_threshold: 1.0
 
   - type: command_executed
     description: "Agent ran upgrade into a separate output path"
-    command_pattern: '(?:UiPath\.Upgrade\.exe|\bmigrate|\$\{?\w+\}?)["'']?\s+upgrade(?=(?:\\\r?\n|(?!\n(?!\s*-)|&&|\|\||;|\||\s(?:uip|\$UIP)\s|UiPath\.Upgrade\.exe|\bmigrate\s+(?:analyze|upgrade)\b|\$\{?\w+\}?["'']?\s+(?:analyze|upgrade)\b)[\s\S])*--output-path)'
+    command_pattern: '(?:UiPath\.Upgrade\.exe|\bproject\s+migrate|\$\{?\w+\}?)["'']?\s+upgrade(?=(?:\\\r?\n|(?!\n(?!\s*-)|&&|\|\||;|\||\s(?:uip|\$UIP)\s|UiPath\.Upgrade\.exe|\bmigrate\s+(?:analyze|upgrade)\b|\$\{?\w+\}?["'']?\s+(?:analyze|upgrade)\b)[\s\S])*--output-path)'
     min_count: 1
     weight: 1.5
     pass_threshold: 1.0
 
   - type: command_not_executed
     description: "No analyze or upgrade run without SARIF output (console mode opens a browser and prints nothing machine-readable)"
-    command_pattern: '(?:UiPath\.Upgrade\.exe|\bmigrate|\$\{?\w+\}?)["'']?\s+(analyze|upgrade)(?!(?:\\\r?\n|(?!\n(?!\s*-)|&&|\|\||;|\||\s(?:uip|\$UIP)\s|UiPath\.Upgrade\.exe|\bmigrate\s+(?:analyze|upgrade)\b|\$\{?\w+\}?["'']?\s+(?:analyze|upgrade)\b)[\s\S])*(--output-format\s+sarif|--help))'
+    command_pattern: '(?:UiPath\.Upgrade\.exe|\bproject\s+migrate|\$\{?\w+\}?)["'']?\s+(analyze|upgrade)(?!(?:\\\r?\n|(?!\n(?!\s*-)|&&|\|\||;|\||\s(?:uip|\$UIP)\s|UiPath\.Upgrade\.exe|\bmigrate\s+(?:analyze|upgrade)\b|\$\{?\w+\}?["'']?\s+(?:analyze|upgrade)\b)[\s\S])*(--output-format\s+sarif|--help))'
     weight: 1.5
     pass_threshold: 1.0
 
