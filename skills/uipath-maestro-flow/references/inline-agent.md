@@ -25,6 +25,8 @@ Define an autonomous agent with optional resources.
 
 `returns` is the typed answer contract: prompts must make the requested decision explicit and describe every field ("Return a result conforming to the output schema. `<field>`: `<how to fill it>`.") and must not request JSON text, which makes the model pack its whole answer into one string field. Select a tenant-available model; run `uip agent model list`. Static checks validate wiring and output shape, not semantic quality.
 
+A `returns` field is required when written as a bare type (`category: 'string'`); write `{ type: 'string', required: false }` for an output the agent may leave out. A lone `content` output is always required: `required: false` there has no effect and `check` warns `INLINE_AGENT_OPTIONAL_CONTENT`.
+
 ## Context grounding
 
 Context signature: `{ name, id, folderPath?, folderKey?, query?, retrievalMode?, resultCount?, threshold?, fileExtension? }`.
