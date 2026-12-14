@@ -71,13 +71,13 @@ def test_the_data_models_fields_and_links_listing_leaves_the_fingerprint_unchang
 def test_the_entities_copied_from_the_entity_set_leave_the_fingerprint_unchanged(tmp_path):
     # the build fills `### Data Fabric entities` after the SDD is agreed: the rows are a copy of the created entity set
     def sdd(entities, access="reads"):
-        return ("# SDD\n\n### Data model\n\nOntology: schema.ofn\n\n### Data Fabric entities\n\n| Object | Access |\n|---|---|\n"
-                f"| Order | {access} |\n| Line | reads |\n\n{entities}\n---\n\n## 6. People and Human Tasks\n\nNone.\n")
+        return ("# SDD\n\n### Data model\n\nOntology: schema.ofn\n\n### Data Fabric entities\n\n"
+                f"Objects used: Order ({access}), Line (reads)\n\n{entities}\n---\n\n## 6. People and Human Tasks\n\nNone.\n")
 
     path = tmp_path / "x-sdd.md"
     path.write_text(sdd("Entities: written once the entity set is created.\n"), encoding="utf-8")
     before = planner(path)
-    copied = ("Entities, copied from the created entity set; the build reads the tenant:\n\n| Entity | Kind | Objects | Fields |\n|---|---|---|---|\n"
+    copied = ("| Entity | Kind | Objects | Fields |\n|---|---|---|---|\n"
               "| Order | native | Order | OrderNumber: STRING(20) (required; unique) = Order.number |\n")
     path.write_text(sdd(copied), encoding="utf-8")
     assert planner(path) == before

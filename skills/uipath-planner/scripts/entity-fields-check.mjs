@@ -15,10 +15,10 @@
 // An entity counts once the result holds its id and its read-back. A native field is listed when the read-back holds
 // it, a federated column as the read-back names it: nothing is derived from the model.
 //
-// --print writes what follows the `| Object | Access |` table: the line `Entities: written once the entity set is
-//   created.` while no entity of the SDD's objects exists, else `Entities, copied from the created entity set; the
-//   build reads the tenant:` and the table `| Entity | Kind | Objects | Fields |`, one row per entity that realizes an
-//   object of the SDD:
+// The section starts with the objects of the model the project uses, `Objects used: Invoice (reads), Supplier (reads,
+// writes)`. --print writes what follows that line: `Entities: written once the entity set is created.` while no
+//   entity of those objects exists, else the table `| Entity | Kind | Objects | Fields |`, one row per entity that
+//   realizes one of them:
 //   Kind     `native`, `federated (read-only)`, or `existing` for a reused tenant entity
 //   Objects  each class the entity realizes, with its role when not owner: `Member (junction)`
 //   Fields   native `name: TYPE(size) (required; unique) = Class.property`, a relationship `name → Target`, a choice
@@ -27,9 +27,9 @@
 //
 // The check: exit 0 and `OK` when the SDD has no `### Data Fabric entities`. A solution overview SDD (`Project SDD
 // role` root) holds none: its project SDDs do. With the section:
-//   every `| Object | Access |` row names a class of the schema, with access `reads`, `writes` or `reads, writes`;
+//   every entry of `Objects used:` names a class of the schema, with access `reads`, `writes` or `reads, writes`;
 //   while no entity of those objects exists, the section names no entity and holds the `Entities: written once…` line;
-//   once one exists, the table holds exactly the rows --print gives, entries in any order.
+//   once one exists, the table holds exactly the rows --print gives, entries in any order, and that line is gone.
 // Exit 1 with one `FAIL:` line per difference. Exit 2 on a usage error.
 // check-genome.mjs imports checkSddEntities: its strict profile runs it on the SDD a `Designed in:` line links and on
 // each child SDD that SDD lists. sdd-fingerprint.mjs leaves the lines --print writes out of an SDD's fingerprint.
@@ -46,7 +46,8 @@ const ENTITY_HEADER = ["entity", "kind", "objects", "fields"];
 const ACCESS = ["reads", "writes", "reads, writes"];
 const EMPTY = "—";
 export const PENDING_LINE = "Entities: written once the entity set is created.";
-export const COPIED_LINE = "Entities, copied from the created entity set; the build reads the tenant:";
+const OBJECTS_USED = /^Objects used:[ \t]*(.*)$/im;
+const ENTITY_TABLE = "| Entity | Kind | Objects | Fields |";
 const NO_ENTITY = "No entity yet:";
 
 const readText = (path) => readFileSync(path, "utf8").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
@@ -163,14 +164,14 @@ function entitySet(schemaPath) {
 
 const objectsCell = (entity) => [...new Set(entity.objects.map((o) => (o.role && o.role !== "owner" ? `${o.class} (${o.role})` : o.class)))];
 
-/** What follows the `| Object | Access |` table for these objects, as markdown lines, and the entities it lists. */
+/** What follows the `Objects used:` line for these objects, as markdown lines, and the entities it lists. */
 export function renderEntities(set, objects) {
   const listed = (set?.entities ?? []).filter((e) => e.objects.some((o) => objects.includes(o.class)));
   if (!listed.length) return { lines: [PENDING_LINE], listed };
   const cell = (list) => (list.length ? list.join(", ").replace(/\|/g, "\\|") : EMPTY);
   const without = objects.filter((o) => !listed.some((e) => e.objects.some((x) => x.class === o)));
   return {
-    lines: [COPIED_LINE, "", "| Entity | Kind | Objects | Fields |", "|---|---|---|---|",
+    lines: [ENTITY_TABLE, "|---|---|---|---|",
       ...listed.map((e) => `| ${e.name} | ${e.kind} | ${cell(objectsCell(e))} | ${cell(e.fields)} |`),
       ...(without.length ? ["", `${NO_ENTITY} ${without.join(", ")}.`] : [])],
     listed, without,
@@ -188,15 +189,15 @@ export function checkSddEntities(sddPath) {
   if (model.fail) return { fails: [model.fail] };
   const classes = readModel(model.schemaPath, model.constraintsPath).map((o) => o.name);
   const tables = tablesOf(section);
-  const objectRows = tables.find((t) => t.header.join("|") === "object|access")?.rows.filter((r) => r.length > 1) ?? [];
+  const used = entries(section.match(OBJECTS_USED)?.[1] ?? "");
   const fails = [];
-  if (!objectRows.length) fails.push("the section has no `| Object | Access |` row: list each object of the model this project reads or writes, or remove the section");
+  if (!used.length) fails.push("the section has no `Objects used:` line: name each object of the model this project reads or writes, `Objects used: <Object> (reads), <Object> (reads, writes)`, or remove the section");
   const objects = [];
-  for (const row of objectRows) {
-    const [name, access] = [clean(row[0]), clean(row[1]).toLowerCase()];
-    if (!classes.includes(name)) fails.push(`object '${name}' is not a class of ${model.schema}: remove the row`);
-    else objects.push(name);
-    if (!ACCESS.includes(access)) fails.push(`object '${name}', Access: '${clean(row[1])}' is none of ${ACCESS.map((a) => `\`${a}\``).join(", ")}`);
+  for (const entry of used) {
+    const [, name, access] = entry.match(/^(.*?)\s*(?:\(([^()]*)\))?$/);
+    if (!classes.includes(name)) fails.push(`Objects used: '${name}' is not a class of ${model.schema}: remove it`);
+    else if (!objects.includes(name)) objects.push(name);
+    if (!ACCESS.includes((access ?? "").toLowerCase().replace(/\s*,\s*/, ", "))) fails.push(`Objects used: '${entry}' does not say how the project uses the object: write '${name} (reads)', '${name} (writes)' or '${name} (reads, writes)'`);
   }
   const set = entitySet(model.schemaPath);
   if (set?.fail) return { fails: [...fails, set.fail] };
@@ -207,20 +208,20 @@ export function checkSddEntities(sddPath) {
   const has = (line) => section.split("\n").some((l) => l.trim() === line);
   if (!want.listed.length) {
     if (got.size) fails.push(`the section names ${[...got.keys()].map((n) => `'${n}'`).join(", ")}, and no entity of its objects is created yet: remove the table and write \`${PENDING_LINE}\``);
-    else if (!has(PENDING_LINE)) fails.push(`write the line \`${PENDING_LINE}\` under the \`| Object | Access |\` table`);
+    else if (!has(PENDING_LINE)) fails.push(`write the line \`${PENDING_LINE}\` under the \`Objects used:\` line`);
     return { fails, ok: `${objects.length} objects; no entity of theirs is created yet`, lines: want.lines };
   }
   const print = `node entity-fields-check.mjs --print "${basename(sddPath)}"`;
   if (!table) {
-    fails.push(`${set.resultFile} holds created entities of this SDD's objects, and the section lists none: write what \`${print}\` prints in place of the \`Entities:\` line`);
+    fails.push(`${set.resultFile} holds created entities of this SDD's objects, and the section lists none: write what \`${print}\` prints in place of the \`${PENDING_LINE}\` line`);
     return { fails, lines: want.lines };
   }
-  if (table.header.join("|") !== ENTITY_HEADER.join("|")) fails.push("the entity table's header is not `| Entity | Kind | Objects | Fields |`");
-  if (!has(COPIED_LINE)) fails.push(`write the line \`${COPIED_LINE}\` above the entity table`);
+  if (table.header.join("|") !== ENTITY_HEADER.join("|")) fails.push(`the entity table's header is not \`${ENTITY_TABLE}\``);
+  if (has(PENDING_LINE)) fails.push(`the entities are created and listed: remove the line \`${PENDING_LINE}\``);
   for (const name of got.keys()) {
     if (want.listed.some((e) => e.name === name)) continue;
     fails.push(set.entities.some((e) => e.name === name)
-      ? `entity '${name}' realizes none of this SDD's objects: remove the row, or add its object to the \`| Object | Access |\` table`
+      ? `entity '${name}' realizes none of this SDD's objects: remove the row, or add its object to the \`Objects used:\` line`
       : `entity '${name}' is not in the created entity set (${set.resultFile}): remove the row`);
   }
   for (const entity of want.listed) {

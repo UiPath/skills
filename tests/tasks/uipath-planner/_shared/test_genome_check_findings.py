@@ -394,10 +394,9 @@ def test_designed_in_sdd_that_is_no_solution_overview_and_holds_the_listing_fail
 ENTITY_SDD = ("# SDD\n\n| **Status** | agreed |\n| **Genome** | sample-genome.md |\n{handoff}\n### Data model\n\nOntology: schema.ofn\n\n"
               "| Object | Source of record | Written by | Read by | Existing |\n|---|---|---|---|---|\n| Order | UiPath | step 3 | step 5 | — |\n\n"
               "Fields and links: see the model.\n\n{section}")
-ENTITY_SECTION = "### Data Fabric entities\n\n| Object | Access |\n|---|---|\n| Order | reads, writes |\n\n{entities}\n"
+ENTITY_SECTION = "### Data Fabric entities\n\nObjects used: Order (reads, writes)\n\n{entities}\n"
 ENTITIES_PENDING = "Entities: written once the entity set is created."
-ENTITIES_COPIED = ("Entities, copied from the created entity set; the build reads the tenant:\n\n| Entity | Kind | Objects | Fields |\n|---|---|---|---|\n"
-                   "| Order | native | Order | {fields} |")
+ENTITIES_COPIED = "| Entity | Kind | Objects | Fields |\n|---|---|---|---|\n| Order | native | Order | {fields} |"
 ENTITY_MANIFEST = '{"entities": {"Order": {"kind": "native", "realizes": [{"class": "Order", "role": "owner"}], "fields": {"OrderNumber": {"type": "STRING", "length": 20, "property": "Order.number"}}}}}'
 ENTITY_RESULT = '{"created": {"entity Order": {"id": "guid-order"}}, "readBack": {"entity Order": {"columns": [{"name": "OrderNumber"}]}}, "trace": []}'
 

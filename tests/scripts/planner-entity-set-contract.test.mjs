@@ -13,7 +13,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../..');
 const { plan, columnsOf, fillTrace, derivedColumn } = await import(pathToFileURL(join(root, 'skills/uipath-platform/scripts/entities-compile.mjs')).href);
-const { checkSddEntities, PENDING_LINE, COPIED_LINE } = await import(pathToFileURL(join(root, 'skills/uipath-planner/scripts/entity-fields-check.mjs')).href);
+const { checkSddEntities, PENDING_LINE } = await import(pathToFileURL(join(root, 'skills/uipath-planner/scripts/entity-fields-check.mjs')).href);
 const guide = readFileSync(join(root, 'skills/uipath-ontology/references/data-model/data-model-output-shapes-guide.md'), 'utf8');
 const section = guide.slice(guide.indexOf('## Shape — the manifest'), guide.indexOf('## Shape — the check report'));
 const manifest = section.match(/```json\r?\n([\s\S]*?)\r?\n```/)[1].replace(/<[A-Z_]+_CONNECTION_ID>/g, '00000000-0000-4000-8000-000000000001');
@@ -39,11 +39,7 @@ Fields and links: see the model.
 
 ### Data Fabric entities
 
-| Object | Access |
-|---|---|
-| Invoice | reads, writes |
-| Supplier | reads |
-| PaymentRun | reads |
+Objects used: Invoice (reads, writes), Supplier (reads), PaymentRun (reads)
 
 ${tail}
 `;
@@ -96,8 +92,6 @@ test("the guide's manifest and the compiler's read-back give the entity rows", (
   writeFileSync(join(dir, 'invoice-approval-result.json'), JSON.stringify(result));
   const { lines } = check(dir, PENDING_LINE);
   assert.deepEqual(lines, [
-    COPIED_LINE,
-    '',
     '| Entity | Kind | Objects | Fields |',
     '|---|---|---|---|',
     '| Invoice | native | Invoice | InvoiceNumber: STRING(40) (required) = Invoice.Number, Total: DECIMAL(2) (required) = Invoice.Total, Status: CHOICE_SET_SINGLE InvoiceStatus = Invoice.Status, SupplierId: STRING(10) = Invoice.Supplier |',

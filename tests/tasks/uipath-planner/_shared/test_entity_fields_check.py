@@ -1,6 +1,7 @@
 """entity-fields-check.mjs: the `### Data Fabric entities` section of a project SDD names only the entities the created
-entity set holds, with the fields the read-back holds. Before the set is created the section names no entity; once it
-is, the section holds exactly the rows --print gives, so a name the build did not produce fails.
+entity set holds, with the fields the read-back holds. Its one table is the entities; the objects the project uses are
+the `Objects used:` line above it. Before the set is created the section names no entity; once it is, the table holds
+exactly the rows --print gives, so a name the build did not produce fails.
 
 Run: pytest tests/tasks/uipath-planner/_shared/test_entity_fields_check.py -v
 """
@@ -50,10 +51,9 @@ RESULT = {
 ORDER = "| Order | native | Order | OrderNumber: STRING(20) (required; unique) = Order.number, Total: DECIMAL(2) = Order.total, Status: CHOICE_SET_SINGLE OrderStatus = Order.status, Customer → Customer |"
 CUSTOMER = "| Customer | federated (read-only) | Customer | Name ← Account.Name = Customer.name, Region1 ← Account.Region |"
 PENDING = "Entities: written once the entity set is created."
-COPIED = "Entities, copied from the created entity set; the build reads the tenant:"
 HEADER = "| Entity | Kind | Objects | Fields |\n|---|---|---|---|"
-FILLED = f"{COPIED}\n\n{HEADER}\n{ORDER}\n{CUSTOMER}"
-OBJECTS = "| Object | Access |\n|---|---|\n| Order | reads, writes |\n| Customer | reads |\n"
+FILLED = f"{HEADER}\n{ORDER}\n{CUSTOMER}"
+OBJECTS = "Objects used: Order (reads, writes), Customer (reads)\n"
 DATA_MODEL = ("### Data model\n\nOntology: model/schema.ofn\n\n| Object | Source of record | Written by | Read by | Existing |\n"
               "|---|---|---|---|---|\n| Order | UiPath | Intake | Billing | — |\n\nFields and links: see the model.\n\n")
 
@@ -107,7 +107,7 @@ def test_an_approved_manifest_alone_fills_nothing(model):
 def test_a_section_with_neither_the_line_nor_a_table_fails(model):
     rc, out = run(sdd(model, ""))
     assert rc == 1
-    assert out == f"FAIL: write the line `{PENDING}` under the `| Object | Access |` table\n"
+    assert out == f"FAIL: write the line `{PENDING}` under the `Objects used:` line\n"
 
 
 def test_print_gives_the_created_entities_of_the_sdds_objects(created):
@@ -130,7 +130,7 @@ def test_once_entities_exist_the_pending_line_fails_with_the_command_to_run(crea
     rc, out = run(sdd(created))
     assert rc == 1
     assert out == ("FAIL: orders-result.json holds created entities of this SDD's objects, and the section lists none: write what "
-                   "`node entity-fields-check.mjs --print \"orders-sdd.md\"` prints in place of the `Entities:` line\n")
+                   f"`node entity-fields-check.mjs --print \"orders-sdd.md\"` prints in place of the `{PENDING}` line\n")
 
 
 def test_a_field_the_read_back_does_not_hold_fails(created):
@@ -169,7 +169,7 @@ def test_an_entity_the_build_did_not_create_fails(created):
 def test_a_created_entity_of_an_object_the_sdd_does_not_list_fails(created):
     rc, out = run(sdd(created, FILLED + "\n| Carrier | native | Carrier | Code: STRING(10) = Carrier.code |"))
     assert rc == 1
-    assert out == "FAIL: entity 'Carrier' realizes none of this SDD's objects: remove the row, or add its object to the `| Object | Access |` table\n"
+    assert out == "FAIL: entity 'Carrier' realizes none of this SDD's objects: remove the row, or add its object to the `Objects used:` line\n"
 
 
 def test_a_missing_row_and_a_wrong_header_fail(created):
@@ -180,14 +180,14 @@ def test_a_missing_row_and_a_wrong_header_fail(created):
                                 "FAIL: no row for the created entity 'Customer': add the row `node entity-fields-check.mjs --print \"orders-sdd.md\"` prints"]
 
 
-def test_the_table_without_its_copied_line_fails(created):
-    rc, out = run(sdd(created, FILLED.replace(COPIED, "Entities:")))
+def test_the_pending_line_left_beside_the_table_fails(created):
+    rc, out = run(sdd(created, f"{PENDING}\n\n{FILLED}"))
     assert rc == 1
-    assert out == f"FAIL: write the line `{COPIED}` above the entity table\n"
+    assert out == f"FAIL: the entities are created and listed: remove the line `{PENDING}`\n"
 
 
 def test_an_object_with_no_created_entity_is_named_under_the_table(created):
-    objects = OBJECTS + "| Shipment | writes |\n"
+    objects = OBJECTS.rstrip("\n") + ", Shipment (writes)\n"
     rc, out = run("--print", sdd(created, objects=objects))
     assert (rc, out) == (0, FILLED + "\n\nNo entity yet: Shipment.\n")
     assert run(sdd(created, FILLED + "\n\nNo entity yet: Shipment.", objects=objects))[0] == 0
@@ -201,28 +201,36 @@ def test_an_entity_in_the_manifest_that_was_not_created_is_no_row(model):
     result = {**RESULT, "created": {"entity Order": {"id": "guid-order"}, "entity Customer": {"id": None}}}
     (model / "model" / "orders-result.json").write_text(json.dumps(result), encoding="utf-8")
     rc, out = run("--print", sdd(model))
-    assert (rc, out) == (0, f"{COPIED}\n\n{HEADER}\n{ORDER}\n\nNo entity yet: Customer.\n")
+    assert (rc, out) == (0, f"{HEADER}\n{ORDER}\n\nNo entity yet: Customer.\n")
 
 
 def test_a_reused_tenant_entity_is_an_existing_row_without_fields(created):
     (created / "model" / "orders-partition.json").write_text(json.dumps({"reused": [{"class": "cls:Line", "entity": "OrderLine", "folder": "Shared"}]}), encoding="utf-8")
-    objects = "| Object | Access |\n|---|---|\n| Line | reads |\n"
-    tail = f"{COPIED}\n\n{HEADER}\n| OrderLine | existing | Line | — |"
+    objects = "Objects used: Line (reads)\n"
+    tail = f"{HEADER}\n| OrderLine | existing | Line | — |"
     assert run("--print", sdd(created, objects=objects)) == (0, tail + "\n")
     assert run(sdd(created, tail, objects=objects))[0] == 0
 
 
 def test_an_object_that_is_no_class_of_the_model_and_an_unknown_access_fail(model):
-    rc, out = run(sdd(model, objects="| Object | Access |\n|---|---|\n| Invoice | reads |\n| Order | updates |\n"))
+    rc, out = run(sdd(model, objects="Objects used: Invoice (reads), Order (updates), Customer\n"))
     assert rc == 1
-    assert out.splitlines() == ["FAIL: object 'Invoice' is not a class of model/schema.ofn: remove the row",
-                                "FAIL: object 'Order', Access: 'updates' is none of `reads`, `writes`, `reads, writes`"]
+    assert out.splitlines() == ["FAIL: Objects used: 'Invoice' is not a class of model/schema.ofn: remove it",
+                                "FAIL: Objects used: 'Order (updates)' does not say how the project uses the object: write 'Order (reads)', 'Order (writes)' or 'Order (reads, writes)'",
+                                "FAIL: Objects used: 'Customer' does not say how the project uses the object: write 'Customer (reads)', 'Customer (writes)' or 'Customer (reads, writes)'"]
 
 
-def test_a_section_without_object_rows_fails(model):
+def test_a_section_without_its_objects_used_line_fails(model):
     rc, out = run(sdd(model, objects=""))
     assert rc == 1
-    assert "FAIL: the section has no `| Object | Access |` row: list each object of the model this project reads or writes, or remove the section" in out
+    assert "FAIL: the section has no `Objects used:` line: name each object of the model this project reads or writes, `Objects used: <Object> (reads), <Object> (reads, writes)`, or remove the section" in out
+
+
+def test_an_object_table_in_place_of_the_line_fails(model):
+    # the section's one table is the entities: the objects are a line, never a table of their own
+    rc, out = run(sdd(model, objects="| Object | Access |\n|---|---|\n| Order | reads |\n"))
+    assert rc == 1
+    assert out.startswith("FAIL: the section has no `Objects used:` line")
 
 
 def test_a_solutions_project_sdd_reads_the_model_its_overview_names(created):
