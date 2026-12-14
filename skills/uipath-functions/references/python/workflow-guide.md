@@ -169,9 +169,36 @@ result = sdk().connections.invoke_activity(
     connection_id="<connection-uuid>",
     activity_input={"q": "SELECT id FROM vendor WHERE ..."},
 )
+
+# Integration Service connections — any vendor endpoint (uipath-platform >= 0.3.22).
+# The connection adds the auth; pass a path on the connection's host, not a full URL.
+result = sdk().connections.execute_http(
+    input.connection,               # an input tagged x-uipath-resource-kind: Connection
+    f"/v2/tickets/{input.ticket_id}",
+    "GET",
+)
+if not result.ok:                   # does not raise on a failure
+    # The vendor's error body can carry request or record details; return the status only
+    if result.is_vendor_error:
+        return Output(error_type="VendorError", error_message=f"vendor returned {result.status}")
+    # The call never reached the vendor: the status is Integration Service's
+    return Output(error_type="ConnectionError", error_message=f"Integration Service returned {result.status}")
 ```
 
-Every resource the code reads this way (`assets`, `buckets`, `connections`, plus `queues`, `processes`, `context_grounding`, `mcp`, `tasks`) needs a matching `bindings.json` entry — Step 8.
+Declare the connection input so Step 6 writes the tag into `entry-points.json`:
+
+```python
+from pydantic import BaseModel, Field
+
+class Input(BaseModel):
+    connection: str = Field(
+        description="Integration Service connection to the vendor.",
+        json_schema_extra={"x-uipath-resource-kind": "Connection"},
+    )
+    ticket_id: str
+```
+
+Every resource the code reads this way (`assets`, `buckets`, `connections`, plus `queues`, `processes`, `context_grounding`, `mcp`, `tasks`) needs a matching `bindings.json` entry — Step 8. The exception is a connection whose id arrives as a tagged input, as above: it gets no entry, because the caller picks it. A community Maestro node keeps `"resources": []`, and `uip extension validate` refuses any entry.
 
 ### File attachment inputs
 
