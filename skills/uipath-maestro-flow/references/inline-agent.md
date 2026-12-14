@@ -86,7 +86,7 @@ uip maestro registry prepare --entity Ticket --folder-path Shared --output json
 - `FLOW_AGENT_ENTITIES_TOO_MANY` (more than 5) and `FLOW_AGENT_ENTITY_DUPLICATE` are refused at compile. `items: []` compiles to an empty set, which is what the canvas saves before an entity is picked.
 - `label` is the node's name on the canvas when it differs from `name`.
 
-Compile writes one resource node on the agent's `context` handle and `<source>/resources/<id>/resource.json` holding the entities. `uip maestro flow validate` and `uip maestro flow pack` read that file and refuse a broken set with `AGENT_ENTITY_SET_INVALID`.
+Compile writes one resource node on the agent's `context` handle and `<source>/resources/<id>/resource.json` holding the entities; a current SDK also writes them on the node (`entitySet`), so change them in `.flow.ts`, never in `resource.json`. `uip maestro flow validate` and `uip maestro flow pack` read that file and refuse a broken set with `AGENT_ENTITY_SET_INVALID`.
 
 Decompile writes each item with its keys (`{ name, id, folderId, ... }`) and may add `label`, `referenceKey`, `nodeId` and `source`; see [brownfield.md](brownfield.md). Keep them when editing a decompiled flow; write `{ name, folder }` in new flows.
 
@@ -149,7 +149,7 @@ Guardrail behavior is runtime-side; offline rungs prove only emitted shape.
 
 ## Advanced harness
 
-`mode: 'standard' | 'advanced'` selects the harness and is written to the sidecar's `settings.mode`; it does not change the node's version. The advanced harness gives the agent a file workspace, subagents (`task`), and optional JavaScript (`eval`).
+`mode: 'standard' | 'advanced'` selects the harness and is written to the node's `mode` and the sidecar's `settings.mode`; it does not change the node's version. The advanced harness gives the agent a file workspace, subagents (`task`), and optional JavaScript (`eval`).
 
 <!--skill-flavor:advanced-harness-sdk-version:start-->
 **`mode` on `conversationalAgent` and the `FLOW_AGENT_ADVANCED_GUARDRAILS` check need an `@uipath/maestro-builder-sdk` that has them;** `mode` on `inlineAgent` needs no upgrade. Check that `grep -rlw FLOW_AGENT_ADVANCED_GUARDRAILS` on the installed SDK's `dist` finds a file; an SDK without it refuses `mode` on `conversationalAgent` at compile (`FLOW_UNKNOWN_OPTION`) and does not report guardrails on an advanced agent. If it finds nothing, upgrade the copy in use: run `npm install @uipath/maestro-builder-sdk@latest` in a workspace with its own `node_modules` copy (used before the global one), else run `npm install -g @uipath/maestro-builder-sdk@latest`. If it still finds nothing, leave `mode` off `conversationalAgent`, and tell the user advanced mode on a conversational agent cannot be set from source with this SDK yet.
