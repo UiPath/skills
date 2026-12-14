@@ -69,4 +69,4 @@ Edit `settings.model` (and `settings.maxTokens`) in `agent.json`, then refresh a
 3. `uip agent refresh --output json`
 4. `uip agent validate --output json`
 
-For inline-in-flow agents add `--inline-in-flow` to both commands. When the agent's `.flow` node carries prompts (a canvas save), set `model` on the `inlineAgent({...})` step and merge instead: the node, not `agent.json`, is the source ([inline-in-flow.md](capabilities/inline-in-flow/inline-in-flow.md#which-file-is-the-source)). Full field reference: [agent-definition.md](agent-definition.md#change-model-settings).
+For inline-in-flow agents add `--inline-in-flow` to both commands. When the agent's `.flow` node carries prompts (a canvas save or a current SDK compile), set `model` on the `inlineAgent({...})` step and compile or merge instead, and skip `refresh`/`validate`, which refuse it: the node, not `agent.json`, is the source ([inline-in-flow.md](capabilities/inline-in-flow/inline-in-flow.md#which-file-is-the-source)). Full field reference: [agent-definition.md](agent-definition.md#change-model-settings).
