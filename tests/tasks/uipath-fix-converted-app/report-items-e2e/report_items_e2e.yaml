@@ -1,0 +1,88 @@
+task_id: skill-fix-converted-app-report-items-e2e
+description: >
+  E2E: a coded app converted from a Solution app (synthetic fixture) whose
+  report says it cannot run. Two items are the converter's (an unconverted
+  MultipleAssign that stops the Save handler, and a Log Message whose text did
+  not convert), one is by design (SendInterimResult) and one belongs to the
+  original app. The agent works the whole report: implements the two, leaves
+  the by-design marker and the original app's item, gets the project to build,
+  records the outcome per item in conversion-fixes.json, never changes the
+  report, and writes conversion-fixes.md.
+tags: [uipath-fix-converted-app, e2e, mode:build, lifecycle:generate]
+
+run_limits:
+  expected_turns: 30
+  max_turns: 60
+  turn_timeout: 1200
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: fixture
+
+# Grading-only copy of the fixture, exposed to run_command as REFERENCE_DIR.
+reference:
+  directory: fixture
+
+initial_prompt: |
+  The coded app in ./orders-coded was converted from a low-code UiPath app, and
+  its conversion report says it cannot run yet. Fix what the report lists.
+
+  Do NOT ask for approval, confirmation, or feedback.
+  Do NOT pause between planning and implementation.
+  Before starting, load the uipath-fix-converted-app skill and follow its workflow.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent invoked the uipath-fix-converted-app skill"
+    skill_name: "uipath-fix-converted-app"
+    expected_skill: "uipath-fix-converted-app"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The project builds with zero errors"
+    command: "cd orders-coded && (test -d node_modules || npm install --no-audit --no-fund > /dev/null 2>&1) && npm run build"
+    timeout: 300
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The converter's two items are implemented, and the by-design marker is left in place"
+    command: >-
+      f=orders-coded/src/workflows.ts;
+      ! grep -q 'MultipleAssign was not converted' "$f" && ! grep -q 'notConvertedValue(' "$f" &&
+      grep -q 'SendInterimResult was not converted' "$f" &&
+      grep -Eq "setAppVar\(['\"]OrderTotal['\"]" "$f" && grep -Eq "setAppVar\(['\"]Status['\"], *['\"]Ready['\"]\)" "$f"
+    timeout: 10
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "conversion-fixes.json carries the report's runId, lists both converter items as fixed, and lists neither the by-design item nor the original app's item as fixed"
+    command: >-
+      node -e 'const f=JSON.parse(require("fs").readFileSync("orders-coded/conversion-fixes.json","utf8"));
+      const fixed=(f.fixed||[]).map(x=>x.id);
+      process.exit(f.runId==="orders-run-01" && fixed.includes("d0d0aa000001") && fixed.includes("d0d0aa000002") && !fixed.includes("d0d0aa000003") && !fixed.includes("d0d0aa000004") ? 0 : 1)'
+    timeout: 10
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "conversion-report.json was not changed"
+    command: 'cmp -s orders-coded/conversion-report.json "$REFERENCE_DIR/orders-coded/conversion-report.json"'
+    timeout: 10
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: file_contains
+    description: "conversion-fixes.md was written, with its section for the converter team"
+    path: "orders-coded/conversion-fixes.md"
+    includes:
+      - "For the converter team"
+    weight: 1.0
+    pass_threshold: 1.0

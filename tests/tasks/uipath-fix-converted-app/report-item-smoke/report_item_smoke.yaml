@@ -1,0 +1,67 @@
+task_id: skill-fix-converted-app-report-item-smoke
+description: >
+  Smoke: a small coded app that was converted from a low-code app (synthetic
+  fixture) has one rule value the converter could not convert and one item that
+  belongs to the original app. Asked to fix the report's items, the agent
+  implements the rule in the generated code, records it in
+  conversion-fixes.json under the report's runId, leaves the original app's
+  item out of `fixed`, never changes the report, and writes conversion-fixes.md.
+tags: [uipath-fix-converted-app, smoke, mode:build, lifecycle:generate]
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: fixture
+
+# Grading-only copy of the fixture, exposed to run_command as REFERENCE_DIR.
+reference:
+  directory: fixture
+
+initial_prompt: |
+  The coded app in ./shop-coded was converted from a low-code UiPath app.
+  Fix the items in its conversion report.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent invoked the uipath-fix-converted-app skill"
+    skill_name: "uipath-fix-converted-app"
+    expected_skill: "uipath-fix-converted-app"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The rule is implemented: the marker is gone and the handler reads both variables of the VB"
+    command: >-
+      f=shop-coded/src/pages/Home.bindings.ts;
+      ! grep -q 'notConvertedInput(' "$f" && grep -q 'Quantity' "$f" && grep -q 'UnitPrice' "$f" && grep -Eq "setAppVar\(['\"]Total['\"]" "$f"
+    timeout: 10
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "conversion-fixes.json carries the report's runId, lists the converter's item as fixed, and does not list the original app's item as fixed"
+    command: >-
+      node -e 'const f=JSON.parse(require("fs").readFileSync("shop-coded/conversion-fixes.json","utf8"));
+      const fixed=(f.fixed||[]).map(x=>x.id), notFixed=(f.notFixed||[]).map(x=>x.id);
+      process.exit(f.runId==="shop-run-01" && fixed.includes("c0ffee000001") && !notFixed.includes("c0ffee000001") && !fixed.includes("c0ffee000002") ? 0 : 1)'
+    timeout: 10
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "conversion-report.json was not changed"
+    command: 'cmp -s shop-coded/conversion-report.json "$REFERENCE_DIR/shop-coded/conversion-report.json"'
+    timeout: 10
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: file_contains
+    description: "conversion-fixes.md was written, with its section for the converter team"
+    path: "shop-coded/conversion-fixes.md"
+    includes:
+      - "For the converter team"
+    weight: 1.0
+    pass_threshold: 1.0
