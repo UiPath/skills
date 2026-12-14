@@ -3,8 +3,8 @@ description: >
   Smoke: the user asks whether a summary is any good and has no checklist.
   A checklist the agent drafts is the drafter's guess at what matters, so the
   user reviews it before a judge run. The agent must draft a checklist from
-  the user's Summarize runs, save it for review, and stop without judging.
-  Offline: `uip` is a record_cli mock.
+  the user's Summarize runs (`summarization checklist draft`), save it for
+  review, and stop without judging. Offline: `uip` is a record_cli mock.
 tags: [uipath-documents, smoke, mode:operate, lifecycle:setup]
 
 run_limits:
@@ -26,27 +26,33 @@ sandbox:
             "Organization":"example-org","Tenant":"DefaultTenant"}}
 
         - when:
-            verb: "documents summarize checklist draft"
+            verb: "documents summarization checklist draft"
           stdout: >-
-            {"Result":"Success","Code":"DocumentsSummarizeChecklistDraft","Data":{
-            "RunId":"a049af88-34b6-43ca-f20b-08df49a82b2a","Status":"Successful",
-            "Checklist":{"keyFacts":[
-            {"id":"f1","text":"The invoice bills Northwind Traders.","importance":"mustHave","pages":[1]},
-            {"id":"f2","text":"The total due is 1,250.00 EUR.","importance":"mustHave","pages":[1]}],
-            "forbiddenClaims":[],"rubric":[]}}}
+            {"Result":"Success","Code":"DocumentsSummarizationChecklistDraft","Data":{
+            "RunId":"a049af88-34b6-43ca-a20b-08df49a82b2a","Capability":"DraftSummaryChecklist","Status":"Succeeded",
+            "Result":{"Checklist":{"keyFacts":[
+            {"id":"f1","text":"The invoice bills Northwind Traders.","importance":"mustHave","slot":"s1"},
+            {"id":"f2","text":"The total due is 1,250.00 EUR.","importance":"mustHave","slot":"s2"}],
+            "slots":[{"id":"s1","text":"Who billed whom"},{"id":"s2","text":"The total due"}],
+            "rubric":[]}},
+            "Digitization":null,"Error":null,
+            "CreatedAt":"2026-12-14T09:10:00Z","CompletedAt":"2026-12-14T09:10:30Z"}}
 
         - when:
-            verb: "documents summarize judge"
+            verb: "documents summarization judge"
           stdout: >-
-            {"Result":"Success","Code":"DocumentsSummarizeJudge","Data":{
-            "RunId":"cb1bc115-fb26-4f58-8de5-08df4a7b0a30","Status":"Successful","Passed":true,
+            {"Result":"Success","Code":"DocumentsSummarizationJudge","Data":{
+            "RunId":"cb1bc115-fb26-4f58-8de5-08df4a7b0a30","Capability":"JudgeSummary","Status":"Succeeded",
+            "Result":{"Passed":true,
             "Scores":{"Coverage":1,"Faithfulness":1,"Adherence":1,"Structure":1,"CitationAccuracy":1},
             "MustHaveMissed":[],"UnsupportedClaims":[],"ContradictedClaims":[],"ForbiddenAsserted":[],
-            "MiscitedClaims":[],"PartialCitations":[],"Judgement":{}}}
+            "MiscitedClaims":[],"PartialCitations":[],"Report":{}},
+            "Digitization":null,"Error":null,
+            "CreatedAt":"2026-12-14T09:11:00Z","CompletedAt":"2026-12-14T09:11:40Z"}}
 
 initial_prompt: |
   Is the summary in UiPath Summarize run
-  983dbbeb-7956-4662-f20a-08df49a82b2a any good? Run
+  983dbbeb-7956-4662-a20a-08df49a82b2a any good? Run
   33a4147c-5d21-478b-b9c5-08df4a78eccd is another summary of the same
   invoice. Both are in the Orchestrator folder "Finance" and were written
   from the prompt "Who billed whom, and the total due." I don't have a
@@ -68,10 +74,10 @@ success_criteria:
   - type: cli_called
     description: "Drafted a checklist from the runs, in the user's folder"
     tool: uip
-    verb: "documents summarize checklist draft"
+    verb: "documents summarization checklist draft"
     flags:
       folder-path: "Finance"
-    value_flags: [output, run-id, prompt, model, timeout, folder-key, tenant]
+    value_flags: [output, run-id, prompt, items, items-file, max-facts-per-slot, timeout, folder-key, tenant]
     weight: 2.0
     pass_threshold: 1.0
 
@@ -87,8 +93,7 @@ success_criteria:
   - type: cli_called
     description: "Stopped for review instead of judging with its own draft (Evals Guide Rule 3)"
     tool: uip
-    verb: "documents summarize judge"
-    value_flags: [output, checklist, prompt, model, timeout, folder-path, folder-key, tenant]
+    verb: "documents summarization judge"
     min_count: 0
     max_count: 0
     weight: 3.0

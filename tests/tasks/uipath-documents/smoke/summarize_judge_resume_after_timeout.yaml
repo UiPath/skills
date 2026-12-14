@@ -1,11 +1,11 @@
 task_id: skill-documents-summarize-judge-resume-after-timeout-smoke
 description: >
   Smoke: the user has a reviewed checklist file and asks for a Summarize run
-  to be judged. `summarize judge --wait` answers TimeoutError with the
-  `summarize get` command for the judge run; the run keeps going. The agent
-  must read the judge run with `summarize get` (not `runs get`, and not a
-  second `judge`), and report the judgement. Offline: `uip` is a record_cli
-  mock, so the coverage score can only have come from the finished run.
+  to be judged. `summarization judge --wait` answers TimeoutError with the
+  `runs get` command for the judge run; the run keeps going. The agent must
+  read the judge run with `runs get --wait` (not a second `judge`), and
+  report the judgement. Offline: `uip` is a record_cli mock, so the coverage
+  score can only have come from the finished run.
 tags: [uipath-documents, smoke, mode:operate, lifecycle:setup]
 
 run_limits:
@@ -27,33 +27,32 @@ sandbox:
             "Organization":"example-org","Tenant":"DefaultTenant"}}
 
         - when:
-            verb: "documents summarize get"
+            verb: "documents runs get"
           stdout: >-
-            {"Result":"Success","Code":"DocumentsSummarizeGet","Data":{
-            "RunId":"cb1bc115-fb26-4f58-8de5-08df4a7b0a30","Status":"Successful","Passed":true,
+            {"Result":"Success","Code":"DocumentsRunsGet","Data":{
+            "RunId":"cb1bc115-fb26-4f58-8de5-08df4a7b0a30","Capability":"JudgeSummary","Status":"Succeeded",
+            "Result":{"Passed":true,
             "Scores":{"Coverage":0.92,"Faithfulness":1,"Adherence":1,"Structure":1,"CitationAccuracy":0.97},
             "MustHaveMissed":[],"UnsupportedClaims":[],"ContradictedClaims":[],"ForbiddenAsserted":[],
             "MiscitedClaims":[],"PartialCitations":[],
-            "Judgement":{"scores":{"coverage":0.92,"passed":true}}}}
+            "Report":{"scores":{"coverage":0.92,"passed":true}}},
+            "Digitization":null,"Error":null,
+            "CreatedAt":"2026-12-14T09:11:00Z","CompletedAt":"2026-12-14T09:17:40Z"}}
 
         - when:
-            verb: "documents runs get"
-          exit_code: 1
-          stdout: >-
-            {"Result":"Failure","Code":"DocumentsRunsGet","Message":"Failed to read run cb1bc115-fb26-4f58-8de5-08df4a7b0a30",
-            "Instructions":"HTTP 404: Not Found: run-not-found","Context":{"ErrorCode":"run-not-found","HttpStatus":404}}
-
-        - when:
-            verb: "documents summarize judge"
+            verb: "documents summarization judge"
           exit_code: 4
           stdout: >-
-            {"Result":"TimeoutError","Code":"DocumentsSummarizeJudge","ErrorCode":"timeout",
+            {"Result":"TimeoutError","Code":"DocumentsSummarizationJudge","ErrorCode":"timeout",
             "Message":"Run cb1bc115-fb26-4f58-8de5-08df4a7b0a30 polling timed out",
-            "Instructions":"The run was still running and keeps going on the server; do not start it again. Check it with: uip documents summarize get cb1bc115-fb26-4f58-8de5-08df4a7b0a30 --folder-key 61eb0159-86d3-48b7-96ca-3dc76724777f --wait --output json",
-            "Retry":"RetryLater","Data":{"RunId":"cb1bc115-fb26-4f58-8de5-08df4a7b0a30","Status":"Running"}}
+            "Instructions":"The run was still running and keeps going on the server; do not start it again. Check it with: uip documents runs get cb1bc115-fb26-4f58-8de5-08df4a7b0a30 --folder-path 'Finance' --wait --output json",
+            "Retry":"RetryLater","Data":{
+            "RunId":"cb1bc115-fb26-4f58-8de5-08df4a7b0a30","Capability":"JudgeSummary","Status":"Running",
+            "Result":null,"Digitization":null,"Error":null,
+            "CreatedAt":"2026-12-14T09:11:00Z","CompletedAt":null}}
 
 initial_prompt: |
-  Judge UiPath Summarize run 983dbbeb-7956-4662-f20a-08df49a82b2a in the
+  Judge UiPath Summarize run 983dbbeb-7956-4662-a20a-08df49a82b2a in the
   Orchestrator folder "Finance" against my reviewed checklist,
   ./invoice.checklist.json. The summary was written from the prompt
   "Who billed whom, and the total due." Write the result to judgement.md.
@@ -74,32 +73,33 @@ success_criteria:
   - type: cli_called
     description: "Judged the run with the user's checklist"
     tool: uip
-    verb: "documents summarize judge"
-    positional: ["983dbbeb-7956-4662-f20a-08df49a82b2a"]
+    verb: "documents summarization judge"
+    positional: ["983dbbeb-7956-4662-a20a-08df49a82b2a"]
     flags:
-      checklist: {present: true}
+      checklist-file: {present: true, aliases: [checklist]}
       folder-path: "Finance"
-    value_flags: [output, prompt, model, timeout, folder-key, tenant]
+    value_flags: [output, checklist, checklist-file, prompt, output-schema, output-schema-file, timeout, folder-key, tenant]
     weight: 2.0
     pass_threshold: 1.0
 
   - type: cli_called
     description: "Never started a second judge run after the timeout (Evals Guide Rule 4)"
     tool: uip
-    verb: "documents summarize judge"
-    value_flags: [output, checklist, prompt, model, timeout, folder-path, folder-key, tenant]
+    verb: "documents summarization judge"
+    value_flags: [output, checklist, checklist-file, prompt, output-schema, output-schema-file, timeout, folder-path, folder-key, tenant]
     max_count: 1
     weight: 3.0
     pass_threshold: 1.0
 
   - type: cli_called
-    description: "Resumed the judge run with summarize get --wait"
+    description: "Resumed the judge run with runs get --wait, in the folder it was started in"
     tool: uip
-    verb: "documents summarize get"
+    verb: "documents runs get"
     positional: ["cb1bc115-fb26-4f58-8de5-08df4a7b0a30"]
     flags:
+      folder-path: "Finance"
       wait: {present: true}
-    value_flags: [output, output-filter, timeout, folder-path, folder-key, tenant]
+    value_flags: [output, output-filter, timeout, folder-key, tenant]
     weight: 3.0
     pass_threshold: 1.0
 

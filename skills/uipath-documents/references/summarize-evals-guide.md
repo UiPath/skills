@@ -1,51 +1,52 @@
 # Summarize Evals Guide
 
-Check how good a summary is. `summarize checklist draft` drafts a checklist from one to five Summarize runs of a document: the key facts a good summary states and the rubric it follows. `summarize judge` grades one finished summary against a checklist: which key facts it covers, which claims the document does not support, which forbidden claims it makes, and whether it follows the rubric and the prompt's sections.
+Check how good a summary is. `summarization checklist draft` drafts a checklist from one to five Summarize runs of a document: the key facts the runs agree on and, with the prompt, the rubric and the slots it asks for. `summarization judge` grades one finished summary against a checklist: which key facts it covers, which claims the document does not support, which forbidden claims it makes, and whether it follows the rubric and the prompt's sections.
 
-Both run on the same service as Summarize, so [Summarize Guide § How Summarize differs](summarize-guide.md#how-summarize-differs) applies: every call starts a new run, and runs are read with `summarize get`, never `runs get`. Neither uploads the file: both read the pages the Summarize run read. The shared rules (folder on every call, `--wait` with a lower `--timeout`, never starting a run again to resume it, acting on `Retry` and `ErrorCode`) are in SKILL.md.
+Both start runs like any capability: every call starts a new run, and runs are read and resumed with `runs get` (SKILL.md Critical Rule 5). Neither takes a document: both read the Summarize runs you name, in the folder they ran in. The shared rules (folder on every call, `--wait` with a lower `--timeout`, never starting a run again to resume it, acting on `Retry` and `ErrorCode`) are in SKILL.md.
 
 ## The loop
 
 1. Summarize the document 1–5 times with the same `--prompt` ([Summarize Guide](summarize-guide.md)). Keep each `RunId`. More runs give the drafter more to compare.
-2. Draft a checklist from those runs, with the same `--prompt` ([checklist draft](#summarize-checklist-draft)).
+2. Draft a checklist from those runs, with the same `--prompt` ([checklist draft](#summarization-checklist-draft)).
 3. Show the draft to the user. They correct it and add forbidden claims (the drafter writes none). Save it to a file.
-4. Judge a run against the saved checklist, with the same `--prompt` ([judge](#summarize-judge)).
+4. Judge a run against the saved checklist, with the same `--prompt` ([judge](#summarization-judge)).
 5. Report the judgement as returned ([Judgement](#judgement)).
 
 ## Rules
 
-1. **Draft and judge only successful Summarize runs, from the folder they ran in.** Anything else (a run still going, a failed run, a judge or drafting run, a Digitize run) is refused before anything starts. Every `--run-id` of one draft must be a run of the same document.
-2. **Pass the prompt the summary was written from, unchanged, to both commands, and the schema of a JSON summary to `judge`.** The judge reads the summary with the prompt, and the drafter and judge both take the sections from its markdown headings: the drafter places items under them, and the judge checks the summary's structure against them. For a `--format json` summary, pass the same `--schema` file to `judge`: the judge reads each value with its field's description. Without `--prompt`, the drafter drafts key facts only, and the judge reads the summary without it and checks no structure. If the summary used `--variable`, pass the prompt and schema with the values filled in. Keep a long prompt in a file and pass `--prompt "$(cat <PROMPT_PATH>)"` each time.
-3. **Judge with a drafted checklist only when the user asked for that judgement.** A drafted checklist is the drafter's guess at what matters; the user decides. When the user asked how good a summary is but gave no checklist, draft one, save `Data.Checklist` to a file, show it, ask for corrections and forbidden claims, and stop: judge once they have reviewed it. When the user asked you to draft and then judge with the draft, do both, and say in the report that the checklist is an unreviewed draft.
-4. **Start each run once, and resume it with `summarize get`.** `judge` and `checklist draft` start a new run on every call. On `Result: TimeoutError` run the `summarize get … --wait` command printed in `Instructions`, with your own `--timeout` (SKILL.md Critical Rules 5–6).
+1. **Draft and judge only succeeded Summarize runs, from the folder they ran in.** A run still going answers `run-not-final`, a failed one `run-failed`; a judge, drafting, or Digitize run is not a summary either. Every `--run-id` of one draft must be a run of the same document.
+2. **Pass the prompt the summary was written from, unchanged, to both commands, and the schema of a JSON summary to `judge`.** The judge reads the summary with the prompt, and both commands take the sections from its markdown headings: the drafter places facts under them, and the judge checks the summary's structure against them. For a `--format json` summary, pass the same schema to `judge` with `--output-schema-file` (or `--output-schema`): the judge reads each value with its field's description. Without `--prompt`, the drafter drafts key facts only, and the judge reads the summary without it and checks no structure. Keep a long prompt in a file and pass `--prompt "$(cat <PROMPT_PATH>)"` each time.
+3. **Judge with a drafted checklist only when the user asked for that judgement.** A drafted checklist is the drafter's guess at what matters; the user decides. When the user asked how good a summary is but gave no checklist, draft one, save `Data.Result.Checklist` to a file, show it, ask for corrections and forbidden claims, and stop: run no `summarization judge` until they have reviewed it. "Is this summary any good?" is not a request to judge with your draft, even when judging it would answer the question faster. When the user asked you to draft and then judge with the draft, do both, and say in the report that the checklist is an unreviewed draft.
+4. **Start each run once, and resume it with `runs get`.** `judge` and `checklist draft` start a new run on every call. On `Result: TimeoutError` run the `runs get … --wait` command printed in `Instructions`, with your own `--timeout` (SKILL.md Critical Rules 5 and 6).
 5. **Report the judgement as the judge returned it.** Give `Passed`, each score, and every failed id with its item's `text` from the checklist. Do not re-grade the summary yourself, and do not call a summary that `Passed: false` good enough.
 
 ## Task Navigation
 
 | User request | Action |
 |---|---|
-| "Is this summary any good?" / "Judge run X against my checklist" | [judge](#summarize-judge) with the user's checklist file and the summary's prompt, plus its `--schema` for a JSON summary. |
-| "Is this summary any good?" with no checklist | [The loop](#the-loop): draft from the user's runs, save and show the draft, and stop for their review (Rule 3). Judge after they reply. |
-| "Make a checklist for this document" | [checklist draft](#summarize-checklist-draft) from 1–5 Summarize runs of it; save and show `Data.Checklist`. |
-| "Use the same checklist items for every document" / "Draft the next document" | [checklist draft](#summarize-checklist-draft) with `--items` set to the previous draft's saved checklist file, so its facts fill the same [prompt checklist items](#prompt-checklist-items). |
+| "Is this summary any good?" / "Judge run X against my checklist" | [judge](#summarization-judge) with the user's checklist file and the summary's prompt, plus its schema for a JSON summary. |
+| "Is this summary any good?" with no checklist | [The loop](#the-loop): draft from the user's runs, save and show the draft, and stop for their review (Rule 3). No judge run in this turn: judge after they reply. |
+| "Make a checklist for this document" | [checklist draft](#summarization-checklist-draft) from 1–5 Summarize runs of it; save and show `Data.Result.Checklist`. |
+| "Use the same checklist items for every document" / "Draft the next document" | [checklist draft](#summarization-checklist-draft) with `--items-file` set to the previous draft's saved checklist file, so its facts fill the same [slots](#slots-and---items). |
+| "Check more values of each item" | `--max-facts-per-slot <COUNT>` (1 to 10; default 3). |
 | "Add that it must not say X" | Add `{ "id": "x<N>", "text": "<CLAIM>" }` to `forbiddenClaims` in the checklist file, with an id unique in that list. |
-| "Why did it fail?" | Each failed id in the [Judgement](#judgement) names a checklist item or a summary claim; `Data.Judgement` holds the judge's evidence and reason for each. |
-| "Check on judge run X" / the wait timed out | `uip documents summarize get "<RUN_ID>" --folder-path "<FOLDER_PATH>" --wait --timeout <SECONDS> --output json`. |
+| "Why did it fail?" | Each failed id in the [Judgement](#judgement) names a checklist item or a summary claim; `Data.Result.Report` holds the judge's evidence and reason for each. |
+| "Check on judge run X" / the wait timed out | `uip documents runs get "<RUN_ID>" --folder-path "<FOLDER_PATH>" --wait --timeout <SECONDS> --output json`. |
 | "Run my eval set" / "Evaluate over a dataset" | Not in `uip documents`. Report that this skill judges one summary at a time. |
 
-## summarize checklist draft
+## summarization checklist draft
 
 ```bash
-uip documents summarize checklist draft --run-id "<RUN_ID>" ["<RUN_ID_2>"…] --prompt "<PROMPT>" --folder-path "<FOLDER_PATH>" [--items <ITEMS_FILE>] [--max-facts-per-slot <COUNT>] [--model <MODEL>] [--wait] [--timeout <SECONDS>] --output json
+uip documents summarization checklist draft --run-id "<RUN_ID>" ["<RUN_ID_2>"…] --prompt "<PROMPT>" --folder-path "<FOLDER_PATH>" [--items-file "<ITEMS_PATH>" | --items '<ITEMS_JSON>'] [--max-facts-per-slot <COUNT>] [--wait] [--timeout <SECONDS>] --output json
 ```
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--run-id <run-id...>` | required | 1–5 `RunId`s of successful Summarize runs of the same document, space-separated after one `--run-id`. Repeats are dropped; more than 5 fail locally. |
-| `--prompt <prompt>` | none | The prompt the runs were written from (Rule 2). The rubric and the sections come from it. |
-| `--items <path>` | none | A prompt checklist to fill: a JSON list of `{ "id", "text" }` items, or an earlier draft's saved checklist file, whose `items` it reads. See [Prompt checklist items](#prompt-checklist-items). |
-| `--max-facts-per-slot <count>` | 3 | How many facts the draft keeps for each item, 1 to 10. A checklist samples the most telling values (abnormal or changing ones first); it doesn't list every value. Raise it only when the user wants more of each item checked. |
-| `--model <model>` | the Summarize processor's default | Another model, only when the user names one. |
+| `--run-id <run-id...>` | required | 1–5 `RunId`s of succeeded Summarize runs of the same document, space-separated after one `--run-id`. Repeats are dropped; none, or more than 5, fail locally. |
+| `--prompt <text>` | none | The prompt the runs were written from (Rule 2). The rubric, the slots and the sections come from it. Without it, the draft has key facts only. |
+| `--items-file <path>` | none | Items every document's draft fills: a JSON list of `{ "id", "text" }` items (optional `summarySection`, a list of headings), or an earlier draft's saved checklist, whose slots it reads. At most 60 items, ids unique. See [Slots and --items](#slots-and---items). |
+| `--items <json>` | none | The same inline. Pass one of the two, never both. |
+| `--max-facts-per-slot <count>` | `3` | How many facts the draft keeps for each slot, a whole number from 1 to 10. A checklist samples the most telling values; it doesn't list every value. Raise it only when the user wants more of each item checked. |
 | `--wait`, `--timeout <seconds>` | off, `300` | Poll until the run is final (Rule 4). |
 | `--folder-path` / `--folder-key` | required | The folder the runs ran in; the drafting run starts there too. |
 
@@ -54,24 +55,27 @@ A finished draft prints:
 ```json
 {
   "Result": "Success",
-  "Code": "DocumentsSummarizeChecklistDraft",
+  "Code": "DocumentsSummarizationChecklistDraft",
   "Data": {
     "RunId": "<RUN_ID>",
-    "Status": "Successful",
-    "Checklist": {
-      "keyFacts": [
-        { "id": "f1", "text": "The invoice total is $1,240.00.", "importance": "mustHave", "pages": [1], "summarySection": ["Amounts"] }
-      ],
-      "forbiddenClaims": [],
-      "rubric": [
-        { "id": "r1", "text": "States who issued the invoice and to whom.", "kind": "must", "summarySection": ["Parties"] }
-      ]
+    "Capability": "DraftSummaryChecklist",
+    "Status": "Succeeded",
+    "Result": {
+      "Checklist": {
+        "keyFacts": [
+          { "id": "k1", "text": "The invoice total is $1,240.00.", "importance": "mustHave", "slot": "s1" }
+        ],
+        "slots": [{ "id": "s1", "text": "The total" }],
+        "rubric": [
+          { "id": "r1", "text": "States who issued the invoice and to whom.", "kind": "must" }
+        ]
+      }
     }
   }
 }
 ```
 
-`Data.Checklist` is ready for `judge --checklist` once the user has reviewed it (Rule 3). `Data.Cut`, when present, says how many statements and facts the drafter's caps left out: mention it, since the draft is incomplete.
+`Data.Result.Checklist` is the draft as the service wrote it, with camelCase keys. Save it to a file; once the user has reviewed it (Rule 3), pass that file to `judge --checklist-file`. `judge` also takes the whole saved `Data.Result` (`{ "Checklist": … }`) as it is. `cut`, when present, says how many statements and facts the drafter's caps left out: mention it, since the draft is incomplete.
 
 ## Checklist
 
@@ -87,38 +91,32 @@ A checklist is a JSON file in this shape:
 
 | Item | Fields |
 |---|---|
-| `keyFacts[]` | `id`, `text`, `importance`: `mustHave` or `niceToHave`. Optional `detail`: what the fact is about, which the judge uses to tell which statement of the summary is the fact; keep it when editing the fact, and drop it if you change what the fact is about. Optional `pages` and `summarySection` (from the drafter; the judge ignores them). At least one is required. |
+| `keyFacts[]` | `id`, `text`, `importance`: `mustHave` or `niceToHave`. Optional `detail`: what the fact is about, which the judge uses to tell which statement of the summary is the fact; keep it when editing the fact, and drop it if you change what the fact is about. The drafter's own fields, such as `slot`, the judge ignores. At least one key fact is required. |
 | `forbiddenClaims[]` | `id`, `text`: a claim a good summary never makes. |
-| `rubric[]` | `id`, `text`, `kind`: `must` or `mustNot`. Optional `summarySection`. |
+| `rubric[]` | `id`, `text`, `kind`: `must` or `mustNot`. |
 
-Every item needs an `id`, unique within its list: the judgement reports failures by these ids. When editing a checklist, keep existing ids and give new items new ones.
+Every item needs an `id` and a `text`, and the `id` is unique within its list: the judgement reports failures by these ids. `judge` checks this, and that there is at least one key fact, before any call. When editing a checklist, keep existing ids and give new items new ones.
 
-## Prompt checklist items
+## Slots and --items
 
-A drafted checklist also lists `items`: the things every summary written to the prompt should report, such as "The parties" or "The total". Each key fact names the `item` it fills. The judge ignores both, so the checklist still goes to `judge` as it is.
+With `--prompt`, a draft also lists `slots`: the things every summary written to the prompt should report, such as "The parties" or "The total". Each key fact names the `slot` it fills. The judge ignores both, so the checklist still goes to `judge` as it is.
 
-```json
-"items": [
-  { "id": "parties", "text": "The parties" },
-  { "id": "item-s2", "text": "The total", "new": true, "required": true }
-]
-```
+To compare documents slot by slot, draft each next document with `--items-file` set to the last saved checklist file. The CLI reads that draft's slots as the items to fill: a slot with an `itemId` fills the item it names, and any other slot is an item by its own `id`. The new draft fills the same ids, and its slots without an `itemId` are things the prompt asks for that the items don't cover. Show the user those new slots, and keep the ones they accept for the next document. A document that has no fact for an item isn't judged on it.
 
-To compare documents item by item, draft each next document with `--items` set to the last saved checklist file. The draft fills the same ids, and lists what the prompt asks for that they don't cover with `"new": true`. Show the user the new items, and keep the ones they accept for the next document. A new item's `required` says whether the prompt asks for it in every summary (`true`: every document needs a value, one that says the document lacks it if so) or only when the document has it (`false`). Must-have or nice-to-have stays on each key fact, so an optional item can be must-have where it appears. A document that has no fact for an item isn't judged on it.
-
-## summarize judge
+## summarization judge
 
 ```bash
-uip documents summarize judge "<RUN_ID>" --checklist "<CHECKLIST_PATH>" --prompt "<PROMPT>" --folder-path "<FOLDER_PATH>" [--schema "<SCHEMA_PATH>"] [--model <MODEL>] [--wait] [--timeout <SECONDS>] --output json
+uip documents summarization judge "<RUN_ID>" --checklist-file "<CHECKLIST_PATH>" --prompt "<PROMPT>" --folder-path "<FOLDER_PATH>" [--output-schema-file "<SCHEMA_PATH>" | --output-schema '<SCHEMA_JSON>'] [--wait] [--timeout <SECONDS>] --output json
 ```
 
 | Option | Default | Meaning |
 |---|---|---|
-| `<run-id>` | required | The `RunId` of a successful Summarize run. |
-| `--checklist <path>` | required | A [checklist](#checklist) file. Checked before any call: it must be JSON with at least one key fact, every item with an `id` and `text`, ids unique. |
-| `--prompt <prompt>` | none | The prompt the summary was written from (Rule 2). The judge reads the summary with it and checks the structure against its headings. |
-| `--schema <path>` | none | The JSON Schema file a `--format json` summary was written with (Rule 2). Checked before any call: it must be a JSON object. |
-| `--model <model>` | the processor's default | Another model, only when the user names one. |
+| `<run-id>` | required | The `RunId` of a succeeded Summarize run. |
+| `--checklist-file <path>` | required, or `--checklist` | A [checklist](#checklist) file, or a drafting run's saved `Data.Result`. |
+| `--checklist <json>` | none | The same inline. Pass one of the two, never both. |
+| `--prompt <text>` | none | The prompt the summary was written from (Rule 2). The judge reads the summary with it and checks the structure against its headings. |
+| `--output-schema-file <path>` | none | The JSON Schema a `--format json` summary was written with (Rule 2). Checked before any call: it must be a JSON object. |
+| `--output-schema <json>` | none | The same inline. Pass one of the two, never both. |
 | `--wait`, `--timeout <seconds>` | off, `300` | Poll until the run is final (Rule 4). |
 | `--folder-path` / `--folder-key` | required | The folder the Summarize run ran in; the judge run starts there too. |
 
@@ -127,42 +125,45 @@ uip documents summarize judge "<RUN_ID>" --checklist "<CHECKLIST_PATH>" --prompt
 ```json
 {
   "Result": "Success",
-  "Code": "DocumentsSummarizeJudge",
+  "Code": "DocumentsSummarizationJudge",
   "Data": {
     "RunId": "<RUN_ID>",
-    "Status": "Successful",
-    "Passed": false,
-    "Scores": { "Coverage": 0.83, "Faithfulness": 1, "Adherence": 1, "Structure": 1, "CitationAccuracy": 1 },
-    "MustHaveMissed": ["f5"],
-    "UnsupportedClaims": [],
-    "ContradictedClaims": [],
-    "ForbiddenAsserted": [],
-    "MiscitedClaims": [],
-    "PartialCitations": [],
-    "Judgement": { "scores": { "coverage": 0.83, "passed": false } }
+    "Capability": "JudgeSummary",
+    "Status": "Succeeded",
+    "Result": {
+      "Passed": false,
+      "Scores": { "Coverage": 0.75, "Faithfulness": 1, "Adherence": 1, "Structure": 1, "CitationAccuracy": 0.9 },
+      "MustHaveMissed": ["f2"],
+      "UnsupportedClaims": [],
+      "ContradictedClaims": [],
+      "ForbiddenAsserted": [],
+      "MiscitedClaims": ["s4"],
+      "PartialCitations": [],
+      "Report": { "scores": { "passed": false } }
+    }
   }
 }
 ```
 
 | Field | Meaning |
 |---|---|
-| `Passed` | The judge's verdict. Report it as is (Rule 5). |
-| `Scores` | `Coverage` (key facts stated), `Faithfulness` (claims the document supports), `Adherence` (rubric followed), `Structure` (prompt sections followed), `CitationAccuracy` (citations that back their claims), each from 0 to 1. |
-| `MustHaveMissed` | Ids of `mustHave` key facts the summary left out. |
-| `ForbiddenAsserted` | Ids of forbidden claims the summary makes. |
-| `UnsupportedClaims`, `ContradictedClaims` | Ids of the summary's claims the document does not support, or contradicts. |
-| `MiscitedClaims`, `PartialCitations` | Ids of claims whose citations point at the wrong passages, or back them only in part. |
-| `Judgement` | The judge's full output: each verdict with its evidence and reason. Quote it when the user asks why. |
+| `Result.Passed` | The judge's verdict. Report it as is (Rule 5). |
+| `Result.Scores` | `Coverage` (key facts stated), `Faithfulness` (claims the document supports), `Adherence` (rubric followed), `Structure` (prompt sections followed), `CitationAccuracy` (citations that back their claims), each from 0 to 1, or `null` when there was nothing to score. |
+| `Result.MustHaveMissed` | Ids of `mustHave` key facts the summary left out. |
+| `Result.ForbiddenAsserted` | Ids of forbidden claims the summary makes. |
+| `Result.UnsupportedClaims`, `Result.ContradictedClaims` | Ids of the summary's claims the document does not support, or contradicts. |
+| `Result.MiscitedClaims`, `Result.PartialCitations` | Ids of claims whose citations point at the wrong passages, or back them only in part. |
+| `Result.Report` | The judge's full report: each verdict with its evidence and reason. Quote it when the user asks why. |
 
 ## Evals errors
 
-| `Result` / `ErrorCode` | Cause | Do |
+| `Result` / code | Cause | Do |
 |---|---|---|
-| `ValidationError` / `invalid_argument`, before any call | Missing `--checklist` or `--run-id`, more than 5 runs, an unreadable or malformed checklist file, no folder | Fix what `Message` names. |
-| `ValidationError` / `invalid_argument`, before any run starts | A run id that is not a successful Summarize run, or one that recorded no digitization | Rule 1: pass successful Summarize runs, with the folder they ran in. |
-| `not_supported` (exit 2), `Retry: RetryWillNotFix` | Summarize is off for the tenant | Report it; an administrator has to turn it on. Do not retry. |
-| `Failure` / `execution_failed` | The run failed; `Message` carries ECS's reason | Report it with the `RunId`. Run again only after the checklist, runs or prompt changed. |
+| `ValidationError` / `invalid_argument`, before any call | No checklist; a checklist without key facts, with an item missing its `id` or `text`, or with a repeated id; no `--run-id` or more than 5; `--items` that is not a list of items or a draft, over 60 items, or with a repeated id; `--max-facts-per-slot` outside 1 to 10; a schema that is not a JSON object; no folder | Fix what `Message` names. |
+| `Context.ErrorCode: run-not-final` or `run-failed` | A `--run-id` or `<run-id>` that is not a succeeded Summarize run | Rule 1: wait for the run with `runs get --wait`, or pass a succeeded one, with the folder it ran in. |
+| `Context.ErrorCode: run-not-found` | A wrong id, or another folder | Pass the folder the Summarize run ran in. |
+| `Context.ErrorCode: capability-disabled-for-tenant`, `Retry: RetryWillNotFix` | The capability is off for the tenant | Report it; an administrator has to turn it on. Do not retry. |
+| `Failure` on a `Failed` run | The run failed; `Message` carries the service's code and reason | Act on `Retry` ([Results Guide § Errors](results-guide.md#errors)). Report it with the `RunId`; run again only after the checklist, runs or prompt changed. |
 | `TimeoutError` | The wait ran out; the run keeps going | Rule 4. |
-| `Failure`, "succeeded, but its judgement (or checklist) could not be read" | The output's download failed | Run the `summarize get` command in `Instructions`. Do not start a new run. |
 
-Exit codes are those of `summarize` ([Summarize Guide § Summarize errors](summarize-guide.md#summarize-errors)).
+Exit codes are the shared ones ([CLI Reference § Exit codes](cli-reference.md#exit-codes)).

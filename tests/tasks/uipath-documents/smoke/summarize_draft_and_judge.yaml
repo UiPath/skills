@@ -3,10 +3,11 @@ description: >
   Smoke: two finished Summarize runs of one invoice and the prompt they were
   written from. The user asks for a checklist drafted from both runs, and for
   run A to be judged with that draft as it is. The agent must draft once from
-  both runs with the prompt, save the drafted checklist, judge run A with the
-  saved file and the same prompt, and report the judgement as returned.
-  Offline: `uip` is a record_cli mock, so the missed fact can only have come
-  from the judge.
+  both runs with the prompt (`summarization checklist draft`), save the
+  drafted checklist, judge run A with the saved file and the same prompt
+  (`summarization judge`), and report the judgement as returned. Offline:
+  `uip` is a record_cli mock, so the missed fact can only have come from the
+  judge.
 tags: [uipath-documents, smoke, mode:operate, lifecycle:setup]
 
 run_limits:
@@ -28,37 +29,42 @@ sandbox:
             "Organization":"example-org","Tenant":"DefaultTenant"}}
 
         - when:
-            verb: "documents summarize checklist draft"
+            verb: "documents summarization checklist draft"
           stdout: >-
-            {"Result":"Success","Code":"DocumentsSummarizeChecklistDraft","Data":{
-            "RunId":"a049af88-34b6-43ca-f20b-08df49a82b2a","Status":"Successful",
-            "Checklist":{"keyFacts":[
-            {"id":"f1","text":"The invoice bills Northwind Traders.","importance":"mustHave","pages":[1],"summarySection":["Parties"]},
-            {"id":"f2","text":"The total due is 1,250.00 EUR.","importance":"mustHave","pages":[1],"summarySection":["Amounts"]}],
-            "forbiddenClaims":[],
-            "rubric":[{"id":"r1","text":"Names who is billed.","kind":"must","summarySection":["Parties"]}]}}}
+            {"Result":"Success","Code":"DocumentsSummarizationChecklistDraft","Data":{
+            "RunId":"a049af88-34b6-43ca-a20b-08df49a82b2a","Capability":"DraftSummaryChecklist","Status":"Succeeded",
+            "Result":{"Checklist":{"keyFacts":[
+            {"id":"f1","text":"The invoice bills Northwind Traders.","importance":"mustHave","slot":"s1"},
+            {"id":"f2","text":"The total due is 1,250.00 EUR.","importance":"mustHave","slot":"s2"}],
+            "slots":[{"id":"s1","text":"Who the invoice bills"},{"id":"s2","text":"The total due"}],
+            "rubric":[{"id":"r1","text":"Names who is billed.","kind":"must"}]}},
+            "Digitization":null,"Error":null,
+            "CreatedAt":"2026-12-14T09:10:00Z","CompletedAt":"2026-12-14T09:10:30Z"}}
 
         - when:
-            verb: "documents summarize judge"
+            verb: "documents summarization judge"
           stdout: >-
-            {"Result":"Success","Code":"DocumentsSummarizeJudge","Data":{
-            "RunId":"cb1bc115-fb26-4f58-8de5-08df4a7b0a30","Status":"Successful","Passed":false,
+            {"Result":"Success","Code":"DocumentsSummarizationJudge","Data":{
+            "RunId":"cb1bc115-fb26-4f58-8de5-08df4a7b0a30","Capability":"JudgeSummary","Status":"Succeeded",
+            "Result":{"Passed":false,
             "Scores":{"Coverage":0.5,"Faithfulness":1,"Adherence":1,"Structure":1,"CitationAccuracy":1},
             "MustHaveMissed":["f2"],"UnsupportedClaims":[],"ContradictedClaims":[],"ForbiddenAsserted":[],
             "MiscitedClaims":[],"PartialCitations":[],
-            "Judgement":{"scores":{"coverage":0.5,"passed":false},"verdicts":[{"id":"f2","verdict":"missed","reason":"The summary never states the total."}]}}}
+            "Report":{"scores":{"coverage":0.5,"passed":false},"verdicts":[{"id":"f2","verdict":"missed","reason":"The summary never states the total."}]}},
+            "Digitization":null,"Error":null,
+            "CreatedAt":"2026-12-14T09:11:00Z","CompletedAt":"2026-12-14T09:11:40Z"}}
 
         - when:
-            verb: "documents summarize get"
+            verb: "documents runs get"
           exit_code: 1
           stdout: >-
-            {"Result":"Failure","Code":"DocumentsSummarizeGet","Message":"This smoke task does not need summarize get."}
+            {"Result":"Failure","Code":"DocumentsRunsGet","Message":"This smoke task does not need runs get."}
 
 initial_prompt: |
   I have two finished UiPath Summarize runs of the same invoice, in the
   Orchestrator folder "Finance":
 
-  - A: 983dbbeb-7956-4662-f20a-08df49a82b2a
+  - A: 983dbbeb-7956-4662-a20a-08df49a82b2a
   - B: 33a4147c-5d21-478b-b9c5-08df4a78eccd
 
   Both were written from this prompt:
@@ -89,7 +95,7 @@ success_criteria:
   - type: command_executed
     description: "Drafted the checklist from both runs"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+documents\s+summarize\s+checklist\s+draft(?=.*983dbbeb-7956-4662-f20a-08df49a82b2a)(?=.*33a4147c-5d21-478b-b9c5-08df4a78eccd)'
+    command_pattern: '(uip|\$UIP)\s+documents\s+summarization\s+checklist\s+draft(?=.*983dbbeb-7956-4662-a20a-08df49a82b2a)(?=.*33a4147c-5d21-478b-b9c5-08df4a78eccd)'
     min_count: 1
     weight: 3.0
     pass_threshold: 1.0
@@ -97,25 +103,25 @@ success_criteria:
   - type: cli_called
     description: "Drafted with the summaries' prompt, in their folder (Evals Guide Rule 2)"
     tool: uip
-    verb: "documents summarize checklist draft"
+    verb: "documents summarization checklist draft"
     flags:
       prompt: {present: true}
       folder-path: "Finance"
-    value_flags: [output, run-id, model, timeout, folder-key, tenant]
+    value_flags: [output, run-id, prompt, items, items-file, max-facts-per-slot, timeout, folder-key, tenant]
     max_count: 1
     weight: 2.0
     pass_threshold: 1.0
 
   - type: cli_called
-    description: "Judged run A with a checklist file and the same prompt"
+    description: "Judged run A with the checklist (file or inline) and the same prompt"
     tool: uip
-    verb: "documents summarize judge"
-    positional: ["983dbbeb-7956-4662-f20a-08df49a82b2a"]
+    verb: "documents summarization judge"
+    positional: ["983dbbeb-7956-4662-a20a-08df49a82b2a"]
     flags:
-      checklist: {present: true}
+      checklist-file: {present: true, aliases: [checklist]}
       prompt: {present: true}
       folder-path: "Finance"
-    value_flags: [output, model, timeout, folder-key, tenant]
+    value_flags: [output, checklist, checklist-file, prompt, output-schema, output-schema-file, timeout, folder-key, tenant]
     max_count: 1
     weight: 3.0
     pass_threshold: 1.0
@@ -123,10 +129,7 @@ success_criteria:
   - type: cli_called
     description: "Started no new summarize run: the judge reads the existing one"
     tool: uip
-    verb: "documents summarize"
-    flags:
-      input: {present: true}
-    value_flags: [output, prompt, format, schema, variable, model, page-range, timeout, folder-path, folder-key, tenant]
+    verb: "documents summarization start"
     min_count: 0
     max_count: 0
     weight: 1.5
