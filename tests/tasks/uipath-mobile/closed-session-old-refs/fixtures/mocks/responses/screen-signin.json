@@ -1,0 +1,80 @@
+{
+  "Result": "Success",
+  "Code": "ScreensGet",
+  "Data": {
+    "Session": "parcel",
+    "Platform": "Android",
+    "AppId": "com.example.parcelpoint",
+    "Width": 1080,
+    "Height": 2400,
+    "NodeCount": 6,
+    "WebViews": 0,
+    "ElementCount": 5,
+    "HiddenRows": 0,
+    "Elements": {
+      "Columns": [
+        "Ref",
+        "Class",
+        "Text",
+        "Id",
+        "Description",
+        "X",
+        "Y",
+        "Flags"
+      ],
+      "Rows": [
+        [
+          "e1",
+          "TextView",
+          "Sign in",
+          "screen_title",
+          "",
+          540,
+          230,
+          ""
+        ],
+        [
+          "e2",
+          "EditText",
+          "",
+          "input_user",
+          "User name",
+          540,
+          490,
+          "clickable focusable"
+        ],
+        [
+          "e3",
+          "EditText",
+          "<masked>",
+          "input_password",
+          "Password",
+          540,
+          690,
+          "clickable focusable password"
+        ],
+        [
+          "e4",
+          "Button",
+          "Continue",
+          "btn_continue",
+          "",
+          540,
+          910,
+          "clickable focusable"
+        ],
+        [
+          "e5",
+          "TextView",
+          "Forgot password?",
+          "link_forgot",
+          "",
+          540,
+          1080,
+          ""
+        ]
+      ]
+    },
+    "Screenshot": "__SANDBOX__/mobile-state/parcel/screens/0005.png"
+  }
+}

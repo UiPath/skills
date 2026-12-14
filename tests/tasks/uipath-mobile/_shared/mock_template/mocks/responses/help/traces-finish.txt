@@ -1,0 +1,10 @@
+Usage: uip mobile traces finish [options]
+
+Finish the trace: write the step file of a step left open when it has an action,
+and the list of every step file
+
+Options:
+  --session <name>    Session name: up to 64 letters, digits, '-' and '_'
+  --state-dir <path>  Folder that holds the session folders (default:
+                      ~/.uipath/mobile)
+  -h, --help          display help for command

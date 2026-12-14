@@ -1,0 +1,12 @@
+Usage: uip mobile apps [options] [command]
+
+The apps on the device of a session
+
+Options:
+  -h, --help                    display help for command
+
+Commands:
+  activate [options] [app-id]   Bring an app to the foreground, starting it when
+                                it does not run, then return the new screen
+  terminate [options] [app-id]  Stop an app, then return the new screen
+  help [command]                display help for command
