@@ -8,8 +8,8 @@ ships. This runs each complete `export default bpmn` program under
 `minimal-shape.md` programs, against published
 `@uipath/maestro-builder-sdk` 6.129.2. `Status == Valid` is not enough: a
 runtime example may emit only the warning its text says it keeps, and a pattern
-sketch only the warnings its placeholder send tasks produce. No program under
-`examples/` may write another element's variable without the update mark.
+sketch only the warnings its placeholder send tasks produce. Every program under
+`examples/` validates with no warning beyond the one it keeps.
 The decision-review pattern's compiled "High confidence" condition is also
 evaluated in node against sample rule responses.
 
@@ -341,7 +341,7 @@ _KEPT_EXAMPLE_WARNING = {"InvoiceApproval.bpmn.ts": ("MISSING_REFERENCED_VARIABL
 
 
 @pytest.mark.parametrize("path", _EXAMPLES, ids=[path.name for path in _EXAMPLES])
-def test_example_marks_every_variable_update(sdk_dir: Path, path: Path) -> None:
+def test_example_validates_without_unexpected_warnings(sdk_dir: Path, path: Path) -> None:
     slug = re.sub(r"[^A-Za-z0-9]+", "-", path.name).strip("-")
     src = sdk_dir / f"{slug}.ts"
     bpmn = sdk_dir / f"{slug}.bpmn"

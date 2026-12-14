@@ -97,7 +97,7 @@ Set it from how costly a misroute is against how much manual triage you can abso
 | Rule-based | Are the categories decided by stable, auditable rules? | A business rule and a match gate replace the classifier and the confidence gate |
 | Hybrid | Can rules handle the clear cases cheaply? | Rules first; the classifier catches the rest |
 
-**Rule-based.** Replace `classify` with `.businessRule('applyRules', …)`, scope `routeCategory` to it (`elementId: 'applyRules'`) and drop `aiConfidence`, and replace `confGate` with a `ruleGate` choose: `when: '=js:vars.ruleMatched == true'` falls through, `otherwise` holds `manualTriage`.
+**Rule-based.** Replace `classify` with `.businessRule('applyRules', …)`, scope `routeCategory` and `ruleMatched` to it (`elementId: 'applyRules'`) and drop `aiConfidence`, and replace `confGate` with a `ruleGate` choose: `when: '=js:vars.ruleMatched == true'` falls through, `otherwise` holds `manualTriage`.
 `route` still follows the gate.
 
 **Hybrid.** Keep both; `routeCategory` stays scoped to `applyRules`, and `classify` writes it with `updates`.
