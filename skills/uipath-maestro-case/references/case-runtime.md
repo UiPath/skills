@@ -389,11 +389,10 @@ make from syntax alone. Exact signatures remain in the generated API.
   value, and gate on that value. A variable only one task writes keeps its
   value when the stage runs again, so that task's destination opens again on
   a later pass. The SDK's `exitToStage` doc comments say the exit routes and
-  suggest a `selected-tasks-completed` stage entry. On a stage entry that rule
-  picks tasks from any stage. `uip` 1.210.0-dev.10619 and later accept it
-  there; an older `validate` refuses it (`CASE_MGMT_RULE_SLOT_MISMATCH`), so
-  run `uip --version` first and gate on a shared variable below that. The
-  Designer hides the option on a stage entry that has an attached edge.
+  suggest a `selected-tasks-completed` stage entry, which picks tasks from any
+  stage. A `uip` that includes cli#7222 accepts it there. When `validate`
+  refuses it (`CASE_MGMT_RULE_SLOT_MISMATCH`), the CLI predates that change:
+  gate the destination on the shared variable instead.
 
   A `wait-for-user` exit's destination enters on `user-selected-stage`, since
   a person picks the onward stage; this rule does not gate it.
