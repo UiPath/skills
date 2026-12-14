@@ -43,8 +43,8 @@ export default bpmn('claim-worker')
   .flowMode('sequence')
   .input('queueItem', 'object', { name: 'Queue item' })
   .var('item', 'object', { elementId: 'start' })
-  .var('itemOutcome', 'string', { default: 'success' })
-  .var('failureReason', 'string')
+  .var('itemOutcome', 'string', { default: 'success', elementId: 'perItemAction' })
+  .var('failureReason', 'string', { elementId: 'perItemAction' })
   // The queue trigger is configured outside the BPMN; the start only maps the input.
   .startEvent('start', { name: 'Queue item added', payload: { type: 'BPMN.Variables', outputRows: [
     { name: 'Queue item', type: 'object', source: '=vars.queueItem', var: 'item' },

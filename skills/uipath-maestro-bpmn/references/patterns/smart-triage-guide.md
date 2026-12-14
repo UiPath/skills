@@ -28,8 +28,8 @@ import { bpmn } from '@uipath/maestro-builder-sdk/bpmn';
 export default bpmn('smart-triage')
   .name('SupportTriage')
   .flowMode('sequence')
-  .var('routeCategory', 'string')
-  .var('aiConfidence', 'number', { default: 0 })
+  .var('routeCategory', 'string', { elementId: 'classify' })
+  .var('aiConfidence', 'number', { default: 0, elementId: 'classify' })
   .startEvent('start', { name: 'Email received', message: 'SupportEmail' })
   .startAgent('classify', {
     name: 'Classify email',
@@ -48,7 +48,7 @@ export default bpmn('smart-triage')
         b.humanTask('manualTriage', {
           name: 'Pick a category',
           form: { fields: [], outcomes: ['Billing', 'Technical', 'Spam'] },
-          outputs: { routeCategory: '=Action' },
+          updates: { routeCategory: '=Action' },
         }),
     },
   ])

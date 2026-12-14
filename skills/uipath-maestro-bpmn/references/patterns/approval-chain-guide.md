@@ -39,12 +39,12 @@ const review = (outcome: string, rationale: string) => ({
 export default bpmn('vendor-onboarding')
   .name('VendorOnboarding')
   .flowMode('sequence')
-  .var('complianceOutcome', 'string')
-  .var('complianceRationale', 'string')
-  .var('financeOutcome', 'string')
-  .var('financeRationale', 'string')
-  .var('managerOutcome', 'string')
-  .var('managerRationale', 'string')
+  .var('complianceOutcome', 'string', { elementId: 'complianceReview' })
+  .var('complianceRationale', 'string', { elementId: 'complianceReview' })
+  .var('financeOutcome', 'string', { elementId: 'financeReview' })
+  .var('financeRationale', 'string', { elementId: 'financeReview' })
+  .var('managerOutcome', 'string', { elementId: 'managerReview' })
+  .var('managerRationale', 'string', { elementId: 'managerReview' })
   .startEvent('start', { name: 'Request received', message: 'VendorOnboardingRequested' })
   .fork('panel', [
     (b) => b.humanTask('complianceReview', { name: 'Compliance review', ...review('complianceOutcome', 'complianceRationale') }),

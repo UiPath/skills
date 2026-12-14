@@ -8,11 +8,11 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 - Declare the public contract with `.input()`/`.output()`, not `.var()`. Top-level input scopes to the manual start; top-level output scopes to the end event whose mapping writes it (`elementId`); `.var()` is internal state. Use `elementId` only for element scope.
 
 <!-- RULE:bpmn.variables.output-end-mapping -->
-- A process returns only what its end event maps. A task that writes an `.output()` variable directly (`outputs: { score: '…' }`) sets it in the run, but the caller and job receive `null`; validation/completion pass, Maestro debug reveals it, and local `flow-debug` does not ([offline checks](operate.md#debug--a-controlled-studio-web-run)). Compute in `.var()`, map it at each end event that finishes the process, and read that `.var()` before the event, never `.output()`:
+- A process returns only what its end event maps. A task that writes an `.output()` variable directly (`outputs: { score: '…' }`) sets it in the run, but the caller and job receive `null`; validation/completion pass, Maestro debug reveals it, and local `flow-debug` does not ([offline checks](operate.md#debug--a-controlled-studio-web-run)). Compute into a variable (owned as `bpmn.variables.node-output-declares-itself` says), map it at each end event that finishes the process, and read that variable before the event, never `.output()`:
   ```ts
   .output('score', 'number')
-  .var('scoreValue', 'number')
-  // … tasks write scoreValue …
+  .var('scoreValue', 'number', { elementId: 'calc' })
+  .scriptTask('calc', { script: '…', outputs: { scoreValue: '=result.response' } })
   .endEvent('done', { payload: { type: 'BPMN.Variables', outputRows: [
     { name: 'score', type: 'number', source: '=js:vars.scoreValue', var: 'score' },
   ] } })
@@ -44,7 +44,10 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 - Match inputs by display `name`; `.input('amount', 'number', { name: 'Amount' })` is supplied under `Amount`. Omit `name` unless the caller key differs from the id.
 
 <!-- RULE:bpmn.variables.node-output-declares-itself -->
-- Do not declare a node's own output with `.var()`; its output row's `name`/`type` declares it. The start still needs `.var()`. Put JSON Schema on the row as `varSchema`, e.g. `outputRows: [{ name: 'response', type: 'jsonSchema', var: 'act_response', source: '=result', varSchema: 'responseSchema' }]`.
+- A node's output rows (`outputs`, `outputRows`) write variables that node owns. A row declares its own variable (an `outputs` row as `json`). To give it a type or a default, declare it with the node's id, `.var('scoreValue', 'number', { elementId: 'calc' })`, never as a process `.var()`. The start still needs `.var()`. Put JSON Schema on the row as `varSchema`, e.g. `outputRows: [{ name: 'response', type: 'jsonSchema', var: 'act_response', source: '=result', varSchema: 'responseSchema' }]`.
+
+<!-- RULE:bpmn.variables.process-var-updates -->
+- A `.var()` without `elementId` belongs to the process. A node writes it only through a custom row: `updates` on the node (`updates: { routeCategory: '=Action' }`), or a `.task({ set })` step. An `outputs` or `outputRows` row into it passes `check` and `compile`, but `validate` warns `UNMARKED_VARIABLE_UPDATE` and Studio Web's Update variables lists it as a variable that no longer exists. Keep a variable process-owned only when more than one element writes it or a step reads it before its writer runs; owning it by the writer then warns `VARIABLE_NOT_SET`. An `updates` row reads the result through the node's own output variable, `outputs: { sumResult: '=result.response' }, updates: { total: '=js:vars.sumResult.total' }`, never `=result.<field>` (`check`: `CUSTOM_ROW_RESULT_UNRESOLVED`); a human task's `=Action` is read directly. `updates` needs `@uipath/maestro-builder-sdk` 6.129.2 or later: an older SDK writes a second `BPMN.Variables` mapping that `validate` refuses, so there write the variable in a `.task({ set })` step after the node.
 
 <!-- RULE:bpmn.variables.element-id-is-placement -->
 - `elementId` is runtime placement/canvas scope. Runtime declarations share one flat, document-wide-unique namespace; `elementId` identifies canvas ownership and is required by `uip maestro bpmn validate` 1.203. For inputs see `bpmn.variables.inputs-through-start`.

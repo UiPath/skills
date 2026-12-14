@@ -5,9 +5,10 @@ that only typechecks, or a one-liner whose source the validator rejects, still
 ships. This runs each complete `export default bpmn` program under
 `references/patterns/`, plus the plain-task, script-task, and business-rule
 `outputRows` examples and the payload example in `bpmn-runtime.md`, against published
-`@uipath/maestro-builder-sdk` 6.129.1. `Status == Valid` is not enough: a
+`@uipath/maestro-builder-sdk` 6.129.2. `Status == Valid` is not enough: a
 runtime example may emit only the warning its text says it keeps, and a pattern
-sketch only the warnings its `outputs` maps and placeholder send tasks produce.
+sketch only the warnings its placeholder send tasks produce. No program under
+`examples/` may write another element's variable without the update mark.
 The decision-review pattern's compiled "High confidence" condition is also
 evaluated in node against sample rule responses.
 
@@ -34,8 +35,9 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 SKILL = ROOT / "skills" / "uipath-maestro-bpmn"
 PATTERNS = SKILL / "references" / "patterns"
+EXAMPLES = SKILL / "examples"
 RUNTIME = SKILL / "references" / "bpmn-runtime.md"
-SDK = "6.129.1"
+SDK = "6.129.2"
 CLI = "1.207.0"
 # The tool CLI 1.207.0 otherwise installs into the project at run time, unpinned
 # and outside this fixture's npm flags.
@@ -154,11 +156,9 @@ def _warning_lines(payload: dict) -> list[str]:
     return [line.strip()[2:].strip() for line in warnings.splitlines() if line.strip().startswith("- ")]
 
 
-# Pattern sketches write process variables with builder `outputs`. A second
-# mapping is rejected on an agent, a human task, and a message event. Those sketches may keep
-# UNMARKED_VARIABLE_UPDATE, and a placeholder send task may warn that it
-# invokes nothing. A runtime example emits no warnings, except that `rule-rows`
-# keeps the user's untouched `auditId` row and its one UNMARKED_VARIABLE_UPDATE.
+# A placeholder send task in a pattern sketch may warn that it invokes nothing. A
+# runtime example emits no warnings, except that `rule-rows` keeps the user's
+# untouched `auditId` row and its one UNMARKED_VARIABLE_UPDATE.
 _KEPT_WARNING = {"rule-rows": ("UNMARKED_VARIABLE_UPDATE", "'auditId'")}
 _PROGRAM_ID = re.compile(r"bpmn\('([^']+)'\)")
 
@@ -170,10 +170,7 @@ def _program_id(source: str) -> str:
 
 def _unexpected_warnings(name: str, program: str, lines: list[str]) -> list[str]:
     if "/patterns/" in name:
-        return [
-            line for line in lines
-            if "UNMARKED_VARIABLE_UPDATE" not in line and "has no uipath:activity payload" not in line
-        ]
+        return [line for line in lines if "has no uipath:activity payload" not in line]
     kept = _KEPT_WARNING.get(program)
     if kept is None:
         return lines
@@ -320,10 +317,10 @@ def test_warning_check_allows_only_the_documented_warnings() -> None:
     assert _unexpected_warnings(runtime, "payloads", [audit]) == [audit]
     assert _unexpected_warnings(runtime, "payloads", []) == []
     sketch = "skills/uipath-maestro-bpmn/references/patterns/ai-decision-review-guide.md#0"
-    assert _unexpected_warnings(sketch, "claims-review", [
-        "[analyze] UNMARKED_VARIABLE_UPDATE: 'Score claim' writes 'aiDecision' without a variable update",
-        '[bpmn:sendTask#notify "Tell requester"] sendTask has no uipath:activity payload, so it invokes nothing',
-    ]) == []
+    send = '[bpmn:sendTask#notify "Tell requester"] sendTask has no uipath:activity payload, so it invokes nothing'
+    unmarked = "[analyze] UNMARKED_VARIABLE_UPDATE: 'Score claim' writes 'aiDecision' without a variable update"
+    assert _unexpected_warnings(sketch, "claims-review", [send]) == []
+    assert _unexpected_warnings(sketch, "claims-review", [unmarked, send]) == [unmarked]
     fresh = "[start] VARIABLE_NOT_SET: vars.claim"
     assert _unexpected_warnings(sketch, "claims-review", [fresh]) == [fresh]
 
@@ -332,3 +329,29 @@ def test_warning_check_allows_only_the_documented_warnings() -> None:
 def test_snippet_validates_on_released_sdk(sdk_dir: Path, name: str, source: str) -> None:
     slug = re.sub(r"[^A-Za-z0-9]+", "-", name).strip("-")
     _validate(sdk_dir, slug, source, name)
+
+
+_EXAMPLES = sorted(EXAMPLES.glob("*.bpmn.ts"))
+
+
+@pytest.mark.parametrize("path", _EXAMPLES, ids=[path.name for path in _EXAMPLES])
+def test_example_marks_every_variable_update(sdk_dir: Path, path: Path) -> None:
+    slug = re.sub(r"[^A-Za-z0-9]+", "-", path.name).strip("-")
+    src = sdk_dir / f"{slug}.ts"
+    bpmn = sdk_dir / f"{slug}.bpmn"
+    src.write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+    for args in (["compile", str(src), "-o", str(bpmn)], ["format", str(bpmn)]):
+        step = subprocess.run(
+            [str(_uip(sdk_dir)), "maestro", "bpmn", *args], cwd=sdk_dir, env=UIP_ENV, capture_output=True, text=True
+        )
+        assert step.returncode == 0, step.stderr or step.stdout
+    validated = subprocess.run(
+        [str(_uip(sdk_dir)), "maestro", "bpmn", "validate", str(bpmn)],
+        cwd=sdk_dir,
+        env=UIP_ENV,
+        capture_output=True,
+        text=True,
+    )
+    payload = _last_json(validated.stdout)
+    findings = f"{payload.get('Instructions') or ''}\n{(payload.get('Data') or {}).get('Warnings') or ''}"
+    assert "UNMARKED_VARIABLE_UPDATE" not in findings, findings
