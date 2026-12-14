@@ -25,7 +25,7 @@ Inside `design`, `author` and `extract`, that verb's § Read Plan opens this gui
 
 These add to the Critical Rules in [SKILL.md](../../SKILL.md).
 
-1. **Offered once per run, never imposed.** The offer is one structured question, in a message of its own that ends the turn; the verb waits for the answer. It comes before writing in `design` and `author` (§ The Offer), after the strict check in `extract` (§ After Writing). `author`'s closing names `interview <genome>` for what is still open and asks nothing. Not offered — gaps take their markers and defaults as the verb writes them — when any of these holds:
+1. **Offered once per run, never imposed.** The offer is one structured prompt (before writing, the offer question plus § Asking rule 1's roles question when it is not skipped), in a message of its own that ends the turn; the verb waits for the answer. It comes before writing in `design` and `author` (§ The Offer), after the strict check in `extract` (§ After Writing). `author`'s closing names `interview <genome>` for what is still open and asks nothing. Not offered — gaps take their markers and defaults as the verb writes them — when any of these holds:
    1. `Execution autonomy` is `autonomous`;
    2. the run carries a `planner-design-request: v1` block;
    3. the run is unattended;
@@ -99,11 +99,11 @@ Before writing, one structured question, with the counts from the gap list — o
 > 1. **Interview me** — I ask those points, a few at a time; you can stop or accept defaults at any point.
 > 2. **No interview** — <the verb's own questions: `design` its clarifying questions, capped by [SKILL.md § Prompt Budget](../../SKILL.md#prompt-budget); `author` its follow-up rounds>, then defaults for the rest.
 
-Option 1 is Recommended. Before writing, a request that asks to be interviewed has chosen it: the offer's text is stated without its question and options, so the user knows what waits until after writing, and § Asking follows. After writing, the offer is § After Writing's first question, which a request to be interviewed does not answer.
+Option 1 is Recommended. The offer's message also asks § Asking rule 1's roles question, when it is not skipped. Before writing, a request that asks to be interviewed has chosen it: the offer's text is stated without its question and options, so the user knows what waits until after writing, and § Asking follows. After writing, the offer is § After Writing's first question, which a request to be interviewed does not answer.
 
 ## Asking
 
-1. **Roles first.** One multi-select structured question: which of the gap list's answerer roles does the user answer for? Only those entries are asked, each role as its entries name it: a process owner is asked which system the work runs in, never how a robot reaches it, which is the system's owner's, nor how a step is done today, which is for whoever knows the process. The question is skipped when the entries name one answerer between them, or the request names the user's roles.
+1. **Roles first.** One multi-select structured question: which of the gap list's answerer roles does the user answer for? Only those entries are asked, each role as its entries name it: a process owner is asked which system the work runs in, never how a robot reaches it, which is the system's owner's, nor how a step is done today, which is for whoever knows the process. The question is skipped when the entries name one answerer between them, or the request names the user's roles. Before writing it is never a turn of its own: it is asked in the offer's message.
 2. **Order.** Before writing: missing before needs confirmation, then process order. After writing: § After Writing.
 3. **Batches.** One prompt holds questions and options within [SKILL.md § Prompt Budget](../../SKILL.md#prompt-budget), one entry per question, the Recommended option first (with none recommended, the one built now first), the default named. While entries remain after a batch, its fourth question offers "use the defaults for the rest" (after writing, the rest of the group). A batch before writing is asked alone; its answers can change the verb's product selection.
 4. **New gaps.** An answer that opens a gap adds an entry:
