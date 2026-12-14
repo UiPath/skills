@@ -267,6 +267,60 @@ def test_a_result_without_its_manifest_or_one_that_is_no_json_fails(created):
     assert run(sdd(created, FILLED)) == (1, "FAIL: orders-result.json sits beside the schema without orders-entities.json\n")
 
 
+@pytest.mark.parametrize("content", ["null", "[]", '"text"', "7"])
+@pytest.mark.parametrize("part", ["result", "entities"])
+def test_a_manifest_or_result_that_holds_no_json_object_fails_with_one_line(created, part, content):
+    (created / "model" / f"orders-{part}.json").write_text(content, encoding="utf-8")
+    assert run(sdd(created, FILLED)) == (1, f"FAIL: orders-{part}.json does not hold a JSON object\n")
+
+
+def test_a_result_whose_parts_are_not_the_shapes_the_compiler_writes_names_no_entity(created):
+    (created / "model" / "orders-result.json").write_text(json.dumps({"created": [], "readBack": "x", "trace": {}}), encoding="utf-8")
+    assert run(sdd(created))[0] == 0
+    assert run(sdd(created, FILLED))[0] == 1
+
+
+def test_a_creation_that_stopped_partway_is_no_entity_set(created):
+    # the compiler stops at the first failed step and keeps what it created: the SDD names none of it until the run finishes
+    partial = {**RESULT, "failed": {"step": "entity Customer", "platform": {"status": 409}}}
+    (created / "model" / "orders-result.json").write_text(json.dumps(partial), encoding="utf-8")
+    assert run(sdd(created)) == (0, "OK: 2 objects; no entity of theirs is created yet\n")
+    assert run("--print", sdd(created))[1] == PENDING + "\n"
+    rc, out = run(sdd(created, FILLED))
+    assert rc == 1 and "no entity of its objects is created yet" in out
+
+
+def test_an_entity_written_twice_fails(created):
+    # a second row for a created entity, in either order, is not what the print gives
+    invented = ORDER.replace("OrderNumber: STRING(20) (required; unique) = Order.number", "Invented: STRING(5)")
+    for tail in (f"{HEADER}\n{invented}\n{ORDER}\n{CUSTOMER}", f"{HEADER}\n{ORDER}\n{invented}\n{CUSTOMER}"):
+        rc, out = run(sdd(created, tail))
+        assert rc == 1 and "FAIL: entity 'Order' has more than one row: keep one\n" in out
+
+
+def test_a_federated_column_read_from_a_native_entity_is_listed_under_its_stored_name(created):
+    manifest = json.loads(json.dumps(MANIFEST))
+    manifest["entities"]["Customer"]["sources"] = [{"entity": "Carrier", "fields": {"Code": "CarrierCode", "Name": "CarrierName"}}]
+    result = json.loads(json.dumps(RESULT))
+    result["readBack"]["entity Customer"]["columns"].append({"name": "CarrierCode"})
+    (created / "model" / "orders-entities.json").write_text(json.dumps(manifest), encoding="utf-8")
+    (created / "model" / "orders-result.json").write_text(json.dumps(result), encoding="utf-8")
+    row = CUSTOMER[:-2] + ", CarrierCode ← Carrier.Code |"
+    assert row in run("--print", sdd(created))[1]  # `CarrierName` is not in the read-back: no entry
+    assert run(sdd(created, f"{HEADER}\n{ORDER}\n{row}"))[0] == 0
+    rc, out = run(sdd(created, FILLED))
+    assert rc == 1 and "Customer, Fields: 'CarrierCode ← Carrier.Code' is missing" in out
+
+
+def test_a_bom_and_crlf_line_endings_read_the_same(created):
+    path = sdd(created, FILLED)
+    path.write_bytes(b"\xef\xbb\xbf" + path.read_text(encoding="utf-8").replace("\n", "\r\n").encode("utf-8"))
+    for name in ("schema.ofn", "orders-entities.json", "orders-result.json"):
+        file = created / "model" / name
+        file.write_bytes(b"\xef\xbb\xbf" + file.read_text(encoding="utf-8").replace("\n", "\r\n").encode("utf-8"))
+    assert run(path)[0] == 0
+
+
 @pytest.mark.parametrize("args", [(), ("--print",), ("a-sdd.md", "b-sdd.md"), ("--verbose",)])
 def test_usage_errors_exit_2(args):
     rc, out = run(*args)

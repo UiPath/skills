@@ -12,8 +12,9 @@
 //   <MODEL_NAME>-entities.json   the approved manifest: each entity's kind, the classes it realizes, a native's fields
 //   <MODEL_NAME>-result.json     what was created and read back: `created`, `readBack` columns, `trace`
 //   <MODEL_NAME>-partition.json  optional: `reused`, the tenant entities that realize a class as they are
-// An entity counts once the result holds its id and its read-back. A native field is listed when the read-back holds
-// it, a federated column as the read-back names it: nothing is derived from the model.
+// An entity counts once the result holds its id and its read-back. A result whose `failed` names a step stopped
+// partway: no entity of it counts until the creation finishes. A native field is listed when the read-back holds it,
+// a federated column as the read-back names it: nothing is derived from the model.
 //
 // The section starts with the objects of the model the project uses, `Objects used: Invoice (reads), Supplier (reads,
 // writes)`. --print writes what follows that line: `Entities: written once the entity set is created.` while no
@@ -29,10 +30,13 @@
 // role` root) holds none: its project SDDs do. With the section:
 //   every entry of `Objects used:` names a class of the schema, with access `reads`, `writes` or `reads, writes`;
 //   while no entity of those objects exists, the section names no entity and holds the `Entities: written once…` line;
-//   once one exists, the table holds exactly the rows --print gives, entries in any order, and that line is gone.
+//   once one exists, the table holds exactly the rows --print gives, each once, entries in any order, and that line
+//   is gone.
 // Exit 1 with one `FAIL:` line per difference. Exit 2 on a usage error.
 // check-genome.mjs imports checkSddEntities: its strict profile runs it on the SDD a `Designed in:` line links and on
-// each child SDD that SDD lists. sdd-fingerprint.mjs leaves the lines --print writes out of an SDD's fingerprint.
+// each child SDD that SDD lists. There, an SDD that still holds the pending line after the entities were created is a
+// NOTE, not a failure (`unrecorded`): the user may have declined the edit, and the section names nothing wrong.
+// sdd-fingerprint.mjs leaves the lines --print writes out of an SDD's fingerprint.
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -55,6 +59,7 @@ const cells = (line) => line.trim().replace(/^\||\|$/g, "").split(/(?<!\\)\|/).m
 const clean = (text) => text.replace(/[`*]/g, "").replace(/\\\|/g, "|").replace(/->/g, "→").replace(/<-/g, "←").replace(/\s+/g, " ").trim();
 const key = (entry) => entry.replace(/\s+/g, "");
 const fieldName = (entry) => entry.split(/[:←→=(]/)[0].trim();
+const isObject = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** A cell's entries: split on the commas outside brackets. */
 function entries(cell) {
@@ -132,13 +137,16 @@ function entitySet(schemaPath) {
       continue;
     }
     try { json[part] = JSON.parse(readText(file(part))); } catch { return { fail: `${basename(file(part))} is not valid JSON` }; }
+    if (!isObject(json[part])) return { fail: `${basename(file(part))} does not hold a JSON object` };
   }
-  const { created = {}, readBack = {}, trace = [] } = json.result;
+  if (json.result.failed) return null; // the creation stopped partway: nothing of it is recorded until it finishes
+  const [created, readBack] = [json.result.created, json.result.readBack].map((v) => (isObject(v) ? v : {}));
+  const trace = Array.isArray(json.result.trace) ? json.result.trace : [];
   const entities = [];
-  for (const [entity, e] of Object.entries(json.entities.entities ?? {})) {
+  for (const [entity, e] of Object.entries(isObject(json.entities.entities) ? json.entities.entities : {})) {
     const step = `entity ${entity}`;
-    if (!created[step]?.id || !readBack[step]) continue;
-    const columns = readBack[step].columns ?? [];
+    if (!isObject(e) || !created[step]?.id || !readBack[step]) continue;
+    const columns = Array.isArray(readBack[step].columns) ? readBack[step].columns : [];
     const stored = new Set(columns.map((c) => c.name));
     const carried = (column) => trace.find((row) => row.entity === entity && row.field === column)?.property;
     let fields;
@@ -156,7 +164,7 @@ function entitySet(schemaPath) {
     }
     entities.push({ name: entity, kind: e.kind === "native" ? "native" : "federated (read-only)", objects: (e.realizes ?? []).map((r) => ({ class: r.class, role: r.role })), fields });
   }
-  for (const r of json.partition?.reused ?? []) {
+  for (const r of Array.isArray(json.partition?.reused) ? json.partition.reused : []) {
     if (r.entity && r.class) entities.push({ name: r.entity, kind: "existing", objects: [{ class: String(r.class).replace(/^cls:/, ""), role: "owner" }], fields: [] });
   }
   return { entities, resultFile: basename(file("result")) };
@@ -179,7 +187,8 @@ export function renderEntities(set, objects) {
 }
 
 /** An SDD's `### Data Fabric entities` read against its model and the created entity set:
- * { fails: [text], ok: text, lines: what --print writes }. */
+ * { fails: [text], ok: text, lines: what --print writes, unrecorded: the one fail of an SDD that is right as far as
+ * it goes and still holds the pending line after the entities were created }. */
 export function checkSddEntities(sddPath) {
   const sdd = readText(sddPath);
   const section = sectionOf(sdd, HEADING);
@@ -203,7 +212,9 @@ export function checkSddEntities(sddPath) {
   if (set?.fail) return { fails: [...fails, set.fail] };
   const want = renderEntities(set, objects);
   const table = tables.find((t) => t.header[0] === "entity");
-  const got = new Map((table?.rows ?? []).filter((r) => r.length > 1).map((r) => [clean(r[0]), r]));
+  const rows = (table?.rows ?? []).filter((r) => r.length > 1);
+  const got = new Map(rows.map((r) => [clean(r[0]), r]));
+  for (const name of got.keys()) if (rows.filter((r) => clean(r[0]) === name).length > 1) fails.push(`entity '${name}' has more than one row: keep one`);
   // the line as --print writes it: sdd-fingerprint.mjs leaves out exactly these lines
   const has = (line) => section.split("\n").some((l) => l.trim() === line);
   if (!want.listed.length) {
@@ -213,8 +224,9 @@ export function checkSddEntities(sddPath) {
   }
   const print = `node entity-fields-check.mjs --print "${basename(sddPath)}"`;
   if (!table) {
-    fails.push(`${set.resultFile} holds created entities of this SDD's objects, and the section lists none: write what \`${print}\` prints in place of the \`${PENDING_LINE}\` line`);
-    return { fails, lines: want.lines };
+    const unrecorded = `${set.resultFile} holds created entities of this SDD's objects, and the section lists none: write what \`${print}\` prints in place of the \`${PENDING_LINE}\` line`;
+    // out of date, not wrong: the section still says no entity is recorded, and names none
+    return { fails: [...fails, unrecorded], lines: want.lines, ...(has(PENDING_LINE) && !fails.length ? { unrecorded } : {}) };
   }
   if (table.header.join("|") !== ENTITY_HEADER.join("|")) fails.push(`the entity table's header is not \`${ENTITY_TABLE}\``);
   if (has(PENDING_LINE)) fails.push(`the entities are created and listed: remove the line \`${PENDING_LINE}\``);

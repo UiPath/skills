@@ -113,6 +113,32 @@ def test_backticks_another_order_and_an_ascii_arrow_pass(model):
     assert run(sdd(model, listing.replace("→", "->")))[0] == 0
 
 
+def test_a_class_written_twice_fails(model):
+    # a second row for a class, in either order, is not what the print gives
+    invented = "| Customer | invented: xsd:string | — |"
+    for listing in (LISTING.replace("| Customer |", f"{invented}\n| Customer |"), LISTING + "\n" + invented):
+        rc, out = run(sdd(model, listing))
+        assert rc == 1 and "FAIL: listing row 'Customer' is written more than once: keep one\n" in out
+
+
+def test_the_print_passes_when_a_value_holds_a_star_a_backtick_or_an_ascii_arrow(model):
+    shapes = SHAPES.replace('( "Open" "On hold (credit)" "Closed" )', '( "5*" "Draft->Review" "`raw`" "a, b" )')
+    (model / "model" / "constraints-shapes.ttl").write_text(shapes, encoding="utf-8")
+    rc, printed = run("--print", model / "model" / "schema.ofn", model / "model" / "constraints-shapes.ttl")
+    assert rc == 0 and "5*" in printed and "Draft->Review" in printed
+    assert run(sdd(model, printed.strip()))[0] == 0
+    # a value the model does not give still fails
+    rc, out = run(sdd(model, printed.strip().replace("5*", "6*")))
+    assert rc == 1 and "Order, Fields" in out
+
+
+def test_a_bom_and_crlf_line_endings_read_the_same(model):
+    path = sdd(model)
+    for file in (path, model / "model" / "schema.ofn", model / "model" / "constraints-shapes.ttl"):
+        file.write_bytes(b"\xef\xbb\xbf" + file.read_text(encoding="utf-8").replace("\n", "\r\n").encode("utf-8"))
+    assert run(path) == (0, "OK: the fields and links of 3 objects match model/schema.ofn\n")
+
+
 def test_a_field_the_model_gained_fails_with_the_entry_to_write(model):
     rc, out = run(sdd(model, LISTING.replace(", note", "")))
     assert rc == 1

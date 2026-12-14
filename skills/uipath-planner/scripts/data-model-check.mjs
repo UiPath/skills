@@ -17,7 +17,7 @@
 // The check: exit 0 and `OK` when the SDD has no `### Data model`, or the section has no `Ontology:` line (the table then
 // holds the Fields and Links columns itself). With the line, the table has no Fields or Links column, and:
 //   a solution overview SDD (`Project SDD role` root in its Planner Handoff) holds the listing: one row per class of the
-//     schema, no other row, and in each row exactly the fields and links --print gives, in any order;
+//     schema, each once, no other row, and in each row exactly the fields and links --print gives, in any order;
 //   any other SDD (a single project's, a solution's project SDD) holds no listing: a product skill builds from it, and
 //     an object's field names there read as the names of entity fields, which the build decides.
 // Exit 1 with one `FAIL:` line per difference, each quoting the entry as the model gives it. Exit 2 on a usage error.
@@ -208,19 +208,26 @@ export function checkSddDataModel(sddPath, { requireListing = true } = {}) {
   }
   // a Fields or Links column of the table beside the listing is a second copy, and nothing checks it
   const fails = [...leftover];
-  const rows = new Map(table.slice(2).map(cells).filter((c) => c.length > 1).map((c) => [clean(c[0]), { fields: entries(c[1] ?? ""), links: entries(c[2] ?? "") }]));
-  for (const name of rows.keys()) if (!model.some((o) => o.name === name)) fails.push(`listing row '${name}' is not a class of ${schema}: remove it`);
+  const written = table.slice(2).map(cells).filter((c) => c.length > 1);
+  const rows = new Map(written.map((c) => [clean(c[0]), { cells: [c[1] ?? "", c[2] ?? ""], fields: entries(c[1] ?? ""), links: entries(c[2] ?? "") }]));
+  for (const name of rows.keys()) {
+    if (written.filter((c) => clean(c[0]) === name).length > 1) fails.push(`listing row '${name}' is written more than once: keep one`);
+    if (!model.some((o) => o.name === name)) fails.push(`listing row '${name}' is not a class of ${schema}: remove it`);
+  }
   for (const object of model) {
     const row = rows.get(object.name);
     if (!row) { fails.push(`no listing row for the schema's '${object.name}': add \`${renderListing([object])[2]}\``); continue; }
-    for (const kind of ["fields", "links"]) {
+    for (const [at, kind] of ["fields", "links"].entries()) {
       const [want, got] = [object[kind], row[kind]];
+      // the cell as --print writes it passes whatever its values hold: a `*`, a backtick, `->`, a bracket or a comma
+      // in a value is read the same way on both sides
+      if (key(clean(row.cells[at])) === key(clean(renderListing([object])[2].split(/(?<!\\)\|/)[at + 2]))) continue;
       const label = `${object.name}, ${kind === "fields" ? "Fields" : "Links"}`;
-      for (const entry of want.filter((w) => !got.some((g) => key(g) === key(w)))) {
-        const written = got.find((g) => entryName(g) === entryName(entry));
-        fails.push(written ? `${label}: '${written}' is '${entry}' in the model` : `${label}: '${entry}' is missing`);
+      for (const entry of want.filter((w) => !got.some((g) => key(g) === key(clean(w))))) {
+        const near = got.find((g) => entryName(g) === entryName(clean(entry)));
+        fails.push(near ? `${label}: '${near}' is '${entry}' in the model` : `${label}: '${entry}' is missing`);
       }
-      for (const entry of got.filter((g) => !want.some((w) => entryName(w) === entryName(g)))) fails.push(`${label}: '${entry}' is not in the model: remove it`);
+      for (const entry of got.filter((g) => !want.some((w) => entryName(clean(w)) === entryName(g)))) fails.push(`${label}: '${entry}' is not in the model: remove it`);
     }
   }
   return { fails, ok: `the fields and links of ${model.length} objects match ${schema}` };

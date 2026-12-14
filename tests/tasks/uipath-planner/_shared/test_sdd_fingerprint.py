@@ -91,6 +91,57 @@ def test_the_entities_copied_from_the_entity_set_leave_the_fingerprint_unchanged
     assert planner(path) != before
 
 
+def test_a_table_of_the_listings_header_outside_the_data_model_is_part_of_the_fingerprint(tmp_path):
+    # only the listing under `### Data model` is a copy of the model: the same header elsewhere, or with one more
+    # column, is design
+    def sdd(row, extra="", section="## 6. Decisions"):
+        return (f"# SDD\n\n### Data model\n\nOntology: schema.ofn\n\n{extra}{section}\n\n"
+                f"| Object | Fields | Links |\n|---|---|---|\n{row}\nEnd.\n")
+
+    path = tmp_path / "x-sdd.md"
+    path.write_text(sdd("| Order | number | — |\n"), encoding="utf-8")
+    before = planner(path)
+    path.write_text(sdd("| Order | number, total | — |\n"), encoding="utf-8")
+    assert planner(path) != before
+    wide = "| Object | Fields | Links | Owner |\n|---|---|---|---|\n{row}\n"
+    path.write_text(sdd("| Order | number | — |\n", extra=wide.format(row="| Order | number | — | Intake |")), encoding="utf-8")
+    before = planner(path)
+    path.write_text(sdd("| Order | number | — |\n", extra=wide.format(row="| Order | number | — | Billing |")), encoding="utf-8")
+    assert planner(path) != before
+
+
+def test_entity_lines_outside_their_section_are_part_of_the_fingerprint(tmp_path):
+    def sdd(fields):
+        return ("# SDD\n\n### Data Fabric entities\n\nObjects used: Order (reads)\n\nEntities: written once the entity set is created.\n\n"
+                f"## 6. Decisions\n\n| Entity | Kind | Objects | Fields |\n|---|---|---|---|\n| Order | native | Order | {fields} |\n")
+
+    path = tmp_path / "x-sdd.md"
+    path.write_text(sdd("OrderNumber"), encoding="utf-8")
+    before = planner(path)
+    path.write_text(sdd("OrderNumber, Total"), encoding="utf-8")
+    assert planner(path) != before
+
+
+@pytest.mark.parametrize("pending", [
+    "Objects used: Order (reads)\n\nEntities: written once the entity set is created.\n\n",
+    "Objects used: Order (reads)\nEntities: written once the entity set is created.\n\n",
+    "Objects used: Order (reads)\n\n   Entities: written once the entity set is created.\n",
+    "Objects used: Order (reads)\n\n\nEntities: written once the entity set is created.\n\n\n",
+])
+def test_recording_the_entities_keeps_the_fingerprint_however_the_pending_line_was_spaced(tmp_path, pending):
+    recorded = ("Objects used: Order (reads)\n\n| Entity | Kind | Objects | Fields |\n|---|---|---|---|\n"
+                "| Order | native | Order | OrderNumber: STRING(20) = Order.number |\n\nNo entity yet: Line.\n\n")
+    sdd = "# SDD\n\n### Data Fabric entities\n\n{body}---\n\n## 6. People and Human Tasks\n\nNone.\n"
+    path = tmp_path / "x-sdd.md"
+    path.write_text(sdd.format(body=pending), encoding="utf-8")
+    before = planner(path)
+    path.write_text(sdd.format(body=recorded), encoding="utf-8")
+    assert planner(path) == before
+    # a line of the section that the print does not write is design
+    path.write_text(sdd.format(body=recorded + "Reviewed by the data owner.\n\n"), encoding="utf-8")
+    assert planner(path) != before
+
+
 def test_unreadable_sdd_is_a_usage_error(tmp_path):
     r = subprocess.run(["node", str(PLANNER), str(tmp_path / "missing.md")], capture_output=True, text=True)
     assert r.returncode == 1 and "cannot read" in r.stderr
