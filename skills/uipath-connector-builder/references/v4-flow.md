@@ -116,7 +116,9 @@ Keep the mock outside `app/`:
 - **Routes are tried in order; the first match answers.** A route matches when its `activity` (if set; `auth` for the auth script) is the one running, its `method` is the call's, its `path` matches under `base.url` (`{name}` is one segment, a trailing `*` the rest, a full `https://` URL for a host in `allowedHosts`), and every `query` value it lists is equal. No match: `200 {}`, reported as a warning.
 - **`inputs`** is keyed by the activity's `name` in `v4/activities.json`. Without it, required inputs get sample values.
 - **`connection`** sets settings. A secret setting stays `$secret(<KEY>)` in the scripts and the report, whatever value it gets.
-- **Test each vendor error the scripts handle** (401, 404, 429 with `retry-after`): a second mock whose route answers that error, scoped with `activity` and placed before the general route for the same path.
+- **Test each vendor error an activity's script handles** (401, 404, 429 with `retry-after`): a second mock whose route answers that error, scoped with `activity` and placed before the general route for the same path.
+- **An auth stage that does not answer a 2xx fails the run**, since no connection is made. A route for `auth` that answers 401 still shows, in `Data.Auth.Stages[]`, how `connect` or `test` handled the rejected key.
+- **A route or `inputs` entry with an unknown key is refused** (`mockInvalid` names it), so a typo like `stauts` cannot leave a silent 200 route.
 
 Reading the output:
 - Exit 0, `Code: ConnectorDryRun`: no error finding. Exit 1, `Code: ConnectorDryRunFailed`: `Message` names the first errors and `Data` holds the whole report.
