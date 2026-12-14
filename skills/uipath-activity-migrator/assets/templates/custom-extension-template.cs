@@ -49,7 +49,8 @@ namespace <NAMESPACE>
             Id = "<RULE_PREFIX>-MANUAL-FIX",
             Name = "<What a person has to fix>",
             ShortDescription = new MultiformatMessageString { Text = "<What the step cannot decide, and what to do by hand>" },
-            DefaultConfiguration = new ReportingConfiguration { Level = FailureLevel.Error },
+            // Warning, like the built-in migrations' action items: an error would mark the whole workflow failed.
+            DefaultConfiguration = new ReportingConfiguration { Level = FailureLevel.Warning },
         };
     }
 

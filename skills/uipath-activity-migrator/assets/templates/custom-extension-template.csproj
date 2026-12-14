@@ -36,7 +36,8 @@
   <Target Name="FindUiPathMigratorSdk"
           BeforeTargets="CollectPackageReferences;ResolveAssemblyReferences"
           Condition="'$(UiPathMigratorSdk)' == '' or !Exists('$(UiPathMigratorSdk)\UiPath.Upgrade.Extension.props')">
-    <Exec Command="uip rpa project migrate sdk-path --output plain" ConsoleToMSBuild="true" StandardOutputImportance="low" StandardErrorImportance="low" IgnoreExitCode="true">
+    <!-- UIPATH_STUDIO_PID cleared, as everywhere the skill runs uip: the lookup must not route to a Studio session. -->
+    <Exec Command="uip rpa project migrate sdk-path --output plain" EnvironmentVariables="UIPATH_STUDIO_PID=" ConsoleToMSBuild="true" StandardOutputImportance="low" StandardErrorImportance="low" IgnoreExitCode="true">
       <Output TaskParameter="ConsoleOutput" ItemName="_UiPathMigratorSdkOutput" />
       <Output TaskParameter="ExitCode" PropertyName="_UiPathMigratorSdkExitCode" />
     </Exec>

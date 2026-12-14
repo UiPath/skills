@@ -92,10 +92,10 @@ Prefer matching by type name and setting properties through the model, as the te
 The template holds the whole contract; write only `TryMigrate` and the rule texts.
 
 - `MigrationExtension : IUpgradeExtension` registers the step. `MigrationStep : WorkflowStepBase` runs once per workflow (`StepBase` runs once per project), placed with `[StepExecutionOrder(KnownStep.ProjectCopy)]`: before the last step, the workflows are loaded and what changes is what `upgrade` saves. `analyze` runs the same step without saving.
-- Change a property: `item.Properties["<Property>"].SetValue(...)`, and return `true`. An argument bound to an expression or a variable holds a value known only at run time: leave it, and report it under the manual-fix rule when the user's rule needs it changed.
+- Change a property: `item.Properties["<Property>"].SetValue(...)`, and return `true`. An argument bound to an expression or a variable holds a value known only at run time: leave it, and report it under the manual-fix rule when the user's rule needs it changed. The template's `LiteralValue` tells the two apart.
 - Replace an activity: build the new instance, `CopyCommonProperties` from the old one, `MorphModelItem`, and add the result to `added`; the template then updates the workflow's imports and references.
 - Report every change under the `Changed` rule and every case a person must decide under the `ManualFix` rule, one result per activity, naming its display name. These results are the migration's record: a change without a result is invisible in the report.
-- Use only this surface: `IUpgradeExtension`, `IStep`, `StepBase`, `WorkflowStepBase`, `StepExecutionOrderAttribute`, `KnownStep`, `IUpgradeContext`, `IWorkflowContainer`, `IActivityTypeMorphingService`, `XamlParser`, the System.Activities designer model (`ModelTreeManager`, `ModelItem`) and `StepBase.Report` with the extension's own `ReportingDescriptor`s. Everything else in the migrator's assemblies is internal and may change.
+- Use only this surface: `IUpgradeExtension`, `IStep`, `StepBase`, `WorkflowStepBase`, `StepExecutionOrderAttribute`, `KnownStep`, `IUpgradeContext`, `IWorkflowContainer`, `IActivityTypeMorphingService`, `XamlParser`, the System.Activities designer model (`ModelTreeManager`, `ModelItem`, and the `GetActivitiesDFS` search the template uses) and `StepBase.Report` with the extension's own `ReportingDescriptor`s. Everything else in the migrator's assemblies is internal and may change.
 
 ### 4. Build
 
@@ -108,7 +108,7 @@ dotnet build "<EXT_DIR>" -c Release
 ### 5. Test
 
 1. Run Step 3 of SKILL.md with `--custom-extension="<EXT_PATH>"`.
-2. Check against the agreed rule: one `Changed` result per activity the rule covers, one `ManualFix` result per case it cannot decide, no `Step failed` naming `MigrationStep`, no error from the extension's rules beyond the manual-fix ones. Count the expected activities in the project's XAML for this check only, never as an inventory for the report.
+2. Check against the agreed rule: one `Changed` result per activity the rule covers, one `ManualFix` result per case it cannot decide, no `Step failed` naming `MigrationStep`, no other result from the extension's rules. Count the expected activities in the project's XAML for this check only, never as an inventory for the report.
 3. Run Step 4 with the same flags, then Step 5's build. Read the changed constructs in `<OUTPUT_DIR>` to confirm the change is the agreed one.
 4. A mismatch goes back to step 3 of this section (Rule 4).
 

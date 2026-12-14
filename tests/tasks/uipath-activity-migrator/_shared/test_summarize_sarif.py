@@ -193,7 +193,6 @@ def test_productivity_action_required_note_counts_as_migrated_and_attention_and_
     assert j["status"] == "partial"
 
 
-
 def custom_log(tmp_path, results, rules=None):
     """A log of a run with one custom extension (--custom-extension), listed in tool.extensions as the migrator does."""
     file = sarif(tmp_path, results, rules)
@@ -235,3 +234,20 @@ def test_a_rule_without_the_custom_extension_mark_stays_outside_the_known_famili
     j = summary(custom_log(tmp_path, [VALIDATED, result("ACME-LOGLEVEL-RAISED", "Raised.", level="note", **at("Main.xaml"))]))
     assert j["customRules"] == {}
     assert "ACME-LOGLEVEL-RAISED" in j["unknownRules"]
+
+
+def test_a_custom_extension_step_that_threw_on_a_workflow_stays_a_step_failure(tmp_path):
+    threw = result("WARNING", "Error processing workflow Object reference not set to an instance of an object.", level="warning",
+                   properties={"stepName": "RaiseLogLevel", "customExtension": "AcmeLogLevel"}, **at("Main.xaml"))
+    j = summary(custom_log(tmp_path, [VALIDATED, threw]))
+    assert j["customRules"] == {}
+    assert j["status"] == "partial"
+    assert j["attention"]["items"][0]["reasons"] == ["step failed"]
+
+
+def test_a_custom_extension_error_without_a_file_is_a_blocker(tmp_path):
+    broken = result("ACME-LOGLEVEL-BROKEN", "The extension could not read the project settings.", level="error",
+                    properties={"stepName": "RaiseLogLevel", "customExtension": "AcmeLogLevel"})
+    j = summary(custom_log(tmp_path, [VALIDATED, broken]))
+    assert j["status"] == "failed"
+    assert [b["rule"] for b in j["blockers"]] == ["ACME-LOGLEVEL-BROKEN"]
