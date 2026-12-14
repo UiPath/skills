@@ -99,9 +99,10 @@ Connection mode emits `authentication: "connector"`, targets
 configured base URL. Supplying only one of `connection` or `folder` is an error.
 
 A secret the call needs, such as a header token or basic credentials, belongs in
-that connection. The builder has no node that reads an Orchestrator asset or
-credential, so a token written into `headers` sits in the flow source as plain
-text.
+that connection or in an Orchestrator asset that `headers` reads
+(``js`'Bearer ' + ${asset('apiToken')}` `` after `.asset('apiToken', …)`; see
+[assets.md](assets.md)). A token written straight into `headers` sits in the flow source as
+plain text.
 
 For an HTTP fallback authenticated by another connector, set its connector key
 as `targetConnector`. The node remains the managed HTTP wrapper, while the

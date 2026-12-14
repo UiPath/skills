@@ -74,6 +74,12 @@ const fails = [];
 const at = (h) => text.search(new RegExp(`^${h.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "m"));
 const has = (h) => at(h) >= 0;
 const earlier = EARLIER.some(has);
+// a chapter ends at the next '## ' heading, or at the end of the document
+const chapterEnd = (from) => {
+  const nl = text.indexOf("\n", from);
+  const m = nl < 0 ? null : /^## /m.exec(text.slice(nl + 1));
+  return m ? nl + 1 + m.index : text.length;
+};
 // a stage block ends at the next heading of level 1-3: the next stage, or the section after the last one
 const blockEnd = (from) => {
   const nl = text.indexOf("\n", from);
@@ -97,9 +103,16 @@ if (earlier) fails.push("the SDD is on the earlier '## Section N:' layout — mo
 for (const h of HEADINGS) if (!has(h)) fails.push(`missing heading '${h}'`);
 const order = CHAPTERS.map(at);
 if (order.every((p) => p >= 0) && order.some((p, i) => i && p < order[i - 1])) fails.push(`the chapters are out of order — write them as the template does: ${CHAPTERS.map((c) => c.slice(3)).join(", ")}`);
-const FAMILIES = ["Integration Service Connectors", "API Workflows", "Agents", "Processes & RPA", "Child Cases", "External Agents"];
-if (has("## 7. Systems and Integrations") && !FAMILIES.some((f) => has(`### ${f}`)) && !text.includes("> None.")) {
-  fails.push(`§7 has none of its family headings (${FAMILIES.map((f) => `### ${f}`).join(", ")}) and no '> None.'`);
+const FAMILIES = ["Integration Service Connectors", "API Workflows", "Agents", "Processes & RPA", "Business Rules", "Child Cases", "External Agents"];
+// the family search and the `> None.` fallback read §7 alone: document-wide, a family
+// heading or a `> None.` anywhere else in the SDD answers for §7 and the check passes empty
+const integrations = at("## 7. Systems and Integrations");
+if (integrations >= 0) {
+  const section = text.slice(integrations, chapterEnd(integrations));
+  const inSection = (h) => new RegExp(`^${h.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "m").test(section);
+  if (!FAMILIES.some((f) => inSection(`### ${f}`)) && !section.includes("> None.")) {
+    fails.push(`§7 has none of its family headings (${FAMILIES.map((f) => `### ${f}`).join(", ")}) and no '> None.'`);
+  }
 }
 
 // stage and task blocks

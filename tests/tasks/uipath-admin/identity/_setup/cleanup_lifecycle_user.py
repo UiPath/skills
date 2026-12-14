@@ -4,12 +4,12 @@
 import logging
 import sys
 
-from admin_helpers import run_cli
+from admin_helpers import TEST_EMAIL_DOMAIN, run_cli
 
 logging.basicConfig(level=logging.INFO, format="cleanup_lifecycle_user: %(message)s")
 logger = logging.getLogger(__name__)
 
-MARKER_EMAIL = "ce-identity-lifecycle@example.com"
+MARKER_EMAIL = f"ce-identity-lifecycle@{TEST_EMAIL_DOMAIN}"
 
 
 def main():

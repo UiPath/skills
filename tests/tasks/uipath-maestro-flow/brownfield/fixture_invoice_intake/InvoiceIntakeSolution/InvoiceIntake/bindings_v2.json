@@ -1,0 +1,24 @@
+{
+  "version": "2.0",
+  "resources": [
+    {
+      "resource": "connection",
+      "key": "3f6b2a9e-41c7-4d2b-9a8e-5c1d7e0f4b22",
+      "id": "connection3f6b2a9e-41c7-4d2b-9a8e-5c1d7e0f4b22",
+      "value": {
+        "ConnectionId": {
+          "defaultValue": "3f6b2a9e-41c7-4d2b-9a8e-5c1d7e0f4b22",
+          "isExpression": false,
+          "displayName": "uipath-microsoft-outlook365 connection"
+        }
+      },
+      "metadata": {
+        "ActivityName": "start",
+        "BindingsVersion": "2.2",
+        "DisplayLabel": "uipath-microsoft-outlook365 connection",
+        "UseConnectionService": "true",
+        "Connector": "uipath-microsoft-outlook365"
+      }
+    }
+  ]
+}
