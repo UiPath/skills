@@ -92,8 +92,8 @@ export default bpmn('vendor-onboarding')
 
 | Variable | Type | Holds |
 | --- | --- | --- |
-| `requestId` | string | Identifier of the request |
-| `requestDetails` | jsonSchema | Payload: amount, sensitivity, decision fields |
+| `requestId` | string | Identifier of the request, written by `start` (`elementId: 'start'`) |
+| `requestDetails` | jsonSchema | Payload: amount, sensitivity, decision fields, written by `start` (`elementId: 'start'`) |
 | `<approver>Outcome` | string | `Approve` or `Reject`, one per approver |
 | `<approver>Rationale` | string | That approver's reasoning, one per approver |
 

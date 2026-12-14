@@ -101,7 +101,7 @@ The confidence default `0` sends an unmapped score to review (for example, a wro
   .sequenceFlow('mergeGate', 'performAction')
 ```
 
-Senior review intentionally has no `Escalate` outcome: another escalation would loop. Add `stakesValue` (number), a domain signal such as loan amount or claim value, and `seniorOutcome` (string, `elementId: 'seniorReview'`); `5000` is illustrative.
+Senior review intentionally has no `Escalate` outcome: another escalation would loop. Add `stakesValue` (number, owned by the node that writes it), a domain signal such as loan amount or claim value, and `seniorOutcome` (string, `elementId: 'seniorReview'`); `5000` is illustrative.
 
 **Verification chain.** Insert `.startAgent('verifier', …)` between `analyze` and `validate`, and require agreement in the gate:
 `'=js:vars.aiConfidenceLevel >= 0.85 && vars.verifierConfidence >= 0.85 && vars.verifierDecision == vars.aiDecision && vars.validate_businessRuleResponse && vars.validate_businessRuleResponse.decision1 && vars.validate_businessRuleResponse.decision1.passed === true'`.

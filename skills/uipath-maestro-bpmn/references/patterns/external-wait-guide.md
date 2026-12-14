@@ -142,7 +142,7 @@ The local engine passes a receive straight through, so only a live run shows a r
 | Long-running probe | Can the far system push at all? | Poll on a timer instead of waiting for an event |
 
 **Multi-channel.** Replace the reply arm with one arm per channel (email, webhook, portal), each beginning with its own `.receiveMessage()` or `.waitForEvent()`.
-The first arm keeps `outputVar: 'responseData'`; every other arm keeps its default `outputVar` and writes `responseData` with `updates: { responseData: '=js:vars.<armId>_response' }` ([Variable owners](../bpmn-runtime.md#variables-and-the-process-contract)), never a second `outputVar: 'responseData'`.
+The first arm keeps `outputVar: 'responseData'`; every other arm keeps its default `outputVar` and writes `responseData` with `updates`, reading its own default `outputVar` (`'=js:vars.<armId>_response'` after `.receiveMessage()`, `'=js:vars.<armId>_result'` after `.waitForEvent()`) ([Variable owners](../bpmn-runtime.md#variables-and-the-process-contract)), never a second `outputVar: 'responseData'`.
 Several arms now fall through, so the race emits `wait_join` before `validateReply`.
 The race already makes them exclusive: the first to arrive wins and the rest are dropped.
 A connector event as a channel is a `.waitForEvent()` arm ([Connector events](../connectors.md#6-connector-events)).

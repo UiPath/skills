@@ -87,7 +87,7 @@ Set it from how costly a misroute is against how much manual triage you can abso
 | `triageNote` | string | The manual triager's note, if any |
 
 `itemData` and `triageNote` are not in the sketch.
-`itemData` is what the trigger delivers and `classify` reads as input; `triageNote` is a form field you add to `manualTriage` when triagers explain their choice.
+`itemData` is what the trigger delivers and `classify` reads as input, owned by its writer (`elementId: 'start'`, or `'extract'` when that step builds it); `triageNote` is a form field you add to `manualTriage` when triagers explain their choice.
 
 ## Variants
 
