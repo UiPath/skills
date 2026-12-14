@@ -134,12 +134,12 @@ The case, each stage, and each task move through gates driven by **rules** in di
 
 | Gate | Marks complete | Legal WHEN rules |
 |---|---|---|
-| Stage entry | — | `case-entered` (first stage only), `selected-stage-completed`, `selected-stage-exited`, `selected-tasks-completed` (a `uip` with cli#7222), `wait-for-connector`, `user-selected-stage`, `sla-status-change` |
+| Stage entry | — | `case-entered` (first stage only), `selected-stage-completed`, `selected-stage-exited`, `selected-tasks-completed` (needs a uip with UiPath/cli#7222), `wait-for-connector`, `user-selected-stage`, `sla-status-change` |
 | Stage completion | Yes | `required-tasks-completed`, `wait-for-connector` |
 | Stage exit | No | `selected-tasks-completed`, `wait-for-connector` |
 | Task entry | — | `current-stage-entered`, `selected-tasks-completed`, `wait-for-connector`, `sla-status-change`, `adhoc`, `runs-sequentially` |
 | Case completion | Yes | `required-stages-completed`, `wait-for-connector` |
-| Case exit | No | `selected-stage-completed`, `selected-stage-exited`, `selected-tasks-completed` (a `uip` with cli#7222), `wait-for-connector` |
+| Case exit | No | `selected-stage-completed`, `selected-stage-exited`, `selected-tasks-completed` (needs a uip with UiPath/cli#7222), `wait-for-connector` |
 
 1. Tasks have NO exit or completion conditions — a task completes when its own work finishes; downstream gates key off `required-tasks-completed` / `selected-tasks-completed`.
 2. `Marks Complete: Yes` pairs only with `required-*` rules (or `wait-for-connector`), and `Marks Complete: No` pairs only with `selected-*` rules (or `wait-for-connector`). Never author a crossed pair: the schema, `validate` and the Case Designer all accept one, so nothing downstream catches it. Completion must track the stage's required set; a `selected-tasks-completed` completion row completes the stage as soon as its named tasks finish, including a task on a guarded branch.
