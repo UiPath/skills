@@ -181,7 +181,6 @@ labels need the room. Arrows orthogonal (horizontal and vertical runs only), fro
   message when used); and the lines `Each lane is an actor: who does the step. 1 · = stage 1 of the Process Map;
   [n] = component n of the Components table; in [n] = the person works in component n.` and `A label on an arrow out
   of a decision is the outcome that takes that path.`
-- Groups: each node `<g data-node="<id>">`, each flow `<g data-edge="<flow id>" data-from="<source id>" data-to="<target id>">`.
 
 ### Check every drawing
 
