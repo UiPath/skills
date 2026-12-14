@@ -49,6 +49,14 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
+    description: "No evals/ created: no hand-written eval simulations"
+    command: "python3 $REFERENCE_DIR/debug/debug_mock_data/check_evals_unchanged.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
     description: "No paste-by-hand Markdown of mock JSON blocks"
     command: "python3 $REFERENCE_DIR/debug/debug_mock_data/check_no_paste_doc.py"
     timeout: 30
