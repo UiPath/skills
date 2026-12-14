@@ -115,3 +115,7 @@ are already signed in to the tenant of the user, so there is no `uip login`.
 
 <!--skill-flavor:upload-consent:start-->
 <!--skill-flavor:upload-consent:end-->
+
+<!--skill-flavor:debug-mocks:start-->
+`uip maestro bpmn debug` runs through the designer, so it uses the enabled mocks the designer has loaded. The designer reloads `mocks.json` when the turn ends, so a mock written this turn applies from the next Debug: do not debug in the same turn to test it. In the reply, say which steps are mocked and that the next Debug in the designer uses them.
+<!--skill-flavor:debug-mocks:end-->
