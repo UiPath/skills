@@ -1,0 +1,142 @@
+task_id: rw-flow-complex-incident
+description: >
+  Real-world prompt, complex, connectors + AI + people + loops: a major-incident flow with severity
+  routing, a team lookup, acknowledgement and escalation tasks, 30-minute status updates until
+  resolved and an AI postmortem, specified the way an experienced Flow builder would type it.
+  Graded offline.
+tags: [uipath-maestro-flow, realworld, complexity:complex, simulation, mode:build, lifecycle:generate]
+
+run_limits:
+  max_turns: 150
+  task_timeout: 3000
+  turn_timeout: 1500
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_setup
+      mount_point: _setup
+
+post_run:
+  - command: "python3 _setup/cleanup_solutions.py"
+    timeout: 180
+
+reference:
+  directory: ..
+
+# The opening message is sent exactly as written. This user knows Flow and says so
+# in their own words, but there is no skill name, no file path, no node type id,
+# no step count and no "this run is headless" paragraph. Sized so the request
+# naturally needs about 20 steps; the prompt never says so.
+initial_prompt: |
+  build a major-incident flow off our alerts outlook inbox (new email trigger). AI step parses the alert into service, severity (sev1/sev2/sev3), summary and suspected cause.
+  - sev3: nothing, just end
+  - sev2: email the owning team. service -> team lookup: payments -> payments-oncall@contoso.com, auth -> identity-oncall@contoso.com, anything else -> sre@contoso.com
+  - sev1: email the owning team and incident-commanders@contoso.com, then an acknowledge task for incident-commanders. if they pick escalate, a second task for vp-engineering
+  - sev1 after acknowledgement: send a status update to status-updates@contoso.com every 30 minutes until the commander marks it resolved in a task
+  - once resolved, an AI step drafts a postmortem summary from the alert and the updates and emails it to incident-commanders@contoso.com
+  - error handling on the email steps so a failed send goes to sre@contoso.com
+  no placeholder steps
+
+simulation:
+  enabled: true
+  model: claude-sonnet-5-5
+  persona: |
+    You are an SRE who builds automations for the incident process. You have built UiPath flows
+    before and know the vocabulary, but you want the agent to do the building. You are precise and
+    terse.
+  goal: |
+    You want the major-incident flow exactly as specified in your first message.
+
+    Only if asked:
+      - The inbox is the Outlook mailbox already connected in your UiPath account.
+      - incident-commanders and vp-engineering are groups in your UiPath tenant.
+      - The acknowledge task offers acknowledge or escalate; the resolve task offers still open or
+        resolved, plus a short status note that goes into the next update.
+      - Service names match case-insensitively. Severity comes from the alert text.
+      - The status update says the service, the summary and the latest status note.
+  constraints:
+    - "Write the way people type into a chat box at work: short, casual, lowercase is fine, no greetings or sign-offs, one to three sentences."
+    - "Answer only what the agent actually asked. Never volunteer a detail from the 'only if asked' list that it did not ask about, and never add a requirement that is not in your goal."
+    - "If the agent asks several things at once, answer all of them in one message."
+    - "If the agent asks something your goal does not cover, say you are not sure and to use its best judgement."
+    - "You cannot read code or JSON. If shown any, say you'll take its word for it."
+    - "If the agent shows a plan or a draft and asks whether to go ahead, say it looks fine and to go ahead."
+    - "If the agent asks whether to run, test, publish or deploy it against the real accounts, say no, not yet, you will try it yourself later."
+    - "As soon as the agent says the flow is built or the change is made, or says it cannot get any further, reply with exactly <<<END>>> and nothing else. Do not ask for polish, a re-check or another design."
+  max_turns: 5
+  stop_token: "<<<END>>>"
+  check_criteria: end_of_dialog
+
+success_criteria:
+  - type: run_command
+    description: "The flow validates"
+    command: "python3 -B $REFERENCE_DIR/_shared/validate_flow.py"
+    timeout: 180
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Starts on each new email in the inbox"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py incident trigger"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "AI parses the alert and drafts the postmortem"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py incident ai"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Routes on severity"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py incident severity"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Looks up the owning team and alerts the commanders"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py incident teams"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Commanders acknowledge and can escalate to the VP"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py incident escalation"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Sends a status update every 30 minutes until resolved"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py incident updates"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Email failures are handled"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py incident errors"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "No placeholder steps standing in for real ones"
+    command: "python3 -B $REFERENCE_DIR/realworld/check_realworld.py incident no-mocks"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0

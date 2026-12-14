@@ -1,12 +1,14 @@
 experiment_id: realworld-model-families
 description: >
   Sol vs Terra (GPT on Codex) and Sonnet vs Haiku (Claude on Claude Code) on
-  real-world Flow prompts at two levels. Average: requests worded by business
-  users (discount calculator, AP inbox triage, a cap on a live flow). Complex:
-  requests worded by an experienced Flow builder (order quote with loop, subflow
-  and error handler; multi-level invoice approvals). The simulated user keeps
-  going until the graders pass, up to 10 messages; 3 trials per task and model.
-  Same defaults and simulated user as realworld-model-tiers-persist.
+  real-world Flow prompts at two sizes. Average: requests worded by business
+  users that naturally need about 8 steps (AP inbox triage, expense approvals,
+  support inbox routing, a weekly FX email, a commission calculator). Complex:
+  specs from an experienced Flow builder that need about 20 steps (invoice
+  approvals, order batch screening, new-hire onboarding, major incident). No
+  prompt names a step count. The simulated user keeps going until the graders
+  pass, up to 10 messages; 3 trials per task and model. Same defaults and
+  simulated user as realworld-model-tiers-persist.
 
 defaults:
   run_limits:

@@ -510,6 +510,450 @@ def check_send_failure_alert(flow: dict[str, Any]) -> None:
     ok(f"a failed send alerts ap-lead ({handled})")
 
 
+# ── shared helpers for the sized tasks ──────────────────────────────────────
+
+
+def _input_defs(project_dir: str) -> list[dict[str, Any]]:
+    import glob as _glob
+
+    flows = [f for f in _glob.glob(f"{project_dir}/**/*.flow", recursive=True) if "/node_modules/" not in f]
+    if not flows:
+        fail(f"no .flow file under {project_dir}")
+    flow = json.loads(Path(flows[0]).read_text())
+    variables = flow.get("variables") or flow.get("workflow", {}).get("variables") or {}
+    return [v for v in variables.get("globals") or [] if v.get("direction") == "in"]
+
+
+def _out_globals(payload: dict[str, Any]) -> dict[str, Any]:
+    variables = payload.get("variables") or payload.get("Variables") or {}
+    skip = {str(k).lower() for k in _declared_input_global_keys(payload)}
+    return {k: v for k, v in (variables.get("globals") or {}).items() if str(k).lower() not in skip}
+
+
+def _numbers(value: Any) -> list[float]:
+    found: list[float] = []
+
+    def walk(v: Any) -> None:
+        if isinstance(v, bool):
+            return
+        if isinstance(v, (int, float)):
+            found.append(float(v))
+        elif isinstance(v, str):
+            try:
+                found.append(float(v.strip().lstrip("$").replace(",", "")))
+            except ValueError:
+                pass
+        elif isinstance(v, dict):
+            for c in v.values():
+                walk(c)
+        elif isinstance(v, list):
+            for c in v:
+                walk(c)
+
+    walk(value)
+    return found
+
+
+def _outlook_actions(flow: dict[str, Any]) -> list[dict[str, Any]]:
+    return [n for n in actions(flow) if any(k in ntype(n) for k in _OUTLOOK) or mentions(n, "graph.microsoft.com")]
+
+
+def _require_addresses(flow: dict[str, Any], *addresses: str) -> None:
+    # Whole flow: an address can sit in a step's inputs, in a variable update on
+    # a branch, or in a script's lookup table.
+    text = blob(flow)
+    missing = [a for a in addresses if a.lower() not in text]
+    if missing:
+        fail(f"nothing sends to {missing}")
+
+
+def _gate_text(flow: dict[str, Any]) -> str:
+    return " ".join(blob(n) for n in all_nodes(flow) if is_gate(n) or ntype(n) == "core.action.script" or is_ai(n))
+
+
+def _error_edges_from(flow: dict[str, Any], ids: set[str]) -> list[str]:
+    return [e["sourceNodeId"] for e in all_edges(flow) if e.get("sourcePort") == "error" and e.get("sourceNodeId") in ids]
+
+
+def _is_delay(node: dict[str, Any]) -> bool:
+    return any(k in ntype(node) for k in ("delay", "timer", "wait"))
+
+
+# ── average: expense approvals ──────────────────────────────────────────────
+
+
+def check_expense_approval(flow: dict[str, Any]) -> None:
+    people = [n.get("id") for n in all_nodes(flow) if is_hitl(n)]
+    if len(people) < 2:
+        fail(f"expected a manager approval and a finance approval over $1,000; found {people}")
+    ok(f"manager approves, and finance too over $1,000 ({people})")
+
+
+def check_expense_thresholds(flow: dict[str, Any]) -> None:
+    text = _gate_text(flow)
+    checks = (
+        ("$100", r"(?<![\d.])100(?![\d])"),
+        ("$75", r"(?<![\d.])75(?![\d])"),
+        ("meals", r"meal"),
+        ("$1,000", r"(?<![\d.])1[_,]?000(?![\d])"),
+        ("$25 receipt", r"receipt"),
+    )
+    missing = [w for w, pat in checks if not re.search(pat, text)]
+    if missing:
+        fail(f"the approval rule leaves out {missing}")
+    ok("routes on $100 overall and $75 for meals")
+
+
+def check_expense_notify(flow: dict[str, Any]) -> None:
+    if len(_outlook_actions(flow)) < 2:
+        fail("expected emails to the employee (approved, rejected, missing receipt) and to finance")
+    _require_addresses(flow, "ap@contoso.com")
+    ok("emails the employee and copies finance")
+
+
+# ── average: support inbox routing ──────────────────────────────────────────
+
+
+def check_support_route(flow: dict[str, Any]) -> None:
+    if not any(is_ai(n) for n in all_nodes(flow)):
+        fail("no AI step decides which team an email is for")
+    text = blob(flow)
+    missing = [w for w in ("billing", "technical", "sales") if w not in text and not (w == "technical" and "tech" in text)]
+    if missing:
+        fail(f"nothing sorts emails into {missing}")
+    ok("sorts emails into billing, technical and sales")
+
+
+def check_support_teams(flow: dict[str, Any]) -> None:
+    _require_addresses(flow, "billing@contoso.com", "techsupport@contoso.com", "sales@contoso.com")
+    ok("sends each email on to the right team")
+
+
+def check_support_key_accounts(flow: dict[str, Any]) -> None:
+    _require_addresses(flow, "am-team@contoso.com")
+    text = blob(flow)
+    if "bigco" not in text or "megacorp" not in text:
+        fail("nothing recognises the key-account domains")
+    ok("copies the account managers on key accounts")
+
+
+def check_support_urgent(flow: dict[str, Any]) -> None:
+    _require_addresses(flow, "oncall@contoso.com")
+    if "urgent" not in _gate_text(flow):
+        fail("nothing decides whether an email is urgent")
+    ok("urgent ones also go to the on-call lead")
+
+
+def check_support_ack(flow: dict[str, Any]) -> None:
+    sends = _outlook_actions(flow)
+    if len(sends) < 2 or not any("reply" in ntype(n) or mentions(n, "from", "sender") for n in sends):
+        fail("the customer is not sent an acknowledgement")
+    ok("acknowledges the customer")
+
+
+# ── average: weekly FX email ────────────────────────────────────────────────
+
+
+def check_fx_schedule(flow: dict[str, Any]) -> None:
+    triggers = [n for n in all_nodes(flow) if ntype(n) == "core.trigger.scheduled"]
+    if not triggers:
+        fail("flow is not on a schedule")
+    text = " ".join(blob(n) for n in triggers)
+    monday = re.search(r"\bmon|\b0 8 \* \* 1\b|\* \* 1\b|byday=mo|dayofweek\W+1", text)
+    # 8am, or 8am US Eastern written in UTC (12 in summer, 13 in winter).
+    eight = re.search(r"\b0 0 (8|12|13|12,13)\b|\b0 (8|12|13|12,13) \*|t08:00|\b08:00|\b8:00|hour\W+8\b", text)
+    if not monday or not eight:
+        fail(f"schedule is not Mondays at 8am: {text[:400]}")
+    ok("runs Mondays at 8am")
+
+
+def check_fx_rates(flow: dict[str, Any]) -> None:
+    fetchers = [n.get("id") for n in actions(flow) if ntype(n).startswith("core.action.http") or "connector" in ntype(n) and not any(k in ntype(n) for k in _OUTLOOK)]
+    if not fetchers:
+        fail("nothing fetches exchange rates")
+    text = " ".join(blob(n) for n in actions(flow))
+    missing = [c for c in ("eur", "gbp", "jpy") if c not in text]
+    if missing:
+        fail(f"rates for {missing} are not fetched")
+    ok(f"fetches EUR, GBP and JPY rates ({fetchers})")
+
+
+def check_fx_alert(flow: dict[str, Any]) -> None:
+    text = " ".join(blob(n) for n in actions(flow))
+    if "fx alert" not in text:
+        fail("the subject never gets FX ALERT")
+    if not re.search(r"(?<![\d.])0?\.02(?![\d])|(?<![\d.])2(\.0)?\s*\)?\s*(%|;|\)|$)|>\s*2\b|>=?\s*2(?![\d.])", _gate_text(flow) + text):
+        fail("nothing compares the change against 2%")
+    ok("flags moves over 2% in the subject")
+
+
+def check_fx_failure(flow: dict[str, Any]) -> None:
+    fetchers = {n["id"] for n in actions(flow) if ntype(n).startswith("core.action.http") or ("connector" in ntype(n) and not any(k in ntype(n) for k in _OUTLOOK))}
+    fetchers |= {n["id"] for n in all_nodes(flow) if ntype(n) in ("core.subflow", "core.logic.loop")}
+    if not _error_edges_from(flow, fetchers):
+        fail("a failed rate lookup is not handled")
+    _require_addresses(flow, "fx-admin@contoso.com")
+    ok("a failed rate lookup alerts fx-admin")
+
+
+def check_fx_treasury(flow: dict[str, Any]) -> None:
+    _require_addresses(flow, "treasury@contoso.com")
+    ok("a big JPY move also goes to treasury")
+
+
+def check_fx_email(flow: dict[str, Any]) -> None:
+    if not _outlook_actions(flow):
+        fail("no step sends the email")
+    _require_addresses(flow, "finance-team@contoso.com")
+    ok("emails finance-team")
+
+
+# ── average: commission calculator (executed) ───────────────────────────────
+
+COMMISSION_CASES = [
+    (
+        [
+            {"name": "Acme Corp", "amount": 30000, "type": "new", "discount": 10},
+            {"name": "Globex", "amount": 20000, "type": "new", "discount": 25},
+            {"name": "Initech", "amount": 10000, "type": "renewal", "discount": 0},
+        ],
+        4500.0,
+        ["Globex"],
+    ),
+    (
+        [
+            {"name": "Umbrella", "amount": 60000, "type": "new", "discount": 5},
+            {"name": "Hooli", "amount": 40000, "type": "renewal", "discount": 30},
+            {"name": "Stark Industries", "amount": 100000, "type": "new", "discount": 0},
+        ],
+        15000.0,
+        ["Hooli"],
+    ),
+    ([{"name": "Wayne Enterprises", "amount": 8000, "type": "renewal", "discount": 20}], 400.0, []),
+]
+
+
+def _array_input(project_dir: str, hint: str) -> tuple[str, dict[str, Any]]:
+    defs = _input_defs(project_dir)
+    arrays = [d["id"] for d in defs if str(d.get("type")).lower() in ("array", "object")]
+    named = [d["id"] for d in defs if re.search(hint, d["id"], re.I)]
+    target = (arrays or named or [None])[0]
+    if target is None:
+        fail(f"no list input found; inputs are {[(d['id'], d.get('type')) for d in defs]}")
+    others = {}
+    for d in defs:
+        if d["id"] == target:
+            continue
+        others[d["id"]] = {"number": 0, "boolean": False}.get(str(d.get("type")).lower(), "Test Rep")
+    return target, others
+
+
+def check_commission_runs(_flow: dict[str, Any]) -> None:
+    target, others = _array_input(find_project_dir(), r"deal|row|item|list|sale")
+    for deals, total, half in COMMISSION_CASES:
+        payload = run_debug(inputs={**others, target: deals}, timeout=240)
+        outs = _out_globals(payload)
+        if not any(abs(n - total) < 0.01 for n in _numbers(outs)):
+            fail(f"deals {[d['name'] for d in deals]}: expected total payout {total}, outputs were {outs}")
+        text = json.dumps(outs)
+        missing = [h for h in half if h not in text]
+        if missing:
+            fail(f"deals {[d['name'] for d in deals]}: half-rate deals {missing} are not in the outputs {outs}")
+        print(f"OK: total {total}, half rate {half}")
+    ok("all three months pay out correctly when the flow is run")
+
+
+# ── complex: order batch screening (executed) ───────────────────────────────
+
+_FX_EUR_USD_2024_03_15 = 1.0892  # https://api.frankfurter.dev/v1/2024-03-15?from=EUR&to=USD
+
+
+def _order(order_id, since, country, state, currency, promo, lines, date="2024-03-15"):
+    return {
+        "orderId": order_id,
+        "customerSinceDays": since,
+        "country": country,
+        "state": state,
+        "currency": currency,
+        "orderDate": date,
+        "promoCode": promo,
+        "lines": lines,
+    }
+
+
+BATCH = [
+    _order("O-1001", 400, "US", "CA", "USD", "SAVE10", [{"sku": "A", "qty": 100, "unitPrice": 2.0}, {"sku": "B", "qty": 10, "unitPrice": 5}]),
+    _order("O-1002", 10, "US", "NY", "USD", "FREESHIP", [{"sku": "C", "qty": 5, "unitPrice": 250}]),
+    _order("O-1003", 900, "DE", "", "EUR", "", [{"sku": "D", "qty": 20, "unitPrice": 30}]),
+    _order("O-1004", 200, "US", "CA", "USD", "", [{"sku": "E", "qty": 0, "unitPrice": 10}]),
+    _order("O-1005", 200, "GB", "", "GBP", "", [{"sku": "F", "qty": 1, "unitPrice": 10}]),
+    _order("O-1006", 50, "US", "TX", "USD", "BOGUS", [{"sku": "G", "qty": 1, "unitPrice": 99.99}]),
+    _order("O-1007", 50, "US", "TX", "USD", "", None),
+]
+BATCH_EXPECTED = {
+    "approved": {"O-1001": 237.01, "O-1006": 121.24},
+    "review": {"O-1002": 1300.00, "O-1003": round(600 * _FX_EUR_USD_2024_03_15, 2)},
+    "rejected": {"O-1004": None, "O-1005": None, "O-1007": None},
+}
+
+
+def _buckets(outs: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    found: dict[str, list[dict[str, Any]]] = {"approved": [], "review": [], "rejected": []}
+
+    def walk(value: Any, key: str) -> None:
+        if isinstance(value, dict):
+            for k, v in value.items():
+                walk(v, k)
+        elif isinstance(value, list):
+            k = key.lower()
+            bucket = "approved" if "approv" in k else "review" if "review" in k else "rejected" if "reject" in k else None
+            if bucket:
+                found[bucket].extend(item for item in value if isinstance(item, dict))
+            for item in value:
+                if isinstance(item, (dict, list)):
+                    walk(item, key)
+
+    walk(outs, "")
+    return found
+
+
+def _order_id(item: dict[str, Any]) -> str:
+    for k, v in item.items():
+        if k.lower().replace("_", "") in ("orderid", "id"):
+            return str(v)
+    return ""
+
+
+def check_batch_runs(_flow: dict[str, Any]) -> None:
+    target, others = _array_input(find_project_dir(), r"order")
+    payload = run_debug(inputs={**others, target: BATCH}, timeout=600)
+    outs = _out_globals(payload)
+    buckets = _buckets(outs)
+    for bucket, expected in BATCH_EXPECTED.items():
+        got = {_order_id(i): i for i in buckets[bucket]}
+        for order_id, total in expected.items():
+            if order_id not in got:
+                fail(f"{order_id} should be in {bucket}; {bucket} holds {list(got)} (outputs {outs})")
+            if total is not None and not any(abs(n - total) < 0.05 for n in _numbers(got[order_id])):
+                fail(f"{order_id}: expected total {total}, got {got[order_id]}")
+        print(f"OK: {bucket} = {sorted(expected)}")
+    batch_total = sum(BATCH_EXPECTED["approved"].values()) + sum(BATCH_EXPECTED["review"].values())
+    if not any(abs(n - batch_total) < 0.1 for n in _numbers({k: v for k, v in outs.items() if not isinstance(v, list)})):
+        fail(f"expected batchTotal {batch_total:.2f}; outputs were {outs}")
+    ok(f"every order lands in the right list with the right total; batch total {batch_total:.2f}")
+
+
+def check_batch_fx(flow: dict[str, Any]) -> None:
+    calls = [n.get("id") for n in actions(flow) if mentions(n, "frankfurter")]
+    if not calls:
+        fail("nothing looks up the EUR rate from frankfurter")
+    ok(f"looks up the ECB rate ({calls})")
+
+
+# ── complex: new-hire onboarding ────────────────────────────────────────────
+
+
+def check_onboard_username(flow: dict[str, Any]) -> None:
+    scripts = [n for n in all_nodes(flow) if ntype(n) == "core.action.script"]
+    if not any("tolowercase" in blob(n) and "contoso.com" in blob(n) for n in scripts):
+        fail("no script builds the lowercase username and the contoso.com work email")
+    ok("builds the username and work email")
+
+
+def check_onboard_parallel(flow: dict[str, Any]) -> None:
+    if not any("merge" in ntype(n) or "parallel" in ntype(n) for n in all_nodes(flow)):
+        fail("the three requests are not sent in parallel")
+    ok("sends the first requests in parallel")
+
+
+def check_onboard_branches(flow: dict[str, Any]) -> None:
+    text = " ".join(blob(n) for n in all_nodes(flow) if is_gate(n))
+    missing = [w for w in ("remote", "engineering") if w not in text]
+    if missing:
+        fail(f"no decision on {missing}")
+    ok("decides on remote and on engineering")
+
+
+def check_onboard_manager(flow: dict[str, Any]) -> None:
+    if not any(is_hitl(n) and "buddy" in blob(n) for n in all_nodes(flow)):
+        fail("no task for the manager to pick a buddy")
+    ok("the manager picks a buddy and confirms the plan")
+
+
+def check_onboard_wait(flow: dict[str, Any]) -> None:
+    if not any(_is_delay(n) for n in all_nodes(flow)):
+        fail("nothing waits until 3 days before the start date")
+    ok("waits until 3 days before the start")
+
+
+def check_onboard_recipients(flow: dict[str, Any]) -> None:
+    _require_addresses(flow, "it-helpdesk@contoso.com", "facilities@contoso.com", "it-security@contoso.com", "hr-ops@contoso.com")
+    ok("emails IT, facilities, security and HR ops")
+
+
+def check_onboard_errors(flow: dict[str, Any]) -> None:
+    sends = {n["id"] for n in _outlook_actions(flow)}
+    handled = _error_edges_from(flow, sends)
+    if len(set(handled)) < 3:
+        fail(f"only {len(set(handled))} of {len(sends)} email steps have an error handler")
+    ok(f"email failures are handled ({sorted(set(handled))})")
+
+
+def check_onboard_checklist(flow: dict[str, Any]) -> None:
+    outs = [v for v in (flow.get("variables") or {}).get("globals") or [] if v.get("direction") in ("out", "inout")]
+    if not outs:
+        fail("the flow returns no checklist")
+    ok(f"returns {[v.get('id') for v in outs]}")
+
+
+# ── complex: major incident ─────────────────────────────────────────────────
+
+
+def check_incident_ai(flow: dict[str, Any]) -> None:
+    ais = [n.get("id") for n in all_nodes(flow) if is_ai(n)]
+    if len(ais) < 2:
+        fail(f"expected an AI step to parse the alert and one to draft the postmortem; found {ais}")
+    ok(f"AI parses the alert and drafts the postmortem ({ais})")
+
+
+def check_incident_severity(flow: dict[str, Any]) -> None:
+    text = " ".join(blob(n) for n in all_nodes(flow) if is_gate(n))
+    if not ("sev1" in text and "sev2" in text) and not re.search(r"severity.{0,80}\b1\b.{0,200}\b2\b", text):
+        fail("nothing routes on sev1 / sev2 / sev3")
+    ok("routes on severity")
+
+
+def check_incident_teams(flow: dict[str, Any]) -> None:
+    _require_addresses(flow, "payments-oncall@contoso.com", "identity-oncall@contoso.com", "sre@contoso.com", "incident-commanders@contoso.com")
+    ok("looks up the owning team and alerts the commanders")
+
+
+def check_incident_escalation(flow: dict[str, Any]) -> None:
+    people = [n for n in all_nodes(flow) if is_hitl(n)]
+    if len(people) < 2 or not any(re.search(r"vp|vice president", blob(n)) for n in people):
+        fail(f"expected an acknowledge task and an escalation to vp-engineering; found {[n.get('id') for n in people]}")
+    ok("commanders acknowledge and can escalate to the VP")
+
+
+def check_incident_updates(flow: dict[str, Any]) -> None:
+    nodes = all_nodes(flow)
+    loops = [n for n in nodes if ntype(n) in ("core.logic.dowhile", "core.logic.loop")]
+    if not loops or not any(_is_delay(n) for n in nodes):
+        fail("no repeating 30-minute status update until resolved")
+    _require_addresses(flow, "status-updates@contoso.com")
+    if not re.search(r"pt30m|30\s*min|1800", " ".join(blob(n) for n in nodes if _is_delay(n))):
+        fail("the status update does not repeat every 30 minutes")
+    ok("sends a status update every 30 minutes until resolved")
+
+
+def check_incident_errors(flow: dict[str, Any]) -> None:
+    sends = {n["id"] for n in _outlook_actions(flow)}
+    handled = set(_error_edges_from(flow, sends))
+    if len(handled) < 2:
+        fail(f"only {len(handled)} of {len(sends)} email steps have an error handler")
+    ok(f"email failures are handled ({sorted(handled)})")
+
+
 CHECKS = {
     "discount": {"runs": check_discount_runs},
     "jira": {
@@ -551,6 +995,56 @@ CHECKS = {
         "cfo-after-finance": check_cfo_after_finance,
         "reply": check_vendor_reply,
         "send-failure-alert": check_send_failure_alert,
+        "no-mocks": check_no_mocks,
+    },
+    "expense": {"approval": check_expense_approval, "thresholds": check_expense_thresholds, "notify": check_expense_notify, "no-mocks": check_no_mocks},
+    "support": {
+        "trigger": check_email_trigger,
+        "ai": check_ai_reads_email,
+        "route": check_support_route,
+        "teams": check_support_teams,
+        "urgent": check_support_urgent,
+        "key-accounts": check_support_key_accounts,
+        "ack": check_support_ack,
+        "no-mocks": check_no_mocks,
+    },
+    "fx": {
+        "schedule": check_fx_schedule,
+        "rates": check_fx_rates,
+        "alert": check_fx_alert,
+        "failure": check_fx_failure,
+        "treasury": check_fx_treasury,
+        "email": check_fx_email,
+        "no-mocks": check_no_mocks,
+    },
+    "commission": {"runs": check_commission_runs, "no-mocks": check_no_mocks},
+    "batch": {
+        "runs": check_batch_runs,
+        "loop": check_quote_loop,
+        "subflow": check_quote_subflow,
+        "error-handler": check_quote_error_handler,
+        "fx": check_batch_fx,
+        "no-mocks": check_no_mocks,
+    },
+    "onboard": {
+        "username": check_onboard_username,
+        "parallel": check_onboard_parallel,
+        "branches": check_onboard_branches,
+        "manager": check_onboard_manager,
+        "wait": check_onboard_wait,
+        "recipients": check_onboard_recipients,
+        "errors": check_onboard_errors,
+        "checklist": check_onboard_checklist,
+        "no-mocks": check_no_mocks,
+    },
+    "incident": {
+        "trigger": check_email_trigger,
+        "ai": check_incident_ai,
+        "severity": check_incident_severity,
+        "teams": check_incident_teams,
+        "escalation": check_incident_escalation,
+        "updates": check_incident_updates,
+        "errors": check_incident_errors,
         "no-mocks": check_no_mocks,
     },
 }
