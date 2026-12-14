@@ -4,7 +4,8 @@
 that only typechecks, or a one-liner whose source the validator rejects, still
 ships. This runs each complete `export default bpmn` program under
 `references/patterns/`, plus the plain-task, script-task, and business-rule
-`outputRows` examples and the payload example in `bpmn-runtime.md`, against published
+`outputRows` examples, the payload example in `bpmn-runtime.md` and the
+`minimal-shape.md` programs, against published
 `@uipath/maestro-builder-sdk` 6.129.2. `Status == Valid` is not enough: a
 runtime example may emit only the warning its text says it keeps, and a pattern
 sketch only the warnings its placeholder send tasks produce. No program under
@@ -48,18 +49,21 @@ DEPENDENCIES = {"@uipath/cli": CLI, "@uipath/maestro-builder-sdk": SDK, "@uipath
 # Without it, uip's daily freshness check moves the tool to the newest release on its line.
 UIP_ENV = {**os.environ, "UIPATH_CLI_DISABLE_VERSION_SYNC": "1"}
 
+IMPORT = "import { bpmn } from '@uipath/maestro-builder-sdk/bpmn';"
 FENCE = re.compile(r"```ts\n(.*?)```", re.DOTALL)
 CALL = re.compile(r"(\.(?:task|scriptTask)\('sum')")
 
 
 def _programs() -> list[tuple[str, str]]:
     found: list[tuple[str, str]] = []
-    docs = sorted(PATTERNS.glob("*.md")) + [RUNTIME]
+    docs = sorted(PATTERNS.glob("*.md")) + [RUNTIME, SKILL / "references" / "minimal-shape.md"]
     for path in docs:
         text = path.read_text(encoding="utf-8")
         for index, block in enumerate(FENCE.findall(text)):
             if "export default bpmn" not in block:
                 continue
+            if "@uipath/maestro-builder-sdk/bpmn" not in block:
+                block = f"{IMPORT}\n\n{block}"
             found.append((f"{path.relative_to(ROOT)}#{index}", block))
     return found
 
@@ -89,7 +93,7 @@ def _inline_calls() -> list[tuple[str, str]]:
 
 def _wrap(call: str, kind: str) -> str:
     return (
-        "import { bpmn } from '@uipath/maestro-builder-sdk/bpmn';\n\n"
+        f"{IMPORT}\n\n"
         f"export default bpmn('{kind}-rows')\n"
         f"  .name('{kind}')\n"
         "  .flowMode('sequence')\n"
@@ -355,3 +359,6 @@ def test_example_marks_every_variable_update(sdk_dir: Path, path: Path) -> None:
     payload = _last_json(validated.stdout)
     findings = f"{payload.get('Instructions') or ''}\n{(payload.get('Data') or {}).get('Warnings') or ''}"
     assert "UNMARKED_VARIABLE_UPDATE" not in findings, findings
+    errors = [line for line in findings.splitlines() if "[error]" in line]
+    assert (payload.get("Data") or {}).get("Status") == "Valid" or errors, payload
+    assert all("MISSING_BINDING" in line for line in errors), errors
