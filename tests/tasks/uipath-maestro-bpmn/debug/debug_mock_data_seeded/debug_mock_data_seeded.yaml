@@ -15,7 +15,9 @@ run_limits:
 sandbox:
   template_sources:
     - type: template_dir
-      path: fixture
+      path: ../debug_mock_data/fixture
+    - type: template_dir
+      path: seed
 
 reference:
   directory: ../..

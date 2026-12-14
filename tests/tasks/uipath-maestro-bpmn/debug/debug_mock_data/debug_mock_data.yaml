@@ -19,6 +19,8 @@ sandbox:
   template_sources:
     - type: template_dir
       path: fixture
+    - type: template_dir
+      path: owner_marker
 
 reference:
   directory: ../..
