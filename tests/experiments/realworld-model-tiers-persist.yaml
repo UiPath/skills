@@ -74,6 +74,17 @@ variants:
         effort: low
     simulation: *persistent_user
 
+  - variant_id: gpt-sol
+    description: "GPT-6.1 Sol on Codex, catalog-default reasoning effort, persistent user"
+    run_limits:
+      task_timeout: 9000  # the task files set 3000; up to 10 exchanges need more
+    agent:
+      type: codex
+      model: gpt-6.1-sol
+      sdk_options:
+        effort: medium
+    simulation: *persistent_user
+
   - variant_id: claude-sonnet
     description: "Claude Sonnet 5.5 on Claude Code, default effort, persistent user"
     run_limits:
