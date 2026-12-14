@@ -1,3 +1,5 @@
+# Schema Design Guide
+
 ## Step 4b — Schema Design Resilience (QuickForm — Flow and Case)
 
 Apply these checks while designing the schema, before writing it; per Critical Rule 1, do not wait for user confirmation. This covers Flow QuickForm nodes and Case form designs.

@@ -4,7 +4,6 @@ description: "UiPath Human-in-the-Loop (HITL) node authoring: approval gates, es
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep
 ---
 
-
 # UiPath Human-in-the-Loop Assistant
 
 Recognizes processes needing human decisions, designs task schemas conversationally, and wires HITL into Flow, Maestro, Case Management, or Agent.
@@ -13,7 +12,18 @@ Recognizes processes needing human decisions, designs task schemas conversationa
 
 ## When to Use This Skill
 
-Use for approval gates, exception escalation, write-back validation, enrichment, output review, IT/HR/contract/financial/customer-communication approval, explicit HITL/human-review/Action Center-task requests, human action before continuation, recording a decision, feeding the Decision Ledger, or confirming/correcting a proposal.
+- User describes **approval gates** — invoice approval, offer letter review, compliance sign-off, PO authorization
+- User describes **exception escalation** — "if confidence is low, escalate to a human", fraud alert review
+- User describes **write-back validation** — "human approves before agent writes to ServiceNow / SAP / CRM"
+- User describes **data enrichment** — human fills in missing fields the automation cannot resolve
+- User describes **agentic output review** — "review AI-generated email/RCA/summary before it goes out"
+- User describes **IT change or access approval** — CAB gate, runbook sign-off, access provisioning review
+- User describes **HR or contract workflow** — offer letter review, contract approval, termination sign-off
+- User describes **financial transaction approval** — payment release, price override, expense over limit
+- User describes **customer communication approval** — agent-drafted reply that needs human sign-off before sending
+- User explicitly asks to **add a HITL node**, human review step, or Action Center task
+- User is building any automation where **a human must act before the process can continue**
+- User asks to **capture or record a decision** (or to feed the Decision Ledger), or a reviewer **confirms or corrects a proposal**: use the guided decision experience below
 
 **Guided decision experience (opt-in).** Only when the request asks to capture a decision or describes a reviewer confirming or correcting a proposal, read [references/decision-capture-guide.md](references/decision-capture-guide.md) before designing the Coded Action App schema, QuickForm, or document-validation task. Any other request skips it and uses the normal path. The guide sets the toggle: on when the user asks to capture a decision, or when a reviewer confirms or corrects something an agent or automation proposed. When on, add its fixed decision fields beside the author's fields and follow its one-light-layout-per-surface rules: weighted reasons (weight menu), nothing pre-selected, decision-dependent final details, rationale composed from the reasons, scoped Next time, and collapsed record. Do not rename author fields. QuickForm gets optional Why on every select field through one function. Never ask yes/no about it; if enabled unasked, state that in one line. **A genome step's Decision Capture block** turns it on for any host: host skill builds the node, this skill builds the step's task app from the block, and the app's name goes back to the host skill ([decision-capture-guide.md § Build from a genome Decision Capture block](references/decision-capture-guide.md#build-from-a-genome-decision-capture-block)).
 
@@ -25,7 +35,7 @@ See [references/hitl-patterns.md](references/hitl-patterns.md) for business-patt
 
 1. **Never block on schema confirmation.** Infer from the prompt and upstream `.flow`/`caseplan.case` data, write the node, and prominently report the chosen schema so it can change later. Do not wait; stop and report an open decision only when genuinely too ambiguous for any reasonable inference. A prompt specifying fields, outcomes, and output shape is never too ambiguous.
 2. **Wire every QuickForm outcome's own port.** Use `outcome-<outcome.id>` for every outcome, never one `completed` handle. `outcome-completed` exists only with zero outcomes and disappears when `inputs.schema.outcomes` has any entry, including default `Submit`; an unwired outcome blocks that branch forever. App-based (`coded-action-app`) nodes always use static `completed`; never add `inputs.schema` to an app-based node (it would flip it onto an outcome-derived port). Neither type uses `output`, `success`, or another name.
-3. **Always add the definition entry when inserting into an existing flow.** Before writing the node, check `workflow.definitions[]` for the selected node type: `"uipath.human-in-the-loop.quick-form"` or `"uipath.human-in-the-loop.coded-action-app"`. If absent, append its full definition entry with `handleConfiguration`; otherwise do not duplicate it.
+3. **Always add the definition entry when inserting into an existing flow.** Before writing the node, check `workflow.definitions[]` for the selected node type: `"uipath.human-in-the-loop.quick-form"` or `"uipath.human-in-the-loop.coded-action-app"`. If absent, append its full definition entry with `handleConfiguration`. Skipping the definition means the node's handles are invisible to the runtime and the wiring check fails.
 4. **Regenerate `variables.nodes` after adding the node.** Replace the entire `workflow.variables.nodes` array; never append. See the reference algorithm.
 5. **Validate after every change.** Run `uip maestro flow validate <file> --output json` after writing the node and edges. The CLI rejects `--format` with `error: unknown option '--format'` and exit code 3.
 6. **Read the existing `.flow` file before adding.** Determine existing nodes and the HITL checkpoint location.
@@ -33,9 +43,9 @@ See [references/hitl-patterns.md](references/hitl-patterns.md) for business-patt
 8. **Check existing node IDs before generating a new one.** Read `workflow.nodes[*].id` and choose the next available suffix, such as `invoiceReview1`, then `invoiceReview2`.
 9. **Never report a failed validation as done.** Diagnose JSON errors and fix them first.
 10. **Output fields are accessed by `field.id`, not `field.variable`.** Runtime results are `$vars.<nodeId>.output.<fieldId>`. `variable` creates only a workflow-global alias and does not change output keys. Downstream scripts use schema `field.id`, never `field.variable`; use `$vars.<nodeId>.output.approved`, not `$vars.legalApproval` or `$vars.<nodeId>.output.legalApproval`.
-11. **Input field binding paths use the upstream output key, not the HITL field's own `id`.** The HITL field `id` is always lowercase and differs from the upstream script's camelCase `return` key, which is preserved. Bind from the upstream source key, e.g. `vars.fetchSupplier.output.supplierName`, not `suppliername`; validation will not catch the blank form.
+11. **Input field binding paths use the upstream output key, not the HITL field's own `id`.** The HITL field `id` (always lowercase) is a separate identifier from the upstream script's `return` key (camelCase preserved). Bind from the upstream source key, e.g. `vars.fetchSupplier.output.supplierName`, not `suppliername`; validation will not catch the blank form.
 12. **Downstream scripts must access `$vars.<nodeId>.output`.** Every script after HITL must access `$vars.<nodeId>.output`, not rely only on status; e.g. `const output = $vars.reviewNode1.output; const reason = output.reason;`, even when routing uses `status`.
-13. **When the request asks to capture a decision, or a reviewer confirms or corrects a proposal, read the guided decision guide before writing the Coded Action App `action-schema.json`, QuickForm schema or document-validation schema.** For decision capture or reviewer confirmation/correction, read [references/decision-capture-guide.md](references/decision-capture-guide.md) before writing Coded Action App `action-schema.json`, QuickForm, or document-validation schema. Add `proposedOutcome`, `proposedBy`, `involvement`, `nextTimeOptions`, `conditionOptions`, `reasons` with `weight`, `fields` with `byDecision`, and outputs `rationaleText`, `decidingReasons`, `nextTimeScope`, `changes`, `record`. Satisfy its Human Context Capture principles and include `@uipath/intrinsic-signals` markup and `intrinsicSignals` output in a Coded Action App. Otherwise do not open the guide or add decision fields.
+13. **When the request asks to capture a decision, or a reviewer confirms or corrects a proposal, read the guided decision guide before writing the Coded Action App `action-schema.json`, QuickForm schema or document-validation schema.** Open [references/decision-capture-guide.md](references/decision-capture-guide.md) first; when it turns the toggle on, add `proposedOutcome`, `proposedBy`, `involvement`, `nextTimeOptions`, `conditionOptions`, `reasons` with `weight`, `fields` with `byDecision`, and outputs `rationaleText`, `decidingReasons`, `nextTimeScope`, `changes`, `record`. Satisfy its Human Context Capture principles and include `@uipath/intrinsic-signals` markup and `intrinsicSignals` output in a Coded Action App. Otherwise do not open the guide or add decision fields.
 
 ## Step 0 — Resolve the `uip` binary
 
@@ -59,7 +69,7 @@ find . -maxdepth 4 \( -name "*.bpmn" -o -name "*.bpmn.ts" \) | head -3
 <!--skill-flavor:bpmn-sdk-surface-detect:end-->
 ```
 
-The Case marker is content-based; files are flat, the sibling `caseplan.case.bpmn` also has it, and edit `caseplan.case`.
+Detect Case by content marker, not filename. Files are flat (no `content/` dir); the generated sibling `caseplan.case.bpmn` carries the same marker, but these patterns skip it. Edit `caseplan.case`.
 
 | Found | Surface | How HITL is added |
 |---|---|---|
@@ -158,13 +168,14 @@ State: "I'll use QuickForm — it's inline, no deployment step needed, and works
 | New Coded Action App | Read [How to scaffold a new Coded Action App](references/hitl-node-coded-action-app.md), then Step 4b |
 | Existing Deployed App (request must name it) | Read [How to wire an existing deployed Action App](references/hitl-node-apptask.md), then Step 4b |
 
-If an existing app is not found or unnamed, use QuickForm and say: "I couldn't find (or wasn't given) a deployed app name, so I used QuickForm instead. Point me at a real app name and I'll swap it in."
+**Fallback rules — never block on these, fall back and state what you did:**
 
-If a new app has no `dist/`, use QuickForm and say: "The source folder doesn't have a `dist/` build yet, so I wired a QuickForm for now — run your build and ask me to swap in the Coded Action App once it's ready."
-
-If a new app has no source path, use QuickForm and say: "No app source path was given, so I used QuickForm to wire the checkpoint now. Point me at the app code and I'll replace it with a Coded Action App."
-
-If any custom app returns 401, use QuickForm and say: "The session looked expired, so I used QuickForm rather than stall on re-authenticating. Run `uip login` and ask me to swap in the app when you're ready."
+| Path | Blocker | Response |
+|---|---|---|
+| Existing Deployed App | App not found in Orchestrator, or no app name was given | Fall back to QuickForm and proceed. State: "I couldn't find (or wasn't given) a deployed app name, so I used QuickForm instead. Point me at a real app name and I'll swap it in." |
+| New Coded Action App | No `dist/` build present in the source path | Fall back to QuickForm and proceed. State: "The source folder doesn't have a `dist/` build yet, so I wired a QuickForm for now — run your build and ask me to swap in the Coded Action App once it's ready." |
+| New Coded Action App | No source path given | Fall back to QuickForm and proceed. State: "No app source path was given, so I used QuickForm to wire the checkpoint now. Point me at the app code and I'll replace it with a Coded Action App." |
+| Any custom app | Auth expired (401 on API call) | Fall back to QuickForm and proceed. State: "The session looked expired, so I used QuickForm rather than stall on re-authenticating. Run `uip login` and ask me to swap in the app when you're ready." |
 
 ### Surface: Case
 
@@ -178,7 +189,7 @@ Never block; use defaults, write them into the node, and report them. Timeout de
 
 ## Step 4b — Schema Design Resilience (QuickForm — Flow and Case)
 
-**MUST read [references/schema-design.md](references/schema-design.md) § Step 4b — Schema Design Resilience (QuickForm — Flow and Case) before designing the field schema for a QuickForm, Coded Action App action-schema.json, or Low-Code Agent escalation.**
+**MUST read [references/schema-design.md](references/schema-design.md) § Step 4b — Schema Design Resilience (QuickForm — Flow and Case) before designing the field schema for a QuickForm or a Coded Action App `action-schema.json`.**
 
 ## Step 5 — Wire the Task
 
@@ -257,6 +268,7 @@ After completing the wiring:
 - **[How to wire an existing deployed Action App](references/hitl-node-apptask.md)** — Orchestrator lookup, `inputs.app`, `appInputBindings`, and solution resources.
 - **[How to scaffold a new Coded Action App](references/hitl-node-coded-action-app.md)** — Template, UUIDs, solution CLI, and build steps.
 - **[Guided decision experience](references/decision-capture-guide.md)** — Conditional toggle, capture depth, added fields, backend record, and layout.
+- **[Schema design resilience](references/schema-design.md)** — Step 4b field direction, types, outcomes, and validation checks for QuickForm and Coded Action App schemas.
 - **[HITL business pattern recognition](references/hitl-patterns.md)** — Step 2/2b patterns, recommendation language, and when not to recommend.
 - **[Action Center URL patterns](../uipath-tasks/references/action-center-urls.md)** — Read before surfacing an Action Center URL; covers tenant-slug errors and API/UI host mapping.
 - **[Case Action Task (HITL)](references/hitl-casetask-action.md)** — Case app-task authoring and compiled task format, designer `.hitl`, context, bindings, and downstream output access.
