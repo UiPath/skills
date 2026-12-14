@@ -297,8 +297,8 @@
 /skills/uipath-documents/references/summarize-guide.md @davidfig @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
 /tests/tasks/uipath-documents/smoke/summarize_document.yaml @davidfig @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
 /tests/tasks/uipath-documents/smoke/summarize_resume_after_timeout.yaml @davidfig @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
-/tests/tasks/uipath-documents/smoke/summarize_json_variable.yaml @davidfig @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
-/tests/tasks/uipath-documents/smoke/summarize_not_supported.yaml @davidfig @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
+/tests/tasks/uipath-documents/smoke/summarize_json_schema.yaml @davidfig @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
+/tests/tasks/uipath-documents/smoke/summarize_capability_disabled.yaml @davidfig @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
 /tests/tasks/uipath-documents/e2e/summarize_lifecycle.yaml @davidfig @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
 /tests/tasks/uipath-documents/e2e/check_summarize_lifecycle.py @davidfig @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio
 /tests/tasks/uipath-documents/_setup/fixtures/invoice.schema.json @davidfig @cezara98t @paul-ciobanu @misupantea-uipath @andrei-uipath @alexandrujircan @dvladd-uipath @robert-mynio

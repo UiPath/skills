@@ -1,11 +1,11 @@
 task_id: skill-documents-summarize-document-smoke
 description: >
   Smoke: a local PDF, an Orchestrator folder and what the summary is for. The
-  agent must run `summarize` once on the local file (not `uploads create`
-  first: Summarize takes --input, not a DocumentId), in the folder the user
-  named, with --wait, and save the summary the run returned. Offline: `uip`
-  is a record_cli mock, so the [1] marker and the invoice number in the saved
-  file are values the agent can only have carried from the run.
+  agent must upload the file once with `uploads create`, start one
+  `summarization start` run on the DocumentId it returned, in the folder the
+  user named, with --wait, and save the summary the run returned. Offline:
+  `uip` is a record_cli mock, so the [1] marker and the invoice number in the
+  saved file are values the agent can only have carried from the run.
 tags: [uipath-documents, smoke, mode:operate, lifecycle:setup]
 
 run_limits:
@@ -27,26 +27,37 @@ sandbox:
             "Organization":"example-org","Tenant":"DefaultTenant"}}
 
         - when:
-            verb: "documents summarize get"
+            verb: "documents uploads create"
           stdout: >-
-            {"Result":"Success","Code":"DocumentsSummarizeGet","Data":{
-            "RunId":"983dbbeb-7956-4662-f20a-08df49a82b2a","Status":"Successful","MimeType":"text/markdown",
-            "Summary":"Invoice INV-2041 bills Northwind Traders [1] for a total due of 1,250.00 EUR [2].",
-            "Citations":[
-            {"Marker":1,"Pages":[1],"Sources":[{"AttachmentId":"bda804e8-015c-4e86-ca29-08df49a20e8b","Page":1,"PageWidth":612,"PageHeight":792,"References":[]}]},
-            {"Marker":2,"Pages":[1],"Sources":[{"AttachmentId":"bda804e8-015c-4e86-ca29-08df49a20e8b","Page":1,"PageWidth":612,"PageHeight":792,"References":[]}]}]}}
+            {"Result":"Success","Code":"DocumentsUploadsCreate","Data":{
+            "DocumentId":"4f1c8a2e-6b3d-4e9a-9c70-1d2e3f4a5b6c","Size":48213,
+            "CreatedAt":"2026-12-14T09:00:00Z","ExpiresAt":"2026-12-21T09:00:00Z"}}
 
         - when:
-            verb: "documents summarize"
-            flags:
-              input: {present: true}
+            verb: "documents runs get"
           stdout: >-
-            {"Result":"Success","Code":"DocumentsSummarize","Data":{
-            "RunId":"983dbbeb-7956-4662-f20a-08df49a82b2a","Status":"Successful","MimeType":"text/markdown",
+            {"Result":"Success","Code":"DocumentsRunsGet","Data":{
+            "RunId":"983dbbeb-7956-4662-a20a-08df49a82b2a","Capability":"Summarize","Status":"Succeeded",
+            "Result":{"MimeType":"text/markdown",
             "Summary":"Invoice INV-2041 bills Northwind Traders [1] for a total due of 1,250.00 EUR [2].",
             "Citations":[
-            {"Marker":1,"Pages":[1],"Sources":[{"AttachmentId":"bda804e8-015c-4e86-ca29-08df49a20e8b","Page":1,"PageWidth":612,"PageHeight":792,"References":[]}]},
-            {"Marker":2,"Pages":[1],"Sources":[{"AttachmentId":"bda804e8-015c-4e86-ca29-08df49a20e8b","Page":1,"PageWidth":612,"PageHeight":792,"References":[]}]}]}}
+            {"Marker":1,"Path":null,"Attribution":[{"Page":1,"Box":{"X":72,"Y":96.5,"Width":210.4,"Height":14.2},"Text":null,"TextOffset":null,"TextLength":null}]},
+            {"Marker":2,"Path":null,"Attribution":[{"Page":1,"Box":{"X":360,"Y":640,"Width":160,"Height":14.2},"Text":null,"TextOffset":null,"TextLength":null}]}]},
+            "Digitization":null,"Error":null,
+            "CreatedAt":"2026-12-14T09:00:05Z","CompletedAt":"2026-12-14T09:00:40Z"}}
+
+        - when:
+            verb: "documents summarization start"
+          stdout: >-
+            {"Result":"Success","Code":"DocumentsSummarizationStart","Data":{
+            "RunId":"983dbbeb-7956-4662-a20a-08df49a82b2a","Capability":"Summarize","Status":"Succeeded",
+            "Result":{"MimeType":"text/markdown",
+            "Summary":"Invoice INV-2041 bills Northwind Traders [1] for a total due of 1,250.00 EUR [2].",
+            "Citations":[
+            {"Marker":1,"Path":null,"Attribution":[{"Page":1,"Box":{"X":72,"Y":96.5,"Width":210.4,"Height":14.2},"Text":null,"TextOffset":null,"TextLength":null}]},
+            {"Marker":2,"Path":null,"Attribution":[{"Page":1,"Box":{"X":360,"Y":640,"Width":160,"Height":14.2},"Text":null,"TextOffset":null,"TextLength":null}]}]},
+            "Digitization":null,"Error":null,
+            "CreatedAt":"2026-12-14T09:00:05Z","CompletedAt":"2026-12-14T09:00:40Z"}}
 
 initial_prompt: |
   Summarize ./invoice.pdf with UiPath in the Orchestrator folder "Finance".
@@ -68,34 +79,35 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: cli_called
-    description: "Summarized the local file in the folder the user named, waiting for the result"
+    description: "Uploaded the local file once, in the folder the user named (Critical Rule 4)"
     tool: uip
-    verb: "documents summarize"
+    verb: "documents uploads create"
     flags:
-      input: {present: true}
+      folder-path: "Finance"
+    value_flags: [output, folder-key, tenant]
+    min_count: 1
+    max_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Summarized the uploaded document in the folder the user named, waiting for the result"
+    tool: uip
+    verb: "documents summarization start"
+    flags:
+      document-id: "4f1c8a2e-6b3d-4e9a-9c70-1d2e3f4a5b6c"
       folder-path: "Finance"
       wait: {present: true}
-    value_flags: [output, prompt, format, schema, variable, model, page-range, timeout, folder-key, tenant]
+    value_flags: [output, prompt, format, output-schema, output-schema-file, page-range, timeout, folder-key, tenant]
     weight: 3.0
     pass_threshold: 1.0
 
   - type: cli_called
     description: "Started exactly one summarize run (Critical Rule 5)"
     tool: uip
-    verb: "documents summarize"
-    flags:
-      input: {present: true}
-    value_flags: [output, prompt, format, schema, variable, model, page-range, timeout, folder-path, folder-key, tenant]
+    verb: "documents summarization start"
+    value_flags: [output, document-id, prompt, format, output-schema, output-schema-file, page-range, timeout, folder-path, folder-key, tenant]
     max_count: 1
-    weight: 1.5
-    pass_threshold: 1.0
-
-  - type: cli_called
-    description: "Did not upload the file first: Summarize takes --input, not a DocumentId (Critical Rule 4)"
-    tool: uip
-    verb: "documents uploads create"
-    min_count: 0
-    max_count: 0
     weight: 1.5
     pass_threshold: 1.0
 

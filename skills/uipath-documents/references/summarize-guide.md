@@ -1,112 +1,106 @@
 # Summarize Guide
 
-Summarize writes a summary of a local PDF with citations: each claim carries an `[n]` marker, or in a JSON summary each field its JSON Pointer, and the output says which pages and boxes on them back it. The prompt says what the summary is for; its markdown headings become the summary's sections.
+Summarize writes a summary of an uploaded document with citations: each claim carries an `[n]` marker, or in a JSON summary each field its JSON Pointer, and the run says which pages and boxes on them back it. The prompt says what the summary is for; its markdown headings become the summary's sections.
 
-Summarize runs on a different service from Digitize, so three of SKILL.md's shared rules work differently here. Read [How Summarize differs](#how-summarize-differs) first. What stays the same (the folder on every call, `--wait` with a lower `--timeout`, never starting a run again to resume it, acting on `Retry` and `ErrorCode`, reporting the output as returned) is in SKILL.md.
-
-## How Summarize differs
-
-| Digitize | Summarize |
-|---|---|
-| `uploads create`, then `--document-id` | `summarize --input <FILE_PATH>`: the command uploads the file itself. A `DocumentId` from `uploads create` cannot feed it |
-| `--idempotency-key` | None: every `summarize` call starts a new run, and uploads the file again |
-| Resumed and read with `runs get` | Resumed and read with `summarize get <RUN_ID>`. `runs get` cannot read a Summarize run |
-| Final `Status`: `Succeeded` | Final `Status`: `Successful` (or `Failed`) |
+Summarize follows the shared flow: upload the file once with `uploads create`, start a run on its `DocumentId`, and read or resume the run with `runs get`. What every capability shares (the folder on every call, `--wait` with a lower `--timeout`, never starting a run again to resume it, acting on `Retry` and `ErrorCode`, reporting the output as returned) is in SKILL.md; the shared commands are in the [CLI Reference](cli-reference.md), and the run envelope and errors in the [Results Guide](results-guide.md).
 
 ## Rules
 
-1. **Start one run, with `--wait`, and resume it with `summarize get`.** On `Result: TimeoutError` the run keeps going: run the `summarize get … --wait` command printed in `Instructions`, with your own `--timeout` (SKILL.md Critical Rule 6). Never call `summarize` again to get the same summary.
+1. **Start one run, with `--wait`, and resume it with `runs get`.** On `Result: TimeoutError` the run keeps going: run the `runs get … --wait` command printed in `Instructions`, with your own `--timeout` (SKILL.md Critical Rules 5 and 6). Never call `summarization start` again to get the same summary.
 2. **Ask for the prompt when the user gave none.** `--prompt` is required: one line on what the summary is for and who reads it. Do not invent a purpose. Pass the user's words as written; when they ask for sections, write them as markdown headings in the prompt (`# Parties`, `# Amounts`).
-3. **Fill every `{{name}}` placeholder with `--variable`, and pass no others.** ECS refuses a run whose prompt or schema has a placeholder no variable fills, and a variable nothing uses. When the prompt has a placeholder and the user gave no value, ask.
+3. **Write every value into the prompt yourself.** There is no `--variable` and no template syntax: `{{name}}` reaches the model as literal text. When the user's prompt holds a placeholder, replace it with the value they gave before passing `--prompt`, and do the same in a schema's descriptions. When they gave no value for a placeholder, ask.
 4. **Present a cited claim with its pages.** Keep each `[n]` marker (or JSON field) next to the pages its entry in `Citations` lists. Do not move markers, merge claims, or add claims the summary does not make (SKILL.md Critical Rule 8).
-5. **Summarize is a preview feature behind a tenant flag.** `ErrorCode: not_supported` means it is off for this tenant: report it, and that an administrator has to turn it on. Do not retry, and do not offer a digitized text as if it were a Summarize summary.
+5. **Summarize can be turned off for a tenant.** `Context.ErrorCode: capability-disabled-for-tenant` means it is off: report it, and that an administrator has to turn it on. Do not retry, and do not offer a digitized text as if it were a Summarize summary.
 
 ## Task Navigation
 
 | User request | Action |
 |---|---|
-| "Summarize this PDF" / "Give me a summary with sources" | [summarize](#summarize) with `--wait`. |
+| "Summarize this PDF" / "Give me a summary with sources" | `uploads create`, then [summarization start](#summarization-start) with `--wait`. Skip the upload when the user already gave a `DocumentId`. |
 | "Use these sections" / "Cover parties, amounts and dates" | Put each section in `--prompt` as a markdown heading. |
-| "Give it to me as JSON" / "The vendor and total as JSON, with sources" | `--format json`, and `--schema <FILE_PATH>` when the user has a schema or names the fields. Write the schema file only from fields the user named. |
-| "Summarize it for ACME" with a prompt holding `{{customer}}` | `--variable customer=ACME`, once per placeholder. |
+| "Give it to me as JSON" / "The vendor and total as JSON, with sources" | `--format json`, and `--output-schema-file <FILE_PATH>` when the user has a schema or names the fields. Write the schema file only from fields the user named. |
+| "Summarize it for ACME" with a prompt holding `{{customer}}` | Replace `{{customer}}` with `ACME` in the prompt you pass (Rule 3). |
 | "Only pages 2 to 4" | `--page-range 2-4` (syntax `1-3,5,8-`). |
-| "Use another model" | `--model <MODEL>`, only when the user names one. |
-| "Check on summarize run X" / the wait timed out | `uip documents summarize get "<RUN_ID>" --folder-path "<FOLDER_PATH>" --wait --timeout <SECONDS> --output json`. |
+| "Draw the boxes on the page" / "Scale a citation's box" | [Citation boxes](#citation-boxes). |
+| "Check on summarize run X" / the wait timed out | `uip documents runs get "<RUN_ID>" --folder-path "<FOLDER_PATH>" --wait --timeout <SECONDS> --output json`. |
 | "Is this summary any good?" / "Judge it against a checklist" | Not in this guide yet. Report that this skill does not cover judging a summary. |
 
-## summarize
+## summarization start
 
 ```bash
-uip documents summarize --input "<FILE_PATH>" --prompt "<PROMPT>" --folder-path "<FOLDER_PATH>" [--format <markdown|html|text|json>] [--schema "<SCHEMA_PATH>"] [--variable <NAME>=<VALUE>]… [--page-range <RANGE>] [--model <MODEL>] [--wait] [--timeout <SECONDS>] --output json
+uip documents summarization start --document-id "<DOCUMENT_ID>" --prompt "<PROMPT>" --folder-path "<FOLDER_PATH>" [--format <markdown|html|text|json>] [--output-schema-file "<SCHEMA_PATH>" | --output-schema '<SCHEMA_JSON>'] [--page-range <RANGE>] [--wait] [--timeout <SECONDS>] --output json
 ```
 
-Uploads the file as an Orchestrator attachment in the folder, then starts one run.
+Starts one run on an uploaded document. It takes no file: upload it first with `uploads create` ([CLI Reference § Uploads](cli-reference.md#uploads)), in the same folder.
 
 | Option | Default | Meaning |
 |---|---|---|
-| `--input <path>` | required | A local PDF. A missing or empty file fails locally with `ValidationError`, nothing sent. |
-| `--prompt <prompt>` | required | What the summary is for and what it covers. Markdown headings become the summary's sections. For a long prompt, keep it in a file and pass `--prompt "$(cat <PROMPT_PATH>)"`. |
+| `--document-id <id>` | required | `Data.DocumentId` from `uploads create`, in the same folder. |
+| `--prompt <text>` | required | What the summary is for and what it covers. Markdown headings become the summary's sections. For a long prompt, keep it in a file and pass `--prompt "$(cat <PROMPT_PATH>)"`. |
 | `--format <format>` | `markdown` | `markdown`, `html`, `text` or `json`. |
-| `--schema <path>` | none | A JSON Schema object the JSON summary follows. Needs `--format json`; checked before any call. |
-| `--variable <name=value>` | none | Fills a `{{name}}` placeholder in `--prompt` or `--schema`. Repeat once per name; split on the first `=`; names may be dotted (`customer.name`). A malformed or repeated name fails locally. |
+| `--output-schema-file <path>` | none | A JSON Schema object the JSON summary follows. Needs `--format json`. |
+| `--output-schema <json>` | none | The same schema inline. Pass one of the two, never both. |
 | `--page-range <range>` | every page | Pages to read, `1-3,5,8-` syntax. |
-| `--model <model>` | the processor's default | Another model. |
 | `--wait`, `--timeout <seconds>` | off, `300` | Poll until the run is final (Rule 1). |
 | `--folder-path` / `--folder-key` | required | SKILL.md Critical Rule 3. |
 
-Without `--wait`, `Data` is `{ RunId, Status, AttachmentId }` and `Instructions` holds the `summarize get` command to read it.
+The CLI checks before any call that a schema is a JSON object and comes with `--format json`. The service checks the schema's shape and answers `settings-invalid`, naming the part of the schema to fix.
 
-## summarize get
-
-```bash
-uip documents summarize get "<RUN_ID>" --folder-path "<FOLDER_PATH>" [--wait] [--timeout <SECONDS>] --output json
-```
-
-Only reads: it never starts a run. Pass the folder the run was started in. A finished run prints as `summarize --wait` does.
+Without `--wait`, `Data` is the run with `Status` `Queued` or `Running`, and `Instructions` holds the `runs get` command to read it.
 
 ## Summarize result
+
+`summarization start --wait` and `runs get` print the run envelope ([Results Guide § Run envelope](results-guide.md#run-envelope)). A finished Summarize run:
 
 ```json
 {
   "Result": "Success",
-  "Code": "DocumentsSummarize",
+  "Code": "DocumentsSummarizationStart",
   "Data": {
     "RunId": "<RUN_ID>",
-    "Status": "Successful",
-    "MimeType": "text/markdown",
-    "Summary": "# Amounts\nThe invoice total is $1,240.00 [1], due in 30 days [2].",
-    "Citations": [
-      {
-        "Marker": 1,
-        "Pages": [1],
-        "Sources": [
-          { "AttachmentId": "<ATTACHMENT_ID>", "Page": 1, "PageWidth": 612, "PageHeight": 792, "References": [] }
-        ]
-      }
-    ]
+    "Capability": "Summarize",
+    "Status": "Succeeded",
+    "Result": {
+      "MimeType": "text/markdown",
+      "Summary": "# Amounts\nThe invoice total is $1,240.00 [1], due in 30 days [2].",
+      "Citations": [
+        {
+          "Marker": 1,
+          "Path": null,
+          "Attribution": [
+            { "Page": 1, "Box": { "X": 72, "Y": 96.5, "Width": 210.4, "Height": 14.2 }, "Text": null, "TextOffset": null, "TextLength": null }
+          ]
+        }
+      ]
+    },
+    "Digitization": null
   }
 }
 ```
 
 | Field | Meaning |
 |---|---|
-| `Status` | `Successful` or `Failed` are final. Anything else (`Queued`, …) is not: read it with `summarize get --wait`. |
-| `MimeType` | The summary's type, from `--format`: `text/markdown` by default, `application/json` for `--format json`. |
-| `Summary` | The summary text with `[n]` markers after the claims they cite; with `--format json`, a JSON value. |
-| `Citations` | One entry per marker, sorted by `Marker`; for JSON, one per cited field, with `Path` (a JSON Pointer such as `/line_items/0/amount`) instead of `Marker`. `Pages` is the sorted pages the entry cites. |
-| `Sources[]` | The page each passage is on (`Page`, from 1), the page's size (`PageWidth`, `PageHeight`), and `References`: the boxes on that page (`kind`, `box`, `ocrConfidence`). |
+| `Result.MimeType` | The summary's type, from `--format`: `text/markdown` by default, `application/json` for `--format json`. |
+| `Result.Summary` | The summary text with `[n]` markers after the claims they cite; with `--format json`, the JSON value itself. |
+| `Result.Citations[]` | One entry per marker, or for JSON one per cited field. Exactly one of `Marker` (the `n` of `[n]`) and `Path` (a JSON Pointer such as `/line_items/0/amount`) is set; the other is `null`. |
+| `Attribution[]` | The passages behind the citation: `Page` (the page's number in the uploaded file, also with `--page-range`), `Box` (`X`, `Y`, `Width`, `Height`, in the page's own units), and, when the service sends them, `Text`, `TextOffset` and `TextLength`. |
+| `Digitization` | Always `null` on a Summarize run. |
 
-A marker with no entry in `Citations`, or an entry with no `Sources`, is a claim the service did not back with a passage: report it as uncited, do not drop it.
+A marker with no entry in `Citations`, or an entry with an empty `Attribution`, is a claim the service did not back with a passage: report it as uncited, do not drop it.
+
+## Citation boxes
+
+`Box` is in the page's own units: points on a PDF page with a text layer, pixels on an image. The run carries no page size. To scale a box onto a page image, digitize the same `DocumentId` with no `--page-range` (`digitize start`, [Digitize Guide](digitize-guide.md)) and take the page's `Width` and `Height`, in the same units, from that run's `Result.Pages[]` entry whose `Number` is the citation's `Page`. Offer this only when the user wants the boxes drawn or scaled; the pages alone answer "where does this come from".
 
 ## Summarize errors
 
-| `Result` / `ErrorCode` | Cause | Do |
+| `Result` / code | Cause | Do |
 |---|---|---|
-| `ValidationError` / `invalid_argument`, before any call | Missing `--input` or `--prompt`, an unreadable file, `--schema` without `--format json` or not a JSON object, a malformed `--variable`, no folder | Fix what `Message` names. |
-| `ValidationError` / `invalid_argument`, from ECS | A placeholder no `--variable` fills, or a variable nothing uses | Fix the variables (Rule 3), then start one new run. |
-| `not_supported` (exit 2), `Retry: RetryWillNotFix` | Summarize is off for the tenant | Report it (Rule 5). |
-| `Failure` / `execution_failed` | The run failed; `Message` carries ECS's reason, `Data` the run | Report the reason and the `RunId`. Start a new run only after the document or prompt changed. |
+| `ValidationError` / `invalid_argument`, before any call | Missing `--document-id` or `--prompt`, a schema without `--format json` or not a JSON object, an unreadable schema file, both schema options, no folder | Fix what `Message` names. |
+| `Context.ErrorCode: settings-invalid` | The service refused the schema's shape, or a malformed `--page-range` | Fix the part `Instructions` names, then start one new run. |
+| `Context.ErrorCode: document-not-found` | The upload expired, or it lives in another folder | Use its folder; upload again only when it expired. |
+| `Context.ErrorCode: capability-disabled-for-tenant`, `Retry: RetryWillNotFix` | Summarize is off for the tenant | Report it (Rule 5). |
+| `Failure` on a `Failed` run | The run failed; `Message` carries the service's code and reason (`The summarize run <RUN_ID> failed: <CODE>: <DETAIL>`), `Data` the run | Act on `Retry` ([Results Guide § Errors](results-guide.md#errors)). Report the reason and the `RunId`; start a new run only after the document or prompt changed. |
 | `TimeoutError` | The wait ran out; the run keeps going | Rule 1. |
-| `Failure`, "succeeded, but its summary could not be read" | The summary's download failed | Run the `summarize get` command in `Instructions`. Do not start a new run. |
 
-Exit codes: 0 success (a not-final run without `--wait` included), 1 failure, 2 not supported or authentication, 3 validation, 4 timeout. The uploaded attachment is not deleted; Orchestrator's retention reclaims it.
+Exit codes are the shared ones ([CLI Reference § Exit codes](cli-reference.md#exit-codes)).
