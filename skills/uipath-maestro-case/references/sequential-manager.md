@@ -5,7 +5,10 @@ entered) one at a time, in arrival order, instead of together. This is a
 case-level mode. It is not task activation: `rule('runs-sequentially')` orders
 tasks inside a stage ([Activation modes](case-runtime.md#activation-modes)).
 Exact signatures: `engineVersion` and `caseManagerMode` in the SDK API index
-([SKILL.md](../SKILL.md#api-index)).
+([SKILL.md](../SKILL.md#api-index)). An SDK without them (before
+builder-sdk#2476) fails to type-check either call: report the SDK version under
+`Needs:`. Never write the two keys through `preserveCaseJson` instead; that
+skips the V2 check.
 
 ## Build
 
@@ -45,6 +48,7 @@ Exact signatures: `engineVersion` and `caseManagerMode` in the SDK API index
 
 ## Queue
 
+<!--skill-flavor:sequential-queue:start-->
 Read the queue of a running instance:
 
 ```bash
@@ -52,8 +56,9 @@ uip maestro case instances queue get <INSTANCE_ID> --folder-key <FOLDER_KEY> --o
 ```
 
 - `<FOLDER_KEY>` is the instance's `FolderKey` in `uip maestro case instances
-  list --output json`. A debug run from Studio Web or `case debug` runs in the
-  user's personal workspace, which `uip or folders list --all` leaves out.
+  list --output json`, or pass `--folder-path <FOLDER_PATH>`. A debug run from
+  Studio Web or `case debug` runs in the user's personal workspace, which
+  `uip or folders list --all` leaves out.
 - `Mode` and `EffectiveMode` read `sequential`. `Items` lists the events in
   queue order, each with its `State` and `OutcomeAt`.
 
@@ -64,6 +69,7 @@ events and cannot be undone:
 2. Show the user the preview's `Through` and `Counts`, and get their yes.
 3. Clear with the preview's values:
    `uip maestro case instances queue clear <INSTANCE_ID> --folder-key <FOLDER_KEY> --through <N> --expected-waiting <N> --expected-failed <N> --reason "<REASON>" --output json`.
-4. Resend a clear (a timeout, or a `Warning` that the queue was not woken)
-   only with `--idempotency-key <KEY>` set to the key the first attempt
-   printed. Without it, the resend is a new clear.
+4. A clear that times out or reports the queue was not woken prints the exact
+   command to resend, with the same flags and `--idempotency-key`. Run that
+   command; a resend without the key is a new clear.
+<!--skill-flavor:sequential-queue:end-->
