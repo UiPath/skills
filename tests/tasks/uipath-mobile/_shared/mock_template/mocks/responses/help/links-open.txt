@@ -1,0 +1,17 @@
+Usage: uip mobile links open [options] <url>
+
+Open a link in an app, as a deep link does, or in the page of a browser session,
+then return the new screen
+
+Arguments:
+  url                   The link to open; not shown in the output
+
+Options:
+  --session <name>      Session name: up to 64 letters, digits, '-' and '_'
+  --description <text>  What the action does for the test step
+  --app-id <id>         Android package or iOS bundle id that opens the link
+                        (default: the app of the session; in a browser session,
+                        its page)
+  --state-dir <path>    Folder that holds the session folders (default:
+                        ~/.uipath/mobile)
+  -h, --help            display help for command
