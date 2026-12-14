@@ -100,7 +100,7 @@ The performer is the brownfield entry point: it attaches Maestro to a queue that
 - **The queue** on every enqueue node.
   Never invent a queue name or folder: it comes from discovery or from the user.
 - **`fetchSource`**: the upstream source, and the shaping of each item's payload, priority, deadline, and optional postpone date.
-- **`perItemAction`**: the node that does the work at runtime: a UiPath agent, Document Understanding, an API call, a human task, an RPA job, or a mix.
+- **`perItemAction`**: the node that does the work at runtime: a UiPath agent, Document Understanding, an API call, a human task, an RPA job, or a mix. In a mix, one node keeps the `perItemAction` id and owns `itemOutcome` and `failureReason`; the others write them with `updates` ([Variable owners](../bpmn-runtime.md#variables-and-the-process-contract)).
 - **`setFailed`**: fill `Reason`, and `ErrorType` and `Details` where you have them; that is what makes a failed transaction diagnosable later.
 - **`postpone`**: `PostponeDate`, the earliest reprocessing time, and `DueDate` if the item should eventually stop being retried.
 - **`Orchestrator.SetTransactionProgress`** (via `.activity()`): an in-flight progress update, where operators need to watch long items move.

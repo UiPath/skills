@@ -9,7 +9,8 @@ ships. This runs each complete `export default bpmn` program under
 `@uipath/maestro-builder-sdk` 6.129.2. `Status == Valid` is not enough: a
 runtime example may emit only the warning its text says it keeps, and a pattern
 sketch only the warnings its placeholder send tasks produce. Every program under
-`examples/` validates with no warning beyond the one it keeps.
+`examples/` validates, apart from MISSING_BINDING on placeholder connections,
+with no warning beyond the one it keeps.
 The decision-review pattern's compiled "High confidence" condition is also
 evaluated in node against sample rule responses.
 

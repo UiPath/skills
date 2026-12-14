@@ -147,7 +147,7 @@ Several arms now fall through, so the race emits `wait_join` before `validateRep
 The race already makes them exclusive: the first to arrive wins and the rest are dropped.
 A connector event as a channel is a `.waitForEvent()` arm ([Connector events](../connectors.md#6-connector-events)).
 
-**First valid response wins.** `.fork()` one send step per party, then race on the replies; the reply steps write `responseData` as in Multi-channel.
+**First valid response wins.** `.fork()` one send step per party, then race on the replies; the reply steps write `responseData` as in Multi-channel, and every check after the first writes `responseValid` and `validationIssue` with `updates`.
 An unacceptable reply is discarded and the arm ends in `.goto('wait')`; the first acceptable one triggers a notification closing out the remaining parties.
 Each request carries its own key, or replies cannot be told apart.
 

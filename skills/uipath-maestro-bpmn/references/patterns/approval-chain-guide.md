@@ -115,7 +115,7 @@ The fork's join waits for every arm, so the verdict reads all outcomes at once; 
 The low-risk arm is empty, so a low-risk request reaches fulfilment with no human step at all, which is the point of the tier.
 The standard and extended arms each hold a `.subProcess()` containing a chain; the `otherwise` arm is the extended one.
 An `approvedGate` choose after `riskGate` reads the outcome variables and sends a reject to the shared exit.
-Adds `riskTier` (string: `low` / `standard` / `high`).
+Adds `riskTier` (string: `low` / `standard` / `high`, `elementId: 'evaluate'`).
 Both chains can share the approver variables because only one runs per instance: the standard chain's tasks own them, and the extended chain's tasks write them with `updates` (`updates: { managerOutcome: '=Action' }`, [Variable owners](../bpmn-runtime.md#variables-and-the-process-contract)).
 
 ## What to bind

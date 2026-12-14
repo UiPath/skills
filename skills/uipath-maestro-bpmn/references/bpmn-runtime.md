@@ -270,7 +270,7 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 - `.humanTask()` writes only Action Center settings `title`, `priority` (`Low`, `Medium`, `High`, `Critical`), and string `labels`. Task timer (task SLA: reminder, reassign, unassign or auto-complete after a time) and assignee are set in Studio Web; `Timer` fails `check --source` (`TS2353`), compile alone drops it. Tell the user to set SLA in the panel. If the panel shows no Task timer (feature-flagged), or the process must act on breach (notify a manager), draw a non-interrupting `onTimer` in the task body and call it a process timer, not task SLA.
 
 <!-- RULE:bpmn.hitl.output-map -->
-- Map decisions used by routing through `outputs`; typed platform output is not populated by local runtime. Exercise every important outcome.
+- Map decisions used by routing through `outputs`, or `updates` when the task does not own the variable (`bpmn.variables.process-var-updates`); typed platform output is not populated by local runtime. Exercise every important outcome.
 
 <!-- RULE:bpmn.hitl.default-path -->
 - Without injected outcome, local debug takes the gateway default. Choose it deliberately and use `--hitl-response` to test non-default outcomes.
