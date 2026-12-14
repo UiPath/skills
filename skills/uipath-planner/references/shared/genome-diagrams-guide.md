@@ -1,6 +1,6 @@
 # Genome diagrams guide
 
-A process genome carries two diagrams, and each of its component genomes one. Every diagram is an SVG with its own
+A process genome carries two diagrams, and each of its component genomes one when the component level is chosen. Every diagram is an SVG with its own
 title and legend, dark, that zooms and pans and (except the process map) highlights a box's or an arrow's connections
 on click. One HTML page beside the process genome shows them all.
 
@@ -19,13 +19,19 @@ or to check a drawing stays outside it.
 Draw from the genome; never add a step, a link or a resource it does not state. When a fact is missing, leave it out.
 Write the diagrams last, once the genome text is final, and draw them again whenever an edit changes what they show.
 
+**Which diagrams.** A process genome always carries the process level: the process map, the container view and the
+diagrams page. The component level, a context diagram per component genome, is drawn only when it is chosen: by the
+extraction's Diagrams answer, or when the user asks for it on an authored genome. An edit draws again the diagrams the
+genome already has. A component genome with no process genome carries none.
+
 ## What each diagram holds
 
 ### Shared by every diagram
 
 - **Trigger marks** before a component's number: `⏰` time · `🔔` queue · `⚡` event or API call · `👤` started by a
   person (an app, a form, a task). No mark: started or called by another component. A component's marks come from its
-  genome's triggers and the process genome's Deployment.
+  genome's triggers and the process genome's Deployment; a component with several entry points carries the mark of each,
+  and a mark whose trigger the source does not hold (no schedule) is followed by `(inferred)`.
 - **Types**, short: agent, function, web app, action app, coded app, library, model, BPMN process, RPA process, flow,
   case plan, API workflow. Component names in full, as the Components table writes them: `[15] validation-agent-coded · agent`.
 - **Labels** are plain descriptions for someone who has not read the genome (`reads the team split to pick the
@@ -68,7 +74,9 @@ How the genome's components work together, and only that.
   instance`).
 - Libraries in a row under the columns, headed `Libraries`, each saying who uses it (`used by [2] [3]`), with no arrows.
 - Arrows: who starts or calls whom (solid); a hand-off by event, queue or task (dashed: adds items to a queue, a new
-  record or mail starts an instance, a completed task resumes the agent); a queue read without taking items (dotted).
+  record or mail starts an instance, a completed task resumes the agent), and a hand-off through a file, a mail or a
+  shared record one component writes and another reads (dashed, labelled with what passes); a queue read without
+  taking items (dotted).
   Labels at the box they enter. Columns in flow order, no column headers. Title `<Process name> — container view`.
 
 ### Component context
@@ -122,7 +130,7 @@ folder.
 - A legend at the bottom, under a thin rule (`stroke="#30363d"`): the word `Legend` (12 px, weight 600, `#e6edf3`),
   one small sample of each kind of box used with its name, one line per arrow style used (a 40 px sample arrow and
   what it means), then the notes, 12 px, `#c9d1d9`.
-- Last, just before `</svg>`, paste the script in [diagram-interact.svg-script.txt](../../assets/diagrams/diagram-interact.svg-script.txt)
+- Last, just before `</svg>`, paste the script in [diagram-interact-template.txt](../../assets/templates/diagram-interact-template.txt)
   verbatim, with `__HIGHLIGHT__` replaced by `true` (box-and-arrow diagrams) or `false` (the process map). It gives
   the SVG zoom, pan and click-to-highlight; it finds boxes and arrows by the attributes below.
 
@@ -182,13 +190,13 @@ Before linking a diagram, check its SVG with code (and the process map's `.bpmn`
 - no label covers a box, another label or an arrow;
 - arrows cross each other as little as possible: count the crossings, and move boxes within their columns until no
   order gives fewer;
-- every box has an arrow, and every text fits its box.
+- every box has an arrow, except the container view's libraries, and every text fits its box.
 
 Fix what the check finds, then look at each diagram once as a reader would.
 
 ## The diagrams page (`<prefix>-diagrams.html`)
 
-Copy [diagrams-page-template.html](../../assets/diagrams/diagrams-page-template.html) beside the process genome as
+Copy [diagrams-page-template.html](../../assets/templates/diagrams-page-template.html) beside the process genome as
 `<prefix>-diagrams.html` and fill its three slots:
 
 - `{{NAME}}`: the process name.

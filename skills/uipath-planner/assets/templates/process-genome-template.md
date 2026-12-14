@@ -40,7 +40,7 @@ Build order follows the table unless **Handoffs** requires otherwise.
 1. **{Stage}** — {component #}: {what happens}; exits when {condition}.
 2. **{Stage}** — {component #}: …
 
-{The process map, the container view and the diagrams page: their links exactly as the genome diagrams guide § Links in the genomes gives them, the diagrams drawn as that guide says. The process map's `.bpmn` beside its SVG is the formal model when the customer asks for one.}
+{The process map, the container view and the diagrams page: their links exactly as the genome diagrams guide § Links in the genomes gives them, the diagrams drawn as that guide says. The process map's `.bpmn` beside its SVG is the process's BPMN 2.0 model.}
 
 ## Handoffs
 

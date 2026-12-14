@@ -49,7 +49,7 @@ Rules:
 ## Section Rules
 
 ### Overview
-Business purpose, who it serves, what triggers it, and what "done" means end to end: every end an item can reach, failures included. Write as the author of the automation, never as a describer of files ("this project contains…" is banned). An extracted test suite says in its first sentence that it is a test and what it proves.
+Business purpose, who it serves, what triggers it, and what "done" means end to end: every end an item can reach, failures included. A component genome of a process genome whose diagrams include the component level ends its Overview with its context diagram ([genome-diagrams-guide.md](genome-diagrams-guide.md) § Links in the genomes). Write as the author of the automation, never as a describer of files ("this project contains…" is banned). An extracted test suite says in its first sentence that it is a test and what it proves.
 
 ### Target Applications (component) / Actors and Systems (process)
 Resolve infrastructure to the real system. "Integration Service" is not an application; write "Salesforce", "ServiceNow". Process genomes also list human actors. A genome with UI steps names the environment its targets were taken from, `UI targets: <environment>`: a process genome on a line after its Deployment bullets ([process-genome-sections-guide.md § Deployment (process)](process-genome-sections-guide.md)), a component genome in its Target Applications row's Notes cell, so the build can offer it.
