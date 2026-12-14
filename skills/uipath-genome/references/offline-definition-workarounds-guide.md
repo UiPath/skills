@@ -15,7 +15,7 @@ An offline definition is created, never copied from one resolved live: a copy ke
 A screen's definition is a `uix:TargetApp`, created by `uip rpa uia target-app create-definition`, then registered and linked (§ Order of commands, offline).
 
 - `--selector` sets the window selector; a literal selector also sets `BrowserType`.
-- Launch settings, which the card opens the application with: `--url` on a browser screen; `--file-path`, `--arguments` and `--working-directory` on a desktop one, a variable in `--arguments` in the form `link-screen` writes ([package-doc-errata-guide.md](package-doc-errata-guide.md) § Tools). After `create-screen`, read the screen back with `object-repository get-screen-xaml` to check that it holds them.
+- Launch settings, which the card opens the application with: `--url` on a browser screen; `--file-path`, `--arguments` and `--working-directory` on a desktop one, a variable in any of them passed as the package's selector variables reference states for a definition file. After `create-screen`, read the screen back with `object-repository get-screen-xaml` to check that it holds them.
 - A variable launch setting must be in scope in every workflow with a card linked to the screen; where it is not, `link-screen` fails with `Failed to save the workflow after updating the activity.` and the file stays as it was.
 - The input method the application notes record for the application ([live-application-guide.md § Exploring](live-application-guide.md)) is `--input-mode`, which `link-screen` applies to the card.
 - `link-screen` writes the screen's launch settings into the card it links. A card linked before the screen changed keeps its copy until it is linked again.
