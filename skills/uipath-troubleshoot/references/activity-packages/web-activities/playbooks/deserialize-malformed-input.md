@@ -15,13 +15,15 @@ What this looks like:
   | `Unexpected character encountered while parsing value: <. Path '', line 0, position 0.` | HTML — an error, login, or gateway page |
   | `Error parsing NaN value. Path '', line 1, position 1.` | Plain text starting with `N` — `None` (Python), `NULL`, `No records found`, `Not Found` |
   | `Error parsing Infinity value. Path '', line 1, position 2.` | Plain text starting with `I` — `Internal Server Error`, `Invalid ...` |
-  | `Unexpected character encountered while parsing value: <letter>. Path '', line 0, position 0.` (`T`, `e`, `U`, …) | Other plain text — `The request ...`, `error: ...`, `Unauthorized` |
+  | `Error parsing boolean value. Path '', line 1, position N.` | Plain text starting with lowercase `t` / `f` — `timeout`, `test`, `failed to fetch` |
+  | `Error parsing undefined value. Path '', line 1, position 2.` | Plain text starting with lowercase `u` — `unknown error`, `unauthorized` |
+  | `Unexpected character encountered while parsing value: <letter>. Path '', line 0, position 0.` (`T`, `e`, `n`, `U`, …) | Other plain text — `The request ...`, `error: ...`, `not found`, `none`, `Unauthorized` |
   | `` Unexpected character encountered while parsing value: `. Path '', line 0, position 0. `` | A Markdown code fence (```` ```json ````) around the JSON — LLM / agent output |
   | `Unexpected character encountered while parsing value: <U+FEFF>. Path '', line 0, position 0.` (the character is an invisible U+FEFF) | A leading byte-order mark |
   | `JsonToken EndObject is not valid for closing JsonType Array. Path '<member>', line N, position M.` | Generated / hand-built JSON with an unclosed `[` under `<member>` |
   | `After parsing a value an unexpected character was encountered: <c>. Path '<member>', ...` | An unescaped `"` inside a string value at `<member>`, or two values run together |
   | `Additional text encountered after finished reading JSON content: <c>. Path '', ...` | A complete JSON document followed by more text (a second document, trailing log text) |
-  | `Unterminated string. Expected delimiter: ". Path '<member>', ...` / `Unexpected end of content while loading JArray. ...` | Truncated input |
+  | `Unterminated string. Expected delimiter: ". Path '<member>', ...` / `Unexpected end of content while loading JArray. ...` / `Unexpected end when reading JSON. ...` | Truncated input (`Unexpected end when reading JSON` also comes from a one-word reply such as `fail`) |
 
 - NOT for valid JSON whose root does not fit `T` (`JsonSerializationException`, e.g. `Deserialized JSON type 'Newtonsoft.Json.Linq.JValue' is not compatible ...`) → [deserialize-type-mismatch.md](./deserialize-type-mismatch.md).
 - NOT for `DeserializeXml` / `System.Xml.XmlException` → [deserialize-xml-malformed.md](./deserialize-xml-malformed.md).

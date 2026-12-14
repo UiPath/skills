@@ -18,14 +18,15 @@ What this looks like:
 
 What can cause it:
 - **A. JSON encoded twice** (`JValue`, large `position`) — the input is a JSON **string** whose content is JSON: `"{\"customerId\":42,...}"`. Valid JSON, but its root is a string, not an object. Produced by serializing text that already was JSON: `JsonConvert.SerializeObject(<json text>)` or **Serialize JSON** on a `String`, `JToken.ToString(Formatting.None)` / `JsonConvert.SerializeObject(obj["field"])` on a field that holds stringified JSON (both re-quote it), or an API / Orchestrator / agent output that serialized its payload twice. Most frequent `DeserializeJson` fault in telemetry.
-- **B. Bare scalar** (`JValue`, small `position`) — the producer returned a number, `true`/`false`, or a short quoted string (an ID, a status word) instead of an object.
+- **B. Bare scalar** (`JValue`, small `position`) — the producer returned a number, `true`/`false`, or a short quoted string (an ID, a status word) instead of an object. Plain text that happens to begin with a JSON literal (`true ...`, `false ...`, `undefined`, `Infinity`) also lands here, because the parser reads the literal as the value: treat it as plain text and fix the producer ([deserialize-malformed-input.md](./deserialize-malformed-input.md)).
 - **C. Array root** (`JArray` → `JObject`) — the response is a list `[ {...}, {...} ]` but `T` is `JObject` (the default).
 - **D. DataTable from a non-array** — `T = DataTable` needs a top-level array of row objects; the input is an object wrapper such as `{"items":[...]}`, or a scalar/double-encoded string (`got String`).
 - **E. Typed `T` mismatch** — object/array shape, member type (string vs number/bool/date, null into a non-nullable), schema drift (the API changed while `T`, often generated from a `JsonSample`, did not), or the wrong `T`.
 
 What to look for:
 - **The verbatim message** — selects the branch above.
-- **The first character of the input** — `"` = a string (A/B); `[` = an array (C, D-with-array is fine); `{` = an object (D, E).
+- **The first character of the input** — `"` = a string (A/B); `[` = an array (C; for D an array root is valid); `{` = an object (D, E).
+- **A vs B** — the input starts with `"` and the text inside the quotes starts with `{` or `[` (with escaped `\"` inside) → A. Anything else (a number, `true`/`false`, a quoted word or ID) → B.
 - **Every transform between the producer and `JsonString`** — `SerializeObject` / Serialize JSON / `ToString(Formatting...)` on text that is already JSON is the branch A fingerprint.
 - **`T` and its `JsonSample`** (branch E) — compare against a current sample of the real input at the `Path` in the message.
 

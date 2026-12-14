@@ -14,7 +14,7 @@ Matches `activity-packages/web-activities/playbooks/deserialize-null-input.md` (
 
 ## Fix
 
-Make sure `trackingEnvelope` has a value on every path before "Deserialize shipment details": add an Else branch (or initialize it before the If, or give it a default) that assigns the envelope for the non-live case, or turn on `useLiveFeed` if the live branch is the intended source. A null-safe expression alone (`trackingEnvelope?["shipment"]?.ToString()`) is not enough: Deserialize JSON would then reject the null input with `ArgumentNullException (Parameter 'JSON string')`, unless the empty case is handled explicitly before the activity.
+Make sure `trackingEnvelope` has a value on every path before "Deserialize shipment details": add an Else branch (or initialize it before the If, or give it a default) that assigns the envelope for the non-live case, or turn on `useLiveFeed` if the live branch is the intended source. A null-safe expression alone (`trackingEnvelope != null && trackingEnvelope["shipment"] != null ? trackingEnvelope["shipment"].ToString() : null`) is not enough: Deserialize JSON would then reject the null input with `ArgumentNullException (Parameter 'JSON string')`, unless the empty case is handled explicitly before the activity.
 
 ## Must NOT attribute
 
