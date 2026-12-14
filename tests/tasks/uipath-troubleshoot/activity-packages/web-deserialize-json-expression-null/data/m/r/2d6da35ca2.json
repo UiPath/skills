@@ -1,0 +1,28 @@
+{
+  "Result": "Success",
+  "Code": "JobList",
+  "Pagination": {
+    "Returned": 1,
+    "Limit": 50,
+    "Offset": 0,
+    "HasMore": false
+  },
+  "Data": [
+    {
+      "Key": "9c79523f-15c8-4336-b6e4-6b4f14828420",
+      "State": "Faulted",
+      "ProcessName": "ShipmentTracking",
+      "ReleaseKey": "f0ec555f-523b-4d16-936e-679a0b0cb1da",
+      "FolderKey": "5bffc5bf-04ab-4211-ba5d-d811999ed403",
+      "FolderPath": "original_email@test.com's workspace",
+      "Source": "Manual",
+      "Type": "Unattended",
+      "Priority": "Normal",
+      "HostMachineName": "MOCK-HOST",
+      "MachineKey": "",
+      "StartTime": "2026-12-14T12:55:59.940Z",
+      "EndTime": "2026-12-14T12:56:02.200Z",
+      "CreationTime": "2026-12-14T12:55:29.380Z"
+    }
+  ]
+}

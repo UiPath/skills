@@ -1,0 +1,28 @@
+{
+  "Result": "Success",
+  "Code": "JobList",
+  "Pagination": {
+    "Returned": 1,
+    "Limit": 50,
+    "Offset": 0,
+    "HasMore": false
+  },
+  "Data": [
+    {
+      "Key": "4293e1af-77eb-4a0c-8c57-74cc70f1d8fb",
+      "State": "Faulted",
+      "ProcessName": "CustomerProfileSync",
+      "ReleaseKey": "38b1212f-4377-48d5-afc9-9678104f9fba",
+      "FolderKey": "5bffc5bf-04ab-4211-ba5d-d811999ed403",
+      "FolderPath": "original_email@test.com's workspace",
+      "Source": "Manual",
+      "Type": "Unattended",
+      "Priority": "Normal",
+      "HostMachineName": "MOCK-HOST",
+      "MachineKey": "",
+      "StartTime": "2026-12-14T12:55:26.097Z",
+      "EndTime": "2026-12-14T12:55:28.613Z",
+      "CreationTime": "2026-12-14T12:55:25.677Z"
+    }
+  ]
+}

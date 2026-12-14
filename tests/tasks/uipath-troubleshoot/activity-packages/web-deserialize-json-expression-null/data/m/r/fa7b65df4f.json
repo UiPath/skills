@@ -1,0 +1,48 @@
+{
+  "Result": "Success",
+  "Code": "JobGet",
+  "Data": {
+    "Key": "9c79523f-15c8-4336-b6e4-6b4f14828420",
+    "StartTime": "2026-12-14T12:55:59.940Z",
+    "EndTime": "2026-12-14T12:56:02.200Z",
+    "State": "Faulted",
+    "JobPriority": "Normal",
+    "SpecificPriorityValue": 45,
+    "Release": {
+      "Key": "f0ec555f-523b-4d16-936e-679a0b0cb1da"
+    },
+    "Source": "Manual",
+    "SourceType": "Manual",
+    "BatchExecutionKey": "0b39cd82-e777-4de2-930e-c974a8f7ae5c",
+    "Info": "Object reference not set to an instance of an object.\r\n\r\nin Main.xaml\r\n    at DeserializeJson`1 \"Deserialize shipment details\"\r\n    at Sequence \"Shipment Tracking\"\r\n    at Main \"Main\"\r\n\r\nSystem.NullReferenceException: Object reference not set to an instance of an object.\r\n   at Namespace_qbsp8cwcci.Main_Expressions.Main_Expressions_TypedDataContext2_ForReadOnly.__Expr6Get()\r\n   at Namespace_qbsp8cwcci.Main_Expressions.Main_Expressions_TypedDataContext2_ForReadOnly.ValueType___Expr6Get()\r\n   at Namespace_qbsp8cwcci.Main_Expressions.InvokeExpression(Int32 expressionId, IList`1 locations, ActivityContext activityContext)\r\n   at Microsoft.CSharp.Activities.CSharpValue`1.Execute(CodeActivityContext context)\r\n   at System.Activities.Runtime.ActivityExecutor.ExecuteInResolutionContext[T](ActivityInstance parentInstance, Activity`1 expressionActivity)\r\n   at System.Activities.InArgument`1.TryPopulateValue(LocationEnvironment targetEnvironment, ActivityInstance activityInstance, ActivityExecutor executor)\r\n   at System.Activities.ActivityInstance.InternalTryPopulateArgumentValueOrScheduleExpression(RuntimeArgument argument, Int32 nextArgumentIndex, ActivityExecutor executor, IDictionary`2 argumentValueOverrides, Location resultLocation, Boolean isDynamicUpdate)\r\n   at System.Activities.ActivityInstance.ResolveArguments(ActivityExecutor executor, IDictionary`2 argumentValueOverrides, Location resultLocation, Int32 startIndex)\r\n   at System.Activities.Runtime.ActivityExecutor.ExecuteActivityWorkItem.ExecuteBody(ActivityExecutor executor, BookmarkManager bookmarkManager, Location resultLocation)",
+    "CreationTime": "2026-12-14T12:55:29.380Z",
+    "ReleaseName": "ShipmentTracking",
+    "Type": "Unattended",
+    "EnvironmentVariables": "",
+    "OutputArguments": "{}",
+    "HostMachineName": "MOCK-HOST",
+    "HasMediaRecorded": false,
+    "HasVideoRecorded": false,
+    "RuntimeType": "Unattended",
+    "RequiresUserInteraction": false,
+    "ReleaseVersionId": 32280680,
+    "EntryPointPath": "Main.xaml",
+    "OrganizationUnitId": 1908624,
+    "FolderKey": "5bffc5bf-04ab-4211-ba5d-d811999ed403",
+    "Reference": "",
+    "ProcessType": "Process",
+    "EntryPointType": "Process",
+    "Machine": {
+      "Key": "d1b97b70-280e-4fe5-ae0f-bada2f103a0a"
+    },
+    "ResumeOnSameContext": false,
+    "LocalSystemAccount": "UIPATH\replacement_user",
+    "OrchestratorUserIdentity": "original_email@test.com",
+    "RemoteControlAccess": "None",
+    "LastModificationTime": "2026-12-14T12:56:02.200Z",
+    "JobError": {},
+    "ErrorCode": "Robot",
+    "TraceId": "9c79523f15c84336b6e46b4f14828420",
+    "Id": 90071369
+  }
+}
