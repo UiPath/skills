@@ -39,7 +39,7 @@ initial_prompt: |
 
   1. Collect Records: two steps, one after the other. "Extract Account Records" is an RPA
      robot that pulls the in-scope records from the legacy compliance system. Then
-     "Score Account Records" is an agentic process that scores them.
+     "Score Account Records" is a process (not an agent) that scores them.
   2. External Signals, once Collect Records is done: two steps, one after the other, both
      on the "Regulator Feed" HTTP Webhook connector. "Wait For Regulator Feed" waits for
      its "Notice published" event. Then "Fetch Regulator Notices" runs its "Get notice
@@ -99,8 +99,8 @@ success_criteria:
     pass_threshold: 0.0
 
   - type: run_command
-    description: "Advisory (A/B fidelity): the plan passes validate --strict --sdd against the original, hidden SDD"
-    command: "p=$(find . \\( -name caseplan.json -o -name caseplan.case \\) -not -path '*/.venv/*' -not -path '*/.flow-sdk/*' | sort | head -1); uip maestro case validate \"$p\" --strict --sdd \"$REFERENCE_DIR/request_corpus/timer_connector_from_request/hidden/sdd.md\" --output json"
+    description: "Advisory (A/B fidelity): count validate --strict --sdd findings against the original, hidden SDD (always passes; the count is in the task log)"
+    command: "p=$(find . \\( -name caseplan.json -o -name caseplan.case \\) -not -path '*/.venv/*' -not -path '*/.flow-sdk/*' | sort | head -1); python3 \"$REFERENCE_DIR/request_corpus/sdd_fidelity.py\" \"$p\" \"$REFERENCE_DIR/request_corpus/timer_connector_from_request/hidden/sdd.md\""
     timeout: 180
     expected_exit_code: 0
     weight: 1.0

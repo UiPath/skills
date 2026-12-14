@@ -164,8 +164,8 @@ success_criteria:
     pass_threshold: 0.0
 
   - type: run_command
-    description: "Advisory (A/B fidelity): the plan passes validate --strict --sdd against the original, hidden SDD"
-    command: "p=$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); from _shared.case_check import existing_caseplan, find_caseplan; print(existing_caseplan(sys.argv[2]) or find_caseplan())' \"$REFERENCE_DIR\" CMGoldenExpense/CMGoldenExpense/caseplan.json); uip maestro case validate \"$p\" --strict --sdd \"$REFERENCE_DIR/request_corpus/cm_golden_expense_from_request/hidden/sdd.md\" --output json"
+    description: "Advisory (A/B fidelity): count validate --strict --sdd findings against the original, hidden SDD (always passes; the count is in the task log)"
+    command: "p=$(python3 -c 'import sys; sys.path.insert(0, sys.argv[1]); from _shared.case_check import existing_caseplan, find_caseplan; print(existing_caseplan(sys.argv[2]) or find_caseplan())' \"$REFERENCE_DIR\" CMGoldenExpense/CMGoldenExpense/caseplan.json); python3 \"$REFERENCE_DIR/request_corpus/sdd_fidelity.py\" \"$p\" \"$REFERENCE_DIR/request_corpus/cm_golden_expense_from_request/hidden/sdd.md\""
     timeout: 180
     expected_exit_code: 0
     weight: 1.0

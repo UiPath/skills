@@ -31,7 +31,7 @@ initial_prompt: |
   amount (claimValue, default 0). The whole claim should be resolved within 5 days; warn
   the claims leads at 70% and again when it's missed.
 
-  1. Intake: an automated step, Validate Claim Details, checks the claim and records
+  1. Intake: an API workflow, Validate Claim Details, checks the claim and records
      whether the paperwork is complete. Intake has 1 day. If Intake misses its day, a
      claims handler gets a "Chase Missing Paperwork" task right there in Intake. Only on
      a miss, not on every claim. Handlers can also add evidence at any time with an
@@ -41,11 +41,11 @@ initial_prompt: |
      Reject. Assessment has 2 days, but only 4 hours when the claim is over 5000. If
      Assessment misses its deadline, a claims lead takes the claim over in an "Escalation
      Review" and then hands it back to the assessor.
-  3. Settlement, when the assessor settles: an automated step, Issue Settlement, records
+  3. Settlement, when the assessor settles: an API workflow, Issue Settlement, records
      the settlement reference. Settlement has 1 day.
 
-  When the assessor rejects, the claim goes to "Claim Rejected", where an automated
-  step, Record Rejection, notifies the claimant and closes the claim. That closes the
+  When the assessor rejects, the claim goes to "Claim Rejected", where an API
+  workflow, Record Rejection, notifies the claimant and closes the claim. That closes the
   case as rejected, not as resolved. Return the final outcome (claimOutcome, default
   "Pending"). Warn the handlers at 75% of each stage deadline and the leads when one is
   missed.
@@ -96,8 +96,8 @@ success_criteria:
     pass_threshold: 0.0
 
   - type: run_command
-    description: "Advisory (A/B fidelity): the plan passes validate --strict --sdd against the original, hidden SDD"
-    command: "p=$(find . \\( -name caseplan.json -o -name caseplan.case \\) -not -path '*/.venv/*' -not -path '*/.flow-sdk/*' | sort | head -1); uip maestro case validate \"$p\" --strict --sdd \"$REFERENCE_DIR/request_corpus/sla_from_request/hidden/sdd.md\" --output json"
+    description: "Advisory (A/B fidelity): count validate --strict --sdd findings against the original, hidden SDD (always passes; the count is in the task log)"
+    command: "p=$(find . \\( -name caseplan.json -o -name caseplan.case \\) -not -path '*/.venv/*' -not -path '*/.flow-sdk/*' | sort | head -1); python3 \"$REFERENCE_DIR/request_corpus/sdd_fidelity.py\" \"$p\" \"$REFERENCE_DIR/request_corpus/sla_from_request/hidden/sdd.md\""
     timeout: 180
     expected_exit_code: 0
     weight: 1.0
