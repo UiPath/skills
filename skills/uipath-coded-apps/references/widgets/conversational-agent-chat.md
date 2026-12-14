@@ -16,11 +16,12 @@ Package: [`@uipath/ui-widgets-conversational-agent-chat`](https://www.npmjs.com/
 1. **Peer versions are hard requirements.** `react >= 19.2.0`, `react-dom >= 19.2.0`, `@uipath/uipath-typescript >= 1.5.5` — note the SDK floor is **higher** than other widgets. Verify `package.json` before installing.
 2. **Import the stylesheet once** or the chat renders unstyled: `import '@uipath/ui-widgets-conversational-agent-chat/ConversationalAgentChat.css'`.
 3. **Body needs `light` or `dark` class** for theming.
-4. **Reuse the app's initialized `UiPath` instance** (`useAuth()` in web apps). Do not construct a second SDK for the widget.
-5. **Required scopes:** `OR.Execution OR.Folders OR.Jobs ConversationalAgents Traces.Api` — the Conversational Agent bundle in [../oauth-scopes.md](../oauth-scopes.md). `Traces.Api` covers the feedback (thumbs up/down) flow; omitting it breaks feedback silently.
-6. **`agentId` is the numeric agent release id, not the agent name.** Pass `folderId` whenever known — when omitted, the widget lists all agents to resolve it (extra calls, slower first paint).
-7. **Give the widget a bounded-height container.** It fills its parent; an auto-height parent collapses the chat. Wrap in a fixed-height or flex-sized element (e.g. `height: '80vh'` or a `flex: 1` pane).
-8. **No special `vite.config.ts` setup.** Unlike Validation Station, no asset-copy plugins or `optimizeDeps.exclude` needed. PDF attachment previews run pdf.js on the main thread inside the widget — no worker config.
+4. **Ship the Material Icons Outlined font.** Chat icons are font ligatures and the package ships no font — without it they render as clipped text (`send`, `attach_file`). Run `npm install material-icons`, then `import 'material-icons/iconfont/outlined.css'` once in `src/main.tsx`. Never link the Google Fonts CDN — a customer network or CSP can block it.
+5. **Reuse the app's initialized `UiPath` instance** (`useAuth()` in web apps). Do not construct a second SDK for the widget.
+6. **Required scopes:** `OR.Execution OR.Folders OR.Jobs ConversationalAgents Traces.Api` — the Conversational Agent bundle in [../oauth-scopes.md](../oauth-scopes.md). `Traces.Api` covers the feedback (thumbs up/down) flow; omitting it breaks feedback silently.
+7. **`agentId` is the numeric agent release id, not the agent name.** Pass `folderId` whenever known — when omitted, the widget lists all agents to resolve it (extra calls, slower first paint).
+8. **Give the widget a bounded-height container.** It fills its parent; an auto-height parent collapses the chat. Wrap in a fixed-height or flex-sized element (e.g. `height: '80vh'` or a `flex: 1` pane).
+9. **No special `vite.config.ts` setup.** Unlike Validation Station, no asset-copy plugins or `optimizeDeps.exclude` needed. PDF attachment previews run pdf.js on the main thread inside the widget — no worker config.
 
 ## Install
 

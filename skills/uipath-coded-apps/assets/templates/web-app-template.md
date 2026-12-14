@@ -408,18 +408,30 @@ export default function App() {
 
 ## `src/components/Theme.tsx` (Q6 = yes only)
 
-Wraps the app in `next-themes` and exposes a tiny Sun/Moon `<ThemeToggle>` button. `attribute="class"` toggles the `.dark` class on `<html>` so apollo-wind's built-in dark tokens take over. Place this file at `src/components/Theme.tsx`; create the directory if it does not exist.
+Wraps the app in `next-themes` and exposes a tiny Sun/Moon `<ThemeToggle>` button. `attribute="class"` toggles the `.dark` class on `<html>` so apollo-wind's built-in dark tokens take over. `BodyThemeClass` mirrors the resolved theme onto `<body>` as `light` or `dark` — `@uipath/ui-widgets-*` stylesheets read the class there; with it on `<html>` only, widgets (and, with some widget versions, the whole app) lose Apollo colors. Never remove it. Place this file at `src/components/Theme.tsx`; create the directory if it does not exist.
 
 ```tsx
 import { Moon, Sun } from 'lucide-react'
 import { ThemeProvider, useTheme } from 'next-themes'
-import type { ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Button } from '@uipath/apollo-wind/components/ui/button'
+
+/** Mirrors the resolved theme onto <body> — @uipath/ui-widgets-* stylesheets read `light` / `dark` there, not on <html>. */
+function BodyThemeClass() {
+  const { resolvedTheme } = useTheme()
+  useEffect(() => {
+    if (!resolvedTheme) return
+    document.body.classList.remove('light', 'dark')
+    document.body.classList.add(resolvedTheme)
+  }, [resolvedTheme])
+  return null
+}
 
 /** Wraps the app in next-themes with a `.dark` class on <html>. */
 export function AppThemeProvider({ children }: { children: ReactNode }) {
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+      <BodyThemeClass />
       {children}
     </ThemeProvider>
   )
