@@ -437,3 +437,33 @@ def test_a_value_from_a_task_that_is_not_an_action_task_is_not_checked(check, so
     head, tail = sound.split(block, 1)
     rc, out = check(head + block + tail.replace("**Type:** action", "**Type:** agent", 1).replace(REJECT_BUTTON, ""))
     assert "compares it with" not in out, out
+
+
+# cli#7222 (uip 1.210.0-dev.10619): selected-tasks-completed is legal on stage
+# entry, case completion and case exit, as the Designer offers it in case-schema 1.7.0.
+CLAIM_RESOLVED = "| required-stages-completed | — | Case exited | Yes | Claim resolved |"
+
+
+@pytest.mark.parametrize(
+    "old,new",
+    [
+        (
+            '| selected-stage-completed("Intake") | =js:(vars.paperworkComplete === true) |',
+            '| selected-tasks-completed("Validate Claim Details") | =js:(vars.paperworkComplete === true) |',
+        ),
+        (
+            CLAIM_RESOLVED,
+            CLAIM_RESOLVED + '\n| selected-tasks-completed("Issue Settlement") | — | Case exited | Yes | Settled early |',
+        ),
+        (
+            '| selected-stage-completed("Claim Rejected") | — | Case closed as rejected |',
+            '| selected-tasks-completed("Record Rejection") | — | Case closed as rejected |',
+        ),
+    ],
+    ids=["stage-entry", "case-complete", "case-exit"],
+)
+def test_selected_tasks_completed_is_legal_on_stage_entry_and_case_gates(check, sound, old, new):
+    assert sound.count(old) == 1, old
+    rc, out = check(sound.replace(old, new, 1))
+    assert "selected-tasks-completed' is not a legal" not in out, out
+    assert rc == 0, out
