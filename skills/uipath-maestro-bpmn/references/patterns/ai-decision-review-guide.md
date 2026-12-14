@@ -101,15 +101,15 @@ The confidence default `0` sends an unmapped score to review (for example, a wro
   .sequenceFlow('mergeGate', 'performAction')
 ```
 
-Senior review intentionally has no `Escalate` outcome: another escalation would loop. Add `stakesValue` (number), a domain signal such as loan amount or claim value, and `seniorOutcome` (string); `5000` is illustrative.
+Senior review intentionally has no `Escalate` outcome: another escalation would loop. Add `stakesValue` (number), a domain signal such as loan amount or claim value, and `seniorOutcome` (string, `elementId: 'seniorReview'`); `5000` is illustrative.
 
 **Verification chain.** Insert `.startAgent('verifier', …)` between `analyze` and `validate`, and require agreement in the gate:
 `'=js:vars.aiConfidenceLevel >= 0.85 && vars.verifierConfidence >= 0.85 && vars.verifierDecision == vars.aiDecision && vars.validate_businessRuleResponse && vars.validate_businessRuleResponse.decision1 && vars.validate_businessRuleResponse.decision1.passed === true'`.
-Add `verifierDecision` (string) and `verifierConfidence` (number). Bind the verifier to a **different model**: the same model shares blind spots and verifies nothing.
+Add `verifierDecision` (string) and `verifierConfidence` (number), both with `elementId: 'verifier'`. Bind the verifier to a **different model**: the same model shares blind spots and verifies nothing.
 
 ## What to bind
 
-- **`analyze`**: Bind the runtime decision producer: UiPath agent (`.startAgent()`), Document Understanding, or both. Never choose categories or hardcode a result while authoring. Its `outputs` keys are process variables (`aiDecision`, `aiConfidenceLevel`); values read the agent result (`'=Decision'`, `'=Confidence'`: the agent's output arguments). A key matching the agent argument but not the process variable leaves gate inputs at their defaults.
+- **`analyze`**: Bind the runtime decision producer: UiPath agent (`.startAgent()`), Document Understanding, or both. Never choose categories or hardcode a result while authoring. Its `outputs` keys are the variables it owns (`aiDecision`, `aiConfidenceLevel`); values read the agent result (`'=Decision'`, `'=Confidence'`: the agent's output arguments). A key matching the agent argument but not the process variable leaves gate inputs at their defaults.
 - **`performAction`**: Bind the downstream ERP, CRM, case system, or outbound message with `.connector()`, `.http()`, or `.startProcess()`.
 - **`validate`**: Use `.businessRule()` for the deployed BusinessRules package addressed by name. Its result is keyed by the decision's `OutputArguments` property name (such as `decision1`), not display name.
 - **`humanReview`**: Use `.humanTask()` and route `postReviewGate` on the exact variable its `outputs` maps `=Action` into, not a copy.

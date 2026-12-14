@@ -97,17 +97,17 @@ Set it from how costly a misroute is against how much manual triage you can abso
 | Rule-based | Are the categories decided by stable, auditable rules? | A business rule and a match gate replace the classifier and the confidence gate |
 | Hybrid | Can rules handle the clear cases cheaply? | Rules first; the classifier catches the rest |
 
-**Rule-based.** Replace `classify` with `.businessRule('applyRules', …)` and `confGate` with a `ruleGate` choose: `when: '=js:vars.ruleMatched == true'` falls through, `otherwise` holds `manualTriage`.
+**Rule-based.** Replace `classify` with `.businessRule('applyRules', …)`, scope `routeCategory` to it (`elementId: 'applyRules'`) and drop `aiConfidence`, and replace `confGate` with a `ruleGate` choose: `when: '=js:vars.ruleMatched == true'` falls through, `otherwise` holds `manualTriage`.
 `route` still follows the gate.
 
-**Hybrid.** Keep both.
+**Hybrid.** Keep both; `routeCategory` stays scoped to `applyRules`, and `classify` writes it with `updates`.
 `ruleGate`'s `otherwise` arm holds `classify` and the whole `confGate` choose, so an unmatched item reaches the classifier rather than a person, and every arm still falls through to the one `route`.
 
 ## What to bind
 
 - **`classify`**: the node that classifies at runtime, typically `.startAgent()`.
   Place and bind it; never decide the categories or write classification logic while authoring.
-  Its `outputs` keys are the process variables written (`routeCategory`, `aiConfidence`), and each value is an expression read against the agent's result (`'=Category'`, `'=Confidence'`, the agent's output arguments).
+  Its `outputs` keys are the variables it owns and writes (`routeCategory`, `aiConfidence`), and each value is an expression read against the agent's result (`'=Category'`, `'=Confidence'`, the agent's output arguments).
   `confGate` and `route` read those variables, so a key spelled as the agent's argument instead leaves them unset.
 - **`applyRules`**: `.businessRule()`, a deployed BusinessRules package addressed by name; there is no in-file rule authoring.
   The result is keyed by the decision's `OutputArguments` property name (such as `decision1`), not its display name ([Work dispatch](../bpmn-runtime.md#http-and-orchestrator-work)).
@@ -115,7 +115,7 @@ Set it from how costly a misroute is against how much manual triage you can abso
   Insert it before `classify`.
 - **`handle*`**: see Adapting below; usually a message dispatch rather than work done here.
 - **`manualTriage`**: `.humanTask()` as an inline form whose `outcomes` are the categories.
-  Map `=Action` to `routeCategory`, the same variable `route` reads.
+  Write `=Action` to `routeCategory` with `updates` ([Variable owners](../bpmn-runtime.md#variables-and-the-process-contract)), the same variable `route` reads.
   Mapped anywhere else, low-confidence items dispatch on the classifier's original guess and the review changes nothing.
 
 ## Adapting it

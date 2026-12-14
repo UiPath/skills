@@ -44,7 +44,7 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 - Match inputs by display `name`; `.input('amount', 'number', { name: 'Amount' })` is supplied under `Amount`. Omit `name` unless the caller key differs from the id.
 
 <!-- RULE:bpmn.variables.node-output-declares-itself -->
-- A node's output rows (`outputs`, `outputRows`) write variables that node owns. A row declares its own variable (an `outputs` row as `json`). To give it a type or a default, declare it with the node's id, `.var('scoreValue', 'number', { elementId: 'calc' })`, never as a process `.var()`. The start still needs `.var()`. Put JSON Schema on the row as `varSchema`, e.g. `outputRows: [{ name: 'response', type: 'jsonSchema', var: 'act_response', source: '=result', varSchema: 'responseSchema' }]`.
+- A node's output rows (`outputs`, `outputRows`) write variables that node owns. A row declares its own variable (an `outputs` row as `json`; a human task's `=Action` as `string`). To give it a type or a default, declare it with the node's id, `.var('scoreValue', 'number', { elementId: 'calc' })`, never as a process `.var()`. The start still needs `.var()`. Put JSON Schema on the row as `varSchema`, e.g. `outputRows: [{ name: 'response', type: 'jsonSchema', var: 'act_response', source: '=result', varSchema: 'responseSchema' }]`.
 
 <!-- RULE:bpmn.variables.process-var-updates -->
 - A `.var()` without `elementId` belongs to the process. A node other than a plain start or end event writes it only through a custom row: `updates` on the node (`updates: { routeCategory: '=Action' }`), or a `.task({ set })` step. An `outputs` or `outputRows` row into it passes `check` and `compile`, but `validate` warns `UNMARKED_VARIABLE_UPDATE` and Studio Web's Update variables lists it as a variable that no longer exists. Keep a variable process-owned only when a step reads it before every writer runs; owning it by a writer then warns `VARIABLE_NOT_SET`. A second writer uses `updates`, as `manualTriage` does in [Smart triage](patterns/smart-triage-guide.md). An `updates` row reads the result through the node's own output variable, `outputs: { sumResult: '=result.response' }, updates: { total: '=js:vars.sumResult.total' }`, never `=result.<field>` (`check`: `CUSTOM_ROW_RESULT_UNRESOLVED`); a human task's `=Action` is read directly.
@@ -415,7 +415,7 @@ Operation choice and the author → check → prepare → check → compile loop
   A script task keeps a `custom` row of that mapping in `outputRows`,
   for example `.scriptTask('sum', { script: 'return { total: 1 };', outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:1', custom: true }] })`.
   A start event, an end event, and a subprocess keep that mapping in `payload`.
-  A subprocess row the edit writes to a process variable is `custom: true`; without it `validate` warns `UNMARKED_VARIABLE_UPDATE`. A start or end event row needs no `custom`.
+  A subprocess row the edit writes to a process variable is `custom: true`; without it `validate` warns `UNMARKED_VARIABLE_UPDATE`. A plain start or end event row (no message, timer or error definition) needs no `custom`.
 
   ```ts
   import { bpmn } from '@uipath/maestro-builder-sdk/bpmn';

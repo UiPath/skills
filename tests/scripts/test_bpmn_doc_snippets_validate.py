@@ -336,6 +336,8 @@ def test_snippet_validates_on_released_sdk(sdk_dir: Path, name: str, source: str
 
 
 _EXAMPLES = sorted(EXAMPLES.glob("*.bpmn.ts"))
+# The imported InvoiceApproval process keeps its original reference to `poCount2`.
+_KEPT_EXAMPLE_WARNING = {"InvoiceApproval.bpmn.ts": ("MISSING_REFERENCED_VARIABLE", "poCount2")}
 
 
 @pytest.mark.parametrize("path", _EXAMPLES, ids=[path.name for path in _EXAMPLES])
@@ -358,7 +360,10 @@ def test_example_marks_every_variable_update(sdk_dir: Path, path: Path) -> None:
     )
     payload = _last_json(validated.stdout)
     findings = f"{payload.get('Instructions') or ''}\n{(payload.get('Data') or {}).get('Warnings') or ''}"
-    assert "UNMARKED_VARIABLE_UPDATE" not in findings, findings
-    errors = [line for line in findings.splitlines() if "[error]" in line]
+    lines = [line.strip() for line in findings.splitlines() if line.strip().startswith("- ")]
+    errors = [line for line in lines if "[error]" in line]
     assert (payload.get("Data") or {}).get("Status") == "Valid" or errors, payload
     assert all("MISSING_BINDING" in line for line in errors), errors
+    kept = _KEPT_EXAMPLE_WARNING.get(path.name)
+    warnings = [line for line in lines if line not in errors and not (kept and all(t in line for t in kept))]
+    assert warnings == [], warnings
