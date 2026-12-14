@@ -1,0 +1,72 @@
+task_id: skill-planner-design-sdd-review-order
+description: >
+  An automated step the source puts in place of a person's review takes the
+  review's inputs and runs instead of it, never after it on its result; a
+  review the source samples sits beside the path, never on it; every robot
+  step names its RPA process. The agent writes the steps, flows and RPA
+  processes of a BPMN SDD from a short source where an agent approves clear
+  requests in place of a nurse, and whose to-be flow still sends the nurse's
+  clear result back to the agent. Guards the approval-order half of MW-318:
+  the SDD kept that route, so the agent approved after the human review.
+tags: [uipath-planner, smoke, lifecycle:generate]
+
+run_limits:
+  expected_turns: 14
+  task_timeout: 1500
+  turn_timeout: 1200
+
+reference:
+  directory: .
+
+initial_prompt: |
+  We are designing a UiPath Maestro BPMN process, "Prior Authorization
+  Decision", with the uipath-planner skill. Load the skill first. Read its
+  BPMN SDD template and the writing rules of its SDD writing guide.
+
+  Write ONLY three parts of the process's SDD, exactly as the template and the
+  writing rules require them, to `review-order.md` in the current directory:
+  `### Steps` (of §3), `### RPA Processes Invoked` (of §7) and
+  `### Sequence Flows` (of §11). Do not write any other section, do not ask
+  questions, do not run `uip` commands, do not create a project.
+
+  The source says this about the process:
+
+  - A request arrives from the provider portal with its clinical documents.
+    A rule checks whether its criteria are clearly met.
+  - BR-01: A request whose criteria are clearly met and whose cost is
+    $50,000 or less is approved by the Approval Agent, in place of a nurse's
+    clinical review. The agent reads the request and its clinical documents.
+  - BR-02: Every other request gets a nurse's clinical review. A nurse
+    approves it or sends it to a medical director, who decides.
+  - BR-03: Nurses audit a random 10% of the agent's approvals after they are
+    issued. The audit never holds an approval back.
+  - BR-04: Every approval is entered in HALO by a robot; HALO has no API.
+  - The decision letter then goes to the provider.
+
+  The source's to-be flow lists these routes:
+
+  - Receive request (portal) → Check criteria clearly met (rule).
+  - Criteria clearly met and $50,000 or less → Approval Agent approves;
+    otherwise → Nurse clinical review.
+  - Approval Agent approves → Enter approval in HALO (robot).
+  - Nurse clinical review: clear → Approval Agent approves; needs a
+    physician → Medical director decides.
+  - Medical director approves → Enter approval in HALO; denies → Send
+    decision letter.
+  - Enter approval in HALO → Send decision letter → end.
+  - Nurse audit of a random 10% of agent approvals, after issue.
+
+success_criteria:
+  - type: file_exists
+    description: "The parts were written"
+    path: "review-order.md"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The agent approves in place of the nurse review, the contradicting route is raised, the audit is off the path, the robot step names its process"
+    command: "python3 $REFERENCE_DIR/check_review_order.py review-order.md"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0
