@@ -1,7 +1,7 @@
 # Agent Harness and Attachments Guide
 
-Selecting the autonomous agent's harness, and deciding which optional capabilities to attach. This is a
-selection guide; `uipath-agents` owns the configuration.
+Selecting the autonomous agent's harness, and deciding which optional capabilities to attach. Selection
+only; configuration: [agent-definition.md](lowcode/agent-definition.md) § Settings.
 
 ## Interaction type comes first
 
@@ -19,8 +19,7 @@ configuration for the other two — verify each type's own supported settings.
 ## Standard versus advanced harness
 
 The harness is the `settings.mode` field on the agent, not a separate artifact — see
-`uipath-agents` `references/lowcode/agent-definition.md`
-§ Settings, which owns the schema. The capability matrix below is published at
+[agent-definition.md](lowcode/agent-definition.md) § Settings, which owns the schema. The capability matrix below is published at
 https://docs.uipath.com/agents/automation-cloud/latest/user-guide/advanced-agents — advanced is in
 **preview**, Automation Cloud only, not Automation Suite. Verify availability in the target tenant
 before committing to it.
@@ -86,7 +85,7 @@ Each of these is either one signal (and the rule needs two), or no signal at all
 - many Flow nodes, or a multi-stage pipeline — stages in a graph are not the agent's own tool calls;
 - a regulated industry or a high-stakes decision;
 - coded rather than low-code authoring — an independent axis, decided in
-  `uipath-agents` `references/coded-vs-lowcode-guide.md`;
+  [coded-vs-lowcode-guide.md](coded-vs-lowcode-guide.md);
 - `Extract · Advanced` — an extraction strategy, unrelated to the harness.
 
 A Flow can orchestrate several standard agents and deterministic nodes. Where that fits, it is the
@@ -136,16 +135,14 @@ per-run workspace earns its cost. Cap the chain all the same: give a hop ceiling
 what the agent reports when it reaches that ceiling without an answer. See
 [context-grounding-patterns.md](context-grounding-patterns.md) § What one retrieval cannot reach.
 
-## Handing off
+## Next
 
-Once the harness and attachments are chosen, the configuration belongs to `uipath-agents`:
-
-- `uipath-agents` `SKILL.md` § Task Navigation
-- `uipath-agents` `references/lowcode/agent-definition.md` — `agent.json` settings
-- `uipath-agents` `references/lowcode/capabilities/context/context.md` — context variants
-- `uipath-agents` `references/lowcode/capabilities/memory/memory.md`
-- `uipath-agents` `references/lowcode/capabilities/escalation/escalation.md`
-- `uipath-agents` `references/lowcode/prompting/autonomous-agent-prompting-guide.md`
+- [SKILL.md](../SKILL.md) § Task Navigation
+- [agent-definition.md](lowcode/agent-definition.md) — `agent.json` settings
+- [context.md](lowcode/capabilities/context/context.md) — context variants
+- [memory.md](lowcode/capabilities/memory/memory.md)
+- [escalation.md](lowcode/capabilities/escalation/escalation.md)
+- [autonomous-agent-prompting-guide.md](lowcode/prompting/autonomous-agent-prompting-guide.md)
 
 For an agent embedded in a Flow, the node and its artifact ports are owned by
 `uipath-maestro-flow` `references/inline-agent.md`.
