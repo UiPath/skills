@@ -5,9 +5,10 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
-from typing import Any, NoReturn
+from typing import Any, Callable, NoReturn
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from _shared.flow_check import find_flow_file  # noqa: E402
@@ -44,10 +45,12 @@ def _http_fallback_text(flow: dict[str, Any]) -> str:
     return json.dumps(_http_fallback_nodes(flow), sort_keys=True).lower()
 
 
-def _require_all_on_one_node(flow: dict[str, Any], needles: list[str], label: str) -> None:
+def _require_all_on_one_node(
+    flow: dict[str, Any], needles_for: Callable[[str], list[str]], label: str
+) -> None:
     blobs = [json.dumps(node, sort_keys=True).lower() for node in _http_fallback_nodes(flow)]
     missing = min(
-        ([needle for needle in needles if needle.lower() not in blob] for blob in blobs),
+        ([needle for needle in needles_for(blob) if needle.lower() not in blob] for blob in blobs),
         key=len,
     )
     if missing:
@@ -81,19 +84,20 @@ def _check_path_params(flow: dict[str, Any]) -> None:
 
 
 def _check_query_params(flow: dict[str, Any]) -> None:
-    _require_all_on_one_node(
-        flow,
-        [
-            "tasks.googleapis.com",
-            "/tasks/v1/lists",
-            "/tasks",
-            "method",
-            "get",
-            "showhidden",
-            "true",
-        ],
-        "Google Tasks query-params HTTP fallback",
-    )
+    # Per node: the Google host, or connection mode (http.md) with a url relative to its base URL.
+    connection = [
+        '"authentication": "connector"',
+        '"targetconnector": "uipath-uipath-http"',
+        '"method": "get"',
+    ]
+    relative_url = re.compile(r'"url": "(=js:\\?[`\'"])?/tasks/v1/lists')
+
+    def needles_for(blob: str) -> list[str]:
+        relative = all(needle in blob for needle in connection) and relative_url.search(blob)
+        host = [] if relative else ["tasks.googleapis.com"]
+        return [*host, "/tasks/v1/lists", "/tasks", "method", "get", "showhidden", "true"]
+
+    _require_all_on_one_node(flow, needles_for, "Google Tasks query-params HTTP fallback")
 
 
 def _check_enum(flow: dict[str, Any]) -> None:
