@@ -394,8 +394,7 @@ make from syntax alone. Exact signatures remain in the generated API.
   release has it yet. When `validate` refuses it
   (`CASE_MGMT_RULE_SLOT_MISMATCH`), the CLI predates that change: for exits
   that differ only by which task completed, gate on the shared variable as
-  above. The Designer may hide the option on a stage entry with an attached
-  edge.
+  above; otherwise gate on the exits' expressions.
 
   A `wait-for-user` exit's destination enters on `user-selected-stage`, since
   a person picks the onward stage; this rule does not gate it.
