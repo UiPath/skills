@@ -61,7 +61,7 @@ Do not answer these from this skill. Re-activate `uipath-maestro-flow` and follo
 
 1. Run `uip ixp projects list --output json`.
 2. Follow [Project Setup Guide](references/project-setup-guide.md) for creation, [Improve Prompts Guide](references/improve-prompts-guide.md) for improvement, or [Label Documents Guide](references/label-documents-guide.md) for labeling.
-3. For runtime deployment, run `projects create` → `list-models` → `deployments create --folder-key`; labeling and `publish` are not required. See [Deployment Guide](references/deployment-guide.md).
+3. For runtime deployment, run `projects create` → `list-models` → `projects publish --model-version <N>` (no `--tag`) → `deployments create --folder-key`; labeling is not required. An unpublished version is deleted once a newer one trains, and a deployment cannot be moved back to a deleted version. See [Deployment Guide](references/deployment-guide.md).
 
 For supplied or copied taxonomy, use `--skip-taxonomy` and `import-taxonomy` (Option B in the Project Setup guide) only after ensuring the target is empty; import never edits existing content (Rule 23).
 
