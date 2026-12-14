@@ -206,7 +206,7 @@ Omitting either required option fails locally with exit `3` / `Result: Validatio
 |---|---|---|
 | `409 [DeploymentAlreadyExistsError]` on `create` | Same title already deployed in folder at another version | Run `upgrade` with `DeploymentName` from `list`, not title in error. |
 | `404 [DeploymentNotFoundError]` on `upgrade` | Never deployed, another folder, or title supplied | Reread `DeploymentName`; verify `--folder-key`. |
-| `404 [ModelVersionNotFoundError]` on `upgrade` | Version never existed or was deleted (only published versions and the latest are kept); says nothing about deployment existence | Choose from `projects list-models <project-name> --output json`. |
+| `404 [ModelVersionNotFoundError]` on `upgrade` | Version not deployable (only published versions and the latest are kept); says nothing about deployment existence | Choose from `projects list-models <project-name> --output json`. |
 | `408 Timed out waiting for new model version` on `upgrade` | Upstream timeout; CLI does not retry and outcome is unknown | Run `list`, read served version, then decide; assume neither outcome. |
 | `409 [AmbiguousDeploymentError]` | More than one deployment matches in the folder | Disambiguate from `list`; same create-conflict hint applies. |
 
