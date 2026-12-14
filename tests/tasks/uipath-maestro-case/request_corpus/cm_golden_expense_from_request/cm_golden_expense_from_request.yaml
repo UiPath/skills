@@ -56,7 +56,7 @@ initial_prompt: |
      "Record Expense via RPA" is an RPA robot. Its input RPAExpenseRequestIn is
      ProcessExpenseRequestOut written out as JSON text. It returns RPAExpenseRequestOut.
   2. "Stage 2": starts when Stage 1 is done. It has four tasks. "Manager
-     Approval" is an approval task for a person, in the SimpleApprovalApp action
+     Approval" starts when the stage starts. It is an approval task for a person, in the SimpleApprovalApp action
      app, titled "Approve expense", with reviewer persona "Reviewer" and recipient
      song.zhao@uipath.com. Its Content is "Hi " followed by AgentExpenseRequest
      written out as JSON text. Its Comment is RPAExpenseRequestOut written out as
@@ -89,7 +89,8 @@ initial_prompt: |
   7. "Stage 7 - user select": starts when a person selects it, in practice from
      Stage 5. One task, "Wait for timer - S7", waits 10 seconds.
   8. "Stage 8 - delay case completion": starts when Stage 7 is complete. One task,
-     "Wait for timer - S8", waits 5 seconds, run after the stage starts.
+     "Wait for timer - S8", waits 5 seconds. It runs as the stage's sequence of
+     steps (one after another), not on its own when the stage starts.
 
   Stages 1, 2, 3, 5, 7 and 8 are needed for the case to complete, and so are all
   their tasks. The case completes when all required stages are done. The case also

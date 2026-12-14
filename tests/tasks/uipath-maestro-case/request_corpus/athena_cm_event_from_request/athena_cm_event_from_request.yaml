@@ -46,18 +46,10 @@ initial_prompt: |
      runs only once) starts after StageCTask2 completes. StageC is complete when
      its required tasks are complete.
 
-  Important:
-  - The `uip` CLI is already available and authenticated in the environment.
-  - Treat all hard stops as pre-approved, including any publish-for-review
-    step. Choose the continue / skip-publish path and keep going.
-  - Do NOT call AskUserQuestion; it is not available in this harness.
-  - If the registry does not contain one of the named process resources, use
-    the skill's placeholder fallback; never fabricate tenant IDs or bindings.
-  - Skip Phase 5 and Phase 6. Do NOT run `uip maestro case debug` and do NOT
-    publish to Studio Web.
-  - The task is NOT complete until
-    `uip maestro case validate <case plan file in AthenaCMEventCase/AthenaCMEventCase/> --output json`
-    passes.
+  If a named process is not on the tenant, leave its task unresolved; never invent
+  an ID. Not complete until `uip maestro case validate` passes on the case plan in
+  AthenaCMEventCase/AthenaCMEventCase/. Stop there: do not run a debug session or
+  publish. Do NOT ask for approval, confirmation, or feedback.
 
   Before starting, load the uipath-maestro-case skill and follow its workflow.
 

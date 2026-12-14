@@ -45,15 +45,16 @@ reference:
 initial_prompt: |
   Build a UiPath Case Management solution called "AgedInvoiceResolution" with a
   project also called "AgedInvoiceResolution", for our aged invoices. Case IDs start
-  with AIR. The case starts by itself when a record is created in aged_invoice_cases.
+  with AIR. The case starts by itself from an Integration Service event trigger when a
+  record is created in aged_invoice_cases.
   It keeps the invoice ID, the supplier name and the invoice amount from that record,
   plus a case status (default "Open"), a priority score (default 50), the AP decision
   (default "Accept") and a final outcome (default "Pending") that it returns. The
   whole case has 90 minutes. Warn the AP Team Leads at 70% of that time and Finance
   Leadership when it runs out. Do not turn on the case app.
 
-  Every external system is an API workflow or an RPA robot. Use no connectors and
-  no connections. The resources already exist on the tenant, so use them as they are
+  Every external system the tasks call is an API workflow or an RPA robot. No task
+  uses a connector or a connection. The resources already exist on the tenant, so use them as they are
   and do not swap them:
   - API workflow "WeatherAPI" in Shared/uipath-agents, input location "Seattle".
   - Agent "CountLetters" in Shared/uipath-maestro-flow (CountLetters CodedAgent).

@@ -20,6 +20,7 @@ import json
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 # The finding path holds nested brackets ([nodes[Intake].data...]), so the text starts
 # after the first "] " that follows the path.
@@ -38,10 +39,17 @@ def main() -> int:
         print("SDD_FIDELITY error=usage: sdd_fidelity.py <plan file> <sdd.md>")
         return 0
     plan, sdd = sys.argv[1], sys.argv[2]
-    run = subprocess.run(
-        ["uip", "maestro", "case", "validate", plan, "--strict", "--sdd", sdd, "--output", "json"],
-        capture_output=True, text=True, check=False,
-    )
+    if not plan or not Path(plan).is_file():
+        print(f"SDD_FIDELITY error=no-plan path={plan!r}")
+        return 0
+    try:
+        run = subprocess.run(
+            ["uip", "maestro", "case", "validate", plan, "--strict", "--sdd", sdd, "--output", "json"],
+            capture_output=True, text=True, check=False, timeout=300,
+        )
+    except (OSError, subprocess.TimeoutExpired) as e:
+        print(f"SDD_FIDELITY error=validate-not-run reason={type(e).__name__}")
+        return 0
     try:
         envelope = json.loads(run.stdout)
     except ValueError:
