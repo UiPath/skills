@@ -63,11 +63,20 @@ def test_query_params_connection_mode_relative_url_passes(overrides: dict) -> No
         {"query": {"showHidden": "false"}},
         {"url": "/tasks/v1/lists/@default/tasks?showHidden=false", "query": {}},
         {"url": "https://tasks.example.com/tasks/v1/lists/@default/tasks"},  # absolute foreign host
+        {"url": "/tasks/v1/lists/@default"},  # tasklists.get, not tasks.list
+        {"url": "/v1/other", "extra": {"url": "/tasks/v1/lists/@default/tasks"}},  # nested decoy url
     ],
 )
 def test_query_params_connection_mode_near_miss_fails(overrides: dict) -> None:
     with pytest.raises(SystemExit, match="any one HTTP node"):
         checker._check_query_params(_flow(_connection_node(**overrides)))
+
+
+def test_query_params_connection_mode_show_hidden_false_fails_beside_other_true() -> None:
+    node = _connection_node(query={"showHidden": "false"})
+    node["detail"]["errorState"] = {"retry": True}
+    with pytest.raises(SystemExit, match="any one HTTP node"):
+        checker._check_query_params(_flow(node))
 
 
 def test_query_params_mixed_mode_manual_google_node_passes() -> None:
