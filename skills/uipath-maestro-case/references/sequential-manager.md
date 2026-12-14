@@ -71,5 +71,5 @@ events and cannot be undone:
    `uip maestro case instances queue clear <INSTANCE_ID> --folder-key <FOLDER_KEY> --through <N> --expected-waiting <N> --expected-failed <N> --reason "<REASON>" --output json`.
 4. A clear that times out or reports the queue was not woken prints the exact
    command to resend, with the same flags and `--idempotency-key`. Run that
-   command; a resend without the key is a new clear.
+   command unchanged; a resend without the key is a new clear.
 <!--skill-flavor:sequential-queue:end-->
