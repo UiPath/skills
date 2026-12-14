@@ -19,7 +19,15 @@ from pathlib import Path
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from _shared.flow_check import collect_outputs, find_flow_file, find_project_dir, read_flow_input_vars, run_debug  # noqa: E402
+from _shared.flow_check import (  # noqa: E402
+    _declared_input_global_keys,
+    _global_leaves,
+    collect_outputs,
+    find_flow_file,
+    find_project_dir,
+    read_flow_input_vars,
+    run_debug,
+)
 
 
 def fail(message: str) -> None:
@@ -327,6 +335,181 @@ def check_rest_untouched(_flow: dict[str, Any]) -> None:
     ok(f"everything else is as it was (changed: {changed or 'nothing existing'})")
 
 
+# ── complex: order quote (executed, outcome-graded) ────────────────────────
+
+# (tier, lines, expected total, rejected skus). Volume discount per line (>=100: 10%,
+# >=50: 5%), then the tier discount on the sum (gold 15, silver 10, else 0), free
+# shipping from 500 after discounts else 25, 8% tax on the discounted sum only.
+# A rejected line is never the last one, so a loop variable left holding the last
+# item cannot pass for the rejected list.
+QUOTE_CASES = [
+    (
+        "gold",
+        [
+            {"sku": "SKU-A100", "qty": 120, "unitPrice": 2.5},
+            {"sku": "SKU-D404", "qty": 0, "unitPrice": 5},
+            {"sku": "SKU-B200", "qty": 60, "unitPrice": 4},
+            {"sku": "SKU-C300", "qty": 10, "unitPrice": 12},
+        ],
+        567.32,
+        ["SKU-D404"],
+    ),
+    (
+        "silver",
+        [{"sku": "SKU-X1", "qty": 5, "unitPrice": 20}, {"sku": "SKU-Y2", "qty": 50, "unitPrice": 3}],
+        260.71,
+        [],
+    ),
+    (
+        "bronze",
+        [{"sku": "SKU-Q9", "qty": -1, "unitPrice": 10}, {"sku": "SKU-P7", "qty": 200, "unitPrice": 1}],
+        219.40,
+        ["SKU-Q9"],
+    ),
+]
+
+
+def all_edges(flow: dict[str, Any]) -> list[dict[str, Any]]:
+    found: list[dict[str, Any]] = []
+
+    def walk(value: Any) -> None:
+        if isinstance(value, dict):
+            if isinstance(value.get("edges"), list):
+                found.extend(e for e in value["edges"] if isinstance(e, dict) and "sourceNodeId" in e)
+            for child in value.values():
+                walk(child)
+        elif isinstance(value, list):
+            for child in value:
+                walk(child)
+
+    walk(flow)
+    return found
+
+
+def _output_leaves(payload: dict[str, Any]) -> list[Any]:
+    """Global values the run produced, without the flow's own inputs or per-step outputs."""
+    variables = payload.get("variables") or payload.get("Variables") or {}
+    skip = {str(k).lower() for k in _declared_input_global_keys(payload)}
+    leaves: list[Any] = []
+    for leaf in _global_leaves({"variables": {"globals": variables.get("globals") or {}}}, skip_keys=skip):
+        leaves.append(leaf)
+    return leaves
+
+
+def check_quote_runs(_flow: dict[str, Any]) -> None:
+    names = read_flow_input_vars(find_project_dir())
+    tiers = [n for n in names if re.search(r"tier|level|segment|class", n, re.I)]
+    lines = [n for n in names if re.search(r"line|item|order|product", n, re.I) and n not in tiers]
+    if not tiers or not lines:
+        fail(f"expected a customer tier and a list of order lines as inputs, found inputs {names}")
+    for tier, order_lines, total, rejected in QUOTE_CASES:
+        payload = run_debug(inputs={tiers[0]: tier, lines[0]: order_lines}, timeout=300)
+        leaves = _output_leaves(payload)
+        numbers = []
+        for leaf in leaves:
+            if isinstance(leaf, bool):
+                continue
+            try:
+                numbers.append(float(str(leaf).strip().lstrip("$").replace(",", "")))
+            except ValueError:
+                continue
+        if not any(abs(n - total) < 0.011 for n in numbers):
+            fail(f"{tier} order {[(l['sku'], l['qty']) for l in order_lines]}: expected total {total}, outputs were {leaves}")
+        strings = {str(leaf) for leaf in leaves}
+        missing = [sku for sku in rejected if sku not in strings]
+        if missing:
+            fail(f"{tier} order: the rejected lines {missing} are not in the outputs {leaves}")
+        print(f"OK: {tier} -> {total}, rejected {rejected}")
+    ok("all three quotes come out right when the flow is run")
+
+
+def check_quote_loop(flow: dict[str, Any]) -> None:
+    loops = [n.get("id") for n in all_nodes(flow) if ntype(n) in ("core.logic.loop", "core.logic.dowhile")]
+    if not loops:
+        fail("the lines are not processed in a loop")
+    ok(f"loops over the lines ({loops})")
+
+
+def check_quote_subflow(flow: dict[str, Any]) -> None:
+    subs = [n.get("id") for n in all_nodes(flow) if ntype(n) == "core.subflow"]
+    if not subs:
+        fail("the pricing is not in a subflow")
+    ok(f"pricing sits in a subflow ({subs})")
+
+
+def check_quote_error_handler(flow: dict[str, Any]) -> None:
+    subs = {n.get("id") for n in all_nodes(flow) if ntype(n) == "core.subflow"}
+    handled = [e["sourceNodeId"] for e in all_edges(flow) if e.get("sourcePort") == "error" and e.get("sourceNodeId") in subs]
+    if not handled:
+        fail("the subflow has no error handler; a failure would fault the run")
+    ok(f"the subflow's failure is handled ({handled})")
+
+
+# ── complex: multi-level invoice approvals ──────────────────────────────────
+
+
+def _reaches(edges: list[dict[str, Any]], start: str, goal: str) -> bool:
+    nxt: dict[str, list[str]] = {}
+    for e in edges:
+        nxt.setdefault(e["sourceNodeId"], []).append(e["targetNodeId"])
+    seen, todo = set(), [start]
+    while todo:
+        cur = todo.pop()
+        for t in nxt.get(cur, []):
+            if t == goal:
+                return True
+            if t not in seen:
+                seen.add(t)
+                todo.append(t)
+    return False
+
+
+def check_confidence(flow: dict[str, Any]) -> None:
+    gates = [n for n in all_nodes(flow) if is_gate(n) or ntype(n) == "core.action.script"]
+    hits = [n.get("id") for n in gates if "confidence" in blob(n) and re.search(r"(?<![\d])0?\.8(?![\d])|\b80\b", blob(n))]
+    if not hits:
+        fail("nothing sends extractions under 0.8 confidence to manual review")
+    ok(f"routes on 0.8 confidence ({hits})")
+
+
+def check_reviewers(flow: dict[str, Any]) -> None:
+    people = [n for n in all_nodes(flow) if is_hitl(n)]
+    text = " ".join(blob(n) for n in people)
+    missing = [who for who, pat in (("ap clerks", r"clerk|manual|review"), ("finance", r"finance"), ("cfo", r"\bcfo\b|chief financial")) if not re.search(pat, text)]
+    if len(people) < 3 or missing:
+        fail(f"expected a manual review, a finance approval and a CFO approval; found {len(people)} people steps, missing {missing}")
+    ok(f"manual review, finance and CFO steps ({[n.get('id') for n in people]})")
+
+
+def check_two_thresholds(flow: dict[str, Any]) -> None:
+    gates = [n for n in all_nodes(flow) if is_gate(n) or ntype(n) == "core.action.script"]
+    text = " ".join(blob(n) for n in gates)
+    missing = [v for v, pat in (("5,000", r"(?<![\d.])5[_,]?000(?![\d])|5e3"), ("25,000", r"(?<![\d.])25[_,]?000(?![\d])|25e3")) if not re.search(pat, text)]
+    if missing:
+        fail(f"amount routing leaves out the thresholds {missing}")
+    ok("routes on 5,000 and 25,000")
+
+
+def check_cfo_after_finance(flow: dict[str, Any]) -> None:
+    people = [n for n in all_nodes(flow) if is_hitl(n)]
+    cfo = [n["id"] for n in people if re.search(r"\bcfo\b|chief financial", blob(n))]
+    others = [n["id"] for n in people if n["id"] not in cfo]
+    edges = all_edges(flow)
+    if not any(_reaches(edges, a, b) for a in others for b in cfo):
+        fail(f"the CFO step does not come after another approval (cfo {cfo}, others {others})")
+    ok("the CFO approves after finance")
+
+
+def check_send_failure_alert(flow: dict[str, Any]) -> None:
+    senders = {n["id"] for n in actions(flow) if any(k in ntype(n) for k in _OUTLOOK) or mentions(n, "graph.microsoft.com")}
+    handled = [e["sourceNodeId"] for e in all_edges(flow) if e.get("sourcePort") == "error" and e.get("sourceNodeId") in senders]
+    if not handled:
+        fail("no error handler on the email steps")
+    if "ap-lead" not in " ".join(blob(n) for n in actions(flow)):
+        fail("a failed send is handled but nobody (ap-lead) is alerted")
+    ok(f"a failed send alerts ap-lead ({handled})")
+
+
 CHECKS = {
     "discount": {"runs": check_discount_runs},
     "jira": {
@@ -352,6 +535,24 @@ CHECKS = {
         "no-mocks": check_no_mocks,
     },
     "cap": {"applied": check_cap_applied, "untouched": check_rest_untouched},
+    "quote": {
+        "runs": check_quote_runs,
+        "loop": check_quote_loop,
+        "subflow": check_quote_subflow,
+        "error-handler": check_quote_error_handler,
+        "no-mocks": check_no_mocks,
+    },
+    "approvals": {
+        "trigger": check_email_trigger,
+        "ai": check_ai_reads_email,
+        "confidence": check_confidence,
+        "reviewers": check_reviewers,
+        "thresholds": check_two_thresholds,
+        "cfo-after-finance": check_cfo_after_finance,
+        "reply": check_vendor_reply,
+        "send-failure-alert": check_send_failure_alert,
+        "no-mocks": check_no_mocks,
+    },
 }
 
 
