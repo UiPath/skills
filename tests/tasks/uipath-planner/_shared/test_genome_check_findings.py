@@ -357,6 +357,38 @@ def test_designed_in_fingerprint_that_no_longer_matches_fails_strict_only(check,
     assert "Designed in: sdd-sha256 does not match x-sdd.md; the SDD changed since the genome was written" in out
 
 
+LISTED_SDD = ("# SDD\n\n| **Status** | agreed |\n| **Genome** | sample-genome.md |\n\n### Data model\n\nOntology: schema.ofn\n\n"
+              "| Object | Source of record | Written by | Read by | Existing |\n|---|---|---|---|---|\n| Order | UiPath | step 3 | step 5 | — |\n\n"
+              "Fields and links, copied from the model; the build reads the model:\n\n| Object | Fields | Links |\n|---|---|---|\n| Order | number | — |\n")
+LISTED_SCHEMA = "Ontology(<https://acme.example/ontology/p>\n  Declaration(Class(:Order))\n  Declaration(DataProperty(:Order.number))\n{more})\n"
+
+
+def test_designed_in_sdd_whose_fields_and_links_listing_left_the_model_fails_strict_only(check, tmp_path):
+    sdd = tmp_path / "x-sdd.md"
+    sdd.write_text(LISTED_SDD, encoding="utf-8")
+    (tmp_path / "schema.ofn").write_text(LISTED_SCHEMA.format(more=""), encoding="utf-8")
+    text = designed_in(COMPONENT, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {sdd_fingerprint(sdd)}")
+    assert "Data model listing" not in check(text, profile="strict")[1]
+    # the model gains a field after the SDD was agreed: the SDD's copy is now behind it
+    (tmp_path / "schema.ofn").write_text(LISTED_SCHEMA.format(more="  Declaration(DataProperty(:Order.total))\n"), encoding="utf-8")
+    assert "Data model listing" not in check(text)[1]
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert "Designed in: x-sdd.md, Data model listing: Order, Fields: 'total' is missing" in out
+    # repairing the listing keeps the fingerprint the genome recorded
+    sdd.write_text(LISTED_SDD.replace("| Order | number | — |", "| Order | number, total | — |"), encoding="utf-8")
+    out = check(text, profile="strict")[1]
+    assert "Data model listing" not in out and "sdd-sha256 does not match" not in out
+
+
+def test_designed_in_sdd_with_an_ontology_line_and_no_listing_passes_strict(check, tmp_path):
+    # an SDD agreed before the listing existed: `Fields and links: see the model.` under the table
+    sdd = tmp_path / "x-sdd.md"
+    sdd.write_text(LISTED_SDD.split("Fields and links, copied")[0] + "Fields and links: see the model.\n", encoding="utf-8")
+    text = designed_in(COMPONENT, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {sdd_fingerprint(sdd)}")
+    assert "Data model listing" not in check(text, profile="strict")[1]
+
+
 def test_designed_in_sdd_that_cannot_be_read_fails_strict_only(check, tmp_path):
     text = pinned(tmp_path)
     (tmp_path / "x-sdd.md").unlink()

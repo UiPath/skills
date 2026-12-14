@@ -1,6 +1,6 @@
 {
-  "schemaVersion": 2,
-  "source": "fixtures/pdd.md Section 6 (6.1 Objects, 6.2 Relationships) and Section 4 (connector), fixtures/ontology/ (fields and their datatypes)",
+  "schemaVersion": 3,
+  "source": "fixtures/pdd.md Section 6 (6.1 Objects) and Section 4 (connector); fixtures/ontology/ (fields, their datatypes and required bound, links and their to-one bound)",
   "sourceOfRecord": {
     "connector": "Database Hub",
     "system": "SQL Server",
@@ -17,7 +17,8 @@
       "fields": [
         {
           "name": "event_id",
-          "type": "xsd:string"
+          "type": "xsd:string",
+          "required": true
         },
         {
           "name": "event_name",
@@ -52,7 +53,8 @@
       "fields": [
         {
           "name": "major_id",
-          "type": "xsd:string"
+          "type": "xsd:string",
+          "required": true
         },
         {
           "name": "major_name",
@@ -75,7 +77,8 @@
       "fields": [
         {
           "name": "zip_code",
-          "type": "xsd:decimal"
+          "type": "xsd:decimal",
+          "required": true
         },
         {
           "name": "type",
@@ -123,7 +126,8 @@
       "fields": [
         {
           "name": "budget_id",
-          "type": "xsd:string"
+          "type": "xsd:string",
+          "required": true
         },
         {
           "name": "category",
@@ -160,7 +164,8 @@
       "fields": [
         {
           "name": "expense_id",
-          "type": "xsd:string"
+          "type": "xsd:string",
+          "required": true
         },
         {
           "name": "expense_description",
@@ -198,7 +203,8 @@
       "fields": [
         {
           "name": "income_id",
-          "type": "xsd:string"
+          "type": "xsd:string",
+          "required": true
         },
         {
           "name": "date_received",
@@ -231,7 +237,8 @@
       "fields": [
         {
           "name": "member_id",
-          "type": "xsd:string"
+          "type": "xsd:string",
+          "required": true
         },
         {
           "name": "first_name",

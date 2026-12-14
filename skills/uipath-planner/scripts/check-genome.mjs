@@ -43,7 +43,8 @@
 //           row in the Source Map of a process or standalone component genome; a `Designed in:` line carrying its
 //           `sdd-sha256` fingerprint, linking an SDD that can be read (a solution root with every child SDD it
 //           lists), still has that fingerprint and, unless the genome is `Part of:` a process, records it in a `Genome`
-//           handoff row, and a component genome carrying its SDD's Action Required items; an SDD written from the genome (`<slug>-sdd.md`, a process
+//           handoff row, whose Data model's fields and links listing, when it has one, matches the model its
+//           `Ontology:` line names (data-model-check.mjs), and a component genome carrying its SDD's Action Required items; an SDD written from the genome (`<slug>-sdd.md`, a process
 //           genome's `<slug>-solution-sdd.md`) whose `Genome` row carries the genome's current genome-sha256; a component
 //           genome's SDD, designed or written from it, whose Action Required asks each open entry (a reading may be
 //           left out) and each Configuration Question under the genome's id.
@@ -68,6 +69,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve as resolvePath } from "node:path";
 import { pathToFileURL } from "node:url";
+import { checkSddDataModel } from "./data-model-check.mjs";
 import { childSdds, genomeFingerprint, genomeRow, sddFingerprint } from "./sdd-fingerprint.mjs";
 
 export const VALID_SKILLS = new Set([
@@ -492,6 +494,8 @@ function checkDesignedIn(path, text, level, r) {
   if (!matches) r.strict(`Designed in: sdd-sha256 does not match ${m[1]}; the SDD changed since the genome was written — write the value \`node sdd-fingerprint.mjs <SDD>\` prints (not sha256sum: the fingerprint leaves out the Genome row)`);
   checkGenomeRow(path, text, sdd, m[1], r);
   checkBuildAssumptions(path, text, sdd, m[1], r);
+  // the SDD's fields and links listing is a copy of the model: one that the model has moved away from fails here
+  try { for (const fail of checkSddDataModel(sdd, { requireListing: false }).fails) r.strict(`Designed in: ${m[1]}, Data model listing: ${fail}`); } catch { /* an SDD that cannot be read is reported above */ }
   // a component genome holds every gap of its SDD: an SDD with Action Required items, a genome with none of them
   if (level !== "component") return;
   const asked = sectionBody(read(sdd), "Action Required");

@@ -1,0 +1,170 @@
+"""data-model-check.mjs: the fields and links listing of an SDD's `### Data model` is the one --print gives for the
+model its `Ontology:` line names; a listing that differs from the model fails with the entry as the model gives it.
+
+Run: pytest tests/tasks/uipath-planner/_shared/test_data_model_check.py -v
+"""
+
+import subprocess
+from pathlib import Path
+
+import pytest
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[3]
+SCRIPT = REPO / "skills" / "uipath-planner" / "scripts" / "data-model-check.mjs"
+FIXTURE = HERE.parent / "pdd_to_sdd_data_model" / "fixtures" / "ontology"
+
+SCHEMA = """Prefix(:=<https://acme.example/ontology/orders#>)
+Prefix(xsd:=<http://www.w3.org/2001/XMLSchema#>)
+Ontology(<https://acme.example/ontology/orders>
+  Declaration(Class(:Order))
+  AnnotationAssertion(rdfs:comment :Order "Declaration(Class(:NotAClass)) in a comment is no class.")
+  Declaration(DataProperty(:Order.number))
+  DataPropertyDomain(:Order.number :Order)
+  DataPropertyRange(:Order.number xsd:string)
+  Declaration(DataProperty(:Order.status))
+  DataPropertyDomain(:Order.status :Order)
+  Declaration(DataProperty(:Order.total))
+  Declaration(DataProperty(:Order.note))
+  Declaration(ObjectProperty(:Order.customer))
+  ObjectPropertyDomain(:Order.customer :Order)
+  ObjectPropertyRange(:Order.customer :Customer)
+  Declaration(ObjectProperty(:Order.lines))
+  ObjectPropertyDomain(:Order.lines :Order)
+  ObjectPropertyRange(:Order.lines :Line)
+  Declaration(Class(:Customer))
+  Declaration(ObjectProperty(<https://acme.example/ontology/orders#Customer.parent>))
+  ObjectPropertyRange(<https://acme.example/ontology/orders#Customer.parent> :Customer)
+  FunctionalObjectProperty(<https://acme.example/ontology/orders#Customer.parent>)
+  Declaration(Class(:Line))
+)
+"""
+SHAPES = """@prefix : <https://acme.example/ontology/orders#> .
+@prefix shacl: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# sh:path :Order.note ; a comment names no shape
+:OrderShape a shacl:NodeShape ; shacl:targetClass :Order ;
+  shacl:property [ shacl:path :Order.number ; shacl:name "number [id]." ; shacl:minCount 1 ; shacl:maxCount 1 ; shacl:maxLength 20 ] ,
+    [ shacl:path :Order.status ; shacl:datatype xsd:string ; shacl:maxCount 1 ; shacl:in ( "Open" "On hold (credit)" "Closed" ) ] ,
+    [ shacl:path :Order.customer ; shacl:class :Customer ; shacl:minCount 1 ; shacl:maxCount 1 ] ,
+    [ shacl:path :Order.lines ; shacl:class :Line ] .
+
+:OrderTotal a shacl:PropertyShape ; shacl:path :Order.total ; shacl:datatype xsd:decimal ;
+  shacl:minInclusive 0 ; shacl:maxExclusive "1000000"^^xsd:decimal ; shacl:pattern "^[0-9.]+$" .
+"""
+LISTING = """| Object | Fields | Links |
+|---|---|---|
+| Order | number: xsd:string (required; length ≤ 20), status: xsd:string (one of Open / On hold (credit) / Closed), total: xsd:decimal (≥ 0; < 1000000), note | customer → Customer (to-one; required), lines → Line (to-many) |
+| Customer | — | parent → Customer (to-one) |
+| Line | — | — |"""
+SHORT = "| Object | Source of record | Written by | Read by | Existing |\n|---|---|---|---|---|\n| Order | UiPath | Intake | Billing | — |\n"
+
+
+def run(*args):
+    done = subprocess.run(["node", str(SCRIPT), *map(str, args)], capture_output=True, text=True, encoding="utf-8", check=False)
+    return done.returncode, done.stdout
+
+
+@pytest.fixture
+def model(tmp_path):
+    (tmp_path / "model").mkdir()
+    (tmp_path / "model" / "schema.ofn").write_text(SCHEMA, encoding="utf-8")
+    (tmp_path / "model" / "constraints-shapes.ttl").write_text(SHAPES, encoding="utf-8")
+    return tmp_path
+
+
+def sdd(folder, listing=LISTING, ontology="Ontology: model/schema.ofn · model/constraints-shapes.ttl", heading="### Data model"):
+    lines = [ontology, "", SHORT] if ontology else [SHORT]
+    if listing:
+        lines += ["Fields and links, copied from the model; the build reads the model:", "", listing, ""]
+    path = folder / "orders-sdd.md"
+    path.write_text("# SDD\n\n## 5. Data\n\n" + heading + "\n\n" + "\n".join(lines) + "\nLifecycle: *not modelled*\n\n## 6. People\n", encoding="utf-8")
+    return path
+
+
+def test_print_gives_types_bounds_and_links_as_the_model_states_them(model):
+    rc, out = run("--print", model / "model" / "schema.ofn", model / "model" / "constraints-shapes.ttl")
+    assert rc == 0
+    assert out.strip() == LISTING
+
+
+def test_print_without_a_constraints_file_leaves_out_what_only_it_gives(model):
+    rc, out = run("--print", model / "model" / "schema.ofn")
+    assert rc == 0
+    assert "| Order | number: xsd:string, status, total, note | customer → Customer (to-many), lines → Line (to-many) |" in out
+    assert "| Customer | — | parent → Customer (to-one) |" in out
+
+
+def test_the_printed_listing_passes(model):
+    assert run(sdd(model)) == (0, "OK: the fields and links of 3 objects match model/schema.ofn\n")
+
+
+def test_backticks_another_order_and_an_ascii_arrow_pass(model):
+    listing = LISTING.replace("number: xsd:string (required; length ≤ 20), status: xsd:string (one of Open / On hold (credit) / Closed)",
+                              "`status`: xsd:string (one of Open / On hold (credit) / Closed), `number`: xsd:string (required; length ≤ 20)")
+    assert run(sdd(model, listing.replace("→", "->")))[0] == 0
+
+
+def test_a_field_the_model_gained_fails_with_the_entry_to_write(model):
+    rc, out = run(sdd(model, LISTING.replace(", note", "")))
+    assert rc == 1
+    assert out == "FAIL: Order, Fields: 'note' is missing\n"
+
+
+def test_a_field_the_model_dropped_fails(model):
+    rc, out = run(sdd(model, LISTING.replace(", note", ", note, discount: xsd:decimal")))
+    assert rc == 1
+    assert out == "FAIL: Order, Fields: 'discount: xsd:decimal' is not in the model: remove it\n"
+
+
+def test_a_type_or_bound_that_differs_from_the_model_fails_with_the_models_entry(model):
+    rc, out = run(sdd(model, LISTING.replace("total: xsd:decimal (≥ 0; < 1000000)", "total: xsd:integer").replace("(to-one; required)", "(to-many)")))
+    assert rc == 1
+    assert "FAIL: Order, Fields: 'total: xsd:integer' is 'total: xsd:decimal (≥ 0; < 1000000)' in the model" in out
+    assert "FAIL: Order, Links: 'customer → Customer (to-many)' is 'customer → Customer (to-one; required)' in the model" in out
+
+
+def test_a_missing_class_and_a_row_that_is_no_class_fail(model):
+    rc, out = run(sdd(model, LISTING.replace("| Line | — | — |", "| Invoice | — | — |")))
+    assert rc == 1
+    assert "FAIL: listing row 'Invoice' is not a class of model/schema.ofn: remove it" in out
+    assert "FAIL: no listing row for the schema's 'Line': add `| Line | — | — |`" in out
+
+
+def test_an_ontology_line_with_no_listing_fails_and_names_the_print_command(model):
+    rc, out = run(sdd(model, listing=None))
+    assert rc == 1
+    assert 'add the table `node data-model-check.mjs --print "model/schema.ofn" "model/constraints-shapes.ttl"` prints' in out
+
+
+def test_a_model_file_the_ontology_line_names_and_is_not_there_fails(model):
+    rc, out = run(sdd(model, ontology="Ontology: model/schema.ofn · model/shapes.ttl"))
+    assert rc == 1
+    assert "'model/shapes.ttl' not found relative to the SDD" in out
+
+
+def test_no_ontology_line_or_no_section_has_nothing_to_compare(model):
+    assert run(sdd(model, listing=None, ontology=None)) == (0, "OK: `### Data model` has no `Ontology:` line: its table holds the fields and links\n")
+    plain = model / "plain-sdd.md"
+    plain.write_text("# SDD\n\n## 5. Data\n\nNone.\n", encoding="utf-8")
+    assert run(plain) == (0, "OK: no `### Data model` section\n")
+
+
+def test_a_numbered_heading_at_another_level_is_the_section(model):
+    assert run(sdd(model, heading="## 5.3 Data model"))[0] == 0
+
+
+def test_the_eval_fixture_prints_one_row_per_class_with_its_links(tmp_path):
+    rc, out = run("--print", FIXTURE / "schema.ofn", FIXTURE / "constraints-shapes.ttl")
+    assert rc == 0
+    rows = out.strip().splitlines()[2:]
+    assert [r.split("|")[1].strip() for r in rows] == ["Event", "Major", "ZipCode", "Attendance", "Budget", "Expense", "Income", "Member"]
+    assert "| Attendance | — | link_to_member → Member (to-one), link_to_event → Event (to-one) |" in rows
+    assert rows[2].startswith("| ZipCode | zip_code: xsd:decimal (required), type: xsd:string,")
+
+
+def test_usage_errors_exit_two(tmp_path):
+    assert run()[0] == 2
+    assert run(tmp_path / "missing-sdd.md")[0] == 2
+    assert run("--print")[0] == 2

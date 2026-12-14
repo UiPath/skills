@@ -52,6 +52,22 @@ def test_late_handoff_rows_leave_the_fingerprint_unchanged(tmp_path):
     assert planner(sdd) == before
 
 
+def test_the_data_models_fields_and_links_listing_leaves_the_fingerprint_unchanged(tmp_path):
+    # the listing is a copy of the model, written again when the model changes: the design did not change
+    def sdd(listing_row, source="UiPath"):
+        return ("# SDD\n\n### Data model\n\nOntology: schema.ofn\n\n| Object | Source of record | Written by | Read by | Existing |\n"
+                f"|---|---|---|---|---|\n| Order | {source} | Intake | Billing | — |\n\nFields and links, copied from the model; the build reads the model:\n\n"
+                f"| Object | Fields | Links |\n|---|---|---|\n{listing_row}\nLifecycle: *not modelled*\n")
+
+    path = tmp_path / "x-sdd.md"
+    path.write_text(sdd("| Order | number: xsd:string | — |\n"), encoding="utf-8")
+    before = planner(path)
+    path.write_text(sdd("| Order | number: xsd:string (required), total: xsd:decimal | customer → Customer (to-one) |\n"), encoding="utf-8")
+    assert planner(path) == before
+    path.write_text(sdd("| Order | number: xsd:string | — |\n", source="Salesforce"), encoding="utf-8")
+    assert planner(path) != before
+
+
 def test_unreadable_sdd_is_a_usage_error(tmp_path):
     r = subprocess.run(["node", str(PLANNER), str(tmp_path / "missing.md")], capture_output=True, text=True)
     assert r.returncode == 1 and "cannot read" in r.stderr

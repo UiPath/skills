@@ -6,7 +6,8 @@
 //   node sdd-fingerprint.mjs --genome <genome.md>
 //
 // An SDD: sha256 of the SDD with LF line endings, without its `Genome` handoff row (written after the SDD is
-// agreed), an older SDD's `Tasks file` row and its `## Action Required — SME Review Items` section (the open
+// agreed), an older SDD's `Tasks file` row, the `| Object | Fields | Links |` listing of its Data model (a copy of
+// the model, written again when the model changes) and its `## Action Required — SME Review Items` section (the open
 // questions, written again from the genome after every write). A solution root SDD (`Project SDD role` root) is
 // hashed followed by each child SDD it lists, each normalized the same way.
 // A genome: sha256 of the genome with LF line endings, a process genome followed by each component genome its
@@ -22,6 +23,7 @@ import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const LATE_ROWS = /^\|\s*\*\*(Tasks file|Genome)\*\*\s*\|.*\n?/gm;
+const MODEL_LISTING = /^\|\s*Object\s*\|\s*Fields\s*\|\s*Links\s*\|[^\n]*\n(?:\|[^\n]*(?:\n|(?![\s\S])))*/gim;
 const OPEN_QUESTIONS = /^## Action Required\b[^\n]*\n[\s\S]*?(?=^## |(?![\s\S]))/gm;
 const COMPONENT_LINK = /\]\(([^)\s]+-genome\.md)\)/g;
 const ROOT_ROLE = /^\|\s*\*\*Project SDD role\*\*\s*\|\s*root\s*\|/im;
@@ -43,7 +45,7 @@ function childRefs(text) {
 }
 
 const lf = (text) => text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
-const whole = (text) => lf(text).replace(LATE_ROWS, '');
+const whole = (text) => lf(text).replace(LATE_ROWS, '').replace(MODEL_LISTING, '');
 const normalize = (text) => whole(text).replace(OPEN_QUESTIONS, '');
 
 function read(path, what, clean = normalize) {

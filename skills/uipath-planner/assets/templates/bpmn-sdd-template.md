@@ -212,13 +212,19 @@ flowchart LR
 
 ### Data model
 
-<!-- Optional: keep the section only when the input carries a data model; otherwise delete it, as does a project SDD of a solution (the overview SDD holds it). Never a blocking item. With the `Ontology:` line, drop the Fields and Links columns and write `Fields and links: see the model.` under the table; with no ontology, delete the line. Rules: sdd-data-model-guide.md. -->
+<!-- Optional: keep the section only when the input carries a data model; otherwise delete it, as does a project SDD of a solution (the overview SDD holds it). Never a blocking item. With the `Ontology:` line, drop the Fields and Links columns and keep the listing under the table, copied from the model (rule 7); with no ontology, delete the line and the listing. Rules: sdd-data-model-guide.md. -->
 
 Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 
 | Object | Source of record | Fields | Links | Written by | Read by | Existing |
 |---|---|---|---|---|---|---|
 | <OBJECT_NAME> | <UiPath / CONNECTOR_NAME / CONNECTOR_NAME (SYSTEM_NAME) / pending> | <FIELD>: <TYPE>, … | <FIELD> → <OBJECT_NAME> (<to-one / to-many>) | <PROJECT or —> | <PROJECT> | <ENTITY_NAME or —> |
+
+Fields and links, copied from the model; the build reads the model:
+
+| Object | Fields | Links |
+|---|---|---|
+| <OBJECT_NAME> | <FIELD>: <TYPE> (<BOUNDS>), … | <FIELD> → <OBJECT_NAME> (<to-one / to-many>) |
 
 Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
 

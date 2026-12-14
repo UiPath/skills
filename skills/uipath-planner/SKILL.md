@@ -137,6 +137,7 @@ SDD — run each that applies on every SDD file written or changed, repair each 
 ```bash
 node "<SKILL_DIR>/scripts/scope-check.mjs" "<SDD_PATH>"              # every SDD
 node "<SKILL_DIR>/scripts/br-coverage.mjs" --source "<PDD_PATH>" "<SDD_PATH>"   # every SDD designed from a source
+node "<SKILL_DIR>/scripts/data-model-check.mjs" "<SDD_PATH>"         # SDD whose Data model has an `Ontology:` line
 node "<SKILL_DIR>/scripts/case-sdd-check.mjs" "<NAME>.md"            # Case Management SDD
 node "<SKILL_DIR>/scripts/case-sdd-check.mjs" --draft "<NAME>.draft.md"   # Case Management draft
 ```
