@@ -1,0 +1,58 @@
+task_id: skill-bpmn-edit-tidy-layout
+description: >
+  Asked to tidy an unreadable but valid diagram, the agent re-lays it out with
+  `format --relayout` and changes nothing else in the process.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node"]
+
+run_limits:
+  expected_turns: 12
+  max_turns: 50
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: fixture
+
+reference:
+  directory: ../..
+
+initial_prompt: |
+  Load and follow the uipath-maestro-bpmn skill.
+
+  The diagram of `InvoiceEscalation.bpmn` is unreadable: the steps drift down
+  the page and the line into the end event crosses the whole process. Tidy it
+  up. The process itself is right, so leave its steps and logic as they are.
+
+  Work locally only: do not upload, publish, deploy, debug or run anything, and
+  do not pause for approval.
+
+success_criteria:
+  - type: command_executed
+    description: "The agent laid the diagram out with format --relayout"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+maestro\s+bpmn\s+format\b[^;&|\n]*--relayout'
+    min_count: 1
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: file_exists
+    description: "The process file is still present"
+    path: "InvoiceEscalation.bpmn"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The tidied process validates"
+    command: "python3 $REFERENCE_DIR/_shared/validate_bpmn.py"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Main line runs left to right without stepping down the page; no node shapes overlap; nodes, flows and payloads unchanged"
+    command: "python3 $REFERENCE_DIR/_shared/check_tidy_layout.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0

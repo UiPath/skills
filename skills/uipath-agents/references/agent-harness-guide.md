@@ -67,7 +67,9 @@ Answer AF or SU when one of them already satisfies the contract.
 - **Preview gaps.** Tool argument values cannot be configured — every parameter is supplied by the model.
   Guardrails are not supported. Some Integration Service activities are unavailable. Custom sub-agents
   cannot be defined; only the built-in general-purpose sub-agent exists. An advanced agent cannot be
-  cloned as a coded agent.
+  cloned as a coded agent. Memory spaces do not apply. Runtime rules: [agent-definition.md](lowcode/agent-definition.md)
+  § Advanced Agents.
+- **Recommend, then ask.** Set `"advanced"` only once the user agrees — present the signals that selected it.
 - **Moving an existing agent to advanced is destructive and one-way.** It permanently discards any Static
   and Argument values configured on its tools, and switching back does not restore them.
 - **Cost follows call count.** Billing is per LLM call against the same units as standard, but a single

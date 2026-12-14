@@ -48,6 +48,8 @@ uip is connectors builder inspect --output json
 uip is connectors builder validate --checks rules
 ```
 
+`--fields-file` takes the field schema: its shapes are in [standard-resources.md "Bulk field authoring"](standard-resources.md#bulk-field-authoring----fields----fields-file), and `uip is connectors builder activity field schema` prints the accepted keys.
+
 When a change set mixes unrelated script edits, build each version from the original script and diff it, so only the intended lines move.
 
 Then publish, with no import. Check the CLI, then what the tenant has, and pass the next version:
@@ -143,6 +145,8 @@ uip is resources run script --connection-id <CONNECTION_ID> \
    - a missing `standard-resources/` or `hooks/` folder: this route has neither;
    - CB-039 on `auth.js`, "No method or lookup uses script 'auth'": the platform runs it, no method does;
    - CB-021, no `provisionAuthValidation` resource: the auth script's `test` stage does that work.
+
+   The community catalog's validate step ([community-submit-guide.md](community-submit-guide.md)) reports the last two as review findings too, not failures: CB-021 under the `connector-rules` gate, and the unused `auth.js` under `connector-format` ("no scriptRef names this script"). Leave them.
 
    Fix every other error and warning. The rule set checks the `v4/` files (each activity names an object and a method that exist, each `scriptRef` names a script file, each script is one the engine can run) and the ANS script rules (all warnings): ANS-001, a built answer whose object or array body has no `content-type`, or whose literal headers set `content-encoding`; ANS-002, a `throw` or `Promise.reject` that no `try … catch` encloses; ANS-003, a vendor call that sends `context.request?.headers`, directly, spread or through a helper; ANS-004, a built failure that is not in the failure shape. For what the rules do not cover, check by hand:
    - every answer carries a boolean `ok` that follows the vendor's real outcome, a failure inside a 2xx body included;

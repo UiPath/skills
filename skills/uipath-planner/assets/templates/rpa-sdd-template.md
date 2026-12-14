@@ -716,9 +716,10 @@ flowchart LR
 
 ### Solution / Project Breakdown
 
-<!-- Every buildable project in the solution: its product, source repo and Orchestrator folder; RPA run mode: §11 Project Mode Decision. Solution-wide — fill once. One row per project (single row for a single-project solution). -->
+<!-- Every buildable project in the solution: its product, source repo and Orchestrator folder; RPA run mode: §11 Project Mode Decision. Solution-wide — fill once. One row per project (single row for a single-project solution).
+     A rule §4 routes to a BusinessRules project is a row here, Product `BusinessRules` — the planner reads the rule project from this table, so a rule missing here never becomes a `uipath-rules` component. One row per rule, not per decision. -->
 
-| Project | Product (RPA / API / Agent / …) | GitHub Repository | Folder |
+| Project | Product (RPA / API / Agent / BusinessRules / …) | GitHub Repository | Folder |
 |---|---|---|---|
 | <PROJECT_NAME> | <PRODUCT> | <GIT_URL_OR_REPO> | <FOLDER_PATH> |
 
