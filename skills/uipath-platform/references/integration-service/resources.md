@@ -245,6 +245,19 @@ Reference IDs stay connection-scoped, you match on `lookupNames` and pass
 large to list has no v4 form — the lookup script must take a filter as an input
 instead.
 
+### Operations that take a file
+
+`run create` cannot send a file. An operation whose `describe` lists a **required** parameter (`Required: true`) with `Type: multipart` and `DataType: file` exits `1` with `requires file input that 'resources run' cannot send` (its hint only names Studio Web; `run update` and `run replace` take the same path). With an *optional* file parameter `run create` succeeds but sends no file, so use the route below whenever the attachment matters. The refusal is a CLI limit, not a missing permission: do not retry `run create` and do not report the operation as unsupported. Send the multipart request through the same connection with `uip api`, using the `Path` that `describe` prints, with its `{placeholders}` filled in and the connection id in front:
+
+```bash
+B="----boundary$RANDOM"   # the part name is the file parameter's Name from describe (here: file)
+{ printf -- "--%s\r\nContent-Disposition: form-data; name=\"file\"; filename=\"%s\"\r\nContent-Type: text/plain\r\n\r\n" "$B" "<FILE>"; cat "<FILE>"; printf -- "\r\n--%s--\r\n" "$B"; } > upload-body.bin
+uip api "elements_/v3/element/instances/<CONNECTION_ID>/v2/<projectId>/attachments/<objType>/<id>/upload" \
+  --method POST --input upload-body.bin --header "Content-Type: multipart/form-data; boundary=$B" --output json
+```
+
+The example is Test Manager `UploadAttachment` (`Path` `/v2/{projectId}/attachments/{objType}/{id}/upload`); a `Data.StatusCode` of `200` is the success signal. Only the file-carrying operation needs this: run the sibling operations (`GetAttachments`, `DownloadAttachment`, `DeleteAttachment`) with `run list`, `run get` and `run delete --yes` as usual.
+
 ### Filtering Results with `--output-filter`
 
 Use the global `--output-filter` flag with a JMESPath expression to extract specific fields from large responses if possible via JMESPath.

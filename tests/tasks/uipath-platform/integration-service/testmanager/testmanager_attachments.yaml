@@ -1,9 +1,11 @@
 task_id: skill-platform-is-testmanager-attachments
 description: >
   Coverage test: agent uses the uipath-platform skill to exercise every UiPath
-  Test Manager connector attachment activity through the `uip is` surface —
-  upload, get (list), download, and delete attachments. Offline (command-shape)
-  grading; runs in CI without a live connection.
+  Test Manager connector attachment activity through the connector — upload,
+  get (list), download, and delete attachments. The upload carries a file, which
+  `uip is resources run` cannot send, so it goes out as a `uip api` multipart
+  POST on the connection. Offline (command-shape) grading; runs in CI without a
+  live connection.
 tags: [uipath-platform, integration, test-manager, resources, execute]
 
 run_limits:
@@ -26,10 +28,15 @@ initial_prompt: |
   Do NOT pause between planning and implementation.
 
 success_criteria:
+  # The pinned CLI refuses `uip is resources run create ... UploadAttachment` (it requires file input
+  # that `resources run` cannot send, exit 1, see UiPath/cli#3933), so that command is not credited.
+  # The upload that works is a multipart POST sent with `uip api` to the Integration Service
+  # connection's attachments `/upload` path. The second alternative covers an agent that keeps the
+  # path in a shell variable set in the same command.
   - type: command_executed
-    description: "Upload Attachment (`... run create uipath-uipath-testmanager UploadAttachment`)"
+    description: "Upload Attachment (`uip api` multipart POST to `.../attachments/<type>/<id>/upload`)"
     tool_name: "Bash"
-    command_pattern: 'uip\s+is\s+resources\s+run\s+\S+\s+["\x27]?(?:uipath-uipath-testmanager|\$\{?\w+\}?)["\x27]?\s+["\x27]?UploadAttachment'
+    command_pattern: 'uip\s+api\s+(?=[^|]*--method[ =]["\x27]?POST)(?:--method[ =]POST\s+)?["\x27]?elements_/v3/element/instances/[^\s"\x27]+/v2/[^\s"\x27]*attachments/[^\s"\x27]+/upload(?=["\x27?\s]|$)|elements_/v3/element/instances/[^\s"\x27]*attachments/(?s:.*?)uip\s+api\s+(?=[^|]*--method[ =]["\x27]?POST)["\x27]?\$\{?\w+\}?/upload(?=["\x27?\s]|$)'
     min_count: 1
     weight: 1.5
     pass_threshold: 1.0
