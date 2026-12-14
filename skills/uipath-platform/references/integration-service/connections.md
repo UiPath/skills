@@ -116,7 +116,7 @@ Match `connection.FolderKey` against the personal workspace's `Key`. If the call
       ```bash
       uip is connections list "<connector-key>" --all-folders --refresh --output json
       ```
-   2. If still empty, prompt user to create one via `uip is connections create "<connector-key>"`.
+   2. If still empty, run `uip is connections create "<connector-key>" --no-wait --output json` (add `--folder-path` or `--folder-key` for a folder other than Personal Workspace) and give the user the whole `AuthUrl` it prints, and say when it expires (`ExpiresAt` is epoch time: give it as local time or minutes from now). Never build a connections URL by hand. After the user finishes, list again.
 
 ### For BYOA Connections (Webhook Triggers)
 
@@ -149,7 +149,7 @@ BYOA (Bring Your Own Account) connections use an OAuth app the customer register
    uip is connections list "<connector-key>" --byoa --all-folders --refresh --output json
    ```
 
-   If still empty, **stop and tell the user**: "This trigger requires a BYOA connection for `<connector-key>`. None found. Create one in the Integration Service portal or with `uip is connections create "<connector-key>"`, then re-run."
+   If still empty, **stop and tell the user**: "This trigger requires a BYOA connection for `<connector-key>`. None found. Create one in the Integration Service portal or with `uip is connections create "<connector-key>"`, then re-run." Never build a portal URL by hand.
 
 4. **If `byoaConnection: false`** — use the connection from step 1. Verify health with `uip is connections ping "<id>" --output json`.
 
