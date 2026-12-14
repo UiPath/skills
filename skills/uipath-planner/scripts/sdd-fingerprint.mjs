@@ -86,6 +86,9 @@ export function genomeRow(text) {
     return m && { path: m[1].replace(/[`·]/g, '').trim(), fingerprint: m[2] };
 }
 
+/** Whether an SDD is a solution's overview: its Planner Handoff reads `Project SDD role` root. */
+export const isSolutionRoot = (text) => ROOT_ROLE.test(text);
+
 /** The child SDD paths a solution root lists, resolved, in order, once each; none for any other SDD. Throws when the
  * SDD cannot be read. */
 export function childSdds(file) {

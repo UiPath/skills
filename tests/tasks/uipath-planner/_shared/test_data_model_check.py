@@ -1,5 +1,6 @@
-"""data-model-check.mjs: the fields and links listing of an SDD's `### Data model` is the one --print gives for the
-model its `Ontology:` line names; a listing that differs from the model fails with the entry as the model gives it.
+"""data-model-check.mjs: the fields and links listing of a solution overview SDD's `### Data model` is the one --print
+gives for the model its `Ontology:` line names; a listing that differs from the model fails with the entry as the model
+gives it, and so does a listing in any other SDD.
 
 Run: pytest tests/tasks/uipath-planner/_shared/test_data_model_check.py -v
 """
@@ -74,12 +75,18 @@ def model(tmp_path):
     return tmp_path
 
 
-def sdd(folder, listing=LISTING, ontology="Ontology: model/schema.ofn · model/constraints-shapes.ttl", heading="### Data model"):
+HANDOFF = {"root": "| **Project SDD role** | root |\n", "child": "| **Project SDD role** | child |\n", None: ""}
+SEE_THE_MODEL = "Fields and links: see the model.\n"
+
+
+def sdd(folder, listing=LISTING, ontology="Ontology: model/schema.ofn · model/constraints-shapes.ttl", heading="### Data model", role="root"):
+    """An SDD with a Data model: a solution's overview (role root), one of its project SDDs (child) or a single project's (None)."""
     lines = [ontology, "", SHORT] if ontology else [SHORT]
     if listing:
         lines += ["Fields and links, copied from the model; the build reads the model:", "", listing, ""]
     path = folder / "orders-sdd.md"
-    path.write_text("# SDD\n\n## 5. Data\n\n" + heading + "\n\n" + "\n".join(lines) + "\nLifecycle: *not modelled*\n\n## 6. People\n", encoding="utf-8")
+    handoff = "## Planner Handoff\n\n| Field | Value |\n|---|---|\n| **Status** | ready |\n" + HANDOFF[role]
+    path.write_text("# SDD\n\n" + handoff + "\n## 5. Data\n\n" + heading + "\n\n" + "\n".join(lines) + "\nLifecycle: *not modelled*\n\n## 6. People\n", encoding="utf-8")
     return path
 
 
@@ -96,7 +103,7 @@ def test_print_without_a_constraints_file_leaves_out_what_only_it_gives(model):
     assert "| Customer | — | parent → Customer (to-one) |" in out
 
 
-def test_the_printed_listing_passes(model):
+def test_the_printed_listing_passes_in_a_solution_overview(model):
     assert run(sdd(model)) == (0, "OK: the fields and links of 3 objects match model/schema.ofn\n")
 
 
@@ -138,11 +145,31 @@ def test_fields_and_links_columns_in_the_table_beside_the_listing_fail(model):
     path.write_text(path.read_text(encoding="utf-8").replace(SHORT, seven), encoding="utf-8")
     rc, out = run(path)
     assert rc == 1
-    assert out == "FAIL: the `### Data model` table has a Fields or Links column beside the listing: remove the column, the listing holds them\n"
+    assert out == "FAIL: the `### Data model` table has a Fields or Links column beside an `Ontology:` line: remove the column\n"
 
 
-def test_an_ontology_line_with_no_listing_fails_and_names_the_print_command(model):
-    rc, out = run(sdd(model, listing=None))
+@pytest.mark.parametrize("role", ["child", None])
+def test_a_listing_in_an_sdd_that_is_no_solution_overview_fails(model, role):
+    rc, out = run(sdd(model, role=role))
+    assert rc == 1
+    assert out == ("FAIL: the `| Object | Fields | Links |` listing is in an SDD that is no solution overview (`Project SDD role` root): "
+                   "remove it and write `Fields and links: see the model.` under the table\n")
+
+
+@pytest.mark.parametrize("role", ["child", None])
+def test_an_sdd_that_is_no_solution_overview_passes_without_a_listing(model, role):
+    assert run(sdd(model, listing=SEE_THE_MODEL, role=role)) == (0, "OK: `### Data model` lists no fields: this SDD is no solution overview\n")
+
+
+def test_fields_and_links_columns_fail_in_a_project_sdd_too(model):
+    path = sdd(model, listing=SEE_THE_MODEL, role=None)
+    seven = "| Object | Source of record | Fields | Links | Written by | Read by | Existing |\n|---|---|---|---|---|---|---|\n| Order | UiPath | number: text | — | Intake | Billing | — |\n"
+    path.write_text(path.read_text(encoding="utf-8").replace(SHORT, seven), encoding="utf-8")
+    assert run(path) == (1, "FAIL: the `### Data model` table has a Fields or Links column beside an `Ontology:` line: remove the column\n")
+
+
+def test_an_overview_with_an_ontology_line_and_no_listing_fails_and_names_the_print_command(model):
+    rc, out = run(sdd(model, listing=SEE_THE_MODEL))
     assert rc == 1
     assert 'add the table `node data-model-check.mjs --print "model/schema.ofn" "model/constraints-shapes.ttl"` prints' in out
 

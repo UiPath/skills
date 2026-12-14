@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Score the SDD's `### Data model` against a golden read from the PDD's data model and its ontology.
+"""Score the SDD's `### Data model` table against a golden read from the PDD's data model and its ontology.
 
     python3 check_sdd_data_model.py --golden golden.json [--sdd <file>]
 
@@ -7,22 +7,17 @@ Prints a float in [0,1] on the first stdout line, details after; exit 0 always (
 `score_from_stdout: true`).
 
 What is scored (weights):
-  objects    0.30  golden business objects found as table rows (F1 on names)
-  source     0.25  per golden object: a known source names the connector (`Database Hub`, with or without the
+  objects    0.50  golden business objects found as table rows (F1 on names)
+  source     0.35  per golden object: a known source names the connector (`Database Hub`, with or without the
                    system in brackets) and none of the connection or table names the PDD gives; a pending source
                    reads `pending`
-  short      0.10  the ontology ships, so the table has no Fields and no Links column: the listing holds them
-  fields     0.25  per golden object, in its row of the `| Object | Fields | Links |` listing: half for the field
-                   names (F1 against the ontology's data properties, a link named among them charged), half for
-                   the share of the ontology's fields written with its type and its `required` bound and no other.
-                   An object with no data properties scores 1 when the cell names none
-  links      0.10  per golden link: the row's Links cell names the field and the target object, and says to-one
+  short      0.15  the ontology ships and the SDD is one project's, so it names no field of the model: the table
+                   has no Fields and no Links column, and no `| Object | Fields | Links |` listing follows it (a
+                   solution's overview SDD alone holds that listing)
 
-The listing is a copy of the model, so it is scored against the ontology alone: a bound only the PDD gives (a
-required link) is not in it. Written by is not scored, and no blocking item is expected.
+The section is a summary of the model: Written by is not scored, and no blocking item is expected.
 
-The table is the first one under a `### Data model` heading and the listing the one headed Object, Fields, Links,
-both before the next heading of the section's level. Stdlib only.
+The table is the first one under a `### Data model` heading, up to the next heading. Stdlib only.
 """
 from __future__ import annotations
 
@@ -32,8 +27,8 @@ import json
 import re
 from pathlib import Path
 
-W = {"objects": 0.30, "source": 0.25, "short": 0.10, "fields": 0.25, "links": 0.10}
-HEADING = re.compile(r"^(#{2,4})\s+(?:[\d.]+\s+)?Data model\s*$", re.M | re.I)
+W = {"objects": 0.50, "source": 0.35, "short": 0.15}
+HEADING = re.compile(r"^#{2,4}\s+(?:[\d.]+\s+)?Data model\s*$", re.M | re.I)
 
 
 def norm(s: str) -> str:
@@ -52,28 +47,24 @@ def cells(line: str) -> list[str]:
     return [c.strip() for c in line.strip().strip("|").split("|")]
 
 
-def tables(text: str) -> list[list[list[str]]]:
-    """Every table of the `### Data model` section, as rows of cells, the header row first."""
+def parse_table(text: str) -> tuple[list[dict], bool]:
+    """The table's rows, and whether the section names no field: no Fields or Links column, no listing table."""
     m = HEADING.search(text)
     if not m:
-        return []
-    block = re.split(rf"^#{{1,{len(m.group(1))}}}\s", text[m.end():], maxsplit=1, flags=re.M)[0]
-    out, rows = [], []
-    for line in block.splitlines() + [""]:
-        if line.strip().startswith("|"):
-            rows.append(cells(line))
-        elif rows:
-            out.append(rows[:1] + rows[2:])
-            rows = []
-    return out
-
-
-def parse_table(text: str) -> tuple[list[dict], bool]:
-    """The first table's rows, and whether it has no Fields and no Links column."""
-    found = tables(text)
-    if not found or len(found[0]) < 2:
         return [], False
-    header = [norm(c) for c in found[0][0]]
+    block = re.split(r"^#{1,4}\s", text[m.end():], maxsplit=1, flags=re.M)[0]
+    lines = [l for l in block.splitlines() if l.strip().startswith("|")]
+    listed = any([norm(c) for c in cells(l)][:3] == ["object", "fields", "links"] for l in lines)
+    # the first table only: a second one under it is not rows of the first
+    rows = []
+    for l in block.splitlines():
+        if l.strip().startswith("|"):
+            rows.append(l)
+        elif rows:
+            break
+    if len(rows) < 2:
+        return [], False
+    header = [norm(c) for c in cells(rows[0])]
 
     def col(*names):
         return next((i for i, h in enumerate(header) if h in names), None)
@@ -81,42 +72,11 @@ def parse_table(text: str) -> tuple[list[dict], bool]:
     ix = {k: col(*v) for k, v in {
         "entity": ("entity", "businessobject", "object"), "source": ("sourceofrecord",)}.items()}
     out = []
-    for c in found[0][1:]:
+    for line in rows[2:]:
+        c = cells(line)
         get = lambda k: c[ix[k]] if ix[k] is not None and ix[k] < len(c) else ""
         out.append({k: get(k) for k in ix})
-    return out, col("fields") is None and col("links") is None
-
-
-def parse_listing(text: str) -> dict[str, dict]:
-    """The `| Object | Fields | Links |` listing: {object: {"fields": [entry], "links": [entry]}}."""
-    for table in tables(text):
-        if [norm(c) for c in table[0]] == ["object", "fields", "links"]:
-            return {norm(r[0].strip("`*")): {"fields": entries(r[1]), "links": entries(r[2])} for r in table[1:] if len(r) >= 3}
-    return {}
-
-
-def entries(cell: str) -> list[str]:
-    """A listing cell's entries: split on the commas outside brackets."""
-    cell = re.sub(r"<br\s*/?>", ",", cell).replace("`", "").strip()
-    if norm(cell) == "":
-        return []
-    out, depth, at = [], 0, 0
-    for i, ch in enumerate(cell):
-        if ch == "(":
-            depth += 1
-        elif ch == ")":
-            depth = max(0, depth - 1)
-        elif ch == "," and not depth:
-            out.append(cell[at:i])
-            at = i + 1
-    return [e.strip() for e in out + [cell[at:]] if e.strip()]
-
-
-def field(entry: str) -> tuple[str, str, bool]:
-    """A field entry `name: type (bounds)` as (name, type, required), each normalized."""
-    head, _, bounds = entry.partition("(")
-    name, _, kind = head.partition(":")
-    return norm(name), norm(kind), "required" in norm(bounds)
+    return out, col("fields") is None and col("links") is None and not listed
 
 
 def f1(found: set, want: set) -> float:
@@ -153,27 +113,6 @@ def score(sdd_text: str, golden: dict) -> tuple[float, list[str]]:
     parts["source"] = len(ok_source) / len(want)
     parts["short"] = 1.0 if short else 0.0
 
-    listing = parse_listing(sdd_text)
-
-    def fields_score(k):
-        if k not in listing:
-            return 0.0
-        written = {name: (kind, required) for name, kind, required in map(field, listing[k]["fields"])}
-        wanted = {norm(f["name"]): (norm(f["type"]), bool(f.get("required"))) for f in want[k]["fields"]}
-        if not wanted:
-            return 0.0 if written else 1.0
-        return (f1(set(written), set(wanted)) + sum(written.get(n) == v for n, v in wanted.items()) / len(wanted)) / 2
-
-    parts["fields"] = sum(fields_score(k) for k in want) / len(want)
-
-    links = [(k, l) for k, o in want.items() for l in o["links"]]
-
-    def link_ok(k, l):
-        return any(norm(l["field"]) in norm(e) and norm(l["target"]) in norm(e) and norm(l["bound"]) in norm(e)
-                   for e in listing.get(k, {}).get("links", []))
-
-    parts["links"] = sum(link_ok(k, l) for k, l in links) / len(links) if links else 1.0
-
     total = sum(W[k] * v for k, v in parts.items())
     notes += [f"{k}: {v:.2f} (x{W[k]})" for k, v in parts.items()]
     missing = sorted(set(want) - set(found))
@@ -183,9 +122,7 @@ def score(sdd_text: str, golden: dict) -> tuple[float, list[str]]:
     if bad:
         notes.append(f"source of record not the connector, or not pending: {[found[k]['source'] for k in bad]}")
     if not short:
-        notes.append("the table holds a Fields or Links column beside an ontology: the listing holds them")
-    if not listing:
-        notes.append("no `| Object | Fields | Links |` listing under the table")
+        notes.append("the SDD repeats the model: a Fields or Links column, or a fields and links listing, beside an ontology")
     return round(total, 4), notes
 
 

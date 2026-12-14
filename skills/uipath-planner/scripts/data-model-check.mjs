@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// The fields and links listing of an SDD's `### Data model` (references/design/sdd-data-model-guide.md rule 7): prints it
-// from the model, and checks the one an SDD holds against the model its `Ontology:` line names. Node.js built-ins only.
+// The fields and links listing of a solution overview SDD's `### Data model` (references/design/sdd-data-model-guide.md
+// rule 7): prints it from the model, checks the one an overview holds against the model its `Ontology:` line names, and
+// fails any other SDD that holds one. Node.js built-ins only.
 //
 // Usage: node data-model-check.mjs <SDD.md>
 //        node data-model-check.mjs --print <SCHEMA_OFN_PATH> [<CONSTRAINTS_TTL_PATH>]
@@ -13,15 +14,18 @@
 //           the schema declares it functional, `(to-many)` otherwise; `required` as for a field.
 // A property belongs to the class its domain axiom names, or the class its `Class.property` name starts with.
 //
-// The check: exit 0 and `OK` when the SDD has no `### Data model`, the section has no `Ontology:` line (the table then
-// holds the Fields and Links columns itself), or the listing has one row per class of the schema, no other row, and in
-// each row exactly the fields and links --print gives, in any order, and the table beside it has no Fields or Links
-// column. Exit 1 with one `FAIL:` line per difference, each
-// quoting the entry as the model gives it. Exit 2 on a usage error.
+// The check: exit 0 and `OK` when the SDD has no `### Data model`, or the section has no `Ontology:` line (the table then
+// holds the Fields and Links columns itself). With the line, the table has no Fields or Links column, and:
+//   a solution overview SDD (`Project SDD role` root in its Planner Handoff) holds the listing: one row per class of the
+//     schema, no other row, and in each row exactly the fields and links --print gives, in any order;
+//   any other SDD (a single project's, a solution's project SDD) holds no listing: a product skill builds from it, and
+//     an object's field names there read as the names of entity fields, which the build decides.
+// Exit 1 with one `FAIL:` line per difference, each quoting the entry as the model gives it. Exit 2 on a usage error.
 // check-genome.mjs imports checkSddDataModel: its strict profile runs it on the SDD a `Designed in:` line links.
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { isSolutionRoot } from "./sdd-fingerprint.mjs";
 
 const SHACL = "http://www.w3.org/ns/shacl#";
 const XSD = "http://www.w3.org/2001/XMLSchema#";
@@ -168,8 +172,9 @@ function entries(cell) {
   return [...out, text.slice(at).trim()].filter(Boolean);
 }
 
-/** The differences between an SDD's fields and links listing and the model its `Ontology:` line names:
- * { fails: [text], ok: text }. requireListing false: an SDD with an `Ontology:` line and no listing passes. */
+/** What an SDD's `### Data model` holds that the model its `Ontology:` line names, or the SDD's place in a solution,
+ * does not allow: { fails: [text], ok: text }. requireListing false, for an SDD written before the listing existed:
+ * an overview with no listing passes, and a Fields or Links column fails only beside a listing. */
 export function checkSddDataModel(sddPath, { requireListing = true } = {}) {
   const sdd = readText(sddPath);
   const heading = sdd.match(HEADING);
@@ -181,6 +186,13 @@ export function checkSddDataModel(sddPath, { requireListing = true } = {}) {
   const tables = section.split(/\n(?!\s*\|)/).map((t) => t.split("\n").filter((l) => l.trim().startsWith("|"))).filter((t) => t.length)
     .map((t) => ({ header: cells(t[0]).map((c) => c.toLowerCase()), lines: t }));
   const table = tables.find((t) => t.header.join("|") === LISTING_HEADER.join("|"))?.lines;
+  const columns = tables.some((t) => t.lines !== table && t.header[0] === "object" && t.header.some((h) => h === "fields" || h === "links"));
+  const leftover = columns ? ["the `### Data model` table has a Fields or Links column beside an `Ontology:` line: remove the column"] : [];
+  if (!isSolutionRoot(sdd)) {
+    // a product skill builds from this SDD: an object's fields named here read as entity fields
+    const misplaced = table ? ["the `| Object | Fields | Links |` listing is in an SDD that is no solution overview (`Project SDD role` root): remove it and write `Fields and links: see the model.` under the table"] : [];
+    return { fails: [...misplaced, ...(table || requireListing ? leftover : [])], ok: "`### Data model` lists no fields: this SDD is no solution overview" };
+  }
   if (!table && !requireListing) return { fails: [], ok: "`### Data model` has no fields and links listing" };
   const [schema, constraints] = line[1].split("·").map((f) => f.trim().replace(/^`|`$/g, ""));
   const schemaPath = resolve(dirname(sddPath), schema);
@@ -192,13 +204,10 @@ export function checkSddDataModel(sddPath, { requireListing = true } = {}) {
   const model = readModel(schemaPath, constraintsPath);
   if (!table) {
     const print = `node data-model-check.mjs --print "${schema}"${constraintsPath ? ` "${constraints}"` : ""}`;
-    return { fails: [`\`### Data model\` has an \`Ontology:\` line and no \`| Object | Fields | Links |\` listing: add the table \`${print}\` prints`] };
+    return { fails: [...leftover, `the solution overview's \`### Data model\` has an \`Ontology:\` line and no \`| Object | Fields | Links |\` listing: add the table \`${print}\` prints`] };
   }
-  const fails = [];
   // a Fields or Links column of the table beside the listing is a second copy, and nothing checks it
-  if (tables.some((t) => t.lines !== table && t.header[0] === "object" && t.header.some((h) => h === "fields" || h === "links"))) {
-    fails.push("the `### Data model` table has a Fields or Links column beside the listing: remove the column, the listing holds them");
-  }
+  const fails = [...leftover];
   const rows = new Map(table.slice(2).map(cells).filter((c) => c.length > 1).map((c) => [clean(c[0]), { fields: entries(c[1] ?? ""), links: entries(c[2] ?? "") }]));
   for (const name of rows.keys()) if (!model.some((o) => o.name === name)) fails.push(`listing row '${name}' is not a class of ${schema}: remove it`);
   for (const object of model) {
