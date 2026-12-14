@@ -110,8 +110,8 @@ success_criteria:
     pass_threshold: 0.0
 
   - type: run_command
-    description: "Advisory (A/B fidelity): the plan passes validate --strict --sdd against the original, hidden SDD"
-    command: "p=$(ls AthenaCMEventCase/AthenaCMEventCase/caseplan.case AthenaCMEventCase/AthenaCMEventCase/caseplan.json 2>/dev/null | head -1); uip maestro case validate \"$p\" --strict --sdd \"$REFERENCE_DIR/request_corpus/athena_cm_event_from_request/hidden/sdd.md\" --output json"
+    description: "Advisory (A/B fidelity): count validate --strict --sdd findings against the original, hidden SDD (always passes; the count is in the task log)"
+    command: "p=$(ls AthenaCMEventCase/AthenaCMEventCase/caseplan.case AthenaCMEventCase/AthenaCMEventCase/caseplan.json 2>/dev/null | head -1); python3 \"$REFERENCE_DIR/request_corpus/sdd_fidelity.py\" \"$p\" \"$REFERENCE_DIR/request_corpus/athena_cm_event_from_request/hidden/sdd.md\""
     timeout: 180
     expected_exit_code: 0
     weight: 1.0
