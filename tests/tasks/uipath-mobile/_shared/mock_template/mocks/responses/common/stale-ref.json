@@ -1,0 +1,8 @@
+{
+  "Result": "Failure",
+  "Code": "__CODE__",
+  "ErrorCode": "not_found",
+  "Message": "No element '__RE:ref__' on the latest screen of session '__OPT:--session__'.",
+  "Instructions": "Run 'uip mobile screens get --session __OPT:--session__' and use a ref from its table.",
+  "Retry": "RetryWillNotFix"
+}
