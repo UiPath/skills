@@ -44,8 +44,11 @@
 //           `sdd-sha256` fingerprint, linking an SDD that can be read (a solution root with every child SDD it
 //           lists), still has that fingerprint and, unless the genome is `Part of:` a process, records it in a `Genome`
 //           handoff row, whose Data model's fields and links listing, when it has one, is a solution overview's and
-//           matches the model its `Ontology:` line names (data-model-check.mjs), and a component genome carrying its SDD's Action Required items; an SDD written from the genome (`<slug>-sdd.md`, a process
-//           genome's `<slug>-solution-sdd.md`) whose `Genome` row carries the genome's current genome-sha256; a component
+//           matches the model its `Ontology:` line names (data-model-check.mjs), and a component genome carrying its
+//           SDD's Action Required items; an SDD written from the genome (`<slug>-sdd.md`, a process genome's
+//           `<slug>-solution-sdd.md`) whose `Genome` row carries the genome's current genome-sha256; either SDD, and
+//           each child SDD it lists, whose `### Data Fabric entities` names only the entities and fields the created
+//           entity set holds (entity-fields-check.mjs); a component
 //           genome's SDD, designed or written from it, whose Action Required asks each open entry (a reading may be
 //           left out) and each Configuration Question under the genome's id.
 //
@@ -70,6 +73,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve as resolvePath } from "node:path";
 import { pathToFileURL } from "node:url";
 import { checkSddDataModel } from "./data-model-check.mjs";
+import { checkSddEntities } from "./entity-fields-check.mjs";
 import { childSdds, genomeFingerprint, genomeRow, sddFingerprint } from "./sdd-fingerprint.mjs";
 
 export const VALID_SKILLS = new Set([
@@ -496,6 +500,7 @@ function checkDesignedIn(path, text, level, r) {
   checkBuildAssumptions(path, text, sdd, m[1], r);
   // an overview SDD's fields and links listing is a copy of the model: one the model has moved away from fails here, as does one in any other SDD
   try { for (const fail of checkSddDataModel(sdd, { requireListing: false }).fails) r.strict(`Designed in: ${m[1]}, Data model listing: ${fail}`); } catch { /* an SDD that cannot be read is reported above */ }
+  checkEntities(sdd, (file) => `Designed in: ${file === sdd ? m[1] : baseName(file)}`, r);
   // a component genome holds every gap of its SDD: an SDD with Action Required items, a genome with none of them
   if (level !== "component") return;
   const asked = sectionBody(read(sdd), "Action Required");
@@ -606,6 +611,18 @@ function buildAssumptionIds(design) {
   return (end < 0 ? rest : rest.slice(0, end)).map((line) => line.match(/^\|\s*(A\d+)\s*\|/)?.[1]).filter(Boolean);
 }
 
+/** strict: an SDD's `### Data Fabric entities`, and each child SDD's, is a copy of the created entity set: an entity
+ * or a field the build did not produce fails. */
+function checkEntities(sdd, named, r) {
+  let files;
+  try { files = [sdd, ...childSdds(sdd)]; } catch { return; } // an SDD that cannot be read is reported by its caller
+  for (const file of files) {
+    let fails;
+    try { fails = checkSddEntities(file).fails; } catch { continue; }
+    for (const fail of fails) r.strict(`${named(file)}, Data Fabric entities: ${fail}`);
+  }
+}
+
 /** strict: the SDD written from this genome — `<slug>-sdd.md` beside it, a process genome's `<slug>-solution-sdd.md` —
  * still carries the genome's fingerprint. A genome with a `Designed in:` line has its SDD as the source instead. */
 function checkWrittenSdd(path, text, level, r) {
@@ -613,6 +630,7 @@ function checkWrittenSdd(path, text, level, r) {
   const slug = baseName(path).replace(/-genome\.md$/i, "");
   const sdd = join(dirname(path), `${slug}${level === "process" ? "-solution" : ""}-sdd.md`);
   if (!existsSync(sdd)) return;
+  checkEntities(sdd, baseName, r);
   if (level === "component") checkActionRequiredIds(sdd, text, r);
   const row = genomeRow(read(sdd));
   if (!row) { r.strict(`${baseName(sdd)} beside the genome has no 'Genome' handoff row carrying its genome-sha256 fingerprint`); return; }

@@ -204,6 +204,16 @@ Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 
 Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
 
+### Data Fabric entities
+
+<!-- Optional: keep the section only when an ontology ships (this SDD's `Ontology:` line, or the solution overview SDD's) and this project reads or writes an object of the model; otherwise delete it. One row per object this project reads or writes. Under the table, the entity lines sdd-data-model-guide.md rule 8 gives: the `Entities: written once…` line until the build has created the entity set, then the entity table copied from it. Never an entity or field name the created entity set does not hold. -->
+
+| Object | Access |
+|---|---|
+| <OBJECT_NAME> | <reads / writes / reads, writes> |
+
+Entities: written once the entity set is created.
+
 ---
 
 ## 6. People and Human Tasks

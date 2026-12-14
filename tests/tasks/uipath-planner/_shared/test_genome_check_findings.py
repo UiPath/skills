@@ -391,6 +391,58 @@ def test_designed_in_sdd_that_is_no_solution_overview_and_holds_the_listing_fail
     assert "Designed in: x-sdd.md, Data model listing: the `| Object | Fields | Links |` listing is in an SDD that is no solution overview" in out
 
 
+ENTITY_SDD = ("# SDD\n\n| **Status** | agreed |\n| **Genome** | sample-genome.md |\n{handoff}\n### Data model\n\nOntology: schema.ofn\n\n"
+              "| Object | Source of record | Written by | Read by | Existing |\n|---|---|---|---|---|\n| Order | UiPath | step 3 | step 5 | — |\n\n"
+              "Fields and links: see the model.\n\n{section}")
+ENTITY_SECTION = "### Data Fabric entities\n\n| Object | Access |\n|---|---|\n| Order | reads, writes |\n\n{entities}\n"
+ENTITIES_PENDING = "Entities: written once the entity set is created."
+ENTITIES_COPIED = ("Entities, copied from the created entity set; the build reads the tenant:\n\n| Entity | Kind | Objects | Fields |\n|---|---|---|---|\n"
+                   "| Order | native | Order | {fields} |")
+ENTITY_MANIFEST = '{"entities": {"Order": {"kind": "native", "realizes": [{"class": "Order", "role": "owner"}], "fields": {"OrderNumber": {"type": "STRING", "length": 20, "property": "Order.number"}}}}}'
+ENTITY_RESULT = '{"created": {"entity Order": {"id": "guid-order"}}, "readBack": {"entity Order": {"columns": [{"name": "OrderNumber"}]}}, "trace": []}'
+
+
+def test_designed_in_sdd_whose_entities_are_not_the_created_set_fails_strict_only(check, tmp_path):
+    sdd = tmp_path / "x-sdd.md"
+    sdd.write_text(ENTITY_SDD.format(handoff="", section=ENTITY_SECTION.format(entities=ENTITIES_PENDING)), encoding="utf-8")
+    (tmp_path / "schema.ofn").write_text(LISTED_SCHEMA.format(more=""), encoding="utf-8")
+    (tmp_path / "p-entities.json").write_text(ENTITY_MANIFEST, encoding="utf-8")
+    text = designed_in(COMPONENT, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {sdd_fingerprint(sdd)}")
+    assert "Data Fabric entities" not in check(text, profile="strict")[1]
+    # the build creates the entity set after the SDD was agreed: the SDD still says none exists
+    (tmp_path / "p-result.json").write_text(ENTITY_RESULT, encoding="utf-8")
+    assert "Data Fabric entities" not in check(text)[1]
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert "Designed in: x-sdd.md, Data Fabric entities: p-result.json holds created entities of this SDD's objects, and the section lists none" in out
+    # a field name the build did not produce
+    filled = ENTITY_SDD.format(handoff="", section=ENTITY_SECTION.format(entities=ENTITIES_COPIED))
+    sdd.write_text(filled.format(fields="Number: STRING(20) = Order.number"), encoding="utf-8")
+    out = check(text, profile="strict")[1]
+    assert "Designed in: x-sdd.md, Data Fabric entities: Order, Fields: 'OrderNumber: STRING(20) = Order.number' is missing" in out
+    assert "Designed in: x-sdd.md, Data Fabric entities: Order, Fields: 'Number: STRING(20) = Order.number' is not in the created entity: remove it" in out
+    # filling the section from the entity set keeps the fingerprint the genome recorded
+    sdd.write_text(filled.format(fields="OrderNumber: STRING(20) = Order.number"), encoding="utf-8")
+    out = check(text, profile="strict")[1]
+    assert "Data Fabric entities" not in out and "sdd-sha256 does not match" not in out
+
+
+def test_designed_in_solution_whose_project_sdd_names_an_entity_not_created_fails_strict(check, tmp_path):
+    root = tmp_path / "x-sdd.md"
+    root.write_text(ENTITY_SDD.format(handoff="| **Project SDD role** | root |\n", section="| Project | SDD |\n|---|---|\n| Intake | intake-sdd.md |\n"), encoding="utf-8")
+    child = tmp_path / "intake-sdd.md"
+    child.write_text("# Intake\n\n| **Project SDD role** | child |\n| **Solution root SDD** | x-sdd.md |\n\n"
+                     + ENTITY_SECTION.format(entities=ENTITIES_COPIED.format(fields="OrderNumber: STRING(20) = Order.number")), encoding="utf-8")
+    (tmp_path / "schema.ofn").write_text(LISTED_SCHEMA.format(more=""), encoding="utf-8")
+    (tmp_path / "p-entities.json").write_text(ENTITY_MANIFEST, encoding="utf-8")
+    text = designed_in(COMPONENT, f"> Designed in: [Design](x-sdd.md) · sdd-sha256 {sdd_fingerprint(root)}")
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert "Designed in: intake-sdd.md, Data Fabric entities: the section names 'Order', and no entity of its objects is created yet" in out
+    (tmp_path / "p-result.json").write_text(ENTITY_RESULT, encoding="utf-8")
+    assert "Data Fabric entities" not in check(text, profile="strict")[1]
+
+
 def test_designed_in_sdd_with_an_ontology_line_and_no_listing_passes_strict(check, tmp_path):
     # an SDD agreed before the listing existed: `Fields and links: see the model.` under the table
     sdd = tmp_path / "x-sdd.md"
@@ -1155,6 +1207,25 @@ def test_an_sdd_written_from_the_genome_goes_stale_when_the_genome_changes(tmp_p
     assert "sample-sdd.md: genome-sha256 does not match the genome" in out
     sdd.write_text("# SDD\n\n| **Genome** | `sample-genome.md` |\n", encoding="utf-8")
     assert "has no 'Genome' handoff row carrying its genome-sha256 fingerprint" in cli("component", genome, "--profile", "strict")[1]
+
+
+def test_an_sdd_written_from_the_genome_that_names_a_field_the_build_did_not_create_fails_strict(tmp_path):
+    genome = tmp_path / "sample-genome.md"
+    genome.write_text(COMPONENT, encoding="utf-8")
+    fingerprint = subprocess.run(["node", str(FINGERPRINT), "--genome", str(genome)], capture_output=True, text=True, check=True).stdout.strip()
+    (tmp_path / "schema.ofn").write_text(LISTED_SCHEMA.format(more=""), encoding="utf-8")
+    (tmp_path / "p-entities.json").write_text(ENTITY_MANIFEST, encoding="utf-8")
+    (tmp_path / "p-result.json").write_text(ENTITY_RESULT, encoding="utf-8")
+    handoff = f"## Planner Handoff\n\n| Field | Value |\n|---|---|\n| **Genome** | `sample-genome.md` · genome-sha256 {fingerprint} |\n"
+    written = ENTITY_SDD.format(handoff=handoff, section=ENTITY_SECTION.format(entities=ENTITIES_COPIED))
+    sdd = tmp_path / "sample-sdd.md"
+    sdd.write_text(written.format(fields="OrderNumber: STRING(20) = Order.number"), encoding="utf-8")
+    assert "Data Fabric entities" not in cli("component", genome, "--profile", "strict")[1]
+    sdd.write_text(written.format(fields="OrderNumber: STRING(20) = Order.number, Total: DECIMAL(2)"), encoding="utf-8")
+    assert "Data Fabric entities" not in cli("component", genome)[1]
+    rc, out = cli("component", genome, "--profile", "strict")
+    assert rc == 1
+    assert "sample-sdd.md, Data Fabric entities: Order, Fields: 'Total: DECIMAL(2)' is not in the created entity: remove it" in out
 
 
 def test_an_open_entry_the_genome_never_names_fails_strict(check):

@@ -68,6 +68,29 @@ def test_the_data_models_fields_and_links_listing_leaves_the_fingerprint_unchang
     assert planner(path) != before
 
 
+def test_the_entities_copied_from_the_entity_set_leave_the_fingerprint_unchanged(tmp_path):
+    # the build fills `### Data Fabric entities` after the SDD is agreed: the rows are a copy of the created entity set
+    def sdd(entities, access="reads"):
+        return ("# SDD\n\n### Data model\n\nOntology: schema.ofn\n\n### Data Fabric entities\n\n| Object | Access |\n|---|---|\n"
+                f"| Order | {access} |\n| Line | reads |\n\n{entities}\n---\n\n## 6. People and Human Tasks\n\nNone.\n")
+
+    path = tmp_path / "x-sdd.md"
+    path.write_text(sdd("Entities: written once the entity set is created.\n"), encoding="utf-8")
+    before = planner(path)
+    copied = ("Entities, copied from the created entity set; the build reads the tenant:\n\n| Entity | Kind | Objects | Fields |\n|---|---|---|---|\n"
+              "| Order | native | Order | OrderNumber: STRING(20) (required; unique) = Order.number |\n")
+    path.write_text(sdd(copied), encoding="utf-8")
+    assert planner(path) == before
+    path.write_text(sdd(copied + "\nNo entity yet: Line.\n"), encoding="utf-8")
+    assert planner(path) == before
+    # the objects a project reads or writes are the design: a change there is a change to the SDD
+    path.write_text(sdd(copied, access="reads, writes"), encoding="utf-8")
+    assert planner(path) != before
+    # and so is the text after the section
+    path.write_text(sdd(copied).replace("None.", "One approval."), encoding="utf-8")
+    assert planner(path) != before
+
+
 def test_unreadable_sdd_is_a_usage_error(tmp_path):
     r = subprocess.run(["node", str(PLANNER), str(tmp_path / "missing.md")], capture_output=True, text=True)
     assert r.returncode == 1 and "cannot read" in r.stderr

@@ -7,9 +7,11 @@
 //
 // An SDD: sha256 of the SDD with LF line endings, without its `Genome` handoff row (written after the SDD is
 // agreed), an older SDD's `Tasks file` row, the `| Object | Fields | Links |` listing of its Data model (a copy of
-// the model, written again when the model changes) and its `## Action Required — SME Review Items` section (the open
-// questions, written again from the genome after every write). A solution root SDD (`Project SDD role` root) is
-// hashed followed by each child SDD it lists, each normalized the same way.
+// the model, written again when the model changes), the `Entities…` line of its Data Fabric entities with the entity
+// table and `No entity yet:` line under it (a copy of the created entity set, written once the build creates it) and
+// its `## Action Required — SME Review Items` section (the open questions, written again from the genome after every
+// write). A solution root SDD (`Project SDD role` root) is hashed followed by each child SDD it lists, each
+// normalized the same way.
 // A genome: sha256 of the genome with LF line endings, a process genome followed by each component genome its
 // Components table links, in order, once each.
 // check-genome.mjs imports both, and genomeRow: its strict profile fails a genome whose SDD changed since the genome
@@ -24,6 +26,8 @@ import { pathToFileURL } from 'node:url';
 
 const LATE_ROWS = /^\|\s*\*\*(Tasks file|Genome)\*\*\s*\|.*\n?/gm;
 const MODEL_LISTING = /^\|\s*Object\s*\|\s*Fields\s*\|\s*Links\s*\|[^\n]*\n(?:\|[^\n]*(?:\n|(?![\s\S])))*/gim;
+// entity-fields-check.mjs writes these lines: PENDING_LINE or COPIED_LINE, then the entity table and `No entity yet:`
+const ENTITY_SET = /^Entities(?:: written once the entity set is created\.|, copied from the created entity set; the build reads the tenant:)[ \t]*(?:\n|(?![\s\S]))(?:[ \t]*\n)*(?:\|\s*Entity\s*\|[^\n]*\n(?:\|[^\n]*(?:\n|(?![\s\S])))*(?:[ \t]*\n)*)?(?:No entity yet:[^\n]*(?:\n|(?![\s\S]))(?:[ \t]*\n)*)?/gm;
 const OPEN_QUESTIONS = /^## Action Required\b[^\n]*\n[\s\S]*?(?=^## |(?![\s\S]))/gm;
 const COMPONENT_LINK = /\]\(([^)\s]+-genome\.md)\)/g;
 const ROOT_ROLE = /^\|\s*\*\*Project SDD role\*\*\s*\|\s*root\s*\|/im;
@@ -45,7 +49,7 @@ function childRefs(text) {
 }
 
 const lf = (text) => text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
-const whole = (text) => lf(text).replace(LATE_ROWS, '').replace(MODEL_LISTING, '');
+const whole = (text) => lf(text).replace(LATE_ROWS, '').replace(MODEL_LISTING, '').replace(ENTITY_SET, '');
 const normalize = (text) => whole(text).replace(OPEN_QUESTIONS, '');
 
 function read(path, what, clean = normalize) {
