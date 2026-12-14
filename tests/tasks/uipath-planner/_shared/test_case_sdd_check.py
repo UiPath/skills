@@ -563,3 +563,25 @@ def test_a_value_a_direct_reference_waits_on_is_checked_against_the_rows(check, 
     rc, out = check(ruled(sound, rows=ROWS[1:]).replace(WAITS_ON_TOTAL_LOSS, xref))
     assert rc == 1
     assert 'Assess Damage.category: a condition compares it with "Total loss" and no row of DT1' in out
+
+
+# the Case Identifier: the business item's key, never a trigger's own event id (MW-389)
+CLAIM_IN = "| claimReference | In | string | | | | Claim reference supplied by the caller |"
+
+
+def identified_by(sound, fields):
+    assert CLAIM_IN in sound and "| Case Identifier | Type: constant. Constant → Prefix: WCT |" in sound
+    return sound.replace("| Case Identifier | Type: constant. Constant → Prefix: WCT |", "| Case Identifier | Type: external. Source: =vars.claimReference |").replace(
+        CLAIM_IN, f"| claimReference | Variable | string | T01,T02 | {fields} | | Claim reference both triggers carry |")
+
+
+@pytest.mark.parametrize("fields", ["T01: event.id; T02: event.id", "T01: claim.number; T02: message.id", "T01: body.eventId"])
+def test_a_case_identifier_from_a_triggers_event_id_fails(check, sound, fields):
+    rc, out = check(identified_by(sound, fields))
+    assert rc == 1
+    assert "Case Identifier: claimReference is filled from a trigger's own event id" in out
+
+
+def test_a_case_identifier_from_the_business_key_passes(check, sound):
+    rc, out = check(identified_by(sound, "T01: claim.number; T02: payload.claimNumber"))
+    assert "Case Identifier" not in out, out
