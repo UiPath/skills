@@ -519,6 +519,40 @@ test('edit: an unknown op is rejected by the dispatcher', () => {
   assert.match(r.stderr, /invalid op "EXPLODE"/)
 })
 
+test('edit: a bad componentName, icon, module or target rejects the whole batch before any write', () => {
+  const ws = builtWorkspace()
+  writeModules(ws.work, { 'error-rate': FETCH_DATA })
+  const metric = { name: 'error-rate', tier: 'T3', title: 'Error rate', displayAs: 'kpi-card' }
+  const before = readFileSync(at(ws, 'src', 'App.tsx'), 'utf8')
+  const { r } = runPlan(ws, editPlan(ws, { ops: [
+    { op: 'ADD', metric: { ...metric, componentName: '../../Evil' } },
+    { op: 'ADD', metric: { ...metric, icon: 'Activity } from "x"; import { Y' } },
+    { op: 'ADD', metric: { ...metric, module: '../secrets.ts' } },
+    { op: 'ADD', metric: { ...metric, name: '../../evil' } },
+    { op: 'REMOVE', target: '../../package' },
+  ] }), { file: 'edit-intent.json' })
+  assert.equal(r.status, 1)
+  assert.match(r.stderr, /invalid componentName/)
+  assert.match(r.stderr, /invalid icon/)
+  assert.match(r.stderr, /invalid module/)
+  assert.match(r.stderr, /invalid name/)
+  assert.match(r.stderr, /REMOVE: invalid target/)
+  assert.ok(existsSync(at(ws, 'package.json')))
+  assert.equal(readFileSync(at(ws, 'src', 'App.tsx'), 'utf8'), before)
+})
+
+test('edit: a tampered state.json widget key stops REBUILD and UPGRADE', () => {
+  const ws = builtWorkspace()
+  const state = stateOf(ws)
+  state.widgets['../../Evil'] = { ...state.widgets.OrdersTable }
+  writeFileSync(at(ws, '.dashboard', 'state.json'), JSON.stringify(state))
+  for (const op of ['REBUILD', 'UPGRADE']) {
+    const { r } = runPlan(ws, editPlan(ws, { op }), { file: 'edit-intent.json' })
+    assert.equal(r.status, 1, op)
+    assert.match(r.stderr, /Invalid \.dashboard\/state\.json/, op)
+  }
+})
+
 // ═════════════════════════════════════════════════════════════════════════════
 // Upgrade
 // ═════════════════════════════════════════════════════════════════════════════
