@@ -54,7 +54,7 @@ The container view: how the components work together, who starts or calls whom, 
 
 [![Invoice Processing container view](invoice-processing-genome/resources/process/invoice-processing-containers.svg)](invoice-processing-genome/resources/process/invoice-processing-containers.svg)
 
-Every diagram of this genome, process and component level, is in [invoice-processing-diagrams.html](invoice-processing-diagrams.html): open it in a browser and click a box or an arrow to highlight its connections.
+Every diagram of this genome is in [invoice-processing-diagrams.html](invoice-processing-diagrams.html): open it in a browser and click a box or an arrow to highlight its connections.
 
 ## Handoffs
 

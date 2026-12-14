@@ -203,12 +203,15 @@ Copy [diagrams-page-template.html](../../assets/templates/diagrams-page-template
 `<prefix>-diagrams.html` and fill its three slots:
 
 - `{{NAME}}`: the process name.
-- `{{NAV}}`: `<h2>Process</h2>`, an entry for the process map and one for the container view, then
-  `<h2>Components</h2>` and one entry per component in the Components table's order. An entry:
+- `{{NAV}}`: `<h2>Process</h2>`, an entry for the process map and one for the container view; when the component level
+  is chosen, then `<h2>Components</h2>` and one entry per component in the Components table's order. An entry:
   `<a href="#d1"><span>Process map</span></a>`; a component's adds its type: `<a href="#d3"><span>[1] invoice-shared</span><em>library</em></a>`.
 - `{{FIGURES}}`: one figure per entry, same id, the SVG's path relative to the page:
   `<figure id="d3"><figcaption><span>[1] invoice-shared</span><em>library</em><a href="invoice-processing-genome/resources/invoice-shared/invoice-shared-context.svg" target="_blank">open full size</a></figcaption><object data="invoice-processing-genome/resources/invoice-shared/invoice-shared-context.svg" type="image/svg+xml"></object></figure>`
   (the process map's and the container view's figures carry no `<em>`).
+
+Every name, type and label written into the slots is HTML-escaped (`&`, `<`, `>`, `"`, `'`), and every `href` and
+`data` path is built from the genome's own file names alone, relative to the page.
 
 ## Links in the genomes
 
@@ -223,7 +226,7 @@ The container view: how the components work together, who starts or calls whom, 
 
 [![<Process name> container view](<prefix>-genome/resources/process/<prefix>-containers.svg)](<prefix>-genome/resources/process/<prefix>-containers.svg)
 
-Every diagram of this genome, process and component level, is in [<prefix>-diagrams.html](<prefix>-diagrams.html): open it in a browser and click a box or an arrow to highlight its connections.
+Every diagram of this genome is in [<prefix>-diagrams.html](<prefix>-diagrams.html): open it in a browser and click a box or an arrow to highlight its connections.
 ```
 
 At the end of each component genome's `## Overview`, exactly:

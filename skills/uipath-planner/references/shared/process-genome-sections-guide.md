@@ -8,12 +8,7 @@ A Process Map stage is one component's work. It names the component that runs it
 
 ## Process Map diagrams (process)
 
-Two diagrams follow the numbered stage list under `## Process Map`, with no subheading above them: the process map
-(BPMN, one lane per actor: who does what, in order) and the container view (how the components work together: who
-starts or calls whom, and the queues, events and tasks between them). When the component level is chosen, each component
-genome carries its own context diagram at the end of `## Overview`; one page beside the process genome shows every diagram. What each holds, how
-each SVG is drawn and checked, and the exact links: [genome-diagrams-guide.md](genome-diagrams-guide.md). Sequence and
-order live in the stage list; the diagrams draw it, they never add to it.
+Two diagrams follow the numbered stage list under `## Process Map`, with no subheading above them: the process map (BPMN, one lane per actor: who does what, in order) and the container view (how the components work together: who starts or calls whom, and the queues, events and tasks between them). When the component level is chosen, each component genome carries its own context diagram at the end of `## Overview`; one page beside the process genome shows every diagram. What each holds, how each SVG is drawn and checked, and the exact links: [genome-diagrams-guide.md](genome-diagrams-guide.md). Sequence and order live in the stage list; the diagrams draw it, they never add to it.
 
 ## Handoffs (process)
 
