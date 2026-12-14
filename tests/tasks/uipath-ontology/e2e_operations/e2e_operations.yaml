@@ -5,12 +5,12 @@ description: >
   for a read operation that lists sales orders by status and a write
   operation that closes one order. Grades that the agent annotates what the
   two operations use (a filter on the status for the read, a filter on the
-  order number and writable on the status for the write), makes the order
-  number the record identity so the write can name its order, authors the two
-  TypeScript sources through `uip ont operations`, leaves every operation
-  `current` and packaged in the ontology's zip, writes no import or extra
-  export, never edits the packaged output by hand, and stops without
-  publishing or deploying.
+  order number and writable on the status for the write), marks the order
+  number as the key so the write can name its order, attaches the schema again
+  so the zip's `.d.ts` follows it, authors the two TypeScript sources through
+  `uip ont operations`, leaves every operation `current` and packaged in the
+  ontology's zip, writes no import or extra export, never edits the packaged
+  output by hand, and stops without publishing or deploying.
 
   Blocker: `uip ont operations` is unreleased, so this task cannot pass until
   the CLI that ships it is released; offline, no login. It waits in the e2e
@@ -66,8 +66,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Both operations are current with the right kind and packaged in the ontology zip as .ts sources, no source has an import or an export besides the default one, and the schema in the zip filters the status and the order number with eq and makes the status writable on update, and the mapping in the zip identifies a sales order by its order number alone"
-    command: "python3 $REFERENCE_DIR/_shared/check_ontology.py operations OrdersModel orders ordersByStatus:READ closeOrder:WRITE filter@SalesOrder.status=eq filter@SalesOrder.orderNumber=eq writable@SalesOrder.status=update identity@SalesOrder=orderNumber"
+    description: "Both operations are current with the right kind and packaged in the ontology zip as .ts sources, no source has an import or an export besides the default one, and the zip holds the generated declarations, and the schema in the zip filters the status and the order number with eq, makes the status writable on update and marks the order number as the key"
+    command: "python3 $REFERENCE_DIR/_shared/check_ontology.py operations OrdersModel orders ordersByStatus:READ closeOrder:WRITE filter@SalesOrder.status=eq filter@SalesOrder.orderNumber=eq writable@SalesOrder.status=update key@SalesOrder.orderNumber=true"
     timeout: 300
     expected_exit_code: 0
     weight: 3.0

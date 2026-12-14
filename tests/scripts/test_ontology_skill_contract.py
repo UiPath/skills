@@ -201,7 +201,7 @@ def test_artifacts_guide_matches_zip_contract():
 
 def test_mapping_guide_maps_choice_sets_by_name():
     t = read(SKILL_DIR / "references/mapping-yarrrml-guide.md")
-    assert "## Choice-set columns" in t and "value name" in t and "CHOICE_SET_MULTIPLE" in t
+    assert "## Choice-set columns" in t and "xsd:string" in t and "CHOICE_SET_MULTIPLE" in t
     assert "table:" in t and "access: datafabric" in t
     assert "equal(str1=$(customer), str2=$(Id))" in t and "## Joins" in t
 
@@ -284,9 +284,9 @@ def fenced_block_starting(text: str, first_line: str) -> str:
 
 MODEL_FIELDS = ("ONTOLOGY_NAME", "ONTOLOGY_IRI", "DISPLAY_NAME", "DESCRIPTION", "WORKDIR", "SOLUTION_DIR",
                   "CLASS_MAP", "ENTITY_DEFINITIONS", "CHOICE_SETS", "RELATIONSHIPS", "FEDERATED_SOURCES",
-                  "MAPPING_STATUS", "DOMAIN_MODEL", "ANNOTATIONS", "OPERATIONS")
+                  "MAPPING_STATUS", "DOMAIN_MODEL", "ANNOTATIONS")
 REPORT_FIELDS = ("SOLUTION_DIR", "PACKAGE_PATH", "ONTOLOGY_NAME", "ENTITIES", "CHOICE_SETS", "CONNECTIONS",
-                 "PACKED_FILES", "OPERATIONS", "VALIDATION", "UNRESOLVED_AMBIGUITIES")
+                 "PACKED_FILES", "VALIDATION", "UNRESOLVED_AMBIGUITIES")
 # Source: the CLI plan's per-file ids, cross-file XF ids, service ids and error codes. XF-011 is retired
 # (MAP-012 replaces it); XF-016/XF-018 don't exist; the folder-scope and suffixed-name rules have no meaning
 # for local entities and are not listed.
@@ -301,17 +301,13 @@ C1_CODES = ("NoParentSolution", "OntologyNotFound", "OntologyNameTaken", "Invali
     "InvalidResourceArchive", "InvalidAttachedFile", "FileAttachNotSupported", "ResourceNotFound", "PackageNotFound",
     "OntologyNotInPackage", "OntologyManifestNotWritten", "ValidationFailed", "ServiceValidationUnavailable",
     "ServiceValidationFailed")
-# the `uip ont operations` codes the skill can meet (docs/tools/ontology.md of the CLI)
-OPERATION_CODES = ("InvalidOperationName", "OperationNameTaken", "OperationKindInvalid", "OperationNotFound",
-    "OperationSourceMissing", "OperationTypesFailed", "OperationCheckFailed", "OperationCompileFailed",
-    "OperationInputInvalid", "OperationRunFailed", "OperationSourceUnsafe")
 # local authoring codes of the `uip df … --local` commands the skill can meet
-LOCAL_AUTHORING_CODES = ("CONNECTION_NOT_FOUND", "REFERENCE_TARGET_NOT_FOUND", "CHOICE_SET_NOT_FOUND", "RELATIONSHIP_TARGET_FEDERATED",
+DF_LOCAL_CODES = ("CONNECTION_NOT_FOUND", "REFERENCE_TARGET_NOT_FOUND", "CHOICE_SET_NOT_FOUND", "RELATIONSHIP_TARGET_FEDERATED",
     "FEDERATED_UPDATE_NOT_SUPPORTED", "ENTITY_IN_USE", "CHOICE_SET_IN_USE", "CHOICE_SET_NAME_TAKEN", "CHOICE_SET_VALUE_NAME_TAKEN",
     "NAME_RESERVED", "RELATIONSHIP_CYCLE", "ENTITY_NAME_TAKEN", "INVALID_NAME", "INVALID_FEDERATED_SOURCE", "INVALID_JOIN",
     "UNSUPPORTED_SOURCE_COLUMN")
 RECOVERY_IDS = PER_FILE_RULES + ("MAP-012",) + tuple(f"XF-{n:03d}" for n in range(1, 16) if n != 11) + \
-    ("ZIP-001", "XF-017", "XF-019", "SVC-001", "ENTITY_ID_IGNORED") + C1_CODES + OPERATION_CODES + LOCAL_AUTHORING_CODES + \
+    ("ZIP-001", "XF-017", "XF-019", "SVC-001", "ENTITY_ID_IGNORED") + C1_CODES + DF_LOCAL_CODES + \
     ("Not logged in", "Ambiguous match", "Missing in the target folder", "InvalidArguments", "BLOCKED_AMBIGUITY")
 # Entities are created before the artifacts are written: ont probe < login < init < connection import
 # < choice sets / entities create < artifacts check < ont create < validate < pack.
@@ -396,10 +392,6 @@ def test_saved_model_and_report_blocks_have_exact_fields():
 
 def errors_guide() -> str:
     return section(read(SKILL_DIR / "references/errors-guide.md"), "Recovery table")
-
-
-def compile_codes() -> str:
-    return section(read(SKILL_DIR / "references/errors-guide.md"), "Compile codes")
 
 
 def test_recovery_table_lists_every_id():
@@ -683,317 +675,152 @@ def test_handoff_warns_about_same_name_entities():
 
 # --- operations ---------------------------------------------------------------------------------------------
 
-def skill_md() -> str:
-    return read(SKILL_DIR / "SKILL.md")
+REFS = SKILL_DIR / "references"
+OPERATIONS_FILES = [REFS / "operations-guide.md", REFS / "errors-guide.md", REFS / "artifacts-guide.md",
+                    REFS / "owl-patterns-guide.md", LEGACY]
+COMPILE_CODES = ("SYNTAX_ERROR", "SYNTAX_REFUSED", "TYPE_REFUSED", "GLOBAL_REFUSED", "NAME_RESERVED", "TOO_LARGE",
+                 "TOO_DEEP", "IMPORT_REFUSED", "OPERATION_REFUSED", "OUTPUTS_REFUSED", "NAME_REFUSED",
+                 "PARAMETER_REFUSED", "CHAIN_REFUSED", "SQL_REFUSED", "WRITE_REFUSED")
 
 
 def operations_guide() -> str:
-    return read(SKILL_DIR / "references/operations-guide.md")
+    return read(REFS / "operations-guide.md")
 
 
-def test_description_names_operations_within_the_limit():
-    m = frontmatter(skill_md())
-    assert "`uip ont operations`" in m["description"] and "TypeScript operations" in m["description"]
-    assert "operations" in m["when_to_use"] and "TRIGGER" not in m["when_to_use"]
-    assert len(m["description"]) <= 1024 and len(m["description"]) + len(m["when_to_use"]) + 1 <= 1536
-
-
-def test_operations_mode_is_asked_for_never_assumed():
-    t = skill_md()
+def test_legacy_guide_gates_operations_on_the_ask_and_places_them_between_validate_and_pack():
+    t = read(LEGACY)
     row = next(l for l in t.splitlines() if l.startswith("| Operations |"))
     assert "never unprompted" in row and "operations-guide.md" in row and "Stage 7b" in row
-    assert "Operations only when the user asks for them" in next(
-        l for l in section(t, "Critical Rules").splitlines() if l.startswith("15."))
-    rule = next(l for l in section(t, "Critical Rules").splitlines() if l.startswith("18."))
-    for needle in ("only when the user asks", "defineOperation", "`operations/<name>.ts`", "Stop after pack",
-                   "the only operations file you write", "typed from the schema and mapping only",
-                   "Ask the user before marking a field writable", "no import and no export besides the default",
-                   "A READ declares its `outputs`", "one `insert`, `update` or `delete`", "to an object with one identity field",
-                   "awaited or returned", "the service compiles at install"):
-        assert needle in rule, needle
-    assert not re.search(r"\.js\b", rule) and "compiled" not in rule
-    assert "steps 2–3" in row and "only operations are added" in row
-    assert "key" not in rule.replace("keep", "")
-
-
-def test_operations_stage_sits_between_validate_and_pack():
-    t = wf()
-    assert t.index("uip ont validate --local") < t.index("### Stage 7b") < t.index("uip solution pack")
-    s = section(t, "Stage 7b")
+    assert t.index("### Stage 7 ") < t.index("### Stage 7b") < t.index("### Stage 8")
+    stage = section(t, "Stage 7b")
     for cmd in ("uip ont operations create", "uip ont operations update", "uip ont operations run",
                 "uip ont operations list"):
-        assert cmd in s, cmd
-    # the loop's order: scaffold, edit, update, mock run, then the list check
-    pos = [s.index(c) for c in ("operations create", "operations update", "operations run", "operations list")]
-    assert pos == sorted(pos)
-    assert "OperationCheckFailed" in s and "OperationCompileFailed" in s and "Data.problems" in s
-    assert "Skip this stage unless the user asked" in s and "has no key" not in s
-    assert "uip solution pack" not in s  # numbered stages and pack stay where they were
-    # step 1 states what each operation uses, asks before writable and returns to validate; no probe repeated here
-    step1 = next(l for l in s.splitlines() if l.startswith("1. "))
-    assert "operations --help" not in step1
-    for needle in ("`ont:filter`", "`ont:sort`", "`ont:group`", "`ont:aggregate`", "`ont:writable`", "a business column in `s`",
-                   "Add only what the operations use", "Ask the user before marking a field writable",
-                   "`artifacts check`", "`files add`", "return to Stage 7 (validate) before Stage 8"):
-        assert needle in step1.replace("returns", "return"), needle
-    assert "names its record with `where(<identity field>.eq(value))`" in s and "names the annotation, axiom or mapping line to add" in s
-    assert "the columns of the mapping's `s`" not in s
-    for n in range(1, 10):
-        assert f"### Stage {n} " in t, n
+        assert cmd in stage, cmd
+    assert "`files add` (it regenerates `<name>.d.ts`)" in stage
+    assert "`ont:key`" in stage and "never `\"passthrough\"`" in stage and "asks for 200 rows" in stage
 
 
-def test_operations_availability_is_probed_when_the_ask_is_classified():
-    t = skill_md()
-    probe = t.index("uip ont operations --help")
-    assert t.index("| Operations |") < probe < t.index("### Stage 1 ")
-    paragraph = t[probe - 200:t.index("In Files mode", probe)]
-    assert "unknown command 'operations'" in paragraph and "update `uip`" in paragraph
-    assert "write no operation source" in paragraph
-    assert "`.ontology-operations/` folder" in paragraph
+def test_critical_rule_states_the_final_operation_design():
+    rule = next(l for l in section(read(LEGACY), "Critical Rules").splitlines() if l.startswith("18."))
+    for needle in ("only when the user asks", "defineOperation", "`operations/<name>.ts`", "`<name>.d.ts`",
+                   "the only operations file you write", "typed from the schema alone",
+                   "Ask the user before marking a field writable", "no import and no export besides the default",
+                   "A READ declares its `outputs`", "one `ont:key` field", "awaited or returned"):
+        assert needle in rule, needle
 
 
-def test_update_flow_runs_operations_then_validate_then_pack():
-    up = section(skill_md(), "Updating an existing solution")
-    step = next(l for l in up.splitlines() if l.startswith("4. "))
-    assert step.index("Stage 7b") < step.index("Stage 7)") < step.index("Stage 8")
-    assert "annotations to the schema" in step and "`s` or `operations` to the mapping" in step
-    # validate-then-pack is its own clause
-    assert "After any change, validate (Stage 7), then pack (Stage 8)" in step
+def test_skill_description_points_operations_at_the_legacy_modes():
+    m = frontmatter(read(SKILL_DIR / "SKILL.md"))
+    assert "`uip ont`" in m["description"] and "TypeScript operations" in m["description"]
+    assert len(m["description"]) <= 1024 and len(m["description"]) + len(m.get("when_to_use", "")) + 1 <= 1536
 
 
-def test_authoring_commands_run_locally_and_deployed_reads_use_a_folder_path():
-    cmds = section(operations_guide(), "Commands")
-    assert "All take `--ontology <name> --local --solution-folder" in cmds
-    deployed = section(operations_guide(), "After deploy")
-    assert "--folder-path" in deployed and "--local" not in deployed
-    stage = section(wf(), "Stage 7b")
-    assert "--ontology <Name> --local --solution-folder" in stage
-
-
-def test_operations_guide_covers_the_contract():
+def test_operations_guide_states_layout_commands_and_states():
     t = operations_guide()
-    for needle in ("defineOperation", '"READ"', '"WRITE"', "ctx.params", "ctx.objects", ".where(",
-                   "sample-records.json", ".ontology-operations/", "`.generated/`", "`operations create`",
-                   "ont:filter", "ont:writable", "DataMinCardinality", "operations: [select", "operations update <name>", "--yes",
-                   "allRecords()", "`current`", "`stale`", "`not-packaged`", "`invalid`",
-                   "`no-source`", "`unchecked`", "ONTOLOGY.OPERATIONS.INPUT.INVALID"):
+    for needle in (".ontology-operations/<ontology>/", ".generated/<ontology>.d.ts", "sample-records.json",
+                   "operations/<name>.ts", "uip ont operations create", "uip ont operations update",
+                   "uip ont operations list", "uip ont operations get", "uip ont operations run",
+                   "uip ont operations delete", "--folder-key", "--folder-path", "--yes",
+                   "OntologyFilesMissing", "OntologyTypesMissing", "OntologySchemaInvalid", "ArtifactGenerated",
+                   "OperationTypesFailed", "OperationCheckFailed", "OperationCompileFailed", "OperationRunFailed"):
         assert needle in t, needle
-    for heading in ("## Layout", "## What each operation needs from the schema and mapping", "## Commands", "## The loop",
-                    "## Anatomy", "### Outputs", "## Reading", "## Writing", "## What the platform refuses",
-                    "## Mock run", "## Do not"):
-        assert heading in t, heading
+    for state in ("current", "stale", "not-packaged", "invalid", "no-source", "unchecked", "external"):
+        assert f"| `{state}` |" in t, state
 
 
-def test_operations_guide_write_rules():
-    w = section(operations_guide(), "Writing")
-    for needle in ("**One write per run.**", "at most one `insert`, `update` or `delete`", "the last data call",
-                   "no write in a loop or a callback", "name the record by its key", "`where(f.<key>.eq(value))`",
-                   "the object's one identity field", "no other field, no `in`, no second condition",
-                   "`ont:filter` with `eq`", "required parameter", "**`insert` writes one record.**",
-                   "only the fields the operation sets", "Data Fabric's own `Id`", "**Only a field with `ont:writable` is written**",
-                   "`COMPILE_WRITE_KEY_CHANGED`", "`COMPILE_WRITE_NATIVE_ID`", "`COMPILE_WRITE_NUMBER_NULL`",
-                   "`COMPILE_UNAWAITED_CALL`", "return await SalesOrder", "takes no `insert`, `update` or `delete` (`COMPILE_WRITE_COMPOSITE_KEY`, `COMPILE_WRITE_NO_KEY`)"):
-        assert needle in w, needle
-    for old in ("Filter by what identifies the record", "AND-ed", "no `or`", "`between`", "`isNotNull`", "no `undefined` condition"):
-        assert old not in w, old
-    assert "await" in w and "A value from a parameter is not checked there" in w
-
-
-def test_operations_guide_says_which_objects_cannot_be_written():
-    needs = section(operations_guide(), "What each operation needs from the schema and mapping")
-    assert "one identity field that names the record" in needs and "`update` and `delete` find their record by that field alone" in needs
-    assert "cannot be written at all, `insert` included (`COMPILE_WRITE_COMPOSITE_KEY`)" in needs and "part of a composite entity is read only" in needs
-    assert "`COMPILE_WRITE_NO_KEY`" in needs and "single identity column in `s`" in needs
-    assert "do not change the identity to make it fit" in needs
-    mapping = read(SKILL_DIR / "references/mapping-yarrrml-guide.md")
-    assert "needs one identity field that names the record" in mapping
-    assert "whose `s` column no field is stored in, cannot be written at all" in mapping
-
-
-def test_operations_guide_states_what_the_platform_refuses():
+def test_operations_guide_types_come_from_the_schema_alone():
     t = operations_guide()
-    refuses = section(t, "What the platform refuses")
-    assert "`description`" in refuses and "`kind`" in refuses and "`label`" in refuses
-    assert "`allRecords()`" in refuses and "`OperationCheckFailed`" in refuses and "`TSnnnn`" in refuses
-    for refusal in ("the mapping's `operations` excludes", "required field", "`maxLength`", "parent key", "parent's link",
-                    "an `import` of any kind", "`outputs` that are empty", "whose answer is dropped",
-                    "same codes, when the solution is deployed or the package installed", "errors-guide.md#compile-codes"):
-        assert refusal in refuses, refusal
-
-
-def test_operations_guide_needs_no_key_annotation_and_no_entity_metadata():
-    t = operations_guide()
-    assert "every class needs a key" not in t and "has no key" not in t and '"key"' not in t
-    assert "Data Fabric entity" not in t and "NumberId" not in t
-    assert "work offline" in t and "No login is needed" in t
-
-
-def test_operations_guide_says_what_each_operation_needs():
-    sec = section(operations_guide(), "What each operation needs from the schema and mapping")
-    for needle in ("ont:filter", "ont:sort", "ont:group", "ont:aggregate", "ont:writable", "DataMinCardinality",
-                   "DatatypeRestriction", "DataOneOf", "`s: ont:SalesOrder/$(orderNumber)`", "map `Id` to a field", "operations: [select, ...]",
-                   "Ask before marking a field writable", "Add nothing else unprompted", "A refusal names its fix",
-                   "artifacts check", "files add", "owl-patterns-guide.md#field-metadata-for-operations"):
+    sec = section(t, "What the types come from")
+    assert "The types come from the `.ofn` alone; the mapping plays no part" in sec
+    for annotation in ("ont:key", "ont:filter", "ont:required", "ont:sort", "ont:group", "ont:aggregate", "ont:writable"):
+        assert annotation in sec, annotation
+    for needle in ("DataMinCardinality", "DatatypeRestriction", "DataOneOf", "Ask which field identifies a record",
+                   "Ask before marking a field writable"):
         assert needle in sec, needle
-    for operator in ("eq", "ne", "gt", "gte", "lt", "lte", "in", "nin", "contains", "startsWith", "endsWith", "isNull"):
-        assert operator in sec, operator
 
 
-def test_operations_guide_types_a_choice_field_as_its_value_name():
+def test_operations_guide_read_and_write_rules():
     t = operations_guide()
-    assert "`DataOneOf`" in t and "value name" in t and '"Open"' in t
-    assert "`NumberId`" not in t and "list-values" not in t and "--folder-key" not in t
-
-
-def test_external_operations_are_listed_and_exempt_from_the_current_check():
-    g = operations_guide()
-    assert "`unchecked`, `external`" in g and "leave it alone" in g
-    step6 = next(l for l in section(wf(), "Stage 7b").splitlines() if l.startswith("6. "))
-    assert "every operation `current`" in step6 and "except an `external` one" in step6 and "leave it alone" in step6
-
-
-def test_operations_guide_shows_no_import_and_says_why():
-    t = operations_guide()
-    assert not re.search(r"^\s*import\b", t, re.M) and "@uipath/ontology-operations" not in t
-    anatomy = section(t, "Anatomy")
-    for needle in ("has no import and no export besides the default", "globals, declared by `.generated/<Ontology>.d.ts`",
-                   "`import type`", "`COMPILE_IMPORT_REFUSED`"):
-        assert needle in anatomy, needle
-    blocks = re.findall(r"```ts\n(.*?)```", t, re.S)
-    operations = [b for b in blocks if "defineOperation(" in b]
-    assert len(operations) == 2 and all(b.startswith("export default defineOperation({") for b in operations)
-
-
-def test_operations_guide_declares_outputs_of_a_read_and_none_for_a_write():
-    t = operations_guide()
-    outputs = section(t, "Outputs")
-    for needle in ("A READ declares `outputs`", "`string`, `number`, `integer`, `boolean`, `date` or `datetime`",
-                   "`[]` when the column holds a list", "`?` when it may be empty", "`{ type, description }`",
-                   '`outputs: "passthrough"`', "`outputs: {}` is refused", "A WRITE declares no `outputs`",
-                   "`COMPILE_OUTPUTS_REFUSED`", "differ only by case"):
-        assert needle in outputs, needle
-    read_block = next(b for b in re.findall(r"```ts\n(.*?)```", t, re.S) if 'kind: "READ"' in b)
-    write_block = next(b for b in re.findall(r"```ts\n(.*?)```", t, re.S) if 'kind: "WRITE"' in b)
-    assert "outputs: {" in read_block and "outputs" not in write_block
-    assert "`integer`" in section(t, "Anatomy") and "`COMPILE_PARAMETER_REFUSED`" in section(t, "Anatomy")
-
-
-def test_reading_rules_state_the_page_of_50_the_limit_and_the_await():
-    t = operations_guide()
-    r = section(t, "Reading")
-    for needle in ("**A page is 50 rows.**", "reads one page of 50 rows, and the run fails when more rows match",
-                   "`limit(n)` (a whole number from 1 to 2147483646)", "page with `offset(n)` (a whole number from 0 to 2147483646) after an `orderBy()`",
-                   "narrow the query with `where()`", "`first()` reads one row, and `one()` reads two",
-                   "constant `limit(n)` of at most 999 (`COMPILE_CHAIN_REFUSED`)", "Await every query or return it",
-                   "`COMPILE_UNAWAITED_CALL`", "return await SalesOrder", "a call stored in a name that nothing reads",
-                   "refuses an all-columns select with no `where()` above 1000 rows", "or one that comes from a parameter"):
-        assert needle in r, needle
-    assert "limit()` of at most 200" not in t and "above 200" not in t and "COMPILE_LIMIT_EXCEEDED" not in t
-    assert "fails `OperationRunFailed`" in section(t, "Mock run")
-
-
-def test_operations_guide_states_the_packaging_and_the_list_states():
-    t = operations_guide()
-    for needle in ("`operations/<name>.ts`", "compiles every source when the solution is deployed or the package installed",
-                   "never ships compiled output", "only the sources travel"):
+    for needle in ("export default defineOperation", "outputs: {", "returns: \"ONE\"", "`outputs: \"passthrough\"` and `outputs: {}` are refused",
+                   "asks for 200 rows", "1 to 999", "COMPILE_CHAIN_REFUSED", "One write per run", "`ont:key`",
+                   "`{ rowsAffected, traceId }`", "`{ columns, rows, rowCount, traceId }`", "OUTPUT_NOT_DECLARED",
+                   "OUTPUT_TYPE_MISMATCH", "OUTPUT_NOT_RETURNED", "Await every query or return it"):
         assert needle in t, needle
-    cmds = section(t, "Commands")
-    for needle in ("`not-packaged`", "`stale`", "is a `.js` entry", "packaged entry", "512 KiB", "is opaque",
-                   "then removes the source", "`OperationTypesFailed`", "parameters `key` and `value`"):
-        assert needle in cmds, needle
-    assert "needs `--yes`" in section(t, "After deploy")
-    for text in (t, read(SKILL_DIR / "references/errors-guide.md"), skill_md()):
-        assert "not-compiled" not in text and "compiled entry" not in text and "operations/<name>.js" not in text
+    assert "import" in section(t, "Anatomy") and "no import" in section(t, "Anatomy")
 
 
-def test_operations_guide_has_no_invented_or_unsafe_surface():
-    t = operations_guide()
-    # `--folder-key` belongs to the Data Fabric choice-set command; the operations commands take `--folder-path`
-    ops_only = "\n".join(l for l in t.splitlines() if "uip df " not in l)
-    assert not re.search(r"npm (install|i)\b|require\(|--folder-key|uip solution (publish|deploy)", ops_only)
-    assert "uip ont operations" in t and "--folder-path" in t
+def test_operations_guide_drops_the_superseded_design():
+    for path in OPERATIONS_FILES:
+        t = read(path)
+        for stale in ("ontology-operations-compiler", "devkit", "page of 50", "50 sample rows", "COMPILE_WRITE_NO_KEY",
+                      "COMPILE_WRITE_NOT_BY_KEY", "COMPILE_READ_AFTER_WRITE", "COMPILE_SECOND_WRITE",
+                      "COMPILE_WRITE_IN_LOOP", "COMPILE_UNAWAITED_CALL", "COMPILE_MAPPING_REFUSED",
+                      "COMPILE_SCHEMA_REFUSED", "what-each-operation-needs", "contained object", "`subObject`"):
+            assert stale not in t, (path.name, stale)
+    guide = operations_guide()
+    assert not re.search(r"mapping.{0,40}`s`|`s` (?:record )?identity|mapping's `operations`", guide)
+    assert "Data Fabric metadata" not in guide
 
 
-def test_operations_are_in_navigation_errors_and_artifacts_guide():
-    t = skill_md()
-    assert "operations-guide.md" in section(t, "Reference Navigation")
-    errors = section(t, "Errors")
-    for code in ("OperationTypesFailed", "OperationCheckFailed", "OperationCompileFailed"):
-        assert code in errors, code
-    artifacts = read(SKILL_DIR / "references/artifacts-guide.md")
-    assert "`operations/<name>.ts`" in artifacts and "compiled by the ontology service" in artifacts
-    assert "operations/<name>.js" not in artifacts
-    assert "reserved and empty" not in read(SKILL_DIR / "references/artifacts-guide.md")
+def test_errors_guide_lists_every_compile_code_and_the_new_rows():
+    t = read(REFS / "errors-guide.md")
+    sec = section(t, "Compile codes")
+    for code in COMPILE_CODES:
+        assert f"| `COMPILE_{code}` |" in sec, code
+    for code in ("OntologyFilesMissing", "OntologyTypesMissing", "OntologySchemaInvalid", "ArtifactGenerated",
+                 "OperationTypesFailed", "OperationCheckFailed", "OperationCompileFailed", "OperationInputInvalid",
+                 "OperationRunFailed", "OUTPUT_NOT_DECLARED"):
+        assert f"`{code}`" in t, code
+    assert "200 sample rows" in t
 
 
-def test_operations_survive_the_update_and_pack_flow():
-    up = section(skill_md(), "Updating an existing solution")
-    assert "operations update" in up and "Stage 7b" in up
-    assert "operations" in section(skill_md(), "Stage 8")
+def test_artifacts_guide_lists_the_generated_declarations():
+    t = read(REFS / "artifacts-guide.md")
+    assert "| `{name}.d.ts` | `types` | `text/typescript` |" in t
+    assert "`ArtifactGenerated`" in t and "`OntologySchemaInvalid`" in t
+    assert "operations/<name>.ts" in t
 
 
-def test_recovery_rows_for_operations_are_actionable():
-    sec = errors_guide()
-    row = lambda key: next(l for l in sec.splitlines() if l.startswith(f"| `{key}`"))
-    assert "operations update" in row("OperationCheckFailed") and "Data.problems" in row("OperationCheckFailed")
-    assert "operations update" in row("OperationCompileFailed")
-    assert "has no key" not in row("OperationTypesFailed") and "files add" in row("OperationTypesFailed")
-    assert "Data.problems" not in row("OperationTypesFailed") and "annotation to add" in row("OperationTypesFailed")
-    for code, what in (("OntologySchemaInvalid", "`.ofn`"), ("OntologyMappingInvalid", "mapping")):
-        r = row(code)
-        assert what in r and "`Message`" in r and "no `Data.problems`" in r.replace("There is no", "no")
-        assert "`WORKDIR`" in r and "`artifacts check`" in r and "`files add`" in r and "retry" in r
-    skill_errors = section(skill_md(), "Errors")
-    assert "`OntologySchemaInvalid`, `OntologyMappingInvalid`" in skill_errors
-    assert "ont:writable" in row("OperationCheckFailed") and "ask the user first" in row("OperationCheckFailed")
-    compile_row = row("OperationCompileFailed")
-    for needle in ("`COMPILE_*`", "(#compile-codes)", "`code`", "refuses the same sources at install"):
-        assert needle in compile_row, needle
-    codes = compile_codes()
-    for needle in ("`operations`", "`maxLength`", "`DataOneOf`", "parent key", "parent's link", "missing a required field"):
-        assert needle in codes, needle
-    assert "`TSnnnn`" in row("OperationCheckFailed")
-    install = next(l for l in sec.splitlines() if l.startswith("| `InstallError` naming an operation"))
-    assert "`COMPILE_*`" in install and "uipath-solution" in install and "operations update" in install
-    assert "`stale` or `not-packaged`" in sec and "50 sample rows" in row("OperationRunFailed")
-    assert "instructions name the annotation" in row("OperationTypesFailed")
-    assert "update `uip`" in row("unknown command 'operations'")
-    skill_row = next(l for l in section(skill_md(), "Errors").splitlines() if l.startswith("| `unknown command 'operations'`"))
-    assert "update `uip`" in skill_row
-    assert "ONTOLOGY.OPERATIONS.INPUT.INVALID" in row("OperationRunFailed")
-    assert "operations delete" in row("ConfirmationRequired")
+def test_owl_patterns_guide_carries_the_field_metadata_constructs():
+    sec = section(read(REFS / "owl-patterns-guide.md"), "Field metadata for operations")
+    for needle in ("https://ontology.uipath.com/ont#", "ont:key", "ont:required", "ont:writable", "ont:filter",
+                   "ont:sort", "ont:group", "ont:aggregate", "DataMinCardinality", "DataOneOf", "DatatypeRestriction"):
+        assert needle in sec, needle
 
 
-def test_solution_skill_knows_operations_travel_in_the_zip():
-    t = read(SOLUTION_DIR_SKILL / "references/scenarios/ontology-solution.md")
-    assert "**Operations.**" in t and "`operations/<name>.ts`" in t and "uipath-ontology" in t
-    assert "compiles them at install" in t and "operations/<name>.js" not in t
-
-
-def test_studioweb_flavor_needs_no_operations_override():
-    # The flavor stops the whole skill; it has nothing to override for a stage it never reaches.
-    flavor = read(ROOT / "skill-flavors/studioweb/uipath-ontology/SKILL.md")
-    assert "operations" not in flavor.lower()
+def test_operations_files_use_plain_present_tense_without_em_dashes():
+    history = re.compile(r"\b(no longer|previously|formerly|used to be|PR #?\d+)\b", re.I)
+    for path in OPERATIONS_FILES[:4]:
+        t = read(path)
+        assert not history.search(t), (path.name, history.search(t).group(0))
+    for t in (operations_guide(), section(read(REFS / "owl-patterns-guide.md"), "Field metadata for operations"),
+              section(read(REFS / "errors-guide.md"), "Compile codes")):
+        assert "\u2014" not in t
+    stage = section(read(LEGACY), "Stage 7b")
+    assert "\u2014" not in stage and not history.search(stage)
 
 
 def test_operations_eval_is_wired():
     y = yaml.safe_load(read(ROOT / "tests/tasks/uipath-ontology/e2e_operations/e2e_operations.yaml"))
     triggered = [c["skill_name"] for c in y["success_criteria"] if c["type"] == "skill_triggered"]
     assert triggered == ["uipath-ontology"]
-    assert not any(t.startswith("feature:") for t in y["tags"])
-    assert "`uip ont operations` is unreleased" in y["description"] and "e2e tier" in y["description"]
     assert "e2e" in y["tags"] and "smoke" not in y["tags"]
-    weights = {c["description"]: c["weight"] for c in y["success_criteria"]}
-    assert max(weights.values()) <= 3.0
     runs = [c["command"] for c in y["success_criteria"] if c["type"] == "run_command"]
     assert any("check_ontology.py oprun" in c and "ordersByStatus" in c for c in runs)
     graded = next(c for c in runs if "check_ontology.py operations" in c)
-    assert "identity@SalesOrder=orderNumber" in graded and "closeOrder:WRITE" in graded
-    assert "no import" in y["description"] and "compiled" not in y["description"].replace("compiled output", "")
-    inputs = y["initial_prompt"]
-    assert all(name in inputs for name in ('"status"', '"orderNumber"'))
-    rows = [json.loads(l) for l in read(ROOT / "tests/tasks/activation/uipath-ontology.jsonl").splitlines() if l.strip()]
-    assert any(re.search(r"operation", r["prompt"], re.I) for r in rows)
+    assert "key@SalesOrder.orderNumber=true" in graded and "closeOrder:WRITE" in graded
+    assert "identity@" not in graded and "mapping" not in graded
+
+
+def test_orders_fixture_zip_carries_the_generated_declarations():
+    import zipfile
+    zips = ROOT / "tests/tasks/uipath-ontology/_shared/fixtures/orders-solution/OrdersModel/resources/files/ontology/orders.zip"
+    with zipfile.ZipFile(zips) as z:
+        names = set(z.namelist())
+        manifest = json.loads(z.read("ontology.json"))
+    assert "orders.d.ts" in names and "orders.ofn" in names
+    assert {"fileName": "orders.d.ts", "type": "types", "mediaType": "text/typescript"}.items() <= next(
+        a for a in manifest["artifacts"] if a["fileName"] == "orders.d.ts").items()
 
 
 def not_executed_pattern() -> re.Pattern:
@@ -1039,166 +866,3 @@ def test_not_executed_pattern_catches_writes_to_the_compiled_output_and_publishi
                     "uip solution publish out",
                     "$UIP solution deploy run"):
         assert pattern.search(command), command
-
-
-def test_owl_patterns_guide_carries_the_field_metadata_constructs():
-    t = read(SKILL_DIR / "references/owl-patterns-guide.md")
-    sec = section(t, "Field metadata for operations")
-    for needle in ("https://ontology.uipath.com/ont#", "ont:writable", "ont:filter", "ont:sort", "ont:group", "ont:aggregate",
-                   "ont:role", "DataMinCardinality", "DataOneOf", "DatatypeRestriction", "ont:contains",
-                   "FunctionalObjectProperty", "InverseFunctionalObjectProperty", "XF-005"):
-        assert needle in sec, needle
-
-
-def test_mapping_guide_requires_s_and_one_source_and_documents_operations():
-    t = read(SKILL_DIR / "references/mapping-yarrrml-guide.md")
-    assert "No `s`, or two entries under `sources`" in t
-    assert "operations: [select" in t or "`operations`" in t
-    assert "read only" in t.lower().replace("read-only", "read only")
-
-
-def test_errors_guide_allows_the_field_metadata_constructs_under_xf_005():
-    row = next(l for l in errors_guide().splitlines() if l.startswith("| `XF-005`"))
-    assert "field metadata" in row.lower()
-
-
-def test_operations_guide_states_the_method_names_and_value_rules_once():
-    t = operations_guide()
-    needs = section(t, "What each operation needs from the schema and mapping")
-    assert "`nin` is `notIn()`" in needs and "`isNotNull()`" in needs and "`between()`" in needs
-    assert "takes a `string` parameter in `update`, `insert`, `eq` and `in`" in needs
-    assert "`CHECK constraint failed: <field>`" in needs and "reads a range as text" in needs
-    assert "the handler checks it against the list before writing" in needs
-    assert "refused when the operation runs" not in t and "enforces the limits at compile and run time" not in t
-    assert "`s: ont:<Class>/$(Id)` with no field mapped to `Id` is valid" in needs
-    assert "keep `$(Id)`" not in t and "system `Id` the schema does not hold" not in t
-
-
-def test_mapping_field_entries_are_column_only():
-    t = read(SKILL_DIR / "references/mapping-yarrrml-guide.md")
-    assert "Do not add a third element" in t
-    assert not re.search(r"\[ont:[\w.]+, \$\([\w]+\), xsd:\w+\]", t.replace("[ont:X.amount, $(amount), xsd:decimal]", ""))
-    assert "keep `$(Id)`" not in t and "`Id` is a system field the schema does not hold" not in t
-    assert "map `Id` to a field" in section(t, "Subject template") or "map `Id` to a field" in t
-
-
-def test_xf_005_dependency_is_a_cli_update_not_a_stop():
-    owl = section(read(SKILL_DIR / "references/owl-patterns-guide.md"), "Field metadata for operations")
-    assert "update `uip`" in owl and "predates" not in owl
-    row = next(l for l in errors_guide().splitlines() if l.startswith("| `XF-005`"))
-    assert "update `uip`" in row and "stop and tell" not in row
-
-
-def test_write_example_checks_a_parameter_value_against_the_allowed_values():
-    w = section(operations_guide(), "Writing")
-    assert 'const allowed = ["Open", "Shipped", "Cancelled"];' in w and "allowed.includes(status)" in w
-    assert "A value from a parameter is not checked there" in w
-
-
-def test_check_failed_row_names_both_kinds_of_reason_and_the_run_refusal():
-    sec = errors_guide()
-    row = next(l for l in sec.splitlines() if l.startswith("| `OperationCheckFailed`"))
-    assert "raw TypeScript" in row and "Property 'eq' does not exist on type" in row and "check that field's annotation in the `.ofn`" in row
-    assert "add AnnotationAssertion(...)" in row
-    run = next(l for l in sec.splitlines() if l.startswith("| `OperationRunFailed`"))
-    assert "CHECK constraint failed: <field>" in run
-
-
-def test_read_examples_sort_only_with_the_annotation_stated():
-    t = operations_guide()
-    anatomy = section(t, "Anatomy")
-    assert "orderBy" not in anatomy.split("- `kind`")[0]
-    assert "needs `ont:group` and `ont:sort` on `status`" in t
-
-
-COMPILE_CODES = (
-    "SYNTAX_ERROR", "IMPORT_REFUSED", "OPERATION_REFUSED", "OUTPUTS_REFUSED", "NAME_REFUSED", "PARAMETER_REFUSED",
-    "CHAIN_REFUSED", "WRITE_REFUSED", "SECOND_WRITE", "READ_AFTER_WRITE", "WRITE_IN_LOOP", "WRITE_NOT_BY_KEY",
-    "WRITE_COMPOSITE_KEY", "WRITE_NO_KEY", "WRITE_ONE_RECORD", "WRITE_KEY_NULL", "WRITE_KEY_CHANGED", "WRITE_NUMBER_NULL",
-    "WRITE_MEMBER", "WRITE_NATIVE_ID", "UNAWAITED_CALL", "SYNTAX_REFUSED", "TYPE_REFUSED", "GLOBAL_REFUSED",
-    "NAME_RESERVED", "TOO_LARGE", "TOO_DEEP", "SCHEMA_REFUSED", "MAPPING_REFUSED", "BAD_REQUEST", "OUT_OF_MEMORY",
-    "INTERNAL_ERROR")
-
-
-def test_errors_guide_gives_each_compile_code_its_fix():
-    sec = compile_codes()
-    rows = {m.group(1): m.group(2) for line in sec.splitlines() if (m := re.match(r"\| `COMPILE_(\w+)` \| (.+) \|$", line))}
-    assert set(rows) == set(COMPILE_CODES)
-    assert all(len(fix) > 25 for fix in rows.values())
-    for code, needles in {
-        "IMPORT_REFUSED": ("`import type`", "dynamic `import()`", "`import.meta`", "`/// <reference>`",
-                           "`export default defineOperation({ ... })`", "globals"),
-        "OUTPUTS_REFUSED": ("`outputs: {}` is refused", "a WRITE declares none", '"passthrough"'),
-        "PARAMETER_REFUSED": ("`constructor`", "`integer`"),
-        "CHAIN_REFUSED": ("constant `limit(n)` of at most 999", "from a parameter", "parent's link", "about the query's shape, not a write", "`COMPILE_WRITE_REFUSED`",
-                          "the field does not allow", "`ont:filter`", "`operations` leaves out `select`", "`limit` 1 to 2147483646",
-                          "`offset` 0 to 2147483646"),
-        "WRITE_REFUSED": ("about the write, not the query's shape", "mapping's `operations` excludes", "not `ont:writable`",
-                          "before adding `ont:writable`", "missing a required field", "`maxLength`", "`DataOneOf`",
-                          "`minInclusive` to `maxInclusive`", "`totalDigits` or `fractionDigits`", "checked in the handler"),
-        "SYNTAX_REFUSED": ("decorator", "`with`", "top-level `await`", "`TS1294` text (\"erasableSyntaxOnly\")", "`enum`", "`namespace` with values",
-                           "parameter property", "`<T>x` cast"),
-        "GLOBAL_REFUSED": ("`console`", "`setTimeout`", "`fetch`", "`URL`", "`Intl`", "`TextEncoder`", "`structuredClone`",
-                           "`globalThis`", "`eval`", "`Function`", "`ctx.objects`"),
-        "TYPE_REFUSED": ("intersection", "generic type alias", "more than 64 members"),
-        "NAME_RESERVED": ("`__`",),
-        "TOO_LARGE": ("512 KiB", "32,768 characters"),
-        "TOO_DEEP": ("200 levels",),
-        "SCHEMA_REFUSED": ("`.ofn`", "`files add`"),
-        "MAPPING_REFUSED": ("mapping", "`files add`"),
-        "BAD_REQUEST": ("operation name", "show the problem to the user"),
-        "OUT_OF_MEMORY": ("memory", "split"),
-        "INTERNAL_ERROR": ("compiler itself", "show the problem to the user"),
-        "WRITE_NOT_BY_KEY": ("one identity field", "`ont:filter` with `eq`", "no second condition"),
-        "WRITE_COMPOSITE_KEY": ("several columns", "inserted into, updated or deleted"),
-        "WRITE_NO_KEY": ("`s: ont:<Class>/$(Id)` with no field mapped to `Id`", "single identity column in the mapping's `s`", "map `Id` to a field"),
-        "WRITE_KEY_NULL": ("required parameter", "Data Fabric's own `Id`"),
-        "WRITE_KEY_CHANGED": ("Remove the identity field",),
-        "WRITE_NATIVE_ID": ("Data Fabric sets its own `Id`",),
-        "UNAWAITED_CALL": ("`await`", "stored in a name nothing reads"),
-    }.items():
-        for needle in needles:
-            assert needle in rows[code], (code, needle)
-    for text in (operations_guide(), read(SKILL_DIR / "references/errors-guide.md"), skill_md()):
-        assert set(re.findall(r"COMPILE_([A-Z_]+)", text)) <= set(COMPILE_CODES) | {"*"}, "unknown or retired code"
-        assert "COMPILE_LIMIT_EXCEEDED" not in text
-
-
-def test_operations_guide_says_what_the_sandbox_provides_and_the_syntax_it_takes():
-    t = operations_guide()
-    sb = section(t, "What the sandbox runs")
-    for needle in ("`Math`, `JSON`, `Date`", "`ctx.params` and `ctx.objects`", "`console`", "timers (`setTimeout`)", "network (`fetch`)",
-                   "`URL`", "`Intl`", "`TextEncoder`", "`structuredClone`", "every import", "`COMPILE_GLOBAL_REFUSED`",
-                   "`globalThis`, `eval`, `Function`", "no `enum`", "no `namespace` with values", "parameter property (each refused as `COMPILE_SYNTAX_REFUSED`, with `TS1294` in its reason)",
-                   "no decorator", "`COMPILE_NAME_RESERVED`", "`COMPILE_TYPE_REFUSED`", "`COMPILE_TOO_LARGE`", "`COMPILE_TOO_DEEP`"):
-        assert needle in sb, needle
-    refused = section(t, "What the platform refuses")
-    for needle in ("`COMPILE_GLOBAL_REFUSED`", "`COMPILE_SYNTAX_REFUSED`", "`COMPILE_TYPE_REFUSED`",
-                   "`COMPILE_NAME_RESERVED`", "`COMPILE_TOO_LARGE`", "`COMPILE_TOO_DEEP`", "`COMPILE_SCHEMA_REFUSED`",
-                   "`COMPILE_MAPPING_REFUSED`", "Any other `COMPILE_*` code is explained by its `reason`",
-                   "not `ont:writable`", "a filter, sort, group or total the field does not allow"):
-        assert needle in refused, needle
-    w = section(t, "Writing")
-    assert "A problem of the query's shape is `COMPILE_CHAIN_REFUSED`" in w
-
-
-def test_skill_states_the_final_operation_design_in_stage_7b():
-    s = section(wf(), "Stage 7b")
-    for needle in ("a file has no import and only the default export", "a READ declares `outputs`",
-                   "an `update` or `delete` names its record with `where(<identity field>.eq(value))` and nothing else",
-                   "one `insert`, `update` or `delete`, the last call", "one page of 50 rows and fails when more match",
-                   "the handler checks a parameter value against the field's allowed values or length",
-                   "a `COMPILE_*` code", "errors-guide.md#compile-codes", "a business column in `s` that identifies one record",
-                   "await every call"):
-        assert needle in s, needle
-    assert not re.search(r"\.js\b", s) and "compiled" not in s
-
-
-def test_skill_errors_table_and_anti_patterns_follow_the_final_design():
-    t = skill_md()
-    row = next(l for l in section(t, "Errors").splitlines() if l.startswith("| `OperationCheckFailed`, `OperationCompileFailed`"))
-    assert "`COMPILE_*` `code`" in row and "compile codes in the errors-guide" in row
-    stage8 = section(t, "Stage 8")
-    assert "`operations/<name>.ts` entries are inside it" in stage8
-    assert "the zip's `operations/*.ts` entries by hand" in section(t, "Anti-patterns")
-    assert "needs `--yes`" in t

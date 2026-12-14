@@ -14,12 +14,13 @@ ROOT = Path(__file__).resolve().parents[2]
 GRADER = ROOT / "tests/tasks/uipath-ontology/_shared/check_ontology.py"
 RECORDS = ROOT / "tests/tasks/uipath-ontology/_shared/fixtures/orders-sample-records.json"
 GOLDEN = ROOT / "tests/tasks/uipath-ontology/_shared/fixtures/orders-golden/orders.ofn"
-GOLDEN_MAPPING = GOLDEN.parent / "orders-mapping.yarrrml.yml"
 
 ANNOTATIONS = ('AnnotationAssertion(ont:filter :SalesOrder.status "eq,in")\n'
                'AnnotationAssertion(ont:filter :SalesOrder.orderNumber "eq")\n'
-               'AnnotationAssertion(ont:writable :SalesOrder.status "update")\n')
-NEEDED = ["filter@SalesOrder.status=eq", "filter@SalesOrder.orderNumber=eq", "writable@SalesOrder.status=update"]
+               'AnnotationAssertion(ont:writable :SalesOrder.status "update")\n'
+               'AnnotationAssertion(ont:key :SalesOrder.orderNumber "true")\n')
+NEEDED = ["filter@SalesOrder.status=eq", "filter@SalesOrder.orderNumber=eq", "writable@SalesOrder.status=update",
+          "key@SalesOrder.orderNumber=true"]
 SOURCE = "export default defineOperation({});\n"
 OPERATIONS = ["ordersByStatus:READ", "closeOrder:WRITE"]
 
@@ -45,14 +46,14 @@ def calls(tmp_path: Path) -> list[list[str]]:
     return [json.loads(line) for line in (tmp_path / "stub-argv.jsonl").read_text().splitlines()]
 
 
-def solution(tmp_path: Path, schema: str, source: str = SOURCE, entry: str = ".ts", mapping: str = "") -> Path:
+def solution(tmp_path: Path, schema: str, source: str = SOURCE, entry: str = ".ts", types: bool = True) -> Path:
     root = tmp_path / "OrdersModel"
     zips = root / "resources/files/ontology"
     zips.mkdir(parents=True)
     with zipfile.ZipFile(zips / "orders.zip", "w") as z:
         z.writestr("orders.ofn", schema)
-        if mapping:
-            z.writestr("orders-mapping.yarrrml.yml", mapping)
+        if types:
+            z.writestr("orders.d.ts", "//")
         z.writestr(f"operations/ordersByStatus{entry}", "//")
         z.writestr(f"operations/closeOrder{entry}", "//")
     sources = root / ".ontology-operations/orders"
@@ -83,11 +84,17 @@ def test_operations_pass_when_current_packaged_and_the_schema_carries_the_annota
     assert "OK:" in result.stdout and "filter@SalesOrder.status=eq" in result.stdout
 
 
-def test_operations_need_no_key_annotation(tmp_path):
-    schema = golden_with(ANNOTATIONS)
-    assert ':datatype' not in schema and '"key"' not in schema
+def test_operations_fail_when_the_order_number_is_not_the_key(tmp_path):
+    schema = golden_with(ANNOTATIONS.replace('AnnotationAssertion(ont:key :SalesOrder.orderNumber "true")\n', ""))
     result = run_operations(tmp_path, solution(tmp_path, schema), listing())
-    assert result.returncode == 0, result.stdout
+    assert result.returncode == 1
+    assert "no ont:key with true on SalesOrder.orderNumber" in result.stdout
+
+
+def test_operations_fail_when_the_zip_has_no_generated_declarations(tmp_path):
+    result = run_operations(tmp_path, solution(tmp_path, golden_with(ANNOTATIONS), types=False), listing())
+    assert result.returncode == 1
+    assert "has no orders.d.ts" in result.stdout
 
 
 def test_operations_fail_when_the_status_has_no_filter(tmp_path):
@@ -126,7 +133,8 @@ def test_operations_fail_when_an_annotation_sits_on_another_field(tmp_path):
 def test_operations_read_an_annotation_written_with_the_full_iri_and_a_value_list(tmp_path):
     schema = golden_with('AnnotationAssertion(<https://ontology.uipath.com/ont#filter> <https://ontology.uipath.com/orders#SalesOrder.status> "ne, eq")\n'
                          'AnnotationAssertion(ont:filter :SalesOrder.orderNumber "eq")\n'
-                         'AnnotationAssertion(ont:writable :SalesOrder.status "insert,update")\n')
+                         'AnnotationAssertion(ont:writable :SalesOrder.status "insert,update")\n'
+                         'AnnotationAssertion(ont:key :SalesOrder.orderNumber "true")\n')
     result = run_operations(tmp_path, solution(tmp_path, schema), listing())
     assert result.returncode == 0, result.stdout
 
@@ -178,30 +186,6 @@ def test_operations_fail_when_the_zip_holds_only_a_js_entry(tmp_path):
     result = run_operations(tmp_path, root, listing())
     assert result.returncode == 1
     assert "has no operations/ordersByStatus.ts" in result.stdout
-
-
-def mapping_with_identity(identity: str) -> str:
-    text = GOLDEN_MAPPING.read_text()
-    return text.replace("s: ont:SalesOrder/$(Id)", f"s: ont:SalesOrder/{identity}", 1)
-
-
-def test_operations_pass_when_the_mapping_identifies_the_class_by_the_column(tmp_path):
-    root = solution(tmp_path, golden_with(ANNOTATIONS), mapping=mapping_with_identity("$(orderNumber)"))
-    result = run_operations(tmp_path, root, listing(), needed=[*NEEDED, "identity@SalesOrder=orderNumber"])
-    assert result.returncode == 0, result.stdout
-    assert "identity@SalesOrder=orderNumber" in result.stdout
-
-
-def test_operations_fail_when_the_identity_is_the_native_id_or_several_columns_or_missing(tmp_path):
-    for index, mapping in enumerate((mapping_with_identity("$(Id)"),
-                                     mapping_with_identity("$(orderNumber)/$(status)"),
-                                     "")):
-        case = tmp_path / str(index)
-        case.mkdir()
-        root = solution(case, golden_with(ANNOTATIONS), mapping=mapping)
-        result = run_operations(case, root, listing(), needed=[*NEEDED, "identity@SalesOrder=orderNumber"])
-        assert result.returncode == 1, mapping
-        assert "the mapping in the zip identifies SalesOrder by" in result.stdout, mapping
 
 
 def read_run(rows: list[dict], sql: str) -> dict:
