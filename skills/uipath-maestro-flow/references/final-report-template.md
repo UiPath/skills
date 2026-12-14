@@ -43,6 +43,7 @@ When the upload failed, or a run failed or timed out, say so in the first line's
 
 When a tenant resource is missing (no connection, agent, process or queue to bind), even when `validate` passes, the first line writes `not runnable yet` in place of `validated`.
 Drop `Needs:` when nothing is missing.
+Describe only the nodes the flow contains: a connector node is reported as a connector node, and a fallback such as `http()` only when the flow has it. Never report a fallback the flow does not have.
 
 The three closing lines replace the open-question list that other files name:
 

@@ -83,7 +83,7 @@ When the connector is built for use in a flow, list the first option first and a
 `--wait` is required on this route. With it, publishing a version the tenant already has fails with `versionNotNewer`. Without it, that publish ends as `SUCCESS` and publishes nothing.
 
 `--version` goes into the uploaded zip only; the folder is not changed. `publish` zips the folder and publishes it as `custom-{org}-{slug}`. `--connector-id` does nothing here.
-After `publish --wait` succeeds (and after the test, when the user picked the **and Test** option), ask the user: **Do you want to share the extension to Community?** — **Yes** or **No** (SKILL.md, "Share with the community catalog"). On a yes, follow [community-submit-guide.md](community-submit-guide.md).
+After `publish --wait` succeeds (and after the test, when the user picked the **and Test** option), follow [Connection after publish](#connection-after-publish) for a connector built for a flow, before the Community prompt. Then ask the user: **Do you want to share the extension to Community?** — **Yes** or **No** (SKILL.md, "Share with the community catalog"). On a yes, follow [community-submit-guide.md](community-submit-guide.md).
 
 ## Publish and test
 
@@ -122,6 +122,16 @@ uip is resources run script --connection-id <CONNECTION_ID> \
 7. **Never run a file upload method** (one with a `multipart` parameter, Rule 9). `run script` has no option to pass a file, so `context.attachments` is empty and the run proves nothing. Report it as `not tested: file upload`, and tell the user to test it from a flow. A file sent as a request field (Base64 text, a URL) is not a `multipart` parameter: run it with `--body`.
 8. **On a failure**, fix the script in the folder and re-run it with `--inline-script app/element/v4/scripts/<SCRIPT_NAME>.js` in place of `--connector-key` and `--script-ref`. A fixed script reaches the tenant only with a new publish: ask again first.
 9. **Report** one row per script: script, method, status, pass or fail, and what was fixed or skipped.
+
+## Connection after publish
+
+A flow can bind the connector only when the tenant has a connection for it. When the connector is built for a flow, after a `publish --wait` that ends in `SUCCESS`, whatever the user picked, run `uip is connections list <CONNECTOR_KEY> --all-folders --output json`. A standalone build has no flow project: skip this section.
+
+<!--skill-flavor:connection-create:start-->
+When no row has `State: Enabled`, create one as in step 1 above (`uip is connections create <CONNECTOR_KEY> --output json`) and give the user `Data.AuthUrl`. After they confirm it is created, hand back to the flow project to bind the connection with `uip maestro registry prepare <CONNECTOR_KEY> --action <ACTION>`, using the action the flow uses. If no flow project is available, report that binding is still needed.
+
+If authorization is declined, the link expires, no reply arrives, or the run is non-interactive, stop connection setup and report the flow as `not runnable yet` with `Needs: a <CONNECTOR> connection`. Re-run `create` for a fresh link when the user is ready to authorize. Keep the connector node; a missing connection is never a reason to replace it with `http()`.
+<!--skill-flavor:connection-create:end-->
 
 ## Rules
 
