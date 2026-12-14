@@ -55,7 +55,7 @@ const GATE = {
   "task-entry": ["current-stage-entered", "selected-tasks-completed", "wait-for-connector", "adhoc", "runs-sequentially", "sla-status-change", "api-event"],
   "stage-complete": ["required-tasks-completed", "wait-for-connector", "api-event"],
   "stage-exit": ["selected-tasks-completed", "wait-for-connector", "api-event"],
-  "case-complete": ["required-stages-completed", "selected-tasks-completed", "wait-for-connector", "api-event"],
+  "case-complete": ["required-stages-completed", "wait-for-connector", "api-event"],
   "case-exit": ["selected-stage-completed", "selected-stage-exited", "selected-tasks-completed", "wait-for-connector", "api-event"],
 };
 const RESPONSES = new Set(["notify-only", "start-task", "enter-stage", "exit-stage", "exit-case"]);

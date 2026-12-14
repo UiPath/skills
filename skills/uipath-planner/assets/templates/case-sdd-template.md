@@ -184,7 +184,7 @@ an SLA lane names the SLA, the response, and why it interrupts or not. -->
 
 | WHEN | IF | Interrupting | Display Name |
 |------|-----|-------------|--------------|
-| <case-entered \| selected-stage-completed("StageName") \| selected-stage-exited("StageName") \| user-selected-stage \| wait-for-connector \| api-event("<Business Event Name>") \| sla-status-change("<SLA target>","<SLA Title>") for a breach \| sla-status-change("<SLA target>","<SLA Title>","<At-Risk Escalation Display Name>") for at-risk> | <conditionExpression or —> | <Yes \| No> | <label or —> |
+| <case-entered \| selected-stage-completed("StageName") \| selected-stage-exited("StageName") \| selected-tasks-completed("TaskName") \| user-selected-stage \| wait-for-connector \| api-event("<Business Event Name>") \| sla-status-change("<SLA target>","<SLA Title>") for a breach \| sla-status-change("<SLA target>","<SLA Title>","<At-Risk Escalation Display Name>") for at-risk> | <conditionExpression or —> | <Yes \| No> | <label or —> |
 
 #### Stage Exit Conditions
 
