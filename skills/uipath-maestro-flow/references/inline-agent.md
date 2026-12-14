@@ -98,8 +98,21 @@ Tool signatures:
 
 - `{ kind: 'builtin', tool: 'analyzefiles' | 'summarize' | 'batchtransform', ... }`
 - `{ kind: 'connector', connector, operation, connection, folder, version?, object?, name?, description? }`
-- `{ kind: 'process' | 'agent' | 'api' | 'flow' | 'maestro', key, name, folderPath, inputs?, returns? }`
+- `{ kind: 'process' | 'agent' | 'api' | 'flow' | 'maestro' | 'function', key, name, folderPath, description?, inputs?, returns? }`
 - `{ kind: 'ixp', projectId, name, description?, versionTag?, attachment? }`
+
+Each `inputs` entry of a `process` / `agent` / `api` / `flow` / `maestro` / `function` tool is a bare type, which the model fills, or names one source, as the canvas's argument menu does:
+
+```ts
+inputs: {
+  title:     'string',                                      // the model fills it
+  notes:     { type: 'string', prompt: 'Any extra notes' }, // the model fills it, guided
+  accountId: { type: 'string', value: '12345' },            // fixed; the model never sets it
+  topic:     { type: 'string', variable: input('topic') },  // bound to a flow variable
+}
+```
+
+A current SDK writes the tool's settings on its tool node too: description, schemas, and each argument's source. Studio Web and `uip` rebuild the tool's `resource.json` from that node, so change a tool in `.flow.ts`, never in its `resource.json`. Do not name an argument like a tool node input (`source`, `id`, `description`, `inputSchema`, `outputSchema`, `referenceKey`, `properties`, `folderPath`, `isEnabled`): compile leaves it off the node, the argument loses its value, and `check` warns with `FLOW_AGENT_TOOL_ARGUMENT_NODE_KEY`. Rename it.
 
 For a deployed tool, copy `folderPath` exactly from the `folderPath` binding `default` that `uip maestro flow registry get` prints, often `<parent folder>/<ToolName>`; never shorten it to the parent folder.
 

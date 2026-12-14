@@ -15,6 +15,7 @@ A `uipath.agent.autonomous` node that carries `inputs.systemPrompt` or `inputs.u
 - For a node with prompts, the runtime reads the node before `agent.json`, so an `agent.json` edit does not reach the agent, and a newer `uip` overwrites it when pack or a `uip agent` command rebuilds `<projectId>/` from the node.
 - Make the change in `.flow.ts` on the `inlineAgent({...})` step instead: compile it, or for a canvas-saved flow decompile and merge, which carries it onto the node; see [inline-agent.md](../../../../../uipath-maestro-flow/references/inline-agent.md).
 - A shell node keeps `agent.json` as the source. The manual steps below write one.
+- Tool nodes follow their agent. A process, agent, API, flow, Process Orchestration or function tool node of an agent with prompts carries the tool's settings, and `uip` rebuilds its `resources/<RES_UUID>/resource.json` from that node: change the tool in `.flow.ts` too.
 
 ## When to Use
 
@@ -313,6 +314,7 @@ Resources are separate canvas nodes wired to the agent via artifact handle edges
 | API workflow | `uipath.agent.resource.tool.api.<release-key>` |
 | Maestro Flow | `uipath.agent.resource.tool.flow.<release-key>` |
 | Process Orchestration | `uipath.agent.resource.tool.processorchestration.<release-key>` |
+| Function | `uipath.agent.resource.tool.function.<release-key>` |
 | Built-in tool | `uipath.agent.resource.tool.builtin.<tool-name>` |
 | IS connector | `uipath.agent.resource.tool.connector` |
 | Semantic index | `uipath.agent.resource.context.index.<index-name>.<index-id>` |
