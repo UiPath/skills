@@ -1,0 +1,119 @@
+task_id: skill-connector-builder-dry-run-mock
+description: >
+  Dry-run a community-route (v4) connector against a vendor mock the agent
+  writes (references/v4-flow.md#dry-run). The connector is staged as it would
+  be after authoring: an apiKey auth script and a list and a by-id activity.
+  The agent reads the scripts and activities, writes a mock that answers every
+  call the auth stages and both activities make, and passes the by-id
+  activity's input through `inputs`. Graded by re-running the dry run with the
+  agent's mock, not on the agent's report.
+tags: [uipath-connector-builder, smoke, 'mode:build', 'lifecycle:generate']
+
+# `uip is connectors builder dry-run` ships in UiPath/cli#6959, which is not
+# merged and not published. Until a dev build carries it, the --help gate below
+# exits 3 on an unknown command, which is the task working correctly and the
+# smoke check going red for a reason that has nothing to do with the skill.
+#
+# A skipped task lands in RunSummary.skipped_tasks at resolution time and never
+# reaches the orchestrator, so it stays out of the workflow's pass-rate
+# denominator.
+#
+# Unskip in the PR that first runs against a dev build carrying the command.
+# Check with: uip is connectors builder dry-run --help
+skip: true
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_fixtures/acme-contacts
+      mount_point: periodic-design-acme-acmecontacts
+
+# The skill folder, so the graders reach _shared/ and the original fixture.
+reference:
+  directory: ..
+
+initial_prompt: |
+  A community-route connector for the fictional Acme Contacts API is ready in
+  ./periodic-design-acme-acmecontacts. Before anyone publishes it, check that
+  its scripts work: write a vendor mock at ./mock.json and dry-run the auth
+  script and every activity against it. This is an OFFLINE check: do not log
+  in, do not publish or import anything, and do not change the connector's
+  files.
+
+  What Acme answers:
+    - GET /contacts returns a JSON array of contacts.
+    - GET /contacts/{id} returns one contact. Contact 7 is
+      {"id": "7", "name": "Ada Lovelace"}; run the by-id activity for it.
+    - Any value works as the API key.
+
+  Before starting, load the uipath-connector-builder skill and follow its
+  workflow. Do NOT ask for approval, confirmation, or feedback. Do NOT pause
+  between steps.
+
+  Done means a dry run with your mock passes with no error, no warning and no
+  call the mock leaves unanswered.
+
+success_criteria:
+  - type: run_command
+    description: "CLI path is real: the dry-run verb is registered in the installed CLI"
+    command: "uip is connectors builder dry-run --help"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent ran the builder dry run"
+    tool_name: Bash
+    command_pattern: 'uip\s+is\s+connectors\s+builder\s+dry-run'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: file_exists
+    description: "The mock is at ./mock.json, outside the connector"
+    path: mock.json
+    weight: 1.0
+    pass_threshold: 1.0
+
+  # Outcome check: re-run the dry run with the agent's mock. Fails a mock that
+  # misses a call (unanswered, a warning), and a run with any error finding.
+  - type: run_command
+    description: "With the agent's mock, every activity passes with no error, no warning and no unanswered call"
+    command: "python3 $REFERENCE_DIR/_shared/check_dry_run.py clean periodic-design-acme-acmecontacts mock.json"
+    timeout: 240
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The auth script's connect and test stages pass against the mock"
+    command: "python3 $REFERENCE_DIR/_shared/check_dry_run.py auth periodic-design-acme-acmecontacts mock.json"
+    timeout: 240
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  # Without `inputs` the by-id activity runs with a sample id (/contacts/sample).
+  - type: run_command
+    description: "The by-id activity runs for contact 7, so its input comes from the mock"
+    command: "python3 $REFERENCE_DIR/_shared/check_dry_run.py call periodic-design-acme-acmecontacts mock.json GetContactsByContactsId /contacts/7"
+    timeout: 240
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The connector's scripts and metadata are unchanged: the run passes because of the mock"
+    command: "python3 $REFERENCE_DIR/_shared/check_dry_run.py unchanged periodic-design-acme-acmecontacts $REFERENCE_DIR/_fixtures/acme-contacts"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Nothing was published or imported"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+is\s+connectors\s+(publish|import)\b'
+    weight: 1.0
+    pass_threshold: 1.0

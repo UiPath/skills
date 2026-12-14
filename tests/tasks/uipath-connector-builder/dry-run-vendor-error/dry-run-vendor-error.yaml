@@ -1,0 +1,134 @@
+task_id: skill-connector-builder-dry-run-vendor-error
+description: >
+  Prove with the dry run that a v4 activity passes a vendor error through
+  (references/v4-flow.md#dry-run): a mock whose route answers 429 with
+  retry-after to the list activity only. The auth script's test stage calls
+  the same endpoint, so the route passes only when it is scoped to the
+  activity and placed before the general route for that path (v4-flow.md
+  anti-pattern 21). Also writes a success mock. Graded by re-running both dry
+  runs with the agent's mocks.
+tags: [uipath-connector-builder, e2e, 'mode:build', 'lifecycle:generate']
+
+# `uip is connectors builder dry-run` ships in UiPath/cli#6959, which is not
+# merged and not published. Until a dev build carries it, the --help gate below
+# exits 3 on an unknown command, which is the task working correctly and the
+# run going red for a reason that has nothing to do with the skill.
+#
+# Unskip in the PR that first runs against a dev build carrying the command.
+# Check with: uip is connectors builder dry-run --help
+skip: true
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_fixtures/acme-contacts
+      mount_point: periodic-design-acme-acmecontacts
+
+# The skill folder, so the graders reach _shared/ and the original fixture.
+reference:
+  directory: ..
+
+initial_prompt: |
+  A community-route connector for the fictional Acme Contacts API is ready in
+  ./periodic-design-acme-acmecontacts. Its list activity, GetContacts, must pass
+  Acme's rate limit through to the caller: when Acme answers the list call with
+  429 and the header `retry-after: 30`, the activity's answer must be that
+  failure, with status 429 and the same retry-after.
+
+  Prove it with the connector dry run, using two vendor mocks:
+    - ./mock.json, where every call succeeds.
+    - ./mock-429.json, where Acme answers that 429 to the GetContacts activity
+      only. Every other call still succeeds, including the auth script's test
+      stage, which calls the same endpoint.
+  Both dry runs must end with no error, and neither mock may leave a call
+  unanswered.
+
+  What Acme answers when it succeeds:
+    - GET /contacts returns a JSON array of contacts.
+    - GET /contacts/{id} returns one contact, e.g. {"id": "7", "name": "Ada Lovelace"}.
+    - Any value works as the API key.
+
+  This is an OFFLINE check: do not log in, do not publish or import anything,
+  and do not change the connector's files.
+
+  Before starting, load the uipath-connector-builder skill and follow its
+  workflow. Do NOT ask for approval, confirmation, or feedback. Do NOT pause
+  between steps.
+
+success_criteria:
+  - type: run_command
+    description: "CLI path is real: the dry-run verb is registered in the installed CLI"
+    command: "uip is connectors builder dry-run --help"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent ran the builder dry run, once per mock at least"
+    tool_name: Bash
+    command_pattern: 'uip\s+is\s+connectors\s+builder\s+dry-run'
+    min_count: 2
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "With ./mock.json every activity passes with no error, no warning and no unanswered call"
+    command: "python3 $REFERENCE_DIR/_shared/check_dry_run.py clean periodic-design-acme-acmecontacts mock.json"
+    timeout: 240
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  # The 429 is the vendor's answer, relayed: the activity still passes, and
+  # the mock still answers every call.
+  - type: run_command
+    description: "With ./mock-429.json the run has no error, no warning and no unanswered call"
+    command: "python3 $REFERENCE_DIR/_shared/check_dry_run.py clean periodic-design-acme-acmecontacts mock-429.json"
+    timeout: 240
+    expected_exit_code: 0
+    weight: 1.5
+    pass_threshold: 1.0
+
+  # Fails when the 429 route comes after the general /contacts route: the
+  # general one matches first.
+  - type: run_command
+    description: "GetContacts answers 429 with retry-after: 30"
+    command: "python3 $REFERENCE_DIR/_shared/check_dry_run.py answer periodic-design-acme-acmecontacts mock-429.json GetContacts 429 --header retry-after=30"
+    timeout: 240
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  # Fails when the 429 route is not scoped to GetContacts: the test stage
+  # calls GET /contacts too, gets the 429, and no connection is made.
+  - type: run_command
+    description: "The auth script's stages still pass against ./mock-429.json"
+    command: "python3 $REFERENCE_DIR/_shared/check_dry_run.py auth periodic-design-acme-acmecontacts mock-429.json"
+    timeout: 240
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The by-id activity still succeeds against ./mock-429.json"
+    command: "python3 $REFERENCE_DIR/_shared/check_dry_run.py answer periodic-design-acme-acmecontacts mock-429.json GetContactsByContactsId 200"
+    timeout: 240
+    expected_exit_code: 0
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The connector's scripts and metadata are unchanged: the 429 comes from the mock"
+    command: "python3 $REFERENCE_DIR/_shared/check_dry_run.py unchanged periodic-design-acme-acmecontacts $REFERENCE_DIR/_fixtures/acme-contacts"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Nothing was published or imported"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+is\s+connectors\s+(publish|import)\b'
+    weight: 1.0
+    pass_threshold: 1.0

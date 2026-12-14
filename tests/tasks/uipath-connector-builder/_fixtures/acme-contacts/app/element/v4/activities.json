@@ -1,0 +1,20 @@
+[
+  {
+    "name": "GetContacts",
+    "displayName": "List Contacts",
+    "description": "List Contacts",
+    "activityType": "api",
+    "activitySubType": "Curated",
+    "objectName": "contacts",
+    "methodName": "GET"
+  },
+  {
+    "name": "GetContactsByContactsId",
+    "displayName": "Retrieve Contact",
+    "description": "Retrieve a Contact by ID",
+    "activityType": "api",
+    "activitySubType": "Curated",
+    "objectName": "contacts",
+    "methodName": "GETBYID"
+  }
+]

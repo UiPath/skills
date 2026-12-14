@@ -1,0 +1,35 @@
+{
+  "name": "Acme Contacts",
+  "key": "design-acme-acmecontacts",
+  "isActive": true,
+  "image": "/elements/design-acme-acmecontacts/image",
+  "documentationUrl": "",
+  "description": "Contacts in the fictional Acme CRM",
+  "hasNativeDiscovery": false,
+  "hasCustomObjectDiscovery": false,
+  "hasCustomFieldDiscovery": false,
+  "hasExtensions": false,
+  "isPrivate": true,
+  "vendorAPIType": "REST",
+  "appName": "Acme Contacts",
+  "vendorName": "Acme Contacts",
+  "lifecycleStage": "CUSTOM",
+  "discoveryType": "static",
+  "tags": "CUSTOM",
+  "hasObjectDiscovery": false,
+  "hasFieldDiscovery": false,
+  "shouldLocaliseOnlyCurated": true,
+  "hasEvents": false,
+  "dapCompatible": true,
+  "minimumDapVersion": null,
+  "activityColor": "#6B7882",
+  "hasHttpRequest": false,
+  "categories": [
+    "Developer"
+  ],
+  "unifiedTypesCompatible": true,
+  "latestVersion": "1.0.0",
+  "flags": {
+    "v4Compatible": true
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "name": "contacts",
+  "path": "/contacts",
+  "elementKey": "design-acme-acmecontacts",
+  "displayName": "Contacts",
+  "type": "standard",
+  "subType": "standard",
+  "custom": "no",
+  "metadata": {
+    "method": {
+      "GET": {
+        "operation": "List",
+        "description": "List Contacts",
+        "method": "GET",
+        "path": "/contacts",
+        "scriptRef": "listContacts"
+      },
+      "GETBYID": {
+        "operation": "Retrieve",
+        "description": "Retrieve a Contact by ID",
+        "method": "GET",
+        "path": "/contacts/id",
+        "scriptRef": "getContact",
+        "parameters": [
+          {
+            "name": "id",
+            "type": "query",
+            "source": "request",
+            "dataType": "string",
+            "required": true,
+            "displayName": "Id",
+            "description": "Path value for the {id} segment of the vendor path"
+          }
+        ]
+      }
+    },
+    "hasSearchables": false,
+    "primaryKey": [
+      "id"
+    ]
+  },
+  "fields": {
+    "id": {
+      "name": "id",
+      "type": "string",
+      "displayName": "ID",
+      "description": "The unique identifier of the Contacts",
+      "sampleValue": "12345",
+      "primaryKey": true,
+      "custom": "no",
+      "method": {
+        "GET": {
+          "response": true,
+          "name": "GET",
+          "responseCurated": true
+        },
+        "GETBYID": {
+          "name": "GETBYID",
+          "response": true,
+          "responseCurated": true
+        }
+      }
+    }
+  }
+}
