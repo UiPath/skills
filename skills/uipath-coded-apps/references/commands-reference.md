@@ -1,6 +1,6 @@
 # Coded App CLI Command Reference
 
-Complete reference for all `uip codedapp` subcommands.
+Reference for the `uip codedapp` app lifecycle subcommands. The `resources add|list|sync` subcommands, which declare solution resources, are in [solution-resources-guide.md](solution-resources-guide.md).
 
 ## Prerequisites
 
@@ -154,7 +154,7 @@ Package Details:
 
 **Generated metadata files** (inside `.nupkg`):
 - `operate.json` — Runtime configuration
-- `bindings.json` / `bindings_v2.json` — Resource bindings
+- `bindings.json` / `bindings_v2.json` — Resource bindings (`bindings_v2.json` derived from `uipath_resources.ts` from CLI 1.207 on)
 - `entry-points.json` — API entry point definitions
 - `package-descriptor.json` — Package file mapping
 
@@ -240,6 +240,7 @@ uip codedapp deploy [options]
 | `--org-id <id>` | Organization ID | From `uip login` session |
 | `--org-name <name>` | Organization name (used for app URL) | From `uip login` session |
 | `--tenant-id <id>` | Tenant ID | From `uip login` session |
+| `--folder-path <path>` | Folder path (`Shared`, `Finance/Invoicing`) or a unique folder display name, resolved to the folder key by the CLI. Mutually exclusive with `--folder-key` | none |
 | `--folder-key <key>` | UiPath folder key | From `UIPATH_FOLDER_KEY` env var |
 | `--access-token <token>` | Access token | From `uip login` session |
 
@@ -252,14 +253,17 @@ uip codedapp deploy
 # Deploy with explicit app name
 uip codedapp deploy -n my-webapp
 
+# Deploy into a folder named by path (no key lookup needed)
+uip codedapp deploy -n my-webapp --folder-path "Finance/Invoicing"
+
 # Deploy with folder key
 uip codedapp deploy -n my-webapp --folder-key my-folder-key
 
-# Same deploy, key via env var — skips the --folder-key pre-check (incomplete folder lookup on accounts with very many folders)
+# Same deploy, key via env var
 UIPATH_FOLDER_KEY=my-folder-key uip codedapp deploy -n my-webapp
 ```
 
-> `--folder-key` pre-checks the key against one unpaged copy of the account's folder list, which is incomplete on accounts with very many folders. If it reports an existing folder as `not found among folders accessible to your account`, use the env-var form — see [pack-publish-deploy.md](pack-publish-deploy.md#deploy-rejects-a-valid-folder-key-as-not-found-among-folders-accessible).
+> On `uip` older than 1.204.0 only, `--folder-key` pre-checked the key against an incomplete copy of the account's folder list and could report an existing folder as `not found among folders accessible to your account`. Current CLIs do not — see [pack-publish-deploy.md](pack-publish-deploy.md#deploy-rejects-a-valid-folder-key-as-not-found-among-folders-accessible).
 
 **Fresh deploy output:**
 ```
@@ -278,6 +282,25 @@ UIPATH_FOLDER_KEY=my-folder-key uip codedapp deploy -n my-webapp
 **API endpoints:**
 - New deploy: `POST /{org}/apps_/default/api/v1/default/models/{systemName}/publish/versions/1/deploy`
 - Upgrade: `POST /{org}/apps_/default/api/v1/default/models/deployed/apps/updateToLatestAppVersionBulk`
+
+---
+
+## `uip codedapp delete`
+
+Delete a **deployed** coded app from one folder. Published package and deployments in other folders are not affected.
+
+```bash
+uip codedapp delete --display-name "<DISPLAY_NAME>" --folder-path "<FOLDER_PATH>" --yes --output json
+```
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--display-name <name>` | Display name of the deployed app. Exact, case-sensitive match (required) | none |
+| `--folder-path <path>` | Folder path (`Shared`, `Finance/Invoicing`) or a unique folder display name, resolved to the folder key by the CLI. Mutually exclusive with `--folder-key` | none |
+| `--folder-key <key>` | Folder holding the deployment | From `UIPATH_FOLDER_KEY` env var |
+| `-y, --yes` | Confirm deletion (required — CLI never prompts) | none |
+
+To delete the **published package**, see [pack-publish-deploy.md](pack-publish-deploy.md#deleting-an-app).
 
 ---
 

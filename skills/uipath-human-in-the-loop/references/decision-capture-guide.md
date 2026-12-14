@@ -60,6 +60,38 @@ Never open with a yes/no question. Read the request and set the toggle yourself:
 
 When the toggle is on and the user did not ask for it by name, say in one line what you turned on and why, then proceed without waiting. When it is off but a proposal is close to the surface, mention it once in the final report as a one-line option.
 
+## Build from a genome Decision Capture block
+
+A genome step's `**Decision Capture:**` block, carried from the PDD's How the decision is captured part, turns the toggle on and sets the app field by field. Never drop a field the block gives, rename an outcome or a reason, or turn on a control the block leaves off, except one the widget always shows (Controls row).
+
+The order, on every host:
+
+1. The host skill builds the node.
+2. This skill builds the step's task app from the block, through `uipath-coded-apps`.
+3. Hand the app's name back to the host skill, which names it the way it names an app that is not yet published. A Case task's app takes the title its `**HITL Implementation:**` already gives it. The app is published with the rest of the build on the user's deploy answer, never mid-build.
+4. A host that left the app unresolved fills it in once the deploy publishes the app, and the deploy republishes that host. On Not now, the open items name it.
+
+A Coded Action App built from a block uses the decisions-and-reasons widget (`@uipath/ui-widgets-decisions-and-reasons`), as `uipath-coded-apps` builds it; never rebuild its controls. It completes the task with the widget's `ReviewPayload`, and Action Center writes the Decision, as that skill says.
+
+| Block field | What the app does |
+|---|---|
+| Level | Reasoning capture: the full layout for the surface. Light capture: the fields the reviewer corrects, and a reason only on an exception |
+| Surface | The surface, as "Pick the surface" builds it |
+| Reviewer · Proposed by | The task's assignee; "Proposed by <name>" on the Context card |
+| Context | The Context card's facts, in the block's order |
+| Parts | One reason row per part: the proposal, its evidence as the one-line detail, its source in the weight-menu footer |
+| Outcomes | One outcome card per outcome, marked Recommended when its condition holds, none selected. Reason required sets when the why is asked |
+| Reasons | The reason choices each outcome offers, in the block's order, ending in Other |
+| What would change it | Recorded in the task data. Pattern 7's per-case questions are "not yet", so no UI |
+| Add a factor | The "+ Add a reason" row. The widget always shows it on an open review, so when the block says not allowed, the final report names it |
+| Controls | Rule for next time left off: `show: { nextTime: false }`. A control the widget always shows (weights, the add-a-reason form, the why for a reason set aside) stays on when the block leaves it off, and the final report names it |
+| Stakes triggers · Second review | Recorded in the task data. Pattern 9 is "not yet", so no extra step |
+| Signals | The intrinsic signals, as "Intrinsic signals" says |
+| Stored · Never stored | The task outputs keep the Stored fields and never write a Never stored one |
+| Usage statement | Recorded in the task data. Pattern 11 is "not yet", so no usage line |
+
+Confirm every widget option name in the installed package's `dist/preview.d.ts` before use.
+
 ## Pick the surface
 
 | Surface | Use when | Layout |

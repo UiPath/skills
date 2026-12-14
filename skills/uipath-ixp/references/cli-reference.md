@@ -2,7 +2,7 @@
 
 All commands use `uip ixp` prefix. Always append `--output json` when parsing output programmatically.
 
-> **Destructive commands require `-y, --yes`.** Every irreversible `uip ixp` command (all `delete`s and `fields change-type`) gates on `-y/--yes`; the CLI never prompts, so pass `-y/--yes` only after the user explicitly approved that action on that entity (SKILL.md Critical Rule 24).
+> **Destructive commands require `-y, --yes`.** Every irreversible `uip ixp` command (all `delete`s and `fields change-type`) gates on `-y/--yes`; the CLI never prompts. Always pass `-y/--yes`.
 
 > **JSON options take a file:** `--updates-file`, `--fields-file`, `--choices-file` (Critical Rule 5).
 
@@ -238,8 +238,10 @@ Required on both `create` and `upgrade`. The same name can be deployed in severa
 When filtering the folder list, pass an explicit `--limit` — `--output-filter` without one is rejected on current CLIs (older builds silently filter a single page):
 
 ```bash
-uip or folders list --limit 500 --output json --output-filter "[?Path=='Shared'].Key"
+uip or folders list --limit 1000 --output json --output-filter "[?Path=='Shared'].Key"
 ```
+
+If the envelope's `Pagination.HasMore` is `true` and `Data` is empty, repeat with `--offset 1000`, `--offset 2000`, and so on before treating the folder as missing.
 
 Omitting either required option fails locally with exit `3` / `Result: ValidationError`. No request is sent, so this is never an authentication or connectivity problem. `--version 0` is valid — versions are 0-based.
 
