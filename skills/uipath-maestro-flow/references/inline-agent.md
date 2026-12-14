@@ -114,7 +114,7 @@ inputs: {
 }
 ```
 
-A current SDK writes the tool's settings on its tool node too: description, schemas, and each argument's source. Studio Web and `uip` rebuild the tool's `resource.json` from that node, so change a tool in `.flow.ts`, never in its `resource.json`. Do not name an argument like a tool node input (`source`, `id`, `description`, `inputSchema`, `outputSchema`, `referenceKey`, `properties`, `folderPath`, `isEnabled`): compile leaves it off the node, the argument loses its value, and `check` warns with `FLOW_AGENT_TOOL_ARGUMENT_NODE_KEY`. Rename it.
+A current SDK writes the tool's settings on its tool node too: description, schemas, and each argument's source. Studio Web and `uip maestro flow pack` and `debug` rebuild the tool's `resource.json` from that node, so change a tool in `.flow.ts`, never in its `resource.json`. Do not name an argument like a tool node input (`source`, `id`, `description`, `inputSchema`, `outputSchema`, `referenceKey`, `properties`, `folderPath`, `isEnabled`): compile leaves it off the node, the argument loses its value, and `check` warns with `FLOW_AGENT_TOOL_ARGUMENT_NODE_KEY`. Rename it.
 
 For a deployed tool, copy `folderPath` exactly from the `folderPath` binding `default` that `uip maestro flow registry get` prints, often `<parent folder>/<ToolName>`; never shorten it to the parent folder.
 
@@ -139,7 +139,7 @@ Whether and when to escalate is model judgment; completion also requires a deplo
 
 Headless local live mode calls a real model but substitutes a reachable model and remains ungrounded: it has no tenant tool loop or human escalation. Treat it as evidence that a real prompt produced the declared shape. Product debug is evidence for the configured model and cloud resources.
 
-Compile emits the node plus a stable `<source>/agent.json` sidecar. Prompt variables use `{{input.<name>}}`; `inputs` binds those names to flow references and `returns` declares what the agent hands back. A current SDK writes the node with its prompts, model and settings on it, as Studio Web does, and the runtime and `uip` build the agent from the node: change the agent in `.flow.ts` and recompile, never in `agent.json` or `resources/`.
+Compile emits the node plus a stable `<source>/agent.json` sidecar. Prompt variables use `{{input.<name>}}`; `inputs` binds those names to flow references and `returns` declares what the agent hands back. A current SDK writes the node with its prompts, model and settings on it, as Studio Web does, and the runtime, pack and debug build the agent from the node: change the agent in `.flow.ts` and recompile, never in `agent.json` or `resources/`. `uip agent refresh`, `validate` and the other commands that read the folder refuse such an agent with `not_supported`.
 
 ## Guardrails
 
