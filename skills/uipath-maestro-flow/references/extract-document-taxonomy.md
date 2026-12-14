@@ -25,7 +25,7 @@ Run:
 
 ```bash
 uip login status --output json
-uip solution download <solution-id>
+uip solution download <solution-id> --extract
 ```
 
 The download creates a directory named for the id containing the flow project. Run this guide's loop in that project folder, against its `.flow`. If login expired, report it and ask the user to log in with `uip login`.
