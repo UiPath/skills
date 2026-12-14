@@ -1,7 +1,11 @@
-<script type="application/ecmascript"><![CDATA[
+// Genome diagrams: zoom, pan and click-to-highlight. Written once per genome, unchanged, as
+// <genome folder>/resources/diagram-interact.js; every diagram's SVG loads it as its last element:
+// <script href="../diagram-interact.js"/>. A process map's <svg> carries data-highlight="false": zoom and pan only.
+// Opened on its own an SVG zooms on the wheel; inside the diagrams page, Ctrl + wheel zooms and the wheel scrolls the page.
 (function () {
   var s = document.documentElement;
   if (s.tagName.toLowerCase() !== "svg") return;
+  var highlight = s.getAttribute("data-highlight") !== "false"; // the process map: zoom and pan only
   var vb = s.getAttribute("viewBox");
   if (!vb) { var w = parseFloat(s.getAttribute("width")), h = parseFloat(s.getAttribute("height")); vb = "0 0 " + w + " " + h; s.setAttribute("viewBox", vb); }
   var home = vb.split(/[\s,]+/).map(Number), v = home.slice();
@@ -27,10 +31,10 @@
   });
   window.addEventListener("mouseup", function (e) {
     var wasClick = drag && moved < 4; drag = null; s.style.cursor = "grab";
-    if (wasClick && __HIGHLIGHT__) pick(e);
+    if (wasClick && highlight) pick(e);
   });
   s.addEventListener("dblclick", function () { v = home.slice(); set(); });
-  if (!__HIGHLIGHT__) return;
+  if (!highlight) return;
 
   var style = document.createElementNS("http://www.w3.org/2000/svg", "style");
   style.textContent = "[data-node],[data-edge]{cursor:pointer;transition:opacity .15s}.hl-dim{opacity:.13}" +
@@ -75,4 +79,3 @@
     }
   }
 })();
-]]></script>

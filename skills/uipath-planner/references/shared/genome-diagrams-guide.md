@@ -10,6 +10,7 @@ on click. One HTML page beside the process genome shows them all.
 | Container view: how the components work together | `resources/process/<prefix>-containers.svg` | the process genome, under the process map |
 | Component context: who and what one component talks to | `resources/<slug>/<slug>-context.svg` | that component genome, end of `## Overview` |
 | The diagrams page | `<prefix>-diagrams.html`, beside the process genome | the process genome, under the container view |
+| The zoom, pan and highlight code every diagram loads | `resources/diagram-interact.js` | every diagram's SVG |
 
 `<prefix>` is the process genome's file name without `-genome.md` (`invoice-processing-genome.md` → `invoice-processing`);
 `<slug>` the component genome's (`validation-agent-coded-genome.md` → `validation-agent-coded`). The genome folder is
@@ -130,9 +131,11 @@ folder.
 - A legend at the bottom, under a thin rule (`stroke="#30363d"`): the word `Legend` (12 px, weight 600, `#e6edf3`),
   one small sample of each kind of box used with its name, one line per arrow style used (a 40 px sample arrow and
   what it means), then the notes, 12 px, `#c9d1d9`.
-- Last, just before `</svg>`, paste the script in [diagram-interact-template.txt](../../assets/templates/diagram-interact-template.txt)
-  verbatim, with `__HIGHLIGHT__` replaced by `true` (box-and-arrow diagrams) or `false` (the process map). It gives
-  the SVG zoom, pan and click-to-highlight; it finds boxes and arrows by the attributes below.
+- Last, just before `</svg>`, `<script href="../diagram-interact.js"/>`. Write that file once per genome, as
+  `resources/diagram-interact.js`, with the content of
+  [diagram-interact-template.txt](../../assets/templates/diagram-interact-template.txt) unchanged. It gives every SVG
+  zoom, pan and click-to-highlight, finding boxes and arrows by the attributes below; the process map's `<svg>` carries
+  `data-highlight="false"`, for zoom and pan only. An SVG opened away from its genome folder still draws, without them.
 
 ### Box-and-arrow diagrams (the container view, the component diagrams)
 
