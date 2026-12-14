@@ -46,8 +46,6 @@ Build order follows the table: the BPMN process references the robot's entry poi
 5. **Human review** — component 1 creates an Action Center task for the AP clerk carrying the invoice, the discrepancies, and the agent's proposal; exits when the clerk submits `Approve proposal`, `Override`, or `Reject`.
 6. **Resolve** — component 1 routes: approved or overridden `repost-with-correction` → step 3 with the corrected fields; `request-supplier-credit-note` or `reject` → supplier notification and close.
 
-The components, their triggers and the queue.
-
 The process map: who does what, in order, one lane per actor. Open it in a browser to zoom (scroll) and pan (drag).
 
 [![Invoice Processing process map](invoice-processing-genome/resources/process/invoice-processing-process-map.svg)](invoice-processing-genome/resources/process/invoice-processing-process-map.svg)
