@@ -1,0 +1,20 @@
+Usage: uip mobile keys type [options]
+
+Type text on the keyboard into the field that has the focus, then return the new
+screen. Text for a password field goes in a file
+
+Options:
+  --session <name>      Session name: up to 64 letters, digits, '-' and '_'
+  --description <text>  What the action does for the test step
+  --text <text>         The text to type; shown in the output. Refused for a
+                        password field, which without --ref is known from the
+                        latest screen only
+  --text-file <path>    File holding the text to type, for a password or another
+                        secret; masked in this command's output (later reads
+                        mask only a password field)
+  --ref <ref>           Element to type into, tapped first on a native screen.
+                        Element ref from the table of the latest 'screens get',
+                        such as e5
+  --state-dir <path>    Folder that holds the session folders (default:
+                        ~/.uipath/mobile)
+  -h, --help            display help for command

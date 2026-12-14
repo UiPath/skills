@@ -696,6 +696,311 @@
       "mcp serve": 2
     }
   },
+  "uipath-mobile": {
+    "allow": [
+      {
+        "file": "SKILL.md",
+        "command": "mobile",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "mobile apps activate",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "mobile apps terminate",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "mobile contexts list",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "mobile contexts switch",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "mobile elements clear",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "mobile elements get",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "mobile elements list",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "mobile elements set-text",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "mobile elements tap",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "mobile gestures swipe",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "mobile keys hide-keyboard",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "mobile keys press",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "mobile keys type",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "mobile links open",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "mobile screens get",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "mobile sessions create",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "mobile sessions delete",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "mobile sessions get",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "mobile sessions list",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "mobile traces checkpoint",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "mobile traces finish",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "SKILL.md",
+        "command": "mobile traces start",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/commands-reference.md",
+        "command": "mobile",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/commands-reference.md",
+        "command": "mobile apps activate",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/commands-reference.md",
+        "command": "mobile apps terminate",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/commands-reference.md",
+        "command": "mobile contexts list",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/commands-reference.md",
+        "command": "mobile contexts switch",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/commands-reference.md",
+        "command": "mobile elements clear",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/commands-reference.md",
+        "command": "mobile elements get",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/commands-reference.md",
+        "command": "mobile elements list",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/commands-reference.md",
+        "command": "mobile elements set-text",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/commands-reference.md",
+        "command": "mobile elements tap",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/commands-reference.md",
+        "command": "mobile gestures swipe",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/commands-reference.md",
+        "command": "mobile keys hide-keyboard",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/commands-reference.md",
+        "command": "mobile keys press",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/commands-reference.md",
+        "command": "mobile keys type",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/commands-reference.md",
+        "command": "mobile links open",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/commands-reference.md",
+        "command": "mobile screens get",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/commands-reference.md",
+        "command": "mobile sessions create",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/commands-reference.md",
+        "command": "mobile sessions delete",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/commands-reference.md",
+        "command": "mobile sessions get",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/commands-reference.md",
+        "command": "mobile sessions list",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/commands-reference.md",
+        "command": "mobile traces checkpoint",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/commands-reference.md",
+        "command": "mobile traces finish",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/commands-reference.md",
+        "command": "mobile traces start",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/test-run-guide.md",
+        "command": "mobile",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/test-run-guide.md",
+        "command": "mobile elements tap",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/test-run-guide.md",
+        "command": "mobile traces checkpoint",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/troubleshooting-guide.md",
+        "command": "mobile",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/troubleshooting-guide.md",
+        "command": "mobile screens get",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/troubleshooting-guide.md",
+        "command": "mobile sessions create",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/troubleshooting-guide.md",
+        "command": "mobile sessions delete",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/troubleshooting-guide.md",
+        "command": "mobile sessions list",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/web-pages-guide.md",
+        "command": "mobile",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/web-pages-guide.md",
+        "command": "mobile contexts list",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/web-pages-guide.md",
+        "command": "mobile contexts switch",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/web-pages-guide.md",
+        "command": "mobile elements tap",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/web-pages-guide.md",
+        "command": "mobile screens get",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      },
+      {
+        "file": "references/web-pages-guide.md",
+        "command": "mobile sessions get",
+        "reason": "`uip mobile` drives a device through an Appium server from a desktop or CI shell; the studioweb flavor stops this skill before any step (host-availability-extra)."
+      }
+    ],
+    "ceiling": {}
+  },
   "uipath-ontology": {
     "allow": [
       {
