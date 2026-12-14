@@ -3,12 +3,13 @@
 
 Request-corpus tasks hide the source SDD from the agent. This runs
 `uip maestro case validate <plan> --strict --sdd <hidden sdd>` and counts its
-error findings, leaving out "Rename condition" findings: a condition's display
-name is something the request never states, so neither A/B arm can know it.
+error findings, leaving out "Rename condition" findings (a condition's display
+name is something the request never states, so neither A/B arm can know it)
+and counting apart a task envelope field the plan leaves out ("is absent").
 
 It always exits 0 and prints one line the A/B reads from the task log:
 
-    SDD_FIDELITY errors=<n> renames=<n> kinds=<kind>:<n>,...
+    SDD_FIDELITY errors=<n> absent=<n> renames=<n> kinds=<kind>:<n>,...
 
 Usage: sdd_fidelity.py <plan file> <sdd.md>
 """
@@ -52,9 +53,14 @@ def main() -> int:
     if not findings and envelope.get("Result") != "Success":
         print(f"SDD_FIDELITY error=validate-failed-without-findings result={envelope.get('Result')} message={str(envelope.get('Message', ''))[:120]}")
         return 0
+    # An envelope field (Required, Run Only Once) the plan leaves out is reported
+    # "is absent"; one it sets to the other value "disagrees". Absent is a
+    # representation gap, not a behavior one, so it is counted apart.
+    absent = [f for f in kept if "Tasks table declares a" in f and "is absent" in f]
+    kept = [f for f in kept if f not in absent]
     kinds = collections.Counter(kind(f) for f in kept)
     summary = ",".join(f"{k}:{n}" for k, n in kinds.most_common())
-    print(f"SDD_FIDELITY errors={len(kept)} renames={len(renames)} result={envelope.get('Result')} kinds={summary}")
+    print(f"SDD_FIDELITY errors={len(kept)} absent={len(absent)} renames={len(renames)} result={envelope.get('Result')} kinds={summary}")
     return 0
 
 
