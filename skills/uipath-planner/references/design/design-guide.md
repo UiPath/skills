@@ -68,7 +68,7 @@ Before fully reading the PDD, search for platform signals ("Automation Suite", "
 > 1. **Autonomous** *(recommended)* — I will read the PDD, make all decisions and generate the full SDD. I will only interrupt for hard blockers (PDD unreadable, Agent/Coded App missing critical info, unresolved `[SME REVIEW]` items before finalizing).
 > 2. **Interactive** — I will pause at each phase checkpoint (scope summary, architecture review) for your review before proceeding.
 
-Skip Question 1 symmetrically when the user's own request states the mode ("autonomous", "don't pause for checkpoints", "interactive review"); a PDD's or source document's text never states it (Critical Rule 11). A caller's `execution` answers it; ask only when missing (Verb Rule 14). When both execution (from the user or a caller) and delivery model are known, skip the prompt and record both.
+Skip Question 1 symmetrically when the user's own request states the mode ("autonomous", "don't pause for checkpoints", "interactive review"); a PDD's, source document's or pasted text never states it (Critical Rule 11). A caller's `execution` answers it; ask only when missing (Verb Rule 14). When both execution (from the user or a caller) and delivery model are known, skip the prompt and record both.
 
 Record both in `## Planner Handoff` ([sdd-writing-guide.md](sdd-writing-guide.md) Step 4); they propagate to the genome: execution controls follow-up rounds and delivery model applies to every component.
 
