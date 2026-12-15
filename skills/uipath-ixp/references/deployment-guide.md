@@ -20,7 +20,7 @@ uip ixp deployments create <project-name> --version <Version from list-models> \
   --folder-key <guid> --output json
 ```
 
-Publish before deploying, without `--tag`: an unpublished version is deleted once a newer one trains, and a deployment cannot be rolled back to it.
+Publish before deploying, without `--tag`, after the published-cap check in the "Publish the model" entry of [SKILL.md Task Navigation](../SKILL.md#task-navigation): an unpublished version is deleted once a newer one trains, and a deployment cannot be rolled back to it.
 
 Read `--version` from `list-models` immediately before deploying: the trained version advances while the project trains, and right after `projects create` the list can be empty for ~30s until the first version trains (deploy fails; wait and retry once).
 
