@@ -131,7 +131,7 @@ Wait in bounded chunks:
 ```bash
 uip tm wait --execution-id <EXECUTION_ID> --timeout 120 --output json
 ```
-Run it in a loop, or run `uip tm executions get-stats` every 30–60 s. A single `--wait` may be silent for minutes and trigger watchdogs/timeouts. `wait` polls every 60 s; use a `--timeout` that is a multiple of 60. If it reaches its timeout, it returns a Failure envelope with `Retry: "RetryWillNotFix"`; for a non-terminal execution this means still running, so keep polling.
+Loop it, or run `uip tm executions get-stats` every 30–60 s, for at most 10 rounds of 120 s (about 20 min). A single `--wait` may be silent for minutes and trigger watchdogs/timeouts. `wait` polls every 60 s; use a `--timeout` that is a multiple of 60. If it reaches its timeout, it returns a Failure envelope with `Retry: "RetryWillNotFix"`; for a non-terminal execution this means still running, so poll again within the cap. Past the cap, stop and tell the user the `ExecutionId` and last `Status`, and that `get-stats --execution-id <EXECUTION_ID> --project-key <PROJECT_KEY>` shows the result later. Never loop beyond it.
 
 ## Step 7 — Results
 
