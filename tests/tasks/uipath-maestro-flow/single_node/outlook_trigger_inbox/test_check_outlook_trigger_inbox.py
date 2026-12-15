@@ -93,27 +93,20 @@ def test_passes_an_inbox_the_mailbox_displays_in_another_language(monkeypatch) -
     assert calls[0][-2:] == ["--query", "id=inbox"]
 
 
-def test_finds_the_inbox_past_the_first_mailfolder_page(monkeypatch) -> None:
-    """A connector that cannot retrieve the well-known Inbox falls back to the listing."""
+def test_a_connector_that_cannot_retrieve_the_inbox_is_an_environment_failure(monkeypatch) -> None:
+    """Matching the English name instead could accept a user-created "Inbox" and reject the real one."""
     checker = _load_checker()
     _patch_static(monkeypatch, checker)
-    pages = [
-        {"items": [{"id": "AAMkDrafts=", "displayName": "Drafts"}], "pagination": {"hasMore": True, "nextPageToken": "page-2"}},
-        {"items": [{"id": INBOX_ID, "displayName": "Inbox"}], "pagination": {"hasMore": False}},
-    ]
-    calls: list[list[str]] = []
+    monkeypatch.setattr(
+        checker.subprocess,
+        "run",
+        lambda _a, **_k: _fake_proc(1, stdout=json.dumps({"ErrorCode": "not_found", "Instructions": "No API found at that URL"})),
+    )
 
-    def fake_run(args, **_kwargs):
-        if args[4] == "get":
-            return _fake_proc(1, stdout=json.dumps({"ErrorCode": "not_found", "Instructions": "No API found at that URL"}))
-        calls.append(args)
-        return _fake_proc(0, stdout=json.dumps({"Data": pages[len(calls) - 1]}))
+    message = _fail_message(checker)
 
-    monkeypatch.setattr(checker.subprocess, "run", fake_run)
-    checker.check_folder_id_fresh()
-
-    assert len(calls) == 2
-    assert calls[1][-2:] == ["--query", "nextPage=page-2"]
+    assert "ENVIRONMENT" in message
+    assert "is not the Inbox id" not in message
 
 
 def test_folder_binding_requires_connection_and_reference(monkeypatch) -> None:

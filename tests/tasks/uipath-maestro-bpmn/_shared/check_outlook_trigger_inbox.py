@@ -41,12 +41,12 @@ Re-homing decisions vs the Flow grader:
     depth" tolerance) — with a fallback into a JSON-typed ``filter`` or
     ``parameters`` input if the field was folded into one of those instead
     of emitted as its own input.
-  - The live Inbox lookup (Graph's well-known Inbox, then every MailFolder
-    page, verb-tolerant ``resources run``/``execute``, PascalCase keys,
-    dead-grant labelling) is ``_shared/outlook_inbox.py``, the same helper
-    the Flow grader uses. The folder-default fallback via
-    ``Shared/uipath-maestro-flow`` (the tenant fixture folder, not the eval
-    suite) and the privacy-safe messages are unchanged from Flow.
+  - The live Inbox lookup (Graph's well-known Inbox, verb-tolerant
+    ``resources run``/``execute``, PascalCase keys, dead-grant labelling) is
+    ``_shared/outlook_inbox.py``, the same helper the Flow grader uses. The
+    folder-default fallback via ``Shared/uipath-maestro-flow`` (the tenant
+    fixture folder, not the eval suite) and the privacy-safe messages are
+    unchanged from Flow.
 
 Assertion map (Flow -> BPMN); F cites the Flow task YAML's success_criteria by
 1-based position, which the BPMN YAML keeps:
