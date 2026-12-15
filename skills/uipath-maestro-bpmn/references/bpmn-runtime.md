@@ -8,7 +8,7 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 - Declare the public contract with `.input()`/`.output()`, not `.var()`. Top-level input scopes to the manual start; top-level output scopes to the end event whose mapping writes it (`elementId`); `.var()` is internal state. Use `elementId` only for element scope.
 
 <!-- RULE:bpmn.variables.output-end-mapping -->
-- A process returns only what its end event maps. A task that writes an `.output()` variable directly (`outputs: { score: '…' }`) sets it in the run, but the caller and job receive `null`; validation/completion pass, Maestro debug reveals it, and local `flow-debug` does not ([offline checks](operate.md#debug--a-controlled-studio-web-run)). Compute into a variable (owned as `bpmn.variables.node-output-declares-itself` says), map it at each end event that finishes the process, and read that variable before the event, never `.output()`:
+- A process returns only what its end event maps. A task that writes an `.output()` variable directly (`outputs: { score: '…' }`) sets it in the run, but the caller and job receive `null`; validation/completion pass, Maestro debug reveals it, and local `flow-debug` does not ([offline checks](operate.md#debug--a-controlled-studio-web-run)). Compute into a variable (owned as `bpmn.variables.process-var-updates` says), map it at each end event that finishes the process (a terminate or message end event with `updates: { score: '=js:vars.scoreValue' }`, because another end event may own the `.output()`), and read that variable before the event, never `.output()`:
   ```ts
   .output('score', 'number')
   .var('scoreValue', 'number', { elementId: 'calc' })
