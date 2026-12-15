@@ -127,11 +127,17 @@ A debug run that starts from an event trigger does not wait for a new event, and
 
 To debug the trigger path:
 
-1. Cause one event that matches the subscription and the filters, with content that exercises the case under test: post the Slack message in the channel, send the email, create the record. It is a real action, so ask the user first. When you have no tool for it, ask the user to do it.
+1. Cause one event that matches the subscription and the filters, with content that exercises the case under test: post the Slack message in the channel, send the email, create the record. It is a real action, so ask the user first. Name the event, its target (the channel, mailbox or entity), and that a deployed copy of this flow with an active subscription also runs on it. When you have no tool for it, ask the user to do it.
 2. Start the debug right after the event exists. An event caused after the debug starts is too late; the run has already read an older one, or faulted.
 3. Report which event the run read, from the trigger's output, not the one you meant to send. Another matching event that came in later is newer and wins.
 
 A `waitForEvent` step is the other way round. The run pauses at the step, so start the debug first, then cause the event while the step is running.
+
+<!--skill-flavor:event-debug-readback:start-->
+To read the trigger's output, add `event:variables.elements[?elementId=='<TRIGGER_ID>'].outputs` to the standard debug filter, which keeps only declared outputs. `<TRIGGER_ID>` is the trigger node's id in the `.flow`: `start` unless the flow sets `.triggerId(...)`, or the `.entryPoint(...)` id for another root.
+
+For a `waitForEvent` step, run `uip maestro flow debug <project-dir> --timeout 90 --output json`. It ends with `ErrorCode: timeout` while the run waits; take `Data.instanceId`. Cause the event once, after asking as in step 1. Then read `uip maestro flow debug-instance status <INSTANCE_ID> --output json` until the run ends, at most 10 reads. If it has not ended, report the run as paused at the wait, with its `instanceId`.
+<!--skill-flavor:event-debug-readback:end-->
 
 A `webhooks`-mode event cannot be debugged this way; deploy to test it. A debug proves downstream wiring and the filter against one stored event. It does not prove that the deployed subscription receives new events; only a real event after deploy proves that ([Testing a polling event live](#testing-a-polling-event-live)).
 
@@ -147,7 +153,7 @@ Unless the request explicitly requires a live subscription witness, a connector-
 - The emitted `.flow` has the intended start-trigger type, scope/filter inputs, bindings, and downstream edges.
 - In the compiled `.flow`, each event trigger and wait-for-event node's `inputs.detail.filterExpression` contains a clause for every `where` key that `uip maestro registry describe <event node type>` lists under `eventParameters`, and every `filters` entry. An empty expression is correct only when the node has neither; query and path `where` values go in `queryParameters`/`pathParameters`, not the expression. The runtime reads only this expression. A filter tree in `inputs.detail.configuration`, or `eventParameters` alone, subscribes to every event. `validate` may still return `Valid` (older CLI) or refuse with `TRIGGER_FILTER_NOT_COMPILED` (newer CLI); either way read the expression. If a clause is missing, fix the source and recompile. Never patch the JSON.
 
-At most one debug run may be used for a downstream behavior question, per [Debugging an event-started flow](#debugging-an-event-started-flow); stop when answered. It is not proof of live delivery. Do not poll or sleep on debug instances or create a scratch solution. Cause a trigger event only as that section says: one matching event, after the user agrees.
+At most one debug run may be used for a downstream behavior question, per [Debugging an event-started flow](#debugging-an-event-started-flow); stop when answered. It is not proof of live delivery. Apart from the `waitForEvent` wait in that section, do not poll or sleep on debug instances. Do not create a scratch solution. Cause a trigger event only as that section says: one matching event, after the user agrees.
 
 If the stated acceptance bar requires live delivery, cause one real platform event and record that witness once. If the environment cannot provide it, report that boundary instead of repeating debug launches.
 
