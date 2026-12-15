@@ -328,7 +328,7 @@ The user can adjust type, priority, or title (the title carries the area tag, th
 ```bash
 uip feedback send \
   --type "<bug|improvement>" \
-  --title "<TITLE>" \
+  --title '<TITLE>' \
   --description-file "<TEMP>/uip-feedback/description.md" \
   --priority "<critical|normal|minor>" \
   --attachment <FILE1> <FILE2> \
@@ -338,7 +338,7 @@ uip feedback send \
 
 `--description-file` reads the body from disk, so it is immune to shell quoting and works identically on PowerShell, cmd, and bash. (If the CLI predates this flag, pipe the body via stdin instead; do not inline it.)
 
-The title (`--title`) is short and single-line, so passing it inline is safe. Pass the title the user confirmed, unchanged. Its leading `[Tag]` segments (the area, the route tag, then an optional `[CLI]`/`[Skill]` marker) become Jira labels automatically -- no extra flags.
+The title (`--title`) is single-line, but its text comes from errors, files and the conversation, so quote it for the shell: single quotes, never double quotes (double quotes still expand `$(...)`, backticks and `$VAR`). Write a `'` inside the title as `'\''` in bash, or `''` in PowerShell. Apart from that quoting, pass the title the user confirmed. Its leading `[Tag]` segments (the area, the route tag, then an optional `[CLI]`/`[Skill]` marker) become Jira labels automatically -- no extra flags.
 
 If an email is available from `uip login status`, include `--email "<EMAIL>"`. The CLI places it in the issue's Environment field, never in the description body.
 
@@ -379,7 +379,7 @@ Always clean up temp attachments regardless of success or failure.
 
 ## Sanitization Rules
 
-Apply these rules to ALL content before it is included in the description or attachments:
+Apply these rules to ALL content before it is included in the title, description or attachments:
 
 1. **Strip secrets.** Remove lines matching (case-insensitive): `token`, `secret`, `password`, `apiKey`, `credentials`, `authorization`, `Bearer`, `client_secret`, `connection_string`
 2. **Redact PII in paths.** Replace home directory prefixes with `~` (e.g., `C:\Users\john.doe\projects\` -> `~/projects/`). Replace usernames in URLs or paths with `<USER>`

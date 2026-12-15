@@ -31,7 +31,7 @@ Send this to UiPath? (yes/no)
 ```bash
 uip feedback send \
   --type "<bug|improvement>" \
-  --title "<TITLE>" \
+  --title '<TITLE>' \
   --description-file "/tmp/uip-feedback/description.md" \
   --priority "<critical|normal|minor>" \
   --output json
