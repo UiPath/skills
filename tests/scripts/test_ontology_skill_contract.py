@@ -693,8 +693,8 @@ def test_legacy_guide_gates_operations_on_the_ask_and_places_them_between_valida
     assert "never unprompted" in row and "operations-guide.md" in row and "Stage 7b" in row
     assert t.index("### Stage 7 ") < t.index("### Stage 7b") < t.index("### Stage 8")
     stage = section(t, "Stage 7b")
-    for cmd in ("uip ont operations create", "uip ont operations update", "uip ont operations run",
-                "uip ont operations list"):
+    for cmd in ("uip ont operations create", "uip ont files add", "uip ont mock-records generate",
+                "uip ont operations run", "uip ont operations list"):
         assert cmd in stage, cmd
     assert "`files add` (it regenerates `<name>.d.ts`)" in stage
     assert "`ont:key`" in stage and "never `\"passthrough\"`" in stage and "asks for 200 rows" in stage
@@ -717,14 +717,17 @@ def test_skill_description_points_operations_at_the_legacy_modes():
 
 def test_operations_guide_states_layout_commands_and_states():
     t = operations_guide()
-    for needle in (".ontology-operations/<ontology>/", ".generated/<ontology>.d.ts", "sample-records.json",
-                   "operations/<name>.ts", "uip ont operations create", "uip ont operations update",
-                   "uip ont operations list", "uip ont operations get", "uip ont operations run",
-                   "uip ont operations delete", "--folder-key", "--folder-path", "--yes",
+    for needle in ("<SOLUTION_DIR>/ontology/<ontology>/", "operations/<name>.ts", ".generated/<ontology>.d.ts",
+                   "sample-records.json", "mock/<Object>.csv", "uip ont operations create", "uip ont files add",
+                   "uip ont files remove", "uip ont operations list", "uip ont operations get",
+                   "uip ont operations run", "uip ont operations delete", "uip ont mock-records generate",
+                   "uip ont mock-records import", "--empty", "--folder-key", "--folder-path", "--yes",
+                   "LocalFlagRequired", "OperationSourceOutside", "MockRecordsCsvMissing",
                    "OntologyFilesMissing", "OntologyTypesMissing", "OntologySchemaInvalid", "ArtifactGenerated",
-                   "OperationTypesFailed", "OperationCheckFailed", "OperationCompileFailed", "OperationRunFailed"):
+                   "OperationCheckFailed", "OperationCompileFailed", "OperationRunFailed"):
         assert needle in t, needle
-    for state in ("current", "stale", "not-packaged", "invalid", "no-source", "unchecked", "external"):
+    assert "operations update" not in t and ".ontology-operations" not in t
+    for state in ("not-added", "current", "stale", "invalid", "no-source", "unchecked", "external"):
         assert f"| `{state}` |" in t, state
 
 
@@ -829,38 +832,27 @@ def not_executed_pattern() -> re.Pattern:
     return re.compile(not_run["command_pattern"], re.DOTALL)
 
 
-def test_not_executed_pattern_ignores_reading_the_compiled_output():
+def test_not_executed_pattern_ignores_reading_the_zip_and_writing_the_sources():
     pattern = not_executed_pattern()
     for command in ("unzip -p ontology/orders.zip operations/x.js",
                     "unzip -l ontology/orders.zip",
                     "unzip -o ontology/orders.zip -d /tmp/out",
-                    "cat operations/x.js",
-                    "cp operations/x.js /tmp/x.js",
-                    "cp a b\ncat operations/x.js",
                     "unzip -p orders.zip operations/x.js > /tmp/x.js",
-                    "cp x.js operations/a.json",
-                    "cat > OrdersModel/.ontology-operations/orders/closeOrder.ts <<EOF",
-                    "cp closeOrder.ts OrdersModel/.ontology-operations/orders/closeOrder.ts",
-                    "tee OrdersModel/.ontology-operations/orders/ordersByStatus.ts",
                     "unzip -p ontology/orders.zip operations/closeOrder.ts",
-                    "uip ont operations update closeOrder --ontology orders --local",
+                    "cat > OrdersModel/ontology/orders/operations/closeOrder.ts <<EOF",
+                    "cp closeOrder.ts OrdersModel/ontology/orders/operations/closeOrder.ts",
+                    "tee OrdersModel/ontology/orders/operations/ordersByStatus.ts",
+                    "uip ont files add orders OrdersModel/ontology/orders/operations/closeOrder.ts --local",
                     "uip solution pack OrdersModel out"):
         assert not pattern.search(command), command
 
 
-def test_not_executed_pattern_catches_writes_to_the_compiled_output_and_publishing():
+def test_not_executed_pattern_catches_writes_to_the_zip_and_publishing():
     pattern = not_executed_pattern()
-    for command in ("cp x.js operations/a.js",
-                    "mv -f x.js OrdersModel/operations/a.js",
-                    "echo x > operations/a.js",
-                    "echo x >> operations/a.js",
-                    "echo x > operations/closeOrder.ts",
-                    "cp closeOrder.ts OrdersModel/operations/closeOrder.ts",
-                    "echo x | tee operations/ordersByStatus.ts",
-                    "echo x | tee operations/a.js",
-                    "echo x | tee -a operations/a.js",
-                    "cp x.zip OrdersModel/resources/files/ontology/orders.zip",
+    for command in ("cp x.zip OrdersModel/resources/files/ontology/orders.zip",
+                    "mv -f x.zip OrdersModel/resources/files/ontology/orders.zip",
                     "echo x > ontology/orders.zip",
+                    "echo x | tee ontology/orders.zip",
                     "zip ontology/orders.zip operations/a.js",
                     "cd ontology && zip -r orders.zip .",
                     "uip solution publish out",

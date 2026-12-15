@@ -279,7 +279,7 @@ def check_operations(solution: Path, name: str, wanted: list[str]):
             fail(f"{operation}: expected {kind} and state current, got {row}")
         if f"operations/{operation}.ts" not in entries:
             fail(f"{zips[0].name} has no operations/{operation}.ts: {sorted(entries)}")
-    for source in sorted((solution / ".ontology-operations" / name).glob("*.ts")):
+    for source in sorted((solution / "ontology" / name / "operations").glob("*.ts")):
         text = source.read_text()
         for line in re.findall(r"^\s*import\b.*$", text, re.M):
             fail(f"{source.name} has an import, which an operation refuses: {line.strip()}")
@@ -310,7 +310,7 @@ def check_oprun(solution: Path, name: str, operation: str, input_json: str, reco
     with tempfile.TemporaryDirectory() as tmp:
         copy = Path(tmp) / solution.name
         shutil.copytree(solution, copy)
-        workspace = copy / ".ontology-operations" / name
+        workspace = copy / "ontology" / name
         if not workspace.is_dir():
             fail(f"{workspace} does not exist")
         (workspace / "sample-records.json").write_text(records.read_text())

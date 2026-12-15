@@ -56,7 +56,7 @@ def solution(tmp_path: Path, schema: str, source: str = SOURCE, entry: str = ".t
             z.writestr("orders.d.ts", "//")
         z.writestr(f"operations/ordersByStatus{entry}", "//")
         z.writestr(f"operations/closeOrder{entry}", "//")
-    sources = root / ".ontology-operations/orders"
+    sources = root / "ontology/orders/operations"
     sources.mkdir(parents=True)
     for name in ("ordersByStatus", "closeOrder"):
         (sources / f"{name}.ts").write_text(source)
@@ -194,7 +194,7 @@ def read_run(rows: list[dict], sql: str) -> dict:
 
 def run_oprun(tmp_path: Path, response: dict, records: Path = RECORDS) -> subprocess.CompletedProcess:
     root = tmp_path / "OrdersModel"
-    (root / ".ontology-operations/orders").mkdir(parents=True)
+    (root / "ontology/orders").mkdir(parents=True)
     return subprocess.run([sys.executable, "-I", str(GRADER), "oprun", str(root), "orders", "ordersByStatus",
                            '{"status": "Open"}', str(records), "status", "orderNumber", "SO-1", "SO-3"],
                           text=True, capture_output=True, env=stub(tmp_path, response))
@@ -231,7 +231,7 @@ def test_oprun_fails_when_the_run_fails(tmp_path):
 
 
 def test_oprun_runs_over_a_copy_with_the_grader_records(tmp_path):
-    marker = tmp_path / "OrdersModel/.ontology-operations/orders/sample-records.json"
+    marker = tmp_path / "OrdersModel/ontology/orders/sample-records.json"
     run_oprun(tmp_path, read_run(MATCHING, FILTERED))
     assert not marker.exists()
 

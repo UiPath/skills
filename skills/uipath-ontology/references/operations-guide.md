@@ -1,20 +1,21 @@
 # Operations guide
 
-An operation is a named query or update over the ontology's objects, written in TypeScript. The CLI checks it against `<name>.d.ts`, the declarations that `uip ont files add` generates from the schema (`{name}.ofn`) and keeps in the ontology's zip, and carries the source in the same zip as `operations/<name>.ts`, so `uip solution pack` and deploy ship it with the ontology. The ontology service compiles the source when the ontology is installed. The CLI checks and compiles with the same compiler, for the feedback `create` and `update` print and for the mock run, so a source that passes them is not refused at install for a compile reason. What ships is the TypeScript. `create` and `update` work offline: they need no login. The skill writes only the `.ts` source and `sample-records.json`; the CLI owns everything else.
+An operation is a named query or update over the ontology's objects, written in TypeScript. Its source lives in the solution at `<SOLUTION_DIR>/ontology/<ontology>/operations/<name>.ts`, and its types come from the ontology's schema: the `.ofn` in `ontology/<ontology>/` when the folder holds one, otherwise the zip's schema and the `<name>.d.ts` that `uip ont files add` generated from it. `uip ont files add` checks each operation against the schema the zip will hold and carries the source in the zip as `operations/<name>.ts`, so `uip solution pack` and deploy ship it with the ontology. The ontology service compiles the source when the ontology is installed. The CLI checks and compiles with the same compiler, for `files add`, `list`, `get` and the mock run, so a source that passes them is not refused at install for a compile reason. What ships is the TypeScript. Every command here works offline and needs no login. The skill writes only the `.ts` sources and the mock records; the CLI owns everything else.
 
 Write operations only when the user asks for named queries or updates over the ontology. Never add them unprompted.
 
 ## Layout
 
 ```text
-<SOLUTION_DIR>/.ontology-operations/<ontology>/
-  <name>.ts                     the operation source (edit it)
-  sample-records.json           rows per object for mock runs (edit it)
-  .generated/<ontology>.d.ts    the zip's declarations, rewritten on every create and update; never edit
+<SOLUTION_DIR>/ontology/<ontology>/
+  operations/<name>.ts          the operation sources (edit them)
+  sample-records.json           rows per object for mock runs (made by mock-records; edit it)
+  mock/<Object>.csv             optional: rows per object to import (edit them)
+  .generated/<ontology>.d.ts    the declarations, rewritten on every create; never edit
   tsconfig.json, package.json   for the editor; written once, then kept
 ```
 
-`uip solution pack` leaves `.ontology-operations/` out of the package; only the sources travel, inside the ontology zip. `files add` and `files remove` keep the operations already attached. After a schema change, `files add` regenerates the declarations in the zip; run `operations update <name>` for each operation to recheck it. A zip with no schema fails `OntologyFilesMissing`. A zip with a schema but no `<name>.d.ts` fails `OntologyTypesMissing`: add the `.ofn` again with `files add`. The `operations` commands never generate or change the declarations in the zip, and a `.d.ts` is never attached by hand (`ArtifactGenerated`).
+`uip solution pack` takes only projects, `resources/` and `userProfile/`, so `ontology/` never ships; only the sources added to the zip travel. Keep the schema where the skill writes it and add it with `files add`; do not put a second `.ofn` in `ontology/<ontology>/`, because when the folder holds one the operations are typed against it instead of the zip's. After a schema change, `files add` regenerates the declarations in the zip; then `files add` each operation again to recheck it. With no schema in the folder or the zip, the commands fail `OntologyFilesMissing`. A zip with a schema but no `<name>.d.ts` fails `OntologyTypesMissing`: add the `.ofn` again with `files add`. The `operations` commands never generate or change the declarations in the zip, and a `.d.ts` is never attached by hand (`ArtifactGenerated`).
 
 ## What the types come from
 
@@ -41,48 +42,53 @@ Rules:
 - **Ask before marking a field writable.** Writable fields are a decision about the user's data. A field the user's own request sets (`closeOrder` sets the status) is already asked for; any other field needs a yes. Without a yes, leave it read only.
 - **Ask which field identifies a record before adding `ont:key`.** The key is a statement about the user's data; never pick one to make a write fit.
 - **Add nothing else unprompted.** A field no operation filters, sorts, groups or totals gets none of those annotations. Required, length and value-list axioms follow the user's data rules, or the writes the operations make.
-- **Everything in the schema is a change to the schema.** After adding annotations or axioms: `uip ont artifacts check "<WORKDIR>/<name>.ofn"`, `uip ont files add <name> "<WORKDIR>/<name>.ofn" --local ...` (it reports `Replaced` and `Data.Generated`), validate again (`uip ont validate --local`), then `operations update`. A schema the reader refuses fails `OntologySchemaInvalid` with the line, column and field, and attaches nothing.
-- **A refusal names its fix.** A type error says which method or field the schema does not grant. Add the annotation and update; do not work around it in the `.ts`.
+- **Everything in the schema is a change to the schema.** After adding annotations or axioms: `uip ont artifacts check "<WORKDIR>/<name>.ofn"`, `uip ont files add <name> "<WORKDIR>/<name>.ofn" --local ...` (it reports `Replaced` and `Data.Generated`), validate again (`uip ont validate --local`), then `files add` the operations again. A schema the reader refuses fails `OntologySchemaInvalid` with the line, column and field, and attaches nothing.
+- **A refusal names its fix.** A type error says which method or field the schema does not grant. Add the annotation and add the files again; do not work around it in the `.ts`.
 
 ## Commands
 
-All take `--ontology <name>`, `--solution-folder "<SOLUTION_DIR>"` and `--output json`, and `--local` unless noted. No login is needed locally.
+All take `--ontology <name>` (the `mock-records` commands take the ontology as their argument), `--solution-folder "<SOLUTION_DIR>"`, `--output json` and `--local`. A command that acts only on the solution fails `LocalFlagRequired` without `--local`. No login is needed.
 
 | Command | What it does |
 |---|---|
-| `uip ont operations create <name> [--kind read\|write] [--description "<text>"]` | Scaffolds `<name>.ts` (`read` by default) against the first object it fits, writes `.generated/`, checks and compiles every source, and puts the sources in the zip. A READ scaffold selects some fields and declares them as `outputs`; a WRITE scaffold updates one `ont:writable` field of an object with one `ont:key` field, with the parameters `key` and `value`. If no object fits, `create` fails `OperationTypesFailed` and names the annotations to add |
-| `uip ont operations update <name>` | After an edit or a schema change: refreshes the declarations, rechecks, recompiles and replaces the zip's operations with the sources |
-| `uip ont operations list` | The operations with kind and state (below). Takes `--limit` and `--offset`. `--folder-path` lists the deployed operations instead |
-| `uip ont operations get <name>` | Declaration, source path, zip entry, state, problems and warnings. Remote: the deployed declaration |
-| `uip ont operations run <name> --input '<json>'` | Compiles the source, then mock-runs it in memory over `sample-records.json`, printing each statement and the result. `--input` is the JSON object itself, at most 1 MiB |
-| `uip ont operations delete <name> --yes` | Rebuilds the zip without the operation, then removes the source; without `--yes` it fails `ConfirmationRequired` |
+| `uip ont operations create <name> --local [--kind read\|write] [--description "<text>"]` | Scaffolds `ontology/<ontology>/operations/<name>.ts` (`read` by default): no parameters and an empty handler that takes the ontology's objects from `ctx.objects`; a READ also declares `outputs: {}`, which the check refuses until the columns are declared. Writes `.generated/`, and `tsconfig.json`, `package.json` and `sample-records.json` when absent. The zip is not changed |
+| `uip ont files add <name> "<SOLUTION_DIR>/ontology/<name>/operations/<op>.ts" ... --local` | Checks and compiles each source given against the schema the zip will hold, and only when all pass adds them to the zip, replacing an operation of the same name. Takes the schema and the mapping in the same call. A source outside `ontology/<name>/operations/` fails `OperationSourceOutside` |
+| `uip ont operations list --local` | The operations with kind and state (below). Takes `--limit` and `--offset`. `--folder-path` lists the deployed operations instead |
+| `uip ont operations get <name> --local` | Declaration, source path, zip entry, state, problems and warnings. Remote: the deployed declaration |
+| `uip ont operations run <name> --local --input '<json>'` | Compiles the source, then mock-runs it in memory over `sample-records.json`, printing each statement and the result. `--input` is the JSON object itself, at most 1 MiB |
+| `uip ont operations delete <name> --local --yes` | Rebuilds the zip without the operation, then removes the source; without `--yes` it fails `ConfirmationRequired` |
+| `uip ont files remove <name> operations/<op>.ts --local` | Removes the operation from the zip and keeps its source |
+| `uip ont mock-records generate <name> --local [--count <n>] [--object <Object>] [--dir <folder> [--empty]] [--yes]` | Makes rows for every object, keys lined up across objects, into `sample-records.json`; with `--dir`, writes one `<Object>.csv` per object instead, and with `--empty` the header row only |
+| `uip ont mock-records import <name> --local (--file <Object>.csv\|--dir <folder>) [--yes]` | Loads rows from CSV files, one object per file. With `--dir` the folder needs a CSV for every object, or it fails `MockRecordsCsvMissing` |
+| `uip ont mock-records list <name> --local [--object <Object>]` | Row counts per object, or one object's rows |
 
 States of `list --local`:
 
 | State | Meaning |
 |---|---|
+| `not-added` | The source has no entry in the zip yet; `files add` adds it |
 | `current` | The zip holds this source, byte for byte |
-| `stale` | The zip holds something else under this name (an older source, or a `.js` entry); `update` replaces it |
-| `not-packaged` | The source has no entry in the zip |
+| `stale` | The zip holds something else under this name (an older source, or a `.js` entry); `files add` of the source replaces it |
 | `invalid` | The source does not type-check or compile, or its name collides |
 | `no-source` | The zip holds an entry the solution has no source for |
 | `unchecked` | The types are unavailable (`OntologyFilesMissing`, `OntologyTypesMissing` or `OntologySchemaInvalid`, named by `list` and `get`) |
 | `external` | A `.ttl` operation the CLI does not author; leave it alone |
 
-A name is a letter, then up to 99 letters, digits, `-` or `_`, unique ignoring case. `create` and `update` rebuild the zip from all the sources and attach it only when every source checks and compiles: one problem attaches nothing. `delete` removes that one entry and works even when another source is broken. A `.js` entry in a zip is opaque: the CLI never writes one, so replace it by `update`.
+A name is a letter, then up to 99 letters, digits, `-` or `_`, unique ignoring case. `files add` attaches its operations only when every one it is given checks and compiles: one problem attaches nothing. `delete` removes that one entry and works even when another source is broken. A `.js` entry in a zip is opaque: the CLI never writes one, so replace it with `files add` of a source of the same name.
 
 ## The loop
 
-1. `uip ont operations create <name> --kind read|write` for each operation the user wants.
-2. Edit `<SOLUTION_DIR>/.ontology-operations/<ontology>/<name>.ts` to do what was asked, and `sample-records.json` to hold rows that exercise it.
-3. `uip ont operations update <name>`.
+1. `uip ont operations create <name> --kind read|write --local` for each operation the user wants.
+2. Edit `<SOLUTION_DIR>/ontology/<ontology>/operations/<name>.ts` to do what was asked: a READ declares the columns it answers in `outputs`.
+3. `uip ont mock-records generate <ontology> --local`, then edit `sample-records.json`, or write `mock/<Object>.csv` files and `mock-records import <ontology> --local --dir ... --yes`, so the rows exercise the operation.
 4. `uip ont operations run <name> --local --input '<json>'`. Check the statement's SQL and the result against what the user asked for.
-5. On `OperationCheckFailed` or `OperationCompileFailed`, read `Data.problems` (`file`, `line`, `code`, `reason`), fix those lines, and go back to step 3.
-6. `uip ont operations list` shows every operation `current`, except an `external` one; then pack.
+5. `uip ont files add <ontology> "<SOLUTION_DIR>/ontology/<ontology>/operations/<name>.ts" ... --local` with every operation.
+6. On `OperationCheckFailed` or `OperationCompileFailed`, read `Data.problems` (`file`, `line`, `code`, `reason`), fix those lines, and go back to step 4.
+7. `uip ont operations list --local` shows every operation `current`, except an `external` one; then pack.
 
 ## Anatomy
 
-An operation file has no import and no export besides the default. `defineOperation` and the ontology's types are globals that the `.d.ts` provides. The scaffold for a READ:
+An operation file has no import and no export besides the default. `defineOperation` and the ontology's types are globals that the `.d.ts` provides. `create` writes the declaration with no parameters and an empty handler that takes the objects from `ctx.objects`; a READ, once written:
 
 ```ts
 export default defineOperation({
@@ -118,7 +124,7 @@ A READ declares `outputs`, the columns it answers. One entry per column, written
 
 - `outputs: "passthrough"` and `outputs: {}` are refused: declare each column.
 - A WRITE declares no `outputs`.
-- A READ whose `outputs` and the fields its handler returns differ is attached all the same, with one warning per difference in `Data.warnings`: `OUTPUT_NOT_DECLARED` (the handler returns a field `outputs` does not name, which the platform drops), `OUTPUT_TYPE_MISMATCH` or `OUTPUT_NOT_RETURNED`. Fix each.
+- A READ whose `outputs` and the fields its handler returns differ is attached all the same; `operations get <name> --local` shows one warning per difference in `Data.warnings`: `OUTPUT_NOT_DECLARED` (the handler returns a field `outputs` does not name, which the platform drops), `OUTPUT_TYPE_MISMATCH` or `OUTPUT_NOT_RETURNED`. Fix each.
 
 ### What the sandbox runs
 
@@ -204,7 +210,7 @@ The type check runs first, and a source with type errors reports only those, as 
 
 ## Mock run
 
-`run --local` compiles the source, then runs it in memory against `.ontology-operations/<ontology>/sample-records.json`: an object of arrays, rows by object name. Edit it to hold rows that exercise the filters (a choice field holds its value name, such as `"Open"`). The run needs no login and stores nothing. It prints `Statements` (the SQL, its parameters, rows read or `rowsAffected`) and `Result`, and `Data.Changed`, the number of records a write changed (0 for a read, a failed run, or an operation that writes nothing). A write is planned while the handler runs and applied to the sample records only after the handler returns without error, so a handler that throws after its write changes nothing. It fails `OperationRunFailed` on what only running shows: a read with no `limit()` over more than 200 sample rows, a call the handler leaves un-awaited, or a value outside its field's rules. The message says how to fix it. It proves the operation's logic and the SQL it produces, not the tenant's data.
+`run --local` compiles the source, then runs it in memory against `ontology/<ontology>/sample-records.json`: an object of arrays, rows by object name. Fill it with `mock-records generate`, then edit it, or import your own rows with `mock-records import`, so the rows exercise the filters (a choice field holds its value name, such as `"Open"`). The run needs no login and stores nothing. It prints `Statements` (the SQL, its parameters, rows read or `rowsAffected`) and `Result`, and `Data.Changed`, the number of records a write changed (0 for a read, a failed run, or an operation that writes nothing). A write is planned while the handler runs and applied to the sample records only after the handler returns without error, so a handler that throws after its write changes nothing. It fails `OperationRunFailed` on what only running shows: a read with no `limit()` over more than 200 sample rows, a call the handler leaves un-awaited, or a value outside its field's rules. The message says how to fix it. It proves the operation's logic and the SQL it produces, not the tenant's data.
 
 ## After deploy
 
@@ -212,7 +218,7 @@ Pass the deployment folder as exactly one of `--folder-path "<FOLDER_PATH>"` or 
 
 ## Do not
 
-- Write or edit `operations/<name>.ts` inside the zip, the zip itself, `<name>.d.ts` or `.generated/`; edit the source under `.ontology-operations/` and run `update`.
+- Write or edit `operations/<name>.ts` inside the zip, the zip itself, `<name>.d.ts` or `.generated/`; edit the source under `ontology/<ontology>/operations/` and `files add` it.
 - Write an `import`, an `export` besides the default, or any helper file.
 - Use a `WRITE` operation for a query, or a write that names its record by anything but the `ont:key` field.
 - Add operations the user did not ask for.

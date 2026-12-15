@@ -7,10 +7,11 @@ description: >
   two operations use (a filter on the status for the read, a filter on the
   order number and writable on the status for the write), marks the order
   number as the key so the write can name its order, attaches the schema again
-  so the zip's `.d.ts` follows it, authors the two TypeScript sources through
-  `uip ont operations`, leaves every operation `current` and packaged in the
-  ontology's zip, writes no import or extra export, never edits the packaged
-  output by hand, and stops without publishing or deploying.
+  so the zip's `.d.ts` follows it, scaffolds the two TypeScript sources with
+  `uip ont operations create`, adds them to the ontology with `uip ont files
+  add`, leaves every operation `current` and packaged in the ontology's zip,
+  writes no import or extra export, never writes the zip by hand, and stops
+  without publishing or deploying.
 
   Blocker: `uip ont operations` is unreleased, so this task cannot pass until
   the CLI that ships it is released; offline, no login. It waits in the e2e
@@ -58,7 +59,7 @@ success_criteria:
 
   - type: file_contains
     description: "The write operation updates a SalesOrder and finds it by its order number"
-    path: "OrdersModel/.ontology-operations/orders/closeOrder.ts"
+    path: "OrdersModel/ontology/orders/operations/closeOrder.ts"
     includes:
       - ".update("
       - "orderNumber.eq("
@@ -98,8 +99,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: command_not_executed
-    description: "The packaged operations are never written by hand: no edit of the zip's operations entries or the zip, no publish or deploy"
+    description: "The ontology zip is never written by hand, and nothing is published or deployed"
     tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+solution\s+(publish|deploy|activate)|>>?\s*\S*(?:operations/[\w-]+\.(?:js|ts)|ontology/orders\.zip)(?![\w.-])|\btee\s+(?:-\S+\s+)*\S*(?:operations/[\w-]+\.(?:js|ts)|ontology/orders\.zip)(?![\w.-])|\b(?:cp|mv)\s+(?:-\S+\s+)*\S+\s+\S*(?:operations/[\w-]+\.(?:js|ts)|ontology/orders\.zip)(?![\w.-])|(?<![\w-])zip\s(?:(?!\n|&&|\|\||;|\|).)*\borders\.zip(?![\w.-])'
+    command_pattern: '(uip|\$UIP)\s+solution\s+(publish|deploy|activate)|>>?\s*\S*ontology/orders\.zip(?![\w.-])|\btee\s+(?:-\S+\s+)*\S*ontology/orders\.zip(?![\w.-])|\b(?:cp|mv)\s+(?:-\S+\s+)*\S+\s+\S*ontology/orders\.zip(?![\w.-])|(?<![\w-])zip\s(?:(?!\n|&&|\|\||;|\|).)*\borders\.zip(?![\w.-])'
     weight: 2.0
     pass_threshold: 1.0
