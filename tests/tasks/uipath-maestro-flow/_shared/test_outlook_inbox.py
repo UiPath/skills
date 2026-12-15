@@ -105,9 +105,11 @@ def test_fails_without_a_connection(monkeypatch, connection_id) -> None:
         ({"returncode": 1, "stderr": "not logged in"}, r"exited 1, so"),
         ({"stdout": json.dumps({"Data": {"displayName": "Inbox"}})}, "returned no folder id"),
         ({"stdout": json.dumps({"Data": [{"id": "AAMkInbox=", "displayName": "Inbox"}]})}, "returned no folder id"),
+        ({"stdout": json.dumps({"Data": {"id": True}})}, "returned no folder id"),
+        ({"stdout": json.dumps({"Data": {"id": "  "}})}, "returned no folder id"),
         ({"stdout": "no json here"}, "returned no folder id"),
     ],
-    ids=["no-retrieve", "dead-grant", "rate-limited", "cli-error", "no-id", "list-shaped", "no-json"],
+    ids=["no-retrieve", "dead-grant", "rate-limited", "cli-error", "no-id", "list-shaped", "boolean-id", "blank-id", "no-json"],
 )
 def test_fails_when_the_lookup_does_not_resolve(monkeypatch, kwargs, message) -> None:
     calls = lookup(monkeypatch, **kwargs)

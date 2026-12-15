@@ -188,8 +188,10 @@ def check_folder_id_fresh():
         sys.exit(
             "FAIL: parentFolderId holds the folder's displayName, not its id. The field "
             "is a reference (LookupNames=[displayName], LookupValue=id), so the agent "
-            "must write the `id` returned by `resources run list MailFolder`. This is a "
-            "skipped or failed resolve, NOT the PR #348 stale-reference regression."
+            "must write the Inbox's `id`, the one `uip is resources run get "
+            "uipath-microsoft-outlook365 MailFolder --connection-id <bound connection> "
+            "--query id=inbox` returns. This is a skipped or failed resolve, NOT the "
+            "PR #348 stale-reference regression."
         )
 
     # Never echo the configured value: it may be another folder's name. Name no

@@ -96,9 +96,9 @@ def inbox_folder_ids(connection_id: str, env: Mapping[str, str] | None = None, d
         _fail_on_exit(args, result)
     data = _envelope(result).get("Data")
     folder_id = _pick(data, "id") if isinstance(data, dict) else None
-    if not folder_id:
+    if not isinstance(folder_id, str) or not folder_id.strip():
         _fail(f"`{' '.join(args)}` returned no folder id, so the Inbox folder id could not be resolved")
-    return [str(folder_id)]
+    return [folder_id]
 
 
 def inbox_clause(ids: list[str]) -> re.Pattern[str]:
