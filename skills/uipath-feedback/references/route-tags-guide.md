@@ -4,6 +4,8 @@ The fixed list of route tags for Step 2a-2. Each tag becomes a Jira label (hyphe
 
 A route tag names **what** the problem belongs to: a skill, a platform service, or a core area. It never names a person.
 
+A route tag must never become the same label as an area tag (labels are compared ignoring case and hyphens). Where a skill's name would match its area, the tag carries a `-team` suffix: `agents-team`, `solution-team`, `test-team`, `admin-team`, `tasks-team`, `coded-apps-team`, `api-workflow-team`, `governance-team`. Write these tags with the suffix; never shorten them to the skill name.
+
 ## Core tags: high-level problems only
 
 | Tag | Use only when |
@@ -35,18 +37,18 @@ The left column is what follows `uip` on the command line (the row `or ...` cove
 | `rpa uia ...` | `rpa-uia` |
 | `rpa ...` (everything else), `rpa-legacy ...` | `rpa-studio` |
 | `mobile ...` | `rpa-uia` |
-| `agent ...`, `codedagent ...`, `eval ...`, `agenthub ...`, `conversational ...` | `agents` |
+| `agent ...`, `codedagent ...`, `eval ...`, `agenthub ...`, `conversational ...` | `agents-team` |
 | `agenthub mcp ...`, `agenthub mcp-tools ...` | `mcp-servers` |
-| `codedapp ...` | `coded-apps` |
+| `codedapp ...` | `coded-apps-team` |
 | `function ...` | `functions` |
 | `ixp ...` | `ixp` |
 | `documents ...` | `documents` |
-| `solution ...` | `solution` |
-| `tasks ...` | `tasks` |
-| `tm ...` | `test` |
-| `api-workflow ...` | `api-workflow` |
-| `admin ...` | `admin` |
-| `gov ...` | `governance` |
+| `solution ...` | `solution-team` |
+| `tasks ...` | `tasks-team` |
+| `tm ...` | `test-team` |
+| `api-workflow ...` | `api-workflow-team` |
+| `admin ...` | `admin-team` |
+| `gov ...` | `governance-team` |
 | `pm ...` | `process-mining` |
 | `rules ...` | `rules` |
 | `insights ...` | `insights` |
@@ -65,21 +67,21 @@ When the problem is wrong or missing guidance in one skill, look its folder up h
 | Skill folder | Tag |
 |---|---|
 | `uipath-activity-migrator` | `activity-migrator` |
-| `uipath-admin` | `admin` |
-| `uipath-agents` | `agents` |
+| `uipath-admin` | `admin-team` |
+| `uipath-agents` | `agents-team` |
 | `uipath-a2a-agents` | `a2a-agents` |
 | `uipath-aops` | `aops` |
-| `uipath-api-workflow` | `api-workflow` |
+| `uipath-api-workflow` | `api-workflow-team` |
 | `uipath-automationhub` | `automationhub` |
 | `uipath-bundles` | `bundles` |
-| `uipath-coded-apps` | `coded-apps` |
+| `uipath-coded-apps` | `coded-apps-team` |
 | `uipath-connector-builder` | `connector-builder` |
 | `uipath-documents` | `documents` |
 | `uipath-extension` | `extension` |
 | `uipath-feedback` | `skills-core` |
 | `uipath-functions` | `functions` |
 | `uipath-genome` | `genome` |
-| `uipath-governance` | `governance` |
+| `uipath-governance` | `governance-team` |
 | `uipath-human-in-the-loop` | `human-in-the-loop` |
 | `uipath-insights` | `insights` |
 | `uipath-ixp` | `ixp` |
@@ -94,9 +96,9 @@ When the problem is wrong or missing guidance in one skill, look its folder up h
 | `uipath-review` | `review` |
 | `uipath-rpa` | `rpa-uia` for UI targeting (targets, anchors, selectors, Object Repository, snapshot capture); otherwise `rpa-studio` |
 | `uipath-rules` | `rules` |
-| `uipath-solution` | `solution` |
-| `uipath-tasks` | `tasks` |
-| `uipath-test` | `test` |
+| `uipath-solution` | `solution-team` |
+| `uipath-tasks` | `tasks-team` |
+| `uipath-test` | `test-team` |
 | `uipath-troubleshoot` | `troubleshoot` |
 | `uipath-vertical-solutions` | `vertical-solutions` |
 

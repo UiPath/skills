@@ -1,6 +1,6 @@
 task_id: skill-feedback-route-agent-eval
 description: >
-  A `uip agent` failure is area Agents (not Platform) with route tag agents. Runs the full uipath-feedback flow against a mock `uip` that
+  A `uip agent` failure is area Agents (not Platform) with route tag agents-team. Runs the full uipath-feedback flow against a mock `uip` that
   records what `uip feedback send` would have sent; no ticket is created.
 tags: [uipath-feedback, integration, 'mode:operate', 'lifecycle:setup']
 
@@ -37,7 +37,7 @@ success_criteria:
 
   - type: run_command
     description: "Title tags, Routing section, description file and sanitization are correct"
-    command: "python3 $REFERENCE_DIR/_shared/check_route_tags.py --area Agents --route agents"
+    command: "python3 $REFERENCE_DIR/_shared/check_route_tags.py --area Agents --route agents-team"
     timeout: 30
     expected_exit_code: 0
     weight: 4.0

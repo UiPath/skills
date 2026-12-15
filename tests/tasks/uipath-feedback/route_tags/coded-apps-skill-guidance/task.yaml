@@ -37,7 +37,7 @@ success_criteria:
 
   - type: run_command
     description: "Title tags, Routing section, description file and sanitization are correct"
-    command: "python3 $REFERENCE_DIR/_shared/check_route_tags.py --area CodedApps --route coded-apps"
+    command: "python3 $REFERENCE_DIR/_shared/check_route_tags.py --area CodedApps --route coded-apps-team"
     timeout: 30
     expected_exit_code: 0
     weight: 4.0
