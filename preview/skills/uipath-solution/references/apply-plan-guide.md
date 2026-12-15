@@ -82,7 +82,7 @@ apply: Billing: 3 change(s) planned; dry run, nothing ran
 note: the bindings of Reporter could not be read (not compiled yet, or a project type apply has no bindings reader for), so apply cannot tell whether a member binds an undeclared resource: it removes none of them, even with --prune; compile the members and apply again
 ```
 
-Without a last-applied record for this solution (none yet, a deleted one, or one written under another solution name), `apply` cannot know what an earlier `apply` declared, so the line reads `? project   Reporter             (registered, not in the solution file, and no last-applied record says apply declared it: left alone; --prune unregisters it)`. With `--prune` it reads `- project   Reporter             (not in the solution file, no last-applied record, --prune: unregister, delete its package + process resources)`.
+Without a last-applied record for this solution (none yet, a deleted one, or one written under another solution name), `apply` cannot know what an earlier `apply` declared, so the line reads `? project   Reporter             (registered, not in the solution file, and no last-applied record says apply declared it: left alone; --prune unregisters it)`. With `--prune` it reads `- project   Reporter             (not in the solution file, no last-applied record for this solution, --prune: unregister, delete its package + process resources)`.
 
 A line that ends `left alone, even with --prune` is held: `apply` cannot prove nothing binds it. Reasons: a member's bindings cannot be read (not compiled yet), a foreign project is registered (next example), or the kind is not one `apply` checks (only queue, asset, bucket, process and package are pruned).
 
