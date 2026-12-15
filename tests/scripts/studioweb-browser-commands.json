@@ -349,11 +349,6 @@
         "file": "references/community-submit-guide.md",
         "command": "extension validate",
         "reason": "`uip extension` submits a connector to the community catalog through the desktop CLI and `gh`; the guide says to run it from a terminal, not in Studio Web."
-      },
-      {
-        "file": "references/v4-flow.md",
-        "command": "is connectors versions",
-        "reason": "`uip is connectors versions` is not in the CLI catalog yet; it ships with the v4 publish change, and it is read as the bare `uip is connectors` until the catalog is refreshed."
       }
     ],
     "ceiling": {
@@ -366,15 +361,6 @@
   "uipath-documents": {
     "allow": [],
     "ceiling": {
-      "documents": 6,
-      "documents digitize get": 2,
-      "documents digitize pages get": 3,
-      "documents digitize start": 2,
-      "documents discovery capabilities list": 2,
-      "documents discovery digitization-engines get": 2,
-      "documents extraction start": 1,
-      "documents runs get": 2,
-      "documents uploads create": 2,
       "login": 2
     }
   },
@@ -693,15 +679,12 @@
       "maestro": 1,
       "maestro flow": 21,
       "maestro flow eval": 16,
-      "maestro flow eval sets download": 1,
-      "maestro flow eval sets upload": 2,
       "solution pack": 2
     }
   },
   "uipath-mcp-servers": {
     "allow": [],
     "ceiling": {
-      "agenthub mcp check": 1,
       "login": 1,
       "mcp serve": 2
     }
