@@ -85,7 +85,7 @@ Everything above assumes the designer has a solution open at `/solution`. Only o
   uip solution init --output json
   ```
 
-  Pass a name (`uip solution init "<Name>"`) or a location (`--location local|cloud`) only when the user gave one. Without them Studio Web uses the Local workspace and its default name; do not ask for either.
+  Pass a name (`uip solution init "<Name>"`) only when the user gave one. When the user's words name a location ("a cloud solution", "in the Cloud workspace", "local", "on my machine"), pass `--location cloud` or `--location local`; their words always win. Otherwise pass no location: Studio Web uses its default name and the location the user chose in Studio Web. Do not ask for either.
 - **To work on a solution that already exists, find it, then open it:**
 
   ```bash
