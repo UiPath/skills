@@ -587,7 +587,7 @@ test("the studioweb Flow siblings name no classic Flow instruction", (t) => {
 // local `.uipx` to refresh and no connector markdown files. It must name none
 // of those.
 const BPMN_TERMINAL_ONLY = [
-  "npm install",
+  "npm ",
   "npx flow-sdk",
   "resources refresh --solution-folder",
   "uip solution upload <",
