@@ -904,6 +904,28 @@ The run reads every asset declared in `document.metadata.assets` before the firs
 - **Fix:** run `uip login`, then run without `--no-auth` and with `--folder-key <FOLDER_KEY>`
 <!--skill-flavor:asset-local-run-errors:end-->
 
+<!--skill-flavor:asset-command-errors:start-->
+### `assets create` refuses a name the solution holds as another type
+- **Symptom:** `uip api-workflow assets create` fails with `The solution's asset "<NAME>" holds <TYPE> values, not <type>`
+- **Cause:** the solution already has an asset of that name with another type; the command refuses before writing anything
+- **Fix:** pass that type with `--type` and read the value as it is, or pick another `<name>`
+
+### `assets create` leaves `Data.Solution: "Pending"`
+- **Symptom:** success with `Data.Solution: "Pending"` and the warning `Asset "<NAME>" is not in the solution yet; 'uip solution resources refresh' (after 'uip login') adds the asset, as packing does.` With `--value`, a second warning starts `--value was not stored`
+- **Cause:** the solution step could not run; for `--source remote`, typically no session or no Resource Catalog. The declaration and binding are written
+- **Fix:** run `uip login`, then `uip solution resources refresh --solution-folder <SOLUTION_DIR> --output json`. Then set the value: `uip solution resources edit <RESOURCE_KEY> --patch '{"value":"<VALUE>"}' --output json`
+
+### `assets delete` keeps the asset (`InUse` or `Pending`)
+- **Symptom:** success with `Data.Solution: "InUse"` or `"Pending"`; `Data.Warnings` starts `The solution's asset "<NAME>" was kept:`
+- **Cause:** `InUse`: another declaration or project still binds the name. `Pending`: something could not be checked, such as no session to tell an import from the solution's own asset, or another project's bindings
+- **Fix:** `InUse` needs nothing, unless the other users should go too. For `Pending`, run `uip login` and delete again, or run the `uip solution resources remove <RESOURCE_KEY>` the warning names once nothing uses the asset
+
+### `assets create` / `assets delete`: `… is not a bindings file`
+- **Symptom:** `<path>/bindings_v2.json is not a bindings file: <REASON>; nothing was changed`
+- **Cause:** the project's `bindings_v2.json` is not valid JSON or has no `resources` array; the command refuses before writing either file
+- **Fix:** fix the JSON of `bindings_v2.json` so it has a `resources` array, then run the command again
+<!--skill-flavor:asset-command-errors:end-->
+
 ### `error.assets.invalid_value` (400)
 - **Symptom:** `Asset '<NAME>' does not hold a valid <TYPE> value`
 - **Cause:** the stored value does not match its type. Integer must be a whole safe integer (`3.8`, `1e3` and `3oops` fail), Bool only `true` or `false`, JSON must be valid JSON
