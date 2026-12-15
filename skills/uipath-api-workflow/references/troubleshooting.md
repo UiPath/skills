@@ -889,8 +889,20 @@ The run reads every asset declared in `document.metadata.assets` before the firs
 
 ### `error.assets.read_failed`
 - **Symptom:** `Asset '<NAME>' could not be read from Orchestrator: <REASON>`
-- **Cause:** the Orchestrator read failed: no authenticated session, no access to the folder (`A folder is required for this action`), or a network error, timeout or 429
+- **Cause:** the Orchestrator read failed: no authenticated session, no access to the asset's folder, or a network error, timeout or 429
 - **Fix:** make sure the identity the run uses can read the asset's folder; retry after a network error, timeout or 429
+
+<!--skill-flavor:asset-local-run-errors:start-->
+### `A folder is required for this action. (error code 1101)` in a local run
+- **Symptom:** `uip api-workflow run` fails with `Asset '<NAME>' could not be read from Orchestrator: Orchestrator answered 400: A folder is required for this action. (error code 1101)`
+- **Cause:** the run reads declared assets from the folder given by `--folder-key`; there is no default folder
+- **Fix:** pass `--folder-key <FOLDER_KEY>` of the folder that holds the asset ([cli-reference.md § `uip api-workflow run`](cli-reference.md#uip-api-workflow-run))
+
+### `--no-auth` refused for a workflow that declares assets
+- **Symptom:** `This workflow declares assets (document.metadata.assets, read as $assets.<alias>). Asset reads need a signed-in session, so it cannot run with --no-auth. Run 'uip login' and drop --no-auth.`
+- **Cause:** asset reads need Orchestrator; the CLI refuses before the engine starts
+- **Fix:** run `uip login`, then run without `--no-auth` and with `--folder-key <FOLDER_KEY>`
+<!--skill-flavor:asset-local-run-errors:end-->
 
 ### `error.assets.invalid_value` (400)
 - **Symptom:** `Asset '<NAME>' does not hold a valid <TYPE> value`
@@ -916,7 +928,7 @@ The run reads every asset declared in `document.metadata.assets` before the firs
   - `The asset declared as '<ALIAS>' in workflow '<WORKFLOW>' has no asset name`
   - `The asset declared as '<ALIAS>' in workflow '<WORKFLOW>' has the type '<TYPE>', which $assets cannot read. The supported types are …`
 - **Cause:** `document.metadata.assets` is not an array, or an entry is malformed, has an alias that is not a JavaScript identifier, repeats an alias, has no `name`, or has a `valueType` other than `text`, `integer`, `bool` or `json`
-- **Fix:** fix `document.metadata.assets` to the shape in [workflow-file-format.md § Solution Assets](workflow-file-format.md#solution-assets)
+- **Fix:** fix `document.metadata.assets` to the shape in [workflow-file-format.md § Solution Assets](workflow-file-format.md#solution-assets). `uip api-workflow validate` (and `pack`) report these under `/document/metadata/assets` before a run
 
 ### `ReferenceError: $assets is not defined`
 - **Symptom:** an expression or script reading `$assets.<alias>` fails with this error
