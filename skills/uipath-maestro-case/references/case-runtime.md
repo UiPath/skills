@@ -78,10 +78,9 @@ make from syntax alone. Exact signatures remain in the generated API.
     `node -p "const p=require.resolve('@uipath/maestro-builder-sdk/package.json',{paths:[process.cwd()]}); p+' '+require(p).version"`.
     On error the copy is global (`npm ls -g @uipath/maestro-builder-sdk`).
     Below 6.127.0, upgrade that copy: when a `package.json` sits beside the
-    `node_modules` holding it (possibly in a parent directory), run
-    `npm install --save-dev @uipath/maestro-builder-sdk@latest` there;
+    `node_modules` holding it (possibly in a parent directory), upgrade it there;
     otherwise tell the user the path, and never create a `package.json`. A
-    global copy: `npm install -g @uipath/maestro-builder-sdk@latest`. Then
+    global copy: upgrade it. Then
     compile again. When you cannot upgrade, tell the user that this SDK cannot
     write a folder entity's picker. Tenant fields need no upgrade.
 <!--skill-flavor:df-entity-sdk:end-->
@@ -556,8 +555,7 @@ Escalation recipients: [SLA recipients](sla-recipients.md).
   in `uip maestro case rule-types list --output json`; one that does not
   rejects the rule at `validate` as an invalid discriminator.
 <!--skill-flavor:task-exit-upgrade:start-->
-  Upgrade the one that is behind (the SDK with `npm install -g
-  @uipath/maestro-builder-sdk@latest`), then compile. If `uip` still does not
+  Upgrade the one that is behind (the SDK), then compile. If `uip` still does not
   list `task-exited` after the upgrade, no `uip` on this machine supports the
   rule yet: stop and tell the user. Do not author the rule, and never write a
   different rule in its place. Never remove a rule the plan already has to
@@ -711,8 +709,7 @@ Needs two releases: `@uipath/maestro-builder-sdk` 6.97.0 or later, and the
 - `unknown option '--baseline'` means `uip` is too old, whatever the SDK
   version. Upgrade `uip`. Upgrading the SDK alone gives the same error again.
 - `--baseline on case check needs a @uipath/maestro-builder-sdk release that
-  supports it` means `uip` is new enough and the SDK is not. Upgrade with
-  `npm install -g @uipath/maestro-builder-sdk@latest`.
+  supports it` means `uip` is new enough and the SDK is not. Upgrade the SDK copy `uip` uses (workspace copy, else global).
 
 Until both are upgraded, run `check --source` without `--baseline`. In this
 fallback only, fix only the errors on stages and tasks you changed, even
