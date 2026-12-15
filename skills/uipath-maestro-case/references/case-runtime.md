@@ -190,7 +190,8 @@ make from syntax alone. Exact signatures remain in the generated API.
   a test mailbox, the user's own email, and `<UNRESOLVED: ...>`. For each one,
   give the address or group, the actions or escalations it routes, and what
   going live changes: the input default, or each literal in the source plus a
-  new published version.
+  new published version. Exception: an SLA escalation marker also blocks
+  `upload` and `publish` ([SLA recipients](sla-recipients.md)).
 
   `uip maestro case debug` and `uip maestro case process run` start a case
   instance and create real tasks for these assignees. `upload`, `publish`,
@@ -200,6 +201,8 @@ make from syntax alone. Exact signatures remain in the generated API.
   2. An address or group the user did not confirm: ask. A request or
      pre-approval that names that step is the user's answer. When no user can
      answer and nothing names that step, do not run it.
+
+- SLA escalation targets take a tenant id: [SLA recipients](sla-recipients.md).
 
 ## Script tasks
 
@@ -339,6 +342,8 @@ make from syntax alone. Exact signatures remain in the generated API.
 <!--skill-flavor:orphan-cleanup:end-->
 
 ## SLA and runtime semantics
+
+Escalation recipients: [SLA recipients](sla-recipients.md).
 
 <!-- RULE:case.sla.calendar -->
 - SLA `d`, `w`, and `m` are calendar units. A business-day requirement needs an
