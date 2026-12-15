@@ -170,13 +170,13 @@ Each distinct asset `name` also needs one `asset` binding in the project's `bind
 - `key` and `defaultValue` are the asset **name**, never the alias. Two aliases for one asset share one binding.
 - `SubType` is the declared `valueType`. `uip solution resources refresh` creates a missing asset with that type; without it, as Text.
 - The file itself stays `"version": "2.0"`.
-- `uip api-workflow assets create` writes the declaration and this binding in one step, and `assets delete` removes both ([cli-reference.md § Add a solution asset](cli-reference.md#add-a-solution-asset)).
+- `uip api-workflow assets create` writes the declaration and this binding in one step, and `assets delete` removes both ([solution-assets.md](solution-assets.md)).
 - `uip api-workflow bindings sync --workflow <WORKFLOW_PATH> --output json` writes this binding for each declared name (counted in `AssetBindings`). Studio Web writes it too, without `SubType`.
 - A name an activity's resource picker or a folder-scoped entry already binds gets no second binding; that entry takes the `SubType` if it has none. Sync drops a name-only asset binding whose declaration was removed and keeps other existing entries.
 - Older CLI versions do not write asset bindings (no `AssetBindings` in the `bindings sync` output). Add the binding to `resources` by hand there.
 <!--skill-flavor:asset-binding:end-->
 
-At run time `@uipath/api-workflow-executor` 14.3.0 or later reads every declared asset from Orchestrator before the first task. A workflow invoked through `run.workflow` reads its own declarations. When the solution overrides the asset's name or folder, the run reads the overridden asset. A malformed declaration fails the run; `uip api-workflow validate` reports it before a run. The Studio Web designer types `$assets` only while the `FE.ApiWfAssets` feature flag is on, and only for declared assets that exist in the solution; otherwise it reports the reads as errors, which do not affect the run. Steps to create the asset: [cli-reference.md § Add a solution asset](cli-reference.md#add-a-solution-asset). Errors: [troubleshooting.md § Solution Asset Errors](troubleshooting.md#solution-asset-errors).
+At run time `@uipath/api-workflow-executor` 14.3.0 or later reads every declared asset from Orchestrator before the first task. A workflow invoked through `run.workflow` reads its own declarations. When the solution overrides the asset's name or folder, the run reads the overridden asset. A malformed declaration fails the run; `uip api-workflow validate` reports it before a run. The Studio Web designer types `$assets` only while the `FE.ApiWfAssets` feature flag is on, and only for declared assets that exist in the solution; otherwise it reports the reads as errors, which do not affect the run. Steps to create the asset: [solution-assets.md § Add a solution asset](solution-assets.md#add-a-solution-asset). Errors: [troubleshooting.md § Solution Asset Errors](troubleshooting.md#solution-asset-errors).
 
 <!--skill-flavor:project-structure:start-->
 ## Project Structure (Studio Web editable contract)
