@@ -53,7 +53,7 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 <!--skill-flavor:sdk-process-var-updates:end-->
 
 <!-- RULE:bpmn.variables.element-id-is-placement -->
-- `elementId` is runtime placement/canvas scope. Runtime declarations share one flat, document-wide-unique namespace; `elementId` identifies canvas ownership and is required by `uip maestro bpmn validate` 1.203. For inputs see `bpmn.variables.inputs-through-start`.
+- `elementId` is runtime placement/canvas scope. Runtime declarations share one flat, document-wide-unique namespace; `elementId` identifies canvas ownership and is required by `uip maestro bpmn validate` 1.203. `validate` and Studio Web scope a node-owned variable to the sub-process holding the node (`bpmn.variables.process-var-updates`). For inputs see `bpmn.variables.inputs-through-start`.
 
 <!-- RULE:bpmn.variables.array-forms -->
 - `.vars([…])`, `.bindings([…])`, and `.schemas([…])` take complete blocks; non-internal entries use `direction: 'input' | 'output'`. Singular `.var()`/`.input()`/`.output()`/`.binding()`/`.schema()` mix freely. Prefer arrays for more than a handful, as `bpmn decompile` writes them.
