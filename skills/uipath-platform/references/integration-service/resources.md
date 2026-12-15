@@ -250,7 +250,7 @@ instead.
 `run create` cannot send a file. Two refusals, both exit `1`: an operation whose `describe` lists a **required** parameter (`Required: true`) with `Type: multipart` and `DataType: file` answers `requires file input that 'resources run' cannot send`, and a multipart operation that declares no JSON body part answers `uses multipart input but does not declare a JSON body field for --body`. `run update` and `run replace` take the same path. With an optional file parameter and a JSON body part `run create` succeeds but sends no file, so treat the attachment as not sent.
 
 <!--skill-flavor:is-file-upload-route:start-->
-A refusal is a CLI limit, not a missing permission: do not retry `run create` and do not report the operation as unsupported. Send the multipart request through the same connection with `uip api`, using the `Path` that `describe` prints, with its `{placeholders}` filled in and the connection id in front. The boundary is a fixed literal, so the body and the header agree even when they are built in separate Bash calls; the part name is the file parameter's `Name` from `describe` (here `file`):
+A refusal, or a `run create` that exited `0` but sent no file, is a CLI limit, not a missing permission: do not retry `run create` and do not report the operation as unsupported. Send the multipart request through the same connection with `uip api`, using the `Path` that `describe` prints, with its `{placeholders}` filled in and the connection id in front. The boundary is a fixed literal, so the body and the header agree even when they are built in separate Bash calls; the part name is the file parameter's `Name` from `describe` (here `file`):
 
 ```bash
 B="----uipFormBoundary7MA4YWxkTrZu0gW"
