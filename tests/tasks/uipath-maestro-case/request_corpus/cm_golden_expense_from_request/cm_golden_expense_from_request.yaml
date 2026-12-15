@@ -11,7 +11,7 @@ description: >
   design), and how the plan scores under `validate --strict --sdd` against the
   original SDD, hidden from the agent under hidden/. The resources named in the
   request exist on the eval tenant (same TENANT PRECONDITION as the source).
-tags: [uipath-maestro-case, e2e, mode:build, lifecycle:generate, shape:multi-node, connector, resource, feature:approval-gate, feature:escalation, path-to-ga, outcome-graded]
+tags: [uipath-maestro-case, e2e, mode:build, lifecycle:generate, shape:multi-node, connector, resource, feature:approval-gate, feature:escalation, outcome-graded]
 
 run_limits:
   task_timeout: 15000
