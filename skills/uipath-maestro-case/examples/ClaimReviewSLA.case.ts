@@ -72,7 +72,8 @@ export default casePlan('claim-review-sla')
       escalation({
         trigger: 'at-risk',
         atRiskPercentage: 80,
-        notify: [toUser('manager@corp.com'), toGroup('<UNRESOLVED: Operations Leadership group id>', 'Operations Leadership')],
+        // Targets are tenant ids. Resolve each marker before upload or publish (case-runtime.md, case.sla.recipient-id).
+        notify: [toUser('<UNRESOLVED: manager user id>', 'manager@corp.com'), toGroup('<UNRESOLVED: Operations Leadership group id>', 'Operations Leadership')],
         displayName: 'Notify Manager + Ops Leadership',
       }),
     ],

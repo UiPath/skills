@@ -201,6 +201,23 @@ make from syntax alone. Exact signatures remain in the generated API.
      pre-approval that names that step is the user's answer. When no user can
      answer and nothing names that step, do not run it.
 
+<!-- RULE:case.sla.recipient-id -->
+- An SLA escalation recipient's `target` is a tenant id:
+  `toUser('<USER_ID>', '<EMAIL>')`, `toGroup('<GROUP_ID>', '<GROUP_NAME>')`.
+  This is the form the Case Designer saves. SLA notifications go out by that
+  id. An `<UNRESOLVED: …>` marker or an email in `target` passes `case check`
+  (a lint only) and `validate`, publishes, and the at-risk or breached alert
+  is then dropped with no error.
+  1. Resolve each name or email the request gives:
+     - User: `uip admin users list --search "<EMAIL>" --output json --output-filter "[?Email=='<EMAIL>'].Id"`.
+     - Group: `uip admin groups list --output json --output-filter "[?Name=='<GROUP_NAME>'].Id"`.
+     - One id: write it. No id or more than one: keep the marker, and report
+       the recipient under `Needs:` with what the lookup returned.
+  2. Never write an email or a name as `target`, and never guess an id.
+  3. Before `uip solution upload` or `uip solution publish`: if any escalation
+     `target` is still a marker or an email, do not run it. Report each one
+     under `Needs:` with its escalation and the name the user gave.
+
 ## Script tasks
 
 <!-- RULE:case.script.positional-rename -->
