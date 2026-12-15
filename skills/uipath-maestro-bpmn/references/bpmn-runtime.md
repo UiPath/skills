@@ -58,8 +58,8 @@ Runtime choices static validation cannot make; exact signatures are in the gener
   | A read of the variable | Result |
   | --- | --- |
   | The process owns it, read anywhere, before or after its writers | clean |
-  | A node owns it, read after that node inside the owner's scope | clean |
-  | A node owns it, read before that node runs | `VARIABLE_NOT_SET` |
+  | A node owns and writes it, read after that node inside the owner's scope | clean |
+  | A node owns it, read before that node runs, or after a sub-process when only that sub-process's body writes it | `VARIABLE_NOT_SET` |
   | A node owns it, read outside the owner's scope | `VARIABLE_NOT_SET` |
   | A sub-process owns it and only its body writes it, read after the sub-process | `VARIABLE_NOT_SET`; clean when the sub-process's own `payload` writes it |
 
