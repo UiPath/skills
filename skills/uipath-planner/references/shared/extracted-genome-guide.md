@@ -25,17 +25,6 @@ Where every part of the genome came from: a table of contract rows — one row p
 
 The step-table row of each, and of an entry point or test case nothing in the export calls (never an unused part, Step 3), says `no caller in the export` in its Notes. Left out, an uncalled library workflow goes to the `Not covered` row and the rest to an `Unused` row, each by name and id with what it does in a few words, so a partial re-extraction can add it later ([extract-guide.md § Partial Re-extraction](../extract/extract-guide.md)).
 
-**The as-is process map.** A process genome whose rebuild changes the source's shape draws the source as it runs under an `### As-is process map` heading, after its contract rows, for a reviewer to read beside the Process Map. It follows the Process Map diagram's rules ([process-genome-sections-guide.md § Process Map diagrams](process-genome-sections-guide.md)) — direction, node kinds, trigger marks, arrows, legend, wrap widths — with the source's units in place of components:
-
-1. **One node per unit an entry point reaches** — a process, workflow, object or library — named as the source names it. Its label ends on what it becomes:
-   - `→ [2]`, component 2 of the Components table;
-   - `→ part of [1]`, folded into component 1's steps;
-   - `→ not rebuilt`, with the Source Map row or decision that says why (`Not covered`, `Retire:`).
-
-   Units that become the same component and have the same callers share one node, with their count: `14 import workflows → [2]`.
-2. **A unit that only works a technology UiPath's activities cover is not drawn**, as the Process Map draws no activity package; the Source Map row of the component whose steps call it names it.
-3. **Left out when every unit drawn becomes a component of its own and the queues and arrows are the Process Map's:** the Process Map then shows the source as it runs too.
-
 **For a genome extracted from another framework the Source Map is also the migration contract.** The build regenerates every catalog it needs — UI target locators, data rows, process inventory — from the export. The Source Map is the only place that says where the export is and which source objects each step came from. It must therefore carry, in the process genome (or the single component genome):
 
 | Row | Content |

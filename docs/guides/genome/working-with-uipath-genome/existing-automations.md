@@ -22,7 +22,7 @@ Before you start, collect what sits beside the automation: its documents, the fi
 Extraction reads the source; it never asks you what the automation does. It asks, once, for what it cannot read:
 
 1. **What sits beside the source:** the related documents (PDD, SOP, runbooks, test evidence, recordings, tickets) and your preferences file, unless your request names them or says there are none. For a UiPath project, also the Orchestrator folder it runs in, whose processes, triggers, bindings and job history it reads without changing anything.
-2. **Two reading choices:** whether the genome also carries the parts nothing uses today, such as a library workflow nothing in the export calls, so the rebuild keeps them for a caller to come (recommended: only what the entry points reach, with the rest named in the Source Map); and, when the reading runs in parts, which model the parts run on and how many run at once.
+2. **Three choices:** whether the genome also carries the parts nothing uses today, such as a library workflow nothing in the export calls, so the rebuild keeps them for a caller to come (recommended: only what the entry points reach, with the rest named in the Source Map); for a solution of several projects, which diagrams to draw: the process map and the container view (recommended), or also a context diagram for each component, which takes more tokens and time; and, when the reading runs in parts, which model the parts run on and how many run at once.
 3. **Its reading plan,** in one message, before it reads: the components, the parts with their sizes, and every automation the source calls that the export does not hold, asking once for its export. It then goes on without waiting: the plan is stated so you can redirect it.
 4. **The target design, per component,** before it writes: which UiPath product each component runs on, whether to fold a component that only re-reads what another already knew into that one, and, for a UiPath project, whether to retire an entry point that has not run in the period it could read. Every extraction asks these, a document request included, so every extracted genome carries a target design.
 
@@ -38,7 +38,7 @@ It then reads every file, verifies each bug it suspects in the source itself bef
 | Finding S3 — total matched inside "Subtotal" | `ExtractInvoiceFields.xaml` line 25 | Source defect. […] Intent from the step's name "Total amount after 'Total'" only (D3) |
 ```
 
-Check the `Not covered` and `Unused` rows when you review: they are the parts of the source the rebuild leaves out. Each object in them is also an open decision, so you decide whether it stays out. When a rebuild of several projects merges, splits or drops parts of the source, the Source Map's as-is process map draws the source as it runs, beside the Process Map of the rebuild.
+Check the `Not covered` and `Unused` rows when you review: they are the parts of the source the rebuild leaves out. Each object in them is also an open decision, so you decide whether it stays out.
 
 ### Source defects
 

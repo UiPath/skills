@@ -40,26 +40,7 @@ Build order follows the table unless **Handoffs** requires otherwise.
 1. **{Stage}** — {component #}: {what happens}; exits when {condition}.
 2. **{Stage}** — {component #}: …
 
-The components, their triggers and the queues.
-
-```mermaid
-flowchart TB
-  C1["⏰ [1] {Component}<br/>{what it does, wrapped at about<br/>34 characters}"]
-  Q1[("{Queue name}<br/>{what its items are}")]
-  C2["🔔 [2] {Component}<br/>{what it does}"]
-  C3["[3] {Component}<br/>{what it does}"]
-  C4["[4] {Component}<br/>{what it does}"]
-  C1 -->|"{adds items}"| Q1
-  Q1 -->|"{takes items}"| C2
-  C2 -->|"{call}"| C3
-  C3 -.->|"{file or mail passed}"| C4
-```
-
-Legend: ⏰ time trigger · 🔔 queue trigger · ⚡ event or API trigger · 👤 started by a person · no mark: invoked by another component. Solid arrow: adds to or takes from a queue, or calls a component; dotted arrow: a handoff through a file, a mail or a shared store.
-
-*Only when the Source Map holds an as-is process map — otherwise delete this line:* The source as it runs, and what each of its parts becomes: Source Map, As-is process map.
-
-*When the customer needs a formal model, add a BPMN 2.0 sidecar `{process-slug}-process.bpmn` authored from this Process Map with `uipath-maestro-bpmn`, and link it here.*
+{The process map, the container view and the diagrams page: their links exactly as the genome diagrams guide § Links in the genomes gives them, the diagrams drawn as that guide says. The process map's `.bpmn` beside its SVG is the process's BPMN 2.0 model.}
 
 ## Handoffs
 
@@ -240,23 +221,3 @@ UI targets: {the environment whose screens the targets describe}
 | Related resources | {path or link} — {kind} | {what it settled, or "not read" and why} |
 | Resource discrepancies | {resource}: {what it says} | {what the source does} |
 
-### As-is process map
-
-*Only when the rebuild changes the source's shape (extracted genome guide § Source Map, the as-is process map); otherwise delete this block.*
-
-The source as it runs, and what each of its parts becomes.
-
-```mermaid
-flowchart TB
-  S1["⏰ {source unit}<br/>→ [1]"]
-  SQ[("{source queue}")]
-  S2["{n} {source units}<br/>→ [2]"]
-  S3["{source unit}<br/>→ part of [1]"]
-  S4["{source unit}<br/>→ not rebuilt: {row}"]
-  S1 -->|"{adds items}"| SQ
-  SQ -->|"{takes items}"| S2
-  S1 -->|"{call}"| S3
-  S2 -.->|"{file or mail passed}"| S4
-```
-
-Legend: ⏰ time trigger · 🔔 queue trigger · ⚡ event or API trigger · 👤 started by a person · no mark: invoked by another unit. → [n]: becomes component n. Part of [n]: folded into component n's steps. Not rebuilt: the Source Map row that says why. Solid arrow: adds to or takes from a queue, or calls a unit. Dotted arrow: a handoff through a file, a mail or a shared store.

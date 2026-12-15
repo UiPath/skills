@@ -19,6 +19,8 @@
 
 {1-3 paragraphs: purpose, business problem, who it is for, what triggers it, what "done" means, naming every end an item can reach, failures included.}
 
+{The context diagram: its link exactly as the genome diagrams guide § Links in the genomes gives it, the diagram drawn as that guide says.}
+
 ## Target Applications
 
 | Application | Role | Notes |

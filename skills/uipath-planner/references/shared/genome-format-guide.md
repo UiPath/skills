@@ -49,7 +49,7 @@ Rules:
 ## Section Rules
 
 ### Overview
-Business purpose, who it serves, what triggers it, and what "done" means end to end: every end an item can reach, failures included. Write as the author of the automation, never as a describer of files ("this project contains…" is banned). An extracted test suite says in its first sentence that it is a test and what it proves.
+Business purpose, who it serves, what triggers it, and what "done" means end to end: every end an item can reach, failures included. A component genome of a process genome whose diagrams include the component level ends its Overview with its context diagram ([genome-diagrams-guide.md](genome-diagrams-guide.md) § Links in the genomes). Write as the author of the automation, never as a describer of files ("this project contains…" is banned). An extracted test suite says in its first sentence that it is a test and what it proves.
 
 ### Target Applications (component) / Actors and Systems (process)
 Resolve infrastructure to the real system. "Integration Service" is not an application; write "Salesforce", "ServiceNow". Process genomes also list human actors. A genome with UI steps names the environment its targets were taken from, `UI targets: <environment>`: a process genome on a line after its Deployment bullets ([process-genome-sections-guide.md § Deployment (process)](process-genome-sections-guide.md)), a component genome in its Target Applications row's Notes cell, so the build can offer it.
@@ -57,7 +57,7 @@ Resolve infrastructure to the real system. "Integration Service" is not an appli
 ### Build With (component) / Components (process)
 One skill per row from [skill-mapping-guide.md](skill-mapping-guide.md). Rationale states why that skill and not the nearest alternative. **A process genome's Components table links every component genome** in its Genome column, as a markdown link to `<process-slug>-genome/<component-slug>-genome.md`: the build finds the components only through those links.
 
-**Process genomes with test components:** the Type column of every test component reads "Test-case group in project `<ProcessName>.Tests`", and the Process Map diagram nests the test components inside a subgraph for the test project.
+**Process genomes with test components:** the Type column of every test component reads "Test-case group in project `<ProcessName>.Tests`", and the container view draws each test component as its own box, typed `test-case group`, with an arrow to each component it tests.
 
 ### Platform Dependencies
 Every Orchestrator, Integration Service and other UiPath service resource the automation touches, laid out so that a reader sees what the build declares and hands over for the target environment: one `###` table per kind the automation uses, in this order, a kind it does not use left out. Extracted genomes keep the source resource name and take each field from the source — a UiPath source's from its deployed state ([uipath-source-guide.md § Deployed State](../extract/uipath-source-guide.md)); authored genomes propose names. A field the source or the description does not show is classed as [genome-questions-guide.md § Open Decisions](genome-questions-guide.md) classes a point, a value bound to the environment being the Configuration Question that asks it. *Used by* names steps in a component genome, components in a process genome.

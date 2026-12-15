@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" id="Defs_inv" targetNamespace="http://bpmn.io/schema/bpmn" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:collaboration id="Collab_inv">
+    <bpmn:participant id="Pool_inv" name="Invoice Processing" processRef="Process_inv" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_inv" name="Invoice Processing" isExecutable="false">
+    <bpmn:laneSet id="LaneSet_inv">
+      <bpmn:lane id="Lane_auto" name="Invoice Processing automation">
+        <bpmn:flowNodeRef>S_intake</bpmn:flowNodeRef><bpmn:flowNodeRef>T_intake</bpmn:flowNodeRef><bpmn:flowNodeRef>T_match</bpmn:flowNodeRef><bpmn:flowNodeRef>B_match</bpmn:flowNodeRef><bpmn:flowNodeRef>G_match</bpmn:flowNodeRef><bpmn:flowNodeRef>T_post</bpmn:flowNodeRef><bpmn:flowNodeRef>B_post</bpmn:flowNodeRef><bpmn:flowNodeRef>E_posted</bpmn:flowNodeRef><bpmn:flowNodeRef>M_triage</bpmn:flowNodeRef><bpmn:flowNodeRef>T_triage</bpmn:flowNodeRef><bpmn:flowNodeRef>T_resolve</bpmn:flowNodeRef><bpmn:flowNodeRef>E_closed</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_clerk" name="AP clerk">
+        <bpmn:flowNodeRef>T_review</bpmn:flowNodeRef><bpmn:flowNodeRef>G_decision</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="S_intake" name="Every 15 minutes"><bpmn:timerEventDefinition id="S_intake_def" /></bpmn:startEvent>
+    <bpmn:serviceTask id="T_intake" name="1 · Intake&#10;[2] Extraction" />
+    <bpmn:serviceTask id="T_match" name="2 · Extract and match&#10;[2] Extraction" />
+    <bpmn:boundaryEvent id="B_match" name="The job faults twice" attachedToRef="T_match"><bpmn:errorEventDefinition id="B_match_def" /></bpmn:boundaryEvent>
+    <bpmn:exclusiveGateway id="G_match" name="Matched?" />
+    <bpmn:serviceTask id="T_post" name="3 · Post&#10;[2] Extraction" />
+    <bpmn:boundaryEvent id="B_post" name="The ERP rejects it" attachedToRef="T_post"><bpmn:errorEventDefinition id="B_post_def" /></bpmn:boundaryEvent>
+    <bpmn:endEvent id="E_posted" name="Posted with its ERP number" />
+    <bpmn:exclusiveGateway id="M_triage" />
+    <bpmn:serviceTask id="T_triage" name="4 · Triage&#10;[3] Exception Triage" />
+    <bpmn:userTask id="T_review" name="5 · Review the proposal&#10;in Action Center" />
+    <bpmn:exclusiveGateway id="G_decision" name="The clerk's decision?" />
+    <bpmn:serviceTask id="T_resolve" name="6 · Notify and close&#10;[1] Orchestration" />
+    <bpmn:endEvent id="E_closed" name="Supplier notified"><bpmn:messageEventDefinition id="E_closed_def" /></bpmn:endEvent>
+    <bpmn:sequenceFlow id="F1" sourceRef="S_intake" targetRef="T_intake" />
+    <bpmn:sequenceFlow id="F2" sourceRef="T_intake" targetRef="T_match" />
+    <bpmn:sequenceFlow id="F3" sourceRef="T_match" targetRef="G_match" />
+    <bpmn:sequenceFlow id="F4" name="matched" sourceRef="G_match" targetRef="T_post" />
+    <bpmn:sequenceFlow id="F5" name="exception" sourceRef="G_match" targetRef="M_triage" />
+    <bpmn:sequenceFlow id="F6" sourceRef="T_post" targetRef="E_posted" />
+    <bpmn:sequenceFlow id="F8" sourceRef="B_post" targetRef="M_triage" />
+    <bpmn:sequenceFlow id="F7" sourceRef="B_match" targetRef="M_triage" />
+    <bpmn:sequenceFlow id="F14" sourceRef="M_triage" targetRef="T_triage" />
+    <bpmn:sequenceFlow id="F9" sourceRef="T_triage" targetRef="T_review" />
+    <bpmn:sequenceFlow id="F10" sourceRef="T_review" targetRef="G_decision" />
+    <bpmn:sequenceFlow id="F11" name="credit note or reject" sourceRef="G_decision" targetRef="T_resolve" />
+    <bpmn:sequenceFlow id="F12" name="repost corrected" sourceRef="G_decision" targetRef="T_post" />
+    <bpmn:sequenceFlow id="F13" sourceRef="T_resolve" targetRef="E_closed" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="Collab_inv">
+      <bpmndi:BPMNShape id="Pool_inv_di" bpmnElement="Pool_inv" isHorizontal="true">
+        <dc:Bounds x="0" y="0" width="2300" height="390" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_auto_di" bpmnElement="Lane_auto" isHorizontal="true">
+        <dc:Bounds x="30" y="0" width="2270" height="260" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_clerk_di" bpmnElement="Lane_clerk" isHorizontal="true">
+        <dc:Bounds x="30" y="260" width="2270" height="130" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_intake_di" bpmnElement="S_intake">
+        <dc:Bounds x="152" y="47" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="120" y="87" width="100" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_intake_di" bpmnElement="T_intake">
+        <dc:Bounds x="300" y="25" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_match_di" bpmnElement="T_match">
+        <dc:Bounds x="500" y="25" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_match_di" bpmnElement="B_match">
+        <dc:Bounds x="580" y="87" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="548" y="127" width="100" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_match_di" bpmnElement="G_match">
+        <dc:Bounds x="745" y="40" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="649" y="84" width="100" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_post_di" bpmnElement="T_post">
+        <dc:Bounds x="900" y="25" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="B_post_di" bpmnElement="B_post">
+        <dc:Bounds x="980" y="87" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="948" y="127" width="100" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_posted_di" bpmnElement="E_posted">
+        <dc:Bounds x="1152" y="47" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1120" y="87" width="100" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="M_triage_di" bpmnElement="M_triage">
+        <dc:Bounds x="1145" y="170" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_triage_di" bpmnElement="T_triage">
+        <dc:Bounds x="1300" y="155" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_review_di" bpmnElement="T_review">
+        <dc:Bounds x="1500" y="285" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="G_decision_di" bpmnElement="G_decision">
+        <dc:Bounds x="1745" y="300" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1649" y="344" width="100" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="T_resolve_di" bpmnElement="T_resolve">
+        <dc:Bounds x="1900" y="25" width="140" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="E_closed_di" bpmnElement="E_closed">
+        <dc:Bounds x="2152" y="47" width="36" height="36" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="2120" y="87" width="100" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="F1_di" bpmnElement="F1">
+        <di:waypoint x="188" y="65" />
+        <di:waypoint x="300" y="65" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F2_di" bpmnElement="F2">
+        <di:waypoint x="440" y="65" />
+        <di:waypoint x="500" y="65" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F3_di" bpmnElement="F3">
+        <di:waypoint x="640" y="65" />
+        <di:waypoint x="745" y="65" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F4_di" bpmnElement="F4">
+        <di:waypoint x="795" y="65" />
+        <di:waypoint x="900" y="65" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="797.5" y="35" width="100" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F5_di" bpmnElement="F5">
+        <di:waypoint x="770" y="90" />
+        <di:waypoint x="770" y="195" />
+        <di:waypoint x="1145" y="195" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="778" y="165" width="100" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F6_di" bpmnElement="F6">
+        <di:waypoint x="1040" y="65" />
+        <di:waypoint x="1152" y="65" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F8_di" bpmnElement="F8">
+        <di:waypoint x="998" y="123" />
+        <di:waypoint x="998" y="158" />
+        <di:waypoint x="1123" y="158" />
+        <di:waypoint x="1123" y="195" />
+        <di:waypoint x="1145" y="195" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F7_di" bpmnElement="F7">
+        <di:waypoint x="598" y="123" />
+        <di:waypoint x="598" y="240" />
+        <di:waypoint x="1170" y="240" />
+        <di:waypoint x="1170" y="220" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F14_di" bpmnElement="F14">
+        <di:waypoint x="1195" y="195" />
+        <di:waypoint x="1300" y="195" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F9_di" bpmnElement="F9">
+        <di:waypoint x="1440" y="195" />
+        <di:waypoint x="1478" y="195" />
+        <di:waypoint x="1478" y="325" />
+        <di:waypoint x="1500" y="325" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F10_di" bpmnElement="F10">
+        <di:waypoint x="1640" y="325" />
+        <di:waypoint x="1745" y="325" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F11_di" bpmnElement="F11">
+        <di:waypoint x="1770" y="300" />
+        <di:waypoint x="1770" y="65" />
+        <di:waypoint x="1900" y="65" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1778" y="35" width="100" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F12_di" bpmnElement="F12">
+        <di:waypoint x="1770" y="350" />
+        <di:waypoint x="1770" y="378" />
+        <di:waypoint x="970" y="378" />
+        <di:waypoint x="970" y="105" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="978" y="348" width="100" height="28" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="F13_di" bpmnElement="F13">
+        <di:waypoint x="2040" y="65" />
+        <di:waypoint x="2152" y="65" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

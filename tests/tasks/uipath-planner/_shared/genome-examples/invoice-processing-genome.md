@@ -46,21 +46,15 @@ Build order follows the table: the BPMN process references the robot's entry poi
 5. **Human review** — component 1 creates an Action Center task for the AP clerk carrying the invoice, the discrepancies, and the agent's proposal; exits when the clerk submits `Approve proposal`, `Override`, or `Reject`.
 6. **Resolve** — component 1 routes: approved or overridden `repost-with-correction` → step 3 with the corrected fields; `request-supplier-credit-note` or `reject` → supplier notification and close.
 
-The components, their triggers and the queue.
+The process map: who does what, in order, one lane per actor. Open it in a browser to zoom (scroll) and pan (drag).
 
-```mermaid
-flowchart TB
-  R["⏰ [2] Extraction and Matching<br/>reads the mailbox every 15 min;<br/>extracts fields, three-way<br/>matches against SAP, posts<br/>approved invoices"]
-  Q[("AP_InvoiceIntake<br/>one item per received invoice")]
-  O["🔔 [1] Invoice Orchestration<br/>one instance per invoice;<br/>triage, human review, posting"]
-  A["[3] Exception Triage Agent<br/>classifies match failures,<br/>proposes a resolution"]
-  R -->|"adds an item per invoice"| Q
-  Q -->|"starts one instance<br/>per item"| O
-  O -->|"matching, posting<br/>(start job)"| R
-  O -->|"triage (agent job)"| A
-```
+[![Invoice Processing process map](invoice-processing-genome/resources/process/invoice-processing-process-map.svg)](invoice-processing-genome/resources/process/invoice-processing-process-map.svg)
 
-Legend: ⏰ time trigger · 🔔 queue trigger · no mark: invoked by another component. Solid arrow: adds to or takes from a queue, or calls a component; dotted arrow: a handoff through a file or mail.
+The container view: how the components work together, who starts or calls whom, and the queues, events and tasks between them.
+
+[![Invoice Processing container view](invoice-processing-genome/resources/process/invoice-processing-containers.svg)](invoice-processing-genome/resources/process/invoice-processing-containers.svg)
+
+Every diagram of this genome is in [invoice-processing-diagrams.html](invoice-processing-diagrams.html): open it in a browser and click a box or an arrow to highlight its connections.
 
 ## Handoffs
 

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{NAME}} — diagrams</title>
+<style>
+:root{color-scheme:dark}
+body{margin:0;background:#0d1117;color:#e6edf3;font:15px/1.55 "Segoe UI",Helvetica,Arial,sans-serif}
+nav{position:fixed;top:0;left:0;bottom:0;width:340px;overflow:auto;padding:18px 14px;border-right:1px solid #30363d;background:#010409;box-sizing:border-box}
+nav h1{font-size:17px;margin:0 4px 4px}
+nav h2{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#8b949e;margin:18px 4px 6px}
+nav a{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:4px 8px;border-radius:6px;color:#c9d1d9;text-decoration:none;font-size:13.5px}
+nav a span{min-width:0;overflow-wrap:anywhere}
+nav a:hover,nav a.on{background:#1f6feb33;color:#fff}
+nav p{font-size:12px;color:#8b949e;margin:18px 4px 0}
+em{font-style:normal;font-size:11px;white-space:nowrap;color:#8b949e;border:1px solid #30363d;border-radius:10px;padding:0 7px}
+main{margin-left:340px;padding:20px 32px 80px}
+figure{margin:0 0 44px;scroll-margin-top:16px}
+figcaption{display:flex;gap:14px;align-items:baseline;margin-bottom:8px}
+figcaption span{font-size:17px;font-weight:600}
+figcaption em{font-size:12px;align-self:center}
+figcaption a{font-size:12.5px;color:#58a6ff}
+object{display:block;width:100%;aspect-ratio:16/9;border:1px solid #30363d;border-radius:8px;background:#0d1117}
+</style></head>
+<body>
+<nav><h1>{{NAME}}</h1>
+{{NAV}}
+<p>Click a box or an arrow to highlight its connections; Shift + click follows the whole chain; click empty space to clear. Ctrl + scroll zooms, drag pans, double-click resets. "Open full size" gives a diagram a whole tab, where plain scroll zooms.</p></nav>
+<main>
+{{FIGURES}}
+</main>
+<script>
+// each diagram takes its own proportions: an image of the same SVG reports its size (a page opened from disk may
+// not read inside the embedded SVG, but an image's size it always can)
+document.querySelectorAll("object").forEach((o) => {
+  const img = new Image();
+  img.onload = () => { if (img.naturalWidth && img.naturalHeight) { o.style.aspectRatio = img.naturalWidth + "/" + img.naturalHeight; o.style.maxWidth = img.naturalWidth + "px"; } };
+  img.src = o.getAttribute("data");
+});
+const links = [...document.querySelectorAll("nav a")];
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) links.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id)); }), { rootMargin: "0px 0px -70% 0px" });
+document.querySelectorAll("figure").forEach((f) => io.observe(f));
+</script>
+</body></html>
