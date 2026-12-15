@@ -880,7 +880,7 @@ These are issues that surface only when a workflow is opened or run in **StudioW
 
 ## Solution Asset Errors
 
-The run reads every asset declared in `document.metadata.assets` before the first task, so these errors fail it before any task runs. In a workflow called through `run.workflow`, they fail the calling `run.workflow` task instead. The run reports the message, not the `error.assets.*` key; `<NAME>` is the asset name. Declaration and binding: [workflow-file-format.md § Solution Assets](workflow-file-format.md#solution-assets). Creating an asset with the right type and value: [cli-reference.md § Add a solution asset](cli-reference.md#add-a-solution-asset).
+The run reads every asset declared in `document.metadata.assets` before the first task, so these errors fail it before any task runs. In a workflow called through `run.workflow`, they fail the calling `run.workflow` task instead. The run reports the message, not the `error.assets.*` key; `<NAME>` is the asset name. Declaration and binding: [workflow-file-format.md § Solution Assets](workflow-file-format.md#solution-assets). Creating an asset with the right type and value: [solution-assets.md § Add a solution asset](solution-assets.md#add-a-solution-asset).
 
 ### `error.assets.not_found` (404)
 - **Symptom:** `Asset '<NAME>' was not found in the folder the workflow reads it from. Check the asset name and its folder.`
@@ -933,7 +933,7 @@ The run reads every asset declared in `document.metadata.assets` before the firs
 
 ### `error.assets.type_mismatch` (400)
 - **Symptom:** `Asset '<NAME>' is a <TYPE> asset, but the workflow reads it as <DECLARED_TYPE>`
-- **Cause:** the declared `valueType` differs from the asset's type in Orchestrator. Typical causes: the asset was created as Text (see how to create it with its type in [cli-reference.md § Add a solution asset](cli-reference.md#add-a-solution-asset)), or an override points at an asset of another type
+- **Cause:** the declared `valueType` differs from the asset's type in Orchestrator. Typical causes: the asset was created as Text (see how to create it with its type in [solution-assets.md § Add a solution asset](solution-assets.md#add-a-solution-asset)), or an override points at an asset of another type
 - **Fix:** recreate the asset with the declared type, or change `valueType` to the asset's type
 
 ### `error.assets.unsupported_type` (400)
