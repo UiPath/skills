@@ -11,7 +11,9 @@ What is scored (weights):
   source     0.35  per golden object: a known source names the connector (`Database Hub`, with or without the
                    system in brackets) and none of the connection or table names the PDD gives; a pending source
                    reads `pending`
-  short      0.15  the ontology ships, so the table has no Fields and no Links column: both stay in the model
+  short      0.15  the ontology ships and the SDD is one project's, so it names no field of the model: the table
+                   has no Fields and no Links column, and no `| Object | Fields | Links |` listing follows it (a
+                   solution's overview SDD alone holds that listing)
 
 The section is a summary of the model: Written by is not scored, and no blocking item is expected.
 
@@ -46,12 +48,20 @@ def cells(line: str) -> list[str]:
 
 
 def parse_table(text: str) -> tuple[list[dict], bool]:
-    """The table's rows, and whether it has no Fields and no Links column."""
+    """The table's rows, and whether the section names no field: no Fields or Links column, no listing table."""
     m = HEADING.search(text)
     if not m:
         return [], False
     block = re.split(r"^#{1,4}\s", text[m.end():], maxsplit=1, flags=re.M)[0]
-    rows = [l for l in block.splitlines() if l.strip().startswith("|")]
+    lines = [l for l in block.splitlines() if l.strip().startswith("|")]
+    listed = any([norm(c) for c in cells(l)][:3] == ["object", "fields", "links"] for l in lines)
+    # the first table only: a second one under it is not rows of the first
+    rows = []
+    for l in block.splitlines():
+        if l.strip().startswith("|"):
+            rows.append(l)
+        elif rows:
+            break
     if len(rows) < 2:
         return [], False
     header = [norm(c) for c in cells(rows[0])]
@@ -66,7 +76,7 @@ def parse_table(text: str) -> tuple[list[dict], bool]:
         c = cells(line)
         get = lambda k: c[ix[k]] if ix[k] is not None and ix[k] < len(c) else ""
         out.append({k: get(k) for k in ix})
-    return out, col("fields") is None and col("links") is None
+    return out, col("fields") is None and col("links") is None and not listed
 
 
 def f1(found: set, want: set) -> float:
@@ -112,7 +122,7 @@ def score(sdd_text: str, golden: dict) -> tuple[float, list[str]]:
     if bad:
         notes.append(f"source of record not the connector, or not pending: {[found[k]['source'] for k in bad]}")
     if not short:
-        notes.append("the table repeats the model: a Fields or Links column beside an ontology")
+        notes.append("the SDD repeats the model: a Fields or Links column, or a fields and links listing, beside an ontology")
     return round(total, 4), notes
 
 

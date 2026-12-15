@@ -43,8 +43,13 @@
 //           row in the Source Map of a process or standalone component genome; a `Designed in:` line carrying its
 //           `sdd-sha256` fingerprint, linking an SDD that can be read (a solution root with every child SDD it
 //           lists), still has that fingerprint and, unless the genome is `Part of:` a process, records it in a `Genome`
-//           handoff row, and a component genome carrying its SDD's Action Required items; an SDD written from the genome (`<slug>-sdd.md`, a process
-//           genome's `<slug>-solution-sdd.md`) whose `Genome` row carries the genome's current genome-sha256; a component
+//           handoff row, and a component genome carrying its SDD's Action Required items; an SDD written from the
+//           genome (`<slug>-sdd.md`, a process genome's `<slug>-solution-sdd.md`) whose `Genome` row carries the
+//           genome's current genome-sha256; either SDD, and each child SDD it lists, whose Data model's fields and
+//           links listing, when it has one, is a solution overview's and matches the model its `Ontology:` line names
+//           (data-model-check.mjs), and whose `### Data Fabric entities` names only the entities and fields the
+//           created entity set holds (entity-fields-check.mjs; an SDD that still holds the pending line once the
+//           entities exist is a NOTE, not a failure); a component
 //           genome's SDD, designed or written from it, whose Action Required asks each open entry (a reading may be
 //           left out) and each Configuration Question under the genome's id.
 //
@@ -68,6 +73,8 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve as resolvePath } from "node:path";
 import { pathToFileURL } from "node:url";
+import { checkSddDataModel } from "./data-model-check.mjs";
+import { checkSddEntities } from "./entity-fields-check.mjs";
 import { childSdds, genomeFingerprint, genomeRow, sddFingerprint } from "./sdd-fingerprint.mjs";
 
 export const VALID_SKILLS = new Set([
@@ -220,10 +227,12 @@ class Report {
     this.profile = profile;
     this.shapeGates = shapeGates; // --shape-checks advisory: Transactional Shape findings count as strict
     this.errors = [];
+    this.notes = []; // printed as NOTE lines: something to know that fails nothing
   }
   shape(message) { (this.shapeGates ? this.core : this.strict).call(this, message); }
   core(message) { this.errors.push(message); }
   strict(message) { if (this.profile === "strict") this.errors.push(message); }
+  note(message) { if (this.profile === "strict") this.notes.push(message); }
 }
 
 // --- markdown helpers --------------------------------------------------------------------------
@@ -492,6 +501,7 @@ function checkDesignedIn(path, text, level, r) {
   if (!matches) r.strict(`Designed in: sdd-sha256 does not match ${m[1]}; the SDD changed since the genome was written — write the value \`node sdd-fingerprint.mjs <SDD>\` prints (not sha256sum: the fingerprint leaves out the Genome row)`);
   checkGenomeRow(path, text, sdd, m[1], r);
   checkBuildAssumptions(path, text, sdd, m[1], r);
+  checkSddCopies(sdd, (file) => `Designed in: ${file === sdd ? m[1] : baseName(file)}`, r);
   // a component genome holds every gap of its SDD: an SDD with Action Required items, a genome with none of them
   if (level !== "component") return;
   const asked = sectionBody(read(sdd), "Action Required");
@@ -602,6 +612,27 @@ function buildAssumptionIds(design) {
   return (end < 0 ? rest : rest.slice(0, end)).map((line) => line.match(/^\|\s*(A\d+)\s*\|/)?.[1]).filter(Boolean);
 }
 
+/** strict: the two copies an SDD and each child SDD it lists may hold. The fields and links listing of a Data model is
+ * a copy of the model: one the model has moved away from fails, as does one in an SDD that is no solution overview.
+ * `### Data Fabric entities` is a copy of the created entity set: an entity or a field the build did not produce
+ * fails; a section that still holds the pending line once the entities exist is a NOTE, since recording them is the
+ * user's to decline. */
+function checkSddCopies(sdd, named, r) {
+  let files;
+  try { files = [sdd, ...childSdds(sdd)]; } catch { return; } // an SDD that cannot be read is reported by its caller
+  const run = (file, what, check) => {
+    try { return check(); } catch (e) {
+      if (e?.code !== "ENOENT") r.strict(`${named(file)}, ${what}: the check could not run: ${e?.message ?? e}`); // a missing SDD is reported by its caller
+      return undefined;
+    }
+  };
+  for (const file of files) {
+    for (const fail of run(file, "Data model listing", () => checkSddDataModel(file, { requireListing: false }))?.fails ?? []) r.strict(`${named(file)}, Data model listing: ${fail}`);
+    const entities = run(file, "Data Fabric entities", () => checkSddEntities(file));
+    for (const fail of entities?.fails ?? []) (fail === entities.unrecorded ? r.note : r.strict).call(r, `${named(file)}, Data Fabric entities: ${fail}`);
+  }
+}
+
 /** strict: the SDD written from this genome — `<slug>-sdd.md` beside it, a process genome's `<slug>-solution-sdd.md` —
  * still carries the genome's fingerprint. A genome with a `Designed in:` line has its SDD as the source instead. */
 function checkWrittenSdd(path, text, level, r) {
@@ -609,6 +640,7 @@ function checkWrittenSdd(path, text, level, r) {
   const slug = baseName(path).replace(/-genome\.md$/i, "");
   const sdd = join(dirname(path), `${slug}${level === "process" ? "-solution" : ""}-sdd.md`);
   if (!existsSync(sdd)) return;
+  checkSddCopies(sdd, baseName, r);
   if (level === "component") checkActionRequiredIds(sdd, text, r);
   const row = genomeRow(read(sdd));
   if (!row) { r.strict(`${baseName(sdd)} beside the genome has no 'Genome' handoff row carrying its genome-sha256 fingerprint`); return; }
@@ -884,6 +916,7 @@ function checkComponent(path, a, partOf, shape = true, library = false, processE
   checkTransactional(text, "component", r, partOf);
   if (a.shape && shape) checkShapeAssertion(text, a.shape, a.flows, a.unit, r);
   for (const tok of a.expect) if (!text.toLowerCase().includes(tok.toLowerCase())) r.core(`expected token '${tok}' not found`);
+  a.notes?.push(...r.notes.map((n) => `${baseName(path)}: ${n}`));
   return r.errors.map((e) => `${baseName(path)}: ${e}`);
 }
 
@@ -944,6 +977,7 @@ function checkProcess(path, a) {
   checkTransactional(text, "process", r);
   if (a.shape) checkShapeAssertion(text, a.shape, a.flows, a.unit, r);
   for (const tok of a.expect) if (!text.toLowerCase().includes(tok.toLowerCase())) r.core(`expected token '${tok}' not found`);
+  a.notes?.push(...r.notes.map((n) => `${baseName(path)}: ${n}`));
   return [...r.errors.map((e) => `${baseName(path)}: ${e}`), ...componentErrors];
 }
 
@@ -1147,7 +1181,8 @@ function run(argv, out) {
     return 2;
   }
   const paths = resolveGlob(a.genome);
-  let errors, notes = [];
+  a.notes = []; // each genome's report adds its notes here
+  let errors, notes = a.notes;
   if (a.level === "tokens") {
     errors = [...(paths.length ? [] : [`no file matches ${a.genome}`]), ...checkTokens(paths, a.expect, a.min, a.files)];
   } else if (paths.length !== 1) {
@@ -1158,7 +1193,7 @@ function run(argv, out) {
       const genomes = a.level === "process" ? componentLinks(paths[0], read(paths[0])).map(([, target, lib]) => [target, lib]) : [[paths[0], false]];
       const [exportErrors, exportNotes] = checkExport(genomes, loadInventory(a.processes, "process inventory"), loadInventory(a.recordsets, "recordset list"));
       errors.push(...exportErrors);
-      notes = exportNotes;
+      notes.push(...exportNotes);
     }
   }
   for (const e of errors) out(`FAIL: ${e}`);

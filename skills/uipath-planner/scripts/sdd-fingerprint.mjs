@@ -6,9 +6,13 @@
 //   node sdd-fingerprint.mjs --genome <genome.md>
 //
 // An SDD: sha256 of the SDD with LF line endings, without its `Genome` handoff row (written after the SDD is
-// agreed), an older SDD's `Tasks file` row and its `## Action Required — SME Review Items` section (the open
-// questions, written again from the genome after every write). A solution root SDD (`Project SDD role` root) is
-// hashed followed by each child SDD it lists, each normalized the same way.
+// agreed), an older SDD's `Tasks file` row, the `| Object | Fields | Links |` listing of its Data model section (a
+// copy of the model, written again when the model changes), what follows the `Objects used:` line of its Data Fabric
+// entities (the pending line, or the entity table and its `No entity yet:` line, with the blank lines around them: a
+// copy of the created entity set) and
+// its `## Action Required — SME Review Items` section (the open questions, written again from the genome after every
+// write). A solution root SDD (`Project SDD role` root) is hashed followed by each child SDD it lists, each
+// normalized the same way.
 // A genome: sha256 of the genome with LF line endings, a process genome followed by each component genome its
 // Components table links, in order, once each.
 // check-genome.mjs imports both, and genomeRow: its strict profile fails a genome whose SDD changed since the genome
@@ -22,6 +26,12 @@ import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const LATE_ROWS = /^\|\s*\*\*(Tasks file|Genome)\*\*\s*\|.*\n?/gm;
+// the listing data-model-check.mjs prints: this header and no other column, then its rows
+const MODEL_LISTING = /^[ \t]*\|\s*Object\s*\|\s*Fields\s*\|\s*Links\s*\|[ \t]*\n(?:[ \t]*\|[^\n]*(?:\n|(?![\s\S])))*/gim;
+// entity-fields-check.mjs writes these lines under `Objects used:`: the pending line, or the entity table, then `No entity yet:`
+const ENTITY_PENDING = 'Entities: written once the entity set is created.';
+const ENTITY_HEADER = /^\|\s*Entity\s*\|\s*Kind\s*\|\s*Objects\s*\|\s*Fields\s*\|$/i;
+const OBJECTS_USED = /^[ \t]*Objects used:[^\n]*(?:\n|(?![\s\S]))/im;
 const OPEN_QUESTIONS = /^## Action Required\b[^\n]*\n[\s\S]*?(?=^## |(?![\s\S]))/gm;
 const COMPONENT_LINK = /\]\(([^)\s]+-genome\.md)\)/g;
 const ROOT_ROLE = /^\|\s*\*\*Project SDD role\*\*\s*\|\s*root\s*\|/im;
@@ -42,8 +52,39 @@ function childRefs(text) {
     });
 }
 
+/** A section's body edited in place: the text under its heading, up to the next heading of its level or above. */
+function inSection(text, title, edit) {
+    const heading = text.match(new RegExp(`^(#{2,4})[ \\t]+(?:[\\d.]+[ \\t]+)?${title}[ \\t]*(?:\\n|(?![\\s\\S]))`, 'im'));
+    if (!heading) return text;
+    const from = heading.index + heading[0].length;
+    const end = text.slice(from).search(new RegExp(`^#{1,${heading[1].length}}\\s`, 'm'));
+    const to = end < 0 ? text.length : from + end;
+    return text.slice(0, from) + edit(text.slice(from, to)) + text.slice(to);
+}
+
+/** Without the fields and links listing of `### Data model`: a table of that header anywhere else is design. */
+const withoutListing = (text) => inSection(text, 'Data model', (body) => body.replace(MODEL_LISTING, ''));
+
+/** Without what follows the `Objects used:` line of `### Data Fabric entities`: the pending line, or the entity table
+ * and its `No entity yet:` line, with the blank lines around them, however they are indented. */
+function withoutEntitySet(text) {
+    return inSection(text, 'Data Fabric entities', (body) => {
+        const used = body.match(OBJECTS_USED);
+        if (!used) return body;
+        const from = used.index + used[0].length;
+        const kept = [];
+        let inTable = false;
+        for (const line of body.slice(from).split('\n')) {
+            const t = line.trim();
+            inTable = t.startsWith('|') && (inTable || ENTITY_HEADER.test(t));
+            if (!inTable && t && t !== ENTITY_PENDING && !t.startsWith('No entity yet:')) kept.push(line);
+        }
+        return body.slice(0, from) + kept.join('\n') + (kept.length ? '\n' : '');
+    });
+}
+
 const lf = (text) => text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
-const whole = (text) => lf(text).replace(LATE_ROWS, '');
+const whole = (text) => withoutEntitySet(withoutListing(lf(text).replace(LATE_ROWS, '')));
 const normalize = (text) => whole(text).replace(OPEN_QUESTIONS, '');
 
 function read(path, what, clean = normalize) {
@@ -83,6 +124,9 @@ export function genomeRow(text) {
     const m = text.match(GENOME_ROW);
     return m && { path: m[1].replace(/[`·]/g, '').trim(), fingerprint: m[2] };
 }
+
+/** Whether an SDD is a solution's overview: its Planner Handoff reads `Project SDD role` root. */
+export const isSolutionRoot = (text) => ROOT_ROLE.test(text);
 
 /** The child SDD paths a solution root lists, resolved, in order, once each; none for any other SDD. Throws when the
  * SDD cannot be read. */

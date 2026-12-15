@@ -15,6 +15,7 @@ A genome designed from an SDD (one with a `Designed in:` line) keeps that SDD as
 | the genome passed its strict check | — | this guide whole; [open-questions-guide.md](open-questions-guide.md) whole; [gap-markers-guide.md](gap-markers-guide.md); [pdd-from-genome-guide.md](pdd-from-genome-guide.md) § Steps and § Rules Are Copied Whole |
 | the genome passed its strict check | the genome and every component genome it links are over about 300 KB together | [pdd-from-genome-guide.md](pdd-from-genome-guide.md) § A Genome Too Large for One Reader; [extraction-parts-guide.md](extraction-parts-guide.md) § Running in Parts |
 | the genome passed its strict check | an SDD is written whole, or one of its body sections again | the template of each SDD item 1 names, in `assets/templates/`; [sdd-writing-guide.md](../design/sdd-writing-guide.md) Step 4 items 2, 5 and 8 |
+| the genome passed its strict check | the genome's Data model objects table has an `Ontology:` line | [sdd-data-model-guide.md](../design/sdd-data-model-guide.md) rules 7 and 8 |
 | the genome passed its strict check | a process genome | [scope-recommendation-guide.md](../design/scope-recommendation-guide.md) § Solution scope (Level 1 = Solution or user picked Solution (customize)) and § Solution overview SDD structure |
 
 ## Grain
@@ -98,7 +99,7 @@ A genome designed from an SDD (one with a `Designed in:` line) keeps that SDD as
    | 3 Solution Flow: Process Map | the business activities (§ Grain item 3), one node each; a process genome's Process Map. The As-is process map when the genome holds one |
    | 3 Solution Flow: Detailed Process Steps | the Workflow, grouped into business activities (§ Grain item 3); substeps stay in the genome |
    | 4 Business Rules; 5 Data: Value Mappings | Business Rules; § 5 Value Mappings takes each mapping of one value to another that an operator maintains or a reviewer checks, a rule's or a substep's |
-   | 5 Data: Data Definitions; Data model | Interface, the queues' item fields; the Data model objects |
+   | 5 Data: Data Definitions; Data model; Data Fabric entities | Interface, the queues' item fields; the Data model objects; with an `Ontology:` line under them, a solution overview's fields and links listing ([sdd-data-model-guide.md](../design/sdd-data-model-guide.md) rule 7), and the `Objects used:` line of each object whose Written by or Read by names the component, and under it what [sdd-data-model-guide.md](../design/sdd-data-model-guide.md) rule 8 gives, in every SDD a project is built from and never in a solution overview |
    | 6 People and Human Tasks: Human Steps | the Workflow steps a person performs or decides, with their actors from Actors and Systems |
    | 7 Systems and Integrations: Application Inventory | Target Applications or Actors and Systems, Connections, Credentials |
    | 8 Exceptions and Error Handling: Exception Handling; Error Handling | Error Handling, business exceptions to § 8 Exception Handling and system errors to § 8 Error Handling; the Transactional Shape's outcomes |

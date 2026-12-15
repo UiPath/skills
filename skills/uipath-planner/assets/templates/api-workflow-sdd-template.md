@@ -254,6 +254,16 @@ Ontology: <SCHEMA_OFN_PATH> · <CONSTRAINTS_TTL_PATH>
 
 Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
 
+### Data Fabric entities
+
+<!-- Optional: keep the section only when an ontology ships (this SDD's `Ontology:` line, or the solution overview SDD's) and this project reads or writes an object of the model; otherwise delete it. `Objects used:` names each object this project reads or writes. The table is copied from the created entity set, never derived from the model, and the build reads the tenant: no entity or field name the set does not hold. Until the build has created the set, write the line `Entities: written once the entity set is created.` in place of the table. Rules: sdd-data-model-guide.md rule 8. -->
+
+Objects used: <OBJECT_NAME> (<reads / writes / reads, writes>), …
+
+| Entity | Kind | Objects | Fields |
+|---|---|---|---|
+| <ENTITY_NAME> | <native / federated (read-only) / existing> | <OBJECT_NAME> | <FIELD>: <TYPE>, … |
+
 ---
 
 ## 6. People and Human Tasks
