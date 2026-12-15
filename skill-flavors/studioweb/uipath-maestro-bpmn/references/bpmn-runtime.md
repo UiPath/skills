@@ -35,7 +35,7 @@
 <!--skill-flavor:sdk-typed-element:end-->
 
 <!--skill-flavor:sdk-process-var-updates:start-->
-  `updates` needs `@uipath/maestro-builder-sdk` 6.129.2 or later. Studio Web ships its own SDK: an older one writes a second `BPMN.Variables` mapping that `validate` refuses, so map the result into the node's own variable with `outputs`, then write the variable from it in a `.task({ set })` step after the node.
+  `updates` needs `@uipath/maestro-builder-sdk` 6.129.2 or later. Studio Web ships its own SDK: an older one writes a second `BPMN.Variables` mapping that `validate` refuses, so map the result into the node's own variable with `outputs`, then write the variable from it in a `.task({ set })` step directly after the node, inside the same sub-process.
 <!--skill-flavor:sdk-process-var-updates:end-->
 
 <!--skill-flavor:sdk-variable-updates:start-->
