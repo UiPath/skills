@@ -47,15 +47,25 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 - A node's output row (`outputs`, `outputRows`, `outputVar`) declares its own variable when none is declared: an `outputs` row as `json`, a human task's `=Action` as `string`. Who may write and read that variable is `bpmn.variables.process-var-updates`. A start event's input mapping still targets a declared `.var()`. Put JSON Schema on the row as `varSchema`, e.g. `outputRows: [{ name: 'response', type: 'jsonSchema', var: 'act_response', source: '=result', varSchema: 'responseSchema' }]`.
 
 <!-- RULE:bpmn.variables.process-var-updates -->
-- Every variable has one owner: the element its `elementId` names, or the process for a `.var()` without `elementId`. The runtime ignores the owner, but `validate` and Studio Web check every write and read against it:
-  1. A plain output row (`outputs`, `outputRows`, `outputVar`, an event payload) writes only a variable its own node owns. Into any other variable it passes `check` and `compile`, then `validate` warns `UNMARKED_VARIABLE_UPDATE` and Studio Web's Update variables lists it as a variable that no longer exists. A start or end event with no event definition (not message, timer, error or `terminate`) is the exception: its payload writes any variable in its scope.
-  2. A custom row writes a variable whoever owns it: `updates` on the node (`updates: { routeCategory: '=Action' }`), a `.task({ set })` step, or a decompiled `custom: true` row.
-  3. A node-owned variable exists only in the scope holding its owner (the process, or the sub-process the owner sits in) and in sub-processes nested inside that scope. A write from outside warns `MISSING_REFERENCED_VARIABLE` (`updates`) or `MISSING_ROOT_VARIABLE` (output row). A read from outside, or a read placed before the owner runs, warns `VARIABLE_NOT_SET`.
+- Every variable has one owner: the element its `elementId` names, or the process for a `.var()` without `elementId`. The runtime ignores the owner; `validate` and Studio Web check every write and read against it. The owner's scope is the sub-process holding the owning node, or the whole process for a root node or the process itself, and includes every sub-process nested inside it. A plain row is `outputs`, `outputRows`, `outputVar` or an event `payload`; a custom row is `updates`, a `.task({ set })` step, or a decompiled `custom: true` row. A message or timer start event and a message or terminate end event are nodes here; a start or end event with no event definition is the one exception the tables name. `UNMARKED_VARIABLE_UPDATE` also makes Studio Web's Update variables list the variable as one that no longer exists.
 
-  Choose each variable's owner from these rules:
-  - When one node writes it and every read comes after that node inside its scope, that node owns it: write `outputs` into an undeclared id, or declare `.var(id, type, { elementId: '<nodeId>' })` for a type or default. A message or timer start event owns what its rows write the same way (`{ elementId: 'start' }`).
-  - When another node in that scope, or in a sub-process nested inside it, also writes it, the first node still owns it and the other node writes it with `updates`, as `manualTriage` does in [Smart triage](patterns/smart-triage-guide.md).
-  - When a step reads it before its writer runs, or a writer or reader sits outside the owner's scope, the process owns it: declare `.var(id, type)` without `elementId`, and every writer uses `updates` or `.task({ set })`.
+  | A write into the variable | Plain row | Custom row |
+  | --- | --- | --- |
+  | The writing node owns it | clean | clean |
+  | The process or another node owns it, and the writer is inside the owner's scope | `UNMARKED_VARIABLE_UPDATE`; clean from a start or end event with no event definition | clean |
+  | A node inside a sub-process owns it, and the writer is outside that sub-process | `MISSING_ROOT_VARIABLE` | `MISSING_REFERENCED_VARIABLE` |
+
+  | A read of the variable | Result |
+  | --- | --- |
+  | The process owns it, read anywhere, before or after its writers | clean |
+  | A node owns it, read after that node inside the owner's scope | clean |
+  | A node owns it, read before that node runs | `VARIABLE_NOT_SET` |
+  | A node owns it, read outside the owner's scope | `VARIABLE_NOT_SET` |
+
+  Choose each variable's owner from the tables:
+  - When one node writes it and every read comes after that node inside its scope, that node owns it: write `outputs` into an undeclared id, or declare `.var(id, type, { elementId: '<nodeId>' })` for a type or default.
+  - When several nodes write it, all inside one writer's scope, and every read comes after that writer, that writer owns it and writes with `outputs`; every other writer uses `updates`, as `manualTriage` does in [Smart triage](patterns/smart-triage-guide.md).
+  - Otherwise the process owns it: declare `.var(id, type)` without `elementId`, and every writer uses `updates` or `.task({ set })`.
 
   An `updates` row reads the result through the node's own output variable, `outputs: { sumResult: '=result.response' }, updates: { total: '=js:vars.sumResult.total' }`, never `=result.<field>` (`check`: `CUSTOM_ROW_RESULT_UNRESOLVED`); a human task's `=Action` is read directly.
 <!--skill-flavor:sdk-process-var-updates:start-->
@@ -425,7 +435,7 @@ Operation choice and the author → check → prepare → check → compile loop
   A script task keeps a `custom` row of that mapping in `outputRows`,
   for example `.scriptTask('sum', { script: 'return { total: 1 };', outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:1', custom: true }] })`.
   A start event, an end event, and a subprocess keep that mapping in `payload`.
-  A subprocess row the edit writes to a process variable is `custom: true`; without it `validate` warns `UNMARKED_VARIABLE_UPDATE`. A plain start or end event row (no event definition: not message, timer, error or `terminate`) needs no `custom`.
+  A subprocess row the edit writes to a process variable is `custom: true`; without it `validate` warns `UNMARKED_VARIABLE_UPDATE`. Whether a start or end event row needs `custom` follows `bpmn.variables.process-var-updates`.
 
   ```ts
   import { bpmn } from '@uipath/maestro-builder-sdk/bpmn';

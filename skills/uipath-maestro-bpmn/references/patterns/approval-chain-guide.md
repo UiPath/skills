@@ -116,7 +116,7 @@ The low-risk arm is empty, so a low-risk request reaches fulfilment with no huma
 The standard and extended arms each hold a `.subProcess()` containing a chain; the `otherwise` arm is the extended one.
 An `approvedGate` choose after `riskGate` reads the outcome variables and sends a reject to the shared exit.
 Adds `riskTier` (string: `low` / `standard` / `high`, `elementId: 'evaluate'`).
-Both chains can share the approver variables because only one runs per instance. A node-owned variable is scoped to its `.subProcess()`, so declare the approver variables at the process (`.var('managerOutcome', 'string')`, no `elementId`) and write them with `updates` in both chains (`updates: { managerOutcome: '=Action' }`, not the `review()` helper's `outputs`) ([Variable owners](../bpmn-runtime.md#variables-and-the-process-contract)).
+Both chains can share the approver variables because only one runs per instance. Each chain is its own `.subProcess()` and `approvedGate` reads the variables outside them, so the process owns them ([Variable owners](../bpmn-runtime.md#variables-and-the-process-contract)): declare `.var('managerOutcome', 'string')` without `elementId` and write them with `updates` in both chains (`updates: { managerOutcome: '=Action' }`, not the `review()` helper's `outputs`).
 
 ## What to bind
 
