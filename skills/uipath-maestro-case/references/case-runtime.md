@@ -109,30 +109,15 @@ make from syntax alone. Exact signatures remain in the generated API.
   .action({ title: 'Approve', recipient: 'approver@corp.com', app: { name: 'ApprovalApp', folder: 'Shared' } })
   ```
 
-  `folder` is the folder the app is deployed in. For an app built in the same
-  solution as the case, write `folder: 'solution_folder'` (the folder
-  `uip maestro case registry search --local` reports), not a tenant folder
-  such as `'Shared'`:
-
-  ```ts
-  .action({ title: 'Approve', recipient: 'approver@corp.com', app: { name: 'ApprovalApp', folder: 'solution_folder' } })
-  ```
-
-  Compile keys this binding `solution_folder.ApprovalApp` with an empty folder
-  default, so the task opens the app from the case's own deployed folder.
-  Deploy and `resources refresh` match the app by that key. A tenant folder
-  name gives the key `Shared.ApprovalApp` with `Shared` as its default, which
-  names a tenant app, not the one in the solution. The Case
-  Designer writes the bare key `ApprovalApp` with no folder default; it has the
-  same effect, so keep it in a decompiled plan. `case validate --strict`
-  accepts all three shapes, so it does not catch a wrong folder.
-
   If the app is not published yet, write `t.unresolved('action')` instead and
   fill the task in once it is; do not invent an app name. Brownfield: a
   decompiled quick form (an inline form, no app) is fine as is. `case check`
   does not warn on it, but `case validate --strict` still reports
   `STRICT_BINDINGS_TASK_ABSENT` there (a CLI false positive): keep the quick
   form and do not add an app to silence it.
+
+- An app in the same solution takes `folder: 'solution_folder'`:
+  [Action App folder](action-app-binding.md).
 
 <!-- RULE:case.action.designer-outputs -->
 - The Case Designer gives an action task that opens an app three outputs
