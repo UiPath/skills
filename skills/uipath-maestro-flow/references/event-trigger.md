@@ -14,7 +14,7 @@ A subscription starts a Flow or pauses a running path:
 
 Use an Integration Service event subscription to start or pause a Flow. Every id-valued `where` parameter must be a `lookup()` token, except on Data Fabric entity events: their scope fields are plain values (`entityScope` is `'tenant'` or `'folder'`, `tenantEntityName` the entity's name), and a resource picker field (`folderEntityName`, or any field with a `<FIELD>_folderKey` input beside it; see [connector-params.md](connector-params.md#resource-picker-fields)) takes `{ name, folder }`, even though `registry prepare` and `registry describe` list them as lookup fields; see [data-fabric.md](data-fabric.md#one-product-two-surfaces). Run `registry prepare <key> --action <event>` to resolve the others, write bindings, and store the vocabulary validated by `check`. Wrong-case filter fields are errors because the platform silently drops them. Generic `record-created`/`record-updated` events require `object: '<Entity>'`, never `object` in `where`.
 
-Follow the completion contract before debugging: an injected start payload tests downstream wiring, not subscription delivery.
+A debug run from an event trigger reads the newest event that already matches, so cause the event first, then start the debug ([Debugging an event-started flow](#debugging-an-event-started-flow)).
 
 ## Tenant discovery — `check` names it, `prepare` does it
 
@@ -121,9 +121,21 @@ A filter is `{ field, <operator>: value }` with exactly one operator. The design
 
 Ordering a plain string is refused with `EVENT_FILTER_BAD_VALUE`: JMESPath compares numbers only, so the subscription would match nothing. Use a number, an ISO-8601 date, or a text operator. A backslash at the end of a filter or `where` value, or before another `\` or a `'`, is refused with `EVENT_FILTER_BACKSLASH`, because JMESPath engines interpret `\\` differently (the specification as one backslash, reference libraries as two), so the subscription could silently never match. A backslash before another character, such as `C:\tmp` or `Finance\Q3`, is retained and reads consistently.
 
-## Evidence boundary
+## Debugging an event-started flow
 
-A local start-trigger run injects a payload; it does not fire a subscription. For a wait, seed matching and nonmatching payloads to establish routing. Only a real platform event proves connection, scope, and subscription delivery.
+A debug run that starts from an event trigger does not wait for a new event, and it does not take a payload you supply. It starts at once and replays the newest event that already matches the subscription and its filters, read through the bound connection: for `email-received`, the newest matching email in the watched folder. With no matching event, the run faults with `102003 DebugTriggerNoMatches`. Debug inputs set only the declared `.input(...)` values. They never change the trigger's event output, so a sample email or message you describe never reaches the run.
+
+To debug the trigger path:
+
+1. Cause one event that matches the subscription and the filters, with content that exercises the case under test: post the Slack message in the channel, send the email, create the record. It is a real action, so ask the user first. When you have no tool for it, ask the user to do it.
+2. Start the debug right after the event exists. An event caused after the debug starts is too late; the run has already read an older one, or faulted.
+3. Report which event the run read, from the trigger's output, not the one you meant to send. Another matching event that came in later is newer and wins.
+
+A `waitForEvent` step is the other way round. The run pauses at the step, so start the debug first, then cause the event while the step is running.
+
+A `webhooks`-mode event cannot be debugged this way; deploy to test it. A debug proves downstream wiring and the filter against one stored event. It does not prove that the deployed subscription receives new events; only a real event after deploy proves that ([Testing a polling event live](#testing-a-polling-event-live)).
+
+Do not move the flow to a manual trigger to test it. That tests a different flow.
 
 A debug run applies the same filter as a deployed trigger, so a filter that never matches shows up in debug too. Never add an in-script filter check, or a comment saying debug ignores the filter, to cover for a filter that is not compiled. A missing `filterExpression` is a compile defect.
 
@@ -135,7 +147,7 @@ Unless the request explicitly requires a live subscription witness, a connector-
 - The emitted `.flow` has the intended start-trigger type, scope/filter inputs, bindings, and downstream edges.
 - In the compiled `.flow`, each event trigger and wait-for-event node's `inputs.detail.filterExpression` contains a clause for every `where` key that `uip maestro registry describe <event node type>` lists under `eventParameters`, and every `filters` entry. An empty expression is correct only when the node has neither; query and path `where` values go in `queryParameters`/`pathParameters`, not the expression. The runtime reads only this expression. A filter tree in `inputs.detail.configuration`, or `eventParameters` alone, subscribes to every event. `validate` may still return `Valid` (older CLI) or refuse with `TRIGGER_FILTER_NOT_COMPILED` (newer CLI); either way read the expression. If a clause is missing, fix the source and recompile. Never patch the JSON.
 
-At most one bounded direct-input debug may be used for a downstream behavior question; stop when answered; it is not subscription proof. Do not poll or sleep on debug instances, create a scratch solution, or upload seed content solely to manufacture a trigger event.
+At most one debug run may be used for a downstream behavior question, per [Debugging an event-started flow](#debugging-an-event-started-flow); stop when answered. It is not proof of live delivery. Do not poll or sleep on debug instances or create a scratch solution. Cause a trigger event only as that section says: one matching event, after the user agrees.
 
 If the stated acceptance bar requires live delivery, cause one real platform event and record that witness once. If the environment cannot provide it, report that boundary instead of repeating debug launches.
 
