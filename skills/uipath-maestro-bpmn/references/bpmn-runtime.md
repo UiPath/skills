@@ -47,7 +47,7 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 - A node's output row (`outputs`, `outputRows`, `outputVar`) declares its own variable when none is declared: an `outputs` row as `json`, a human task's `=Action` as `string`. Who may write and read that variable is `bpmn.variables.process-var-updates`. A start event's input mapping still targets a declared `.var()`. Put JSON Schema on the row as `varSchema`, e.g. `outputRows: [{ name: 'response', type: 'jsonSchema', var: 'act_response', source: '=result', varSchema: 'responseSchema' }]`.
 
 <!-- RULE:bpmn.variables.process-var-updates -->
-- Every variable has one owner: the element its `elementId` names, or the process for a `.var()` without `elementId`. The runtime ignores the owner; `validate` and Studio Web check every write and read against it. The owner's scope is the sub-process holding the owning node, or the whole process for a root node or the process itself, and includes every sub-process nested inside it. A plain row is `outputs`, `outputRows`, `outputVar` or an event `payload`; a custom row is `updates`, a `.task({ set })` step, or a decompiled `custom: true` row. A message or timer start event and a message or terminate end event are nodes here; a start or end event with no event definition is the one exception the tables name. `UNMARKED_VARIABLE_UPDATE` also makes Studio Web's Update variables list the variable as one that no longer exists.
+- Every variable has one owner: the element its `elementId` names, or the process for a `.var()` without `elementId`. The runtime ignores the owner; `validate` and Studio Web check every write and read against it. The owner's scope is the sub-process holding the owning node, or the whole process for a root node or the process itself, and includes every sub-process nested inside it. A plain row is `outputs`, `outputRows`, `outputVar`, or an event or sub-process `payload`; a custom row is `updates`, a `.task({ set })` step, or a decompiled `custom: true` row. A sub-process is a node at its own level, and its body is inside its scope. A message or timer start event and a message or terminate end event are nodes here; a start or end event with no event definition is the one exception the tables name. `UNMARKED_VARIABLE_UPDATE` also makes Studio Web's Update variables list the variable as one that no longer exists.
 
   | A write into the variable | Plain row | Custom row |
   | --- | --- | --- |
@@ -61,6 +61,7 @@ Runtime choices static validation cannot make; exact signatures are in the gener
   | A node owns it, read after that node inside the owner's scope | clean |
   | A node owns it, read before that node runs | `VARIABLE_NOT_SET` |
   | A node owns it, read outside the owner's scope | `VARIABLE_NOT_SET` |
+  | A sub-process owns it and only its body writes it, read after the sub-process | `VARIABLE_NOT_SET`; clean when the sub-process's own `payload` writes it |
 
   Choose each variable's owner from the tables:
   - When one node writes it and every read comes after that node inside its scope, that node owns it: write `outputs` into an undeclared id, or declare `.var(id, type, { elementId: '<nodeId>' })` for a type or default.
@@ -73,7 +74,7 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 <!--skill-flavor:sdk-process-var-updates:end-->
 
 <!-- RULE:bpmn.variables.element-id-is-placement -->
-- `elementId` names a variable's owner (`bpmn.variables.process-var-updates`) and is required by `uip maestro bpmn validate` 1.203. The runtime ignores it: declarations share one flat, document-wide-unique namespace. For inputs see `bpmn.variables.inputs-through-start`.
+- `elementId` names a variable's owner (`bpmn.variables.process-var-updates`). `uip maestro bpmn validate` 1.203 requires the attribute on every variable, and compile writes the process id when `.var()` omits it. The runtime ignores it: declarations share one flat, document-wide-unique namespace. For inputs see `bpmn.variables.inputs-through-start`.
 
 <!-- RULE:bpmn.variables.array-forms -->
 - `.vars([…])`, `.bindings([…])`, and `.schemas([…])` take complete blocks; non-internal entries use `direction: 'input' | 'output'`. Singular `.var()`/`.input()`/`.output()`/`.binding()`/`.schema()` mix freely. Prefer arrays for more than a handful, as `bpmn decompile` writes them.
