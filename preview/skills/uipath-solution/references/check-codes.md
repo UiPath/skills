@@ -9,7 +9,9 @@ Every message names what it is about: a member path, the `.uipx` file or a resou
 | Code | Means | Fix |
 |---|---|---|
 | `SOLUTION_MEMBER_FOREIGN` | A member in `.projects()` is not a Flow, Case or BPMN project: an RPA process, an agent, a coded agent or function, an API workflow, an AppV2 coded app, or a type the SDK does not know. The type comes from the member's manifest, else the declared `type`, else the `.uipx` row. `check` runs no other check on that member | Delete its `project()` line. Its own tool registers and removes it (`uip rpa init`, `uip codedapp init`, `uip solution projects add / remove`); `apply` then shows it as `= project Rp (RPA; not managed by the solution file)` and leaves it registered ([Foreign members](sdk-route.md#foreign-members)) |
-| `SOLUTION_PROJECT_MISSING` | A listed folder has no `project.uiproj` / `project.json`, and no `type` for `apply` to scaffold it with | Fix the path, or declare `project('./X', { type: 'Flow' })` so `apply` creates it. `apply` scaffolds Flow, Case and BPMN only |
+| `SOLUTION_PROJECT_MISSING` | A listed folder has no `project.uiproj` / `project.json`, and `apply` cannot create one: the `.uipx` already registers it (its project is gone), no `type` is declared, or the member states an `id` (a lost project). `apply` refuses with the same code and message | Registered: restore the folder, or drop the member from `.projects()` and `apply` to unregister it (`--prune` if no `apply` declared it). A stated `id`: restore the folder, or drop the `id` to create a new project. No `type`: fix the path, or declare `project('./X', { type: 'Flow' })` so `apply` creates it. `apply` scaffolds Flow, Case and BPMN only; a foreign type is `SOLUTION_MEMBER_FOREIGN` instead |
+| `SOLUTION_SCAFFOLD_NOT_EMPTY` | A member `apply` would scaffold has files in its folder but no project, such as a source written before the first `apply`. `apply` refuses with the same code and message | Move the files aside, `apply`, move them back |
+| `SOLUTION_SCAFFOLD_NAME` | A member `apply` would scaffold has a folder name its `init` refuses (letters, digits, `_` and `-`). `apply` refuses with the same code and message | Rename the folder and the path |
 | `SOLUTION_PROJECT_DUPLICATE` | Two members share a project name, or one folder is listed twice | Remove the duplicate line, or rename one project |
 | `SOLUTION_PROJECT_TYPE_MISMATCH` | A declared `type` differs from the type in the project's manifest (`Bpmn` and `ProcessOrchestration` count as one) | Declare the manifest's type, or drop `type` for an existing project |
 | `SOLUTION_LIBRARY_MEMBER` | A library project is listed as a member | Take it out of `.projects()`. Publish it on its own and declare `remote.library('<name>')` |
@@ -31,15 +33,13 @@ Every message names what it is about: a member path, the `.uipx` file or a resou
 
 ## Codes `apply` refuses with
 
-A refusal means `apply` runs nothing and exits 1. It refuses on `SOLUTION_PROJECT_DUPLICATE`, `SOLUTION_LIBRARY_MEMBER`, `SOLUTION_RESOURCE_DUPLICATE`, `SOLUTION_SECRET_LITERAL`, `SOLUTION_ID_MISMATCH`, `SOLUTION_PROJECT_ID_MISMATCH`, `SOLUTION_PROJECT_MISSING` and `SOLUTION_MEMBER_FOREIGN` from the table above, and on these:
+A refusal means `apply` runs nothing and exits 1. It refuses on `SOLUTION_PROJECT_DUPLICATE`, `SOLUTION_LIBRARY_MEMBER`, `SOLUTION_RESOURCE_DUPLICATE`, `SOLUTION_SECRET_LITERAL`, `SOLUTION_ID_MISMATCH`, `SOLUTION_PROJECT_ID_MISMATCH`, `SOLUTION_PROJECT_MISSING`, `SOLUTION_SCAFFOLD_NOT_EMPTY`, `SOLUTION_SCAFFOLD_NAME` and `SOLUTION_MEMBER_FOREIGN` from the table above, and on these:
 
 | Code | Why `apply` stops | Way out |
 |---|---|---|
 | `SOLUTION_NEW_IDENTITY` | The file states ids and the folder has no `.uipx`. `solution init` and `projects add` would mint new ones, and Studio Web would see a different solution | Run `apply` where the `.uipx` is. `--new-identity` only when the user wants a new solution |
 | `SOLUTION_PROJECT_MOVED` | A member left one folder for another: one removal plus one addition, so its `Id` and resource keys would be new | Move the folder back. `--new-identity` only when the user accepts a new project identity |
 | `SOLUTION_PROJECT_NAME_TAKEN` | A member to register has the name of a project already registered. `projects add` refuses it, even after the old folder is gone | Drop the old member and `apply` (with `--prune` if no `apply` declared it), then add the new one |
-| `SOLUTION_SCAFFOLD_NOT_EMPTY` | A member to scaffold has files in its folder but no project, such as a source written before the first `apply` | Move the files aside, `apply`, move them back |
-| `SOLUTION_SCAFFOLD_NAME` | A member to scaffold has a folder name its `init` refuses (letters, digits, `_` and `-`) | Rename the folder and the path |
 | `SOLUTION_LAST_PROJECT` | The plan would unregister every registered project. The CLI cannot remove a solution's last project | Keep at least one member |
 | `SOLUTION_FOLDER_NAME` | No `.uipx`, and the folder is not named after the solution | Name the folder after the solution |
 | `SOLUTION_NAME_DOTTED` | No `.uipx`, and the name has a dot: `solution init A.B` writes `A/A.B` with no `.uipx` extension (UiPath/cli#6713) | Name the solution without a dot |

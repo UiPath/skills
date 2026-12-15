@@ -109,7 +109,7 @@ A Flow project declares its bindings in its `.flow` file, including bindings use
 
 ### Refresh never removes a resource
 
-Delete the task or node that bound a resource and its declaration stays on disk, and deploy still provisions it. `apply` prints it as `? resource … (no member binds it any more; deploy still provisions it; --prune removes it)`, and removes it only with `--prune`.
+Delete the task or node that bound a resource and its declaration stays on disk, and deploy still provisions it. `apply` prints it as `? resource … (not declared, and no member binds it; deploy still provisions it; --prune removes it)`, and removes it only with `--prune`.
 
 ### A failed Resource Catalog lookup is not a "not found"
 

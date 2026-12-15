@@ -64,7 +64,7 @@ $ solution-sdk apply Billing.solution.ts --dry-run --no-refresh
 ~ resource  Queue/IncomingOrders (description (none) -> "Orders from the web shop", maxNumberOfRetries 3 -> 5)
 + resource  Bucket/Invoices      (new, local: resources add)
 - resource  Asset/ApiBaseUrl     (declared before, now absent: resources remove)
-? resource  Queue/Scratch        (no member binds it any more; deploy still provisions it; --prune removes it)
+? resource  Queue/Scratch        (not declared, and no member binds it; deploy still provisions it; --prune removes it)
 apply: Billing: 3 change(s) planned; dry run, nothing ran
 ```
 
@@ -77,10 +77,12 @@ apply: Billing: 3 change(s) planned; dry run, nothing ran
 `Reporter` is a Flow someone registered with `uip solution projects add` and has not compiled yet:
 
 ```
-? project   Reporter               (registered, not in the solution file, never declared by apply: left alone; --prune unregisters it)
+? project   Reporter             (registered, not in the solution file, never declared by apply: left alone; --prune unregisters it)
 ? resource  Queue/Scratch        (not declared; a member's bindings could not be read, so one may bind it: left alone, even with --prune)
 note: the bindings of Reporter could not be read (not compiled yet, or a project type apply has no bindings reader for), so apply cannot tell whether a member binds an undeclared resource: it removes none of them, even with --prune; compile the members and apply again
 ```
+
+Without a last-applied record for this solution (none yet, a deleted one, or one written under another solution name), `apply` cannot know what an earlier `apply` declared, so the line reads `? project   Reporter             (registered, not in the solution file, and no last-applied record says apply declared it: left alone; --prune unregisters it)`. With `--prune` it reads `- project   Reporter             (not in the solution file, no last-applied record, --prune: unregister, delete its package + process resources)`.
 
 A line that ends `left alone, even with --prune` is held: `apply` cannot prove nothing binds it. Reasons: a member's bindings cannot be read (not compiled yet), a foreign project is registered (next example), or the kind is not one `apply` checks (only queue, asset, bucket, process and package are pruned).
 
