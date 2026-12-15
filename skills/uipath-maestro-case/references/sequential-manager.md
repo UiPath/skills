@@ -9,8 +9,7 @@ Exact signatures: `engineVersion` and `caseManagerMode` in the SDK API index
 `preserveCaseJson` instead; that skips the V2 check.
 <!--skill-flavor:sequential-sdk:start-->
 An SDK before `@uipath/maestro-builder-sdk` 6.137.0 lacks them and fails to
-type-check either call: upgrade it as SKILL.md step 2 says
-(`npm install -g "@uipath/maestro-builder-sdk@^6.101.0"`), then rerun `check`.
+type-check either call: upgrade it as SKILL.md step 2 says, then rerun `check`.
 Report the SDK version under `Needs:` only when the upgrade cannot run.
 <!--skill-flavor:sequential-sdk:end-->
 

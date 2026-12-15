@@ -44,7 +44,7 @@ Signatures: `.trigger(conversationTrigger({ welcomeTitle?, welcomeDescription?, 
 
 Needs `@uipath/maestro-builder-sdk` 6.88.0 or later; an older SDK's `conversationTrigger()` takes no argument and writes the 1.0 trigger,
 <!--skill-flavor:conversation-appearance-sdk-upgrade:start-->
-so upgrade with `npm install -g "@uipath/maestro-builder-sdk@^6.101.0"`.
+so upgrade the SDK.
 <!--skill-flavor:conversation-appearance-sdk-upgrade:end-->
 
 What the chat shows before the user types is set on the trigger.
