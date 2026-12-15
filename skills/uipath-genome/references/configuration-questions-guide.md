@@ -5,7 +5,7 @@ Step 1.3 of [execution-guide.md](execution-guide.md): after preflight discovery 
 
 Ask before writing any code, creating any project, or installing any package. This step runs in every execution, including when the genome's Configuration Questions section is the stub line, because the scaffolding questions below do not come from the genome.
 
-Four groups of questions, asked in this order — five in a refactor. A change build (the Source Map has an `Approved change` row) asks only the genome questions and open decisions on the steps and rules that row names: for the deployed projects, Location, the platform resources, the split answers and the scaffolding answers are theirs, and every other question stays as they have it; a project or platform resource the change adds is asked as in any build.
+Four groups of questions, asked in this order — five in a refactor. A change build (the Source Map has an `Approved change` row) asks only the genome questions and open decisions on the steps and rules that row names, and the Live application and Healing pass questions when one of those steps works an application's screens: for the deployed projects, Location, the platform resources, the split answers and the scaffolding answers are theirs, and every other question stays as they have it; a project or platform resource the change adds is asked as in any build.
 
 **Genome questions** — every numbered question in the genome's Configuration Questions section but a withdrawn one. Absent only when that section is the stub line. A question with a default per environment is answered for each: the build runs with the value of the environment it builds in, and the open items carry the others.
 

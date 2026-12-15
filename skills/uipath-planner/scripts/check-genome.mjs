@@ -23,10 +23,12 @@
 //           and counts as no step), a Transactional Shape that is the stub or has flows that each name their
 //           unit of work, Source Map tokens, expected facts; in an extracted genome (one with a Source Map), a
 //           `### Steps` table with exactly one row per Workflow step, a change genome's new steps (its
-//           `Approved change` row's `new`) excepted until they are built; every item that row names held by the
+//           `Approved change` row's `new`) without a row until they are built and the steps it withdraws keeping
+//           theirs until then; every item that row names held by the
 //           genome its group names (`component 2:`, by its number in Components; else the genome carrying the row):
 //           a changed or new step live in its Workflow, a withdrawn one withdrawn there, a rule defined in its
-//           Business Rules (a rule's trailing `(BR-07)`, or a decision-table row's `BR-21: …` cell), a criterion live.
+//           Business Rules (a rule's trailing `(BR-07)`, a decision-table row's `BR-21: …` cell or a formula's
+//           `**Rule:** BR-22: …` line), a criterion live.
 //   strict  core plus every mechanical rule of the genome format, the transactional shape and the extracted
 //           genome's Source Map: behavioural wording (no code-level tokens), configuration question kind
 //           and default, bold step names, numbered acceptance criteria with no number twice, every business rule
@@ -325,17 +327,21 @@ const repeatedNumbers = (body) => repeated([...body.matchAll(/^(\d+)\.\s/gm)].ma
 /** The values that occur more than once, in first-seen order. */
 const repeated = (values) => [...new Set(values.filter((v, i) => values.indexOf(v) !== i))];
 
-// a rule ends with its ID, `(BR-07)`; a decision table's row carries it at the start of its Rule cell, `BR-21: …`
+// a rule ends with its ID, `(BR-07)`; a decision table's row carries it at the start of its Rule cell, `BR-21: …`,
+// and a formula decision at the start of its `**Rule:** BR-22: …` line
 const RULE_ID = new RegExp(String.raw`\((${RULE_ID_SHAPE.source})\)\s*$`);
 const RULE_CELL = new RegExp(String.raw`^(${RULE_ID_SHAPE.source}):\s`);
+const RULE_LINE = new RegExp(String.raw`^\*\*Rule:\*\*\s+(${RULE_ID_SHAPE.source}):\s`);
 
-/** [[line, its ID or null] per top-level rule (`- …` or `* …`), the IDs the decision tables' Rule cells define]
- * of a genome's Business Rules section. */
+/** [[line, its ID or null] per top-level rule (`- …` or `* …`), the IDs the decision tables' Rule cells and the
+ * formula decisions' Rule lines define] of a genome's Business Rules section. */
 function businessRules(text) {
   const body = lines(sectionBody(text, "Business Rules"));
   const rules = body.filter((l) => /^[-*] \S/.test(l)).map((l) => [l, l.match(RULE_ID)?.[1] ?? null]);
-  const tabled = new Set(body.filter((l) => l.trim().startsWith("|"))
-    .flatMap((l) => cells(l).map((c) => c.match(RULE_CELL)?.[1]).filter(Boolean)));
+  const tabled = new Set([
+    ...body.filter((l) => l.trim().startsWith("|")).flatMap((l) => cells(l).map((c) => c.match(RULE_CELL)?.[1]).filter(Boolean)),
+    ...body.map((l) => l.match(RULE_LINE)?.[1]).filter(Boolean),
+  ]);
   return [rules, tabled];
 }
 
@@ -916,7 +922,7 @@ function checkChangeItems(items, text, where, r) {
   }
   const [criteria, withdrawnCriteria] = numberedEntries(sectionBody(text, "Acceptance Criteria"));
   for (const n of items.criteria) {
-    if (!criteria.has(n)) r.core(`Approved change names criterion ${n} of ${where}, which its Acceptance Criteria ${withdrawnCriteria.has(n) ? "withdraw" : "do not hold"} — name the criteria the change adds or rewrites`);
+    if (!criteria.has(n)) r.core(`Approved change names criterion ${n} of ${where}, which its Acceptance Criteria ${withdrawnCriteria.has(n) ? "withdraw" : "do not hold"} — name the live criteria the change adds or rewrites and those that check a changed step`);
   }
 }
 
@@ -943,22 +949,27 @@ function checkApprovedChange(change, text, r, components = null) {
   }
 }
 
-/** An extracted genome's step table: one row per Workflow step (core), reference-only cells (strict). A change
- * genome's new steps (added) get their rows once they are built. */
-function checkStepsTable(text, r, withdrawn = false, added = new Set()) {
+/** An extracted genome's step table: one row per Workflow step (core), reference-only cells (strict). In a change
+ * genome (items: what its `Approved change` row names for this genome), a new step gets its row once it is built, and
+ * a step the change withdraws keeps its row until then: the build removes its workflow through it. */
+function checkStepsTable(text, r, withdrawn = false, items = undefined) {
   if (!sectionBody(text, "Source Map").trim()) return;
   const table = stepsTable(text);
   if (table === null) { if (!withdrawn) r.core("Source Map has no '### Steps' table pairing each Workflow step with its source objects"); return; }
   const [header, rows] = table;
   if (header.join("\u0000") !== STEPS_COLUMNS.join("\u0000")) r.strict(`step table columns are ${repr(header)}, expected Step, Source objects, Data sets, Captures, Notes`);
   const steps = workflowSteps(text);
+  const added = new Set(items?.new), removed = new Set(items?.withdrawn);
   const keys = rows.map((row) => row[0]);
   const count = (k) => keys.filter((x) => x === k).length;
   for (const step of steps) {
     if (count(step) === 0 && added.has(step)) continue;
     if (count(step) !== 1) r.core(`step table: Workflow step ${step} has ${count(step)} rows, expected exactly one`);
   }
-  const orphans = [...new Set(keys)].filter((k) => !steps.includes(k)).sort((a, b) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0));
+  for (const step of removed) {
+    if (count(step) !== 1) r.core(`step table: step ${step}, which the Approved change withdraws, has ${count(step)} rows — keep its one row until the change is built: the build removes its workflow through it`);
+  }
+  const orphans = [...new Set(keys)].filter((k) => !steps.includes(k) && !removed.has(k)).sort((a, b) => a.length - b.length || (a < b ? -1 : a > b ? 1 : 0));
   for (const key of orphans) r.core(`step table: row '${key}' names no Workflow step — key a row by the step's number only`);
   for (let row of rows) {
     row = [...row, ...Array(Math.max(0, STEPS_COLUMNS.length - row.length)).fill("")];
@@ -999,7 +1010,7 @@ function checkCaseBuildInput(path, text, r) {
   if (!caseSdds.some((n) => named.includes(n))) r.strict(`case component: Interface names no case SDD as its build input; name ${caseSdds[0]} (its path relative to the genome)`);
 }
 
-function checkComponent(path, a, partOf, shape = true, library = false, processEntries = null, newSteps = []) {
+function checkComponent(path, a, partOf, shape = true, library = false, processEntries = null, changeItems = undefined) {
   const text = read(path);
   // a library is named so in its process genome's Components table, or in its own Transactional Shape stub
   library = library || /^Not transactional:[^\n]*\blibrar(y|ies)\b/i.test(sectionBody(text, "Transactional Shape").trim());
@@ -1040,10 +1051,10 @@ function checkComponent(path, a, partOf, shape = true, library = false, processE
     if (!sm.trim()) r.core("missing or empty '## Source Map' section");
     for (const tok of a.sourceMap) if (!sm.includes(tok)) r.core(`Source Map does not mention '${tok}'`);
   }
-  // a change genome's new steps: a standalone component's own row lists them, a component of a process its process genome's
+  // what a change genome adds and withdraws: a standalone component's own row lists it, a component of a process its process genome's
   const standalone = !partOf && !text.includes("Part of:");
   const change = approvedChange(text);
-  checkStepsTable(text, r, withdrawn, new Set(standalone ? change?.own.new : newSteps));
+  checkStepsTable(text, r, withdrawn, standalone ? change?.own : changeItems);
   if (standalone) { checkSourceFramework(text, r); checkWrittenSdd(path, text, "component", r); checkApprovedChange(change, text, r); }
   else if (change !== undefined) r.strict("Approved change row in a component of a process: its items are a 'component <n>:' group of the process genome's row");
   if (partOf && !text.includes("Part of:")) r.strict("component inside a process genome lacks the 'Part of:' line");
@@ -1116,7 +1127,7 @@ function checkProcess(path, a) {
     if (!existsSync(target)) r.core(`linked component genome missing on disk: ${link}`);
     else {
       // one unreadable component file is one finding; the process genome and its other components are still checked
-      try { componentErrors.push(...checkComponent(target, { ...a, expect: [], sourceMap: [] }, true, false, isLibrary, processEntries, change?.groups.get(n)?.new)); }
+      try { componentErrors.push(...checkComponent(target, { ...a, expect: [], sourceMap: [] }, true, false, isLibrary, processEntries, change?.groups.get(n))); }
       catch (e) { if (!(e instanceof InputError)) throw e; r.core(e.message); }
     }
   }

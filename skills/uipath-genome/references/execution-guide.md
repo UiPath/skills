@@ -80,7 +80,8 @@ If the genome's Deployment section says "independent packages", skip the solutio
 - It builds only the steps and rules the row names, each in the genome its group names ([genome-reading-guide.md § Source Map](genome-reading-guide.md)); the rest of the genome states what the deployed projects already do.
 - It asks the questions [configuration-questions-guide.md](configuration-questions-guide.md) scopes to a change build.
 - Tests of each changed and new step assert what the change genome states for it: an existing test of a changed step is rewritten to it, and every other existing test runs unchanged.
-- A withdrawn step's workflow is removed once nothing else calls it.
+- A step the row withdraws has its workflow, which its step-table row names, removed once nothing else calls it.
+- A withdrawn component whose project is still deployed is built no more: the open items retire its processes and triggers once the changed projects are deployed ([open-items-guide.md](open-items-guide.md)).
 - Each changed project packs through its owning skill with release notes naming the change request and, when the project is in git, the repository, branch and commit it packs from, so the deployed version names its change and the next change build finds its base.
 
 **Retired and folded components** — every build, refactor, migration or plain build. A component whose Build With / Components row's Rationale opens `Retired:` gets no project. One whose Rationale opens `Folded into <writer>:` gets no project either: its steps are built in the writer's groups, after the writer's steps whose data they use (§ 2.1), the handoff between the two is not built (§ 2.3), and every output the folded component left is still written, by the writer.

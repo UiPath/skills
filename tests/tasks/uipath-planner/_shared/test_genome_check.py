@@ -488,9 +488,11 @@ def test_change_genome_steps_are_in_its_workflow(tmp_path):
     withdrawn = change_row("withdrawn 4; changed 4")
     line = next(l for l in withdrawn.splitlines() if l.startswith(STEP_4.strip()))
     withdrawn = withdrawn.replace(line, "4. Withdrawn: step 3 now writes the timestamp.", 1)
-    withdrawn = withdrawn.replace(STEP_ROW.format(n=4, pid=104, data="none") + "\n", "", 1)
     assert run(tmp_path, withdrawn, profile="core") == 1                    # a changed step that is withdrawn
-    assert run(tmp_path, withdrawn.replace("; changed 4", "", 1), profile="strict") == 0
+    withdrawn = withdrawn.replace("; changed 4", "", 1)
+    assert run(tmp_path, withdrawn, profile="strict") == 0                  # its row stays until the change is built
+    without_row = withdrawn.replace(STEP_ROW.format(n=4, pid=104, data="none") + "\n", "", 1)
+    assert run(tmp_path, without_row, profile="core") == 1                  # the build removes its workflow through it
 
 
 def test_change_genome_reads_every_rule_and_criterion_it_names(tmp_path):
@@ -582,6 +584,20 @@ def test_decision_table_rule_cells_define_rules(tmp_path):
         "| Dead code | none | |", "| Approved change | CR-3 (rules-sdd.md): changed 8; rules BR-21 | |\n| Dead code | none | |", 1)
     assert run(tmp_path, change, profile="strict") == 0
     assert run(tmp_path, text.replace("BR-20:", "BR-01:", 1), profile="strict") == 1  # BR-01 is a list rule's ID too
+
+
+FORMULA = ("\n#### F1 — Late fee\n**Formula:** `amount * 0.02`\n**Inputs:** `amount` (number)\n**Output:** `fee` (number)\n"
+           "**Rule:** BR-22: the late fee is 2% of the amount\n")
+
+
+def test_formula_rule_line_defines_its_rule(tmp_path):
+    n = example_steps()
+    text = COMPONENT_EXAMPLE.read_text(encoding="utf-8").replace("\n## Error Handling", FORMULA + "\n## Error Handling", 1)
+    assert run(tmp_path, text, profile="strict") == 0
+    change = extracted(n, table_rows(range(1, n + 1)), text=text).replace(
+        "| Dead code | none | |", "| Approved change | CR-3 (rules-sdd.md): changed 8; rules BR-22 | |\n| Dead code | none | |", 1)
+    assert run(tmp_path, change, profile="strict") == 0
+    assert run(tmp_path, text.replace("BR-22:", "BR-01:", 1), profile="strict") == 1  # BR-01 is a list rule's ID too
 
 
 def test_duplicate_criterion_number_fails_strict_only(tmp_path):
