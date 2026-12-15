@@ -129,9 +129,15 @@ To debug the trigger path:
 
 1. Cause one event that matches the subscription and the filters, with content that exercises the case under test: post the Slack message in the channel, send the email, create the record. It is a real action, so ask the user first. Name the event, its target (the channel, mailbox or entity), and that a deployed copy of this flow with an active subscription also runs on it. When you have no tool for it, ask the user to do it.
 2. Start the debug right after the event exists. An event caused after the debug starts is too late; the run has already read an older one, or faulted.
-3. Report which event the run read, from the trigger's output, not the one you meant to send. Another matching event that came in later is newer and wins. The standard debug filter keeps only declared outputs, so add `event:variables.elements[?elementId=='<TRIGGER_ID>'].outputs` to it, where `<TRIGGER_ID>` is the trigger node's id (`Data.entryPoint`). In Studio Web, read the trigger element in `Execution trace`.
+3. Report which event the run read, from the trigger's output, not the one you meant to send. Another matching event that came in later is newer and wins.
 
-A `waitForEvent` step is the other way round. The run pauses at the step, so start the debug first, then cause the event while the step is running. The debug command blocks, so run it in the background, or let it end on `Debug polling timed out` and take the `instanceId`. Cause the event once, then read `uip maestro flow debug-instance status <INSTANCE_ID> --output json` until the run ends; that is the only polling this section allows. In Studio Web the reply has no instance id: pass `--timeout 130` and ask the user to cause the event as soon as the run starts.
+A `waitForEvent` step is the other way round. The run pauses at the step, so start the debug first, then cause the event while the step is running.
+
+<!--skill-flavor:event-debug-readback:start-->
+To read the trigger's output, add `event:variables.elements[?elementId=='<TRIGGER_ID>'].outputs` to the standard debug filter, which keeps only declared outputs. `<TRIGGER_ID>` is the trigger node's id in the `.flow`: `start` unless the flow sets `.triggerId(...)`, or the `.entryPoint(...)` id for another root.
+
+For a `waitForEvent` step, run `uip maestro flow debug <project-dir> --timeout 90 --output json`. It ends with `ErrorCode: timeout` while the run waits; take `Data.instanceId`. Cause the event once, after asking as in step 1. Then read `uip maestro flow debug-instance status <INSTANCE_ID> --output json` until the run ends, at most 10 reads. If it has not ended, report the run as paused at the wait, with its `instanceId`.
+<!--skill-flavor:event-debug-readback:end-->
 
 A `webhooks`-mode event cannot be debugged this way; deploy to test it. A debug proves downstream wiring and the filter against one stored event. It does not prove that the deployed subscription receives new events; only a real event after deploy proves that ([Testing a polling event live](#testing-a-polling-event-live)).
 
