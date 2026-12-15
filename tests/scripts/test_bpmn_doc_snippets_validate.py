@@ -10,7 +10,8 @@ ships. This runs each complete `export default bpmn` program under
 runtime example may emit only the warning its text says it keeps, and a pattern
 sketch only the warnings its placeholder send tasks produce. Every program under
 `examples/` validates, apart from MISSING_BINDING on placeholder connections,
-with no warning beyond the one it keeps.
+with no warning beyond the one it keeps and PLATFORM_BINDINGS_UNVERIFIED, which
+says the connections were not checked against a tenant.
 The decision-review pattern's compiled "High confidence" condition is also
 evaluated in node against sample rule responses.
 
@@ -18,7 +19,10 @@ Fragments (a gateway arm, a call with placeholders) are not programs and are
 left out. The fixture installs exact versions of public `@uipath/cli` 1.207.0,
 the SDK, and the tool the CLI would otherwise fetch at run time, with
 `--ignore-scripts`, in its temporary directory, so no `uip` on PATH is used or
-needed. A missing `npm` fails the executable cases; they do not skip.
+needed. Every `uip` call gets an empty home, so no login or pulled registry on
+the machine is read, and the examples compile against the two connector actions
+in `support/bpmn-connector-library`; nothing past the npm install needs the
+network. A missing `npm` fails the executable cases; they do not skip.
 """
 
 from __future__ import annotations
@@ -49,6 +53,9 @@ TOOL = "1.207.0"
 DEPENDENCIES = {"@uipath/cli": CLI, "@uipath/maestro-builder-sdk": SDK, "@uipath/maestro-tool": TOOL}
 # Without it, uip's daily freshness check moves the tool to the newest release on its line.
 UIP_ENV = {**os.environ, "UIPATH_CLI_DISABLE_VERSION_SYNC": "1"}
+# The two connector actions the examples call, from the published connectors
+# library (icon URLs blanked), so compile needs no login, pull or network.
+LIBRARY = Path(__file__).resolve().parent / "support" / "bpmn-connector-library"
 
 IMPORT = "import { bpmn } from '@uipath/maestro-builder-sdk/bpmn';"
 FENCE = re.compile(r"```ts\n(.*?)```", re.DOTALL)
@@ -147,11 +154,18 @@ def sdk_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
     )
     assert installed.returncode == 0, installed.stderr or installed.stdout
     assert _uip(dest).is_file(), "npm install did not create node_modules/.bin/uip"
+    (dest / "home").mkdir()
     return dest
 
 
 def _uip(sdk_dir: Path) -> Path:
     return sdk_dir / "node_modules" / ".bin" / "uip"
+
+
+def _env(sdk_dir: Path) -> dict[str, str]:
+    """An empty home, so no login, profile or pulled registry on this machine reaches uip, as in CI."""
+    home = str(sdk_dir / "home")
+    return {**UIP_ENV, "HOME": home, "USERPROFILE": home}
 
 
 def _warning_lines(payload: dict) -> list[str]:
@@ -192,7 +206,7 @@ def _validate(sdk_dir: Path, slug: str, source: str, case: str) -> None:
     compiled = subprocess.run(
         [str(_uip(sdk_dir)), "maestro", "bpmn", "compile", str(src), "-o", str(bpmn)],
         cwd=sdk_dir,
-        env=UIP_ENV,
+        env=_env(sdk_dir),
         capture_output=True,
         text=True,
     )
@@ -200,7 +214,7 @@ def _validate(sdk_dir: Path, slug: str, source: str, case: str) -> None:
     formatted = subprocess.run(
         [str(_uip(sdk_dir)), "maestro", "bpmn", "format", str(bpmn)],
         cwd=sdk_dir,
-        env=UIP_ENV,
+        env=_env(sdk_dir),
         capture_output=True,
         text=True,
     )
@@ -208,7 +222,7 @@ def _validate(sdk_dir: Path, slug: str, source: str, case: str) -> None:
     validated = subprocess.run(
         [str(_uip(sdk_dir)), "maestro", "bpmn", "validate", str(bpmn)],
         cwd=sdk_dir,
-        env=UIP_ENV,
+        env=_env(sdk_dir),
         capture_output=True,
         text=True,
     )
@@ -347,15 +361,15 @@ def test_example_validates_without_unexpected_warnings(sdk_dir: Path, path: Path
     src = sdk_dir / f"{slug}.ts"
     bpmn = sdk_dir / f"{slug}.bpmn"
     src.write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
-    for args in (["compile", str(src), "-o", str(bpmn)], ["format", str(bpmn)]):
+    for args in (["compile", str(src), "-o", str(bpmn), "--library", str(LIBRARY)], ["format", str(bpmn)]):
         step = subprocess.run(
-            [str(_uip(sdk_dir)), "maestro", "bpmn", *args], cwd=sdk_dir, env=UIP_ENV, capture_output=True, text=True
+            [str(_uip(sdk_dir)), "maestro", "bpmn", *args], cwd=sdk_dir, env=_env(sdk_dir), capture_output=True, text=True
         )
         assert step.returncode == 0, step.stderr or step.stdout
     validated = subprocess.run(
         [str(_uip(sdk_dir)), "maestro", "bpmn", "validate", str(bpmn)],
         cwd=sdk_dir,
-        env=UIP_ENV,
+        env=_env(sdk_dir),
         capture_output=True,
         text=True,
     )
@@ -365,7 +379,8 @@ def test_example_validates_without_unexpected_warnings(sdk_dir: Path, path: Path
     errors = [line for line in lines if "[error]" in line]
     assert (payload.get("Data") or {}).get("Status") == "Valid" or errors, payload
     assert all("MISSING_BINDING" in line for line in errors), errors
-    warnings = [line for line in lines if line not in errors]
+    # With no login, validate cannot check connections against a tenant and says so.
+    warnings = [line for line in lines if line not in errors and "PLATFORM_BINDINGS_UNVERIFIED" not in line]
     kept = _KEPT_EXAMPLE_WARNING.get(path.name)
     if kept:
         matched = [line for line in warnings if all(token in line for token in kept)]
