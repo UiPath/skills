@@ -4,9 +4,11 @@ Read when the rule comes from a policy, guideline or checklist document. A table
 disagree with the document; most such tables drop a criterion, merge several into one input, join criteria with the
 wrong connective, give a criterion the wrong outcome, or approve a request whose information is missing.
 
+<!--skill-flavor:extraction-working-dir:start-->
 Working files (the digitized text and DOM, `cites.json`, `notes.md`) go in the
 working directory: the directory that holds the solution folder. Never inside the project directory, which
 `solution upload` and `pack` ship; only `documents/<DOC_NAME>.pdf` (Cite each row) belongs there.
+<!--skill-flavor:extraction-working-dir:end-->
 
 ## Digitize the document
 
@@ -16,18 +18,35 @@ cut a long table short. A text, markdown or pasted policy is read as it is (the 
 section and Cite each row.
 
 `uip documents` runs in an Orchestrator folder. When the request names one, use it. When it names none, the first thing
-you do is ask which folder to digitize in, in a message of its own, before any question about outcomes or a catalog:
-offer the user's Personal Workspace (find it with `uip or folders list --all --type personal`), a folder they name, or
+you do is ask which folder to digitize in, in a question of its own, before any question about outcomes or a catalog.
+Ask it with the host's question tool (`AskUserQuestion`) when it has one, as a choice, and in a chat message otherwise.
+Offer the user's Personal Workspace (find it with `uip or folders list --all --type personal`), a folder they name, or
 skipping the digitize. When nobody can answer questions (a headless run), digitize in the folder the request names.
 Use the same folder on every `uip documents` call. Skipping takes the fallback below.
 
-Then hand the document to the `uipath-documents` skill: invoke it, or spawn a subagent that invokes it where the host
-cannot. Ask for the document's text, with each page identifiable (counted from 1), and its layout DOM, each saved to a
-file in the working directory, and for the file paths back, or the failure. Follow that skill's instructions for the
-digitize, and never put `--output-filter` on `digitize start`: it drops the `RunId` the text and the DOM are read with.
-The questions in Ask first come after the digitize, from the digitized text.
+Then digitize it yourself, with these commands in the folder you chose. Run them one after another in this conversation,
+not in a subagent:
 
-- Read the document from the text file; each criterion's page comes from it.
+```bash
+uip documents uploads create "<PDF_FILE>" --folder-path "<FOLDER_PATH>" --output json
+uip documents digitize start --document-id "<DOCUMENT_ID>" --folder-path "<FOLDER_PATH>" --wait --output json
+uip documents digitize get "<RUN_ID>" --format markdown --folder-path "<FOLDER_PATH>" --output-file "<WORK_DIR>/<DOC_NAME>.md" --output json
+uip documents digitize get "<RUN_ID>" --format dom --folder-path "<FOLDER_PATH>" --output-file "<WORK_DIR>/<DOC_NAME>.dom.json" --output json
+```
+
+These commands are complete: run them as written, without `--output-filter` or `--idempotency-key` (the platform does not
+relay that header), and do not load `uipath-documents` before them.
+
+`<DOCUMENT_ID>` is `Data.DocumentId` of the upload and `<RUN_ID>` is `Data.RunId` of the start; `<WORK_DIR>` is the
+working directory above. Never put `--output-filter` on `digitize start`: it drops the `RunId` the two reads need. Never
+start a second digitize of the same document: after a `TimeoutError`, read the run with the `runs get` command in
+`Instructions`. When the `RunId` is lost, run `digitize start` once more, as written above, and keep its `Data.RunId`; never
+stop to ask the user for it. On any other error, load the `uipath-documents` skill, whose Digitize Guide has the error table, and
+follow it. The questions in Ask first come after the digitize, from the digitized text.
+
+- Read the document from the markdown file; each page opens with `<!-- page: N -->`, and each criterion's page comes from it.
+- Store the PDF in the project as soon as the project exists, before you author the table (Cite each row has the
+  command). The Sources viewer reads it from there, so it must be there even if `cite` later fails.
 - The DOM is for `uip rules cite` only (Cite each row), which refuses any other file and names the digitizer command
   that writes the right one.
 - **When `uipath-documents` is not available or the digitize run fails (no DOM file):** build the table from the
@@ -39,7 +58,7 @@ The questions in Ask first come after the digitize, from the digitized text.
 
 Read the document's title, its contents or headings, its introduction or purpose, and every passage that states an
 outcome (approve, deny, refer, pend, covered, not covered, or similar), including any summary table of outcomes. Do not
-list criteria yet, and do not search by keyword. Then ask the user, in one message, only what you cannot propose from
+list criteria yet, and do not search by keyword. Then ask the user, in one round (with the host's question tool when it has one), only what you cannot propose from
 the document (a value it leaves open is asked: Critical Rule 15), with your proposal from the document for question 1:
 
 1. **The decision and its outcomes**: the question the rule answers, and the exact outcome values the caller expects
@@ -237,7 +256,9 @@ alternative its own deny row, which denies requests that meet another. Do not pu
 
 ## Cite each row
 
-Applies when the document was digitized. `uip rules cite` finds each quote on the DOM and writes the citations into the
+Applies when the document was digitized, and then the build is not finished until the PDF is stored and `uip rules cite` has run.
+Never report either as outstanding, or blame the file system, without having run the store command below and quoted its error.
+`uip rules cite` finds each quote on the DOM and writes the citations into the
 `.dmn`; the skill never writes them. Write `cites.json` from the criteria list as you go, in the working directory:
 
 ```json
@@ -248,11 +269,12 @@ Applies when the document was digitized. `uip rules cite` finds each quote on th
   implements a criterion; the last (missing-information) row has no passage.
 - `page` counts from 1. `quote` is copied word for word from that page of the document's text: at least 2 words, found once on
   the page. Take the shortest span that is unique; a quote that repeats elsewhere on the page is ambiguous. The criterion's
-  clause is usually the right quote.
+  clause is usually the right quote. Keep each quote inside one line of the page: a sentence the page wraps can fail an
+  exact-text match, so quote the part before the wrap.
 - A row read from several places has one entry per place.
 
-Once the table passes `validate` (SKILL.md step 4), store the PDF in the project, so its citations resolve to a
-file the designer can read. Name `<DOC_NAME>` after the document, in kebab case.
+Store the PDF in the project as soon as the project exists, before authoring the table and before `cite`, so the Sources
+viewer has the document even when a later step fails. Name `<DOC_NAME>` after the document, in kebab case.
 
 <!--skill-flavor:extraction-store-document:start-->
 ```bash
@@ -271,7 +293,10 @@ uip rules cite <PROJECT_DIR> --cites <CITES_FILE> --dom <DOM_FILE> --file-path d
 `--file-path` are required. `cite` runs locally and needs no login.
 
 While any problem remains `cite` writes nothing and exits 1 with `Data.Problems`: change the cites file, then run it
-again, never unchanged. Each problem and its fix are in the [Failure Modes Guide](failure-modes-guide.md#uip-rules-cite).
+again, never unchanged. Do not check the quotes yourself first: `cite` matches against the DOM and names each failing entry,
+while a text search of your own can disagree with it. Write the cites file and run `cite` as two separate commands, so a
+failed write cannot leave `cite` a missing file. After two fixes of the same entry, remove only that row's entry, cite the
+rest, and name the uncited row in the summary; never finish with citations "blocked" while `Data.Problems` is not empty. Each problem and its fix are in the [Failure Modes Guide](failure-modes-guide.md#uip-rules-cite).
 A run that changes nothing reports `Data.Changed: false`. After `cite`, run `validate` again (SKILL.md step 4) and then
 the cases. Citations never change a row's outcome.
 

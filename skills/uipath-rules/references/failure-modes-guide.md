@@ -46,6 +46,12 @@ RetryWillNotFix`. Each problem is a row in `Data.Problems` with the rule id, pag
 `--dom '<FILE>' is not a digitizer dom: dom.json needs Pages[].` means the file is not what the digitizer's DOM command
 writes (an older `dom.json` has camelCase keys). Get the DOM from the documents skill.
 
+## Storing the document in the project
+
+| Message | Fix |
+|---|---|
+| `binary content (not valid UTF-8) is not supported by the text-only project service`, or `base64: invalid input` | A plain `cp` or `base64` cannot put a PDF in this project. Store it with the Extraction Guide's store command (a copy in `/tmp`, then the envelope written by `node`). Never report the source as unstorable or skip the citations without running it. |
+
 ## `uip rules debug`
 
 | Message | Fix |

@@ -1,17 +1,25 @@
+<!--skill-flavor:extraction-working-dir:start-->
+Working files (the digitized text and DOM, `cites.json`, `notes.md`) go in `/tmp/rules-extraction`: run
+`mkdir -p /tmp/rules-extraction` first, and use it as `<WORK_DIR>`. Not beside the project: `/solution` takes only project
+folders at its root, so a file there is rejected. A page reload clears `/tmp`; if it was cleared, digitize again.
+Never inside the project directory, which `solution upload` and `pack` ship; only `documents/<DOC_NAME>.pdf`
+(Cite each row) belongs there.
+<!--skill-flavor:extraction-working-dir:end-->
+
 <!--skill-flavor:extraction-store-document:start-->
-Project files are text, so wrap the PDF in the `BINARY_FILE` envelope the editor reads:
+Project files are text, so wrap the PDF in the `BINARY_FILE` envelope the editor reads. The shell's `base64` fails on
+many PDFs (`base64: invalid input`), and `node` reads only under `/solution` and `/tmp`, so not `/attachments`: copy the
+PDF to `/tmp` first, then let `node` write the envelope. Replace the three names in the script; do not chain it with
+other commands.
 
 ```bash
-P="/solution/<PROJECT>"; PDF="<PDF_FILE>"; NAME="<DOC_NAME>"
-mkdir -p "$P/documents"
-B64=$(base64 -w 0 "$PDF"); PAD=${B64//[^=]/}
-printf 'BINARY_FILE:application/pdf:%s\n---BASE64---\n%s' "$(( ${#B64} / 4 * 3 - ${#PAD} ))" "$B64" > "$P/documents/$NAME.pdf"
-head -c 60 "$P/documents/$NAME.pdf"; echo
+mkdir -p /tmp/rules-extraction "/solution/<PROJECT>/documents"
+cp "<PDF_FILE>" "/tmp/rules-extraction/<DOC_NAME>.pdf"
+node -e 'const fs=require("fs");const b=fs.readFileSync("/tmp/rules-extraction/<DOC_NAME>.pdf");fs.writeFileSync("/solution/<PROJECT>/documents/<DOC_NAME>.pdf","BINARY_FILE:application/pdf:"+b.length+"\n---BASE64---\n"+b.toString("base64"));console.log("BINARY_FILE:application/pdf:"+b.length)'
 ```
 
-Give the PDF to `base64` as an argument, as above. The shell turns anything read through `<` or a pipe into UTF-8 text,
-which destroys a PDF's binary bytes, and its `wc -c` counts characters, not bytes. The last line must print
-`BINARY_FILE:application/pdf:<size>` and the start of the base64 text.
+The last line must print `BINARY_FILE:application/pdf:<size>`, the file's size in bytes. Never take the size from `wc -c`,
+which counts characters, or write the envelope with `base64`.
 <!--skill-flavor:extraction-store-document:end-->
 
 <!--skill-flavor:extraction-run-cases:start-->

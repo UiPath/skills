@@ -1,6 +1,6 @@
 ---
 name: uipath-rules
-description: "UiPath Business Rules — a `.dmn` rule (DMN 1.5, FEEL) in a BusinessRules project (`project.uiproj`), built with `uip rules` (`init`, `refresh`, `format`, `validate`, `debug`, `eval`). Author, edit, review, validate, and debug a rule from a policy, spreadsheet, or description — one decision table, or a decision graph of several decisions linked by requirements, with literal expressions, business knowledge models and text annotations; write and run its evaluation sets (exact-match data points, `evals/rule/`); list and describe deployed rules. For .bpmn business rule tasks→uipath-maestro-bpmn. For EvaluateBusinessRule in .xaml→uipath-rpa. For caseplan.case/caseplan.json business rule tasks→uipath-maestro-case. For solution pack/publish/deploy→uipath-solution."
+description: "UiPath Business Rules — a `.dmn` rule (DMN 1.5, FEEL) in a BusinessRules project (`project.uiproj`), built with `uip rules` (`init`, `refresh`, `format`, `validate`, `debug`, `eval`). Author, edit, review, validate, and debug a rule from a policy, spreadsheet, or description (a PDF or image policy is digitized first with the Extraction Guide's commands, never opened with the file reader) — one decision table, or a decision graph of several decisions linked by requirements, with literal expressions, business knowledge models and text annotations; write and run its evaluation sets (exact-match data points, `evals/rule/`); list and describe deployed rules. For .bpmn business rule tasks→uipath-maestro-bpmn. For EvaluateBusinessRule in .xaml→uipath-rpa. For caseplan.case/caseplan.json business rule tasks→uipath-maestro-case. For solution pack/publish/deploy→uipath-solution."
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
 ---
 
@@ -97,6 +97,8 @@ uip rules validate <PROJECT_DIR> --output json
 
 Run `format` whenever the edit added or removed a drawn element; it writes only the files whose diagram changed. Fix every error in `Data.Diagnostics`, then run all three again.
 
+A table built from a digitized document is not done at `validate`: run `uip rules cite` first. The PDF goes into the project before authoring, with the store command in the [Extraction Guide](references/extraction-guide.md#cite-each-row): copy it, never improvise one.
+
 ### 5. Verify
 
 <!--skill-flavor:verify:start-->
@@ -142,7 +144,7 @@ Binding a rule into a process, workflow, or case belongs to that artifact's skil
 | Reference | When to read |
 |---|---|
 | [Decision Graphs Guide](references/drd-guide.md) | The shape table in step 2 picks more than one decision or a knowledge model, or the rule already holds one |
-| [Extraction Guide](references/extraction-guide.md) | The rule comes from a policy, guideline or checklist document: before designing the table; a PDF or image goes through the digitizer, never the file reader |
+| [Extraction Guide](references/extraction-guide.md) | The rule comes from a policy, guideline or checklist document: read it in full before you digitize, store or design anything; a PDF or image is digitized with its commands, never with the file reader, and not by loading `uipath-documents` first |
 | [Failure Modes Guide](references/failure-modes-guide.md) | A `uip rules` command reports an error — after Critical Rule 12. `uip rules eval` adds its own errors in the Evaluate Guide's Failures table |
 | [Evaluate Guide](references/evaluate-guide.md) | Writing, running, or reading a rule's evaluation sets (`uip rules eval`) |
 
