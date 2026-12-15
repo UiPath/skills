@@ -127,7 +127,7 @@ uip is connectors publish --wait        # blocks until SUCCESS; live in Studio W
 ```
 Before `import` or `publish`, on either route, ask the user (`AskUserQuestion`). Use these option labels as written. `<KEY>` is the published key (`custom-<ORG>-<SLUG>`). The tenant name (`Data.Tenant` in the login status output, step 0, with `--output json`) goes in the option's description, not in a long question:
 - **Publish `<KEY>` `<VERSION>` to your private tenant**
-- **Publish `<KEY>` `<VERSION>` to your private tenant, and Test** — community route only, leave this option out on the legacy route: publish, then run the activities on a real connection ([references/v4-flow.md](references/v4-flow.md), "Publish and test")
+- **Publish and Test `<KEY>` `<VERSION>` in your private tenant** — community route only, leave this option out on the legacy route: publish, then run the activities on a real connection ([references/v4-flow.md](references/v4-flow.md), "Publish and test")
 
 The connector cannot be used in a flow until it is published. When it is built for use in a flow, list the first publish option first and add ` (Recommended)` to its label. Offer no build-only option.
 
@@ -140,7 +140,7 @@ Publishing a NEW connector needs no `--version` (init seeded `1.0.0`). **Re-publ
 ### Share with the community catalog
 Community-route connectors only (`flags.v4Compatible: true`). A legacy connector is not submitted: stop and say so.
 
-After `publish --wait` succeeds on a community-route connector (and after the test, when the user picked the **and Test** option), ask the user once (`AskUserQuestion`), with exactly this question and these options: **Do you want to share the extension to Community?** — **Yes** or **No**. Never submit without a yes.
+After `publish --wait` succeeds on a community-route connector (and after the test, when the user picked the **Publish and Test** option), ask the user once (`AskUserQuestion`), with exactly this question and these options: **Do you want to share the extension to Community?** — **Yes** or **No**. Never submit without a yes.
 
 | Option | Description |
 |---|---|
