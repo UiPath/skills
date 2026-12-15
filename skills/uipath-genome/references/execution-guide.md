@@ -84,7 +84,7 @@ If the genome's Deployment section says "independent packages", skip the solutio
 - A withdrawn component whose project is still deployed is built no more: the open items retire its processes and triggers once the changed projects are deployed ([open-items-guide.md](open-items-guide.md)).
 - Each changed project packs through its owning skill with release notes naming the change request and, when the project is in git, the repository, branch and commit it packs from, so the deployed version names its change and the next change build finds its base.
 
-**Retired and folded components** — every build, refactor, migration or plain build. A component whose Build With / Components row's Rationale opens `Retired:` gets no project. One whose Rationale opens `Folded into <writer>:` gets no project either: its steps are built in the writer's groups, after the writer's steps whose data they use (§ 2.1), the handoff between the two is not built (§ 2.3), and every output the folded component left is still written, by the writer.
+**Retired and folded components** — every build, refactor, migration or plain build. A component whose Build With / Components row's Rationale opens `Retired:` gets no project. One whose Rationale opens `Folded into <writer>:` gets no project either: its steps are built in the writer's groups, after the writer's steps whose data they use (§ 2.1), the handoff between the two is not built (§ 2.3), and every output the folded component left is still written, by the writer. A component retired after its project was built is removed from the solution through `uipath-solution`, its folder moved out of the solution folder into the build's working folder, and the hand-off brought in line with the solution.
 
 **Split answers** (the split questions, one per flow): resolve them before creating anything, and create each consumer project chosen for the REFramework from its template — [transactional-execution-guide.md § Projects from the split answers](transactional-execution-guide.md).
 
@@ -103,7 +103,7 @@ A component of type library is consumed by the other components as a package dep
 
 ### 1.6 Platform resources
 
-When the Platform resources answer creates them ([configuration-questions-guide.md](configuration-questions-guide.md)), the lead agent creates each resource the question covers in that answer's folder, or at tenant level for what lives there, once the solution or project exists and before the first group that uses it: each under the genome's name, through the skill that owns it, that skill's own questions and confirmations included, which an autonomous run answers with each one's Recommended option. The solution declares each through `uipath-solution`.
+When the Platform resources answer creates them ([configuration-questions-guide.md](configuration-questions-guide.md)), the lead agent creates each resource the question covers that a project still reads under the configuration answers (an asset for a sender the mail answer replaced by a connection is skipped) in that answer's folder, or at tenant level for what lives there, once the solution or project exists and before the first group that uses it: each under the genome's name, through the skill that owns it, that skill's own questions and confirmations included, which an autonomous run answers with each one's Recommended option. The solution declares each through `uipath-solution`.
 
 - An asset takes the build's value; one with no value yet stays an open item, since an asset cannot be created empty and a made-up value is read without error, then fails where it is used.
 - A Data Fabric entity is loaded with the records the build holds for it (test data seeds).
@@ -120,7 +120,7 @@ What the Platform resources options give and rule out: created, the resources se
 
 ### 2.1 Plan skill groups
 
-Component genome: read Build With top to bottom; merge consecutive rows with the same skill into one group. Process genome: one group per component in Components order, unless a Handoffs row requires a consumer to exist before its producer (queue definitions, entry points) — then reorder only as far as needed and say so. Test components remain separate groups but all target the single test project; without the Test Automation Framework template, the shared `Config/` workflow is built with the first test group. A split that materialises projects plans its groups per project, each step on the surface it lands on ([transactional-execution-guide.md § Groups and surfaces](transactional-execution-guide.md)).
+Component genome: read Build With top to bottom; merge consecutive rows with the same skill into one group. Process genome: one group per component in Components order, unless a Handoffs row requires a consumer to exist before its producer (queue definitions, entry points) — then reorder only as far as needed and say so. A Handoffs row the caller's skill cannot build as written is put to the user now (§ 2.3). Test components remain separate groups but all target the single test project; without the Test Automation Framework template, the shared `Config/` workflow is built with the first test group. A split that materialises projects plans its groups per project, each step on the surface it lands on ([transactional-execution-guide.md § Groups and surfaces](transactional-execution-guide.md)).
 
 Plan large groups in parts per [execution-parts-guide.md § What a Build Adds](execution-parts-guide.md) item 1a.
 
@@ -185,13 +185,15 @@ After the test project exists, migrate each data set from the derived data catal
 
 Component genome: after all groups, connect steps built by different skills (a coded workflow invoking a XAML workflow, a shared state file, a main entry point calling the others). Edit, then re-validate touched files.
 
-Process genome: implement every Handoffs row with the named mechanism: queue item (queue declared as a solution resource), library workflow call (the library consumed as a package, or its modules imported), Invoke Process of a sibling process, start job (waited for with its outputs read, or left, as the row says), Flow or BPMN invoke of a sibling component, Action Center task, file drop. Confirm each component's Interface matches the data the Handoffs row passes.
+Process genome: implement every Handoffs row with the named mechanism: queue item (queue declared as a solution resource), library workflow call (the library consumed as a package, or its modules imported), Invoke Process of a sibling process, start job (waited for with its outputs read, or left, as the row says), Flow or BPMN invoke of a sibling component, Action Center task, file drop. Confirm each component's Interface matches the data the Handoffs row passes. A start job not waited for, called from a flow built with `uipath-maestro-flow`, cannot be built as the row says: that skill's RPA-workflow node waits for the job. The choice, accept the wait or another mechanism, is put to the user when the groups are planned (§ 2.1), never found while wiring.
 
 <!--skill-flavor:process-genome-pack:start-->
 Then refresh each solution's resources and pack it per the `uipath-solution` skill; on failure follow that skill's diagnosis. Without a tenant login, resource refresh, publish and deploy are out of reach; that skill's pack dry run, resolving packages from the local feed when libraries come from it, still proves the solution packs and is the last local gate, and a failure there takes the same diagnosis as pack.
 <!--skill-flavor:process-genome-pack:end-->
 
 A build binds a queue, asset or bucket only where an activity names it literally, so one whose name a workflow reads from configuration or an argument, as the REFramework template reads its queue's, can be missing from the solution's resources once they are synced: compare the solution's resource list with Platform Dependencies and the store answers, and declare each missing resource through the `uipath-solution` skill. A binding never carries the source tenant's id for a resource, such as a connection's in an event start or a connector call: it names the resource the solution declares for that Platform Dependencies row, which the deploy creates in the target tenant or links to one there. A bound connection is declared when the solution's resource list lacks it, whatever refresh reports for it.
+
+Before the last pack, search every project for the name of the Platform resources folder: it appears in none, since the published package leaves folder settings empty (§ 2.2, Orchestrator folder). A pack dry run passes whether or not it does.
 
 ## Phase 3 — Validate
 

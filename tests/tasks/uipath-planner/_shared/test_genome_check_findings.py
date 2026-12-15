@@ -438,6 +438,28 @@ def test_generic_acceptance_criterion_fails_core(check):
     assert "generic acceptance criterion: 17. The automation completes successfully." in out
 
 
+@pytest.mark.parametrize("renumber", [
+    {"4": "7", "7": "4"},   # 1, 2, 3, 7, 5, 6, 4, …: out of order
+    {"5": "4"},             # 1, 2, 3, 4, 4, 6, …: a number twice
+])
+def test_acceptance_criteria_out_of_order_or_repeated_fail_strict_only(check, renumber):
+    def swap(match):
+        return f"{renumber.get(match.group(1), match.group(1))}. Given"
+
+    start = COMPONENT.index("## Acceptance Criteria")
+    end = COMPONENT.index("\n## ", start + 1)
+    text = COMPONENT[:start] + re.sub(r"^(\d+)\. Given", swap, COMPONENT[start:end], flags=re.M) + COMPONENT[end:]
+    assert check(text)[0] == 0
+    rc, out = check(text, profile="strict")
+    assert rc == 1
+    assert "acceptance criteria are numbered 1, 2, 3, " in out
+    assert "in order, each number once" in out
+
+
+def test_acceptance_criteria_in_order_pass_strict(check):
+    assert "acceptance criteria are numbered" not in check(COMPONENT, profile="strict")[1]
+
+
 # --- Transactional Shape -------------------------------------------------------------------------
 
 def shape_of(text):

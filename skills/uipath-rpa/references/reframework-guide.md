@@ -199,6 +199,10 @@ The template ships test cases under `Tests\`, registered as test cases in `proje
 
 End Process wraps `CloseAllApplications.xaml` in a Try Catch whose catch logs the failure and runs `KillAllProcesses.xaml`; its Finally ends the job faulted only when `SystemException` is set. Close-surface work that must fail the job when it fails — a final report or mail, a clean-up the run depends on — contains each of its steps, so a failed step still lets the others run and the workflow returns, and carries the failure out of `CloseAllApplications.xaml` as an out argument that `Main.xaml` assigns to `SystemException`.
 
+### A faulted `InitAllSettings.xaml` leaves End Process without `Config`
+
+A faulted invoke returns no out arguments ([xaml/common-pitfalls.md § Out and InOut Arguments When the Callee Faults](xaml/common-pitfalls.md#out-and-inout-arguments-when-the-callee-faults)), so when `InitAllSettings.xaml` faults, `Config` stays `Nothing` in `Main.xaml` and End Process has no configuration for close-surface work that needs it, such as a final-state mail. Make `InitAllSettings.xaml` contain its failure and return it as an out argument beside `out_Config`; `Main.xaml` throws it after the invoke, so the template's Catch still routes to End Process. Alternative: `Main.xaml` creates `Config` as a Variable Default and passes it in for the callee to fill; the first-run test `Config Is Nothing` then needs another condition.
+
 ### Advanced: one `SetTransactionStatus.xaml` for all modes
 
 If you want a single `SetTransactionStatus.xaml` that handles all three modes (rare — usually it's cleaner to delete the Orchestrator calls in non-queue modes), type `in_TransactionItem` as `System.Object` and replace the three FlowDecision conditions with a type-safe guard:
@@ -221,6 +225,7 @@ Before first run:
 - [ ] **`InitAllApplications.xaml`** — implement app-open/login for every application the process touches; rerun-safe ([§ Init and Close Run More Than Once](#init-and-close-run-more-than-once-all-modes)).
 - [ ] **`CloseAllApplications.xaml`** + **`KillAllProcesses.xaml`** — graceful close + force-kill fallback for every app process name; Close safe on unopened resources ([§ Init and Close Run More Than Once](#init-and-close-run-more-than-once-all-modes)).
 - [ ] **Template test cases** under `Tests\` bind every argument the framework workflows gained, or are deleted with their registration (see [Gotchas § template test cases](#template-test-cases-fall-behind-the-framework-files)).
+- [ ] **`Main.xaml` annotation.** Fill the three placeholder lines (`[Process title]`, `[Process description]`, `[Additional information …]`) of the state machine annotation.
 - [ ] **Classify exceptions in `Process.xaml`** — throw `BusinessRuleException` for data issues; let everything else propagate.
 - [ ] **Move secrets to Orchestrator Assets** — credentials, API keys, environment-specific URLs.
 - [ ] **Set `MaxRetryNumber = 0` during development** to surface failures fast; restore the production value before deployment.
