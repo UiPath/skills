@@ -31,7 +31,7 @@ writes every node 96 × 96 on one row at y = 144 (an agent node's `ui.size` is
 (never on a merged or `.layout()` file), and in a `.layout()` give each agent
 node `dim(288, 96)` and each container at least `dim(560, 320)`;
 <!--skill-flavor:compile-layout-sdk-upgrade:start-->
-or upgrade the SDK copy `uip` uses (the workspace copy when it has one, else the global one).
+or upgrade the SDK copy `uip` uses (workspace copy, else global).
 <!--skill-flavor:compile-layout-sdk-upgrade:end-->
 
 Add nodes in the `.flow.ts` source and recompile; `compile` positions them. A node added to the `.flow` outside `compile` (a hand edit) lands at `layout.nodes[<id>].position` 0,0: on a file without an author-chosen layout, run `format` and confirm every `layout.nodes` entry has a distinct position. With an author-chosen layout, skip `format` and place the nodes in source with `.layout()` (below), then recompile.

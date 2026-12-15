@@ -691,7 +691,7 @@ Needs two releases: `@uipath/maestro-builder-sdk` 6.97.0 or later, and the
 - `unknown option '--baseline'` means `uip` is too old, whatever the SDK
   version. Upgrade `uip`. Upgrading the SDK alone gives the same error again.
 - `--baseline on case check needs a @uipath/maestro-builder-sdk release that
-  supports it` means `uip` is new enough and the SDK is not. Upgrade the SDK copy `uip` uses (the workspace copy when it has one, else the global one).
+  supports it` means `uip` is new enough and the SDK is not. Upgrade the SDK copy `uip` uses (workspace copy, else global).
 
 Until both are upgraded, run `check --source` without `--baseline`. In this
 fallback only, fix only the errors on stages and tasks you changed, even

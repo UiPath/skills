@@ -70,7 +70,7 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 
   An `updates` row reads the result through the node's own output variable, `outputs: { sumResult: '=result.response' }, updates: { total: '=js:vars.sumResult.total' }`, never `=result.<field>` (`check`: `CUSTOM_ROW_RESULT_UNRESOLVED`); a human task's `=Action` is read directly.
 <!--skill-flavor:sdk-process-var-updates:start-->
-  A start event, an end event and a sub-process take `updates` on any SDK that has it. On any other node `updates` needs `@uipath/maestro-builder-sdk` 6.129.2 or later; an older SDK writes a second `BPMN.Variables` mapping that `validate` refuses (`BPMN.Variables cannot be attached to bpmn:<type>`), so upgrade the SDK copy `uip` uses (the workspace copy when it has one, else the global one).
+  A start event, an end event and a sub-process take `updates` on any SDK that has it. On any other node `updates` needs `@uipath/maestro-builder-sdk` 6.129.2 or later; an older SDK writes a second `BPMN.Variables` mapping that `validate` refuses (`BPMN.Variables cannot be attached to bpmn:<type>`), so upgrade the SDK copy `uip` uses (workspace copy, else global).
 <!--skill-flavor:sdk-process-var-updates:end-->
 
 <!-- RULE:bpmn.variables.element-id-is-placement -->
@@ -91,7 +91,7 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 <!-- RULE:bpmn.script.result-response -->
 - A v3 script task (`scriptVersion` v3, written by `.scriptTask()`) returns `result.response`; read `=result.response` or `=result.response.<field>`, never `=result.<field>`. Use `return value;`, not `return { response: value };`, which double-wraps to `result.response.response`. `check` reports `=result.<field>` on a v2-or-later script as `SCRIPT_RESULT_NOT_RESPONSE` and names the corrected expression; `compile`/`validate` accept it, and the run completes with empty output.
 <!--skill-flavor:sdk-script-result:start-->
-  Needs `@uipath/maestro-builder-sdk` 6.93.7 or later; an older `check` does not report it, so upgrade the SDK copy `uip` uses (the workspace copy when it has one, else the global one).
+  Needs `@uipath/maestro-builder-sdk` 6.93.7 or later; an older `check` does not report it, so upgrade the SDK copy `uip` uses (workspace copy, else global).
 <!--skill-flavor:sdk-script-result:end-->
 
   ```ts
@@ -103,7 +103,7 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 <!-- RULE:bpmn.script.mapping-type -->
 - Do not pass `type` to `.scriptTask()`; mapping type is always `BPMN.Variables`. Any other value (including `BPMN.ScriptTask`, which `registry get` lists) replaces the extension type, so the task does not run and outputs are null; it fails `BPMN_SCRIPT_TASK_TYPE_INVALID`. `.activity(id, 'BPMN.ScriptTask', …)` fails `BPMN_ACTIVITY_SCRIPT_TASK_TYPE`; use `.scriptTask()`.
 <!--skill-flavor:sdk-script-type:start-->
-  Needs `@uipath/maestro-builder-sdk` 6.93.8 or later; an older SDK writes whatever `type` says, so upgrade the SDK copy `uip` uses (the workspace copy when it has one, else the global one).
+  Needs `@uipath/maestro-builder-sdk` 6.93.8 or later; an older SDK writes whatever `type` says, so upgrade the SDK copy `uip` uses (workspace copy, else global).
 <!--skill-flavor:sdk-script-type:end-->
 
 <!-- RULE:bpmn.script.ts-string-escapes -->
@@ -209,13 +209,13 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 - Job output arguments are `result` fields; map with node `outputs`, e.g. `.executeApiWorkflow('greet', { process, folder, input, outputs: { message: '=result.message' } })`. The same applies to `.startProcess()`, `.startAgent()`, and waited `.startAgenticProcess()`/`.startCaseProcess()` without `async`. These builders take no `outputRows`, and only `.startAgenticProcess()`/`.startCaseProcess()` take `async`: an older SDK drops either silently, a newer one refuses it (`BPMN_UNKNOWN_OPTION`). `outputVar` (default `<id>_processResponse`) holds the whole `result`, every output argument in one object: use it to pass them on together, and `outputs` for an argument a later node reads. Use the deployed workflow's own argument name; if no live run has shown it, say the mapping is unverified.
   The source is an expression, not a key: read a non-identifier name (`test-123`, a space, unicode) with brackets, `outputs: { test123: '=this["test-123"]' }`, written `source="=this[&quot;test-123&quot;]"`. Use the name exactly as declared, unescaped (a TypeScript string literal still needs its own escapes); an empty name or one containing `"` or `]` cannot be mapped: report it unsupported. Bare `=result.test-123` is subtraction: a wrong number (`27` when `result.test` is `150`) or an empty variable, with no error.
 <!--skill-flavor:sdk-job-outputs:start-->
-  Map a job result field with `outputs` (`outputs: { summary: '=result.summary' }`). A custom `updates` or `updateRows` row on `.startProcess()`, `.startAgent()`, and `.executeApiWorkflow()` needs `@uipath/maestro-builder-sdk` 6.129.2 or later; an older SDK writes a second `BPMN.Variables` mapping that `validate` refuses on a service task (`BPMN.Variables cannot be attached to bpmn:serviceTask`), so upgrade the SDK copy `uip` uses (the workspace copy when it has one, else the global one). Read that row as `=js:vars.<id>_processResponse.<field>`, not `=result.<id>_processResponse.<field>`: that id is the job's own output variable, not a field of `result`.
+  Map a job result field with `outputs` (`outputs: { summary: '=result.summary' }`). A custom `updates` or `updateRows` row on `.startProcess()`, `.startAgent()`, and `.executeApiWorkflow()` needs `@uipath/maestro-builder-sdk` 6.129.2 or later; an older SDK writes a second `BPMN.Variables` mapping that `validate` refuses on a service task (`BPMN.Variables cannot be attached to bpmn:serviceTask`), so upgrade the SDK copy `uip` uses (workspace copy, else global). Read that row as `=js:vars.<id>_processResponse.<field>`, not `=result.<id>_processResponse.<field>`: that id is the job's own output variable, not a field of `result`.
 <!--skill-flavor:sdk-job-outputs:end-->
 
 <!-- RULE:bpmn.http.manual -->
 - Manual no-connection HTTP is `.http(id, { url, method, parameters, headers, body })` with no `connection` (`ImplicitConnection`). `outputVar` defaults to `<id>_response`; `<id>_code`, `<id>_headers`, and `<id>_Error` hold the rest. Never put a credential (bearer token, API key, password) in `headers`/`url`: it is stored in plain text in `.bpmn` and Studio Web. Use a connection ([connectors](connectors.md)); ask the user when none exists; if they insist on a literal, say where it will be visible before upload. `check` warns `HTTP_MANUAL_V1` on the old manual form (`mode="manual"`, request as context rows), which faults 102018 `Body cannot be null`; rewrite it as `.http()` and compile.
 <!--skill-flavor:sdk-http-manual:start-->
-  Needs `@uipath/maestro-builder-sdk` 6.93.9 or later; an older SDK still writes the old manual form, with `outputVar` holding the whole response and no `HTTP_MANUAL_V1` warning, so upgrade the SDK copy `uip` uses (the workspace copy when it has one, else the global one) and compile again. Since 6.93.9 `outputVar` is the body: read `vars.<id>_response.x`, not `.body.x`.
+  Needs `@uipath/maestro-builder-sdk` 6.93.9 or later; an older SDK still writes the old manual form, with `outputVar` holding the whole response and no `HTTP_MANUAL_V1` warning, so upgrade the SDK copy `uip` uses (workspace copy, else global) and compile again. Since 6.93.9 `outputVar` is the body: read `vars.<id>_response.x`, not `.body.x`.
 <!--skill-flavor:sdk-http-manual:end-->
 
 <!-- RULE:bpmn.http.connector -->
@@ -331,19 +331,19 @@ Operation choice and the author → check → prepare → check → compile loop
   Sort on a field that never changes, such as `Id`, or a page repeats or skips records. Keep the `where` the design gives on `page`. The gateway is the loop's join: without it `check` warns `FAKE_JOIN`.
   The loop is the design's one read; name it on the final report's `Assumed:` line (Critical Rule 8).
 <!--skill-flavor:sdk-df-query-paging:start-->
-  Needs `@uipath/maestro-builder-sdk` 6.120.0 or later; an older `check` refuses `start: '=js:vars.pageStart'` with `TS2322`, so upgrade the SDK copy `uip` uses (the workspace copy when it has one, else the global one) and check again.
+  Needs `@uipath/maestro-builder-sdk` 6.120.0 or later; an older `check` refuses `start: '=js:vars.pageStart'` with `TS2322`, so upgrade the SDK copy `uip` uses (workspace copy, else global) and check again.
 <!--skill-flavor:sdk-df-query-paging:end-->
 
 <!-- RULE:bpmn.connector.data-service-folder-entity -->
 - Folder entities (picker shows it under a folder; request says "folder entity" or "entity scope: folder") use `entity: { name, folder: '<folder path>' }`, not plain name/hand-found keys. On `bpmn check --source` `RESOURCE_UNRESOLVED`, run `uip maestro registry prepare --entity <name> --folder-path <path>` in the `bpmn check`/`compile` directory (records `./.flow-sdk/resources.json`), then `check` again. Without a folder, `prepare` searches all folders: it records one match and names the folder to pin, or lists several and records none. `entity.folder` holds the ENTITY; the `folder` option holds the CONNECTION: two options even when the same folder. Every operation, file operations included, writes `_V3` (`CreateEntityRecord_V3`, …, `UploadFileToRecordField_V3`) as a V2 task: a folder entity as a picker binding, a tenant entity as `entityScope: 'tenant'` and `tenantEntityName` in `queryParameters`, a file field as `{"_fieldName": …}` in `body`.
 <!--skill-flavor:sdk-upgrade:start-->
-  Needs `@uipath/maestro-builder-sdk` 6.73.0 or later; an older SDK refuses `{ name, folder }` and has no key-less `prepare`, so upgrade the SDK copy `uip` uses (the workspace copy when it has one, else the global one). If `uip maestro registry prepare --entity …` reports `missing required argument 'connector-key'`, run `npx flow-sdk registry prepare --entity …`.
+  Needs `@uipath/maestro-builder-sdk` 6.73.0 or later; an older SDK refuses `{ name, folder }` and has no key-less `prepare`, so upgrade the SDK copy `uip` uses (workspace copy, else global). If `uip maestro registry prepare --entity …` reports `missing required argument 'connector-key'`, run `npx flow-sdk registry prepare --entity …`.
 <!--skill-flavor:sdk-upgrade:end-->
 <!--skill-flavor:sdk-df-folder-v2:start-->
-  Needs `@uipath/maestro-builder-sdk` 6.122.0 or later; an older SDK writes every record operation on a folder entity as a V1 task, which still validates and runs, so upgrade the SDK copy `uip` uses (the workspace copy when it has one, else the global one) and compile again when a V2 task is asked for; do not hand-convert its rows.
+  Needs `@uipath/maestro-builder-sdk` 6.122.0 or later; an older SDK writes every record operation on a folder entity as a V1 task, which still validates and runs, so upgrade the SDK copy `uip` uses (workspace copy, else global) and compile again when a V2 task is asked for; do not hand-convert its rows.
 <!--skill-flavor:sdk-df-folder-v2:end-->
 <!--skill-flavor:sdk-df-v3:start-->
-  An older SDK writes a tenant entity's record operations on the curated operations (`CreateEntityRecordCurated`, …), every file operation as a V1 task, and refuses a folder entity's file operation with `BPMN_DATA_SERVICE_FOLDER_FILE_OP`: upgrade the SDK copy `uip` uses (the workspace copy when it has one, else the global one) and compile again; do not hand-convert its rows.
+  An older SDK writes a tenant entity's record operations on the curated operations (`CreateEntityRecordCurated`, …), every file operation as a V1 task, and refuses a folder entity's file operation with `BPMN_DATA_SERVICE_FOLDER_FILE_OP`: upgrade the SDK copy `uip` uses (workspace copy, else global) and compile again; do not hand-convert its rows.
 <!--skill-flavor:sdk-df-v3:end-->
 <!--skill-flavor:folder-entity-resources:start-->
   Run `uip maestro bpmn refresh <project>` after `compile`, then, when the project has a solution, `uip solution resources refresh --solution-folder <SolutionDir>` (the folder holding the `.uipx`, `<Name>Solution/` in the default scaffold); the first writes the entity row to `bindings_v2.json`, the second declares it in the solution.
@@ -357,7 +357,7 @@ Operation choice and the author → check → prepare → check → compile loop
 <!-- RULE:bpmn.connector.parameter-rows -->
 - `.connector()`, `.dataService()`, `.eventTrigger()`, `.waitForEvent()` write V2 (`activityConfigurationVersion: v2`), as Studio Web's connector panel saves and `uip maestro bpmn registry get --input-details` builds: path parameters in one JSON `pathParameters` row (`target="pathParameters"`), query parameters in `queryParameters` (`target="queryParameters"`), body in one `target="body"` row, multipart parts in `target="file"`; use library names (`send_as`, not `sendAs`). `.dataService()` writes V1 only for an `=` folder key.
 <!--skill-flavor:sdk-v2-connector:start-->
-  Needs `@uipath/maestro-builder-sdk` 6.84.0 or later; an older SDK writes a new `.connector()` task as V1 (rows below), so upgrade the SDK copy `uip` uses (the workspace copy when it has one, else the global one) and compile again; do not hand-convert old rows.
+  Needs `@uipath/maestro-builder-sdk` 6.84.0 or later; an older SDK writes a new `.connector()` task as V1 (rows below), so upgrade the SDK copy `uip` uses (workspace copy, else global) and compile again; do not hand-convert old rows.
 <!--skill-flavor:sdk-v2-connector:end-->
 - Imported V1 tasks keep one `target="path"`/`target="query"` row per parameter plus `operation`; leave them. New tasks beside them are V2; mixing is fine. Leave process-level `uipath:intsvcActivityConfig` marker as found; never add it to an existing workflow: Studio Web would read every unversioned V1 task as V2. Through `.activity()`, copy `registry get --input-details` `Data.V2.ElementXml` context rows, including `activityConfigurationVersion: 'v2'`; body fields go in `inputs` (JDBC `inputs: { script }` becomes body `{"script": …}`), path/query parameters in `inputs: { pathParameters: { … }, queryParameters: { … } }`. `inputRows` replaces `inputs`: spell every row, body row included (`{ name: 'body', type: 'json', target: 'body', body: { script } }`), or request fields are silently dropped. A row without `target` is not sent; `check` fails `CONNECTOR_INPUT_ROW_NO_TARGET`. See [connectors §4](connectors.md#4-when-the-connector-is-not-in-the-library).
 
@@ -413,7 +413,7 @@ Operation choice and the author → check → prepare → check → compile loop
 <!-- RULE:bpmn.brownfield.palette-elements -->
 - Decompile writes complex gateways as `.complexGateway(id, { name, default })` and bare call activities as `.plainTask(id, { element: 'bpmn:callActivity' })`; do not author bare calls (`validate` rejects, `check` reports `CALL_ACTIVITY_NO_PAYLOAD`). Use an `Orchestrator.Start*Process` type through `.activity()` with a process binding. Data objects/references/store references are omitted; preserve the `// DATA ELEMENTS LEFT TO THE ORIGINAL` header so merge retains them; bare compile drops them.
 <!--skill-flavor:sdk-palette-elements:start-->
-  Needs `@uipath/maestro-builder-sdk` 6.88.1 or later; an older SDK refuses every element above with "has no builder equivalent", so upgrade the SDK copy `uip` uses (the workspace copy when it has one, else the global one) and decompile again.
+  Needs `@uipath/maestro-builder-sdk` 6.88.1 or later; an older SDK refuses every element above with "has no builder equivalent", so upgrade the SDK copy `uip` uses (workspace copy, else global) and decompile again.
 <!--skill-flavor:sdk-palette-elements:end-->
 - Decompile refuses a complex gateway with `activationCondition` or bare call with `calledElement`; removing either from the source `.bpmn` changes nothing at run time, so tell the user, remove it, and decompile again. The bare call still fails `validate` (`CALL_ACTIVITY_NO_PAYLOAD`) until given the type and binding above.
 
@@ -426,7 +426,7 @@ Operation choice and the author → check → prepare → check → compile loop
 
 <!--skill-flavor:sdk-typed-element:start-->
   Needs `@uipath/maestro-builder-sdk` 6.122.9 or later; an older `decompile` writes no
-  `element`, so upgrade the SDK copy `uip` uses (the workspace copy when it has one, else the global one) and
+  `element`, so upgrade the SDK copy `uip` uses (workspace copy, else global) and
   decompile again.
 <!--skill-flavor:sdk-typed-element:end-->
 
@@ -464,7 +464,7 @@ Operation choice and the author → check → prepare → check → compile loop
 
 <!--skill-flavor:sdk-variable-updates:start-->
   Needs `@uipath/maestro-builder-sdk` 6.122.9 or later; an older `decompile` writes no
-  `updateRows` and no header note, so upgrade the SDK copy `uip` uses (the workspace copy when it has one, else the global one) and decompile again.
+  `updateRows` and no header note, so upgrade the SDK copy `uip` uses (workspace copy, else global) and decompile again.
 <!--skill-flavor:sdk-variable-updates:end-->
 
 <!-- RULE:bpmn.brownfield.no-message -->
@@ -479,7 +479,7 @@ Operation choice and the author → check → prepare → check → compile loop
 <!--skill-flavor:sdk-no-message:start-->
   Needs `@uipath/maestro-builder-sdk` 6.122.5 or later; an older SDK decompiles the event
   as `message: ''` and compiles that to one nameless `Message_1` shared by every such
-  event, which `validate` rejects. Upgrade the SDK copy `uip` uses (the workspace copy when it has one, else the global one) and decompile again.
+  event, which `validate` rejects. Upgrade the SDK copy `uip` uses (workspace copy, else global) and decompile again.
 <!--skill-flavor:sdk-no-message:end-->
 
 <!-- RULE:bpmn.brownfield.format -->

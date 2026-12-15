@@ -59,7 +59,7 @@ A new step uses V3. When `check` refuses `entityName` on a step you write,
 switch it to those inputs.
 <!--skill-flavor:sdk-df-v3:start-->
 If `check` reports `CONNECTOR_INPUT` missing required input `entityName` on a
-plain key, the SDK resolves it to the old v2 operation: upgrade the SDK copy `uip` uses (the workspace copy when it has one, else the global one) and check again; never
+plain key, the SDK resolves it to the old v2 operation: upgrade the SDK copy `uip` uses (workspace copy, else global) and check again; never
 switch to `entityName`.
 <!--skill-flavor:sdk-df-v3:end-->
 See also
@@ -221,7 +221,7 @@ Tenant-scoped entities use `entity: '<Name>'`; folder-scoped entities use the Or
 
 SDK 6.73.0 or later is required. An older SDK refuses `{ name, folder }` and has no key-less `prepare`,
 <!--skill-flavor:data-fabric-entity-ref-sdk:start-->
-so upgrade the SDK copy `uip` uses (the workspace copy when it has one, else the global one).
+so upgrade the SDK copy `uip` uses (workspace copy, else global).
 If `uip maestro registry prepare --entity …` says `missing required argument 'connector-key'`, run the same command as `npx flow-sdk registry prepare --entity …`.
 <!--skill-flavor:data-fabric-entity-ref-sdk:end-->
 

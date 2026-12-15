@@ -44,7 +44,7 @@ Signatures: `.trigger(conversationTrigger({ welcomeTitle?, welcomeDescription?, 
 
 Needs `@uipath/maestro-builder-sdk` 6.88.0 or later; an older SDK's `conversationTrigger()` takes no argument and writes the 1.0 trigger,
 <!--skill-flavor:conversation-appearance-sdk-upgrade:start-->
-so upgrade the SDK copy `uip` uses (the workspace copy when it has one, else the global one).
+so upgrade the SDK copy `uip` uses (workspace copy, else global).
 <!--skill-flavor:conversation-appearance-sdk-upgrade:end-->
 
 What the chat shows before the user types is set on the trigger.

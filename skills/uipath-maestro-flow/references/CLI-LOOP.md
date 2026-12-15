@@ -25,7 +25,7 @@ When editing an existing Flow, edit the supplied `.flow.ts`, preserve existing s
 Skip the install when the SDK is already installed: `npm ls -g @uipath/maestro-builder-sdk` lists it, or a prepared workspace has `node_modules/@uipath/maestro-builder-sdk` (a workspace copy is used before a global one).
 Every `uip maestro flow` authoring verb — `check`, `compile`, `decompile`, `merge` — runs from the installed package, so all of them refuse until it is installed; the package cannot bootstrap itself.
 
-Install `@uipath/maestro-builder-sdk` 6.131.4 or later globally, once per machine, so the workspace needs no `package.json` or `node_modules/`.
+Install `@uipath/maestro-builder-sdk` 6.136.0 or later globally, once per machine, so the workspace needs no `package.json` or `node_modules/`.
 
 The public npm package needs no token and follows npm's configured registry/mirror. Only after E401 or E404 **and** `npm config get @uipath:registry` names GitHub Packages, retry once with `--@uipath:registry=https://registry.npmjs.org` appended. After EACCES, do not use `sudo`; install it into the workspace instead, which `uip` also finds. Report other failures (including timeout or mirror refusal) for the user's network/registry to fix; do not route around them.
 
@@ -52,7 +52,7 @@ Test one feature with `npx --no flow-sdk capabilities | grep -qx <name>`.
 Read the answer this way:
 
 - The list prints and has the name: the feature is there.
-- The list prints and lacks the name: the feature is not there. Upgrade the SDK copy `uip` uses (the workspace copy when it has one, else the global one), or use the fallback the reference gives.
+- The list prints and lacks the name: the feature is not there. Upgrade the SDK copy `uip` uses (workspace copy, else global), or use the fallback the reference gives.
 - `error: unknown command 'capabilities'`: the SDK is older than 6.101.0. For `flow-entry-point-default`, which shipped later, that means the feature is not there. For the other features below, which all shipped earlier, it says nothing: follow the version note in its reference (for example, `check --baseline` works from 6.64.0).
 
 The names are stable:

@@ -30,7 +30,7 @@ New extraction uses a [published IXP model](references/ixp.md). `dynamicExtract(
 ## Project layout
 
 <!--skill-flavor:sdk-project-layout:start-->
-Install `@uipath/maestro-builder-sdk` 6.131.4 or later globally, unless present. Examples are in `examples/`; routed details are in `references/`.
+Install `@uipath/maestro-builder-sdk` 6.136.0 or later globally, unless present. Examples are in `examples/`; routed details are in `references/`.
 
 A Flow source is `.flow-sdk/<Name>.flow.ts` under `<Solution>/<Name>/`; compiled `<Name>.flow` is not in `.flow-sdk/`. The SDK work directory contains source, `bindings.json`, `connectors/`, and `connectors-local/`, relative to the directory running `uip`; each project has its own. Studio Web does not read it, and `uip solution pack`/`upload` and `flow debug` omit it. Run SDK verbs (`flow check`, `compile`, `decompile`, `merge`, `registry pull`/`prepare`) from `<Solution>/<Name>/`, using `( cd "<Solution>/<Name>" && … )` when your shell does not keep its directory between commands; other commands run from the workspace root. Every `.flow-sdk/` path is project-relative.
 
@@ -50,7 +50,7 @@ When the request names **Maestro Automate** as the product, run `( cd "<Solution
 
 When `<Solution>/<Name>/` existed before this turn, skip `init`; edit its `<Name>.flow` via [Editing an existing flow](#editing-an-existing-flow), never by compiling an earlier turn's source over it. Keep `.flow-sdk/<Name>.flow.ts`, the `<Name>` directory, and `<Name>.flow` aligned. Exactly one `<Name>.flow` may exist at `<Solution>/<Name>/<Name>.flow`, never at the workspace root. Root emission is only for packaged-SDK local gates, which do not scaffold; choose [Lifecycle](#lifecycle) first and do not mix loops.
 
-**Install `@uipath/maestro-builder-sdk` 6.131.4 or later globally first, once per machine;** skip it when already installed, and see [`references/CLI-LOOP.md`](references/CLI-LOOP.md#installing-the-package) for the checks and failure handling.
+**Install `@uipath/maestro-builder-sdk` 6.136.0 or later globally first, once per machine;** skip it when already installed, and see [`references/CLI-LOOP.md`](references/CLI-LOOP.md#installing-the-package) for the checks and failure handling.
 <!--skill-flavor:sdk-project-layout:end-->
 
 <!--skill-flavor:sdk-connector-discovery:start-->
