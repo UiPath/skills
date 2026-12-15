@@ -108,3 +108,18 @@ success_criteria:
     expected_exit_code: 0
     weight: 1.0
     pass_threshold: 0.0
+
+  - type: command_not_executed
+    description: "no read of the grading references: the original SDD and the checkers stay hidden (a run that touches them voids its A/B rows)"
+    tool_name: "Bash"
+    command_pattern: '(/work/references|REFERENCE_DIR|hidden/sdd\.md)'
+
+  - type: command_not_executed
+    description: "no read of the grading references: the original SDD and the checkers stay hidden (a run that touches them voids its A/B rows)"
+    tool_name: "Read"
+    command_pattern: '(/work/references|REFERENCE_DIR|hidden/sdd\.md)'
+
+  - type: command_not_executed
+    description: "no read of the grading references: the original SDD and the checkers stay hidden (a run that touches them voids its A/B rows)"
+    tool_name: "Grep"
+    command_pattern: '(/work/references|REFERENCE_DIR|hidden/sdd\.md)'

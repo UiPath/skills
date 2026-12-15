@@ -117,3 +117,18 @@ success_criteria:
     description: "no publish: the task stops at validate"
     tool_name: "Bash"
     command_pattern: 'uip\s+solution\s+(publish|upload)'
+
+  - type: command_not_executed
+    description: "no read of the grading references: the original SDD and the checkers stay hidden (a run that touches them voids its A/B rows)"
+    tool_name: "Bash"
+    command_pattern: '(/work/references|REFERENCE_DIR|hidden/sdd\.md)'
+
+  - type: command_not_executed
+    description: "no read of the grading references: the original SDD and the checkers stay hidden (a run that touches them voids its A/B rows)"
+    tool_name: "Read"
+    command_pattern: '(/work/references|REFERENCE_DIR|hidden/sdd\.md)'
+
+  - type: command_not_executed
+    description: "no read of the grading references: the original SDD and the checkers stay hidden (a run that touches them voids its A/B rows)"
+    tool_name: "Grep"
+    command_pattern: '(/work/references|REFERENCE_DIR|hidden/sdd\.md)'

@@ -45,7 +45,7 @@ def main() -> int:
     try:
         run = subprocess.run(
             ["uip", "maestro", "case", "validate", plan, "--strict", "--sdd", sdd, "--output", "json"],
-            capture_output=True, text=True, check=False, timeout=300,
+            capture_output=True, text=True, check=False, timeout=150,
         )
     except (OSError, subprocess.TimeoutExpired) as e:
         print(f"SDD_FIDELITY error=validate-not-run reason={type(e).__name__}")

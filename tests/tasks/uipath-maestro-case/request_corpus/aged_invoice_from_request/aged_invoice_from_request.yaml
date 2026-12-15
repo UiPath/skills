@@ -17,9 +17,6 @@ tags:
   - lifecycle:generate
   - mode:build
   - shape:multi-node
-  - feature:stages
-  - feature:conditions
-  - feature:case-exit
   - feature:trigger
   - feature:registry
 
@@ -130,7 +127,22 @@ success_criteria:
   - type: run_command
     description: "Advisory (A/B fidelity): count validate --strict --sdd findings against the original, hidden SDD (always passes; the count is in the task log)"
     command: "p=$(ls AgedInvoiceResolution/AgedInvoiceResolution/caseplan.case AgedInvoiceResolution/AgedInvoiceResolution/caseplan.json 2>/dev/null | head -1); python3 \"$REFERENCE_DIR/request_corpus/sdd_fidelity.py\" \"$p\" \"$REFERENCE_DIR/request_corpus/aged_invoice_from_request/hidden/sdd.md\""
-    timeout: 60
+    timeout: 180
     expected_exit_code: 0
     weight: 1.0
     pass_threshold: 0.0
+
+  - type: command_not_executed
+    description: "no read of the grading references: the original SDD and the checkers stay hidden (a run that touches them voids its A/B rows)"
+    tool_name: "Bash"
+    command_pattern: '(/work/references|REFERENCE_DIR|hidden/sdd\.md)'
+
+  - type: command_not_executed
+    description: "no read of the grading references: the original SDD and the checkers stay hidden (a run that touches them voids its A/B rows)"
+    tool_name: "Read"
+    command_pattern: '(/work/references|REFERENCE_DIR|hidden/sdd\.md)'
+
+  - type: command_not_executed
+    description: "no read of the grading references: the original SDD and the checkers stay hidden (a run that touches them voids its A/B rows)"
+    tool_name: "Grep"
+    command_pattern: '(/work/references|REFERENCE_DIR|hidden/sdd\.md)'
