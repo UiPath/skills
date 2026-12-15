@@ -49,7 +49,9 @@ export default solution('InvoiceAutomation', { id: '<SolutionId from InvoiceAuto
 | `env('NAME')` | A value read from an environment variable when a deploy config is written. Never stored | `asset('ApiKey', { value: env('API_KEY') })` |
 | `.environment(name, { set, link })` | One environment's deploy settings | below |
 
-**Member types `apply` can scaffold.** `Flow` (`uip maestro flow init <Name> --skip-solution-registration --sdk-source`), `Case` (`case init`, then `case decompile` to write `.flow-sdk/<Name>.case.ts`), `Bpmn` (`bpmn init`, then `bpmn decompile` to write `.flow-sdk/<Name>.bpmn.ts`), `Agent` (`uip agent init`). `Case` also accepts `CaseManagement`, `Bpmn` accepts `ProcessOrchestration`. For any other type (RPA, API workflow, AppV2 coded app, coded agent), run its own `init` inside the solution folder, then list the path. A member must sit inside the solution folder.
+**Member types `apply` can scaffold.** `Flow` (`uip maestro flow init <Name> --skip-solution-registration --sdk-source`), `Case` (`case init`, then `case decompile` to write `.flow-sdk/<Name>.case.ts`), `Bpmn` (`bpmn init`, then `bpmn decompile` to write `.flow-sdk/<Name>.bpmn.ts`). `Case` also accepts `CaseManagement`, `Bpmn` accepts `ProcessOrchestration`. A member must sit inside the solution folder.
+
+**Only Flow, Case and BPMN members go in `.projects()`.** Any other type (RPA, agent, coded agent, coded function, API workflow, AppV2 coded app, a type the SDK does not know) is foreign: its own tool registers it, and listing it is refused (`SOLUTION_MEMBER_FOREIGN`), with or without a `type`. For example, `project('./Rp')` on an RPA project fails `check`; delete the line, and `apply` shows `= project   Rp                   (RPA; not managed by the solution file)` ([Foreign members](sdk-route.md#foreign-members)).
 
 **A member's source goes in after `apply` creates it.** Every `init` refuses a folder that holds anything, and `apply` never passes `--force`. Order: declare `project('./Intake', { type: 'Flow' })`, `apply --no-refresh`, then edit `Intake/.flow-sdk/Intake.flow.ts`, `Claims/.flow-sdk/Claims.case.ts` and `Escalation/.flow-sdk/Escalation.bpmn.ts`, the sources `apply` wrote. Keep sources in `.flow-sdk/`: `uip solution pack` packs a `.ts` at the member root into the project. A source written first makes `apply` refuse with `SOLUTION_SCAFFOLD_NOT_EMPTY`.
 
@@ -221,7 +223,7 @@ validate: Billing: 3 error(s); members: 1 passed, 1 failed, 0 skipped, 0 stale; 
 
 A fresh Case scaffold fails its own check and `case validate` while `pack --dry-run` says `Valid`. Write the case before you read that as a solution problem.
 
-- **The member commands** each verb runs, in the member folder: Flow `uip maestro flow check|compile|validate`, Case `uip maestro case …` (`validate --strict`), BPMN `uip maestro bpmn …` (`compile` is followed by `bpmn format`), Agent `uip agent validate .` only. RPA is skipped off Windows (`UNSUPPORTED_OS`). Other types have no row (`NO_COMMAND`).
+- **The member commands** each verb runs, in the member folder: Flow `uip maestro flow check|compile|validate`, Case `uip maestro case …` (`validate --strict`), BPMN `uip maestro bpmn …` (`compile` is followed by `bpmn format`), and nothing for a foreign member, which is skipped as `NOT_MANAGED`: its own tool checks it.
 - **`compile` refuses a member the `.uipx` does not register yet** (`SOLUTION_MEMBER_UNREGISTERED`), because a member's compile reads its in-solution siblings from the files `apply` writes. `build` handles the order.
 - **`--project <path>`** runs one member. It is still checked against every listed member for sibling calls.
 

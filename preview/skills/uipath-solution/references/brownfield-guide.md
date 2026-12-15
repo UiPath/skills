@@ -36,6 +36,7 @@ export default solution('Inv2', { id: '<SolutionId from Inv2.uipx>' })
 What `decompile` writes, and why:
 
 - **Every id.** The solution's `SolutionId` and each member's `Id`, so `check` has nothing to record.
+- **Only Flow, Case and BPMN members.** A foreign project (RPA, agent, coded app, …) is left out of `.projects()` and named in the header, for example `//   Rp (RPA)`: its own tool manages it, and `apply` leaves it registered ([Foreign members](sdk-route.md#foreign-members)).
 - **Only resources a member does not make.** A member's package and process, and any resource a member's binding names, are left out and listed in the header: refresh keeps them.
 - **Only fields that differ from the kind's defaults.** `queue('InvoiceQueue', { maxNumberOfRetries: 3 })`, not every queue field.
 - **`remote.<kind>('<cloud name>', { folderPath })`** for a resource imported from the tenant that no member binds. A comment says when it is stored under another name (`<Name>_1`).
@@ -44,7 +45,7 @@ What `decompile` writes, and why:
 - **Never a value.** A set asset value becomes `env('<NAME>')` with a comment. A secret field in a `rawResource` is left out with a comment.
 - **Never over an existing file.** An existing `<Name>.solution.ts` with other content is never replaced. `-o <file>` writes elsewhere; `-o -` prints.
 
-Without `--no-members`, `decompile` then runs each member's own decompile where the member has a compiled file and no SDK source, so the members become code too (`.flow-sdk/<Name>.flow.ts`, `.flow-sdk/<Name>.case.ts`, `.flow-sdk/<Name>.bpmn.ts`). Every source goes under the member's `.flow-sdk/`, because `uip solution pack` leaves that folder out of the package and packs a `.ts` at the member root. A member whose source is at the root (for example `Claims/Claims.case.ts`) still works and gets no second copy. Members with a source already, or with no decompiler (agent, RPA, AppV2), are listed as `skipped`. Run B1 with `--no-members` first: the gate covers the solution's own files.
+Without `--no-members`, `decompile` then runs each member's own decompile where the member has a compiled file and no SDK source, so the members become code too (`.flow-sdk/<Name>.flow.ts`, `.flow-sdk/<Name>.case.ts`, `.flow-sdk/<Name>.bpmn.ts`). Every source goes under the member's `.flow-sdk/`, because `uip solution pack` leaves that folder out of the package and packs a `.ts` at the member root. A member whose source is at the root (for example `Claims/Claims.case.ts`) still works and gets no second copy. Members with a source already are listed as `skipped` (`HAS_SOURCE`), and so are foreign members (RPA, agent, AppV2, …: `NOT_MANAGED`). Run B1 with `--no-members` first: the gate covers the solution's own files.
 
 ## B2. The round-trip gate
 
@@ -54,7 +55,7 @@ Unchanged
 apply: Inv2: Unchanged; dry run, nothing ran
 ```
 
-- It must print `Unchanged`. Any `+`, `~`, `-` or refusal means `decompile` did not state the folder exactly. Stop and report it with the plan; do not edit the file or the folder to make it pass.
+- It must print `Unchanged`. A `= project` line before it is a foreign project, which is expected. Any `+`, `~`, `-` or refusal means `decompile` did not state the folder exactly. Stop and report it with the plan; do not edit the file or the folder to make it pass.
 - Then a real `solution-sdk apply Inv2.solution.ts --no-refresh` must leave `.uipx`, `resources/` and the members byte-identical (`git status` shows only the new `Inv2.solution.ts`, `Inv2.solution.json` and `.solution-sdk/last-applied.json`).
 - The gate is fully offline only without `remote.*` rows. With them, `apply` re-runs their imports (login needed), and they must answer `Unchanged`.
 - With no last-applied record yet, nothing counts as "declared before", so the first `apply` after `decompile` removes nothing.

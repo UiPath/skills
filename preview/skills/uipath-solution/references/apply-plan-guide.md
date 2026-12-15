@@ -15,6 +15,7 @@ Every output on this page is real: `solution-sdk` at the head of its preview bra
 | `~ resource` | A stated field differs from the file | `resources edit <key> --patch` with only those fields |
 | `- resource` | Declared before, now absent | `resources remove <key>` |
 | `?` | In the folder, not in the file, and no `apply` ever declared it | Nothing. `--prune` removes it |
+| `= project` | A registered foreign project (RPA, agent, coded app, …): its own tool manages it, not the file | Nothing, ever: no flag removes it |
 | `remote` | A declared `remote.*` row | `resources add --source remote`, on every run |
 | `✗ [CODE]` | A refusal: a difference `apply` will not fix safely | Nothing at all: the whole plan stops |
 
@@ -73,13 +74,15 @@ apply: Billing: 3 change(s) planned; dry run, nothing ran
 
 ## Example: `?` and `remote` lines that are held
 
+`Reporter` is a Flow someone registered with `uip solution projects add` and has not compiled yet:
+
 ```
-? project   Portal               (registered, not in the solution file, never declared by apply: left alone; --prune unregisters it)
+? project   Reporter               (registered, not in the solution file, never declared by apply: left alone; --prune unregisters it)
 ? resource  Queue/Scratch        (not declared; a member's bindings could not be read, so one may bind it: left alone, even with --prune)
-note: the bindings of Portal could not be read (not compiled yet, or a project type apply has no bindings reader for), so apply cannot tell whether a member binds an undeclared resource: it removes none of them, even with --prune; compile the members and apply again
+note: the bindings of Reporter could not be read (not compiled yet, or a project type apply has no bindings reader for), so apply cannot tell whether a member binds an undeclared resource: it removes none of them, even with --prune; compile the members and apply again
 ```
 
-A line that ends `left alone, even with --prune` is held: `apply` cannot prove nothing binds it. Reasons: a member's bindings cannot be read (not compiled yet, or a type with no reader such as an AppV2 app or RPA), or the kind is not one `apply` checks (only queue, asset, bucket, process and package are pruned).
+A line that ends `left alone, even with --prune` is held: `apply` cannot prove nothing binds it. Reasons: a member's bindings cannot be read (not compiled yet), a foreign project is registered (next example), or the kind is not one `apply` checks (only queue, asset, bucket, process and package are pruned).
 
 ```
   remote    Queue/Dup            (in FolderA; in the folder as Dup_1: resources add --source remote, every run, Unchanged when the solution holds it; needs a login)
@@ -87,6 +90,23 @@ No file change planned; refresh and remote imports run every apply
 ```
 
 A `remote` line is not a change. It is the import `apply` re-runs every time. "in the folder as `<Name>_1`" means the second same-name import got a suffix.
+
+## Example: a foreign project is registered
+
+`SdkPoc1207Sol/` holds a Flow `Intake` and an RPA process `Rp`, both registered. The file lists only `Intake`, as it must ([Foreign members](sdk-route.md#foreign-members)). A local queue no member's bindings name sits in the folder:
+
+```
+$ solution-sdk apply SdkPoc1207Sol.solution.ts --no-refresh --dry-run
+? resource  Queue/SdkPoc1207Local (not declared; a project the solution file does not manage may use it: left alone, even with --prune; uip solution resources remove <QUEUE_KEY> removes it)
+= project   Rp                   (RPA; not managed by the solution file)
+Unchanged
+note: Rp (RPA) is a project the solution file does not manage, and apply does not read its bindings, so it cannot tell which undeclared resources it uses: it removes none of them, even with --prune. Remove one you know is unused with uip solution resources remove <key>
+apply: SdkPoc1207Sol: Unchanged; dry run, nothing ran
+```
+
+- `= project` is information. `Rp` stays registered with `--prune`, and also when an older `last-applied.json` names it.
+- The queue is held because `Rp` may bind it. Remove it by hand only when the user knows `Rp` does not use it. With `Rp` unregistered, the same `--prune` would remove it.
+- Adding `project('./Rp')` to the file does not bring `Rp` under the file: `check` and `apply` refuse it with `SOLUTION_MEMBER_FOREIGN`.
 
 ## Example: refresh lines (logged in)
 

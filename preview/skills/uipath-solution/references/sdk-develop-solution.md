@@ -13,17 +13,17 @@ The `Step N` headings keep the names of the CLI route's page, so the two stay co
 
 ## Members `apply` cannot create
 
-`apply` scaffolds Flow, Case, BPMN and agent members. For any other type, create the project inside the solution folder with its own tool, then list the path. A project outside the folder: copy it in first (the CLI generation's `projects import` did the copy).
+`apply` scaffolds Flow, Case and BPMN members, the only types the solution file lists. Any other type (RPA, agent, coded agent, coded function, API workflow, AppV2 coded app) is foreign: create it inside the solution folder with its own tool, which registers it (`uip rpa init`, `uip agent init`, `uip codedapp init`), or register an existing folder with `uip solution projects add` (`projects import` for one outside the folder). Do not list it in the file: `check` refuses it (`SOLUTION_MEMBER_FOREIGN`). `apply` then shows it as `= project <Name> (<Type>; not managed by the solution file)` and never removes it ([Foreign members](sdk-route.md#foreign-members)). A Flow, Case or BPMN project outside the folder: copy it in first, then list it (the CLI generation's `projects import` did the copy).
 
 ## Step 2: Add Existing Projects
 
-> **Prerequisite for Coded Function and Coded Agent projects:** before `apply` registers the project (`uip solution projects add`), run `uip function init` (Python Coded Functions) or `uip codedagent init` (LangGraph/LlamaIndex/OpenAI Agents) inside the project directory to generate `entry-points.json`. JS/TS Coded Functions have no `init` — their `uipath.json` functions map is the registration marker (`entry-points.json` is generated at pack). Registration without these creates an incomplete solution entry.
+> **Prerequisite for Coded Function and Coded Agent projects:** these are foreign members, so you register them yourself with `uip solution projects add`, not through the solution file. Before you do, run `uip function init` (Python Coded Functions) or `uip codedagent init` (LangGraph/LlamaIndex/OpenAI Agents) inside the project directory to generate `entry-points.json`. JS/TS Coded Functions have no `init` — their `uipath.json` functions map is the registration marker (`entry-points.json` is generated at pack). Registration without these creates an incomplete solution entry.
 
 <!--skill-flavor:create-project-from-root:start-->
 To create a Coded Function or Coded Agent project from the solution root, run `uip function new <NAME> -l py` or `uip codedagent new <NAME>` there — from a directory holding a `.uipx` both create `<NAME>/` — then `cd <NAME>` for `init`; a coded agent's `new` additionally needs its framework package in the active venv first (see `uipath-agents`).
 <!--skill-flavor:create-project-from-root:end-->
 
-Register a project that already lives inside the solution directory. An RPA project `uip rpa init` creates there is registered by its creation, unless `--skip-solution-registration` kept it out.
+Register a project that already lives inside the solution directory: list a Flow, Case or BPMN project in `.projects()`; register any other type with `uip solution projects add ./<ProjectDir> <Solution>.uipx --output json`. An RPA project `uip rpa init` creates there is registered by its creation, unless `--skip-solution-registration` kept it out; the solution file does not list it either way.
 
 A library is not a solution project: `projects add` refuses one with `A library cannot be a project inside a solution`. Pack and publish it on its own (`uip rpa pack`, then `uip rpa publish <NUPKG_PATH>`, which sends a library to the tenant Libraries feed), and the projects that use it take it as a NuGet dependency. To make the published library part of the solution, declare `remote.library(<LIBRARY_NAME>)`. `check` refuses a library member (`SOLUTION_LIBRARY_MEMBER`).
 
@@ -33,13 +33,13 @@ A library is not a solution project: `projects add` refuses one with `A library 
 
 ## Step 3: Import External Projects
 
-A member must sit inside the solution folder. To bring in a project from elsewhere, copy its folder in, then list it. `apply` registers it with `projects add`.
+A member must sit inside the solution folder. To bring in a Flow, Case or BPMN project from elsewhere, copy its folder in, then list it. `apply` registers it with `projects add`. A foreign project (RPA, agent, coded app, …) is imported with `uip solution projects import <path> --output json`, which copies and registers it; the file does not list it.
 
 > **Three names can diverge after `import`.** The destination folder name is the basename of the source path. The `ProjectRelativePath` in `.uipx` matches the folder. The auto-generated package resource name is taken from the project metadata (e.g., `pyproject.toml [project].name` for Python coded agents) — which may differ from the folder. Rename the source directory to the intended project name **before** copying it in, or trace the relationship via the `projectKey` UUID inside the resource files.
 
 ## Step 4: Remove a Project
 
-Delete the member's line and run `apply`: it prints `- project <Name>` and runs `uip solution projects remove`, which deletes the member's package and process resource files. A member no `apply` declared (for example after `decompile`) is `?`; it goes only with `--prune`, and only when the user asked. Neither deletes the project folder: delete it yourself if the user wants it gone. The CLI cannot remove a solution's last project (`SOLUTION_LAST_PROJECT`).
+Delete the member's line and run `apply`: it prints `- project <Name>` and runs `uip solution projects remove`, which deletes the member's package and process resource files. A member no `apply` declared (for example after `decompile`) is `?`; it goes only with `--prune`, and only when the user asked. Neither deletes the project folder: delete it yourself if the user wants it gone. The CLI cannot remove a solution's last project (`SOLUTION_LAST_PROJECT`). A foreign project (`= project` in the plan) is never removed by `apply`: run `uip solution projects remove ./<ProjectDir> --output json`.
 
 ## Read-only commands
 

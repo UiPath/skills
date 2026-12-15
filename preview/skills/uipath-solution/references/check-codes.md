@@ -8,7 +8,8 @@ Every message names what it is about: a member path, the `.uipx` file or a resou
 
 | Code | Means | Fix |
 |---|---|---|
-| `SOLUTION_PROJECT_MISSING` | A listed folder has no `project.uiproj` / `project.json`, and no `type` for `apply` to scaffold it with | Fix the path, or declare `project('./X', { type: 'Flow' })` so `apply` creates it. For a type `apply` cannot scaffold (RPA, API workflow, AppV2), run its `init` inside the solution folder first |
+| `SOLUTION_MEMBER_FOREIGN` | A member in `.projects()` is not a Flow, Case or BPMN project: an RPA process, an agent, a coded agent or function, an API workflow, an AppV2 coded app, or a type the SDK does not know. The type comes from the member's manifest, else the declared `type`, else the `.uipx` row. `check` runs no other check on that member | Delete its `project()` line. Its own tool registers and removes it (`uip rpa init`, `uip codedapp init`, `uip solution projects add / remove`); `apply` then shows it as `= project Rp (RPA; not managed by the solution file)` and leaves it registered ([Foreign members](sdk-route.md#foreign-members)) |
+| `SOLUTION_PROJECT_MISSING` | A listed folder has no `project.uiproj` / `project.json`, and no `type` for `apply` to scaffold it with | Fix the path, or declare `project('./X', { type: 'Flow' })` so `apply` creates it. `apply` scaffolds Flow, Case and BPMN only |
 | `SOLUTION_PROJECT_DUPLICATE` | Two members share a project name, or one folder is listed twice | Remove the duplicate line, or rename one project |
 | `SOLUTION_PROJECT_TYPE_MISMATCH` | A declared `type` differs from the type in the project's manifest (`Bpmn` and `ProcessOrchestration` count as one) | Declare the manifest's type, or drop `type` for an existing project |
 | `SOLUTION_LIBRARY_MEMBER` | A library project is listed as a member | Take it out of `.projects()`. Publish it on its own and declare `remote.library('<name>')` |
@@ -24,13 +25,13 @@ Every message names what it is about: a member path, the `.uipx` file or a resou
 | `SOLUTION_ENV_AMBIGUOUS` | An environment names a resource by a bare name two declared kinds share | Write `Kind/Name`, for example `'Queue/Invoices'` |
 | `SOLUTION_ENV_NO_NAME` | An `env()` whose name is empty or not a variable name (`env('')`, `env('prod-key')`) | Use a valid variable name: `env('PROD_KEY')` |
 | `SOLUTION_CONNECTION_NOT_DEPLOYABLE` | A connection file (or a `rawResource` connection's `spec`) has an empty or missing `authenticationType` or `connectorKey`, as the `uip` 1.207.0 stub does. `pack --dry-run` passes it; deploy refuses it. `apply` refuses too, and `validate` reports it. A file a `connection()` declares is left to `apply`, which patches it | Declare it as `connection(name, { connectorKey })` and run `apply` |
-| `SOLUTION_SIBLING_NOT_MEMBER` | Cross-project: a member's compiled flow, case, BPMN process or agent calls an in-solution project that is not in `.projects()` | Add the called project to `.projects()`, or change the call. The CLI lets this through: `flow validate` only warns, `pack` and `upload` pass, and `upload` adds an empty process stub that deploy would provision |
+| `SOLUTION_SIBLING_NOT_MEMBER` | Cross-project: a member's compiled flow, case or BPMN process calls an in-solution project that is not a member: not in `.projects()`, and not a foreign project (RPA, agent, …) the `.uipx` registers | Add the called Flow, Case or BPMN project to `.projects()`, register a foreign one with its own tool, or change the call. The CLI lets this through: `flow validate` only warns, `pack` and `upload` pass, and `upload` adds an empty process stub that deploy would provision |
 
-`SOLUTION_SIBLING_NOT_MEMBER` reads compiled output (`<Name>.flow`, `caseplan.case`, `<Name>.bpmn`, an agent's `resources/<tool>/resource.json`), so it also covers members no SDK wrote. Membership is by project name. On a first greenfield pass there is no compiled output yet, so `check` lists members as `unchecked`; `build` runs the check again after it compiles them.
+`SOLUTION_SIBLING_NOT_MEMBER` reads compiled output (`<Name>.flow`, `caseplan.case`, `<Name>.bpmn`), so it also covers members no SDK wrote. Membership is by project name. On a first greenfield pass there is no compiled output yet, so `check` lists members as `unchecked`; `build` runs the check again after it compiles them.
 
 ## Codes `apply` refuses with
 
-A refusal means `apply` runs nothing and exits 1. It refuses on `SOLUTION_PROJECT_DUPLICATE`, `SOLUTION_LIBRARY_MEMBER`, `SOLUTION_RESOURCE_DUPLICATE`, `SOLUTION_SECRET_LITERAL`, `SOLUTION_ID_MISMATCH`, `SOLUTION_PROJECT_ID_MISMATCH` and `SOLUTION_PROJECT_MISSING` from the table above, and on these:
+A refusal means `apply` runs nothing and exits 1. It refuses on `SOLUTION_PROJECT_DUPLICATE`, `SOLUTION_LIBRARY_MEMBER`, `SOLUTION_RESOURCE_DUPLICATE`, `SOLUTION_SECRET_LITERAL`, `SOLUTION_ID_MISMATCH`, `SOLUTION_PROJECT_ID_MISMATCH`, `SOLUTION_PROJECT_MISSING` and `SOLUTION_MEMBER_FOREIGN` from the table above, and on these:
 
 | Code | Why `apply` stops | Way out |
 |---|---|---|
@@ -38,7 +39,7 @@ A refusal means `apply` runs nothing and exits 1. It refuses on `SOLUTION_PROJEC
 | `SOLUTION_PROJECT_MOVED` | A member left one folder for another: one removal plus one addition, so its `Id` and resource keys would be new | Move the folder back. `--new-identity` only when the user accepts a new project identity |
 | `SOLUTION_PROJECT_NAME_TAKEN` | A member to register has the name of a project already registered. `projects add` refuses it, even after the old folder is gone | Drop the old member and `apply` (with `--prune` if no `apply` declared it), then add the new one |
 | `SOLUTION_SCAFFOLD_NOT_EMPTY` | A member to scaffold has files in its folder but no project, such as a source written before the first `apply` | Move the files aside, `apply`, move them back |
-| `SOLUTION_SCAFFOLD_NAME` | A member to scaffold has a folder name its `init` refuses (letters, digits, `_` and `-`; an agent's may hold spaces) | Rename the folder and the path |
+| `SOLUTION_SCAFFOLD_NAME` | A member to scaffold has a folder name its `init` refuses (letters, digits, `_` and `-`) | Rename the folder and the path |
 | `SOLUTION_LAST_PROJECT` | The plan would unregister every registered project. The CLI cannot remove a solution's last project | Keep at least one member |
 | `SOLUTION_FOLDER_NAME` | No `.uipx`, and the folder is not named after the solution | Name the folder after the solution |
 | `SOLUTION_NAME_DOTTED` | No `.uipx`, and the name has a dot: `solution init A.B` writes `A/A.B` with no `.uipx` extension (UiPath/cli#6713) | Name the solution without a dot |
@@ -64,16 +65,17 @@ Each member ends `passed`, `failed`, `stale` or `skipped`. Skipped and stale are
 
 | Reason | When | What to do |
 |---|---|---|
+| `NOT_MANAGED` | The member is not a Flow, Case or BPMN project (`check`, `compile`, `validate`: `SOLUTION_MEMBER_FOREIGN` says so too; `decompile`: a foreign project the `.uipx` registers) | Nothing here; its own tool and skill check it. In `.projects()`, delete its line |
 | `NO_PROJECT` | The folder holds no project yet. "to scaffold" when `apply` can create it | Run `apply --no-refresh` |
 | `NO_SDK_SOURCE` | No SDK source to check or compile. The message names the `decompile` command | Run that command in the member folder |
-| `NO_COMMAND` | The type has no command for the verb (Agent `check`/`compile`, AppV2, API workflow, an unknown type) | Nothing; check it with its own tool |
-| `UNSUPPORTED_OS` | The type's tool cannot run here (RPA off Windows) | Run it on Windows |
+| `NO_COMMAND` | The type has no command for the verb | Nothing; check it with its own tool |
+| `UNSUPPORTED_OS` | The type's tool cannot run on this operating system | Run it where the tool runs |
 | `NOT_COMPILED` | `validate` or `decompile` found no compiled file | `build` first |
 | `HAS_SOURCE` | `decompile`: the member already has an SDK source, and `decompile` never replaces one | Nothing |
 
 **Stale:** `SOURCE_CHANGED` or `COMPILED_CHANGED`. The source or the compiled file changed since `compile` or `build` last recorded it in `.solution-sdk/compiled.json`. Run `build`. A member the SDK never compiled passes with the note `NOT_COMPILED_BY_SDK`; one `build` records it.
 
-**Unchecked** (cross-project only): `NO_READER` (RPA and other types with no reader), `STALE`, `NOT_COMPILED`, `NOT_COMPILED_BY_SDK`, `UNREADABLE`. That member's sibling calls were not checked; it is never reported as passing.
+**Unchecked** (cross-project only): `NO_READER` (a type with no reader), `STALE`, `NOT_COMPILED`, `NOT_COMPILED_BY_SDK`, `UNREADABLE`. That member's sibling calls were not checked; it is never reported as passing.
 
 ## `prepare` reasons
 
