@@ -33,7 +33,7 @@ npm install -g @uipath/maestro-builder-sdk
 
 The public npm package needs no token and follows npm's configured registry/mirror. Only after E401 or E404 **and** `npm config get @uipath:registry` names GitHub Packages, retry once with `--@uipath:registry=https://registry.npmjs.org` appended. After EACCES, do not use `sudo`; run `npm install --save-dev @uipath/maestro-builder-sdk` in the workspace, which `uip` also finds. Report other failures (including timeout or mirror refusal) for the user's network/registry to fix; do not route around them.
 
-When `uip` reports the SDK below minimum, run the command in its `Instructions`, which specifies `-g` or `--save-dev` for the discovered copy. Connector-definition fetching requires `@uipath/maestro-builder-sdk` 6.97.0 or later, through either `uip` or `flow-sdk`. When `uip` says the SDK cannot fetch definitions, run its named upgrade (`npm install -g @uipath/maestro-builder-sdk@latest`, or `--save-dev` for a workspace copy); on cloud, `uip maestro registry pull` also works.
+When `uip` reports the SDK below minimum, run the command in its `Instructions`, which specifies `-g` or `--save-dev` for the discovered copy. Connector-definition fetching requires `@uipath/maestro-builder-sdk` 6.97.0 or later, through either `uip` or `flow-sdk`. When `uip` says the SDK cannot fetch definitions, run its named upgrade (`npm install -g "@uipath/maestro-builder-sdk@^6.101.0"`, or `--save-dev` for a workspace copy); on cloud, `uip maestro registry pull` also works.
 
 ### Ask the SDK what it supports
 
@@ -72,8 +72,8 @@ The names are stable:
 | `flow-entry-point-default` | `.entryPoint(id, spec, { default: true })` ([manual-trigger.md](manual-trigger.md#multiple-entry-points)); always absent when `capabilities` is unknown |
 
 To pin one SDK floor for a project, add `"flowSdk": { "minVersion": "<version>" }` to its `package.json`.
-From 6.101.0, `compile`, `check`, `decompile` and `merge` then refuse an older SDK with exit 2. The message names the copy that ran and the `npm install ...@latest` command that upgrades it (`--save-dev` in the project for a workspace copy, else `-g`).
-Both need `@uipath/maestro-builder-sdk` 6.101.0 or later (UiPath/builder-sdk#2009). An older SDK ignores `minVersion`, so a floor only takes effect once the SDK in use is 6.101.0 or later; upgrade with `npm install -g @uipath/maestro-builder-sdk@latest` (or `--save-dev` for a workspace copy).
+From 6.101.0, `compile`, `check`, `decompile` and `merge` then refuse an older SDK with exit 2. The message names the copy that ran and the `npm install` command that upgrades it (`--save-dev` in the project for a workspace copy, else `-g`).
+Both need `@uipath/maestro-builder-sdk` 6.101.0 or later (UiPath/builder-sdk#2009). An older SDK ignores `minVersion`, so a floor only takes effect once the SDK in use is 6.101.0 or later; upgrade with `npm install -g "@uipath/maestro-builder-sdk@^6.101.0"` (or `--save-dev` for a workspace copy).
 <!--skill-flavor:install-package:end-->
 
 ## Local authoring hard gates
@@ -130,7 +130,7 @@ The JSON envelope has top-level `Result`; successful validation also reports `Da
 Merge's warning that it writes a missing binding row is [that repair](brownfield.md#merge-warnings-what-the-round-trip-changed), not a failure. Validate reads only the `.flow`, so `bindings.json`, `bindings_v2.json` and solution resources cannot explain it.
 
 <!--skill-flavor:unresolved-binding-persists:start-->
-A connection placeholder still there after the merge: update the SDK copy `uip` runs, `npm install --save-dev @uipath/maestro-builder-sdk@latest` when the workspace has `node_modules/@uipath/maestro-builder-sdk` (that copy runs first), else `npm install -g @uipath/maestro-builder-sdk@latest`, and merge once more. Any other placeholder, or still there: report the node and placeholder.
+A connection placeholder still there after the merge: update the SDK copy `uip` runs, `npm install --save-dev "@uipath/maestro-builder-sdk@^6.101.0"` when the workspace has `node_modules/@uipath/maestro-builder-sdk` (that copy runs first), else `npm install -g "@uipath/maestro-builder-sdk@^6.101.0"`, and merge once more. Any other placeholder, or still there: report the node and placeholder.
 <!--skill-flavor:unresolved-binding-persists:end-->
 
 A warning with no fix in this skill gets one bounded experiment ([below](#bounded-completion)), then is reported as a failure with its code and node.

@@ -54,7 +54,7 @@ Needs `@uipath/maestro-builder-sdk`
 6.32.0 or later; an older SDK refuses the ref with `REF_UNKNOWN_TARGET`,
 <!--skill-flavor:named-end-sdk-upgrade:start-->
 so
-upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`.
+upgrade with `npm install -g "@uipath/maestro-builder-sdk@^6.101.0"`.
 <!--skill-flavor:named-end-sdk-upgrade:end-->
 
 ```ts
@@ -74,7 +74,7 @@ upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`.
   renames a differing duplicate End `failed2`,
 <!--skill-flavor:port-end-sdk-upgrade:start-->
   so upgrade with
-  `npm install -g @uipath/maestro-builder-sdk@latest`:
+  `npm install -g "@uipath/maestro-builder-sdk@^6.101.0"`:
 <!--skill-flavor:port-end-sdk-upgrade:end-->
 
   ```ts
@@ -95,7 +95,7 @@ upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`.
   `x2` with no error,
 <!--skill-flavor:end-name-sdk-upgrade:start-->
   so upgrade with
-  `npm install -g @uipath/maestro-builder-sdk@latest`.
+  `npm install -g "@uipath/maestro-builder-sdk@^6.101.0"`.
 <!--skill-flavor:end-name-sdk-upgrade:end-->
 - A decompiled brownfield flow uses this form when a path (an HTTP `branch-*`,
   a human-task `outcome-*`, a `.stepSwitch` arm, an error handler, an

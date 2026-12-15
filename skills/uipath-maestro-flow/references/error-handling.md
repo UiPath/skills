@@ -55,7 +55,7 @@ A `.stepToRef` target may sit on another port's path, such as one error handler 
 Require SDK 6.134.5+; older SDKs refuse that ref as `REF_INTO_PORT_LIST`,
 <!--skill-flavor:port-step-ref-sdk-upgrade:start-->
 so upgrade with
-`npm install -g @uipath/maestro-builder-sdk@latest`.
+`npm install -g "@uipath/maestro-builder-sdk@^6.101.0"`.
 <!--skill-flavor:port-step-ref-sdk-upgrade:end-->
 
 ## Choosing the path

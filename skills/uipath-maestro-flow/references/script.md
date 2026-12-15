@@ -55,7 +55,7 @@ function normalize($vars: FlowVars) {
 To type-check a function using `randomUUID`, `btoa`, or `atob`, add `/// <reference types="@uipath/maestro-builder-sdk/script-globals" />` when the SDK has `dist/script-globals.d.ts`; older SDKs refuse those names. Do not import an implementation: the engine provides them and `compile` refuses module reads. The reference does not declare `crypto`; `crypto.randomUUID()` requires `@types/node` or the DOM library, or call bare `randomUUID()`.
 
 <!--skill-flavor:script-function-sdk-version:start-->
-The function form requires `@uipath/maestro-builder-sdk` 6.57.0 or later. Check that the SDK copy's `dist/api-index.md` lists `ScriptValue`. An older SDK fails with `compile: Cannot read properties of undefined (reading 'matchAll')`. Upgrade it by running `npm install @uipath/maestro-builder-sdk@latest` in a workspace with its own `node_modules` copy (used before the global one); else run `npm install -g @uipath/maestro-builder-sdk@latest`; otherwise write `script({ code })`.
+The function form requires `@uipath/maestro-builder-sdk` 6.57.0 or later. Check that the SDK copy's `dist/api-index.md` lists `ScriptValue`. An older SDK fails with `compile: Cannot read properties of undefined (reading 'matchAll')`. Upgrade it by running `npm install "@uipath/maestro-builder-sdk@^6.101.0"` in a workspace with its own `node_modules` copy (used before the global one); else run `npm install -g "@uipath/maestro-builder-sdk@^6.101.0"`; otherwise write `script({ code })`.
 <!--skill-flavor:script-function-sdk-version:end-->
 
 ### Reading the instance metadata

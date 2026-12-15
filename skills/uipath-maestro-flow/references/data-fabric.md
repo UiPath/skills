@@ -60,7 +60,7 @@ switch it to those inputs.
 <!--skill-flavor:sdk-df-v3:start-->
 If `check` reports `CONNECTOR_INPUT` missing required input `entityName` on a
 plain key, the SDK resolves it to the old v2 operation: upgrade with
-`npm install -g @uipath/maestro-builder-sdk@latest` and check again; never
+`npm install -g "@uipath/maestro-builder-sdk@^6.101.0"` and check again; never
 switch to `entityName`.
 <!--skill-flavor:sdk-df-v3:end-->
 See also
@@ -132,9 +132,9 @@ See also
   On error the copy is global (`npm ls -g @uipath/maestro-builder-sdk`). Below
   6.127.0, upgrade that copy: when a `package.json` sits beside the
   `node_modules` holding it (possibly in a parent directory), run
-  `npm install --save-dev @uipath/maestro-builder-sdk@latest` there; otherwise
+  `npm install --save-dev "@uipath/maestro-builder-sdk@^6.101.0"` there; otherwise
   tell the user the path, and never create a `package.json`. A global copy:
-  `npm install -g @uipath/maestro-builder-sdk@latest`. Then run `check` again.
+  `npm install -g "@uipath/maestro-builder-sdk@^6.101.0"`. Then run `check` again.
   When you cannot upgrade, tell the user that this SDK cannot write a folder
   entity's picker; tenant fields need no upgrade.
 <!--skill-flavor:event-entity-sdk-upgrade:end-->
@@ -224,7 +224,7 @@ Tenant-scoped entities use `entity: '<Name>'`; folder-scoped entities use the Or
 
 SDK 6.73.0 or later is required. An older SDK refuses `{ name, folder }` and has no key-less `prepare`,
 <!--skill-flavor:data-fabric-entity-ref-sdk:start-->
-so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`.
+so upgrade with `npm install -g "@uipath/maestro-builder-sdk@^6.101.0"`.
 If `uip maestro registry prepare --entity …` says `missing required argument 'connector-key'`, run the same command as `npx flow-sdk registry prepare --entity …`.
 <!--skill-flavor:data-fabric-entity-ref-sdk:end-->
 

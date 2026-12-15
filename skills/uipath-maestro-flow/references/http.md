@@ -20,8 +20,8 @@ with `code` a number; there is no `statusCode`. Reading `output.code` needs
 `.onError()` + `err(step, 'status')`,
 <!--skill-flavor:http-code-sdk-upgrade:start-->
 or upgrade the copy `uip` uses:
-`npm install -g @uipath/maestro-builder-sdk@latest`, or
-`npm install --save-dev @uipath/maestro-builder-sdk@latest` for a workspace copy.
+`npm install -g "@uipath/maestro-builder-sdk@^6.101.0"`, or
+`npm install --save-dev "@uipath/maestro-builder-sdk@^6.101.0"` for a workspace copy.
 <!--skill-flavor:http-code-sdk-upgrade:end-->
 A status check is an `.onError()` handler reading `err(step, 'status')`, not a
 `branches` condition on `statusCode`.
