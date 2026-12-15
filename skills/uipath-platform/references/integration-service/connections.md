@@ -79,7 +79,7 @@ Always pass `--all-folders` when discovering connections; otherwise only the act
    ```bash
    uip is connections list "<connector-key>" --all-folders --refresh --output json
    ```
-   If still empty, run `uip is connections create "<connector-key>" --no-wait --output json` (add `--folder-path` or `--folder-key` for a folder other than Personal Workspace) and give the user the whole `AuthUrl` it prints, and say when it expires (`ExpiresAt` is epoch time: give it as local time or minutes from now). Never build a connections URL by hand. After the user finishes, list again.
+   If still empty in a headless run, report the missing connection and stop. In an interactive session with no connection, run `uip is connections create "<connector-key>" --no-wait --output json` in the requested tenant (add `--folder-path` or `--folder-key` outside Personal Workspace). Immediately give the user the entire `Data.AuthUrl`, including the query string, before calling another tool. Never build the link by hand. Mention expiry only if `Data.ExpiresAt` is present and readable. Ask the user to finish setup in the browser. After they confirm, repeat the refreshed list in the same tenant and verify the connection is enabled in the requested folder. Ping the selected connection as in step 4.
 
 ### For BYOA Connections (Webhook Triggers)
 
