@@ -20,9 +20,11 @@ run_limits:
 
 # Delete values a failed run left (before their definitions, because a
 # RichText value outlives its definition) and any leftover definitions, then
-# create both definitions and seed one value each. Everything after the
-# cleanup runs without `|| true`: if seeding fails, the run must stop here
-# rather than grade an agent that found nothing to clear or delete.
+# create both definitions and seed one value each. HEALTH:11 is looked up by
+# its key, so a second test case with the same name cannot be picked. The run
+# stops here (no `|| true`) if HEALTH:11 is missing, an old value cannot be
+# confirmed gone, or seeding fails, rather than grade an agent that found
+# nothing to clear or delete.
 pre_run:
   - command: |
       python3 - <<'PYEOF'
@@ -34,18 +36,22 @@ pre_run:
           if check and r.returncode != 0:
               sys.exit(f"SEED FAILED: {' '.join(a[:4])}: {out[:400]}")
           return data
-      name = "PHI Masking - SSN in Patient Search Results"
-      cases = [c for c in call("tm", "testcases", "list", "--project-key", "HEALTH",
-                               "--filter", name).get("Data") or [] if c.get("Name") == name]
-      if not cases:
+      case_id = (call("tm", "testcases", "get", "--project-key", "HEALTH",
+                      "--test-case-key", "HEALTH:11").get("Data") or {}).get("Id")
+      if not case_id:
           sys.exit("SEED FAILED: HEALTH:11 not found")
-      case_id = cases[0]["Id"]
       fields = {"Eval Draft Notes": "## Draft\n\n- [ ] Confirm masking in exports",
                 "Eval Old Notes": "## Old notes\n\nSuperseded by the review notes."}
       for field in fields:
           call("tm", "customfield", "value", "delete", "--project-key", "HEALTH",
                "--object-type", "TestCase", "--name", field, "--object-id", case_id,
                "--data-type", "RichText", "--yes")
+      left = [r.get("Name") for r in call("tm", "customfield", "value", "list",
+              "--project-key", "HEALTH", "--object-type", "TestCase", "--object-id", case_id,
+              "--data-type", "RichText", check=True).get("Data") or [] if r.get("Name") in fields]
+      if left:
+          sys.exit(f"SEED FAILED: could not delete old values: {left}")
+      for field in fields:
           call("tm", "customfield", "delete", "--project-key", "HEALTH", "--name", field,
                "--object-type", "TestCase", "--yes")
       for field, value in fields.items():
@@ -76,19 +82,32 @@ post_run:
       python3 - <<'PYEOF' || true
       import json, subprocess
       def call(*a):
-          out = subprocess.run(["uip", *a, "--output", "json"],
-                               capture_output=True, text=True).stdout or ""
-          return json.loads(out[out.index("{"):]) if "{" in out else {}
-      name = "PHI Masking - SSN in Patient Search Results"
-      cases = [c for c in call("tm", "testcases", "list", "--project-key", "HEALTH",
-                               "--filter", name).get("Data") or [] if c.get("Name") == name]
-      for field in ("Eval Draft Notes", "Eval Old Notes"):
-          if cases:
+          r = subprocess.run(["uip", *a, "--output", "json"], capture_output=True, text=True)
+          out = r.stdout or ""
+          return r.returncode, (json.loads(out[out.index("{"):]) if "{" in out else {})
+      FIELDS = ("Eval Draft Notes", "Eval Old Notes")
+      rc, got = call("tm", "testcases", "get", "--project-key", "HEALTH",
+                     "--test-case-key", "HEALTH:11")
+      case_id = (got.get("Data") or {}).get("Id")
+      left = set(FIELDS)
+      if case_id:
+          for field in FIELDS:
               call("tm", "customfield", "value", "delete", "--project-key", "HEALTH",
-                   "--object-type", "TestCase", "--name", field, "--object-id", cases[0]["Id"],
+                   "--object-type", "TestCase", "--name", field, "--object-id", case_id,
                    "--data-type", "RichText", "--yes")
-          call("tm", "customfield", "delete", "--project-key", "HEALTH", "--name", field,
-               "--object-type", "TestCase", "--yes")
+          rc, got = call("tm", "customfield", "value", "list", "--project-key", "HEALTH",
+                         "--object-type", "TestCase", "--object-id", case_id, "--data-type", "RichText")
+          if rc == 0:
+              left = {r.get("Name") for r in got.get("Data") or []} & set(FIELDS)
+      # Delete a definition only once its value is confirmed gone: a RichText
+      # value outlives its definition, and the next run's setup finds a
+      # leftover value by the definition's name.
+      for field in FIELDS:
+          if field in left:
+              print(f"CLEANUP LEFT: could not confirm the {field} value on HEALTH:11 is gone; kept its definition")
+          else:
+              call("tm", "customfield", "delete", "--project-key", "HEALTH", "--name", field,
+                   "--object-type", "TestCase", "--yes")
       PYEOF
     timeout: 120
 
@@ -155,17 +174,16 @@ success_criteria:
           out = subprocess.run(["uip", *a, "--output", "json"],
                                capture_output=True, text=True).stdout or ""
           return json.loads(out[out.index("{"):])
-      name = "PHI Masking - SSN in Patient Search Results"
-      cases = [c for c in call("tm", "testcases", "list", "--project-key", "HEALTH",
-                               "--filter", name).get("Data") or [] if c.get("Name") == name]
-      if not cases:
+      case_id = (call("tm", "testcases", "get", "--project-key", "HEALTH",
+                      "--test-case-key", "HEALTH:11").get("Data") or {}).get("Id")
+      if not case_id:
           sys.exit("HEALTH:11 not found")
       for field in ("Eval Draft Notes", "Eval Old Notes"):
           if not (call("tm", "customfield", "list", "--project-key", "HEALTH",
                        "--name", field, "--data-types", "RichText").get("Data") or []):
               sys.exit(f"{field} definition was deleted")
       data = call("tm", "customfield", "value", "list", "--project-key", "HEALTH",
-                  "--object-type", "TestCase", "--object-id", cases[0]["Id"],
+                  "--object-type", "TestCase", "--object-id", case_id,
                   "--data-type", "RichText").get("Data") or []
       rows = data if isinstance(data, list) else next(
           (v for v in data.values() if isinstance(v, list)), [])

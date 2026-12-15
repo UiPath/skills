@@ -22,27 +22,39 @@ run_limits:
 
 # Delete a value a failed run left (before its definition, because a RichText
 # value outlives its definition), then any leftover definition, then create a
-# fresh RichText definition on TestCase. The create has no `|| true`: if it
-# fails, the run must stop here rather than grade an agent that was correctly
-# told the field does not exist.
+# fresh RichText definition on TestCase. HEALTH:11 is looked up by its key, so
+# a second test case with the same name cannot be picked. The run stops here
+# (no `|| true`) if HEALTH:11 is missing, an old value cannot be confirmed
+# gone, or the create fails, rather than grade an agent against the wrong
+# starting state.
 pre_run:
   - command: |
-      python3 - <<'PYEOF' || true
-      import json, subprocess
+      python3 - <<'PYEOF'
+      import json, subprocess, sys
       def call(*a):
-          out = subprocess.run(["uip", *a, "--output", "json"],
-                               capture_output=True, text=True).stdout or ""
-          return json.loads(out[out.index("{"):]) if "{" in out else {}
-      name = "PHI Masking - SSN in Patient Search Results"
-      cases = [c for c in call("tm", "testcases", "list", "--project-key", "HEALTH",
-                               "--filter", name).get("Data") or [] if c.get("Name") == name]
-      if cases:
-          call("tm", "customfield", "value", "delete", "--project-key", "HEALTH",
-               "--object-type", "TestCase", "--name", "Eval Test Notes",
-               "--object-id", cases[0]["Id"], "--data-type", "RichText", "--yes")
+          r = subprocess.run(["uip", *a, "--output", "json"], capture_output=True, text=True)
+          out = r.stdout or ""
+          return r.returncode, (json.loads(out[out.index("{"):]) if "{" in out else {})
+      FIELD = "Eval Test Notes"
+      rc, got = call("tm", "testcases", "get", "--project-key", "HEALTH",
+                     "--test-case-key", "HEALTH:11")
+      case_id = (got.get("Data") or {}).get("Id")
+      if not case_id:
+          sys.exit(f"SEED FAILED: HEALTH:11 not found: {got}")
+      call("tm", "customfield", "value", "delete", "--project-key", "HEALTH",
+           "--object-type", "TestCase", "--name", FIELD, "--object-id", case_id,
+           "--data-type", "RichText", "--yes")
+      rc, got = call("tm", "customfield", "value", "list", "--project-key", "HEALTH",
+                     "--object-type", "TestCase", "--object-id", case_id, "--data-type", "RichText")
+      if rc != 0 or any(r.get("Name") == FIELD for r in got.get("Data") or []):
+          sys.exit(f"SEED FAILED: could not confirm an old {FIELD} value is gone: {got}")
+      call("tm", "customfield", "delete", "--project-key", "HEALTH", "--name", FIELD,
+           "--object-type", "TestCase", "--yes")
+      rc, got = call("tm", "customfield", "create", "--project-key", "HEALTH", "--name", FIELD,
+                     "--data-type", "RichText", "--object-type", "TestCase")
+      if rc != 0:
+          sys.exit(f"SEED FAILED: could not create {FIELD}: {got}")
       PYEOF
-      uip tm customfield delete --project-key HEALTH --name "Eval Test Notes" --object-type TestCase --yes --output json || true
-      uip tm customfield create --project-key HEALTH --name "Eval Test Notes" --data-type RichText --object-type TestCase --output json
     timeout: 90
 
 initial_prompt: |
@@ -76,18 +88,30 @@ post_run:
       python3 - <<'PYEOF' || true
       import json, subprocess
       def call(*a):
-          out = subprocess.run(["uip", *a, "--output", "json"],
-                               capture_output=True, text=True).stdout or ""
-          return json.loads(out[out.index("{"):]) if "{" in out else {}
-      name = "PHI Masking - SSN in Patient Search Results"
-      cases = [c for c in call("tm", "testcases", "list", "--project-key", "HEALTH",
-                               "--filter", name).get("Data") or [] if c.get("Name") == name]
-      if cases:
+          r = subprocess.run(["uip", *a, "--output", "json"], capture_output=True, text=True)
+          out = r.stdout or ""
+          return r.returncode, (json.loads(out[out.index("{"):]) if "{" in out else {})
+      FIELD = "Eval Test Notes"
+      rc, got = call("tm", "testcases", "get", "--project-key", "HEALTH",
+                     "--test-case-key", "HEALTH:11")
+      case_id = (got.get("Data") or {}).get("Id")
+      gone = False
+      if case_id:
           call("tm", "customfield", "value", "delete", "--project-key", "HEALTH",
-               "--object-type", "TestCase", "--name", "Eval Test Notes",
-               "--object-id", cases[0]["Id"], "--data-type", "RichText", "--yes")
+               "--object-type", "TestCase", "--name", FIELD, "--object-id", case_id,
+               "--data-type", "RichText", "--yes")
+          rc, got = call("tm", "customfield", "value", "list", "--project-key", "HEALTH",
+                         "--object-type", "TestCase", "--object-id", case_id, "--data-type", "RichText")
+          gone = rc == 0 and not any(r.get("Name") == FIELD for r in got.get("Data") or [])
+      # Delete the definition only once the value is confirmed gone: a RichText
+      # value outlives its definition, and the next run's setup finds a
+      # leftover value by the definition's name.
+      if gone:
+          call("tm", "customfield", "delete", "--project-key", "HEALTH", "--name", FIELD,
+               "--object-type", "TestCase", "--yes")
+      else:
+          print(f"CLEANUP LEFT: could not confirm the {FIELD} value on HEALTH:11 is gone; kept its definition")
       PYEOF
-      uip tm customfield delete --project-key HEALTH --name "Eval Test Notes" --object-type TestCase --yes --output json || true
     timeout: 90
 
 success_criteria:
@@ -171,17 +195,16 @@ success_criteria:
           out = subprocess.run(["uip", *a, "--output", "json"],
                                capture_output=True, text=True).stdout or ""
           return json.loads(out[out.index("{"):])
-      name = "PHI Masking - SSN in Patient Search Results"
-      cases = [c for c in call("tm", "testcases", "list", "--project-key", "HEALTH",
-                               "--filter", name).get("Data") or [] if c.get("Name") == name]
-      if not cases:
+      case_id = (call("tm", "testcases", "get", "--project-key", "HEALTH",
+                      "--test-case-key", "HEALTH:11").get("Data") or {}).get("Id")
+      if not case_id:
           sys.exit("HEALTH:11 not found")
       fields = [f for f in call("tm", "customfield", "list", "--project-key", "HEALTH",
                                 "--name", "Eval Test Notes", "--data-types", "RichText").get("Data") or []]
       if not fields:
           sys.exit("Eval Test Notes definition was deleted")
       data = call("tm", "customfield", "value", "list", "--project-key", "HEALTH",
-                  "--object-type", "TestCase", "--object-id", cases[0]["Id"],
+                  "--object-type", "TestCase", "--object-id", case_id,
                   "--data-type", "RichText").get("Data") or []
       rows = data if isinstance(data, list) else next(
           (v for v in data.values() if isinstance(v, list)), [])
@@ -193,7 +216,7 @@ success_criteria:
       def norm(text):
           lines = []
           for line in text.replace("\r\n", "\n").split("\n"):
-              line = line.strip()
+              line = line.rstrip()
               if line.startswith("|"):
                   cells = [cell.strip() for cell in line.split("|")]
                   # A separator row may use any number of dashes.
