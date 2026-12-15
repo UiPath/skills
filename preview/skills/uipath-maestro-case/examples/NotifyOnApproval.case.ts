@@ -7,10 +7,13 @@
  *   Notify   — a `connector` task that runs Slack `send-message-to-user` after
  *              Approve completes.
  *
- * The connector task needs a `bindings.json` alongside this file (see
- * examples/bindings.json) mapping the symbolic `slack` / `shared` names to a
- * real connection + folder. `uip maestro case compile` resolves the connector
- * from the pulled library, or fetches it through a logged-in `uip` when none was pulled.
+ * The connector task names a real connection and folder of the tenant
+ * (`Team Slack`, `Shared` here: write the user's own names). It needs two rows
+ * in the project's `.flow-sdk/registry` before it checks clean: the operation's
+ * definition (`registry prepare uipath.connector.uipath-salesforce-slack.send-message-to-user`)
+ * and the answer for the connection (the `registry prepare` command `case check`
+ * prints). Until the second is run, `check` warns and `compile` writes a
+ * placeholder connection.
  */
 import { casePlan, rule } from '@uipath/maestro-builder-sdk/case';
 
@@ -27,7 +30,7 @@ export default casePlan('notify-on-approval')
           .action({
             title: 'Approve the request',
             priority: 'High',
-            recipient: 'manager@corp.com',
+            recipient: 'approver@example.test',
             app: { name: 'RequestApproval', folder: 'Shared' },
           })
           .required()
@@ -48,7 +51,7 @@ export default casePlan('notify-on-approval')
             // `uip maestro registry describe uipath.connector.uipath-salesforce-slack.send-message-to-user`).
             // `send_as` is a query parameter; `channel` / `messageToSend` are body fields.
             { channel: '@requester', messageToSend: 'Your request was approved.', send_as: 'bot' },
-            { connection: 'slack', folder: 'shared' },
+            { connection: 'Team Slack', folder: 'Shared' },
           )
           .required()
           .entryWhen(rule('current-stage-entered')),

@@ -11,9 +11,8 @@
  * trigger), a companion (`variables.inputOutputs[]`, readable as `=vars.<name>`),
  * and a bridge on the trigger node's `data.uipath.outputs[]` that copies the slot
  * into the companion at fire. Binding to the manual trigger gives it a
- * `data.uipath = { outputs }` with NO `serviceType` (still manual). No bindings or
- * connector library — compile with `uip maestro case compile` and check source
- * with `uip maestro case check`.
+ * `data.uipath = { outputs }` with NO `serviceType` (still manual). No registry entry is
+ * needed — check with `uip maestro case check`, compile with `uip maestro case compile`.
  */
 import { casePlan, rule, manualTrigger, timerTrigger } from '@uipath/maestro-builder-sdk/case';
 

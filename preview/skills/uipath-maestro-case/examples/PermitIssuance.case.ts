@@ -28,25 +28,25 @@ export default casePlan('permit-issuance')
       .exitWhen(rule('required-tasks-completed'), { marksStageComplete: true })
       .task('Collect Fees', (t) =>
         t
-          .action({ title: 'Collect permit fees', priority: 'Normal', recipient: 'cashier@city.gov' })
+          .action({ title: 'Collect permit fees', priority: 'Normal', recipient: 'cashier@example.test' })
           .required()
           .entryWhen(rule('runs-sequentially')),
       { lane: 0 })
       .task('Wait For Payment Confirmation', (t) =>
         t
-          .action({ title: 'Confirm payment received', priority: 'Normal', recipient: 'finance@city.gov' })
+          .action({ title: 'Confirm payment received', priority: 'Normal', recipient: 'finance@example.test' })
           .required()
           .entryWhen(rule('runs-sequentially')),
       { lane: 1 })
       .task('Track Payment Deadline', (t) =>
         t
-          .action({ title: 'Track payment deadline', priority: 'Normal', recipient: 'finance@city.gov' })
+          .action({ title: 'Track payment deadline', priority: 'Normal', recipient: 'finance@example.test' })
           .required()
           .entryWhen(rule('runs-sequentially')),
       { lane: 1 })
       .task('Generate Permit', (t) =>
         t
-          .action({ title: 'Generate the permit document', priority: 'Normal', recipient: 'permits@city.gov' })
+          .action({ title: 'Generate the permit document', priority: 'Normal', recipient: 'permits@example.test' })
           .required()
           .entryWhen(rule('runs-sequentially')),
       { lane: 2 }),

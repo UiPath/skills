@@ -5,13 +5,13 @@
  *
  *   manual                              — someone kicks it off on demand.
  *   timer R/PT1H                        — every hour, unbounded.
- *   timer R5/2026-04-26T09:00:00Z/P1D   — 5 times, daily at 09:00 UTC from that date.
+ *   timer R5/PT24H                      — 5 times, every 24 hours.
  *
  * A manual trigger emits a `case-management:Trigger` node with no `data.uipath`; a
  * timer adds `data.uipath = { serviceType:'Intsvc.TimerTrigger', timerType:
- * 'timeCycle', timeCycle }`. Compile also syncs the sibling `entry-points.json`.
- * No bindings or connector library — compile with `uip maestro case compile`,
- * check source with `uip maestro case check`, then run `uip maestro case validate`.
+ * 'timeCycle', timeCycle }`.
+ * No registry entry is needed — check with `uip maestro case check`, compile with
+ * `uip maestro case compile`, then run `uip maestro case validate`.
  */
 import { casePlan, rule, manualTrigger, timerTrigger } from '@uipath/maestro-builder-sdk/case';
 
@@ -20,7 +20,7 @@ export default casePlan('nightly-rollup')
   .identifier('NR')
   .trigger(manualTrigger({ name: 'Manual start' }))
   .trigger(timerTrigger({ every: 'R/PT1H', name: 'Hourly' }))
-  .trigger(timerTrigger({ every: 'R5/2026-04-26T09:00:00.000Z/P1D', name: 'Daily 09:00 (5×)' }))
+  .trigger(timerTrigger({ every: 'R5/PT24H', name: 'Daily (5×)' }))
   .stage('Run', (s) =>
     s
       .required()

@@ -36,7 +36,7 @@ A skeleton is not a working case. Never report it as one.
    `unresolved` compiles to a task of that type with an empty `data` block.
    Take `<Kind>` and `<kind>` from [Box kinds](#box-kinds).
    Several kinds share one blank task type, so the label suffix is the only place every kind shows. Keep it.
-2. **Use no other task builder** (`process`, `agent`, `rpa`, `apiWorkflow`, `function`, `action`, `connector`, `waitForConnector`, `waitForTimer`, `script`, `httpRequest`, `documentExtraction`, `businessRule`, `caseManagement`, `flowProcess`, `externalAgent`, `externalWorkflow`).
+2. **Use no other task builder** (`process`, `agent`, `rpa`, `apiWorkflow`, `function`, `action`, `connector`, `waitForConnector`, `waitForTimer`, `script`, `httpRequest`, `businessRule`, `caseManagement`, `flowProcess`).
    A blank box takes no `outputs`, and no `sla`, `escalation` or `caseApp` goes in a skeleton: each needs a recipient or a resource. *Build it* adds them.
 3. **Make no registry calls.** No `uip maestro case registry pull`, no `uip maestro case sdd resolve`, no `uip maestro registry`, no `prepare`.
    Resources come after the user approves the shape.
@@ -54,9 +54,9 @@ A skeleton is not a working case. Never report it as one.
    - An outcome that ends the case with no work of its own (*rejected claims just close*) has no skeleton shape: an empty stage fails `validate`, and a case exit for it draws a warning. Draw no stage, no box and no exit for it, and add no task the request does not name.
      Say in the gate reply's one sentence that this ending is not drawn yet. *Build it* adds it.
 5. **Name every condition with the outcome it carries**: `{ displayName: 'Approved' }` on the `entryWhen` or `exitWhen` call.
-   Each name is unique in the case: `check` warns `DUP_RULE_NAME` on a repeat and `compile` renames it.
+   Each name is unique in the case: `compile` renames a repeat (`2`, `3`, ...) and `check` reports it as information (`CASE_SOURCE_CONDITION_RENAMED`), so give each its own name.
 6. **Route on a case variable or an input, never on a box.**
-   A blank box has no output, so `taskOutput(...)` on it fails `check` with `TASK_OUTPUT_REF_UNRESOLVED`.
+   A blank box has no output, so `taskOutput(...)` on it fails `check` (`CASE_SOURCE_TASK_OUTPUT_UNRESOLVED`).
    Declare the value a rule reads with `.var('<name>', '<type>')`, and read it as `vars.<name>` in the rule's `expression`.
    Name the box that produces a routing value in its label: `Adjuster review [Human task] → decision`.
 7. **Declare the inputs the request names**, with `.input({ <name>: '<type>' }, { from: <trigger> })`. Never draw a box whose only job is to receive or read an input: the step that opens the case (*someone submits a claim*) is the trigger and its inputs.
@@ -81,7 +81,7 @@ A Data Fabric box is a connector box on the `UiPath Data Fabric` connector.
 | A call to an outside app | `<App>` | `'connector'` |
 | A wait for an event in an outside app | `<App>` | `'wait-for-connector'` |
 | A Data Fabric read or write | Data Fabric | `'connector'` |
-| Document extraction | Document extraction | `'process'` |
+| Document extraction (not built in this preview: [the box stays blank](not-built-in-preview.md)) | Document extraction | `'process'` |
 | A business rule decision | Business rule | `'process'` |
 | An inline calculation | Script | `'process'` |
 | An HTTP call with no connector | HTTP request | `'process'` |
@@ -95,15 +95,14 @@ When several kinds fit, pick the one a Studio Web user would most likely choose.
 "When a claim arrives, an agent extracts the claim data and we record it. An adjuster reviews it. Approved claims are paid by a robot, rejected claims get a rejection letter. Then archive the claim."
 
 ```ts
-import { casePlan, rule, manualTrigger, preserveCaseJson } from "@uipath/maestro-builder-sdk/case";
+import { casePlan, rule, manualTrigger } from "@uipath/maestro-builder-sdk/case";
 
-const trigger1 = manualTrigger();
-
-const caseDefinition = casePlan("<CASE_ID_FROM_SEED>")
+export default casePlan("<CASE_ID_FROM_SEED>")
   .schemaVersion("<SCHEMA_VERSION_FROM_SEED>")
   .name("ClaimIntake")
   .identifier("ClaimIntake")
-  .trigger(trigger1)
+  .caseApp(false)
+  .trigger(manualTrigger({ id: "trigger_1" }))
   .var("decision", "string")
   .stage("Intake", (s) => s
     .required()
@@ -140,24 +139,22 @@ const caseDefinition = casePlan("<CASE_ID_FROM_SEED>")
       .entryWhen(rule("current-stage-entered"))))
   .completeWhen(rule("required-stages-completed"), { displayName: "Claim closed" })
   .build();
-
-export default preserveCaseJson(caseDefinition, <OPTIONS_FROM_SEED>);
 ```
 
-The header lines, the trigger and the last line are the ones the decompiled seed carries. It checks clean, compiles, and validates with one `TASK_NOT_CONFIGURED` warning per box: a trigger, five stages, six blank boxes, two routed outcomes and a closing stage.
+The first comment line of the file, the `casePlan` id, `.schemaVersion`, `.identifier`, `.caseApp` and the trigger are the ones the decompiled seed carries. It checks clean, compiles, and validates with one `TASK_NOT_CONFIGURED` warning per box: a trigger, five stages, six blank boxes, two routed outcomes and a closing stage.
 
 ## Steps
 
 <!--skill-flavor:draft-steps:start-->
-1. Scaffold as steps 1 and 2 of the [Workflow](../SKILL.md#workflow) say: `uip solution init`, then `uip maestro case init` from inside the solution dir, and the SDK.
+1. Scaffold as steps 1 and 2 of the [Workflow](../SKILL.md#workflow) say: `uip solution init`, then `uip maestro case init` from inside the solution dir, and the package.
    `<project>/<plan>` below is the plan `case init` seeded.
 2. Seed `<Name>.case.ts` by decompiling that plan, as step 5 of the Workflow says. Then rewrite the chain between `.trigger(...)` and `.build()` as the skeleton, in one write.
-   Keep the first comment line, the case id, `.schemaVersion(...)`, `.name(...)`, `.identifier(...)`, the trigger and the trailing `preserveCaseJson(...)`.
+   Keep the first comment line (the stamp), the case id, `.schemaVersion(...)`, `.name(...)`, `.identifier(...)`, `.caseApp(...)` and the trigger.
    Replace the trigger only for a schedule or an outside event.
 3. Run the loop from the solution dir.
 
    ```bash
-   uip maestro case check <Name>.case.ts --source
+   uip maestro case check <Name>.case.ts
    uip maestro case compile <Name>.case.ts -o <project>/<plan>
    uip maestro case validate <project>/<plan> --strict --output json
    ```
@@ -189,7 +186,7 @@ The header lines, the trigger and the last line are the ones the decompiled seed
 
 ## Find the resources
 
-A box whose kind runs a deployed resource needs one: every kind in [Box kinds](#box-kinds) except `Script`, `HTTP request` and `Timer`.
+A box whose kind runs a deployed resource needs one: every kind in [Box kinds](#box-kinds) except `Script`, `HTTP request`, `Timer` and `Document extraction`.
 <!--skill-flavor:lookup-no-login:start-->
 When this run already found no `uip login` (the upload failed for it), skip the lookup and mark each such box `not checked`.
 Otherwise run every lookup in **one** Bash call.
@@ -221,8 +218,6 @@ When the last lookup returns, send the gate reply as your next and final message
   A box with no `Enabled` row for its service is `none yet`. Never say the tenant has no such connection.
 - **Business rules:** `uip rules list --all-folders --limit 10000 --output-filter "[?contains(Name,'<KEYWORD>') || contains(Name,'<keyword>')].{Name:Name,FolderPath:FolderPath}" --output json`, matched on `Name` and `FolderPath`.
   `contains` is case-sensitive: test each keyword from the box's label capitalized and lowercase, joined with `||`.
-- **Document extraction:** `uip ixp projects list -l 10000 --output-filter "Projects[?contains(Name,'<KEYWORD>') || contains(Name,'<keyword>') || contains(Title,'<KEYWORD>') || contains(Title,'<keyword>')].{Name:Name,Title:Title}" --output json`, matched on `Title`, else `Name`.
-  It reads IXP projects and is not a registry call. Name the project; do not claim it is deployed. A project is not a deployment: *Build it* finds the deployment.
 
 Run each lookup as written and add no flag. Add no `--limit` and no `--output-filter` to `uip solution resources list`, and no `--limit` to `uip is connections list`: `uip` rejects it.
 A `uip solution resources list` result is one page of 50 rows. When its `Pagination.HasMore` is `true`, read the next page in a further call, with the same flags plus `--next-page "<Pagination.NextPage>"`, until `HasMore` is `false`. Give no box a status from a search that still has more pages.
@@ -294,7 +289,7 @@ When an earlier gate uploaded and the last one did not, skip this check: the loc
   An unanswered which-of-two takes the first resource named. Report it under `Assumed:`.
   A box the gate marked `none yet` stays `unresolved('<kind>')` and keeps its whole label, suffix included: the label is the only place its kind shows. The final report lists it under `Needs:`, and its first line says `not runnable yet`.
   A `not checked` box is looked up now, with `uip maestro case registry pull` and its index files ([Registry resolution](registry-resolution.md#index-files-by-task-type)).
-  A Document extraction box needs a deployment, not a project: find it as [Document extraction](case-runtime.md#document-extraction) says. When the project has no deployment, or several and the request names none, the box stays `unresolved`, as a `none yet` box does.
+  A Document extraction box is not built in this preview ([Not built in this preview](not-built-in-preview.md)): it stays `unresolved` and no lookup runs for it.
   When the request forbids tenant calls, make none: no registry pull, no step 0, no upload. Each box that needs a resource stays `unresolved`, as a `none yet` box does.
   Add an ending the gate said is not drawn, as [Completion and optionality](case-runtime.md#completion-and-optionality) says.
 <!--skill-flavor:draft-build-loop:start-->

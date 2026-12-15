@@ -27,12 +27,12 @@ entry shape by hand from the pulled index files: `stage`, `task`, `taskType`,
 | `flow-process` | `flow-index.json` | `entityKey` | no |
 | `wait-for-connector` | `typecache-triggers-index.json` | `uiPathActivityTypeId` | no |
 | `execute-connector-activity` | `typecache-activities-index.json` | `uiPathActivityTypeId` | no |
-| `external-agent` | `typecache-external-agent-activities-index.json` | `uiPathActivityTypeId` | no |
-| `external-workflow` | `typecache-external-automation-activities-index.json` | `uiPathActivityTypeId` | no |
 | `wait-for-timer` | *(no index — built-in)* | — | — |
 
 All indexes live under `~/.uip/case-resources/`. Read with the Read tool,
 never `node -e ... fs.*`.
+
+An SDD task of type `external-agent` or `external-workflow` stays a placeholder: the package does not build those tasks yet ([Not built in this preview](not-built-in-preview.md)).
 
 ¹ CLIs without `sdd resolve` never pull these indexes, so a task of
 either type stays unresolved as a placeholder — never record it as
@@ -91,7 +91,9 @@ either type stays unresolved as a placeholder — never record it as
      clear it.
 7. Stop here when the request is Phase 1 only. Otherwise bind each `selected`
    name and folder in the task's builder call; a miss stays an explicit
-   placeholder (`.unresolved('<kind>')` where the kind supports it).
+   placeholder (`.unresolved('<kind>')` where the kind supports it). A
+   connector task's connection and folder are answered by the loop in
+   [Connector registry guide](connector-registry-guide.md), not by this file.
 
 Example: the SDD names `InvoiceCheck` and three tenant folders hold one. Resolve
 reports `reason: "ambiguous"` with three candidates, so the question offers the

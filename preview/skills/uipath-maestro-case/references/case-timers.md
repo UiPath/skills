@@ -28,8 +28,8 @@ Wait-for-timer task values read from a case input. Exact signatures: `TimerSpecD
    A seeded stage with no tasks (newer `case init`) is replaced by the
    example's stage, never kept beside it: an empty required stage fails
    `validate --strict` and never completes. Keep a seeded `.completeWhen`
-   instead of adding a second, and keep the `casePlan` id, `.name`,
-   `.identifier` and `preserveCaseJson(...)`.
+   instead of adding a second, and keep the `casePlan` id, `.name` and
+   `.identifier`.
 2. `<id>` is input's `inputOutputs` id (trigger output's `var`), not display
    name. New `.case.ts` with unique input names: id equals name. Two inputs
    sharing a name get distinct ids (`producer`, `producer2`): give inputs

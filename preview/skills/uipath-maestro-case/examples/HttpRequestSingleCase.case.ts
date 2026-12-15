@@ -17,10 +17,10 @@ export default casePlan('HttpRequestSingleCase')
         t
           .httpRequest({
             method: 'POST',
-            url: 'https://postman-echo.com/post',
+            url: 'https://api.example.test/echo',
             headers: { Accept: 'application/json' },
-            query: { source: 'skills-case-eval' },
-            body: { invoiceNumber: 'INV-1042', probe: 'skills-case-http-7f3a' },
+            query: { source: 'demo' },
+            body: { invoiceNumber: 'INV-1042', probe: 'demo' },
           })
           .outputs({ echoResponse: '=response.body' })
           .description('POST the invoice number to the echo service and keep the response body.')

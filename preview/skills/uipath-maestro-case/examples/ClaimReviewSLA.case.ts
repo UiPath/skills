@@ -33,7 +33,7 @@ export default casePlan('claim-review-sla')
       .exitWhen(rule('required-tasks-completed'), { marksStageComplete: true })
       .task('Assess claim', (t) =>
         t
-          .action({ title: 'Assess the claim', priority: 'High', recipient: 'adjuster@corp.com' })
+          .action({ title: 'Assess the claim', priority: 'High', recipient: 'adjuster@example.test' })
           .required()
           .entryWhen(rule('current-stage-entered')),
       )
@@ -48,7 +48,7 @@ export default casePlan('claim-review-sla')
       .exitWhen(rule('required-tasks-completed'), { marksStageComplete: true })
       .task('Close claim', (t) =>
         t
-          .action({ title: 'Close the claim', priority: 'Normal', recipient: 'closer@corp.com' })
+          .action({ title: 'Close the claim', priority: 'Normal', recipient: 'closer@example.test' })
           .required()
           .entryWhen(rule('current-stage-entered')),
       )
@@ -74,7 +74,7 @@ export default casePlan('claim-review-sla')
       escalation({
         trigger: 'at-risk',
         atRiskPercentage: 80,
-        notify: [toUser('<UNRESOLVED: manager user id>', 'manager@corp.com'), toGroup('<UNRESOLVED: Operations Leadership group id>', 'Operations Leadership')],
+        notify: [toUser('<UNRESOLVED: manager user id>', 'manager@example.test'), toGroup('<UNRESOLVED: Operations Leadership group id>', 'Operations Leadership')],
         displayName: 'Notify Manager + Ops Leadership',
       }),
     ],
