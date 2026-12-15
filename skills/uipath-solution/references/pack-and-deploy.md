@@ -481,6 +481,27 @@ Four refusals come from such links. Errors `5028` and `5002` stop the install ca
 - **`ValidationFailed` with `A resource named '<X>' already exists in the solution folder…`.** Orchestrator's link name check on upgrade (not every tenant runs it yet): a resource in the solution folder already has the link target's name. Link a target with a different name, or rename or delete `<X>` in Orchestrator first, then re-run. The attempt is a normal draft, see [A deploy that stops in `Draft`](#a-deploy-that-stops-in-draft).
 - **`Deploying '<name>' would permanently delete the installed copy of <kind> '<name>'… this server does not support keeping the installed copy…`.** An older server ignored the keep choice. `--acknowledge-permanent-deletion` does not get past it; the attempt is a pending draft. Set `--delete-installed-copy` on the link and confirm, or unlink to keep the copy, see [When a deploy would permanently delete resources](#when-a-deploy-would-permanently-delete-resources).
 
+#### Link a connection that lives in a Personal Workspace
+
+A connection made while building or debugging usually lives in the user's Personal Workspace, and only jobs that run as that workspace's owner can use it. Linking it to a deployment in another folder is accepted: the deploy and the activation succeed, and nothing reports a problem. Then each job that runs as anyone else (a robot account, a serverless robot, another user) fails when it calls the connector, with `404 Not Found. Missing instance <INSTANCE_ID> for user <USER_ID>` or `[Connection: <CONNECTION_ID>] was not found in any folder visible to this user`. A job that runs as the owner works, so one successful test job proves it only for the identity that ran it.
+
+Before you link a `connection`, check the folder you are linking it to:
+
+```bash
+uip or folders get "<FOLDER_PATH>" --output json
+```
+
+`Data.FolderType: Personal` (`Data.IsPersonal: Yes`) is a Personal Workspace, usually named `<user>'s workspace`. An older CLI answers `Folder not found` for a Personal Workspace path, so treat that answer, for a folder the connection is listed in, as a Personal Workspace too. When the deployment is created under that same workspace (`--parent-folder-path` is the workspace), link it. Otherwise ask the user before you link. This holds on a first `deploy run`, and for a link meant to get past `[CNS1072] You will need to authenticate this connection` at activation (`PendingResources`).
+
+In the question, name the connection, the workspace and the deployment's folder, say which jobs will fail, and offer:
+
+| Option | How |
+|---|---|
+| Sign in a connection in the deployment's folder | Leave the resource unlinked (`deploy config unlink` if an earlier attempt linked it). The deploy creates the connection there and stops at `NeedsSetupToActivate` with `[CNS1072]`. The user signs it in through Orchestrator's Setup activation, or with `uip is connections edit <CONNECTION_ID>`, then `uip solution deploy upgrade <DEPLOYMENT_KEY> --version <DEPLOYED_VERSION>` and `uip solution deploy activate <DEPLOYMENT_NAME>` |
+| Link a connection in a shared folder | `uip solution deploy config link <CONFIG_FILE> <RESOURCE_NAME> --name "<CONNECTION_NAME>" --folder-path "<SHARED_FOLDER_PATH>"`, when one the robot can use already exists there |
+| Deploy into the workspace instead | `deploy run … --parent-folder-path "<WORKSPACE_PATH>"`: the deployment, its jobs and the connection share the workspace |
+| Keep the workspace link | Only when the user confirms that every job of the deployment will run as them. Say that a robot account, a serverless robot or another user will get the errors above |
+
 ### Unlink a Resource
 
 Remove the link so the resource is provisioned fresh in the deployment folder:
