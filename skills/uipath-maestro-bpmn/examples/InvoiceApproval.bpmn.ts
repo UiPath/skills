@@ -72,10 +72,10 @@
  *     carries `varSchema` and the serializer derives the rest. A lifted `.connector()`
  *     has no rows to fold onto, so its variables keep their explicit `.vars([…])` entry
  *     — `jsonSchema`, named `response` or `Error`, the entity's schema by reference —
- *     which is why 33 of the 118 declarations are written out here. `elementId` is placement,
- *     not scope: the runtime resolves
- *     `vars.<id>` in one flat namespace whatever it says, and ids are unique document-
- *     wide.
+ *     which is why 33 of the 118 declarations are written out here. `elementId` is placement
+ *     to the runtime, which resolves `vars.<id>` in one flat namespace, but `validate`
+ *     and Studio Web scope a node-owned variable to the sub-process holding that node;
+ *     ids are unique document-wide.
  *   - `.preserve({ variableOrder })` — the non-authoring block: data the export carried
  *     that nothing derives and nothing executes, kept so this file still compiles to the
  *     document it came from. Leave it alone. The order the variables panel lists
