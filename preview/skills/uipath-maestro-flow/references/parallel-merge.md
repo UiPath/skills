@@ -32,18 +32,11 @@ names no node, and nothing may follow the `.parallel`:
 ])
 ```
 
-A `.terminate` must be the arm's first call: `check` refuses one behind a step
-in a `.parallel` arm (`TERMINATE_NOT_ARM_HEAD`).
-
-Decompile (SDK 6.46.6 or later) writes a canvas fan-out whose arms never meet
-again this way, naming the `.parallel` `<node>Fork` after the node the arms
-leave. A canvas arm that runs a step before its Terminate is the exception: it
-stays an unstructured fan-out (see [brownfield.md](brownfield.md)).
-
 ## A Merge after a branch never completes
 
 A Merge waits for every edge into it, and a `.branch()` or `.switch()` takes one arm.
-So a Merge that only one Decision's or Switch's arms reach stops the run there: `check` refuses it (`MERGE_NEVER_COMPLETES`), and so does `uip maestro flow validate`.
+So a Merge that only one Decision's or Switch's arms reach stops the run there, and `uip maestro flow validate` refuses it.
+This build's `check` has no finding for it, so keep to the rule yourself.
 Do not put a Merge after a `.branch()`: its arms meet at the next step on their own.
 Inside a `.parallel` arm, put a step after the `.branch()` so its arms meet there before the join.
 
@@ -52,7 +45,7 @@ Inside a `.parallel` arm, put a step after the `.branch()` so its arms meet ther
 .step('after', work)   // A and B both lead here; no Merge
 ```
 
-Decompile keeps a canvas Merge drawn after a Decision as a `rawNode('core.logic.merge')` step, so a brownfield file with one reports this finding on an unchanged node.
+Decompile keeps a canvas Merge drawn after a Decision as a `rawNode('core.logic.merge')` step.
 The run of the original never finishes either; tell the user, and remove the Merge step only if they ask for the fix.
 
 ## At a glance
@@ -64,10 +57,6 @@ Use it only for independent arms; do not assume the local executor runs them con
 ## Options
 
 `.parallel(name, arms, options)` takes `version` and `label` for the Merge, as `.branch()` does, plus `fork`.
-Both below need `@uipath/maestro-builder-sdk` 6.44.0 or later; an older SDK ignores `fork` (no fork node is written, and the TypeScript types reject the option),
-<!--skill-flavor:fork-sdk-upgrade:start-->
-so upgrade the SDK copy `uip` uses (workspace copy, else global).
-<!--skill-flavor:fork-sdk-upgrade:end-->
 
 ### A fork node
 
@@ -83,23 +72,13 @@ A decompiled canvas fork comes back with it, so leave it as written: dropping it
 ], { fork: { name: 'PAR', label: 'Parallel: run the applicable tasks together' }, label: 'Join: wait for every branch' })
 ```
 
-The fork's name is a node id like a step's; `check` reports `DUP_STEP` when a step already has it.
+The fork's name is a node id like a step's; `check` refuses a name another node or the trigger already has ("is already the name of another node or of the trigger").
 
 ### Arms that join at a step instead of a Merge
 
 The canvas also lets two steps feed one step directly, with no Merge node anywhere.
-Spell that with arms that each end in `.stepToRef('<step>')`, and that step after the `.parallel`.
-When no arm hands the join a tail, compile writes no Merge node, and the refs are the join.
-That step then has one incoming edge per arm, and the runtime starts a step once per arriving token (only a gateway waits for every incoming flow), so it runs once per arm — not once after all arms, as a Merge would.
-`check` says so (`PARALLEL_REF_JOIN`, a warning); for one run, end each arm on a step of its own and put the shared step after the `.parallel`.
+That shape cannot be written in source in this preview: arms that each end in `.stepToRef('<step>')` to a step after the `.parallel` are refused (the statement "follows the parallel …, which ends the path and has no exit", and the reference names a step the flow does not have).
+Use the Merge: end each arm on a step of its own and put the shared step after the `.parallel`, so it runs once after all arms.
+A decompiled canvas flow that has the shape is a different matter: `check` reports it with `PARALLEL_REF_JOIN` (a warning: the shared step runs once per arriving arm, because only a gateway waits for every incoming flow); leave that part of the flow as it is and say so.
 
-```ts
-.parallel('prepareFork', [
-  (a) => a.step('script1', work).stepToRef('sendMessage'),
-  (b) => b.step('script2', work).stepToRef('sendMessage'),
-])
-.step('sendMessage', script({ code: 'return [$vars.script1.output, $vars.script2.output];' }))
-```
-
-`prepareFork` creates no node, but do not reuse it as a step or variable name: `check` treats `$vars.prepareFork` as a Merge read (`PARALLEL_HAS_NO_OUTPUT`).
-Decompile writes this shape as `<source>Fork`, and a merge node with one edge in and one out (a pass-through the designer left behind) as the `rawNode` of its own definition; leave both as written, warning included.
+Decompile writes a canvas fan-out whose arms never meet again as a `.parallel` named `<node>Fork` after the node the arms leave, and a merge node with one edge in and one out (a pass-through the designer left behind) as the `rawNode` of its own definition; leave both as written, warning included.

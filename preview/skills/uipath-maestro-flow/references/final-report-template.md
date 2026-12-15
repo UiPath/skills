@@ -47,7 +47,7 @@ Drop `Needs:` when nothing is missing.
 The three closing lines replace the open-question list that other files name:
 
 - `Needs:` each missing tenant resource in the user's words (`a Slack connection`, `the ticket triage agent`), and each `mock()` still in the flow with the capability it stands for. A **[REQUIRED]** item that is a missing tenant resource goes here, not under `Assumed:`.
-- `Assumed:` each value you picked that the request left open, and each connection `prepare` or a guess chose, with its folder ([bindings.md](bindings.md#where-both-values-come-from)). `[OPTIONAL]` items go here too, or are dropped when they change nothing. Mark an entry **[REQUIRED]** when [SKILL.md](../SKILL.md#critical-rules) rule 4, [author.md](author.md) rule 8 or a guessed connection says the user must confirm it. A solution you created because the request named none goes here too.
+- `Assumed:` each value you picked that the request left open, and each connection `prepare` or a guess chose, with its folder ([registry-loop.md](registry-loop.md#finding-the-real-names)). `[OPTIONAL]` items go here too, or are dropped when they change nothing. Mark an entry **[REQUIRED]** when [SKILL.md](../SKILL.md#critical-rules) rule 4, [author.md](author.md) rule 8 or a guessed connection says the user must confirm it. A solution you created because the request named none goes here too.
 - `Unverified:` what no check proved: `validate` checks structure only, a run you did not make, and each `Data.Warnings` entry you accepted, with its reason.
 
 Report each accepted warning as one clause in the user's words that names its step or input. No warning codes, and no word about warnings anywhere else in the reply.

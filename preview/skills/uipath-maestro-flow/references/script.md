@@ -25,11 +25,11 @@ A node TYPE declares only a generic output (`object` on 1.0.0, `any` on 1.1), so
 }))
 ```
 
-`returns` always wins over the body. It accepts `'string' | 'number' | 'boolean' | 'object' | 'array' | 'any'`, or an object-field map such as `returns: { total: 'number', currency: 'string' }`. `'any'` is valid only as the top-level `returns` of a `script@1.1` step, never on 1.0.0 or as a field type (`check` reports `SCRIPT_RETURNS_UNKNOWN_TYPE`); it leaves the output untyped even when the body has one evident type.
+`returns` always wins over the body. It accepts `'string' | 'number' | 'boolean' | 'object' | 'array' | 'any'`, or an object-field map such as `returns: { total: 'number', currency: 'string' }`. `'any'` is valid only as the top-level `returns` of a `script@1.1` step, never on 1.0.0 or as a field type (this build's `check` does not refuse a wrong type name, so keep to the list above); it leaves the output untyped even when the body has one evident type.
 
 ## Writing the script as a function
 
-For new scripts (the examples write every script this way), pass a TypeScript function so the editor and `tsc` check it. The string form remains necessary when a body splices an `out()` reference with `js`` ` or the SDK is older than 6.57.0.
+For new scripts (the examples write every script this way), pass a TypeScript function so the editor and `tsc` check it. The string form remains necessary when a body splices an `out()` reference with `js``.
 
 ```ts
 import { script, type FlowVars } from '@uipath/maestro-builder-sdk';
@@ -44,19 +44,12 @@ function normalize($vars: FlowVars) {
 
 - The function is never called: its body becomes the script exactly as written. Parameter one is runtime `$vars`; parameter two is `$metadata` ([below](#reading-the-instance-metadata)). Name them `$vars` and `$metadata` to avoid renaming; other names are renamed. Parameters bind by position, so take them in that order: a parameter named like the other one (`($metadata) => …`) is refused.
 - Read parameters only with dots (`$vars.start.output.amount`). Destructuring, aliases (`const v = $vars`), `$vars['start']`, `$vars?.start`, and passing `$vars` to a helper are refused because `check` cannot see the step read.
-<!--skill-flavor:script-function-returns-check:start-->
-- `returns` is the `.flow` declaration and is checked against the function return; `returns: { amount: 'string' }` for the example is a type error. `compile` does not type-check. In a workspace copy, run `npm install --save-dev typescript`, then run `npx tsc --noEmit --strict --module nodenext --moduleResolution nodenext --skipLibCheck <file>.flow.ts`; with only the global SDK copy, nothing checks it, so match `returns` fields by hand. Without `returns`, the body's type is inferred as for a string body.
-<!--skill-flavor:script-function-returns-check:end-->
-- The function may read only [the runtime](#the-javascript-runtime). External values, module constants, imports, and module helpers named like runtime globals (such as `parseInt`) are refused: each throws when the flow loads (`script(normalize) cannot be a script: it reads LIMIT, …`), and `compile` and `check` also refuse such a helper. Move values inside the function or declare them with `.var()` and read `$vars.<name>`. Pass the function by name or inline from a `.ts` file; `compile` and `check` refuse any other shape (`script(h.check)`, a wrapper around `script`).
-- Refused with a function-naming message: `async`, generators, more than two parameters (more than one on an SDK older than 6.72.0, which lacks [the metadata parameter](#reading-the-instance-metadata)), default or rest parameters, `this` or `arguments` outside a nested function, a reference to the function's own name, and a `var` or function declaration reusing a parameter name.
-- With an SDK containing `dist/script-globals.d.ts`, these are also refused, each because it fails in the run: top-level declaration or assignment of `console`, `uipath`, `aggregate`, `_aggregate`, or `_pipe`, and a `crypto` or `console` member the engine lacks (`crypto.getRandomValues`, `console.table`).
-- A script function may read `console`, but not `uipath`, `aggregate`, `_aggregate`, or `_pipe`; these undocumented helpers make `compile` refuse the function.
+- `returns` is the `.flow` declaration; this build's `check` type-checks the source against the shipped declarations (a wrong `$metadata` key is a TypeScript error, a read of a variable the flow does not declare is `UNKNOWN_REF`), but it does not compare `returns` with the function's return type: `returns: { amount: 'string' }` for the example passes. Match `returns` fields by hand. Without `returns`, the body's type is inferred as for a string body.
+- The function may read only [the runtime](#the-javascript-runtime). External values, module constants, imports, and module helpers named like runtime globals (such as `parseInt`) do not exist when the script runs, and this build's `check` and `compile` do not refuse them: a read of a module `const` compiles and throws at run time. Move values inside the function or declare them with `.var()` and read `$vars.<name>`. Pass the function by name or inline from a `.ts` file.
+- Refused with a function-naming message: `async`, generators, more than two parameters, default or rest parameters, `this` or `arguments` outside a nested function, a reference to the function's own name, and a `var` or function declaration reusing a parameter name.
+- These names fail in the run: a top-level declaration or assignment of `console`, `uipath`, `aggregate`, `_aggregate`, or `_pipe`, and a `crypto` or `console` member the engine lacks (`crypto.getRandomValues`, `console.table`). A script function may read `console`, but not `uipath`, `aggregate`, `_aggregate`, or `_pipe`.
 
-To type-check a function using `randomUUID`, `btoa`, or `atob`, add `/// <reference types="@uipath/maestro-builder-sdk/script-globals" />` when the SDK has `dist/script-globals.d.ts`; older SDKs refuse those names. Do not import an implementation: the engine provides them and `compile` refuses module reads. The reference does not declare `crypto`; `crypto.randomUUID()` requires `@types/node` or the DOM library, or call bare `randomUUID()`.
-
-<!--skill-flavor:script-function-sdk-version:start-->
-The function form requires `@uipath/maestro-builder-sdk` 6.57.0 or later. Check that the SDK copy's `dist/api-index.md` lists `ScriptValue`. An older SDK fails with `compile: Cannot read properties of undefined (reading 'matchAll')`. Upgrade the copy in use: the workspace's `node_modules` copy when it has one (it is used before the global one), else the global one; otherwise write `script({ code })`.
-<!--skill-flavor:script-function-sdk-version:end-->
+To type-check a function using `randomUUID`, `btoa`, or `atob`, add `/// <reference types="@uipath/maestro-builder-sdk/script-globals" />`. Do not import an implementation: the engine provides them and `compile` refuses module reads. The reference does not declare `crypto`; `crypto.randomUUID()` requires `@types/node` or the DOM library, or call bare `randomUUID()`.
 
 ### Reading the instance metadata
 
@@ -75,11 +68,7 @@ function tag($vars: FlowVars, $metadata: FlowMetadata) {
 }
 ```
 
-These five keys are all the engine sets. `check` warns `UNKNOWN_METADATA_KEY` for any other key, including misspellings (`$metadata.instanceId` reads `undefined`); the suggestion names the correct key. A case that starts the flow may set its own instance keys. When the flow is meant to read one of those, keep the read and warning, and widen the parameter type: `$metadata: FlowMetadata & { Region?: string }`. Decompile instead widens it to `FlowMetadata & Record<string, any>`; these forms are interchangeable, so leave either.
-
-<!--skill-flavor:script-function-metadata-sdk-version:start-->
-The metadata parameter requires `@uipath/maestro-builder-sdk` 6.72.0 or later. Check that the SDK copy's `dist/api-index.md` lists `FlowMetadata`. An older SDK refuses two parameters and any function reading `$metadata`. Upgrade as above, or read `$metadata` from `script({ code })`.
-<!--skill-flavor:script-function-metadata-sdk-version:end-->
+These five keys are all the engine sets. A misspelled key (`$metadata.instanceId` reads `undefined`) is a TypeScript error in `check` ("Did you mean 'InstanceId'?"). A case that starts the flow may set its own instance keys. When the flow is meant to read one of those, keep the read and widen the parameter type: `$metadata: FlowMetadata & { Region?: string }`. Decompile instead widens it to `FlowMetadata & Record<string, any>`; these forms are interchangeable, so leave either.
 
 ## Dotted keys in values
 
@@ -95,4 +84,4 @@ The engine declares `console`, `uipath`, `aggregate`, `_aggregate`, and `_pipe` 
 
 `flow validate` types scripts against ES2020 and warns `EXPRESSION_DIAGNOSTIC` for later members such as `replaceAll`, although the run executes them. Use `replace` with a global regular expression (`s.replace(/-/g, '+')`). It also warns `EXPRESSION_DIAGNOSTIC Cannot find name 'randomUUID'` and `Cannot find name 'crypto'` because its library does not declare them (`btoa` and `atob` are known). The `randomUUID` and `crypto` warnings are expected: the flow remains `Valid`, the run provides the names, and the script should remain unchanged.
 
-The Studio Web canvas also type-checks each script body as TypeScript and marks a type error red, although the run executes the body as JavaScript. The common case is an object built up after an empty literal: `const t = {}; t.field = 1` is marked `Property 'field' does not exist on type '{}'`. `flow validate` reports it as the warning `EXPRESSION_DIAGNOSTIC`, and `flow check` as the warning `SCRIPT_TYPE_DIAGNOSTIC` (an SDK that includes builder-sdk#2100; an older `check` reports nothing). Build the object in one literal (`const t = { field: 1 }`), or add fields with a spread (`t = { ...t, field: 1 }` on a `let`). A type annotation does not help: in a `script({ code })` string, `const t: any = {}` fails the run; in a function, compile erases it, so the canvas still sees `const t = {}`.
+The Studio Web canvas also type-checks each script body as TypeScript and marks a type error red, although the run executes the body as JavaScript. The common case is an object built up after an empty literal: `const t = {}; t.field = 1` is marked `Property 'field' does not exist on type '{}'`. `flow validate` reports it as the warning `EXPRESSION_DIAGNOSTIC`; this build's `check` reports nothing. Build the object in one literal (`const t = { field: 1 }`), or add fields with a spread (`t = { ...t, field: 1 }` on a `let`). A type annotation does not help: in a `script({ code })` string, `const t: any = {}` fails the run; in a function, compile erases it, so the canvas still sees `const t = {}`.

@@ -19,7 +19,7 @@ export default flow('kiln-review')
     priority: 'Medium',
     app: {
       name: 'Kiln Firing Review',
-      key: '3c6ef372-fe94-4f82-aa0b-6d1f45c8b721',
+      key: 'KILN_REVIEW_APP_KEY',
       folderPath: 'Shared',
       inputs: {
         'Piece Name': input('pieceName'),

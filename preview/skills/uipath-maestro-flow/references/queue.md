@@ -6,7 +6,7 @@ Create work on an Orchestrator queue, optionally waiting for another automation
 to process it.
 
 Signature:
-`queueItem({ queue, folderPath, key, item, priority?, reference?, deferDate?, dueDate?, wait?, returns? })`.
+`queueItem({ queue, folderPath, key?, item, priority?, reference?, deferDate?, dueDate?, wait?, returns? })`.
 
 ```ts
 .step('enqueue', queueItem({ queue: 'Invoices', folderPath: 'Shared',

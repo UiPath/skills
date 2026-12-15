@@ -1,8 +1,8 @@
 /**
  * CAPABILITY: invoke a deployed RPA workflow and declare its returned fields.
  *
- * The process key selects the node type; name and folder locate the deployed
- * automation. `returns` makes the robot's output readable downstream.
+ * The release key selects the node type (from `registry search`; the value
+ * below stands in for it); name and folder locate the deployed automation. `returns` makes the robot's output readable downstream.
  *
  * Generic scenario: ask a robot to count missing tools in a shared workshop.
  */
@@ -14,7 +14,7 @@ export default flow('workshop-inventory')
   .input({ zone: types.string })
   .output({ report: types.string })
   .step('countTools', rpaWorkflow({
-    key: 'bb67ae85-84ca-4b2c-9f37-ac52c57f9d18',
+    key: 'WORKSHOP_COUNT_RELEASE_KEY',
     name: 'Workshop Tool Count',
     folderPath: 'Shared/community-workshop',
     inputs: { zone: input('zone') },

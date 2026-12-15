@@ -42,8 +42,7 @@ A skeleton is not a working flow. Never report it as one.
 5. **Label every arm with the outcome it carries**: `.label("Approved")` on a `.branch` arm, `label: "Billing"` on a `.switch` case.
    A `.switch` default arm takes no label. Give each value the request names its own labelled case, even the last. Use the default arm only for values the request leaves open.
 6. **Route on an input or a `.var()`, never on a box.**
-   A condition that reads `out(<mock step>)` fails `check` with `MOCK_HAS_NO_OUTPUT`, but `compile` still exits 0 and writes the file. So run `check` before `compile` and fix it first.
-   In emit-only mode `check` refuses: keep this rule by hand.
+   A mock publishes nothing, and this build's `check` does not flag a condition that reads `out(<mock step>)`: keep this rule by hand.
    Name the box that produces a routing value in its label: `Classify request [Agent] → category`.
 7. **Declare the inputs the request names**, with `.input({ <name>: types.* })`. Never draw a box whose only job is to receive or read an input.
 8. **Mark a step that runs once per item with `.loop(<id>, <collection>, body)`**, and put the box inside it.
@@ -82,13 +81,10 @@ When several kinds fit, pick the one a Studio Web user would most likely choose.
 "When a support request arrives, an agent classifies it. Billing requests go to the finance queue, outages page the on-call engineer, all others get a reply. Urgent requests also notify the team lead. Then scan every attachment and log the request."
 
 ```ts
-import { flow, manual, mock, input, js, types } from "@uipath/maestro-builder-sdk";
+import { flow, mock, input, js, types } from "@uipath/maestro-builder-sdk";
 
 export default flow("<FLOW_ID_FROM_STUB>")
-  .schemaVersion("1.9")
   .name("SupportRequestRouter")
-  .openTails()
-  .trigger(manual(), { version: "1.0" })
   .input({ category: types.string, urgent: types.boolean, attachments: types.array })
   .step("classify", mock(), { label: "Classify request [Agent] → category" })
   .switch("route", input("category"), [
@@ -105,7 +101,7 @@ export default flow("<FLOW_ID_FROM_STUB>")
   .build();
 ```
 
-The header lines are the ones `init` seeds. It checks, compiles and validates with 0 warnings: a trigger, eight mock boxes, a switch with a default arm, a labelled branch, a loop, and an end.
+The flow id and name are the ones `init` seeds (the manual trigger is the default). It checks and compiles with 0 warnings: a trigger, eight mock boxes, a switch with a default arm, a labelled branch, a loop, and an end.
 
 ## Steps
 
@@ -114,13 +110,13 @@ The header lines are the ones `init` seeds. It checks, compiles and validates wi
    Run `init` only once the solution is settled.
    The project is `<Solution>/<Name>/`; the commands below write it as `<Project>`.
 2. Rewrite `<Project>/.flow-sdk/<Name>.flow.ts` as the skeleton, in one write.
-   `init` seeds `.schemaVersion("1.9")`, `.name(...)`, `.openTails()`, `.trigger(manual(), { version: "1.0" })` and a `.layout()` call. Keep the seeded flow id, the first four, and the imports you still use. Delete the `.layout()` call: `compile` lays out every box.
+   `init` seeds the stamp on the first line, the flow id, and `.name(...)`. Keep the stamp, the flow id, and the name, and add the imports you use. There is no `.layout()` call to write: `compile` lays out every box.
    Replace the trigger only for a schedule.
-3. Run the loop. Skip `format`: `compile` lays out the skeleton. In emit-only mode `check` refuses: skip it, and keep rule 6 by hand.
+3. Run the loop. Skip `format`: `compile` lays out the skeleton. On a fresh scaffold, compile first and then check ([the first check](brownfield.md#the-safe-project-loop)). In emit-only mode `check` refuses: skip it, and keep rule 6 by hand.
 
    ```bash
-   ( cd "<Project>" && uip maestro flow check .flow-sdk/<Name>.flow.ts --source )
    ( cd "<Project>" && uip maestro flow compile .flow-sdk/<Name>.flow.ts -o <Name>.flow )
+   ( cd "<Project>" && uip maestro flow check .flow-sdk/<Name>.flow.ts )
    uip maestro flow validate "<Project>/<Name>.flow" --output json
    ```
 
@@ -231,7 +227,7 @@ uip solution download "<SOLUTION_ID>" --extract -d "$(mktemp -d)" --output json
 - **Change it**: edit the skeleton source, run the loop again, and show it again as steps 4 and 5 do. When you built on their copy, use the merge loop of [Editing an existing flow](../SKILL.md#editing-an-existing-flow) in place of the loop's `compile`.
 <!--skill-flavor:draft-change-it:end-->
   Look the resources up again at every gate.
-- **Build it** asks nothing and overrides [SKILL.md](../SKILL.md#critical-rules) rule 4 and [author.md](author.md) rule 8: replace each `mock()` with the real node its label names, keeping its step id. Author the real nodes as the rest of this skill describes: node search, connectors, `prepare`, bindings.
+- **Build it** asks nothing and overrides [SKILL.md](../SKILL.md#critical-rules) rule 4 and [author.md](author.md) rule 8: replace each `mock()` with the real node its label names, keeping its step id. Author the real nodes as the rest of this skill describes: node search, connectors, `prepare`, connection names ([registry-loop.md](registry-loop.md)).
   Drop the ` [<Kind>]` suffix and any ` → <variable>` hint from each label. Where a label named a producer, write the `{ updates }` that sets its variable. Declare and bind the flow's outputs now ([author.md](author.md) rule 6).
   Bind each box that needs a resource to the resource the gate named, by name and folder. Ask nothing more about structure or resources.
   A value the request leaves open (a rate, a threshold, a text) is not a question: pick a plausible value, build with it, and name it under `Assumed:`. Never invent an identifier or a URL.
@@ -239,8 +235,7 @@ uip solution download "<SOLUTION_ID>" --extract -d "$(mktemp -d)" --output json
   A box the gate marked `none yet` stays a `mock()`, and the final report lists it under `Needs:`. The first line says `not runnable yet`.
   A `not checked` box is looked up now, with the search commands of [author.md](author.md) rule 1.
 <!--skill-flavor:draft-build-merge:start-->
-  Finish through the merge loop of [Editing an existing flow](../SKILL.md#editing-an-existing-flow), never through `compile`. `decompile` the target afresh: the source from the draft turn carries a stamp of the file `compile` has since overwritten, so `merge` refuses it (`MERGE_ORIGINAL_CHANGED`).
-  `merge` of an unchanged source writes nothing and prints no error. Confirm the source changed before you merge.
+  Finish by editing the skeleton source and compiling again: `compile -o <Name>.flow` overwrites its own last output, so the local loop needs no merge. When `compile` refuses with `OUTPUT_IS_ORIGINAL` or `OUTPUT_EXISTS` (the user built on their copy, so the `.flow` changed since), use the merge loop of [Editing an existing flow](../SKILL.md#editing-an-existing-flow) instead: `decompile` the target afresh to a new source name, put the real nodes in that source, and merge; never `--force`. The skeleton source's own stamp refers to the file `compile` has since overwritten, so its `merge` is refused (`MERGE_ORIGINAL_CHANGED`).
 <!--skill-flavor:draft-build-merge:end-->
   End the turn with the [final report](final-report-template.md). Its first line says `(draft mode)`, because this run stopped at a gate.
 - **Keep it**: stop, and report the file as an outline, not a working flow.

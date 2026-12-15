@@ -13,7 +13,7 @@ for a coded function in the same solution (see [In the same solution](#in-the-sa
 
 ```ts
 .step('echo', publishedFunction({
-  key: '7059bdb5-fdd7-4e13-9d7b-1748aaeb129d',
+  key: '<FUNCTION_RELEASE_KEY>',
   name: 'acme-echo',
   folderPath: 'Shared/acme-echo',
   inputs: { message: input('message') },
@@ -72,9 +72,6 @@ is not published yet, so it has no folder. Write it with
 }))
 ```
 
-- **Or name the sibling by project** (`@uipath/maestro-builder-sdk` 6.108.0 or later): `publishedFunction({ location: 'in-solution', project: '<FunctionProject>', inputs, returns })`. See
-  [agent.md](agent.md#name-an-in-solution-sibling-by-project) for what it
-  fills in, what it refuses, and when to fall back to the ids below.
 - **Where the two ids come from.**
 <!--skill-flavor:function-sibling-register:start-->
   Register the sibling and refresh resources
@@ -98,27 +95,16 @@ is not published yet, so it has no folder. Write it with
   `spec.entryPoints`
   holds the same schema as a JSON string. The rule in
   [Declaring what it returns](#declaring-what-it-returns) still applies.
-- `check` warns on an in-solution step with no `projectId`
-  (`FUNCTION_LOCAL_NO_PROJECT_ID`; the call resolves by `key`, so a decompiled
-  step without one is fine as is), and refuses a `projectId` that is not a GUID
-  (`FUNCTION_LOCAL_PROJECT_ID_NOT_GUID`) and a `folderPath` beside
-  `location: 'in-solution'` (`FUNCTION_LOCAL_HAS_FOLDER`): the in-solution
-  binding's folder is `''`, filled in at deploy.
-  If `check` reports `FUNCTION_LOCAL_NO_PROJECT_ID` as an error (an older SDK),
-  add `projectId` from `resource.projectKey`.
-  Still set `projectId` on a step you author: Studio Web's Run node reads it
-  to deploy the sibling first.
-
-Needs `@uipath/maestro-builder-sdk` 6.59.0 or later; an older SDK
-has no `location` on `publishedFunction()` and refuses the step as having no
-`folderPath` (`FUNCTION_NO_FOLDER`).
+- `check` refuses a `folderPath` beside `location: 'in-solution'` (`FUNCTION_LOCAL_HAS_FOLDER`): the in-solution binding's folder is `''`, filled in at deploy.
+  Naming the sibling with `project: '<FunctionProject>'` instead of the two ids is not built in this preview.
+  Set `projectId` on a step you author: Studio Web's Run node reads it to deploy the sibling first.
 
 ## Declaring what it returns
 
-`returns` is required if anything reads the step's output. The function's real
-output arguments live on the tenant and authoring is offline, so an undeclared
-read is rejected (`FUNCTION_READ_WITHOUT_RETURNS`) — nothing here could tell a
-real field from a typo. `registry get uipath.core.function.<key>` shows what the
+Declare `returns` for every field anything reads from the step's output. The
+function's real output arguments live on the tenant and authoring is offline,
+so `returns` is what makes `out('<step>', '<field>')` a declared read — nothing
+here could tell a real field from a typo. `registry get uipath.core.function.<key>` shows what the
 platform synthesizes for a deployed one.
 
 To type an argument differently from its value (for example an object filled
@@ -140,7 +126,7 @@ Match the family the scenario names.
 
 ## Evidence boundary
 
-Offline `validate` proves the node type, the binding pair and the declared
+Offline `check` and `validate` prove the node type, the binding pair and the declared
 output schema. That the function exists, accepts those arguments, and returns
 those fields is platform evidence — `.onError(...)` is supported for the
 dispatch failing.

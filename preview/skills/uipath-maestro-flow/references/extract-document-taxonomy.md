@@ -5,9 +5,9 @@
 An Extract document node (`uipath.ixp.extract-document-builder`) extracts from the inline taxonomy at `inputs.schemaDocument` in the `.flow`: groups, fields, field types, and model instructions. In source it is the `schema` of the node's `dynamicExtract()` step. Read it in the decompiled source, edit it there, and write it back:
 
 ```bash
-uip maestro flow decompile <Name>.flow -o .flow-sdk/<Name>.flow.ts --no-pipeline   # prints each step's schema, ids included
+uip maestro flow decompile <Name>.flow -o .flow-sdk/<Name>.flow.ts   # prints each step's schema, ids included
 # edit the step's schema in .flow-sdk/<Name>.flow.ts
-uip maestro flow check .flow-sdk/<Name>.flow.ts --source --baseline <Name>.flow     # EXTRACT_TAXONOMY_* codes
+uip maestro flow check .flow-sdk/<Name>.flow.ts                            # the type check and the node's wiring; not the taxonomy
 uip maestro flow merge .flow-sdk/<Name>.flow.ts --original <Name>.flow
 uip maestro flow validate <Name>.flow --output json
 ```
@@ -81,9 +81,9 @@ Read documents first: relying only on the user's sentence misses actual fields a
 2. **Read them.** Perform one full `Read` per decoded document; it returns text and image for digital and scanned files, so PDF tooling is unnecessary.
 3. **Design** the taxonomy under the rules below.
 4. **Write it** into the step's `schema` in the source: the complete document, every existing group, field, id, and field type included ([Editing a taxonomy that already exists](#editing-a-taxonomy-that-already-exists)). A taxonomy the user supplied as a file is pasted in as the value of `schema`.
-5. **Check, and fix rejections.** Run `check`; fix each `EXTRACT_TAXONOMY_*` error at the path it names, then check again ([When it refuses](#when-it-refuses)).
+5. **Check.** Run `check`. In this build it does not read the taxonomy ([What check does not do](#what-check-does-not-do)): re-read your document against the rules below before writing the `.flow`.
 6. **Write the `.flow`:** `merge` (existing flow) or `compile` (new flow), as [SKILL.md](../SKILL.md#lifecycle) says. Then run `uip maestro flow validate <file> --output json`; it must return `Valid`.
-7. **Report** what was created and the processor file: compile and merge print `wrote resources/solution_folder/idpProcessor/extraction/<Label>.json (IDP processor)` when they create or update it. The schema is stored in that file too; keep it with the `.flow`. Taking the node live is the user's decision.
+7. **Report** what was created. In this build compile and merge write the taxonomy into the node (`inputs.schemaDocument`) and a processor key, and write no processor resource file ([extract-document-node.md](extract-document-node.md#making-it-actually-extract)). Taking the node live is the user's decision.
 
 ## The document
 
@@ -202,11 +202,10 @@ These limits are not enforced by `check` but improve extraction:
 
 ## What compile and merge do for you
 
-- **Stable ids:** Groups and fields carry `x-uipath-field-group-id` and `x-uipath-field-id`, used by annotations, evaluator settings, and taxonomy history. Compile keeps an id the source carries; for an entry with none it takes the id the overwritten `.flow` has for the same name (a group by its key, a field by its name within that group), else mints one; merge writes those ids into an existing flow with SDK 6.124.17 or later. Decompile prints every id, so a decompiled source already has them. An id belongs to one entry: never copy one onto a second group or field.
-- **Model settings:** A document with no `config` gets one built from `inputs.modelConfig`.
-- **Validation:** `check` refuses a non-schema or limit violation before anything is written ([When it refuses](#when-it-refuses)). Compile does not run `check`; run it first.
-- **The processor:** Compile and merge give the node its processor key and, inside a solution, write the processor's resource file with this taxonomy ([extract-document-node.md](extract-document-node.md#making-it-actually-extract)).
-- **Draft protection:** When someone left an editing session in Studio Web that was not valid yet, the node's schema carries that draft (`x-uipath-schema-editor-draft`, with the editor's problems in `x-uipath-schema-editor-issues`), and decompile prints both in the step's `schema`. Check for the draft yourself after every decompile, whatever the SDK version: while that key is in the step's `schema`, do not edit the schema and do not merge a change to it until the user, in this conversation, says what to do; report the draft and its issue messages first. Merge's own refusal (it writes nothing; every SDK at the 6.124.17 merge floor has it) is only the backstop. Deleting the `x-uipath-schema-editor-draft` key from the source throws the draft away; do it only when the user asked in this conversation. Headless or CI: leave the node unchanged, report the draft and the editor's issue messages, and stop; the request is not done. Do not repair a missing processor either: that writes `inputs.processorKey` into the node. Report it instead. Never hand-edit `inputs.schemaDocument` to bypass this.
+- **The document is written as given:** the step's `schema` becomes `inputs.schemaDocument`. Compile and merge mint no group or field ids and run no taxonomy rule: write the document the rules below describe, and keep every id a decompiled source carries (`x-uipath-field-group-id`, `x-uipath-field-id`: annotations, evaluator settings and taxonomy history point at them).
+- **Model settings:** `config` is the node's copy of `inputs.modelConfig`; keep the one decompile printed.
+- **The processor:** Compile and merge give the node a processor key and a `source`; they write no processor resource file and no binding row in this build ([extract-document-node.md](extract-document-node.md#making-it-actually-extract)).
+- **Draft protection:** When someone left an editing session in Studio Web that was not valid yet, the node's schema carries that draft (`x-uipath-schema-editor-draft`, with the editor's problems in `x-uipath-schema-editor-issues`), and decompile prints both in the step's `schema`. While that key is in the step's `schema`, do not edit the schema and do not merge a change to it until the user, in this conversation, says to replace the draft.
 
 ## Editing a taxonomy that already exists
 
@@ -218,34 +217,17 @@ To copy one node's taxonomy to another, give the target step the source step's `
 
 The decompiled step's `schema` is the stored document with original key casing, so it can be edited in place. A `x-uipath-schema-editor-draft` key in it is an unsaved Studio Web edit; `x-uipath-schema-editor-issues` says what the editor found wrong with that draft.
 
-Compile prints what it did with the ids, one line per step that has a taxonomy:
+On an edit, compare the merged node's ids with the decompiled ones before reporting success: an id that is gone where a rename was intended means annotations no longer point at the field. Put the old id back on the renamed entry in the source, and merge again.
 
-```text
-compile: "extract" taxonomy ids: 1 group and 2 field id(s) kept, 0 group and 1 field id(s) minted
-```
+## What check does not do
 
-Merge compiles too, and the merged `.flow` carries the result. On an edit, compare the merged node's ids with the decompiled ones before reporting success. A minted id where a rename was intended means the id was dropped: its annotations no longer point at the field. Put the old id back on the renamed entry in the source, and merge again.
-
-## When it refuses
-
-`check` reports each content problem before compile, one code per rule, with the path and the problem in the message:
-
-| Code | Rule it enforces |
-| --- | --- |
-| `EXTRACT_TAXONOMY_NESTING` | nesting by name: `A > B` needs a group `A`, and a top-level group names no parent ([Field groups](#field-groups)). If an existing group was clearly meant as parent, rename one key to match; never add an empty parent. |
-| `EXTRACT_TAXONOMY_REF` | every field names a field type, and every `$ref` resolves inside `$defs` ([Field types](#field-types)) |
-| `EXTRACT_TAXONOMY_LIMIT` | names within 128 characters, a nested group's whole composed key included; instructions within 4096 ([Names](#names), [Instructions](#instructions)) |
-| `EXTRACT_TAXONOMY_DUPLICATE_ID` | no id on two groups or two fields ([What compile and merge do for you](#what-compile-and-merge-do-for-you)) |
-| `EXTRACT_TAXONOMY_FIELD_TYPE` | a `$defs` key needs no escaping in a `$ref`; every field type has a title ([Field types](#field-types)) |
-| `EXTRACT_TAXONOMY_STRUCTURE` | every group, field and container is the shape the Schema Editor reads |
-| `EXTRACT_TAXONOMY_BARE`, `EXTRACT_TAXONOMY_LEGACY` (warnings) | a bare JSON Schema, or the superseded `{taxonomy, fieldTypes}` form, in place of `{ prompt, outputSchema }`; the processor gets no fields from either, so treat either as an error |
-
-No code checks sibling-name uniqueness ([Names](#names)): each name is a property key, so JSON already makes siblings unique.
-
-`merge` refuses, writing nothing, when the node carries an unsaved Schema Editor draft and the edit changes its schema ([What compile and merge do for you](#what-compile-and-merge-do-for-you)). The refusal names the node and quotes the editor's issues.
+`check` type-checks the source and judges the node's wiring (`fileRef`, the option names); it does not read the taxonomy.
+A bare JSON-Schema object, the superseded `{taxonomy, fieldTypes}` form, a `$ref` that resolves nowhere, a name longer than 128 characters, and a duplicated id all pass `check` and compile in this build, and the processor gets no fields from the first two.
+So the rules above are yours to keep: `{ prompt, outputSchema }` only; nesting by name (`A > B` needs a group `A`); every field names a field type and every `$ref` resolves inside `$defs`; names within 128 characters (a nested group's whole composed key included); instructions within 4096; no id on two entries.
+`flow validate` is the product's own check on the compiled file; run it and read what it says.
 
 ## Evidence boundary
 
 Everything here is offline. `check` and `flow validate` prove schema shape, resolved references, and name/instruction limits—not extraction accuracy. Only running the node on real documents shows that; expect a round of tightening afterwards, mostly in the instructions.
 
-When compile or merge prints `wrote …/<Label>.json (IDP processor)`, the write landed in both the `.flow` node and the processor copy; debug runs and deployed extraction read that copy, so carry it with the `.flow`. Outside a solution no second file is written; packing creates it. A read-only mirror (`processorReadOnly`) and a tenant-published processor (`processorFolderPath`) have no copy of their own, so a `schema` on them never reaches deployed extraction. Report these. Taking the node live remains the user's decision.
+The processor of the node (`processorKey`) is created by the product, not by compile or merge in this build; a read-only mirror (`processorReadOnly`) and a tenant-published processor (`processorFolderPath`) have no copy of their own, so a `schema` on them never reaches deployed extraction. Report these. Taking the node live is the user's decision.

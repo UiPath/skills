@@ -1,15 +1,19 @@
 /**
  * CAPABILITY: extract structured fields with a published IxP project.
  *
- * The registry supplies the complete project node type. Extraction results use
- * the nested `ExtractionResult.ResultsDocument.Fields[]` schema.
+ * The registry supplies the complete project node type: copy it whole from
+ * `registry search`, then `registry prepare <node type>` puts its definition in
+ * the lock. The tail packs the project version id and the folder key (two GUIDs joined by a
+ * hyphen; the value below is synthetic).
+ * Extraction results use the nested `ExtractionResult.ResultsDocument.Fields[]`
+ * schema.
  *
  * Generic scenario: read the catalog fields on a scanned archive card.
  */
 import { flow, ixpExtract, script, out, err, tmpl, types, type FlowVars } from '@uipath/maestro-builder-sdk';
 
 const PROJECT =
-  'uipath.ixp.archive-cards.2f6e5c18-43ac-4d6a-91d5-c7b1240e8a36-74a4b14d-8ef5-4f24-a6aa-0d6f52a08c11';
+  'uipath.ixp.archive-cards.aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa-bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 
 export default flow('archive-card-extract')
   .name('ArchiveCardExtract')

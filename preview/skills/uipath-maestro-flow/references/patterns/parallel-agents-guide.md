@@ -64,6 +64,6 @@ prompt and framing.
 ## Adapting it
 
 Add or remove arms to match the number of perspectives the request names. An
-arm must not end in a human task or a `.return()` (`check`:
-`HITL_FAN_OUT_INTO_JOIN`, `PARALLEL_ARM_RETURNS`); keep reviews and early exits
-after `synthesize`.
+arm must not end in a human task or a `.return()` (this build's `check` does
+not refuse either, and the join would wait for outcomes that never fire); keep
+reviews and early exits after `synthesize`.

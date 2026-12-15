@@ -40,8 +40,8 @@ when it has none, write `?` in day-of-month when day-of-week is given
 (Quartz takes only one of the two), and write weekdays as names (`MON-FRI`),
 since Quartz numbers them 1–7 from Sunday ([Quartz CronTrigger
 tutorial](https://www.quartz-scheduler.org/documentation/quartz-2.3.0/tutorials/crontrigger.html)).
-`30 9 * * 1-5` becomes `0 30 9 ? * MON-FRI`. `check` and `validate` refuse the
-five-field form, but neither refuses a missing `?`; only the deploy does, with
+`30 9 * * 1-5` becomes `0 30 9 ? * MON-FRI`. `check` refuses the five-field form as `NODE_INPUT_INVALID` ("Cycle expression must be either an ISO 8601 repeating interval … or a Quartz cron expression"), and so does an `every` that is neither,
+but it does not refuse a missing `?`; only the deploy does, with
 `[1600] … Invalid cron expression syntax`, and installs nothing.
 
 ## Evidence boundary

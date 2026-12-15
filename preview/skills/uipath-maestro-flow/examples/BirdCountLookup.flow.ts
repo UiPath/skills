@@ -1,8 +1,11 @@
 /**
  * CAPABILITY: run a deployed API workflow as one flow step.
  *
- * The workflow key selects the published node; name and folder locate the
- * deployment. Declared returns make its response readable and typed.
+ * The release key selects the published node (read it from `registry search`;
+ * the value below stands in for it); name and folder locate the deployment.
+ * Declared returns make its response readable and typed. `registry prepare
+ * uipath.core.api-workflow.<key>` puts the node's definition in the lock, so
+ * `check` judges `inputs` against it.
  *
  * Generic scenario: look up the latest bird count for a nature reserve.
  */
@@ -14,7 +17,7 @@ export default flow('bird-count-lookup')
   .input({ reserve: types.string })
   .output({ count: types.number })
   .step('lookupCount', apiWorkflow({
-    key: '3a6f4d22-8388-41c7-9f6a-6e4ea9154c32',
+    key: 'BIRD_COUNT_RELEASE_KEY',
     name: 'Reserve Bird Count',
     folderPath: 'Shared/nature-observations',
     inputs: { reserve: input('reserve') },

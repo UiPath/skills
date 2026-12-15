@@ -8,7 +8,8 @@
  *
  * A function is usually deployed into a folder of its OWN name, and the
  * binding's `resourceKey` is `<folderPath>.<name>` — read the folder from the
- * tenant rather than assuming `'Shared'`.
+ * tenant rather than assuming `'Shared'`. The key comes from `registry
+ * search`; the value below stands in for it.
  *
  * Generic scenario: convert a tide height between measurement systems.
  */
@@ -20,7 +21,7 @@ export default flow('tide-table-converter')
   .input({ heightFeet: types.number })
   .output({ reading: types.string })
   .step('toMetres', publishedFunction({
-    key: 'd41f60c8-27b5-4e19-8a3d-6f0be9147c52',
+    key: 'TIDE_CONVERT_RELEASE_KEY',
     name: 'tide-convert',
     folderPath: 'Shared/tide-convert',
     inputs: { feet: input('heightFeet') },

@@ -2,7 +2,8 @@
  * CAPABILITY: call a published agentic process and wait for its output.
  *
  * An agentic process is a deployed orchestration rather than an inline model.
- * Its declared output fields become readable after the synchronous step.
+ * Its declared output fields become readable after the synchronous step. The
+ * release key comes from `registry search`; the value below stands in for it.
  *
  * Generic scenario: ask a community-planning process for a neighborhood walk.
  */
@@ -14,7 +15,7 @@ export default flow('neighborhood-walk-planner')
   .input({ district: types.string })
   .output({ route: types.string })
   .step('planWalk', agenticProcess({
-    key: '510e527f-ade6-4c92-a860-9f17657dc821',
+    key: 'WALK_PLANNER_RELEASE_KEY',
     name: 'Neighborhood Walk Planner',
     folderPath: 'Shared/community-planning',
     inputs: { District: input('district') },

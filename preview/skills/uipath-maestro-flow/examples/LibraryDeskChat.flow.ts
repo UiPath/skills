@@ -33,7 +33,6 @@ export default flow('library-desk-chat')
     conversationId: out('start', 'conversationId'),
     exchangeId: out('listen', 'exchangeId'),
     content: 'Ask again any time — the desk is open until six.',
-    endExchange: true,
   }))
   .return({ answered: out('answer') })
   .build();

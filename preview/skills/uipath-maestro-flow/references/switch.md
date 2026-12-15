@@ -7,7 +7,7 @@ Signature:
 a case may use `when: Expr` instead of `value` (below).
 
 ```ts
-.switch('priority', input('priority'), [
+.switch('routeByPriority', input('priority'), [
   { value: 'high', body: (b) => b.step('page', script({ code: 'return 1;' })) },
   { value: 'low', body: (b) => b.step('queue', script({ code: 'return 2;' })) },
 ], (other) => other.step('normal', script({ code: 'return 3;' })))
@@ -34,8 +34,10 @@ body }``. The switch takes the first case whose condition is true. Pass
 ])
 ```
 
-A case has exactly one of `value` or `when` (`SWITCH_CASE_FORM` otherwise), and
-a `value` case needs an `on`. Decompile writes `when` cases for a designer-drawn
+A case has exactly one of `value` or `when` (`check` refuses both or neither: "must have exactly one of value and when"), and
+a `value` case needs an `on` ("the switch has no on expression to compare it with").
+A step's name may not be the name of an input or a variable (`STEP_ID_IS_VARIABLE`): do not call the switch `priority` when the flow has an input `priority`.
+A switch with no default callback leaves its `default` exit open (`PATH_STOPS`) unless every value is covered by a case you wired. Decompile writes `when` cases for a designer-drawn
 switch whose cases are not one shared `<discriminant> === <value>`; keep them.
 
 In a new flow, use `when` cases when each path needs its own condition (ranges,
@@ -55,7 +57,7 @@ Signature: `.switch(name, on, [{ value, label?, body }], defaultFn?)`; a case ma
 `when: Expr` instead of `value`, with `on` = `undefined` when every case does.
 
 ```ts
-.switch('priority', input('priority'), [
+.switch('routeByPriority', input('priority'), [
   { value: 'high', body: (b) => b.step('page', script({ code: 'return 1;' })) },
   { value: 'low', body: (b) => b.step('queue', script({ code: 'return 2;' })) },
 ])

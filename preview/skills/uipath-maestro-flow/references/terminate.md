@@ -26,12 +26,6 @@ own path. Its mappings are terminal metadata, not a readable action result:
 A Terminate's name is a step name, so another path can stop there with
 `.stepToRef(name)` instead of getting a Terminate of its own. The flow then has
 ONE Terminate with several incoming edges, as the canvas draws it.
-Needs `@uipath/maestro-builder-sdk` 6.32.2 or later; an older SDK refuses the
-ref as `REF_INTO_PORT_LIST`,
-<!--skill-flavor:terminate-ref-sdk-upgrade:start-->
-so upgrade the SDK copy `uip` uses (workspace copy, else global).
-<!--skill-flavor:terminate-ref-sdk-upgrade:end-->
-
 ```ts
 .stepToList('branch-missing', (b) => b.step('reportMissing', script({ code })).terminate('stopFailed'))
 .stepToList('branch-throttled', (b) => b.step('reportThrottled', script({ code })).stepToRef('stopFailed'))
@@ -40,9 +34,9 @@ so upgrade the SDK copy `uip` uses (workspace copy, else global).
 - The Terminate may sit inside another path (an HTTP `branch-*`, a
   human-task `outcome-*`, a `.stepSwitch` arm, an `.entryPoint` prefix).
 - Spell each Terminate ONCE. Two `.terminate`s asking for the same name are
-  refused (`DUP_STEP`, by `check` and by `compile`). They are not renamed
+  refused (by `check` and by `compile`: "is already the name of another node or of the trigger"). They are not renamed
   `stopFailed2`. Stop the other paths with `.stepToRef('<name>')`. A step and a
-  Terminate with one name are `DUP_STEP` too: rename one of them.
+  Terminate with one name are refused too: rename one of them.
 - A decompiled brownfield flow uses this form when a second path runs into a
   Terminate another path already stops at. Keep the `.stepToRef('<terminate id>')`
   when you edit.

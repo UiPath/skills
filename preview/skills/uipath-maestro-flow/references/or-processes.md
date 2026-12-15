@@ -33,87 +33,70 @@ The *Key* field (GUID) is the unique id for the process.
 
 ## Getting the inputs and outputs
 
-Do not copy the key or the argument schema by hand.
-Write the step with `name` and `folderPath` only, and leave `key` and `returns` out.
+A step that starts a published process needs its `key` (the release key: the end of the node type, `uipath.core.<type>.<key>`), its `name`, and its `folderPath`.
+`check` and `compile` refuse a step with no `key` (`RPA_NO_KEY`, `APIWF_NO_KEY`, `FUNCTION_NO_KEY`, `AGENTIC_NO_KEY`, `AGENT_NO_KEY`).
+This build does not read the key from a recorded process: give it.
 
-Needs `@uipath/maestro-builder-sdk` 6.109.0 or later: `prepare --kind Process` then prints `Type`, `Inputs` and `Outputs` lines.
-An older SDK records only the catalogue row (no `Type` line), and its `compile` refuses a step with no `key` (`*_NO_KEY`).
-<!--skill-flavor:or-processes-prepare-sdk:start-->
-Upgrade the copy in use: in a workspace that has its own `node_modules` copy, else the global one.
-<!--skill-flavor:or-processes-prepare-sdk:end-->
-
-```ts
-.step('intake',
-  agenticProcess({
-    name: 'ProcurementProcess',
-    folderPath: '<FOLDER_PATH>',
-    inputs: { productId: 1 },
-  }))
-```
-
-`check` reports the missing key with the factory's `*_NO_KEY` code (`RPA_NO_KEY`, `APIWF_NO_KEY`, `FUNCTION_NO_KEY`, `AGENTIC_NO_KEY`, `AGENT_NO_KEY`) and prints the command that records the process.
-Run it:
+1. Find the node type and take the key from its end:
 
 ```shell
-uip maestro registry prepare --kind Process --name ProcurementProcess --folder-path '<FOLDER_PATH>'
+uip maestro flow registry search '<process name>' --output json
 ```
 
-If `uip` answers `unknown option '--kind'`, the `uip` in use predates key-less `prepare`: run the same command as `npx flow-sdk registry prepare --kind Process …`.
+The row whose `NodeType` starts with the process type's prefix (`uipath.core.api-workflow.`, `uipath.core.rpa-workflow.`, `uipath.core.function.`, `uipath.core.agentic-process.`, `uipath.core.agent.`) and whose `DisplayName` is the name is the process; when several rows have the name, take the one whose folder path matches.
+Never invent a key: a well-formed key that resolves to nothing on the tenant compiles and fails at run time.
 
-`prepare` prints the process's inputs and outputs:
+2. Put the node's definition in the lock, so `check` can judge `inputs` against it:
+
+```shell
+uip maestro registry prepare uipath.core.<type>.<key>
+```
+
+On a host that cannot ask the tenant, save `uip maestro flow registry get <node type> --output json` to a file and run `uip maestro registry prepare <node type> --definition <file>`.
+Without the entry, `check` warns `NODE_TYPE_NO_DEFINITION` and judges nothing about the step's inputs.
+
+3. Read the process's argument names and types (the tenant facts and the loop around them are in [registry-loop.md](registry-loop.md)):
+
+```shell
+uip maestro registry prepare --kind Process --name '<process name>' --folder-path '<FOLDER_PATH>'
+```
+
+It records the process in the resolution ledger (`.flow-sdk/registry/resolved.json`) and prints the process type, its inputs and its outputs:
 
 ```text
-Type      ProcessOrchestration
-Inputs    productId: integer
-Outputs   status: boolean
+registry-prepare: type ProcessOrchestration
+registry-prepare: inputs productId: integer
+registry-prepare: outputs status: boolean
 ```
 
-Re-run `check` and fix what it reports:
-
-- `PROCESS_INPUT_UNKNOWN`: an input the process does not declare (it names the nearest real one);
-- `PROCESS_INPUT_MISSING`: a required input left out;
-- `PROCESS_INPUT_TYPE`: a literal of the wrong type;
-- `PROCESS_RETURNS_UNKNOWN`: a `returns` field the process does not return;
-- `PROCESS_TYPE_MISMATCH`: the wrong factory for the process type.
-
-Then `compile` writes the key and the output schema (`returns`) from that record.
-Read `out('<step>', '<field>')` with the names `prepare` printed.
+Write `inputs` with those names, and `returns` for each output field you read: `out('<step>', '<field>')`.
+`--folder-key <FOLDER_KEY>` names the folder by key instead of by path.
+The ledger row is data of the tenant: do not copy it into a source or a skill.
 
 Orchestrator often leaves a process's contract blank (common for API workflows and some RPA processes).
-`prepare` then prints `(not recorded …)` for that side, or `Arguments not recorded`.
-`check` does not validate that side, and `compile` still writes the key.
-Keep your `inputs`, and declare `returns` for the fields you read; to see the contract, use `uip maestro flow registry get <node type>` (`inputDefinition`, `outputDefinition`).
+`prepare` then prints `not recorded` for that side.
+Keep your `inputs`, and declare `returns` for the fields you read; `registry get <node type>` shows what the platform synthesizes (`inputDefinition`, `outputDefinition`).
 
-A record more than 24 hours old still compiles; `check` warns `PROCESS_RECORD_STALE` and prints the `prepare` that refreshes it.
+With the definition in the lock, `check` reports `NODE_INPUT_INVALID` for an input whose value breaks the definition's input schema, for example a number where the schema wants a string:
+
+```text
+error [NODE_INPUT_INVALID] lookupCount: Node lookupCount: inputs.name breaks the input schema of its definition: it wants a value of type string, and has 5.
+```
+
+Fix the value, or the name of the input, and run `check` again.
+An input the schema does not list is not refused when the schema is open: confirm the names against what `prepare --kind Process` printed.
 
 ### Argument types (`inputSchema`)
 
-Compile declares each passed input with a type taken from its value: a number,
-boolean, array or object literal by its shape, and anything else (an expression,
-`input()`, `out()`) as `string`. When the process types an argument differently
-(an object filled from an expression, or an argument the step does not pass),
-write the argument JSON Schema as `inputSchema` on the step. Compile writes it
-verbatim as the definition's `inputDefinition`:
+Compile declares each passed input with a type taken from its value: a number, boolean, array or object literal by its shape, and anything else (an expression, `input()`, `out()`) as `string`.
+When the process types an argument differently (an object filled from an expression, or an argument the step does not pass), write the argument JSON Schema as `inputSchema` on the step.
+It is a claim that `check` compares with the definition; a decompiled step carries `inputSchema` when its saved definition holds more than compile would infer, and you keep it.
+An `inputSchema` that is not a plain object is refused (`PROCESS_INPUT_SCHEMA_INVALID`, `AGENT_INPUT_SCHEMA_INVALID`).
 
 ```ts
 inputs: { payload: input('request') },
 inputSchema: { type: 'object', properties: { payload: { type: 'object' } } },
 ```
-
-- A decompiled step carries `inputSchema` when its saved definition holds more
-  than compile would infer (titles, enums, an argument the step does not pass);
-  keep it.
-- A `prepare` record does not change what compile writes: the record drives the
-  `PROCESS_INPUT_*` checks above, and `inputSchema` (or the inference) is the
-  `inputDefinition`. Declaring an argument in `inputSchema` does not satisfy
-  `PROCESS_INPUT_MISSING`; pass the argument in `inputs`.
-- `check` reports:
-  - `PROCESS_INPUT_SCHEMA_TYPE`: an object or array literal whose declared type
-    does not allow it (`flow validate` reports the same value as `TYPE_MISMATCH`);
-  - `PROCESS_INPUT_SCHEMA_INVALID`: an `inputSchema` that is not a plain object
-    (compile refuses it too).
-- Needs `@uipath/maestro-builder-sdk` 6.122.6 or later. An older SDK refuses the
-  option as `FLOW_UNKNOWN_OPTION`.
 
 ## Notes
 

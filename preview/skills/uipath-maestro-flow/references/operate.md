@@ -18,21 +18,11 @@ container (a loop, for example) is 560 × 320, an agent node (`inlineAgent`,
 `conversationalAgent`, `voiceAgent`) 288 × 96, and every other node 96 × 96.
 
 **Never format a merged brownfield file.** The original's `layout` already
-holds the canvas author's positions, and `merge` keeps them, moving later
-nodes right or down and growing containers only to fit added ones. `format`
+holds the canvas author's positions, and `merge` keeps them; an added step
+has no entry until the source gives it an `at()`. `format`
 re-lays out every node and discards them. Upload or debug the merged file as
 `merge` wrote it.
 <!--skill-flavor:operate-format:end-->
-
-This needs `@uipath/maestro-builder-sdk` 6.113.0 or later. An older SDK
-writes every node 96 × 96 on one row at y = 144 (an agent node's `ui.size` is
-96 × 96, not 288 × 96). With such an SDK, run
-`uip maestro flow format <Name>.flow --output json` once on a greenfield file
-(never on a merged or `.layout()` file), and in a `.layout()` give each agent
-node `dim(288, 96)` and each container at least `dim(560, 320)`;
-<!--skill-flavor:compile-layout-sdk-upgrade:start-->
-or upgrade the SDK copy `uip` uses (workspace copy, else global).
-<!--skill-flavor:compile-layout-sdk-upgrade:end-->
 
 Add nodes in the `.flow.ts` source and recompile; `compile` positions them. A node added to the `.flow` outside `compile` (a hand edit) lands at `layout.nodes[<id>].position` 0,0: on a file without an author-chosen layout, run `format` and confirm every `layout.nodes` entry has a distinct position. With an author-chosen layout, skip `format` and place the nodes in source with `.layout()` (below), then recompile.
 
@@ -43,7 +33,7 @@ Add nodes in the `.flow.ts` source and recompile; `compile` positions them. A no
 A step's id is its name.
 The trigger's is `start` unless `.triggerId()` renamed it.
 An End's is the `name` its `.return` gave it, and an unnamed End is `end`, then `end2`, `end3`, … in emission order, so a flow with several unnamed Ends has that many keys to write.
-Use it when the request asks for a particular arrangement, or when a decompiled source already carries one ([`brownfield.md`](brownfield.md#designer-shapes-decompile-keeps)).
+Use it when the request asks for a particular arrangement, or when a decompiled source already carries one ([`brownfield.md`](brownfield.md#placing-an-added-step)).
 Otherwise leave it out: compile lays out the flow itself.
 
 ```ts
@@ -70,11 +60,10 @@ Rules:
    Compile gives a node without `dim()` its canvas-shape size: an agent node (`inlineAgent`, `conversationalAgent`, `voiceAgent`) is 288 × 96, so the next column starts 384 px to its right; a container is 560 × 320 unless its `dim()` makes it larger (rule 2), and the row below it starts one row gap (64 px) under its bottom edge, not at the next 160 px row.
 2. **A child's position is relative to its container.** A loop or do-while body starts at `at(144, 96)` inside the container's padding. The container's 560 × 320 holds a small body; give it a `dim()` only when the body needs more: the right edge of its rightmost child plus 144, by the bottom edge of its lowest child plus 96.
    For one row of 96 px nodes that is `dim(192 × bodyNodes + 192, 320)` from two body nodes on (two nodes: `dim(576, 320)`, as `eachInvoice` above); a body with an inline agent, a second row or a nested container is measured from its own entries, not from the node count.
-3. **Name every node, or none.** A missing entry falls back to compile's one-row placeholder, which lands on top of your layout. A key that names no node is dropped with a `LAYOUT_UNKNOWN_KEY` warning (an SDK older than 6.115.0 fails `compile` on it); remove it.
+3. **Name every node, or none.** A missing entry falls back to compile's one-row placeholder, which lands on top of your layout. A key that names no node is dropped with a `LAYOUT_UNKNOWN_KEY` warning; remove it.
+   After a `merge`, an added step has no entry until you give it one: [placing an added step](brownfield.md#placing-an-added-step).
 4. **Never `format` a file whose source sets `.layout()`.** `format` re-lays out every node and discards the source's positions, exactly as it does to a merged brownfield file.
-<!--skill-flavor:layout-sdk-version:start-->
-5. **`at` and `dim` need `@uipath/maestro-builder-sdk` 6.36.0 or later** — check that `dist/api-index.md` in the SDK copy in use lists them. If not, upgrade that copy: in a workspace with its own `node_modules` copy (used before the global one), else the global one; or write `{ position: { x, y } }` with optional `size: { width, height }`.
-<!--skill-flavor:layout-sdk-version:end-->
+5. **`at` and `dim` are exported by the package**: check `dist/api-index.md` for their spans ([CLI-LOOP.md](CLI-LOOP.md#where-the-api-reference-is)). `at(x, y, dim(width, height))` carries a size with the position.
 
 ## Refresh solution resources first
 
@@ -118,7 +107,7 @@ Pass the solution root containing the `.uipx`, or `.` from inside it. From a nes
 UIP_LOG_LEVEL=info uip maestro flow debug <project-dir> --output json
 ```
 
-Pass the PROJECT directory containing `project.uiproj`. `flow debug` executes the flow for real; it is not validation (`validate` is). After *Build it*, never ask about a run: run it only when the request asked for one, otherwise the final report's `Unverified:` says the flow did not run. If the user can answer and did not request a run, ask once before the first run, even when the request is for a flow that works; that yes covers the fix-and-re-run loop on the flow the user asked to get working this turn. With nobody to ask, run it when the request is for a flow that works, unless a connection was guessed ([bindings.md](bindings.md#where-both-values-come-from)); otherwise report the flow as unverified rather than letting a passing `validate` stand as the result. Debug overwrites the Studio Web solution whose `SolutionId` matches local `.uipx`. A request to run or debug the flow covers that overwrite; when you ask before the first run on a solution not scaffolded this turn, the question names it. Headless, never debug a solution not scaffolded this turn. If the user says they edited it in Studio Web, or a debug refuses with `ErrorCode: confirmation_required`, run `uip solution download <SOLUTION_ID> -d <SCRATCH_DIR> --extract --output json` into a folder outside the solution, and bring the Studio Web changes into the `.flow.ts` source through [Editing an existing flow](../SKILL.md#editing-an-existing-flow), keeping both sides' edits. Only then debug; after that refusal, re-run with `uip maestro flow debug <project-dir> --force`.
+Pass the PROJECT directory containing `project.uiproj`. `flow debug` executes the flow for real; it is not validation (`validate` is). After *Build it*, never ask about a run: run it only when the request asked for one, otherwise the final report's `Unverified:` says the flow did not run. If the user can answer and did not request a run, ask once before the first run, even when the request is for a flow that works; that yes covers the fix-and-re-run loop on the flow the user asked to get working this turn. With nobody to ask, run it when the request is for a flow that works, unless a connection was guessed ([registry-loop.md](registry-loop.md#finding-the-real-names)); otherwise report the flow as unverified rather than letting a passing `validate` stand as the result. Debug overwrites the Studio Web solution whose `SolutionId` matches local `.uipx`. A request to run or debug the flow covers that overwrite; when you ask before the first run on a solution not scaffolded this turn, the question names it. Headless, never debug a solution not scaffolded this turn. If the user says they edited it in Studio Web, or a debug refuses with `ErrorCode: confirmation_required`, run `uip solution download <SOLUTION_ID> -d <SCRATCH_DIR> --extract --output json` into a folder outside the solution, and bring the Studio Web changes into the `.flow.ts` source through [Editing an existing flow](../SKILL.md#editing-an-existing-flow), keeping both sides' edits. Only then debug; after that refusal, re-run with `uip maestro flow debug <project-dir> --force`.
 <!--skill-flavor:operate-debug:end-->
 
 Operational constraints:

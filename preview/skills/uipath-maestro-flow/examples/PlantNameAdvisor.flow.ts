@@ -3,6 +3,8 @@
  *
  * Published coded and low-code agents share the same node family. The release
  * key, name, folder, inputs, and declared returns close the deployed contract.
+ * The key comes from `registry search` (the end of the node type
+ * `uipath.core.agent.<key>`); the value below stands in for it.
  *
  * Generic scenario: ask a botany advisor for a plant's common name.
  */
@@ -14,7 +16,7 @@ export default flow('plant-name-advisor')
   .input({ description: types.string })
   .output({ answer: types.string })
   .step('identifyPlant', agent({
-    key: '9b05688c-2b3e-4b69-86e6-f1f923a264d8',
+    key: 'PLANT_ADVISOR_RELEASE_KEY',
     name: 'Plant Name Advisor',
     folderPath: 'Shared/botany',
     flavour: 'lowcode',

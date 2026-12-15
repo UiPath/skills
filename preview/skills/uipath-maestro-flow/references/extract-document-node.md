@@ -19,12 +19,6 @@ uip maestro flow validate <file> --output json
   { label: 'Extract invoice' })
 ```
 
-Authoring, checking and compiling this node needs `@uipath/maestro-builder-sdk` 6.119.0 or later; a merge into an existing flow that holds this node, to edit or repair it, needs 6.124.17 or later. 6.124.17 is the first release whose merge refuses, and writes nothing, when the round trip would drop a node or edge of the original (UiPath/builder-sdk#2264). On 6.124.16 such a merge only warns, exits 0 and writes a flow missing that part, for instance a human task's outcome branch ([Making it actually extract](#making-it-actually-extract)).
-
-<!--skill-flavor:extract-sdk-version:start-->
-Read the installed version before blaming the SDK (`npm ls -g @uipath/maestro-builder-sdk`, or the project's `node_modules`); below the floor, upgrade it ([document-pipeline.md](document-pipeline.md#authoring-it-the-processor-and-the-sdk-it-needs)).
-<!--skill-flavor:extract-sdk-version:end-->
-
 ## Which extraction node the user wants
 
 A verb such as "extract", a list of invoice, receipt, or contract fields, and "no trained model yet" are not opt-in. Before adding `dynamicExtract()`, identify the user's explicit request for this node; without it, do not add one, even headless. `extraction check: Available` proves capability, not consent. If no suitable published model exists, follow the IXP project route below.
@@ -96,7 +90,7 @@ No other CLI command answers this question. `registry search` reports `Available
   { label: 'Extract invoice' })
 ```
 
-The step name is the node id; the `label` sets the canvas name and the processor's name. Name the document and fields, not "Extract", since flows often have two extraction nodes. Pass no `model`: compile gives the node its working model defaults (`inputs.modelConfig`), an empty taxonomy with the six built-in field types when `schema` is omitted, a minted extraction identifier (`inputs.source`), the processor (`inputs.processorKey` and `inputs.processorName`; where its resource is created: [Making it actually extract](#making-it-actually-extract)), and the named `output` and `error` ports for downstream reads.
+The step name is the node id; the `label` sets the canvas name and the processor's name. Name the document and fields, not "Extract", since flows often have two extraction nodes. Pass no `model`: `check` refuses it ("Dynamic Extract at version 1.0.0 has no such option: it is deprecated, and the node never reads it"). In this build compile writes `inputs.schemaDocument` from `schema`, a minted extraction identifier (`inputs.source`), the processor key (`inputs.processorKey`; [Making it actually extract](#making-it-actually-extract)), and the `output` and `error` ports for downstream reads; it does not write `inputs.modelConfig` or a processor name.
 
 Keep `modelName`, `folderKey`, and other deployment fields out of the step. They identify a trained IXP deployment and belong to [ixp.md](ixp.md); this node requires only `fileRef`.
 
@@ -145,19 +139,16 @@ Run:
 uip maestro flow validate <file> --output json
 ```
 
-Validation requires `fileRef` to be a `$vars` reference, both output ports to be named on the instance, a processor (`inputs.processorKey`), and no top-level `model` block. Compile and merge write all of them; a failure names what the source still lacks.
+Validation requires `fileRef` to be a `$vars` reference, both output ports to be named on the instance, a processor (`inputs.processorKey`), and no top-level `model` block. Compile and merge write the key and the ports; read what `validate` says and report anything it still asks for.
 
 ## Making it actually extract
 
-<!--skill-flavor:extract-processor-sync:start-->
-At runtime, the service resolves `inputs.processorKey` to a solution resource containing its taxonomy. Compile and merge provision it while you author: compile mints the key, one per step and the same on every recompile; inside a solution, compile and merge write the resource (`resources/solution_folder/idpProcessor/extraction/<Label>.json`) for each node they write, keep it in step with the node's taxonomy, and declare it in `bindings_v2.json`; `uip solution pack` regenerates it from the node so the deployed processor matches the latest taxonomy. Keep the `.flow` and `resources/` file together when storing, uploading, or versioning the solution.
-<!--skill-flavor:extract-processor-sync:end-->
+At runtime, the service resolves `inputs.processorKey` to a solution resource containing its taxonomy.
+This build mints the key (one per step, the same on every recompile) and writes `inputs.schemaDocument`; it writes no `resources/solution_folder/idpProcessor/extraction/<Label>.json` and no `bindings_v2.json` row for it.
+So a flow compiled here has the key and the taxonomy in the node and no processor resource beside it: say so in the report, and let `validate`, `uip solution pack` and a real run decide whether the processor is created from the node.
+Do not write the resource file by hand.
 
-<!--skill-flavor:extract-keyless-repair:start-->
-A node from before processors were provisioned, or written by hand, arrives without a processor; `validate` reports an error at `inputs.processorKey`. Repair it with the brownfield loop and no edit: decompile, then `merge`. Merge gives every Extract document node that authors a processor but names none the key compile minted for it, and writes its resource file, printing `named no IDP processor … gave it <key>` and `wrote …/<Label>.json (IDP processor)`. Run it on SDK 6.124.17 or later, the merge floor above. A merged node that stays keyless means an SDK older than 6.124.15, which has no repair: upgrade the SDK copy `uip` uses (workspace copy, else global). If `validate`'s message suggests another command, do not run it: the round trip is the repair.
-<!--skill-flavor:extract-keyless-repair:end-->
-
-Never hand-write `processorKey` or give a node another node's key as its own. Each processor holds one node's definition; duplicate authorship makes pack or publish refuse. Deliberate sharing requires the reader to take the author's `processorKey` and set `inputs.processorReadOnly: true`; neither half works alone and validation rejects a read-only node without a key.
+Never hand-write `processorKey` for a node that authors its own taxonomy, and never give a node another node's key as its own. Each processor holds one node's definition; duplicate authorship makes pack or publish refuse. Deliberate sharing requires the reader to take the author's `processorKey` and set `inputs.processorReadOnly: true`; neither half works alone and validation rejects a read-only node without a key.
 
 A node's model is its processor: its taxonomy and model settings together. A second node that uses the same model as an existing one reads that node's processor rather than getting a copy of its own; never a new processor synced to the same taxonomy and model. Give the step both inputs, since nothing adds them later. The author's key is in the decompiled source (`processorKey: "…"` on its step) and in its `.flow` node:
 
@@ -169,7 +160,7 @@ A node's model is its processor: its taxonomy and model settings together. A sec
 }), { label: 'Extract credit note' })
 ```
 
-A read-only node has no resource or taxonomy of its own: compile mints it no key and writes no file; it runs the author's processor. A `schema` on it changes nothing that deploys.
+A read-only node has no resource or taxonomy of its own: compile keeps the key you gave it and writes no file; it runs the author's processor. A `schema` on it changes nothing that deploys.
 
 A package without a processor faults at runtime:
 
@@ -178,11 +169,9 @@ errorCode 461008 — Invalid IDP.Extraction node input
 'processorKey' is required and must be a GUID, unless a processor name and folder are provided to resolve one
 ```
 
-It may first complete in a fraction of a second and publish an empty object. Treat that as a missing processor, not a taxonomy that matched nothing: repair it as above, then pack or publish again.
+It may first complete in a fraction of a second and publish an empty object. Treat that as a missing processor, not a taxonomy that matched nothing: this build writes no processor resource, so report it to the user and do not work round it by hand.
 
-<!--skill-flavor:extract-after-save:start-->
-After a pulled-down flow has been through Studio Web, pull the solution again and decompile again before further edits, so the designer's saved changes are not overwritten; it saves continuously. The node retains its type, `processorKey`, and resource file. A Studio Web processor variant (`uipath.ixp.processor.<key>`) is a different type, not `dynamicExtract()`: its taxonomy must be edited in Studio Web.
-<!--skill-flavor:extract-after-save:end-->
+After a pulled-down flow has been through Studio Web, pull the solution again and decompile again before further edits, so the designer's saved changes are not overwritten; it saves continuously. A Studio Web processor variant (`uipath.ixp.processor.<key>`) is a different type, not `dynamicExtract()`: its taxonomy must be edited in Studio Web.
 
 ## When Extract document is not available
 

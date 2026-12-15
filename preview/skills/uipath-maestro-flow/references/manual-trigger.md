@@ -38,8 +38,9 @@ The node's id is `start` by default and is addressable. Rename it with
 (`$vars.intake.output.name`).
 
 Inside a `subflow` body the same form addresses the CHILD's own start node,
-which the compiler names `<callerStepId>Start` — `input()` renders it for you,
-so this matters only if you hand-write a `$vars.…` string in a child script.
+which the compiler renames when it copies the child — `input()` and the script
+function form's `$vars.start.output.<name>` follow it, so this matters only if
+you hand-write a `$vars.…` string in a child script string.
 
 ## At a glance
 
@@ -65,20 +66,14 @@ inputs and every `input()` read. Decompile writes it when the `.flow` has a root
 named `start` and marks a different root as the default, for instance a trigger
 added to the `.flow` outside the SDK source. A `.flow` with no root named
 `start` opens with its marked root as `.trigger()` and needs no `default`. Keep
-the option when you edit the source. Two entry points with `default: true` are
-refused (`ENTRY_POINT_DEFAULT`).
-
-The option needs an SDK that lists the `flow-entry-point-default` capability.
-An older SDK refuses the option when it compiles. Do not delete it to get
-past that: without it, `.trigger()` becomes the default and the flow starts
-from a different trigger. Leave the original `.flow` unchanged and report that
-the SDK in use is too old for this flow.
+the option when you edit the source. Keep the option when you
+edit a decompiled source: without it, `.trigger()` becomes the default and the
+flow starts from a different trigger.
 
 Every root's inputs need their own names. Inputs, outputs and vars share one
 namespace, `uip maestro flow validate` refuses two globals with the same id even
 on different triggers, and each entry point's caller-facing input is keyed by
-that id. So two roots cannot both take `amount`; `check` reports
-`ENTRY_POINT_INPUT_COLLISION`.
+that id. So two roots cannot both take `amount`; `check` refuses it ("has the same name as an input of the flow; rename one of them").
 
 <!--skill-flavor:manual-trigger-entry-point:start-->
 To run a root other than the default, pass `--entry-point <id>` (the `id` you
@@ -86,72 +81,38 @@ gave `.entryPoint`; the default root's trigger is `start` unless the flow sets
 `.triggerId(...)`) to `uip maestro flow debug` or `uip maestro flow process run`.
 <!--skill-flavor:manual-trigger-entry-point:end-->
 
-### One input, whichever root fired: `{ shared }`
+### One input, whichever root fired: a variable and `{ updates }`
 
-This is the default way to hand the shared body "the input, whichever root
-started the run". Mark each root's input with the variable it feeds, and read
-that variable in the body:
+`{ shared: '<var>' }` on an input is not built in this preview: `check` refuses it ("the input has a format or a shared key, which no wire member holds"), and so does a decompiled source that holds it.
+To hand the shared body "the input, whichever root started the run", declare one `.var()` and let each root copy its own input into it with the trigger's `{ updates }`:
 
 ```ts
 export default flow('refund-intake')
-  .input({ amount: { type: types.number, shared: 'refundAmount' } })             // default root
+  .input({ amount: types.number })                                  // default root
+  .var('refundAmount', types.number)
+  .trigger(manual(), { updates: { refundAmount: input('amount') } })
   .entryPoint('review', manual(), {
-    inputs: { reviewedAmount: { type: types.number, shared: 'refundAmount' } },  // second root
+    inputs: { reviewedAmount: types.number },                       // second root
+    updates: { refundAmount: entryInput('review', 'reviewedAmount') },
   })
   .output({ summary: types.string })
-  .step('summarize', script({ code: 'return "refund of " + $vars.refundAmount;', returns: 'string' }))
+  .step('summarize', script(summarize, { returns: 'string' }))      // shared body
   .return({ summary: out('summarize') })
   .build();
+
+function summarize($vars: FlowVars) { return 'refund of ' + $vars.refundAmount; }
 ```
 
-`manual()` is the factory `.entryPoint` takes for an on-demand root; the
-default root still omits `.trigger(...)` unless it needs its own `{ updates }`.
-
-- **The SDK declares the variable** once, unless a `.var('refundAmount', …)` or
-  `.output({ refundAmount })` already exists. Declare the `.var()` yourself to give
-  it a default. When the input feeds an output, the copy writes the output's
-  backing Variable, `refundAmountValue` ([return.md](return.md)).
-- **The copy is one row per root on its TRIGGER node**, in
-  `variables.variableUpdates[<triggerId>]`. This is the same construct `{ updates }`
-  writes for a step. Here `start` gets `refundAmount ← $vars.start.output.amount`
-  and `review` gets `refundAmount ← $vars.review.output.reviewedAmount`.
-- **The copy runs before that root's prefix**, so a prefix can read
-  `$vars.refundAmount` too.
-- **Read it as a var:** `v('refundAmount')` in an Expr slot, `$vars.refundAmount`
-  in script code. For a plain copy use `shared`, not a copy step or a
-  hand-written trigger `{ updates }` row: decompile gives back only the copy
-  shape as `{ shared }`.
+- **The copy is one row per root on its TRIGGER node**, in `variables.variableUpdates[<triggerId>]`: `start` gets `refundAmount ← $vars.start.output.amount` and `review` gets `refundAmount ← $vars.review.output.reviewedAmount`.
+- **The copy runs before that root's prefix**, so a prefix can read `$vars.refundAmount` too.
+- **Read it as a var:** `v('refundAmount')` in an Expr slot, `$vars.refundAmount` in script code.
 - **A root that feeds nothing** leaves the variable at its default, or null.
-
-`check` codes (`compile` throws on the errors even when its `check` pass is skipped):
-
-| code | level | means |
-|---|---|---|
-| `SHARED_INPUT_TYPE_MISMATCH` | error | an input's type differs from the variable's |
-| `SHARED_INPUT_TARGET_IS_INPUT` | error | the variable is named after an input |
-| `SHARED_INPUT_SAME_ROOT` | error | one root feeds the variable from two inputs |
-| `SHARED_INPUT_IN_SUBFLOW` | error | `shared` on a subflow child's input (a subflow has one root, its caller) |
-| `SHARED_INPUT_ROOT_MISSING` | warning | some root feeds nothing and the variable has no default |
-
-Decompile turns a trigger-level copy of exactly this shape back into
-`{ shared }`; any other update on a trigger node comes back as that trigger's
-own `{ updates }` (below).
+- `.trigger(manual(), { updates })` is needed on the default root only to carry its own copy; without it the default root's input stays a plain `input('amount')` read.
 
 ### Other variable updates on a trigger
 
-<!--skill-flavor:trigger-updates-sdk-version:start-->
-Needs `@uipath/maestro-builder-sdk` 6.85.7 or later: check that
-`entryPoint(` in `dist/flow-sdk.d.ts` of the SDK copy in use takes
-`'version' | 'label' | 'updates'`. An older SDK refuses `.trigger(spec, { updates })`
-(`UPDATES_NOT_SUPPORTED`) and compiles `.entryPoint(id, spec, { updates })`
-with no row at all. Upgrade the copy in use: in a workspace that has its own
-`node_modules` copy (it is used before the global one), else the global one. If you can't upgrade, set the variable in
-the first step's `{ updates }` instead.
-<!--skill-flavor:trigger-updates-sdk-version:end-->
-
-`.trigger(spec, { updates })` and `.entryPoint(id, spec, { updates })` write any
-other row on that root's trigger node. The rows run when the root fires, after
-its `{ shared }` copies, in the order written, and can read what the trigger
+`.trigger(spec, { updates })` and `.entryPoint(id, spec, { updates })` write
+rows on that root's trigger node. The rows run when the root fires, in the order written, and can read what the trigger
 published. For instance, take a field of the payload and keep the variable's
 own value when the field is missing:
 
@@ -179,9 +140,11 @@ flow('order-intake')
   .entryPoint('nightly', scheduled({ every: 'R/P1D' }), {
     inputs: { batchDate: types.string },
   }, (b) => b.step('loadBatch', script({
-    code: 'return { note: $vars.nightly.output.batchDate };', returns: 'object' })))
+    code: 'return { note: $vars.nightly.output.batchDate };', returns: 'object' }))
+    .stepToRef('normalize'))                            // join the shared body
   .step('normalize', script({ code: 'return 1;' }))     // shared body
 ```
 
-The two combine: `shared` copies what is the same on every root, and a prefix
+A prefix does not join the shared body by itself in this build: end it with `.stepToRef('<first shared step>')`, as above. Without that edge `check` warns that the path does not end (`PATH_STOPS`) and the root's run stops after the prefix.
+The two combine: trigger `{ updates }` copy what is the same on every root, and a prefix
 reshapes the rest.

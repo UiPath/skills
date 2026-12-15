@@ -97,11 +97,7 @@ no handler, or an error edge routed back into the happy path, lets a failed step
 report success upward. Symptom: green run, absent side effect. Read the node's
 own status, not the run's.
 
-**A reused connection or resource key.** A key copied from another flow is
-well formed, so `check` and `validate` both accept it and the node faults at run
-time against a connection this tenant does not have. Read keys from
-`registry list --local` or the generated resource file, never from another
-project.
+**A placeholder or reused connection.** A connection the ledger has no row for compiles to the empty GUID (`LEDGER_ROW_MISSING` is a warning, so `compile` and `validate` both accept it), and the node faults at dispatch (`'Connection' has an invalid GUID value`, or a `401`). A key or id copied from another flow is just as well formed, so the node faults at run time against a connection this tenant does not have. Fix: run the `registry prepare ... --connection <name> --folder <name>` that `check` prints and recompile ([registry-loop.md](registry-loop.md)); read ids from the tenant, never from another project.
 
 <!--skill-flavor:skip-registration-fix:start-->
 **A single-nested project that upload rejects.** `uip maestro flow init` with
@@ -121,18 +117,18 @@ the flag silently returns a plain Flow.
 <!--skill-flavor:misshapen-format:start-->
 **Misshapen nodes on the canvas.** Symptom: the flow behaves correctly and is
 unreadable: nodes overlap, or a node is drawn at the wrong size. This is not a
-run-time fault and no check reports it — `validate` passes, because layout is
+run-time fault and no check reports it: `validate` passes, because layout is
 not an authoring concern. A source with no `.layout()` is not the cause:
 `compile` lays it out the way `uip maestro flow format` does and gives every
-node its canvas size. The exception is an SDK older than 6.113.0, which
-leaves every node on one row; the fallback is in
-[`operate.md`](operate.md#layout-of-the-emitted-flow).
+node its canvas size ([`operate.md`](operate.md#layout-of-the-emitted-flow)).
+A step added by a `merge` has no layout entry unless the source gave it an
+`at()` ([`brownfield.md`](brownfield.md#placing-an-added-step)).
 Do not run `format` on a merged brownfield file; it re-lays out the author's
 canvas.
 <!--skill-flavor:misshapen-format:end-->
 When the source sets `.layout()`, the misshapen node is the one with no entry, an entry at the wrong coordinates, or a container whose `dim()` no longer holds a body that grew.
 In a greenfield source: add or move its `at(x, y)`, resize with `dim(width, height)`, and recompile rather than running `format`, which would discard every other entry too.
-In a brownfield edit, fix it the same way in the decompiled source and merge again; `merge` applies a changed entry to the original node ([`operate.md`](operate.md#lay-out-from-source-instead-layout-at-dim)). This needs `@uipath/maestro-builder-sdk` 6.115.0 or later; the older-SDK fallback is in [`brownfield.md`](brownfield.md#designer-shapes-decompile-keeps).
+In a brownfield edit, fix it the same way in the decompiled source and merge again; `merge` applies a changed entry to the original node ([`operate.md`](operate.md#lay-out-from-source-instead-layout-at-dim)).
 
 **Green `validate`, faulted `debug`.** Structural correctness and runtime
 correctness are different claims. `validate` proves the emitted `.flow` is well
@@ -147,7 +143,7 @@ missing. Verified against the SDK rather than assumed:
 | Classic `.flow` defect | Why it cannot happen here |
 | --- | --- |
 | `variables.nodes[]` missing, so `$vars.X.output` is undefined downstream | `compile` emits the node variable declarations unasked — a four-step flow gets eight entries |
-| `bindings[]` missing on a resource node, giving "Folder does not exist or the user does not have access" | `compile` derives the bindings from the node spec — an `agent(…)` step emits its `name` and `folderPath` bindings on its own |
+| `bindings[]` missing on a resource node, giving "Folder does not exist or the user does not have access" | `compile` derives the bindings from the node spec and the registry ledger: an `agent(…)` step emits its `name` and `folderPath` bindings on its own, and a connector's rows come from the ledger row `registry prepare` records (a name with no row is the placeholder above) |
 
 A defect in this table showing up in a real run means the artifact was
 hand-edited after `compile`, which is its own answer.

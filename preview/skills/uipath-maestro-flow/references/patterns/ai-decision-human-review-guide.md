@@ -76,7 +76,7 @@ output or the form's output directly: `validate` refuses a read of a step that
 runs on only some of the paths reaching the agent. Carry the item and the
 person's answer or notes in flow variables: a `.var()` set with `{ updates }` on
 a step before the agent, and on the form. A variable cannot share an input's
-name (`VARIABLE_NAME_COLLISION`).
+name (`check` refuses it: "the variable … is declared more than once").
 
 Neither loop has an iteration cap. A person ends it with Take over; add a
 counter only when the request bounds the retries.

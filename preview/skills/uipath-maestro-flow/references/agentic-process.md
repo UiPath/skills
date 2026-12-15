@@ -4,13 +4,14 @@
 
 Invoke a deployed Maestro agentic process.
 
-Signature: `agenticProcess({ key?, name, folderPath?, location?, projectId?, inputs?, inputSchema?, returns? })`
-`folderPath` is required for a published process; a sibling project of the same solution takes `location: 'in-solution'` and `projectId` instead ([below](#in-solution-sibling)).
-For a published process, leave `key` and `returns` out: `check` prints the `registry prepare --kind Process` command that records them, and `compile` fills both in ([Orchestrator Processes](or-processes.md#getting-the-inputs-and-outputs)). An in-solution sibling still takes `key`.
+Signature: `agenticProcess({ key, name, folderPath?, location?, projectId?, inputs?, inputSchema?, returns? })`
+`key` is required (the end of the node type); `folderPath` is expected for a published process; a sibling project of the same solution takes `location: 'in-solution'` and `projectId` instead ([below](#in-solution-sibling)).
+Find the key and the argument names as [Orchestrator Processes](or-processes.md#getting-the-inputs-and-outputs) says.
 
 ```ts
 .step('intake',
   agenticProcess({
+    key: '<PROCESS_RELEASE_KEY>',
     name: 'ProcurementProcess',
     folderPath: 'Shared',
     inputs: { productId: 1 },
@@ -23,18 +24,18 @@ See [Orchestrator Processes](or-processes.md) and use the `ProcessOrchestration`
 
 Run a deployed Maestro agentic process synchronously.
 
-Signature: `agenticProcess({ key?, name, folderPath?, location?, projectId?, inputs?, inputSchema?, returns?, form?, completion? })`.
+Signature: `agenticProcess({ key, name, folderPath?, location?, projectId?, inputs?, inputSchema?, returns?, form?, completion? })`.
 
 ```ts
-.step('intake', agenticProcess({ name: 'ProcurementProcess', folderPath: 'Shared',
-  inputs: { productId: 1 } }))
+.step('intake', agenticProcess({ key: processKey, name: 'ProcurementProcess',
+  folderPath: 'Shared', inputs: { productId: 1 } }))
 ```
 
 Confirm identity and argument names live; declared outputs may still be null;
 `.onError(...)` is supported. `form: 'bpmn' | 'flow' | 'case'` picks the published
 form; `completion: 'fire-and-forget'` waits for nothing — details below.
 
-**Recording the key and contract: [`or-processes.md`](or-processes.md#getting-the-inputs-and-outputs)**
+**Finding the key and the contract: [`or-processes.md`](or-processes.md#getting-the-inputs-and-outputs)**
 
 ## General
 
@@ -73,9 +74,6 @@ with `form: 'flow'` — set `location: 'in-solution'` and `projectId`, and omit
   inputs: { message: input('who') }, returns: { echoed: 'string' } }))
 ```
 
-- **Or name the sibling by project** (`@uipath/maestro-builder-sdk` 6.108.0 or later): `agenticProcess({ form: 'flow', location: 'in-solution', project: '<Project>', inputs })`. See
-  [agent.md](agent.md#name-an-in-solution-sibling-by-project) for what it
-  fills in, what it refuses, and when to fall back to the ids below.
 - **Where the two ids come from.**
 <!--skill-flavor:agentic-sibling-register:start-->
   Register the sibling and refresh resources
@@ -94,12 +92,6 @@ with `form: 'flow'` — set `location: 'in-solution'` and `projectId`, and omit
   argument names and casing; `uip maestro flow registry get --local` shows
   them when the sibling's manifest lists them.
 
-`check` warns on `AGENTIC_LOCAL_NO_PROJECT_ID` (no `projectId`; the call
-resolves by `key`, so a decompiled step without one is fine as is) and refuses
-`AGENTIC_LOCAL_PROJECT_ID_NOT_GUID` (`projectId` is not the
-project GUID), `AGENTIC_LOCAL_HAS_FOLDER` (`folderPath` set as well; drop it,
-or drop `location` to call the published copy). `AGENTIC_NO_FOLDER` applies to
-published steps only. If `check` reports `AGENTIC_LOCAL_NO_PROJECT_ID` as an error (an older SDK),
-add `projectId` from `resource.projectKey`.
-Still set `projectId` on a step you author: Studio Web's Run node reads it
-to deploy the sibling first.
+`check` refuses a `folderPath` beside `location: 'in-solution'` (`AGENTIC_LOCAL_HAS_FOLDER`; drop it, or drop `location` to call the published copy), a `form` that is none of `'bpmn'`, `'flow'`, `'case'` (`AGENTIC_FORM_UNKNOWN`), an input called `fireAndForget` (`AGENTIC_RESERVED_INPUT`), and `returns` beside `completion: 'fire-and-forget'` (`FIRE_AND_FORGET_RETURNS`).
+Naming the sibling with `project: '<Project>'` instead of the two ids is not built in this preview; read both ids from the resource file.
+Set `projectId` on a step you author: Studio Web's Run node reads it to deploy the sibling first.

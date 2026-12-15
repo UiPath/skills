@@ -4,14 +4,16 @@
 
 Start a coded or low-code agent and wait for its output. It may be published in Orchestrator or registered as a sibling project in this solution.
 
-Signature: `agent({ key?, name, folderPath?, location?, projectId?, inputs, inputSchema?, returns?, flavour? })`
+Signature: `agent({ key, name, folderPath?, location?, projectId?, inputs, inputSchema?, returns?, flavour? })`
 
-For a published process, leave `key` and `returns` out: `check` prints the `registry prepare --kind Process` command that records them, and `compile` fills both in ([Orchestrator Processes](or-processes.md#getting-the-inputs-and-outputs)). An in-solution sibling still takes `key`.
+`key` is required: it is the end of the node type `uipath.core.agent.<key>`, and `check` refuses a step without it (`AGENT_KEY_MISSING`, `AGENT_NO_KEY`).
+This build does not read the key from a recorded process; find it as [Orchestrator Processes](or-processes.md#getting-the-inputs-and-outputs) says (`registry search`, then `registry prepare uipath.core.agent.<key>`), and read the agent's argument names with `registry prepare --kind Process`.
 
 ```ts
 .step('count', agent({
-  name: 'CountLetters', folderPath: 'Shared',
+  key: '<AGENT_RELEASE_KEY>', name: 'CountLetters', folderPath: 'Shared',
   inputs: { inputString: input('inputString') },
+  returns: { count: 'integer' },
   flavour: 'coded'
 }))
 ```
@@ -38,11 +40,9 @@ uip maestro flow registry get "uipath.core.agent.<key>" --output json
 
 Registry reads are cached for 30 minutes. If the agent is missing or redeployed with a new schema, run `uip maestro flow registry pull --force` once, then search again.
 
-To learn a published agent's argument names and return shape, write `name` and
-`folderPath`, leave `key` and `returns` out, and run the
-`uip maestro registry prepare --kind Process` command `check` prints. It records
-the key and both schemas; see
-[Orchestrator Processes](or-processes.md#getting-the-inputs-and-outputs).
+To learn a published agent's argument names and return shape, run
+`uip maestro registry prepare --kind Process --name <AgentName> --folder-path <FOLDER_PATH>`;
+see [Orchestrator Processes](or-processes.md#getting-the-inputs-and-outputs).
 `uip maestro registry` (the SDK's prepare) and `uip maestro flow registry` (node
 manifests, above) are two command groups; both exist.
 If `prepare` prints `not recorded` for a side, read it from `registry get`
@@ -50,7 +50,7 @@ instead: `inputDefinition.properties` and `outputDefinition`.
 
 When asked to CREATE a coded agent in this solution, scaffold it as a sibling project; do not substitute an inline low-code agent. Creating one the tenant already publishes is duplication, and binding a pre-existing one when the request said to build it is a different task, so read the request; do not guess from what the registry happens to hold.
 
-**Never invent `key` or `projectId`.** Tooling mints both; read them back. If no source below yields one, stop on that field rather than provide a plausible GUID: `check` and `validate` accept a well-formed GUID that resolves to nothing on the tenant, so a fabricated key fails at run time, not author time.
+**Never invent `key` or `projectId`.** Tooling mints both; read them back. If no source below yields one, stop on that field rather than provide a plausible GUID: `check` accepts a well-formed key that resolves to nothing on the tenant, so a fabricated key fails at run time, not author time.
 
 ## Task-created in-solution coded agent
 
@@ -124,48 +124,20 @@ ls <SolutionName>/resources/solution_folder/process/*/<AgentProject>.json
 }))
 ```
 
-An in-solution agent has no `folderPath`: its generated binding uses the bare local resource key and its definition carries the sibling project id. The SDK checker rejects a missing project id or a published agent with a missing folder, so resource forms cannot silently collapse.
+An in-solution agent has no `folderPath`: its generated binding uses the bare local resource key and its definition carries the sibling project id.
 
-## Name an in-solution sibling by project
+## In-solution rules
 
-Needs `@uipath/maestro-builder-sdk` 6.108.0 or later. Any of the five
-process builders can then name a sibling of the solution by its project name
-instead of copying the two ids:
+- An in-solution agent is written with `key` and `projectId` as above, and no `folderPath`: the in-solution binding's folder is empty, filled in at deploy.
+  `rpaWorkflow`, `apiWorkflow`, `publishedFunction` and `agenticProcess` refuse a `folderPath` beside `location: 'in-solution'` (`RPA_LOCAL_HAS_FOLDER`, `APIWF_LOCAL_HAS_FOLDER`, `FUNCTION_LOCAL_HAS_FOLDER`, `AGENTIC_LOCAL_HAS_FOLDER`); `agent()` does not, so leave it off yourself.
+- `project: '<ProjectName>'` (naming the sibling by its project instead of copying the two ids) is not built in this preview: `check` answers that a project of the solution needs the host's reading of the solution.
+  Read the two ids from the resource file as above.
+  `project` beside `location: 'published'` is refused (`IN_SOLUTION_PROJECT_PUBLISHED`).
+- A decompiled in-solution step (folder `''`) comes back as `location: 'in-solution'`: keep it that way when editing, and never add a `folderPath`.
+- Which of the five builders fits the sibling is the sibling's own type, not something `check` tells you: a coded agent can land under `process/function/` ([published-function.md](published-function.md#in-the-same-solution)), and a wrong builder compiles and dispatches the wrong service type.
 
-```ts
-.step('analyze', agent({
-  location: 'in-solution',
-  project: '<AgentProject>',
-  inputs: { sentence: input('sentence') },
-  flavour: 'coded',
-}))
-```
-
-- `compile`, `check` and `flow merge` find the sibling's resource file under
-  `resources/solution_folder/process/` themselves, and write its `key` and
-  `projectId` into the `.flow`. Studio Web's Run node gets its `projectId`
-  without you setting it. Run them from inside the solution: they look for
-  the nearest folder at or above the flow that holds the `.uipx`, and refuse
-  `project` without one (`IN_SOLUTION_NO_SOLUTION`).
-- In a decompiled flow, the step keeps the `key` and `projectId` decompile
-  wrote. Switching it to `project` is optional; both forms merge back.
-- When the step declares no `returns`, they are read from the sibling's
-  `entry-points.json` output schema. An RPA project that was never built, or
-  an API workflow whose entry point has `output: null`, has none there:
-  declare `returns` yourself, as before.
-- The sibling still needs its resource file, made by the register step of
-  the recipe above.
-- They refuse a name the solution does not have
-  (`IN_SOLUTION_PROJECT_NOT_FOUND`, with the nearest name) and the wrong
-  builder for the sibling's type (`IN_SOLUTION_WRONG_BUILDER`, which names the
-  right call; for example `publishedFunction()` on a coded agent filed under
-  `process/function/`).
-- An older SDK ignores `project` and refuses the step for its missing key
-  (`AGENT_NO_KEY`, `RPA_NO_KEY`, …). Then use the id recipe above.
-
-To type an argument differently from its value (for example an object filled
-from an expression), add `inputSchema`; keep one a decompiled step carries. See
-[Orchestrator Processes](or-processes.md#argument-types-inputschema).
+To type an argument differently from its value (for example an object filled from an expression), add `inputSchema`; keep one a decompiled step carries.
+See [Orchestrator Processes](or-processes.md#argument-types-inputschema).
 
 ## Evidence boundary
 

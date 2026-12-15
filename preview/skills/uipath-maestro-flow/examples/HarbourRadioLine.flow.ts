@@ -10,6 +10,9 @@
  * Pass `out('start', 'callContext')` whole. It is an OBJECT; reaching inside it
  * for `conversationId` passes the file's schema and then fails at dispatch.
  *
+ * `compile` writes the voice agent's own file, `<folder id>/agent.json`, beside
+ * the `.flow`; keep it with the flow.
+ *
  * Generic scenario: answer the harbour's information line.
  */
 import { flow, voiceTrigger, voiceAgent, endCall, out, types } from '@uipath/maestro-builder-sdk';

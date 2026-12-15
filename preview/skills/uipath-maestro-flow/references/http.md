@@ -8,19 +8,12 @@ path. `managed: false` (`core.action.http`) no longer runs: the tenant answers 5
 `check` only warns (`HTTP_V1_RETIRED`). A `managed: false` step you edit gets
 the same switch, and every read of its `statusCode` becomes an `.onError()`
 handler ([error-handling.md](error-handling.md)); leave an untouched one alone.
-An older SDK's `HTTP_V1_RETIRED` text saying to "keep managed: false" for a URL without a connection is outdated; still use `managed: true`.
 
 ## At a glance
 
 Managed HTTP routes non-2xx responses through its error port and exposes a JSON
 response body as a parsed value. Its success `output` is `{ code, headers, body }`
-with `code` a number; there is no `statusCode`. Reading `output.code` needs
-`@uipath/maestro-builder-sdk` 6.90.1 or later; an older SDK's `check` rejects it
-(`HTTP_READ_UNKNOWN_FIELD`), so on it read neither field and route a status with
-`.onError()` + `err(step, 'status')`,
-<!--skill-flavor:http-code-sdk-upgrade:start-->
-or upgrade the SDK copy `uip` uses (workspace copy, else global).
-<!--skill-flavor:http-code-sdk-upgrade:end-->
+with `code` a number; there is no `statusCode`: a read of `output.statusCode` passes `check` in this build and is `undefined` at run time, so read `output.code`.
 A status check is an `.onError()` handler reading `err(step, 'status')`, not a
 `branches` condition on `statusCode`.
 
@@ -33,12 +26,12 @@ Signature: `http({ method?, url, managed, connection?, folder?, targetConnector?
 .step('limit', script({ code: 'return $vars.getPolicy.output.body.limit;' }))
 ```
 
-Connector auth needs both `connection` and `folder` from `.flow-sdk/bindings.json`; omit both bindings for manual/implicit mode.
+Connector auth needs both `connection` and `folder`, the tenant's names for the connection and its folder (giving one without the other is refused); omit both for manual/implicit mode.
 A `branch-<name>` side exit uses `.stepToList`.
 
 ## No connector
 
-When `uip maestro registry search` returns `"total": 0` for an external service:
+When `uip maestro registry search` (or `uip maestro flow registry search`) finds no connector for an external service:
 
 - A public API that needs no auth uses managed `http()` without a connection, as [Managed authentication](#managed-authentication) says. Do not offer a connector build.
 - An API that needs credentials: if the `uipath-connector-builder` skill is available, first offer to build a connector for it as an extension (community route). If the user declines, or no one can answer (headless), use managed `http()` with a `uipath-uipath-http` connection, as [Managed authentication](#managed-authentication) says. In headless mode, also list the offer under Open questions. If no such connection exists, list it under `Needs:` and stop. Never put the token in `headers`.
@@ -68,39 +61,29 @@ a reason to switch to `managed: false`. CLI builds before cli#5384 also refuse
 implicit managed HTTP in `uip maestro flow debug` (`Connection ImplicitConnection
 not found in Resource Catalog`).
 
-To reuse an Integration Service HTTP connection, provide both symbolic names
-from `bindings.json`; the compiler resolves them into the
-node detail and the emitted flow's resource bindings:
+To reuse an Integration Service HTTP connection, provide both names, as the tenant spells them: the connection's name and its folder.
+The compiler resolves them from the resolution ledger into the node detail and the emitted flow's resource bindings:
 
 ```ts
 .step('profile', http({
   managed: true,
   method: 'GET',
   url: '/me',
-  connection: 'spotifyHttp',
-  folder: 'shared',
+  connection: 'Spotify HTTP',
+  folder: 'Shared',
   returns: { display_name: 'string' },
 }))
 ```
 
-```json
-{
-  "bindings": [
-    { "name": "spotifyHttp", "resourceKey": "<uipath-uipath-http connection id>" },
-    { "name": "shared", "resourceKey": "<folder key>" }
-  ]
-}
-```
+Until `registry prepare uipath-uipath-http --connection '<CONNECTION_NAME>' --folder '<FOLDER_NAME>'` has answered the names, `check` prints that command (`LEDGER_ROW_MISSING`) and `compile` writes a placeholder connection.
 
 Connection mode emits `authentication: "connector"`, targets
 `uipath-uipath-http`, and treats `url` as a path relative to the connection's
 configured base URL. Supplying only one of `connection` or `folder` is an error.
 
 A secret the call needs, such as a header token or basic credentials, belongs in
-that connection or in an Orchestrator asset that `headers` reads
-(``js`'Bearer ' + ${asset('apiToken')}` `` after `.asset('apiToken', …)`; see
-[assets.md](assets.md)). A token written straight into `headers` sits in the flow source as
-plain text.
+that connection. Reading it from an Orchestrator asset (`.asset()`) is not built in this preview. A token written straight into `headers` sits in the flow source as
+plain text, so do not do it: tell the user the secret needs a connection.
 
 For an HTTP fallback authenticated by another connector, set its connector key
 as `targetConnector`. The node remains the managed HTTP wrapper, while the
@@ -115,13 +98,13 @@ Use the plain method, not an `admin.*` variant, unless asked:
   managed: true,
   method: 'GET',
   url: '/emoji.list',
-  connection: 'slack',
-  folder: 'shared',
+  connection: 'Team Slack',
+  folder: 'Shared',
   targetConnector: 'uipath-salesforce-slack',
 }))
 ```
 
-`targetConnector` requires both bindings.
+`targetConnector` requires both `connection` and `folder`.
 
 ## Dotted keys in the body
 
@@ -137,11 +120,9 @@ non-2xx raises incident `102001` (observed for 404).
 ## Response branches
 
 `branches: [{ name, condition }]` declares extra `branch-<name>` exits routed
-with `.stepToList('branch-<name>', …)`. A managed branch fires only with SDK
-6.90.1 or later; an older SDK writes the condition without `=js:` and no branch
-fires, not even on a 200. A non-2xx fails the step and never reaches a branch:
+with `.stepToList('branch-<name>', …)`. A non-2xx fails the step and never reaches a branch:
 route it with `.onError()` + `err(step, 'status')`. Names must be unique and
-constant conditions are rejected by `check`.
+constant conditions are rejected by `check`. A branch with no edge leaves the path open (`PATH_STOPS`).
 
 ## Evidence
 

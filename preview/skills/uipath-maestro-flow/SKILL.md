@@ -1,6 +1,6 @@
 ---
 name: uipath-maestro-flow
-description: "UiPath Maestro Flow (`.flow` / `.flow.ts`): annotate Extract document test documents or ground truth in Studio Web, including teammate conflicts; build, edit, run, debug, fix, or evaluate flows (UiPath Flow / Maestro Automate). TypeScript builder SDK (`@uipath/maestro-builder-sdk`): nodes, triggers, schedules, connectors, document extraction (published IXP models, or the Extract document node with an inline taxonomy), inline agents, HITL, chat/voice flows, bindings, brownfield edits, and the check/compile/validate loop. Operate: upload, publish, deploy, debug a real run, trigger a process, job status/traces, pause/resume/cancel/retry an instance. Diagnose: incidents, runtime variables, validate/run mismatches. Evaluate: eval sets, evaluators, simulations, eval runs. Case plans (`caseplan.case` / `caseplan.json`)→uipath-maestro-case; BPMN (`.bpmn`, `.bpmn.ts`)→uipath-maestro-bpmn. For raw IXP labelling or prompt tuning outside a Flow→uipath-ixp; standalone agents→uipath-agents; C#/XAML→uipath-rpa."
+description: "UiPath Maestro Flow (`.flow` / `.flow.ts`): annotate Extract document test documents or ground truth in Studio Web, including teammate conflicts; build, edit, run, debug, fix, or evaluate flows (UiPath Flow / Maestro Automate). TypeScript builder SDK (`@uipath/maestro-builder-sdk`): nodes, triggers, schedules, connectors, document extraction (published IXP models, or the Extract document node with an inline taxonomy), inline agents, HITL, chat/voice flows, connection names, brownfield edits, and the check/compile/validate loop. Operate: upload, publish, deploy, debug a real run, trigger a process, job status/traces, pause/resume/cancel/retry an instance. Diagnose: incidents, runtime variables, validate/run mismatches. Evaluate: eval sets, evaluators, simulations, eval runs. Case plans (`caseplan.case` / `caseplan.json`)→uipath-maestro-case; BPMN (`.bpmn`, `.bpmn.ts`)→uipath-maestro-bpmn. For raw IXP labelling or prompt tuning outside a Flow→uipath-ixp; standalone agents→uipath-agents; C#/XAML→uipath-rpa."
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
 ---
 
@@ -14,7 +14,7 @@ UiPath Flow uses `@uipath/maestro-builder-sdk` to build type-safe graphs compile
 
 1. **Before writing or editing any flow source, read [`references/author.md`](references/author.md) in full.** It contains separately numbered critical rules, the scope gate, and the required completion report.
 2. Before writing a node, read its `Reference` in [Supported node types](#supported-node-types), including signature, example, and hazards.
-3. Choose every node from a registry search, never a brand name. A [draft skeleton](#draft-first) searches nothing.
+3. Choose every node from a registry search, never a brand name; name connections and folders by their real names ([registry loop](references/registry-loop.md)). A [draft skeleton](#draft-first) searches nothing.
 4. Ask when the request leaves a finite decision open, including an input value, range, or combination no stated rule covers; never fold it into a stated value. When the request says no one will answer (headless, CI), use the most defensible stated value and list it under Open questions as **[REQUIRED]**. *Build it* after a draft gate asks nothing.
 5. Handle an error only when the request specifies what should happen.
 6. Never re-run `flow debug` to inspect a failed run.
@@ -30,11 +30,13 @@ New extraction uses a [published IXP model](references/ixp.md). `dynamicExtract(
 ## Project layout
 
 <!--skill-flavor:sdk-project-layout:start-->
-Install `@uipath/maestro-builder-sdk` 6.136.0 or later globally, unless present. Examples are in `examples/`; routed details are in `references/`.
+Install the preview of `@uipath/maestro-builder-sdk` 7 (`npm install -g @uipath/maestro-builder-sdk@alpha`) globally, unless present: [`references/CLI-LOOP.md`](references/CLI-LOOP.md#installing-the-package). Examples are in `examples/`; routed details are in `references/`.
 
-A Flow source is `.flow-sdk/<Name>.flow.ts` under `<Solution>/<Name>/`; compiled `<Name>.flow` is not in `.flow-sdk/`. The SDK work directory contains source, `bindings.json`, `connectors/`, and `connectors-local/`, relative to the directory running `uip`; each project has its own. Studio Web does not read it, and `uip solution pack`/`upload` and `flow debug` omit it. Run SDK verbs (`flow check`, `compile`, `decompile`, `merge`, `registry pull`/`prepare`) from `<Solution>/<Name>/`, using `( cd "<Solution>/<Name>" && … )` when your shell does not keep its directory between commands; other commands run from the workspace root. Every `.flow-sdk/` path is project-relative.
+A Flow source is `.flow-sdk/<Name>.flow.ts` under `<Solution>/<Name>/`; compiled `<Name>.flow` is not in `.flow-sdk/`. The SDK work directory `.flow-sdk/` holds the source, `compiled.json` (what the last compile wrote), and `registry/` (the lock of definitions and the ledger of resolved names: [registry-loop.md](references/registry-loop.md)); each project has its own. There is no `bindings.json`, `connectors/`, `connectors-local/`, or `resources.json`. Studio Web does not read `.flow-sdk/`, and `uip solution pack`/`upload` and `flow debug` omit it. Run SDK verbs (`flow check`, `compile`, `decompile`, `merge`, `registry ...`) from `<Solution>/<Name>/`, using `( cd "<Solution>/<Name>" && ... )` when your shell does not keep its directory between commands; other commands run from the workspace root. Every `.flow-sdk/` path is project-relative.
 
-Scaffold first, seed from the scaffold, and emit into it; `compile -o` determines the emitted file. `<Solution>` and `<Name>` come from the request: one name given for both ("inside a solution of the same name"), or only the Flow's, serves both. Preserve `<Solution>` exactly, including spaces; normalize `<Name>` to letters, numbers, `_`, and `-` (`Headcount report form` → `HeadcountReportForm`).
+A source is read, never run: builder chains, constants, small helpers, and `map` over static values work; code that computes at load time is refused by name.
+
+Scaffold first, seed from the scaffold, and emit into it; `compile -o` writes onto the scaffold stub and onto its own last output. `<Solution>` and `<Name>` come from the request: one name given for both ("inside a solution of the same name"), or only the Flow's, serves both. Preserve `<Solution>` exactly, including spaces; normalize `<Name>` to letters, numbers, `_`, and `-` (`Headcount report form` → `HeadcountReportForm`).
 
 Before `uip solution init`, run `find . -maxdepth 2 -name '*.uipx'`. If solutions exist and a user can answer, ask which one (one option per solution, then "Create a new solution", then "Something else") and scaffold only after the answer; never silently create another. Headless: use the named solution, otherwise the only existing one, otherwise create one named above, and record the choice in the final response.
 
@@ -46,27 +48,25 @@ uip solution init "<Solution>"
 # edit <Solution>/<Name>/.flow-sdk/<Name>.flow.ts, then run the Lifecycle loop below
 ```
 
-Do not hand-write the skeleton. `--sdk-source` decompiles the trigger-only artifact into `.flow-sdk/<Name>.flow.ts`, creates the folder, and preserves the product-assigned flow id/name; a hand-written `flow('<name>')` invents an id. The first `compile -o` overwrites the stub. `init` answering "already exists and is not empty. Use --force to overwrite" means it exists: never pass `--force`; edit it. An Extract document node is `dynamicExtract()` ([`references/document-pipeline.md`](references/document-pipeline.md)); it needs SDK 6.119.0 or later.
+Do not hand-write the skeleton. `--sdk-source` decompiles the trigger-only artifact into `.flow-sdk/<Name>.flow.ts` (its first line is the stamp: keep it), creates the folder, and preserves the product-assigned flow id/name; a hand-written `flow('<name>')` invents an id. The first `compile -o` overwrites the stub. `init` answering "already exists and is not empty. Use --force to overwrite" means it exists: never pass `--force`; edit it. An Extract document node is `dynamicExtract()` ([`references/document-pipeline.md`](references/document-pipeline.md)).
 
 When the request names **Maestro Automate** as the product, run `( cd "<Solution>" && uip maestro flow init <Name> --automate --sdk-source )`; bare "automate invoice intake" means a plain Flow. Nothing after `init` changes: it writes `runtimeOptions.profile` to `operate.json` and a `.maestro_automate` marker; `compile -o` rewrites only `.flow`, so both survive.
 
-When `<Solution>/<Name>/` existed before this turn, skip `init`; edit its `<Name>.flow` via [Editing an existing flow](#editing-an-existing-flow), never by compiling an earlier turn's source over it. Keep `.flow-sdk/<Name>.flow.ts`, the `<Name>` directory, and `<Name>.flow` aligned. Exactly one `<Name>.flow` may exist at `<Solution>/<Name>/<Name>.flow`, never at the workspace root. Root emission is only for packaged-SDK local gates, which do not scaffold; choose [Lifecycle](#lifecycle) first and do not mix loops.
+When `<Solution>/<Name>/` existed before this turn, skip `init`; edit its `<Name>.flow` via [Editing an existing flow](#editing-an-existing-flow): `compile -o` onto a `.flow` that changed since its last write is refused, and names `merge` and `--force`. Keep `.flow-sdk/<Name>.flow.ts`, the `<Name>` directory, and `<Name>.flow` aligned. Exactly one `<Name>.flow` may exist at `<Solution>/<Name>/<Name>.flow`, never at the workspace root.
 
-**Install `@uipath/maestro-builder-sdk` 6.136.0 or later globally first, once per machine;** skip it when already installed, and see [`references/CLI-LOOP.md`](references/CLI-LOOP.md#installing-the-package) for the checks and failure handling.
+**Install the preview once per machine;** skip it when already installed, and see [`references/CLI-LOOP.md`](references/CLI-LOOP.md#installing-the-package) for the checks, the API reference files, and failure handling.
 <!--skill-flavor:sdk-project-layout:end-->
 
 <!--skill-flavor:sdk-connector-discovery:start-->
-For an external service or data (weather, Slack, a REST API), choose the node before writing it: run `uip maestro registry search '<brand or service name>'`, unless the request names the transport itself ("over HTTP, not a connector" means `http()`). A hit is a connector; `"total": 0` means `http()`, after [No connector](references/http.md#no-connector) (not for an external agent: see the table; not for a tenant's own `custom-…` connector, which the library never holds: [`references/connector-params.md`](references/connector-params.md#a-tenants-own-connector)). With none pulled, `registry search` searches the tenant through `uip`. For capabilities outside the connector library (agent/process), run the family's `uip maestro flow registry search` ([`references/agent.md`](references/agent.md)). For document extraction, default to a published IXP model ([`references/ixp.md`](references/ixp.md)); use the Extract document node only when named or already present ([`references/extract-document-node.md`](references/extract-document-node.md)). Never replace such a step with fixed-value `script()`; `mock()` only marks a capability the search proved absent.
+For an external service or data (weather, Slack, a REST API), choose the node before writing it: run `uip maestro registry search '<brand or service name>'`, unless the request names the transport itself ("over HTTP, not a connector" means `http()`). A hit is a connector; `"total": 0` means `http()`, after [No connector](references/http.md#no-connector) (not for an external agent: see the table; not for a tenant's own `custom-…` connector, which the library never holds: [`references/connector-params.md`](references/connector-params.md#a-tenants-own-connector)). `search` asks the Flow registry of the project, and the optional connector library first when one is cached. For capabilities outside the connector catalog (agent/process), run the family's `uip maestro flow registry search` ([`references/agent.md`](references/agent.md)). For document extraction, default to a published IXP model ([`references/ixp.md`](references/ixp.md)); use the Extract document node only when named or already present ([`references/extract-document-node.md`](references/extract-document-node.md)). Never replace such a step with fixed-value `script()`; `mock()` only marks a capability the search proved absent.
 
-Connectors require [`.flow-sdk/bindings.json`](references/bindings.md). `uip maestro registry pull` writes descriptors to `.flow-sdk/connectors/<key>.ts` and caches the library outside the project. If download fails, `pull` fetches through `uip` into `connectors-local/`; with none pulled, so do `check` and `compile`. Prepared modules are `.flow-sdk/connectors-local/<key>.ts`, with descriptors under `.flow-sdk/connectors-local/descriptors/<key>/`; because the source sits in `.flow-sdk/` too, import pulled descriptors as `./connectors/<key>.ts` and prepared modules as `./connectors-local/<key>.ts`.
+Tenant facts live in `.flow-sdk/registry/`, filled by `uip maestro registry prepare` ([`references/registry-loop.md`](references/registry-loop.md)). A connection is named by its real connection name and folder; an unanswered name compiles to a placeholder and `check` prints the exact `prepare` command. After `prepare <node type>`, `uip maestro registry describe <node type>` prints the operation's page, and its example compiles.
 
-### The connector loop: author → check → prepare → check → compile
+### The connector loop: author → check → run each `fix` → check → compile
 
-Authoring never waits on `prepare`: after search selects the node, no further discovery command precedes the source; write from the task's words: intended fields, `lookup()` id tokens, and `{ object: '<name-as-the-task-said-it>' }` for a generic operation. Then run `uip maestro flow check .flow-sdk/<Name>.flow.ts --source`.
+Authoring never waits on `prepare`: after search selects the node, no further discovery command precedes the source; write from the task's words: intended fields, `lookup()` tokens for ids, and `{ object: '<name-as-the-task-said-it>' }` for a generic operation. Then run `uip maestro flow check .flow-sdk/<Name>.flow.ts`.
 
-`check` names every prepare you owe, with the exact command: `OBJECT_UNPREPARED` for an unmaterialized object, `CUSTOM_FIELDS_UNPREPARED` for an input outside the tenant-agnostic snapshot, `LOOKUP_UNRESOLVED` for a lookup token with no recorded value, `CONNECTOR_INPUT` for a field the operation does not declare. Run that one `uip maestro registry prepare <connector-key> --action <action>`; `--object`, `--resolve`, and `-f` compose in one invocation. It finds the connection, writes `.flow-sdk/bindings.json`, and repoints the import to `./connectors-local/<key>.ts`; then re-run `check` and compile. Where two flows import the same connector, `prepare` names them instead of guessing and asks for `--source`.
-
-What `prepare` binds or refuses: [bindings.md](references/bindings.md#where-both-values-come-from). `CONNECTOR_NOT_IN_LIBRARY`, `CONNECTOR_OBJECT_REQUIRED`, and `CONNECTOR_OBJECT_NOT_GENERIC` require source fixes, not prepares: [connector-params.md](references/connector-params.md#author-first--check-names-every-prepare-you-owe). Schema-dynamic operations (`loadByDefault`, dependent dropdowns, `customFieldsRequestDetails`) need the prepare `check` names with every required `-f`, and a post-compile cache check: [`references/connector-params.md`](references/connector-params.md#schema-dynamic-operations-the-parent-field-loop).
+`check` prints a `fix` line for every actionable finding: the lock entry a node type lacks (`CONNECTOR_NOT_IN_LIBRARY`, `NODE_TYPE_NO_DEFINITION`), the connection row (`LEDGER_ROW_MISSING`), an unresolved lookup (`LOOKUP_UNRESOLVED`), an unprepared object (`CONNECTOR_OBJECT_UNPREPARED`), a parent-field list (`FIELDS_UNPREPARED`). Run each printed command, then `check` again and `compile`. `CONNECTOR_OBJECT_REQUIRED` and `CONNECTOR_OBJECT_NOT_GENERIC` require source fixes, not prepares: [connector-params.md](references/connector-params.md#author-first-check-names-every-prepare-you-owe). Schema-dynamic operations (dependent dropdowns, `-f <parent>=<value>`): [`references/connector-params.md`](references/connector-params.md#schema-dynamic-operations-the-parent-field-loop).
 <!--skill-flavor:sdk-connector-discovery:end-->
 
 ### Hello world Flow
@@ -85,9 +85,9 @@ export default flow('hello').name('Hello')
 Choose one loop before any build command; never mix loops or use one as the other's probe:
 
 - **Product-CLI loop (emit-only):** use when product validate/debug evidence is requested or the workspace is emit-only: a `package.json` with `{ "flowSdk": { "emitOnly": true } }` (product-runtime eval sets it), or `FLOW_SDK_EMIT_ONLY=1`. Scaffold first ([Project layout](#project-layout)).
-- **Packaged-SDK local gates:** otherwise, run source `check`, root `compile`, and `validate` — [`references/CLI-LOOP.md`](references/CLI-LOOP.md#local-authoring-hard-gates).
+- **Local gates:** otherwise, run source `check`, `compile`, and `validate`: [`references/CLI-LOOP.md`](references/CLI-LOOP.md#local-authoring-hard-gates).
 
-`uip maestro flow` delegates to the installed SDK. Emit-only is project-scoped: the nearest upward `package.json` declaring `flowSdk.emitOnly` decides it; a nested file without `flowSdk` inherits, and `emitOnly: false` opts out. In emit-only mode, `compile` only serializes source, both `flow check` modes refuse, and product `validate` verifies structure. A new flow's pass is emit, required artifact bindings, then validate:
+`uip maestro flow` delegates to the installed SDK. Emit-only is project-scoped: the nearest upward `package.json` declaring `flowSdk.emitOnly` decides it; a nested file without `flowSdk` inherits, and `emitOnly: false` opts out. In emit-only mode `flow check` refuses (`EMIT_ONLY_CHECK_REFUSED`) and product `validate` verifies structure. A new flow's pass is emit, required artifact bindings, then validate:
 
 ```bash
 ( cd "<Solution>/<Name>" && uip maestro flow compile .flow-sdk/<Name>.flow.ts -o <Name>.flow )
@@ -99,25 +99,24 @@ uip maestro flow validate "<Solution>/<Name>/<Name>.flow" --output json
   --output json )
 ```
 
-`<Out>` means each declared `out` variable, never all of `variables.globals`. Re-run from `compile` after the last source or binding edit. Valid means top-level `Result` plus `Data.Status: "Valid"`; treat `Data.Warnings` as failures except the reviewed shared-connection advisory and `err()` diagnostics. Runtime evidence requires `Completed`, expected globals, and empty `failed`; an exit code alone is insufficient. Debug inputs, attachments, other projections, and incidents per [`references/CLI-LOOP.md`](references/CLI-LOOP.md#refresh-debug-and-preserve-evidence).
+`<Out>` means each declared `out` variable, never all of `variables.globals`. Re-run from `compile` after the last source edit or `registry prepare`. Valid means top-level `Result` plus `Data.Status: "Valid"`; treat `Data.Warnings` as failures except the reviewed shared-connection advisory and `err()` diagnostics. Runtime evidence requires `Completed`, expected globals, and empty `failed`; an exit code alone is insufficient. Debug inputs, attachments, other projections, and incidents per [`references/CLI-LOOP.md`](references/CLI-LOOP.md#refresh-debug-and-preserve-evidence).
 <!--skill-flavor:sdk-lifecycle:end-->
 
 ## Editing an existing flow
 
 <!--skill-flavor:sdk-editing:start-->
-Preserve supplied source, step names, and unaffected wiring. Insert a step by moving the old edge through it, not by creating a second path. Unless source was supplied, freshly decompile the `.flow`, edit narrowly, and merge back. Decompiling overwrites a supplied source: use [its loop](references/brownfield.md#a-supplied-source).
+Preserve supplied source, step names, and unaffected wiring. Insert a step by moving the old edge through it, not by creating a second path. Unless source was supplied, freshly decompile the `.flow`, edit narrowly, and merge back. A supplied source is never decompiled over: [its loop](references/brownfield.md#a-supplied-source).
 
-`decompile` stamps the source's first line; `merge` reads it, derives the baseline from the original, and writes over it:
+`decompile` stamps the source's first line; `merge` reads it, checks that the `.flow` is still the one the source came from, and writes the merged flow over it. `compile -o` onto a `.flow` changed since its last write is refused and names `merge` and `--force`. An unedited merge is the identity.
 
 ```bash
-( cd "<Solution>/<Name>" && [ ! -d .flow-sdk ] || find .flow-sdk -maxdepth 1 \( -name '<Name>.baseline' -o -name '<Name>.edited' -o -name '<Name>.merged.flow' -o -name baseline -o -name edited -o -name '????????-????-????-????-????????????' \) -exec rm -rf {} + )
-uip maestro flow decompile <Name>.flow -o .flow-sdk/<Name>.flow.ts --no-pipeline
-# edit .flow-sdk/<Name>.flow.ts narrowly; keep its first line; no .layout() for added steps (builder-sdk#1320)
-uip maestro flow check .flow-sdk/<Name>.flow.ts --source --baseline <Name>.flow   # fix each (edited) error; `unknown option`: brownfield.md
-( head -n 1 .flow-sdk/<Name>.flow.ts | grep -q '^// @decompiled-from ' || { echo 'no stamp (SDK<6.96.0): NOT merged' >&2; exit 1; }; uip maestro flow merge .flow-sdk/<Name>.flow.ts --original <Name>.flow )
+uip maestro flow decompile <Name>.flow -o .flow-sdk/<Name>.flow.ts
+# edit .flow-sdk/<Name>.flow.ts narrowly; keep its first line; give each added step an at() entry in .layout()
+uip maestro flow check .flow-sdk/<Name>.flow.ts           # fix each (edited) error; the stamp names the original
+uip maestro flow merge .flow-sdk/<Name>.flow.ts --original <Name>.flow
 ```
 
-Only `merge` writes the `.flow`; a refusal writes nothing. Validate as in [Lifecycle](#lifecycle); on failure, fix the source, `check` and `merge` again (it is restamped). `no stamp` or `MERGE_ORIGINAL_CHANGED`: [the stamp](references/brownfield.md#the-stamp-and-when-merge-refuses).
+Only `merge` writes the `.flow`; a refusal writes nothing. Validate as in [Lifecycle](#lifecycle); on failure, fix the source, `check` and `merge` again (it is restamped). `MERGE_ORIGINAL_CHANGED` or `SOURCE_HAS_EDITS`: [the stamp](references/brownfield.md#the-stamp-and-when-merge-refuses).
 **True-brownfield procedure:** **[`references/brownfield.md`](references/brownfield.md)**.
 <!--skill-flavor:sdk-editing:end-->
 
@@ -135,21 +134,22 @@ The turn ends with [`gate-reply-template.md`](references/gate-reply-template.md)
 
 Use `flow(id)`, declarations, nodes, `.return(...)`, and `.build()`. The `start` step is the manual trigger's default name and carries the flow's inputs; outputs return to the caller only on success.
 
-- `.var(name, types.*, default?)` declares state written/read by multiple steps; `.input` and `.output` are the caller contract. A step writes a var with `{ updates: { name: <expr> } }`. Inputs, outputs and vars allow only `types.string`, `types.number`, `types.boolean`, `types.object`, `types.array`, and `types.file`; `float`, `double`, `date`, `datetime`, and `jsonSchema` are refused: [variable types](references/author.md#variable-types). An Orchestrator asset is declared with `.asset(alias, { kind, name?, folderPath? })` and read with `asset(alias)` only in the inputs of a step that calls a service; never read it through the Orchestrator connector: [assets](references/assets.md).
+- `.var(name, types.*, default?)` declares state written/read by multiple steps; `.input` and `.output` are the caller contract. A step writes a var with `{ updates: { name: <expr> } }`. Inputs, outputs and vars allow only `types.string`, `types.number`, `types.boolean`, `types.object`, `types.array`, and `types.file`; `float`, `double`, `date`, `datetime`, and `jsonSchema` are refused: [variable types](references/author.md#variable-types). Orchestrator assets are not built in this preview (no `.asset()`/`asset()`): never read one through the Orchestrator connector; report it under Open questions.
 - `.return(...)` ends a PATH; `.terminate(...)` ends the RUN. In a `.parallel` arm, terminate aborts sibling arms, while return lets them continue.
 - **Expressions are how a step names something that is not a literal:** `input(name)` flow input; `v(name)` flow variable; `out(step, path?)` whole or field result; `err(step, field?)` failed-step error envelope only inside its handler; `ran(step)` whether a step ran; `lit(value)` a constant, where a raw value would be ambiguous; ``js`…` `` / ``tmpl`…` `` an authored expression/string. When arms converge, prefer one shared continuation over duplicating work per arm; `ran` tells it whether the value it wants was produced.
+- **Not built in this preview** (say so and use the stated alternative; never paper over it): `shared` and `format` on an input; Orchestrator assets (`.asset()`); a folder-scoped Data Fabric entity (use a tenant-level name); inline agent tool kinds `mcp`, `a2a`, `clientside`, and `httpRequest`, agent memory, and guardrails; retry or a time limit on a loop; `project:` on an in-solution step (a published process step takes its `key` from `registry search`, and `key` is required); `voiceAgent` tools, escalation and entities; everything of a `conversationalAgent` except `context`; the inline-agent `ixp` and `analyzefiles` tools; an in-solution HITL app and `document-validation`; arms that join at a step instead of a Merge; the designer's filter tree for a literal connector filter (write the filter with `tmpl`); `--graph` on `check`.
 
 ## API index
 
 <!--skill-flavor:sdk-api-index:start-->
-**Every signature, option shape and field is indexed in the installed `@uipath/maestro-builder-sdk` package**, not this guide; paths are relative to the package root:
+**Every signature, option shape and field is indexed in the installed `@uipath/maestro-builder-sdk` package** (its folder: [CLI-LOOP](references/CLI-LOOP.md#where-the-api-reference-is)), not this guide; paths are relative to the package root:
 
 | you have | look in | a row gives |
 |---|---|---|
 | a field or method — `outcomePorts`, `stepToList` | `dist/api-members.md` | declaring shape and declaration lines |
 | an exported symbol — `HitlInputs`, `hitl`, `FlowBuilder` | `dist/api-index.md` | kind, area, and declaration lines |
 
-Match one name; do not read either file end to end. Read the whole declaration and doc comment at the indicated span (for example, `dist/core/actions.d.ts:583-597`) from `.d.ts`, never `dist/*.js`. A name in neither index is probably a RUNTIME output key covered by node references. More rules: [`references/author.md`](references/author.md#api-index-lookups).
+Match one name; do not read either file end to end. Read the whole declaration and doc comment at the indicated span (for example, `dist/index.d.ts:432-437`) from `.d.ts`, never `dist/*.js`. A name in neither index is probably a RUNTIME output key covered by node references. More rules: [`references/author.md`](references/author.md#api-index-lookups).
 <!--skill-flavor:sdk-api-index:end-->
 
 ## Supported node types
@@ -159,7 +159,7 @@ Read each node's `Reference` before writing it (Critical Rule 2). `Example` name
 | Node or surface | Emitted node type | Builder | Reference | Example |
 |---|---|---|---|---|
 | Manual trigger | `core.trigger.manual` | omit `.trigger(...)` | [manual-trigger.md](references/manual-trigger.md) | `examples/GreenhouseWatering.flow.ts` |
-| Entry points (multiple triggers) | one trigger per extra root | `.entryPoint(id, trigger, { inputs?, version?, default? }, prefixFn?)`; shared var: input `{ type, shared: '<var>' }` | [manual-trigger.md](references/manual-trigger.md#multiple-entry-points) | — |
+| Entry points (multiple triggers) | one trigger per extra root | `.entryPoint(id, trigger, { inputs?, version?, default? }, prefixFn?)` (`shared` on an input is not built) | [manual-trigger.md](references/manual-trigger.md#multiple-entry-points) | — |
 | Scheduled trigger | `core.trigger.scheduled` | `scheduled(...)` | [scheduled-trigger.md](references/scheduled-trigger.md) | `examples/HerbariumDispatch.flow.ts` |
 | Connector event trigger; HTTP start | `uipath.connector.trigger.<key>.<event>` | `onEvent(...)` | [event-trigger.md](references/event-trigger.md), [HTTP call](references/event-trigger.md#started-by-an-http-call) | `examples/DoorbellLog.flow.ts` |
 | Connector event wait | `uipath.connector.event.<key>.<event>` | `waitForEvent(...)` | [event-trigger.md](references/event-trigger.md) | `examples/PlanetariumConfirmation.flow.ts` |
@@ -167,12 +167,12 @@ Read each node's `Reference` before writing it (Critical Rule 2). `Example` name
 | Conversation trigger | `core.trigger.conversation` | `conversationTrigger(...)` | [conversational.md](references/conversational.md) | `examples/LibraryDeskChat.flow.ts` |
 | Voice trigger | `core.trigger.voice` | `voiceTrigger(...)` | [voice.md](references/voice.md) | `examples/HarbourRadioLine.flow.ts` |
 | HTTP (`managed: false` no longer runs) | `core.action.http.v2` | `http({ managed: true, ... })` | [http.md](references/http.md) | `examples/ObservatorySeeing.flow.ts` |
-| Script | `core.action.script` | `script(fn)` SDK ≥ 6.57.0 (`$metadata` ≥ 6.72.0); `script({ code })` | [script.md](references/script.md) | `examples/GreenhouseWatering.flow.ts` |
+| Script | `core.action.script` | `script(fn)` (a function; `$metadata` as its second parameter); `script({ code })` | [script.md](references/script.md) | `examples/GreenhouseWatering.flow.ts` |
 | Transform | `core.action.transform` | `transform(...)` | [transform.md](references/transform.md) | `examples/TrailLogSummary.flow.ts` |
 | Filter | `core.action.transform.filter` | `transform({ variant: 'filter', ... })` | [transform.md](references/transform.md) | `examples/TrailLogSummary.flow.ts` |
 | Map | `core.action.transform.map` | `transform({ variant: 'map', ... })` | [transform.md](references/transform.md) | `examples/TrailLogSummary.flow.ts` |
 | Group by | `core.action.transform.group-by` | `transform({ variant: 'group-by', ... })` | [transform.md](references/transform.md) | `examples/TrailLogSummary.flow.ts` |
-| Integration Service action | `uipath.connector.<key>.<action>` | `connector(...)` | [connector-params.md](references/connector-params.md); Data Fabric: [data-fabric.md](references/data-fabric.md) | `examples/ClubDirectory.flow.ts` |
+| Integration Service action | `uipath.connector.<key>.<action>` | `connector(...)`, `lookup(...)` for ids | [connector-params.md](references/connector-params.md); Data Fabric: [data-fabric.md](references/data-fabric.md) | `examples/ClubDirectory.flow.ts`, `examples/IssueLookup.flow.ts` (lookup), `examples/ReportMailer.flow.ts` (file input) |
 | Data Fabric read | `core.datafabric.read` (`resultMode: 'multiple'` selects 1.4; `limit` max 1000) | `dataFabricRead(...)` | [data-fabric.md](references/data-fabric.md) | `examples/BeeHiveLedger.flow.ts` |
 | Data Fabric create | `core.datafabric.create` | `dataFabricCreate(...)` | [data-fabric.md](references/data-fabric.md) | `examples/BeeHiveLedger.flow.ts` |
 | Data Fabric update | `core.datafabric.update` | `dataFabricUpdate(...)` | [data-fabric.md](references/data-fabric.md) | `examples/BeeHiveLedger.flow.ts` |
@@ -188,7 +188,7 @@ Read each node's `Reference` before writing it (Critical Rule 2). `Example` name
 | Branch | `core.logic.decision` | `.branch(...)` | [branch.md](references/branch.md) | `examples/GreenhouseWatering.flow.ts` |
 | Switch | `core.logic.switch` | `.switch(...)` | [switch.md](references/switch.md) | `examples/BeltProgression.flow.ts` |
 | Parallel / Merge | `core.logic.merge` | `.parallel(...)` | [parallel-merge.md](references/parallel-merge.md) | `examples/ConcertSoundcheck.flow.ts` |
-| Loop | `core.logic.loop` | `.loop(...)` | [loops.md](references/loops.md) | `examples/ClubDirectory.flow.ts` |
+| Loop | `core.logic.loop` | `.loop(...)` | [loops.md](references/loops.md) | `examples/ClubDirectory.flow.ts`, `examples/IssueLookup.flow.ts` (lookup), `examples/ReportMailer.flow.ts` (file input) |
 | Do while | `core.logic.dowhile` | `.doWhile(...)` | [loops.md](references/loops.md#do-while) | `examples/MeteorShowerPages.flow.ts` |
 | Return / End | `core.control.end` | `.return(...)` | [return.md](references/return.md) | `examples/GreenhouseWatering.flow.ts` |
 | Terminate | `core.logic.terminate` | `.terminate(...)` | [terminate.md](references/terminate.md) | `examples/AquariumSafetyStop.flow.ts` |
@@ -200,7 +200,7 @@ Read each node's `Reference` before writing it (Critical Rule 2). `Example` name
 | API workflow | `uipath.core.api-workflow.<key>` | `apiWorkflow(...)` | [api-workflow.md](references/api-workflow.md) | `examples/BirdCountLookup.flow.ts` |
 | Agentic process | `uipath.core.agentic-process.<key>` | `agenticProcess(...)` | [agentic-process.md](references/agentic-process.md) | `examples/NeighborhoodWalkPlanner.flow.ts` |
 | Agent resource | `uipath.core.agent.<key>` | `agent(...)` | [agent.md](references/agent.md) | `examples/PlantNameAdvisor.flow.ts` |
-| External agent or automation | `uipath.connector.<key>.<operation>` | `connector(...)`; `registry prepare` first when absent from library | [external-agent.md](references/external-agent.md) | — |
+| External agent or automation | `uipath.connector.<key>.<operation>` | `connector(...)`; `registry prepare <node type>` first | [external-agent.md](references/external-agent.md) | — |
 | Inline agent | `uipath.agent.autonomous` | `inlineAgent(...)` | [inline-agent.md](references/inline-agent.md) | `examples/PostcardCaption.flow.ts` |
 | IxP extraction | `uipath.ixp.<project>.<version>-<folder>` | `ixpExtract(...)` | [ixp.md](references/ixp.md) | `examples/ArchiveCardExtract.flow.ts` |
 | Document classify | `uipath.document.classify` | `documentClassify(...)` | [document-pipeline.md](references/document-pipeline.md) | `examples/SeedPacketReader.flow.ts` |

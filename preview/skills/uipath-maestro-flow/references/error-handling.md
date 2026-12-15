@@ -12,7 +12,7 @@ Route the immediately preceding action's failure through a handler. `.stepToList
 
 `err()` writes `$vars.<step>.error.<field>`, while the compiler resolves where that family publishes its envelope; do not hand-write either prefix. Bare `err(step)` tests whether the step failed, is never rewritten, and is truthy for every family, including an envelope object.
 
-Measured one debug run per family (2026-09-10):
+Measured one debug run per family:
 
 | family | envelope in | `<step>.error` is |
 | --- | --- | --- |
@@ -23,13 +23,13 @@ Measured one debug run per family (2026-09-10):
 | `core.action.queue.create` | `<step>.error` | the envelope |
 | `core.action.http.v2` (`managed: true`) | `<step>.output` | the boolean `true` |
 
-`serialize` rewrites exception-family reads so authored source stays uniform; a family move requires only a table edit. Never read a failed step's `out(...)` in its own handler (`ERROR_ENVELOPE_VIA_OUTPUT`).
+`serialize` rewrites exception-family reads so authored source stays uniform; a family move requires only a table edit. Never read a failed step's `out(...)` in its own handler: this build's `check` does not catch it, and the value is not the error.
 
 `flow validate` warns `EXPRESSION_DIAGNOSTIC` for runtime-filled but undeclared `element` and `response` on any family (`Property 'element' does not exist on type '<Step>_Error'`), and for every managed HTTP envelope field whose rewritten `<step>.output` read is typed only as `{ error }` (`Property 'output' does not exist on type '{ error: <Step>_Error; }'`). Accept exactly these diagnostics on reads written with `err()` or `h.err()`; any other `EXPRESSION_DIAGNOSTIC` is a read that resolves to nothing.
 
 A handled script failure still applies its own `{ updates }`; a sub-flow step and `.loop()` container do not. Put success-only updates on the following step.
 
-Plain `http({ managed: false })` no longer runs: the tenant returns 500 `No handler registered for extension type 'Intsvc.HttpExecution'`, and its registry serves only `core.action.http.v2`. `check` warns `HTTP_V1_RETIRED` and refuses a handler there (`HTTP_ONERROR_V1`). Moving to the managed node is a behaviour change, not a rename: non-2xx responses fail the step instead of reaching success with `statusCode`, so a status branch becomes a handler reading `err(step, 'status')`.
+Plain `http({ managed: false })` no longer runs: the tenant returns 500 `No handler registered for extension type 'Intsvc.HttpExecution'`, and its registry serves only `core.action.http.v2`. `check` warns `HTTP_V1_RETIRED`; it does not refuse a handler there, but the node has no error port to give it, so do not add one. Moving to the managed node is a behaviour change, not a rename: non-2xx responses fail the step instead of reaching success with `statusCode`, so a status branch becomes a handler reading `err(step, 'status')`.
 
 A `.loop()` can carry a handler: `.onError()` after `.loop(...)` wires the container error port, and body failure routes there. Its measured container envelope has the body's message in `detail`, the failing body's canvas label in `element`, and the instance completes; read it with `h.err('detail')`. Inside a loop body, end a step handler with `.continue()` to skip the item and continue to the next ([`loops.md`](loops.md#loop-options)).
 
@@ -43,19 +43,20 @@ A `.doWhile()` can carry a handler like `.loop()`: `.onError()` after `.doWhile(
 
 ## A shared error handler
 
-A `.stepToRef` target may sit on another port's path, such as one error handler that every step's error edge leads to; decompile writes it inside the first step's `.onError` and refs it from the rest. The step runs whichever edge arrives, and only the failing step's `$vars.<step>.error` is set (the others are `null`), so read each one with a guard:
+A `.stepToRef` target may NOT sit on another port's path in this build: sending a second step's error edge to a handler step written inside the first step's `.onError` is refused (`REF_INTO_PORT_LIST`: "enters a step that sits on the path of the port error of …").
+Share the END of a handler instead: write the first handler's path to a named End and hand the others to that End.
+Each handler keeps its own steps, and the failing step's `$vars.<step>.error` is read inside its own handler:
 
 ```ts
 .step('a', …).onError((h) => h
-  .step('logError', script({ code: 'return { a: $vars.a.error ? $vars.a.error.message : null, b: $vars.b.error ? $vars.b.error.message : null };' }))
+  .step('logA', script({ code: 'return $vars.a.error ? $vars.a.error.message : null;' }))
   .return({}, { name: 'endError' }))
-.step('b', …).onError((h) => h.stepToRef('logError'))
+.step('b', …).onError((h) => h
+  .step('logB', script({ code: 'return $vars.b.error ? $vars.b.error.message : null;' }))
+  .stepToRef('endError'))
 ```
 
-Require SDK 6.134.5+; older SDKs refuse that ref as `REF_INTO_PORT_LIST`,
-<!--skill-flavor:port-step-ref-sdk-upgrade:start-->
-so upgrade the SDK copy `uip` uses (workspace copy, else global).
-<!--skill-flavor:port-step-ref-sdk-upgrade:end-->
+To run the same steps for every failure, put them in one child flow and give the parent's single step one `.onError()` ([subflow.md](subflow.md)).
 
 ## Choosing the path
 

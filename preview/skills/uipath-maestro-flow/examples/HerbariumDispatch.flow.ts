@@ -12,7 +12,7 @@ import { flow, scheduled, queueItem, script, out, types } from '@uipath/maestro-
 
 const CATALOG_QUEUE = 'HerbariumCatalog';
 const CATALOG_FOLDER = 'Shared';
-const CATALOG_KEY = '6a09e667-bb67-4e3c-8d3d-20e5b6f14a21';
+const CATALOG_KEY = 'HERBARIUM_QUEUE_KEY';
 
 export default flow('herbarium-dispatch')
   .name('HerbariumDispatch')

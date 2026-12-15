@@ -82,12 +82,12 @@ Do not replace it with `{ "type": "jsExpression", ... }` or a hand-built attachm
 
 ## Joined document-event recipe
 
-For a joined document event, resolve `documentCreated` from its live connection, copy the identity object `extractor` from `registry get` (see Resource identity), pass the trigger field directly to extraction, and pass the whole result directly to delivery:
+For a joined document event, name the connection and its folder in `documentCreated` as the tenant spells them (`registry prepare` answers them), copy the identity object `extractor` from `registry get` (see Resource identity), pass the trigger field directly to extraction, and pass the whole result directly to delivery:
 
 ```ts
 const documentCreated = {
   connector: 'uipath-microsoft-onedrive', event: 'file-created',
-  connection: 'documents', folder: 'documentsFolder',
+  connection: 'Archive Documents', folder: 'Shared',   // the tenant's names
 };
 
 export default flow('archive-card-intake')
@@ -98,7 +98,7 @@ export default flow('archive-card-intake')
   }))
   .step('deliver', http({
     method: 'POST', url: 'https://catalog.example.test/cards', managed: true,
-    body: out('extract'), contentType: 'application/json',
+    body: out('extract'),
   }))
   .build();
 ```
@@ -114,3 +114,4 @@ A model taxonomy is needed only to select named fields. If the trained model ver
 Wire `.onError(...)` when unreadable documents or no-match results need recovery; otherwise failing loudly may be correct. Local execution uses an extraction fixture and proves wiring only. Require product debugging only when the acceptance bar requires proof that the chosen model processed a real file or returned semantically correct fields. For validate-only bars, green product validation plus intended emitted wiring is complete.
 
 The compiler also emits the project's `ixpDeployment` bindings.
+Put the project node's definition in the lock first (`uip maestro registry prepare <node-type>`, from the `registry get` output on a host that cannot ask the tenant), so `check` has the definition: without it `check` warns `NODE_TYPE_NO_DEFINITION`.

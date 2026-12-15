@@ -46,12 +46,16 @@ follows the input's type, and a field is **required exactly when its input
 declares no default**. There is nothing to author on the trigger itself —
 shape the form by shaping the inputs.
 
-`check` warns (`FORM_TRIGGER_NO_INPUTS`) when the flow declares no inputs: the
-person would get an empty form with only a submit button.
+`check` refuses a form trigger on a flow that declares no inputs (`FORM_TRIGGER_NO_INPUTS`, an error): the product's publish step skips a form with no field, so the flow would ship with no form.
+Declare the inputs the form shows.
 
 A `types.file` input becomes an upload field whose value is a reference to the
 file, not its content ([author.md](author.md#variable-types)).
 The form takes no title, description or accepted file types.
+
+The form is derived, never authored: the compiled node holds `inputs.schema.fields`, one `{ id, label, type, direction: 'output', required }` row for each input.
+A form the designer edited (a label, an order, an outcome, a field with no flow input) no longer matches what `formTrigger()` derives; decompile then leaves that node raw, naming `inputs.schema` (`FORM_TRIGGER_SCHEMA_DIFFERS`, an information note).
+A merge keeps the node as the designer saved it: leave a raw form trigger as it is, and edit its form in the designer.
 
 ## Evidence boundary
 

@@ -5,12 +5,14 @@
  * `out('dial', 'callContext')` — never a field inside it. The node's schema
  * types that field as `object`, so a scalar such as
  * `out('dial', 'callContext.conversationId')` passes the file's schema and then
- * fails at dispatch; `check` catches it as `VOICE_CALL_CONTEXT_NOT_OBJECT`.
+ * fails at dispatch; this build's `check` does not catch it, so the
+ * rule is yours to keep.
  *
  * `createOutgoingCall` dials out and publishes the context. An inbound flow
  * instead uses `.trigger(voiceTrigger())`, whose start step publishes the same
  * `callContext`. A persona belongs to its voice model, and `maxIterations` is
- * capped at 8.
+ * capped at 8. `compile` writes the voice agent's own file,
+ * `<folder id>/agent.json`, beside the `.flow`; keep it with the flow.
  *
  * Generic scenario: remind a customer their pottery is ready for collection.
  */

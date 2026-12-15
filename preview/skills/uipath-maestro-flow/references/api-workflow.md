@@ -5,14 +5,14 @@
 Run a coded API workflow, deployed or a sibling in the same solution, as a
 serverless Orchestrator job.
 
-Signature: `apiWorkflow({ key?, name, folderPath, inputs?, inputSchema?, returns? })`, or
+Signature: `apiWorkflow({ key, name, folderPath, inputs?, inputSchema?, returns? })`, or
 `apiWorkflow({ key, name, location: 'in-solution', projectId, inputs?, inputSchema?, returns? })`
 for an API workflow in the same solution (see [In the same solution](#in-the-same-solution)).
-For a published process, leave `key` and `returns` out: `check` prints the `registry prepare --kind Process` command that records them, and `compile` fills both in ([Orchestrator Processes](or-processes.md#getting-the-inputs-and-outputs)). An in-solution sibling still takes `key`.
-Orchestrator often leaves an API workflow's contract blank, so `prepare` prints `Outputs (not recorded …)`; then keep `returns`, as below.
+`key` is required (the end of the node type `uipath.core.api-workflow.<key>`); find it, and the argument names, as [Orchestrator Processes](or-processes.md#getting-the-inputs-and-outputs) says.
+Orchestrator often leaves an API workflow's contract blank, so `prepare` prints `not recorded` for a side; then keep `returns`, as below.
 
 ```ts
-.step('age', apiWorkflow({ name: 'NameToAge', folderPath: 'Shared',
+.step('age', apiWorkflow({ key: '<WORKFLOW_RELEASE_KEY>', name: 'NameToAge', folderPath: 'Shared',
   inputs: { name: input('name') }, returns: { age: 'integer' } }))
 ```
 
@@ -24,7 +24,7 @@ Published workflow: confirm identity and exact argument casing on the tenant.
 In-solution sibling: read them from the sibling project
 ([In the same solution](#in-the-same-solution)). `.onError(...)` is supported.
 
-**Recording the key and contract: [`or-processes.md`](or-processes.md#getting-the-inputs-and-outputs)**
+**Finding the key and the contract: [`or-processes.md`](or-processes.md#getting-the-inputs-and-outputs)**
 
 ## Tenant contract
 
@@ -56,9 +56,6 @@ and `projectId` instead of `folderPath`:
 }))
 ```
 
-- **Or name the sibling by project** (`@uipath/maestro-builder-sdk` 6.108.0 or later): `apiWorkflow({ location: 'in-solution', project: '<ApiWorkflowProject>', inputs, returns })`. See
-  [agent.md](agent.md#name-an-in-solution-sibling-by-project) for what it
-  fills in, what it refuses, and when to fall back to the ids below.
 - **Where the two ids come from.** Same recipe as an in-solution function
   ([published-function.md](published-function.md#in-the-same-solution)), with
   `process/api/` in place of `process/function/`:
@@ -70,26 +67,12 @@ and `projectId` instead of `folderPath`:
   each field's `type`. Its `entry-points.json` `input`/`output` may be `null`,
   so do not read them there. The sibling is not on the tenant yet; do not look
   it up there.
-- `check` warns on an in-solution step with no `projectId`
-  (`APIWF_LOCAL_NO_PROJECT_ID`; the call resolves by `key`, so a decompiled
-  step without one is fine as is), and refuses a `projectId` that is not a GUID
-  (`APIWF_LOCAL_PROJECT_ID_NOT_GUID`) and a `folderPath` beside
-  `location: 'in-solution'` (`APIWF_LOCAL_HAS_FOLDER`): the in-solution
-  binding's folder is `''`, filled in at deploy.
-  If `check` reports `APIWF_LOCAL_NO_PROJECT_ID` as an error (an older SDK),
-  add `projectId` from `resource.projectKey`.
-  Still set `projectId` on a step you author: Studio Web's Run node reads it
-  to deploy the sibling first.
+- `check` refuses a `folderPath` beside `location: 'in-solution'` (`APIWF_LOCAL_HAS_FOLDER`): the in-solution binding's folder is `''`, filled in at deploy.
+  Naming the sibling with `project: '<ApiWorkflowProject>'` instead of the two ids is not built in this preview.
+  Set `projectId` on a step you author: Studio Web's Run node reads it to deploy the sibling first.
 - A decompiled in-solution step (folder `''`) comes back as
   `location: 'in-solution'`. Keep it that way when editing; never add a
   `folderPath`.
-
-Needs `@uipath/maestro-builder-sdk` 6.71.1 or later: check that
-`dist/nodes/process/flow/spec.d.ts` of the SDK copy in use declares `projectId`
-on `ApiWorkflowInputs`. An older SDK has no `location` on `apiWorkflow()`:
-`check` reports `APIWF_NO_FOLDER`, but `compile` alone (6.64.0 on, it no longer
-runs `check`) exits 0 and writes a binding keyed `undefined.<name>`. On an older
-SDK, report the version instead of compiling the in-solution form.
 
 ## Evidence boundary
 
