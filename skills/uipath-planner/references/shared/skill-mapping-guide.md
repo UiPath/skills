@@ -48,6 +48,7 @@ Every genome component and every workflow step maps to exactly one UiPath build 
 | Action Center tasks at runtime | `uipath-tasks` |
 | Document capabilities: uploads, digitization (OCR to markdown), extraction to a schema you write | `uipath-documents` |
 | Test Manager cases, sets, reports | `uipath-test` |
+| Mobile devices: Android and iOS apps, mobile browser pages, a written test case run on the device | `uipath-mobile` |
 | Identity, roles, tenants, audit | `uipath-admin` |
 | Maestro community node publishing: gates, upload to a personal workspace or tenant folder, community-index pull request | `uipath-extension` |
 
