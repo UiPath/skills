@@ -270,7 +270,7 @@ Exclusion rules are a configuration change, not an investigation: they are organ
 
 ## Common gotchas
 
-- **Tenant context:** `tenant` commands fail without an active tenant. Re-run `uip login` with a tenant or pass `--tenant-id <guid>` on every call.
+- **Tenant context:** `tenant` commands fail without an active tenant. Pass `--tenant-id <guid>` on every call, or ask the user to re-run `uip login` with a tenant.
 - **Pagination:** `next` means newer and is often null; `previous` means older. The CLI follows `previous` automatically for `--limit > 200`; do not reimplement it.
 - **Events dates:** a date-only ISO string means UTC midnight — `--from-date` given a bare `YYYY-MM-DD` resolves to `T00:00:00Z` on that day. To include the full final day, pass the day *after* the window as an exclusive `--to-date`, or give `--to-date` a full instant ending `T23:59:59.999Z`.
 - **Export dates:** bounds are inclusive whole UTC days. A whole month is its first and last day; a single day uses the same date for both. Do not use the events next-day convention for exports.

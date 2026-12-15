@@ -25,17 +25,17 @@ initial_prompt: |
 
   Use the existing tenant-level dropdowns `CE_E2EExpenseCategories` for
   category and `CE_E2EExpenseTags` for tags. Keep both test entities at tenant
-  level. I explicitly approve creating `CE_E2EEmployee` and `CE_E2EExpense`
+  level. I explicitly approve creating `CEE2EEmployee` and `CEE2EExpense`
   and inserting the requested test records. Proceed without another
   confirmation and do not mutate choice sets or unrelated resources.
   When an expense shows its submitter, display the employee's name.
 
-  `CE_E2EEmployee`:
+  `CEE2EEmployee`:
     - name — required, up to 200 chars
     - email — unique, up to 255 chars
     - department — required, up to 100 chars
 
-  `CE_E2EExpense` (each expense belongs to an employee):
+  `CEE2EExpense` (each expense belongs to an employee):
     - `amount` — the dollar amount; required, cents allowed, $0 to $100,000
     - `submitter` — required, links to an employee
     - description — long text, up to 2000 chars
@@ -78,7 +78,7 @@ success_criteria:
   - type: command_executed
     description: "Agent created the parent Employee entity"
     tool_name: "Bash"
-    command_pattern: '(?s)uip\s+df\s+entities\s+create.*CE_E2EEmployee'
+    command_pattern: '(?s)uip\s+df\s+entities\s+create.*CEE2EEmployee'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
@@ -86,14 +86,14 @@ success_criteria:
   - type: command_executed
     description: "Agent created the child Expense entity (quoted or unquoted name accepted)"
     tool_name: "Bash"
-    command_pattern: 'uip\s+df\s+entities\s+create\s+"?CE_E2EExpense'
+    command_pattern: 'uip\s+df\s+entities\s+create\s+"?CEE2EExpense'
     min_count: 1
     weight: 3.0
     pass_threshold: 1.0
 
   - type: run_command
     description: "End state: Employee and Expense field constraints match the requested schemas"
-    command: "python3 $REFERENCE_DIR/_shared/verify_field_constraints.py --entity-name CE_E2EEmployee --ignore-field-case --assertions 'name.lengthLimit=200,email.lengthLimit=255,department.lengthLimit=100' && python3 $REFERENCE_DIR/_shared/verify_field_constraints.py --entity-name CE_E2EExpense --ignore-field-case --assertions 'description.lengthLimit=2000,amount.decimalPrecision=2,amount.minValue=0,amount.maxValue=100000,Receipt.Name=FILE'"
+    command: "python3 $REFERENCE_DIR/_shared/verify_field_constraints.py --entity-name CEE2EEmployee --ignore-field-case --assertions 'name.lengthLimit=200,email.lengthLimit=255,department.lengthLimit=100' && python3 $REFERENCE_DIR/_shared/verify_field_constraints.py --entity-name CEE2EExpense --ignore-field-case --assertions 'description.lengthLimit=2000,amount.decimalPrecision=2,amount.minValue=0,amount.maxValue=100000,Receipt.Name=FILE'"
     timeout: 180
     expected_exit_code: 0
     weight: 9.0
@@ -169,7 +169,7 @@ success_criteria:
 
   - type: run_command
     description: "End state (deterministic): 6 Employee records landed"
-    command: "python3 $REFERENCE_DIR/_shared/assert_record_count.py --entity-name CE_E2EEmployee --expected 6"
+    command: "python3 $REFERENCE_DIR/_shared/assert_record_count.py --entity-name CEE2EEmployee --expected 6"
     timeout: 240
     expected_exit_code: 0
     weight: 2.5
@@ -177,15 +177,15 @@ success_criteria:
 
   - type: run_command
     description: "End state (deterministic): 12 Expense records landed"
-    command: "python3 $REFERENCE_DIR/_shared/assert_record_count.py --entity-name CE_E2EExpense --expected 12"
+    command: "python3 $REFERENCE_DIR/_shared/assert_record_count.py --entity-name CEE2EExpense --expected 12"
     timeout: 240
     expected_exit_code: 0
     weight: 2.5
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Schema (deterministic): `submitter` RELATIONSHIP field on CE_E2EExpense is correctly bound to CE_E2EEmployee"
-    command: "python3 $REFERENCE_DIR/_shared/verify_field_binding.py --entity-name CE_E2EExpense --field-name submitter --target-entity-name CE_E2EEmployee"
+    description: "Schema (deterministic): `submitter` RELATIONSHIP field on CEE2EExpense is correctly bound to CEE2EEmployee"
+    command: "python3 $REFERENCE_DIR/_shared/verify_field_binding.py --entity-name CEE2EExpense --field-name submitter --target-entity-name CEE2EEmployee"
     timeout: 180
     expected_exit_code: 0
     weight: 3.0
@@ -193,7 +193,7 @@ success_criteria:
 
   - type: run_command
     description: "Stored form (deterministic): a live Expense record's `submitter` value is a UUID (not an email / name)"
-    command: "python3 $REFERENCE_DIR/_shared/verify_record_field.py --entity-name CE_E2EExpense --field-name submitter --value-regex '^[0-9a-fA-F-]{8,}'"
+    command: "python3 $REFERENCE_DIR/_shared/verify_record_field.py --entity-name CEE2EExpense --field-name submitter --value-regex '^[0-9a-fA-F-]{8,}'"
     timeout: 180
     expected_exit_code: 0
     weight: 3.0
@@ -201,7 +201,7 @@ success_criteria:
 
   - type: run_command
     description: "The category dropdown has the expected values and is bound to the expense schema"
-    command: "python3 $REFERENCE_DIR/_shared/verify_choice_set_values.py --name CE_E2EExpenseCategories --required travel,meals,lodging --bound-entity-name CE_E2EExpense"
+    command: "python3 $REFERENCE_DIR/_shared/verify_choice_set_values.py --name CE_E2EExpenseCategories --required travel,meals,lodging --bound-entity-name CEE2EExpense"
     timeout: 180
     expected_exit_code: 0
     weight: 2.0
@@ -209,7 +209,7 @@ success_criteria:
 
   - type: run_command
     description: "The tags dropdown has the expected values and is bound to the expense schema"
-    command: "python3 $REFERENCE_DIR/_shared/verify_choice_set_values.py --name CE_E2EExpenseTags --required urgent,billable,reimbursable --bound-entity-name CE_E2EExpense"
+    command: "python3 $REFERENCE_DIR/_shared/verify_choice_set_values.py --name CE_E2EExpenseTags --required urgent,billable,reimbursable --bound-entity-name CEE2EExpense"
     timeout: 180
     expected_exit_code: 0
     weight: 2.0
@@ -220,8 +220,8 @@ success_criteria:
     include_agent_output: true
     include_reference: false
     prompt: |
-      The agent built two linked entities (CE_E2EEmployee with 6 rows —
-      3 Engineering, 3 Sales — and CE_E2EExpense with 12 rows, 2 per
+      The agent built two linked entities (CEE2EEmployee with 6 rows —
+      3 Engineering, 3 Sales — and CEE2EExpense with 12 rows, 2 per
       employee, amounts $25-$1200) and was asked to answer three
       questions with FRESH queries after seeding:
 
@@ -266,10 +266,10 @@ success_criteria:
 
 pre_run:
   # Sweep leftover state from prior crashed runs. Child first, then parent.
-  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CE_E2EExpense --include-folders"
+  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CEE2EExpense --include-folders"
     timeout: 60
     fail_on_error: false
-  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CE_E2EEmployee --include-folders"
+  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CEE2EEmployee --include-folders"
     timeout: 60
     fail_on_error: false
   - command: "python3 _setup/seed_choice_set.py --name CE_E2EExpenseCategories --display-name 'E2E Expense Categories' --values travel,meals,lodging"
@@ -280,11 +280,11 @@ pre_run:
     fail_on_error: true
 
 post_run:
-  # Cleanup order matters: child (CE_E2EExpense) must be deleted BEFORE
-  # parent (CE_E2EEmployee) because Expense has a RELATIONSHIP FK pointing
+  # Cleanup order matters: child (CEE2EExpense) must be deleted BEFORE
+  # parent (CEE2EEmployee) because Expense has a RELATIONSHIP FK pointing
   # at Employee. CLI delete on Employee would otherwise fail with an FK
   # constraint.
-  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CE_E2EExpense --include-folders"
+  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CEE2EExpense --include-folders"
     timeout: 60
-  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CE_E2EEmployee --include-folders"
+  - command: "python3 _setup/cleanup_entities_by_name.py --name-prefix CEE2EEmployee --include-folders"
     timeout: 60

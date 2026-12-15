@@ -7,7 +7,6 @@ description: >
   with `riskBand` extracted from `RiskDecision`), the bindings sidecar, and `validate`.
   Offline, no debug.
 tags: [uipath-maestro-case, smoke, mode:build, lifecycle:generate]
-max_iterations: 1
 
 run_limits:
   task_timeout: 900

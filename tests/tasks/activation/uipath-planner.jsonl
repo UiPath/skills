@@ -112,3 +112,4 @@
 {"id": "uipath-planner-115", "prompt": "Rebuild our invoice processing project in ./InvoiceBot on Maestro", "expected_skill": "uipath-planner"}
 {"id": "uipath-planner-116", "prompt": "Check that ./artemis-2-mission-monitor-genome.md is a valid genome before we build it", "expected_skill": "uipath-planner"}
 {"id": "uipath-planner-117", "prompt": "Validate the genome format of ./claims-genome.md after my manual edits", "expected_skill": "uipath-planner"}
+{"id": "uipath-planner-118", "prompt": "Write the decision tables section of the SDD for this claims PDD", "expected_skill": "uipath-planner"}

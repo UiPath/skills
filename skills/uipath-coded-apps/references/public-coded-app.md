@@ -83,7 +83,7 @@ List every resource the app reads, and use `session` for anything personal.
 uip solution init "Feedback"
 cd Feedback
 uip codedapp init ./feedback-app
-# scaffold the React/Vite sources into feedback-app/source (create-web-app.md, Step 3), build output in source/dist
+# init is done: continue at the result check in create-web-app.md Step 3.2, "In a solution" (React sources in feedback-app/source, build output in source/dist)
 ```
 <!--skill-flavor:project-setup:end-->
 
@@ -156,7 +156,7 @@ uip solution pack . ./output --version 1.0.0
 uip solution publish ./output/Feedback_1.0.0.zip
 ```
 
-Wait for `publish` to finish before deploying or upgrading.
+Wait for `publish` to finish before deploying or upgrading: it returns `State: Pending`, and the package is ready once `uip solution packages list --name "<PACKAGE_NAME>" --output json` shows `State: Ready`.
 
 ## Run locally
 

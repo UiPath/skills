@@ -304,6 +304,57 @@ def test_api_node_targeting_ignores_script_mentions(tmp_path, monkeypatch):
         assert_flow_has_api_node_targeting(["open-meteo", "openmeteoapis"])
 
 
+_OPEN_METEO_SCRIPT = 'return { weatherUrl: "https://api.open-meteo.com/v1/forecast" };'
+_WEATHER_URL = "=js:$vars.buildUrl.output.weatherUrl"
+
+
+@pytest.mark.parametrize(
+    "script, detail, passes",
+    [
+        pytest.param(_OPEN_METEO_SCRIPT, {"url": _WEATHER_URL}, True, id="script-host-open-meteo"),
+        pytest.param(
+            _OPEN_METEO_SCRIPT,
+            {"connector": "uipath-uipath-http", "bodyParameters": {"method": "GET", "url": _WEATHER_URL}},
+            True,
+            id="compiled-body-parameters-url",
+        ),
+        pytest.param(
+            _OPEN_METEO_SCRIPT,
+            {"bodyParameters": {"url": "https://wttr.in/x", "headers": {"X-Ref": _WEATHER_URL}}},
+            False,
+            id="compiled-reference-only-in-header",
+        ),
+        pytest.param(
+            'throw new Error("Open-Meteo failed"); return { weatherUrl: "https://wttr.in/x" };',
+            {"url": _WEATHER_URL},
+            False,
+            id="script-mentions-open-meteo-url-is-wttr",
+        ),
+        pytest.param(
+            _OPEN_METEO_SCRIPT, {"url": "=js:$vars.other.output.weatherUrl"}, False, id="script-not-read"
+        ),
+        pytest.param(
+            _OPEN_METEO_SCRIPT,
+            {"url": "https://wttr.in/x", "headers": {"X-Ref": _WEATHER_URL}},
+            False,
+            id="reference-only-in-header",
+        ),
+        pytest.param(_OPEN_METEO_SCRIPT, "not-a-dict", False, id="detail-not-a-dict"),
+    ],
+)
+def test_api_node_targeting_follows_url_to_script_host(
+    tmp_path, monkeypatch, script, detail, passes
+):
+    builder = {"id": "buildUrl", "type": "core.action.script", "inputs": {"script": script}}
+    http = {"id": "get", "type": "core.action.http.v2", "inputs": {"detail": detail}}
+    monkeypatch.chdir(_write_flow(tmp_path, [_SLACK_PROXY_NODE, builder, http]))
+    if passes:
+        assert_flow_has_api_node_targeting(["open-meteo", "openmeteoapis"])
+        return
+    with pytest.raises(SystemExit):
+        assert_flow_has_api_node_targeting(["open-meteo", "openmeteoapis"])
+
+
 # ── assert_flow_has_exact_node_type (MST-10349) ─────────────────────────────
 
 

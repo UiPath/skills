@@ -16,7 +16,7 @@ Agent Gateway is Orchestrator's hub for MCP servers and A2A agents: [about](http
 - Reach an agent inside a private network through Relay ([Relay](#relay)).
 - Get the `A2aUrl` UiPath callers use for the agent.
 
-**Not this skill:** calling a remote A2A agent from a flow (an `a2a` tool on the flow's agent) → `uipath-maestro-flow`; MCP servers → `uipath-mcp-servers`; creating the Integration Service connection itself → `uipath-platform`. No skill covers adding it as a tool to an Agent Builder agent, or exposing a UiPath agent to other platforms over A2A. A BPMN process cannot call one: Studio Web no longer offers the A2A task.
+**Not this skill:** calling a remote A2A agent from a flow (an `a2a` tool on the flow's agent) → `uipath-maestro-flow`; MCP servers → `uipath-mcp-servers`; Integration Service connections of other connectors → `uipath-platform`. No skill covers adding it as a tool to an Agent Builder agent, or exposing a UiPath agent to other platforms over A2A. A BPMN process cannot call one: Studio Web no longer offers the A2A task.
 
 ## Critical Rules
 
@@ -54,7 +54,7 @@ Agent Gateway is Orchestrator's hub for MCP servers and A2A agents: [about](http
 
 ## Authentication
 
-Agent Gateway authenticates every call to the agent, and every card fetch, with the caller's own per-user connection if they have one ([Per-User Connections](#per-user-connections)), else the agent's connection, else the agent's headers. Pick from the `securitySchemes` in the agent's card: OAuth 2.0 → an OAuth Agent 2 Agent connection (`--connection-id`, Rule 3); an API key in a header, HTTP Basic or a fixed bearer token → `--header`, with the value in an asset (Rule 4). The table for each scheme, what goes in the asset, OAuth connections and a Microsoft Foundry example: [references/authentication-guide.md](references/authentication-guide.md).
+Agent Gateway authenticates every call to the agent, and every card fetch, with the caller's own per-user connection if they have one ([Per-User Connections](#per-user-connections)), else the agent's connection, else the agent's headers. Pick from the `securitySchemes` in the agent's card: OAuth 2.0 → an OAuth Agent 2 Agent connection (`--connection-id`, Rule 3); an API key in a header, HTTP Basic or a fixed bearer token → `--header`, with the value in an asset (Rule 4). With no OAuth connection to use, create one with the user: the CLI opens the sign-in page and waits for it. The table for each scheme, what goes in the asset, OAuth connections, creating one, and a Microsoft Foundry example: [references/authentication-guide.md](references/authentication-guide.md).
 
 ## Updating Agents
 
@@ -77,8 +77,9 @@ An agent calls with its own connection, except for a user who has a per-user con
 - `uip agenthub remote-a2a-agent-user-connections set --agent <SLUG> --me --connection-id <CONNECTION_ID> --folder-path <FOLDER_PATH> --output json` — sets or replaces one. The user: `--me`, `--user-email <EMAIL>` or `--user-id <USER_ID>`; the connection: `--connection-id` or `--connection-name "<NAME>"`, exactly one of each. Needs Connections.Edit. The connection must be an OAuth Agent 2 Agent connection (Rule 3) made for the endpoint in the agent's card. For a v0.3 card, the CLI refuses a connection made for another URL; it does not check a v1.0 card.
 - **Another user's connection in their personal workspace** is one you see only while you explore that workspace. Until then, `set` for them answers `You can see no connection of the Agent 2 Agent connector named '<NAME>'.`, and its id gets a 403. Exploring gives you the Personal Workspace Administrator role on everything in it, and Orchestrator notifies the owner and audits it: ask the user before you explore (Rule 8). Then:
   1. `uip or folders explore --owner <USER_EMAIL> --output json`, with the email you pass to `set --user-email` (`--owner` also takes the `--user-id`). `Data.Status` is `Exploring` or `Already exploring`. It needs a user login, not an external application, and Folders.Edit, Users.View and Roles.View on the tenant.
-  2. `set` again, as above.
-  3. `uip or folders stop-exploring --owner <USER_EMAIL> --output json`, unless the user wants to keep exploring. The per-user connection stays set.
+  2. `set` again, as above. For several users, explore each of them first, then set each. Exploring can take a minute to reach Integration Service: until then the connection's id is not found, and the real `set` answers `Forbidden (403)` although its `--dry-run` passed. Wait a minute and `set` again; do not explore again, and do not change the connection.
+  3. Confirm with `list` while you still explore. It looks each connection up with your access, so once you stop exploring a workspace, its owner's row shows `RequiresAuth`: that says only that you no longer see the connection.
+  4. `uip or folders stop-exploring --owner <USER_EMAIL> --output json`, unless the user wants to keep exploring. The per-user connection stays set.
 - `uip agenthub remote-a2a-agent-user-connections delete --agent <SLUG> --me --folder-path <FOLDER_PATH> --yes --output json` — removes one, so that user's calls use the agent's connection again (Rule 9).
 - `Status`: `Active` — the connection is enabled. Any other status: [troubleshooting](references/troubleshooting-guide.md#per-user-connections).
 - `Per-user connections are not enabled on this tenant.` — they aren't available on this tenant: every user calls with the agent's connection, which `update --connection-id` changes.

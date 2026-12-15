@@ -1,0 +1,40 @@
+{
+  "version": 2,
+  "model": "club",
+  "namespace": "https://example.org/club#",
+  "choiceSets": {
+    "EventType": { "displayName": "Event type", "values": [{ "name": "Meeting", "displayName": "Meeting" }, { "name": "Game", "displayName": "Game" }] }
+  },
+  "entities": {
+    "clubMember": {
+      "kind": "native",
+      "description": "A club member.",
+      "decisions": ["E1"],
+      "realizes": [{ "class": "Member", "role": "owner" }],
+      "fields": {
+        "memberId": { "type": "STRING", "length": 12, "required": true, "unique": true, "property": "Member.memberId" },
+        "email": { "type": "STRING", "length": 120, "description": "Contact address.", "decisions": ["D2", "D1"], "property": "Member.email" }
+      }
+    },
+    "clubEvent": {
+      "kind": "native",
+      "realizes": [{ "class": "Event", "role": "owner" }],
+      "fields": {
+        "eventName": { "type": "STRING", "length": 80, "required": true, "property": "Event.name" },
+        "type": { "type": "CHOICE_SET_SINGLE", "choiceSet": "EventType", "required": true, "property": "Event.type" },
+        "budget": { "type": "DECIMAL", "precision": 2, "property": "Event.budget" },
+        "startsAt": { "type": "DATETIME_WITH_TZ", "property": "Event.startsAt" },
+        "notes": { "type": "MULTILINE_TEXT", "length": 10000 },
+        "tags": { "type": "CHOICE_SET_MULTIPLE", "choiceSet": "EventType" }
+      }
+    },
+    "clubAttendance": {
+      "kind": "native",
+      "realizes": [{ "class": "Member", "role": "junction" }],
+      "fields": {
+        "member": { "type": "RELATIONSHIP", "target": "clubMember", "display": "memberId", "required": true, "property": "Member.attends" },
+        "eventRef": { "type": "RELATIONSHIP", "target": "clubEvent", "display": "eventName", "required": true }
+      }
+    }
+  }
+}

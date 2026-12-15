@@ -112,15 +112,18 @@ Pick from the criteria types documented in `tests/README.md` and the coder-eval 
 
 ### 2f. agent / sandbox
 
-`sandbox` is always required:
+`agent:` and `sandbox:` are inherited from the experiment (see `tests/templates/test-task-template.yaml`). Declare `sandbox:` only for what the task itself stages — `template_sources`, `mock_path_dirs`, task-specific `node`/`python` packages:
 
 ```yaml
 sandbox:
-  driver: tempdir
-  python: {}
+  template_sources:
+    - type: template_dir
+      path: fixtures
 ```
 
-Only include `agent:` or `max_iterations` when overriding the experiment defaults for the chosen tier (see `tests/README.md`).
+Never set `sandbox.driver`: the run environment picks it (docker for the nightly and Linux smoke, tempdir for the Windows split), and `driver: tempdir` fails the required `No task pins sandbox.driver tempdir` check (Gate 1 in `scripts/check-task-driver.py`). A task that needs the Windows toolchain is tagged `windows` instead. Never list `@uipath/cli` under `sandbox.node.env_packages` — the runner installs it (`.claude/rules/test-writing.md` § Sandbox Configuration).
+
+Only include `agent:` when overriding the experiment defaults for the chosen tier (see `tests/README.md`).
 
 ## Phase 3 — File Layout and YAML
 
@@ -139,10 +142,13 @@ description: >
 tags: [<skill>, <tier>, mode:<X>, ...]
 
 # Top-level overrides — only present when differing from experiment defaults.
-# Inheritable fields per tests/README.md: max_iterations, task_timeout,
-# max_turns, turn_timeout. As of coder_eval #225, max_turns and turn_timeout
+# Inheritable fields per tests/README.md: task_timeout, max_turns,
+# turn_timeout. As of coder_eval #225, max_turns and turn_timeout
 # live at the top level (not inside agent:).
-# max_iterations: <N>
+# `environment_notes`, `llm_reviewer` and `max_iterations` are NOT task fields;
+# Gate 5 in scripts/check-task-driver.py refuses them.
+# Put an agent prompt inline in `agent.system_prompt`, never `system_prompt_file`;
+# give every dataset row a unique `id` — Gate 6 refuses both.
 # task_timeout: <seconds>
 # max_turns: <N>
 # turn_timeout: <seconds>
@@ -151,13 +157,10 @@ tags: [<skill>, <tier>, mode:<X>, ...]
 #   permission_mode: acceptEdits
 #   allowed_tools: ["Skill", "Bash", "Read", ...]
 
-sandbox:
-  driver: tempdir
-  python: {}
-  # Optional — pin Node packages for tasks that drive the uip CLI:
-  # node:
-  #   env_packages:
-  #     - "@uipath/cli@<pinned-version>"
+# sandbox:                  # only when the task stages something — see 2f
+#   template_sources:
+#     - type: template_dir
+#       path: fixtures
 
 initial_prompt: |
   <goal-stated prompt>
@@ -170,7 +173,7 @@ success_criteria:
     pass_threshold: <float>
 ```
 
-Field order: `task_id`, `description`, `tags`, top-level overrides (`max_iterations`, `task_timeout`, `max_turns`, `turn_timeout`) if any, `agent` (if any), `sandbox`, `initial_prompt`, `success_criteria` — matches existing tests.
+Field order: `task_id`, `description`, `tags`, top-level overrides (`task_timeout`, `max_turns`, `turn_timeout`) if any, `agent` (if any), `sandbox`, `initial_prompt`, `success_criteria` — matches existing tests.
 
 ### 3c. Check script (e2e only, when needed)
 
@@ -190,6 +193,7 @@ For e2e tasks that need to verify execution output beyond what the built-in crit
      - type: run_command
        command: "python3 $REFERENCE_DIR/check_<name>.py"
    ```
+   When a criterion runs the checker through `$REFERENCE_DIR` and the checker imports from a sibling directory, set `reference.directory` to the common parent and prefix the command path — see `tests/README.md` § Lifecycle E2E tests.
 
 Only create a `_shared/` helper if the skill already has one or a second e2e test will reuse the logic. Otherwise keep the check script self-contained.
 

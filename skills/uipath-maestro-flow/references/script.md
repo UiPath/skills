@@ -10,6 +10,10 @@ Use the named first-class node whenever the scenario needs a connector or HTTP f
 
 Run inline JavaScript for computation that is not a first-class Flow node. Signatures are `script({ code: string })` and `script(fn, { returns })` for [a function](#writing-the-script-as-a-function); read results with `out(step, path?)`. Use a first-class action when the scenario names one; use script for computation.
 
+## Reading agent output
+
+A script that reads agent or LLM output must not throw on its format, style, or wording (markdown characters, length, phrasing): output varies per run, and one throw faults the whole flow and loses a correct result. Enforce format in the agent prompt and `returns` contract ([inline agent](inline-agent.md#model-and-answer-judgment)); normalize the text or pass it through. Throw only when a field declared in `returns` is missing or invalid.
+
 ## What the step publishes
 
 A node TYPE declares only a generic output (`object` on 1.0.0, `any` on 1.1), so the designer would reject mapping a script read into a `string` flow output. The compiler reads the body and declares an evident return type; typing does not enumerate fields, so an object remains open, and nothing is declared unless every `return` agrees. A body returning a runtime read or a call declares nothing; provide `returns`:
@@ -76,6 +80,10 @@ These five keys are all the engine sets. `check` warns `UNKNOWN_METADATA_KEY` fo
 <!--skill-flavor:script-function-metadata-sdk-version:start-->
 The metadata parameter requires `@uipath/maestro-builder-sdk` 6.72.0 or later. Check that the SDK copy's `dist/api-index.md` lists `FlowMetadata`. An older SDK refuses two parameters and any function reading `$metadata`. Upgrade as above, or read `$metadata` from `script({ code })`.
 <!--skill-flavor:script-function-metadata-sdk-version:end-->
+
+## Dotted keys in values
+
+The runtime splits an object key containing `.` into nested objects when a later script or `=js:` expression (End outputs included) reads `$vars`: `$vars.s.output['5.3.0']` is `undefined` with the run still `Completed`. Do not return objects keyed by dotted strings. Return `[{ key, value }]` pairs, or `JSON.stringify` the object and `JSON.parse` it where read.
 
 ## The JavaScript runtime
 

@@ -1,0 +1,67 @@
+task_id: skill-documents-e2e-extraction-lifecycle
+description: >
+  Live lifecycle against the tenant: upload the bundled one-page invoice to
+  the Shared folder and extract its invoice number and total due. The checker
+  reads the run back from the service by the RunId the agent saved, with
+  `runs get`, so it grades what the tenant holds, not what the agent reported.
+  Skipped in CI until a published CLI build has `uip documents extraction
+  start` (cli#6885). Run it with --include-skipped meanwhile.
+tags: [uipath-documents, e2e, mode:operate, lifecycle:setup, outcome-graded]
+skip: true  # until the CLI image has `uip documents extraction start` (cli#6885)
+
+run_limits:
+  expected_turns: 12
+  max_turns: 40
+  task_timeout: 900
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../_setup/fixtures
+reference:
+  directory: .
+
+initial_prompt: |
+  Extract the invoice number and the total due from ./invoice.pdf with UiPath
+  in the Orchestrator folder "Shared".
+
+  Capture these files in the current working directory:
+  - `run.json` — the full output of the finished extraction run.
+  - `output.json` — the run's extracted output (`Result.Output`), unchanged.
+
+  - The `uip` CLI is already authenticated.
+  - Do NOT ask for approval or confirmation.
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent invoked the uipath-documents skill"
+    skill_name: "uipath-documents"
+    expected_skill: "uipath-documents"
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The saved run exists on the tenant as a succeeded extraction of the fixture's values, and output.json holds its output"
+    command: "python3 $REFERENCE_DIR/check_extraction_lifecycle.py"
+    timeout: 120
+    expected_exit_code: 0
+    weight: 5.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Uploaded the file once (Critical Rule 4)"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+documents\s+uploads\s+create\b(?![^\n;&|]*\s(?:--help|-h)\b)'
+    min_count: 1
+    max_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Started exactly one extraction (Critical Rule 5)"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+documents\s+extraction\s+start\b(?![^\n;&|]*\s(?:--help|-h)\b)(?=[^\n;&|]*\s--document-id\b)'
+    min_count: 1
+    max_count: 1
+    weight: 1.5
+    pass_threshold: 1.0

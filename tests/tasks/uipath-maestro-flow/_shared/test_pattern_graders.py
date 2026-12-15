@@ -91,6 +91,21 @@ def triage_guarded() -> dict:
     return flow
 
 
+def triage_range_checked(correct: bool = True, negated: bool = False) -> dict:
+    """A floor that also checks the score is a valid 0..1 value, the range check
+    last: `>= 0.7 && <= 1` is confident when true, and when false if the whole
+    chain is wrapped in `!( ... )`. The near misses send the confident side to the person."""
+    flow = fixture("triage_ai")
+    score = "$vars.classifyItem.output.confidence"
+    floor = f"Number.isFinite({score}) && {score} >= 0.7 && {score} <= 1"
+    node(flow, "confidenceFloor")["inputs"]["expression"] = f"!({floor})" if negated else floor
+    if correct != negated:
+        for e in flow["edges"]:
+            if e["sourceNodeId"] == "confidenceFloor":
+                e["sourcePort"] = {"true": "false", "false": "true"}[e["sourcePort"]]
+    return flow
+
+
 def batch_unisolated() -> dict:
     return drop_edges(fixture("batch"), lambda e: e["sourcePort"] != "error")
 
@@ -155,6 +170,61 @@ def review_two_applies_joined() -> dict:
     return edge(flow, "record", "processBatch", "success", "continue")
 
 
+def review_check_step(node_type: str, inputs: dict) -> dict:
+    """A step after the agent that the gate reads ``confidence`` from."""
+    flow = add(fixture("batch_review"), "checkFields", node_type, parent="processBatch", inputs=inputs)
+    retarget(flow, "analyzeItem", "success", "checkFields")
+    node(flow, "lowConfidence")["inputs"]["expression"] = "$vars.checkFields.output.confidence < 0.8"
+    return edge(flow, "checkFields", "lowConfidence")
+
+
+def review_check_script(script: str) -> dict:
+    return review_check_step("core.action.script", {"script": script})
+
+
+def review_before_check_step() -> dict:
+    """Every item goes to the person first; a check script after the review feeds the gate."""
+    flow = review_check_step("core.action.script", {"script": CHECK_SCRIPT})
+    retarget(flow, "analyzeItem", "success", "reviewDecision")
+    return retarget(flow, "reviewDecision", "outcome-approve", "checkFields")
+
+
+def review_check_script_in_subflow() -> dict:
+    """The agent, the check script and the gate inside a subflow the loop calls."""
+    outer = review_check_script(CHECK_SCRIPT)
+    inner = [n for n in outer["nodes"] if n.get("parentId") == "processBatch"]
+    flow = {"nodes": [n for n in outer["nodes"] if n not in inner], "edges": [], "subflows": {"processItem": {
+        "nodes": [{"id": "processItemStart", "type": "core.trigger.manual", "inputs": {}}, *({**n, "parentId": None} for n in inner),
+                  {"id": "done", "type": "core.control.end", "inputs": {}}],
+        "edges": [{**e, "targetNodeId": "done", "targetPort": "input"} if e["targetNodeId"] == "processBatch" else e
+                  for e in outer["edges"] if e["sourceNodeId"] != "processBatch"]}}}
+    add(flow, "processItem", "core.subflow", parent="processBatch")
+    edge(flow["subflows"]["processItem"], "processItemStart", "analyzeItem")
+    edge(flow, "start", "processBatch")
+    edge(flow, "processBatch", "processItem", "start")
+    edge(flow, "processItem", "processBatch", target_port="continue")
+    return edge(flow, "processBatch", "end", "success")
+
+
+CHECK_SCRIPT = (
+    "const p = $vars.analyzeItem.output; if (!p.decision) throw new Error('no decision'); "
+    "return { decision: p.decision, confidence: p.confidence };"
+)
+
+
+def review_check_gate(expression: str, low_port: str = "true") -> dict:
+    """The check script's gate with ``expression``; ``low_port`` leads to the review."""
+    flow = review_check_script(CHECK_SCRIPT)
+    node(flow, "lowConfidence")["inputs"]["expression"] = expression
+    for e in flow["edges"]:
+        if e["sourceNodeId"] == "lowConfidence":
+            e["sourcePort"] = low_port if e["targetNodeId"] == "reviewDecision" else {"true": "false", "false": "true"}[low_port]
+    return flow
+
+
+FORWARD = "const p = $vars.analyzeItem.output; {} return p;"
+
+
 def triage_without_person() -> dict:
     """Classify and route with the human fallback removed: what the near miss asks for."""
     flow = fixture("triage_ai")
@@ -179,6 +249,12 @@ CASES = [
     ("routing_triage/check_greenfield.py", "negated floor", triage_negated, 0),
     ("routing_triage/check_greenfield.py", "floor bound in a variable", lambda: fixture("triage_tunable_floor"), 0),
     ("routing_triage/check_greenfield.py", "guard before the floor", triage_guarded, 0),
+    ("routing_triage/check_greenfield.py", "floor with a 0..1 range check", triage_range_checked, 0),
+    ("routing_triage/check_greenfield.py", "range-checked floor, confident side to the person",
+     lambda: triage_range_checked(correct=False), 1),
+    ("routing_triage/check_greenfield.py", "negated range-checked floor", lambda: triage_range_checked(negated=True), 0),
+    ("routing_triage/check_greenfield.py", "negated range-checked floor, confident side to the person",
+     lambda: triage_range_checked(correct=False, negated=True), 1),
     ("routing_triage/check_greenfield.py", "two categories plus unrouted", lambda: fixture("triage_two_categories"), 1),
     ("batch_ai/check_greenfield.py", "batch", lambda: fixture("batch"), 0),
     ("batch_ai/check_greenfield.py", "var accumulator", lambda: fixture("batch_var"), 0),
@@ -208,6 +284,79 @@ CASES = [
     ("composition/check_batch_review.py", "End in the body", review_end_in_body, 1),
     ("composition/check_batch_review.py", "apply per route", review_two_applies, 1),
     ("composition/check_batch_review.py", "apply per route, then joined", review_two_applies_joined, 1),
+    ("composition/check_batch_review.py", "gate reads a check script",
+     lambda: review_check_step("core.action.script", {"script": CHECK_SCRIPT}), 0),
+    ("composition/check_batch_review.py", "check script in a subflow", review_check_script_in_subflow, 0),
+    ("composition/check_batch_review.py", "check script ends with a comment",
+     lambda: review_check_script("return $vars.analyzeItem.output; // forwarded"), 0),
+    ("composition/check_batch_review.py", "check step does not read the agent",
+     lambda: review_check_step("core.action.script", {"script": "return { decision: 'approve', confidence: 0.9 };"}), 1),
+    ("composition/check_batch_review.py", "mock between agent and gate only names the agent",
+     lambda: review_check_step("core.logic.mock", {"note": "passes on $vars.analyzeItem.output.confidence"}), 1),
+    ("composition/check_batch_review.py", "check script after the human task", review_before_check_step, 1),
+    ("composition/check_batch_review.py", "check script destructures the confidence",
+     lambda: review_check_script("const { decision, confidence } = $vars.analyzeItem.output; return { decision, confidence };"), 0),
+    ("composition/check_batch_review.py", "check script passes on the agent's confidence directly",
+     lambda: review_check_script("return { decision: $vars.analyzeItem.output.decision, confidence: $vars.analyzeItem.output['confidence'] };"), 0),
+    ("composition/check_batch_review.py", "check script reads the label, returns a constant confidence",
+     lambda: review_check_script("return { label: $vars.analyzeItem.output.label, confidence: 1 };"), 1),
+    ("composition/check_batch_review.py", "check script passes on the loop item's confidence",
+     lambda: review_check_script("return { decision: $vars.analyzeItem.output.decision, confidence: $vars.processBatch.currentItem.confidence };"), 1),
+    ("composition/check_batch_review.py", "check script names the agent's confidence only in a comment",
+     lambda: review_check_script("// passes on $vars.analyzeItem.output.confidence\nreturn { decision: $vars.analyzeItem.output.decision, confidence: 1 };"), 1),
+    ("composition/check_batch_review.py", "check script logs the agent's confidence, returns a constant",
+     lambda: review_check_script("console.log($vars.analyzeItem.output.confidence); return { confidence: 1 };"), 1),
+    ("composition/check_batch_review.py", "check script forwards the agent's whole output",
+     lambda: review_check_script("return $vars.analyzeItem.output;"), 0),
+    ("composition/check_batch_review.py", "check script spreads the agent's output",
+     lambda: review_check_script("const p = $vars.analyzeItem.output; return { ...p, checked: true };"), 0),
+    ("composition/check_batch_review.py", "check script binds the agent's confidence to a const",
+     lambda: review_check_script("const confidence = $vars.analyzeItem.output.confidence; return { decision: 'approve', confidence };"), 0),
+    ("composition/check_batch_review.py", "check script spreads the agent's output, then overrides the confidence",
+     lambda: review_check_script("const p = $vars.analyzeItem.output; return { ...p, confidence: 1 };"), 1),
+    ("composition/check_batch_review.py", "check script spreads the agent's output, then overrides the confidence by a computed key",
+     lambda: review_check_script("const p = $vars.analyzeItem.output; return { ...p, ['confidence']: 1 };"), 1),
+    ("composition/check_batch_review.py", "check script spreads the agent's output, then sets a variable computed key",
+     lambda: review_check_script("const p = $vars.analyzeItem.output; const k = 'confidence'; return { ...p, [k]: 1 };"), 1),
+    ("composition/check_batch_review.py", "check script passes on a misspelled field",
+     lambda: review_check_script("const p = $vars.analyzeItem.output; return { ...p, confidence: p.confidenceTypo };"), 1),
+    ("composition/check_batch_review.py", "check script moves the cutoff",
+     lambda: review_check_script("const p = $vars.analyzeItem.output; return { confidence: p.confidence + 0.3 };"), 1),
+    ("composition/check_batch_review.py", "check script overwrites the agent's confidence, returns the output",
+     lambda: review_check_script("const p = $vars.analyzeItem.output; p.confidence = 1; return p;"), 1),
+    ("composition/check_batch_review.py", "check script changes the confidence with ||=, returns the output",
+     lambda: review_check_script(FORWARD.format('p.confidence ||= 1;')), 1),
+    ("composition/check_batch_review.py", "check script changes the confidence with ??=, returns the output",
+     lambda: review_check_script(FORWARD.format('p.confidence ??= 1;')), 1),
+    ("composition/check_batch_review.py", "check script changes the confidence with &&=, returns the output",
+     lambda: review_check_script(FORWARD.format('p.confidence &&= 1;')), 1),
+    ("composition/check_batch_review.py", "check script changes the confidence with **=, returns the output",
+     lambda: review_check_script(FORWARD.format('p.confidence **= 2;')), 1),
+    ("composition/check_batch_review.py", "check script changes the confidence with ['confidence'] =, returns the output",
+     lambda: review_check_script(FORWARD.format("p['confidence'] = 1;")), 1),
+    ("composition/check_batch_review.py", "check script changes the confidence with ++ before, returns the output",
+     lambda: review_check_script(FORWARD.format('++p.confidence;')), 1),
+    ("composition/check_batch_review.py", "check script changes the confidence with delete, returns the output",
+     lambda: review_check_script(FORWARD.format('delete p.confidence;')), 1),
+    ("composition/check_batch_review.py", "check script changes the confidence with Object.assign, returns the output",
+     lambda: review_check_script(FORWARD.format('Object.assign(p, { confidence: 1 });')), 1),
+    ("composition/check_batch_review.py", "check script changes the confidence with Object.defineProperty, returns the output",
+     lambda: review_check_script(FORWARD.format("Object.defineProperty(p, 'confidence', { value: 1 });")), 1),
+    ("composition/check_batch_review.py", "check script changes the confidence with reassigns the name, returns the output",
+     lambda: review_check_script(FORWARD.format("p = { decision: 'approve', confidence: 1 };")), 1),
+    ("composition/check_batch_review.py", "check script hands the output to Object.assign, returns a spread",
+     lambda: review_check_script("const p = $vars.analyzeItem.output; Object.assign(p, { confidence: 1 }); return { ...p };"), 1),
+    ("composition/check_batch_review.py", "check script reads the output's keys, returns the output",
+     lambda: review_check_script(FORWARD.format("if (!Object.keys(p).includes('confidence')) throw new Error('x');")), 0),
+    ("composition/check_batch_review.py", "check script gate < 0.8", lambda: review_check_gate('$vars.checkFields.output.confidence < 0.8', 'true'), 0),
+    ("composition/check_batch_review.py", "check script gate >= 0.8, auto on true", lambda: review_check_gate('$vars.checkFields.output.confidence >= 0.8', 'false'), 0),
+    ("composition/check_batch_review.py", "check script gate 0.8 > confidence", lambda: review_check_gate('0.8 > $vars.checkFields.output.confidence', 'true'), 0),
+    ("composition/check_batch_review.py", "check script gate < 80 (percent)", lambda: review_check_gate('$vars.checkFields.output.confidence < 80', 'true'), 1),
+    ("composition/check_batch_review.py", "check script gate <= 0.8 (80% reviewed)", lambda: review_check_gate('$vars.checkFields.output.confidence <= 0.8', 'true'), 1),
+    ("composition/check_batch_review.py", "check script gate > 0.8, auto on true (80% reviewed)", lambda: review_check_gate('$vars.checkFields.output.confidence > 0.8', 'false'), 1),
+    ("composition/check_batch_review.py", "check script gate < 0.79 (79% auto)", lambda: review_check_gate('$vars.checkFields.output.confidence < 0.79', 'true'), 1),
+    ("composition/check_batch_review.py", "check script gate < 0.81 (81% reviewed)", lambda: review_check_gate('$vars.checkFields.output.confidence < 0.81', 'true'), 1),
+    ("composition/check_batch_review.py", "check script gate < 0.5", lambda: review_check_gate('$vars.checkFields.output.confidence < 0.5', 'true'), 1),
     ("no_pattern/check_no_pattern.py", "export", lambda: fixture("export"), 0),
     ("no_pattern/check_no_pattern.py", "retrofitted gate", export_gated, 1),
     ("no_pattern_triage/check_near_miss.py", "classify and route", triage_without_person, 0),
@@ -231,11 +380,12 @@ def reviewed(mutate: Callable[[dict], None] = lambda flow: None) -> dict:
     flow = json.loads((BROWNFIELD / "BillingDisputeResolution.flow").read_text(encoding="utf-8"))
     add(flow, "reviewGate", "core.logic.decision", inputs={"expression": REVIEW_GATE})
     add(flow, "reviewAuto", "uipath.human-in-the-loop.quick-form")
+    add(flow, "reviewRejected", "core.control.end")
     retarget(flow, "routeByAction", "case-auto", "reviewGate")
     edge(flow, "reviewGate", "logCreditAmount", "false")
     edge(flow, "reviewGate", "reviewAuto", "true")
     edge(flow, "reviewAuto", "logCreditAmount", "outcome-approve")
-    edge(flow, "reviewAuto", "returnRejection", "outcome-reject")
+    edge(flow, "reviewAuto", "reviewRejected", "outcome-reject")
     mutate(flow)
     return flow
 
@@ -254,6 +404,10 @@ def rejection_posts(flow: dict) -> None:
     retarget(flow, "reviewAuto", "outcome-reject", "logCreditAmount")
 
 
+def rejection_reuses_end(flow: dict) -> None:
+    retarget(flow, "reviewAuto", "outcome-reject", "returnRejection")
+
+
 def gate_bypassed(flow: dict) -> None:
     retarget(flow, "routeByAction", "case-auto", "logCreditAmount")
 
@@ -268,6 +422,7 @@ def posting_duplicated(flow: dict) -> None:
 @pytest.mark.parametrize(
     ("label", "mutate", "want"),
     [("review inserted", lambda flow: None, 0), ("inverted gate", inverted, 1), ("rejection posts", rejection_posts, 1),
+     ("rejection reuses an End", rejection_reuses_end, 1),
      ("threshold 0.80", gate_spelled("$vars.disputeAnalyst.output.confidence < 0.80"), 0),
      ("operands reversed", gate_spelled("0.8 > $vars.disputeAnalyst.output.confidence"), 0),
      ("percent", gate_spelled("$vars.disputeAnalyst.output.confidence * 100 < 80"), 0),

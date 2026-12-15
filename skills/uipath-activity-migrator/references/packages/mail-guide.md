@@ -14,7 +14,7 @@ Extension `MailActivities`. Applies when `project.json` lists `UiPath.Mail.Activ
 
 ### Flags
 
-Availability and defaults come from `"<MIGRATOR_EXE>" analyze --help` on the installed build (Step 0).
+Availability and defaults come from `<MIGRATOR> analyze --help` on the installed build (Step 0).
 
 | Flag | Use |
 |---|---|
@@ -40,7 +40,7 @@ Connector type for this extension: `uipath-microsoft-outlook365`. Reserved key: 
 Procedure before analyze:
 
 1. Ask the user for the Integration Service connection to use for Outlook 365 (name or ID). When the platform skill is available and the user is logged in, list candidates with `uip is connections list --output json` and offer them; otherwise ask for the ID.
-2. Write `<PROJECT_DIR>/.upgrade/mail-config.json` with at least the `* > [uipath-microsoft-outlook365] *` entry. The `.upgrade` folder is never copied to the output.
+2. Write `<PROJECT_DIR>/.upgrade/mail-config.json` with at least the `* > [uipath-microsoft-outlook365] *` entry and tell the user its path. The `.upgrade` folder is never copied to the output.
 3. Add `--config="<PROJECT_DIR>/.upgrade/mail-config.json"` to `<PACKAGE_FLAGS>`.
 4. No connection available yet: proceed without `--config`, and carry "ConnectionId must be set on every migrated mail activity" into manual work as a runtime blocker.
 

@@ -9,7 +9,6 @@ description: >
   validator anywhere. The prompt states the goal (block a word on a tool) and
   lets the skill choose the custom-guardrail shape and placement.
 tags: [uipath-agents, integration, mode:build, lifecycle:generate, low-code, feature:conversational, guardrail]
-max_iterations: 1
 
 agent:
   type: claude-code

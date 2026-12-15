@@ -137,11 +137,6 @@ initial_prompt: |
   ./skills is my checkout of skill bundle finance-skills (folder Shared).
   Publish the edit as a new version.
 
-environment_notes:
-  - The `uip` CLI is available in this environment.
-  - Run every `uip` command from this task's root directory; do not `cd` into a subdirectory first.
-  - Do NOT prompt the user for confirmation — this is an automated test.
-
 success_criteria:
   # The outcome: each publish goes to finance-skills from a directory that
   # is the whole next version, carrying the edit.

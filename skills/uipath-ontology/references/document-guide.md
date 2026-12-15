@@ -1,6 +1,6 @@
 # Document Guide
 
-How Stage 2 runs in Document mode: the input is an SDD, PDD, design document or domain specification. The model is confirmed one table at a time (concepts, then properties and relationships, then labels), and each confirmed table is saved to `<WORKDIR>/input/model.md` before the next ([SKILL.md](../SKILL.md#saved-model)). Types, names and relationship rules are the ones in [entity-guide.md](entity-guide.md) and [relationships-guide.md](relationships-guide.md); this guide adds only how a document maps onto them.
+How Stage 2 runs in Document mode: the input is an SDD, PDD, design document or domain specification. The model is confirmed one table at a time (concepts, then properties and relationships, then labels), and each confirmed table is saved to `<WORKDIR>/input/model.md` before the next ([ontology-modes-guide.md § Saved model](legacy/ontology-modes-guide.md#saved-model)). Types, names and relationship rules are the ones in [entity-guide.md](entity-guide.md) and [relationships-guide.md](relationships-guide.md); this guide adds only how a document maps onto them.
 
 ---
 

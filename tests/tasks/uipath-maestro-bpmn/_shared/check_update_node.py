@@ -4,7 +4,7 @@
 The Task_Score script threshold must change from 500 to 1000, while the sibling
 Task_Format and all other content stay byte-for-byte / structurally identical.
 Task_Score's older mapping contract must also remain unchanged apart from the
-requested script body.
+requested script body. The diagram stays as drawn: no re-layout was asked for.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from _shared.bpmn_check import parse_bpmn, require_di_for_visible_elements, require_sequence_integrity  # noqa: E402
 from _shared.edit_check import (  # noqa: E402
+    assert_diagram_preserved,
     assert_no_orphan_di,
     assert_preserved,
     assert_uipath_preserved,
@@ -65,6 +66,7 @@ def main() -> None:
     require_sequence_integrity(edited)
     require_di_for_visible_elements(edited)
     assert_no_orphan_di(edited)
+    assert_diagram_preserved(original, edited)
     print("OK: Task_Score threshold updated; older contract and siblings untouched")
 
 

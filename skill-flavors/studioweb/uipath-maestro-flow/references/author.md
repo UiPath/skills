@@ -19,6 +19,9 @@ at a valid artifact; publishing, running and debugging are
    re-emitted by decompile and merge ([`brownfield.md`](brownfield.md)).
 <!--skill-flavor:source-not-artifact:end-->
 
+<!--skill-flavor:draft-upload-consent:start-->
+<!--skill-flavor:draft-upload-consent:end-->
+
 <!--skill-flavor:solution-lookup:start-->
 10. **Work in the open solution and the open flow.** Studio Web has exactly
     one solution open at `/solution`; never create another. Edit the `.flow`

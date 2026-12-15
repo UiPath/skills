@@ -6,6 +6,7 @@ positions. A regression here passes a wrong graph or fails a right one in
 every task that imports it.
 """
 
+import json
 import shutil
 import sys
 import xml.etree.ElementTree as ET
@@ -19,8 +20,8 @@ import graph_check as gc  # noqa: E402
 import rules_check as rc  # noqa: E402
 
 TASKS = Path(__file__).resolve().parent.parent
-FIXTURE = TASKS / "smoke" / "graph_extend_arranged" / "fixtures" / "LoanRules"
-BROKEN = TASKS / "smoke" / "graph_repair" / "fixtures" / "LoanRules"
+FIXTURE = Path(__file__).resolve().parent / "testdata" / "LoanRules"
+BROKEN = TASKS / "diagnose" / "repair_graph" / "fixtures" / "LoanRulesSolution" / "LoanRules"
 DMN = "Business rule.dmn"
 
 
@@ -163,8 +164,10 @@ class TestDiagram:
         # PO.Frontend DrdLayout.ts on main, after #8458. Ahead of the CLI on purpose: the
         # dmn-editor-utils the CLI pins still draws inputData 216 and a knowledge model 288,
         # so a file `uip rules format` wrote carries those and is right for its own layout.
+        # A knowledge source is DRD_KNOWLEDGE_WIDTH wide, like a knowledge model.
         assert gc.DRAWN_SIZE == {"decision": (288, 96), "inputData": (240, 96),
-                                 "businessKnowledgeModel": (224, 96), "textAnnotation": (224, 64)}
+                                 "businessKnowledgeModel": (224, 96), "knowledgeSource": (224, 96),
+                                 "textAnnotation": (224, 64)}
 
     def test_overlap_is_measured_at_the_drawn_size(self):
         # 200 apart clears a 180-wide box in the file but not the 288-wide card the designer draws.
@@ -633,8 +636,8 @@ class TestRedundantParentheses:
 
 class TestHitPolicyIsRespected:
     def test_a_collect_table_is_not_graded_on_one_row(self):
-        # COLLECT answers with every matching row, so the first is only part of the answer.
-        # `rules_check.evaluate` already refuses these policies; this path has to agree.
+        # COLLECT answers with every matching row, so the first is only part of the answer, and
+        # this path returns one answering cell.
         model = 'xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/"'
         decision = ET.fromstring(f'''<decision {model} name="freight">
           <decisionTable hitPolicy="COLLECT">
@@ -685,3 +688,204 @@ class TestFeelEqualityInsideAList:
 
     def test_lists_of_different_length_do_not_match(self):
         assert not gc.same_value([1], [1, 2])
+
+
+class TestTheEngineModeReadsTheFileFirst:
+    """`graph_check.py engine` is the only outcome grader of `lifecycle/import_and_debug`.
+
+    It called `find_project` and the engine and nothing else, so that task never went through
+    `load_graph` — and therefore never through `check_authoring_surface`. A two-decision rule
+    marked `decision-table` answered every engine case correctly and passed every criterion while
+    opening in the wrong editor. That task imports a two-decision file, so it is exactly where the
+    gap bit.
+    """
+
+    @pytest.fixture
+    def answered(self, monkeypatch):
+        """The engine answering every case correctly, so only the file checks can fail."""
+        monkeypatch.setattr(gc, "engine_outputs",
+                            lambda project, inputs: dict(
+                                next(e for i, e in gc.ENGINE_CASES if i == inputs)))
+
+    def test_a_correct_project_passes(self, project, answered, capsys):
+        gc.grade_engine()
+
+        assert "the engine returns the expected" in capsys.readouterr().out
+
+    def test_a_graph_marked_as_a_table_is_refused(self, project, answered, capsys):
+        # The defect, through this entry point: the values are right and the surface is not.
+        path = project / DMN
+        path.write_text(path.read_text(encoding="utf-8").replace(
+            f'surface="{rc.GRAPH_SURFACE}"', f'surface="{rc.TABLE_SURFACE}"'), encoding="utf-8")
+
+        with pytest.raises(SystemExit):
+            gc.grade_engine()
+
+        assert "holds several decisions" in capsys.readouterr().out
+
+    def test_the_engine_is_not_called_when_the_file_is_refused(self, project, monkeypatch):
+        # Reading the file first also means a tenant round trip is not spent on a rule the
+        # grader was going to refuse anyway.
+        called = []
+        monkeypatch.setattr(gc, "engine_outputs", lambda p, i: called.append(i) or {})
+        path = project / DMN
+        path.write_text(path.read_text(encoding="utf-8").replace(
+            f'surface="{rc.GRAPH_SURFACE}"', f'surface="{rc.TABLE_SURFACE}"'), encoding="utf-8")
+
+        with pytest.raises(SystemExit):
+            gc.grade_engine()
+
+        assert called == []
+
+
+class TestCollectOrder:
+    """A COLLECT list compares as a multiset here too, as `rules_check.check_cases` does."""
+
+    def test_reordered_collect_list_passes(self, monkeypatch):
+        monkeypatch.setattr(gc, "evaluate_graph", lambda root, inputs: {"band": ["High", "Medium"]})
+        gc.check_graph_cases(None, [({}, {"band": ["Medium", "High"]})])
+
+    def test_different_collect_list_fails(self, monkeypatch):
+        monkeypatch.setattr(gc, "evaluate_graph", lambda root, inputs: {"band": ["High", "High"]})
+        with pytest.raises(SystemExit):
+            gc.check_graph_cases(None, [({}, {"band": ["Medium", "High"]})])
+
+
+class TestLiteralValue:
+    """The single conditionals a policy gives as a literal expression, graded like a table."""
+
+    CONTEXT = {"amount": 12000.0, "risk": {"tier": "Large"}, "approver": "Director"}
+
+    @pytest.mark.parametrize(("text", "expected"), [
+        ('if amount > 10000 then "Large" else "Standard"', "Large"),
+        ('if (amount > 10000) then "Large" else "Standard"', "Large"),
+        ('if amount <= 10000 then "Standard" else if amount < 50000 then "Large" else "Huge"', "Large"),
+        ('if risk.tier = "Large" and amount >= 12000 then "Senior" else "General"', "Senior"),
+        ('if approver in ("Director") then "Executive desk" else "Team inbox"', "Executive desk"),
+        ('if approver in ("Manager", "Team lead") then "Team inbox" else "Executive desk"', "Executive desk"),
+        ('if approver!="Director" then "Team inbox" else "Executive desk"', "Executive desk"),
+        ('if approver = "a then b" then "x" else "y"', "y"),
+        ("amount <= 30", False),
+        ("amount > 30 or amount < 0", True),
+        ('"Fixed"', "Fixed"),
+        ("risk.tier", "Large"),
+    ])
+    def test_evaluates_the_subset(self, text, expected):
+        assert gc.same_value(gc.literal_value(text, self.CONTEXT), expected)
+
+    @pytest.mark.parametrize("text", ["amount * 0.015", "discounted(amount)", "unknownName", 'if bogus then "a" else "b"'])
+    def test_anything_else_is_unevaluable(self, text):
+        assert gc.literal_value(text, self.CONTEXT) is rc.UNEVALUABLE
+
+    def test_a_literal_decision_publishes_under_its_name(self):
+        root = ET.fromstring(f'''<definitions xmlns="{rc.DMN_NS}">
+          <inputData id="i" name="days"><variable name="days" typeRef="number"/></inputData>
+          <decision id="d" name="returnable"><variable name="returnable" typeRef="boolean"/>
+            <informationRequirement><requiredInput href="#i"/></informationRequirement>
+            <literalExpression typeRef="boolean"><text>days &lt;= 30</text></literalExpression></decision>
+        </definitions>''')
+        gc.check_graph_cases(root, [({"days": 30}, {"returnable": True}), ({"days": 30.5}, {"returnable": False})])
+
+
+def graph_set(points, refs=("exact-1",)):
+    return {"name": "Loans", "evaluatorRefs": list(refs), "evaluations": [
+        {"name": name, "inputs": inputs, "expectedOutput": expected,
+         "evaluationCriterias": {ref: {"expectedOutput": expected} for ref in refs}}
+        for name, inputs, expected in points]}
+
+
+LOAN = {"creditScore": 650, "income": 60000, "loanAmount": 150000}
+
+
+class TestGraphDataPoints:
+    def test_every_decision_expected_passes(self):
+        gc.check_graph_data_points(
+            graph_set([("a", LOAN, {"risk": {"riskBand": "Medium"}, "rate": {"interestRate": 9}})]),
+            fixture_root(), ["exact-1"])
+
+    @pytest.mark.parametrize("expected", [
+        {"risk": {"riskBand": "Medium"}},
+        {"risk": {"riskBand": "Medium"}, "rate": {}},
+        {"risk": {"riskBand": "Medium"}, "rate": {"interestRate": 8}},
+        {"risk": {"riskBand": "Medium"}, "rate": {"interestRate": "9"}},
+        {"risk": {"riskBand": "Medium"}, "rate": {"interestRate": 9}, "fee": {"fee": 1}},
+    ])
+    def test_missing_extra_or_wrong_decision_fails(self, expected):
+        with pytest.raises(SystemExit):
+            gc.check_graph_data_points(graph_set([("a", LOAN, expected)]), fixture_root(), ["exact-1"])
+
+    def test_left_out_input_fails(self):
+        inputs = {"creditScore": 650, "income": 60000}
+        with pytest.raises(SystemExit):
+            gc.check_graph_data_points(
+                graph_set([("a", inputs, {"risk": {"riskBand": "Medium"}, "rate": {"interestRate": 8}})]),
+                fixture_root(), ["exact-1"])
+
+    def test_a_number_never_stands_in_for_a_boolean(self):
+        # Python holds True == 1; exact match on the engine's JSON does not.
+        root = ET.fromstring(f'''<definitions xmlns="{rc.DMN_NS}">
+          <inputData id="i" name="days"><variable name="days" typeRef="number"/></inputData>
+          <decision id="d" name="returnable"><informationRequirement><requiredInput href="#i"/></informationRequirement>
+            <decisionTable id="t" hitPolicy="FIRST"><input id="c"><inputExpression typeRef="number"><text>days</text></inputExpression></input>
+              <output id="o" name="ok" typeRef="boolean"/>
+              <rule id="r"><inputEntry><text>-</text></inputEntry><outputEntry><text>true</text></outputEntry></rule>
+            </decisionTable></decision></definitions>''')
+        gc.check_graph_data_points(graph_set([("a", {"days": 1}, {"returnable": {"ok": True}})]), root, ["exact-1"])
+        with pytest.raises(SystemExit):
+            gc.check_graph_data_points(graph_set([("a", {"days": 1}, {"returnable": {"ok": 1}})]), root, ["exact-1"])
+
+
+def one_table(output: str, cell: str, column: str = "income") -> ET.Element:
+    return ET.fromstring(f'''<definitions xmlns="{rc.DMN_NS}">
+      <inputData id="i" name="income"><variable name="income" typeRef="number"/></inputData>
+      <decision id="d" name="band"><informationRequirement><requiredInput href="#i"/></informationRequirement>
+        <decisionTable id="t" hitPolicy="FIRST"><input id="c"><inputExpression typeRef="number"><text>{column}</text></inputExpression></input>
+          <output id="o" {output} typeRef="string"/>
+          <rule id="r"><inputEntry><text>-</text></inputEntry><outputEntry><text>{cell}</text></outputEntry></rule>
+        </decisionTable></decision></definitions>''')
+
+
+class TestWhatTheGuideTellsAgentsToWrite:
+    """Correct data points the Evaluate Guide asks for, which the graders must not fail."""
+
+    def test_an_unnamed_output_is_keyed_by_the_decision_twice(self):
+        root = one_table("", '"Low"')
+        gc.check_graph_data_points(graph_set([("a", {"income": 1}, {"band": {"band": "Low"}})]), root, ["exact-1"])
+        with pytest.raises(SystemExit):
+            gc.check_graph_data_points(graph_set([("a", {"income": 1}, {"band": {"band": "High"}})]), root, ["exact-1"])
+
+    def test_a_call_cell_is_left_to_the_engine(self):
+        root = one_table('name="fee"', "feeModel(income)")
+        gc.check_graph_data_points(graph_set([("a", {"income": 1}, {"band": {"fee": "5"}})]), root, ["exact-1"])
+
+    def test_an_expression_column_is_left_to_the_engine(self):
+        root = one_table('name="fee"', '"x"', column="income / 12")
+        gc.check_graph_data_points(graph_set([("a", {"income": 1}, {"band": {"fee": "y"}})]), root, ["exact-1"])
+
+    @pytest.mark.parametrize("column", ["salary", "creditScor + 1", "abs(incom) * 2"])
+    def test_an_unknown_name_still_fails(self, column):
+        # An operator does not make a column engine-only when a name it reads does not exist.
+        with pytest.raises(SystemExit):
+            gc.evaluate_graph(one_table('name="fee"', '"x"', column=column), {"income": 1})
+
+    @pytest.mark.parametrize("column", ["abs(income) * 2", "income / 12", "income - 1"])
+    def test_an_expression_over_known_names_is_left_to_the_engine(self, column):
+        assert gc.evaluate_graph(one_table('name="fee"', '"x"', column=column), {"income": 1}) == {}
+
+
+class TestCheckEvalSet:
+    def test_a_requested_case_without_a_data_point_fails(self, tmp_path):
+        project = tmp_path / "LoanRules"
+        shutil.copytree(FIXTURE, project)
+        root = rc.load_graph(project)[1]
+        evals = project / "evals" / "rule"
+        (evals / "evaluators").mkdir(parents=True)
+        (evals / "eval-sets").mkdir()
+        (evals / "evaluators" / "e.json").write_text(json.dumps(
+            {"id": "exact-1", "name": "exact", "evaluatorTypeId": rc.EXACT_MATCH}), encoding="utf-8")
+        (evals / "eval-sets" / "s.json").write_text(json.dumps(graph_set(
+            [("a", LOAN, {"risk": {"riskBand": "Medium"}, "rate": {"interestRate": 9}})])), encoding="utf-8")
+        eval_set, refs = gc.check_eval_set(project, root, "Loans", [LOAN])
+        assert refs == ["exact-1"] and eval_set["name"] == "Loans"
+        with pytest.raises(SystemExit):
+            gc.check_eval_set(project, root, "Loans", [{**LOAN, "loanAmount": 1}])

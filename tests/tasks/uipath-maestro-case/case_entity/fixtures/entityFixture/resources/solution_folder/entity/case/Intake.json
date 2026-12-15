@@ -1,0 +1,24 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "Intake",
+    "kind": "entity",
+    "type": "case",
+    "apiVersion": "dataservice.uipath.com/v2",
+    "dependencies": [],
+    "runtimeDependencies": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "name": "Intake",
+      "displayName": "Intake",
+      "resourceJson": "{\"Name\":\"Intake\",\"DisplayName\":\"Intake\",\"EntityTypeId\":7,\"EntityClassId\":7,\"EntityType\":\"CaseComposite\",\"TemplateName\":\"CaseCompositeV1\",\"Description\":\"\",\"FolderId\":\"99999999-9999-9999-9999-999999999999\",\"IsRbacEnabled\":false,\"Fields\":[{\"Name\":\"Id\",\"DisplayName\":\"Id\",\"SqlType\":{\"Name\":\"UNIQUEIDENTIFIER\"},\"IsPrimaryKey\":true}],\"Members\":[{\"Name\":\"IntakeCase\",\"DisplayName\":\"IntakeCase\",\"TemplateName\":\"Case\",\"EntityType\":\"CompositeMember\",\"FolderId\":\"99999999-9999-9999-9999-999999999999\",\"Fields\":[{\"Name\":\"CaseId\",\"DisplayName\":\"Case Id\",\"SqlType\":{\"Name\":\"NVARCHAR\",\"LengthLimit\":100},\"IsRequired\":true,\"IsUnique\":true,\"IsPrimaryKey\":true,\"IsForeignKey\":false,\"ReferenceEntity\":null,\"ReferenceField\":null,\"ReferenceName\":null},{\"Name\":\"Status\",\"DisplayName\":\"Status\",\"SqlType\":{\"Name\":\"NVARCHAR\",\"LengthLimit\":256},\"IsRequired\":false,\"IsUnique\":false,\"IsPrimaryKey\":false,\"IsForeignKey\":false,\"IsExternalField\":false,\"IsHiddenField\":false,\"FieldCategoryId\":0,\"ReferenceType\":\"ManyToOne\",\"Transformation\":null,\"IsEncrypted\":false,\"Description\":\"\",\"IsSystemField\":false,\"FieldDisplayType\":\"Basic\",\"DefaultValue\":null,\"IsAttachment\":false,\"IsRbacEnabled\":false,\"IsModelReserved\":false,\"ReferenceChoiceSet\":null,\"ReferenceEntity\":null,\"ReferenceField\":null,\"ReferenceName\":null}]},{\"Name\":\"IntakeCaseComment\",\"DisplayName\":\"IntakeCaseComment\",\"TemplateName\":\"CaseComment\",\"EntityType\":\"CompositeMember\",\"FolderId\":\"99999999-9999-9999-9999-999999999999\",\"Fields\":[{\"Name\":\"CommentId\",\"DisplayName\":\"Comment Id\",\"SqlType\":{\"Name\":\"NVARCHAR\",\"LengthLimit\":100},\"IsRequired\":true,\"IsUnique\":true,\"IsPrimaryKey\":true},{\"Name\":\"CaseId\",\"DisplayName\":\"Case Id\",\"SqlType\":{\"Name\":\"NVARCHAR\",\"LengthLimit\":100},\"IsRequired\":true,\"IsForeignKey\":true,\"ReferenceEntity\":{\"Name\":\"IntakeCase\"},\"ReferenceField\":{\"Definition\":{\"Name\":\"CaseId\"}}},{\"Name\":\"CaseDocumentId\",\"DisplayName\":\"Case Document Id\",\"SqlType\":{\"Name\":\"NVARCHAR\",\"LengthLimit\":100}},{\"Name\":\"ParentCommentId\",\"DisplayName\":\"Parent Comment Id\",\"SqlType\":{\"Name\":\"NVARCHAR\",\"LengthLimit\":100}},{\"Name\":\"Comment\",\"DisplayName\":\"Comment\",\"SqlType\":{\"Name\":\"MULTILINE_MAX\",\"LengthLimit\":131072},\"IsRequired\":true},{\"Name\":\"Type\",\"DisplayName\":\"Type\",\"SqlType\":{\"Name\":\"NVARCHAR\",\"LengthLimit\":200}}]},{\"Name\":\"IntakeCaseDocument\",\"DisplayName\":\"IntakeCaseDocument\",\"TemplateName\":\"CaseDocument\",\"EntityType\":\"CompositeMember\",\"FolderId\":\"99999999-9999-9999-9999-999999999999\",\"Fields\":[{\"Name\":\"DocumentId\",\"DisplayName\":\"Document Id\",\"SqlType\":{\"Name\":\"NVARCHAR\",\"LengthLimit\":100},\"IsRequired\":true,\"IsUnique\":true,\"IsPrimaryKey\":true},{\"Name\":\"CaseId\",\"DisplayName\":\"Case Id\",\"SqlType\":{\"Name\":\"NVARCHAR\",\"LengthLimit\":100},\"IsRequired\":true,\"IsForeignKey\":true,\"ReferenceEntity\":{\"Name\":\"IntakeCase\"},\"ReferenceField\":{\"Definition\":{\"Name\":\"CaseId\"}}},{\"Name\":\"Name\",\"DisplayName\":\"Name\",\"SqlType\":{\"Name\":\"NVARCHAR\",\"LengthLimit\":200},\"IsRequired\":true},{\"Name\":\"Category\",\"DisplayName\":\"Category\",\"SqlType\":{\"Name\":\"NVARCHAR\",\"LengthLimit\":200},\"IsRequired\":true},{\"Name\":\"ReplacesDocumentId\",\"DisplayName\":\"Replaces Document Id\",\"SqlType\":{\"Name\":\"NVARCHAR\",\"LengthLimit\":100}},{\"Name\":\"CommentId\",\"DisplayName\":\"Comment Id\",\"SqlType\":{\"Name\":\"NVARCHAR\",\"LengthLimit\":100},\"IsForeignKey\":true,\"ReferenceEntity\":{\"Name\":\"IntakeCaseComment\"},\"ReferenceField\":{\"Definition\":{\"Name\":\"CommentId\"}}},{\"Name\":\"IsActive\",\"DisplayName\":\"Is Active\",\"SqlType\":{\"Name\":\"BIT\"}},{\"Name\":\"DocumentDescription\",\"DisplayName\":\"Document Description\",\"SqlType\":{\"Name\":\"NVARCHAR\",\"LengthLimit\":500}},{\"Name\":\"File\",\"DisplayName\":\"File\",\"SqlType\":{\"Name\":\"UNIQUEIDENTIFIER\",\"LengthLimit\":300},\"FieldDisplayType\":\"File\",\"IsAttachment\":true}]}]}"
+    },
+    "locks": [],
+    "key": "52d8a5de-d30c-4410-8ee4-4594fe74bed2",
+    "files": []
+  }
+}

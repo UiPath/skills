@@ -9,7 +9,6 @@ description: >
   pre-broken caseplan.json. Local-only (validate, no debug) — the agent must
   fix the actual root causes, not delete stages to silence the validator.
 tags: [uipath-maestro-case, e2e, mode:diagnose, lifecycle:edit, shape:multi-node, feature:conditions]
-max_iterations: 1
 
 run_limits:
   task_timeout: 1200
