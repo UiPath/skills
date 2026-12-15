@@ -8,11 +8,11 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 - Declare the public contract with `.input()`/`.output()`, not `.var()`. Top-level input scopes to the manual start; top-level output scopes to the end event whose mapping writes it (`elementId`); `.var()` is internal state. Use `elementId` only for element scope.
 
 <!-- RULE:bpmn.variables.output-end-mapping -->
-- A process returns only what its end event maps. A task that writes an `.output()` variable directly (`outputs: { score: '…' }`) sets it in the run, but the caller and job receive `null`; validation/completion pass, Maestro debug reveals it, and local `flow-debug` does not ([offline checks](operate.md#debug--a-controlled-studio-web-run)). Compute in `.var()`, map it at each end event that finishes the process, and read that `.var()` before the event, never `.output()`:
+- A process returns only what its end event maps. A task that writes an `.output()` variable directly (`outputs: { score: '…' }`) sets it in the run, but the caller and job receive `null`; validation/completion pass, Maestro debug reveals it, and local `flow-debug` does not ([offline checks](operate.md#debug--a-controlled-studio-web-run)). Compute into a variable (owned as `bpmn.variables.process-var-updates` says), map it at each end event that finishes the process (a terminate or message end event with `updates: { score: '=js:vars.scoreValue' }`, because another end event may own the `.output()`), and read that variable before the event, never `.output()`:
   ```ts
   .output('score', 'number')
-  .var('scoreValue', 'number')
-  // … tasks write scoreValue …
+  .var('scoreValue', 'number', { elementId: 'calc' })
+  .scriptTask('calc', { script: '…', outputs: { scoreValue: '=result.response' } })
   .endEvent('done', { payload: { type: 'BPMN.Variables', outputRows: [
     { name: 'score', type: 'number', source: '=js:vars.scoreValue', var: 'score' },
   ] } })
@@ -44,10 +44,37 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 - Match inputs by display `name`; `.input('amount', 'number', { name: 'Amount' })` is supplied under `Amount`. Omit `name` unless the caller key differs from the id.
 
 <!-- RULE:bpmn.variables.node-output-declares-itself -->
-- Do not declare a node's own output with `.var()`; its output row's `name`/`type` declares it. The start still needs `.var()`. Put JSON Schema on the row as `varSchema`, e.g. `outputRows: [{ name: 'response', type: 'jsonSchema', var: 'act_response', source: '=result', varSchema: 'responseSchema' }]`.
+- A node's output row (`outputs`, `outputRows`, `outputVar`) declares its own variable when none is declared: an `outputs` row as `json`, a human task's `=Action` as `string`. Who may write and read that variable is `bpmn.variables.process-var-updates`. A start event's input mapping still targets a declared `.var()`. Put JSON Schema on the row as `varSchema`, e.g. `outputRows: [{ name: 'response', type: 'jsonSchema', var: 'act_response', source: '=result', varSchema: 'responseSchema' }]`.
+
+<!-- RULE:bpmn.variables.process-var-updates -->
+- Every variable has one owner: the element its `elementId` names, or the process for a `.var()` without `elementId`. The runtime ignores the owner; `validate` and Studio Web check every write and read against it. The owner's scope is the sub-process holding the owning node, or the whole process for a root node or the process itself, and includes every sub-process nested inside it. A plain row is `outputs`, `outputRows`, `outputVar`, or an event or sub-process `payload`; a custom row is `updates`, a `.task({ set })` step, or a decompiled `custom: true` row. A sub-process is a node at its own level, and its body is inside its scope. A message or timer start event and a message or terminate end event are nodes here; a start or end event with no event definition is the one exception the tables name. `UNMARKED_VARIABLE_UPDATE` also makes Studio Web's Update variables list the variable as one that no longer exists.
+
+  | A write into the variable | Plain row | Custom row |
+  | --- | --- | --- |
+  | The writing node owns it | clean | clean |
+  | The process or another node owns it, and the writer is inside the owner's scope | `UNMARKED_VARIABLE_UPDATE`; clean from a start or end event with no event definition | clean |
+  | A node inside a sub-process owns it, and the writer is outside that sub-process | `MISSING_ROOT_VARIABLE` | `MISSING_REFERENCED_VARIABLE` |
+
+  | A read of the variable | Result |
+  | --- | --- |
+  | The process owns it, read anywhere, before or after its writers | clean |
+  | A node owns and writes it, read after that node inside the owner's scope | clean |
+  | A node owns it, read before that node runs, or after a sub-process when only that sub-process's body writes it | `VARIABLE_NOT_SET` |
+  | A node owns it, read outside the owner's scope | `VARIABLE_NOT_SET` |
+  | A sub-process owns it and only its body writes it, read after the sub-process | `VARIABLE_NOT_SET`; clean when the sub-process's own `payload` writes it |
+
+  Choose each variable's owner from the tables:
+  - When one node writes it and every read comes after that node inside its scope, that node owns it: write `outputs` into an undeclared id, or declare `.var(id, type, { elementId: '<nodeId>' })` for a type or default.
+  - When several nodes write it, all inside one writer's scope, and every read comes after that writer, that writer owns it and writes with `outputs`; every other writer uses `updates`, as `manualTriage` does in [Smart triage](patterns/smart-triage-guide.md).
+  - Otherwise the process owns it: declare `.var(id, type)` without `elementId`, and every writer uses `updates` or `.task({ set })`.
+
+  An `updates` row reads the result through the node's own output variable, `outputs: { sumResult: '=result.response' }, updates: { total: '=js:vars.sumResult.total' }`, never `=result.<field>` (`check`: `CUSTOM_ROW_RESULT_UNRESOLVED`); a human task's `=Action` is read directly.
+<!--skill-flavor:sdk-process-var-updates:start-->
+  A start event, an end event and a sub-process take `updates` on any SDK that has it. On any other node `updates` needs `@uipath/maestro-builder-sdk` 6.129.2 or later; an older SDK writes a second `BPMN.Variables` mapping that `validate` refuses (`BPMN.Variables cannot be attached to bpmn:<type>`), so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`.
+<!--skill-flavor:sdk-process-var-updates:end-->
 
 <!-- RULE:bpmn.variables.element-id-is-placement -->
-- `elementId` is runtime placement/canvas scope. Runtime declarations share one flat, document-wide-unique namespace; `elementId` identifies canvas ownership and is required by `uip maestro bpmn validate` 1.203. For inputs see `bpmn.variables.inputs-through-start`.
+- `elementId` names a variable's owner (`bpmn.variables.process-var-updates`). `uip maestro bpmn validate` 1.203 requires the attribute on every variable, and compile writes the process id when `.var()` omits it. The runtime ignores it: declarations share one flat, document-wide-unique namespace. For inputs see `bpmn.variables.inputs-through-start`.
 
 <!-- RULE:bpmn.variables.array-forms -->
 - `.vars([…])`, `.bindings([…])`, and `.schemas([…])` take complete blocks; non-internal entries use `direction: 'input' | 'output'`. Singular `.var()`/`.input()`/`.output()`/`.binding()`/`.schema()` mix freely. Prefer arrays for more than a handful, as `bpmn decompile` writes them.
@@ -254,7 +281,7 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 
 <!-- RULE:bpmn.hitl.inline-form-default -->
 - Always author inline forms: `.humanTask(id, { form: { fields, outcomes }, outputs: { decision: '=Action' } })`; the form travels in `.bpmn`. `.humanTask(id, { app })` writes v1 `Actions.HITL` with only `appId`: `validate` rejects it (`MISSING_BINDING`/`MISSING_RESOURCE`), the engine does not read it. For a deployed Action App, author the inline form, tell the user it is unbound and to switch it in Studio Web; never substitute `.task()`.
-- Field `direction`: `input` (shown, `value: '=vars.x'`), `output` (answer lands in `variable`, default id), `inOut` (shown, editable, written back); `type` is the data type: `{ id: 'amount', label: 'Amount', type: 'number', direction: 'input', value: '=vars.amount' }`; `type: 'input'` fails `check` (`TS2322`). Field ids are plain non-reserved identifiers (`reviewNote`, not `review-note` or `default`), never `Action`; outcome ids are unique, derived ids included (`Needs review` and `Needs-review` collide); one writer per variable; no answer variable equals an `outputs` key (field `decision` beside `outputs: { decision: '=Action' }` is refused); pickers (`singleSelect`, `multiSelect`, `enum`, dropdown `controlType`) require `options`, e.g. `[{ id: 'o1', value: 'high', label: 'High' }]`.
+- Field `direction`: `input` (shown, `value: '=vars.x'`), `output` (answer lands in `variable`, default id), `inOut` (shown, editable, written back); `type` is the data type: `{ id: 'amount', label: 'Amount', type: 'number', direction: 'input', value: '=vars.amount' }`; `type: 'input'` fails `check` (`TS2322`). Field ids are plain non-reserved identifiers (`reviewNote`, not `review-note` or `default`), never `Action`; outcome ids are unique, derived ids included (`Needs review` and `Needs-review` collide); one form field per answer variable; no answer variable equals an `outputs` key (field `decision` beside `outputs: { decision: '=Action' }` is refused); pickers (`singleSelect`, `multiSelect`, `enum`, dropdown `controlType`) require `options`, e.g. `[{ id: 'o1', value: 'high', label: 'High' }]`.
 - Inline forms need the tenant's quick-form flag; without it the human task fails `170004` `Invalid input for the HITL task` (pre-mid-September 2026 engines: `170015` `No app … found`). Tell the user to enable it on the tenant; never fall back to `.task()` or `app`. Studio Web Edit Schema does not open for inline forms.
 
 <!-- RULE:bpmn.hitl.no-completer-identity -->
@@ -264,7 +291,7 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 - `.humanTask()` writes only Action Center settings `title`, `priority` (`Low`, `Medium`, `High`, `Critical`), and string `labels`. Task timer (task SLA: reminder, reassign, unassign or auto-complete after a time) and assignee are set in Studio Web; `Timer` fails `check --source` (`TS2353`), compile alone drops it. Tell the user to set SLA in the panel. If the panel shows no Task timer (feature-flagged), or the process must act on breach (notify a manager), draw a non-interrupting `onTimer` in the task body and call it a process timer, not task SLA.
 
 <!-- RULE:bpmn.hitl.output-map -->
-- Map decisions used by routing through `outputs`; typed platform output is not populated by local runtime. Exercise every important outcome.
+- Map decisions used by routing through `outputs`, or `updates` when the task does not own the variable (`bpmn.variables.process-var-updates`); typed platform output is not populated by local runtime. Exercise every important outcome.
 
 <!-- RULE:bpmn.hitl.default-path -->
 - Without injected outcome, local debug takes the gateway default. Choose it deliberately and use `--hitl-response` to test non-default outcomes.
@@ -409,7 +436,7 @@ Operation choice and the author → check → prepare → check → compile loop
   A script task keeps a `custom` row of that mapping in `outputRows`,
   for example `.scriptTask('sum', { script: 'return { total: 1 };', outputRows: [{ name: 'total', type: 'number', var: 'total', source: '=js:1', custom: true }] })`.
   A start event, an end event, and a subprocess keep that mapping in `payload`.
-  A subprocess row the edit writes to a process variable is `custom: true`; without it `validate` warns `UNMARKED_VARIABLE_UPDATE`. A start or end event row needs no `custom`.
+  A subprocess row the edit writes to a process variable is `custom: true`; without it `validate` warns `UNMARKED_VARIABLE_UPDATE`. Whether a start or end event row needs `custom` follows `bpmn.variables.process-var-updates`.
 
   ```ts
   import { bpmn } from '@uipath/maestro-builder-sdk/bpmn';

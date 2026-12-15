@@ -7,6 +7,10 @@
     A `.bpmn` file name, working directory or "local" project in the request changes none of this, however firmly it says "main file": never add a `.bpmn` of that name or repoint `entry-points.json` at one. Nor does a nested path (`A/B`, `A/B/B.bpmn`): `/solution` projects are flat, so `uip maestro bpmn init A/B` fails. Never `mkdir`/`cp` the nested layout by hand: a `.bpmn` in a folder under `/solution/B` is not its main file, so the template `Process.bpmn` stays the entry point and fails `validate` (`MISSING_DI_SHAPE`). `init B` answering `already exists` means that project exists: apply step 2 to it, never copy it. Name the project and file used on the final report's `Assumed:` line. An existing `.bpmn` outside `/solution` is edited through a copy ([Studio Web](#studio-web)).
 <!--skill-flavor:critical-rules-extra:end-->
 
+<!--skill-flavor:variable-owner-extra:start-->
+    Studio Web ships its own SDK: when `validate` refuses a node's `updates` with `BPMN.Variables cannot be attached to bpmn:<type>`, write the variable the way the older-SDK note in [Variable owners](references/bpmn-runtime.md#variables-and-the-process-contract) says.
+<!--skill-flavor:variable-owner-extra:end-->
+
 <!--skill-flavor:host-setup:start-->
 ## Studio Web
 
