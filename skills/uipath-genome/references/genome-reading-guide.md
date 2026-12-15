@@ -151,7 +151,7 @@ Extracted genomes only: where every part of the genome came from. A genome witho
 | Row | What the build does with it |
 |---|---|
 | Source framework | `UiPath` makes the build a refactor; any other framework name, spelled as its migration pack's README spells it, makes it a migration |
-| Requested change | the user's words and decisions by topic, built in every build mode: [refactor-guide.md § Refactor questions](refactor-guide.md) rule 2 takes them as the user's answers in a refactor, and a migration builds each as a difference with its reason ([source-migration-guide.md § Source steps that are not UI actions](source-migration-guide.md)) |
+| Requested change | the user's words and decisions by topic, built in a refactor and in a migration: [refactor-guide.md § Refactor questions](refactor-guide.md) rule 2 takes them as the user's answers in a refactor, and a migration builds each as a difference with its reason ([source-migration-guide.md § Source steps that are not UI actions](source-migration-guide.md)) |
 | Approved change | a change build of what the row names, into the deployed projects ([execution-guide.md](execution-guide.md), **A change build**): `CR-3 (<DESIGN_PATH>): component 2: changed 4, 7; new 14; rules BR-03; criteria 5. component 3: withdrawn 9.` A group's steps, rules and criteria are those of the component its number names in Components; the items before the first group are the process genome's own, and a lone component genome's row has no group |
 | Source export | the export's root path and identity (database or tenant, export date, process count), so a moved copy is recognised |
 | Steps | the step table above |
