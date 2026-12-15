@@ -9,7 +9,9 @@ Offer it, instead of telling the user to deploy first, when the user wants to se
 - `clientId` in `uipath.json` is blank: no External Application yet ([create-web-app.md § 4.2](create-web-app.md#42--choose-the-external-application)), or the user cannot create one.
 - The resources the app reads are not in the tenant yet: a solution app whose entities, buckets or queues exist only in the solution until it is deployed.
 - They exist but hold no records yet, so every screen would open empty.
-- The user asks to preview without signing in, or with sample data.
+- The user asks for sample data.
+
+Web apps only. For a dashboard, follow the PREVIEW path in [dashboards/CAPABILITY.md](dashboards/CAPABILITY.md).
 
 Say in one line what the preview shows and what real data still needs (a client ID, a deploy, the records). The user can turn sample-data mode off at any time.
 
@@ -98,12 +100,16 @@ function App() {
 }
 ```
 
-`AppContent` keeps the template's loading and signed-out screens, and once signed in renders `<SignedIn />`. `SignedIn` builds `sdkApi` with `useMemo(() => createSdkApi(sdk), [sdk])` and renders `<DataProvider api={sdkApi}><Shell /></DataProvider>`. Never build `sdkApi` in `AppContent` itself: it renders before sign-in, and an SDK service created then throws when `clientId` is blank, so the app shows a blank page instead of the sign-in screen. `Shell` is the signed-in layout. With `sampleData` set, its header shows a "Sample data" badge where the Sign out button would be, so nobody takes the rows for the tenant's.
+`AppContent` keeps the template's loading and signed-out screens, and once signed in renders `<SignedIn />`. `SignedIn` builds `sdkApi` with `useMemo(() => createSdkApi(sdk), [sdk])` and renders `<DataProvider api={sdkApi}><Shell /></DataProvider>`. Never build `sdkApi` in `AppContent` itself: it renders before sign-in, and an SDK service created then throws when `clientId` is blank, so the app shows a blank page instead of the sign-in screen. `Shell` is the signed-in layout. It gets the sign-out handler as a prop from `SignedIn` and never calls `useAuth()`: sample mode renders it outside `AuthProvider`, where `useAuth()` throws. With `sampleData` set, its header shows a "Sample data" badge where the Sign out button would be, so nobody takes the rows for the tenant's.
+
+### Existing app
+
+Screens that call the SDK directly move onto this layout first, one screen at a time: move each SDK call into a `createSdkApi` method, have the screen call it through `useData()`, keep behavior unchanged, and run `tsc -b` before the next screen. Add the sample version once every screen reads through `useData()`.
 
 ## Sample rows
 
 - **Shape:** the entity's fields and types. If the entity already exists, read its schema first (Critical Rule 13). Otherwise, take the fields from the request or the design the app was built from.
-- **Values:** use seed records the project already has (test data, an entity's seed file). Otherwise write 10–25 plausible rows that reach every state the screens show (each status, an empty optional field, a long text for overflow, a list that pages). Never copy production or customer data.
+- **Values:** use seed records someone wrote as test data (an entity's seed file). Otherwise write 10–25 plausible rows that reach every state the screens show (each status, an empty optional field, a long text for overflow, a list that pages). Never copy production or customer data, including seed records taken from a source system's rows (a migration's test data): the sample files are app source, committed and pushed with it.
 - **Relations:** ids that point at each other across resources, so drill-downs and lookups resolve.
 
 ## Check it

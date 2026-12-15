@@ -13,7 +13,7 @@ Genome says *what* to build; build skills know *how*. Execution reads genome, co
 7. A refactor also meets [refactor-guide.md § Done](refactor-guide.md).
 8. The deploy is settled as § 3.6 states.
 <!--skill-flavor:coded-app-local-run-done:start-->
-9. Each coded app runs locally, signed in on the resources created or on sample data (§ 1.6), and the README's Status says which.
+9. Each coded app is set up to run locally, on the external application and records created or on sample data (§ 1.6), and the README's Status says which.
 <!--skill-flavor:coded-app-local-run-done:end-->
 
 ## Phase 1 — Parse and configure
@@ -109,14 +109,14 @@ A component of type library is consumed by the other components as a package dep
 When the Platform resources answer creates them ([configuration-questions-guide.md](configuration-questions-guide.md)), the lead agent creates each resource the question covers that a project still reads under the configuration answers (an asset for a sender the mail answer replaced by a connection is skipped) in that answer's folder, or at tenant level for what lives there, once the solution or project exists and before the first group that uses it: each under the genome's name, through the skill that owns it, that skill's own questions and confirmations included, which an autonomous run answers with each one's Recommended option. The solution declares each through `uipath-solution`.
 
 - An asset takes the build's value; one with no value yet stays an open item, since an asset cannot be created empty and a made-up value is read without error, then fails where it is used.
-- A Data Fabric entity is loaded with the records the build holds for it (test data seeds). For an entity with no such records that a process of the build fills (a refresh, a sync, an import), the build offers to run that process locally once its group is built and validated, through its owning skill's local run. The question names what the run reads and what it writes, and the run goes ahead only on a yes. An autonomous run makes it only when its request allows writes to the tenant. If the entity is still empty after that, the README's Status says so.
+- A Data Fabric entity is loaded with the records the build holds for it (test data seeds). For an entity with no such records that a process of the build fills (a refresh, a sync, an import), the build runs that process once its group is built and validated, through its owning skill's local run, as the Entity fill answer allows ([configuration-questions-guide.md](configuration-questions-guide.md)). That answer also decides the process's local runs in § 3.1: on a no, its criteria keep their static verdict, with that answer as the blocker. If the entity is still empty after that, the README's Status says so.
 - A connection waits on the user's sign-in in the browser, and a credential or Secret asset on the user creating it in Orchestrator, its secret never passing through the session: the build names each, runs what needs it once the user says it exists, and goes on meanwhile with the groups that need neither. An autonomous run leaves both to the open items.
 - A coded app's external application takes the scopes its owning skill derives.
 
 A resource already there under its name is used as it stands, never changed. A resource the owning skill creates somewhere other than the answer's folder stays where it lands. The README's Status lists every resource created and where it is.
 
 <!--skill-flavor:coded-app-local-run:start-->
-**A coded app runs locally when the build ends.** It signs in through the external application created here and shows the entities' records. Where it cannot, the build has the owning skill add its sample-data preview. That applies when the Platform resources answer is None, when the external application could not be created (the signed-in user has no admin rights), and when an entity the app reads is still empty. The sample rows are the test data seeds, or, if there are none, rows written from the entity's fields in the genome. The README's Status says which data each coded app shows and what real data still needs.
+**A coded app runs locally when the build ends.** It signs in through the external application created here and shows the entities' records. Where it cannot, the build has the owning skill add its sample-data preview. That applies when the Platform resources answer is None, when the external application could not be created (the signed-in user has no admin rights), and when an entity the app reads is still empty. The sample rows are test data seeds the build wrote, never seeds taken from a source's rows (a migration's test data), since the sample files ship in the app's source; otherwise, rows written from the entity's fields in the genome. The README's Status says which data each coded app shows and what real data still needs.
 <!--skill-flavor:coded-app-local-run:end-->
 
 <!--skill-flavor:platform-resources-gain:start-->
@@ -218,7 +218,7 @@ For every criterion (component criteria first, then process criteria), cited by 
 
 A verdict judges the build against the criterion. A criterion that states behaviour (something is created, typed, moved, written) is Met (static) when the code builds it. A criterion that states a confirmed outcome ("is checked", "equals", "shows", "is found") needs an assertion that fails on a mismatch; without one it is Partial, naming the missing assertion. A criterion built as the source does it, which the source's own data or defect fails on a live run, is Met (static), and the completion report lists it among the live failures to expect, with the reason.
 
-Where the owning skill offers a local run (`uip rpa run`, `uip maestro flow debug`, `uip codedagent run`, …) and the criterion is testable locally, run it and record the result instead of a static verdict. A run against the application the Live application answer names goes only as far as the Healing pass answer allows ([live-application-guide.md § Runs](live-application-guide.md)); a criterion it leaves unrun keeps its static verdict, with that answer as its blocker.
+Where the owning skill offers a local run (`uip rpa run`, `uip maestro flow debug`, `uip codedagent run`, …) and the criterion is testable locally, run it and record the result instead of a static verdict. A run against the application the Live application answer names goes only as far as the Healing pass answer allows ([live-application-guide.md § Runs](live-application-guide.md)); a criterion it leaves unrun keeps its static verdict, with that answer as its blocker. A run of a process that fills an entity goes ahead only as the Entity fill answer allows (§ 1.6), the same way.
 
 ### 3.2 Report
 
