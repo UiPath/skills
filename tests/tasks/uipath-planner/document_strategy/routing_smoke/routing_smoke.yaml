@@ -42,9 +42,9 @@ success_criteria:
 
   # The planner's case for this shape is SU1 (completeness needs enumeration). The
   # contract under test is that the agent reports `component | deciding signal | case |
-  # boundary` rather than a bare label, so a bare "SU" must still fail. SU2 and SU3
-  # moved to uipath-agents; the pattern still accepts them so an answer citing the
-  # agents' cross-document case is not marked down.
+  # boundary` rather than a bare label, so a bare "SU" must still fail. SU2 is the
+  # planner's too; SU3 lives in uipath-agents, and the pattern still accepts it so an
+  # answer citing the agents' briefing case is not marked down.
   - type: file_matches_regex
     description: "Routed the review to a matched SU case, not a bare strategy label"
     path: "route.txt"

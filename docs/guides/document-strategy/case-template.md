@@ -5,8 +5,8 @@ teach:
 
 | Library | Decision it teaches | Cases |
 |---|---|---|
-| `skills/uipath-planner/references/document-strategy/document-cases-guide.md` | Which components a document step needs | AH3, SU1 |
-| `skills/uipath-agents/references/document-cases-guide.md` | A choice inside one agent: harness, Analyze files, Summarize tool, retrieval, per-row detail | AH1, AH2, AF1–AF3, SU2, SU3, PS1–PS3, BT1–BT3 |
+| `skills/uipath-planner/references/document-strategy/document-cases-guide.md` | Which components a document step needs, the fixed Flow node cases included | AH3, SU1, SU2, BT1–BT3 |
+| `skills/uipath-agents/references/document-cases-guide.md` | A choice inside one agent: harness, Analyze files, Summarize tool, retrieval | AH1, AH2, AF1–AF3, SU3, PS1–PS3 |
 | `skills/uipath-ixp/references/extraction-cases-guide.md` | Extraction strategy and field review | EX1–EX3 |
 
 ## Rules

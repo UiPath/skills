@@ -85,7 +85,7 @@ effort or replacing the workflow with a generic file prompt would not have estab
 contract. Even after the correction, overall accuracy being high did not mean every individual field was
 — at least one lagged well behind the aggregate, which is why per-field evaluation is the requirement.
 
-**Boundary.** A narrative history belongs in SU2's synthesis pattern, not a repeated extraction field.
+**Boundary.** A narrative history belongs in `uipath-planner` SU2's synthesis pattern, not a repeated extraction field.
 Separate mixed logical documents before extracting. Do not infer a digitization option from handwriting
 — test it on the actual scans.
 

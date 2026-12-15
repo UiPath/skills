@@ -1,9 +1,10 @@
 # Document Cases — Choices Inside an Agent
 
 Worked cases for choices made inside one agent: the advanced harness (AH), Analyze files (AF), Summarize as an
-agent tool (SU), persistent-index retrieval (PS) and per-row Batch transform detail (BT). Which components a
-document workload needs — an extraction model, an index, a fixed Flow node, an agent or a deterministic step —
-is decided before this, by `uipath-planner`; extraction cases live in `uipath-ixp`.
+agent tool (SU) and persistent-index retrieval (PS). Which components a document workload needs — an extraction
+model, an index, a fixed Flow node, an agent or a deterministic step — is decided before this, by
+`uipath-planner`, which also holds the fixed Flow node cases (SU1, SU2, BT1–BT3); extraction cases live in
+`uipath-ixp`.
 
 Match on **document shape and failure mechanism**, not on industry. Read
 [context-grounding-patterns.md](context-grounding-patterns.md) § Inside an agent first, then the nearest case,
@@ -80,7 +81,7 @@ exceeded its execution window. Later runs produced blank downstream results and 
 successful extraction had not established successful persistence or review readiness.
 
 **Boundary.** If this settles into a stable field-only task, use EX3 or a plain Extract strategy. If the
-deliverable is only a cited narrative, use SU2. Never release an audited comparison while evidence is
+deliverable is only a cited narrative, use `uipath-planner` SU2. Never release an audited comparison while evidence is
 missing or amendment precedence is unresolved.
 
 ### AH2 Long mixed-format payment package review
@@ -144,7 +145,7 @@ persistent index.
 **Boundary.** Do not infer general spreadsheet support from one implementation — check the active input
 path and budget. If deterministic parsing identifies headers reliably, skip the model. If the requirement
 is production field extraction with per-field review, use EX2. If the per-row work itself needs
-natural-language reasoning once the layout is known, that is BT.
+natural-language reasoning once the layout is known, that is a Batch transform node (`uipath-planner` BT1–BT3).
 
 ### AF2 Read invoice evidence for an asset review
 
@@ -214,31 +215,6 @@ investigator's conclusion.
 ---
 
 ## SU Summarize
-
-### SU2 Produce a cross-document assessment
-
-**Problem description.** A defined set of a few dozen documents holds the evidence for one written risk
-assessment. The value is in the synthesis across them — contradictions between sources, claims traceable
-back to the document that supports them — and the business is willing to trade response latency for
-that. Working behaviour: when two documents disagree about a risk, the conflict is explained, both
-sources and the handling rule applied are cited, and the full document manifest survives whatever
-partitioning the processing required.
-
-**Best-fit solution.** Summarize for the synthesis stages, script for formatting, Control nodes for any
-required partitioning and convergence.
-
-**Decision reasoning.** The decisive signal is cross-document synthesis over a *defined* set — the
-manifest is known, so coverage is verifiable and worth verifying. Process the complete manifest within
-supported budgets. Where necessary use coverage-tracked thematic passes followed by a synthesis pass that
-retains the original evidence links. Apply report formatting deterministically afterwards.
-
-**Negative example — illustrative misroute.** Querying a persistent index produces selected evidence, not
-verified coverage of the supplied set. Pasting a full output template into every reasoning pass adds
-tokens without adding evidence.
-
-**Boundary.** Researching an unknown set of sources is a gathering and orchestration task first. Fixed
-fields go to Extract. Use AH2 when the task needs contract-version resolution and numerical compliance
-checks rather than a written assessment. Unprocessed documents remain explicit gaps.
 
 ### SU3 Build a cited briefing from collected evidence
 
@@ -358,111 +334,6 @@ validated accuracy.
 
 ---
 
-## BT Batch transform
-
-Per-row LLM work over a tabular file, appending generated columns to each row. The node sees one row at
-a time plus the prompt — never another row, never an external document, and it cannot perform side
-effects. Those three limits are what most BT routing decisions turn on.
-
-### BT1 Parse a free-text operational note into charge intent
-
-**Problem description.** Every shipment record in a freight-invoicing system carries an operational notes
-field written by whoever handled the job. It has no format at all — terse fragments, inline rates,
-status shorthand — and most of it is written in a mix of two languages. Operators read those notes
-alongside a per-customer rate table and key the resulting charges into a billing system, tens of
-thousands of records a month. The goal is to produce the charge lines automatically. Two properties
-shape the design: the rate table is per-customer and changes without notice, and a single note can
-imply several separate charges. Working behaviour: a note stating an inline rate yields a charge intent
-carrying that rate and marked as an override; a note that is pure status shorthand yields no charge at
-all rather than a speculative one; and a note implying three charges is not silently reduced to one.
-
-**Best-fit solution.** `Data → Batch transform` over an exported record table, emitting charge intent
-columns. Rate resolution and arithmetic are deterministic downstream nodes, never part of the prompt.
-
-**Decision reasoning.** The decisive signal is that the per-row work is genuine natural-language
-interpretation of a short field against a closed intent vocabulary, and nothing about one row depends on
-another. Export the records, run one batch pass to append the intent columns, then explode any multi-
-charge result into separate rows in a Script, then join to the rate table and compute amounts
-deterministically. Keep the rate table out of the node entirely: it is reference data the row cannot
-see, and treating rate lookup as part of the same reasoning step is what makes the result unauditable.
-
-**Negative example — illustrative counterexample.** Asking the node to read the note *and* apply the
-customer's rate card in one prompt fails twice over: the rate table is not visible to a row, and folding
-a keyed lookup into a language judgement removes the deterministic step that made the charge defensible.
-Expecting one input row to emit several charge lines fails too — the node appends columns to the row it
-was given. Emit a structured multi-charge value in one column and expand it downstream.
-
-**Boundary.** If the note field is absent and the charge is derivable from structured columns alone, this
-is a Transform, not BT. If a single record needs evidence gathered from several reference sources before
-it can be interpreted, that is a grounded lookup outside BT — not a column on the row. If the notes
-arrive as document images rather than a table column, the documents must be separated and
-extracted first.
-
-### BT2 Classify a line item against a condensed reference matrix
-
-**Problem description.** Invoice line items have to be assigned a tax category drawn from a set of a few
-hundred. Today only items above a value threshold get reviewed by a specialist team; everything below it
-is processed without review, so the business wants coverage extended downward and the reviewed path
-sped up. The reference material is a taxability matrix, and the pivotal question turned out to be not
-which model to use but where that matrix lives: condensed to a couple of hundred rows it is small enough
-to travel with every row, while the full category set is not. Working behaviour: a line item whose
-wording matches no matrix row returns an explicit no-category result routed to review, rather than the
-nearest-looking category.
-
-**Best-fit solution.** `Data → Batch transform` appending a single category column, with the condensed
-matrix carried in the prompt. Review routing is a downstream Decision plus Human node.
-
-**Decision reasoning.** The decisive signal is a per-row classification into a closed label set where the
-entire reference table can be condensed small enough to fit alongside the row — that is what keeps it in
-BT rather than pushing it into a grounded search loop. Condense the matrix first and treat that
-condensation as a design artifact to be reviewed, not a preprocessing detail. Then one batch pass per
-file. Do not let the node call out for reference data; if the matrix stops fitting, the route changes.
-
-**Negative example — observed.** No labeled evaluation set existed on the business side — correct
-categories were hand-researched during review, so there was no answer key to score the classifier
-against. Category and reference-data quality gated the outcome harder than model quality did, and no
-amount of prompt work substitutes for a matrix whose ownership and correctness are unsettled.
-
-**Boundary.** If the reference table cannot be condensed to fit a row, this becomes a grounded lookup —
-PS2 when one scoped retrieval answers it; when resolution depends on what an earlier lookup returned,
-that is a dependent chain and belongs in AH. If the label is a routing decision over whole documents rather than a column
-on a row, this is not BT at all and the documents need Classify & Split first. If categories must be assigned
-by exact keyed mapping, use a deterministic lookup and skip the model.
-
-### BT3 Independent per-row judgements feeding a case-level decision
-
-**Problem description.** A claim case carries several documents, a couple of dozen extracted fields per
-document, and multiple line items. Each line item is then put through five separate judgements —
-diagnosis matching, beneficiary exclusion, policy exclusion, treatment validation, benefit
-classification — and the business wants a high no-touch straight-through rate with essentially no false
-positives. The structural problem is arithmetic: a case is safe to auto-process only if every field and
-every one of the five judgements on every line item is right, so per-row accuracy multiplies rather than
-averages. Working behaviour: the release gate is evaluated at case level, not per judgement, and a case
-containing one low-confidence line item routes to review as a whole.
-
-**Best-fit solution.** `Data → Batch transform` for the five per-line-item judgements as appended
-columns; a deterministic Script to roll line-item results up to a case-level verdict; a consolidated
-review surface showing documents, citations, line items and every judgement together.
-
-**Decision reasoning.** The decisive signal is that each judgement is independent per row and none of
-them needs another row — which is exactly BT's shape — while the *decision* they feed is case-level and
-therefore cannot be made inside the node. Run the judgements as appended columns, then aggregate
-deterministically, then gate. Size the review surface to the case, not the row: a reviewer asked to
-approve a case cannot do it from five disconnected per-row outputs.
-
-**Negative example — observed.** Extraction confidence was treated as the release gate, and a high
-confidence threshold still admitted a substantial share of incorrect fields. Because one wrong
-high-confidence field or one wrong judgement makes the whole case unsafe, a per-field gate that looks
-strong in isolation did not produce a safe case-level result. Model confidence alone was not a usable
-release control.
-
-**Boundary.** If the five judgements are actually dependent — if one determines whether another applies —
-they are not five BT columns but a sequence, and the dependency belongs in a Flow. If a judgement needs
-evidence from outside the row, it leaves BT. Never read a high aggregate per-field score as evidence that
-the case-level outcome is safe.
-
----
-
 ## Boundary Lookup
 
 Direct jumps when the symptom is already known. Do not scan the library.
@@ -474,12 +345,8 @@ Direct jumps when the symptom is already known. Do not scan the library.
 | A file read has grown into bulk spreadsheet processing | AF1 | EX2 when field review is required |
 | Search misses files or source metadata | PS1 | Repair ingestion and metadata; do not loop blindly |
 | A "summary" task also requires research and external actions | SU3 | Separate collection and orchestration from synthesis |
-| Per-row work needs a reference table the row cannot see | BT2 | PS2 when one scoped retrieval answers it; a deterministic lookup when the mapping is exact |
-| Per-row scores look strong but the case-level result is unsafe | BT3 | Errors multiply across rows; gate at the decision level |
-
 | An agent loops until the runtime terminates it (`170002`) | [agent-harness-guide.md](agent-harness-guide.md) § Every tool and context handle needs a cap | A missing cap, not a missing harness feature |
 | No fixed strategy's output contract matches the deliverable | AH — count the signals before committing | A composition of fixed strategies first; AH is the last stop, not the easy one |
-| One input row must produce several output rows | BT1 | The node appends columns; expand downstream in a Script |
 
 ## Maintaining the library
 
