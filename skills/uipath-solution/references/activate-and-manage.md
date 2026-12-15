@@ -35,7 +35,13 @@ uip solution deploy activate "MyDeployment" --output json
 uip solution deploy activate "MyDeployment" --timeout 600 --poll-interval 10000 --output json
 ```
 
-`<deployment-name>` is required; `--timeout <seconds>` defaults to 360 and `--poll-interval <ms>` to 5000. Success returns `Data.OrchestratorUrl` and, when the installed folder key is known, `Data.FolderUrl`; use these [deployment links](pack-and-deploy.md#open-the-deployment-in-orchestrator).
+| Option | Description | Default |
+|--------|-------------|---------|
+| `<deployment-name>` | Name of the deployment to activate (required) | -- |
+| `--timeout <seconds>` | Polling timeout | 360 |
+| `--poll-interval <ms>` | Polling interval | 5000 |
+
+Success returns `Data.OrchestratorUrl` and, when the installed folder key is known, `Data.FolderUrl`; use these [deployment links](pack-and-deploy.md#open-the-deployment-in-orchestrator).
 
 ## Step 2: Check Deployment Status
 
@@ -52,7 +58,7 @@ Prefer the name: it finds the current record across feeds. A key from `deploy li
 
 State fields describe the current record. `Superseded: true` means the supplied key is earlier; use `CurrentDeploymentKey`. A name is never superseded and has `DeploymentKey` equal to `CurrentDeploymentKey`. `DeploymentStatus` is the record status: `SuccessfulActivate` when the version runs and `SuccessfulInstall` when installed but waiting, and every session can read it. `ActivationStatus` and `Actions` come from deployment search and are read only from that record's row: an external app can read them on a server with the Pipelines deployment search; a user session can read them everywhere. `PendingResources` comes from activation checking; external apps can read it on current servers, while older servers require a user session.
 
-If search has no row, a current server still returns `ActivationStatus` (`NeedsSetupToActivate` or `ReadyToActivate`) and `Actions: null`. Otherwise, or when the session cannot read those fields, return `ActivationStatus: null`, `Actions: null`, no `PendingResources`, and a `NextSteps` explanation. Never interpret an empty `Actions` list as unavailable: it means the service offers no action. `NextSteps` is present exactly when the deployment is not live. `PendingResources` lists the resources that still need configuration: `Kind`, `Name`, `Type`, `Reason` (including `[CNS1072] You will need to authenticate this connection before proceeding further` for a connection, or `null`), and `FolderPaths` (the Orchestrator folders the resource lives in, or `null`).
+If search has no row, a current server still returns `ActivationStatus` (`NeedsSetupToActivate` or `ReadyToActivate`) and `Actions: null`. Otherwise (an older server, or a session that cannot read those fields) the answer is `ActivationStatus: null`, `Actions: null`, no `PendingResources`, and a `NextSteps` explanation. Never interpret an empty `Actions` list as unavailable: it means the service offers no action. `NextSteps` is present exactly when the deployment is not live. `PendingResources` lists the resources that still need configuration: `Kind`, `Name`, `Type`, `Reason` (including `[CNS1072] You will need to authenticate this connection before proceeding further` for a connection, or `null`), and `FolderPaths` (the Orchestrator folders the resource lives in, or `null`).
 
 A key is looked up across every feed; on a server without that lookup, a key outside the tenant feed needs `--personal-workspace` or `--feed <name-or-key>`, as with `deploy list`.
 
@@ -95,7 +101,7 @@ Newer CLIs check whether the folder can run unattended jobs of new-version RPA p
 
 **Behavior and limits:**
 
-- Preserve existing configuration: unchanged resource configuration is carried forward, changed specs come from the package, new resources are created, and credential secrets are not regenerated. Configuration set by deploy or `--config-file` wins over later Orchestrator or `uip or assets update` edits, including rotated passwords. Change live values through [Change a live deployment's configuration](#change-a-live-deployments-configuration); those changes survive upgrades with no file.
+- Preserve existing configuration: unchanged resource configuration is carried forward, changed specs come from the package, new resources are created, and credential secrets are not regenerated. A value edited after the deploy, in Orchestrator or with `uip or assets update`, is put back to the configuration's value by the next upgrade, a rotated credential password included. Change live values through [Change a live deployment's configuration](#change-a-live-deployments-configuration); those changes survive upgrades with no file.
 - Both forms work from CI/CD. Key lookup through Pipelines works for external apps and accepts either a `deploy list` `Key` or stored `InstallDeploymentKey`; earlier keys resolve to the current generation. The name form requires `--package-name`, checks existence, and returns `ErrorCode: not_found` for an unknown name rather than creating one. On a server that predates the by-key lookup, a key answers `ErrorCode: not_found` and the message points at the name form.
 - An external app may upgrade Personal Workspace or folder-feed deployments only by key and only on a server that passes the [feed check](#external-apps-and-folder-feeds). `--personal-workspace` with name form is always refused to an external app. Tenant-feed deployments work everywhere.
 - `Operation: "VersionChange"` means the version moved; `Operation: "ConfigurationChange"` means it did not. Read `Operation`; `DeploymentSucceeded` alone does not prove a version change. The key form reports server behavior and includes `FromVersion`.
@@ -105,7 +111,7 @@ Newer CLIs check whether the folder can run unattended jobs of new-version RPA p
   - **Finish the attempt:** re-run the failed `deploy run` with the same `--package-version` and corrected `--config-file`; unspecified settings and resource links retain rejected draft values, so name every intended change.
   - A never-completed first install has nothing to upgrade: finish with `deploy run` or delete its draft in Orchestrator.
   - **Not for a draft that only awaits permanent-deletion consent** (next bullet): rerun with `--acknowledge-permanent-deletion`; `--discard-draft` there upgrades with current links and keeps resources.
-- An upgrade that unlinks a queue or bucket no other folder uses: Orchestrator deletes it with its data, and newer servers ask first (schedule error `4026`). Newer CLI builds then stop with message `Upgrading '<name>' will permanently delete <n> resource(s) along with their data: <kind> '<name>', …`, `ErrorCode: invalid_argument`, `Data.PermanentDeletionResources` (shape in [When a deploy would permanently delete resources](pack-and-deploy.md#when-a-deploy-would-permanently-delete-resources)), current version unchanged, and a pending draft. Ask the user. To confirm, rerun the same command with `--acknowledge-permanent-deletion`, never `--discard-draft`; the two are refused together for such a draft. The flag reruns a same-version consent draft, acknowledges each resource, runs within the same `--timeout`, and returns `PermanentlyDeletedResources`. A second refusal stops; failed acknowledgement (`Acknowledging the permanent deletion of … failed: …`) stops before the second install. The flag has no effect with `--no-wait`, which never sees completion; such a draft is refused. To keep resources, run `deploy upgrade <draft-key> --discard-draft [--version <v>]` without the flag, or relink/share them in Orchestrator first. On a CLI build without the flag the option is unknown; an older server never reaches terminal status and reports `did not finish within …s`, `It may still be running`.
+- An upgrade that unlinks a queue or bucket no other folder uses: Orchestrator deletes it with its data, and newer servers ask first (schedule error `4026`). Older servers ask instead when a link replaces a copy the deployment installed. Newer CLI builds then stop with message `Upgrading '<name>' will permanently delete <n> resource(s) along with their data: <kind> '<name>', …`, `ErrorCode: invalid_argument`, `Data.PermanentDeletionResources` (shape in [When a deploy would permanently delete resources](pack-and-deploy.md#when-a-deploy-would-permanently-delete-resources)), current version unchanged, and a pending draft. Ask the user. To confirm, rerun the same command with `--acknowledge-permanent-deletion`. Never add `--discard-draft`, which deletes the draft that carries the configuration being confirmed and upgrades without it while still reporting success; the two are refused together for such a draft. The flag reruns a same-version consent draft, acknowledges each resource, runs within the same `--timeout`, and returns `PermanentlyDeletedResources`. A second refusal stops; failed acknowledgement (`Acknowledging the permanent deletion of … failed: …`) stops before the second install. The flag has no effect with `--no-wait`, which never sees completion; such a draft is refused. To keep resources, run `deploy upgrade <draft-key> --discard-draft [--version <v>]` without the flag, or relink/share them in Orchestrator first. On a CLI build without the flag the option is unknown; an older server never reaches terminal status and reports `did not finish within …s`, `It may still be running`.
 - Wait by default using `--timeout <seconds>` (300) and `--poll-interval <ms>` (5000); use `--no-wait` to return when accepted.
 - Report the server's failure reason, such as `Solution folder not found`, not a bare status. The CLI reads the pipeline run, or the deployment's validation result when the run record was recycled, and says `the server reported no reason.` only when the server genuinely gives none.
 - `Status: DeploymentSucceeded` does not mean the new version runs. Read `DeploymentStatus` and `ActivationStatus`. `SuccessfulInstall` / `NeedsSetupToActivate` means installed but inactive; the old version keeps running. Complete setup in Orchestrator (Tenant > Solutions > Deployments; click **Activate deployment** on the deployment, which the UI shows as **Inactive (Needs setup)**), commonly by authenticating an Integration Service connection. `PendingResources` gives `Reason` and the Orchestrator folders it lives in (`FolderPaths`); `NextSteps` explains the action. On current servers external apps receive the same report. Do not re-run the upgrade: the content is already there. Authenticate with Orchestrator Setup activation or `uip is connections edit <CONNECTION_ID>` (prints a sign-in link), then run `uip solution deploy upgrade <DEPLOYMENT_KEY> --version <DEPLOYED_VERSION>` to re-validate, and `uip solution deploy activate <DEPLOYMENT_NAME>`. To relink existing resources, use [Change a live deployment's configuration](#change-a-live-deployments-configuration). `deploy activate` is refused with `4007 … cannot be activated` until setup or relinking. Do not uninstall to relink. `ReadyToActivate` / `Inactive` instead requires `uip solution deploy activate <deployment-name>`. A pipeline ending `ValidationFailed` while the record is `SuccessfulInstall` is reported as installed with activation errors, not as a rejected attempt.
@@ -151,7 +157,15 @@ uip solution deploy uninstall "MyDeployment" --yes --timeout 600 --poll-interval
 uip solution deploy uninstall "MyDeployment" --force --output json
 ```
 
-`<deployment-name>` is required; `-y, --yes` is required and never prompts. `--force` implies `--yes`, sends `forceUninstall: true`, and passes uncompleted jobs and permanent deletion of link-replaced resources only with explicit user consent. `--timeout <seconds>` defaults to 360 and `--poll-interval <ms>` to 5000.
+| Option | Description | Default |
+|--------|-------------|---------|
+| `<deployment-name>` | Name of the deployment to uninstall (required) | -- |
+| `-y, --yes` | Confirm the uninstall (required; the CLI never prompts) | -- |
+| `--force` | Uninstall past uncompleted jobs and the permanent deletion of resources replaced by links (sends `forceUninstall: true`); implies `--yes`. See [When the uninstall is refused](#when-the-uninstall-is-refused) | off |
+| `--timeout <seconds>` | Polling timeout | 360 |
+| `--poll-interval <ms>` | Polling interval | 5000 |
+
+Use `--force` only with the user's explicit consent.
 
 ### When the uninstall is refused
 
@@ -191,7 +205,15 @@ uip solution packages list --limit 50 --offset 50 --output json
 uip solution packages list --name "Invoice" --output json
 ```
 
-`--limit <n>` defaults to 50; `--offset <n>` defaults to 0; `--name <pattern>` is a case-insensitive server-side substring match; `--sort-by <field>` takes a sort field (e.g. `Name`); `--sort-order <dir>` accepts `Ascending` or `Descending`. `Pagination` reports `Total` and `HasMore`; when true, rerun with `--offset <previous offset + Returned>` — a package missing from the first page is not necessarily absent. Results are tenant-scoped (packages published on another tenant of the same organization do not appear); verify the active tenant with `uip login status`.
+| Option | Description | Default |
+|--------|-------------|---------|
+| `--limit <n>` | Number of results to return | 50 |
+| `--offset <n>` | Number of results to skip (page start) | 0 |
+| `--name <pattern>` | Server-side substring match on the package name | -- |
+| `--sort-by <field>` | Sort field | -- |
+| `--sort-order <dir>` | `Ascending` or `Descending` | -- |
+
+`--name` is case-insensitive. `Pagination` reports `Total` and `HasMore`; when true, rerun with `--offset <previous offset + Returned>` — a package missing from the first page is not necessarily absent. Results are tenant-scoped (packages published on another tenant of the same organization do not appear); verify the active tenant with `uip login status`.
 
 ## Step 5: Download a Package Version
 
@@ -201,7 +223,14 @@ uip solution packages download "MySolution" "1.0.0" --destination ./packages/ --
 uip solution packages download "MySolution" --package-version "1.0.0" --destination ./packages/MySolution.1.0.0.zip --output json
 ```
 
-Run `--destination <path>` for a local `.zip` file or directory; reserve `--output json` for the CLI response. `<package-name>` is required; `[package-version]` and `--package-version <version>` select a version, defaulting to the latest ready/active version. Without `--destination`, it saves to the current directory as `./<package-name>.<version>.zip` (e.g. `./MySolution.<version>.zip`). `Data.SolutionId`, when supported and present in the archive, identifies the packed Studio Web solution; run `uip solution download <SolutionId> --extract` to export it. Find deployment package values with `uip solution deploy list`. Older CLIs omit the field, as do archives without a solution ID.
+| Option | Description | Default |
+|--------|-------------|---------|
+| `<package-name>` | Published solution package name | -- |
+| `[package-version]` | Package version to download | Latest ready/active version |
+| `--package-version <version>` | Version selector alternative to the positional version | Latest ready/active version |
+| `--destination <path>` | Local .zip file path or directory | Current directory |
+
+Use `--destination <path>` for the downloaded file; `--output json` formats only the CLI response. Without `--destination`, it saves to the current directory as `./<package-name>.<version>.zip` (e.g. `./MySolution.<version>.zip`). `Data.SolutionId`, when supported and present in the archive, identifies the solution it was packed from; when that solution is in Studio Web, `uip solution download <SolutionId> --extract` exports it. Find deployment package values with `uip solution deploy list`. Older CLIs omit the field, as do archives without a solution ID.
 
 ## Step 6: Delete a Package Version
 
@@ -237,7 +266,13 @@ uip solution packages delete "MySolution" "1.0.0" --yes --output json
 
 ### `deploy uninstall` vs `solution delete`
 
-`deploy uninstall <name>` removes the Orchestrator folder and provisioned resources; `deploy delete <name>` removes the deployment record left by uninstall, a superseded version, or failed install; `solution delete <id>` removes the Studio Web project. The systems are Orchestrator, Orchestrator, and Studio Web respectively. Uninstall does not remove feed packages; Studio Web deletion does not affect deployments.
+| Command | What it removes | System |
+|---------|----------------|--------|
+| `deploy uninstall <name>` | Orchestrator folder, provisioned resources | Orchestrator |
+| `deploy delete <name>` | The deployment left behind by an uninstall, a superseded version, or a failed install | Orchestrator |
+| `solution delete <id>` | Solution project | Studio Web |
+
+Uninstall does not remove feed packages; Studio Web deletion does not affect deployments.
 
 ### Activation Provisions Components
 

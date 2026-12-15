@@ -37,7 +37,14 @@ Run:
 uip solution restore ./MySolution --output json
 ```
 
-`<solution-path>` is a directory containing `.uipx` or a `.uis` file. Options: `--login-validity <minutes>` (default `10`), `--nuget-sources-config-path <path>` (local `NuGet.config` whose sources are added to the default ones), and `--feed-folder <name>` / `--exclude-configured-sources`; see [Dependency feeds](pack-build-guide.md#dependency-feeds). Restore resolves dependencies in place, produces no package, and needs `uip login` for private feeds. `pack` restores internally; use restore in CI to fail fast on unavailable feeds. Skip it for a plain local pack.
+| Option | Description | Default |
+|--------|-------------|---------|
+| `<solution-path>` | Solution directory (containing a `.uipx`) or a `.uis` file (required) | -- |
+| `--login-validity <minutes>` | Minimum minutes left on the access token before the CLI refreshes it before restore starts | 10 |
+| `--nuget-sources-config-path <path>` | Local `NuGet.config` whose sources are added to the default ones | -- |
+| `--feed-folder <name>` / `--exclude-configured-sources` | Add a folder feed or drop the built-in feeds — see [Dependency feeds](pack-build-guide.md#dependency-feeds) | -- |
+
+Restore resolves dependencies in place, produces no package, and needs `uip login` for private feeds. `pack` restores internally; use restore in CI to fail fast on unavailable feeds. Skip it for a plain local pack.
 
 ## Step 1: Pack the Solution
 
@@ -48,7 +55,20 @@ uip solution pack ./MySolution ./output --output json
 uip solution pack ./MySolution ./output --name "MySolution" --version "2.0.0" --output json
 ```
 
-`<solution-path>` contains `.uipx` or `.uis`; `<output-path>` is required unless `--dry-run`. Options: `--name <name>` (archive name only; member package ids retain the `.uipx` name; default is the solution folder or `.uis` filename; see [Member package ids](pack-build-guide.md#member-package-ids)); `--version <version>` (default `1.0.0`); `--nuget-sources-config-path <path>` (local `NuGet.config` whose sources are added to the default ones); `--feed-folder <name>` / `--exclude-configured-sources` (see [Dependency feeds](pack-build-guide.md#dependency-feeds)); `--skip-analyze` / `--ignored-rules` / `--governance-file-path` / `--governance-product` (see [Workflow analyzer and governance](pack-build-guide.md#workflow-analyzer-and-governance); analyzer is on by default); `--skip-build` (package existing coded-app output; see [Coded apps](pack-build-guide.md#coded-apps-pack-builds-them)); `--signing-certificate-path <path>` (sign each `.nupkg`; see [Package signing](pack-build-guide.md#package-signing)); `--author <author>` and `--description <text>` (apply to every member; defaults are the member value, otherwise `UiPath`, and the member value, otherwise `Created by UiPath`); and `--dry-run` (run the full pipeline in a temporary directory and discard output).
+| Option | Description | Default |
+|--------|-------------|---------|
+| `<solution-path>` | Directory containing a `.uipx` or `.uis` file (required) | -- |
+| `<output-path>` | Directory where the .zip will be written (required unless `--dry-run`) | -- |
+| `--name <name>` | Override the package name. Renames the solution archive only; member package ids keep the `.uipx` name ([Member package ids](pack-build-guide.md#member-package-ids)) | Solution folder name (or `.uis` file name) |
+| `--version <version>` | Set the package version | `1.0.0` |
+| `--nuget-sources-config-path <path>` | Local `NuGet.config` whose sources are added to the default ones | -- |
+| `--feed-folder <name>` / `--exclude-configured-sources` | Add a folder feed or drop the built-in feeds — see [Dependency feeds](pack-build-guide.md#dependency-feeds) | -- |
+| `--skip-analyze` / `--ignored-rules` / `--governance-file-path` / `--governance-product` | Workflow analyzer and governance — see [Workflow analyzer and governance](pack-build-guide.md#workflow-analyzer-and-governance) | Analyzer on |
+| `--skip-build` | Pack each coded app's existing build output instead of building it — see [Coded apps](pack-build-guide.md#coded-apps-pack-builds-them) | Build |
+| `--signing-certificate-path <path>` | Sign each project `.nupkg` — see [Package signing](pack-build-guide.md#package-signing) | Unsigned |
+| `--author <author>` | Set the package author on every member | The member's own, else `UiPath` |
+| `--description <text>` | Set the package description on every member | The member's own, else `Created by UiPath` |
+| `--dry-run` | Run the full pack pipeline against a temporary directory and discard the output — proves the solution packs without producing a package | off |
 
 Before packing, run `solution resources refresh` inside the solution directory or with `--solution-folder <path>` so artefacts and debug overwrites are bundled. Output is `<output-path>/<name>_<version>.zip` (underscore, not dot); read the filename from `Data.Packages` or list `<output-path>`. On failure, read the broken file from `Data.Projects`, not `Message`; see [Read `Data.Projects` on a failed pack](pack-build-guide.md#read-dataprojects-on-a-failed-pack). Before `--exclude-configured-sources`, read [Dependency feeds](pack-build-guide.md#dependency-feeds): bare use can block official activity-package restore; `pack`, `restore`, and `cleanup` accept these options. Governance does not gate a build: pack can exit `0` without tenant policy; see [Governance does not gate a build](pack-build-guide.md#governance-does-not-gate-a-build).
 
@@ -120,7 +140,26 @@ uip solution deploy run -n "InvoiceAutomation-v2" \
   --folder-name "MySolutionFolder" --output json
 ```
 
-Options: `-n, --name <name>` (required); `--package-name <name>` (required); `--package-version <version>` (required); `--folder-name <name>` (required, always creates and collision-renames; see [`deploy run` Always Creates a New Folder](#deploy-run-always-creates-a-new-folder)); `--parent-folder-path <path>`; `--parent-folder-key <key>` (GUID, alternative to `--parent-folder-path`); `--config-file <path>`; `--skip-activate`; `--tags <tags...>` (space-separated, each `name` or `name=value`); `--business-area <value>`; `--business-owner-key <id>`; `--business-owner-name <name>`; `--acknowledge-permanent-deletion`; `--timeout <seconds>` (default `360`, per deploy and activation phase); `--poll-interval <ms>` (default `5000`, both phases); `--login-validity <minutes>` (default `10`; minimum minutes left on the access token before the CLI proactively refreshes it before the deploy starts. Useful for long deploys close to token expiry); and `-t, --tenant <name>` (current tenant default).
+Key options:
+
+| Option | Description | Default |
+|--------|-------------|---------|
+| `-n, --name <name>` | Deployment name (required) | -- |
+| `--package-name <name>` | Published solution package name (required) | -- |
+| `--package-version <version>` | Package version to deploy (required) | -- |
+| `--folder-name <name>` | New Orchestrator folder to create (required). Always creates; a taken name is collision-renamed, never reused — see [`deploy run` Always Creates a New Folder](#deploy-run-always-creates-a-new-folder) | -- |
+| `--parent-folder-path <path>` | Parent folder under which the new folder is created | -- |
+| `--parent-folder-key <key>` | Parent folder key (GUID, alternative to `--parent-folder-path`) | -- |
+| `--config-file <path>` | Configuration file from `deploy config get` | -- |
+| `--skip-activate` | Skip the post-deploy activation; leaves the deployment in `Inactive (Ready to activate)` | (off — auto-activate) |
+| `--tags <tags...>` | Deployment tags, space-separated, each `name` or `name=value`. **Replaces** the tags of an existing deployment with this `--name`; a new deployment also inherits the package version's tags. Newer CLI builds — see [Deployment metadata](#deployment-metadata-business-owner-tags-and-business-area) | -- |
+| `--business-area <value>` | Business area the registry groups the deployment under (e.g. `Finance`); sent as a deployment tag beside `--tags`. Newer CLI builds — see [Deployment metadata](#deployment-metadata-business-owner-tags-and-business-area) | -- |
+| `--business-owner-key <id>`, `--business-owner-name <name>` | Business owner shown on the deployment: an organization user's Identity id and display name, both required together (find them with `uip admin users list --search <text>`). Newer CLI builds — see [Deployment metadata](#deployment-metadata-business-owner-tags-and-business-area) | -- |
+| `--acknowledge-permanent-deletion` | Confirm that resources this deploy stops using are deleted with their data: a queue or bucket it unlinks that no other folder uses (older servers: an installed copy a link deletes, `deleteInstalledCopy: true`). Newer CLI builds only. See [When a deploy would permanently delete resources](#when-a-deploy-would-permanently-delete-resources) | (off — the deploy stops and lists them) |
+| `--timeout <seconds>` | Polling timeout, applied per phase (deploy and, when not skipped, activate) | 360 |
+| `--poll-interval <ms>` | Polling interval used during both phases | 5000 |
+| `--login-validity <minutes>` | Minimum minutes left on the access token before the CLI proactively refreshes it before the deploy starts. Useful for long deploys close to token expiry. | 10 |
+| `-t, --tenant <name>` | Tenant override | Current tenant |
 
 `--tags` replaces existing deployment tags; a new deployment inherits package-version tags. `--business-owner-key` and `--business-owner-name` are required together and come from `uip admin users list --search <text>`. `--acknowledge-permanent-deletion` confirms deletion of unshared queues/buckets or, on older servers, installed copies; without it deploy stops and lists them.
 
@@ -128,7 +167,7 @@ A success has `Status: DeploymentSucceeded`, `ActivationStatus: SuccessfulActiva
 
 If activation validation fails after install, the pipeline may be `ValidationFailed` while `DeploymentStatus: SuccessfulInstall`; `Status` retains pipeline status, `NextSteps` contains errors, and deployment is successful. Older CLIs may say `Nothing was installed … pending draft` before settling; run `uip solution deploy status <name>`, confirm `DeploymentStatus: SuccessfulInstall`, and do not redeploy or delete.
 
-This applies to every feed. A target-rejected configuration fails with exit `1`, `ErrorCode: invalid_argument`, `ValidationFailed` in `Message`, and per-resource errors in `Instructions`; nothing is provisioned. `--wait` is accepted and does nothing (older CLIs needed it on those feeds). The rejected attempt remains a pending draft under `--name`, with its key in `Instructions`; see [A deploy that stops in `Draft`](#a-deploy-that-stops-in-draft).
+This applies to every feed. A target-rejected configuration fails with exit `1`, `ErrorCode: invalid_argument`, `ValidationFailed` in `Message`, and per-resource errors in `Instructions`; nothing is provisioned. That is a `ValidationFailed` before the install; the one with `DeploymentStatus: SuccessfulInstall` (above) landed and is a success. `--wait` is accepted and does nothing (older CLIs needed it on those feeds). The rejected attempt remains a pending draft under `--name`, with its key in `Instructions`; see [A deploy that stops in `Draft`](#a-deploy-that-stops-in-draft).
 
 Waiting prints plain stderr lines for each observed status change plus a heartbeat after at least 30 seconds without an update; lines include elapsed time and returned pipeline, operation, deployment, and activation statuses, with no percentage. This also applies to waiting `deploy upgrade`, `deploy activate`, and `deploy uninstall`; `upgrade --no-wait` returns immediately. `--log-file` routes progress to a file; `--log-level error` silences it. MCP `run_command` combines streams, so run with `--log-level error` when only the result is wanted. Stdout remains the final envelope: parse stdout alone for `--output json` and keep stderr visible.
 
@@ -172,7 +211,7 @@ Newer CLIs check after install that the deployment folder has a runtime for unat
 
 ### A deploy that stops in `Draft`
 
-`Draft` means installation never completed, usually because validation rejected a virtual resource without `value`, a conflict, or a missing folder; it cannot be activated and `deploy activate` fails. It may briefly be `Draft` before `InProgress`; one remaining after command return or wait is abnormal.
+`Draft` means installation never completed, usually because validation rejected a virtual resource without `value`, a conflict, or a missing folder. Nothing advances it on its own, and it cannot be activated: `deploy activate` fails. It may briefly be `Draft` before `InProgress`; one remaining after command return or wait is abnormal.
 
 `Message` is only `Deployment failed with status: …`; read reasons in `Instructions`: entries are `Validation: …`, `Conflicts: …`, `Schedule: …`, and `Deployment: …`, with resource/property and draft key. `deploy run` waits on tenant, Personal Workspace, and folder feeds. List with the same feed flag — `deploy list` is tenant-scoped when none is passed and does not show a Personal Workspace or folder-feed deployment at all, so a missing row there is not an answer:
 
@@ -228,7 +267,7 @@ uip solution deploy config link <file> <resource> --name <existing> [--folder-pa
 
 On an older server that asks about a link replacing an installed copy, remove that link instead (`uip solution deploy config unlink <file> <resource>`): such a server cannot keep the copy.
 
-On older servers, a link with `deleteInstalledCopy: false` is refused, never acknowledged, with `ErrorCode: invalid_argument`, `Retry: RetryWillNotFix`, the installed-copy message, pending draft, and `Data.PermanentDeletionResources`. Ask the user, then: to accept, run `uip solution deploy config link <file> <resource> --name <existing> --delete-installed-copy`, then rerun with `--acknowledge-permanent-deletion`; to keep, remove the link with `uip solution deploy config unlink <file> <resource>`, then rerun. `-y, --yes` is unrelated: it only skips the already-deployed check. The consent stop above applies to `deploy upgrade` when it unlinks such a queue or bucket (older servers: when it links over an installed copy), whose confirming retry must not add `--discard-draft`; see [Upgrade a Deployment In Place](activate-and-manage.md#upgrade-a-deployment-in-place). The acknowledgement flag exists only on newer CLIs; check `uip solution deploy run --help`. Against servers predating confirmation, such a deploy never reaches terminal status and the CLI reports the usual timeout (`may still be in progress`).
+On older servers, a link with `deleteInstalledCopy: false` is refused, never acknowledged, with `ErrorCode: invalid_argument`, `Retry: RetryWillNotFix`, the message `Deploying '<DEPLOYMENT_NAME>' would permanently delete the installed copy of <kind> '<name>', along with its data, although the --config-file links it with deleteInstalledCopy: false (keep, the default): this server does not support keeping the installed copy…`, a pending draft, and `Data.PermanentDeletionResources`. Ask the user, then: to accept, run `uip solution deploy config link <file> <resource> --name <existing> --delete-installed-copy`, then rerun with `--acknowledge-permanent-deletion`; to keep, remove the link with `uip solution deploy config unlink <file> <resource>`, then rerun. `-y, --yes` is unrelated: it only skips the already-deployed check. The consent stop above applies to `deploy upgrade` when it unlinks such a queue or bucket (older servers: when it links over an installed copy), whose confirming retry must not add `--discard-draft`; see [Upgrade a Deployment In Place](activate-and-manage.md#upgrade-a-deployment-in-place). The acknowledgement flag exists only on newer CLIs; check `uip solution deploy run --help`. Against servers predating confirmation, such a deploy never reaches terminal status and the CLI reports the usual timeout (`may still be in progress`).
 
 ### A re-run under an existing deployment's name
 
@@ -403,7 +442,7 @@ jobs:
       - run: uip solution deploy run -n "MySolution-${{ github.run_number }}" --package-name "MySolution" --package-version "1.0.${{ github.run_number }}" --folder-name "MySolution" --config-file deploy-config.json --output json
 ```
 
-Commit a frozen `.uipath/config.json`. Make the freeze once on a dev machine, inside the repo: run `npm install -g @uipath/cli@<CLI_VERSION>`; if the repo has no `.uipath/config.json` yet, create an empty one (`mkdir -p .uipath && touch .uipath/config.json`) so the freeze goes to the repo and not to your home config; install only the tools the job needs with `UIPATH_CLI_DISABLE_VERSION_SYNC=1 uip tools install <TOOL>` (here `solution`, plus the tool of each project type in the solution); run `uip config freeze`; and commit it. `uip config freeze --all` also works, but it pins every tool, and `uip update` then installs all of them on every run. Read before committing. In a frozen repo, do not install newest CLI or `@latest`; commands except `uip update`, `uip config`, `uip tools list`, help, and `uip --version` are refused off-pin. Do not run `uip update --force` to get past a refusal: it updates past the freeze and rewrites the pins. `uip update` installs no skills on a runner that has none, and this job needs none; one self-hosted runner supports one freeze at a time. Run `uip config freeze --help` and `uip update --help` for details. Without a freeze, replace the three post-checkout setup steps with `npm install -g @uipath/cli@<CLI_VERSION>`, an exact version you chose.
+Commit a frozen `.uipath/config.json`. Make the freeze once on a dev machine, inside the repo: run `npm install -g @uipath/cli@<CLI_VERSION>`; if the repo has no `.uipath/config.json` yet, create an empty one (`mkdir -p .uipath && touch .uipath/config.json`) so the freeze goes to the repo and not to your home config; install only the tools the job needs with `UIPATH_CLI_DISABLE_VERSION_SYNC=1 uip tools install <TOOL>` (here `solution`, plus the tool of each project type in the solution); run `uip config freeze`; and commit it. `uip config freeze --all` also works, but it pins every tool, and `uip update` then installs all of them on every run. Read the file before you commit it: everything in it goes into the repo. In a frozen repo, do not install the newest CLI (`npm install -g @uipath/cli` or `@latest`; `npm`'s `latest` tag for `@uipath/cli` can be a dev build); commands except `uip update`, `uip config`, `uip tools list`, help, and `uip --version` are refused off-pin. Do not run `uip update --force` to get past a refusal: it updates past the freeze and rewrites the pins. `uip update` installs no skills on a runner that has none, and this job needs none; one self-hosted runner supports one freeze at a time. Run `uip config freeze --help` and `uip update --help` for details. Without a freeze, replace the three post-checkout setup steps with `npm install -g @uipath/cli@<CLI_VERSION>`, an exact version you chose.
 
 ## Environment Promotion
 
