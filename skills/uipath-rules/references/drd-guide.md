@@ -10,16 +10,10 @@ Split when the rule has to answer more than one question, or when one answer is 
 
 ## Skeleton
 
-A two-decision graph. `rate` reads the band `risk` decides. It carries `surface="decision-graph"` **because it holds two decisions** — a rule with one table does not, and copying this skeleton into one is the most common way that attribute goes wrong.
+A two-decision graph. `rate` reads the band `risk` decides. It carries `surface="decision-graph"` **because it holds two decisions** — a rule with one table does not, and copying this skeleton into one is the most common way that attribute goes wrong. Keep the `definitions` root `uip rules init` wrote, with its namespaces and ids; the skeleton starts inside it.
 
 ```xml
-<?xml version="1.0" encoding="UTF-8" ?>
-<definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/"
-             xmlns:dmndi="https://www.omg.org/spec/DMN/20230324/DMNDI/"
-             xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/"
-             xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/"
-             xmlns:uipath="http://uipath.com/schema/1.0/dmn/authoring"
-             id="definitions_loan" name="LoanRules" namespace="http://uipath.com/dmn/ns_loan">
+<definitions …> <!-- the root `uip rules init` wrote, kept as is -->
   <extensionElements>
     <uipath:authoring surface="decision-graph" />
   </extensionElements>
@@ -133,7 +127,7 @@ Give `name` a plain identifier — no spaces, no leading digit. Put the readable
 
 ## The authoring marker
 
-`<uipath:authoring surface="decision-graph" />` in the `definitions` `extensionElements` says the file is a graph. Declare `xmlns:uipath="http://uipath.com/schema/1.0/dmn/authoring"` on `definitions` — a prefix bound anywhere else is not read.
+`<uipath:authoring surface="decision-graph" />` in the `definitions` `extensionElements` says the file is a graph. The `uipath` prefix is the one `init` binds on `definitions`: never rebind it or bind it on another element, because only that binding is read.
 
 The other value is `decision-table`, and it is the one `uip rules init` scaffolds. Which to write:
 
