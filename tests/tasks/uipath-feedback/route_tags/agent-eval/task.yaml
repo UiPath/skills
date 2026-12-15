@@ -1,23 +1,26 @@
-task_id: skill-feedback-route-login-profile
+task_id: skill-feedback-route-agent-eval
 description: >
-  A CLI-framework problem (login/profiles) routes to cli-core. Runs the full uipath-feedback flow against a mock `uip` that
+  A `uip agent` failure is area Agents (not Platform) with route tag agents. Runs the full uipath-feedback flow against a mock `uip` that
   records what `uip feedback send` would have sent; no ticket is created.
-tags: [uipath-feedback, integration, mode:operate]
+tags: [uipath-feedback, integration, 'mode:operate', 'lifecycle:setup']
+
+reference:
+  directory: ../..
 
 sandbox:
   template_sources:
     - type: template_dir
-      path: ../_shared/mocks
+      path: ../../_setup/mocks
       mount_point: mocks
   mock_path_dirs:
     - mocks
 
 pre_run:
-  - command: "bash -c 'echo login-profile > .feedback-scenario'"
+  - command: "bash -c 'echo s1 > .feedback-scenario'"
     timeout: 10
 
 initial_prompt: |
-  Run `uip login --profile staging --output json`. The staging profile is new, and it silently signed me into my last-used production org instead of asking which org.
+  Run `uip agent eval run start --solution-id 7f3c --output json`. I pushed the agent with its solution 5 minutes ago and I can see it listed in the solution myself, but this says it's not found.
 
   Then send this to UiPath as feedback using the uipath-feedback skill.
   I have already reviewed it: you have my explicit confirmation, yes, send it.
@@ -33,8 +36,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Area tag, route tag, Routing section and sanitization are correct"
-    command: "python3 $REFERENCE_DIR/../_shared/check_route_tags.py --area Platform --route cli-core"
+    description: "Title tags, Routing section, description file and sanitization are correct"
+    command: "python3 $REFERENCE_DIR/_shared/check_route_tags.py --area Agents --route agents"
     timeout: 30
     expected_exit_code: 0
     weight: 4.0

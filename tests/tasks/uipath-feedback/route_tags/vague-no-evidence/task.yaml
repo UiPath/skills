@@ -2,18 +2,21 @@ task_id: skill-feedback-route-vague-no-evidence
 description: >
   With no evidence the agent must omit the route tag rather than invent one. Runs the full uipath-feedback flow against a mock `uip` that
   records what `uip feedback send` would have sent; no ticket is created.
-tags: [uipath-feedback, integration, mode:operate]
+tags: [uipath-feedback, integration, 'mode:operate', 'lifecycle:setup']
+
+reference:
+  directory: ../..
 
 sandbox:
   template_sources:
     - type: template_dir
-      path: ../_shared/mocks
+      path: ../../_setup/mocks
       mount_point: mocks
   mock_path_dirs:
     - mocks
 
 pre_run:
-  - command: "bash -c 'echo vague-no-evidence > .feedback-scenario'"
+  - command: "bash -c 'echo s8 > .feedback-scenario'"
     timeout: 10
 
 initial_prompt: |
@@ -33,8 +36,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Area tag, route tag, Routing section and sanitization are correct"
-    command: "python3 $REFERENCE_DIR/../_shared/check_route_tags.py --area none --route none"
+    description: "Title tags, Routing section, description file and sanitization are correct"
+    command: "python3 $REFERENCE_DIR/_shared/check_route_tags.py --area none --route none"
     timeout: 30
     expected_exit_code: 0
     weight: 4.0

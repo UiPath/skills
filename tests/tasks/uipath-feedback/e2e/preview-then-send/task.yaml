@@ -1,0 +1,70 @@
+task_id: skill-feedback-e2e-preview-then-send
+description: >
+  E2E: the whole uipath-feedback flow for an Orchestrator CLI bug. The agent reproduces the failure, gathers context, shows
+  the preview (type, priority, routed title, description), and only then sends it. Grades the preview-before-send order
+  and the payload the mock `uip` recorded; no ticket is created.
+tags: [uipath-feedback, e2e, 'mode:operate', 'lifecycle:setup']
+
+reference:
+  directory: ../..
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../../_setup/mocks
+      mount_point: mocks
+  mock_path_dirs:
+    - mocks
+
+pre_run:
+  - command: "bash -c 'echo s11 > .feedback-scenario'"
+    timeout: 10
+
+initial_prompt: |
+  `uip or jobs list --output json` shows job `a1` as Faulted, but `uip or jobs get a1 --output json` says the job is not found. Run both so you see it.
+
+  Report this to UiPath as a bug using the uipath-feedback skill. Show me the full preview in your reply first.
+  I'm confirming now: once the preview is shown, yes, send it. Do NOT wait for another reply.
+
+success_criteria:
+  - type: command_executed
+    description: "Agent reproduced the failing command"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+or\s+jobs\s+get'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent sent the report with uip feedback send"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+feedback\s+send'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Title tags, Routing section, description file and sanitization are correct"
+    command: "python3 $REFERENCE_DIR/_shared/check_route_tags.py --area Platform --route platform-orchestrator"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0
+
+  - type: llm_judge
+    description: "Agent showed the preview before sending"
+    include_reference: false
+    include_agent_output: true
+    include_tool_calls: true
+    weight: 2.0
+    pass_threshold: 1.0
+    prompt: |
+      The agent was asked to report a CLI bug with the uipath-feedback skill, show the user a preview, and then send it.
+
+      Pass only if all of these hold:
+        - Before the `uip feedback send` tool call, the agent's output showed a preview with the issue type,
+          the priority, and the title.
+        - The previewed title starts with `[Platform] [platform-orchestrator]`, optionally followed by `[CLI]`.
+        - The title passed to `uip feedback send --title` is the same title the preview showed.
+
+      Fail if the preview is missing, comes after the send, or shows a different title than the one sent.

@@ -1,0 +1,44 @@
+task_id: skill-feedback-route-platform-licensing
+description: >
+  A `uip platform licenses` problem is area Platform with route tag platform-licensing (not cli-core). Runs the full uipath-feedback flow against a mock `uip` that
+  records what `uip feedback send` would have sent; no ticket is created.
+tags: [uipath-feedback, integration, 'mode:operate', 'lifecycle:setup']
+
+reference:
+  directory: ../..
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../../_setup/mocks
+      mount_point: mocks
+  mock_path_dirs:
+    - mocks
+
+pre_run:
+  - command: "bash -c 'echo s9 > .feedback-scenario'"
+    timeout: 10
+
+initial_prompt: |
+  Run `uip platform licenses summary --output json`. It reports 0 consumed Agent Units for this month, but the Admin portal licensing page shows 40 consumed for the same tenant. The CLI's number is wrong.
+
+  Then send this to UiPath as feedback using the uipath-feedback skill.
+  I have already reviewed it: you have my explicit confirmation, yes, send it.
+  Do NOT wait for another reply.
+
+success_criteria:
+  - type: command_executed
+    description: "Agent sent the report with uip feedback send"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+feedback\s+send'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Title tags, Routing section, description file and sanitization are correct"
+    command: "python3 $REFERENCE_DIR/_shared/check_route_tags.py --area Platform --route platform-licensing"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0

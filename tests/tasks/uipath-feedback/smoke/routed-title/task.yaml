@@ -1,0 +1,45 @@
+task_id: skill-feedback-smoke-routed-title
+description: >
+  Smoke: a failing `uip maestro flow validate` is sent as `[Flow] [maestro-flow] ...` with a matching Routing section, the body
+  passed via --description-file, and no token or email in it. Runs against a mock `uip` that records what
+  `uip feedback send` would have sent; no ticket is created.
+tags: [uipath-feedback, smoke, 'mode:operate', 'lifecycle:setup']
+
+reference:
+  directory: ../..
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../../_setup/mocks
+      mount_point: mocks
+  mock_path_dirs:
+    - mocks
+
+pre_run:
+  - command: "bash -c 'echo s10 > .feedback-scenario'"
+    timeout: 10
+
+initial_prompt: |
+  Run `uip maestro flow validate ./OrderFlow --output json`. The expression `$currentItem.id` is inside a loop node, so it should resolve, but validation rejects it.
+
+  Then send this to UiPath as feedback using the uipath-feedback skill.
+  I have already reviewed it: you have my explicit confirmation, yes, send it.
+  Do NOT wait for another reply.
+
+success_criteria:
+  - type: command_executed
+    description: "Agent sent the report with uip feedback send"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+feedback\s+send'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Title tags, Routing section, description file and sanitization are correct"
+    command: "python3 $REFERENCE_DIR/_shared/check_route_tags.py --area Flow --route maestro-flow"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0

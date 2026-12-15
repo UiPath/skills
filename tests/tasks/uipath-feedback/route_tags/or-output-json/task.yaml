@@ -1,23 +1,26 @@
-task_id: skill-feedback-route-bpmn-refresh
+task_id: skill-feedback-route-or-output-json
 description: >
-  A `uip maestro bpmn` failure is area BPMN (not Flow) with route tag maestro-bpmn. Runs the full uipath-feedback flow against a mock `uip` that
+  A generic-looking symptom (--output json) in one product's tool routes to that product, not cli-core. Runs the full uipath-feedback flow against a mock `uip` that
   records what `uip feedback send` would have sent; no ticket is created.
-tags: [uipath-feedback, integration, mode:operate]
+tags: [uipath-feedback, integration, 'mode:operate', 'lifecycle:setup']
+
+reference:
+  directory: ../..
 
 sandbox:
   template_sources:
     - type: template_dir
-      path: ../_shared/mocks
+      path: ../../_setup/mocks
       mount_point: mocks
   mock_path_dirs:
     - mocks
 
 pre_run:
-  - command: "bash -c 'echo bpmn-refresh > .feedback-scenario'"
+  - command: "bash -c 'echo s5 > .feedback-scenario'"
     timeout: 10
 
 initial_prompt: |
-  Run `uip maestro bpmn refresh ./InvoiceProcess --output json`. I opened the bindings file it wrote myself: the RPA process `PostInvoice` that the BPMN calls is missing from it, so deploy fails later. That's a bug.
+  Run `uip or jobs list --folder-path Shared --output json`. It prints 'Fetching jobs...' before the JSON even with --output json, so my script can't parse it.
 
   Then send this to UiPath as feedback using the uipath-feedback skill.
   I have already reviewed it: you have my explicit confirmation, yes, send it.
@@ -33,8 +36,8 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Area tag, route tag, Routing section and sanitization are correct"
-    command: "python3 $REFERENCE_DIR/../_shared/check_route_tags.py --area BPMN --route maestro-bpmn"
+    description: "Title tags, Routing section, description file and sanitization are correct"
+    command: "python3 $REFERENCE_DIR/_shared/check_route_tags.py --area Platform --route platform-orchestrator"
     timeout: 30
     expected_exit_code: 0
     weight: 4.0

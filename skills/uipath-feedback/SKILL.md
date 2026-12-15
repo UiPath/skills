@@ -43,26 +43,28 @@ Gather all context automatically. Run these substeps silently.
 
 The **area** (which product) becomes the title tag and a Jira label for filtering. Identify it from the last `uip <verb>` the user ran in this conversation. If no `uip` command is identifiable, fall back to the working directory, then to conversation context. Map command/signal → area:
 
-| Last command / signal | Area |
+The command column lists what follows `uip` on the command line.
+
+| Last command (after `uip`) / signal | Area |
 |---|---|
-| `uip rpa …`, or `project.json` + `*.cs`/`*.xaml` | `RPA` |
-| `uip maestro flow …`, or `*.flow` file | `Flow` |
-| `uip maestro bpmn …`, or `*.bpmn` file | `BPMN` |
-| `uip maestro case …`, or `caseplan.case` / `caseplan.json` | `Case` |
-| `uip agent …`, `uip codedagent …`, or `pyproject.toml` with `uipath` / `agent.json` | `Agents` |
-| `uip codedapp …`, or `app.config.json` / `action-schema.json` | `CodedApps` |
-| `uip api-workflow …` | `ApiWorkflow` |
-| `uip df …` | `DataFabric` |
-| `uip solution …`, or `*.uipx` | `Solution` |
-| `uip tm …` (Test Manager) | `Test` |
-| `uip tasks …` | `Tasks` |
-| `uip admin …` | `Admin` |
-| `uip gov …` | `Governance` |
-| anything else (`uip login`, generic Orchestrator / Integration Service / platform) | `Platform` |
+| `rpa …`, or `project.json` + `*.cs`/`*.xaml` | `RPA` |
+| `maestro flow …`, or `*.flow` file | `Flow` |
+| `maestro bpmn …`, or `*.bpmn` file | `BPMN` |
+| `maestro case …`, or `caseplan.case` / `caseplan.json` | `Case` |
+| `agent …`, `codedagent …`, `eval …`, `agenthub …`, `conversational …`, or `pyproject.toml` with `uipath` / `agent.json` | `Agents` |
+| `codedapp …`, or `app.config.json` / `action-schema.json` | `CodedApps` |
+| `api-workflow …` | `ApiWorkflow` |
+| `df …` | `DataFabric` |
+| `solution …`, or `*.uipx` | `Solution` |
+| `tm …` (Test Manager) | `Test` |
+| `tasks …` | `Tasks` |
+| `admin …` | `Admin` |
+| `gov …` | `Governance` |
+| anything else (`login`, generic Orchestrator / Integration Service / licensing / platform) | `Platform` |
 
 If ambiguous, infer from the conversation. Do NOT ask the user -- pick the best match.
 
-The command decides the area, not the product family: `uip maestro bpmn …` is `BPMN` and `uip maestro case …` is `Case`, never `Flow`. `uip agent …` / `uip codedagent …` is `Agents`, never `Platform`.
+The command decides the area, not the product family: `maestro bpmn …` is `BPMN` and `maestro case …` is `Case`, never `Flow`. `agent …` / `codedagent …` is `Agents`, never `Platform`.
 
 #### 2a-2. Pick the route tag
 
@@ -70,17 +72,18 @@ The **route tag** says which skill or CLI tool the problem belongs to, so the ti
 
 Use the first rule that yields a tag:
 
-1. **Failing command.** The last failed or misbehaving `uip <tool> …` in the conversation → look it up in the CLI table of `references/route-tags-guide.md`.
-2. **Skill being followed.** The problem is wrong or missing guidance in one skill → that skill's tag (the `skills/uipath-<name>/` folder whose files you read, minus `uipath-`).
-3. **Artifact type.** `.flow` → `maestro-flow`, `.bpmn` → `maestro-bpmn`, `caseplan.*` → `maestro-case`, `.xaml`/`.cs` → `rpa-studio` (or `rpa-uia` if the problem is UI targeting), `agent.json` → `agents`.
-4. **Product named in the error** → that product's tag.
-5. **Cross-cutting only.** The problem is with skills or the CLI *in general*, not one product → `skills-core` or `cli-core` (definitions in `references/route-tags-guide.md`).
+1. **Failing command.** The `uip` command the user's problem is about: the one that produced the reported symptom, not just the latest failure. Use recency only to break a tie, and ignore the diagnostics this skill runs in Steps 2b-2c. Look it up in the command table of `references/route-tags-guide.md`. If the command failed only because a skill told the agent to run it wrongly (a wrong verb or flag), the problem is that skill's guidance: use rule 3.
+2. **Skill activation.** The wrong skill activated, none did, or skills conflicted → `skills-core`. This holds even when the fix is a wording change in one skill's description, because activation is decided across all skills.
+3. **Skill guidance.** The problem is wrong or missing guidance in one skill (not this feedback skill) → look that skill's folder up in the Skill table of `references/route-tags-guide.md`. Do not derive the tag from the folder name: some skills map to a different tag or are split.
+4. **Artifact type.** Only when the artifact or its product misbehaved: `.flow` → `maestro-flow`, `.bpmn` → `maestro-bpmn`, `caseplan.*` → `maestro-case`, `.xaml`/`.cs` → `rpa-studio` (or `rpa-uia` if the problem is UI targeting), `agent.json` or `pyproject.toml` with `uipath` → `agents`, `app.config.json` / `action-schema.json` → `coded-apps`, `*.uipx` → `solution`.
+5. **Product named in the error** → that product's tag.
+6. **Cross-cutting.** A concrete problem in skills or the CLI *in general*, not in one product (definitions in `references/route-tags-guide.md`) → `skills-core` or `cli-core`. A vague complaint with no evidence is not cross-cutting: omit the tag.
 
-If no rule yields a tag, omit it. Never invent a tag that is not in `references/route-tags-guide.md`, and never use a core tag for a problem that one product's skill or CLI tool could fix.
+If no rule yields a tag, omit it. Never invent a tag that is not in `references/route-tags-guide.md`, and never use a core tag for a problem that one product's skill or CLI tool could fix. A wrong tag sends the ticket to the wrong team, so omit the tag rather than guess.
 
 Record which rule chose the tag; it goes in the `## Routing` section (Step 3).
 
-**Optional CLI vs Skill marker.** Only when it is *clearly* one or the other, add a second tag so triagers can route the report:
+**Optional CLI vs Skill marker.** Only when it is *clearly* one or the other, add a `[CLI]` or `[Skill]` tag after the route tag (always last) so triagers can route the report:
 - `CLI` -- a `uip` command crashed, returned wrong output, or lacked a verb/flag.
 - `Skill` -- you followed this skill's instructions and they were wrong, misleading, or missing.
 
@@ -321,7 +324,7 @@ Send this to UiPath? (yes/no)
 ```
 <!--skill-flavor:feedback-preview:end-->
 
-The user can adjust type, priority, or title (the title carries the area / optional CLI-or-Skill tag) before confirming. **Never send without explicit "yes".**
+The user can adjust type, priority, or title (the title carries the area tag, the route tag and the optional CLI-or-Skill tag, in that order) before confirming. **Never send without explicit "yes".**
 
 ### Step 4 -- Send feedback
 
@@ -344,7 +347,7 @@ uip feedback send \
 
 `--description-file` reads the body from disk, so it is immune to shell quoting and works identically on PowerShell, cmd, and bash. (If the CLI predates this flag, pipe the body via stdin instead; do not inline it.)
 
-The title (`--title`) is short and single-line, so passing it inline is safe. Its leading `[Tag]` segments (the area, plus an optional `[CLI]`/`[Skill]` marker) become Jira labels automatically -- no extra flags.
+The title (`--title`) is short and single-line, so passing it inline is safe. Pass the title the user confirmed, unchanged. Its leading `[Tag]` segments (the area, the route tag, then an optional `[CLI]`/`[Skill]` marker) become Jira labels automatically -- no extra flags.
 
 If an email is available from `uip login status`, include `--email "<EMAIL>"`. The CLI places it in the issue's Environment field, never in the description body.
 
@@ -407,4 +410,3 @@ Apply these rules to ALL content before it is included in the description or att
 8. **Do not send duplicate feedback.** If the user already sent feedback for the same issue in this session, confirm they want to send again before proceeding.
 9. **Do not use numbered lists as section headers.** Sections MUST use `## Header` format. Writing `1. What happened  2. Error  3. Environment` produces unreadable Jira issues.
 10. **Do not put the user email in the description body.** Pass it only via the `--email` flag. Including it in the description violates sanitization rule #6.
-11. **Do not invent route tags.** Use only tags listed in `references/route-tags-guide.md`, spelled exactly. Omit the tag rather than guess. A wrong tag sends the ticket to the wrong team.

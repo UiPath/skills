@@ -8,56 +8,59 @@ A route tag names **what** the problem belongs to: a skill, a platform service, 
 
 | Tag | Use only when |
 |---|---|
-| `skills-core` | The problem is with skills **in general**, not one skill's content: the wrong skill activated or none did, skills conflict with each other, installing or updating skills (`uip skills ...`) fails, plugin packaging, or conventions shared by all skills. |
-| `cli-core` | The problem is in the CLI **framework**, not one tool: `uip login` / `logout` / `--profile`, `uip config`, `uip tools` / `uip update` / auto-install, `uip mcp`, `uip completion`, `uip user`, `uip api`, the `--output` envelope or `--output-filter`, `--log-level`, the daily update check, or the installer. A global flag (`--help`, `--output json`) misbehaving in **one** tool's command is that tool's problem, not `cli-core`. |
+| `skills-core` | The problem is with skills **in general**, not one skill's content: the wrong skill activated or none did, skills conflict with each other, installing or updating skills (the `skills` command) fails, plugin packaging, or conventions shared by all skills. |
+| `cli-core` | The problem is in the CLI **framework**, not one tool: the `login` / `logout` commands and `--profile`, `config`, `tools` / `update` / auto-install, `mcp`, `completion`, `user`, `api`, the `--output` envelope or `--output-filter`, `--log-level`, the daily update check, or the installer. A global flag (`--help`, `--output json`) misbehaving in **one** tool's command is that tool's problem, not `cli-core`. |
 
-**Decision test.** Would the fix be made inside one product's skill folder or one product's CLI tool? If yes, use that product's tag, even when the symptom looks generic (e.g. `uip or jobs list` ignores `--output json` → `platform-orchestrator`). If no, because the fix is in shared machinery, use a core tag.
+**Decision test.** Would the fix be made inside one product's skill folder or one product's CLI tool? If yes, use that product's tag, even when the symptom looks generic (e.g. the `or jobs list` command ignores `--output json` → `platform-orchestrator`). If no, because the fix is in shared machinery, use a core tag. One exception: the wrong skill activating, or none, is always `skills-core`, even when the fix is a change to one skill's description, because activation is decided across all skills.
 
 ## Failing command → tag
 
-Match the longest command prefix.
+The left column is what follows `uip` on the command line (the row `or ...` covers every `or` subcommand). Match the longest command prefix, word by word.
 
-| Command | Tag |
+| Command (after `uip`) | Tag |
 |---|---|
-| `uip login`, `logout`, `config`, `tools`, `update`, `skills`, `mcp`, `completion`, `user`, `api`, `feedback`, `platform`, `bridge` | `cli-core` (`uip skills ...` → `skills-core`) |
-| `uip or ...` | `platform-orchestrator` |
-| `uip is ...` | `platform-integration-service` (authoring a custom connector → `connector-builder`) |
-| `uip df ...` | `platform-data-fabric` |
-| `uip context-grounding ...` | `platform-context-grounding` |
-| `uip guardrails ...` | `platform-guardrails` |
-| `uip llm-gateway ...`, `uip llm-configuration ...`, `uip model-hub ...` | `platform-llmgateway` |
-| `uip traces ...` | `platform-traces` |
-| `uip maestro flow ...`, `uip maestro registry ...` | `maestro-flow` |
-| `uip maestro case ...` | `maestro-case` |
-| `uip maestro bpmn ...`, and any other `uip maestro ...` that is not flow or case | `maestro-bpmn` |
-| `uip rpa uia ...` | `rpa-uia` |
-| `uip rpa ...` (everything else), `uip rpa-legacy ...` | `rpa-studio` |
-| `uip mobile ...` | `rpa-uia` |
-| `uip agent ...`, `uip codedagent ...`, `uip eval ...`, `uip agenthub ...`, `uip conversational ...` | `agents` |
-| `uip codedapp ...` | `coded-apps` |
-| `uip function ...` | `functions` |
-| `uip ixp ...` | `ixp` |
-| `uip documents ...` | `documents` |
-| `uip solution ...` | `solution` |
-| `uip tasks ...` | `tasks` |
-| `uip tm ...` | `test` |
-| `uip api-workflow ...` | `api-workflow` |
-| `uip admin ...` | `admin` |
-| `uip gov ...` | `governance` |
-| `uip pm ...` | `process-mining` |
-| `uip rules ...` | `rules` |
-| `uip insights ...` | `insights` |
-| `uip ah ...` | `automationhub` |
-| `uip ont ...` | `ontology` |
-| `uip vss ...` | `vertical-solutions` |
-| `uip extension ...` | `extension` |
-| `uip aops ...` | `aops` |
-| `uip docsai ...`, `uip coder ...` | `skills-core` |
-| `uip explorer-engine ...` | `cartographer` |
+| `login`, `logout`, `config`, `tools`, `update`, `mcp`, `completion`, `user`, `api`, `feedback`, `bridge` | `cli-core` |
+| `skills ...` | `skills-core` |
+| `platform ...` (licenses, users, groups, tenants) | `platform-licensing` |
+| `or ...` | `platform-orchestrator` |
+| `is ...` | `platform-integration-service` (authoring a custom connector → `connector-builder`) |
+| `df ...` | `platform-data-fabric` |
+| `context-grounding ...` | `platform-context-grounding` |
+| `guardrails ...` | `platform-guardrails` |
+| `llm-gateway ...`, `llm-configuration ...`, `model-hub ...` | `platform-llmgateway` |
+| `traces ...` | `platform-traces` |
+| `maestro flow ...`, `maestro registry ...` | `maestro-flow` |
+| `maestro case ...` | `maestro-case` |
+| `maestro bpmn ...`, and any other `maestro ...` that is not flow or case | `maestro-bpmn` |
+| `rpa uia ...` | `rpa-uia` |
+| `rpa ...` (everything else), `rpa-legacy ...` | `rpa-studio` |
+| `mobile ...` | `rpa-uia` |
+| `agent ...`, `codedagent ...`, `eval ...`, `agenthub ...`, `conversational ...` | `agents` |
+| `agenthub mcp ...`, `agenthub mcp-tools ...` | `mcp-servers` |
+| `codedapp ...` | `coded-apps` |
+| `function ...` | `functions` |
+| `ixp ...` | `ixp` |
+| `documents ...` | `documents` |
+| `solution ...` | `solution` |
+| `tasks ...` | `tasks` |
+| `tm ...` | `test` |
+| `api-workflow ...` | `api-workflow` |
+| `admin ...` | `admin` |
+| `gov ...` | `governance` |
+| `pm ...` | `process-mining` |
+| `rules ...` | `rules` |
+| `insights ...` | `insights` |
+| `ah ...` | `automationhub` |
+| `ont ...` | `ontology` |
+| `vss ...` | `vertical-solutions` |
+| `extension ...` | `extension` |
+| `aops ...` | `aops` |
+| `docsai ...`, `coder ...` | `skills-core` |
+| `explorer-engine ...` | `cartographer` |
 
 ## Skill → tag
 
-When the problem is wrong or missing guidance in one skill, use that skill's tag: its folder name without `uipath-`.
+When the problem is wrong or missing guidance in one skill, look its folder up here. Do not derive the tag from the folder name: several skills map to a different tag or are split.
 
 | Skill folder | Tag |
 |---|---|
