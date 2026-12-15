@@ -156,7 +156,8 @@ def inbox_folder_ids(connection_id: str, env: Mapping[str, str] | None = None, d
     """The connection's Inbox id; exits with FAIL when the connection is unknown, the lookup fails or `deadline` passes.
 
     Asks for Graph's well-known Inbox first. Only a connector with no MailFolder Retrieve operation gets the fallback:
-    every MailFolder page is read and the ids of the folders named Inbox are returned.
+    MailFolder pages are read until one holds a folder named Inbox, whose ids are returned, or the listing ends. That
+    name is English, so a mailbox showing its Inbox in another language ends as an environment failure, not the agent's.
     `deadline` is the grader-wide time from `start_deadline()`; every uip call gets at most the time left before it.
     """
     if not connection_id or not connection_id.strip():
@@ -177,7 +178,11 @@ def inbox_folder_ids(connection_id: str, env: Mapping[str, str] | None = None, d
         if ids:
             return ids
         if next_page is None:
-            _fail(f"none of the {total} MailFolders on the bound Outlook connection is named Inbox, so the Inbox folder id cannot be resolved")
+            _fail(
+                f"ENVIRONMENT, not a skill regression: the connector cannot retrieve the well-known Inbox and none of the {total} "
+                "MailFolders on the bound Outlook connection is named Inbox (the mailbox may show it in another language), "
+                "so the expected Inbox folder id cannot be established"
+            )
         if next_page in seen_tokens:
             _fail(f"the MailFolder listing repeated its page token after {total} folders with no Inbox, so the Inbox folder id could not be resolved")
         seen_tokens.add(next_page)

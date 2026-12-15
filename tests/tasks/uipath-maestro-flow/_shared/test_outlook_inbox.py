@@ -284,6 +284,16 @@ def test_stops_reading_pages_once_the_inbox_is_found(monkeypatch) -> None:
     assert len(calls) == 1
 
 
+def test_a_localized_inbox_without_retrieve_is_an_environment_failure(monkeypatch) -> None:
+    """With no Retrieve, only the English name identifies the Inbox, so the expected id cannot be established."""
+    calls = well_known(monkeypatch, returncode=1, stdout=UNSUPPORTED, folders=[{"id": "AAMkInbox=", "displayName": "Posteingang"}])
+
+    with pytest.raises(SystemExit, match="ENVIRONMENT, not a skill regression") as exc:
+        inbox_folder_ids(CONNECTION_ID)
+    assert "Posteingang" not in str(exc.value.code)
+    assert [c[4] for c in calls] == ["get", "list"]
+
+
 def test_fails_when_the_last_page_has_no_inbox(monkeypatch) -> None:
     paged(
         monkeypatch,
