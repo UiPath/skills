@@ -36,7 +36,7 @@ By default a Business Rules decision evaluates every `Deterministic: decision` r
 
 - **The table decides, the process routes.** A gateway, a stage or task condition and a branch compare the table's output (`approvalRoute === "manager"`). None repeats the rule's threshold, day count or list, and no step computes the outcome a second time.
 - **Every table is written out** as [§ 2a](#2a-decision-tables) lays it out: hit policy, typed inputs and output, every row. A table the SDD lists by name only is a missing section.
-- **A value the business can change is a setting.** A threshold, a day count, a keyword list, a list of what is in scope: each is a named setting, listed once where the template keeps configuration, and an input of the table that uses it (`< autoApproveLimit`). Its value appears in no condition, workflow or script. A value that is part of the rule's definition (a status, a category) stays a cell literal.
+- **A value the business can change is a setting.** A threshold, a day count, a keyword list, a list of what is in scope: each is a named setting, listed once where the template keeps configuration, and an input of the table that uses it (`< autoApproveLimit`). Its value appears in no condition, workflow or script. The setting carries the value the source states; one with no value is only for a value the source leaves open, with its `[SME REVIEW]` item. A value that is part of the rule's definition (a status, a category) stays a cell literal.
 - **A decision keeps its rules version.** Where the design records a decision (a case variable, a queue item's output, an audit entry), it records the version of the rule that made it.
 - **The architecture review names it.** The Phase 2 Step 5 review lists the Business Rules component and the decisions it holds, never a workflow per decision.
 
@@ -191,8 +191,10 @@ Before the ready flip, run the coverage check on every SDD file of the design, w
 node "<SKILL_DIR>/scripts/br-coverage.mjs" --source "<PDD_PATH>" "<SDD_PATH>" [<CHILD_SDD_PATH> ...]
 ```
 
-It fails a source rule ID no SDD line carries, a rule cited by its ID alone, an ID only the SDD has with no `[DEFAULT]` or `[SME REVIEW]` marker, and an SDD set with no Business Rules section. Repair each `FAIL:` line in its home and run it again until it prints `OK`; the SDD is not `ready` before. A source that is not a text file (a `.docx`, a `.pdf`), or numbers no rules, takes the same check by hand:
+It fails a source rule ID no SDD line carries, a rule cited by its ID alone, an ID only the SDD has with no `[DEFAULT]` or `[SME REVIEW]` marker, a time limit a source rule states that no SDD line carries ([sdd-writing-guide.md](sdd-writing-guide.md) Writing Rules rule 12), an interface standard the source names that no SDD line carries (rule 13), and an SDD set with no Business Rules section. Repair each `FAIL:` line in its home and run it again until it prints `OK`; the SDD is not `ready` before. A source that is not a text file (a `.docx`, a `.pdf`), or numbers no rules, takes the same check by hand:
 <!--skill-flavor:br-coverage-run:end-->
 1. List the BR IDs extracted from the source.
 2. List the BR IDs cited in each home from the [§1 table](#homes-per-template). All decision-table rows together count as one home.
 3. Every extracted ID appears in exactly one home list, and no home cites an ID the extraction lacks.
+4. Every time limit a source rule states ("72 hours", "7 calendar days") is on an SDD line outside Action Required, with its value.
+5. Every interface standard the source names (X12 278, HL7 FHIR, SFTP) is on an SDD line outside Action Required.

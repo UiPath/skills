@@ -65,6 +65,14 @@ Every sentence of an SDD obeys these. Step 2 writes by them; the Step 4 item 8 w
    - a list, when one item can carry several files.
 
    Two Build Assumptions rows go with every file a component reads: that the identity the reader runs as can open the file where it was saved, with the step inside the run that fetches and attaches it as the fallback; and that the reader takes the file's format (rule 6).
+12. **A time limit the source states is designed with its value.** A deadline, response window, validity period, filing window or reminder the source gives ("72 hours", "7 calendar days", "noon on the prior business day") is written with:
+   - its value, its unit and the calendar the source counts in (calendar days, business days, hours);
+   - the event it counts from, the one the source names (request received, letter date, service date);
+   - what enforces it on every path it governs: an SLA, a timer, or a due date a rule computes and a timer waits for. A limit counted from the start of a case, stage or task is its SLA; one counted from another date is a due date computed from that date. A gateway or condition that asks whether a limit has passed sits on a path a timer starts, or it never sees the limit pass;
+   - what happens when it runs out.
+
+   Values the source gives per variant (per payer type, per urgency) are rows of one decision table. A value the business can change is a setting whose value is the source's ([business-rules-guide.md](business-rules-guide.md) § A decision runs in Business Rules). "Per payer configuration", "configurable", "to be bound" or "per policy" never stands in for a value the source states; only a limit the source names without a value is a setting with no value, with its `[SME REVIEW]` item. A reminder, a pend or a resubmission never restarts a limit counted from an earlier event.
+13. **An interface the source names keeps its standard.** When the source names how a system exchanges data (a standard such as X12 278 or HL7 FHIR, an API, a file format, a channel such as a clearinghouse or SFTP), the integration that carries it names that standard, its direction, the message or resource it sends and the replies it handles, errors included. Only the tenant's identifiers (a connection, a folder, an endpoint address) are left to the build as bindings; the standard never is. A standard the design does not use is named in Out of Scope with the reason.
 
 ## SDD Skeleton
 
