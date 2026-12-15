@@ -165,7 +165,7 @@ Any write invalidates group indices: confirm/unconfirm all target rows in one `-
 
 ## Deployments
 
-`projects publish` makes a version usable inside the project; deployment to an Orchestrator folder makes it callable at runtime. Maestro Flow's IXP node binding and an extraction activity's solution-resource `ExtractionModel` resolve the model by `DeploymentTitle`, the deployment's name in the solution resource catalog (kind `IxpDeployment`), within its folder. Flow falls back to its `modelName`, which holds `DeploymentName`, when the binding name matches no title.
+`projects publish` makes a version usable inside the project; deployment to an Orchestrator folder makes it callable at runtime. Maestro Flow's IXP binding and an extraction activity's `ExtractionModel` resolve the model by `DeploymentTitle` (solution resource kind `IxpDeployment`) within its folder; Flow falls back to `modelName` (`DeploymentName`) when no title matches.
 
 | Command | Contract |
 |---|---|
