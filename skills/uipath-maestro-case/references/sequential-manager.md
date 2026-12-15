@@ -61,6 +61,9 @@ uip maestro case instances queue get <INSTANCE_ID> --folder-key <FOLDER_KEY> --o
   `uip or folders list --all` leaves out.
 - `Mode` and `EffectiveMode` read `sequential`. `Items` lists the events in
   queue order, each with its `State` and `OutcomeAt`.
+- `uip` refuses `queue` as an unknown command: it predates UiPath/cli#7041,
+  and it may also have packed the case as parallel. Report the `uip --version`
+  output under `Needs:`. Do not read or clear the queue another way.
 
 Clear the queue only when the user asks. Clearing removes waiting and failed
 events and cannot be undone:
