@@ -70,16 +70,7 @@ The command decides the area, not the product family: `maestro bpmn …` is `BPM
 
 The **route tag** says which skill or CLI tool the problem belongs to, so the ticket reaches the team that owns it without re-triage. It is a lowercase name from the fixed list in [references/route-tags-guide.md](references/route-tags-guide.md). Read that file now.
 
-Use the first rule that yields a tag:
-
-1. **Failing command.** The `uip` command the user's problem is about: the one that produced the reported symptom, not just the latest failure. Use recency only to break a tie, and ignore the diagnostics this skill runs in Steps 2b-2c. Look it up in the command table of `references/route-tags-guide.md`. If the command failed only because a skill told the agent to run it wrongly (a wrong verb or flag), the problem is that skill's guidance: use rule 3.
-2. **Skill activation.** The wrong skill activated, none did, or skills conflicted → `skills-core`. This holds even when the fix is a wording change in one skill's description, because activation is decided across all skills.
-3. **Skill guidance.** The problem is wrong or missing guidance in one skill (not this feedback skill) → look that skill's folder up in the Skill table of `references/route-tags-guide.md`. Do not derive the tag from the folder name: some skills map to a different tag or are split.
-4. **Artifact type.** Only when the artifact or its product misbehaved: `.flow` → `maestro-flow`, `.bpmn` → `maestro-bpmn`, `caseplan.*` → `maestro-case`, `.xaml`/`.cs` → `rpa-studio` (or `rpa-uia` if the problem is UI targeting), `agent.json` or `pyproject.toml` with `uipath` → `agents-team`, `app.config.json` / `action-schema.json` → `coded-apps-team`, `*.uipx` → `solution-team`.
-5. **Product named in the error** → that product's tag.
-6. **Cross-cutting.** A concrete problem in skills or the CLI *in general*, not in one product (definitions in `references/route-tags-guide.md`) → `skills-core` or `cli-core`. A vague complaint with no evidence is not cross-cutting: omit the tag.
-
-If no rule yields a tag, omit it. Never invent a tag that is not in `references/route-tags-guide.md`, and never use a core tag for a problem that one product's skill or CLI tool could fix. A wrong tag sends the ticket to the wrong team, so omit the tag rather than guess.
+Apply the guide's **Picking the tag** rules in order; the first rule that yields a tag wins. If none does, omit the tag. Never invent a tag that is not in the guide: a wrong tag sends the ticket to the wrong team.
 
 Record which rule chose the tag; it goes in the `## Routing` section (Step 3).
 
