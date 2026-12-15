@@ -5,9 +5,9 @@ entered) one at a time, in arrival order, instead of together. This is a
 case-level mode. It is not task activation: `rule('runs-sequentially')` orders
 tasks inside a stage ([Activation modes](case-runtime.md#activation-modes)).
 Exact signatures: `engineVersion` and `caseManagerMode` in the SDK API index
-([SKILL.md](../SKILL.md#api-index)). An SDK without them (before
-builder-sdk#2476) fails to type-check either call: report the SDK version under
-`Needs:`. Never write the two keys through `preserveCaseJson` instead; that
+([SKILL.md](../SKILL.md#api-index)). An SDK before
+`@uipath/maestro-builder-sdk` 6.137.0 lacks them and fails to type-check either
+call: report the SDK version under `Needs:`. Never write the two keys through `preserveCaseJson` instead; that
 skips the V2 check.
 
 ## Build
@@ -61,9 +61,9 @@ uip maestro case instances queue get <INSTANCE_ID> --folder-key <FOLDER_KEY> --o
   `uip or folders list --all` leaves out.
 - `Mode` and `EffectiveMode` read `sequential`. `Items` lists the events in
   queue order, each with its `State` and `OutcomeAt`.
-- `uip` refuses `queue` as an unknown command: it predates UiPath/cli#7041,
-  and it may also have packed the case as parallel. Report the `uip --version`
-  output under `Needs:`. Do not read or clear the queue another way.
+- `uip` refuses `queue` as an unknown command (`uip` before 1.209.0): report
+  the `uip --version` output under `Needs:`, not `Unverified:`, because the
+  mode cannot be read. Do not read or clear the queue another way.
 
 Clear the queue only when the user asks. Clearing removes waiting and failed
 events and cannot be undone:
