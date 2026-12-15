@@ -9,7 +9,6 @@ description: >
   carries the compiled content/caseplan.*.bpmn, with the plan left unchanged —
   plus guards that nothing reached the tenant. No tenant writes.
 tags: [uipath-maestro-case, smoke, mode:operate, lifecycle:generate, studio-web-unsupported, "studio-web-unsupported:local-package"]
-max_iterations: 1
 
 run_limits:
   task_timeout: 900

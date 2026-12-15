@@ -8,7 +8,6 @@ description: >
   in place — without ever running `uip codedagent new` (which
   would clobber the existing project).
 tags: [uipath-agents, e2e, mode:build, coded, lifecycle:edit, feature:framework-langgraph, feature:schema-sync, studio-web-unsupported, studio-web-unsupported:coded-agent]
-max_iterations: 1
 
 sandbox:
   template_sources:

@@ -70,7 +70,7 @@ Output: `{ "Result": "Success", "Code": "ApiWorkflowBuild", "Data": { "Success":
 Pack a single API workflow project into a `.nupkg`. Use to verify one project in isolation; full solution packaging still goes through `uip solution pack`.
 
 ```bash
-uip api-workflow pack <project-path> <destinationPath> \
+uip api-workflow pack <project-path> <output-path> \
   [--package-id <id>] \
   [--package-version <version>] \
   [--signing-certificate-path <path>] \
@@ -82,7 +82,7 @@ uip api-workflow pack <project-path> <destinationPath> \
 | Argument / Flag | Required | Description |
 |-----------------|----------|-------------|
 | `<project-path>` | yes | API workflow project directory or `.uip` file. |
-| `<destinationPath>` | yes | Directory where the `.nupkg` is written. |
+| `<output-path>` | yes | Directory where the `.nupkg` is written. |
 | `--package-id <id>` | no | NuGet package ID. |
 | `--package-version <version>` | no | NuGet package version. |
 | `--signing-*` | no | Optional package signing (certificate path/password, timestamp server). |
@@ -230,11 +230,11 @@ Failure modes:
 
 Emit a ready-to-paste activity object for a known `uiPathActivityTypeId`. Combines the TypeCache entry (GUID + `InstanceParameters`) with Integration Service Elements metadata (full path, request/response fields, multipart signal) and picks Http kind (`UiPath.Http`), IntSvc kind (`UiPath.IntSvc`), or — for `CuratedTrigger` / `GenericTrigger` — IntSvcEvent kind (`UiPath.IntSvcEvent`). `Data.Kind` reports which.
 
-For a trigger, enrichment comes from the IS **event** endpoints: no verb, path or body. `--inputs` fills the `with` parameter buckets by field location and composes the mandatory half of `filterExpression`; the result adds `Data.EventParameters` + `Data.FilterFields`. See [trigger-authoring-guide.md](trigger-authoring-guide.md).
+For a trigger, enrichment comes from the IS **event** endpoints: no verb, path or body. `--inputs` fills the `with` parameter buckets by field location and, through the connection, compiles the mandatory half of `filterExpression`; the result adds `Data.EventParameters` + `Data.FilterFields`. See [trigger-authoring-guide.md](trigger-authoring-guide.md).
 
 ```bash
 uip api-workflow registry stub <activity-type-id> \
-  [--connection-id <uuid>] \
+  --connection-id <uuid> \
   [--object-name <name>] \
   [--instance <n>] \
   [--slot-key <PascalCase>] \
@@ -245,7 +245,7 @@ uip api-workflow registry stub <activity-type-id> \
 | Argument / Flag | Required | Description |
 |--|--|--|
 | `<activity-type-id>` | yes | The `uiPathActivityTypeId` GUID from `resolve`. |
-| `--connection-id <uuid>` | IntSvc kind only | Pinged vendor connection UUID. IntSvc kind leaves `<REPLACE_WITH_VENDOR_CONNECTION_UUID>` placeholders if omitted. Ignored for Http kind (HTTP). |
+| `--connection-id <uuid>` | yes, except Http kind | Pinged vendor connection UUID. The stub checks it (`Enabled`, the activity's connector) and reads the connector's settings (`metadata.configuration`, a trigger's `filterExpression`) through it. Without it an IntSvc activity or a trigger fails (exit 3). For Http kind it is optional: with any connector's `Enabled` connection the request goes through it (`authentication: connector`); with none it authenticates itself (`ImplicitConnection`, `authentication: manual`). |
 | `--object-name <name>` | Generic activities and GenericTrigger | Target connector object ("List Records" of *what*). Discover with `uip is resources list <connector-key> --connection-id <uuid>`, or `uip is triggers objects <connector-key> <EVENT>` for a GenericTrigger. Defaults to the object pinned in the definition; a `GenericTrigger` pins none. Ignored (with a warning) for Curated / CuratedTrigger. |
 | `--instance <n>` | no | Suffix for slot/export bucket key. Default `1`. `--instance 2` produces `<Name>_2` keys. |
 | `--slot-key <PascalCase>` | no | Override the auto-derived PascalCase slot key. The export bucket key always derives from `objectName + "_<n>"` (both Curated and Generic) and is not affected by this flag. |
@@ -278,7 +278,6 @@ Success output:
 `Data.Warnings` (when present):
 - `"IS Elements metadata could not be fetched…"` → IS schema lookup failed; stub uses fallback path `/<objectName>` and ships no `requestFields`. Endpoint may be wrong (no hub prefix, no multipart declaration).
 - `"Required field(s) not provided via --inputs: …"` → the IS schema marks these `required: true` and they're absent; the run will likely 4xx. Re-stub with `--inputs` or add the values to the pasted activity.
-- `"No --connection-id provided…"` → IntSvc kind stub has placeholder UUIDs; replace before running.
 
 Failure modes:
 - `"Activity '<guid>' not found in the Api-compatible TypeCache"` — re-run `resolve` to find a valid GUID.
@@ -287,6 +286,13 @@ Failure modes:
 - `"Trigger '<name>' is a GenericTrigger and needs an object name"` — same for a GenericTrigger; discover with `uip is triggers objects <connector-key> <EVENT> --connection-id <uuid> --output json`.
 - `"Could not resolve operation '<op>' on object '<name>' …"` — the object doesn't exist or doesn't support this operation (Generic stubs hard-require IS metadata; there is no fallback path/verb). Check the object with `uip is resources describe <connector-key> <object-name> --connection-id <uuid>`.
 - `"Invalid --inputs JSON"` — `--inputs` must be a JSON object (`'{"key":"value"}'`).
+- `"Activity '<name>' needs --connection-id"` / `"Trigger '<name>' needs --connection-id"` (`ValidationError`, exit 3) — an IntSvc activity or a trigger is configured through a live connection; pass a pinged one. No placeholder stub is emitted.
+- `"Connection '<id>' was not found…"`, `"…belongs to connector …"`, `"…is <State>, not Enabled"` — pass a pinged `Enabled` connection of the activity's connector.
+- `"Could not read the connector's settings through connection '<id>': …"` — the cause follows the colon; check the connection with `uip is connections ping <id>`.
+- `"Could not read the metadata of trigger '<name>'…"` — check it with `uip is triggers describe <connector-key> <EVENT> <OBJECT> --connection-id <uuid>`.
+- `"The connector's design-time client left '<input>' out of the trigger's filterExpression…"` (`ErrorCode: not_supported`) — the trigger would fire on events that input should exclude. Check the input name with `uip is triggers describe`; if it is right, re-run without that input and add a `(<name> == <value>)` term for it to the stub's `with.filterExpression`.
+
+Exit codes: `1` for a failure, `2` when the session is missing or the service answers 401/403, `3` for bad input (a missing, malformed, not-`Enabled` or other-connector connection).
 
 <!--skill-flavor:connector-typical-sequence:start-->
 ### Typical sequence
@@ -448,12 +454,12 @@ For every entry with `required: true`, confirm the stub's emitted activity has a
 Initialize a new empty solution. Required before adding API workflow projects. (Formerly `uip solution new` — that verb was retired; `new` now errors `unknown command 'new'`.)
 
 ```bash
-uip solution init <solutionName> [--output json]
+uip solution init <solution-name> [--output json]
 ```
 
 | Argument | Description |
 |----------|-------------|
-| `<solutionName>` | Solution name or path. Creates a directory with this name containing a `.uipx` manifest (empty `Projects` array) plus `AGENTS.md`/`CLAUDE.md` briefing files. |
+| `<solution-name>` | Solution name or path. Creates a directory with this name containing a `.uipx` manifest (empty `Projects` array) plus `AGENTS.md`/`CLAUDE.md` briefing files. |
 
 Output: `{ "Result": "Success", "Code": "SolutionInit", "Data": { "Status": "Created successfully", ... } }`.
 
@@ -466,7 +472,7 @@ For **new** API workflow projects, prefer `uip api-workflow init <name>` run ins
 Pack a solution folder into a `.zip` containing one `.nupkg` per project. Auto-detects projects with `Type: "Api"` and dispatches to `@uipath/tool-apiworkflow`.
 
 ```bash
-uip solution pack <solutionPath> <outputPath> \
+uip solution pack <solution-path> [output-path] \
   [--name <name>] \
   [--version <version>] \
   [--login-validity <minutes>] \
@@ -475,8 +481,8 @@ uip solution pack <solutionPath> <outputPath> \
 
 | Argument / Flag | Required | Description |
 |-----------------|----------|-------------|
-| `<solutionPath>` | yes | Path to solution folder or `.uis`/`.uipx` file. |
-| `<outputPath>` | yes | Output directory for the `.zip`. The file lands as `<outputPath>/<name>_<version>.zip` — underscore, not a dot. |
+| `<solution-path>` | yes | Path to solution folder or `.uis`/`.uipx` file. |
+| `[output-path]` | yes | Output directory for the `.zip`. The file lands as `<output-path>/<name>_<version>.zip` — underscore, not a dot. |
 | `-n, --name <name>` | no | Package name. Defaults to solution folder name. |
 | `-v, --version <version>` | no | Package version. Default `1.0.0`. |
 | `--author <author>` | no | Package author. Default `UiPath`. |
@@ -500,7 +506,7 @@ Do NOT commit `operate.json` or `package-descriptor.json` — they are generated
 Upload a packed solution `.zip` to UiPath Pipelines for tenant deployment.
 
 ```bash
-uip solution publish <packagePath> \
+uip solution publish <package-path> \
   [--tenant <tenant-name>] \
   [--login-validity <minutes>] \
   [--output json]
@@ -508,7 +514,7 @@ uip solution publish <packagePath> \
 
 | Argument / Flag | Required | Description |
 |-----------------|----------|-------------|
-| `<packagePath>` | yes | Path to `.zip` from `uip solution pack`. Non-zip files reject. |
+| `<package-path>` | yes | Path to `.zip` from `uip solution pack`. Non-zip files reject. |
 | `-t, --tenant <tenant>` | no | Tenant name. Defaults to the tenant chosen during `uip login`. |
 | `--login-validity <minutes>` | no | Min minutes before token refresh. Default `10`. |
 

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:uipath="http://uipath.org/schema/bpmn" id="Definitions_1" targetNamespace="http://bpmn.io/schema/bpmn" exporter="UiPath (https://bpmn.uipath.com)" exporterVersion="1.0" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI">
+  <bpmn:process id="SubflowDemo" name="SubflowDemo" isExecutable="true">
+    <bpmn:extensionElements>
+      <uipath:variables version="v1">
+        <uipath:input id="text" name="text" type="string" elementId="start" />
+        <uipath:inputOutput id="textIn" name="textIn" type="string" elementId="start" />
+        <uipath:inputOutput id="revValue" name="revValue" type="string" elementId="SubflowDemo" />
+        <uipath:output id="reversed" name="reversed" type="string" elementId="done" />
+      </uipath:variables>
+    </bpmn:extensionElements>
+    <bpmn:startEvent id="start">
+      <bpmn:extensionElements>
+        <uipath:entryPointId value="25d7e2cf-07b5-2a5f-9cab-b98c184e360b" />
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="text" type="string" source="=vars.text" var="textIn" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>Flow_start_reverser</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:subProcess id="reverser">
+      <bpmn:incoming>Flow_start_reverser</bpmn:incoming>
+      <bpmn:outgoing>Flow_reverser_done</bpmn:outgoing>
+      <bpmn:startEvent id="innerStart">
+        <bpmn:outgoing>Flow_innerStart_rev</bpmn:outgoing>
+      </bpmn:startEvent>
+      <bpmn:scriptTask id="rev" scriptFormat="JavaScript">
+        <bpmn:extensionElements>
+          <uipath:mapping version="v1">
+            <uipath:type value="BPMN.Variables" version="v1" />
+            <uipath:context>
+              <uipath:inputSchema type="jsonSchema">{"type":"object","properties":{"vars":{"type":"object"},"metadata":{"type":"object"}}}</uipath:inputSchema>
+            </uipath:context>
+            <uipath:input name="args" type="json" target="bodyField"><![CDATA[{"vars":"=vars","metadata":"=metadata"}]]></uipath:input>
+            <uipath:output name="revValue" type="string" source="=result.response" var="revValue" />
+          </uipath:mapping>
+          <uipath:scriptVersion value="v3" />
+        </bpmn:extensionElements>
+        <bpmn:incoming>Flow_innerStart_rev</bpmn:incoming>
+        <bpmn:outgoing>Flow_rev_innerEnd</bpmn:outgoing>
+        <bpmn:script>return vars.textIn.split("").reverse().join("");</bpmn:script>
+      </bpmn:scriptTask>
+      <bpmn:endEvent id="innerEnd">
+        <bpmn:incoming>Flow_rev_innerEnd</bpmn:incoming>
+      </bpmn:endEvent>
+      <bpmn:sequenceFlow id="Flow_innerStart_rev" sourceRef="innerStart" targetRef="rev" />
+      <bpmn:sequenceFlow id="Flow_rev_innerEnd" sourceRef="rev" targetRef="innerEnd" />
+    </bpmn:subProcess>
+    <bpmn:endEvent id="done">
+      <bpmn:extensionElements>
+        <uipath:mapping version="v1">
+          <uipath:type value="BPMN.Variables" version="v1" />
+          <uipath:output name="reversed" type="string" source="=js:vars.revValue" var="reversed" />
+        </uipath:mapping>
+      </bpmn:extensionElements>
+      <bpmn:incoming>Flow_reverser_done</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_start_reverser" sourceRef="start" targetRef="reverser" />
+    <bpmn:sequenceFlow id="Flow_reverser_done" sourceRef="reverser" targetRef="done" />
+  </bpmn:process>
+
+  <bpmndi:BPMNDiagram id="Diagram_1">
+    <bpmndi:BPMNPlane id="Plane_1" bpmnElement="SubflowDemo">
+      <bpmndi:BPMNShape id="S_done" bpmnElement="done"><dc:Bounds x="740" y="254" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_innerEnd" bpmnElement="innerEnd"><dc:Bounds x="614" y="254" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_innerStart" bpmnElement="innerStart"><dc:Bounds x="378" y="254" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_rev" bpmnElement="rev"><dc:Bounds x="464" y="232" width="100" height="80" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_reverser" bpmnElement="reverser" isExpanded="true"><dc:Bounds x="338" y="192" width="352" height="160" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="S_start" bpmnElement="start"><dc:Bounds x="252" y="254" width="36" height="36" /></bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="E_Flow_innerStart_rev" bpmnElement="Flow_innerStart_rev"><di:waypoint x="414" y="272" /><di:waypoint x="464" y="272" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_rev_innerEnd" bpmnElement="Flow_rev_innerEnd"><di:waypoint x="564" y="272" /><di:waypoint x="614" y="272" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_reverser_done" bpmnElement="Flow_reverser_done"><di:waypoint x="690" y="272" /><di:waypoint x="740" y="272" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="E_Flow_start_reverser" bpmnElement="Flow_start_reverser"><di:waypoint x="288" y="272" /><di:waypoint x="338" y="272" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

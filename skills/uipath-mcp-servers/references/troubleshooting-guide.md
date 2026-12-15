@@ -1,6 +1,16 @@
 # Agent Gateway MCP Server Troubleshooting
 
-Text `uip agenthub` prints in a failure's `Message`, `Instructions` or `Errors` that [SKILL.md](../SKILL.md#troubleshooting) does not list, with its fix. Every failure also carries `Instructions`, and often a `NextCommand`: when no row here matches, follow `Instructions`.
+Text `uip agenthub` prints in a failure's `Message`, `Instructions` or `Errors`, with its fix. Every failure also carries `Instructions`, and often a `NextCommand`: when no row here matches, follow `Instructions`.
+
+## Common errors
+
+- **``Payload keys differ from their fields only in case: …``** — rename each key as listed ([Rule 3](../SKILL.md#critical-rules)); keys copied from `mcp get` or `mcp-tools list` are PascalCase. **HTTP 400 on `create-resource` without `--description`** — pass `--description`.
+- **`AgentHub requires a folder context. …`** — add a folder flag ([Folder Context](../SKILL.md#folder-context)). **`No folder named '<NAME>' was found.`** — a typo, or a personal workspace: pass its `Key` as `--folder-key`.
+- **`'<INPUT>' resolves to the MCP server '<SLUG>', …`** — pass the stored `<SLUG>` ([Rule 1](../SKILL.md#critical-rules)); if `<INPUT>` is another server's slug, rename `<SLUG>` first. **HTTP 404 on a slug** — wrong folder, or not the slug ([Rules 1, 2](../SKILL.md#critical-rules)).
+- **`--uri moves '<SLUG>' to another origin, …`** / **`--spec-url gives '<SLUG>' a new spec, …`** (or `The payload's …` for a `--file` / `--body`) — [Rule 10](../SKILL.md#critical-rules).
+- **`This command requires a <EXPECTED_TYPE> MCP server; <SLUG> is <TYPE>.`** — the `mcp-tools` verb does not apply to that type. On `coded` / `command` / `remote` / `swagger`, run the `NextCommand` (`refresh-tools`). On `platform`, its `NextCommand` names `mcp-tools enable` without `--name` or the folder: add both.
+- **`Platform MCP is not enabled on this tenant.`**, or HTTP 404 on `create platform` — the feature is off on this tenant: use another tenant or server type.
+- **`<OPERATION> isn't supported on the connected environment.`** (`ErrorCode: not_supported`) — the environment does not offer it ([Rule 11](../SKILL.md#critical-rules), [Automation Suite](../SKILL.md#automation-suite)): tell the user, do not retry.
 
 ## Input and payloads
 
@@ -28,6 +38,7 @@ Text `uip agenthub` prints in a failure's `Message`, `Instructions` or `Errors` 
 | HTTP 404 with ``Run `uip agenthub mcp list <FOLDER_FLAG>` to see the server slugs.`` | Wrong folder, or not the slug: find the server with `mcp list --all-folders`. |
 | Slug rejected (400, `Errors.Slug`) | Pass `--slug` matching `^[a-z0-9-]+$`, 3-50 characters. |
 | `Confirmation required: this will delete … and cannot be undone.` | Ask the user, then add `--yes`. |
+| `Forbidden (403). …` on `mcp get`, or before `mcp update`, `refresh-tools`, `mcp-tools` or `mcp-user-connections`, with `Instructions` starting `Reading '<SLUG>' needs McpServers.View in the folder.` | The read of the server was refused: the caller lacks McpServers.View in that folder, or the folder is not one of the logged-in tenant's; `Instructions` name the commands that check each. Not the Jobs.Create 403 of `refresh-tools`, which comes after the read. |
 
 ## Updates
 
@@ -40,6 +51,17 @@ Text `uip agenthub` prints in a failure's `Message`, `Instructions` or `Errors` 
 | `--uri '<URI>' is not an absolute http or https URL.` / `The payload's uri '<URI>' is not an absolute http or https URL.` | Pass the URI with its scheme and host. |
 | `--connection-id and --clear-connection cannot be combined: …` | Pass one of the two. |
 | `` `selfhosted` MCP servers are registered by the runtime that serves them and cannot be updated here. `` | Change the server in its runtime and restart the runtime. |
+
+## Check
+
+| Text | Fix |
+|------|-----|
+| `MCP server check isn't supported on the connected environment.` (`ErrorCode: not_supported`) | The environment has no read-only check yet: check the connection with `uip is connections ping <ConnectionId> --force-refresh`, and the tools with `refresh-tools` after saying it is a write (SKILL.md Checking a Server). |
+| `The check covers Remote and Swagger servers, not <TYPE>.` | Only `remote` and `swagger` servers have the check: for `coded` / `command`, `refresh-tools` starts a job that lists the tools. |
+| `Data.Status: Unreachable` (`Retry: RetryLater`) | Agent Gateway got no answer: check the URL (`mcp get`), and that the host is reachable from the internet or the server uses Relay. |
+| `Data.Status: Unauthorized` | The server answered 401 or 403 (`Data.HttpStatus`): check the server's headers and the connection in `Data.Connection`. |
+| `Data.Status: ConnectionFailed` | No token from the connection in `Data.Connection`: `uip is connections ping <ConnectionId> --force-refresh`; an expired connection needs its owner to sign in again. |
+| `Data.Status: Failed` | The server answered, but not as a working MCP server (remote), or the spec or API probe failed (swagger, `Data.Spec` / `Data.Api`): fix what `Message` names. |
 
 ## Refresh
 
@@ -91,6 +113,28 @@ Text `uip agenthub` prints in a failure's `Message`, `Instructions` or `Errors` 
 | `Looking a user up by email needs permission to read the organization's users. …` (Instructions of a 403) | Ask for the user's id and pass `--user-id`. |
 | `--me needs a user's login, …` | The login is an external application's: pass `--user-email` or `--user-id`. |
 | `'<SLUG>' has no per-user connection for user <USER>.` | Nothing to delete: `mcp-user-connections list` shows the users that have one. |
+
+## Guardrails
+
+| Text | Fix |
+|------|-----|
+| `MCP guardrail management isn't supported on the connected environment.` (`ErrorCode: not_supported`) | Agent Gateway there has no guardrails: tell the user (SKILL.md Rule 11). |
+| `'<SLUG>' already has a <VALIDATOR> guardrail.` | One rule per validator: change it with the `NextCommand` (`update`) and the settings to change. |
+| `'<SLUG>' has no <VALIDATOR> guardrail.` | Nothing to get, change or remove: `create` it with the `NextCommand`, after asking the user log or block (SKILL.md Rule 12), or `list` the server's rules. |
+| `<VALIDATOR> has no entity '<NAME>'.` | Pick from the names `Instructions` lists ([entities](guardrails-guide.md#entities)). |
+| `<ENTITY> has a threshold but is not a selected entity.` | Add the entity with `--entity`, or drop its `--entity-threshold`. |
+| `<FLAG> does not apply to <VALIDATOR>.` | Use the flags `Instructions` lists for that validator ([settings](guardrails-guide.md#settings)). |
+| `<VALIDATOR> needs --reason with --action block.` | Ask the user for the message callers get, and pass it as `--reason`. |
+| `A reason applies only to --action block.` | Drop `--reason`, or use `--action block` if the user wants calls stopped. |
+| `This tenant offers no judge model '<NAME>'.` | Use a `Name` from `uip agenthub guardrail-models list --output json`. |
+| `Pass at least one setting to change.` | `update` with only `--validator` changes nothing: pass the settings the user wants changed. |
+| `Pick at least one entity for <VALIDATOR>.` | Pass `--entity` with at least one name ([entities](guardrails-guide.md#entities)). |
+| `llm-as-judge needs --instructions.` / `llm-as-judge needs --model.` | Pass the rule in the user's words as `--instructions`, and a `Name` from `guardrail-models list` as `--model`. |
+| `… must be between 0 and 1.` / `… must be one of 0, 2, 4, 6.` | A threshold outside the validator's range: use one inside it ([settings](guardrails-guide.md#settings)). |
+| `Pass at most 3 positive examples.` / `Pass at most 3 negative examples.` | Keep three of each: ask the user which. |
+| `Both rules apply until the old one is gone. …` (after an `update`) | The new rule was written and an old one was not deleted: run the same `update` again. |
+| `Reading an MCP server's guardrails needs McpServers.View in its folder.` | The caller lacks McpServers.View in the server's folder. |
+| `Adding a guardrail needs McpServers.Edit in the server's folder.` (or `Changing` / `Removing`) | The caller lacks McpServers.Edit in the server's folder. |
 
 ## Network
 

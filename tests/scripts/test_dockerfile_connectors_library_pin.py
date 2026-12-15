@@ -63,7 +63,7 @@ def test_anything_else_fails_the_build(version):
     assert "CONNECTORS_LIBRARY_VERSION must be 'latest' or a build number" in run.stderr
 
 
-# --- /etc/coder-eval/image-versions.json, the run header coder-eval 1.x shows ---
+# --- /etc/coder-eval/image-versions.json, the run header coder-eval 0.20 shows ---
 
 
 def _image_versions_filter() -> str:

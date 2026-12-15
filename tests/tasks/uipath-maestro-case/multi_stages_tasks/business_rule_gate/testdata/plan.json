@@ -1,0 +1,372 @@
+{
+  "id": "case-CXUdVIoRl8",
+  "name": "ClaimsTriage",
+  "version": "32.0.3",
+  "bindings": [
+    {
+      "id": "b8OXlPvRJ",
+      "name": "name",
+      "type": "string",
+      "resource": "BusinessRule",
+      "resourceKey": "solution_folder.ClaimRules",
+      "default": "ClaimRules",
+      "propertyAttribute": "name"
+    },
+    {
+      "id": "bwc7SXNgO",
+      "name": "folderPath",
+      "type": "string",
+      "resource": "BusinessRule",
+      "resourceKey": "solution_folder.ClaimRules",
+      "default": "",
+      "propertyAttribute": "folderPath"
+    }
+  ],
+  "variables": {
+    "inputOutputs": [
+      {
+        "id": "claimAmount",
+        "name": "claimAmount",
+        "type": "double",
+        "elementId": "root"
+      },
+      {
+        "id": "policyTier",
+        "name": "policyTier",
+        "type": "string",
+        "elementId": "root"
+      },
+      {
+        "id": "severity",
+        "name": "severity",
+        "type": "string",
+        "elementId": "root"
+      },
+      {
+        "id": "team",
+        "name": "team",
+        "type": "string",
+        "elementId": "root"
+      }
+    ]
+  },
+  "metadata": {
+    "caseIdentifier": "ClaimsTriage",
+    "caseAppEnabled": false,
+    "caseIdentifierType": "constant",
+    "publishVersion": 2,
+    "caseExitRules": [
+      {
+        "id": "Condition_XhGs8y",
+        "displayName": "Case complete",
+        "rules": [
+          [
+            {
+              "rule": "required-stages-completed",
+              "id": "Rule_d8Ivvu"
+            }
+          ]
+        ],
+        "marksCaseComplete": true
+      }
+    ],
+    "intsvcActivityConfig": "v2"
+  },
+  "nodes": [
+    {
+      "id": "trigger_1",
+      "type": "uipath.case.trigger",
+      "data": {
+        "typeVersion": "1.0.0",
+        "display": {
+          "label": "Trigger 1"
+        },
+        "inputs": {
+          "serviceType": "None",
+          "entryPointId": "af105365-dcbe-4d93-80ed-c1fe8492ae80"
+        }
+      }
+    },
+    {
+      "id": "Stage_Dueqsn",
+      "type": "case-management:Stage",
+      "data": {
+        "label": "Triage",
+        "parentElement": {
+          "id": "root",
+          "type": "case-management:root"
+        },
+        "isInvalidDropTarget": false,
+        "isPendingParent": false,
+        "tasks": [
+          [
+            {
+              "id": "tHDtjgQMY",
+              "displayName": "Classify Claim",
+              "type": "business-rule",
+              "data": {
+                "name": "=bindings.b8OXlPvRJ",
+                "folderPath": "=bindings.bwc7SXNgO",
+                "version": "v3",
+                "inputs": [
+                  {
+                    "name": "claimAmount",
+                    "type": "number",
+                    "id": "vyTxCi0DV",
+                    "var": "vyTxCi0DV",
+                    "elementId": "Stage_Dueqsn-tHDtjgQMY",
+                    "value": "=vars.claimAmount"
+                  },
+                  {
+                    "name": "policyTier",
+                    "type": "string",
+                    "id": "vBNyIenim",
+                    "var": "vBNyIenim",
+                    "elementId": "Stage_Dueqsn-tHDtjgQMY",
+                    "value": "=vars.policyTier"
+                  }
+                ],
+                "outputs": [
+                  {
+                    "name": "output",
+                    "type": "jsonSchema",
+                    "id": "vgzFT7sWr",
+                    "var": "vgzFT7sWr",
+                    "value": "vgzFT7sWr",
+                    "source": "=result",
+                    "target": "=vgzFT7sWr",
+                    "elementId": "Stage_Dueqsn-tHDtjgQMY",
+                    "_jsonSchema": {
+                      "type": "object",
+                      "properties": {
+                        "severity": {
+                          "type": "object",
+                          "properties": {
+                            "severity": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "team": {
+                          "type": "object",
+                          "properties": {
+                            "team": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "name": "Error",
+                    "type": "jsonSchema",
+                    "id": "vnSsiRKrv",
+                    "var": "vnSsiRKrv",
+                    "value": "vnSsiRKrv",
+                    "source": "=Error",
+                    "target": "=vnSsiRKrv",
+                    "elementId": "Stage_Dueqsn-tHDtjgQMY",
+                    "displayName": "Error",
+                    "_jsonSchema": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "detail": {
+                          "type": "string"
+                        },
+                        "category": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "element": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "body": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "detail": {
+                          "type": "string"
+                        },
+                        "category": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "number"
+                        },
+                        "element": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "name": "severity",
+                    "type": "string",
+                    "id": "severity",
+                    "var": "severity",
+                    "value": "severity",
+                    "source": "=severity.severity",
+                    "target": "=severity",
+                    "elementId": "Stage_Dueqsn-tHDtjgQMY",
+                    "originalVar": "severity"
+                  },
+                  {
+                    "name": "team",
+                    "type": "string",
+                    "id": "team",
+                    "var": "team",
+                    "value": "team",
+                    "source": "=team.team",
+                    "target": "=team",
+                    "elementId": "Stage_Dueqsn-tHDtjgQMY",
+                    "originalVar": "team"
+                  }
+                ]
+              },
+              "elementId": "Stage_Dueqsn-tHDtjgQMY",
+              "isRequired": true,
+              "entryConditions": [
+                {
+                  "id": "Condition_Udw8Gn",
+                  "displayName": "Classify Claim entry",
+                  "rules": [
+                    [
+                      {
+                        "rule": "current-stage-entered",
+                        "id": "Rule_WOKRP3"
+                      }
+                    ]
+                  ]
+                }
+              ]
+            }
+          ]
+        ],
+        "isRequired": true,
+        "entryConditions": [
+          {
+            "id": "Condition_NluTpB",
+            "displayName": "Triage entry",
+            "rules": [
+              [
+                {
+                  "rule": "case-entered",
+                  "id": "Rule_lFA1be"
+                }
+              ]
+            ]
+          }
+        ],
+        "exitConditions": [
+          {
+            "id": "Condition_npUnJ7",
+            "displayName": "Triage complete",
+            "rules": [
+              [
+                {
+                  "rule": "required-tasks-completed",
+                  "id": "Rule_5QnhcZ"
+                }
+              ]
+            ],
+            "marksStageComplete": true,
+            "type": "exit-only"
+          }
+        ]
+      }
+    },
+    {
+      "id": "Stage_u2Nbky",
+      "type": "case-management:Stage",
+      "data": {
+        "label": "Specialist Review",
+        "parentElement": {
+          "id": "root",
+          "type": "case-management:root"
+        },
+        "isInvalidDropTarget": false,
+        "isPendingParent": false,
+        "tasks": [
+          [
+            {
+              "id": "tjKiHKZgR",
+              "displayName": "Hand Over",
+              "type": "wait-for-timer",
+              "data": {
+                "timerType": "timeDuration",
+                "timeDuration": "PT5S"
+              },
+              "elementId": "Stage_u2Nbky-tjKiHKZgR",
+              "isRequired": true,
+              "entryConditions": [
+                {
+                  "id": "Condition_4wWtnI",
+                  "displayName": "Hand Over entry",
+                  "rules": [
+                    [
+                      {
+                        "rule": "current-stage-entered",
+                        "id": "Rule_oSTJ8q"
+                      }
+                    ]
+                  ]
+                }
+              ]
+            }
+          ]
+        ],
+        "entryConditions": [
+          {
+            "id": "Condition_I7UgFT",
+            "displayName": "Specialist Review entry",
+            "rules": [
+              [
+                {
+                  "rule": "selected-stage-completed",
+                  "id": "Rule_u85HKl",
+                  "selectedStageIds": [
+                    "Stage_Dueqsn"
+                  ],
+                  "conditionExpression": "=js:vars.team === \"Specialist\""
+                }
+              ]
+            ]
+          }
+        ],
+        "exitConditions": [
+          {
+            "id": "Condition_qwGm0P",
+            "displayName": "Specialist Review complete",
+            "rules": [
+              [
+                {
+                  "rule": "required-tasks-completed",
+                  "id": "Rule_kfbeSV"
+                }
+              ]
+            ],
+            "marksStageComplete": true,
+            "type": "exit-only"
+          }
+        ]
+      }
+    }
+  ],
+  "edges": []
+}

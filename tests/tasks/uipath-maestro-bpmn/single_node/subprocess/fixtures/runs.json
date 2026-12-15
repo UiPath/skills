@@ -1,0 +1,173 @@
+[
+ {
+  "inputs": {
+   "text": "Hello, Wörld 42"
+  },
+  "debug": {
+   "JobKey": "2d51afff-597d-4e19-90e8-b098c0fe153d",
+   "InstanceId": "2d51afff-597d-4e19-90e8-b098c0fe153d",
+   "FinalStatus": "Completed",
+   "ElementExecutions": [
+    {
+     "ElementId": "start",
+     "ElementType": "StartEvent",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T22:30:08.580Z",
+     "CompletedAt": "2026-11-30T22:30:08.999Z"
+    },
+    {
+     "ElementId": "reverser",
+     "ElementType": "SubProcess",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T22:30:09.304Z",
+     "CompletedAt": "2026-11-30T22:30:11.179Z"
+    },
+    {
+     "ElementId": "innerStart",
+     "ElementType": "StartEvent",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T22:30:09.544Z",
+     "CompletedAt": "2026-11-30T22:30:09.940Z"
+    },
+    {
+     "ElementId": "rev",
+     "ElementType": "ScriptTask",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T22:30:10.233Z",
+     "CompletedAt": "2026-11-30T22:30:10.490Z"
+    },
+    {
+     "ElementId": "innerEnd",
+     "ElementType": "EndEvent",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T22:30:10.680Z",
+     "CompletedAt": "2026-11-30T22:30:10.953Z"
+    },
+    {
+     "ElementId": "done",
+     "ElementType": "EndEvent",
+     "Status": "Completed",
+     "StartedAt": "2026-11-30T22:30:11.325Z",
+     "CompletedAt": "2026-11-30T22:30:11.632Z"
+    }
+   ]
+  },
+  "variables": {
+   "Variables": [
+    {
+     "Elements": [
+      {
+       "ElementId": "start",
+       "ElementRunId": "06626cee-1f48-4530-a9aa-a9593bc84331",
+       "IsMarker": false,
+       "Inputs": {},
+       "InputDefinitions": {},
+       "Outputs": {
+        "TextIn": "Hello, Wörld 42"
+       }
+      },
+      {
+       "ElementId": "done",
+       "ElementRunId": "1d25c809-bb16-477f-b477-fd4916a762cd",
+       "IsMarker": false,
+       "Inputs": {},
+       "InputDefinitions": {},
+       "Outputs": {
+        "Reversed": "24 dlröW ,olleH"
+       }
+      },
+      {
+       "ElementId": "reverser",
+       "ElementRunId": "83c749ce-0398-4bad-b784-0fb0a478285b",
+       "IsMarker": false,
+       "Inputs": {},
+       "InputDefinitions": {},
+       "Outputs": {
+        "RevValue": "24 dlröW ,olleH"
+       }
+      }
+     ],
+     "Globals": {
+      "RevValue": "24 dlröW ,olleH",
+      "Reversed": "24 dlröW ,olleH",
+      "TextIn": "Hello, Wörld 42"
+     },
+     "InstanceId": "2d51afff-597d-4e19-90e8-b098c0fe153d",
+     "WorkflowId": "2d51afff-597d-4e19-90e8-b098c0fe153d/BpmnGenericWorkflow",
+     "ParentElementId": null,
+     "GlobalDefinitions": {
+      "RevValue": {
+       "Name": "revValue",
+       "Type": "string"
+      },
+      "Reversed": {
+       "Name": "reversed",
+       "Type": "string"
+      },
+      "TextIn": {
+       "Name": "textIn",
+       "Type": "string"
+      }
+     }
+    },
+    {
+     "Elements": [
+      {
+       "ElementId": "innerEnd",
+       "ElementRunId": "0e3b1e05-c958-41a7-abe2-c2b1f83c0b04",
+       "IsMarker": false,
+       "Inputs": {},
+       "InputDefinitions": {},
+       "Outputs": {}
+      },
+      {
+       "ElementId": "innerStart",
+       "ElementRunId": "bb9bc70e-0dea-49b9-ac0a-a3e69f10cfb8",
+       "IsMarker": false,
+       "Inputs": {},
+       "InputDefinitions": {},
+       "Outputs": {}
+      },
+      {
+       "ElementId": "rev",
+       "ElementRunId": "c18a8570-9e63-46cd-a0a8-1120705e3b6f",
+       "IsMarker": false,
+       "Inputs": {
+        "Args": {
+         "Vars": {
+          "TextIn": "Hello, Wörld 42",
+          "Text": "Hello, Wörld 42",
+          "Reversed": null,
+          "RevValue": null
+         },
+         "Metadata": {
+          "FolderKey": "00000000-0000-0000-0000-000000000000",
+          "InstanceId": "2d51afff-597d-4e19-90e8-b098c0fe153d",
+          "ExternalId": "00000000",
+          "ProcessKey": null
+         }
+        }
+       },
+       "InputDefinitions": {},
+       "Outputs": {
+        "Response": "24 dlröW ,olleH"
+       }
+      }
+     ],
+     "Globals": {
+      "RevValue": "24 dlröW ,olleH"
+     },
+     "InstanceId": "2d51afff-597d-4e19-90e8-b098c0fe153d",
+     "WorkflowId": "2d51afff-597d-4e19-90e8-b098c0fe153d/BpmnGenericWorkflow/reverser",
+     "ParentElementId": "reverser",
+     "GlobalDefinitions": {
+      "RevValue": {
+       "Name": "revValue",
+       "Type": "string"
+      }
+     }
+    }
+   ]
+  }
+ }
+]

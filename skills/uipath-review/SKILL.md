@@ -1,6 +1,6 @@
 ---
 name: uipath-review
-description: "UiPath read-only reviewer — audit structure, quality, best practices for RPA (.xaml/.cs), agents (.py/agent.json), flows (.flow), BPMN (.bpmn), coded apps, solutions (.uipx). Does NOT edit files. For building/editing→domain skills: .xaml/.cs→uipath-rpa, .py/agent.json→uipath-agents, .flow→uipath-maestro-flow, .bpmn→uipath-maestro-bpmn, coded apps→uipath-coded-apps, .uipx→uipath-solution."
+description: "UiPath read-only reviewer — audit structure, quality, best practices for RPA (.xaml/.cs), agents (.py/agent.json), flows (.flow), BPMN (.bpmn), coded apps, solutions (.uipx). Never hand-edits files; runs `uip agent refresh` / `review-history add` (CLI writes to the project) only with user consent. For building/editing→domain skills: .xaml/.cs→uipath-rpa, .py/agent.json→uipath-agents, .flow→uipath-maestro-flow, .bpmn→uipath-maestro-bpmn, coded apps→uipath-coded-apps, .uipx→uipath-solution."
 allowed-tools: Bash, Read, Glob, Grep, WebFetch, AskUserQuestion
 user-invocable: true
 ---
@@ -15,7 +15,7 @@ Use for requests to review, audit, check, evaluate, improve, quality-gate, or un
 
 ## Critical Rules
 
-1. **Read-only.** Never manually modify files. The sole exceptions are the CLI-owned writes of an agent review, `uip agent refresh` and `uip agent review-history add` ([agent-review-guide.md](references/agents/agent-review-guide.md)); run them by default and never restore or clean up what they change. If the user explicitly forbids any change to the project — ruling out every write, CLI-owned included ("make no changes of any kind") — the user's instruction wins: do not run them, and list them under **Rules Skipped**. An instruction scoped to editing ("do not manually edit files", "read-only review") does NOT cover these CLI-owned writes: run both. Report fixes and route them to `uipath-rpa`, `uipath-agents`, `uipath-maestro-flow`, `uipath-maestro-bpmn`, `uipath-api-workflow`, `uipath-coded-apps`, `uipath-platform`, or `uipath-solution`.
+1. **Read-only by default.** Never manually modify files. An agent review has two optional CLI-owned writes, `uip agent refresh` (migrates and rewrites project JSON, including the `agent.json` version, and regenerates derived files) and `uip agent review-history add` (appends the grade to `review-history.json`). Run each only with the user's consent, obtained as [agent-review-guide.md § Consent for CLI writes](references/agents/agent-review-guide.md#consent-for-cli-writes) specifies; without consent, skip it and say so in the report. Report fixes and route them to `uipath-rpa`, `uipath-agents`, `uipath-maestro-flow`, `uipath-maestro-bpmn`, `uipath-api-workflow`, `uipath-coded-apps`, `uipath-platform`, or `uipath-solution`.
 2. **Validate first.** Every RPA entry point requires `uip rpa validate`, plus a project-level `uip rpa build` — `build` compiles the whole project, including entry points `validate` was never pointed at, so a clean per-file `validate` can still fail `build`. Use `uip maestro flow validate`, `uip maestro bpmn validate`, and `uip api-workflow validate` as applicable. Every CLI validation command uses `--output json`. Report each command's Error, Warning, and Info counts; detail every Error and Warning, but add no detail lines for clean results. A review without both RPA `validate` and `build` is incomplete.
 3. Discover and classify every project before reviewing any project.
 4. Classify findings as **Critical** (blocks deployment), **Warning** (should fix), or **Info** (improvement opportunity).
@@ -23,7 +23,7 @@ Use for requests to review, audit, check, evaluate, improve, quality-gate, or un
 6. Do not duplicate validation findings. Reference the output rule ID and message rather than restating checks or passes. Counts include all results; Errors and Warnings also receive detail lines.
 7. Limit analysis to 30 minutes. For solutions with 10+ projects, provide a summary and deep dives for the three highest-risk projects, offering the remainder separately.
 8. **Agent projects follow [agent-review-guide.md](references/agents/agent-review-guide.md).** Once Step 1 classifies a project as Agent (Low-Code) or Agent (Coded), read that guide and run its Critical Rules and Steps 2–6 for that project; the steps below apply to it only where the guide points back to them.
-9. Put intended but unapplied rules in **Rules Skipped**, including missing tooling/files, unavailable review CLI, and `status: deferred`. Do not list non-applicable rules.
+9. Put intended but unapplied rules in **Rules Skipped**, including missing tooling/files, unavailable review CLI, `status: deferred`, and CLI writes skipped for lack of consent. Do not list non-applicable rules.
 
 ## Review Workflow
 
@@ -210,7 +210,7 @@ Required sections, in order:
 2. `### Summary` — render as a **bullet list, not a table**. Bullets: Overall Quality; Business Value; Review Scope; Project Types Found; Validation Status; PDD Available; Transaction Shape per project.
 3. `### PDD Alignment` — only when a PDD is available.
 4. `### Automated Validation Results` — counts table and Error/Warning details only.
-5. `### Rules Skipped` — intended but unapplied rules only.
+5. `### Rules Skipped` — intended but unapplied rules and skipped consent-gated CLI writes only.
 6. `### Critical Findings`, `### Warnings`, `### Improvement Opportunities` — one row per finding: `| <id> | <rule> | <file>: <issue>. <fix>. |`; use `—` when no `rule_id`; never duplicate or split findings by source.
 7. `### Per-Project Summary` — Quality per project. Report size as structural counts, never lines: `.xaml` activity/nesting/variable/argument counts, `.cs` method/statement counts, `.flow` node/gateway/depth counts, `.py` function/statement/import counts, config entry/nesting counts.
 8. `### Recommended Next Steps` — route fixes to the appropriate skill.

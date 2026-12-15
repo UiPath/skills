@@ -7,7 +7,6 @@ description: >
   `uip maestro case debug` end-to-end, asserting only that the case
   finalStatus is `Completed`.
 tags: [uipath-maestro-case, e2e, mode:build, lifecycle:generate, shape:single-node, feature:registry]
-max_iterations: 1
 sandbox:
   template_sources:
     - type: template_dir

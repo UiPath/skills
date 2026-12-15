@@ -16,7 +16,7 @@ reference:
   directory: ..
 
 pre_run:
-  - command: 'python3 _setup/cleanup_robot_marker.py'
+  - command: 'ADMIN_SETUP_STRICT=1 python3 _setup/cleanup_robot_marker.py'
     timeout: 30
 
 post_run:

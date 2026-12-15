@@ -447,6 +447,8 @@ If it exists, read its first-line metadata `<!-- discovery-metadata: cs=N xaml=N
 
 If absent, run the skip gate below; if it does not trip, run the discovery flow.
 
+Judge the project as you found it. Settle this check, and run the discovery flow when it calls for one, before this session's first `.xaml`/`.cs` `Write`/`Edit`, and wait for the discovery agent's result before that edit: the discovery agent runs the same gate on the files it reads, so an untouched `Main.xaml` you have already edited counts as authored content. If this session wrote or edited a `.xaml`/`.cs` file before the check ran, run it on the files as they were before that change: if the gate trips then (greenfield, empty, or untouched scaffold), dispatch nothing; otherwise run the discovery flow.
+
 ### Skip gate: nothing to discover yet
 
 **Do NOT spawn the discovery agent** when any condition holds:

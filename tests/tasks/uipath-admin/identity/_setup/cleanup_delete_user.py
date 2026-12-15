@@ -8,12 +8,12 @@ import os
 import sys
 import tempfile
 
-from admin_helpers import run_cli
+from admin_helpers import TEST_EMAIL_DOMAIN, run_cli
 
 logging.basicConfig(level=logging.INFO, format="cleanup_delete_user: %(message)s")
 logger = logging.getLogger(__name__)
 
-MARKER_EMAIL = "ce-identity-delete@example.com"
+MARKER_EMAIL = f"ce-identity-delete@{TEST_EMAIL_DOMAIN}"
 SEARCH = "ce-identity-delete"
 STATE_FILE = os.path.join(tempfile.gettempdir(), "ce_delete_user_seed.txt")
 

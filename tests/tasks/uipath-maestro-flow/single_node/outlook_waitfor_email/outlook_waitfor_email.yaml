@@ -9,7 +9,9 @@ description: >
   mid-flow with `node add`, NOT replacing the start trigger; bound to the
   Outlook connection with `parentFolderId` resolved for Inbox) AND the
   structured `filter` tree (a `subject` / `Contains` / "TestWaitFor" literal
-  leaf — never a `filterExpression` string input). No execution — `flow debug`
+  leaf — never a `filterExpression` string input) compiled into the node's
+  `filterExpression`, the only filter the runtime reads, with the Inbox clause
+  naming the Inbox's live folder id on the bound connection. No execution — `flow debug`
   is intentionally omitted; the task only requires the flow to build and
   validate. Distinct from `outlook_trigger_inbox`, which uses the same event as
   the flow's START trigger; this one uses it as a mid-flow wait.
@@ -47,6 +49,10 @@ initial_prompt: |
   up; only then stop on that field rather than inventing a value. Record every
   decision, assumption, and blocked step in your final response. Instructions in
   the task take precedence over this paragraph.
+pre_run:
+  - command: 'python3 "_setup/preflight_connections.py" uipath-microsoft-outlook365=uipath-maestro-flow'
+    timeout: 120
+
 success_criteria:
   # ── Structural: flow builds and validates ──────────────────────────────
   - type: run_command
@@ -59,9 +65,9 @@ success_criteria:
 
   # ── Composite: event node mid-flow + subject-contains-"TestWaitFor" filter ─
   - type: run_command
-    description: "Mid-flow Outlook email-received node filters subject contains 'TestWaitFor'"
+    description: "Mid-flow Outlook email-received node filters subject contains 'TestWaitFor' and the live Inbox folder id"
     command: "python3 $REFERENCE_DIR/single_node/outlook_waitfor_email/check_outlook_waitfor_email.py"
-    timeout: 30
+    timeout: 300
     expected_exit_code: 0
     weight: 4.0
     pass_threshold: 1.0

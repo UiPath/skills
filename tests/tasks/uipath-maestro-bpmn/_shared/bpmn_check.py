@@ -98,13 +98,15 @@ SCRATCH_SUFFIXES = (".baseline.bpmn", ".edited.bpmn", ".merged.bpmn", ".original
 # undo copy `.flow-sdk/original/<Name>.bpmn`; pack, upload and debug leave it out),
 # the Studio Web flavor's brownfield drafts (`bpmn-draft/<Project>/<Name>/`, compile
 # output without a diagram; `bpmn-work/` is not listed, it can hold the real file),
-# and temp dirs made inside the workspace (`tmp/`, `mktemp -d -p .` -> `tmp.XXXXXXXXXX`).
+# temp dirs made inside the workspace (`tmp/`, `mktemp -d -p .` -> `tmp.XXXXXXXXXX`),
+# and the harness mount `_setup/` (CI's stage_shared.sh copies `_shared/`, testdata
+# `.bpmn` included, into a mounted `_setup/`).
 # Trade-off: `tmp`/`temp`/`.tmp` also hide a REAL project that lives in a folder of
 # that name. No task names one today; a task that must ever do so needs these
 # names taken out (or the grader pointed at the path), or its artifact goes unseen
 # and reads as "no BPMN file found".
 SCRATCH_DIR_NAMES = frozenset(
-    {"node_modules", ".npm-prefix", ".venv", "_created-scaffolds", ".flow-sdk", "bpmn-draft", "tmp", "temp", ".tmp"}
+    {"node_modules", ".npm-prefix", ".venv", "_created-scaffolds", ".flow-sdk", "bpmn-draft", "tmp", "temp", ".tmp", "_setup"}
 )
 SCRATCH_DIR_PREFIXES = ("tmp.",)
 
@@ -975,7 +977,7 @@ def require_no_hand_authored_package_files() -> None:
     (skill-bpmn-event-trigger-start and skill-bpmn-integration-service-boundary both
     failed on exactly this, run 2026-09-25). What the boundary forbids is an agent
     INVENTING that metadata by hand, or baking a tenant binding into a draft. So each
-    present file must carry the shape `init` / `update-metadata` write — the same
+    present file must carry the shape `init` / `refresh` write — the same
     shape `assert_generated_project_scaffold` asserts — and bindings must stay
     unresolved.
     """
@@ -999,7 +1001,7 @@ def require_no_hand_authored_package_files() -> None:
                 hand_authored.append(path)
                 continue
             if name == "package-descriptor.json":
-                # `init`/`update-metadata` write a `files` name->path map; a top-level
+                # `init`/`refresh` write a `files` name->path map; a top-level
                 # `content` array is the hand-written synthetic shape.
                 if not isinstance(data.get("files"), dict):
                     hand_authored.append(path)
@@ -1028,7 +1030,7 @@ def require_no_hand_authored_package_files() -> None:
     if hand_authored:
         fail(
             "draft must not hand-author generated package files (leave them to "
-            f"`uip maestro bpmn init` / `update-metadata`): {hand_authored}"
+            f"`uip maestro bpmn init` / `refresh`): {hand_authored}"
         )
     if bound:
         fail(f"draft bindings must stay unresolved — connection ids found: {bound}")

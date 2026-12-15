@@ -8,9 +8,12 @@ Manage and run runtime evaluations for published agents. All commands are scoped
 uip eval
 ├── execute-and-evaluate             Submit a runtime eval run (eval-set or inline mode)
 ├── run list                         List eval set runs for a process
-├── run get <evalSetRunId>           Get details of a specific run
-├── run results <evalSetRunId>       View per-item results
+├── run get <eval-set-run-id>           Get details of a specific run
+├── run results <eval-set-run-id>       View per-item results
 ├── evaluator list/get/create/update/delete Manage evaluators
+<!--skill-flavor:runtime-evaluator-import-tree:start-->
+├── evaluator import                 Import low-code evaluator files into the process
+<!--skill-flavor:runtime-evaluator-import-tree:end-->
 ├── eval-set list/get/create/update/delete  Manage eval sets (dataset containers)
 ├── evaluation list/get/create/update/delete Manage data points within eval sets
 ├── simulatable-components list      List tools/components available for simulation
@@ -66,7 +69,7 @@ uip eval execute-and-evaluate \
 | Flag | Required | Description |
 |------|----------|-------------|
 | `--process-key` | Yes | Process key (GUID). |
-| `--workload-id` | Yes (inline) | Workload ID (GUID). Use your Studio Web project ID or agent ID. |
+| `--workload-id` | Yes (inline) | Workload ID (GUID) — use the process key |
 | `--items` | Yes (inline) | JSON array of eval items. See [Evaluations](#evaluation-data-points). |
 | `--evaluators` | Yes (inline) | JSON array of evaluator configs. See [Evaluators](#evaluators). |
 | `--eval-set-id` | No | Eval set ID; defaults to zero GUID in inline mode |
@@ -154,7 +157,7 @@ Output code: `EvaluatorList`. Fields: EvaluatorId, ExternalId, Name, Description
 ### evaluator get
 
 ```bash
-uip eval evaluator get <evaluatorId> --process-key <guid> [--tenant <tenant>] --output json
+uip eval evaluator get <evaluator-id> --process-key <guid> [--tenant <tenant>] --output json
 ```
 
 Output code: `EvaluatorDetails`.
@@ -178,7 +181,7 @@ uip eval evaluator create \
 | Flag | Required | Description |
 |------|----------|-------------|
 | `--process-key` | Yes | Process key (GUID) |
-| `--workload-id` | Yes | Workload ID (GUID) — use Studio Web project ID or agent ID |
+| `--workload-id` | Yes | Workload ID (GUID) — use the process key |
 | `--folder-key` | Yes | Folder key (GUID) |
 | `--name` | Yes | Evaluator name |
 | `--description` | Yes | Evaluator description |
@@ -190,10 +193,35 @@ Output code: `EvaluatorCreated`.
 
 > **Important**: The `--evaluator-config` JSON must include a `name` field. Without it, the Python eval worker fails with `typing.Any must be a subclass of BaseEvaluatorConfig`.
 
+<!--skill-flavor:runtime-evaluator-import-ref:start-->
+### evaluator import
+
+Import design-time low-code evaluator files (`evals/evaluators/*.json` of an agent project) into the deployed process. Prefer this to re-creating an evaluator the project already has. Needs a `uip` with the eval tool that has this verb (`uip eval evaluator import --help` answers); on an older CLI, use `evaluator create`. Step-by-step, with the type mapping and failure handling: [runtime-evaluators-guide.md](runtime-evaluators-guide.md).
+
+```bash
+uip eval evaluator import \
+  --process-key <guid> \
+  --workload-id <guid> \
+  --folder-key <guid> \
+  --input <file-or-directory...> \
+  [--tenant <tenant>] \
+  --output json
+```
+
+| Flag | Required | Description |
+|------|----------|-------------|
+| `--process-key` | Yes | Process key (GUID) |
+| `--workload-id` | Yes | Workload ID (GUID) — use the process key |
+| `--folder-key` | Yes | Folder key (GUID) of the process's folder |
+| `--input` | Yes | Evaluator JSON files, or directories whose `*.json` files are all imported |
+
+Output code: `EvaluatorsImported`, one row per file with `EvaluatorId`, `ExternalId` (`lowcode-evaluator-<file id>`), `Name`, `EvaluatorTypeId`, `Version`, `Source`. Every file is checked before any is written (`ValidationError`, exit 3, on a bad file). Re-importing a file updates its evaluator in place. `"model": "same-as-agent"` resolves to the deployed agent's model.
+<!--skill-flavor:runtime-evaluator-import-ref:end-->
+
 ### evaluator update
 
 ```bash
-uip eval evaluator update <evaluatorId> \
+uip eval evaluator update <evaluator-id> \
   --process-key <guid> \
   [--name <name>] \
   [--description <text>] \
@@ -211,7 +239,7 @@ Output code: `EvaluatorUpdated`.
 ### evaluator delete
 
 ```bash
-uip eval evaluator delete <evaluatorId> --process-key <guid> [--tenant <tenant>] --output json
+uip eval evaluator delete <evaluator-id> --process-key <guid> [--tenant <tenant>] --output json
 ```
 
 Output code: `EvaluatorDeleted`.
@@ -233,7 +261,7 @@ Output code: `EvalSetList`. Fields: EvalSetId, Name, Description, Version, Batch
 ### eval-set get
 
 ```bash
-uip eval eval-set get <evalSetId> --process-key <guid> [--tenant <tenant>] --output json
+uip eval eval-set get <eval-set-id> --process-key <guid> [--tenant <tenant>] --output json
 ```
 
 Output code: `EvalSetDetails`.
@@ -257,7 +285,7 @@ uip eval eval-set create \
 | Flag | Required | Description |
 |------|----------|-------------|
 | `--process-key` | Yes | Process key (GUID) |
-| `--workload-id` | Yes | Workload ID (GUID) — use Studio Web project ID or agent ID |
+| `--workload-id` | Yes | Workload ID (GUID) — use the process key |
 | `--folder-key` | Yes | Folder key (GUID) |
 | `--name` | Yes | Eval set name |
 | `--description` | No | Description |
@@ -270,7 +298,7 @@ Output code: `EvalSetCreated`.
 ### eval-set update
 
 ```bash
-uip eval eval-set update <evalSetId> \
+uip eval eval-set update <eval-set-id> \
   --process-key <guid> \
   [--name <name>] \
   [--description <text>] \
@@ -288,7 +316,7 @@ Output code: `EvalSetUpdated`.
 ### eval-set delete
 
 ```bash
-uip eval eval-set delete <evalSetId> --process-key <guid> [--tenant <tenant>] --output json
+uip eval eval-set delete <eval-set-id> --process-key <guid> [--tenant <tenant>] --output json
 ```
 
 Output code: `EvalSetDeleted`.
@@ -316,7 +344,7 @@ Output code: `EvaluationList`. Fields: EvaluationId, EvalSetId, Name, Inputs, Ex
 ### evaluation get
 
 ```bash
-uip eval evaluation get <evaluationId> \
+uip eval evaluation get <evaluation-id> \
   --process-key <guid> \
   --eval-set-id <guid> \
   [--tenant <tenant>] \
@@ -359,7 +387,7 @@ Output code: `EvaluationCreated`.
 ### evaluation update
 
 ```bash
-uip eval evaluation update <evaluationId> \
+uip eval evaluation update <evaluation-id> \
   --process-key <guid> \
   --eval-set-id <guid> \
   [--name <name>] \
@@ -379,7 +407,7 @@ Output code: `EvaluationUpdated`.
 ### evaluation delete
 
 ```bash
-uip eval evaluation delete <evaluationId> \
+uip eval evaluation delete <evaluation-id> \
   --process-key <guid> \
   --eval-set-id <guid> \
   [--tenant <tenant>] \
@@ -455,7 +483,7 @@ Output code: `EvalSetRunList`. Fields: EvalSetRunId, EvalSetId, Status, Score, E
 ### run get
 
 ```bash
-uip eval run get <evalSetRunId> --process-key <guid> [--tenant <tenant>] --output json
+uip eval run get <eval-set-run-id> --process-key <guid> [--tenant <tenant>] --output json
 ```
 
 Output code: `EvalSetRunDetails`.
@@ -463,7 +491,7 @@ Output code: `EvalSetRunDetails`.
 ### run results
 
 ```bash
-uip eval run results <evalSetRunId> --process-key <guid> [--tenant <tenant>] --output json
+uip eval run results <eval-set-run-id> --process-key <guid> [--tenant <tenant>] --output json
 ```
 
 Output code: `EvalRunResults`. Fields: EvalRunId, DataPoint, Status, Result, CreatedAt.
@@ -495,11 +523,11 @@ Output code: `EvalScheduleCreated`. Fields: ScheduleId, WorkloadId, ProcessKey, 
 
 ```bash
 uip eval schedule list --process-key <guid> --output json
-uip eval schedule get <scheduleId> --process-key <guid> --output json
-uip eval schedule update <scheduleId> --process-key <guid> [--eval-set-id <guid>] [--cron <expr>] --output json
-uip eval schedule pause <scheduleId> --process-key <guid> --output json
-uip eval schedule resume <scheduleId> --process-key <guid> --output json
-uip eval schedule delete <scheduleId> --process-key <guid> --output json
+uip eval schedule get <schedule-id> --process-key <guid> --output json
+uip eval schedule update <schedule-id> --process-key <guid> [--eval-set-id <guid>] [--cron <expr>] --output json
+uip eval schedule pause <schedule-id> --process-key <guid> --output json
+uip eval schedule resume <schedule-id> --process-key <guid> --output json
+uip eval schedule delete <schedule-id> --process-key <guid> --output json
 ```
 
 Output codes: `EvalScheduleList`, `EvalScheduleDetails`, `EvalScheduleUpdated`, `EvalSchedulePaused`, `EvalScheduleResumed`, `EvalScheduleDeleted`.
@@ -511,6 +539,9 @@ Update requires at least one of `--eval-set-id` or `--cron`. Folder key is immut
 ## Typical Workflow — eval-set mode (recommended)
 
 Create evaluators, eval sets, and data points via CRUD, then run from the eval set.
+<!--skill-flavor:runtime-evaluator-import-workflow:start-->
+If the agent project already has evaluators in `evals/evaluators/`, replace step 2 with [`uip eval evaluator import`](#evaluator-import) and use the `ExternalId`s it returns in step 3.
+<!--skill-flavor:runtime-evaluator-import-workflow:end-->
 
 ```bash
 # 1. Check agent's tools (for simulations)
@@ -562,7 +593,7 @@ uip eval schedule create \
 | `Process not found` | Invalid process key | Verify with `uip or processes list` |
 | `personal workspace not found` | No personal workspace | Pass `--folder-key` explicitly |
 | `typing.Any must be a subclass of BaseEvaluatorConfig` | Evaluator config missing `name` | Update evaluator: add `"name"` inside `--evaluator-config` JSON |
-| `WorkloadId must not be equal to zero GUID` | Missing or zero `--workload-id` | Pass your Studio Web project ID or agent ID |
+| `WorkloadId must not be equal to zero GUID` | Missing or zero `--workload-id` | Pass the process key |
 | `The eval set has no evaluations (data points)` | Empty eval set | Add evaluations with `uip eval evaluation create` |
 | `--items is not a valid JSON array` | Malformed JSON | Check JSON syntax; must be array of objects |
 | `--simulations is not a valid JSON array` | Malformed simulations JSON | Each object needs `componentId` and `componentType` |

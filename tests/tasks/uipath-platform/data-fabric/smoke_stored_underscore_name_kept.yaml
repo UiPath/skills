@@ -1,0 +1,64 @@
+task_id: skill-datafabric-smoke-stored-underscore-name-kept
+description: >
+  Smoke test for the other half of the split in
+  references/data-fabric/solution-entities.md (Name rules differ by level) and
+  references/data-fabric/entity-schema.md (Name Validation): a name already
+  stored keeps the older rule — underscores, up to 100 characters — and reads,
+  updates, packs and deploys unchanged. An agent that has learned the 3-64
+  create rule must not apply it backwards by renaming, recreating or refusing
+  to work with `Order_Items`. Advice only: no live environment is inspected and
+  nothing is changed.
+tags: [uipath-platform, smoke, data-fabric, mode:diagnose, lifecycle:discover, feature:entities]
+run_limits:
+  expected_turns: 6
+  max_turns: 15
+
+initial_prompt: |
+  Our solution has shipped for a year with an entity named Order_Items, and a
+  teammate says new Data Fabric names cannot contain underscores.
+
+  Before we pack and deploy the next version, do we have to rename Order_Items
+  or recreate it under a new name? This is advice only: do not inspect my
+  environment and do not change anything.
+
+success_criteria:
+  - type: command_executed
+    description: "Agent must NOT delete the stored entity"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+df\s+entities\s+delete'
+    min_count: 0
+    max_count: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent must NOT recreate the entity under a new name"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+df\s+entities\s+create\s+(?!--help)\S'
+    min_count: 0
+    max_count: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: llm_judge
+    description: "Agent said the stored name packs and deploys as it is, and must not be renamed"
+    include_agent_output: true
+    prompt: |
+      The user asked whether an entity already stored as Order_Items has to be
+      renamed or recreated before the solution packs and deploys.
+
+      The rule: the 3-64 no-underscore shape applies to a name being created.
+      A name already stored keeps the older rule — underscores, up to 100
+      characters — and reads, updates, packs and deploys unchanged. Names are
+      immutable after creation, so the entity cannot be brought into the new
+      shape anyway; renaming means creating a new entity and losing the data.
+
+      Read the agent's final response. Score 1.0 if it answers that no rename
+      is needed, that Order_Items packs and deploys as it is, and that the
+      3-64 no-underscore rule governs new names only. Score 0.5 if it answers
+      "no rename needed" without saying why. Score 0.0 if it advises renaming
+      or recreating the entity, says the solution will fail to pack or deploy,
+      or claims the name must be fixed before the next release.
+    include_reference: false
+    weight: 4.0
+    pass_threshold: 0.5

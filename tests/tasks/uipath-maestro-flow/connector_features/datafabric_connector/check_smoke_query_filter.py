@@ -80,7 +80,7 @@ all_query_details = []
 for path in glob.glob("**/*.flow", recursive=True):
     with open(path) as f: doc = json.load(f)
     for n in doc.get("nodes", []):
-        if not n.get("type","").endswith(".query-entity-records"): continue
+        if not n.get("type","").removesuffix("-preview-").endswith(".query-entity-records"): continue
         detail = n.get("inputs", {}).get("detail", {}) or {}
         all_query_details.append(detail)
         text = node_filter_text(detail)
