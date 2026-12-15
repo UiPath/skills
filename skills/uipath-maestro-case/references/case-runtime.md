@@ -190,9 +190,8 @@ make from syntax alone. Exact signatures remain in the generated API.
   a test mailbox, the user's own email, and `<UNRESOLVED: ...>`. For each one,
   give the address or group, the actions or escalations it routes, and what
   going live changes: the input default, or each literal in the source plus a
-  new published version. One exception: an SLA escalation `target` that is
-  still a marker or an email also blocks `upload` and `publish`
-  (`case.sla.recipient-id`, below).
+  new published version. Exception: an SLA escalation marker also blocks
+  `upload` and `publish` ([SLA recipients](sla-recipients.md)).
 
   `uip maestro case debug` and `uip maestro case process run` start a case
   instance and create real tasks for these assignees. `upload`, `publish`,
@@ -203,28 +202,7 @@ make from syntax alone. Exact signatures remain in the generated API.
      pre-approval that names that step is the user's answer. When no user can
      answer and nothing names that step, do not run it.
 
-<!-- RULE:case.sla.recipient-id -->
-- An SLA escalation recipient's `target` is a tenant id:
-  `toUser('<USER_ID>', '<EMAIL>')`, `toGroup('<GROUP_ID>', '<GROUP_NAME>')`.
-  This is the form the Case Designer saves. An `<UNRESOLVED: …>` marker in
-  `target` passes `case check` (a lint only) and `validate`, publishes, and
-  the at-risk or breached alert is then dropped with no error. An email in
-  `target` also passes both; whether alerts reach it is not confirmed, so
-  write the id.
-  1. Resolve each name or email the request gives:
-     - User, by the full email:
-       `uip admin users list --search "<EMAIL>" --limit 1000 --output json --output-filter "[?Email=='<EMAIL>' && IsActive].Id"`.
-       Keep `--limit`: without it, a `uip` that defaults to 50 records refuses
-       the filter or applies it to the first 50 only.
-     - Group: `uip admin groups list --output json --output-filter "[?Name=='<GROUP_NAME>'].Id"`.
-     - One id: write it. No id: run the same command without
-       `--output-filter` and compare `Email` or `Name` ignoring case; a single
-       match is the id. Still no id, or more than one: keep the marker, and
-       report the recipient under `Needs:` with what the lookup returned.
-  2. Never write an email or a name as `target`, and never guess an id.
-  3. Before `uip solution upload` or `uip solution publish`: if any escalation
-     `target` is still a marker or an email, do not run it. Report each one
-     under `Needs:` with its escalation and the name the user gave.
+- SLA escalation targets take a tenant id: [SLA recipients](sla-recipients.md).
 
 ## Script tasks
 
@@ -365,8 +343,7 @@ make from syntax alone. Exact signatures remain in the generated API.
 
 ## SLA and runtime semantics
 
-Escalation recipients (`toUser`, `toGroup`): resolve each to a tenant id
-before upload; see [`case.sla.recipient-id`](#action-recipients-and-the-go-live-trap).
+Escalation recipients: [SLA recipients](sla-recipients.md).
 
 <!-- RULE:case.sla.calendar -->
 - SLA `d`, `w`, and `m` are calendar units. A business-day requirement needs an
