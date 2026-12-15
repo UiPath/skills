@@ -60,7 +60,7 @@ def project(tmp_path, monkeypatch):
         (folder / "OutlookTriggerInbox.bpmn").write_text(xml, encoding="utf-8")
         return queried
 
-    def inbox_folder_ids(connection_id: str, env=None, deadline: float | None = None) -> list[str]:
+    def inbox_folder_ids(connection_id: str, env=None, *, deadline: float) -> list[str]:
         queried.append(connection_id)
         return [FOLDER_ID]
 
@@ -123,8 +123,13 @@ def test_unresolvable_binding_fails(project, binding) -> None:
 
 @pytest.mark.parametrize(
     ["folder_id", "reason"],
-    [("AAMkDrafts=", "PR #348 regression"), ("inbox", "displayName, not its id"), (" Inbox ", "displayName, not its id")],
-    ids=["another-folder", "display-name", "padded-display-name"],
+    [
+        ("AAMkDrafts=", "is not the Inbox id"),
+        ("Posteingang", "is not the Inbox id"),
+        ("inbox", "displayName, not its id"),
+        (" Inbox ", "displayName, not its id"),
+    ],
+    ids=["another-folder", "localized-display-name", "display-name", "padded-display-name"],
 )
 def test_a_folder_id_other_than_the_inbox_fails(project, folder_id, reason) -> None:
     project(_bpmn(V2_CONNECTION, folder_id=folder_id))

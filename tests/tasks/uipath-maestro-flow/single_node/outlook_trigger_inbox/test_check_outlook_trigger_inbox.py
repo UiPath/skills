@@ -44,12 +44,12 @@ def _patch_static(
     )
 
 
-def _patch_lookup(monkeypatch, checker, ids: list[str] | None = None) -> list[tuple[str, float]]:
+def _patch_lookup(monkeypatch, checker) -> list[tuple[str, float]]:
     calls: list[tuple[str, float]] = []
 
-    def lookup(connection_id: str, env=None, deadline: float | None = None) -> list[str]:
+    def lookup(connection_id: str, env=None, *, deadline: float) -> list[str]:
         calls.append((connection_id, deadline))
-        return [INBOX_ID] if ids is None else ids
+        return [INBOX_ID]
 
     monkeypatch.setattr(checker, "start_deadline", lambda: 123.0)
     monkeypatch.setattr(checker, "inbox_folder_ids", lookup)
@@ -77,7 +77,24 @@ def test_inbox_id_passes(monkeypatch, capsys) -> None:
     assert "Inbox id on the bound connection" in capsys.readouterr().out
 
 
+def test_passes_an_inbox_the_mailbox_displays_in_another_language(monkeypatch) -> None:
+    checker = _load_checker()
+    _patch_static(monkeypatch, checker)
+    calls: list[list[str]] = []
+
+    def fake_run(args, **_kwargs):
+        calls.append(args)
+        return _fake_proc(0, stdout=json.dumps({"Data": {"id": INBOX_ID, "displayName": "Posteingang"}}))
+
+    monkeypatch.setattr(checker.subprocess, "run", fake_run)
+    checker.check_folder_id_fresh()
+
+    assert [c[4] for c in calls] == ["get"]
+    assert calls[0][-2:] == ["--query", "id=inbox"]
+
+
 def test_finds_the_inbox_past_the_first_mailfolder_page(monkeypatch) -> None:
+    """A connector that cannot retrieve the well-known Inbox falls back to the listing."""
     checker = _load_checker()
     _patch_static(monkeypatch, checker)
     pages = [
@@ -87,6 +104,8 @@ def test_finds_the_inbox_past_the_first_mailfolder_page(monkeypatch) -> None:
     calls: list[list[str]] = []
 
     def fake_run(args, **_kwargs):
+        if args[4] == "get":
+            return _fake_proc(1, stderr="ResourceNotFound")
         calls.append(args)
         return _fake_proc(0, stdout=json.dumps({"Data": pages[len(calls) - 1]}))
 
@@ -123,13 +142,16 @@ def test_folder_binding_requires_connection_and_reference(monkeypatch) -> None:
     checker.check_folder_binding()
 
 
-@pytest.mark.parametrize("folder_id", ["stale-id-from-old-connection", "AAMkDrafts="])
-def test_an_id_other_than_the_inbox_fails_with_pr348_signature(monkeypatch, folder_id) -> None:
+@pytest.mark.parametrize("folder_id", ["stale-id-from-old-connection", "AAMkDrafts=", "Posteingang"])
+def test_a_value_other_than_the_inbox_id_fails_without_naming_a_cause(monkeypatch, folder_id) -> None:
     checker = _load_checker()
     _patch_static(monkeypatch, checker, folder_id=folder_id)
     _patch_lookup(monkeypatch, checker)
 
-    assert "PR #348 regression" in _fail_message(checker)
+    message = _fail_message(checker)
+
+    assert "is not the Inbox id on the bound connection" in message
+    assert "PR #348" not in message
 
 
 # ── failure classification ──────────────────────────────────────────────────
@@ -236,5 +258,5 @@ def test_stale_id_error_never_echoes_the_configured_value(monkeypatch) -> None:
 
     message = _fail_message(checker)
 
-    assert "PR #348 regression" in message
+    assert "is not the Inbox id" in message
     assert "Quarterly" not in message

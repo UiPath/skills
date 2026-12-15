@@ -1,4 +1,4 @@
-"""outlook_inbox resolves the Inbox folder id from the live MailFolder listing and fails closed when it cannot."""
+"""outlook_inbox resolves the Inbox folder id live, from Graph's well-known Inbox or the MailFolder listing, and fails closed when it cannot."""
 
 from __future__ import annotations
 
@@ -16,17 +16,73 @@ from outlook_inbox import inbox_clause, inbox_folder_ids  # noqa: E402
 
 CONNECTION_ID = "75dfafb4-3717-470c-a5f6-bdc144757a67"
 FOLDERS = [{"id": "AAMkDrafts=", "displayName": "Drafts"}, {"id": "AAMkInbox=", "displayName": "Inbox"}]
+# A folder name no failure message may print.
+PRIVATE_FOLDER = "Quarterly Board Minutes"
+
+
+def no_well_known(args: list[str]) -> subprocess.CompletedProcess[str] | None:
+    """A connector that cannot retrieve a single MailFolder, so the lookup reads the listing."""
+    return subprocess.CompletedProcess(args, 1, "", "ResourceNotFound") if args[4] == "get" else None
 
 
 def listing(monkeypatch, stdout: str = "", returncode: int = 0, stderr: str = "") -> list[list[str]]:
+    """Every listing call answers the same; the listing calls are returned."""
     calls: list[list[str]] = []
 
     def run(args, **kwargs):
+        if (result := no_well_known(args)) is not None:
+            return result
         calls.append(args)
         return subprocess.CompletedProcess(args, returncode, stdout, stderr)
 
     monkeypatch.setattr(subprocess, "run", run)
     return calls
+
+
+def well_known(monkeypatch, returncode: int = 0, stdout: str = "", stderr: str = "") -> list[list[str]]:
+    calls: list[list[str]] = []
+
+    def run(args, **kwargs):
+        calls.append(args)
+        if args[4] == "get":
+            return subprocess.CompletedProcess(args, returncode, stdout, stderr)
+        return subprocess.CompletedProcess(args, 0, json.dumps({"Data": FOLDERS}), "")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    return calls
+
+
+@pytest.mark.parametrize("folder", [{"id": "AAMkInbox=", "displayName": "Posteingang"}, {"Id": "AAMkInbox=", "DisplayName": "Boîte de réception"}])
+def test_resolves_the_well_known_inbox_whatever_its_display_name(monkeypatch, folder) -> None:
+    calls = well_known(monkeypatch, stdout="banner\n" + json.dumps({"Data": folder}))
+
+    assert inbox_folder_ids(CONNECTION_ID) == ["AAMkInbox="]
+    assert calls == [
+        [
+            "uip", "is", "resources", "run", "get", "uipath-microsoft-outlook365", "MailFolder",
+            "--connection-id", CONNECTION_ID, "--output", "json", "--query", "id=inbox",
+        ]
+    ]
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [{"returncode": 1, "stderr": "ResourceNotFound"}, {"stdout": json.dumps({"Data": {"displayName": "Inbox"}})}, {"stdout": "no json"}],
+    ids=["get-fails", "no-id", "no-json"],
+)
+def test_reads_the_listing_when_the_well_known_inbox_does_not_resolve(monkeypatch, kwargs) -> None:
+    calls = well_known(monkeypatch, **kwargs)
+
+    assert inbox_folder_ids(CONNECTION_ID) == ["AAMkInbox="]
+    assert [c[4] for c in calls] == ["get", "list"]
+
+
+def test_a_dead_grant_on_the_well_known_inbox_fails_as_environment(monkeypatch) -> None:
+    calls = well_known(monkeypatch, returncode=1, stderr="AADSTS50173: invalid_grant")
+
+    with pytest.raises(SystemExit, match="ENVIRONMENT"):
+        inbox_folder_ids(CONNECTION_ID)
+    assert [c[4] for c in calls] == ["get"]
 
 
 def test_returns_the_inbox_id_of_the_bound_connection(monkeypatch) -> None:
@@ -60,7 +116,7 @@ def test_falls_back_to_the_legacy_execute_verb(monkeypatch) -> None:
         calls.append(args)
         if args[3] == "run":
             return subprocess.CompletedProcess(args, 1, "", "error: unknown command 'run'")
-        return subprocess.CompletedProcess(args, 0, json.dumps({"Data": FOLDERS}), "")
+        return subprocess.CompletedProcess(args, 0, json.dumps({"Data": {"id": "AAMkInbox="}}), "")
 
     monkeypatch.setattr(subprocess, "run", run)
 
@@ -68,22 +124,39 @@ def test_falls_back_to_the_legacy_execute_verb(monkeypatch) -> None:
     assert [c[3] for c in calls] == ["run", "execute"]
 
 
+def test_the_listing_keeps_the_legacy_verb_the_well_known_lookup_needed(monkeypatch) -> None:
+    calls: list[list[str]] = []
+
+    def run(args, **kwargs):
+        calls.append(args)
+        if args[3] == "run":
+            return subprocess.CompletedProcess(args, 1, "", "error: unknown command 'run'")
+        if args[4] == "get":
+            return subprocess.CompletedProcess(args, 1, "", "ResourceNotFound")
+        return subprocess.CompletedProcess(args, 0, json.dumps({"Data": FOLDERS}), "")
+
+    monkeypatch.setattr(subprocess, "run", run)
+
+    assert inbox_folder_ids(CONNECTION_ID) == ["AAMkInbox="]
+    assert [c[3:5] for c in calls] == [["run", "get"], ["execute", "get"], ["execute", "list"]]
+
+
 def test_passes_the_given_environment_to_uip(monkeypatch) -> None:
     seen: list[object] = []
 
     def run(args, **kwargs):
         seen.append(kwargs.get("env"))
-        return subprocess.CompletedProcess(args, 0, json.dumps({"Data": FOLDERS}), "")
+        return no_well_known(args) or subprocess.CompletedProcess(args, 0, json.dumps({"Data": FOLDERS}), "")
 
     monkeypatch.setattr(subprocess, "run", run)
     inbox_folder_ids(CONNECTION_ID, {"AUTH": "yes"})
 
-    assert seen == [{"AUTH": "yes"}]
+    assert seen == [{"AUTH": "yes"}, {"AUTH": "yes"}]
 
 
 @pytest.mark.parametrize("connection_id", ["", "  "])
 def test_fails_without_a_connection(monkeypatch, connection_id) -> None:
-    calls = listing(monkeypatch)
+    calls = well_known(monkeypatch)
 
     with pytest.raises(SystemExit, match="no bound Outlook connection"):
         inbox_folder_ids(connection_id)
@@ -144,6 +217,8 @@ def paged(monkeypatch, pages: list[dict]) -> list[list[str]]:
     calls: list[list[str]] = []
 
     def run(args, **kwargs):
+        if (result := no_well_known(args)) is not None:
+            return result
         calls.append(args)
         return subprocess.CompletedProcess(args, 0, json.dumps({"Data": pages[len(calls) - 1]}), "")
 
@@ -195,10 +270,32 @@ def test_fails_when_the_page_token_repeats(monkeypatch) -> None:
 
 
 def test_fails_when_more_pages_are_reported_without_a_token(monkeypatch) -> None:
-    paged(monkeypatch, [{"items": [FOLDERS[0]], "Pagination": {"HasMore": "true"}}])
+    paged(monkeypatch, [{"items": [{"id": "AAMkPrivate=", "displayName": PRIVATE_FOLDER}], "Pagination": {"HasMore": "true"}}])
 
-    with pytest.raises(SystemExit, match="no NextPageToken"):
+    with pytest.raises(SystemExit, match="no NextPageToken") as exc:
         inbox_folder_ids(CONNECTION_ID)
+    assert PRIVATE_FOLDER not in str(exc.value.code)
+    assert "AAMkPrivate=" not in str(exc.value.code)
+
+
+@pytest.mark.parametrize(
+    "pages",
+    [
+        [{"Items": {"displayName": PRIVATE_FOLDER}}],
+        [{"items": [{"id": "x", "displayName": PRIVATE_FOLDER}], "Pagination": {"HasMore": "true", "NextPageToken": PRIVATE_FOLDER}}] * 3,
+        [
+            {"items": [FOLDERS[0]], "Pagination": {"HasMore": "true", "NextPageToken": PRIVATE_FOLDER}},
+            {"items": "oops"},
+        ],
+    ],
+    ids=["no-folder-list", "repeated-token", "bad-later-page"],
+)
+def test_failures_never_print_folder_names_or_page_tokens(monkeypatch, pages) -> None:
+    paged(monkeypatch, pages)
+
+    with pytest.raises(SystemExit) as exc:
+        inbox_folder_ids(CONNECTION_ID)
+    assert PRIVATE_FOLDER not in str(exc.value.code)
 
 
 class Clock:
@@ -211,6 +308,8 @@ class Clock:
         monkeypatch.setattr(outlook_inbox.time, "monotonic", lambda: self.now)
 
     def run(self, args, **kwargs):
+        if (result := no_well_known(args)) is not None:
+            return result
         self.timeouts.append(kwargs["timeout"])
         self.now += self.step
         token = f"tok{len(self.timeouts)}"

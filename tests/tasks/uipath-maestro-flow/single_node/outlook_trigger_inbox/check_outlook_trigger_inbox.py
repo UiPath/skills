@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
 """OutlookTriggerInbox: regression test for PR #348 — reference-ID reuse.
 
-Two checks:
+Three checks:
 
   check_trigger_node      Structural — flow contains the email-received trigger.
   check_folder_binding    Structural — trigger binds both an Outlook connection
                           and a non-empty MailFolder reference.
   check_folder_id_fresh   Regression — parentFolderId written into the flow is
                           the live Inbox id on the currently-bound Outlook
-                          connection, read through every MailFolder page.
-                          Catches "agent resolved-but-reused a stale ID" (the
-                          `command_executed` check in the YAML catches "agent
-                          skipped the resolve entirely"). Reports a dead
-                          connection and a displayName written instead of an
-                          id separately from a stale or wrong id.
+                          connection, whatever the mailbox calls its Inbox.
+                          A reused or stale ID, another folder's ID and a
+                          folder name all fail it. Reports a dead connection
+                          and the Inbox's displayName written instead of its
+                          id separately.
+
+The YAML's `command_executed` checks are advisory trigger-discovery checks
+(`triggers objects`, `triggers describe`); they do not show that the agent
+listed MailFolders, so a still-valid ID reused from memory passes them.
 
 A `flow debug` check is intentionally omitted from this task — see the task
 YAML description for the infrastructure rationale.
@@ -189,11 +192,11 @@ def check_folder_id_fresh():
             "skipped or failed resolve, NOT the PR #348 stale-reference regression."
         )
 
-    # Never echo the configured value: it may be another folder's name.
+    # Never echo the configured value: it may be another folder's name. Name no
+    # cause either: a stale id, another folder's id and a localized name all land here.
     sys.exit(
-        f"FAIL (PR #348 regression): the configured parentFolderId ({len(flow_folder_id)} chars) "
-        "is not the Inbox id on the bound connection. The agent reused a reference ID from "
-        "another connection or session, or bound a different folder."
+        f"FAIL: the configured parentFolderId ({len(flow_folder_id)} chars) is not the Inbox id "
+        "on the bound connection."
     )
 
 

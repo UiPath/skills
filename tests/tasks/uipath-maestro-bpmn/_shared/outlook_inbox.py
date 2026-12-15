@@ -15,6 +15,8 @@ from collections.abc import Mapping
 from typing import NoReturn
 
 CONNECTOR_KEY = "uipath-microsoft-outlook365"
+# Graph's well-known folder name: it resolves to the Inbox whatever the mailbox's language calls it.
+WELL_KNOWN_INBOX = "inbox"
 # The graders' criterion limit is 300s; stopping at 240s leaves time to print the failure before the run is killed.
 GRADER_DEADLINE_SECONDS = 240
 PAGE_TIMEOUT_SECONDS = 120
@@ -30,16 +32,21 @@ def start_deadline() -> float:
     return time.monotonic() + GRADER_DEADLINE_SECONDS
 
 
+def _command(args: list[str]) -> str:
+    """The command for a failure message, without the page token: it is a cursor into the mailbox's folders."""
+    return " ".join("nextPage=<token>" if arg.startswith("nextPage=") else arg for arg in args)
+
+
 def _timeout_message(args: list[str]) -> str:
-    return f"the grader's {GRADER_DEADLINE_SECONDS}s deadline passed before `{' '.join(args)}` could resolve the Inbox folder id"
+    return f"the grader's {GRADER_DEADLINE_SECONDS}s deadline passed before `{_command(args)}` could resolve the Inbox folder id"
 
 
-def _list_mail_folders(
-    verb: str, connection_id: str, env: Mapping[str, str] | None, next_page: str | None, deadline: float
+def _uip_mail_folder(
+    verb: str, operation: str, connection_id: str, env: Mapping[str, str] | None, query: str | None, deadline: float
 ) -> tuple[list[str], subprocess.CompletedProcess[str]]:
-    args = ["uip", "is", "resources", verb, "list", CONNECTOR_KEY, "MailFolder", "--connection-id", connection_id, "--output", "json"]
-    if next_page:
-        args += ["--query", f"nextPage={next_page}"]
+    args = ["uip", "is", "resources", verb, operation, CONNECTOR_KEY, "MailFolder", "--connection-id", connection_id, "--output", "json"]
+    if query:
+        args += ["--query", query]
     timeout = min(PAGE_TIMEOUT_SECONDS, deadline - time.monotonic())
     if timeout <= 0:
         _fail(_timeout_message(args))
@@ -48,7 +55,35 @@ def _list_mail_folders(
     except subprocess.TimeoutExpired:
         _fail(_timeout_message(args))
     except OSError as exc:
-        _fail(f"could not run `{' '.join(args)}` to resolve the Inbox folder id: {exc}")
+        _fail(f"could not run `{_command(args)}` to resolve the Inbox folder id: {exc}")
+
+
+def _call(
+    verb: str, operation: str, connection_id: str, env: Mapping[str, str] | None, query: str | None, deadline: float
+) -> tuple[str, list[str], subprocess.CompletedProcess[str]]:
+    """One MailFolder call and the verb that worked, retrying with the legacy `execute` verb on a CLI that predates `run`."""
+    args, result = _uip_mail_folder(verb, operation, connection_id, env, query, deadline)
+    if verb == "run" and result.returncode != 0 and "unknown command 'run'" in result.stdout + result.stderr:
+        verb = "execute"
+        args, result = _uip_mail_folder(verb, operation, connection_id, env, query, deadline)
+    return verb, args, result
+
+
+def _grant_is_dead(result: subprocess.CompletedProcess[str]) -> bool:
+    return any(m in f"{result.stdout}\n{result.stderr}".lower() for m in _DEAD_GRANT_MARKERS)
+
+
+def _fail_on_exit(args: list[str], result: subprocess.CompletedProcess[str]) -> NoReturn:
+    grant = " (ENVIRONMENT: the connection's grant is dead, not a skill regression; reauthorize this Outlook connection in its Orchestrator folder)" if _grant_is_dead(result) else ""
+    _fail(f"`{_command(args)}` exited {result.returncode}{grant}, so the Inbox folder id could not be resolved.\nstderr: {result.stderr}\nstdout: {result.stdout}")
+
+
+def _data(result: subprocess.CompletedProcess[str]) -> object:
+    start = result.stdout.find("{")
+    try:
+        return json.loads(result.stdout[start:]).get("Data") if start >= 0 else None
+    except (json.JSONDecodeError, AttributeError):
+        return None
 
 
 def _pick(mapping: Mapping, *names: str) -> object:
@@ -56,32 +91,38 @@ def _pick(mapping: Mapping, *names: str) -> object:
     return next((lowered[name] for name in names if name in lowered), None)
 
 
-def _page(verb: str, connection_id: str, env: Mapping[str, str] | None, next_page: str | None, deadline: float) -> tuple[str, list[dict], str | None]:
-    """One page of MailFolders: the verb that worked, the folders, and the token for the next page (None on the last page)."""
-    args, result = _list_mail_folders(verb, connection_id, env, next_page, deadline)
-    if verb == "run" and result.returncode != 0 and "unknown command 'run'" in result.stdout + result.stderr:
-        verb = "execute"
-        args, result = _list_mail_folders(verb, connection_id, env, next_page, deadline)
-    blob = f"{result.stdout}\n{result.stderr}"
+def _well_known_inbox(connection_id: str, env: Mapping[str, str] | None, deadline: float) -> tuple[str, str | None]:
+    """The verb that worked and the Inbox id behind Graph's well-known name, or None when the connector cannot retrieve it."""
+    verb, args, result = _call("run", "get", connection_id, env, f"id={WELL_KNOWN_INBOX}", deadline)
     if result.returncode != 0:
-        grant = " (ENVIRONMENT: the connection's grant is dead, not a skill regression; reauthorize this Outlook connection in its Orchestrator folder)" if any(m in blob.lower() for m in _DEAD_GRANT_MARKERS) else ""
-        _fail(f"`{' '.join(args)}` exited {result.returncode}{grant}, so the Inbox folder id could not be resolved.\nstderr: {result.stderr}\nstdout: {result.stdout}")
-    start = result.stdout.find("{")
-    try:
-        data = json.loads(result.stdout[start:]).get("Data") if start >= 0 else None
-    except (json.JSONDecodeError, AttributeError):
-        data = None
+        if _grant_is_dead(result):
+            _fail_on_exit(args, result)
+        return verb, None
+    data = _data(result)
+    folder_id = _pick(data, "id") if isinstance(data, dict) else None
+    return verb, str(folder_id) if folder_id else None
+
+
+def _page(verb: str, connection_id: str, env: Mapping[str, str] | None, next_page: str | None, deadline: float) -> tuple[str, list[dict], str | None]:
+    """One page of MailFolders: the verb that worked, the folders, and the token for the next page (None on the last page).
+
+    A malformed page fails without echoing the response: it holds the mailbox's folder names.
+    """
+    verb, args, result = _call(verb, "list", connection_id, env, f"nextPage={next_page}" if next_page else None, deadline)
+    if result.returncode != 0:
+        _fail_on_exit(args, result)
+    data = _data(result)
     pagination = None
     if isinstance(data, dict):
         pagination = _pick(data, "pagination")
         data = _pick(data, "items")
     if not isinstance(data, list):
-        _fail(f"`{' '.join(args)}` returned no folder list, so the Inbox folder id could not be resolved:\n{result.stdout}")
+        _fail(f"`{_command(args)}` returned no folder list, so the Inbox folder id could not be resolved")
     token = None
     if isinstance(pagination, dict) and str(_pick(pagination, "hasmore")).lower() == "true":
         token = _pick(pagination, "nextpagetoken")
         if not token:
-            _fail(f"`{' '.join(args)}` reports more MailFolders but no NextPageToken, so the Inbox folder id could not be resolved:\n{result.stdout}")
+            _fail(f"`{_command(args)}` reports more MailFolders but no NextPageToken, so the Inbox folder id could not be resolved")
     return verb, [item for item in data if isinstance(item, dict)], str(token) if token else None
 
 
@@ -95,8 +136,10 @@ def _inbox_ids(folders: list[dict]) -> list[str]:
 
 
 def inbox_folder_ids(connection_id: str, env: Mapping[str, str] | None = None, deadline: float | None = None) -> list[str]:
-    """Ids of the folders named Inbox on the connection; exits with FAIL when the connection is unknown, the lookup fails or `deadline` passes.
+    """The connection's Inbox id; exits with FAIL when the connection is unknown, the lookup fails or `deadline` passes.
 
+    Asks for Graph's well-known Inbox first. Only when the connector cannot retrieve it does this read every MailFolder
+    page and return the ids of the folders named Inbox.
     `deadline` is the grader-wide time from `start_deadline()`; every uip call gets at most the time left before it.
     """
     if not connection_id or not connection_id.strip():
@@ -104,7 +147,10 @@ def inbox_folder_ids(connection_id: str, env: Mapping[str, str] | None = None, d
     connection_id = connection_id.strip()
     if deadline is None:
         deadline = start_deadline()
-    verb, next_page, seen_tokens, total = "run", None, set(), 0
+    verb, inbox_id = _well_known_inbox(connection_id, env, deadline)
+    if inbox_id:
+        return [inbox_id]
+    next_page, seen_tokens, total = None, set(), 0
     while True:
         if deadline - time.monotonic() <= 0:
             _fail(f"the grader's {GRADER_DEADLINE_SECONDS}s deadline passed with no Inbox found in the {total} MailFolders read, so the Inbox folder id could not be resolved")
@@ -116,7 +162,7 @@ def inbox_folder_ids(connection_id: str, env: Mapping[str, str] | None = None, d
         if next_page is None:
             _fail(f"none of the {total} MailFolders on the bound Outlook connection is named Inbox, so the Inbox folder id cannot be resolved")
         if next_page in seen_tokens:
-            _fail(f"the MailFolder listing repeated its page token {next_page!r} after {total} folders with no Inbox, so the Inbox folder id could not be resolved")
+            _fail(f"the MailFolder listing repeated its page token after {total} folders with no Inbox, so the Inbox folder id could not be resolved")
         seen_tokens.add(next_page)
 
 

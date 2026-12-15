@@ -41,18 +41,19 @@ Re-homing decisions vs the Flow grader:
     depth" tolerance) — with a fallback into a JSON-typed ``filter`` or
     ``parameters`` input if the field was folded into one of those instead
     of emitted as its own input.
-  - The live Inbox lookup (every MailFolder page, verb-tolerant
-    ``resources run``/``execute``, PascalCase keys, dead-grant labelling) is
-    ``_shared/outlook_inbox.py``, the same helper the Flow grader uses. The
-    folder-default fallback via ``Shared/uipath-maestro-flow`` (the tenant
-    fixture folder, not the eval suite) and the privacy-safe messages are
-    unchanged from Flow.
+  - The live Inbox lookup (Graph's well-known Inbox, then every MailFolder
+    page, verb-tolerant ``resources run``/``execute``, PascalCase keys,
+    dead-grant labelling) is ``_shared/outlook_inbox.py``, the same helper
+    the Flow grader uses. The folder-default fallback via
+    ``Shared/uipath-maestro-flow`` (the tenant fixture folder, not the eval
+    suite) and the privacy-safe messages are unchanged from Flow.
 
-Assertion map (Flow -> BPMN):
-  F check_outlook_trigger_inbox.py (Flow) trigger node type match  -> is_email_received_trigger() + _find_email_trigger()
-  F check_outlook_trigger_inbox.py (Flow) check_folder_binding     -> check_folder_binding()
-  F check_outlook_trigger_inbox.py (Flow) _bound_connection_id     -> _bound_connection_value() + _resolve_binding()
-  F check_outlook_trigger_inbox.py (Flow) check_folder_id_fresh   -> check_folder_id_fresh() (both read the Inbox through _shared/outlook_inbox.py)
+Assertion map (Flow -> BPMN); F cites the Flow task YAML's success_criteria by
+1-based position, which the BPMN YAML keeps:
+  F criterion 2 check_trigger_node (trigger node type match)       -> is_email_received_trigger() + _find_email_trigger()
+  F criterion 5 check_folder_binding                               -> check_folder_binding()
+  F criterion 6 check_folder_id_fresh (bound connection)           -> _bound_connection_value() + _resolve_binding()
+  F criterion 6 check_folder_id_fresh (Inbox id)                   -> check_folder_id_fresh() (both read the Inbox through _shared/outlook_inbox.py)
   I                                   locate/parse .bpmn                   -> parse_bpmn()
   I                                   resolve `=bindings.<id>` to a live connection id -> _resolve_binding()
   T                                   connectorKey/objectName/operation match at any input depth, case/hyphen-insensitive -> is_email_received_trigger()
@@ -360,11 +361,11 @@ def check_folder_id_fresh() -> None:
             "skipped or failed resolve, NOT the PR #348 stale-reference regression."
         )
 
-    # Never echo the configured value: it may be another folder's name.
+    # Never echo the configured value: it may be another folder's name. Name no
+    # cause either: a stale id, another folder's id and a localized name all land here.
     sys.exit(
-        f"FAIL (PR #348 regression): the configured parentFolderId ({len(process_folder_id)} chars) "
-        "is not the Inbox id on the bound connection. The agent reused a reference ID from "
-        "another connection or session, or bound a different folder."
+        f"FAIL: the configured parentFolderId ({len(process_folder_id)} chars) is not the Inbox id "
+        "on the bound connection."
     )
 
 

@@ -24,6 +24,9 @@ FAKE_UIP = """#!/usr/bin/env python3
 import os, sys
 with open(os.environ["FAKE_UIP_LOG"], "a") as log:
     log.write(" ".join(sys.argv[1:]) + "\\n")
+if sys.argv[4:5] == ["get"]:
+    sys.stderr.write("ResourceNotFound")
+    sys.exit(1)
 sys.stdout.write(os.environ["FAKE_UIP_STDOUT"])
 sys.stderr.write(os.environ.get("FAKE_UIP_STDERR", ""))
 sys.exit(int(os.environ.get("FAKE_UIP_EXIT", "0")))
@@ -50,7 +53,7 @@ def _flow(expression: str | None, connection_id: str | None = CONNECTION_ID) -> 
 
 
 def _run(tmp_path: Path, flow: dict, folders: dict | None = FOLDERS, exit_code: int = 0, stderr: str = "") -> subprocess.CompletedProcess[str]:
-    """Runs the checker with a stand-in `uip` first on PATH that answers the MailFolder listing."""
+    """Runs the checker with a stand-in `uip` first on PATH that answers the MailFolder listing and cannot retrieve the well-known Inbox."""
     (tmp_path / "OutlookWaitForEmail.flow").write_text(json.dumps(flow), encoding="utf-8")
     bin_dir = tmp_path / "bin"
     bin_dir.mkdir(exist_ok=True)
@@ -126,7 +129,8 @@ def test_rejects_tree_without_compiled_clause(tmp_path: Path, expression: str | 
 def test_accepts_every_wait_filtered_with_one_inbox_lookup(tmp_path: Path) -> None:
     result = _run(tmp_path, _flow_of(_wait("first", EXPRESSION), _wait("second", EXPRESSION)))
     assert result.returncode == 0, result.stdout + result.stderr
-    assert (tmp_path / "uip.log").read_text(encoding="utf-8").count("MailFolder") == 1
+    calls = (tmp_path / "uip.log").read_text(encoding="utf-8").splitlines()
+    assert [call.split()[3] for call in calls] == ["get", "list"]
 
 
 @pytest.mark.parametrize("filtered_first", [True, False], ids=["filtered-first", "unfiltered-first"])
