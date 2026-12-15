@@ -38,6 +38,8 @@ Scaffold first, seed from the scaffold, and emit into it; `compile -o` determine
 
 Before `uip solution init`, run `find . -maxdepth 2 -name '*.uipx'`. If solutions exist and a user can answer, ask which one (one option per solution, then "Create a new solution", then "Something else") and scaffold only after the answer; never silently create another. Headless: use the named solution, otherwise the only existing one, otherwise create one named above, and record the choice in the final response.
 
+**A new automation is a new solution.** Maestro Automate shows one automation per solution, so a Flow added beside another project there is hidden. When the request asks for a new automation ("build a new automation", "another flow") and names no existing solution, put "Create a new solution" first in the question and mark it recommended; headless, create a new solution, never the only existing one. Create it beside existing solutions, never inside one: if the working directory holds a `.uipx`, run `init` from its parent.
+
 ```bash
 uip solution init "<Solution>"
 ( cd "<Solution>" && uip maestro flow init <Name> --sdk-source )
