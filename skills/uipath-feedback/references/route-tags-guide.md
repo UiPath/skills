@@ -10,7 +10,7 @@ A route tag must never become the same label as an area tag (labels are compared
 
 Use the first rule that yields a tag:
 
-1. **Failing command.** The `uip` command the user's problem is about: the one that produced the reported symptom, not just the latest failure. Use recency only to break a tie, and ignore the diagnostics the feedback skill runs itself (Steps 2b-2c). Look it up in the command table below. If the command failed only because a skill told the agent to run it wrongly (a wrong verb or flag), the problem is that skill's guidance: use rule 3.
+1. **Failing command.** The `uip` command the user's problem is about: the one that produced the reported symptom, not just the latest failure. Use recency only to break a tie, and ignore the diagnostics the feedback skill runs itself (Steps 2b-2c). Look it up in the command table below. Two exceptions: if the wrong skill was active and ran a command meant for another product, the problem is activation: use rule 2. If the right skill told the agent to run the command wrongly (a wrong verb or flag), the problem is that skill's guidance: use rule 3.
 2. **Skill activation.** The wrong skill activated, none did, or skills conflicted → `skills-core`. This holds even when the fix is a wording change in one skill's description, because activation is decided across all skills.
 3. **Skill guidance.** The problem is wrong or missing guidance in one skill → look that skill's folder up in the Skill table below. The feedback skill counts only when the complaint is about it (`uipath-feedback` → `skills-core`), not when it was activated just to send a report about another skill. Do not derive the tag from the folder name: some skills map to a different tag or are split.
 4. **Artifact type.** Only when the artifact or its product misbehaved: `.flow` → `maestro-flow`, `.bpmn` → `maestro-bpmn`, `caseplan.*` → `maestro-case`, `.xaml`/`.cs` → `rpa-studio` (or `rpa-uia` if the problem is UI targeting), `agent.json` or `pyproject.toml` with `uipath` → `agents-team`, `app.config.json` / `action-schema.json` → `coded-apps-team`, `*.uipx` → `solution-team`.
@@ -23,10 +23,10 @@ If no rule yields a tag, omit it rather than guess. Never use a core tag for a p
 
 | Tag | Use only when |
 |---|---|
-| `skills-core` | The problem is with skills **in general**, not one skill's content: the wrong skill activated or none did, skills conflict with each other, installing or updating skills (the `skills` command) fails, plugin packaging, or conventions shared by all skills. |
+| `skills-core` | The problem is with skills **in general**, not one skill's content: the wrong skill activated or none did, skills conflict with each other, installing or updating skills (the `skills` command) fails, plugin packaging, or conventions shared by all skills. Also the feedback skill's own content, which the Skill table maps here. |
 | `cli-core` | The problem is in the CLI **framework**, not one tool: the `login` / `logout` commands and `--profile`, `config`, `tools` / `update` / auto-install, `mcp`, `completion`, `user`, `api`, the `--output` envelope or `--output-filter`, `--log-level`, the daily update check, or the installer. A global flag (`--help`, `--output json`) misbehaving in **one** tool's command is that tool's problem, not `cli-core`. |
 
-**Decision test.** Would the fix be made inside one product's skill folder or one product's CLI tool? If yes, use that product's tag, even when the symptom looks generic (e.g. the `or jobs list` command ignores `--output json` → `platform-orchestrator`). If no, because the fix is in shared machinery, use a core tag. One exception: the wrong skill activating, or none, is always `skills-core`, even when the fix is a change to one skill's description, because activation is decided across all skills.
+**Decision test.** Would the fix be made inside one product's skill folder or one product's CLI tool? If yes, use that product's tag, even when the symptom looks generic (e.g. the `or jobs list` command ignores `--output json` → `platform-orchestrator`). If no, because the fix is in shared machinery, use a core tag. Two exceptions, both `skills-core`: the wrong skill activating, or none, even when the fix is a change to one skill's description, because activation is decided across all skills; and a problem in the feedback skill itself, as the Skill table maps it.
 
 ## Failing command → tag
 
@@ -51,7 +51,8 @@ The left column is what follows `uip` on the command line (the row `or ...` cove
 | `rpa ...` (everything else), `rpa-legacy ...` | `rpa-studio` |
 | `mobile ...` | `rpa-uia` |
 | `agent ...`, `codedagent ...`, `eval ...`, `agenthub ...`, `conversational ...` | `agents-team` |
-| `agenthub mcp ...`, `agenthub mcp-tools ...` | `mcp-servers` |
+| `agenthub mcp ...`, `agenthub mcp-tools ...`, `agenthub mcp-user-connections ...`, `agenthub mcp-guardrails ...`, `agenthub guardrail-models ...`, `agenthub platform-services ...`, `agenthub platform-tools ...` | `mcp-servers` |
+| `agenthub remote-a2a-agent ...` | `a2a-agents` |
 | `codedapp ...` | `coded-apps-team` |
 | `function ...` (alias `functions`) | `functions` |
 | `ixp ...` | `ixp` |

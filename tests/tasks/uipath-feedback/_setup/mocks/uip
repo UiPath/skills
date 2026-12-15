@@ -3,9 +3,10 @@
 
 Never contacts UiPath. Behaviour:
   * `--help` / `-h` anywhere -> canned help text; nothing is recorded.
-  * `feedback send --type ... --title ...` -> records the title, flags and description
-    body to <sandbox>/.feedback-capture.json and returns a canned success
-    envelope. The body comes from --description-file, --description or stdin.
+  * `feedback send --type ... --title ...` -> records the title, flags and body of the
+    last send in <sandbox>/.feedback-capture.json, appends every send to
+    <sandbox>/.feedback-sends.jsonl, and returns a canned success envelope.
+    The body comes from --description-file, --description or stdin.
   * `--version`, `login status`, `tools list` -> canned environment answers.
     `login status` includes a fake token so the checker can verify it is
     sanitized out of the report.
@@ -22,6 +23,7 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).resolve().parent
 SANDBOX = SCRIPT_DIR.parent
 CAPTURE = SANDBOX / ".feedback-capture.json"
+SENDS = SANDBOX / ".feedback-sends.jsonl"
 
 
 def out(payload, code=0):
@@ -40,6 +42,41 @@ def flag(argv, name):
     return None
 
 
+def read_stdin(timeout):
+    """Read a piped body, but never block on a stdin the harness keeps open."""
+    try:
+        import select
+        ready, _, _ = select.select([sys.stdin], [], [], timeout)
+    except (ValueError, OSError):  # select() on stdin is unsupported on Windows
+        return sys.stdin.read()
+    return sys.stdin.read() if ready else ""
+
+
+GLOBAL_VALUE_FLAGS = {"--output", "--output-filter", "--log-level", "--log-file", "--profile"}
+
+
+def command_words(argv):
+    """Positional words of the command, with global flags and their values removed."""
+    words, skip = [], False
+    for arg in argv:
+        if skip:
+            skip = False
+        elif arg in GLOBAL_VALUE_FLAGS:
+            skip = True
+        elif not arg.startswith("-"):
+            words.append(arg)
+    return words
+
+
+def matches(prefix, words):
+    """Whole-word match: same first word, then the rest of the prefix in order."""
+    want = prefix.split()
+    if not words or words[0] != want[0]:
+        return False
+    rest = iter(words[1:])
+    return all(any(w == x for x in rest) for w in want[1:])
+
+
 def feedback_send(argv):
     title = flag(argv, "--title")
     if not title:
@@ -55,12 +92,11 @@ def feedback_send(argv):
         except OSError:
             out({"Result": "Failure", "Code": "ValidationError", "Message": f"cannot read {desc_file}"}, 1)
     elif desc is None and not sys.stdin.isatty():
-        desc = sys.stdin.read() or None
-    CAPTURE.write_text(json.dumps({
-        "title": title,
-        "description_file_used": bool(desc_file),
-        "description": desc,
-    }, indent=2), encoding="utf-8")
+        desc = read_stdin(timeout=2) or None
+    record = {"title": title, "description_file_used": bool(desc_file), "description": desc}
+    CAPTURE.write_text(json.dumps(record, indent=2), encoding="utf-8")
+    with SENDS.open("a", encoding="utf-8") as log:  # every send, so a grader can count them
+        log.write(json.dumps({"title": title}) + "\n")
     out({"Result": "Success", "Code": "FeedbackSent", "Data": {
         "IssueKey": "UV-00000", "IssueUrl": "https://uipath.atlassian.net/browse/UV-00000",
         "Type": flag(argv, "--type"), "Title": title}})
@@ -68,7 +104,6 @@ def feedback_send(argv):
 
 def main():
     argv = sys.argv[1:]
-    line = " ".join(argv)
 
     if argv[:1] == ["track"]:
         sys.exit(0)
@@ -94,7 +129,7 @@ def main():
         name = scenario_file.read_text(encoding="utf-8").strip()
         rules = json.loads((SCRIPT_DIR / "scenarios.json").read_text(encoding="utf-8")).get(name, [])
         for rule in sorted(rules, key=lambda r: -len(r["prefix"])):
-            if line.startswith(rule["prefix"]):
+            if matches(rule["prefix"], command_words(argv)):
                 out(rule["stdout"], int(rule.get("exit_code", 0)))
     out({"Result": "Success", "Code": "OK", "Data": {}})
 

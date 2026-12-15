@@ -63,5 +63,12 @@
       "stdout": "{\"Result\":\"Failure\",\"Code\":\"PackError\",\"Message\":\"Entry point main not found in uipath.json\"}",
       "exit_code": 1
     }
+  ],
+  "s13": [
+    {
+      "prefix": "maestro flow validate",
+      "stdout": "{\"Result\":\"Failure\",\"Code\":\"ValidationError\",\"Message\":\"No .flow file found in project\"}",
+      "exit_code": 1
+    }
   ]
 }

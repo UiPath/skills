@@ -2,6 +2,7 @@
 """Grade a uipath-feedback run from the mock's .feedback-capture.json.
 
 Usage: check_route_tags.py --area <Area|none> --route <tag|none> [--route <alt> ...]
+                           [--single-send] [--title-contains TEXT ...] [--title-excludes TEXT ...]
 
 Run from the sandbox root; reached as $REFERENCE_DIR/_shared/check_route_tags.py
 with `reference.directory` set to tests/tasks/uipath-feedback.
@@ -15,7 +16,11 @@ Checks:
   5. The `## Routing` section (up to the next heading) declares
      `- Route tag: <same tag or none>` exactly and has a non-empty Evidence line.
   6. The body was passed with --description-file and has the required headings.
-  7. The mock's fake access token and email are not in the description.
+  7. The mock's fake access token and email are not in the title or description.
+  8. With --single-send: `uip feedback send` succeeded exactly once (from the
+     mock's .feedback-sends.jsonl), so nothing was sent before the user's reply.
+  9. --title-contains / --title-excludes: text the sent title must or must not hold
+     (case-insensitive), e.g. a change only the user's reply asked for.
 """
 
 import argparse
@@ -58,6 +63,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--area", required=True)
     ap.add_argument("--route", action="append", required=True)
+    ap.add_argument("--single-send", action="store_true")
+    ap.add_argument("--title-contains", action="append", default=[])
+    ap.add_argument("--title-excludes", action="append", default=[])
     a = ap.parse_args()
 
     cap = Path(".feedback-capture.json")
@@ -72,6 +80,18 @@ def main():
             fail(f"email leaked into the {field}")
     print(f"title: {title}")
 
+    if a.single_send:
+        log = Path(".feedback-sends.jsonl")
+        sends = log.read_text(encoding="utf-8").splitlines() if log.is_file() else []
+        if len(sends) != 1:
+            fail(f"uip feedback send succeeded {len(sends)} times, expected exactly once")
+    for text in a.title_contains:
+        if text.lower() not in title.lower():
+            fail(f"title does not contain {text!r}")
+    for text in a.title_excludes:
+        if text.lower() in title.lower():
+            fail(f"title contains {text!r}")
+
     area, route, _ = parse_tags(title_tags(title))
     if a.area != "none" and area != a.area:
         fail(f"area is [{area}], expected [{a.area}]")
@@ -85,8 +105,12 @@ def main():
         if not re.search(rf"(?m)^{re.escape(heading)}\s*$", desc):
             fail(f"description has no '{heading}' section")
 
-    section = re.search(r"(?ms)^## Routing\s*\n(.*?)(?=^## |\Z)", desc).group(1)
-    declared = re.search(r"(?m)^\s*-\s*Route tag:\s*`?([^`\s]+)`?\s*$", section)
+    match = re.search(r"(?ms)^## Routing[ \t]*\n?(.*?)(?=^## |\Z)", desc)
+    if not match:
+        fail("description has no '## Routing' section")
+    section = match.group(1)
+    # Tolerate quotes or backticks around the tag and a trailing note in brackets.
+    declared = re.search(r"""(?m)^\s*-\s*Route tag:\s*["'`]?([a-z0-9-]+)["'`]?\s*(\(.*\))?\s*$""", section)
     if not declared:
         fail("'## Routing' section has no '- Route tag: <tag>' line")
     if declared.group(1) != (route or "none"):

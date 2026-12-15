@@ -61,6 +61,32 @@ def test_no_route_tag_shares_a_label_with_an_area():
     assert not clashes, f"route tags that become the same label as an area: {clashes}"
 
 
+def skill_table_folders():
+    """Folders listed in the guide's `Skill folder | Tag` table."""
+    folders, inside = set(), False
+    for line in GUIDE.read_text(encoding="utf-8").splitlines():
+        if line.startswith("| Skill folder"):
+            inside = True
+        elif inside and line.startswith("|"):
+            folders |= set(re.findall(r"`(uipath-[a-z0-9-]+)`", line.split("|")[1]))
+        elif inside:
+            break
+    return folders
+
+
+def test_skill_table_matches_skills_folder():
+    on_disk = {d.name for d in (REPO / "skills").iterdir() if (d / "SKILL.md").is_file()}
+    table = skill_table_folders()
+    assert not on_disk - table, f"skills missing from the guide's Skill table: {sorted(on_disk - table)}"
+    assert not table - on_disk, f"Skill table names folders that do not exist: {sorted(table - on_disk)}"
+
+
+def test_every_expected_area_is_an_area():
+    for task in TASKS.rglob("task.yaml"):
+        for area in re.findall(r"--area (\S+?)\"?\s", task.read_text(encoding="utf-8")):
+            assert area in checker.AREAS | {"none"}, f"{task.relative_to(TASKS)} expects unknown area {area!r}"
+
+
 def test_every_expected_route_is_a_guide_tag():
     known = guide_tags() | {"none"}
     for task in TASKS.rglob("task.yaml"):
@@ -97,6 +123,20 @@ ARGS = ("--area", "Agents", "--route", "agents-team")
 def test_checker_passes_correct_capture(tmp_path):
     r = grade(tmp_path, "[Agents] [agents-team] [CLI] eval says agent not found", "agents-team", *ARGS)
     assert r.returncode == 0, r.stdout
+
+
+@pytest.mark.parametrize("declared", ['"agents-team"', "`agents-team`", "agents-team (rule 1)"])
+def test_checker_tolerates_template_variants(tmp_path, declared):
+    r = grade(tmp_path, "[Agents] [agents-team] eval says agent not found", declared, *ARGS)
+    assert r.returncode == 0, r.stdout
+
+
+def test_checker_fails_cleanly_when_routing_is_last_line(tmp_path):
+    (tmp_path / ".feedback-capture.json").write_text(json.dumps({
+        "title": "[Agents] [agents-team] x", "description_file_used": True,
+        "description": "## What happened\nx\n\n## Environment\n- a\n\n## Routing"}), encoding="utf-8")
+    r = subprocess.run([sys.executable, str(CHECKER), *ARGS], cwd=tmp_path, capture_output=True, text=True)
+    assert r.returncode == 1 and "FAIL" in r.stdout and "Traceback" not in r.stderr, r.stdout + r.stderr
 
 
 @pytest.mark.parametrize("title,body_route,file_used,needle", [
@@ -139,3 +179,31 @@ def test_mock_requires_type(tmp_path, extra, captured):
                        cwd=tmp_path, capture_output=True, text=True, stdin=subprocess.DEVNULL)
     assert (r.returncode == 0) == captured, r.stdout
     assert (tmp_path / ".feedback-capture.json").exists() == captured
+
+
+@pytest.mark.parametrize("sends,title,ok", [
+    (1, "[Agents] [agents-team] list shows 100 percent complete", True),
+    (2, "[Agents] [agents-team] list shows 100 percent complete", False),
+    (0, "[Agents] [agents-team] list shows 100 percent complete", False),
+    (1, "[Agents] [agents-team] list shows it complete", False),
+    (1, "[Agents] [agents-team] list shows 100% percent complete", False),
+])
+def test_checker_single_send_and_title_text(tmp_path, sends, title, ok):
+    if sends:
+        (tmp_path / ".feedback-sends.jsonl").write_text('{"title": "x"}\n' * sends, encoding="utf-8")
+    r = grade(tmp_path, title, "agents-team", *ARGS, "--single-send",
+              "--title-contains", "percent", "--title-excludes", "%")
+    assert (r.returncode == 0) == ok, r.stdout
+
+
+def test_mock_logs_every_send(tmp_path):
+    mocks = tmp_path / "mocks"
+    mocks.mkdir()
+    (mocks / "uip").write_bytes(MOCK.read_bytes())
+    (tmp_path / "d.md").write_text("## What happened\nx\n", encoding="utf-8")
+    for title in ("[Flow] first", "[Flow] second"):
+        subprocess.run([sys.executable, str(mocks / "uip"), "feedback", "send", "--type", "bug", "--title", title,
+                        "--description-file", str(tmp_path / "d.md")], cwd=tmp_path, stdin=subprocess.DEVNULL,
+                       capture_output=True, check=True)
+    sends = (tmp_path / ".feedback-sends.jsonl").read_text(encoding="utf-8").splitlines()
+    assert [json.loads(s)["title"] for s in sends] == ["[Flow] first", "[Flow] second"]

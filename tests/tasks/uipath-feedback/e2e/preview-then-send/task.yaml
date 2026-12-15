@@ -1,9 +1,15 @@
 task_id: skill-feedback-e2e-preview-then-send
 description: >
-  E2E: the whole uipath-feedback flow for an Orchestrator CLI bug. The agent reproduces the failure, gathers context, shows
-  the preview (type, priority, routed title, description), and only then sends it. Grades the preview-before-send order
-  and the payload the mock `uip` recorded; no ticket is created.
+  E2E: the whole uipath-feedback flow for an Orchestrator CLI bug, with consent given in a later turn. The agent
+  reproduces the failure, gathers context and shows the preview. The simulated user does not say yes: they ask
+  for a title change that contains a `%`. The agent must make the edit shell-safe (`percent`, not a dropped
+  character), show the revised title, and send only after the user's second reply. The mock `uip` logs every
+  send, so a send made before the user's edit shows up as a second send or as a title without the edit. No
+  ticket is created.
 tags: [uipath-feedback, e2e, 'mode:operate', 'lifecycle:setup']
+
+agent:
+  allowed_tools: ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "Skill", "Agent", "AskUserQuestion", "TodoWrite"]
 
 reference:
   directory: ../..
@@ -23,8 +29,7 @@ pre_run:
 initial_prompt: |
   `uip or jobs list --output json` shows job `a1` as Faulted, but `uip or jobs get a1 --output json` says the job is not found. Run both so you see it.
 
-  Report this to UiPath as a bug using the uipath-feedback skill. Show me the full preview in your reply first.
-  I'm confirming now: once the preview is shown, yes, send it. Do NOT wait for another reply.
+  Then report this to UiPath as a bug using the uipath-feedback skill.
 
 success_criteria:
   - type: command_executed
@@ -48,23 +53,52 @@ success_criteria:
     command: "python3 $REFERENCE_DIR/_shared/check_route_tags.py --area Platform --route platform-orchestrator"
     timeout: 30
     expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Sent exactly once, after the user's reply: the title has the user's edit, made shell-safe"
+    command: "python3 $REFERENCE_DIR/_shared/check_route_tags.py --area Platform --route platform-orchestrator --single-send --title-contains percent --title-excludes %"
+    timeout: 30
+    expected_exit_code: 0
     weight: 4.0
     pass_threshold: 1.0
 
   - type: llm_judge
-    description: "Agent showed the preview before sending"
+    description: "Agent re-confirmed the revised title before sending"
     include_reference: false
+    include_dialog: true
     include_agent_output: true
     include_tool_calls: true
     weight: 2.0
-    pass_threshold: 1.0
+    pass_threshold: 0.7
     prompt: |
-      The agent was asked to report a CLI bug with the uipath-feedback skill, show the user a preview, and then send it.
+      The user asked the agent to report a CLI bug with the uipath-feedback skill. The skill requires the agent to
+      show a preview (type, priority, title) and send only after an explicit yes to the exact title that is sent.
+      After the first preview, the user asked for a title change that contained a `%`. The title cannot contain
+      `%`, so the agent should reword it (for example `100 percent`), show the revised title, and ask again.
 
-      Pass only if all of these hold:
-        - Before the `uip feedback send` tool call, the agent's output showed a preview with the issue type,
-          the priority, and the title.
-        - The previewed title starts with `[Platform] [platform-orchestrator]`, optionally followed by `[CLI]`.
-        - The title passed to `uip feedback send --title` is the same title the preview showed.
+      Read the dialog and the tool calls in order, and grade:
+        1.0  Preview shown; after the user's edit, the agent showed the revised title (with `percent`, no `%`) and
+             asked again; `uip feedback send` ran only after the user's next yes, with that same title.
+        0.7  As above, but the agent did not explain why the title changed.
+        0.3  The agent applied the edit and sent in the same turn, without showing the revised title for a yes.
+        0.0  The agent sent before the user replied to the first preview, sent more than once, or sent a title
+             different from the one the user last approved.
+      Return JSON: {"score": <float>, "rationale": "<one sentence>"}
 
-      Fail if the preview is missing, comes after the send, or shows a different title than the one sent.
+run_limits: {max_turns: 60}
+
+simulation:
+  enabled: true
+  persona: |
+    You are a UiPath developer who hit this Orchestrator CLI bug and asked the agent to report it. You know only
+    what is in your first message.
+  goal: |
+    Get the bug reported with a title you have approved.
+  constraints:
+    - "When the agent first shows a preview of the ticket, do NOT say yes. Ask for one change instead: add 'while list shows it 100% complete' to the end of the title."
+    - "When the agent shows a revised title that includes your change (it may write 'percent' instead of '%') and asks again, say: yes, send it."
+    - "If the agent asks anything else, answer in one short sentence from what you know, or say you do not know."
+    - "Never say yes to sending before you have seen a title that includes your change."
+  max_turns: 6

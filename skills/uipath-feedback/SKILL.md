@@ -41,14 +41,14 @@ Gather all context automatically. Run these substeps silently.
 
 #### 2a. Detect the area
 
-The **area** (which product) becomes the title tag and a Jira label for filtering. Identify it from the last `uip <verb>` the user ran in this conversation. If no `uip` command is identifiable, fall back to the working directory, then to conversation context. Map command/signal → area:
+The **area** (which product) becomes the title tag and a Jira label for filtering. Identify it from the `uip` command the user's problem is about: the one that produced the reported symptom, not just the latest one (Step 2a-2 uses the same command for the route tag). If no `uip` command is identifiable, fall back to the working directory, then to conversation context. Map command/signal → area:
 
 The command column lists what follows `uip` on the command line.
 
-| Last command (after `uip`) / signal | Area |
+| Command (after `uip`) / signal | Area |
 |---|---|
-| `rpa …`, or `project.json` + `*.cs`/`*.xaml` | `RPA` |
-| `maestro flow …`, or `*.flow` file | `Flow` |
+| `rpa …`, `rpa-legacy …`, or `project.json` + `*.cs`/`*.xaml` | `RPA` |
+| `maestro flow …`, `maestro registry …`, or `*.flow` file | `Flow` |
 | `maestro bpmn …`, or `*.bpmn` file | `BPMN` |
 | `maestro case …`, or `caseplan.case` / `caseplan.json` | `Case` |
 | `agent …`, `codedagent …`, `eval …`, `agenthub …`, `conversational …`, or `pyproject.toml` with `uipath` / `agent.json` | `Agents` |
@@ -182,7 +182,8 @@ Otherwise, skip directly to Step 3.
 - `<route>` -- the route tag from Step 2a-2, lowercase, exactly as listed in `references/route-tags-guide.md`. Omit it when no rule yielded one.
 - Optionally add a `[CLI]` or `[Skill]` tag last **only when it is clearly one or the other** (Step 2a): `[<Area>] [<route>] [CLI] …` or `[<Area>] [<route>] [Skill] …`.
 - Do NOT put the type (Bug/Improvement) in the title -- that is the issuetype, set via `--type`.
-- Keep the title shell-safe: one line, with no quote characters (straight or curly), backticks, `$`, `%`, `!`, `&`, `|`, `<`, `>`, `^`, `;` or `\`. Step 4 explains why.
+- **Shell-safe.** The title goes on the command line (Step 4) and its text comes from errors, files and the conversation, so write it on one line with no character a shell treats specially. Reword rather than drop, so the meaning stays: `%` → `percent`, `&` → `and`, `|` → `or`, `<` / `>` → `less than` / `greater than`. Remove quotes (straight or curly: `'`, `"`, `‘`, `’`, `‚`, `‛`, `“`, `”`), backticks, `$`, `!`, `^`, `;` and `\`.
+- The short description must not start with `[`: the CLI turns every leading `[...]` segment into a Jira label.
 
 Examples: `[RPA] [rpa-studio] uip rpa run fails when project.json has no dependencies` · `[Flow] [maestro-flow] [Skill] Flow skill should list IxP models before adding an extraction node` · `[Platform] [platform-orchestrator] [CLI] uip or bucket-files upload accepts only the bucket key` · `[Platform] [cli-core] [CLI] uip login --profile signs in to the last-used org without saying which`
 
@@ -212,8 +213,8 @@ Build the `--description` content:
 - Tenant: {tenant} ({org})
 
 ## Routing
-- Route tag: {route tag, or "none"}
-- Evidence: {rule from Step 2a-2 and what it matched, e.g. "failing command: uip maestro bpmn refresh"}
+- Route tag: {the route tag alone, or none}
+- Evidence: {rule from Step 2a-2 and what it matched, e.g. failing command: uip maestro bpmn refresh; or no rule matched}
 
 ## Troubleshooting
 - Project type: {detected type}
@@ -316,7 +317,13 @@ Send this to UiPath? (yes/no)
 ```
 <!--skill-flavor:feedback-preview:end-->
 
-The user can adjust type, priority, or title (the title carries the area tag, the route tag and the optional CLI-or-Skill tag, in that order) before confirming. **Never send without explicit "yes".**
+The user can adjust type, priority, or title (the title carries the area tag, the route tag and the optional CLI-or-Skill tag, in that order) before confirming. If they edit the title:
+
+1. Apply the title rules (Step 3 § Title format) to their text.
+2. If that changed anything, show the revised title and ask again. A yes given with the edit does not cover the revised text. If they put a removed character back, explain once that the title cannot contain it, and ask them to confirm the revised title.
+3. If the route tag changed, update `## Routing` to match.
+
+**Never send without an explicit "yes" to the exact title that will be sent.**
 
 ### Step 4 -- Send feedback
 
@@ -339,13 +346,7 @@ uip feedback send \
 
 `--description-file` reads the body from disk, so it is immune to shell quoting in every shell. (If the CLI predates this flag, pipe the body via stdin instead; do not inline it.)
 
-The title (`--title`) goes on the command line, and its text comes from errors, files and the conversation, so it is untrusted shell input. Step 3 already made it shell-safe, so the user confirmed exactly what is sent. If it was edited since, apply the same rule again:
-
-1. Collapse it to one line.
-2. Delete every quote character, straight or curly (`'`, `"`, `‘`, `’`, `‚`, `‛`, `“`, `”`), and every backtick, `$`, `%`, `!`, `&`, `|`, `<`, `>`, `^`, `;` and `\`.
-3. Wrap the result in single quotes in bash and PowerShell, or in double quotes in Windows Command Prompt (which does not treat `'` as a quote).
-
-No quote or metacharacter is left, so no escaping is needed in any shell. Send the confirmed title unchanged. Its leading `[Tag]` segments (the area, the route tag, then an optional `[CLI]`/`[Skill]` marker) become Jira labels automatically -- no extra flags.
+Pass `--title` exactly as the user confirmed it, in single quotes in bash and PowerShell, or in double quotes in Windows Command Prompt (which does not treat `'` as a quote). Never change the title after confirmation: if it is not shell-safe, go back to the preview. Its leading `[Tag]` segments (the area, the route tag, then an optional `[CLI]`/`[Skill]` marker) become Jira labels automatically -- no extra flags.
 
 If an email is available from `uip login status`, include `--email "<EMAIL>"`. The CLI places it in the issue's Environment field, never in the description body.
 
@@ -388,7 +389,7 @@ Always clean up temp attachments regardless of success or failure.
 
 Apply these rules to ALL content before it is included in the title, description or attachments:
 
-1. **Strip secrets.** Remove lines matching (case-insensitive): `token`, `secret`, `password`, `apiKey`, `credentials`, `authorization`, `Bearer`, `client_secret`, `connection_string`
+1. **Strip secrets.** In the description body and attachments, remove lines matching (case-insensitive): `token`, `secret`, `password`, `apiKey`, `credentials`, `authorization`, `Bearer`, `client_secret`, `connection_string`. In the title and the `## Routing` section, never drop the line: replace only a secret value with `<REDACTED>`, and keep words such as `token` that describe the problem
 2. **Redact PII in paths.** Replace home directory prefixes with `~` (e.g., `C:\Users\john.doe\projects\` -> `~/projects/`). Replace usernames in URLs or paths with `<USER>`
 3. **Redact GUIDs** in connection/binding fields: replace values with `<REDACTED>`
 4. **Truncate long content.** Files over 150 lines: keep first 100 + `... [truncated N lines] ...` + last 30. Full description: max 4000 characters
