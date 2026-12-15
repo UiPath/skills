@@ -70,7 +70,7 @@ Runtime choices static validation cannot make; exact signatures are in the gener
 
   An `updates` row reads the result through the node's own output variable, `outputs: { sumResult: '=result.response' }, updates: { total: '=js:vars.sumResult.total' }`, never `=result.<field>` (`check`: `CUSTOM_ROW_RESULT_UNRESOLVED`); a human task's `=Action` is read directly.
 <!--skill-flavor:sdk-process-var-updates:start-->
-  A start event, an end event and a sub-process take `updates` on any SDK that has it. On any other node `updates` needs `@uipath/maestro-builder-sdk` 6.129.2 or later; an older SDK writes a second `BPMN.Variables` mapping that `validate` refuses, so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`.
+  A start event, an end event and a sub-process take `updates` on any SDK that has it. On any other node `updates` needs `@uipath/maestro-builder-sdk` 6.129.2 or later; an older SDK writes a second `BPMN.Variables` mapping that `validate` refuses (`BPMN.Variables cannot be attached to bpmn:<type>`), so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`.
 <!--skill-flavor:sdk-process-var-updates:end-->
 
 <!-- RULE:bpmn.variables.element-id-is-placement -->

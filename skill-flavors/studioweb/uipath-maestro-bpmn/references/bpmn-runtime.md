@@ -35,7 +35,7 @@
 <!--skill-flavor:sdk-typed-element:end-->
 
 <!--skill-flavor:sdk-process-var-updates:start-->
-  A start event, an end event and a sub-process take `updates` on any SDK that has it. On any other node `updates` needs `@uipath/maestro-builder-sdk` 6.129.2 or later. Studio Web ships its own SDK: an older one writes a second `BPMN.Variables` mapping that `validate` refuses, so map the result into the node's own variable (its `outputs`, or its default `outputVar`), then write the variable from it in a `.task({ set })` step directly after the node, inside the same sub-process.
+  A start event, an end event and a sub-process take `updates` on any SDK that has it. On any other node `updates` needs `@uipath/maestro-builder-sdk` 6.129.2 or later. Studio Web ships its own SDK: an older one writes a second `BPMN.Variables` mapping that `validate` refuses (`BPMN.Variables cannot be attached to bpmn:<type>`), so map the result into the node's own variable (its `outputs`, or its default `outputVar`), then write the variable from it in a `.task({ set })` step directly after the node, inside the same sub-process.
 <!--skill-flavor:sdk-process-var-updates:end-->
 
 <!--skill-flavor:sdk-variable-updates:start-->
