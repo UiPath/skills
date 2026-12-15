@@ -165,14 +165,16 @@ The widget surfaces three flows. **Submit** and **save as draft** are owned end-
 
 To add **Download document** to the viewer's ☰ menu (it saves the original file), set the option below. It is off by default and needs:
 
-- `@uipath/ui-widgets-validation-station` at `1.3.0-rc.1` or later (including `1.3.0` stable onward).
-- The `@uipath/du-validation-station-wc` devDependency updated to at least `1.0.0-rc.6` (including `1.0.0` stable onward). The staged bundle comes from this devDependency, so a widget-only bump keeps the old viewer and the entry never appears.
+- `@uipath/ui-widgets-validation-station` `1.4.0` or later.
+- The `@uipath/du-validation-station-wc` devDependency at `1.0.0` or later, the version that widget depends on. The staged bundle comes from this devDependency, so a widget-only bump keeps the old viewer and the entry never appears.
 
-This file documents 1.1; check the package README's upgrade notes before moving to 1.3.
+This file documents 1.1; check the package README's upgrade notes before moving to 1.4.
 
 ```tsx
 options={{ documentViewerOptions: { floatingButtonsOptions: { showDownloadButton: true } } }}
 ```
+
+The file saves as `document.<ext>`. To keep the original name, also set `documentViewerOptions.documentName` (for example `'invoice.pdf'`).
 
 ## Getting the validated result
 
