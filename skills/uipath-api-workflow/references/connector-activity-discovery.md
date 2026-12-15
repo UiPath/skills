@@ -19,7 +19,7 @@ How to author an Integration Service connector activity (HTTP Request, Gmail, Ou
 <!--skill-flavor:discovery-flow:start-->
 1. Run `uip api-workflow registry resolve "<keyword>" --output json` and select the correct activity GUID.
 2. For IntSvc activities, run `uip is connections list <connector-key>`, use the unfiltered and `--all-folders` fallbacks when necessary, and run `uip is connections ping <uuid>`. A successful ping is mandatory.
-3. Run `uip api-workflow registry stub <activity-type-id> [--connection-id <uuid>] [--inputs '<json>'] --output json`; then run `uip is resources describe <connector-key> <object-name> --operation <op> --connection-id <uuid> --output json` to cross-check required fields.
+3. Run `uip api-workflow registry stub <activity-type-id> --connection-id <uuid> [--inputs '<json>'] --output json` (Http kind: `--connection-id` only when the request goes through a connection); then run `uip is resources describe <connector-key> <object-name> --operation <op> --connection-id <uuid> --output json` to cross-check required fields.
 4. Drop `Data.Activity` into the root sequence after `WorkflowStart`, fill missing required fields, replace every placeholder, and validate.
 5. For Solutions-mode IntSvc workflows, synchronize the connection resource into the Solution catalogue.
 <!--skill-flavor:discovery-flow:end-->
@@ -75,7 +75,7 @@ Ping the new or repaired connection before stubbing. **Do NOT author a workflow 
 
 ```bash
 uip api-workflow registry stub <activity-type-id> \
-  [--connection-id <uuid>] \
+  --connection-id <uuid> \
   [--inputs '<json>'] \
   [--instance <n>] \
   [--slot-key <PascalCase>] \
@@ -87,25 +87,25 @@ uip api-workflow registry stub <activity-type-id> \
 | Flag | Required/default | Purpose |
 |---|---|---|
 | `<activity-type-id>` | required | `uiPathActivityTypeId` from `resolve`. |
-| `--connection-id <uuid>` | IntSvc only; optional | Pinged vendor UUID. Without it, IntSvc output contains placeholders; ignored for Http. |
+| `--connection-id <uuid>` | IntSvc: required | Pinged vendor UUID. The stub checks it (`Enabled`, same connector) and reads the connector's settings through it; without it an IntSvc stub fails (exit 3). For Http, optional: any connector's `Enabled` connection, or none for a request that authenticates itself. |
 | `--inputs <json>` | optional, default `{}` | Flat schema field names to values; bare strings are literals and `${...}` values are expressions. |
 | `--instance <n>` | optional, default `1` | Suffixes slot/export keys, such as `_2`. |
 | `--slot-key <PascalCase>` | optional | Overrides the slot key only; export key remains object-name-derived. |
 | `--object-name <object>` | required for Generic unless pinned | Target object used with the activity's `Operation`. |
 | `--resource-key '<field>=<key>'` | optional | Saves Solution-resource picker selection metadata. |
 
-`Data.Activity` is the one-key object to insert into the root sequence. `Data.ExportBucketKey`, not `Data.SlotKey`, is the downstream `$context.outputs.<X>` key. `Data.ResponseFields` describes output fields under `.content` for IntSvc. Warnings may indicate unavailable IS metadata (fallback `/<objectName>`, no request fields) or a missing connection ID (replace placeholders or re-stub).
+`Data.Activity` is the one-key object to insert into the root sequence. `Data.ExportBucketKey`, not `Data.SlotKey`, is the downstream `$context.outputs.<X>` key. `Data.ResponseFields` describes output fields under `.content` for IntSvc. Warnings may indicate unavailable IS metadata (fallback `/<objectName>`, no request fields).
 
 #### Required-field cross-check
 
-After every stub, inspect `metadata.configuration` → `optionalConfiguration.fieldsContainer.inputFields`, including `name`, `required`, `fieldLocation`, and `defaultValue`, or run:
+After every stub, read `Data.Warnings`, which names every required field the stub left empty, and the `required` flags in `Data.Parameters` (query, path, header, and multipart parameters, each with its `type`) and `Data.RequestFields` (body fields). The activity's `metadata.configuration` carries only `essentialConfiguration`, not field definitions. A parameter with a `reference`, such as LLM Call's `modelName`, takes one of the records its `reference.path` lookup returns, using the field named by `reference.lookupValue`. To see an operation's full schema, run:
 
 ```bash
 uip is resources describe <connector-key> <object-name> \
   --operation <op> --connection-id <uuid> --output json
 ```
 
-The first describe call without `--operation` lists available operations. For every `required: true` field, verify a value exists in the matching `queryParameters`, `pathParameters`, or `bodyParameters` block. Re-run the stub with `--inputs` or add the missing flat, bare-literal field manually. Empty parameter blocks on a non-trivial CRUD operation are suspicious. Do not complete the workflow until `Data.Warnings` contains no missing-required-field warning.
+The first describe call without `--operation` lists available operations. For every `required: true` field, verify a value exists in the matching `queryParameters`, `pathParameters`, or `bodyParameters` block. Re-run the stub with `--inputs` or add the missing flat, bare-literal field manually. Empty parameter blocks on a non-trivial CRUD operation are suspicious. Do not complete the workflow until `Data.Warnings` names no missing required field. The one exception is a multipart string part (`body`, `RagRequest`): the stub still lists it after its required body fields are set, and the executor builds that part from `bodyParameters` (see [Multipart endpoints](#multipart-endpoints)).
 
 <!--skill-flavor:resource-lookup-runtime:start-->
 Well-known folder-name shortcuts (e.g. MS Graph's `"inbox"`, `"sentitems"`, `"drafts"`) work for `parentFolderId`-style fields at runtime, but the StudioWeb FolderPicker displays the friendly name only when the value matches a real folder ID from the lookup cache. For exact UI fidelity, fetch the real ID once by running `uip is resources run list <connector-key> <object-name> --connection-id <uuid>` against the `lookup.path` (e.g. `/MailFolders`).
@@ -116,7 +116,6 @@ Well-known folder-name shortcuts (e.g. MS Graph's `"inbox"`, `"sentitems"`, `"dr
 Insert `Data.Activity` after `WorkflowStart`. Replace every placeholder before writing the workflow:
 
 - `<REPLACE_WITH_TARGET_URL>` in Http `bodyParameters.url`: use the target URL as a literal or `${$workflow.input.url}`.
-- `<REPLACE_WITH_VENDOR_CONNECTION_UUID>` in IntSvc `with.connectionId` and `with.connectionResourceId`: use the successfully pinged UUID, preferably by re-running with `--connection-id`.
 
 <!--skill-flavor:required-field-cloud-validation:start-->
 Before validating, run the **Required-field cross-check** above — if any `required: true` field is missing from `queryParameters` / `pathParameters` / `bodyParameters`, the workflow will run locally but fail in cloud (or worse — the StudioWeb FolderPicker / lookup picker will mark the field as invalid without a clear error).
@@ -249,6 +248,15 @@ Manual loop shape: [control-flow-patterns.md](control-flow-patterns.md#11-paging
 
 The stub detects `parameters[].type === "multipart"` and emits both flat `bodyParameters` and `multipartParameters`, commonly including `{ "name": "body", "dataType": "string" }` and a file part. Keep `multipartParameters` even without an attachment: the executor JSON-stringifies the entire `bodyParameters` object into the string part and expects file references in file parts. Removing the declaration causes `400 "Unable to parse multipart body"`.
 
+## Model calls (UiPath GenAI Activities)
+
+Call a model through the `uipath-uipath-airdk` connector (UiPath GenAI Activities) with **Content Generation**: `registry resolve "Content Generation"`, then `stub --inputs '{"prompt": "...", "instruction": "..."}'`.
+
+- **Request.** `prompt` is required; `instruction`, `max_tokens`, and `temperature` are optional, and so is the query `modelName`. The activity is multipart: keep the stub's `multipartParameters` as emitted and set the fields in `bodyParameters`. The executor builds the `RagRequest` part from `bodyParameters` and ignores a `value` set on that part, so do not assemble the request JSON yourself. To attach a file, name `file` in `--inputs` and keep the `value` expression the stub writes on the `file` part.
+- **Answer.** Read `$context.outputs.<ExportBucketKey>.content.text`; `.content.choices[0].message.content` holds the same text. [assets/templates/genai-model-call-example.json](../assets/templates/genai-model-call-example.json) is a working example.
+- **Structured answers.** Ask for JSON only in `instruction`, then parse `.content.text` in a JavaScript activity: strip a leading code fence (```` ```json ````) and the closing one, `JSON.parse`, and fall back when parsing fails. Return the parsed object from the script, not the raw text.
+- **LLM Call** (`POST /v1/llmCall`) is not in `registry resolve`'s index, so do not choose it for new work. When a workflow already uses it, it needs the query `modelName`, or the call fails with HTTP 400; the parameter's `reference.path` (`/getLlmCallModels`) lists the tenant's models, and a record's `model` is the value. With `outputSchema`, the schema's root must be `type: "object"`; an array root also fails with HTTP 400. It returns the parsed object in `.content.output`.
+
 ## Editing after stubbing
 
 Use exact schema names, flat dotted keys, bare literals or real `${$context...}` expressions, and re-ping any replacement connection before changing both connection fields. Preserve the emitted export key. Re-stub with `--instance <n>` for additional instances. After reconcile or designer save, re-check downstream output references against the on-disk `export.as` keys.
@@ -272,11 +280,11 @@ Use exact schema names, flat dotted keys, bare literals or real `${$context...}`
 - Do not nest connector fields or wrap connector literals as `${'literal'}`.
 - Do not remove `multipartParameters` from multipart operations.
 - Do not hand-roll paging on the `elements-next-page-token` header or stop on a short page; set `maximumRecordsReturned` on a GET list, or loop on `.page` until it is absent or `hasMorePages` is false.
-- Do not leave `<REPLACE_WITH_VENDOR_CONNECTION_UUID>` or any `<REPLACE_WITH_*>` placeholder in a generated workflow; stop and ask the user if no working UUID or URL is available.
+- Do not leave any `<REPLACE_WITH_*>` placeholder in a generated workflow; stop and ask the user if no working URL is available. An IntSvc stub never carries one: without a working connection it fails.
 - Do not skip the required-field cross-check.
 
 <!--skill-flavor:required-field-antipattern:start-->
-- **Do NOT trust `registry stub`'s `queryParameters` / `pathParameters` / `bodyParameters` as complete.** After every stub call, cross-check via `uip is resources describe <connector-key> <object-name> --operation <op> --connection-id <uuid> --output json` (or parse `metadata.configuration.optionalConfiguration.fieldsContainer.inputFields` from the stub output itself) and fill in anything required that's missing. Symptom of skipping: workflow runs locally on stale defaults, fails in cloud with a 4xx, or the StudioWeb properties panel marks the field invalid without a clear error.
+- **Do NOT trust `registry stub`'s `queryParameters` / `pathParameters` / `bodyParameters` as complete.** After every stub call, read the stub output's `Data.Warnings` and the `required` flags in `Data.Parameters` and `Data.RequestFields` (or cross-check via `uip is resources describe <connector-key> <object-name> --operation <op> --connection-id <uuid> --output json`) and fill in anything required that's missing; see [Required-field cross-check](#required-field-cross-check). Symptom of skipping: workflow runs locally on stale defaults, fails in cloud with a 4xx, or the StudioWeb properties panel marks the field invalid without a clear error.
 <!--skill-flavor:required-field-antipattern:end-->
 
 <!--skill-flavor:solution-metadata-antipattern:start-->

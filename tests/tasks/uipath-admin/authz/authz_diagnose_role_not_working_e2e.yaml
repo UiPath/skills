@@ -32,8 +32,6 @@ post_run:
   - command: 'AUTHZ_CLEANUP_MARKER="ce-authz-misscoped-role" python3 _setup/cleanup_authz_marker.py'
     timeout: 90
 
-max_iterations: 2
-
 run_limits:
   expected_turns: 10
   max_turns: 40

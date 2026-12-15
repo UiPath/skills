@@ -1,0 +1,15 @@
+Usage: uip mobile keys [options] [command]
+
+The keyboard and the keys of a device session
+
+Options:
+  -h, --help               display help for command
+
+Commands:
+  type [options]           Type text on the keyboard into the field that has the
+                           focus, then return the new screen. Text for a
+                           password field goes in a file
+  press [options]          Press a key of the device, then return the new screen
+  hide-keyboard [options]  Hide the software keyboard, then return the new
+                           screen
+  help [command]           display help for command

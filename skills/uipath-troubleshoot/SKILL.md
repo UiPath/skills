@@ -85,7 +85,7 @@ Any check fails → ONE targeted re-fetch for the missing datum. Still failing �
 
 - **Fetch the discriminator** with a documented command if one exists (the playbook's `## Investigation` usually names it) → re-evaluate.
 - **Ask the user** when the discriminator needs data you cannot fetch: present the candidate causes and, for each, the signal that would confirm it, and call `AskUserQuestion` to supply or confirm that signal — then continue the investigation from their answer. Do not guess in their place.
-- **Diagnostic-recommendation terminal** (only when the user cannot be asked): if the playbook provides a discriminating diagnostic (e.g., a byte-compare snippet), present at reduced confidence with that diagnostic as the primary deliverable — never silently pick a branch.
+- **Diagnostic-recommendation terminal** (only when the user cannot be asked): if the playbook provides a discriminating diagnostic (e.g., a byte-compare snippet), present at reduced confidence with that diagnostic as the primary deliverable — never silently pick a branch. Exception: when the matched playbook's `## Resolution` names a default cause for the case where its discriminator cannot be obtained (e.g., the CV element-not-found playbook's **No dump available** rule), present that cause with the gap named and its fix as the Repair.
 - Otherwise, or if a §7 trigger fires → escalate.
 
 ## 7. Escalation triggers

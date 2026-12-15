@@ -1,0 +1,12 @@
+{
+  "Result": "Success",
+  "Code": "TracesStart",
+  "Data": {
+    "Session": "parcel",
+    "TraceId": "__INPUT:traceId__",
+    "Title": "__INPUT:title__",
+    "StepCount": 3,
+    "OpenStep": 1,
+    "StartedAt": "2026-12-07T12:04:31.480Z"
+  }
+}

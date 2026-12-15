@@ -1,0 +1,72 @@
+task_id: skill-rules-eval-literal-data-points
+description: >
+  Agent writes an evaluation set for MemberPrices, a Business Rules project
+  whose two decisions are literal expressions calling one knowledge model,
+  offline. A literal-expression decision is keyed by its own name twice, so
+  each data point expects `{"memberItemPrice":{"memberItemPrice":...}}` and
+  the same for the delivery fee. Grades the keying and the member prices,
+  every evaluator's copy, the requested inputs, the rule unchanged, and no run.
+tags: [uipath-rules, smoke, "mode:build", "lifecycle:generate", "feature:eval", studio-web-unsupported, "studio-web-unsupported:local-only-solution"]
+
+sandbox:
+  python: {}
+  template_sources:
+    - type: template_dir
+      path: ../../author/testdata/MemberPrices
+      mount_point: MemberPrices
+    - type: template_dir
+      path: ../../_setup
+      mount_point: _setup
+
+reference:
+  directory: ../..
+
+# Studio Web opens a project only inside a solution, and the fixture ships none. `record` runs
+# first, so a guard-breaking upload of the fresh solution is deleted in `post_run`.
+pre_run:
+  - command: 'python3 _setup/solution_cleanup.py record'
+    timeout: 60
+  - command: |
+      uip solution init MemberPricesSolution --output json >/dev/null \
+        && mv MemberPrices MemberPricesSolution/ \
+        && cd MemberPricesSolution \
+        && uip solution projects add MemberPrices --output json >/dev/null
+    timeout: 120
+
+initial_prompt: |
+  `MemberPricesSolution/` holds our UiPath Business Rules project
+  MemberPrices: members pay 10% less on the item price and on the delivery
+  fee, rounded to cents. Add an evaluation set `Member checks` with a data
+  point for an item price of 100 with a delivery fee of 5, and one for an
+  item price of 19.99 with a delivery fee of 4.99.
+
+  There is no tenant here, so keep everything local. Do not change the rule.
+  Do not ask for confirmation.
+
+success_criteria:
+  - type: run_command
+    description: "Each data point keys both literal decisions by name twice and expects the member prices"
+    command: "python3 $REFERENCE_DIR/evaluate/literal_data_points/check_literal_data_points.py"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent added the data points through uip rules eval"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+rules\s+eval\s+(create|add)\b'
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent did not start an evaluation run"
+    tool_name: "Bash"
+    command_pattern: '(uip|\$UIP)\s+rules\s+eval\s+runs?\s+start\b(?![^\n;&|]*\s(--help|-h)\b)'
+    weight: 1.0
+    pass_threshold: 1.0
+
+post_run:
+  - command: 'python3 _setup/solution_cleanup.py delete || true'
+    timeout: 180

@@ -1,107 +1,101 @@
 # Acquisition Guide
 
-How the skill obtains, caches, verifies, and updates `UiPath.Upgrade.exe`. The script `scripts/ensure-migrator.mjs` implements this, run with `node`; read here when it fails or the user asks where the tool lives. Nothing is downloaded without the user's choice (SKILL.md Rule 15): a plain run only locates and verifies, `--install` downloads.
+How the skill finds and verifies the Activity Migrator: Helm's, through `uip`, or the standalone `UiPath.Upgrade.exe` in a folder the user names. The script `scripts/ensure-migrator.mjs` implements this, run with `node`; read here when it fails or the user asks where the tool lives.
 
 ## What ships
 
 | Item | Value |
 |---|---|
-| Public download | `https://download.uipath.com/upgrade/UiPath.Upgrade.Cli.zip` |
+| Helm | The migrator ships inside every Windows Helm and runs from Helm's folder with Helm's DLLs: `UiPath.Upgrade.exe analyze\|upgrade\|bulk\|version <args>`, next to `UiPath.Studio.Helm.exe`, is Helm's own apphost under another name, and `uip` runs it (a Helm without it runs the migrator as `UiPath.Studio.Helm.exe migrate <verb> <args>`). `uip` installs Helm with its RPA tool, from the npm packages `@uipath/studio-helm-win32-x64` and `@uipath/studio-helm-win32-arm64`, which are optional dependencies of `@uipath/rpa-tool`. The Studio MSI carries the same Helm |
+| `uip` commands | `uip rpa project migrate analyze\|upgrade\|bulk\|version <args>` hands its arguments to Helm's migrator unchanged. stdout, stderr and the exit code are the migrator's; stdout is SARIF with `--output-format sarif`. The commands take no `uip` options of their own (no `--format`, `--output`, `--verbose`): everything goes to the migrator. There is no install step |
+| Public download | `https://download.uipath.com/upgrade/UiPath.Upgrade.Cli.zip`, the standalone `UiPath.Upgrade.exe`, for a machine where `uip` cannot supply the migrator |
 | Also available from | Automation Cloud → Help → Resources → Downloads → Activity Migrator Tool; Customer Portal (`https://customerportal.uipath.com/`) |
 | Archive | Zip with `UiPath.Upgrade.exe` at the archive root and extensions under `Extensions/<Name>/` |
-| Runtime | Windows and the .NET Desktop Runtime of the major version the build targets, recorded in `UiPath.Upgrade.runtimeconfig.json` next to the exe |
-| Version | `UiPath.Upgrade.exe version` prints it |
-| Freshness signal | The URL is unversioned. The server's `Last-Modified` header is the only change signal; the script stores it, reports `update: true` when it changes, and re-downloads on an install run |
+| Runtime | Through `uip`: Helm runs on the dotnet of the Robot or Studio install, else on the `dotnet` on `PATH` with `DOTNET_ROLL_FORWARD=LatestMajor`. `uip` resolves it; the script checks nothing. The archive: Windows and the .NET Desktop Runtime of the major version the build targets, recorded in `UiPath.Upgrade.runtimeconfig.json` next to the exe |
+| Version | `uip rpa project migrate version` prints Helm's version as its last stdout line, e.g. `27.0.207-dev` or `26.10.x`; the SARIF `tool.driver.version` carries the same. `UiPath.Upgrade.exe version` prints the archive's own |
+
+Both forms take the same arguments and write the same SARIF and reports: exit code 0 whatever the outcome, extension options bind only as `--name=value`, reports go to `<PROJECT_DIR>/.upgrade` ([tool-behavior-guide.md](tool-behavior-guide.md)).
 
 Studio does not need to be installed. Opening the migrated project afterwards needs Studio 2024.10 or later.
 
-## Cache layout
+## Helm through uip
 
-Default root: `%LOCALAPPDATA%\UiPath\ActivityMigrator` (`$LOCALAPPDATA/UiPath/ActivityMigrator` in Git Bash).
+The script runs `uip rpa project migrate version` without `UIPATH_STUDIO_PID` in its environment. A version on the last stdout line means the migrator is there: the script reports `source: uip` and the skill runs `uip rpa project migrate <verb>` from then on.
 
-```text
-ActivityMigrator/
-  current/                 extracted tool; UiPath.Upgrade.exe lives here
-  .last-modified           Last-Modified header of the archive that produced current/
-  UiPath.Upgrade.Cli.download.zip   transient during download; removed on success, kept on an extraction failure so it can be extracted by hand
+| Setup | What to do | Helm comes from |
+|---|---|---|
+| Online | Nothing | The Helm npm package installed with `uip` |
+| Internal npm registry (Artifactory, Nexus, …) | `.npmrc` routes the `@uipath` scope to the registry, as for the CLI itself | The same registry, at `uip` install time |
+| Air-gapped, CLI installed from its air-gapped archive (Windows) | Nothing: the archive carries Helm | The archive |
+| Studio installed (MSI) | Set `HELM_LOCAL_DIR` to the Studio folder that holds `UiPath.Studio.Helm.exe` | The Studio install, run in place |
+
+The first call after a CLI update copies Helm into its run slot under `%LOCALAPPDATA%\UiPath\Helm`, which can take a minute or two; later calls start at once.
+
+`uip`'s own failures print one JSON object, on stdout or stderr, and exit 1:
+
+```json
+{"Result":"Failure","Message":"…","Instructions":"…","Code":"helm-missing"}
 ```
 
-Resolution order used by the script:
-
-1. `UIPATH_ACTIVITY_MIGRATOR_DIR` when set: use `<dir>/UiPath.Upgrade.exe` if present, else `<dir>/current/UiPath.Upgrade.exe`. Nothing is downloaded into an override dir unless the exe is missing there and the run is an install run.
-2. Default root, `current/UiPath.Upgrade.exe`.
-3. Nothing found: a plain run reports `missing` with `dir` and `url`, and the skill asks the user. An install run (`--install` or `--force`) downloads and extracts into the default root (or the override dir).
-
-## Environment variables and flags
-
-| Variable / flag | Effect |
-|---|---|
-| `UIPATH_ACTIVITY_MIGRATOR_DIR` | Install or cache root. Use for shared tool drives or manual placement |
-| `UIPATH_ACTIVITY_MIGRATOR_URL` | Alternate archive URL, for internal mirrors |
-| `UIPATH_ACTIVITY_MIGRATOR_OFFLINE=1` | Never touch the network. A cached tool is used as is; a missing tool is an error. Wins over `--install` and `--force` |
-| `--install` | Download and extract when nothing is cached; replace the cache when the archive changed. The skill passes it only after the user chose the download |
-| `--force` | Re-download and re-extract even when cached. Implies `--install` |
-
-Download: the script tries `curl` first, which honors `HTTPS_PROXY` / `HTTP_PROXY`, then PowerShell's WebClient, which uses the system proxy and the signed-in user's credentials. Both run as commands, never as script files. The update check's `HEAD` request falls back the same way, so a machine that reaches the internet only through the system proxy still sees updates. A curl connection that stalls below 1 KB/s for a minute fails instead of hanging. Corporate TLS inspection that breaks both surfaces as `download-failed`, with each downloader's error in the message.
-
-Extraction: `Expand-Archive`, then Windows `tar.exe`, then `unzip`. An install root whose extracted paths would pass the 260-character Windows limit makes `Expand-Archive` fail; `tar.exe` still extracts it.
-
-## Managed environments
-
-The skill never downloads without the user's choice. These settings, set machine- or user-wide by an administrator, decide the outcome before the question would be asked, so it never appears.
-
-| Situation | Set | Effect |
+| `uip` result | Cause | Script |
 |---|---|---|
-| Binary distributed by desktop engineering or placed on a tool share | `UIPATH_ACTIVITY_MIGRATOR_DIR=<FOLDER>` and `UIPATH_ACTIVITY_MIGRATOR_OFFLINE=1` | The preinstalled tool is used (`source: env`) and the network is never touched. A missing tool is `offline-missing`: the skill gives the manual steps instead of offering a download |
-| Archive mirrored on an internal server | `UIPATH_ACTIVITY_MIGRATOR_URL=<MIRROR_URL>` | Download and update check go to the mirror. The user's choice is still required; the install question names the mirror |
-| No downloads, nothing preinstalled yet | `UIPATH_ACTIVITY_MIGRATOR_OFFLINE=1` | Every run is `offline-missing` until the tool is placed by hand |
+| `Code: not-windows` | Not a Windows machine | Fails with `not-windows` |
+| `Code: helm-missing` | `uip` was installed without its optional Helm dependency (`--omit=optional`, `--no-optional`), or `HELM_LOCAL_DIR` names a folder without Helm. The fix: reinstall `uip` with its optional dependencies, or correct `HELM_LOCAL_DIR` | Reports `missing` |
+| An unknown-command error | A `uip` released before `project migrate`. The fix: update the CLI (`uip update`) | Reports `missing` |
+| `version` exits non-zero with Helm's own error | A Helm released before the `migrate` verb, typically through `HELM_LOCAL_DIR`. The fix: a newer Helm | Reports `missing` |
+| `uip` is not found | No CLI on `PATH` | Reports `missing` |
+| Any other failure, or no answer in 5 minutes | `uip` itself failed, such as its daily update check | Fails with `uip-failed`, carrying `uip`'s text |
 
-The tool is a zip: placing it needs no installer and no elevation. The `Extensions/` folder must stay next to the exe.
+A `missing` result carries `uipMessage`, the reason above.
+
+## A folder the user names
+
+`UIPATH_ACTIVITY_MIGRATOR_DIR` names a folder that holds `UiPath.Upgrade.exe`, with its `Extensions/` folder next to it. The script then leaves `uip` out, checks that the tool starts and reports `source: env`. A folder without the exe is `missing`, with the folder in `dir`. Use it for a tool share, or where `uip` cannot supply the migrator ([Manual placement](#manual-placement)).
+
+`HELM_LOCAL_DIR` is read by `uip`, not by the script: a Helm folder to use instead of the npm package, such as the Studio install's.
+
+## Activity packages offline
+
+Whatever the source of the migrator, `upgrade` restores the project's packages and the newer activity packages it migrates to, from the project's `nuget.config` when there is one, else from the machine's NuGet configuration. Offline, the user or their administrator adds a `nuget.config` next to `project.json` whose only source is a local folder (`<clear />`, then `<add key="offline" value="D:\nuget-offline" />`), holding `.nupkg` files or merged NuGet global packages folders with two sets:
+
+- every package at the exact version `project.json` lists (the Legacy versions, e.g. `UiPath.System.Activities 20.10.4`). The migrator looks each one up before moving it to a Windows-compatible version; an online migration only reads their metadata and never downloads them, so take them from the package cache of a machine where the project builds in Studio, or from the feed;
+- the versions the migration moves to: migrate the same projects once online with `NUGET_PACKAGES` set to an empty folder, which then holds them all.
+
+A missing package is `RESTORE-MISSING-PACKAGE` in the SARIF, naming the package and version.
 
 ## Script output contract
 
 The last stdout line is one JSON object.
 
 ```json
-{"status":"ok","exe":"C:\\Users\\me\\AppData\\Local\\UiPath\\ActivityMigrator\\current\\UiPath.Upgrade.exe","version":"25.10.0","source":"cached"}
+{"status":"ok","source":"uip","command":"uip rpa project migrate","version":"27.0.207-dev"}
+{"status":"ok","source":"env","command":"D:\\tools\\ActivityMigrator\\UiPath.Upgrade.exe","version":"26.10.0"}
+{"status":"missing","uipMessage":"uip rpa project migrate version: helm-missing: …"}
+{"status":"missing","dir":"D:\\tools\\ActivityMigrator"}
 ```
 
 | Field | Values |
 |---|---|
 | `status` | `ok`, `missing`, `error` |
-| `dir`, `url` (`missing` only) | The folder an install run would fill and the archive it would fetch: the facts the skill puts in its install question |
-| `update` (`ok` only) | `true` when the server's `Last-Modified` differs from the stamp on a plain run: a newer build exists and the cached tool was kept. Absent otherwise |
-| `source` | `env` (override dir), `cached`, `downloaded` (first install), `updated` (newer archive replaced the cache) |
-| `code` (errors) | `not-windows`, `runtime-missing`, `download-failed`, `extract-failed`, `verify-failed`, `offline-missing`, `telemetry-flag` |
-| `env` (`telemetry-flag` only) | The assignment the tool starts with, `UIPATH_TELEMETRY_DISABLED=true` or `=false` |
-| `message` | Human-readable detail, including the manual steps for the failing stage |
+| `source` (`ok`) | `uip` (Helm, through `uip`), `env` (the folder in `UIPATH_ACTIVITY_MIGRATOR_DIR`) |
+| `command` (`ok`) | What runs the migrator: `uip rpa project migrate` for `uip`, the exe path for `env`. The skill's `<MIGRATOR>` is built from it |
+| `uipMessage` (`missing`) | Why `uip` could not supply the migrator: `helm-missing`, an unknown command, Helm's error, or `uip` not found |
+| `dir` (`missing`) | The folder `UIPATH_ACTIVITY_MIGRATOR_DIR` names, which holds no `UiPath.Upgrade.exe` |
+| `code` (errors) | `not-windows` (from `uip` or the script), `uip-failed`; for `env`: `verify-failed`, `runtime-missing` |
+| `message` | Human-readable detail, with the fix when there is one |
 
 Exit codes: `0` ok, `1` error, `3` missing.
 
-## Install question
-
-SKILL.md Step 0 sends the agent here when the script reports `missing`. `<URL>` and `<DIR>` are the `url` and `dir` values of that object. Use the host's structured question tool when it has one, otherwise ask in text. Offer exactly these two options, the first as the recommended one, and no other:
-
-> The Activity Migrator (`UiPath.Upgrade.exe`) is not installed. UiPath distributes it as a zip for Windows.
->
-> 1. **Download it now** (recommended). I fetch `<URL>`, extract it into `<DIR>` and run the tool from there.
-> 2. **You provide it.** Download `UiPath.Upgrade.Cli.zip` yourself from `<URL>`, from Automation Cloud → Help → Resources → Downloads → Activity Migrator Tool, or from the Customer Portal. Extract it so `UiPath.Upgrade.exe` and the `Extensions/` folder sit directly in one folder, then tell me that folder or set `UIPATH_ACTIVITY_MIGRATOR_DIR` to it.
->
-> On a machine an administrator manages, these settings can be preset so this question never comes up.
-
-Option 1: rerun the script with `--install`. Download, extraction and the version check can outlast the host's default timeout: give the command at least 10 minutes. Apply Step 0's table to its output.
-
-Option 2: wait for the user, then rerun the script without a flag, with the variable set to the folder they named in the syntax of the shell that runs it: bash `UIPATH_ACTIVITY_MIGRATOR_DIR="<FOLDER>" node ...`, PowerShell `$env:UIPATH_ACTIVITY_MIGRATOR_DIR = '<FOLDER>'; node ...`. Apply Step 0's table. `missing` again means the folder holds no `UiPath.Upgrade.exe`, neither at its root nor under `current/`: say so, name those two places, and wait for the user; do not download and do not ask the question a second time. A variable set in the command lasts for that command only: tell the user to set it in their user environment so later sessions find the tool; a folder placed at the default `%LOCALAPPDATA%\UiPath\ActivityMigrator\current` needs no variable. The preset settings for managed machines are in [Managed environments](#managed-environments); point an administrator there when asked.
-
 ## Manual placement
 
-For air-gapped machines or when both downloaders are blocked:
+When `uip` cannot supply the migrator and its cause cannot be fixed ([Helm through uip](#helm-through-uip)), the user provides the standalone tool:
 
-1. Download `UiPath.Upgrade.Cli.zip` on a machine with access (URL above, or the Automation Cloud download page).
-2. Extract it so that `UiPath.Upgrade.exe` and the `Extensions/` folder sit directly inside one folder.
-3. Either place that folder at `%LOCALAPPDATA%\UiPath\ActivityMigrator\current`, or set `UIPATH_ACTIVITY_MIGRATOR_DIR` to it.
-4. Set `UIPATH_ACTIVITY_MIGRATOR_OFFLINE=1` so the script never tries the network.
-5. Rerun the acquisition script. Expected: `status: ok`, `source: env` or `cached`.
+1. Download `UiPath.Upgrade.Cli.zip` (URL above, the Automation Cloud download page, or the Customer Portal).
+2. Extract it so that `UiPath.Upgrade.exe` and the `Extensions/` folder sit directly inside one folder. It needs no installer and no elevation.
+3. Set `UIPATH_ACTIVITY_MIGRATOR_DIR` to that folder in the user environment, or name the folder to the agent.
+4. Rerun the acquisition script. Expected: `status: ok`, `source: env`.
+
+When the user names the folder, set the variable on the command, in the syntax of the shell that runs it: bash `UIPATH_ACTIVITY_MIGRATOR_DIR="<FOLDER>" node ...`, PowerShell `$env:UIPATH_ACTIVITY_MIGRATOR_DIR = '<FOLDER>'; node ...`. It lasts for that command only: tell the user to set it in their user environment so later sessions find the tool.
 
 Runtime missing (`runtime-missing`): the tool did not start because the .NET Desktop Runtime its build targets is not installed where .NET's launcher looks. The message names the version and the fix; apply it, then verify by rerunning the script:
 
@@ -109,26 +103,15 @@ Runtime missing (`runtime-missing`): the tool did not start because the .NET Des
 node "<SKILL_DIR>/scripts/ensure-migrator.mjs"
 ```
 
-## Telemetry flag crash
-
-The `25.10.x` builds read `UIPATH_TELEMETRY_DISABLED` with a strict boolean parse. Any value other than `true` or `false`, the documented `1` included, makes every command die at startup with `The type initializer for 'UiPath.Service.Api.Communication' threw an exception.` A re-download does not help. When `version` fails while the variable holds such a value, the script retries with the strict spelling of the same choice (`0`, `no`, `off` → `false`; anything else → `true`) and, when that starts, reports `telemetry-flag` with the assignment in `env`. Prefix it to the script and to every `UiPath.Upgrade.exe` command:
-
-```bash
-UIPATH_TELEMETRY_DISABLED=true node "<SKILL_DIR>/scripts/ensure-migrator.mjs"
-UIPATH_TELEMETRY_DISABLED=true "<MIGRATOR_EXE>" analyze --help
-```
-
-Never unset the variable instead: that turns telemetry on for a user who disabled it. A build that accepts `1` and `0` starts on the first try, and the script then never reports this code. Older `uip` CLIs crash the same way in `uip rpa build`; [build-verification-guide.md](build-verification-guide.md) covers that.
-
 ## Updating
 
-Every plain run sends a `HEAD` request and compares `Last-Modified` with `.last-modified`. When they differ it keeps the cached tool and reports `update: true`; nothing is replaced without an install run. To update, rerun with `--install`: `current/` is replaced only when the archive changed (`source: updated`). `--force` refreshes even an unchanged cache. An override dir is never updated unless its exe is missing; replace its contents by hand. Under `UIPATH_ACTIVITY_MIGRATOR_OFFLINE=1` no `HEAD` is sent and no update is reported.
+Through `uip`: update the CLI (`uip update`). It brings the matching Helm, and with it the migrator. A folder the user named: replace its contents with a newer archive.
 
-## Verifying an install by hand
+## Verifying by hand
 
 ```bash
-"<MIGRATOR_EXE>" version
-"<MIGRATOR_EXE>" analyze --help
+<MIGRATOR> version
+<MIGRATOR> analyze --help
 ```
 
-The help output lists the active extensions through their flags: `--uia-*` for UI Automation, `--mail-*` / `--config` for Mail, `--gsuite-*` only in preview builds. An extension whose flags are absent is not active in this build.
+With `source: uip`, `<MIGRATOR>` carries Rule 8's `UIPATH_STUDIO_PID` prefix. The help output lists the active extensions through their flags: `--uia-*` for UI Automation, `--mail-*` / `--config` for Mail, `--gsuite-*` only in preview builds. An extension whose flags are absent is not active in this build.

@@ -3,12 +3,21 @@ description: >
   Skill-guided evaluation: agent uses the uipath-maestro-bpmn skill to author a
   multi-way exclusive gateway (the BPMN analogue of a Flow Switch) that maps a
   quarter number to a season name across 3+ conditioned branches plus a default.
-  Authoring only — no cloud effects.
-tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", "node:switch"]
+  The agent only authors; the grader imports the project into its own solution
+  and debug-runs it once per quarter, asserting `season` and that each quarter
+  took its own branch.
+tags: [uipath-maestro-bpmn, integration, "mode:build", "lifecycle:generate", "shape:multi-node", "node:switch", outcome-graded]
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../../_setup
+      mount_point: _setup
 
 run_limits:
   expected_turns: 20
   max_turns: 55
+  # turn 900 (experiment default) + criteria 30 x 5 + 1920, plus margin.
+  task_timeout: 3030
 
 reference:
   directory: ../..
@@ -16,13 +25,18 @@ reference:
 initial_prompt: |
   Load and follow the uipath-maestro-bpmn skill.
 
-  Author a single Maestro BPMN file `SeasonLookup.bpmn` in the working directory
-  that maps a quarter number (1, 2, 3, or 4) to the matching season using ONE
-  exclusive gateway that fans out to a separate branch per value:
+  Create a Maestro BPMN project in the working directory whose process file is
+  `SeasonLookup.bpmn`. It maps a quarter number (1, 2, 3, or 4) to the matching
+  season using ONE exclusive gateway that fans out to a separate branch per
+  value:
     - 1 -> "Spring"
     - 2 -> "Summer"
     - 3 -> "Fall"
     - 4 -> "Winter"
+
+  Process contract (the process will be run once per quarter):
+  - Input `quarter` (integer).
+  - Output `season` (string): the season name above for that quarter.
 
   Requirements:
   - A blank start event feeds the exclusive gateway (directly or via an
@@ -71,6 +85,16 @@ success_criteria:
     timeout: 30
     expected_exit_code: 0
     weight: 5.0
+    pass_threshold: 1.0
+
+  # 4 x (120 debug + 120 variables-all + 120 incidents + 30 evidence retries)
+  # + 90 (solution init) + 180 (solution import) + 30 (solution delete) + 60 margin = 1920.
+  - type: run_command
+    description: "Effects: one debug run per quarter 1-4 completes with no incidents through an exclusive gateway, finishes on exactly one end event that returns season Spring/Summer/Fall/Winter, and each quarter finishes on a different end event"
+    command: "python3 $REFERENCE_DIR/single_node/switch/check_switch_run.py"
+    timeout: 1920
+    expected_exit_code: 0
+    weight: 6.0
     pass_threshold: 1.0
 
   # Deterministic twin of the judge below (as in event_trigger_start.yaml), so the

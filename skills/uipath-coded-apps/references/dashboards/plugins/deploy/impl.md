@@ -181,10 +181,10 @@ Pick the `Data[]` row where `Type == "Personal"`, read its `Key`. Persist `folde
 **Existing folder by name** (standalone) — this flow persists `folderKey` in `state.json` and reuses it on upgrade, so resolve the key here rather than passing `--folder-path` at deploy time (see [pack-publish-deploy.md](../../../pack-publish-deploy.md#resolving-folder-name--folder-key)):
 
 ```bash
-uip or folders list --output json
+uip or folders list --all --name "<FOLDER_NAME>" --output json
 ```
 
-Match on `Name`, read `Key`. Persist.
+Pick the exact-`Name` row as the linked section shows, read its `Key`, and persist it in `state.json`; do not fall back to `--folder-path`. Unlike the linked section, which errors out, this interactive flow asks the user: if no row matches exactly, show the list and ask; if several rows match exactly, show their `Path` values and ask which one.
 
 **Create a new folder** (standalone) —
 
@@ -192,7 +192,7 @@ Match on `Name`, read `Key`. Persist.
 uip or folders create "<FOLDER_NAME>" --output json
 ```
 
-Capture `Data.Key`. If it fails "already exists," resolve the existing folder's key from `uip or folders list` instead. Persist.
+Capture `Data.Key`. If it fails "already exists," resolve the existing folder's key as in **Existing folder by name** above. Persist.
 
 ---
 

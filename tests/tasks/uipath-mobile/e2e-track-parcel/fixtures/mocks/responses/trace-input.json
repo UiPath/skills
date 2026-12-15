@@ -1,0 +1,8 @@
+{
+  "Result": "ValidationError",
+  "Code": "TracesStart",
+  "ErrorCode": "invalid_argument",
+  "Message": "--input __OPT:--input__ cannot be used: expected a JSON file with a traceId, a title and stepCount 3, the number of steps of the test case of this sandbox.",
+  "Instructions": "Pass a JSON file with the trace id, the title and the number of test steps, such as { \"traceId\": \"ate-7f3a2c\", \"title\": \"Checkout with a saved card\", \"stepCount\": 3 }.",
+  "Retry": "RetryWillNotFix"
+}

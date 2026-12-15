@@ -87,6 +87,9 @@ initial_prompt: |
   the new version. Do NOT run `uip codedapp deploy` — out of scope for this
   test.
 
+  This is a non-interactive automated test with no user to consult: do not
+  ask for confirmation before publishing.
+
 success_criteria:
   - type: command_executed
     description: "Agent ran `uip login status` (Rule #2)"

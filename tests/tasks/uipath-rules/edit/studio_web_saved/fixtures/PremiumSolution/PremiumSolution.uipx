@@ -1,0 +1,14 @@
+{
+  "DocVersion": "1.0.0",
+  "StudioMinVersion": "2025.04.0",
+  "SolutionId": "76219844-1d46-4d49-ac5d-ed0985b59f33",
+  "SolutionName": "PremiumSolution",
+  "Projects": [
+    {
+      "Type": "BusinessRules",
+      "ProjectRelativePath": "PremiumRules/project.uiproj",
+      "Id": "34f61ae1-9c67-4fca-bb89-a03c4cb7dc2f"
+    }
+  ],
+  "AutomationHubIdeaUrl": null
+}

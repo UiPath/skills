@@ -1,0 +1,34 @@
+{
+  "docVersion": "1.0.0",
+  "resource": {
+    "name": "PremiumRules",
+    "kind": "businessRule",
+    "type": "uirule",
+    "apiVersion": "businessrules.uipath.com/v1",
+    "projectKey": "34f61ae1-9c67-4fca-bb89-a03c4cb7dc2f",
+    "isOverridable": true,
+    "dependencies": [],
+    "runtimeDependencies": [],
+    "files": [],
+    "folders": [
+      {
+        "fullyQualifiedName": "solution_folder"
+      }
+    ],
+    "spec": {
+      "fileReference": null,
+      "name": "PremiumRules",
+      "description": null,
+      "versionNumber": null,
+      "fileName": null,
+      "tags": [],
+      "entryPoints": null,
+      "entryPointUniqueId": null,
+      "entryPointName": null,
+      "inputArgumentsSchemaV2": null,
+      "outputArgumentsSchemaV2": null
+    },
+    "locks": [],
+    "key": "a5e8f595-8b39-4952-a1db-b1b643f0a39c"
+  }
+}

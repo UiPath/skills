@@ -36,3 +36,4 @@
 {"id": "uipath-rules-036", "prompt": "My second decision can't read the first one's output, uip rules validate says unknown name", "expected_skill": "uipath-rules"}
 {"id": "uipath-rules-037", "prompt": "The cards on my business rules diagram overlap after I added an input", "expected_skill": "uipath-rules"}
 {"id": "uipath-rules-038", "prompt": "Can I cite our procurement policy document as a knowledge source in my DMN rule?", "expected_skill": "uipath-rules"}
+{"id": "uipath-rules-039", "prompt": "Change the Gold row in the .dmn that my claims case calls so it returns Fast track", "expected_skill": "uipath-rules"}

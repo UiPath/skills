@@ -16,12 +16,12 @@ from check_contract_variant_wrappers import (
 )
 
 
-def _root(payload: str) -> ET.Element:
+def _root(payload: str, element: str = "serviceTask") -> ET.Element:
     return ET.fromstring(
         f'<bpmn:definitions xmlns:bpmn="{NS["bpmn"]}" '
         f'xmlns:uipath="{NS["uipath"]}"><bpmn:process>'
-        f'<bpmn:serviceTask id="Task_1"><bpmn:extensionElements>{payload}'
-        "</bpmn:extensionElements></bpmn:serviceTask></bpmn:process></bpmn:definitions>"
+        f'<bpmn:{element} id="Task_1"><bpmn:extensionElements>{payload}'
+        f"</bpmn:extensionElements></bpmn:{element}></bpmn:process></bpmn:definitions>"
     )
 
 
@@ -39,6 +39,18 @@ def test_accepts_sdk_authored_generic_activity_type() -> None:
     )
 
     assert has_preserve_only_generic_activity(root)
+
+
+@pytest.mark.parametrize("element, accepted", [("task", True), ("scriptTask", False)])
+def test_generic_activity_type_placement(element: str, accepted: bool) -> None:
+    root = _root(
+        '<uipath:activity version="v1">'
+        '<uipath:type value="uipath:Activity" version="v1" />'
+        "</uipath:activity>",
+        element,
+    )
+
+    assert has_preserve_only_generic_activity(root) is accepted
 
 
 def test_rejects_unrelated_activity_type() -> None:

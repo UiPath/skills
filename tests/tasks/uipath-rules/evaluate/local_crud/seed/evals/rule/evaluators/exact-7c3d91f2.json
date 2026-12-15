@@ -1,0 +1,16 @@
+{
+  "version": "1.0",
+  "id": "exact-7c3d91f2",
+  "name": "Old judge",
+  "description": "Old judge evaluator",
+  "evaluatorTypeId": "uipath-exact-match",
+  "evaluatorConfig": {
+    "name": "Old judge",
+    "caseSensitive": false,
+    "negated": false,
+    "targetOutputKey": "*"
+  },
+  "fileName": "exact-7c3d91f2.json",
+  "createdAt": "2026-11-25T12:24:57.287Z",
+  "updatedAt": "2026-11-25T12:24:57.287Z"
+}
