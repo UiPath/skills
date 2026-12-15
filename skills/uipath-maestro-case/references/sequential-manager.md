@@ -7,8 +7,10 @@ tasks inside a stage ([Activation modes](case-runtime.md#activation-modes)).
 Exact signatures: `engineVersion` and `caseManagerMode` in the SDK API index
 ([SKILL.md](../SKILL.md#api-index)). An SDK before
 `@uipath/maestro-builder-sdk` 6.137.0 lacks them and fails to type-check either
-call: report the SDK version under `Needs:`. Never write the two keys through `preserveCaseJson` instead; that
-skips the V2 check.
+call: upgrade it (`npm install -g @uipath/maestro-builder-sdk@latest`, SKILL.md
+step 2), then rerun `check`. Report the SDK version under `Needs:` only when
+the upgrade cannot run. Never write the two keys through `preserveCaseJson`
+instead; that skips the V2 check.
 
 ## Build
 
@@ -36,9 +38,8 @@ skips the V2 check.
 ## Run
 
 - Needs a `uip` whose case converter is `@uipath/case-schema` 1.7.0 or later.
-  An older `uip` packs and debugs the case as parallel with no warning. When
-  the run's queue (below) reports `EffectiveMode: parallel`, report the `uip`
-  version under `Unverified:`.
+  An older `uip` packs and debugs the case as parallel with no warning; the
+  [queue](#queue) is where that shows.
 - The tenant must allow it: the engine admits a sequential case only when the
   tenant's `CaseManagerSequentialMode` flag is on. A start refused for the mode
   goes under `Needs:` ([final report](final-report-template.md)), with the flag
@@ -60,20 +61,28 @@ uip maestro case instances queue get <INSTANCE_ID> --folder-key <FOLDER_KEY> --o
   Studio Web or `case debug` runs in the user's personal workspace, which
   `uip or folders list --all` leaves out.
 - `Mode` and `EffectiveMode` read `sequential`. `Items` lists the events in
-  queue order, each with its `State` and `OutcomeAt`.
+  queue order, each with its `State` and `OutcomeAt`. At most 100 events come
+  back by default; `HasMore` true means more follow: read them with
+  `--offset`.
+- `EffectiveMode: parallel`: this `uip` packed the case as parallel. Report the
+  `uip --version` output under `Unverified:`.
 - `uip` answers `unknown command 'queue'`: this `uip` has no queue command,
   so the mode cannot be read. Report the `uip --version` output under
-  `Unverified:`, as for `EffectiveMode: parallel` above. Do not read or clear
-  the queue another way.
+  `Unverified:`. Do not read or clear the queue another way.
 
 Clear the queue only when the user asks. Clearing removes waiting and failed
 events and cannot be undone:
 
+Use the same folder flag as `get` (`--folder-key` or `--folder-path`).
+
 1. Preview: `uip maestro case instances queue clear <INSTANCE_ID> --folder-key <FOLDER_KEY> --dry-run --output json`.
 2. Show the user the preview's `Through` and `Counts`, and get their yes.
-3. Clear with the preview's values:
-   `uip maestro case instances queue clear <INSTANCE_ID> --folder-key <FOLDER_KEY> --through <N> --expected-waiting <N> --expected-failed <N> --reason "<REASON>" --output json`.
-4. A clear that times out or reports the queue was not woken prints the exact
-   command to resend, with the same flags and `--idempotency-key`. Run that
-   command unchanged; a resend without the key is a new clear.
+3. Clear with the preview's `Through`, `Counts.Waiting` and `Counts.Failed`:
+   `uip maestro case instances queue clear <INSTANCE_ID> --folder-key <FOLDER_KEY> --through <THROUGH> --expected-waiting <WAITING_COUNT> --expected-failed <FAILED_COUNT> --reason "<REASON>" --output json`.
+4. Resend only with the first attempt's key; a resend without it is a new
+   clear.
+   - Timeout or error: run the command the error prints, unchanged.
+   - Success with a `Warning` that the queue did not wake: rerun step 3's
+     command unchanged, plus `--idempotency-key <IDEMPOTENCY_KEY>` from the
+     warning or `Data.IdempotencyKey`.
 <!--skill-flavor:sequential-queue:end-->
