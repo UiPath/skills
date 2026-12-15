@@ -254,8 +254,8 @@ _SECRET_PATTERNS = [
 ]
 
 _INTERNAL_HOST_PATTERNS = [
-    re.compile(r"(?<![\w.-])[\w.-]+\.svc\.cluster\.local\b"),
-    re.compile(r"(?<![\w.-])[\w.-]+\.looker\.uipath\.com\b"),
+    re.compile(r"(?<![\w.-])[\w.-]+\.svc\.cluster\.local\b", re.IGNORECASE),
+    re.compile(r"(?<![\w.-])[\w.-]+\.looker\.uipath\.com\b", re.IGNORECASE),
 ]
 
 # AWS secret access key shape: exactly 40 base64 chars, mixed letters and

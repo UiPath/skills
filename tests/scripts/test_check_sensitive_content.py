@@ -67,6 +67,7 @@ BLOCKED = [
     ("private key", "-----BEGIN RSA PRIVATE KEY-----", "secret-token"),
     ("Kubernetes service host", "http://foo.bar.svc.cluster.local/api", "internal-host"),
     ("internal Looker host", 'EMBED_HOST = "https://tenant-alpha.looker.uipath.com"', "internal-host"),
+    ("mixed-case Kubernetes service host", "http://Foo.Bar.SVC.Cluster.Local/api", "internal-host"),
 ]
 
 ADVISORY = [
