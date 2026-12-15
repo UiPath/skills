@@ -5,12 +5,14 @@ entered) one at a time, in arrival order, instead of together. This is a
 case-level mode. It is not task activation: `rule('runs-sequentially')` orders
 tasks inside a stage ([Activation modes](case-runtime.md#activation-modes)).
 Exact signatures: `engineVersion` and `caseManagerMode` in the SDK API index
-([SKILL.md](../SKILL.md#api-index)). An SDK before
-`@uipath/maestro-builder-sdk` 6.137.0 lacks them and fails to type-check either
-call: upgrade it (`npm install -g @uipath/maestro-builder-sdk@latest`, SKILL.md
-step 2), then rerun `check`. Report the SDK version under `Needs:` only when
-the upgrade cannot run. Never write the two keys through `preserveCaseJson`
-instead; that skips the V2 check.
+([SKILL.md](../SKILL.md#api-index)). Never write the two keys through
+`preserveCaseJson` instead; that skips the V2 check.
+<!--skill-flavor:sequential-sdk:start-->
+An SDK before `@uipath/maestro-builder-sdk` 6.137.0 lacks them and fails to
+type-check either call: upgrade it as SKILL.md step 2 says
+(`npm install -g @uipath/maestro-builder-sdk@latest`), then rerun `check`.
+Report the SDK version under `Needs:` only when the upgrade cannot run.
+<!--skill-flavor:sequential-sdk:end-->
 
 ## Build
 
@@ -60,20 +62,19 @@ uip maestro case instances queue get <INSTANCE_ID> --folder-key <FOLDER_KEY> --o
   list --output json`, or pass `--folder-path <FOLDER_PATH>`. A debug run from
   Studio Web or `case debug` runs in the user's personal workspace, which
   `uip or folders list --all` leaves out.
-- `Mode` and `EffectiveMode` read `sequential`. `Items` lists the events in
-  queue order, each with its `State` and `OutcomeAt`. At most 100 events come
-  back by default; `HasMore` true means more follow: read them with
-  `--offset`.
-- `EffectiveMode: parallel`: this `uip` packed the case as parallel. Report the
-  `uip --version` output under `Unverified:`.
-- `uip` answers `unknown command 'queue'`: this `uip` has no queue command,
-  so the mode cannot be read. Report the `uip --version` output under
-  `Unverified:`. Do not read or clear the queue another way.
+- `Items` lists the events in queue order, each with its `State` and
+  `OutcomeAt`. At most 100 events come back by default; `HasMore` true means
+  more follow: read them with `--offset`.
+- Report the mode as sequential only when `Mode` and `EffectiveMode` both
+  read `sequential`. Any other result goes under `Unverified:` with the
+  `uip --version` output: `EffectiveMode: parallel` (this `uip` packed the
+  case as parallel), a `queue get` error (give its `ErrorCode`), or
+  `unknown command 'queue'` (this `uip` has no queue command). Do not read or
+  clear the queue another way.
 
 Clear the queue only when the user asks. Clearing removes waiting and failed
-events and cannot be undone:
-
-Use the same folder flag as `get` (`--folder-key` or `--folder-path`).
+events and cannot be undone. Use the same folder flag as `get`
+(`--folder-key` or `--folder-path`).
 
 1. Preview: `uip maestro case instances queue clear <INSTANCE_ID> --folder-key <FOLDER_KEY> --dry-run --output json`.
 2. Show the user the preview's `Through` and `Counts`, and get their yes.
@@ -81,7 +82,10 @@ Use the same folder flag as `get` (`--folder-key` or `--folder-path`).
    `uip maestro case instances queue clear <INSTANCE_ID> --folder-key <FOLDER_KEY> --through <THROUGH> --expected-waiting <WAITING_COUNT> --expected-failed <FAILED_COUNT> --reason "<REASON>" --output json`.
 4. Resend only with the first attempt's key; a resend without it is a new
    clear.
-   - Timeout or error: run the command the error prints, unchanged.
+   - Timeout or server error: the error's `Instructions` print a read command
+     and then a resend command that carries the same key. Run the read
+     command; if the queue is not cleared, run the resend command unchanged.
+     An error that prints no resend command: do not resend.
    - Success with a `Warning` that the queue did not wake: rerun step 3's
      command unchanged, plus `--idempotency-key <IDEMPOTENCY_KEY>` from the
      warning or `Data.IdempotencyKey`.
