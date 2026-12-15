@@ -15,7 +15,8 @@ This is the form the Case Designer saves.
 
 1. Resolve each name or email the request gives. The value comes from the
    request, so put it in a command only when it passes the check below; a
-   quote in it can change which record the filter returns.
+   quote in it can change which record the filter returns. A value with a
+   line break never passes.
    - User, when the email matches `^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$`:
      `uip admin users list --search "<EMAIL>" --limit 1000 --output json --output-filter "[?Email=='<EMAIL>' && IsActive].Id"`.
      Keep `--limit`: `--output-filter` is refused without it. Any other
@@ -28,8 +29,11 @@ This is the form the Case Designer saves.
    - User with no id: rerun the user command with
      `--output-filter "[?IsActive].{Id:Id,Email:Email}"` and compare `Email`
      ignoring case.
-   - One id: write it. Still no id, or more than one: keep the marker, and
-     report the recipient under `Needs:` with what the lookup returned.
+   - One id: write it, with the `Email` or `Name` the lookup returned (not
+     the request's text) as the second argument. In the `.case.ts` string,
+     escape `\` as `\\` and `'` as `\'`. Still no id, or more than one: keep
+     the marker, and report the recipient under `Needs:` with what the lookup
+     returned.
 2. Never write an email or a name as `target`, and never guess an id.
 3. Before `uip solution upload` or `uip solution publish`:
    - A `target` that is still a marker: do not run it. Report each one under
