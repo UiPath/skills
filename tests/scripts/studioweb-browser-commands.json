@@ -686,6 +686,11 @@
         "file": "references/inline-agent.md",
         "command": "context-grounding",
         "reason": "Studio Web note that the `uip context-grounding` bridge does not run there (no Python environment)."
+      },
+      {
+        "file": "references/summarize.md",
+        "command": "solution pack",
+        "reason": "Node-only note that `uip solution pack` writes the processor file for a flow outside a solution; Studio Web flows are always in a solution, so compile writes it there."
       }
     ],
     "ceiling": {
