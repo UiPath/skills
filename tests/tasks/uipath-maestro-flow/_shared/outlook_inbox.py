@@ -46,7 +46,9 @@ def _get_inbox(verb: str, connection_id: str, env: Mapping[str, str] | None, dea
     try:
         return args, subprocess.run(args, capture_output=True, text=True, timeout=timeout, env=env)
     except subprocess.TimeoutExpired:
-        _fail(_timeout_message(args))
+        if timeout < CALL_TIMEOUT_SECONDS:
+            _fail(_timeout_message(args))
+        _fail(f"`{' '.join(args)}` did not answer within its {CALL_TIMEOUT_SECONDS}s call limit, so the Inbox folder id could not be resolved")
     except OSError as exc:
         _fail(f"could not run `{' '.join(args)}` to resolve the Inbox folder id: {exc}")
 

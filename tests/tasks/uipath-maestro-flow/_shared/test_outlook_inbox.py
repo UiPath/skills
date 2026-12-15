@@ -207,11 +207,18 @@ def test_the_legacy_verb_retry_also_stops_at_the_deadline(monkeypatch) -> None:
     assert timeouts == [120]
 
 
-def test_a_uip_call_that_times_out_fails_with_the_deadline_message(monkeypatch) -> None:
+@pytest.mark.parametrize(
+    ("deadline_left", "message"),
+    [(1000.0, "did not answer within its 120s call limit"), (50.0, "deadline passed before")],
+    ids=["call-limit", "grader-deadline"],
+)
+def test_a_uip_call_that_times_out_names_the_limit_it_hit(monkeypatch, deadline_left, message) -> None:
+    monkeypatch.setattr(outlook_inbox.time, "monotonic", lambda: 0.0)
+
     def run(args, **kwargs):
         raise subprocess.TimeoutExpired(args, kwargs["timeout"])
 
     monkeypatch.setattr(subprocess, "run", run)
 
-    with pytest.raises(SystemExit, match="deadline passed before"):
-        inbox_folder_ids(CONNECTION_ID)
+    with pytest.raises(SystemExit, match=message):
+        inbox_folder_ids(CONNECTION_ID, deadline=deadline_left)
