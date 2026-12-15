@@ -28,10 +28,10 @@ Every `uip maestro flow` authoring verb — `check`, `compile`, `decompile`, `me
 Install globally once per machine, so the workspace needs no `package.json` or `node_modules/`:
 
 ```bash
-npm install -g @uipath/maestro-builder-sdk
+npm install -g "@uipath/maestro-builder-sdk@^6.101.0"
 ```
 
-The public npm package needs no token and follows npm's configured registry/mirror. Only after E401 or E404 **and** `npm config get @uipath:registry` names GitHub Packages, retry once with `--@uipath:registry=https://registry.npmjs.org` appended. After EACCES, do not use `sudo`; run `npm install --save-dev @uipath/maestro-builder-sdk` in the workspace, which `uip` also finds. Report other failures (including timeout or mirror refusal) for the user's network/registry to fix; do not route around them.
+The public npm package needs no token and follows npm's configured registry/mirror. Only after E401 or E404 **and** `npm config get @uipath:registry` names GitHub Packages, retry once with `--@uipath:registry=https://registry.npmjs.org` appended. After EACCES, do not use `sudo`; run `npm install --save-dev "@uipath/maestro-builder-sdk@^6.101.0"` in the workspace, which `uip` also finds. Report other failures (including timeout or mirror refusal) for the user's network/registry to fix; do not route around them.
 
 When `uip` reports the SDK below minimum, run the command in its `Instructions`, which specifies `-g` or `--save-dev` for the discovered copy. Connector-definition fetching requires `@uipath/maestro-builder-sdk` 6.97.0 or later, through either `uip` or `flow-sdk`. When `uip` says the SDK cannot fetch definitions, run its named upgrade (`npm install -g "@uipath/maestro-builder-sdk@^6.101.0"`, or `--save-dev` for a workspace copy); on cloud, `uip maestro registry pull` also works.
 
