@@ -49,10 +49,10 @@ The left column is what follows `uip` on the command line (the row `or ...` cove
 | `maestro bpmn ...`, and any other `maestro ...` that is not flow or case | `maestro-bpmn` |
 | `rpa uia ...` | `rpa-uia` |
 | `rpa ...` (everything else), `rpa-legacy ...` | `rpa-studio` |
-| `mobile ...` | `rpa-uia` |
+| `mobile ...` | `mobile` |
 | `agent ...`, `codedagent ...`, `eval ...`, `agenthub ...`, `conversational ...` | `agents-team` |
 | `agenthub mcp ...`, `agenthub mcp-tools ...`, `agenthub mcp-user-connections ...`, `agenthub mcp-guardrails ...`, `agenthub guardrail-models ...`, `agenthub platform-services ...`, `agenthub platform-tools ...` | `mcp-servers` |
-| `agenthub remote-a2a-agent ...` | `a2a-agents` |
+| `agenthub remote-a2a-agent ...`, `agenthub remote-a2a-agent-user-connections ...` | `a2a-agents` |
 | `codedapp ...` | `coded-apps-team` |
 | `function ...` (alias `functions`) | `functions` |
 | `ixp ...` | `ixp` |
@@ -103,6 +103,7 @@ When the problem is wrong or missing guidance in one skill, look its folder up h
 | `uipath-maestro-case` | `maestro-case` |
 | `uipath-maestro-flow` | `maestro-flow` |
 | `uipath-mcp-servers` | `mcp-servers` |
+| `uipath-mobile` | `mobile` |
 | `uipath-ontology` | `ontology` |
 | `uipath-planner` | `planner` |
 | `uipath-platform` | the service tag below |
