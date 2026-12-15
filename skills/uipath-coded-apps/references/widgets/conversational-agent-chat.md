@@ -15,8 +15,31 @@ Package: [`@uipath/ui-widgets-conversational-agent-chat`](https://www.npmjs.com/
 
 1. **Peer versions are hard requirements.** `react >= 19.2.0`, `react-dom >= 19.2.0`, `@uipath/uipath-typescript >= 1.5.5` — note the SDK floor is **higher** than other widgets. Verify `package.json` before installing.
 2. **Import the stylesheet once** or the chat renders unstyled: `import '@uipath/ui-widgets-conversational-agent-chat/ConversationalAgentChat.css'`.
-3. **Body needs `light` or `dark` class** for theming.
-4. **Ship the Material Icons Outlined font.** Chat icons are font ligatures and the package ships no font — without it they render as clipped text (`send`, `attach_file`). Run `npm install material-icons`, then `import 'material-icons/iconfont/outlined.css'` once in `src/main.tsx`. Never link the Google Fonts CDN — a customer network or CSP can block it.
+3. **Body needs `light` or `dark` class** for theming. Who sets it: [../create-web-app.md](../create-web-app.md) § Widget theme class.
+4. **Declare the Material Icons Outlined font.** Chat icons are font ligatures and the widget stylesheet declares no font — without it they render as clipped text (`send`, `attach_file`). `@uipath/apollo-core` (installed with the widget) ships the font file; add to `src/index.css`:
+
+   ```css
+   @font-face {
+     font-family: 'Material Icons Outlined';
+     font-style: normal;
+     font-weight: 400;
+     src: url('@uipath/apollo-core/fonts/material/MaterialIcons-Outlined.woff2') format('woff2');
+   }
+   .material-icons-outlined {
+     font-family: 'Material Icons Outlined';
+     font-weight: 400;
+     font-style: normal;
+     line-height: 1;
+     letter-spacing: normal;
+     text-transform: none;
+     white-space: nowrap;
+     direction: ltr;
+     -webkit-font-smoothing: antialiased;
+     font-feature-settings: 'liga';
+   }
+   ```
+
+   Never import `@uipath/apollo-core/fonts/font.css` — it pulls every Apollo font, including the CJK sets. Never add the `material-icons` npm package or the Google Fonts CDN — the font is already installed, and a customer network or CSP can block the CDN.
 5. **Reuse the app's initialized `UiPath` instance** (`useAuth()` in web apps). Do not construct a second SDK for the widget.
 6. **Required scopes:** `OR.Execution OR.Folders OR.Jobs ConversationalAgents Traces.Api` — the Conversational Agent bundle in [../oauth-scopes.md](../oauth-scopes.md). `Traces.Api` covers the feedback (thumbs up/down) flow; omitting it breaks feedback silently.
 7. **`agentId` is the numeric agent release id, not the agent name.** Pass `folderId` whenever known — when omitted, the widget lists all agents to resolve it (extra calls, slower first paint).
