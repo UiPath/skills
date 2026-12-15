@@ -75,6 +75,14 @@ If the genome's Deployment section says "independent packages", skip the solutio
 
 **Building into an existing project** — a reused Location, or a library the Library location answer updates in place — changes only what the genome requires. The project is copied into the working folder before the build first changes it, and the hand-off lists every difference from that copy (§ 3.3). A step's workflow is found through the primary source object of its step-table row, and through the correspondence table of the project's hand-off where its build renamed or absorbed that object; a workflow neither finds is matched to the step that does what it does. A workflow that already does what its step says stays as it is, arguments and defaults included; one that does otherwise is rewritten to its step. A step the project lacks is added, a workflow no step builds stays for the callers already using it, and a library packs under a new version (§ 1.5 item 3).
 
+**A change build** — a genome whose Source Map has an `Approved change` row — builds into the deployed projects as above, with these differences:
+- The base is the deployed package version: the repository commit its `.nuspec` records, as a branch, when the team works in git; otherwise the package's own sources.
+- It builds only the steps and rules the row names, each in the genome its group names ([genome-reading-guide.md § Source Map](genome-reading-guide.md)); the rest of the genome states what the deployed projects already do.
+- It asks the questions [configuration-questions-guide.md](configuration-questions-guide.md) scopes to a change build.
+- Tests of each changed and new step assert what the change genome states for it: an existing test of a changed step is rewritten to it, and every other existing test runs unchanged.
+- A withdrawn step's workflow is removed once nothing else calls it.
+- Each changed project packs through its owning skill with release notes naming the change request and, when the project is in git, the repository, branch and commit it packs from, so the deployed version names its change and the next change build finds its base.
+
 **Retired and folded components** — every build, refactor, migration or plain build. A component whose Build With / Components row's Rationale opens `Retired:` gets no project. One whose Rationale opens `Folded into <writer>:` gets no project either: its steps are built in the writer's groups, after the writer's steps whose data they use (§ 2.1), the handoff between the two is not built (§ 2.3), and every output the folded component left is still written, by the writer.
 
 **Split answers** (the split questions, one per flow): resolve them before creating anything, and create each consumer project chosen for the REFramework from its template — [transactional-execution-guide.md § Projects from the split answers](transactional-execution-guide.md).
@@ -188,7 +196,7 @@ A build binds a queue, asset or bucket only where an activity names it literally
 
 ### 3.1 Acceptance criteria
 
-For every criterion (component criteria first, then process criteria), cited by its number in its genome:
+For every criterion (component criteria first, then process criteria), cited by its number in its genome; a change build (§ 1.4) verifies only the criteria its `Approved change` row names, each in the genome its group names:
 
 | Verdict | Meaning |
 |---|---|

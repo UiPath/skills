@@ -42,7 +42,7 @@ Where a guide waits for a check to print `OK`, this reading is the check; where 
 Genome — the strict check script does not run in Studio Web, for the same reason: never call it.
 
 - **`check`** says that the strict check does not run in Studio Web; it changes nothing.
-- **`author`, `extract` and `edit`** review every genome they wrote or changed against [genome-format-guide.md § Writing Rules](references/shared/genome-format-guide.md), fix what breaks a rule, and say in the closing summary that the strict check did not run.
+- **`author`, `extract` and `edit`** review every genome they wrote or changed against [genome-format-guide.md § Writing Rules](references/shared/genome-format-guide.md), fix what breaks a rule, and say in the closing summary that the strict check did not run. A partial re-extraction fixes, outside what it rewrote, only what its close names ([extract-guide.md § Partial Re-extraction](references/extract/extract-guide.md)).
 
 Where a guide waits for the strict check to run or pass, this review is that check: the genome passes when the review leaves no broken rule. A `FAIL` left that a guide names is a broken rule the review could not fix.
 <!--skill-flavor:genome-check-commands:end-->

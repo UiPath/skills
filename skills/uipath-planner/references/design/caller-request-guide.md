@@ -11,6 +11,7 @@ Read the block one `key: value` per line:
 ```text
 planner-design-request: v1
 source: <PDD_PATH>
+current-genome: <GENOME_PATH>
 facts: <PATH>, <PATH>
 output: <SDD_PATH>
 product: <PRODUCT>
@@ -31,6 +32,7 @@ revise: <SECTION_HEADING> — <CHANGE>
 | Key | Required | What to do with it |
 |---|---|---|
 | `source` | yes | Read it as the PDD or process source in Phase 1 Step 3. |
+| `current-genome` | no | The genome of the automation the design changes: the record of what runs today, never a fact, since the owner never confirmed it. Read its Overview, Build With, Components, and the steps and rules the source's changes touch, not the whole genome. The SDD changes that build: every project, name, queue, asset and library the change does not touch stays as the genome names it. Without `stop-after: sdd`, the genome step is [edit-guide.md](../edit/edit-guide.md)'s "Apply this approved change to a copy" on a copy of it in the caller's folder, never `author`. |
 | `output` | yes | Write the SDD here. Solution scope: write the overview here and each per-project SDD beside it as `<PROJECT_NAME_KEBAB>-sdd.md`. |
 | `facts` | no | Comma-separated files or folders of facts the user confirmed. Read them after the source and rank them as "what the user said" in Verb Rule 11, above the source document and every default. Never ask what they answer. A UiPath product or mechanism a fact or the source names for a step (an extraction product, a task's buttons, a retry count) is the caller's proposal for a need, never a platform fact. Keep the need, place the step through Level 1 and per-task placement like any other, and record a different placement in Decisions Made. |
 | `product` | no | The product the user chose: `case`, `bpmn`, `flow`, `rpa`, `agent`, `coded-app`, `api-workflow`. Treat it as a product the user named (Verb Rule 12). `automation-task` names no product: the scope is one bounded task, so select the product at Level 1 as usual. |
