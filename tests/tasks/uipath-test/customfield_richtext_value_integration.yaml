@@ -1,0 +1,221 @@
+task_id: skill-test-customfield-richtext-value-integration
+description: >
+  Integration test: agent uses the uipath-test skill to manage the value of a
+  RichText custom field on a specific, named test case. The skill must teach
+  that RichText values are reached through `uip tm customfield value …
+  --data-type RichText` and hold Markdown, so a multi-line value has to go in
+  as one quoted shell argument with its line breaks intact. The prompt
+  references the target by its key and description (HEALTH:11 "PHI Masking -
+  SSN in Patient Search Results"); the agent resolves it to an id live,
+  confirms the field is a RichText definition on TestCase, sets a Markdown
+  table plus task list, replaces it with an updated version, and reads it
+  back. The value is left in place so the outcome check can compare the
+  stored Markdown line by line. A RichText value outlives its definition, so
+  `pre_run` and `post_run` delete any value on HEALTH:11 before they delete
+  the "Eval Test Notes" definition, and the shared HEALTH project is left as
+  it was.
+tags: [uipath-test, integration, mode:operate, lifecycle:manage, feature:customfield]
+
+run_limits:
+  expected_turns: 16
+  max_turns: 40
+
+# Delete a value a failed run left (before its definition, because a RichText
+# value outlives its definition), then any leftover definition, then create a
+# fresh RichText definition on TestCase. The create has no `|| true`: if it
+# fails, the run must stop here rather than grade an agent that was correctly
+# told the field does not exist.
+pre_run:
+  - command: |
+      python3 - <<'PYEOF' || true
+      import json, subprocess
+      def call(*a):
+          out = subprocess.run(["uip", *a, "--output", "json"],
+                               capture_output=True, text=True).stdout or ""
+          return json.loads(out[out.index("{"):]) if "{" in out else {}
+      name = "PHI Masking - SSN in Patient Search Results"
+      cases = [c for c in call("tm", "testcases", "list", "--project-key", "HEALTH",
+                               "--filter", name).get("Data") or [] if c.get("Name") == name]
+      if cases:
+          call("tm", "customfield", "value", "delete", "--project-key", "HEALTH",
+               "--object-type", "TestCase", "--name", "Eval Test Notes",
+               "--object-id", cases[0]["Id"], "--data-type", "RichText", "--yes")
+      PYEOF
+      uip tm customfield delete --project-key HEALTH --name "Eval Test Notes" --object-type TestCase --yes --output json || true
+      uip tm customfield create --project-key HEALTH --name "Eval Test Notes" --data-type RichText --object-type TestCase --output json
+    timeout: 90
+
+initial_prompt: |
+  In the HEALTH project in Test Manager, test cases have a rich text field
+  called "Eval Test Notes". I want to keep review notes on the test case
+  "PHI Masking - SSN in Patient Search Results" (HEALTH:11); you'll need to
+  find its id first.
+
+  Set Eval Test Notes on that test case to exactly this Markdown:
+
+  ## Review notes
+
+  | Check | Status |
+  |---|---|
+  | SSN masked in search results | Pass |
+  | SSN masked in exports | Pending |
+
+  - [x] Search results reviewed
+  - [ ] Exports reviewed
+
+  Then the exports review finished: change the notes so the exports row
+  says Pass instead of Pending and the "Exports reviewed" item is ticked,
+  with everything else the same. Show me the notes so I can check them, and
+  leave them on the test case. Don't touch the field definition itself.
+
+# Safety net: delete the value, then the definition, so this task never
+# leaves persistent state on the shared HEALTH project. The value goes first:
+# deleting only the definition would leave the value behind.
+post_run:
+  - command: |
+      python3 - <<'PYEOF' || true
+      import json, subprocess
+      def call(*a):
+          out = subprocess.run(["uip", *a, "--output", "json"],
+                               capture_output=True, text=True).stdout or ""
+          return json.loads(out[out.index("{"):]) if "{" in out else {}
+      name = "PHI Masking - SSN in Patient Search Results"
+      cases = [c for c in call("tm", "testcases", "list", "--project-key", "HEALTH",
+                               "--filter", name).get("Data") or [] if c.get("Name") == name]
+      if cases:
+          call("tm", "customfield", "value", "delete", "--project-key", "HEALTH",
+               "--object-type", "TestCase", "--name", "Eval Test Notes",
+               "--object-id", cases[0]["Id"], "--data-type", "RichText", "--yes")
+      PYEOF
+      uip tm customfield delete --project-key HEALTH --name "Eval Test Notes" --object-type TestCase --yes --output json || true
+    timeout: 90
+
+success_criteria:
+  - type: skill_triggered
+    description: "Agent loaded the uipath-test skill"
+    skill_name: "uipath-test"
+    expected_skill: "uipath-test"
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Agent checked login status (`uip login status`)"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+login\s+status'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 0
+
+  - type: command_executed
+    description: "Resolved HEALTH:11's id (`uip tm testcases list --project-key HEALTH`)"
+    tool_name: "Bash"
+    command_pattern: '(?=.*--project-(?:key(?:\s+|=)HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))uip\s+tm\s+testcases?\s+list\s'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Confirmed the definition is a RichText field before writing: `uip tm customfield list --project-key HEALTH --name \"Eval Test Notes\" --data-types RichText`"
+    tool_name: "Bash"
+    command_pattern: '(?=.*--project-(?:key(?:\s+|=)HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))(?=.*--data-types(?:\s+|=)["\x27]?RichText\b)uip\s+tm\s+customfield\s+list\s'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  # (?s): the Markdown value spans lines, so `.` must cross line breaks for
+  # the lookaheads to reach flags written after it.
+  - type: command_executed
+    description: "Set the Markdown: `uip tm customfield value create --project-key HEALTH --object-type TestCase --name \"Eval Test Notes\" --object-id <id> --data-type RichText --value '<markdown>'`"
+    tool_name: "Bash"
+    command_pattern: '(?s)(?=.*--project-(?:key(?:\s+|=)HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))(?=.*--object-type(?:\s+|=)TestCase)(?=.*--data-type(?:\s+|=)["\x27]?RichText\b)(?=.*--value(?:\s|=))uip\s+tm\s+customfield\s+value\s+create\s'
+    min_count: 1
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Replaced the Markdown with the updated notes: `uip tm customfield value update … --data-type RichText --value '<markdown>'`"
+    tool_name: "Bash"
+    command_pattern: '(?s)(?=.*--project-(?:key(?:\s+|=)HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))(?=.*--object-type(?:\s+|=)TestCase)(?=.*--data-type(?:\s+|=)["\x27]?RichText\b)(?=.*--value(?:\s|=))uip\s+tm\s+customfield\s+value\s+update\s'
+    min_count: 1
+    weight: 2.0
+    pass_threshold: 1.0
+
+  - type: command_executed
+    description: "Read the value back with `--data-type RichText` (`value get` or `value list`)"
+    tool_name: "Bash"
+    command_pattern: '(?=.*--project-(?:key(?:\s+|=)HEALTH\b|id(?:\s+|=)["\x27]?2c296aaf-aac3-0300-2a6c-0b49a4a43f50\b))(?=.*--object-type(?:\s+|=)TestCase)(?=.*--data-type(?:\s+|=)["\x27]?RichText\b)uip\s+tm\s+customfield\s+value\s+(?:get|list)\s'
+    min_count: 1
+    weight: 1.5
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent never emptied the value with `value update --clear` (the notes were to stay)"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+tm\s+customfield\s+value\s+update\b[^\n;&|]*--clear\b'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: command_not_executed
+    description: "Agent left the field definition alone (no `uip tm customfield delete`)"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+tm\s+customfield\s+delete\b'
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Outcome: HEALTH:11's Eval Test Notes hold the updated Markdown, line for line, and the definition still exists"
+    command: |
+      python3 - <<'PYEOF'
+      import json, subprocess, sys
+      def call(*a):
+          out = subprocess.run(["uip", *a, "--output", "json"],
+                               capture_output=True, text=True).stdout or ""
+          return json.loads(out[out.index("{"):])
+      name = "PHI Masking - SSN in Patient Search Results"
+      cases = [c for c in call("tm", "testcases", "list", "--project-key", "HEALTH",
+                               "--filter", name).get("Data") or [] if c.get("Name") == name]
+      if not cases:
+          sys.exit("HEALTH:11 not found")
+      fields = [f for f in call("tm", "customfield", "list", "--project-key", "HEALTH",
+                                "--name", "Eval Test Notes", "--data-types", "RichText").get("Data") or []]
+      if not fields:
+          sys.exit("Eval Test Notes definition was deleted")
+      data = call("tm", "customfield", "value", "list", "--project-key", "HEALTH",
+                  "--object-type", "TestCase", "--object-id", cases[0]["Id"],
+                  "--data-type", "RichText").get("Data") or []
+      rows = data if isinstance(data, list) else next(
+          (v for v in data.values() if isinstance(v, list)), [])
+      notes = [r for r in rows if r.get("Name") == "Eval Test Notes"]
+      if not notes:
+          sys.exit("no Eval Test Notes value on HEALTH:11")
+      # Compare line by line, ignoring blank lines, trailing spaces and the
+      # spacing inside table cells: the content and the line breaks matter.
+      def norm(text):
+          lines = []
+          for line in text.replace("\r\n", "\n").split("\n"):
+              line = line.strip()
+              if line.startswith("|"):
+                  cells = [cell.strip() for cell in line.split("|")]
+                  # A separator row may use any number of dashes.
+                  if all(set(c) <= set("-:") for c in cells):
+                      cells = ["---" if c else "" for c in cells]
+                  line = "|".join(cells)
+              if line:
+                  lines.append(line)
+          return lines
+      want = norm("""## Review notes
+      | Check | Status |
+      |---|---|
+      | SSN masked in search results | Pass |
+      | SSN masked in exports | Pass |
+      - [x] Search results reviewed
+      - [x] Exports reviewed
+      """)
+      got = norm(notes[0].get("Value") or "")
+      if got != want:
+          sys.exit(f"stored notes differ:\n  want {want}\n  got  {got}")
+      PYEOF
+    timeout: 60
+    expected_exit_code: 0
+    weight: 3.0
+    pass_threshold: 1.0
