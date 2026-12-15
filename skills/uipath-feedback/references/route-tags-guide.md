@@ -12,12 +12,12 @@ Use the first rule that yields a tag:
 
 1. **Failing command.** The `uip` command the user's problem is about: the one that produced the reported symptom, not just the latest failure. Use recency only to break a tie, and ignore the diagnostics the feedback skill runs itself (Steps 2b-2c). Look it up in the command table below. If the command failed only because a skill told the agent to run it wrongly (a wrong verb or flag), the problem is that skill's guidance: use rule 3.
 2. **Skill activation.** The wrong skill activated, none did, or skills conflicted → `skills-core`. This holds even when the fix is a wording change in one skill's description, because activation is decided across all skills.
-3. **Skill guidance.** The problem is wrong or missing guidance in one skill (not this feedback skill) → look that skill's folder up in the Skill table below. Do not derive the tag from the folder name: some skills map to a different tag or are split.
+3. **Skill guidance.** The problem is wrong or missing guidance in one skill → look that skill's folder up in the Skill table below. The feedback skill counts only when the complaint is about it (`uipath-feedback` → `skills-core`), not when it was activated just to send a report about another skill. Do not derive the tag from the folder name: some skills map to a different tag or are split.
 4. **Artifact type.** Only when the artifact or its product misbehaved: `.flow` → `maestro-flow`, `.bpmn` → `maestro-bpmn`, `caseplan.*` → `maestro-case`, `.xaml`/`.cs` → `rpa-studio` (or `rpa-uia` if the problem is UI targeting), `agent.json` or `pyproject.toml` with `uipath` → `agents-team`, `app.config.json` / `action-schema.json` → `coded-apps-team`, `*.uipx` → `solution-team`.
 5. **Product named in the error** → that product's tag.
 6. **Cross-cutting.** A concrete problem in skills or the CLI *in general*, not in one product (definitions under Core tags) → `skills-core` or `cli-core`. A vague complaint with no evidence is not cross-cutting: omit the tag.
 
-If no rule yields a tag, omit it. Never invent a tag that is not in this file, and never use a core tag for a problem that one product's skill or CLI tool could fix. A wrong tag sends the ticket to the wrong team, so omit the tag rather than guess.
+If no rule yields a tag, omit it rather than guess. Never use a core tag for a problem that one product's skill or CLI tool could fix.
 
 ## Core tags: high-level problems only
 
@@ -30,14 +30,14 @@ If no rule yields a tag, omit it. Never invent a tag that is not in this file, a
 
 ## Failing command → tag
 
-The left column is what follows `uip` on the command line (the row `or ...` covers every `or` subcommand). Match the longest command prefix, word by word.
+The left column is what follows `uip` on the command line (the row `or ...` covers every `or` subcommand). Match the longest command prefix, word by word. The CLI also accepts some aliases: rewrite `functions` as `function` and `orchestrator` as `or` before the lookup.
 
 | Command (after `uip`) | Tag |
 |---|---|
 | `login`, `logout`, `config`, `tools`, `update`, `mcp`, `completion`, `user`, `api`, `feedback`, `bridge` | `cli-core` |
 | `skills ...` | `skills-core` |
 | `platform ...` (licenses, users, groups, tenants) | `platform-licensing` |
-| `or ...` | `platform-orchestrator` |
+| `or ...` (alias `orchestrator`) | `platform-orchestrator` |
 | `is ...` | `platform-integration-service` (authoring a custom connector → `connector-builder`) |
 | `df ...` | `platform-data-fabric` |
 | `context-grounding ...` | `platform-context-grounding` |
@@ -53,7 +53,7 @@ The left column is what follows `uip` on the command line (the row `or ...` cove
 | `agent ...`, `codedagent ...`, `eval ...`, `agenthub ...`, `conversational ...` | `agents-team` |
 | `agenthub mcp ...`, `agenthub mcp-tools ...` | `mcp-servers` |
 | `codedapp ...` | `coded-apps-team` |
-| `function ...` | `functions` |
+| `function ...` (alias `functions`) | `functions` |
 | `ixp ...` | `ixp` |
 | `documents ...` | `documents` |
 | `solution ...` | `solution-team` |

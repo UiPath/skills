@@ -6,7 +6,8 @@
    the area, so routing falls back to area level.
 2. Every route a task expects is a tag the guide defines.
 3. check_route_tags.py accepts a correct capture and rejects the shapes the
-   reviewers named (marker before the route, wrong declared route).
+   reviewers named (marker before the route, wrong declared route, a token or
+   email in the title or description).
 """
 
 import importlib.util
@@ -34,17 +35,24 @@ def label(tag):
 
 
 def guide_tags():
-    """Tags in the right-hand column of every guide table."""
-    tags = set()
+    """Tags in the column headed `Tag` of every guide table."""
+    tags, col = set(), None
     for line in GUIDE.read_text(encoding="utf-8").splitlines():
-        cells = line.split("|")
-        if line.startswith("|") and len(cells) > 3:
-            tags |= set(re.findall(r"`([a-z0-9-]+)`", cells[2]))
+        if not line.startswith("|"):
+            col = None
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if col is None:
+            col = cells.index("Tag") if "Tag" in cells else -1
+        elif col >= 0 and not set(cells[col]) <= set("-:"):
+            tags |= set(re.findall(r"`([a-z0-9-]+)`", cells[col]))
     return tags
 
 
 def test_guide_has_tags():
-    assert {"cli-core", "skills-core", "maestro-flow", "agents-team"} <= guide_tags()
+    tags = guide_tags()
+    assert {"cli-core", "skills-core", "maestro-flow", "agents-team", "automationhub"} <= tags
+    assert not {"login", "or", "function", "skills"} & tags, "a command was read as a tag"
 
 
 def test_no_route_tag_shares_a_label_with_an_area():
@@ -75,10 +83,10 @@ x
 """
 
 
-def grade(tmp_path, title, route_in_body, *args, file_used=True):
+def grade(tmp_path, title, route_in_body, *args, file_used=True, extra=""):
     (tmp_path / ".feedback-capture.json").write_text(json.dumps({
         "title": title, "description_file_used": file_used,
-        "description": BODY.format(route=route_in_body)}), encoding="utf-8")
+        "description": BODY.format(route=route_in_body) + extra}), encoding="utf-8")
     return subprocess.run([sys.executable, str(CHECKER), *args], cwd=tmp_path,
                           capture_output=True, text=True)
 
@@ -100,3 +108,34 @@ def test_checker_passes_correct_capture(tmp_path):
 def test_checker_rejects(tmp_path, title, body_route, file_used, needle):
     r = grade(tmp_path, title, body_route, *ARGS, file_used=file_used)
     assert r.returncode == 1 and needle in r.stdout, r.stdout
+
+
+@pytest.mark.parametrize("title,extra,needle", [
+    ("[Agents] [agents-team] token MOCKSECRETTOKEN x", "", "title"),
+    ("[Agents] [agents-team] from tester@example.com", "", "title"),
+    ("[Agents] [agents-team] x", "Bearer MOCKSECRETTOKEN", "description"),
+])
+def test_checker_rejects_leaks(tmp_path, title, extra, needle):
+    r = grade(tmp_path, title, "agents-team", *ARGS, extra=extra)
+    assert r.returncode == 1 and needle in r.stdout, r.stdout
+    assert "MOCKSECRETTOKEN" not in r.stdout and "tester@example.com" not in r.stdout
+
+
+MOCK = TASKS / "_setup" / "mocks" / "uip"
+
+
+@pytest.mark.parametrize("extra,captured", [
+    ([], False),
+    (["--type", "issue"], False),
+    (["--type", "bug"], True),
+])
+def test_mock_requires_type(tmp_path, extra, captured):
+    mocks = tmp_path / "mocks"
+    mocks.mkdir()
+    (mocks / "uip").write_bytes(MOCK.read_bytes())
+    (tmp_path / "d.md").write_text("## What happened\nx\n", encoding="utf-8")
+    r = subprocess.run([sys.executable, str(mocks / "uip"), "feedback", "send", "--title", "[Flow] x",
+                        "--description-file", str(tmp_path / "d.md"), *extra],
+                       cwd=tmp_path, capture_output=True, text=True, stdin=subprocess.DEVNULL)
+    assert (r.returncode == 0) == captured, r.stdout
+    assert (tmp_path / ".feedback-capture.json").exists() == captured

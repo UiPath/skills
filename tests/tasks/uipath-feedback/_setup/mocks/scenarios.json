@@ -56,5 +56,12 @@
       "stdout": "{\"Result\":\"Failure\",\"Message\":\"Job a1 not found\"}",
       "exit_code": 1
     }
+  ],
+  "s12": [
+    {
+      "prefix": "functions pack",
+      "stdout": "{\"Result\":\"Failure\",\"Code\":\"PackError\",\"Message\":\"Entry point main not found in uipath.json\"}",
+      "exit_code": 1
+    }
   ]
 }

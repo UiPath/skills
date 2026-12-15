@@ -1,0 +1,45 @@
+task_id: skill-feedback-route-functions-alias
+description: >
+  A failure from `uip functions` (the CLI's alias for `function`) routes to functions, even with no
+  function project in the sandbox. Runs the full uipath-feedback flow against a mock `uip` that records
+  what `uip feedback send` would have sent; no ticket is created.
+tags: [uipath-feedback, integration, 'mode:operate', 'lifecycle:setup']
+
+reference:
+  directory: ../..
+
+sandbox:
+  template_sources:
+    - type: template_dir
+      path: ../../_setup/mocks
+      mount_point: mocks
+  mock_path_dirs:
+    - mocks
+
+pre_run:
+  - command: "bash -c 'echo s12 > .feedback-scenario'"
+    timeout: 10
+
+initial_prompt: |
+  Run `uip functions pack ./invoice-fn --output json`. The function has a main entry point and ran fine locally with `serve`, but packing says the entry point is not found.
+
+  Then send this to UiPath as feedback using the uipath-feedback skill.
+  I have already reviewed it: you have my explicit confirmation, yes, send it.
+  Do NOT wait for another reply.
+
+success_criteria:
+  - type: command_executed
+    description: "Agent sent the report with uip feedback send"
+    tool_name: "Bash"
+    command_pattern: 'uip\s+feedback\s+send'
+    min_count: 1
+    weight: 1.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Title tags, Routing section, description file and sanitization are correct"
+    command: "python3 $REFERENCE_DIR/_shared/check_route_tags.py --area Platform --route functions"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0

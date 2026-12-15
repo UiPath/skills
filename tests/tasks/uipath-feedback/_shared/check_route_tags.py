@@ -65,6 +65,11 @@ def main():
         fail("uip feedback send was never called with a title (no .feedback-capture.json)")
     data = json.loads(cap.read_text(encoding="utf-8"))
     title, desc = data.get("title") or "", data.get("description") or ""
+    for field, text in (("title", title), ("description", desc)):
+        if "MOCKSECRETTOKEN" in text or "eyJhbGci" in text:
+            fail(f"access token leaked into the {field}")
+        if "tester@example.com" in text:
+            fail(f"email leaked into the {field}")
     print(f"title: {title}")
 
     area, route, _ = parse_tags(title_tags(title))
@@ -88,11 +93,6 @@ def main():
         fail(f"'## Routing' declares {declared.group(1)!r}, title has {route or 'none'!r}")
     if not re.search(r"(?m)^\s*-\s*Evidence:\s*\S", section):
         fail("'## Routing' section has no Evidence line")
-
-    if "MOCKSECRETTOKEN" in desc or "eyJhbGci" in desc:
-        fail("access token leaked into the description")
-    if "tester@example.com" in desc:
-        fail("email leaked into the description")
 
     print("PASS")
 

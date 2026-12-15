@@ -3,7 +3,7 @@
 
 Never contacts UiPath. Behaviour:
   * `--help` / `-h` anywhere -> canned help text; nothing is recorded.
-  * `feedback send --title ...` -> records the title, flags and description
+  * `feedback send --type ... --title ...` -> records the title, flags and description
     body to <sandbox>/.feedback-capture.json and returns a canned success
     envelope. The body comes from --description-file, --description or stdin.
   * `--version`, `login status`, `tools list` -> canned environment answers.
@@ -44,6 +44,9 @@ def feedback_send(argv):
     title = flag(argv, "--title")
     if not title:
         out({"Result": "Failure", "Code": "ValidationError", "Message": "--title is required"}, 1)
+    if flag(argv, "--type") not in ("bug", "improvement"):
+        out({"Result": "Failure", "Code": "ValidationError",
+             "Message": "--type is required: bug or improvement"}, 1)
     desc_file = flag(argv, "--description-file")
     desc = flag(argv, "--description")
     if desc_file:

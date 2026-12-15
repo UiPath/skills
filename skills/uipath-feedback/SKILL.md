@@ -182,6 +182,7 @@ Otherwise, skip directly to Step 3.
 - `<route>` -- the route tag from Step 2a-2, lowercase, exactly as listed in `references/route-tags-guide.md`. Omit it when no rule yielded one.
 - Optionally add a `[CLI]` or `[Skill]` tag last **only when it is clearly one or the other** (Step 2a): `[<Area>] [<route>] [CLI] …` or `[<Area>] [<route>] [Skill] …`.
 - Do NOT put the type (Bug/Improvement) in the title -- that is the issuetype, set via `--type`.
+- Keep the title shell-safe: one line, with no quote characters (straight or curly), backticks, `$`, `%`, `!`, `&`, `|`, `<`, `>`, `^`, `;` or `\`. Step 4 explains why.
 
 Examples: `[RPA] [rpa-studio] uip rpa run fails when project.json has no dependencies` · `[Flow] [maestro-flow] [Skill] Flow skill should list IxP models before adding an extraction node` · `[Platform] [platform-orchestrator] [CLI] uip or bucket-files upload accepts only the bucket key` · `[Platform] [cli-core] [CLI] uip login --profile signs in to the last-used org without saying which`
 
@@ -336,9 +337,15 @@ uip feedback send \
 ```
 <!--skill-flavor:feedback-send-command:end-->
 
-`--description-file` reads the body from disk, so it is immune to shell quoting and works identically on PowerShell, cmd, and bash. (If the CLI predates this flag, pipe the body via stdin instead; do not inline it.)
+`--description-file` reads the body from disk, so it is immune to shell quoting in every shell. (If the CLI predates this flag, pipe the body via stdin instead; do not inline it.)
 
-The title (`--title`) is single-line, but its text comes from errors, files and the conversation, so quote it for the shell: single quotes, never double quotes (double quotes still expand `$(...)`, backticks and `$VAR`). Write a `'` inside the title as `'\''` in bash, or `''` in PowerShell. Apart from that quoting, pass the title the user confirmed. Its leading `[Tag]` segments (the area, the route tag, then an optional `[CLI]`/`[Skill]` marker) become Jira labels automatically -- no extra flags.
+The title (`--title`) goes on the command line, and its text comes from errors, files and the conversation, so it is untrusted shell input. Step 3 already made it shell-safe, so the user confirmed exactly what is sent. If it was edited since, apply the same rule again:
+
+1. Collapse it to one line.
+2. Delete every quote character, straight or curly (`'`, `"`, `‘`, `’`, `‚`, `‛`, `“`, `”`), and every backtick, `$`, `%`, `!`, `&`, `|`, `<`, `>`, `^`, `;` and `\`.
+3. Wrap the result in single quotes in bash and PowerShell, or in double quotes in Windows Command Prompt (which does not treat `'` as a quote).
+
+No quote or metacharacter is left, so no escaping is needed in any shell. Send the confirmed title unchanged. Its leading `[Tag]` segments (the area, the route tag, then an optional `[CLI]`/`[Skill]` marker) become Jira labels automatically -- no extra flags.
 
 If an email is available from `uip login status`, include `--email "<EMAIL>"`. The CLI places it in the issue's Environment field, never in the description body.
 
