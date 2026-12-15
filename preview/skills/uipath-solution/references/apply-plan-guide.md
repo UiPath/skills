@@ -110,6 +110,21 @@ apply: SdkPoc1207Sol: Unchanged; dry run, nothing ran
 - The queue is held because `Rp` may bind it. Remove it by hand only when the user knows `Rp` does not use it. With `Rp` unregistered, the same `--prune` would remove it.
 - Adding `project('./Rp')` to the file does not bring `Rp` under the file: `check` and `apply` refuse it with `SOLUTION_MEMBER_FOREIGN`.
 
+## Example: the folder changed outside the SDK
+
+After every `apply` that ran, `.solution-sdk/last-applied.json` also keeps `observed`: the Flow, Case and BPMN members the `.uipx` registered, the on-disk value of each field the file states for each declared resource, and the `remote.*` imports the folder held. Never an id, a key or a secret. When the folder moved since (a Studio Web edit pulled back, or another tool) and the file still describes the old state, `apply` refuses instead of undoing the edit without a word:
+
+```
+$ solution-sdk apply Inv2.solution.ts --no-refresh
+  ✗ [SOLUTION_CHANGED_OUTSIDE_SDK] Inv2.uipx: the folder changed outside solution-sdk since the last apply (a Studio Web edit pulled back, or another tool), and Inv2.solution.ts still describes the old state: resource Queue/InvoiceQueue: maxNumberOfRetries 3 -> 5. apply would undo it (~ resource Queue/InvoiceQueue). Reconcile first: …
+apply: Inv2: 1 refusal(s); nothing ran
+```
+
+- **To keep the outside edit** (the usual case), make the file match: `solution-sdk decompile . -o -` prints the file the folder states now. Merge what you keep, here `maxNumberOfRetries: 5`, or edit the file by hand. A file that matches the folder passes with no flag. In a mixed solution, the `decompile -o -` output leaves out every resource no Flow, Case or BPMN member makes, so a merge drops those declarations: keep each one the file should manage.
+- **To keep the file and undo the edit**, only when the user asks for that: `apply --accept-outside-changes` (also on `check` and `build`). The plan then shows the undo, `~ resource  Queue/InvoiceQueue   (maxNumberOfRetries 5 -> 3)`.
+- **Not a change:** what `apply` and its refresh did themselves, a field the file does not state, a Flow, Case or BPMN project registered outside the SDK (a `?` row; it counts only with `--prune`), and anything about a foreign project.
+- **A `rawResource` is recorded but never refused**, since `apply` never writes its file. A raw field changed outside is named in the plan's note with its old and new value, and a raw file removed outside makes `SOLUTION_RAW_RESOURCE_MISSING` say so.
+
 ## Example: refresh lines (logged in)
 
 Without `--no-refresh`, `apply` runs `uip solution resources refresh` after the project steps and prints what it created or imported:

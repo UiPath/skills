@@ -33,7 +33,8 @@ The CLI does not wrap these verbs yet (UiPath/builder-sdk#2357): type `solution-
   ```
 - **While one is registered, `--prune` removes no undeclared resource that no Flow, Case or BPMN member makes.** `apply` does not read a foreign project's bindings, so it cannot tell which resources it uses. A `note:` line names the foreign projects ([Read an apply plan](apply-plan-guide.md#example-a-foreign-project-is-registered)).
 - **It counts as a member for `SOLUTION_SIBLING_NOT_MEMBER`.** A Flow that calls the RPA process of the same solution passes.
-- **`decompile` leaves it out of `.projects()`** and lists it in the file's header. Its member fan-out skips it as `NOT_MANAGED`.
+- **`decompile` leaves it out of `.projects()`** and lists it in the file's header. Its member fan-out skips it as `NOT_MANAGED`. In such a mixed solution, `decompile` also leaves out every resource no Flow, Case or BPMN member makes, since the foreign project may use it ([Adopt an existing solution](brownfield-guide.md#b1-decompile)).
+- **`check` warns about a declared resource it may use.** A local resource or `remote.*` import the file declares, that no Flow, Case or BPMN member makes, gets `SOLUTION_RESOURCE_FOREIGN_MAY_USE`, a warning: the foreign project's next edit to it would be refused as an outside change (SDK rule 9). Remove the declaration unless the file should manage it. A resource the user asked the file to manage stays: the warning is then expected, and you say so in your report.
 
 ## Tool Check
 
@@ -83,6 +84,7 @@ These are the rules of this route, numbered "SDK rule N". The rules both routes 
 <!--skill-flavor:appv2-registration-rule:end-->
 7. **`apply` verifies what it runs; you verify what you type.** `apply` re-reads the folder after each command and exits 1 when a field did not land, so read its plan and its `ok` lines. For the commands you type yourself (`resources add/edit` for a `rawResource` kind, `deploy run`, `upgrade`, `uninstall`), read the resource file, the `--output json` result or `uip solution deploy status`. When the user asks to show or list projects, resources, packages, deployments or statuses, run the matching list command with `--output json` (`uip solution projects list`, `resources list`, `packages list`, `deploy list`, `deploy status`); files are a second check, not a replacement.
 8. **Never invent an id.** A new solution or member has none. After the first `apply`, `apply` and `check` print `write: solution('Billing', { id: '…' })` and `write: project('./Intake', { … id: '…' })`. Copy those lines into the file. `check` fails until you do.
+9. **Never undo an outside change unless the user asks.** `check`, `apply` and `build` refuse with `SOLUTION_CHANGED_OUTSIDE_SDK` when the folder changed since the last `apply` (a Studio Web edit pulled back, another tool) and the file still describes the old state. Keep the edit: `solution-sdk decompile . -o -`, merge what you keep into the file (or edit it by hand), and run again; a matching file passes. Pass `--accept-outside-changes` only when the user wants the file's state back, which undoes the edit ([Read an apply plan](apply-plan-guide.md#example-the-folder-changed-outside-the-sdk)).
 
 ## Workflow
 
@@ -132,7 +134,7 @@ To debug or run the solution from the CLI, `build`, then run the lead project's 
 
 A `.uipx` with no `*.solution.ts` (a brownfield folder, or a solution downloaded from Studio Web, which never carries a `.ts`) is adopted before any change: `solution-sdk decompile . --no-members`, then the round-trip gate, `solution-sdk apply <Name>.solution.ts --dry-run --no-refresh`, which must print `Unchanged` ([Adopt an existing solution](brownfield-guide.md)). A solution that lives only in Studio Web, or that you know only by its deployment, needs a folder first: Start From an Existing Solution in [SKILL.md](../SKILL.md) (`uip solution download`). Then decompile inside `Data.ExtractedTo`.
 
-*Example.* `Payroll/` holds `Payroll.uipx`, a flow `Intake` and an agent `Helper`, and no solution file. The user asks for a new text asset `ReportRecipients`. Run `solution-sdk decompile . --no-members` in `Payroll/`: the file lists `project('./Intake', { id })` only, and its header names `Helper (Agent)`, which its own tool manages. Then `solution-sdk apply Payroll.solution.ts --dry-run --no-refresh` prints `= project   Helper               (Agent; not managed by the solution file)` and `Unchanged`. Add `asset('ReportRecipients', { type: 'Text' })` to `.resources(…)` and run `solution-sdk apply Payroll.solution.ts`.
+*Example.* `Payroll/` holds `Payroll.uipx`, a flow `Intake` and an agent `Helper`, and no solution file. The user asks for a new text asset `ReportRecipients`. Run `solution-sdk decompile . --no-members` in `Payroll/`: the file lists `project('./Intake', { id })` only, and its header names `Helper (Agent)`, which its own tool manages. Then `solution-sdk apply Payroll.solution.ts --dry-run --no-refresh` prints `= project   Helper               (Agent; not managed by the solution file)` and `Unchanged`. Add `asset('ReportRecipients', { type: 'Text' })` to `.resources(…)` and run `solution-sdk apply Payroll.solution.ts`. A later `check` warns `SOLUTION_RESOURCE_FOREIGN_MAY_USE` for `Asset/ReportRecipients`, since the agent may use it; the user asked the file to manage it, so keep the declaration.
 
 ## Files on Disk
 
@@ -144,7 +146,7 @@ MySolution/
 ├── MySolution.solution.ts                <- The solution file. You write it, or `solution-sdk decompile` does.
 ├── MySolution.solution.json              <- The spec compiled from it (no resource keys). Committed.
 ├── .solution-sdk/
-│   ├── last-applied.json                 <- What the last `apply` declared: member paths, resource kinds and names.
+│   ├── last-applied.json                 <- What the last `apply` declared, and what it left (`observed`, for SOLUTION_CHANGED_OUTSIDE_SDK).
 │   └── compiled.json                     <- Hashes of each member's source and compiled file; decides `stale`.
 └── <FlowProjectName>/                    <- A Flow member authored through the Flow SDK.
     ├── project.uiproj                    <- { "Name": "<FlowProjectName>", "ProjectType": "Flow" }
@@ -199,4 +201,4 @@ The anti-patterns of both routes are in [SKILL.md](../SKILL.md#anti-patterns).
 
 1. **Editing `resources/solution_folder/` directly.** It is auto-generated and auto-cleaned. Manual edits desync from `.uipx`. Edit the solution file and run `solution-sdk apply` instead (SDK rule 3).
 2. **Editing around a `decompile` that does not round-trip.** If `apply --dry-run --no-refresh` after `decompile` plans any change, it is a defect to report, not something to fix by hand.
-3. **Typing `uip solution init`, `projects add / import / remove` or `resources add / edit / remove` for a solution on this route.** The file and the `.uipx` then disagree, and the next `apply` undoes or repeats the change. Edit the file and run `apply`. The two exceptions are a resource kind with no constructor and a foreign project such as an RPA process or an agent, which the file never lists (SDK rule 1).
+3. **Typing `uip solution init`, `projects add / import / remove` or `resources add / edit / remove` for a solution on this route.** The file and the `.uipx` then disagree. The next `check`, `apply` or `build` refuses an edit or removal of something the file declares (`SOLUTION_CHANGED_OUTSIDE_SDK`, SDK rule 9), and shows an addition as `?`, which a later `--prune` removes. Edit the file and run `apply`. The two exceptions are a resource kind with no constructor and a foreign project such as an RPA process or an agent, which the file never lists (SDK rule 1).

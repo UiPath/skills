@@ -38,6 +38,12 @@ What `decompile` writes, and why:
 - **Every id.** The solution's `SolutionId` and each member's `Id`, so `check` has nothing to record.
 - **Only Flow, Case and BPMN members.** A foreign project (RPA, agent, coded app, …) is left out of `.projects()` and named in the header, for example `//   Rp (RPA)`: its own tool manages it, and `apply` leaves it registered ([Foreign members](sdk-route.md#foreign-members)).
 - **Only resources a member does not make.** A member's package and process, and any resource a member's binding names, are left out and listed in the header: refresh keeps them.
+- **In a mixed solution, only resources a Flow, Case or BPMN member makes.** When a foreign project is registered, every other resource is left out too: local, imported, or a kind with no constructor. The foreign project may use it, and its own tool owns it; declared, its tool's next edit would trip `SOLUTION_CHANGED_OUTSIDE_SDK`. The header lists them, `apply` shows each as `?` and never removes it, even with `--prune`, and the CLI prints one line for each:
+  ```
+  decompile: 1 member(s); 0 resource(s) declared, 0 as remote.*, 0 as rawResource, 6 left out (a member makes them), 1 left out (a project the solution file does not manage may use them)
+    left out: Queue/SdkPoc1207Local: Rp (RPA) may use it, and the solution file does not manage that project; apply leaves it alone (?), even with --prune. Declare it in .resources() only to manage it from the solution file
+  ```
+  To manage one from the file anyway, declare it by hand. `check` then warns (`SOLUTION_RESOURCE_FOREIGN_MAY_USE`) that an edit the foreign tool makes to it is an outside change.
 - **Only fields that differ from the kind's defaults.** `queue('InvoiceQueue', { maxNumberOfRetries: 3 })`, not every queue field.
 - **`remote.<kind>('<cloud name>', { folderPath })`** for a resource imported from the tenant that no member binds. A comment says when it is stored under another name (`<Name>_1`).
 - **`connection('<name>', { connectorKey })`** for a connection deploy accepts, with only the fields that differ from `connection()`'s defaults. A stub (empty `authenticationType` or `connectorKey`), or a connection with no `pollingInterval`, stays a `rawResource`; `check` then reports the stub as `SOLUTION_CONNECTION_NOT_DEPLOYABLE`, and changing it to `connection()` lets `apply` fix it.
@@ -55,7 +61,7 @@ Unchanged
 apply: Inv2: Unchanged; dry run, nothing ran
 ```
 
-- It must print `Unchanged`. A `= project` line before it is a foreign project, which is expected. Any `+`, `~`, `-` or refusal means `decompile` did not state the folder exactly. Stop and report it with the plan; do not edit the file or the folder to make it pass.
+- It must print `Unchanged`. In a mixed solution the `= project` line of each foreign project and the `? resource … a project the solution file does not manage may use it` lines come before it, which is expected. Any `+`, `~`, `-` or refusal means `decompile` did not state the folder exactly. Stop and report it with the plan; do not edit the file or the folder to make it pass.
 - Then a real `solution-sdk apply Inv2.solution.ts --no-refresh` must leave `.uipx`, `resources/` and the members byte-identical (`git status` shows only the new `Inv2.solution.ts`, `Inv2.solution.json` and `.solution-sdk/last-applied.json`).
 - The gate is fully offline only without `remote.*` rows. With them, `apply` re-runs their imports (login needed), and they must answer `Unchanged`.
 - With no last-applied record yet, nothing counts as "declared before", so the first `apply` after `decompile` removes nothing.

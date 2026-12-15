@@ -129,7 +129,7 @@ An index, an entity, a choice set, a trigger, an app, an Amazon bucket. `rawReso
 rawResource({ kind: 'index', name: 'PolicyDocs', apiVersion: 'ecs.uipath.com/v2', spec: { name: 'PolicyDocs', indexConfigurationJson: '' } }),
 ```
 
-- **`apply` never adds, edits or prunes a `rawResource` file.** It notes a stated field that differs from the file and leaves the file alone.
+- **`apply` never adds, edits or prunes a `rawResource` file.** It notes each stated field that differs from the file and leaves the file alone. A field changed outside since the last `apply` is named in that note with its old and new value; it is never refused.
 - **No command creates one for you.** If the file is missing, `apply` refuses with `SOLUTION_RAW_RESOURCE_MISSING`. Create it with `uip solution resources add` (or in Studio Web), then run `apply`.
 - **Not for a connection.** A connection is `connection()` ([above](#connection-a-connection-the-deploy-creates)); a `rawResource` connection over a stub is reported as `SOLUTION_CONNECTION_NOT_DEPLOYABLE`.
 - A secret field in it (a password, token, key or credential) must be `env('NAME')` or left out.
@@ -233,7 +233,7 @@ A fresh Case scaffold fails its own check and `case validate` while `pack --dry-
 |---|---|---|
 | `<Name>.solution.ts` | You, or `decompile` (never over an existing file) | Yes |
 | `<Name>.solution.json`, the spec | `compile`, `build`, a real `apply` given the `.ts` | Yes |
-| `.solution-sdk/last-applied.json` | `apply`, after a real run. Member paths and resource kinds and names only | Yes: it decides what a later removal means |
+| `.solution-sdk/last-applied.json` | `apply`, after a real run. Member paths and resource kinds and names, and `observed`: the stated fields' values and the `remote.*` imports as `apply` left them. Never an id, a key or a secret | Yes: it decides what a later removal means, and what changed outside the SDK (`SOLUTION_CHANGED_OUTSIDE_SDK`) |
 | `.solution-sdk/compiled.json` | `compile`, `build`. A hash of each member's source and compiled file | Yes: it decides `stale` |
 | `.uipx`, `resources/solution_folder/` | Only the CLI engine, through `apply` | Yes |
 
