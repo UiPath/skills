@@ -13,9 +13,23 @@ make from syntax alone. Exact signatures remain in the generated API.
   wait as the blank `wait-for-connector` box.
 
 <!-- RULE:case.connector.resource-picker -->
-- A Data Fabric entity on a trigger, a `waitForConnector` task or a `_V3`
-  connector task (`get-entity-record-by-id-preview-`, …); not the case's own
-  entity → [Case entity](case-entity.md):
+- A Data Fabric entity on a trigger (`record-created`, `record-updated`), a
+  `waitForConnector` task or a `_V3` connector task (`get-entity-record-by-id`,
+  …); not the case's own entity → [Case entity](case-entity.md):
+  - **Event names:** when `check` refuses one with `EVENT_UNKNOWN` listing
+    `record-created-preview-`, the SDK predates plain event names: write that
+    `-preview-` spelling.
+  - **Prepare first:** run `uip maestro registry prepare
+    uipath-uipath-dataservice --action <KEY>` for each Data Fabric task and
+    trigger before `compile`, even when `check` passes (the one `prepare` to
+    run unasked): it records the spelling the tenant serves (alpha:
+    `<KEY>-preview-`). Without it, a plain key on alpha gets a node type alpha
+    serves as v2 and `validate` passes.
+  - **File fields** (`upload-file-to-record-field`,
+    `download-file-from-record-field`, `delete-file-from-record-field`): the
+    scope fields, `recordId`, and `_fieldName`, the FILE field, which the
+    action's `prepare` adds (keep the leading underscore). Upload also takes
+    `file`.
   - **Scope fields** are plain values in the subscription `where` or the task
     inputs: `{ entityScope: 'tenant', tenantEntityName: '<ENTITY_NAME>' }`, or
     `{ entityScope: 'folder', folderEntityName: { name: '<ENTITY_NAME>',
@@ -47,7 +61,7 @@ make from syntax alone. Exact signatures remain in the generated API.
     the only place the `_folderKey` is written. It takes the folder's key, not its path: `uip
     solution resources list --source remote --kind Entity --search
     <ENTITY_NAME>` prints each one's `FolderKey`.
-  - **Two-entity query** (`query-multiple-entity-records-preview-`): pickers
+  - **Two-entity query** (`query-multiple-entity-records`): pickers
     `primaryFolderEntityName` and `secondaryFolderEntityName` (tenant:
     `primaryTenantEntityName`, `secondaryTenantEntityName`). Its
     `queryExpression` names each field `<ENTITY>_<FIELD>`, with `=` or `!=`
@@ -176,7 +190,8 @@ make from syntax alone. Exact signatures remain in the generated API.
   a test mailbox, the user's own email, and `<UNRESOLVED: ...>`. For each one,
   give the address or group, the actions or escalations it routes, and what
   going live changes: the input default, or each literal in the source plus a
-  new published version.
+  new published version. Exception: an SLA escalation marker also blocks
+  `upload` and `publish` ([SLA recipients](sla-recipients.md)).
 
   `uip maestro case debug` and `uip maestro case process run` start a case
   instance and create real tasks for these assignees. `upload`, `publish`,
@@ -186,6 +201,8 @@ make from syntax alone. Exact signatures remain in the generated API.
   2. An address or group the user did not confirm: ask. A request or
      pre-approval that names that step is the user's answer. When no user can
      answer and nothing names that step, do not run it.
+
+- SLA escalation targets take a tenant id: [SLA recipients](sla-recipients.md).
 
 ## Script tasks
 
@@ -325,6 +342,8 @@ make from syntax alone. Exact signatures remain in the generated API.
 <!--skill-flavor:orphan-cleanup:end-->
 
 ## SLA and runtime semantics
+
+Escalation recipients: [SLA recipients](sla-recipients.md).
 
 <!-- RULE:case.sla.calendar -->
 - SLA `d`, `w`, and `m` are calendar units. A business-day requirement needs an

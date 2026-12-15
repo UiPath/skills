@@ -242,6 +242,41 @@ output mapping (it reports a mapped output as undefined), and plain `=` expressi
 as JavaScript).
 <!--skill-flavor:offline-checks:end-->
 
+### Debug with mock data
+
+Mock data for a debug run lives in `mocks.json` in the project root, beside `project.uiproj`, never in the `.bpmn` and never in an eval set. The designer writes it when the user turns on **Enable mock**: select the step, then the switch at the right end of the **Element-defined** header under **Outputs** in the Properties panel. When Debug starts in the Studio Web designer, each enabled mock is that step's result and its service is not called.
+
+```json
+{
+  "version": 1,
+  "canvases": {
+    "<BPMN_FILE_ID>": {
+      "<ELEMENT_ID>": {
+        "output": { "enabled": true, "mode": "fields", "value": { "<OUTPUT_NAME>": "<VALUE>" } }
+      }
+    }
+  }
+}
+```
+
+- `<BPMN_FILE_ID>` is the `.bpmn` file's Studio Web file id, never its name. The designer silently ignores a canvas under any other key.
+- `<ELEMENT_ID>` is the element id in the `.bpmn`.
+- In `fields` mode, the designer default and the mode of an entry with no `mode`, `value` has one key per output, spelled exactly like the output's `name`, as the **Element-defined** list shows it (`code`, `headers`, `body`, `Error` for an HTTP step).
+- `enabled: false` keeps a value but calls the service.
+
+To set mocks up:
+
+1. Get `<BPMN_FILE_ID>`. Use the first of these that exists, and never make one up:
+   1. A canvas key already in `mocks.json`, when the project has one `.bpmn`.
+   2. The `fileId` in `evals/*/owner-*.json` whose `filePath` names the `.bpmn`. Use the `fileId` value, not the folder name, which can be stale.
+   3. Neither: write no `mocks.json`. Ask the user to turn on **Enable mock** on one step, at the location above, and say you will fill in the rest from the file it writes.
+2. Add an enabled mock for each step that calls something outside the process: connectors and HTTP, agents, RPA and API workflows, called processes, and human tasks. A human task's mock names the outcome its output reads, for example `{"decision": "Approve"}` for an output `decision` that reads `=Action`. Script and variable tasks run locally and need none.
+3. Keep every other canvas and element entry as it is, and confirm the file parses as JSON.
+
+<!--skill-flavor:debug-mocks:start-->
+`uip maestro bpmn debug` from this CLI sends no mocks: it calls the real services even when `mocks.json` exists. Mocks apply only when the user starts Debug in the Studio Web designer, so say that in the reply.
+<!--skill-flavor:debug-mocks:end-->
+
 ## Run a deployed process
 
 ```bash
@@ -311,6 +346,7 @@ When the action reveals a modeling or binding problem, the fix is in the
 
 - **Never debug or run without the user's explicit consent for that run.**
 - **Never reuse a previous run's inputs silently.** Confirm the input set for each run, and redact secrets from the summary.
+- **Never fake mock data in the process**, for example with a `useMockData` input and mock branches: that logic ships with the process. Never answer a request for debug mock data with eval simulations, which apply only to `eval run`, or with JSON for the user to paste. [Mocks go in `mocks.json`](#debug-with-mock-data).
 <!--skill-flavor:publish-default:start-->
 - **Never upload to Studio Web because the user said "publish".** Publish packs the solution and puts the package in a feed; it does not deploy into a folder unless asked.
 <!--skill-flavor:publish-default:end-->
