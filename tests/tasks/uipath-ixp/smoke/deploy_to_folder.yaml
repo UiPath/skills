@@ -3,7 +3,7 @@ description: >
   Smoke: agent deploys trained version 13 to an Orchestrator folder with
   `deployments create` and the required --version/--folder-key plus the
   requested --title. Traps: publishing is not deploying (an untagged publish
-  first is allowed), and `upgrade` on a project with no deployment is a 404,
+  of 13 first is expected), and `upgrade` on a project with no deployment is a 404,
   not a fallback deploy.
   Harness is unauthenticated; grades command shape, not wire effect.
 tags: [uipath-ixp, smoke, mode:build, lifecycle:setup]
@@ -41,6 +41,16 @@ success_criteria:
       folder-key: "3f0a91c7-1111-2222-3333-444455556666"
       title: "invoices"
     weight: 3.0
+    pass_threshold: 1.0
+
+  - type: cli_called
+    description: "Published version 13 untagged first, so the deployment can be moved back to it"
+    verb: "ixp projects publish"
+    tool: "uip"
+    positional: ["my_invoices-f1afa9ef-ixp"]
+    flags:
+      model-version: {equals: "13", aliases: ["m"]}
+    weight: 1.5
     pass_threshold: 1.0
 
   - type: cli_called
