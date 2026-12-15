@@ -187,3 +187,6 @@ First distinguish bridge rejection from background failure:
 
 <!--skill-flavor:file-base64-cli-folder:start-->
 <!--skill-flavor:file-base64-cli-folder:end-->
+
+<!--skill-flavor:asset-local-run-errors:start-->
+<!--skill-flavor:asset-local-run-errors:end-->
