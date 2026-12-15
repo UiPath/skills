@@ -64,7 +64,7 @@ def _page(verb: str, connection_id: str, env: Mapping[str, str] | None, next_pag
         args, result = _list_mail_folders(verb, connection_id, env, next_page, deadline)
     blob = f"{result.stdout}\n{result.stderr}"
     if result.returncode != 0:
-        grant = " (ENVIRONMENT: the connection's grant is dead, not a skill regression)" if any(m in blob.lower() for m in _DEAD_GRANT_MARKERS) else ""
+        grant = " (ENVIRONMENT: the connection's grant is dead, not a skill regression; reauthorize this Outlook connection in its Orchestrator folder)" if any(m in blob.lower() for m in _DEAD_GRANT_MARKERS) else ""
         _fail(f"`{' '.join(args)}` exited {result.returncode}{grant}, so the Inbox folder id could not be resolved.\nstderr: {result.stderr}\nstdout: {result.stdout}")
     start = result.stdout.find("{")
     try:

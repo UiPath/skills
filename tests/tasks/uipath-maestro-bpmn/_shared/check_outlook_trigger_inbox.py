@@ -49,10 +49,10 @@ Re-homing decisions vs the Flow grader:
     unchanged from Flow.
 
 Assertion map (Flow -> BPMN):
-  F check_outlook_trigger_inbox.py:169-176 (Flow) trigger node type match  -> is_email_received_trigger() + _find_email_trigger()
-  F check_outlook_trigger_inbox.py:197-209 (Flow) check_folder_binding     -> check_folder_binding()
-  F check_outlook_trigger_inbox.py:138-147 (Flow) _bound_connection_id     -> _bound_connection_value() + _resolve_binding()
-  F check_outlook_trigger_inbox.py:211-277 (Flow) check_folder_id_fresh   -> check_folder_id_fresh() (both read the Inbox through _shared/outlook_inbox.py)
+  F check_outlook_trigger_inbox.py (Flow) trigger node type match  -> is_email_received_trigger() + _find_email_trigger()
+  F check_outlook_trigger_inbox.py (Flow) check_folder_binding     -> check_folder_binding()
+  F check_outlook_trigger_inbox.py (Flow) _bound_connection_id     -> _bound_connection_value() + _resolve_binding()
+  F check_outlook_trigger_inbox.py (Flow) check_folder_id_fresh   -> check_folder_id_fresh() (both read the Inbox through _shared/outlook_inbox.py)
   I                                   locate/parse .bpmn                   -> parse_bpmn()
   I                                   resolve `=bindings.<id>` to a live connection id -> _resolve_binding()
   T                                   connectorKey/objectName/operation match at any input depth, case/hyphen-insensitive -> is_email_received_trigger()
@@ -352,7 +352,7 @@ def check_folder_id_fresh() -> None:
 
     # describe declares Reference{LookupNames:["displayName"], LookupValue:"id"},
     # so the folder's name here means the resolve was skipped, not a stale id.
-    if process_folder_id.lower() == "inbox":
+    if process_folder_id.strip().lower() == "inbox":
         sys.exit(
             "FAIL: parentFolderId holds the folder's displayName, not its id. The field "
             "is a reference (LookupNames=[displayName], LookupValue=id), so the agent "

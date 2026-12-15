@@ -123,8 +123,8 @@ def test_unresolvable_binding_fails(project, binding) -> None:
 
 @pytest.mark.parametrize(
     ["folder_id", "reason"],
-    [("AAMkDrafts=", "PR #348 regression"), ("inbox", "displayName, not its id")],
-    ids=["another-folder", "display-name"],
+    [("AAMkDrafts=", "PR #348 regression"), ("inbox", "displayName, not its id"), (" Inbox ", "displayName, not its id")],
+    ids=["another-folder", "display-name", "padded-display-name"],
 )
 def test_a_folder_id_other_than_the_inbox_fails(project, folder_id, reason) -> None:
     project(_bpmn(V2_CONNECTION, folder_id=folder_id))
