@@ -66,7 +66,7 @@ Use it only for independent arms; do not assume the local executor runs them con
 `.parallel(name, arms, options)` takes `version` and `label` for the Merge, as `.branch()` does, plus `fork`.
 Both below need `@uipath/maestro-builder-sdk` 6.44.0 or later; an older SDK ignores `fork` (no fork node is written, and the TypeScript types reject the option),
 <!--skill-flavor:fork-sdk-upgrade:start-->
-so upgrade the SDK.
+so upgrade the SDK copy `uip` uses (the workspace copy when it has one, else the global one).
 <!--skill-flavor:fork-sdk-upgrade:end-->
 
 ### A fork node

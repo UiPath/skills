@@ -96,7 +96,7 @@ it into `.asset()` by hand. A new asset in a brownfield edit is a normal
 ## Older SDKs
 
 If `assetRef` is not listed in `dist/api-index.md`, the builder cannot declare
-an asset. Upgrade the SDK. If you can't, ask the user to add the asset in
+an asset. Upgrade the SDK copy `uip` uses (the workspace copy when it has one, else the global one). If you can't, ask the user to add the asset in
 Studio Web's data manager, then decompile again. Headless: list it under Open
 questions as **[REQUIRED]**.
 

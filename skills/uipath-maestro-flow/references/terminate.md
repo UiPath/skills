@@ -29,7 +29,7 @@ ONE Terminate with several incoming edges, as the canvas draws it.
 Needs `@uipath/maestro-builder-sdk` 6.32.2 or later; an older SDK refuses the
 ref as `REF_INTO_PORT_LIST`,
 <!--skill-flavor:terminate-ref-sdk-upgrade:start-->
-so upgrade the SDK.
+so upgrade the SDK copy `uip` uses (the workspace copy when it has one, else the global one).
 <!--skill-flavor:terminate-ref-sdk-upgrade:end-->
 
 ```ts

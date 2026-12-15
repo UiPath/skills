@@ -54,7 +54,7 @@ Needs `@uipath/maestro-builder-sdk`
 6.32.0 or later; an older SDK refuses the ref with `REF_UNKNOWN_TARGET`,
 <!--skill-flavor:named-end-sdk-upgrade:start-->
 so
-upgrade the SDK.
+upgrade the SDK copy `uip` uses (the workspace copy when it has one, else the global one).
 <!--skill-flavor:named-end-sdk-upgrade:end-->
 
 ```ts
@@ -73,7 +73,7 @@ upgrade the SDK.
   6.32.1 or later; an older SDK refuses the ref (`REF_INTO_PORT_LIST`) and
   renames a differing duplicate End `failed2`,
 <!--skill-flavor:port-end-sdk-upgrade:start-->
-  so upgrade the SDK.
+  so upgrade the SDK copy `uip` uses (the workspace copy when it has one, else the global one).
 <!--skill-flavor:port-end-sdk-upgrade:end-->
 
   ```ts
@@ -93,7 +93,7 @@ upgrade the SDK.
   Needs `@uipath/maestro-builder-sdk` 6.32.3 or later; an older SDK renames the End
   `x2` with no error,
 <!--skill-flavor:end-name-sdk-upgrade:start-->
-  so upgrade the SDK.
+  so upgrade the SDK copy `uip` uses (the workspace copy when it has one, else the global one).
 <!--skill-flavor:end-name-sdk-upgrade:end-->
 - A decompiled brownfield flow uses this form when a path (an HTTP `branch-*`,
   a human-task `outcome-*`, a `.stepSwitch` arm, an error handler, an
