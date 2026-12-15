@@ -21,6 +21,9 @@ WELL_KNOWN_INBOX = "inbox"
 GRADER_DEADLINE_SECONDS = 240
 PAGE_TIMEOUT_SECONDS = 120
 _DEAD_GRANT_MARKERS = ("invalid_grant", "aadsts50173", "aadsts700082", "reauthorize your account")
+# What the connector answers when it has no Retrieve operation for MailFolder; any other failed lookup is not a reason
+# to fall back to matching the English folder name.
+_UNSUPPORTED_MARKER = "no api found at that url"
 
 
 def _fail(message: str) -> NoReturn:
@@ -69,21 +72,33 @@ def _call(
     return verb, args, result
 
 
+def _output(result: subprocess.CompletedProcess[str]) -> str:
+    return f"{result.stdout}\n{result.stderr}".lower()
+
+
 def _grant_is_dead(result: subprocess.CompletedProcess[str]) -> bool:
-    return any(m in f"{result.stdout}\n{result.stderr}".lower() for m in _DEAD_GRANT_MARKERS)
+    return any(m in _output(result) for m in _DEAD_GRANT_MARKERS)
+
+
+def _envelope(result: subprocess.CompletedProcess[str]) -> dict:
+    start = result.stdout.find("{")
+    try:
+        envelope = json.loads(result.stdout[start:]) if start >= 0 else None
+    except json.JSONDecodeError:
+        return {}
+    return envelope if isinstance(envelope, dict) else {}
 
 
 def _fail_on_exit(args: list[str], result: subprocess.CompletedProcess[str]) -> NoReturn:
+    """Reports the exit code and the CLI's error code only: the raw output can echo folder names and page tokens."""
+    code = _envelope(result).get("ErrorCode")
+    code = f" ({code})" if isinstance(code, str) and re.fullmatch(r"[a-z_]+", code) else ""
     grant = " (ENVIRONMENT: the connection's grant is dead, not a skill regression; reauthorize this Outlook connection in its Orchestrator folder)" if _grant_is_dead(result) else ""
-    _fail(f"`{_command(args)}` exited {result.returncode}{grant}, so the Inbox folder id could not be resolved.\nstderr: {result.stderr}\nstdout: {result.stdout}")
+    _fail(f"`{_command(args)}` exited {result.returncode}{code}{grant}, so the Inbox folder id could not be resolved")
 
 
 def _data(result: subprocess.CompletedProcess[str]) -> object:
-    start = result.stdout.find("{")
-    try:
-        return json.loads(result.stdout[start:]).get("Data") if start >= 0 else None
-    except (json.JSONDecodeError, AttributeError):
-        return None
+    return _envelope(result).get("Data")
 
 
 def _pick(mapping: Mapping, *names: str) -> object:
@@ -92,15 +107,17 @@ def _pick(mapping: Mapping, *names: str) -> object:
 
 
 def _well_known_inbox(connection_id: str, env: Mapping[str, str] | None, deadline: float) -> tuple[str, str | None]:
-    """The verb that worked and the Inbox id behind Graph's well-known name, or None when the connector cannot retrieve it."""
+    """The verb that worked and the Inbox id behind Graph's well-known name, or None when the connector cannot retrieve a MailFolder."""
     verb, args, result = _call("run", "get", connection_id, env, f"id={WELL_KNOWN_INBOX}", deadline)
     if result.returncode != 0:
-        if _grant_is_dead(result):
-            _fail_on_exit(args, result)
-        return verb, None
+        if _UNSUPPORTED_MARKER in _output(result) and not _grant_is_dead(result):
+            return verb, None
+        _fail_on_exit(args, result)
     data = _data(result)
     folder_id = _pick(data, "id") if isinstance(data, dict) else None
-    return verb, str(folder_id) if folder_id else None
+    if not folder_id:
+        _fail(f"`{_command(args)}` returned no folder id, so the Inbox folder id could not be resolved")
+    return verb, str(folder_id)
 
 
 def _page(verb: str, connection_id: str, env: Mapping[str, str] | None, next_page: str | None, deadline: float) -> tuple[str, list[dict], str | None]:
@@ -138,8 +155,8 @@ def _inbox_ids(folders: list[dict]) -> list[str]:
 def inbox_folder_ids(connection_id: str, env: Mapping[str, str] | None = None, deadline: float | None = None) -> list[str]:
     """The connection's Inbox id; exits with FAIL when the connection is unknown, the lookup fails or `deadline` passes.
 
-    Asks for Graph's well-known Inbox first. Only when the connector cannot retrieve it does this read every MailFolder
-    page and return the ids of the folders named Inbox.
+    Asks for Graph's well-known Inbox first. Only a connector with no MailFolder Retrieve operation gets the fallback:
+    every MailFolder page is read and the ids of the folders named Inbox are returned.
     `deadline` is the grader-wide time from `start_deadline()`; every uip call gets at most the time left before it.
     """
     if not connection_id or not connection_id.strip():
@@ -148,7 +165,7 @@ def inbox_folder_ids(connection_id: str, env: Mapping[str, str] | None = None, d
     if deadline is None:
         deadline = start_deadline()
     verb, inbox_id = _well_known_inbox(connection_id, env, deadline)
-    if inbox_id:
+    if inbox_id is not None:
         return [inbox_id]
     next_page, seen_tokens, total = None, set(), 0
     while True:

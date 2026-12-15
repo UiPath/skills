@@ -18,15 +18,19 @@ CONNECTION_ID = "75dfafb4-3717-470c-a5f6-bdc144757a67"
 FOLDERS = [{"id": "AAMkDrafts=", "displayName": "Drafts"}, {"id": "AAMkInbox=", "displayName": "Inbox"}]
 # A folder name no failure message may print.
 PRIVATE_FOLDER = "Quarterly Board Minutes"
+# The connector's answer to a `get` on an object with no Retrieve operation (captured live).
+UNSUPPORTED = json.dumps(
+    {"Result": "Failure", "ErrorCode": "not_found", "Message": "404 ", "Instructions": '{"message":"No API found at that URL for the given token and credentials"}'}
+)
+RATE_LIMITED = json.dumps({"Result": "Failure", "ErrorCode": "rate_limited", "Message": "429 Too Many Requests"})
 
 
 def no_well_known(args: list[str]) -> subprocess.CompletedProcess[str] | None:
-    """A connector that cannot retrieve a single MailFolder, so the lookup reads the listing."""
-    return subprocess.CompletedProcess(args, 1, "", "ResourceNotFound") if args[4] == "get" else None
+    """A connector with no MailFolder Retrieve operation, so the lookup reads the listing."""
+    return subprocess.CompletedProcess(args, 1, UNSUPPORTED, "") if args[4] == "get" else None
 
 
 def listing(monkeypatch, stdout: str = "", returncode: int = 0, stderr: str = "") -> list[list[str]]:
-    """Every listing call answers the same; the listing calls are returned."""
     calls: list[list[str]] = []
 
     def run(args, **kwargs):
@@ -39,14 +43,14 @@ def listing(monkeypatch, stdout: str = "", returncode: int = 0, stderr: str = ""
     return calls
 
 
-def well_known(monkeypatch, returncode: int = 0, stdout: str = "", stderr: str = "") -> list[list[str]]:
+def well_known(monkeypatch, returncode: int = 0, stdout: str = "", stderr: str = "", folders: list[dict] = FOLDERS) -> list[list[str]]:
     calls: list[list[str]] = []
 
     def run(args, **kwargs):
         calls.append(args)
         if args[4] == "get":
             return subprocess.CompletedProcess(args, returncode, stdout, stderr)
-        return subprocess.CompletedProcess(args, 0, json.dumps({"Data": FOLDERS}), "")
+        return subprocess.CompletedProcess(args, 0, json.dumps({"Data": folders}), "")
 
     monkeypatch.setattr(subprocess, "run", run)
     return calls
@@ -65,16 +69,49 @@ def test_resolves_the_well_known_inbox_whatever_its_display_name(monkeypatch, fo
     ]
 
 
-@pytest.mark.parametrize(
-    "kwargs",
-    [{"returncode": 1, "stderr": "ResourceNotFound"}, {"stdout": json.dumps({"Data": {"displayName": "Inbox"}})}, {"stdout": "no json"}],
-    ids=["get-fails", "no-id", "no-json"],
-)
-def test_reads_the_listing_when_the_well_known_inbox_does_not_resolve(monkeypatch, kwargs) -> None:
-    calls = well_known(monkeypatch, **kwargs)
+def test_reads_the_listing_only_when_the_connector_cannot_retrieve_a_folder(monkeypatch) -> None:
+    calls = well_known(monkeypatch, returncode=1, stdout=UNSUPPORTED)
 
     assert inbox_folder_ids(CONNECTION_ID) == ["AAMkInbox="]
     assert [c[4] for c in calls] == ["get", "list"]
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "message"),
+    [
+        ({"returncode": 1, "stdout": RATE_LIMITED}, r"exited 1 \(rate_limited\)"),
+        ({"stdout": json.dumps({"Data": {"displayName": "Posteingang"}})}, "returned no folder id"),
+        ({"stdout": "no json"}, "returned no folder id"),
+    ],
+    ids=["rate-limited", "no-id", "no-json"],
+)
+def test_a_failed_well_known_lookup_never_falls_back_to_the_english_name(monkeypatch, kwargs, message) -> None:
+    """The listing would find no folder named Inbox in a German mailbox and fail a correct agent."""
+    calls = well_known(monkeypatch, folders=[{"id": "AAMkInbox=", "displayName": "Posteingang"}], **kwargs)
+
+    with pytest.raises(SystemExit, match=message):
+        inbox_folder_ids(CONNECTION_ID)
+    assert [c[4] for c in calls] == ["get"]
+
+
+@pytest.mark.parametrize("operation", ["get", "list"])
+def test_a_failed_call_never_prints_its_output(monkeypatch, operation) -> None:
+    secret = f"{PRIVATE_FOLDER} nextPage=cursor-1"
+    envelope = json.dumps({"Result": "Failure", "ErrorCode": "invalid_argument", "Message": secret})
+
+    def run(args, **kwargs):
+        if operation == "list" and args[4] == "get":
+            return subprocess.CompletedProcess(args, 1, UNSUPPORTED, "")
+        return subprocess.CompletedProcess(args, 1, envelope, secret)
+
+    monkeypatch.setattr(subprocess, "run", run)
+
+    with pytest.raises(SystemExit) as exc:
+        inbox_folder_ids(CONNECTION_ID)
+    message = str(exc.value.code)
+    assert "exited 1 (invalid_argument)" in message
+    assert PRIVATE_FOLDER not in message
+    assert "cursor-1" not in message
 
 
 def test_a_dead_grant_on_the_well_known_inbox_fails_as_environment(monkeypatch) -> None:
@@ -132,7 +169,7 @@ def test_the_listing_keeps_the_legacy_verb_the_well_known_lookup_needed(monkeypa
         if args[3] == "run":
             return subprocess.CompletedProcess(args, 1, "", "error: unknown command 'run'")
         if args[4] == "get":
-            return subprocess.CompletedProcess(args, 1, "", "ResourceNotFound")
+            return subprocess.CompletedProcess(args, 1, UNSUPPORTED, "")
         return subprocess.CompletedProcess(args, 0, json.dumps({"Data": FOLDERS}), "")
 
     monkeypatch.setattr(subprocess, "run", run)

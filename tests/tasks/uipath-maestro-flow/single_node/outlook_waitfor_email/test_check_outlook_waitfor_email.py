@@ -25,7 +25,7 @@ import os, sys
 with open(os.environ["FAKE_UIP_LOG"], "a") as log:
     log.write(" ".join(sys.argv[1:]) + "\\n")
 if sys.argv[4:5] == ["get"]:
-    sys.stderr.write("ResourceNotFound")
+    sys.stdout.write('{"ErrorCode": "not_found", "Instructions": "No API found at that URL"}')
     sys.exit(1)
 sys.stdout.write(os.environ["FAKE_UIP_STDOUT"])
 sys.stderr.write(os.environ.get("FAKE_UIP_STDERR", ""))

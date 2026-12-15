@@ -105,7 +105,7 @@ def test_finds_the_inbox_past_the_first_mailfolder_page(monkeypatch) -> None:
 
     def fake_run(args, **_kwargs):
         if args[4] == "get":
-            return _fake_proc(1, stderr="ResourceNotFound")
+            return _fake_proc(1, stdout=json.dumps({"ErrorCode": "not_found", "Instructions": "No API found at that URL"}))
         calls.append(args)
         return _fake_proc(0, stdout=json.dumps({"Data": pages[len(calls) - 1]}))
 
