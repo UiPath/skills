@@ -53,7 +53,7 @@ Make downstream work its own Maestro process, started by a message, when it has 
 
 Insert only what the process lacks and bind to what it already has. Each guide's "Adapting it" identifies existing steps and the variable to bind instead of declaring.
 
-Decompile the existing `.bpmn` with `--style nested` and edit that source; see [Brownfield](../bpmn-runtime.md#brownfield-editing). Leave untouched everything the pattern does not affect: element ids, flow ids (the `.flowIds([…])` pin table), `.preserve()` state, and imported connector data. This is a surgical edit, not regeneration.
+Decompile the existing `.bpmn` and edit that source; see [Brownfield](../bpmn-runtime.md#brownfield-editing). Leave untouched everything the pattern does not affect: element ids, flow ids (the `.flowIds([…])` pin table), `.preserve()` state, and imported connector data. This is a surgical edit, not regeneration.
 
 ## Scoping the failure net
 
@@ -67,7 +67,7 @@ Choose among a net, an `onError` handler in one activity's body, and `retry` on 
 
 Nesting creates no runtime-local variables. Variable ids are document-wide, and the runtime resolves `vars.<id>` in one flat namespace wherever declared ([Variables](../bpmn-runtime.md#variables-and-the-process-contract)). Nested patterns read parent variables by id without input mapping. A step outside a sub-process that reads or writes a variable owned by a node inside it gets a warning; choose such a variable's owner as [Variable owners](../bpmn-runtime.md#variables-and-the-process-contract) says.
 
-Independent state needs unique ids. If composed patterns each hold their own value of the same kind, rename one of them everywhere its pattern reads it, including its gate conditions: use `claimReviewOutcome` and `paymentReviewOutcome`, not two `reviewOutcome` declarations. A duplicate id is not a second variable; `check` refuses it as `DUPLICATE_DOCUMENT_ID`. Keep a shared name only when both patterns mean the same value, such as a nested review gating on its parent's score.
+Independent state needs unique ids. If composed patterns each hold their own value of the same kind, rename one of them everywhere its pattern reads it, including its gate conditions: use `claimReviewOutcome` and `paymentReviewOutcome`, not two `reviewOutcome` declarations. A duplicate id is not a second variable; `check` refuses it as `BPMN_SOURCE_DUPLICATE_ID`. Keep a shared name only when both patterns mean the same value, such as a nested review gating on its parent's score.
 
 Looped sub-process iterations write the same ids. On the local engine, parallel iterations overwrite each other's writes; one variable collects all results only in a sequential loop. See [high-volume-batch-guide.md](high-volume-batch-guide.md#getting-results-to-aggregate).
 

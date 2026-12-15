@@ -21,11 +21,9 @@ An unescaped `<FOLDER_KEY>` typed into an XML attribute by hand breaks the file.
 
 The scrub-specific parts of that edit:
 
-- **Decompile with `--keep-unused-bindings --connectors verbatim`**, and give the same two flags to every later brownfield step that takes decompile options.
-  `--keep-unused-bindings` keeps the binding rows nothing reads, so you scrub them instead of losing them; `--connectors verbatim` keeps every connector task as written, so the scrub changes only the values you replace.
-  `uip` 1.205.0, 1.206.0-preview.294 and earlier refuse both flags with `unknown option`, and so does `@uipath/maestro-builder-sdk` 6.91.2 behind any `uip` (builder-sdk#1916).
-  On a `uip` that answers `unknown option`, drop both flags and run the rest of the steps.
-  An unused binding that `decompile` drops is then gone from the merged file too, private value and all.
+- **Decompile with no options beyond `-o`.**
+  `decompile` writes the source with the values the builder models, `merge` keeps everything else from the original, and `--keep-unused-bindings` and `--connectors` are accepted and do nothing.
+  A binding row nothing reads, a connector task the registry lock cannot name, and any member the source does not state therefore stay in the merged file with their private values, which is what the check below finds.
 - **Keep private copies outside the workspace.** Write every intermediate `.bpmn` the brownfield steps produce, such as the compiled baseline, into a scratch directory, `S=$(mktemp -d)`. A baseline is compiled before the edit, so it holds the private values.
 - **Write the result over the export,** because a scrub request usually asks for the file in place. If the user wants to keep the original, copy it first (`cp Export.bpmn Export.public.bpmn`) and run every step on the copy.
 - **Stop at the first step that fails,** fix it through the [validation loop](../SKILL.md#validation-loop), and go on only when that step passes.

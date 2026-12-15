@@ -31,11 +31,6 @@ The example mixes the shapes the way a real policy does: a parallel pair, then a
 ```ts
 import { bpmn } from '@uipath/maestro-builder-sdk/bpmn';
 
-const review = (outcome: string, rationale: string) => ({
-  form: { fields: [{ id: 'rationale', label: 'Reasoning', type: 'string' as const, direction: 'output' as const }], outcomes: ['Approve', 'Reject'] },
-  outputs: { [outcome]: '=Action', [rationale]: '=rationale' },
-});
-
 export default bpmn('vendor-onboarding')
   .name('VendorOnboarding')
   .flowMode('sequence')
@@ -47,8 +42,8 @@ export default bpmn('vendor-onboarding')
   .var('managerRationale', 'string', { elementId: 'managerReview' })
   .startEvent('start', { name: 'Request received', message: 'VendorOnboardingRequested' })
   .fork('panel', [
-    (b) => b.humanTask('complianceReview', { name: 'Compliance review', ...review('complianceOutcome', 'complianceRationale') }),
-    (b) => b.humanTask('financeReview', { name: 'Finance review', ...review('financeOutcome', 'financeRationale') }),
+    (b) => b.humanTask('complianceReview', { name: 'Compliance review', form: { fields: [{ id: 'complianceReason', label: 'Reasoning', type: 'string', direction: 'output' }], outcomes: ['Approve', 'Reject'] }, outputs: { complianceOutcome: '=Action', complianceRationale: '=complianceReason' } }),
+    (b) => b.humanTask('financeReview', { name: 'Finance review', form: { fields: [{ id: 'financeReason', label: 'Reasoning', type: 'string', direction: 'output' }], outcomes: ['Approve', 'Reject'] }, outputs: { financeOutcome: '=Action', financeRationale: '=financeReason' } }),
   ])
   // Approval continues INWARD; every rejection falls OUT to the statement after
   // the chain. The joins the arms imply are the one shared reject merge.
@@ -57,7 +52,7 @@ export default bpmn('vendor-onboarding')
       when: '=js:vars.complianceOutcome == "Approve" && vars.financeOutcome == "Approve"',
       label: 'Both approve',
       body: (b) =>
-        b.humanTask('managerReview', { name: 'Manager review', ...review('managerOutcome', 'managerRationale') })
+        b.humanTask('managerReview', { name: 'Manager review', form: { fields: [{ id: 'managerReason', label: 'Reasoning', type: 'string', direction: 'output' }], outcomes: ['Approve', 'Reject'] }, outputs: { managerOutcome: '=Action', managerRationale: '=managerReason' } })
           .choose('managerVerdict', [
             {
               when: '=js:vars.managerOutcome == "Approve"',
@@ -116,7 +111,7 @@ The low-risk arm is empty, so a low-risk request reaches fulfilment with no huma
 The standard and extended arms each hold a `.subProcess()` containing a chain; the `otherwise` arm is the extended one.
 An `approvedGate` choose after `riskGate` reads the outcome variables and sends a reject to the shared exit.
 Adds `riskTier` (string: `low` / `standard` / `high`, `elementId: 'evaluate'`).
-Both chains can share the approver variables because only one runs per instance. Each chain is its own `.subProcess()` and `approvedGate` reads the variables outside them, so the process owns them ([Variable owners](../bpmn-runtime.md#variables-and-the-process-contract)): declare `.var('managerOutcome', 'string')` without `elementId` and write them with `updates` in both chains (`updates: { managerOutcome: '=Action' }`, not the `review()` helper's `outputs`).
+Both chains can share the approver variables because only one runs per instance. Each chain is its own `.subProcess()` and `approvedGate` reads the variables outside them, so the process owns them ([Variable owners](../bpmn-runtime.md#variables-and-the-process-contract)): declare `.var('managerOutcome', 'string')` without `elementId` and write them with `updates` in both chains (`updates: { managerOutcome: '=Action' }`, not `outputs`).
 
 ## What to bind
 

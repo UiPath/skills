@@ -119,7 +119,7 @@ Add `verifierDecision` (string) and `verifierConfidence` (number), both with `el
 
 If the process already scores items, insert only `validate` onward, gate on its existing score, and do not add an analyzer.
 
-If the action already exists, decompile an imported process with `--style nested` ([Brownfield](../bpmn-runtime.md#brownfield-editing)), place `confidenceGate` directly before that action, and make the action the statement after it. Keep its id: `merge` keys on it, and renaming it is a delete plus an add. Do not route both new paths into the action; that creates the fake join described above.
+If the action already exists, decompile an imported process ([Brownfield](../bpmn-runtime.md#brownfield-editing)), place `confidenceGate` directly before that action, and make the action the statement after it. Keep its id: `merge` keys on it, and renaming it is a delete plus an add. Do not route both new paths into the action; that creates the fake join described above.
 
 `validate` is the only load-bearing step you can remove, and only when its mechanism is vacuous rather than unwanted: if schema-constrained analyzer output cannot be malformed, route on confidence alone. If malformed output is merely unlikely, keep validation. Keep both named end events regardless, for the audit trail.
 

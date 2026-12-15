@@ -7,8 +7,9 @@
  * Integration Service connector activity on `uipath-uipath-dataservice`, emitted as
  * the V2 node Studio Web's connector panel saves — the connector's `_V3` operation
  * (`CreateEntityRecord_V3`, …), the entity and the parameters in the json
- * `queryParameters` row, the record in the `body` row — so it needs no connector
- * library to compile.
+ * `queryParameters` row, the record in the `body` row — so it needs no registry lock
+ * entry to compile. It writes no output rows on the calls (`.dataService()` takes no `outputs`)
+ * and no file operation or folder entity (neither is built in this preview).
  *
  * The connection and its folder are two bindings the process declares once. The
  * folder binding is the connection's COMPANION: the serializer keys it by the

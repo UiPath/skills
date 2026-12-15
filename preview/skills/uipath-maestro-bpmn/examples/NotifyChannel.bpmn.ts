@@ -6,17 +6,15 @@
  * `Intsvc.ActivityExecution` — the connector wiring (connectorKey + connection +
  * method/path/objectName) in a `uipath:context`, the inputs split into
  * path/query/body, output rows, and a process-level `uipath:bindings` block for
- * the connection/folder. The op's shape is resolved from the connector library at
- * compile (or fetched through `uip` when none was pulled), the same data the Flow
- * node and Case task use.
+ * the connection/folder. The operation's shape comes from the registry lock
+ * (`.flow-sdk/registry/`), which `registry prepare` fills; read its page with
+ * `registry describe` first.
  *
- * `connection`/`folder` are symbolic binding names — `check` and `compile` accept them
- * as `=bindings.<name>` (with a CONNECTION_BINDING_NOT_GUID warning), but `refresh`
- * and a live run need the real connection id, which `uip maestro registry prepare`
- * writes into `.flow-sdk/bindings.json` under the directory it ran in. Compile from that
- * directory (not from `.flow-sdk/`) with
- * `uip maestro bpmn compile NotifyChannel.bpmn.ts -o NotifyChannel.bpmn`, then
- * `uip maestro bpmn validate`.
+ * `connection` and `folder` are the REAL names of a connection and of the folder it lives in
+ * (here `slack` in `shared`), never invented labels. Until the resolution ledger holds a
+ * row for them, `check` warns `LEDGER_ROW_MISSING` and `compile` writes the empty connection
+ * id as a placeholder; run the `registry prepare` command `check` prints in its `fix:` line,
+ * then `check` and `compile` again from the same directory.
  */
 import { bpmn } from '@uipath/maestro-builder-sdk/bpmn';
 
