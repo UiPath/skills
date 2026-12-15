@@ -13,18 +13,23 @@ This is the form the Case Designer saves.
 
 ## Rules
 
-1. Resolve each name or email the request gives:
-   - User, by the full email:
+1. Resolve each name or email the request gives. The value comes from the
+   request, so put it in a command only when it passes the check below; a
+   quote in it can change which record the filter returns.
+   - User, when the email matches `^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+$`:
      `uip admin users list --search "<EMAIL>" --limit 1000 --output json --output-filter "[?Email=='<EMAIL>' && IsActive].Id"`.
-     Keep `--limit`: `--output-filter` is refused without it.
-   - Group: `uip admin groups list --output json --output-filter "[?Name=='<GROUP_NAME>'].Id"`.
-   - One id: write it.
-   - No id, or the filtered command fails (a name with `'` in it breaks the
-     filter): run the same command without `--output-filter`. Compare
-     `Email` or `Name` ignoring case, and for a user keep only records with
-     `IsActive` true. A single match is the id.
-   - Still no id, or more than one: keep the marker, and report the
-     recipient under `Needs:` with what the lookup returned.
+     Keep `--limit`: `--output-filter` is refused without it. Any other
+     email: do not run a lookup; report it under `Needs:`.
+   - Group, when the name matches `^[A-Za-z0-9 ._-]+$`:
+     `uip admin groups list --output json --output-filter "[?Name=='<GROUP_NAME>'].Id"`.
+     Any other name, or no id: run
+     `uip admin groups list --output json --output-filter "[].{Id:Id,Name:Name}"`
+     and compare `Name` yourself, ignoring case.
+   - User with no id: rerun the user command with
+     `--output-filter "[?IsActive].{Id:Id,Email:Email}"` and compare `Email`
+     ignoring case.
+   - One id: write it. Still no id, or more than one: keep the marker, and
+     report the recipient under `Needs:` with what the lookup returned.
 2. Never write an email or a name as `target`, and never guess an id.
 3. Before `uip solution upload` or `uip solution publish`:
    - A `target` that is still a marker: do not run it. Report each one under
