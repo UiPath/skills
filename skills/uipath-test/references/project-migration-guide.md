@@ -39,4 +39,4 @@ Back up, copy or move a project as a `.tmh` package; export and import are jobs 
 
 ## Format
 
-Test sets travel only as `.tmh`, so don't ask. Test cases and requirements can also go to Excel (`testcases export`, `requirements export`). "Export" with no format or purpose: ask.
+Test sets travel only as `.tmh`, so don't ask. Test cases and requirements can also go to Excel (`testcases export`, `requirements export`), and one test case to a PDF report (`testcases export --format pdf`, see SKILL.md Exports). "Export" with no format or purpose: ask.
