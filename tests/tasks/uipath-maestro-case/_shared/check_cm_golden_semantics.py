@@ -216,8 +216,11 @@ def _assert_source(value, kind: str, producer_id: str, where: str):
         "json-stringify": (
             rf"^\s*=js:\s*JSON\.stringify\(\s*vars\.{escaped}\s*\)\s*$"
         ),
+        # The SDD writes a template literal; "Hi " + JSON.stringify(...) builds the
+        # same string, so both spellings are the same wiring.
         "greeting": (
-            rf"^\s*=js:\s*`Hi \$\{{JSON\.stringify\(\s*vars\.{escaped}\s*\)\}}`\s*$"
+            rf"^\s*=js:\s*(?:`Hi \$\{{JSON\.stringify\(\s*vars\.{escaped}\s*\)\}}`"
+            rf"|([\"'])Hi \1\s*\+\s*JSON\.stringify\(\s*vars\.{escaped}\s*\))\s*$"
         ),
     }
     if not re.fullmatch(patterns[kind], value):
