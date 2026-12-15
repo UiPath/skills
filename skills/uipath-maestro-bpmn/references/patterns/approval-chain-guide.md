@@ -121,7 +121,7 @@ Both chains can share the approver variables because only one runs per instance.
 ## What to bind
 
 - **Approver tasks**: `.humanTask()`, an inline form (the SDK cannot yet write an app-backed task).
-  Map `=Action` and each form field into that approver's own variables.
+  Map `=Action` and each form field into that approver's own variables (in Risk-tiered, `updates` into the shared process variables).
   Resolving *who* approves is a lookup against your directory; the process holds the task, not the roster.
 - **Per-step SLA**: the Task timer, a Studio Web task-panel setting `.humanTask()` cannot write; see [Human tasks](../bpmn-runtime.md#human-task-outcomes).
 - **Segregation of duties**: enforce it at approver lookup, so no one person signs consecutive steps.

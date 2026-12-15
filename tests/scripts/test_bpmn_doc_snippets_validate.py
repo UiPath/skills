@@ -365,6 +365,10 @@ def test_example_validates_without_unexpected_warnings(sdk_dir: Path, path: Path
     errors = [line for line in lines if "[error]" in line]
     assert (payload.get("Data") or {}).get("Status") == "Valid" or errors, payload
     assert all("MISSING_BINDING" in line for line in errors), errors
+    warnings = [line for line in lines if line not in errors]
     kept = _KEPT_EXAMPLE_WARNING.get(path.name)
-    warnings = [line for line in lines if line not in errors and not (kept and all(t in line for t in kept))]
+    if kept:
+        matched = [line for line in warnings if all(token in line for token in kept)]
+        assert len(matched) == 1, warnings
+        warnings = [line for line in warnings if line not in matched]
     assert warnings == [], warnings
