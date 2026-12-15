@@ -90,11 +90,11 @@ test("the studioweb solution skill creates or opens a solution when none is open
   assert.match(section, /^ *uip solution list --search "<text>" --output json$/m);
   assert.match(section, /^ *uip solution open <solution-id> --location <local\|cloud> --output json$/m);
   assert.match(section, /only when the user gave one/);
-  assert.match(section, /words name a location \("a cloud solution"[^)]*\), pass `--location cloud` or `--location local`; their words always win/);
+  assert.match(section, /their words always win/);
   assert.doesNotMatch(section, /uses the Local workspace/);
-  assert.match(section, /that is the only signal\. Never decide it from `\/solution` yourself/);
+  assert.match(section, /if you passed no location, rerun with `--location cloud` and tell the user/);
+  assert.match(section, /if the user named Local, tell them why and stop/);
   assert.match(section, /End your turn once `init` or `open` succeeds/);
-  assert.match(section, /rerun with `--location cloud` only if the user agrees/);
   assert.doesNotMatch(skill, /never create another/);
   assert.doesNotMatch(readFileSync(join(output, "uipath-solution", "references", "develop-solution.md"), "utf8"), /never create another/);
 });
