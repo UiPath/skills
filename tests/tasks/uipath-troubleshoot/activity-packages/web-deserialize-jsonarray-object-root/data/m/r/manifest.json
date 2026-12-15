@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "_doc": "Faithful-replay mock rules. First match wins; specific rules precede generic ones.",
+  "rules": [
+    {
+      "match": "or jobs logs 9382e3a1-8991-43a2-b4a1-c54af653d62a --level Error",
+      "file": "88c708365e.json"
+    },
+    {
+      "match": "or jobs logs 9382e3a1-8991-43a2-b4a1-c54af653d62a",
+      "file": "9ea7fc18f7.json"
+    },
+    {
+      "match": "or jobs get 9382e3a1-8991-43a2-b4a1-c54af653d62a",
+      "file": "8671a05838.json"
+    },
+    {
+      "match": "or jobs history 9382e3a1-8991-43a2-b4a1-c54af653d62a",
+      "file": "cb7fa5c074.json"
+    },
+    {
+      "match": "traces spans get --job-key 9382e3a1-8991-43a2-b4a1-c54af653d62a",
+      "file": "3596c55589.json"
+    },
+    {
+      "match": "or folders get 5bffc5bf-04ab-4211-ba5d-d811999ed403",
+      "file": "eeda8e2704.json"
+    },
+    {
+      "match": "or jobs list --folder-key 5bffc5bf-04ab-4211-ba5d-d811999ed403 --state Faulted",
+      "file": "2d6da35ca2.json"
+    },
+    {
+      "match": "or jobs list --folder-key 5bffc5bf-04ab-4211-ba5d-d811999ed403",
+      "file": "8841370b44.json"
+    },
+    {
+      "match": "or jobs list",
+      "file": "75949d659e.json"
+    },
+    {
+      "match": "docsai ask",
+      "passthrough": true
+    }
+  ],
+  "unmocked_default": {
+    "response": {
+      "Result": "Success",
+      "Code": "Empty",
+      "Data": []
+    },
+    "exit_code": 0,
+    "_doc": "Empty result for any unmatched read-only uip query."
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "Result": "Success",
+  "Code": "JobGet",
+  "Data": {
+    "Key": "9382e3a1-8991-43a2-b4a1-c54af653d62a",
+    "StartTime": "2026-12-15T07:18:34.487Z",
+    "EndTime": "2026-12-15T07:18:36.433Z",
+    "State": "Faulted",
+    "JobPriority": "Normal",
+    "SpecificPriorityValue": 45,
+    "Release": {
+      "Key": "f371c793-d8f1-40f7-a111-beace2caf34f"
+    },
+    "Source": "Manual",
+    "SourceType": "Manual",
+    "BatchExecutionKey": "2fb3276d-a042-4caa-b9c8-367f2335ab1c",
+    "Info": "Error reading JArray from JsonReader. Current JsonReader item is not an array: StartObject. Path '', line 1, position 1.\r\n\r\nin Main.xaml\r\n    at DeserializeJsonArray \"Deserialize suppliers\"\r\n    at Sequence \"Supplier Directory Sync\"\r\n    at Main \"Main\"\r\n\r\nNewtonsoft.Json.JsonReaderException: Error reading JArray from JsonReader. Current JsonReader item is not an array: StartObject. Path '', line 1, position 1.\r\n   at Newtonsoft.Json.Linq.JArray.Load(JsonReader reader, JsonLoadSettings settings)\r\n   at Newtonsoft.Json.Linq.JArray.Parse(String json, JsonLoadSettings settings)\r\n   at UiPath.Web.Activities.DeserializeJsonArray.Execute(CodeActivityContext context)\r\n   at System.Activities.CodeActivity.InternalExecute(ActivityInstance instance, ActivityExecutor executor, BookmarkManager bookmarkManager)\r\n   at System.Activities.Runtime.ActivityExecutor.ExecuteActivityWorkItem.ExecuteBody(ActivityExecutor executor, BookmarkManager bookmarkManager, Location resultLocation)",
+    "CreationTime": "2026-12-15T07:18:32.380Z",
+    "ReleaseName": "SupplierDirectorySync",
+    "Type": "Unattended",
+    "EnvironmentVariables": "",
+    "OutputArguments": "{}",
+    "HostMachineName": "MOCK-HOST",
+    "HasMediaRecorded": false,
+    "HasVideoRecorded": false,
+    "RuntimeType": "Unattended",
+    "RequiresUserInteraction": false,
+    "ReleaseVersionId": 32343578,
+    "EntryPointPath": "Main.xaml",
+    "OrganizationUnitId": 1908624,
+    "FolderKey": "5bffc5bf-04ab-4211-ba5d-d811999ed403",
+    "Reference": "",
+    "ProcessType": "Process",
+    "EntryPointType": "Process",
+    "Machine": {
+      "Key": "d1b97b70-280e-4fe5-ae0f-bada2f103a0a"
+    },
+    "ResumeOnSameContext": false,
+    "LocalSystemAccount": "UIPATH\replacement_user",
+    "OrchestratorUserIdentity": "original_email@test.com",
+    "RemoteControlAccess": "None",
+    "LastModificationTime": "2026-12-15T07:18:36.433Z",
+    "JobError": {},
+    "ErrorCode": "Robot",
+    "TraceId": "9382e3a1899143a2b4a1c54af653d62a",
+    "Id": 90306936
+  }
+}

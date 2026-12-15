@@ -1,0 +1,17 @@
+{
+  "Result": "Success",
+  "Code": "JobLogs",
+  "Pagination": {
+    "Returned": 1,
+    "Limit": 50,
+    "Offset": 0,
+    "HasMore": false
+  },
+  "Data": [
+    {
+      "Level": "Error",
+      "TimeStamp": "2026-12-15T07:18:35.671Z",
+      "Message": "Deserialize suppliers: Error reading JArray from JsonReader. Current JsonReader item is not an array: StartObject. Path '', line 1, position 1.\r\nin Main.xaml\r\n    at DeserializeJsonArray \"Deserialize suppliers\"\r\n    at Sequence \"Supplier Directory Sync\"\r\n    at Main \"Main\"\r\n\r\n--- .NET stack trace ---\r\nNewtonsoft.Json.JsonReaderException\r\n   at Newtonsoft.Json.Linq.JArray.Load(JsonReader reader, JsonLoadSettings settings)\r\n   at Newtonsoft.Json.Linq.JArray.Parse(String json, JsonLoadSettings settings)\r\n   at UiPath.Web.Activities.DeserializeJsonArray.Execute(CodeActivityContext context)\r\n   at System.Activities.CodeActivity.InternalExecute(ActivityInstance instance, ActivityExecutor executor, BookmarkManager bookmarkManager)\r\n   at System.Activities.Runtime.ActivityExecutor.ExecuteActivityWorkItem.ExecuteBody(ActivityExecutor executor, BookmarkManager bookmarkManager, Location resultLocation)"
+    }
+  ]
+}

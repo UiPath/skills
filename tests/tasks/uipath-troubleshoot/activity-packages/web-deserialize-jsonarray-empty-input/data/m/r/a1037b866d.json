@@ -1,0 +1,62 @@
+{
+  "Result": "Success",
+  "Code": "JobLogs",
+  "Pagination": {
+    "Returned": 10,
+    "Limit": 50,
+    "Offset": 0,
+    "HasMore": false
+  },
+  "Data": [
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-15T07:18:33.175Z",
+      "Message": "OrderLinesImport execution ended"
+    },
+    {
+      "Level": "Error",
+      "TimeStamp": "2026-12-15T07:18:32.663Z",
+      "Message": "Deserialize order lines: Error reading JArray from JsonReader. Path '', line 0, position 0.\r\nin Main.xaml\r\n    at DeserializeJsonArray \"Deserialize order lines\"\r\n    at Sequence \"Body\"\r\n    at ForEach`1 \"For each order\"\r\n    at Sequence \"Order Lines Import\"\r\n    at Main \"Main\"\r\n\r\n--- .NET stack trace ---\r\nNewtonsoft.Json.JsonReaderException\r\n   at UiPath.Core.Activities.ForEachBase`1.OnExecutionFaulted(NativeActivityFaultContext faultContext, Exception propagatedException, ActivityInstance propagatedFrom)\r\n   at System.Activities.Runtime.FaultCallbackWrapper.FaultWorkItem.Execute(ActivityExecutor executor, BookmarkManager bookmarkManager)"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-15T07:18:32.637Z",
+      "Message": "Importing order SO-10483 for Fabrikam Inc"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-15T07:18:32.637Z",
+      "Message": "Order SO-10482: 1 line(s) imported"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-15T07:18:32.636Z",
+      "Message": "Importing order SO-10482 for Contoso Ltd"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-15T07:18:32.635Z",
+      "Message": "Order SO-10481: 2 line(s) imported"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-15T07:18:32.633Z",
+      "Message": "Importing order SO-10481 for Northwind Traders"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-15T07:18:32.629Z",
+      "Message": "Orders in export: 4"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-15T07:18:32.577Z",
+      "Message": "Starting order lines import from Data\\orders_export.json"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-15T07:18:32.566Z",
+      "Message": "OrderLinesImport execution started"
+    }
+  ]
+}
