@@ -61,9 +61,10 @@ uip maestro case instances queue get <INSTANCE_ID> --folder-key <FOLDER_KEY> --o
   `uip or folders list --all` leaves out.
 - `Mode` and `EffectiveMode` read `sequential`. `Items` lists the events in
   queue order, each with its `State` and `OutcomeAt`.
-- `uip` refuses `queue` as an unknown command (`uip` before 1.209.0): report
-  the `uip --version` output under `Needs:`, not `Unverified:`, because the
-  mode cannot be read. Do not read or clear the queue another way.
+- `uip` answers `unknown command 'queue'`: this `uip` has no queue command.
+  Report the `uip --version` output under `Needs:`, not `Unverified:`,
+  because the mode cannot be read. Do not read or clear the queue another
+  way.
 
 Clear the queue only when the user asks. Clearing removes waiting and failed
 events and cannot be undone:
