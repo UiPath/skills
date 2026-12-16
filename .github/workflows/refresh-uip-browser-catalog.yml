@@ -23,6 +23,8 @@ permissions:
 jobs:
   refresh:
     runs-on: uipath-ubuntu-latest
+    # Holds the repo-bot App key; deploys only from main [CA-188].
+    environment: repo-bot
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
 
@@ -44,9 +46,21 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
-      # UiPath/cli is private; GH_PAT must have read access to it. Not
-      # persisted: nothing fetches from .cli after this, and the token would
-      # otherwise sit in .cli/.git/config for the rest of the job.
+      # UiPath/cli is private. The repo-read App can only read contents, and
+      # the token is scoped to that one repository [CA-188].
+      - name: Mint repo-read token for UiPath/cli
+        id: cli-read-token
+        if: steps.check.outputs.exists != 'true'
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349  # v2.2.2
+        with:
+          app-id: ${{ vars.REPO_READ_APP_ID }}
+          private-key: ${{ secrets.REPO_READ_PRIVATE_KEY }}
+          owner: UiPath
+          repositories: cli
+          permission-contents: read
+
+      # Not persisted: nothing fetches from .cli after this, and the token
+      # would otherwise sit in .cli/.git/config for the rest of the job.
       - name: Check out the CLI's browser surface
         if: steps.check.outputs.exists != 'true'
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
@@ -54,7 +68,7 @@ jobs:
           repository: UiPath/cli
           ref: main
           path: .cli
-          token: ${{ secrets.GH_PAT }}
+          token: ${{ steps.cli-read-token.outputs.token }}
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
@@ -86,12 +100,24 @@ jobs:
             git diff --stat -- $FILES
           fi
 
+      # Minted after the rebuild, which runs scripts against the checked-out
+      # CLI sources. See refresh-uip-catalog.yml for the token's permissions.
+      - name: Mint repo-bot token
+        id: bot-token
+        if: steps.check.outputs.exists != 'true' && steps.diff.outputs.changed == 'true'
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349  # v2.2.2
+        with:
+          app-id: ${{ vars.REPO_BOT_APP_ID }}
+          private-key: ${{ secrets.REPO_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+
       - name: Open PR with updated surface
         if: steps.check.outputs.exists != 'true' && steps.diff.outputs.changed == 'true'
-        # PAT, not GITHUB_TOKEN, so the PR triggers its `pull_request:` checks.
-        # See refresh-uip-catalog.yml for why GH_PAT is safe to use here.
+        # App token, not GITHUB_TOKEN, so the PR triggers its `pull_request:` checks.
         env:
-          GH_TOKEN: ${{ secrets.GH_PAT }}
+          GH_TOKEN: ${{ steps.bot-token.outputs.token }}
         run: |
           set -euo pipefail
 

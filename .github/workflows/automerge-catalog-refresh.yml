@@ -26,19 +26,34 @@ permissions:
 
 jobs:
   automerge:
+    # Only a check suite on a refresh branch can make a refresh PR mergeable;
+    # skipping the rest keeps the repo-bot environment's deployment log quiet.
+    if: >-
+      github.event_name == 'workflow_dispatch'
+      || startsWith(github.event.check_suite.head_branch, 'auto/refresh-uip-catalog-')
     runs-on: uipath-ubuntu-latest
+    # The repo-bot App key is an environment secret, and the environment only
+    # deploys from main. A workflow pushed on any other branch cannot read it,
+    # unlike a repository secret, which every branch push can reach [CA-188].
+    environment: repo-bot
     steps:
+      # App token, not GITHUB_TOKEN: a merge by GITHUB_TOKEN triggers no
+      # downstream workflows. issues:read covers the `--label automated`
+      # filter (labels sit under Issues). The App is the rulesets' bypass
+      # actor, which is what `--admin` below merges through.
+      - name: Mint repo-bot token
+        id: bot-token
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349  # v2.2.2
+        with:
+          app-id: ${{ vars.REPO_BOT_APP_ID }}
+          private-key: ${{ secrets.REPO_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: read
+
       - name: Merge eligible refresh PRs
         env:
-          # PAT so the merge commit triggers downstream workflows (e.g. any
-          # post-merge job that depends on the new catalog landing on main).
-          # Repo-write credential: needs contents + pull-requests + issues
-          # (the `--label automated` filter below reads labels, which sit
-          # under the Issues permission) + metadata (the rules API call).
-          # Shared with refresh-uip-catalog.yml and nothing else — both
-          # trigger on `schedule`/`check_suite`, so a PR author cannot reach
-          # this token. Feed-read consumers use GH_PACKAGES_TOKEN.
-          GH_TOKEN: ${{ secrets.GH_PAT }}
+          GH_TOKEN: ${{ steps.bot-token.outputs.token }}
           # `gh pr {list,view,merge}` resolve the repo from a local git
           # remote; this job has no actions/checkout step, so GH_REPO is
           # required or every gh pr call dies with "not a git repository".
@@ -151,7 +166,7 @@ jobs:
             fi
 
             echo "All checks green — squashing."
-            # `--admin` merges through this PAT's ruleset bypass. Without it gh
+            # `--admin` merges through the repo-bot App's ruleset bypass. Without it gh
             # refuses client-side: `main` requires an approving review an
             # unreviewed bot PR never gets, so it sits at BLOCKED forever.
             # NOT `--auto` — repo auto-merge is off by design (see header).
