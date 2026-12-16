@@ -27,7 +27,7 @@ All 19 types are supported. `init --auth <type>` accepts any of them inline at c
 time (handy for `none`). `init` carries the oauth2 flags, the customApiKey flags
 (`--api-key-param-name` is required — see [customApiKey](#customapikey)) and
 `--validation-vendor-path` / `--validation-method`; other type-specific flags go through `auth set`.
-Each of these flags needs `--auth` and must be one the chosen type reads (an api-key flag with
+Each of these flags (and `init --force`, which only the auth step reads) needs `--auth` and must be one the chosen type reads (an api-key flag with
 `--auth basic` is refused), and `init` refuses them all on an existing connector — use `auth set`
 there. Every refusal happens before anything is written.
 
