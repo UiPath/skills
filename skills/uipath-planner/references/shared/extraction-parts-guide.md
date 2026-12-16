@@ -72,6 +72,8 @@ Before the extraction guide's Step 9 Source Map check and before edits are offer
 5. **Code in bodies.** Search every genome file for selector tags (`<webctrl`, `<wnd`, `<html`, `<ctrl`), activity and command names, file extensions, drive and repository paths, and the source's variable syntax (source guide § Value syntax). A hit inside the Source Map is provenance and stays; so do a selector a test asserts as a value (extraction guide Step 4) and a text the source writes that [genome-format-guide.md § Provenance](genome-format-guide.md) keeps verbatim. Every other hit is translated or moved to the Source Map. Interface descriptions included ([genome-format-guide.md § Interface](genome-format-guide.md)).
 6. **Cross-component calls and shared names.** Every returned call is a Handoffs row, and the Interfaces of both components agree with it, the names they share included ([process-genome-sections-guide.md § Handoffs (process)](process-genome-sections-guide.md)). A helper several components call is described once, in its owner, and each caller names that owner's step. A count a genome states matches the list it counts.
 
+7. **Rule IDs.** Parts write rules without IDs, unless the source numbers its own. The lead numbers each component's other rules as [genome-format-guide.md § Business Rules](genome-format-guide.md) states: from `BR-01` in Workflow order in a new genome, as rules added later in a partial re-extraction.
+
 Then the extraction guide's Step 9 Source Map check runs over every file, and its Step 12 offers edits.
 
 ## Anti-patterns

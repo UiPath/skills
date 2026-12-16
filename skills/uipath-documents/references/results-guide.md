@@ -37,7 +37,7 @@ How the run maps to the CLI result:
 
 | `Data.Status` | `Result` | Envelope extras | Next step |
 |---|---|---|---|
-| `Queued` / `Running` (no `--wait`) | `Success` | `Instructions`: the `runs get … --wait` command, with the folder | Run it |
+| `Queued` / `Running` (no `--wait`) | `Success` | `Instructions`: the `runs get … --wait` command, with the folder the start named | Run it |
 | `Succeeded` | `Success` | none | Read `Data.Result` (the capability's guide) |
 | `Failed` | `Failure` | `Message` (`… failed: <Code>: <Detail>`), `ErrorCode`, `Retry`, `Instructions`, `Context.ErrorCode` | [Errors](#errors) |
 | still running at `--timeout` | `TimeoutError` | The last-seen run in `Data`; `Instructions`: the `runs get … --wait` command | Run it (SKILL.md Critical Rule 5) |
@@ -67,7 +67,7 @@ Common codes (an open set: expect others):
 | `extraction-failed` | The extraction run failed; `Detail` names why, such as `The page range is not valid.` for a `--page-range` past the last page. A generic `An internal error occurred…` most often means a group inside a group's row | It carries `Retry: Never`: report it with `Detail`. A new run needs a changed input ([Extraction Guide § Common Pitfalls](extraction-guide.md#common-pitfalls)) |
 | `internal-error` | HTTP 500 with `Retry: RetryLater`. On `extraction start`, two property names that differ only by case cause it every time | Check the schema for such names first ([Extraction Guide § Write the schema](extraction-guide.md#write-the-schema)); otherwise wait, then send the same request once more |
 | `document-not-found` | The upload expired (7 days after it was made), or it was uploaded to another folder | Use its folder; upload again only when it expired |
-| `run-not-found` | A wrong id, another folder, or a run whose output has expired | Pass the folder the run was started in |
+| `run-not-found` | A wrong id, another folder, or a run whose output has expired | Pass the folder the run was started in, or none when it was started without one |
 | `run-not-final` | `digitize get` or `digitize pages get` while the digitization is running | `digitize get --wait`, or `runs get --wait` and then read the page |
 | `run-failed` | `digitize get` or `digitize pages get` on a failed digitization | Read its error with `runs get`; start a new run only when the cause is fixed |
 | `unsupported-media-type`, `file-too-large` | The upload was rejected | Convert to PDF or an image; split a file over 160 MB |

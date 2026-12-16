@@ -11,8 +11,9 @@
  * `$vars.start.output`. For the HTTP Webhook connector the CONNECTION is the
  * subscription's scope (each connection has its own URL), so there are no event
  * parameters and no `where` — binding the connection is what points the flow at
- * a URL at all. A local run subscribes to nothing; a start trigger's payload is
- * supplied AS FLOW INPUT for the dry run.
+ * a URL at all. A debug run does not take the webhook payload: debug inputs never
+ * change `$vars.start.output`, and a webhooks-mode flow is tested after deploy
+ * (references/event-trigger.md, "Debugging an event-started flow").
  *
  * Generic scenario: a smart doorbell posts to a webhook; the flow logs who rang.
  */
