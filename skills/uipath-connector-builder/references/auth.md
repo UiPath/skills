@@ -316,9 +316,17 @@ Exceptions: a `required` entry with `configScreenType: "none"` is moved to `pre`
 could not fill it otherwise; the customApiKey key entry always gets `groupBy: "customApiKey"`
 (`auth get` and an auth-type swap find it by that); oauth1's `oauth.user.token` and
 `oauth.user.token.secret` are always `required` on `pre`; and `--force` renumbers the
-`--auth-header` entries in flag order. Renaming an `--auth-header` (`app.id=API-AppID` → `app.id=API-AppId`)
-needs `--force` and drops every old header mapping of that config; if another config already sends the new
-header, its mapping is taken over and reported in `ConfigChanges.Updated`.
+`--auth-header` entries in flag order. Renaming an `--auth-header` (`app.id=API-AppID` → `app.id=API-AppId`), an
+`--api-key-param-name` / `--api-key-location`, or the `--key-config-name` needs `--force`; it then drops
+every old mapping (and, for a new key name, the old key entry), so the credential is sent once. If another
+config already sends the new header, its mapping is taken over and that config is removed when nothing
+else in element.json uses it (`ConfigChanges.Removed`). A switch with `--force` also removes the jwt
+claims/headers of a jwt flow (unless the new type is the other jwt flow) and custom auth's
+`--auth-header` fields. The scope flags fail with `invalidArguments` on an auth type without an
+`oauth.scope` entry (`--scope-hint-text` / `--scope-screen-type` also work on firstPartyService and
+fpsUserDelegatedAccess; the scope options need an OAuth or JWT type); `--scope-screen-type` takes
+`pre`, `pre-optional` or `none`. One config or header given twice across `--auth-header` /
+`--secret-auth-header` fails with `invalidArguments`.
 
 ## See also
 - [configuration.md](configuration.md) — config keys per auth type, widget/screen types
