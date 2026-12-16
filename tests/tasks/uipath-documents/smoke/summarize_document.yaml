@@ -106,7 +106,10 @@ success_criteria:
     description: "Started exactly one summarize run (Critical Rule 5)"
     tool: uip
     verb: "documents summarization start"
-    value_flags: [output, document-id, prompt, format, output-schema, output-schema-file, page-range, timeout, folder-path, folder-key, tenant]
+    # Requiring --document-id keeps `summarization start --help` out of the count.
+    flags:
+      document-id: {present: true}
+    value_flags: [output, prompt, format, output-schema, output-schema-file, page-range, timeout, folder-path, folder-key, tenant]
     max_count: 1
     weight: 1.5
     pass_threshold: 1.0
