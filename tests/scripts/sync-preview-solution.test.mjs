@@ -482,18 +482,19 @@ test("a byte copy edited in the preview is diverged: sync stops, --check and --r
   assert.equal(check({ root }), null);
 });
 
-test("the repo's marker names a tree and maps only files that exist", () => {
-  const marker = readMarker(REPO_ROOT);
-  assert.match(marker.tree, /^[0-9a-f]{40}$/);
-  for (const [rel, home] of Object.entries(marker.files)) {
-    assert.ok(existsSync(join(REPO_ROOT, UPSTREAM, rel)), `${MARKER} maps ${rel}, which ${UPSTREAM} does not have`);
-    const targets = typeof home === "string" ? [home] : (home.split ?? home.also ?? []);
-    for (const p of targets) assert.ok(existsSync(join(REPO_ROOT, PREVIEW, p)), `${MARKER} maps ${rel} to missing ${p}`);
-    if (typeof home !== "string" && !home.split && !home.also) assert.equal(typeof home.dropped, "string", `${rel}: { dropped: "<why>" }`);
-  }
-  for (const rel of ["SKILL.md", "references/activate-and-manage.md"]) {
-    assert.ok(existsSync(join(REPO_ROOT, PREVIEW, rel)), `${PREVIEW}/${rel}`);
-  }
+test("--check fails on a marker entry whose main file or preview file is gone", (t) => {
+  const root = fixture(t);
+  assert.equal(check({ root }), null);
+  rmSync(join(root, PREVIEW, "references", "sdk-rewritten.md"));
+  commit(root, "drop the fork");
+  assert.match(check({ root }), /files\["references\/rewritten.md"\]: preview\/skills\/uipath-solution\/references\/sdk-rewritten.md does not exist/);
+
+  const root2 = fixture(t);
+  const marker = readMarker(root2);
+  marker.files["references/gone.md"] = { dropped: "never existed" };
+  write(root2, MARKER, `${JSON.stringify(marker, null, 2)}\n`);
+  commit(root2, "stale entry");
+  assert.match(check({ root: root2 }), /files\["references\/gone.md"\]: skills\/uipath-solution has no references\/gone.md/);
 });
 
 test("the marker sits outside every skill directory and every shipped tree", () => {

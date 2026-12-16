@@ -26,7 +26,7 @@ Where the preview's files come from (recorded in `preview/skills/uipath-solution
 
 The rule numbers on the CLI route are main's, so "Critical Rule 11" means the same rule in every page. The SDK route's own rules are "SDK rule N".
 
-`node scripts/check-solution-rule-map.mjs` (run by `npm run skills:test` through `tests/scripts/check-solution-rule-map.test.mjs`) fails when:
+`node scripts/check-solution-rule-map.mjs` fails when the items below are out of step. The `Build and inspect every skill package` check runs it with `--changed-since HEAD^1`, so it checks only a PR or main push that changes `skills/uipath-solution`, the preview, the marker or this map; run it with no flag to check your branch. It fails when:
 
 - today's skill gains an item this map does not list;
 - a row's SDK home is not dropped / moved / kept, or a `kept` row links no existing preview file;

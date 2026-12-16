@@ -47,16 +47,23 @@ jobs:
       # preview/skills/uipath-solution is a fork of skills/uipath-solution, and
       # every change to the main skill is ported in the same PR. Scoped inside
       # the step (not with `paths:`) because this job is a required check: it
-      # passes at once when the PR touches neither tree nor the marker. Not on
-      # release lines: a cherry-picked port carries main's marker, which names
-      # main's tree, not the release line's.
+      # passes at once when the PR touches neither tree nor the marker. Only for
+      # PRs into main and runs on main (push, or a manual run from main), never
+      # on release lines: a cherry-picked port carries main's marker, which
+      # names main's tree, not the release line's.
       - name: Preview uipath-solution is synced with skills/uipath-solution
-        if: ${{ github.event_name != 'pull_request' || github.base_ref == 'main' }}
+        if: ${{ (github.event_name == 'pull_request' && github.base_ref == 'main') || github.ref == 'refs/heads/main' }}
         run: node scripts/sync-preview-solution.mjs --check --changed-since HEAD^1
 
-      # Also run inside skills:test; a named step so a solution PR sees which rule lacks a home.
+      # Scoped the same way: it passes at once unless the PR touches either
+      # solution tree, the marker or docs/guides/uipath-solution-rule-map.md.
+      # Main does not require up-to-date branches, so an unscoped check would
+      # let a solution PR merged on an older green run turn this required job
+      # red for every later PR. The push-to-main run (HEAD^1 = previous main
+      # commit) still checks that merge and alerts #skills-monitoring. Release
+      # lines run it too: the map, both trees and the check are all in-tree.
       - name: Every rule of skills/uipath-solution has a home in the preview rule map
-        run: node scripts/check-solution-rule-map.mjs
+        run: node scripts/check-solution-rule-map.mjs --changed-since HEAD^1
 
       - name: Validate source contracts
         run: npm run skills:validate

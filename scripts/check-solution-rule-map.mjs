@@ -49,17 +49,24 @@
  * At promotion the current tree moves to `classic/skills/uipath-solution`;
  * point SKILL_DIR there in the same change.
  *
- * Usage: node scripts/check-solution-rule-map.mjs [--skill <dir>] [--map <file>] [--preview <dir>]
+ * CI runs it once, scoped: `--changed-since <rev>` passes without checking when
+ * no file under either solution tree, the sync marker or the map changed
+ * between <rev> and HEAD. A PR in another area then cannot turn red because a
+ * solution PR merged on an older green run; the push-to-main run, whose <rev>
+ * is the previous main commit, still checks the merge that brought the drift.
+ *
+ * Usage: node scripts/check-solution-rule-map.mjs [--skill <dir>] [--map <file>] [--preview <dir>] [--changed-since <rev>]
  */
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { relinkFor } from "./sync-preview-solution.mjs";
+import { relinkFor, solutionChanged } from "./sync-preview-solution.mjs";
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const SKILL_DIR = path.join(REPO_ROOT, "skills", "uipath-solution");
-export const MAP_FILE = path.join(REPO_ROOT, "docs", "guides", "uipath-solution-rule-map.md");
+export const MAP_REL = "docs/guides/uipath-solution-rule-map.md";
+export const MAP_FILE = path.join(REPO_ROOT, ...MAP_REL.split("/"));
 export const PREVIEW_DIR = path.join(REPO_ROOT, "preview", "skills", "uipath-solution");
 
 export const HOMES = ["dropped", "moved", "kept"];
@@ -274,15 +281,26 @@ export function homeCounts(mapFile = MAP_FILE) {
   return counts;
 }
 
+/** CI scope: did either solution tree, the sync marker or the map change between `since` and `to`? */
+export function ruleMapInScope({ root = REPO_ROOT, since, to = "HEAD" }) {
+  return solutionChanged({ root, since, to, also: [MAP_REL] });
+}
+
 function main(argv) {
   const opts = {};
+  let changedSince;
   for (let i = 0; i < argv.length; i += 2) {
-    const key = { "--skill": "skillDir", "--map": "mapFile", "--preview": "previewDir" }[argv[i]];
+    const key = { "--skill": "skillDir", "--map": "mapFile", "--preview": "previewDir", "--changed-since": "changedSince" }[argv[i]];
     if (!key || argv[i + 1] === undefined) {
-      console.error("usage: check-solution-rule-map.mjs [--skill <dir>] [--map <file>] [--preview <dir>]");
+      console.error("usage: check-solution-rule-map.mjs [--skill <dir>] [--map <file>] [--preview <dir>] [--changed-since <rev>]");
       return 2;
     }
-    opts[key] = path.resolve(argv[i + 1]);
+    if (key === "changedSince") changedSince = argv[i + 1];
+    else opts[key] = path.resolve(argv[i + 1]);
+  }
+  if (changedSince && !ruleMapInScope({ since: changedSince })) {
+    console.log(`rule map not checked: no solution skill, preview, marker or map file changed since ${changedSince}`);
+    return 0;
   }
   const problems = checkRuleMap(opts);
   for (const note of unmatchedRows(opts)) console.warn(`note: ${note}`);

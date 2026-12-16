@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { checkRuleMap, homeCounts, MAP_FILE, mapRows, skillItems, unmatchedRows } from "../../scripts/check-solution-rule-map.mjs";
+import { checkRuleMap, MAP_FILE, MAP_REL, mapRows, ruleMapInScope, skillItems, unmatchedRows } from "../../scripts/check-solution-rule-map.mjs";
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -73,14 +74,6 @@ function edit(file, from, to) {
   assert.ok(text.includes(from), `fixture text not found in ${file}: ${from}`);
   writeFileSync(file, text.replace(from, to));
 }
-
-test("the repo's rule map gives every item of skills/uipath-solution a home on both routes", () => {
-  assert.deepEqual(checkRuleMap(), []);
-  const counts = homeCounts();
-  assert.ok(counts.dropped + counts.moved + counts.kept >= skillItems().length);
-  assert.ok(counts.cli.kept >= skillItems().length, "the CLI route keeps every item");
-  assert.equal(counts.cli.dropped + counts.cli.moved, 0);
-});
 
 test("the fixture map is complete, and its items are the ones the rules name", (t) => {
   const f = fixture(t);
@@ -197,4 +190,40 @@ test("the map is outside every shipped tree", () => {
   assert.match(rel, /^docs\//);
   const pkg = JSON.parse(readFileSync(join(REPO_ROOT, "package.json"), "utf8"));
   assert.ok(!pkg.files.some((entry) => rel.startsWith(entry)), `package.json files ships ${rel}`);
+});
+
+/**
+ * CI runs the check against the repo's own skill only when a solution file changed. The
+ * repo's map is not checked here: in an unscoped test, a solution PR merged on an older
+ * green run would turn every later PR red, in any area of the repo.
+ */
+test("--changed-since scope: either solution tree, the marker or the map; nothing else", (t) => {
+  const f = fixture(t);
+  const root = dirname(dirname(f.skillDir));
+  const git = (...args) => {
+    const r = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...args], { cwd: root, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    return r.stdout.trim();
+  };
+  const commitFile = (rel, text) => {
+    write(root, rel, text);
+    git("add", "-A");
+    git("commit", "-q", "-m", rel);
+  };
+  git("init", "-q");
+  commitFile("README.md", "base\n");
+  const cases = [
+    ["README.md", false],
+    [".github/workflows/x.yml", false],
+    ["skills/uipath-solution-other/SKILL.md", false],
+    ["skills/uipath-solution/references/pack-and-deploy.md", true],
+    ["preview/skills/uipath-solution/SKILL.md", true],
+    ["preview/skills/uipath-solution.upstream.json", true],
+    [MAP_REL, true],
+  ];
+  for (const [rel, want] of cases) {
+    const since = git("rev-parse", "HEAD");
+    commitFile(rel, `changed ${rel}\n`);
+    assert.equal(ruleMapInScope({ root, since }), want, rel);
+  }
 });

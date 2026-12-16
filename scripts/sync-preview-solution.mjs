@@ -590,6 +590,19 @@ export function divergedCopies(root, marker, tree) {
   return out;
 }
 
+/** Marker `files` entries that name a main file `tree` lacks, or a preview file that does not exist. */
+export function staleMarkerEntries(root, marker, tree) {
+  const files = treeFiles(root, tree);
+  const out = [];
+  for (const rel of Object.keys(marker.files)) {
+    if (!(rel in files)) out.push(`files["${rel}"]: ${UPSTREAM} has no ${rel}`);
+    for (const { path: p } of previewTargets(previewPathFor(marker, rel))) {
+      if (!existsSync(path.join(root, PREVIEW, p))) out.push(`files["${rel}"]: ${PREVIEW}/${p} does not exist`);
+    }
+  }
+  return out;
+}
+
 /** After a blocked sync is resolved by hand: move the marker to `rev`, refusing while conflict markers remain. */
 export function markResolved({ root = REPO_ROOT, to = "HEAD" } = {}) {
   const marker = readMarker(root);
@@ -616,17 +629,25 @@ export function markResolved({ root = REPO_ROOT, to = "HEAD" } = {}) {
 }
 
 /** CI: `null` when in sync (or out of scope), else the failure message. */
+/**
+ * Whether any file under either solution tree, the marker, or one of `also`
+ * (repo-relative paths) changed between `since` and `to`. CI's scope test, so a
+ * PR that touches none of them passes a required check without being checked.
+ */
+export function solutionChanged({ root = REPO_ROOT, since, to = "HEAD", also = [] }) {
+  const changed = gitText(root, ["diff", "--name-only", since, to]).split("\n").filter(Boolean);
+  return changed.some((f) => f.startsWith(`${UPSTREAM}/`) || f.startsWith(`${PREVIEW}/`) || f === MARKER || also.includes(f));
+}
+
 export function check({ root = REPO_ROOT, to = "HEAD", changedSince } = {}) {
-  if (changedSince) {
-    const changed = gitText(root, ["diff", "--name-only", changedSince, to]).split("\n").filter(Boolean);
-    const relevant = changed.filter(
-      (f) => f.startsWith(`${UPSTREAM}/`) || f.startsWith(`${PREVIEW}/`) || f === MARKER,
-    );
-    if (relevant.length === 0) return null;
-  }
+  if (changedSince && !solutionChanged({ root, since: changedSince, to })) return null;
   const marker = readMarker(root);
   const target = upstreamTree(root, to);
   if (target === marker.tree) {
+    const stale = staleMarkerEntries(root, marker, target);
+    if (stale.length) {
+      return [`${MARKER} maps files that do not exist:`, ...stale.map((p) => `  ${p}`), "", "Remove or correct those entries."].join("\n");
+    }
     const diverged = divergedCopies(root, marker, target);
     if (diverged.length === 0) return null;
     return [
