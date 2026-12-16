@@ -14,7 +14,11 @@ Unlike connection-based packages (O365's `Office365Exception`, Integration Servi
 ### HTTP request
 
 - **HTTP Client** (`HttpClient`) — legacy REST activity. `EndPoint` is `[RequiredArgument]`. Default `TimeoutMS = 6000`. On a request-build error it rethrows unless `ContinueOnError = true` (then returns an empty response). A RestSharp timeout surfaces as an explicit `System.TimeoutException`; transport/HTTP errors surface as the raw `System.Net.WebException` unwrapped from the faulted task.
-- **HTTP Request** (`NetHttpRequest`) — modern activity over `HttpClient.SendAsync` with a retry policy. Default `TimeoutInMiliseconds = 10000`, `ContinueOnError = true` (so it returns a response summary for HTTP error statuses rather than faulting). When it does fault, the async pipeline surfaces a `System.AggregateException` wrapping the real cause (`HttpRequestException`, `TaskCanceledException`, …).
+- **HTTP Request** (`NetHttpRequest`) — modern activity over `HttpClient.SendAsync` with a retry policy. Default `TimeoutInMiliseconds = 10000`, `ContinueOnError = true` (so it returns a response summary for HTTP error statuses rather than faulting). `ContinueOnError` also turns transport failures (DNS, refused connection, TLS) into a `StatusCode` 503 summary whose body is the exception message. It faults in only two ways:
+  - **The timeout elapsed.** The error is `System.AggregateException: One or more errors occurred. (A task was canceled.)` with inner `TaskCanceledException`, and the inner exception carries nothing more. `TimeoutInMiliseconds` is a single budget that covers the connect, the upload, the server's time, and every retry and `Retry-After` wait.
+  - **An input is invalid.** The error is unwrapped, before any request is sent: `ArgumentOutOfRangeException: Request URL cannot be null or white space.` or `ArgumentException: OAuthToken must be provided ...` / `Username and Password must be provided ...`.
+  
+  With `ContinueOnError = False`, transport errors fault as an unwrapped `HttpRequestException`.
 
 ### Deserialize
 
@@ -24,8 +28,9 @@ Unlike connection-based packages (O365's `Office365Exception`, Integration Servi
 
 ## Common failure patterns
 
-- **HTTP call failed** — `HttpClient` throws `System.Net.WebException` (non-success status, DNS failure, connection refused, SSL/TLS). `NetHttpRequest` surfaces the same causes wrapped in `System.AggregateException`.
-- **HTTP timeout** — `HttpClient` throws `System.TimeoutException` when the request exceeds `TimeoutMS`. `NetHttpRequest` timeouts arrive as `AggregateException` → inner `TaskCanceledException`.
+- **HTTP call failed** — `HttpClient` throws `System.Net.WebException` (non-success status, DNS failure, connection refused, SSL/TLS). `NetHttpRequest` does not fault for these by default. It returns a summary instead: the HTTP status, or 503 with the exception text for DNS, connection or TLS errors. A later activity then fails on that body.
+- **HTTP timeout** — `HttpClient` throws `System.TimeoutException` when the request exceeds `TimeoutMS`. `NetHttpRequest` timeouts arrive as `AggregateException: One or more errors occurred. (A task was canceled.)` → inner `TaskCanceledException`. This is the most frequent `NetHttpRequest` fault. The cause is a slow endpoint, a host that never answers, or retries that use up the time.
+- **HTTP Request input invalid** — `NetHttpRequest` throws `ArgumentOutOfRangeException: Request URL cannot be null or white space. (Parameter 'Request URL')` or `ArgumentException: OAuthToken must be provided for OAuthToken authentication.` when the URL, token or credentials are empty at run time. Common reasons: a variable set only on some branches, blank config or asset data, or a login call that failed silently.
 - **HTTP null reference** — `HttpClient` throws `System.NullReferenceException` when a request input (endpoint, header, cookie, parameter) resolves to null and is dereferenced during request building.
 - **Malformed payload** — `DeserializeJson` / `DeserializeJsonArray` throw `JsonReaderException`, `DeserializeXml` throws `XmlException`, when the input string is not valid JSON/XML. Frequently a **symptom of an upstream HTTP activity** that returned an HTML error page, an empty body, or a non-JSON error envelope.
 - **XML fragment without namespace** — `DeserializeXml` throws `XmlException: '<prefix>' is an undeclared prefix` when a SOAP element was cut out of its envelope (or XML was concatenated) and lost its `xmlns:<prefix>` declaration. Most frequent `DeserializeXml` fault in telemetry.
