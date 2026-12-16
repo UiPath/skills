@@ -158,7 +158,8 @@ ID_TERMS = re.compile(
     r"\b(entityId|folderId|choiceSetId|connectionId|referenceEntityId|referenceFieldId|referenceFolderKey)\b")
 GUID = re.compile(r"\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b")
 # lowercase only (a table header "Action" is fine); `function:` is the YARRRML join key, not the concept
-OUT_OF_SCOPE = re.compile(r"(?i:business[- ]rules?)\b|\bfunctions?\b(?!:)|\bactions?\b")
+# An operation is written as `async function defineOperation`; that keyword is not an ontology function.
+OUT_OF_SCOPE = re.compile(r"(?i:business[- ]rules?)\b|(?<!async )\bfunctions?\b(?!:)|\bactions?\b")
 RETIRED = re.compile(r"\b(OFN-00[3678]|SHC-00[15]|MAP-00[1378]|FNO-\d+|BRU-\d+)\b|summary\.txt|manifest\.json")
 
 
@@ -679,7 +680,7 @@ REFS = SKILL_DIR / "references"
 OPERATIONS_FILES = [REFS / "operations-guide.md", REFS / "errors-guide.md", REFS / "artifacts-guide.md",
                     REFS / "owl-patterns-guide.md", LEGACY]
 COMPILE_CODES = ("SYNTAX_ERROR", "SYNTAX_REFUSED", "TYPE_REFUSED", "GLOBAL_REFUSED", "NAME_RESERVED", "TOO_LARGE",
-                 "TOO_DEEP", "IMPORT_REFUSED", "OPERATION_REFUSED", "OUTPUTS_REFUSED", "NAME_REFUSED",
+                 "TOO_DEEP", "IMPORT_REFUSED", "OPERATION_REFUSED", "OUTPUTS_REFUSED", "KIND_REFUSED", "NAME_REFUSED",
                  "PARAMETER_REFUSED", "CHAIN_REFUSED", "SQL_REFUSED", "WRITE_REFUSED")
 
 
@@ -697,15 +698,17 @@ def test_legacy_guide_gates_operations_on_the_ask_and_places_them_between_valida
                 "uip ont operations run", "uip ont operations list"):
         assert cmd in stage, cmd
     assert "`files add` (it regenerates `<name>.d.ts`)" in stage
-    assert "`ont:key`" in stage and "never `\"passthrough\"`" in stage and "asks for 200 rows" in stage
+    assert "--kind READ|WRITE" in stage and "`Promise<void>`" in stage
+    assert "`ont:key`" in stage and "asks for 200 rows" in stage
 
 
 def test_critical_rule_states_the_final_operation_design():
     rule = next(l for l in section(read(LEGACY), "Critical Rules").splitlines() if l.startswith("18."))
-    for needle in ("only when the user asks", "defineOperation", "`operations/<name>.ts`", "`<name>.d.ts`",
-                   "the only operations file you write", "typed from the schema alone",
-                   "Ask the user before marking a field writable", "no import and no export besides the default",
-                   "A READ declares its `outputs`", "one `ont:key` field", "awaited or returned"):
+    for needle in ("only when the user asks", "export default async function defineOperation", "`operations/<name>.ts`",
+                   "`<name>.d.ts`", "the only operations file you write", "typed from the schema alone",
+                   "Ask the user before marking a field writable", "no import and no other export",
+                   "--kind READ|WRITE", "uip ont operations update", "the kind, label and description never go in it",
+                   "`ontology.json`", "returns `Promise<void>`", "one `ont:key` field", "awaited or returned"):
         assert needle in rule, needle
 
 
@@ -717,18 +720,22 @@ def test_skill_description_points_operations_at_the_legacy_modes():
 
 def test_operations_guide_states_layout_commands_and_states():
     t = operations_guide()
-    for needle in ("<SOLUTION_DIR>/ontology/<ontology>/", "operations/<name>.ts", ".generated/<ontology>.d.ts",
+    for needle in ("<SOLUTION_DIR>/ontology/<ontology>/", "operations/<name>.ts", "<ontology>.d.ts",
                    "sample-records.json", "mock/<Object>.csv", "uip ont operations create", "uip ont files add",
                    "uip ont files remove", "uip ont operations list", "uip ont operations get",
                    "uip ont operations run", "uip ont operations delete", "uip ont mock-records generate",
                    "uip ont mock-records import", "--empty", "--folder-key", "--folder-path", "--yes",
                    "LocalFlagRequired", "OperationSourceOutside", "MockRecordsCsvMissing",
                    "OntologyFilesMissing", "OntologyTypesMissing", "OntologySchemaInvalid", "ArtifactGenerated",
-                   "OperationCheckFailed", "OperationCompileFailed", "OperationRunFailed"):
+                   "OperationCheckFailed", "OperationCompileFailed", "OperationRunFailed",
+                   "uip ont operations update", "--kind READ|WRITE", "OperationNotRegistered",
+                   "OperationsSdkInstallFailed", "`ontology.json`"):
         assert needle in t, needle
-    assert "operations update" not in t and ".ontology-operations" not in t
-    for state in ("not-added", "current", "stale", "invalid", "no-source", "unchecked", "external"):
+    assert ".ontology-operations" not in t and ".generated" not in t and "sample-records.json" in t
+    for state in ("current", "stale", "unregistered", "invalid", "no-source", "external"):
         assert f"| `{state}` |" in t, state
+    for gone in ("not-added", "unchecked"):
+        assert f"`{gone}`" not in t, gone
 
 
 def test_operations_guide_types_come_from_the_schema_alone():
@@ -744,11 +751,14 @@ def test_operations_guide_types_come_from_the_schema_alone():
 
 def test_operations_guide_read_and_write_rules():
     t = operations_guide()
-    for needle in ("export default defineOperation", "outputs: {", "returns: \"ONE\"", "`outputs: \"passthrough\"` and `outputs: {}` are refused",
+    for needle in ("export default async function defineOperation(", "Promise<void>", "`name: T | null`",
+                   "`Promise<{ … } | undefined>` is refused", "must fit the registered kind", "COMPILE_OUTPUTS_REFUSED",
                    "asks for 200 rows", "1 to 999", "COMPILE_CHAIN_REFUSED", "One write per run", "`ont:key`",
-                   "`{ rowsAffected, traceId }`", "`{ columns, rows, rowCount, traceId }`", "OUTPUT_NOT_DECLARED",
-                   "OUTPUT_TYPE_MISMATCH", "OUTPUT_NOT_RETURNED", "Await every query or return it"):
+                   "`{ rowsAffected, traceId }`", "`{ columns, rows, rowCount, traceId }`", "Await every query or return it",
+                   "@param"):
         assert needle in t, needle
+    for gone in ("outputs: {", "returns: \"ONE\"", "OUTPUT_NOT_DECLARED", "defineOperation({\n", "ctx.params;"):
+        assert gone not in t, gone
     assert "import" in section(t, "Anatomy") and "no import" in section(t, "Anatomy")
 
 
@@ -771,9 +781,11 @@ def test_errors_guide_lists_every_compile_code_and_the_new_rows():
     for code in COMPILE_CODES:
         assert f"| `COMPILE_{code}` |" in sec, code
     for code in ("OntologyFilesMissing", "OntologyTypesMissing", "OntologySchemaInvalid", "ArtifactGenerated",
-                 "OperationTypesFailed", "OperationCheckFailed", "OperationCompileFailed", "OperationInputInvalid",
-                 "OperationRunFailed", "OUTPUT_NOT_DECLARED"):
+                 "OperationNotRegistered", "OperationNotTypeScript", "OperationsSdkInstallFailed",
+                 "OperationCheckFailed", "OperationCompileFailed", "OperationInputInvalid", "OperationRunFailed"):
         assert f"`{code}`" in t, code
+    for gone in ("OperationTypesFailed", "OperationKindInvalid", "OUTPUT_NOT_DECLARED", "`not-added`", "`unchecked`"):
+        assert gone not in t, gone
     assert "200 sample rows" in t
 
 

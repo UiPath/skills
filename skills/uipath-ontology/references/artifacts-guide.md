@@ -43,7 +43,7 @@ Every term in a later file must exist in the schema.
 
 ## Files the skill does not own
 
-- `operations/` inside the zip holds one `operations/<name>.ts` source per operation, compiled by the ontology service at install. `uip ont files add` copies them from the sources the skill authors under `ontology/<name>/operations/` ([operations-guide.md](operations-guide.md)); never write into it. It is empty until the user asks for operations.
+- `operations/` inside the zip holds one `operations/<name>.ts` source per operation, compiled by the ontology service at install with the kind its `ontology.json` entry registers. Each entry lists `fileName`, `name`, `kind` (`READ` or `WRITE`), the optional `label` and `description`, `sizeBytes` and `checksum`; `uip ont operations create` and `update` write them, and `uip ont files add` copies each source from the ones the skill authors under `ontology/<name>/operations/` ([operations-guide.md](operations-guide.md)). Never write into the zip or `ontology.json`. It is empty until the user asks for operations.
 - `{name}.d.ts` is generated; see above.
 - The CLI writes `ontology.json` and the zip. The skill never builds, reads or edits either one.
 

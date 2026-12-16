@@ -21,7 +21,7 @@ ANNOTATIONS = ('AnnotationAssertion(ont:filter :SalesOrder.status "eq,in")\n'
                'AnnotationAssertion(ont:key :SalesOrder.orderNumber "true")\n')
 NEEDED = ["filter@SalesOrder.status=eq", "filter@SalesOrder.orderNumber=eq", "writable@SalesOrder.status=update",
           "key@SalesOrder.orderNumber=true"]
-SOURCE = "export default defineOperation({});\n"
+SOURCE = "export default async function defineOperation(ctx: Context): Promise<void> {\n}\n"
 OPERATIONS = ["ordersByStatus:READ", "closeOrder:WRITE"]
 
 STUB = """#!{python}

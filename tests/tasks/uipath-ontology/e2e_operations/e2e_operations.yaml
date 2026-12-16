@@ -7,9 +7,9 @@ description: >
   two operations use (a filter on the status for the read, a filter on the
   order number and writable on the status for the write), marks the order
   number as the key so the write can name its order, attaches the schema again
-  so the zip's `.d.ts` follows it, scaffolds the two TypeScript sources with
-  `uip ont operations create`, adds them to the ontology with `uip ont files
-  add`, leaves every operation `current` and packaged in the ontology's zip,
+  so the zip's `.d.ts` follows it, registers the two operations with
+  `uip ont operations create --kind`, writes them as TypeScript functions,
+  adds them to the ontology with `uip ont files add`, leaves every operation `current` and packaged in the ontology's zip,
   writes no import or extra export, never writes the zip by hand, and stops
   without publishing or deploying.
 
