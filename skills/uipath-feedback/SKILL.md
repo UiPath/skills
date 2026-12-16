@@ -41,7 +41,7 @@ Gather all context automatically. Run these substeps silently.
 
 #### 2a. Detect the area
 
-The **area** (which product) becomes the title tag and a Jira label for filtering. Identify it from the `uip` command the user's problem is about: the one that produced the reported symptom, not just the latest one (Step 2a-2 uses the same command for the route tag). If no `uip` command is identifiable, fall back to the working directory, then to conversation context. Map command/signal → area:
+The **area** (which product) becomes the title tag and a Jira label for filtering. Identify it from the `uip` command the user's problem is about, not just the latest one (Step 2a-2 uses the same command). If no `uip` command is identifiable, fall back to the working directory, then to conversation context. Map command/signal → area:
 
 The command column lists what follows `uip` on the command line.
 
@@ -104,7 +104,7 @@ From tools list, extract tool `name` and `version` from each row.
 
 #### 2d. Capture the failing command
 
-Capture the same command Steps 2a and 2a-2 used: the `uip` command the user's problem is about, not just the last one that failed. If identifiable, capture:
+Capture the command Steps 2a and 2a-2 used (the one the problem is about). If identifiable, capture:
 - The full command
 - Its stderr/stdout output (truncated to 100 lines)
 
@@ -182,12 +182,12 @@ Otherwise, skip directly to Step 3.
 - `<route>` -- the route tag from Step 2a-2, lowercase, exactly as listed in `references/route-tags-guide.md`. Omit it when no rule yielded one.
 - Optionally add a `[CLI]` or `[Skill]` tag last **only when it is clearly one or the other** (Step 2a): `[<Area>] [<route>] [CLI] …` or `[<Area>] [<route>] [Skill] …`.
 - Do NOT put the type (Bug/Improvement) in the title -- that is the issuetype, set via `--type`.
-- **Shell-safe.** The title goes on the command line (Step 4) and its text comes from errors, files and the conversation, so write it on one line with no character a shell treats specially. Reword rather than drop, so the meaning stays: `%` → `percent`, `&` → `and`, `|` → `or`, `<` / `>` → `less than` / `greater than`. Remove quotes (straight or curly: `'`, `"`, `‘`, `’`, `‚`, `‛`, `“`, `”`), backticks, `$`, `!`, `^`, `;` and `\`.
+- **Shell-safe** (it goes on the command line, Step 4): one line, no character a shell treats specially. Reword rather than drop: `%` → `percent`, `&` → `and`, `|` → `or`, `<` / `>` → `less than` / `greater than`. Remove quotes (straight or curly: `'`, `"`, `‘`, `’`, `‚`, `‛`, `“`, `”`), backticks, `$`, `!`, `^`, `;` and `\`.
 - The short description must not start with `[`: the CLI turns every leading `[...]` segment into a Jira label.
 
 Examples: `[RPA] [rpa-studio] uip rpa run fails when project.json has no dependencies` · `[Flow] [maestro-flow] [Skill] Flow skill should list IxP models before adding an extraction node` · `[Platform] [platform-orchestrator] [CLI] uip or bucket-files upload accepts only the bucket key` · `[Platform] [cli-core] [CLI] uip login --profile signs in to the last-used org without saying which`
 
-The CLI derives Jira labels from these leading `[Tag]` segments of the title, so the same tags are both visible in the title and filterable as labels -- no extra flags.
+The CLI turns these leading `[Tag]` segments into Jira labels -- no extra flags.
 
 #### Description body
 
