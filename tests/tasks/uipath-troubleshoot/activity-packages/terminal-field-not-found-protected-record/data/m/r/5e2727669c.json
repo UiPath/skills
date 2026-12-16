@@ -1,0 +1,28 @@
+{
+  "Result": "Success",
+  "Code": "JobHistory",
+  "Pagination": {
+    "Returned": 3,
+    "Limit": 3,
+    "Offset": 0,
+    "Total": 3,
+    "HasMore": false
+  },
+  "Data": [
+    {
+      "State": "Faulted",
+      "Timestamp": "2026-12-16T12:23:51.293Z",
+      "JobId": 90725934
+    },
+    {
+      "State": "Running",
+      "Timestamp": "2026-12-16T12:23:28.557Z",
+      "JobId": 90725934
+    },
+    {
+      "State": "Pending",
+      "Timestamp": "2026-12-16T12:23:28.227Z",
+      "JobId": 90725934
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "Result": "Success",
+  "Code": "JobList",
+  "Pagination": {
+    "Returned": 1,
+    "Limit": 50,
+    "Offset": 0,
+    "HasMore": false
+  },
+  "Data": [
+    {
+      "Key": "29a529fe-afa5-4436-abc6-68066a931d70",
+      "State": "Successful",
+      "ProcessName": "MorningClaimsReport",
+      "ReleaseKey": "bb26c7b0-04c8-49f7-a42c-7e0ff5b27458",
+      "FolderKey": "5bffc5bf-04ab-4211-ba5d-d811999ed403",
+      "FolderPath": "original_email@test.com's workspace",
+      "Source": "Manual",
+      "Type": "Unattended",
+      "Priority": "Normal",
+      "HostMachineName": "MOCK-HOST",
+      "MachineKey": "",
+      "StartTime": "2026-12-16T12:24:47.097Z",
+      "EndTime": "2026-12-16T12:25:02.817Z",
+      "CreationTime": "2026-12-16T12:24:46.750Z"
+    }
+  ]
+}

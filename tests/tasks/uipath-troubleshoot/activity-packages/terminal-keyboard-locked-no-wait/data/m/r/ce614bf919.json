@@ -1,0 +1,76 @@
+{
+  "Result": "Success",
+  "Code": "JobList",
+  "Pagination": {
+    "Returned": 4,
+    "Limit": 50,
+    "Offset": 0,
+    "HasMore": false
+  },
+  "Data": [
+    {
+      "Key": "29a529fe-afa5-4436-abc6-68066a931d70",
+      "State": "Successful",
+      "ProcessName": "MorningClaimsReport",
+      "ReleaseKey": "bb26c7b0-04c8-49f7-a42c-7e0ff5b27458",
+      "FolderKey": "5bffc5bf-04ab-4211-ba5d-d811999ed403",
+      "FolderPath": "original_email@test.com's workspace",
+      "Source": "Manual",
+      "Type": "Unattended",
+      "Priority": "Normal",
+      "HostMachineName": "MOCK-HOST",
+      "MachineKey": "",
+      "StartTime": "2026-12-16T12:24:47.097Z",
+      "EndTime": "2026-12-16T12:25:02.817Z",
+      "CreationTime": "2026-12-16T12:24:46.750Z"
+    },
+    {
+      "Key": "4fcf9c0f-ae3d-48f5-b1be-24bcb03d54a3",
+      "State": "Successful",
+      "ProcessName": "WarehouseStockSync",
+      "ReleaseKey": "d425d91b-7bc5-46a8-b1b5-ac7e6d2dd09d",
+      "FolderKey": "5bffc5bf-04ab-4211-ba5d-d811999ed403",
+      "FolderPath": "original_email@test.com's workspace",
+      "Source": "Manual",
+      "Type": "Unattended",
+      "Priority": "Normal",
+      "HostMachineName": "MOCK-HOST",
+      "MachineKey": "",
+      "StartTime": "2026-12-16T10:15:53.087Z",
+      "EndTime": "2026-12-16T10:16:17.263Z",
+      "CreationTime": "2026-12-16T10:15:21.077Z"
+    },
+    {
+      "Key": "13c6d597-fbb5-4a45-aa6b-867383ca5455",
+      "State": "Successful",
+      "ProcessName": "FallbackInitiatorMatrix_Repro",
+      "ReleaseKey": "69d3df19-2466-4e1d-8e9b-10283ff9a54e",
+      "FolderKey": "5bffc5bf-04ab-4211-ba5d-d811999ed403",
+      "FolderPath": "original_email@test.com's workspace",
+      "Source": "CommandLine",
+      "Type": "Attended",
+      "Priority": "Normal",
+      "HostMachineName": "MOCK-HOST",
+      "MachineKey": "",
+      "StartTime": "2026-12-04T14:17:32.923Z",
+      "EndTime": "2026-12-04T14:17:40.020Z",
+      "CreationTime": "2026-12-04T14:17:32.923Z"
+    },
+    {
+      "Key": "e4dfeb38-01f1-4c70-ab22-a50118867a78",
+      "State": "Successful",
+      "ProcessName": "FallbackInitiatorMatrix_Repro",
+      "ReleaseKey": "69d3df19-2466-4e1d-8e9b-10283ff9a54e",
+      "FolderKey": "5bffc5bf-04ab-4211-ba5d-d811999ed403",
+      "FolderPath": "original_email@test.com's workspace",
+      "Source": "CommandLine",
+      "Type": "Attended",
+      "Priority": "Normal",
+      "HostMachineName": "MOCK-HOST",
+      "MachineKey": "",
+      "StartTime": "2026-12-04T14:16:19.980Z",
+      "EndTime": "2026-12-04T14:16:24.493Z",
+      "CreationTime": "2026-12-04T14:16:19.980Z"
+    }
+  ]
+}
