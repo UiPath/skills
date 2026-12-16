@@ -209,6 +209,14 @@ What is true: the relationship is faithfully representable only from an entity w
 
 **What the run does.** On meeting an object property whose domain and range are both non-primary cells of one entity, **raise a ledger exception** against that property, naming both spokes, the columns each reached the primary on, and both forms with the reason each is wrong. Do not emit either block. The exception blocks that `po:` entry and nothing else; every other block of both classes is written. Its `subject` names the `op:` and both `cls:` ids, its `blocks` names the `blk:` the entry would have sat in, and its `needs` names the entry — because what is blocked is narrower than the whole block ([data-model-pipeline-guide.md § The ledger](data-model-pipeline-guide.md)). Its `recommends` is **not** one of the two forms: it is an entity where one of the two spokes is the fact, so the row witnesses the relationship rather than a shared parent. Naming either form there would be recommending a block the run is forbidden to emit.
 
+## A class in two entities
+
+A class with an access-path group (partition guide phase 4 § What the usage profile overrides) sits in two entities: its own, and the star that folds it. It takes one block per entity, keyed `<Class>__<Entity>` (§ Conventions that carry over rule 2). Both mint the same subject from the class's key column, read back on each entity (§ Column names), and both carry the class's data properties.
+
+1. **Both blocks are written.** The class's own block carries the records the fact never links to. The star's block keeps the fact's link same-row, with no join at query time.
+2. **The star's same-row link names the star's block:** `mapping: <Class>__<StarEntity>`, no `condition:` (§ An intra-entity join is not represented).
+3. **The repeats assert nothing new.** A record both entities carry yields the same subject, predicate and value from each block.
+
 ## A federated junction
 
 A junction entity (partition guide phase 4 § The federated junction) is the one case where a link between two spokes of one entity is right, and the reason is the reverse of the open case above: there the row is a shared parent, here **the row is the link**. One attendance row says one member attends one event.

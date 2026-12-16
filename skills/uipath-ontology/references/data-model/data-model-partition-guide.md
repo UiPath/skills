@@ -91,7 +91,7 @@ M = classes. The block bound is phase 3's, where the blocks are authored.
 
 **Why folding is the default and not a preference.** Every join this pipeline emits is an equality between two columns, which is exactly what a federated entity expresses natively. So where a relationship is expressible as a join, a separate entity buys nothing and costs a second query at read time. **Splitting is the thing that needs a reason; folding does not.**
 
-Five of the seven dimensions are computable from the artifacts. The two that are not are process context, and they override the default where they are supplied rather than being asked for before it runs:
+Five of the eight dimensions are computable from the artifacts. The three that are not are process context: they come from the usage profile (§ What the usage profile overrides), and they override the default where it supplies them rather than being asked for before it runs:
 
 | Dimension | Discriminates | From |
 |---|---|---|
@@ -100,8 +100,9 @@ Five of the seven dimensions are computable from the artifacts. The two that are
 | envelope fit | at most `MAX_SOURCES` sources, a star off one primary | the correspondence matrix |
 | closure | a group with an edge crossing its boundary is not closed — **does not bind here**: a crossing edge becomes a target-mapping join. Computed anyway, because it is what the composite decision later runs on | the matrix |
 | relationship cycles | a cycle cannot be plain native relationships — **does not bind here**: no reference becomes a `RELATIONSHIP` field in the federated lane | the matrix |
-| read vs write | federated is read-only | **process — override** |
-| query shape | which objects are traversed together | **process — override** |
+| read vs write | federated is read-only | the usage profile's `access` — **override** |
+| query shape | which objects are traversed together | the usage profile's `with` — **override** |
+| extent | whether a component reads a class on its own, every record of it | the usage profile's `extent` — **override** |
 
 In order:
 
@@ -115,24 +116,50 @@ In order:
    - the resulting entity stays within `MAX_SOURCES` sources, counting the fact.
 5. **Tie-break, so the result is reproducible.** When two hubs could absorb the same spoke, or two covers have equal cardinality: prefer the hub with more absorbable spokes; then the hub supplying more data properties; then the lexicographically smaller class IRI local name. **State which tie-break fired**, in the group's `tieBreak`.
 6. **Record the cover in the ledger** as a decision per group, with the alternatives it was chosen over. A chain cut is one of them: a chain cannot collapse into one entity, so every path longer than one hop is cut somewhere, and where the model sees a path the platform sees a hub with spokes.
-7. **Name each group** (§ Entity names).
+7. **Apply the usage profile**, when one was handed over (§ What the usage profile overrides). The cover of steps 1–6 is the default it overrides, and stays recorded as such.
+8. **Name each group** (§ Entity names).
 
 **The procedure is greedy, not provably minimum** — a minimum star cover is set cover, and an exponential search is not worth the certainty. Greedy plus a stated tie-break is **deterministic**, which is the property that matters: the same input yields the same partition, so a difference in output means the pipeline changed rather than the agent's mind. **Do not describe the result as "minimum".**
 
-**What process context overrides.** Where process context *is* supplied, it decides the hybrids and can override a fold: *read versus write* — a federated entity is virtual and read-only, so a class the process writes cannot be one, and when its `:sourceOfRecord` names an external system **and** the process writes it, neither lane serves it, so write the exception and name the conflict rather than picking a lane; and *query shape* — which objects the process traverses together. **A supplied context that splits a foldable star is a decision with its reason in the ledger, not an exception.**
+**What process context overrides.** Where process context *is* supplied, it decides the hybrids and can override a fold: *read versus write* — a federated entity is virtual and read-only, so a class the process writes cannot be one, and when its `:sourceOfRecord` names an external system **and** the process writes it, neither lane serves it, so write the exception and name the conflict rather than picking a lane; and *query shape* — which objects the process traverses together. **A supplied context that splits a foldable star is a decision with its reason in the ledger, not an exception.** Process context is supplied as the usage profile and in no other way (§ What the usage profile overrides).
 
 **What reverse multiplicity cannot tell you.** `sh:maxCount` gives outbound to-one only and `InverseFunctionalObjectProperty` is inert, so **one-to-one and many-to-one are indistinguishable** from the artifacts, and nothing upstream supplies the missing half. Step 2 therefore classifies on edge *direction*, not on parent-side uniqueness: a class that reads as a dimension of two facts may be a fact in its own right. That is why a hybrid is the one real choice — and absent process context it is folded, not inferred into a role the artifacts cannot support.
 
-**Forced to stand alone.** A group cannot absorb a class when any of these holds:
+**Forced to stand alone.** A group cannot absorb a class when any of the first three holds. The fourth adds a group and leaves the fold:
 
 | Signal | Why |
 |---|---|
 | a to-many target — no `sh:maxCount` on the object property | the row would multiply, and the entity stops having one row per key |
 | a chain position — the only join available is off a spoke | refused by the star check: every join's `source` must be the one primary |
 | its own cells already exhaust `MAX_SOURCES` | nothing is left in the budget to join it into |
-| independent consumption | **not derivable from the artifacts** — it is process context, so it fires only where that context was supplied; never infer it from the model |
+| independent consumption | **not derivable from the artifacts** — a usage row with `extent: all` on a class the cover carries only as a spoke. The class gets a group of its own beside the fold (§ What the usage profile overrides); never infer it from the model |
 
 Fan-out itself is not an R2RML problem: duplicated host rows repeat the same subject and the same triples, which is idempotent in RDF. The to-many exclusion rests on the Data Fabric constraint alone. Do not argue it from the mapping — that makes the rule look stronger than it is.
+
+### What the usage profile overrides
+
+Process context is the usage profile (`<MODEL_NAME>-usage.json`, pipeline guide § Principles rule 12) and nothing else: never a class's label or comment, never its place in the graph. Each rule below reads named fields of its rows, fires on a stated condition, and is applied to the default cover after steps 1–6 computed it. Each firing is one `decision`: `subject` the class, the group and the `use:` rows; `chose` what was built; `over` the default; `why` the rule and each row's `evidence`. No profile, or no row that meets a condition: the default stands and nothing is logged. A row naming a class the typed model does not carry is an exception against the row, and the row is not applied.
+
+| Rule | Fires when | Does | Default it overrides |
+|---|---|---|---|
+| independent consumption | a `use:` row has `extent: all` and an `access` that reads, on a class that is the primary of no group of the default cover | adds an **access-path group** whose primary is the class's own primary cell, carrying the class's cells and nothing folded in. The class stays folded wherever the default cover folded it | the class reachable only through the fact |
+
+Read versus write and query shape (§ How to choose a partition) read the same rows, in `access` and `with`.
+
+**Why the fold alone does not serve it.** Every join is a `LeftJoin` from the primary (pipeline guide § Hard constraints). A record of a folded class that no record of the primary links to is in no row of the entity: an account with no work order is in no row of the work-order star. A component that reads every account cannot be served from it, and nothing in the model shows that such a component exists.
+
+**Why the fold stays.** Folding needs no reason (§ How to choose a partition), and the components that read the class with the fact still get it in one query. A federated entity stores nothing, so the second entity copies nothing: with a profile the federated lane is a **cover**, not a partition.
+
+An access-path group:
+
+1. is `federated single-source` when the class has one cell, and a `federated star` over the class's own cells otherwise (correspondence guide phase 3 § A class over several objects);
+2. passes every check a group of the default cover passes: `MAX_SOURCES`, the star rule, a key on its primary;
+3. is a one-class group, and is named as one (§ Entity names);
+4. is recorded with `forcingSignal` `independent consumption` and its `use:` rows in `usage` (§ The partition manifest);
+5. adds no record to `links`: each link of the class is realized as the default cover realized it;
+6. is an entity of the manifest whose `realizes` names the class with role `owner`, and which cites the decision.
+
+**Reversible, so a prediction may drive it.** The rule adds a federated entity and removes nothing, and a rerun without the row removes the group again. A row with `evidence: inferred` fires it as a `stated` one does; the review says which it was (§ The Developer review).
 
 ### Entity names
 
@@ -163,9 +190,9 @@ A class the caller names an existing tenant entity for (a genome's Existing cell
 
 ### The partition manifest
 
-`<MODEL_NAME>-partition.json`, beside the `.ofn`. Shape: [data-model-artifact-shapes-guide.md § Shape — the partition manifest](data-model-artifact-shapes-guide.md). Nine rules on it:
+`<MODEL_NAME>-partition.json`, beside the `.ofn`. Shape: [data-model-artifact-shapes-guide.md § Shape — the partition manifest](data-model-artifact-shapes-guide.md). Ten rules on it:
 
-1. One record per group, and **every federated class appears in exactly one group**. A class in two groups is the two-entity cover of phase 3, written as two records naming the same class and flagged in `forcingSignal`.
+1. One record per group, and **every federated class appears in at least one group**. A class in two groups is the two-entity cover of phase 3, or a class with an access-path group (§ What the usage profile overrides): two records naming the same class, each record whose boundary was forced flagged in `forcingSignal`.
 2. `primaryCell` is the cell whose object every join starts at; a single-source group repeats its only cell there.
 3. `forcingSignal` is null when nothing forced the boundary, and names the § Forced to stand alone signal otherwise, with the `op:` that forces it — so a rerun can tell a cut that was forced from a cut that was chosen.
 4. `native` holds one record per native entity (§ The lane split for natives), and **every native class appears in at least one**. Omitting it is how a class disappears.
@@ -174,6 +201,7 @@ A class the caller names an existing tenant entity for (a genome's Existing cell
 7. **`toOneSubgraph` and `classification` are the procedure's own inputs, written down.** Step 1 built the subgraph and step 2 classified every class on it; without both recorded the cover cannot be re-derived, and a deterministic partition nobody can re-derive is indistinguishable from a guess.
 8. `tieBreak` names which tie-break of § How to choose a partition step 5 fired, and is null when none did. It is the reason the cover was taken, which reproducibility alone does not supply.
 9. `expectedCollisions` lists the external field names appearing on more than one of the group's sources. It says where phase 6 will find a rename; **it never predicts the renamed column**, which is read back off the created entity ([data-model-mapping-guide.md § Column names](data-model-mapping-guide.md)).
+10. `usage` names the `use:` rows a group exists for, and is empty for every group of the default cover. It separates what process context added from what the artifacts alone produce, so a rerun whose profile lost the row knows which group to remove.
 
 ### The manifest
 
@@ -191,7 +219,7 @@ A class the caller names an existing tenant entity for (a genome's Existing cell
 
 1. **The trace:** one row per class → entity and role; one row per property → entity field, or the source field for a federated class.
 2. **What is not realized:** every dropped class with its gate or exception, and every open exception with its recommendation.
-3. **Every choice with its reason:** splits, junctions, copies, extensions and folds; each link's realization (§ How a link is realized); each join's data-check verdict, with its numbers, and every join to a native reported as unverified.
+3. **Every choice with its reason:** splits, junctions, copies, extensions and folds; each link's realization (§ How a link is realized); each join's data-check verdict, with its numbers, and every join to a native reported as unverified; each group the usage profile added, with its `use:` rows, whether each was stated or inferred, and the default it was chosen over.
 4. **Every default:** lengths, precisions, `xsd:time` fields — one list.
 5. **The display field per relationship target.** Never default it silently, but do not ask one question per target when the answers have one shape. Every target whose identifier is definite gets **one** exception for all of them: it lists each target with its identifier as the recommended `display`, and every `RELATIONSHIP` field to those targets cites it. The Developer accepts it whole or names the targets to change. A target with no definite identifier (none, or an open identifier question) is its own exception, recommending the field its identifier answer gives, or `Id`.
 6. **Unverified platform behaviour** this run relies on, as touch points (pipeline guide § The ledger rule 6).

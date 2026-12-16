@@ -54,6 +54,7 @@ The run reads the files on disk, never its own record of them, and records each 
 | 6 | `subjectsAgree` | all blocks of one class mint one subject: the same template, over a column that holds the class's key. Which column depends on the block's kind (§ Which column a subject reads) |
 | 7 | `traceComplete` | every manifest field carrying `property` appears in the target YARRRML under that property's IRI |
 | 8 | `shapesTargetDeclared` | every `sh:targetClass`, `sh:path` and `sh:class` names a declared term |
+| 9 | `usageServed` | every row of `<MODEL_NAME>-usage.json` is served: its class is realized, and a row with `extent: all` names a class that is the primary of a created entity. One result row per `use:` id, the id in `subject`. With no usage profile the check goes in `notPerformed`, its `why` that none was handed over |
 
 ### Which column a subject reads
 

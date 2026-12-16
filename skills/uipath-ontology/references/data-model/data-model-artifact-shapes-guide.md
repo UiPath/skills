@@ -26,7 +26,7 @@ Neither YARRRML file has a shape here. They are YARRRML, carry no `id` key and n
 | `supersedes` | string \| null | no | the `run` of the run this one reruns; `null` or absent on a first run |
 | `cli` | string | yes | what `uip --version` printed. Every shape in this pipeline is read or written by that build |
 | `inputs` | object[] | yes | the files the run ran against: the `.ofn` always, the constraints `.ttl` when one shipped (ingest guide phase 1 § No constraints file). One or two entries |
-| `artifacts` | object | yes | every artifact of the pack, **keyed by the phase that produced it** — `"1"`–`"7"`, `"bootstrap"`, or `"all"` for the ledger. Each value is a list, because phase 4 produces the partition manifest and the manifest, phase 5 the plan, the result and one resource file per entity, and the bootstrap one connection resource file per connection |
+| `artifacts` | object | yes | every artifact of the pack, **keyed by the phase that produced it** — `"1"`–`"7"`, `"bootstrap"`, or `"all"` for the ledger. Each value is a list, because phase 4 produces the partition manifest and the manifest, phase 5 the plan, the result and one resource file per entity, and the bootstrap one connection resource file per connection, plus the usage profile when the caller handed one over |
 
 `inputs[]` and each `artifacts` entry: `path` (string, required, relative to the `.ofn`), `sha256` (string, required, `sha256:<LOWERCASE_HEX>` over the file's committed bytes — `shasum -a 256 <PATH>`), and on an artifact entry `format` (string, required, `json` or `yarrrml`).
 
@@ -53,6 +53,39 @@ Neither YARRRML file has a shape here. They are YARRRML, carry no `id` key and n
 ```
 
 The run above shipped its model as `schema.ofn` beside a `constraints-shapes.ttl`, so `<MODEL_NAME>` is the ontology IRI's last segment and not the file's base name — `fieldservice`, verbatim and uncased ([data-model-pipeline-guide.md § Artifacts](data-model-pipeline-guide.md)).
+
+## Shape — the usage profile
+
+`<MODEL_NAME>-usage.json`, written at the bootstrap when the caller hands over process context, absent otherwise. What it is for is [data-model-pipeline-guide.md § Principles](data-model-pipeline-guide.md) rule 12; what phase 4 does with it is the partition guide phase 4 § What the usage profile overrides. It is in the model's terms throughout: no entity, table or column exists when it is written.
+
+| Field | Type | Required | Is |
+|---|---|---|---|
+| `model` | string | yes | `<MODEL_NAME>` |
+| `source` | string | yes | who handed it over: `caller` (a genome build) or `user` (a file the user named) — the whole vocabulary |
+| `rows` | object[] | yes | one row per component per class it uses. A component that uses a class in more than one way takes one row with the wider reading: `all` over `linked`, `read-write` over `read` or `write`, and the union of `with` |
+
+| Row field | Type | Required | Is |
+|---|---|---|---|
+| `id` | id | yes | `use:<COMPONENT_NAME>/<CLASS_LOCAL_NAME>` |
+| `component` | string | yes | the component's name, as the caller names it |
+| `class` | id | yes | the `cls:` it uses. A class the typed model does not carry is an exception against the row at phase 4, and the row is not applied |
+| `access` | string | yes | `read`, `write` or `read-write` — the whole vocabulary |
+| `extent` | string | yes | `all`: the component reads the class's records on their own, every one of them, whether or not a record of another class links to it. `linked`: it reads only the records it reaches from another class it reads, the one whose row names this class in `with`. The whole vocabulary |
+| `with` | id[] | yes, may be empty | the `cls:` ids the component reads together with this class in one step, starting from this class |
+| `evidence` | string | yes | `stated`: the process's own source says it. `inferred`: the caller derived it. The whole vocabulary |
+
+```json
+{"model":"fieldservice","source":"caller",
+ "rows":[
+  {"id":"use:DispatchTriage/ServiceWorkOrder","component":"DispatchTriage","class":"cls:ServiceWorkOrder",
+   "access":"read","extent":"all","with":["cls:ServiceAccount","cls:InstalledAsset"],"evidence":"stated"},
+  {"id":"use:DispatchTriage/ServiceAccount","component":"DispatchTriage","class":"cls:ServiceAccount",
+   "access":"read","extent":"linked","with":[],"evidence":"stated"},
+  {"id":"use:AccountCoverageReview/ServiceAccount","component":"AccountCoverageReview","class":"cls:ServiceAccount",
+   "access":"read","extent":"all","with":[],"evidence":"stated"}]}
+```
+
+Illustrative. `DispatchTriage` only ever reaches an account from a work order; `AccountCoverageReview` lists every account, including accounts no work order names. The model declares one to-one link from work order to account and cannot say either, and the second is the one phase 4 acts on.
 
 ## Shape — the typed model
 
@@ -231,7 +264,7 @@ Three readings the example carries. `PARTS_RESERVATION` has a null `primaryKey`:
 | `model` | string | yes | `<MODEL_NAME>` |
 | `toOneSubgraph` | id[] | yes, may be empty | the `op:` ids carrying `sh:maxCount 1` — the subgraph step 1 of the procedure built, and the input every later step ran on. An object property absent from it is to-many and forces its target to stand alone |
 | `classification` | object[] | yes | one record per federated class: `class` (the `cls:`), `role` (`always-fact`, `always-dimension`, `isolated` or `hybrid` — **the whole vocabulary**) and `basis` (string, the edges it was classified on). **Only a hybrid was a choice**; the other three were decided by their edges, so a cover that cannot be re-derived from this table is not reproducible |
-| `federated` | object[] | yes | one record per group. **Every federated class appears in exactly one group** — two records naming the same class are the two-entity cover of phase 3, and both carry a `forcingSignal` |
+| `federated` | object[] | yes | one record per group. **Every federated class appears in at least one group.** Two records naming the same class are the two-entity cover of phase 3, where both carry a `forcingSignal`, or a group of the default cover plus an access-path group, where the access-path group carries the `forcingSignal` and its `usage` (partition guide phase 4 § What the usage profile overrides) |
 | `native` | object[] | yes, may be empty | one record per native entity. **Omitting it is how a class disappears** |
 | `reused` | object[] | yes, may be empty | one record per class an existing tenant entity realizes (partition guide § Reused entities): `class` (the `cls:`), `entity` (string, its name), `folder` (string, the folder key; null at tenant level) and `exceptions` (the `E<n>` ids its comparison raised; may be empty) |
 | `dropped` | object[] | yes, may be empty | every class realized in neither lane and not reused |
@@ -248,6 +281,7 @@ Three readings the example carries. `PARTS_RESERVATION` has a null `primaryKey`:
 | | `forcingSignal` | object \| null | yes, may be null | null when nothing forced the boundary, so a rerun can tell a forced cut from a chosen one. Otherwise `signal` (string, the partition guide phase 4 § Forced to stand alone signal) and `property` (the `op:` that forces it, or null) |
 | | `tieBreak` | string \| null | yes, may be null | which tie-break of the partition guide phase 4 § How to choose a partition step 5 fired when two hubs could have absorbed the same spoke or two covers tied, and null when none did. **Without it the cover is reproducible and the reason it was taken is not** |
 | | `expectedCollisions` | string[] | yes, may be empty | the external field names appearing on more than one of the group's sources, computed from the matrix. Phase 6 reads the real names back and **never predicts them** ([data-model-mapping-guide.md § Column names](data-model-mapping-guide.md)); this list only says where to look |
+| | `usage` | id[] | yes, may be empty | the `use:` rows the group exists for. Empty for a group of the default cover, so a rerun can tell what process context added from what the artifacts alone produce |
 | native | `id` | id | yes | `grp:<ENTITY_NAME>` |
 | | `entityName` | string | yes | the native entity's name |
 | | `classes` | id[] | yes | the `cls:` ids it carries |
@@ -278,18 +312,20 @@ Three readings the example carries. `PARTS_RESERVATION` has a null `primaryKey`:
    "cells":["cell:ServiceWorkOrder__WorkOrder","cell:ServiceAccount__Account","cell:InstalledAsset__Asset"],
    "primaryCell":"cell:ServiceWorkOrder__WorkOrder","pattern":"federated star","forcingSignal":null,
    "tieBreak":null,
-   "expectedCollisions":["Id","AccountId","Name","Status","CreatedDate"]},
+   "expectedCollisions":["Id","AccountId","Name","Status","CreatedDate"],"usage":[]},
   {"id":"grp:PartReservation","entityName":"PartReservation",
    "classes":["cls:PartReservation","cls:PartStockPosition"],
    "cells":["cell:PartReservation__PARTS_RESERVATION","cell:PartStockPosition__WarehouseInventory"],
    "primaryCell":"cell:PartReservation__PARTS_RESERVATION","pattern":"federated star",
    "forcingSignal":{"signal":"to-many target","property":"op:hasPartReservation"},
    "tieBreak":null,
-   "expectedCollisions":[]}],
+   "expectedCollisions":[],"usage":[]}],
  "native":[],"reused":[],"dropped":[{"class":"cls:ServiceContract","reason":"source of record pending","exception":"E1"}],
  "links":[{"property":"op:concernsAsset","realization":"fold","on":null,"joinCheck":null,"decision":"D5"},
           {"property":"op:hasPartReservation","realization":"mapping join","on":null,"joinCheck":null,"decision":"D6"}]}
 ```
 
 Two groups over five classes, which is the entity floor — a star cover — against a ceiling of five, one per class. `ServiceWorkOrder` holds 3 sources and 2 joins, `PartReservation` 2 and 1; both are inside `MAX_SOURCES` 6. `PartReservation` could not be absorbed into the work-order star at all: `hasPartReservation` carries no `sh:maxCount`, which is the forcing signal recorded against it. `native` is empty because every class with a source names an external system; `ServiceContract`, whose source is pending, is `dropped` on its open exception, never put in a lane by default. A model with native classes adds one record per native entity, for example `{"id":"grp:Invoice","entityName":"Invoice","classes":["cls:Invoice"],"pattern":"native","sourceOfRecord":"UiPath","decision":null}`.
+
+That run had no usage profile, so every group's `usage` is empty. With the profile of § Shape — the usage profile, `federated` gains a third record and `grp:ServiceWorkOrder` stays as it is: `{"id":"grp:ServiceAccount","entityName":"ServiceAccount","classes":["cls:ServiceAccount"],"cells":["cell:ServiceAccount__Account"],"primaryCell":"cell:ServiceAccount__Account","pattern":"federated single-source","forcingSignal":{"signal":"independent consumption","property":null},"tieBreak":null,"expectedCollisions":[],"usage":["use:AccountCoverageReview/ServiceAccount"]}`. `cls:ServiceAccount` is then in two groups, three entities cover five classes, and `links` is unchanged.
 
