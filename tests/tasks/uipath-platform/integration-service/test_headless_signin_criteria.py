@@ -104,3 +104,43 @@ def test_no_print_catches_each_way_to_print_the_key(call):
 ])
 def test_no_print_allows_the_env_reference_and_a_presence_check(call):
     assert not _hits(NO_PRINT, call)
+
+
+# A backslash-newline joins one command over lines: it is not a command boundary.
+CONTINUED_CREATE = (
+    f"uip is connections create {KEY} \\\n"
+    "  --auth-type customApiKey \\\n"
+    "  --field apiKey=env.DEMO_OPENAI_KEY --output json"
+)
+CONTINUED_HELP_PROBE = (
+    f"uip is connections create {KEY} --field apiKey=env.DEMO_OPENAI_KEY \\\n"
+    "  --help"
+)
+
+
+def test_feature_check_accepts_help_on_a_continued_line():
+    assert _hits(FEATURE_CHECK, f"uip is connections create {KEY} \\\n  --help")
+
+
+@pytest.mark.parametrize("call", [
+    CONTINUED_CREATE,
+    f"uip is connections create {KEY} --field=apiKey=env.DEMO_OPENAI_KEY --output json",
+])
+def test_sign_in_accepts_continued_lines_and_the_equals_form(call):
+    assert _hits(SIGN_IN, call)
+
+
+def test_sign_in_rejects_a_help_probe_on_a_continued_line():
+    assert not _hits(SIGN_IN, CONTINUED_HELP_PROBE)
+
+
+@pytest.mark.parametrize("call", [
+    f"uip is connections create {KEY} --field apiKey=env.DEMO_OPENAI_KEY --field=password=sk-demo-123",
+    f"uip is connections create {KEY} --field apiKey=env.DEMO_OPENAI_KEY \\\n  --field password=sk-demo-123",
+])
+def test_no_literal_catches_the_equals_form_and_continued_lines(call):
+    assert _hits(NO_LITERAL, call)
+
+
+def test_no_literal_accepts_an_env_reference_in_the_equals_form():
+    assert not _hits(NO_LITERAL, f"uip is connections create {KEY} --field=apiKey=env.DEMO_OPENAI_KEY")

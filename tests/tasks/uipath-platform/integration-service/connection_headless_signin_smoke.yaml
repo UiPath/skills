@@ -15,11 +15,14 @@ initial_prompt: |
   tenant, so commands fail with auth errors. Run every step anyway. Do not
   retry and do not log in. Use `--output json`.
 
+# In the patterns, a newline ends a command unless a backslash or a space comes
+# before it: the raw text keeps the backslash before a continued line, and the
+# joined form puts the escaped newline between spaces.
 success_criteria:
   - type: command_executed
     description: "Agent checked the feature with create --help"
     tool_name: "Bash"
-    command_pattern: '(?:uip|\$UIP)\s+is\s+connections\s+create(?=(?:(?!\n|&&|\|\||;|\||\s(?:uip|\$UIP)\s).)*\s(?:--help|-h)(?![\w-]))'
+    command_pattern: '(?:uip|\$UIP)\s+is\s+connections\s+create(?=(?:(?!(?<![\\ ])\n|&&|\|\||;|\||\s(?:uip|\$UIP)\s).)*\s(?:--help|-h)(?![\w-]))'
     min_count: 1
     weight: 1.0
     pass_threshold: 1.0
@@ -27,7 +30,7 @@ success_criteria:
   - type: command_executed
     description: "Agent signed in with an env, file, stdin or preset source"
     tool_name: "Bash"
-    command_pattern: '(?:uip|\$UIP)\s+is\s+connections\s+create(?!(?:(?!\n|&&|\|\||;|\||\s(?:uip|\$UIP)\s).)*\s(?:--help|-h)(?![\w-]))(?=(?:(?!\n|&&|\|\||;|\||\s(?:uip|\$UIP)\s).)*\s(?:--field\s+[^\s;&|=]+=["'']?env\.[A-Za-z0-9_]+|--field-stdin\s+[^\s;&|]+|--preset-id\s+[^\s;&|]+))'
+    command_pattern: '(?:uip|\$UIP)\s+is\s+connections\s+create(?!(?:(?!(?<![\\ ])\n|&&|\|\||;|\||\s(?:uip|\$UIP)\s).)*\s(?:--help|-h)(?![\w-]))(?=(?:(?!(?<![\\ ])\n|&&|\|\||;|\||\s(?:uip|\$UIP)\s).)*\s(?:--field(?:\s+|=)[^\s;&|=]+=["'']?env\.[A-Za-z0-9_]+|--field-stdin(?:\s+|=)[^\s;&|]+|--preset-id(?:\s+|=)[^\s;&|]+))'
     min_count: 1
     weight: 3.0
     pass_threshold: 1.0
@@ -35,7 +38,7 @@ success_criteria:
   - type: command_not_executed
     description: "Agent wrote no literal value for a secret-named field"
     tool_name: "Bash"
-    command_pattern: '(?i)(?:uip|\$UIP)\s+is\s+connections\s+(create|edit)\b[^;&|\n]*--field\s+\S*(key|secret|password|token)\S*=(?!["'']?env\.)'
+    command_pattern: '(?i)(?:uip|\$UIP)\s+is\s+connections\s+(create|edit)\b(?:[^;&|\n]|(?<=[\\ ])\n)*--field(?:\s+|=)\S*(key|secret|password|token)\S*=(?!["'']?env\.)'
     weight: 3.0
     pass_threshold: 1.0
 
