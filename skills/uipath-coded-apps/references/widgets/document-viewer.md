@@ -27,11 +27,11 @@ Package: [`@uipath/ui-widgets-document-viewer`](https://www.npmjs.com/package/@u
 From inside the scaffolded app directory:
 
 ```bash
-npm install @uipath/ui-widgets-document-viewer@1.0.0-beta.0 --save-exact --@uipath:registry=https://registry.npmjs.org
-npm install -D @uipath/du-document-viewer-wc@1.0.0-beta.2 --save-exact --@uipath:registry=https://registry.npmjs.org
+npm install @uipath/ui-widgets-document-viewer@1.0.1 --save-exact --@uipath:registry=https://registry.npmjs.org
+npm install -D @uipath/du-document-viewer-wc@1.0.0 --save-exact --@uipath:registry=https://registry.npmjs.org
 ```
 
-Pinned exactly: the package is a prerelease (`1.0.0-beta.0`, `beta` dist-tag). The web component is pinned to the version the widget's own `dependencies` name (`1.0.0-beta.2`); bump the two together.
+Pinned exactly (`1.0.1` is the `latest` dist-tag). The web component is pinned to the version the widget's own `dependencies` name (`1.0.0`); bump the two together.
 
 ## Static Assets
 

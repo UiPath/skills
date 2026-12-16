@@ -31,15 +31,21 @@ If the user just wants a generic form (no DU document), use the standard Action 
 From inside the scaffolded app directory:
 
 ```bash
-npm install @uipath/ui-widgets-validation-station@1.3.0-rc.2 --save-exact --@uipath:registry=https://registry.npmjs.org
-npm install -D @uipath/du-validation-station-wc@1.0.0-rc.7 --save-exact --@uipath:registry=https://registry.npmjs.org
+npm install @uipath/ui-widgets-validation-station@1.4.0 --save-exact --@uipath:registry=https://registry.npmjs.org
+npm install -D @uipath/du-validation-station-wc@1.0.0 --save-exact --@uipath:registry=https://registry.npmjs.org
 ```
 
 Registry flag forces the public npm registry (skill default — users may have `@uipath` scoped to GitHub Packages).
 
-Pinned exactly on purpose: this package has changed its API in a minor before (1.0.1 → 1.1.0, and again in 1.3.0), so a `^` range is not safe. This file documents the 1.3 API. `1.3.0-rc.2` is a prerelease, published under the `beta` dist-tag (`latest` is still 1.2.0, which has the old subcomponent names). The web component is pinned to the version the widget's own `dependencies` name (1.3.0-rc.2 → `1.0.0-rc.7`): the staged copy is what runs, and nothing checks it against the widget's types, so keep the two in step on every upgrade.
+Pinned exactly on purpose: this package has changed its API in a minor before (1.0.1 → 1.1.0, and again in 1.3.0), so a `^` range is not safe. This file documents 1.4 (`latest` dist-tag), which keeps the 1.3 API on the first stable web component. The web component is pinned to the version the widget's own `dependencies` name (1.4.0 → `1.0.0`): the staged copy is what runs, and nothing checks it against the widget's types, so keep the two in step on every upgrade.
 
-**Upgrading an app from 1.2.** Bump both pins together, then:
+**Upgrading an app from 1.3.** Bump both pins together. Nothing stops compiling, but three compact-mode defaults changed:
+
+- **Frozen table columns are on** in `TableEditor` and the station's table editor.
+- **`FeatureCustomization.EnableFieldGroupTableView` defaults to `true`**: a group of simple fields gets a table toggle. Set it to `false` in `customizationInfo` to keep the 1.3 look.
+- **`HideConfirmationCheckboxes` also hides** the "X of Y confirmed" counter and the confirmed filter.
+
+**Upgrading an app from 1.2.** Do the 1.3 steps above, then:
 
 - **Rename the subcomponents** — no alias is kept, so 1.2 imports no longer compile: `CompactFieldsForm` → `FieldsForm`, `CompactTableEditor` → `TableEditor`, `CompactBusinessRules` → `BusinessRulesPanel`, `CompactDocTypeField` → `DocumentTypeField` (and their `…Props` types). CSS that selects the element tags follows: `ui-du-fields-form-standalone-wc-element`, `ui-du-table-editor-…`, `ui-du-business-rules-panel-…`, `ui-du-document-type-field-…`.
 - **`taxonomy-field-focus-request` carries `fieldIds`** (the path from the outermost field group or table down to the field) instead of `fieldId` — read the last one.
@@ -176,7 +182,7 @@ Full table in the package README. Inside a coded app you usually only touch:
 | `theme` | No | `'light' \| 'dark' \| 'light-hc' \| 'dark-hc'`, or the Apollo Modern `'future-light' \| 'future-dark'`. Keep in sync with body class. |
 | `language` | No | `ValidationStationLanguage` enum exported from the package (e.g. `English`, `German`, `Japanese`, `ChineseSimplified`). |
 | `isReadonly` | No | `true` to render in read-only mode (e.g., audit view). |
-| `options` | No | `IValidationStationOptions` — fine-grained WC feature flags. Set `emitDtoStateChanges: true` to enable save-as-draft. Also hides built-in buttons (`hideSubmitButton`, `hideDiscardButton`, `hideReportAsExceptionButton`), trims the field-filter toolbar (`fieldFilterOptions`), sizes the fields panel (`defaultFieldsAreaPercentage` / `defaultFieldsAreaWidth`) and configures the embedded viewer (`documentViewerOptions`). |
+| `options` | No | `IValidationStationOptions` — fine-grained WC feature flags. Set `emitDtoStateChanges: true` to enable save-as-draft. Also hides built-in buttons (`hideSubmitButton`, `hideDiscardButton`, `hideReportAsExceptionButton`), trims the field-filter toolbar (`fieldFilterOptions`), sizes the fields panel (`defaultFieldsAreaPercentage` / `defaultFieldsAreaWidth`) and configures the embedded viewer (`documentViewerOptions`; its `documentName`, e.g. `invoice.pdf`, names the downloaded file). |
 | `save` | No | Controlled trigger from a button. `{ validate: true }` = **submit** (validate, then save). `{ validate: false }` = **save as draft** (requires `options.emitDtoStateChanges: true`, else no-op). |
 | `discardChanges` | No | Controlled trigger: `{ value: true }` to discard pending edits. Pass a fresh object each time — the widget watches for the new reference, so repeated `{ value: true }` calls all fire. |
 | `onSubmit` | No | Fires after **submit** (`save={{ validate: true }}`): ProcessExtractedData + bucket upload. `(request, result?)` — `result` only when the widget owned the write-back. Complete the task here. |

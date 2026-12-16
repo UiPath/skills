@@ -111,7 +111,7 @@ Runnable end-to-end example (task list + selection + all five subcomponents wire
 
 The [validation-station.md anti-patterns](validation-station.md#anti-patterns) apply too. On top of them:
 
-- **Do not import the `Compact*` names on 1.3.** `CompactFieldsForm`, `CompactTableEditor`, `CompactBusinessRules` and `CompactDocTypeField` were renamed with no alias — use `FieldsForm`, `TableEditor`, `BusinessRulesPanel` and `DocumentTypeField`.
+- **Do not import the `Compact*` names on 1.3 or later.** `CompactFieldsForm`, `CompactTableEditor`, `CompactBusinessRules` and `CompactDocTypeField` were renamed with no alias — use `FieldsForm`, `TableEditor`, `BusinessRulesPanel` and `DocumentTypeField`.
 - **Do not call `useDuDocumentArtifacts` inside each subcomponent.** Fetch once in the parent and pass the same `artifacts` down, or you refetch the whole document per panel.
 - **Do not build the `data` object inline in render.** The hook keys its fetch on identity; an unmemoised `{ ...raw, FolderId }` refetches the document on every render, without end.
 - **Do not give more than one subcomponent `sdk`/`data`.** Only `FieldsForm` persists.

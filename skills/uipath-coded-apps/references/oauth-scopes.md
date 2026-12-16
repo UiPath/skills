@@ -63,6 +63,8 @@ See [widgets/validation-station.md](widgets/validation-station.md) for the full 
 | `OR.Buckets` | Widget reads the document and classification from a storage bucket and uploads the reviewed classification on submit and save-as-draft. Read-only `OR.Buckets.Read` is insufficient. |
 | `OR.Tasks` or `OR.Tasks.Write` | Required when the host app completes the `DocumentClassification` task from `onSubmit`, or reports an exception with `submitExceptionReport`. |
 
+A Flow `ProcessedDocument` (`processedDocument` prop, IXP) needs `Traces.Api OR.Buckets.Read OR.Users.Read` instead of `OR.Buckets`: the widget reads the run's spans and the document through ECS, and records the review on the span. Add `OR.Tasks` to complete the task.
+
 See [widgets/classification-station.md](widgets/classification-station.md) for the full integration guide.
 
 ### Document Viewer (`@uipath/ui-widgets-document-viewer`)

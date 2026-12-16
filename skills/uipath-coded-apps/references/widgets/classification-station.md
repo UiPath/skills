@@ -8,6 +8,7 @@ Package: [`@uipath/ui-widgets-classification-station`](https://www.npmjs.com/pac
 
 - User asks to **review, split, or classify** a Document Understanding file — fix page ranges, merge or split documents, change a document's type.
 - App works on `TaskType.DocumentClassification` tasks, whose `task.data` is a `CsContentValidationData` payload (bucket paths + document id).
+- App reviews a Flow classification node's output, a `ProcessedDocument` (IXP) — see [Flow documents (IXP)](#flow-documents-ixp).
 - **Not for extracted values.** Reviewing the fields extracted from an already-classified document → [validation-station.md](validation-station.md). Showing a DU document with no classification → [document-viewer.md](document-viewer.md).
 
 **Two integration shapes.** The all-in-one `ClassificationStation` (most apps want this), or its two halves — `ClassificationForm` and `ClassificationDocumentViewer` — for a layout of your own. See [Compose-your-own layout: form and viewer](#compose-your-own-layout-form-and-viewer).
@@ -19,10 +20,10 @@ Package: [`@uipath/ui-widgets-classification-station`](https://www.npmjs.com/pac
 3. **Stage the bundle at `<app base>/du-cs-wc`** — where the loader looks for it by default. See [Static Assets](#static-assets).
 4. **Body needs `light` or `dark` class** for theming. Match it to the `theme` prop.
 5. **Reuse the app's own `UiPath` instance** from `useAuth()`. Do not construct a second SDK for the widget.
-6. **Required SDK scopes:** `OR.Buckets` (the widget reads the document and classification from a storage bucket, and writes the reviewed classification back). Add `OR.Tasks` when the app completes the task after submit. See [../oauth-scopes.md](../oauth-scopes.md).
+6. **Required SDK scopes:** `OR.Buckets` (the widget reads the document and classification from a storage bucket, and writes the reviewed classification back). Add `OR.Tasks` when the app completes the task after submit. A Flow `ProcessedDocument` needs other scopes — see [Flow documents (IXP)](#flow-documents-ixp). See [../oauth-scopes.md](../oauth-scopes.md).
 7. **Build it as a web app.** The action-schema types the CLI knows carry no classification payload (`ContentValidationData` is the extraction one), so list and open `TaskType.DocumentClassification` tasks from a web app. If the developer insists on an action app, ask how the classification paths reach it before writing anything.
 8. **The widget does NOT surface failures.** `onSubmit` / `onSaveAsDraft` receive `(request, result?)` and render no toast; `result` is absent when the widget did not do the write-back itself.
-9. **Report-as-exception makes no API call.** `onReportException(request)` hands the host the reason; persist it with `OrchestratorDuModule.submitExceptionReport(taskId, request.documentId, reason, { folderId })` (needs `OR.Tasks`). That endpoint completes the task itself.
+9. **Report-as-exception makes no API call** for a bucket payload. `onReportException(request)` hands the host the reason; persist it with `OrchestratorDuModule.submitExceptionReport(taskId, request.documentId, reason, { folderId })` (needs `OR.Tasks`). That endpoint completes the task itself.
 10. **Keep `data`, `artifacts` and `options` stable.** The element compares inputs by reference: a new `classificationResults` (a new `artifacts` or `data`) **replaces the loaded groups wholesale**, discarding unsaved edits, and an inline `options` literal is a change on every render. Hold them in state or `useMemo`.
 
 ## Install
@@ -30,11 +31,11 @@ Package: [`@uipath/ui-widgets-classification-station`](https://www.npmjs.com/pac
 From inside the scaffolded app directory:
 
 ```bash
-npm install @uipath/ui-widgets-classification-station@1.0.0-rc.0 --save-exact --@uipath:registry=https://registry.npmjs.org
-npm install -D @uipath/du-classification-station-wc@1.0.0-rc.3 --save-exact --@uipath:registry=https://registry.npmjs.org
+npm install @uipath/ui-widgets-classification-station@1.0.2 --save-exact --@uipath:registry=https://registry.npmjs.org
+npm install -D @uipath/du-classification-station-wc@1.0.0 --save-exact --@uipath:registry=https://registry.npmjs.org
 ```
 
-Pinned exactly: the package is a prerelease (`1.0.0-rc.0`, `beta` dist-tag). The web component is pinned to the version the widget's own `dependencies` name (`1.0.0-rc.3`); the staged copy is what runs and nothing checks it against the widget's types, so bump the two together.
+Pinned exactly, as the Validation Station widget is (`1.0.2` is the `latest` dist-tag). The web component is pinned to the version the widget's own `dependencies` name (`1.0.0`); the staged copy is what runs and nothing checks it against the widget's types, so bump the two together.
 
 ## Static Assets
 
@@ -63,11 +64,11 @@ Full table in the package README. Inside a coded app you usually only touch:
 | `language` | No | `ClassificationStationLanguage` enum (14 languages). |
 | `isReadonly` | No | Renders without editing affordances. |
 | `enableSaveAsDraft` | No | Defaults to `true` — offers **Save as draft**. |
-| `options` | No | `IClassificationStationOptions` — `hideSubmitButton` / `hideDiscardButton` / `hideReportAsExceptionButton`, `classificationSectionPosition`, `documentViewerOptions`, not-classified group settings, `showCreateNewDocTypeOption`. Keep the object stable. |
+| `options` | No | `IClassificationStationOptions` — `hideSubmitButton` / `hideDiscardButton` / `hideReportAsExceptionButton`, `classificationSectionPosition`, `documentViewerOptions`, not-classified group settings, `showCreateNewDocTypeOption`, `enableDocumentReferences`, `emitResultChanges` (feeds `onResultChanged`). Keep the object stable. |
 | `save` / `discardChanges` | No | Commands for your own toolbar: `{ validate: true }` submits, `{ validate: false }` saves a draft; `{ value: true }` discards behind the confirmation dialog. Pass a **new object** for every command. |
 | `onSubmit` / `onSaveAsDraft` | No | `(request, result?)` — `result` (`{ success, error? }`) only when the widget wrote to `ValidatedClassificationResultsPath` itself. Complete the task here. |
 | `onSaveResult` | No | Answers every `save` command — `{ success: false, error }` when the element refused it (an invalid form). |
-| `onReportException` | No | `(request)` — reason on `request.exceptionReport.Reason`. No API call; see Critical Rule 9. |
+| `onReportException` | No | `(request, result?)` — reason on `request.exceptionReport.Reason`. No API call for a bucket payload; see Critical Rule 9. |
 | `onDirtyChange` / `onSplitClassifications` | No | Unsaved-changes flag (gate a "leave without saving?" prompt on it), and the current split as `{ split: [{ documentTypeId, pageRange }] }`. |
 
 **Where the result goes.** With `sdk` + `data` naming a folder, submits **and** drafts are written to `ValidatedClassificationResultsPath` (the same `.zip` the cloud Classification Station writes, so either reopens the other's work), and the callbacks get `result`. What makes a submit final is the host completing the task. With anything else (e.g. `artifacts` alone) nothing is written: take `request.classification` and persist it yourself — the package exports `submitClassification(sdk, data, request)` and `saveClassificationAsDraft(...)`, which do what the widget would have done.
@@ -210,6 +211,26 @@ Must-knows:
 4. **Size them.** Both render `display: inline` custom elements — give each a block box with a height (the `fill` style above).
 5. **The "full station only" options** (`classificationSectionPosition`, the area width ones, `enableUserPreferences`) do nothing on the two halves.
 
+## Flow documents (IXP)
+
+A Flow classification node emits a `ProcessedDocument` (`type: "Classification"`, an IXP taxonomy and result inline, `metadata` naming the run) instead of a `CsContentValidationData`. Name the representation and pass it as `processedDocument`:
+
+```typescript
+<ClassificationStation<'ixp'>
+  sdk={sdk}
+  processedDocument={processedDocument}
+  onSubmit={(_request, result) => result?.processedDocument && completeTask(result.processedDocument)}
+/>
+```
+
+1. **Scopes:** `Traces.Api` (the run's spans and the review record), `OR.Buckets.Read` (the document, via ECS) and `OR.Users.Read` (ECS checks the reviewer's folder permissions). No `OR.Buckets` write.
+2. **Saves go to the producing span, not a bucket.** Submit, draft **and** report-as-exception are recorded as span feedback, and every callback gets `result`. The next load opens on the saved draft.
+3. **Complete the task with `result.processedDocument`**, verbatim, even when `result.success` is `false` — a failed record write must not block the review.
+4. **`ClassificationForm` and `ClassificationDocumentViewer`** take `processedDocument` too; pre-fetch for both with `useClassificationProcessedDocumentArtifacts(sdk, processedDocument)`.
+5. **A payload it can't classify** (wrong `type`, no document types, missing `metadata`) renders `Cannot classify this ProcessedDocument: <reason>.` with no API call. If `data` and `processedDocument` are both passed, `data` wins.
+
+Persisting yourself, and the record format: package README § IXP.
+
 ## What the host still owns
 
 - **Size it.** `ClassificationStation` renders `<ui-du-classification-station-standalone-wc-element>`, which is `display: inline`; give it `display: block` and a height (match the `-persistent-element` variant too if you set `persistent`).
@@ -227,4 +248,4 @@ Must-knows:
 - **Do not show your own Submit / Discard / Report buttons next to the built-in ones.** Hide them with `options.hideSubmitButton` / `hideDiscardButton` / `hideReportAsExceptionButton`, drive the flows with `save` / `discardChanges`, and read `onSaveResult` for refused saves.
 - **Do not mount `ClassificationDocumentViewer` after its `ClassificationForm`** (lazy tab, separate fetch) — the viewer never finishes loading.
 - **Do not reuse an `instanceId` to remount a pair** on the same document — use a fresh one.
-- **Do not hand these widgets an IXP classification.** They read and write the Document Understanding representation only.
+- **Do not pass a Flow `ProcessedDocument` as `data`**, or render it without `<'ixp'>` — pass it as `processedDocument`, see [Flow documents (IXP)](#flow-documents-ixp).
