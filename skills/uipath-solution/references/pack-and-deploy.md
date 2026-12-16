@@ -74,6 +74,7 @@ uip solution pack ./MySolution ./output --name "MySolution" --version "2.0.0" --
 | `--signing-certificate-path <path>` | Sign each project `.nupkg` — see [Package signing](pack-build-guide.md#package-signing) | Unsigned |
 | `--author <author>` | Set the package author on every member | The member's own, else `UiPath` |
 | `--description <text>` | Set the package description on every member | The member's own, else `Created by UiPath` |
+| `--package-format <format>` | Layout of the solution `.zip`: `classic` or `unified` — see [Package format](pack-build-guide.md#package-format). A `--project` pack refuses it | `classic` |
 | `--dry-run` | Run the full pack pipeline against a temporary directory and discard the output — proves the solution packs without producing a package | off |
 
 The output is a `.zip` file named `<name>_<version>.zip` — **underscore between name and version, not a dot** — written under `<output-path>/` (e.g., `MySolution_2.0.0.zip`). Don't guess the filename: read it from the command's `Data.Packages` field, or list `<output-path>/`. Run `solution resources refresh` first (from inside the solution dir, or with `--solution-folder <path>`) to ensure the solution's artefact files and debug overwrites are up to date — they're bundled into the package.
