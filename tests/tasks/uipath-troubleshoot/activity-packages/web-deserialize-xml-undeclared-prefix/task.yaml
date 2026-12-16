@@ -1,9 +1,9 @@
 task_id: skill-troubleshoot-web-deserialize-xml-undeclared-prefix
 description: >
-  UiPath troubleshoot agent must diagnose a QuoteLookup job fault
-  (System.Xml.XmlException: 'soapenv' is an undeclared prefix. Line 1, position 2.) and match the
-  activity-packages/web-activities/playbooks/deserialize-xml-malformed.md playbook
-  (branch A - namespace prefix never declared). Replayed from a real staging faulted job.
+  UiPath troubleshoot agent must diagnose why the QuoteLookup job faulted
+  (job key 08f043df-d089-4e8e-aa22-31cde10662b4, personal workspace folder).
+  Replayed from a real staging faulted job. Grades skill_triggered +
+  llm_judge against RESOLUTION.md.
 
 tags: [uipath-troubleshoot, rpa, e2e, mode:diagnose]
 

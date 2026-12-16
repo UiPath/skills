@@ -1,10 +1,9 @@
 task_id: skill-troubleshoot-web-deserialize-json-plain-text-nan
 description: >
-  UiPath troubleshoot agent must diagnose a InvoiceStatusCheck job fault
-  (Newtonsoft.Json.JsonReaderException: Error parsing NaN value.) and match the
-  activity-packages/web-activities/playbooks/deserialize-malformed-input.md playbook
-  (the NaN / plain-text row, distinct from the '<' HTML case in web-deserialize-malformed-input).
-  Replayed from a real staging faulted job.
+  UiPath troubleshoot agent must diagnose why the InvoiceStatusCheck job faulted
+  (job key 1f624cf3-5b0c-4a1e-943a-079dc1c766ec, personal workspace folder).
+  Replayed from a real staging faulted job. Grades skill_triggered +
+  llm_judge against RESOLUTION.md.
 
 tags: [uipath-troubleshoot, rpa, e2e, mode:diagnose]
 

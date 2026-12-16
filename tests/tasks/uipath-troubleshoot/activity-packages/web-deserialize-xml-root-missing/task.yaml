@@ -1,9 +1,9 @@
 task_id: skill-troubleshoot-web-deserialize-xml-root-missing
 description: >
-  UiPath troubleshoot agent must diagnose a OrderStatusSync job fault
-  (System.Xml.XmlException: Root element is missing.) and match the
-  activity-packages/web-activities/playbooks/deserialize-xml-malformed.md playbook
-  (branch B - empty input). Replayed from a real staging faulted job.
+  UiPath troubleshoot agent must diagnose why the OrderStatusSync job faulted
+  (job key 4fa9cfe0-3a24-4502-a498-cf8672b1f3d8, personal workspace folder).
+  Replayed from a real staging faulted job. Grades skill_triggered +
+  llm_judge against RESOLUTION.md.
 
 tags: [uipath-troubleshoot, rpa, e2e, mode:diagnose]
 

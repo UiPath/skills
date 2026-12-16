@@ -1,9 +1,9 @@
 task_id: skill-troubleshoot-web-deserialize-xml-html-error-page
 description: >
-  UiPath troubleshoot agent must diagnose a ReleaseFeedSync job fault
-  (System.Xml.XmlException: The 'hr' start tag on line 5 position 2 does not match the end tag of 'body'. Line 6, position 3.) and match the
-  activity-packages/web-activities/playbooks/deserialize-xml-malformed.md playbook
-  (branch C - HTML page instead of XML). Replayed from a real staging faulted job.
+  UiPath troubleshoot agent must diagnose why the ReleaseFeedSync job faulted
+  (job key bfdb5d4d-0e44-4441-b60c-3d42bbbc16c6, personal workspace folder).
+  Replayed from a real staging faulted job. Grades skill_triggered +
+  llm_judge against RESOLUTION.md.
 
 tags: [uipath-troubleshoot, rpa, e2e, mode:diagnose]
 
