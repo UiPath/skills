@@ -83,11 +83,17 @@ When an answer hands back a link (`ConnectionAuthorizationPending`, also from `-
 
 | Exit | Meaning | Action |
 |---|---|---|
-| 0, `ConnectionConnected` | The person finished. `Data.VendorAccount` names the account | Run the ping. |
-| 0, `ConnectionAuthorizationPending` | Not finished yet (`Data.LastStatus`) | Run the same `wait` again. A failed try is not final: the person can retry on the same link. |
-| 4, `ConnectionSignInExpired` | The link expired | Run the `create` or `edit` again for a new link. |
-| 1, "Check the session id" | Wrong session id | Use `Data.SessionId` from the answer that gave the link. |
-| 2 | Login missing or rejected | Run `uip login`, then `wait` again. |
+| 0, `ConnectionConnected` | The person finished. `Data.VendorAccount` names the account, or is `null` | Run the ping with `Data.ConnectionId`. If it is missing, list the connections. |
+| 0, `ConnectionAuthorizationPending` | Not finished yet (`Data.LastStatus`) | Run the same `wait` again until `ExpiresAtUtc` has passed or the person stops. A failed try is not final: the person can retry on the same link. |
+| 4, `ConnectionSignInExpired` | The link expired | Run `uip is connections list <connector-key> --all-folders --refresh --output json`. Start the sign-in again only if the connection is not there. |
+| 1, "Check the session id" | The session was not found | Use `Data.SessionId` from the answer that gave the link. If that id was right, treat the link as expired. |
+| 1, `execution_failed` | The wait was interrupted | Run the same `wait` again. |
+| 1, another error | A platform or network failure | Retry once later. |
+| 2 | Login missing, or another login than the one that started the sign-in | Ask the person to log in with the account that started the sign-in. Do not switch the login yourself. |
+
+A `not_supported` answer has no expiry: tell the person the link expires, without a time.
+
+A `--name` given to `create` is not applied on this path. After `ConnectionConnected`, run the `uip is connections rename` command that the warning names.
 
 `Instructions` can also suggest the global `--interactive` flag. That reruns the command and starts a new link: use `wait` instead, which keeps the link the person has.
 
