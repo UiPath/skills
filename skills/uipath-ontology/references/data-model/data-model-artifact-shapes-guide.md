@@ -70,7 +70,7 @@ The run above shipped its model as `schema.ofn` beside a `constraints-shapes.ttl
 | `component` | string | yes | the component's name, as the caller names it, unique across the solution |
 | `class` | id | yes | the `cls:` it uses |
 | `access` | string | yes | `read`, `write` or `read-write` — the whole vocabulary |
-| `extent` | string | yes | `all`: the component reads records of the class as an entry point, not reached from another class, so any record of the class may be read. `linked`: it reads only records it reaches from another class it reads, and that class's row names this class in `with`. The whole vocabulary |
+| `extent` | string | yes | `all`: the component reads records of the class as an entry point, not reached from another class, so any record of the class may be read. `linked`: it reads only records it reaches from another class it reads: following `with` from row to row, from one of the component's `all` rows, reaches this class. The whole vocabulary |
 | `with` | id[] | yes, may be empty | the `cls:` ids the component reaches from this class |
 | `evidence` | string | yes | `stated`: the process's own source says it. `inferred`: the caller derived it. The whole vocabulary |
 
@@ -85,7 +85,7 @@ The run above shipped its model as `schema.ofn` beside a `constraints-shapes.ttl
    "access":"read","extent":"all","with":[],"evidence":"stated"}]}
 ```
 
-Illustrative. `DispatchTriage` only ever reaches an account from a work order; `AccountCoverageReview` reads accounts as an entry point, including accounts no work order names. The model declares a single to-one link from work order to account and cannot say either, and the second is the one phase 4 acts on. Phase 4 checks every row before it applies any (partition guide phase 4 § What the usage profile overrides).
+Illustrative. `DispatchTriage` only ever reaches an account from a work order; `AccountCoverageReview` reads accounts as an entry point, including accounts no work order names. The model declares a single to-one link from work order to account and cannot say either, and the second is the one phase 4 acts on. Phase 4 checks every row before it applies any, and the rule it applies fires per source object, not per class (partition guide phase 4 § What the usage profile overrides).
 
 ## Shape — the typed model
 
@@ -264,7 +264,7 @@ Three readings the example carries. `PARTS_RESERVATION` has a null `primaryKey`:
 | `model` | string | yes | `<MODEL_NAME>` |
 | `toOneSubgraph` | id[] | yes, may be empty | the `op:` ids carrying `sh:maxCount 1` — the subgraph step 1 of the procedure built, and the input every later step ran on. An object property absent from it is to-many and forces its target to stand alone |
 | `classification` | object[] | yes | one record per federated class: `class` (the `cls:`), `role` (`always-fact`, `always-dimension`, `isolated` or `hybrid` — **the whole vocabulary**) and `basis` (string, the edges it was classified on). **Only a hybrid was a choice**; the other three were decided by their edges, so a cover that cannot be re-derived from this table is not reproducible |
-| `federated` | object[] | yes | one record per group. **In the default cover every cell is in exactly one group**; a `federated junction` group is not counted. The two-entity cover of phase 3 splits a class's cells between two groups, both carrying a `forcingSignal`. An access-path group repeats the cells of its classes and carries the `forcingSignal` and its `usage` (partition guide phase 4 § What the usage profile overrides) |
+| `federated` | object[] | yes | one record per group. **In the default cover every cell is in exactly one group**; a `federated junction` group is not counted. The two-entity cover of phase 3 splits a class's cells between two groups, both carrying a `forcingSignal`. An access-path group repeats the spoke cells of its table and carries the `forcingSignal` and its `usage` (partition guide phase 4 § What the usage profile overrides) |
 | `native` | object[] | yes, may be empty | one record per native entity. **Omitting it is how a class disappears** |
 | `reused` | object[] | yes, may be empty | one record per class an existing tenant entity realizes (partition guide § Reused entities): `class` (the `cls:`), `entity` (string, its name), `folder` (string, the folder key; null at tenant level) and `exceptions` (the `E<n>` ids its comparison raised; may be empty) |
 | `dropped` | object[] | yes, may be empty | every class realized in neither lane and not reused |
