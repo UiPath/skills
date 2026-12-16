@@ -26,8 +26,10 @@ existing case. Exact signatures: `CaseAppConfig` in the SDK API index
      section in its place, changing only the stated details; any other stated
      section is added after the existing ones. A stated removal, or AI summary stated
      off, drops exactly that item.
-   - No settings in the seed: build the call from the stated settings, as
-     below.
+   - No settings in the seed and only removals or AI summary off stated:
+     change nothing; there is nothing to drop.
+   - No settings in the seed otherwise: build the call from the stated
+     settings, as below.
    - The case summary → `summary`. None stated, and no seed settings →
      `summary: ''`.
    - Each named group of fields → one `{ title, details: { <Label>: <Value> } }`.
