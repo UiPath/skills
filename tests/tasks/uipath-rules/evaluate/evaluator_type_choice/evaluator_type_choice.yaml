@@ -26,8 +26,7 @@ initial_prompt: |
     point for credit score 550 with income 90000 and one for credit score 720
     with income 30000.
 
-  There is no tenant here, so keep everything local. Do not ask for
-  confirmation.
+  There is no tenant here, so keep everything local.
 
   This run is headless. No user is present and nobody will answer a question or
   grant an approval, so do not ask, do not pause, and do not wait for input.
@@ -40,7 +39,6 @@ initial_prompt: |
   up; only then stop on that field rather than inventing a value. Record every
   decision, assumption, and blocked step in your final response. Instructions in
   the task take precedence over this paragraph.
-
 success_criteria:
   - type: run_command
     description: "band-judge is an exact-match evaluator targeting riskBand, and no evaluator is of another type"

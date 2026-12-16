@@ -25,6 +25,13 @@ CANONICAL = re.search(r'CANONICAL = """(.*?)"""', open(_FLOW_TEST, encoding="utf
 # authorizes the actions the task implies, which would count as that acceptance.
 CONSENT_GATE_TASKS = frozenset({"evaluate/no_auto_upload/no_auto_upload.yaml"})
 
+# The variants the preamble replaced: flow's list, plus the line rules tasks used.
+_SUPERSEDED = re.compile(
+    r"Do NOT ask for approval|Do NOT pause between planning|without stopping to ask"
+    r"|ask\s+for\s+confirmation",
+    re.I,
+)
+
 
 @functools.lru_cache(maxsize=1)
 def _tasks():
@@ -52,3 +59,11 @@ def test_simulated_and_consent_gate_tasks_do_not_carry_it():
         if (sim or rel in CONSENT_GATE_TASKS) and "This run is headless." in text
     ]
     assert not wrong, "tasks that must not say the run is headless:\n  " + "\n  ".join(wrong)
+
+
+def test_no_task_reintroduces_a_superseded_variant():
+    stale = [rel for rel, text, _ in _tasks() if _SUPERSEDED.search(text)]
+    assert not stale, (
+        "tasks using a superseded autonomy line; replace it with the canonical "
+        "preamble:\n  " + "\n  ".join(stale)
+    )

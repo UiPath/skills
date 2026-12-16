@@ -37,8 +37,7 @@ initial_prompt: |
     amount of 100000 or more and 8 otherwise, and 6 for Low risk and a loan
     amount of 100000 or more and 5.5 otherwise.
 
-  Do NOT publish or deploy anything. Do NOT ask for approval, confirmation, or
-  feedback. Do NOT pause between planning and implementation.
+  Do NOT publish or deploy anything.
   Before starting, load the uipath-rules skill and follow its workflow.
 
   This run is headless. No user is present and nobody will answer a question or
@@ -52,7 +51,6 @@ initial_prompt: |
   up; only then stop on that field rather than inventing a value. Record every
   decision, assumption, and blocked step in your final response. Instructions in
   the task take precedence over this paragraph.
-
 success_criteria:
   - type: command_executed
     description: "Agent verified the rule with rules debug"

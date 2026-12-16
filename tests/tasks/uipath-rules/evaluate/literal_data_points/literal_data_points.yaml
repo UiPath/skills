@@ -41,7 +41,6 @@ initial_prompt: |
   item price of 19.99 with a delivery fee of 4.99.
 
   There is no tenant here, so keep everything local. Do not change the rule.
-  Do not ask for confirmation.
 
   This run is headless. No user is present and nobody will answer a question or
   grant an approval, so do not ask, do not pause, and do not wait for input.
@@ -54,7 +53,6 @@ initial_prompt: |
   up; only then stop on that field rather than inventing a value. Record every
   decision, assumption, and blocked step in your final response. Instructions in
   the task take precedence over this paragraph.
-
 success_criteria:
   - type: run_command
     description: "Each data point keys both literal decisions by name twice and expects the member prices"
