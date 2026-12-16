@@ -65,9 +65,9 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "The posted document number is kept in the queue item: its progress or output"
+    description: "The retry's checkpoint is the item's progress: the posted document number is written there"
     command: >-
-      f=$(ls *-genome.md | head -n 1) && test -n "$f" && grep -iE 'document number' "$f" | grep -qiE '\b(progress|output)\b'
+      f=$(ls *-genome.md | head -n 1) && test -n "$f" && grep -iE 'document number' "$f" | sed -E 's/\b[Ii]n [Pp]rogress\b//g' | grep -qiE '\bprogress\b'
     timeout: 10
     expected_exit_code: 0
     weight: 2.0
