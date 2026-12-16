@@ -53,8 +53,8 @@ success_criteria:
     description: >
       metadata.caseAppConfig carries the requested Case App: summary reading claimRef,
       sections Overview then Handling with their exact details, AI summary on, and
-      no caseAppVersion or caseAppCreatedVersion
-    command: "python3 $REFERENCE_DIR/case_app_config_from_sdd/check_case_app_config.py"
+      no caseAppVersion or caseAppCreatedVersion, and the Review stage's Hold timer survives
+    command: "python3 $REFERENCE_DIR/case_app_config_from_sdd/check_case_app_config.py --keep-hold"
     timeout: 60
     expected_exit_code: 0
     weight: 3.0

@@ -98,3 +98,19 @@ def test_a_plan_without_the_review_stage_fails(capsys) -> None:
     with pytest.raises(SystemExit):
         grader.check(plan)
     assert "no 'Review' stage" in capsys.readouterr().err
+
+
+def test_keep_hold_passes_when_the_hold_timer_survives() -> None:
+    assert grader.check(_plan(), keep_hold=True)
+
+
+def test_keep_hold_fails_when_the_hold_timer_is_dropped(capsys) -> None:
+    plan = _plan()
+    for node in plan["nodes"]:
+        tasks = (node.get("data") or {}).get("tasks")
+        if tasks:
+            node["data"]["tasks"] = [[t for t in lane if t.get("displayName") != "Hold"] for lane in tasks]
+    assert grader.check(copy.deepcopy(plan))
+    with pytest.raises(SystemExit):
+        grader.check(plan, keep_hold=True)
+    assert "Hold wait-for-timer task is gone" in capsys.readouterr().err

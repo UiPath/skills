@@ -18,7 +18,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from _shared.case_check import read_caseplan  # noqa: E402
+from _shared.case_check import iter_tasks, read_caseplan  # noqa: E402
 
 READ = re.compile(r"^=(?:js:\s*)?vars\.([A-Za-z_]\w*)\s*$")
 EXPECTED = [
@@ -63,7 +63,9 @@ def _stage_names(plan: dict) -> list[str]:
     ]
 
 
-def check(plan: dict) -> str:
+def check(plan: dict, keep_hold: bool = False) -> str:
+    if keep_hold and not any(t.get("type") == "wait-for-timer" and t.get("displayName") == "Hold" for t in iter_tasks(plan)):
+        fail("the Review stage's Hold wait-for-timer task is gone: the case was rebuilt, not edited")
     if "Review" not in _stage_names(plan):
         fail(f"no 'Review' stage (stages: {_stage_names(plan)}): the case was rebuilt or its stage dropped, not configured")
     meta = plan.get("metadata") or {}
@@ -99,4 +101,4 @@ def check(plan: dict) -> str:
 
 
 if __name__ == "__main__":
-    print("OK: " + check(read_caseplan()))
+    print("OK: " + check(read_caseplan(), keep_hold="--keep-hold" in sys.argv[1:]))

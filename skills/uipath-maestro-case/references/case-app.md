@@ -17,7 +17,11 @@ existing case. Exact signatures: `CaseAppConfig` in the SDK API index
    call (`.caseApp(false)` after a configured call leaves its settings in the
    plan). Settings stated alongside it are not built: say so in the final report.
 4. Case App stated on with no settings → `.caseApp()`.
-5. Settings stated → `.caseApp({ summary, sections, aiSummary })`:
+5. Settings stated → `.caseApp({ summary, sections, aiSummary })`. When the
+   seed's call already has settings, start from that object and change only
+   what is stated: keep an unstated summary, AI summary and section as they
+   are, and add a new section after the existing ones. Otherwise build it from
+   the stated settings:
    - The case summary → `summary`. None stated → `summary: ''`.
    - Each named group of fields → one `{ title, details: { <Label>: <Value> } }`.
      Keep sections and details in the stated order and labels as written.
