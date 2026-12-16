@@ -107,7 +107,7 @@ def main() -> int:
                 detail = {}
             query = detail.get("queryParameters") or {}
             body = detail.get("bodyParameters") or {}
-            if resolve_entity(entity_name(detail), globals_by_id) != ENTITY:
+            if resolve_entity(entity_name(detail, doc.get("bindings")), globals_by_id) != ENTITY:
                 continue
             if t.endswith(".create-entity-record") and not create_node:
                 create_node = n
