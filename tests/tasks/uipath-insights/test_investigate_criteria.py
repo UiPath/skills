@@ -345,7 +345,7 @@ EXPECTED_COMMAND_CRITERIA = {
     "alerts/smoke.yaml": 10,
     "dashboards/copy_smoke.yaml": 6,
     "dashboards/create_smoke.yaml": 6,
-    "dashboards/delete_smoke.yaml": 7,
+    "dashboards/delete_smoke.yaml": 8,
     "dashboards/smoke.yaml": 7,
     "dashboards/update_smoke.yaml": 9,
     "envelope-contract/all_commands_envelope_e2e.yaml": 8,
