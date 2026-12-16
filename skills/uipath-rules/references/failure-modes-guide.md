@@ -40,8 +40,8 @@ page and size entries, `uipath:sourceRefs`, `uipath:box`), delete it and run `ci
 
 While any problem remains `cite` writes nothing and exits 1 with `ErrorCode: invalid_argument` and `Retry:
 RetryWillNotFix`. Each problem is a row in `Data.Problems` with the rule id, page and quote it concerns and what is wrong
-(not found, matches several places, too short, a page with no words, an unknown rule id). Change the cites file, then run
-`cite` again; never run it unchanged. A cites file that is malformed lists each bad path in `Message`.
+(not found, matches several places, too short, a page with no words, an unknown rule id). Change the quotes file, then run
+`cite` again; never run it unchanged. A quotes file that is malformed lists each bad path in `Message`.
 
 `--dom '<FILE>' is not a digitizer dom: dom.json needs Pages[].` means the file is not what the digitizer's DOM command
 writes (an older `dom.json` has camelCase keys). Get the DOM from the documents skill.

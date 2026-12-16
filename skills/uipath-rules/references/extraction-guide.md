@@ -5,7 +5,7 @@ disagree with the document; most such tables drop a criterion, merge several int
 wrong connective, give a criterion the wrong outcome, or approve a request whose information is missing.
 
 <!--skill-flavor:extraction-working-dir:start-->
-Working files (the digitized text and DOM, `cites.json`, `notes.md`) go in the
+Working files (the digitized text and DOM, `quotes.json`, `notes.md`) go in the
 working directory: the directory that holds the solution folder. Never inside the project directory, which
 `solution upload` and `pack` ship; only `documents/<DOC_NAME>.pdf` (Cite each row) belongs there.
 <!--skill-flavor:extraction-working-dir:end-->
@@ -259,7 +259,7 @@ alternative its own deny row, which denies requests that meet another. Do not pu
 Applies when the document was digitized, and then the build is not finished until the PDF is stored and `uip rules cite` has run.
 Never report either as outstanding, or blame the file system, without having run the store command below and quoted its error.
 `uip rules cite` finds each quote on the DOM and writes the citations into the
-`.dmn`; the skill never writes them. Write `cites.json` from the criteria list as you go, in the working directory:
+`.dmn`; the skill never writes them. Write `quotes.json` from the criteria list as you go, in the working directory:
 
 ```json
 { "rules": { "<RULE_ID>": [ { "page": 2, "quote": "limit the duration of use to 12 monthly doses" } ] } }
@@ -286,15 +286,15 @@ cp <PDF_FILE> <PROJECT_DIR>/documents/<DOC_NAME>.pdf
 Then run:
 
 ```bash
-uip rules cite <PROJECT_DIR> --cites <CITES_FILE> --dom <DOM_FILE> --file-path documents/<DOC_NAME>.pdf --output json
+uip rules cite <PROJECT_DIR> --quotes-file <QUOTES_FILE> --dom <DOM_FILE> --file documents/<DOC_NAME>.pdf --output json
 ```
 
-`--file-path` is the PDF's path in the project, relative to the project folder. All three of `--cites`, `--dom` and
-`--file-path` are required. `cite` runs locally and needs no login.
+`--file` is the PDF's path in the project, relative to the project folder. All three of `--quotes-file`, `--dom` and
+`--file` are required. `cite` runs locally and needs no login.
 
-While any problem remains `cite` writes nothing and exits 1 with `Data.Problems`: change the cites file, then run it
+While any problem remains `cite` writes nothing and exits 1 with `Data.Problems`: change the quotes file, then run it
 again, never unchanged. Do not check the quotes yourself first: `cite` matches against the DOM and names each failing entry,
-while a text search of your own can disagree with it. Write the cites file and run `cite` as two separate commands, so a
+while a text search of your own can disagree with it. Write the quotes file and run `cite` as two separate commands, so a
 failed write cannot leave `cite` a missing file. After two fixes of the same entry, remove only that row's entry, cite the
 rest, and name the uncited row in the summary; never finish with citations "blocked" while `Data.Problems` is not empty. Each problem and its fix are in the [Failure Modes Guide](failure-modes-guide.md#uip-rules-cite).
 A run that changes nothing reports `Data.Changed: false`. After `cite`, run `validate` again (SKILL.md step 4) and then

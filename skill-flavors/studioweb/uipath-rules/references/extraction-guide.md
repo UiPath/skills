@@ -1,5 +1,5 @@
 <!--skill-flavor:extraction-working-dir:start-->
-Working files (the digitized text and DOM, `cites.json`, `notes.md`) go in `/tmp/rules-extraction`: run
+Working files (the digitized text and DOM, `quotes.json`, `notes.md`) go in `/tmp/rules-extraction`: run
 `mkdir -p /tmp/rules-extraction` first, and use it as `<WORK_DIR>`. Not beside the project: `/solution` takes only project
 folders at its root, so a file there is rejected. A page reload clears `/tmp`; if it was cleared, digitize again.
 Never inside the project directory, which `solution upload` and `pack` ship; only `documents/<DOC_NAME>.pdf`
