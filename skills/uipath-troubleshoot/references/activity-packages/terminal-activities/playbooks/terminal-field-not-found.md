@@ -49,12 +49,18 @@ What can cause it:
   - The workflow was built for a different screen model (24x80 vs 27x132); with Get Text at Position this gives `InvalidCoordinates`.
 
   It fails on every run, for every record.
+- **D. The session reports no input fields at all.**
+  - **VT and ANSI terminal types** (`TerminalType` 2 and 4 in the connection string) have no field attributes. Direct Connection reports each row as one protected field, so no Set Field ever finds an input field.
+  - **Basic Mode** (`EhllBasicMode` true in the connection string) skips field parsing on every screen.
+
+  Every field-based activity fails, from the first one, while Get Text and Wait Screen Text work. These sessions take input through Move Cursor and Send Keys.
 
 What to look for:
 - **What the screen said.** Look for host messages or screen text the workflow logged just before the fault, for example a Get Text of the message line after opening the record. A message such as "in use", "locked", "display only", "not authorized" or an error code points to A or B.
 - **Same run, other records.** If the same activity worked for earlier records in the same job or in earlier jobs, the coordinates are right and this record's screen differs: A or B. If it never worked, the cause is C.
 - **The step before the fault.** Was the right key sent, and was there a wait for the target screen? Missing waits can leave the previous screen displayed (B).
 - **The workflow's coordinates or label**, against the field layout of the screen.
+- **The connection string** (Terminal Session `ConnectionString` in the workflow source): `TerminalType`, and `EhllBasicMode` (D).
 
 ## Investigation
 
@@ -70,6 +76,7 @@ What to look for:
    - Works for other records, and the host message names a lock, mode or authority problem → **A**.
    - An error or other screen is shown → **B**.
    - Never worked, or fails for every record → **C**.
+   - Every field-based activity fails, on a VT session or with Basic Mode on → **D**.
 
 ## Resolution
 
@@ -87,5 +94,8 @@ What to look for:
   - For Set Field, copy the full label text, and add `Index` when the label repeats.
   - Labels survive layout shifts better than positions.
   - For `InvalidCoordinates`, keep `Row`/`Column`/`Length` inside the session's screen size.
+- **D — no fields in the session:**
+  - On a VT session, use Move Cursor and Send Keys (Send Keys Secure for passwords) instead of Set Field / Get Field.
+  - With Basic Mode on, turn it off in the connection settings if the emulator supports full mode. Otherwise use the same Send Keys pattern.
 
 Answer with the faulted activity, the position or label it targeted, what the screen showed for that record (from the logs), and why no input field was there.
