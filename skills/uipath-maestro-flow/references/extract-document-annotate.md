@@ -1,6 +1,6 @@
 # Extract document annotation
 
-*Commands: `uip maestro flow eval sets download`, then `eval sets upload --dry-run` and `eval sets upload`. Their flags, the downloaded folder and every refusal are in [evaluate.md](evaluate.md#annotating-an-extract-document-nodes-test-documents).*
+*Commands: `uip maestro flow eval sets download`, then `eval sets upload --dry-run` and `eval sets upload`. Their flags, the downloaded folder and every refusal are in [evaluate.md](evaluate.md#annotating-an-extract-document-nodes-test-documents). Value forms: `uipath-python-idp conventions` and `uipath-python-idp normalize` ([Value forms](#value-forms)).*
 
 An Extract document node's test documents each carry an annotation: the values the document should yield, which the node's evaluations score against. This file says how to decide those values. [evaluate.md](evaluate.md#annotating-an-extract-document-nodes-test-documents) says how to download and upload them; read it first and follow it for every command.
 
@@ -9,10 +9,10 @@ The taxonomy is a fixed input here. `schema.json` gives the groups, the fields, 
 ## The loop
 
 1. **Download** the node's dataset into a new folder ([Get the documents](#get-the-documents)).
-2. **Read** `schema.json` once, then each document ([Read a document](#read-a-document)).
+2. **Write `conventions.md`** and read it with `schema.json` ([Value forms](#value-forms)). Then read each document ([Read a document](#read-a-document)).
 3. **Fill** every annotation that has no values, one document at a time ([Fill an annotation](#fill-an-annotation)).
 4. **Review** every annotation in scope that you did not fill yourself ([Review an annotation](#review-an-annotation)).
-5. **Check** the whole folder ([Check before upload](#check-before-upload)).
+5. **Normalize, then check** the whole folder ([Value forms](#value-forms), [Check before upload](#check-before-upload)).
 6. **Dry-run, then upload**, as evaluate.md says. When the request was to propose values, or did not say to save them, show the dry run and ask before uploading.
 7. **Report** ([Report](#report)).
 
@@ -75,38 +75,48 @@ Change a value only when you can name the page that shows it is wrong. When the 
 2. **Absent means null.** If the document does not state a value, write `null`. Do not infer, calculate, combine or default a value unless the field's instructions ask for it; then derive it only from what the document says.
 3. **The field's instructions win.** Where an instruction in `schema.json` disagrees with a rule in this file, follow the instruction. The node's extractor is given the same instruction, and the annotation is the answer it is scored against.
 4. **Document-level and line-level fields stay apart.** A value printed once in a header or footer belongs to a field of a document-level group. Do not copy it into every record of a line-level group unless that field's instructions say the header value applies to each line. If they do not say, leave the line-level field null and record a judgement call.
-5. **Write each value in the form its type requires.** The type is the field's `$ref` in `schema.json`:
+5. **Write each value in the form `conventions.md` gives for its field.** The form matters as much as the value: a monetary value without its currency code, or a date in the printed order, scores as wrong even when the reading is right.
+6. **Settle the document's currency once.** Before writing any monetary value, find the currency the document's amounts are in: named outright, or, when no currency is named, implied by the country the parties' addresses place the document in. Use it where `conventions.md` says to look at the document's currency. A currency in a field's instructions still beats it.
 
-| Type (`$ref`) | Write |
-|---|---|
-| `ft-exact-text` | The text character for character, as printed. Do not correct spelling, spacing or case |
-| `ft-inferred-text` | The text as printed when the document states it; a short value in your own words only when the field's instructions ask for one |
-| `ft-date` | The ISO form, `<YEAR>-<MONTH>-<DAY>` with four, two and two digits, and no time of day. Give a value only when the document states or implies the whole date. Read day and month in the document's own order; when the order is ambiguous, read a three-part date as day, month, year. When the written date has no year, take the year from elsewhere in the document; if the document gives none, write `null` |
-| `ft-number` | Digits with a `.` decimal point and no thousands separator, whatever separators the document uses. Keep every decimal the document prints, trailing zeros included: a printed `1.00` is `1.00` |
-| `ft-monetary-quantity` | `<AMOUNT> <CURRENCY_CODE>`: the amount as for `ft-number`, one space, then the ISO 4217 code. Find the code by the steps below |
-| `ft-boolean` | `true` or `false` |
-| A type with an `enum` | One of the listed options, spelled exactly as listed. When the document uses one of an option's `synonyms`, write the option |
+## Value forms
 
-Currency code for a monetary value. A higher rule always beats a lower one:
+The node's extractor is told how to write each value by its field's format, and its output is normalized by the same rules. `uipath-python-idp` prints those rules and applies the normalizer, so an annotation takes the form the extractor is scored in. Never write the rules from memory.
 
-1. A code printed with the amount itself.
-2. A currency or symbol mapping that this field's instructions state.
-3. A currency or symbol mapping that any other field's instructions state. It applies to every monetary field.
-4. A symbol printed with the amount, mapped as `$` to `USD`, `£` to `GBP`, `€` to `EUR`, `¥` to `JPY`.
-5. A currency shown elsewhere on the page: a column header, a total, another amount in the same table.
-6. The document's own currency: named outright, or, when no currency is named, implied by the country the parties' addresses place the document in.
-7. `USD`, when nothing indicates the currency. Record a judgement call.
+Run it with `uvx`, from the folder that holds the dataset folder:
 
-A currency stated in a field's instructions beats what the document says about its currency.
+```bash
+uvx --from git+https://github.com/UiPath/uipath-python-idp uipath-python-idp conventions \
+  --schema ./dataset/schema.json --output ./conventions.md
+```
 
-The form matters as much as the value. A monetary value without its currency code, or a date in the printed order, scores as wrong even when the reading is right.
+`conventions.md` holds each format's rule (`date`, `monetary`, `decimal`, `verbatim`), then every field with its kind, its instructions and its options, then the node's prompt. Write it beside the dataset folder, never inside it. Read it before the first document, and again after a summary.
+
+After filling and reviewing, and before the checks, normalize the folder:
+
+```bash
+uvx --from git+https://github.com/UiPath/uipath-python-idp uipath-python-idp normalize \
+  --schema ./dataset/schema.json --annotations ./dataset/annotations --dry-run
+uvx --from git+https://github.com/UiPath/uipath-python-idp uipath-python-idp normalize \
+  --schema ./dataset/schema.json --annotations ./dataset/annotations
+```
+
+It prints a JSON report, one entry per document:
+
+| Key | Meaning | Do |
+|---|---|---|
+| `changed` | Values it rewrote into their field's form: `pointer`, `before`, `after` | Nothing; read them once to catch a value it read differently from you |
+| `unnormalized` | Values it could not put into their field's form, with a `reason`: a date it cannot read, a monetary value with no ISO 4217 code | Fix each one from the document, then run `normalize` again until `unnormalized` is `0` |
+
+It never adds or removes keys, records or nulls, and never touches `attribution`, so every pointer stays valid. Verbatim text is left as written.
+
+If `uvx` or the command is not available, tell the user and stop. Do not format values by hand instead.
 
 ## Check before upload
 
 Before the dry run, check the whole folder yourself. The dry run only checks shape: an unknown group or field, a wrong type, an option outside its `enum`, an annotation with no values.
 
 1. Every filled value is found in its document.
-2. Every value has the form of its type, and the same field has the same form in every document.
+2. The last `normalize` reported `unnormalized: 0`.
 3. Each repeated group's record count matches the lines in the document.
 4. Where the document prints a total and its lines, they agree. When they do not, re-read the lines. If the document itself is inconsistent, keep what it prints and record a judgement call.
 5. Every filled value that the document prints has an attribution entry on the right page, and no entry points at a null value or a removed record.
@@ -154,7 +164,7 @@ Tell the user:
 4. The values with no box, and why, so the user can draw them in the annotation editor.
 5. What the upload did, from `Data.Documents`, or that nothing was uploaded and why.
 
-Keep the judgement calls in a file beside the dataset folder, never inside it, as you go: one line per call. In a long session, if your earlier work has been summarized, the files are the record. Re-read this file and `schema.json`, then continue from the first document in scope whose annotation you have not reviewed.
+Keep the judgement calls in a file beside the dataset folder, never inside it, as you go: one line per call. In a long session, if your earlier work has been summarized, the files are the record. Re-read this file, `conventions.md` and `schema.json`, then continue from the first document in scope whose annotation you have not reviewed.
 
 ## Unsupported Capabilities
 
@@ -162,6 +172,7 @@ Recognize the request, give the response, stop. Do not look for another command.
 
 | Request | Response |
 |---|---|
+| Change how a format's values are written | The rules come from the extractor. Change the field's instructions with [extract-document-taxonomy.md](extract-document-taxonomy.md); the extractor and `conventions.md` both follow them |
 | Add, rename or retype a field while annotating | Not part of annotation. Use [extract-document-taxonomy.md](extract-document-taxonomy.md), then download again |
 | Save annotations as a draft for review | Upload saves ground truth directly. Show the dry run and ask before uploading instead |
 | Add a document to the node, or delete one | `uip maestro flow eval documents`; see [evaluate.md](evaluate.md) |
