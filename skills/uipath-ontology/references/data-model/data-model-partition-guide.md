@@ -47,6 +47,7 @@ A Data Fabric relationship field holds the target record's system `Id`, which ex
 | native → native, to-one (`sh:maxCount 1`) | one `RELATIONSHIP` field on the to-one side, with a `display` field the Developer chooses; a link and its declared inverse are one relationship, on the to-one side (the required side when both are to-one), and the inverse side gets no field | Data Fabric keeps integrity, and the target exists before the field |
 | native → native, to-many with no inverse, or many-to-many | a `junction` native with a `RELATIONSHIP` to each side; its `realizes` names both sides with role `junction`, as a federated junction's does | a field holds one value |
 | native → federated | a plain key field typed from the federated class's key column (phase 2 § Native lane), joined in the target mapping | a federated entity cannot be a relationship target |
+| federated → federated, where either class is in an access-path group (§ What the usage profile overrides); taken before the rows below | a join in the target mapping between the entities the two classes are mapped from, on the pair phase 3 bound, after the data check (phase 3 § Join feasibility). A `review` pair is written as its exception's recommendation, and the entity that selects the referencing field cites that `E<n>`; a failed pair is not written, and the link stays an exception | a class in an access-path group is mapped from that group's entity alone, so a fold no longer carries its link |
 | federated → federated, same star | folded as a spoke off the primary (§ How to choose a partition) | one entity, one query |
 | federated → federated, to-many through a junction object | a `junction` federated entity: the junction object is the fact, each side a dimension that stays its own entity (§ The federated junction) | a mapping join is one hop, and the junction's columns hold the join keys, not the sides' subject keys |
 | federated → federated, across stars or connectors | a join in the target mapping, after the data check (phase 3 § Join feasibility) | a star cannot hold a chain; the data is the only evidence the join holds |
@@ -122,6 +123,7 @@ In order:
 **The procedure is greedy, not provably minimum** — a minimum star cover is set cover, and an exponential search is not worth the certainty. Greedy plus a stated tie-break is **deterministic**, which is the property that matters: the same input yields the same partition, so a difference in output means the pipeline changed rather than the agent's mind. **Do not describe the result as "minimum".**
 
 **What process context overrides.** Where process context *is* supplied, it decides the hybrids and can override a fold: *read versus write* — a federated entity is virtual and read-only, so a class the process writes cannot be one, and when its `:sourceOfRecord` names an external system **and** the process writes it, neither lane serves it, so write the exception and name the conflict rather than picking a lane; and *query shape* — which objects the process traverses together. **A supplied context that splits a foldable star is a decision with its reason in the ledger, not an exception.**
+
 **What reverse multiplicity cannot tell you.** `sh:maxCount` gives outbound to-one only and `InverseFunctionalObjectProperty` is inert, so **one-to-one and many-to-one are indistinguishable** from the artifacts, and nothing upstream supplies the missing half. Step 2 therefore classifies on edge *direction*, not on parent-side uniqueness: a class that reads as a dimension of two facts may be a fact in its own right. That is why a hybrid is the one real choice — and absent process context it is folded, not inferred into a role the artifacts cannot support.
 
 **Forced to stand alone.** A group cannot absorb a class when any of these holds:
@@ -138,27 +140,29 @@ Fan-out itself is not an R2RML problem: duplicated host rows repeat the same sub
 
 ### What the usage profile overrides
 
-The usage profile (`<MODEL_NAME>-usage.json`, pipeline guide § Principles rule 12) says how the solution's components use the model's classes. A rule here reads named fields of its rows, resolves each row's class to its cells through the source YARRRML, and fires on a stated condition over the default cover of steps 1–6. One rule is defined. `access` and `with` are recorded for rules to come: no rule reads them yet, and a hybrid stays folded. No profile: the default stands and nothing is logged.
+The usage profile (`<MODEL_NAME>-usage.json`, pipeline guide § Principles rule 12) says how the solution's components use the model's classes. A rule here reads named fields of its rows, resolves each row's class to its source objects through the source YARRRML, and fires on a stated condition over the default cover of steps 1–6. One rule is defined. `access` and `with` are recorded for rules to come: no rule reads them yet, a hybrid stays folded, and a `write` row raises nothing, whatever § How to choose a partition says supplied context can do. No profile: the default stands and nothing is logged.
 
-**Check the profile first.** Five checks, each failure an `exception`: `subject` and `blocks` name the `use:` row, or the file's path when check 1 fails; `needs` names the field to correct; `recommends` is to apply no rule for that row. A failed row is not applied, and the others are.
+**Check the profile first.** Five checks, each failure an `exception` whose `recommends` is to apply no rule for what failed. Check 1 failing applies no row: `subject` is empty, `blocks` names the file's path and `needs` names the model it should carry. Checks 2–5 fail one row: `subject` and `blocks` name the `use:` row, `needs` names the field to correct, and the other rows are applied.
 
 1. `model` is `<MODEL_NAME>`.
 2. Each `id` is `use:`, its own row's `component`, a slash and its class's local name, and no id repeats.
 3. `access`, `extent` and `evidence` each hold a value of their vocabulary.
 4. `class`, and every id in `with`, is a class of the typed model.
-5. A row with `extent: linked` has its class in the `with` of another row of the same component.
+5. A row with `extent: linked` is reachable: following `with` from a row of the same component with `extent: all` reaches its class.
 
-**Independent consumption** fires once per class, when all three hold:
+**Independent consumption** fires once per source object. Take T, an `obj:`, and the classes whose primary cell is over T. A class's primary cell is its only cell, or, for a class over several objects, the cell its other cells join to (correspondence guide phase 3 § A class over several objects). The rule fires on T when all three hold:
 
-1. at least one row names the class with `extent: all` and `access` `read` or `read-write`;
-2. a cell of the class is in `cells` of a `federated` group of the default cover;
-3. no group's `primaryCell` is a cell of the class.
+1. at least one row names one of those classes with `extent: all` and `access` `read` or `read-write`;
+2. a `federated` group of the default cover holds a cell over T;
+3. no group of the default cover has a `primaryCell` over T.
 
-A native, reused or dropped class has no cell in a federated group, so the rule never fires on it. A class whose cell is already a `primaryCell` is served as it is.
+A native, reused or dropped class has no cell in a federated group, so its table never fires the rule. A table that is already the primary of a group is served as it is, whichever class's cell is that primary.
 
-It adds an **access-path group**: `primaryCell` the class's primary cell (correspondence guide phase 3, Shape), `cells` the class's own cells, `classes` the class. Every group of the default cover keeps its cells, that class's included: the table stays a joined source there and becomes the primary here.
+It adds an **access-path group** for T: `classes` the classes condition 1 found, `cells` every cell of those classes, `primaryCell` the primary cell of the first of them by `cls:` id. Every group of the default cover keeps its cells: T stays a joined source there and becomes the primary here.
 
-The firing is one `decision`: `subject` the `cls:`, the added `grp:` and every row that met condition 1, sorted by id; `chose` the added `grp:`; `over` the `grp:` of each default group that holds a cell of the class; `why` the rule's name and each row's `evidence`.
+The firing is one `decision`: `subject` the `obj:`, the added `grp:` and every row that met condition 1; `chose` the added `grp:`; `over` one entry, that T stays a joined source only, naming the `grp:` ids that hold it; `why` the rule's name and each row's `evidence`.
+
+**Links are realized after this step**, on the groups as they then stand (§ How a link is realized), and § Stops is evaluated then, never on the default cover alone. A link with a class of an access-path group at either end takes that table's access-path row. Its decision's `over` names what the default cover alone gives the link, `fold` or no realization, and its `why` cites the firing decision.
 
 **Why the default does not serve it.** Every join is a `LeftJoin` from the primary (pipeline guide § Hard constraints). A row of a joined table that no row of the primary links to is in no row of the entity: an account with no work order is in no row of the work-order star. A component that reads accounts as an entry point cannot be served from it, and nothing in the model shows that such a component exists.
 
@@ -166,13 +170,13 @@ The firing is one `decision`: `subject` the `cls:`, the added `grp:` and every r
 
 An access-path group:
 
-1. is `federated single-source` when the class has one cell, and a `federated star` over the class's own cells otherwise (correspondence guide phase 3 § A class over several objects);
-2. passes every check a group of the default cover passes: `MAX_SOURCES`, the star rule, a key on its primary;
-3. is a one-class group, named as one (§ Entity names);
+1. is `federated single-source` when its cells are over one object, and a `federated star` otherwise;
+2. passes every check a group of the default cover passes: `MAX_SOURCES`, the star rule, a key on its primary. One that fails is an exception against the group (§ Stops);
+3. is named from its primary cell's class, as any group is (§ Entity names), and counts toward the entity bounds (§ The federated partition);
 4. is recorded with `forcingSignal` `independent consumption` and, in `usage`, the rows of its decision (§ The partition manifest);
-5. is an entity of the manifest whose `realizes` names the class with role `owner` and which cites the decision. In the entity of each default group that holds a cell of the class, the class's `realizes` role is `view`: that entity carries the class's fields, and the class is mapped from its own entity ([data-model-mapping-guide.md § A class with an entity of its own](data-model-mapping-guide.md#a-class-with-an-entity-of-its-own));
-6. changes the realization of each link whose range is the class and whose domain has a cell in such a default group: its `links` record becomes `mapping join`, on the field pair phase 3 checked, citing this decision. A link between two spokes of one star that had no realization (§ Stops) gets one this way. The referencing field of each such link is selected in the entity that holds the domain's cell, because the target mapping joins on it;
-7. puts one `(connection, object)` pair in two entities. The compiler's `plan` accepts that; record it as a touch point until a create has shown that the tenant does (pipeline guide § The ledger rule 6).
+5. is an entity of the manifest whose `realizes` names each of its classes with role `owner` and which cites the decision. In the entity of each default group that holds a cell of such a class, that class's `realizes` role is `view`: the entity carries the class's fields, and the class is mapped from the access-path entity ([data-model-mapping-guide.md § A class with an entity of its own](data-model-mapping-guide.md#a-class-with-an-entity-of-its-own));
+6. selects, beside its classes' bound fields and keys, the referencing field of every link whose domain is one of its classes, because the target mapping joins on it from this entity. A link whose range is one of its classes has its referencing field selected in the entity its domain is mapped from;
+7. puts one `(connection, object)` pair in two entities. The compiler's `plan` accepts that; record a touch point whose `subject` is the `obj:` and the `grp:` ids that hold it, until a create has shown that the tenant does (pipeline guide § The ledger rule 6).
 
 **Reversible, so a prediction may drive it.** The group is one federated entity that stores nothing. Removing it later is the rerun guide's federated removal, with the Developer's approval ([data-model-rerun-guide.md § The three diff classes](data-model-rerun-guide.md#the-three-diff-classes)). A row with `evidence: inferred` fires the rule as a `stated` one does; the review says which it was (§ The Developer review).
 
@@ -188,7 +192,7 @@ Derive, check, and never silently rename.
    | several classes folded onto one star | the stem, unsuffixed — `Invoice` + `Vendor` → `Invoice` | folding is the default, so a suffix marking it would be on almost every entity; and the name must not move when the partition does |
    | one class over two entities (the two-entity cover of phase 3) | stem + a suffix naming what distinguishes each group | two groups cannot both take the stem, and the suffix is a decision carrying the other candidate in `Over` |
 
-   The suffix is part of the derived name and goes through rule 2 with it. An access-path group (§ What the usage profile overrides) is a one-class group and takes the stem; the group that also holds its class's cell keeps its own name.
+   The suffix is part of the derived name and goes through rule 2 with it. An access-path group (§ What the usage profile overrides) takes the stem of its primary cell's class; every other group that holds its table keeps its own name.
 2. **Check the name against § Native fields, names the platform accepts**; `plan` is the check (phase 5).
 3. **A name failing either is an exception**, carrying the derived name, the constraint it broke and one proposed alternative for the user to confirm. Never rename silently: the entity name is what `table:` carries in the target mapping and what the caller's Data model objects row (a genome's) names, so a rename nobody saw is a rename nothing else follows.
 4. **Naming owners split by layer.** Relational identifiers — object and field names — belong to discovery and are never invented. UiPath identifiers belong to this phase, and in the federated lane that is the **entity name only**: a federated entity's column names are derived by the CLI at create and read back at phase 6 ([data-model-mapping-guide.md § Column names](data-model-mapping-guide.md)), never chosen here. Table name and entity name stop being the same string the moment a group folds several objects into one entity.
@@ -207,7 +211,7 @@ A class the caller names an existing tenant entity for (a genome's Existing cell
 
 `<MODEL_NAME>-partition.json`, beside the `.ofn`. Shape: [data-model-artifact-shapes-guide.md § Shape — the partition manifest](data-model-artifact-shapes-guide.md). Ten rules on it:
 
-1. One record per group. **In the default cover every cell is in exactly one group**, the two-entity cover of phase 3 excepted, which is flagged in `forcingSignal` on both records. An access-path group repeats the cells of its class and carries the `forcingSignal` (§ What the usage profile overrides). Which entities carry a class follows from where its cells are; nothing else decides it.
+1. One record per group. **In the default cover every cell is in exactly one group**; a `federated junction` group is not counted, since it holds no class. The two-entity cover of phase 3 splits a class's cells between two groups, both flagged in `forcingSignal`. An access-path group repeats the cells of its classes and carries the `forcingSignal` (§ What the usage profile overrides). Which entities hold a class's fields follows from where its cells are; which entity a class is mapped from is the target YARRRML's to record.
 2. `primaryCell` is the cell whose object every join starts at; a single-source group repeats its only cell there.
 3. `forcingSignal` is null when nothing forced the boundary, and names the § Forced to stand alone signal otherwise, or `independent consumption` on an access-path group, with the `op:` that forces it — so a rerun can tell a cut that was forced from a cut that was chosen.
 4. `native` holds one record per native entity (§ The lane split for natives), and **every native class appears in at least one**. Omitting it is how a class disappears.
@@ -234,7 +238,7 @@ A class the caller names an existing tenant entity for (a genome's Existing cell
 
 1. **The trace:** one row per class → entity and role; one row per property → entity field, or the source field for a federated class.
 2. **What is not realized:** every dropped class with its gate or exception, and every open exception with its recommendation.
-3. **Every choice with its reason:** splits, junctions, copies, extensions and folds; each link's realization (§ How a link is realized); each join's data-check verdict, with its numbers, and every join to a native reported as unverified; each group the usage profile added, with its `use:` rows, whether each was stated or inferred, and the groups it was chosen over; and each `use:` row no rule fired on, with the group that serves it and that group's decision.
+3. **Every choice with its reason:** splits, junctions, copies, extensions and folds; each link's realization (§ How a link is realized); each join's data-check verdict, with its numbers, and every join to a native reported as unverified; each group the usage profile added, with its `use:` rows, whether each was stated or inferred, and what it was chosen over; the profile's rows that failed a check, each with its exception, or that every row passed; and each `use:` row no rule fired on, with every group that holds a cell of its class.
 4. **Every default:** lengths, precisions, `xsd:time` fields — one list.
 5. **The display field per relationship target.** Never default it silently, but do not ask one question per target when the answers have one shape. Every target whose identifier is definite gets **one** exception for all of them: it lists each target with its identifier as the recommended `display`, and every `RELATIONSHIP` field to those targets cites it. The Developer accepts it whole or names the targets to change. A target with no definite identifier (none, or an open identifier question) is its own exception, recommending the field its identifier answer gives, or `Id`.
 6. **Unverified platform behaviour** this run relies on, as touch points (pipeline guide § The ledger rule 6).

@@ -19,7 +19,7 @@ The reconciliation half is a **view over the ledger** — it re-presents decisio
 | Part | Performed by |
 |---|---|
 | which classes were realized, in which lane, and which were dropped | the run (§ Realization) |
-| the cross-file checks between the `.ofn`, the SHACL file, the manifest, the target YARRRML and, where one was handed over, the usage profile | the run (§ The cross-file checks) |
+| the cross-file checks between the `.ofn`, the SHACL file, the partition manifest, the manifest, the target YARRRML and, where one was handed over, the usage profile | the run (§ The cross-file checks) |
 | the native read-back | the compiler at phase 5; this phase reads `<MODEL_NAME>-result.json` (§ Native read-back) |
 | the join checks | phase 3; this phase reports them (correspondence guide phase 3 § Join feasibility) |
 | the datatype-agreement rule | the run (§ The agreement rule) |
@@ -28,7 +28,7 @@ The reconciliation half is a **view over the ledger** — it re-presents decisio
 
 ## Realization
 
-**Every class of the model, once.** `realization` lists each class with its lane (`native` or `federated`, or `reused` for an existing entity: partition guide § Reused entities), the entities that carry it, or `dropped` with the gate or exception that dropped it (ingest guide phase 2 § From a source of record to a connector, or *source of record pending* at phase 1). A class absent from this list is the defect § Principles rule 11 forbids. A dropped class is not a failure of the report — it is a finding for the model's owner and the Developer, with its recommendation from the ledger.
+**Every class of the model, once.** `realization` lists each class with its lane (`native` or `federated`, or `reused` for an existing entity: partition guide § Reused entities), the entities that carry it, or `dropped` with the gate or exception that dropped it (ingest guide phase 2 § From a source of record to a connector, or *source of record pending* at phase 1). `entities` names every entity that holds the class's fields; for a class in an access-path group that is more than one, and the target YARRRML records which of them it is mapped from. A class absent from this list is the defect § Principles rule 11 forbids. A dropped class is not a failure of the report — it is a finding for the model's owner and the Developer, with its recommendation from the ledger.
 
 ## Unmapped properties
 
@@ -52,9 +52,9 @@ The run reads the files on disk, never its own record of them, and records each 
 | 4 | `tablesCreated` | every `table:` names an entity `<MODEL_NAME>-result.json` reports created |
 | 5 | `propertiesCovered` | every data and object property of **every** class is mapped in some block, or is a row of the report's `unmapped` with its reason (§ Unmapped properties) |
 | 6 | `subjectsAgree` | all blocks of one class mint one subject: the same template, over a column that holds the class's key. Which column depends on the block's kind (§ Which column a subject reads) |
-| 7 | `traceComplete` | every manifest field carrying `property` appears in the target YARRRML under that property's IRI. A column an entity carries for a class whose `realizes` role there is `view` is exempt: the class is mapped from its own entity ([data-model-mapping-guide.md § A class with an entity of its own](data-model-mapping-guide.md#a-class-with-an-entity-of-its-own)) |
+| 7 | `traceComplete` | every manifest field carrying `property` appears in the target YARRRML under that property's IRI. A column an entity carries for a class whose `realizes` role there is `view` is exempt, while that class's access-path entity is in the manifest and not held back: the class is mapped from that entity ([data-model-mapping-guide.md § A class with an entity of its own](data-model-mapping-guide.md#a-class-with-an-entity-of-its-own)). Read the role from the manifest's `realizes`; the plan's trace gives every connector column the role `federated` |
 | 8 | `shapesTargetDeclared` | every `sh:targetClass`, `sh:path` and `sh:class` names a declared term |
-| 9 | `usageServed` | one result row per row of `<MODEL_NAME>-usage.json`, its `use:` id in `subject`. `pass` when the row's class is in `realization` with a lane other than `dropped` and, for a row with `extent: all` and a reading `access` on a federated class, some group's `primaryCell` is a cell of that class. A row phase 4 did not apply, or one on a dropped class, is `fail` with its `E<n>` in `message`. With no usage profile the check goes in `notPerformed`, its `why` that none was handed over |
+| 9 | `usageServed` | one result row per row of `<MODEL_NAME>-usage.json`, its `use:` id in `subject`. `pass` when the row's class is in `realization` with a lane other than `dropped` and, for a row with `extent: all` and a reading `access` on a federated class, some group's `primaryCell` is over the object of that class's primary cell. A row phase 4 did not apply, or one on a dropped class, is `fail` with its `E<n>` in `message`. It does not test that a `linked` row's path is joined: no rule reads `with` yet. With no usage profile the check goes in `notPerformed`, its `why` that none was handed over |
 
 ### Which column a subject reads
 
