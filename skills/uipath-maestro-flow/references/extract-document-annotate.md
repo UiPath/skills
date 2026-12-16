@@ -81,20 +81,23 @@ Change a value only when you can name the page that shows it is wrong. When the 
 |---|---|
 | `ft-exact-text` | The text character for character, as printed. Do not correct spelling, spacing or case |
 | `ft-inferred-text` | The text as printed when the document states it; a short value in your own words only when the field's instructions ask for one |
-| `ft-date` | The ISO form, `<YEAR>-<MONTH>-<DAY>` with four, two and two digits. Read day and month in the document's own order. When the written date has no year, take the year from elsewhere in the document; if the document gives none, write `null` |
+| `ft-date` | The ISO form, `<YEAR>-<MONTH>-<DAY>` with four, two and two digits, and no time of day. Give a value only when the document states or implies the whole date. Read day and month in the document's own order; when the order is ambiguous, read a three-part date as day, month, year. When the written date has no year, take the year from elsewhere in the document; if the document gives none, write `null` |
 | `ft-number` | Digits with a `.` decimal point and no thousands separator, whatever separators the document uses. Keep every decimal the document prints, trailing zeros included: a printed `1.00` is `1.00` |
 | `ft-monetary-quantity` | `<AMOUNT> <CURRENCY_CODE>`: the amount as for `ft-number`, one space, then the ISO 4217 code. Find the code by the steps below |
 | `ft-boolean` | `true` or `false` |
 | A type with an `enum` | One of the listed options, spelled exactly as listed. When the document uses one of an option's `synonyms`, write the option |
 
-Currency code for a monetary value, in this order:
+Currency code for a monetary value. A higher rule always beats a lower one:
 
-1. A code or symbol printed next to the amount.
-2. A code or symbol elsewhere on the same page that covers the amount: a column header, a total, another line of the same table.
-3. A code or symbol elsewhere in the document.
-4. `USD`, when the document gives no currency at all. Record a judgement call.
+1. A code printed with the amount itself.
+2. A currency or symbol mapping that this field's instructions state.
+3. A currency or symbol mapping that any other field's instructions state. It applies to every monetary field.
+4. A symbol printed with the amount, mapped as `$` to `USD`, `£` to `GBP`, `€` to `EUR`, `¥` to `JPY`.
+5. A currency shown elsewhere on the page: a column header, a total, another amount in the same table.
+6. The document's own currency: named outright, or, when no currency is named, implied by the country the parties' addresses place the document in.
+7. `USD`, when nothing indicates the currency. Record a judgement call.
 
-Map a symbol to a code as `$` to `USD`, `£` to `GBP`, `€` to `EUR`, `¥` to `JPY`, unless the document shows another country's currency for that symbol.
+A currency stated in a field's instructions beats what the document says about its currency.
 
 The form matters as much as the value. A monetary value without its currency code, or a date in the printed order, scores as wrong even when the reading is right.
 
