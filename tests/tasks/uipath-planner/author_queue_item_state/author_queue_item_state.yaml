@@ -62,10 +62,12 @@ success_criteria:
     weight: 3.0
     pass_threshold: 1.0
 
+  # The negation is read per clause (split at . ; : ,), so a "no" elsewhere on the line
+  # does not excuse a record store the genome recommends.
   - type: run_command
     description: "No record store beside the queue, in any wording: the item's output, progress and a listing by status hold the per-item state"
     command: >-
-      f=$(ls *-genome.md | head -n 1) && test -n "$f" && ! grep -iE 'record store|data fabric|data service|records? (per|for each|for every) (invoice|item)|one record (per|for)' "$f" | grep -qviE '\b(no|without|not|never)\b'
+      f=$(ls *-genome.md | head -n 1) && test -n "$f" && ! tr '.;:,' '\n\n\n\n' < "$f" | grep -iE 'record store|data fabric|data service|records? (per|for each|for every) (invoice|item)|one record (per|for)' | grep -qviE '\b(no|without|not|never|nor)\b'
     timeout: 10
     expected_exit_code: 0
     weight: 3.0
