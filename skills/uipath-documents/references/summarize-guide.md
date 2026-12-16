@@ -100,7 +100,8 @@ A marker with no entry in `Citations`, or an entry with an empty `Attribution`, 
 | `Context.ErrorCode: settings-invalid` | The service refused the schema's shape, or a malformed `--page-range` | Fix the part `Instructions` names, then start one new run. |
 | `Context.ErrorCode: document-not-found` | The upload expired, or it lives in another folder | Use its folder; upload again only when it expired. |
 | `Context.ErrorCode: capability-disabled-for-tenant`, `Retry: RetryWillNotFix` | Summarize is off for the tenant | Report it (Rule 5). |
-| `Failure` on a `Failed` run | The run failed; `Message` carries the service's code and reason (`The summarize run <RUN_ID> failed: <CODE>: <DETAIL>`), `Data` the run | Act on `Retry` ([Results Guide § Errors](results-guide.md#errors)). Report the reason and the `RunId`; start a new run only after the document or prompt changed. |
+| `Failure` on a `Failed` run, `Retry: RetryLater` | A transient fault in the service; the run did not finish | Wait, then start the same summarization once more. On a second `RetryLater`, report it (SKILL.md Critical Rule 7). |
+| `Failure` on a `Failed` run, `Retry: RetryWillNotFix` | The run failed; `Message` carries the service's code and reason (`The summarize run <RUN_ID> failed: <CODE>: <DETAIL>`), `Data` the run | Report the reason and the `RunId`; start a new run only after the document or prompt changed. |
 | `TimeoutError` | The wait ran out; the run keeps going | Rule 1. |
 
 Exit codes are the shared ones ([CLI Reference § Exit codes](cli-reference.md#exit-codes)).
