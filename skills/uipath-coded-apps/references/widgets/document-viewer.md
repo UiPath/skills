@@ -28,10 +28,9 @@ From inside the scaffolded app directory:
 
 ```bash
 npm install @uipath/ui-widgets-document-viewer@1.0.1 --save-exact --@uipath:registry=https://registry.npmjs.org
-npm install -D @uipath/du-document-viewer-wc@1.0.0 --save-exact --@uipath:registry=https://registry.npmjs.org
 ```
 
-Pinned exactly (`1.0.1` is the `latest` dist-tag). The web component is pinned to the version the widget's own `dependencies` name (`1.0.0`); bump the two together.
+Pinned exactly (`1.0.1` is the `latest` dist-tag). The widget pins its web component (`@uipath/du-document-viewer-wc` `1.0.0`), so it installs with the widget; don't add it to `package.json`.
 
 ## Static Assets
 

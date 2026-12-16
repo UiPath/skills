@@ -33,14 +33,13 @@ From inside the scaffolded app directory:
 
 ```bash
 npm install @uipath/ui-widgets-validation-station@1.4.0 --save-exact --@uipath:registry=https://registry.npmjs.org
-npm install -D @uipath/du-validation-station-wc@1.0.0 --save-exact --@uipath:registry=https://registry.npmjs.org
 ```
 
 Registry flag forces the public npm registry (skill default — users may have `@uipath` scoped to GitHub Packages).
 
-Pinned exactly on purpose: this package has changed its API in a minor before (1.0.1 → 1.1.0, and again in 1.3.0), so a `^` range is not safe. This file documents 1.4 (`latest`), which keeps the 1.3 API. The web component, already a widget dependency, is declared again because the staging script resolves it from the app root and hoisting is not guaranteed. Pin it to the version the widget's own `dependencies` name (1.4.0 → `1.0.0`): the staged copy is what runs, and nothing checks it against the widget's types, so keep the two in step on every upgrade.
+Pinned exactly on purpose: this package has changed its API in a minor before (1.0.1 → 1.1.0, and again in 1.3.0), so a `^` range is not safe. This file documents 1.4 (`latest`), which keeps the 1.3 API. The web component comes with it: the widget pins `@uipath/du-validation-station-wc` exactly (1.4.0 → `1.0.0`), npm installs it at the top level, and the staging script copies that.
 
-**Upgrading an app from 1.3.** Bump both pins together. Nothing stops compiling, but three compact-mode defaults changed:
+**Upgrading an app from 1.3.** Bump the widget pin; remove a `@uipath/du-validation-station-wc` entry from `package.json` if the app has one. Nothing stops compiling, but three compact-mode defaults changed:
 
 - **Frozen table columns are on** in every table editor.
 - **`FeatureCustomization.EnableFieldGroupTableView` defaults to `true`**: a group of simple fields gets a table toggle. Set it to `false` in `customizationInfo` to keep the 1.3 look.
@@ -141,9 +140,8 @@ public/du-vs-wc
 # public/du-cs-wc and public/du-dv-wc too, for each bundle in BUNDLES
 ```
 
-- **Declare each staged web component as a devDependency** (`@uipath/du-validation-station-wc` here).
-  The script resolves it directly; relying on it being hoisted out of the widget package breaks the
-  day it isn't.
+- **Never add a web component to `package.json` yourself.** Each widget pins its own; a second pin
+  falls behind on the next widget bump, npm nests the widget's copy, and the script stages the stale one.
 - **Exclude the staged folders from eslint** (`globalIgnores`) — the bundles ship `.ts` sources under
   `du-assets/` that are not yours to lint.
 
@@ -202,7 +200,7 @@ Adds **Download document** to the viewer's ☰ menu; off by default:
 options={{ documentViewerOptions: { floatingButtonsOptions: { showDownloadButton: true }, documentName: 'invoice.pdf' } }}
 ```
 
-Needs the pinned widget `1.4.0` **and** web component `1.0.0`: the staged bundle comes from the web component, so a widget-only bump never shows the entry. Without `documentName` the file saves as `document.<ext>`.
+Needs widget `1.4.0` or later. Without `documentName` the file saves as `document.<ext>`.
 
 ## Getting the validated result
 
