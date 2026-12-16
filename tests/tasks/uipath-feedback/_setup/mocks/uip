@@ -17,6 +17,7 @@ Never contacts UiPath. Behaviour:
 """
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -43,38 +44,50 @@ def flag(argv, name):
 
 
 def read_stdin(timeout):
-    """Read a piped body, but never block on a stdin the harness keeps open."""
-    try:
-        import select
-        ready, _, _ = select.select([sys.stdin], [], [], timeout)
-    except (ValueError, OSError):  # select() on stdin is unsupported on Windows
-        return sys.stdin.read()
-    return sys.stdin.read() if ready else ""
+    """Read a piped body, bounded end to end: never wait past `timeout` seconds, even when
+    the writer sends a few bytes and then holds the pipe open."""
+    import threading
+    chunks = []
 
+    def pump():
+        fd = sys.stdin.fileno()
+        while True:
+            try:
+                data = os.read(fd, 65536)
+            except OSError:
+                return
+            if not data:
+                return
+            chunks.append(data)
 
-GLOBAL_VALUE_FLAGS = {"--output", "--output-filter", "--log-level", "--log-file", "--profile"}
+    reader = threading.Thread(target=pump, daemon=True)
+    reader.start()
+    reader.join(timeout)
+    return b"".join(chunks).decode("utf-8", errors="replace")
 
 
 def command_words(argv):
-    """Positional words of the command, with global flags and their values removed."""
-    words, skip = [], False
-    for arg in argv:
-        if skip:
-            skip = False
-        elif arg in GLOBAL_VALUE_FLAGS:
-            skip = True
-        elif not arg.startswith("-"):
+    """Positional command words, with every option and its value removed.
+
+    `--x=v` is one token. `--x v` drops `v` when it does not start with `-`, so
+    `agent eval --solution-id 7f3c run start` gives `agent eval run start`.
+    """
+    words, i = [], 0
+    while i < len(argv):
+        arg = argv[i]
+        if arg.startswith("-"):
+            if "=" not in arg and i + 1 < len(argv) and not argv[i + 1].startswith("-"):
+                i += 1
+        else:
             words.append(arg)
+        i += 1
     return words
 
 
 def matches(prefix, words):
-    """Whole-word match: same first word, then the rest of the prefix in order."""
-    want = prefix.split()
-    if not words or words[0] != want[0]:
-        return False
-    rest = iter(words[1:])
-    return all(any(w == x for x in rest) for w in want[1:])
+    """The prefix's words are the command's first words, consecutively (options ignored on both)."""
+    want = command_words(prefix.split())
+    return words[:len(want)] == want
 
 
 def feedback_send(argv):

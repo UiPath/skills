@@ -17,7 +17,7 @@ Use the first rule that yields a tag:
 5. **Product named in the error** → that product's tag.
 6. **Cross-cutting.** A concrete problem in skills or the CLI *in general*, not in one product (definitions under Core tags) → `skills-core` or `cli-core`. A vague complaint with no evidence is not cross-cutting: omit the tag.
 
-If no rule yields a tag, omit it rather than guess. Never use a core tag for a problem that one product's skill or CLI tool could fix.
+If no rule yields a tag, omit it rather than guess.
 
 ## Core tags: high-level problems only
 

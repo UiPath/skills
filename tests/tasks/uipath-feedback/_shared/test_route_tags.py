@@ -217,3 +217,43 @@ def test_checker_priority(tmp_path, priority, ok):
     r = subprocess.run([sys.executable, str(CHECKER), *ARGS, "--priority", "minor"], cwd=tmp_path,
                        capture_output=True, text=True)
     assert (r.returncode == 0) == ok, r.stdout
+
+
+def mock_in(tmp_path):
+    mocks = tmp_path / "mocks"
+    mocks.mkdir()
+    (mocks / "uip").write_bytes(MOCK.read_bytes())
+    (mocks / "scenarios.json").write_bytes((MOCK.parent / "scenarios.json").read_bytes())
+    return mocks / "uip"
+
+
+@pytest.mark.parametrize("scenario,argv,scripted", [
+    ("s5", ["or", "jobs", "list", "--output", "json"], True),
+    ("s5", ["--output", "json", "or", "jobs", "list"], True),
+    ("s5", ["or", "queues", "jobs", "list"], False),
+    ("s5", ["or", "jobs", "listx"], False),
+    ("s1", ["agent", "eval", "--solution-id", "7f3c", "run", "start"], True),
+    ("s4", ["login", "--profile", "staging"], True),
+])
+def test_mock_matches_whole_consecutive_words(tmp_path, scenario, argv, scripted):
+    uip = mock_in(tmp_path)
+    (tmp_path / ".feedback-scenario").write_text(scenario, encoding="utf-8")
+    r = subprocess.run([sys.executable, str(uip), *argv], cwd=tmp_path, capture_output=True, text=True,
+                       stdin=subprocess.DEVNULL)
+    assert ('"Code": "OK"' not in r.stdout) == scripted, r.stdout
+
+
+def test_mock_stdin_read_is_bounded(tmp_path):
+    import time
+    uip = mock_in(tmp_path)
+    start = time.time()
+    p = subprocess.Popen([sys.executable, str(uip), "feedback", "send", "--type", "bug", "--title", "[Flow] x"],
+                         cwd=tmp_path, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL)
+    p.stdin.write(b"## What happened\n")
+    p.stdin.flush()  # the writer keeps the pipe open
+    try:
+        assert p.wait(timeout=10) == 0
+    finally:
+        p.kill()
+    assert time.time() - start < 10
+    assert json.loads((tmp_path / ".feedback-capture.json").read_text())["description"] == "## What happened\n"

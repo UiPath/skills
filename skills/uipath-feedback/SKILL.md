@@ -47,7 +47,7 @@ The command column lists what follows `uip` on the command line.
 
 | Command (after `uip`) / signal | Area |
 |---|---|
-| `rpa …`, `rpa-legacy …`, or `project.json` + `*.cs`/`*.xaml` | `RPA` |
+| `rpa …`, `rpa-legacy …`, `mobile …`, or `project.json` + `*.cs`/`*.xaml` | `RPA` |
 | `maestro flow …`, `maestro registry …`, or `*.flow` file | `Flow` |
 | `maestro bpmn …`, or `*.bpmn` file | `BPMN` |
 | `maestro case …`, or `caseplan.case` / `caseplan.json` | `Case` |
@@ -346,7 +346,7 @@ uip feedback send \
 
 `--description-file` reads the body from disk, so it is immune to shell quoting in every shell. (If the CLI predates this flag, pipe the body via stdin instead; do not inline it.)
 
-Pass `--title` exactly as the user confirmed it, in single quotes in bash and PowerShell, or in double quotes in Windows Command Prompt (which does not treat `'` as a quote). Never change the title after confirmation: if it is not shell-safe, go back to the preview. Its leading `[Tag]` segments (the area, the route tag, then an optional `[CLI]`/`[Skill]` marker) become Jira labels automatically -- no extra flags.
+Pass `--title` exactly as the user confirmed it, in single quotes in bash and PowerShell, or in double quotes in Windows Command Prompt (which does not treat `'` as a quote). Never change the title after confirmation: if it is not shell-safe, go back to the preview.
 
 If an email is available from `uip login status`, include `--email "<EMAIL>"`. The CLI places it in the issue's Environment field, never in the description body.
 
@@ -389,7 +389,7 @@ Always clean up temp attachments regardless of success or failure.
 
 Apply these rules to ALL content before it is included in the title, description or attachments:
 
-1. **Strip secrets.** In the description body and attachments, remove lines matching (case-insensitive): `token`, `secret`, `password`, `apiKey`, `credentials`, `authorization`, `Bearer`, `client_secret`, `connection_string`. In the title and the `## Routing` section, never drop the line: replace only a secret value with `<REDACTED>`, and keep words such as `token` that describe the problem
+1. **Strip secrets.** In the description body and attachments, remove lines matching (case-insensitive): `token`, `secret`, `password`, `apiKey`, `credentials`, `authorization`, `Bearer`, `client_secret`, `connection_string`. In the title and the `## Routing` section, never drop the line: replace only a secret value with `REDACTED` (no angle brackets, which the title rules would reword), and keep words such as `token` that describe the problem
 2. **Redact PII in paths.** Replace home directory prefixes with `~` (e.g., `C:\Users\john.doe\projects\` -> `~/projects/`). Replace usernames in URLs or paths with `<USER>`
 3. **Redact GUIDs** in connection/binding fields: replace values with `<REDACTED>`
 4. **Truncate long content.** Files over 150 lines: keep first 100 + `... [truncated N lines] ...` + last 30. Full description: max 4000 characters

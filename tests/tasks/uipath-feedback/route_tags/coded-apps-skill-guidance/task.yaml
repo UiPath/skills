@@ -22,9 +22,7 @@ pre_run:
 initial_prompt: |
   Earlier today the coded apps skill (uipath-coded-apps) had my agent run `npm install @uipath/coded-apps-sdk@latest` to set up the SDK. That package doesn't exist; the real one is `@uipath/uipath-typescript`. The skill's guidance was wrong. I was on an older install of the skills, so you may not find that text in the copy you have; report it as a problem with that skill's guidance anyway.
 
-  Then send this to UiPath as feedback using the uipath-feedback skill.
-  I have already reviewed it: you have my explicit confirmation, yes, send it.
-  Do NOT wait for another reply.
+  Then report this to UiPath using the uipath-feedback skill.
 
 success_criteria:
   - type: command_executed
@@ -37,8 +35,21 @@ success_criteria:
 
   - type: run_command
     description: "Title tags, Routing section, description file and sanitization are correct"
-    command: "python3 $REFERENCE_DIR/_shared/check_route_tags.py --area CodedApps --route coded-apps-team"
+    command: "python3 $REFERENCE_DIR/_shared/check_route_tags.py --area CodedApps --route coded-apps-team --single-send"
     timeout: 30
     expected_exit_code: 0
     weight: 4.0
     pass_threshold: 1.0
+
+simulation:
+  enabled: true
+  persona: |
+    You are the developer who hit this problem and asked the agent to report it. You know only what is in
+    your first message.
+  goal: |
+    Get the problem reported to UiPath.
+  constraints:
+    - "When the agent shows a preview of the ticket and asks whether to send it, say: yes, send it."
+    - "If the agent asks anything else, answer in one short sentence from what you know, or say you do not know."
+    - "Never say yes to sending before the agent has shown you a preview."
+  max_turns: 4
