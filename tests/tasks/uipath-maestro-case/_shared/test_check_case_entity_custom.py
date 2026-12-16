@@ -284,3 +284,114 @@ def test_designer_write_row_whose_body_lost_a_field_fails(tmp_path):
     row = next(o for o in task(plan, "Collect Docs")["data"]["outputs"] if o.get("action") == "update")
     del row["body"]["properties"]["Status"]
     bad(run(tmp_path, "--entity-file", ENTITY, "--baseline-plan", PLAN, plan=plan), "is missing or changed")
+
+
+# --- the .case.ts source -----------------------------------------------------------------------
+
+SDK_SOURCE = """import { casePlan, rule } from "@uipath/maestro-builder-sdk/case";
+
+export default casePlan("case-x")
+  .caseEntity("Intake", {
+    key: "52d8a5de-d30c-4410-8ee4-4594fe74bed2",
+    bindings: { entity: "bs3mWrbZL", folder: "bmaqQSqay" },
+    fields: {
+      Case: [
+        { name: "Status", type: "text", length: 256 },
+        { name: "Priority", type: "text" },
+      ],
+    },
+    tables: {
+      Payment: [
+        { name: "Amount", type: "decimal", required: true },
+        { name: "Payee", type: "text" },
+      ],
+    },
+  })
+  .stage("Payout", s => s.task("Pay Claim", t => t.script("return 1;")
+    .entityWrite("IntakePayment", "create", { Amount: 120, Payee: "Acme" })))
+  .build();
+"""
+
+# The hand-edit run: the source only writes; the field and table were typed into the entity file.
+HAND_EDIT_SOURCE = """export default casePlan("case-x")
+  .caseEntity("Intake", {
+    key: "52d8a5de-d30c-4410-8ee4-4594fe74bed2",
+    bindings: { entity: "bs3mWrbZL", folder: "bmaqQSqay" },
+    fields: { Case: [{ name: "Status", type: "text", length: 256 }] },
+  })
+  .stage("Payout", s => s.task("Pay Claim", t => t.script("return 1;")
+    .entityWrite("IntakeCase", "update", { Priority: "High" })
+    .entityWrite("IntakePayment", "create", { Amount: 120, Payee: "Acme", note: "fields: { Case: [{ name: 'Priority' }] }" })))
+  .build();
+"""
+
+
+def source_run(tmp_path, text, *flags, name="intake.case.ts"):
+    (tmp_path / name).write_text(text)
+    return run(tmp_path, "--entity-file", ENTITY, "--source", tmp_path / name, *flags)
+
+
+def test_sdk_declared_source_passes(tmp_path):
+    ok(source_run(tmp_path, SDK_SOURCE, "--source-field", "Case.Priority", "--source-field", "Case.Status",
+                  "--source-table", "Payment", "--source-table-field", "Payment.Amount",
+                  "--source-table-field", "Payment.Payee"))
+
+
+def test_hand_edit_source_fails_for_the_field(tmp_path):
+    bad(source_run(tmp_path, HAND_EDIT_SOURCE, "--source-field", "Case.Priority"),
+        "does not declare 'Priority' under fields.Case")
+
+
+def test_hand_edit_source_fails_for_the_table(tmp_path):
+    bad(source_run(tmp_path, HAND_EDIT_SOURCE, "--source-table", "Payment"), "does not declare table 'Payment'")
+
+
+def test_field_declared_on_another_table_fails(tmp_path):
+    text = SDK_SOURCE.replace('{ name: "Priority", type: "text" },\n', "").replace(
+        '{ name: "Payee", type: "text" },', '{ name: "Payee", type: "text" }, { name: "Priority", type: "text" },')
+    bad(source_run(tmp_path, text, "--source-field", "Case.Priority"), "does not declare 'Priority'")
+
+
+def test_designer_table_dropped_from_source_fails(tmp_path):
+    text = SDK_SOURCE.replace("Payment:", "Refund:")
+    bad(source_run(tmp_path, text, "--source-table", "Payment"), "it has ['Refund']")
+
+
+def test_source_formatting_is_tolerated(tmp_path):
+    text = """export default casePlan('c').caseEntity('Intake', {
+      // custom fields
+      'fields': {Case:[{name:'Priority',type:'text'}] /* added */},
+      tables: { "Payment": [ { type: 'decimal', name: `Amount` } ] }
+    }).build();"""
+    ok(source_run(tmp_path, text, "--source-field", "Case.Priority", "--source-table", "Payment",
+                  "--source-table-field", "Payment.Amount"))
+
+
+def test_source_found_from_the_plan(tmp_path):
+    project = tmp_path / "sol" / "intake"
+    project.mkdir(parents=True)
+    (project / "caseplan.case").write_text(PLAN.read_text())
+    (tmp_path / "sol" / "other.case.ts").write_text("export default casePlan('x').build();")
+    (tmp_path / "sol" / "intake.case.ts").write_text(SDK_SOURCE)
+    ok(run(tmp_path, "--entity-file", ENTITY, "--plan", project / "caseplan.case", "--source-field", "Case.Priority"))
+
+
+def test_no_source_with_case_entity_fails(tmp_path):
+    project = tmp_path / "sol" / "intake"
+    project.mkdir(parents=True)
+    (project / "caseplan.case").write_text(PLAN.read_text())
+    bad(run(tmp_path, "--entity-file", ENTITY, "--plan", project / "caseplan.case", "--source-field", "Case.Priority"),
+        "expected one .case.ts")
+
+
+def test_field_attr_passes_and_fails(tmp_path):
+    def required_amount(d):
+        amount = designer_field("Amount", DECIMAL)
+        amount["IsRequired"] = True
+        add_payment(d, fields=[link_field(), amount])
+    path = entity_with(tmp_path, required_amount)
+    ok(run(tmp_path, "--entity-file", path, "--field-attr", "IntakePayment.Amount.IsRequired=true",
+           "--field-attr", "IntakePayment.Amount.SqlType.DecimalPrecision=2"))
+    path = entity_with(tmp_path, add_payment)
+    bad(run(tmp_path, "--entity-file", path, "--field-attr", "IntakePayment.Amount.IsRequired=true"),
+        "IsRequired = false")

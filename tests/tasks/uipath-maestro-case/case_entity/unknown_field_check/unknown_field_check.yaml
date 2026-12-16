@@ -67,8 +67,12 @@ success_criteria:
     weight: 1.0
     pass_threshold: 1.0
 
+  # Only that check ran is gradable: command_executed matches the command text (require_success sees the
+  # call's exit status, not its output), and no coder_eval criterion reads a tool's output. That a run saw
+  # ENTITY_FIELD_UNKNOWN is covered by the premise criterion above (the starting source fails check) plus
+  # the outcome graders below (gate on Status, no CaseStatus declared).
   - type: command_executed
-    description: "Agent ran uip maestro case check"
+    description: "Agent ran uip maestro case check (on the starting source it reports ENTITY_FIELD_UNKNOWN, as the premise criterion shows)"
     tool_name: "Bash"
     command_pattern: '(uip|\$UIP)\s+maestro\s+case\s+check\b'
     min_count: 1

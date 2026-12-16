@@ -124,8 +124,9 @@ fields.
   - Names (Data Fabric's rules): 3 to 64 letters and digits, starting with a
     letter; no `_`. Never `Id`, `CreatedBy`, `CreateTime`, `UpdatedBy`,
     `UpdateTime`, `RecordOwner`, `Version`, nor a standard field of that
-    table; unique without letter case. A table key follows the same rule and
-    is never `Case`, `CaseComment` or `CaseDocument`. A refused declaration is
+    table; unique without letter case. A table key follows the same rule, is
+    never `Case`, `CaseComment` or `CaseDocument`, and with `<Name>` before
+    it makes at most 64 characters (`ClaimPayment`: 12). A refused declaration is
     `CASE_ENTITY_FIELD_INVALID` / `CASE_ENTITY_TABLE_INVALID`, naming it.
   - Choice sets, file fields, relations to other entities and changes to an
     existing field (type, length, rename, removal) are not authorable: stop
@@ -258,7 +259,7 @@ fields.
   | `ENTITY_FIELD_UNKNOWN` / `CASE_ENTITY_WRITE_UNKNOWN_FIELD` | Use a field the message lists. On a row subscript of the primary table, which holds one record: drop the subscript. Declare a new field only when the user asked for one |
   | `ENTITY_READ_ROWS_NEED_SUBSCRIPT` | Read a row first: `vars.<table>[0].<Field>` |
   | `ENTITY_WRITE_UNSUPPORTED` / `CASE_ENTITY_WRITE_UNSUPPORTED` | By cause, as the writes rule lists. Compile only: the table's schema cannot carry the write: keep the payload as the Designer saved it |
-  | `ENTITY_WRITE_RESERVED_FIELD` / `CASE_ENTITY_WRITE_RESERVED_FIELD` | Remove the primary key or `CaseId` from `fields` |
+  | `ENTITY_WRITE_RESERVED_FIELD` / `CASE_ENTITY_WRITE_RESERVED_FIELD` | Remove the primary key or `CaseId` from `fields`; on a custom table, `Id` or `CaseCaseId` (the write sets both) |
   | `ENTITY_WRITE_NO_FIELDS` / `CASE_ENTITY_WRITE_NO_FIELDS` | Set at least one field |
   | `ENTITY_TABLE_NAME_COLLISION` / `PRESERVATION_FIELD_COLLISION` | A case variable, task output id or trigger output equals a table id (compared without letter case): rename it |
   | `ENTITY_READ_NOT_EXPRESSION` | A rule `expression`, `skipWhen` or SLA `when` reads a table as a literal: start the expression with `=` (or `=js:`). Wait-for-connector filters never raise it |

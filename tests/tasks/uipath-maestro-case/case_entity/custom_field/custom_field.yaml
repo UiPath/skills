@@ -7,7 +7,7 @@ description: >
   compiles inside the solution, and adds an .entityWrite update on Pay Claim. Graded: the entity
   file gains IntakeCase.Priority in the Designer's form and keeps every table and field it had;
   the plan's IntakeCase variable lists Priority; Pay Claim gains one update row (entitytype case,
-  Priority 'High'); the Designer's writes, tables and tasks stay; case check passes on the source
+  Priority 'High'); the Designer's writes, tables and tasks stay; the source's .caseEntity( call declares Priority under fields.Case (a hand edit of the entity file fails); case check passes on the source
   and validate --strict on the plan. Asked the way a user would ask: the prompt never names the
   entity API, variables or table ids. Local only, not run under debug. Needs the SDK and uip
   releases with custom case entity fields (TODO(MST-20641)); the task stays skipped until both are
@@ -85,6 +85,14 @@ success_criteria:
     timeout: 60
     expected_exit_code: 0
     weight: 6.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The .case.ts source declares Priority under fields.Case of its .caseEntity( call (the entity file comes from a declaration compile merged, not a hand edit)"
+    command: "python3 $REFERENCE_DIR/_shared/check_case_entity_custom.py --entity-file entityFixture/resources/solution_folder/entity/case/Intake.json --plan entityFixture/intake/caseplan.case --source-field Case.Priority"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 2.0
     pass_threshold: 1.0
 
   - type: command_not_executed

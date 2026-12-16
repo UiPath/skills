@@ -11,7 +11,7 @@ description: >
   gains SpikeClaimNote.Channel in the Designer's form, SpikeClaimNote is still a Designer-form
   custom table, and every table and field the Designer saved is kept as it was (add-only merge,
   never a hand edit); the plan's SpikeClaimNote lists Channel; Review Claim gains one create row
-  on SpikeClaimNote; the Designer's tables, writes and tasks stay; case check passes on the source
+  on SpikeClaimNote; the Designer's tables, writes and tasks stay; the source's .caseEntity( call declares Channel in tables.Note and keeps Note with Body (a hand edit of the entity file fails); case check passes on the source
   and validate --strict on the plan. Asked the way a user would ask. Local only, not run under
   debug. Needs the SDK and uip releases with custom case entity fields and tables
   (TODO(MST-20641)); the task stays skipped until both are out. The task carries no version field.
@@ -89,6 +89,14 @@ success_criteria:
     timeout: 60
     expected_exit_code: 0
     weight: 6.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The .case.ts source declares Channel in tables.Note of its .caseEntity( call, and still declares the Designer's Note table with Body (the entity file comes from a declaration compile merged, not a hand edit)"
+    command: "python3 $REFERENCE_DIR/_shared/check_case_entity_custom.py --entity-file EntitySpikeSolution/resources/solution_folder/entity/case/SpikeClaim.json --plan EntitySpikeSolution/EntitySpike/caseplan.case --source-table Note --source-table-field Note.Body --source-table-field Note.Channel"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 2.0
     pass_threshold: 1.0
 
   - type: command_not_executed

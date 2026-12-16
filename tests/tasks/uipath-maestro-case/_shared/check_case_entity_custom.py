@@ -28,6 +28,15 @@ optionally, the compiled plan the agent left, and checks what each flag asks for
   target is a ``=datafabric[bindings.`` read. With ``--baseline-plan`` a write row the starting plan
   already had is not counted.
 
+- ``--field-attr Member.Field.Key[.Key]=value``: a key of that field (``SqlType.DecimalPrecision``
+  included) has that JSON value.
+- ``--source-field Table.Field``, ``--source-table Key``, ``--source-table-field Key.Field``: the
+  case's ``.case.ts`` source declares, inside its ``.caseEntity(`` call, the field under
+  ``fields.<Table>``, the custom table under ``tables``, or the field in ``tables.<Key>``: the entity
+  file must come from a declaration compile merged, never from a hand edit. The source is
+  ``--source``, else the one ``*.case.ts`` with a ``.caseEntity(`` call in the plan's project folder
+  or its parent (the solution folder); one named after the project wins.
+
 With a plan, no string of it may still read ``vars.<table>`` for a table variable id: such a read has
 no value at run time. Exit status is 1 with a ``FAIL:`` line; 0 prints ``PASS:``.
 """
@@ -280,6 +289,164 @@ def check_no_raw_reads(plan: dict) -> None:
                 fail(f"the plan still reads vars.{table_id} ({text[:80]!r}), which has no value at run time")
 
 
+def check_field_attr(definition: dict, spec: str) -> str:
+    path, sep, raw = spec.partition("=")
+    parts = path.split(".")
+    if not sep or len(parts) < 3:
+        fail(f"--field-attr {spec!r} is not Member.Field.Key=value")
+    field = fields_of(member_or_fail(definition, parts[0])).get(parts[1])
+    if field is None:
+        fail(f"table {parts[0]!r} of the entity file has no field {parts[1]!r}")
+    value: object = field
+    for key in parts[2:]:
+        value = value.get(key) if isinstance(value, dict) else None
+    want = parse_flag_value(raw)
+    if dump(value) != dump(want):
+        fail(f"field {parts[0]}.{parts[1]} has {'.'.join(parts[2:])} = {json.dumps(value)}, expected {json.dumps(want)}")
+    return f"{parts[0]}.{parts[1]} has {'.'.join(parts[2:])} = {json.dumps(want)}"
+
+
+# --- the .case.ts source ------------------------------------------------------------------------
+
+OPEN, CLOSE = "([{", ")]}"
+
+
+def skip_literal(text: str, i: int) -> int:
+    """The index after the string or comment starting at ``i``, or ``i`` when none starts there."""
+    if text.startswith("//", i):
+        end = text.find("\n", i)
+        return len(text) if end < 0 else end
+    if text.startswith("/*", i):
+        end = text.find("*/", i + 2)
+        return len(text) if end < 0 else end + 2
+    if text[i] in "'\"`":
+        quote, j = text[i], i + 1
+        while j < len(text) and text[j] != quote:
+            j += 2 if text[j] == "\\" else 1
+        return j + 1
+    return i
+
+
+def balanced(text: str, start: int) -> str:
+    """The bracketed text starting at ``text[start]`` (an opening bracket), brackets included."""
+    depth, i = 0, start
+    while i < len(text):
+        j = skip_literal(text, i)
+        if j != i:
+            i = j
+            continue
+        if text[i] in OPEN:
+            depth += 1
+        elif text[i] in CLOSE:
+            depth -= 1
+            if depth == 0:
+                return text[start:i + 1]
+        i += 1
+    fail("the .caseEntity( call in the source is not closed")
+
+
+def object_entries(obj: str) -> dict[str, str]:
+    """The top-level ``key: value`` texts of an object literal ``{ ... }``."""
+    entries: dict[str, str] = {}
+    i = 1
+    key_re = re.compile(r"\s*(?:([A-Za-z_$][\w$]*)|'([^']*)'|\"([^\"]*)\")\s*:")
+    while i < len(obj) - 1:
+        j = skip_literal(obj, i) if obj[i] in "/" else i
+        if j != i:
+            i = j
+            continue
+        match = key_re.match(obj, i)
+        if not match:
+            i += 1
+            continue
+        key = next(g for g in match.groups() if g is not None)
+        k = match.end()
+        while k < len(obj) and obj[k].isspace():
+            k += 1
+        if obj[k] in OPEN:
+            value = balanced(obj, k)
+            k += len(value)
+        else:
+            end = k
+            while end < len(obj) - 1 and obj[end] not in ",}":
+                end = skip_literal(obj, end) if obj[end] in "'\"`/" else end + 1
+            value = obj[k:end].strip()
+            k = end
+        entries[key] = value
+        while k < len(obj) and obj[k] not in ",}":
+            k += 1
+        i = k + 1
+    return entries
+
+
+def declared_names(array: str) -> set[str]:
+    return {m.group(2) for m in re.finditer(r"\bname\s*:\s*(['\"`])([A-Za-z0-9_]+)\1", array)}
+
+
+def find_source(args: argparse.Namespace) -> str:
+    if args.source:
+        return args.source
+    if not args.plan:
+        fail("--source-* needs --source or --plan to find the .case.ts source")
+    project = os.path.dirname(os.path.abspath(args.plan))
+    folders = [os.path.dirname(project), project]
+    candidates = []
+    for folder in folders:
+        for name in sorted(os.listdir(folder)):
+            path = os.path.join(folder, name)
+            if name.endswith(".case.ts") and os.path.isfile(path):
+                with open(path, encoding="utf-8") as fh:
+                    if ".caseEntity(" in fh.read():
+                        candidates.append(path)
+    named = [c for c in candidates if os.path.basename(c) == f"{os.path.basename(project)}.case.ts"]
+    if named:
+        return named[0]
+    if len(candidates) == 1:
+        return candidates[0]
+    fail(f"expected one .case.ts with a .caseEntity( call beside or in {os.path.basename(project)}/, found {candidates}")
+
+
+def entity_declaration(source: str) -> dict[str, str]:
+    try:
+        with open(source, encoding="utf-8") as fh:
+            text = fh.read()
+    except OSError as exc:
+        fail(f"cannot read the source {source!r}: {exc}")
+    at = text.find(".caseEntity(")
+    if at < 0:
+        fail(f"the source {source!r} has no .caseEntity( call")
+    call = balanced(text, at + len(".caseEntity"))
+    brace = call.find("{")
+    if brace < 0:
+        return {}
+    return object_entries(balanced(call, brace))
+
+
+def check_source(args: argparse.Namespace) -> list[str]:
+    source = find_source(args)
+    declaration = entity_declaration(source)
+    fields = object_entries(declaration["fields"]) if declaration.get("fields", "").startswith("{") else {}
+    tables = object_entries(declaration["tables"]) if declaration.get("tables", "").startswith("{") else {}
+    where = os.path.basename(source)
+    passed = []
+    for spec in args.source_field:
+        table, _, field = spec.partition(".")
+        if field not in declared_names(fields.get(table, "")):
+            fail(f"{where} does not declare {field!r} under fields.{table} of its .caseEntity( call; "
+                 f"the entity file must come from a declaration, never a hand edit")
+        passed.append(f"{where} declares fields.{table} {field}")
+    for key in args.source_table:
+        if key not in tables:
+            fail(f"{where} does not declare table {key!r} under tables of its .caseEntity( call (it has {sorted(tables)})")
+        passed.append(f"{where} declares table {key}")
+    for spec in args.source_table_field:
+        key, _, field = spec.partition(".")
+        if field not in declared_names(tables.get(key, "")):
+            fail(f"{where} does not declare {field!r} in tables.{key} of its .caseEntity( call")
+        passed.append(f"{where} declares tables.{key} {field}")
+    return passed
+
+
 def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--entity-file", required=True)
@@ -294,6 +461,11 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--write-action", choices=["create", "update"])
     ap.add_argument("--write-field", action="append", default=[], metavar="Name=value")
     ap.add_argument("--write-stage")
+    ap.add_argument("--field-attr", action="append", default=[], metavar="Member.Field.Key=value")
+    ap.add_argument("--source", help="the .case.ts source; default: found from --plan")
+    ap.add_argument("--source-field", action="append", default=[], metavar="Table.Field")
+    ap.add_argument("--source-table", action="append", default=[], metavar="Key")
+    ap.add_argument("--source-table-field", action="append", default=[], metavar="Key.Field")
     args = ap.parse_args(argv)
     if args.same_entity and not args.baseline_entity:
         ap.error("--same-entity needs --baseline-entity")
@@ -310,6 +482,9 @@ def main(argv: list[str] | None = None) -> None:
         passed.append(check_entity_kept(definition, load_entity(args.baseline_entity, "starting entity file"), args.same_entity))
     passed += [check_field(definition, spec) for spec in args.field]
     passed += [check_table(definition, name) for name in args.table]
+    passed += [check_field_attr(definition, spec) for spec in args.field_attr]
+    if args.source_field or args.source_table or args.source_table_field:
+        passed += check_source(args)
     if args.plan:
         plan = load(args.plan, "plan")
         check_no_raw_reads(plan)

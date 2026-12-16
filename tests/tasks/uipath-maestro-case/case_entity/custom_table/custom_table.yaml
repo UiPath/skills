@@ -10,7 +10,7 @@ description: >
   (NVARCHAR), and keeps every table and field it had; the plan gains the IntakePayment table
   variable listing both fields; Pay Claim gains one create row (entitytype casemember, referencekey
   CaseCaseId, CaseCaseId =metadata.ExternalId, Amount 120, Payee 'Acme'); the Designer's writes,
-  tables and tasks stay; case check passes on the source and validate --strict on the plan. Asked
+  tables and tasks stay; the source's .caseEntity( call declares tables.Payment with both fields (a hand edit of the entity file fails); case check passes on the source and validate --strict on the plan. Asked
   the way a user would ask: the prompt never names the entity API, variables or table ids. Local
   only, not run under debug. Needs the SDK and uip releases with custom case entity tables
   (TODO(MST-20641); without the uip one the row lands on the Case table at run time); the task
@@ -84,11 +84,19 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "The entity file gains the custom table IntakePayment in the Designer's form with Amount (DECIMAL) and Payee (NVARCHAR) and keeps every table and field it had; the plan has the IntakePayment table listing both; Pay Claim gains one casemember create of IntakePayment linked to the case with Amount 120 and Payee 'Acme'; the Designer's stages, tasks, tables and write rows stay"
-    command: "python3 $REFERENCE_DIR/_shared/check_case_entity_custom.py --entity-file entityFixture/resources/solution_folder/entity/case/Intake.json --baseline-entity $REFERENCE_DIR/case_entity/fixtures/entityFixture/resources/solution_folder/entity/case/Intake.json --table IntakePayment --field IntakePayment.Amount=DECIMAL --field IntakePayment.Payee=NVARCHAR --plan entityFixture/intake/caseplan.case --baseline-plan $REFERENCE_DIR/case_entity/fixtures/entityFixture/intake/caseplan.case --plan-field IntakePayment.Amount --plan-field IntakePayment.Payee --write-table IntakePayment --write-action create --write-field Amount=120 --write-field Payee=Acme --write-stage Payout"
+    description: "The entity file gains the custom table IntakePayment in the Designer's form with Amount (DECIMAL) and Payee (NVARCHAR) and keeps every table and field it had; the plan has the IntakePayment table listing both; Amount is required with 2 decimal places; Pay Claim gains one casemember create of IntakePayment linked to the case with Amount 120 and Payee 'Acme'; the Designer's stages, tasks, tables and write rows stay"
+    command: "python3 $REFERENCE_DIR/_shared/check_case_entity_custom.py --entity-file entityFixture/resources/solution_folder/entity/case/Intake.json --baseline-entity $REFERENCE_DIR/case_entity/fixtures/entityFixture/resources/solution_folder/entity/case/Intake.json --table IntakePayment --field IntakePayment.Amount=DECIMAL --field IntakePayment.Payee=NVARCHAR --field-attr IntakePayment.Amount.IsRequired=true --field-attr IntakePayment.Amount.SqlType.DecimalPrecision=2 --plan entityFixture/intake/caseplan.case --baseline-plan $REFERENCE_DIR/case_entity/fixtures/entityFixture/intake/caseplan.case --plan-field IntakePayment.Amount --plan-field IntakePayment.Payee --write-table IntakePayment --write-action create --write-field Amount=120 --write-field Payee=Acme --write-stage Payout"
     timeout: 60
     expected_exit_code: 0
     weight: 6.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The .case.ts source declares the Payment table, with Amount and Payee, under tables of its .caseEntity( call (the entity file comes from a declaration compile merged, not a hand edit)"
+    command: "python3 $REFERENCE_DIR/_shared/check_case_entity_custom.py --entity-file entityFixture/resources/solution_folder/entity/case/Intake.json --plan entityFixture/intake/caseplan.case --source-table Payment --source-table-field Payment.Amount --source-table-field Payment.Payee"
+    timeout: 60
+    expected_exit_code: 0
+    weight: 2.0
     pass_threshold: 1.0
 
   - type: command_not_executed
