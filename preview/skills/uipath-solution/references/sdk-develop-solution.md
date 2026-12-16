@@ -95,7 +95,7 @@ Refresh pulls in any choice set a Data Fabric `Entity` references automatically 
 
 Refresh reads `bindings_v2.json` at each project's root (solution root copy is also read for agent projects).
 
-   An RPA project built with `uip rpa build` has no root copy: the build writes its bindings to `.local/content/bindings_v2.json` and deletes a root `bindings_v2.json`, so refresh declares none of the project's queues, assets or connections. After the project's last build, copy `<project>/.local/content/bindings_v2.json` to `<project>/bindings_v2.json` and run refresh; the resources it creates or imports stay in the solution when a later build deletes the copy. The warning `Project '<name>' (Process) was not checked for resource contributions; update the tool that provides it ('uip tools install rpa')` comes with every RPA project and does not explain the empty result.
+`uip rpa build` writes an RPA project's root `bindings_v2.json`. Without a build since the last workflow change, refresh reads old bindings or none: build each RPA project with `uip rpa build`, then run `build` or `apply`.
 
 ### A Flow's bindings come from its `.flow`
 
@@ -448,7 +448,7 @@ uip solution resources list --source local --output json
 | File | Created by | Read by |
 |---|---|---|
 | `bindings.json` | `uipath init` (coded agent) | the agent at runtime |
-| `bindings_v2.json` | `uip maestro flow new`, Maestro Case scaffold, Studio Web (mirrors agent bindings up to solution root) | `uip solution resources refresh` |
+| `bindings_v2.json` | `uip maestro flow new`, Maestro Case scaffold, `uip rpa build`, Studio Web (mirrors agent bindings up to solution root) | `uip solution resources refresh` |
 
 Copying `bindings.json` → `bindings_v2.json` does **not** work — the schemas differ, and `resources refresh` will silently fail (`apply` catches it only for a queue, asset or bucket row that did not end as a resource file). Naive hand-authoring or copy-paste from `bindings.json` produces the opaque error `TypeError: Cannot read properties of undefined (reading 'toLowerCase')`. When a project's tooling already manages `bindings_v2.json` (Flow / Case / agent solutions), edit through that product's commands rather than the file directly, then run `solution-sdk build` to reconcile.
 
