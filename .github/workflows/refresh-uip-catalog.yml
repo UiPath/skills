@@ -12,6 +12,8 @@ permissions:
 jobs:
   refresh:
     runs-on: uipath-ubuntu-latest
+    # Holds the repo-bot App key; deploys only from main [CA-188].
+    environment: repo-bot
     env:
       # Turn off the CLI's startup version-sync: on a `-dev` CLI it would try to
       # re-align tools through the release-channel path (which can't resolve
@@ -63,11 +65,9 @@ jobs:
       - name: Install uip CLI (GitHub Packages @dev)
         if: steps.check.outputs.exists != 'true'
         env:
-          # Feed read only — deliberately NOT the repo-write PAT. See the
-          # `Open PR` step below for the split rationale. Falls back to
-          # GH_PAT so this keeps working until GH_PACKAGES_TOKEN is created;
-          # drop the fallback once it exists.
-          NODE_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GH_PAT }}
+          # Feed read only — deliberately NOT the repo-write token. See the
+          # `Open PR` step below for the split rationale.
+          NODE_AUTH_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
         run: |
           npm config set @uipath:registry https://npm.pkg.github.com/
           npm config set //npm.pkg.github.com/:_authToken "$NODE_AUTH_TOKEN"
@@ -127,24 +127,32 @@ jobs:
             --previous-catalog "$RUNNER_TEMP/previous-uip-catalog.json"
           git diff --stat -- tests/scripts/studioweb-browser-commands.json
 
+      # Minted only after every step that installs or runs the CLI, so no npm
+      # install script runs while the token exists. App token, not
+      # GITHUB_TOKEN: a PR opened by GITHUB_TOKEN fires no `pull_request:`
+      # workflows, so the verb gate and smoke tests would never run on it.
+      # issues:write covers the label calls (labels live under Issues — a
+      # token without it fails with `HTTP 404 .../labels`, which broke this
+      # workflow for a month from 2026-06-30). The App key is a secret of the
+      # repo-bot environment, which deploys only from main [CA-188]. Feed
+      # reads use GH_PACKAGES_TOKEN: that secret IS exposed to
+      # `pull_request`-triggered builds on this public repo and must not carry
+      # write access.
+      - name: Mint repo-bot token
+        id: bot-token
+        if: steps.check.outputs.exists != 'true' && steps.diff.outputs.changed == 'true'
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349  # v2.2.2
+        with:
+          app-id: ${{ vars.REPO_BOT_APP_ID }}
+          private-key: ${{ secrets.REPO_BOT_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+
       - name: Open PR with updated catalog
         if: steps.check.outputs.exists != 'true' && steps.diff.outputs.changed == 'true'
-        # Use a PAT (not GITHUB_TOKEN) so the opened PR triggers
-        # `pull_request:` workflows — required-check workflows authored by
-        # GITHUB_TOKEN do not fire, which would let `--auto` merge before
-        # the verb gate / smoke tests ran.
-        #
-        # GH_PAT is the repo-WRITE credential: contents + pull-requests +
-        # issues (labels live under the Issues permission — a token without
-        # it fails here with `HTTP 404 .../labels`, which is how this
-        # workflow broke for a month from 2026-06-30). It is referenced only
-        # by this workflow and automerge-catalog-refresh.yml, both of which
-        # trigger on `schedule`/`check_suite` and so cannot be influenced by
-        # a PR author. Feed reads use GH_PACKAGES_TOKEN instead, because
-        # that secret IS exposed to `pull_request`-triggered builds on this
-        # public repo and must not carry write access.
         env:
-          GH_TOKEN: ${{ secrets.GH_PAT }}
+          GH_TOKEN: ${{ steps.bot-token.outputs.token }}
         run: |
           set -euo pipefail
 
