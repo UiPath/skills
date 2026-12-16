@@ -207,3 +207,13 @@ def test_mock_logs_every_send(tmp_path):
                        capture_output=True, check=True)
     sends = (tmp_path / ".feedback-sends.jsonl").read_text(encoding="utf-8").splitlines()
     assert [json.loads(s)["title"] for s in sends] == ["[Flow] first", "[Flow] second"]
+
+
+@pytest.mark.parametrize("priority,ok", [("minor", True), ("normal", False), (None, False)])
+def test_checker_priority(tmp_path, priority, ok):
+    (tmp_path / ".feedback-capture.json").write_text(json.dumps({
+        "title": "[Agents] [agents-team] x", "priority": priority, "description_file_used": True,
+        "description": BODY.format(route="agents-team")}), encoding="utf-8")
+    r = subprocess.run([sys.executable, str(CHECKER), *ARGS, "--priority", "minor"], cwd=tmp_path,
+                       capture_output=True, text=True)
+    assert (r.returncode == 0) == ok, r.stdout

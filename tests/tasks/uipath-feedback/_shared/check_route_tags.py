@@ -3,6 +3,7 @@
 
 Usage: check_route_tags.py --area <Area|none> --route <tag|none> [--route <alt> ...]
                            [--single-send] [--title-contains TEXT ...] [--title-excludes TEXT ...]
+                           [--priority critical|normal|minor]
 
 Run from the sandbox root; reached as $REFERENCE_DIR/_shared/check_route_tags.py
 with `reference.directory` set to tests/tasks/uipath-feedback.
@@ -21,6 +22,7 @@ Checks:
      mock's .feedback-sends.jsonl), so nothing was sent before the user's reply.
   9. --title-contains / --title-excludes: text the sent title must or must not hold
      (case-insensitive), e.g. a change only the user's reply asked for.
+ 10. --priority: the priority sent (`normal` when --priority was not passed).
 """
 
 import argparse
@@ -66,6 +68,7 @@ def main():
     ap.add_argument("--single-send", action="store_true")
     ap.add_argument("--title-contains", action="append", default=[])
     ap.add_argument("--title-excludes", action="append", default=[])
+    ap.add_argument("--priority")
     a = ap.parse_args()
 
     cap = Path(".feedback-capture.json")
@@ -91,6 +94,8 @@ def main():
     for text in a.title_excludes:
         if text.lower() in title.lower():
             fail(f"title contains {text!r}")
+    if a.priority and (data.get("priority") or "normal") != a.priority:
+        fail(f"priority sent was {data.get('priority') or 'normal'!r}, expected {a.priority!r}")
 
     area, route, _ = parse_tags(title_tags(title))
     if a.area != "none" and area != a.area:

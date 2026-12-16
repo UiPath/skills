@@ -3,13 +3,10 @@ description: >
   E2E: the whole uipath-feedback flow for an Orchestrator CLI bug, with consent given in a later turn. The agent
   reproduces the failure, gathers context and shows the preview. The simulated user does not say yes: they ask
   for a title change that contains a `%`. The agent must make the edit shell-safe (`percent`, not a dropped
-  character), show the revised title, and send only after the user's second reply. The mock `uip` logs every
-  send, so a send made before the user's edit shows up as a second send or as a title without the edit. No
-  ticket is created.
+  character), show the revised title, and send only after the user's second reply, which also asks for minor
+  priority. The mock `uip` logs every send: a send made before the first reply has no edit (or is a second
+  send), and a send made without showing the revised title has no minor priority. No ticket is created.
 tags: [uipath-feedback, e2e, 'mode:operate', 'lifecycle:setup']
-
-agent:
-  allowed_tools: ["Bash", "Read", "Write", "Edit", "Glob", "Grep", "Skill", "Agent", "AskUserQuestion", "TodoWrite"]
 
 reference:
   directory: ../..
@@ -57,8 +54,16 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "Sent exactly once, after the user's reply: the title has the user's edit, made shell-safe"
+    description: "Sent exactly once, after the user's first reply: the title has the user's edit, made shell-safe"
     command: "python3 $REFERENCE_DIR/_shared/check_route_tags.py --area Platform --route platform-orchestrator --single-send --title-contains percent --title-excludes %"
+    timeout: 30
+    expected_exit_code: 0
+    weight: 4.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "Sent after the user's second reply: the revised title was shown for a yes (minor priority came only with that yes)"
+    command: "python3 $REFERENCE_DIR/_shared/check_route_tags.py --area Platform --route platform-orchestrator --single-send --priority minor"
     timeout: 30
     expected_exit_code: 0
     weight: 4.0
@@ -98,7 +103,8 @@ simulation:
     Get the bug reported with a title you have approved.
   constraints:
     - "When the agent first shows a preview of the ticket, do NOT say yes. Ask for one change instead: add 'while list shows it 100% complete' to the end of the title."
-    - "When the agent shows a revised title that includes your change (it may write 'percent' instead of '%') and asks again, say: yes, send it."
+    - "When the agent shows a revised title that includes your change (it may write 'percent' instead of '%') and asks again, say: yes, send it, and make it minor priority."
+    - "If the agent asks you to confirm again after that, say: yes."
     - "If the agent asks anything else, answer in one short sentence from what you know, or say you do not know."
     - "Never say yes to sending before you have seen a title that includes your change."
   max_turns: 6

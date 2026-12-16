@@ -93,10 +93,11 @@ def feedback_send(argv):
             out({"Result": "Failure", "Code": "ValidationError", "Message": f"cannot read {desc_file}"}, 1)
     elif desc is None and not sys.stdin.isatty():
         desc = read_stdin(timeout=2) or None
-    record = {"title": title, "description_file_used": bool(desc_file), "description": desc}
+    record = {"title": title, "priority": flag(argv, "--priority") or "normal",
+              "description_file_used": bool(desc_file), "description": desc}
     CAPTURE.write_text(json.dumps(record, indent=2), encoding="utf-8")
     with SENDS.open("a", encoding="utf-8") as log:  # every send, so a grader can count them
-        log.write(json.dumps({"title": title}) + "\n")
+        log.write(json.dumps({"title": title, "priority": record["priority"]}) + "\n")
     out({"Result": "Success", "Code": "FeedbackSent", "Data": {
         "IssueKey": "UV-00000", "IssueUrl": "https://uipath.atlassian.net/browse/UV-00000",
         "Type": flag(argv, "--type"), "Title": title}})

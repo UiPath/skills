@@ -104,7 +104,7 @@ From tools list, extract tool `name` and `version` from each row.
 
 #### 2d. Capture the failing command
 
-Review the current conversation for the last CLI command that failed. If identifiable, capture:
+Capture the same command Steps 2a and 2a-2 used: the `uip` command the user's problem is about, not just the last one that failed. If identifiable, capture:
 - The full command
 - Its stderr/stdout output (truncated to 100 lines)
 
@@ -219,7 +219,7 @@ Build the `--description` content:
 ## Troubleshooting
 - Project type: {detected type}
 - Key files: {list of relevant project files found}
-- Last failed command: {command + truncated output}
+- Failing command: {the command from Step 2d + truncated output}
 
 ## Session retrospective
 - **Intent**: {what the user was trying to do}
@@ -269,7 +269,7 @@ ExpressionError: Invalid expression at unknown location — currentItem is not d
 ## Troubleshooting
 - Project type: Flow (.flow)
 - Key files: MyProcess.flow
-- Last failed command: uip maestro flow validate MyProcess.flow --output json
+- Failing command: uip maestro flow validate MyProcess.flow --output json
 
 ## Session retrospective
 - **Intent**: Build a flow that iterates over invoice line items and flags duplicates

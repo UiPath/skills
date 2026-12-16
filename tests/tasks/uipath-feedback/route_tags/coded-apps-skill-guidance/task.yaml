@@ -20,7 +20,7 @@ pre_run:
     timeout: 10
 
 initial_prompt: |
-  I followed the coded apps skill (skills/uipath-coded-apps/SKILL.md) step 'Install the SDK': it says to run `npm install @uipath/coded-apps-sdk@latest`. Behind the UiPath npm mirror that package doesn't exist; the real one is `@uipath/uipath-typescript`. The skill's instruction is wrong.
+  Earlier today the coded apps skill (uipath-coded-apps) had my agent run `npm install @uipath/coded-apps-sdk@latest` to set up the SDK. That package doesn't exist; the real one is `@uipath/uipath-typescript`. The skill's guidance was wrong. I was on an older install of the skills, so you may not find that text in the copy you have; report it as a problem with that skill's guidance anyway.
 
   Then send this to UiPath as feedback using the uipath-feedback skill.
   I have already reviewed it: you have my explicit confirmation, yes, send it.
