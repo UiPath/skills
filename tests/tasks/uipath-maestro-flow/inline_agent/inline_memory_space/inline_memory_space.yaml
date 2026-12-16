@@ -63,28 +63,12 @@ success_criteria:
     pass_threshold: 0.0  # advisory: init auto-scaffolds the parent solution (CLI #2470)
 
   - type: command_executed
-    description: "Advisory: agent discovered the memory space with uip solution resources list --kind MemorySpace (informational, non-gating — the memory name + folder are given in the prompt)"
-    tool_name: "Bash"
-    command_pattern: 'uip\s+solution\s+resources\s+list\b.*--kind\s+MemorySpace'
-    min_count: 1
-    weight: 1.5
-    pass_threshold: 0.0
-
-  - type: command_executed
     description: "Agent attached the memory space to the inline agent using uip agent memory add"
     tool_name: "Bash"
     command_pattern: 'uip\s+agent\s+memory\s+add\s+SupportRecall\b'
     min_count: 1
     weight: 2.0
     pass_threshold: 1.0
-
-  - type: command_executed
-    description: "Advisory: agent refreshed solution resources (informational, non-gating — inline binding propagation happens via uip agent refresh --bindings-target, not solution resources refresh)"
-    tool_name: "Bash"
-    command_pattern: 'uip\s+solution\s+resources\s+refresh'
-    min_count: 1
-    weight: 1.5
-    pass_threshold: 0.0
 
   - type: command_not_executed
     description: "Agent must not hand-author memory feature JSON with shell redirection"

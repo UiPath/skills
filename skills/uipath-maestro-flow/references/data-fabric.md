@@ -59,8 +59,7 @@ A new step uses V3. When `check` refuses `entityName` on a step you write,
 switch it to those inputs.
 <!--skill-flavor:sdk-df-v3:start-->
 If `check` reports `CONNECTOR_INPUT` missing required input `entityName` on a
-plain key, the SDK resolves it to the old v2 operation: upgrade with
-`npm install -g @uipath/maestro-builder-sdk@latest` and check again; never
+plain key, the SDK resolves it to the old v2 operation: upgrade the SDK copy `uip` uses (workspace copy, else global) and check again; never
 switch to `entityName`.
 <!--skill-flavor:sdk-df-v3:end-->
 See also
@@ -131,10 +130,8 @@ See also
   `node -p "const p=require.resolve('@uipath/maestro-builder-sdk/package.json',{paths:[process.cwd()]}); p+' '+require(p).version"`.
   On error the copy is global (`npm ls -g @uipath/maestro-builder-sdk`). Below
   6.127.0, upgrade that copy: when a `package.json` sits beside the
-  `node_modules` holding it (possibly in a parent directory), run
-  `npm install --save-dev @uipath/maestro-builder-sdk@latest` there; otherwise
-  tell the user the path, and never create a `package.json`. A global copy:
-  `npm install -g @uipath/maestro-builder-sdk@latest`. Then run `check` again.
+  `node_modules` holding it (possibly in a parent directory), upgrade it there; otherwise
+  tell the user the path, and never create a `package.json`. A global copy: upgrade it. Then run `check` again.
   When you cannot upgrade, tell the user that this SDK cannot write a folder
   entity's picker; tenant fields need no upgrade.
 <!--skill-flavor:event-entity-sdk-upgrade:end-->
@@ -224,7 +221,7 @@ Tenant-scoped entities use `entity: '<Name>'`; folder-scoped entities use the Or
 
 SDK 6.73.0 or later is required. An older SDK refuses `{ name, folder }` and has no key-less `prepare`,
 <!--skill-flavor:data-fabric-entity-ref-sdk:start-->
-so upgrade with `npm install -g @uipath/maestro-builder-sdk@latest`.
+so upgrade the SDK copy `uip` uses (workspace copy, else global).
 If `uip maestro registry prepare --entity …` says `missing required argument 'connector-key'`, run the same command as `npx flow-sdk registry prepare --entity …`.
 <!--skill-flavor:data-fabric-entity-ref-sdk:end-->
 
@@ -250,7 +247,7 @@ Run `prepare` from the directory used for `check` and `compile`, normally `<Solu
 
 ### An entity the solution authors itself
 
-An entity from `uip df entities create <Name> --local` exists only in the solution until deployment and resolves the same way. Write `{ name: '<Name>' }`; from the Flow project folder, run the `prepare` printed by `check`. It reads the solution, records the entity in placeholder folder `99999999-9999-9999-9999-999999999999` (replaced by `flow debug` and `solution deploy`), and names `folder: 'solution_folder'` to pin.
+An entity from `uip df entities create <Name> --local` exists only in the solution until deployment and resolves the same way. Write `{ name: '<Name>' }`; from the Flow project folder, run `uip maestro registry prepare --entity <Name> --resource-source local --output json`. `check` prints that `prepare` without `--resource-source local`, which refuses with `RESOURCE_AMBIGUOUS` when a tenant entity has the same name; add the flag whenever you run or rerun `prepare`. `prepare` reads the solution, records the entity in placeholder folder `99999999-9999-9999-9999-999999999999` (replaced by `flow debug` and `solution deploy`), and names `folder: 'solution_folder'` to pin.
 
 Do not look it up on the tenant before deploy. Skipping that `prepare` leaves the keys out and makes it tenant-scoped; the run fails with `Entity <Name> does not exist`, naming an entity that does exist, and `flow validate` reports `INLINE_ENTITY_UNBOUND`. Fix it in `.flow.ts`, not in the compiled `.flow`, or the next `compile` reverts it. Creating and modelling follows the `uipath-platform` skill (Data Fabric, solution entities).
 

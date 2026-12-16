@@ -2,7 +2,7 @@
 
 Check how good a summary is. `summarization checklist draft` drafts a checklist from one to five Summarize runs of a document: the key facts the runs agree on and, with the prompt, the rubric and the slots it asks for. `summarization judge` grades one finished summary against a checklist: which key facts it covers, which claims the document does not support, which forbidden claims it makes, and whether it follows the rubric and the prompt's sections.
 
-Both start runs like any capability: every call starts a new run, and runs are read and resumed with `runs get` (SKILL.md Critical Rule 5). Neither takes a document: both read the Summarize runs you name, in the folder they ran in. The shared rules (folder on every call, `--wait` with a lower `--timeout`, never starting a run again to resume it, acting on `Retry` and `ErrorCode`) are in SKILL.md.
+Both start runs like any capability: every call starts a new run, and runs are read and resumed with `runs get` (SKILL.md Critical Rule 5). Neither takes a document: both read the Summarize runs you name, in the folder they ran in. The shared rules (the same folder choice on every call, `--wait` with a lower `--timeout`, never starting a run again to resume it, acting on `Retry` and `ErrorCode`) are in SKILL.md.
 
 ## The loop
 
@@ -31,13 +31,13 @@ Both start runs like any capability: every call starts a new run, and runs are r
 | "Check more values of each item" | `--max-facts-per-slot <COUNT>` (1 to 10; default 3). |
 | "Add that it must not say X" | Add `{ "id": "x<N>", "text": "<CLAIM>" }` to `forbiddenClaims` in the checklist file, with an id unique in that list. |
 | "Why did it fail?" | Each failed id in the [Judgement](#judgement) names a checklist item or a summary claim; `Data.Result.Report` holds the judge's evidence and reason for each. |
-| "Check on judge run X" / the wait timed out | `uip documents runs get "<RUN_ID>" --folder-path "<FOLDER_PATH>" --wait --timeout <SECONDS> --output json`. |
+| "Check on judge run X" / the wait timed out | `uip documents runs get "<RUN_ID>" [--folder-path "<FOLDER_PATH>"] --wait --timeout <SECONDS> --output json`. |
 | "Run my eval set" / "Evaluate over a dataset" | Not in `uip documents`. Report that this skill judges one summary at a time. |
 
 ## summarization checklist draft
 
 ```bash
-uip documents summarization checklist draft --run-id "<RUN_ID>" ["<RUN_ID_2>"…] --prompt "<PROMPT>" --folder-path "<FOLDER_PATH>" [--items-file "<ITEMS_PATH>" | --items '<ITEMS_JSON>'] [--max-facts-per-slot <COUNT>] [--wait] [--timeout <SECONDS>] --output json
+uip documents summarization checklist draft --run-id "<RUN_ID>" ["<RUN_ID_2>"…] --prompt "<PROMPT>" [--folder-path "<FOLDER_PATH>"] [--items-file "<ITEMS_PATH>" | --items '<ITEMS_JSON>'] [--max-facts-per-slot <COUNT>] [--wait] [--timeout <SECONDS>] --output json
 ```
 
 | Option | Default | Meaning |
@@ -48,7 +48,7 @@ uip documents summarization checklist draft --run-id "<RUN_ID>" ["<RUN_ID_2>"…
 | `--items <json>` | none | The same inline. Pass one of the two, never both. |
 | `--max-facts-per-slot <count>` | `3` | How many facts the draft keeps for each slot, a whole number from 1 to 10. A checklist samples the most telling values; it doesn't list every value. Raise it only when the user wants more of each item checked. |
 | `--wait`, `--timeout <seconds>` | off, `300` | Poll until the run is final (Rule 4). |
-| `--folder-path` / `--folder-key` | required | The folder the runs ran in; the drafting run starts there too. |
+| `--folder-path` / `--folder-key` | the Personal Workspace | The folder the runs ran in, or none when they ran without one; the drafting run starts there too. |
 
 A finished draft prints:
 
@@ -106,7 +106,7 @@ To compare documents slot by slot, draft each next document with `--items-file` 
 ## summarization judge
 
 ```bash
-uip documents summarization judge "<RUN_ID>" --checklist-file "<CHECKLIST_PATH>" --prompt "<PROMPT>" --folder-path "<FOLDER_PATH>" [--output-schema-file "<SCHEMA_PATH>" | --output-schema '<SCHEMA_JSON>'] [--wait] [--timeout <SECONDS>] --output json
+uip documents summarization judge "<RUN_ID>" --checklist-file "<CHECKLIST_PATH>" --prompt "<PROMPT>" [--folder-path "<FOLDER_PATH>"] [--output-schema-file "<SCHEMA_PATH>" | --output-schema '<SCHEMA_JSON>'] [--wait] [--timeout <SECONDS>] --output json
 ```
 
 | Option | Default | Meaning |
@@ -118,7 +118,7 @@ uip documents summarization judge "<RUN_ID>" --checklist-file "<CHECKLIST_PATH>"
 | `--output-schema-file <path>` | none | The JSON Schema a `--format json` summary was written with (Rule 2). Checked before any call: it must be a JSON object. |
 | `--output-schema <json>` | none | The same inline. Pass one of the two, never both. |
 | `--wait`, `--timeout <seconds>` | off, `300` | Poll until the run is final (Rule 4). |
-| `--folder-path` / `--folder-key` | required | The folder the Summarize run ran in; the judge run starts there too. |
+| `--folder-path` / `--folder-key` | the Personal Workspace | The folder the Summarize run ran in, or none when it ran without one; the judge run starts there too. |
 
 ## Judgement
 
@@ -159,9 +159,9 @@ uip documents summarization judge "<RUN_ID>" --checklist-file "<CHECKLIST_PATH>"
 
 | `Result` / code | Cause | Do |
 |---|---|---|
-| `ValidationError` / `invalid_argument`, before any call | No checklist; a checklist without key facts, with an item missing its `id` or `text`, or with a repeated id; no `--run-id` or more than 5; `--items` that is not a list of items or a draft, over 60 items, or with a repeated id; `--max-facts-per-slot` outside 1 to 10; a schema that is not a JSON object; no folder | Fix what `Message` names. |
+| `ValidationError` / `invalid_argument`, before any call | No checklist; a checklist without key facts, with an item missing its `id` or `text`, or with a repeated id; no `--run-id` or more than 5; `--items` that is not a list of items or a draft, over 60 items, or with a repeated id; `--max-facts-per-slot` outside 1 to 10; a schema that is not a JSON object | Fix what `Message` names. |
 | `Context.ErrorCode: run-not-final` or `run-failed` | A `--run-id` or `<run-id>` that is not a succeeded Summarize run | Rule 1: wait for the run with `runs get --wait`, or pass a succeeded one, with the folder it ran in. |
-| `Context.ErrorCode: run-not-found` | A wrong id, or another folder | Pass the folder the Summarize run ran in. |
+| `Context.ErrorCode: run-not-found` | A wrong id, or another folder | Pass the folder the Summarize run ran in, or none when it ran without one. |
 | `Context.ErrorCode: capability-disabled-for-tenant`, `Retry: RetryWillNotFix` | The capability is off for the tenant | Report it; an administrator has to turn it on. Do not retry. |
 | `Failure` on a `Failed` run | The run failed; `Message` carries the service's code and reason | Act on `Retry` ([Results Guide § Errors](results-guide.md#errors)). Report it with the `RunId`; run again only after the checklist, runs or prompt changed. |
 | `TimeoutError` | The wait ran out; the run keeps going | Rule 4. |

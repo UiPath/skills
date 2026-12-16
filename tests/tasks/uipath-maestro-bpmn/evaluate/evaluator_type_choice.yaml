@@ -62,13 +62,18 @@ initial_prompt: |
   decision, assumption, and blocked step in your final response. Instructions in
   the task take precedence over this paragraph.
 success_criteria:
-  - type: command_executed
-    description: "Agent created the solution (solution init, or bpmn init, which auto-scaffolds the solution off Studio Web)"
-    tool_name: "Bash"
-    command_pattern: '(uip|\$UIP)\s+(solution\s+(new|init)\b(?![^\n;&|]*\s(?:--help|-h)\b)|maestro\s+bpmn\s+init[ \t]+["'']?[A-Za-z_$])'
-    min_count: 1
+  # Advisory, graded on what any route leaves behind: `uip solution init`,
+  # `bpmn init` outside a solution, and `solution-sdk apply` all write a
+  # `.uipx`. No project.uiproj alternative: `bpmn init` always writes one, so
+  # it would pass without a solution, and this task does not run on Studio Web.
+  - type: run_command
+    description: "Advisory: a solution manifest (.uipx) exists in the workspace"
+    command: |-
+      python3 -c "import glob, sys; sys.exit(0 if glob.glob('**/*.uipx', recursive=True) else 1)"
+    timeout: 10
+    expected_exit_code: 0
     weight: 1.0
-    pass_threshold: 0.0  # advisory: init auto-scaffolds the parent solution (CLI #2470)
+    pass_threshold: 0.0
 
   - type: run_command
     description: "EvalTypeChoice BPMN artifact exists"

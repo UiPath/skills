@@ -2,7 +2,7 @@
 
 Summarize writes a summary of an uploaded document with citations: each claim carries an `[n]` marker, or in a JSON summary each field its JSON Pointer, and the run says which pages and boxes on them back it. The prompt says what the summary is for; its markdown headings become the summary's sections.
 
-Summarize follows the shared flow: upload the file once with `uploads create`, start a run on its `DocumentId`, and read or resume the run with `runs get`. What every capability shares (the folder on every call, `--wait` with a lower `--timeout`, never starting a run again to resume it, acting on `Retry` and `ErrorCode`, reporting the output as returned) is in SKILL.md; the shared commands are in the [CLI Reference](cli-reference.md), and the run envelope and errors in the [Results Guide](results-guide.md).
+Summarize follows the shared flow: upload the file once with `uploads create`, start a run on its `DocumentId`, and read or resume the run with `runs get`. What every capability shares (the same folder choice on every call, `--wait` with a lower `--timeout`, never starting a run again to resume it, acting on `Retry` and `ErrorCode`, reporting the output as returned) is in SKILL.md; the shared commands are in the [CLI Reference](cli-reference.md), and the run envelope and errors in the [Results Guide](results-guide.md).
 
 ## Rules
 
@@ -22,13 +22,13 @@ Summarize follows the shared flow: upload the file once with `uploads create`, s
 | "Summarize it for ACME" with a prompt holding `{{customer}}` | Replace `{{customer}}` with `ACME` in the prompt you pass (Rule 3). |
 | "Only pages 2 to 4" | `--page-range 2-4` (syntax `1-3,5,8-`). |
 | "Draw the boxes on the page" / "Scale a citation's box" | [Citation boxes](#citation-boxes). |
-| "Check on summarize run X" / the wait timed out | `uip documents runs get "<RUN_ID>" --folder-path "<FOLDER_PATH>" --wait --timeout <SECONDS> --output json`. |
+| "Check on summarize run X" / the wait timed out | `uip documents runs get "<RUN_ID>" [--folder-path "<FOLDER_PATH>"] --wait --timeout <SECONDS> --output json`. |
 | "Is this summary any good?" / "Judge it against a checklist" | [Summarize Evals Guide](summarize-evals-guide.md). Keep the `RunId`, the exact `--prompt`, and any output schema: drafting needs the first two, and judging all three. |
 
 ## summarization start
 
 ```bash
-uip documents summarization start --document-id "<DOCUMENT_ID>" --prompt "<PROMPT>" --folder-path "<FOLDER_PATH>" [--format <markdown|html|text|json>] [--output-schema-file "<SCHEMA_PATH>" | --output-schema '<SCHEMA_JSON>'] [--page-range <RANGE>] [--wait] [--timeout <SECONDS>] --output json
+uip documents summarization start --document-id "<DOCUMENT_ID>" --prompt "<PROMPT>" [--folder-path "<FOLDER_PATH>"] [--format <markdown|html|text|json>] [--output-schema-file "<SCHEMA_PATH>" | --output-schema '<SCHEMA_JSON>'] [--page-range <RANGE>] [--wait] [--timeout <SECONDS>] --output json
 ```
 
 Starts one run on an uploaded document. It takes no file: upload it first with `uploads create` ([CLI Reference § Uploads](cli-reference.md#uploads)), in the same folder.
@@ -42,7 +42,7 @@ Starts one run on an uploaded document. It takes no file: upload it first with `
 | `--output-schema <json>` | none | The same schema inline. Pass one of the two, never both. |
 | `--page-range <range>` | every page | Pages to read, `1-3,5,8-` syntax. |
 | `--wait`, `--timeout <seconds>` | off, `300` | Poll until the run is final (Rule 1). |
-| `--folder-path` / `--folder-key` | required | SKILL.md Critical Rule 3. |
+| `--folder-path` / `--folder-key` | the Personal Workspace | SKILL.md Critical Rule 3. |
 
 The CLI checks before any call that a schema is a JSON object and comes with `--format json`. The service checks the schema's shape and answers `settings-invalid`, naming the part of the schema to fix.
 
@@ -96,7 +96,7 @@ A marker with no entry in `Citations`, or an entry with an empty `Attribution`, 
 
 | `Result` / code | Cause | Do |
 |---|---|---|
-| `ValidationError` / `invalid_argument`, before any call | Missing `--document-id` or `--prompt`, a schema without `--format json` or not a JSON object, an unreadable schema file, both schema options, no folder | Fix what `Message` names. |
+| `ValidationError` / `invalid_argument`, before any call | Missing `--document-id` or `--prompt`, a schema without `--format json` or not a JSON object, an unreadable schema file, both schema options | Fix what `Message` names. |
 | `Context.ErrorCode: settings-invalid` | The service refused the schema's shape, or a malformed `--page-range` | Fix the part `Instructions` names, then start one new run. |
 | `Context.ErrorCode: document-not-found` | The upload expired, or it lives in another folder | Use its folder; upload again only when it expired. |
 | `Context.ErrorCode: capability-disabled-for-tenant`, `Retry: RetryWillNotFix` | Summarize is off for the tenant | Report it (Rule 5). |
