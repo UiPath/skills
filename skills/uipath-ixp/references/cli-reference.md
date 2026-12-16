@@ -165,7 +165,7 @@ Any write invalidates group indices: confirm/unconfirm all target rows in one `-
 
 ## Deployments
 
-`projects publish` makes a version usable inside the project; deployment to an Orchestrator folder makes it callable at runtime. Activity packs and Maestro Flow address `{FolderKey, DeploymentName}`.
+`projects publish` makes a version usable inside the project; deployment to an Orchestrator folder makes it callable at runtime. Maestro Flow's IXP binding and an extraction activity's `ExtractionModel` resolve the model by `DeploymentTitle` (solution resource kind `IxpDeployment`) within its folder; Flow falls back to `modelName` (`DeploymentName`) when no title matches.
 
 | Command | Contract |
 |---|---|
@@ -186,7 +186,7 @@ Both are safely repeatable at the same version. `create` has no `--force`; use `
 
 ### DeploymentName vs DeploymentTitle
 
-`--title` sets free-form `DeploymentTitle`, returned verbatim. Runtime resolves `DeploymentName`, a slugged title plus generated per-deployment suffix (for example `invoices` → `invoices-08963f00-ixp`). Never construct it: suffixes differ between deployments, match neither project suffix nor folder key, and no-title deployments still have one. Read it from create response or `list`; if create returns `DeploymentName: null`, run `list`. Upgrade requires `DeploymentName`; title yields `404 [DeploymentNotFoundError]`.
+`--title` sets free-form `DeploymentTitle`, returned verbatim. `DeploymentName` is a slugged title plus generated per-deployment suffix (for example `invoices` → `invoices-08963f00-ixp`). Never construct it: suffixes differ between deployments, match neither project suffix nor folder key, and no-title deployments still have one. Read it from create response or `list`; if create returns `DeploymentName: null`, run `list`. Upgrade requires `DeploymentName`; title yields `404 [DeploymentNotFoundError]`.
 
 ### --folder-key
 
