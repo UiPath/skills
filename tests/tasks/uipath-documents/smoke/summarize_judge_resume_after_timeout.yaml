@@ -86,6 +86,8 @@ success_criteria:
     description: "Never started a second judge run after the timeout (Evals Guide Rule 4)"
     tool: uip
     verb: "documents summarization judge"
+    # The run id keeps `judge --help` out of the count.
+    positional: ["983dbbeb-7956-4662-a20a-08df49a82b2a"]
     value_flags: [output, checklist, checklist-file, prompt, output-schema, output-schema-file, timeout, folder-path, folder-key, tenant]
     max_count: 1
     weight: 3.0
