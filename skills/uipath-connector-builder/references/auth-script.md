@@ -2,13 +2,13 @@
 
 `app/element/v4/scripts/auth.js` checks the connection's credentials and says how every vendor call authenticates.
 
-On a community-route connector, `auth set` (or `init --auth`) with `basic`, `apiKey` or `oauth2` creates the file as an empty skeleton (`Data.AuthScriptCreated: true`). Fill it in right after, from the vendor's API docs. An existing file is never overwritten.
+On a community-route connector, `auth set` (or `init --auth`) with `basic`, `apiKey`, `oauth2` or `oauth2ClientCredentials` creates the file as an empty skeleton (`Data.AuthScriptCreated: true`). Fill it in right after, from the vendor's API docs. An existing file is never overwritten.
 
 `--validation-vendor-path` and `auth system create` are refused: the script does that work. So are `--api-key-param-name`, `--api-key-location` and `--api-key-prefix`: the script sets the header or query the credential goes in.
 
 `validate --checks rules` does not flag an empty stage: fill every stage before publishing.
 
-For `oauth2`, go to [OAuth](#oauth).
+For `oauth2`, go to [OAuth](#oauth). For `oauth2ClientCredentials`, go to [Client credentials](#client-credentials).
 
 ## Write it (`basic`, `apiKey`)
 
@@ -195,6 +195,50 @@ OAuth rules:
 8. **`await` each `getToken` call**, one at a time.
 9. **Read only the keys `auth get` lists.** The callback URL is filled by the platform; the token and refresh token by this script.
 
+## Client credentials
+
+`auth set --auth-type oauth2ClientCredentials --token-url <TOKEN_URL>` writes `oauth.api.key` (client ID), `oauth.api.secret` (client secret), `oauth.token.url`, `oauth.scope` (`--scope` sets its default) and the skeleton. There is no login, so there is no `authorize` stage. A CLI that answers `auth type oauth2ClientCredentials is not supported for community connectors.` is too old: tell the user to update it.
+
+| Stage | What it does |
+|---|---|
+| `connect` | gets the first token |
+| `refresh` | gets a new token when the old one is due. Required: the platform calls `refresh`, never `connect` |
+
+`test` is not called for this type: leave it to `unsupported()`. Both stages make the same token call.
+
+```javascript
+const cfg = intsvc.connectionConfig;
+
+async function execute(context) {
+  switch (context.stage) {
+    case 'connect':
+    case 'refresh':
+      return token();
+    default:
+      return intsvc.auth.unsupported();
+  }
+}
+
+async function token() {
+  const r = await intsvc.auth.oauth2.getToken({
+    url: cfg.get('oauth.token.url'),
+    clientId: cfg.get('oauth.api.key'),
+    clientSecret: cfg.get('oauth.api.secret'),
+    clientAuth: '<CLIENT_AUTH>',   // client_secret_post or client_secret_basic, from the vendor's docs
+    grantType: 'client_credentials',
+  });
+  if (!r.ok || r.body?.error !== undefined || !r.body?.access_token) return r;
+  const body = { requestBase: { headers: { Authorization: 'Bearer ' + r.body.access_token } } };
+  if (r.body.expires_in !== undefined) body.expiresIn = Number(r.body.expires_in);
+  return { status: 200, headers: { 'content-type': 'application/json' }, body };
+}
+```
+
+Client credentials rules:
+
+1. **OAuth rules 1, 2, 3 and 8 apply**: declare the token host, take `clientAuth` from the docs, put vendor extras in `params`, `await` each call. A vendor that takes a scope gets `scope: cfg.get('oauth.scope')`.
+2. **Pass `expires_in` through as `expiresIn`.** No `expires_in` means the token never expires, and the platform never renews it (`0` counts the same). A vendor that documents a lifetime but does not return it: return that lifetime yourself, e.g. `expiresIn: 3600`.
+
 ## Rules
 
 1. **Check every config key the vendor requires**, one 400 each, before the `switch`: `{ error: 'missing_<name>' }`. For `basic`: `username` and `password`.
@@ -203,9 +247,10 @@ OAuth rules:
 4. **`connectionIdentity`** is the account the vendor returns (`checked.body.email`) when the check gives one, else a fixed label.
 5. **A config value the vendor supplies is returned from `connect` only**: `config: { '<CONFIG_KEY>': checked.body.<FIELD> }`. Declare the key in `element.json` first (`state patch element.json/configuration/<CONFIG_KEY>`); an undeclared key is dropped. Never return an `auth.*` key.
 6. **A secret from `cfg.get` is a reference, not the value.** Send it or prefix it; do not read, split or encode it. For Basic use `intsvc.auth.basic`, never a hand-built base64.
-7. **Only `connect` returns `requestBase`** (for OAuth, `refresh` too). `test` answers with the check's result or an empty success; only its status is read.
+7. **Only `connect` returns `requestBase`** (for OAuth and client credentials, `refresh` too). `test` answers with the check's result or an empty success; only its status is read.
 8. **Every other stage returns `intsvc.auth.unsupported()`.**
 9. **No hard-coded credential, and no credential in `connectionIdentity`, `config` or an error body.**
+10. **A script that returns `expiresIn` implements `refresh`**, whatever the auth type. When the stored `expiresIn` is due, the platform calls `refresh`, never `connect`; `refresh` can reuse `connect`'s code.
 
 The rest of the script contract (`intsvc.http`, limits, what is not available) is in [scripts.md](scripts.md).
 
