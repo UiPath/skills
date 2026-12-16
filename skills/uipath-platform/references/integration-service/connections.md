@@ -85,7 +85,7 @@ When an answer hands back a link (`ConnectionAuthorizationPending`, also from `-
 |---|---|---|
 | 0, `ConnectionConnected` | The person finished. `Data.VendorAccount` names the account, or is `null` | Run the ping with `Data.ConnectionId`. If it is missing, list the connections. |
 | 0, `ConnectionAuthorizationPending` | Not finished yet (`Data.LastStatus`) | Run the same `wait` again until `ExpiresAtUtc` has passed or the person stops. A failed try is not final: the person can retry on the same link. |
-| 4, `ConnectionSignInExpired` | The link expired | Run `uip is connections list <connector-key> --all-folders --refresh --output json`. Start the sign-in again only if the connection is not there. |
+| 4, `ConnectionSignInExpired` | The link expired | After `create`: run `uip is connections list <connector-key> --all-folders --refresh --output json`, and start again only if the connection is not there. After `edit`: the connection is listed either way, so ask the person whether they finished the sign-in. If not, run the same `edit` again for a new link. |
 | 1, "Check the session id" | The session was not found | Use `Data.SessionId` from the answer that gave the link. If that id was right, treat the link as expired. |
 | 1, `execution_failed` | The wait was interrupted | Run the same `wait` again. |
 | 1, another error | A platform or network failure | Retry once later. |
