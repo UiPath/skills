@@ -1844,3 +1844,29 @@ def test_named_global_reads_globals_then_global_variables():
 def test_assert_output_not_serialized_object_braces_in_prose():
     for text in ("Credit {INV-1} issued.", "{Dear customer} we approved it", '"just a quoted string"', "42"):
         flow_check.assert_output_not_serialized_object(_named_globals(emailBody=text), "emailBody")
+
+
+@pytest.mark.parametrize("status", ["Successful", "Faulted", "Stopped", "successful"])
+def test_orchestrator_job_status(monkeypatch, status):
+    stdout = _COMPLETED.replace('"finalStatus": "Completed"', f'"finalStatus": "{status}"')
+    _stub_debug(monkeypatch, [_cp(0, stdout)])
+    if status == "Successful":
+        assert flow_check.collect_outputs(run_debug()) == ["Sev1"]
+        return
+    with pytest.raises(SystemExit, match=f"finalStatus={status}"):
+        run_debug()
+
+
+def test_successful_retry_unread(monkeypatch):
+    no_vars = '{"Result": "Success", "Data": {"finalStatus": "Successful"}}'
+    ok = _COMPLETED.replace('"finalStatus": "Completed"', '"finalStatus": "Successful"')
+    calls = _stub_debug(monkeypatch, [_cp(0, no_vars), _cp(0, ok)])
+    assert flow_check.collect_outputs(run_debug()) == ["Sev1"]
+    assert calls["n"] == 2
+
+
+def test_list_status_fails(monkeypatch):
+    stdout = _COMPLETED.replace('"finalStatus": "Completed"', '"finalStatus": ["Successful"]')
+    _stub_debug(monkeypatch, [_cp(0, stdout)])
+    with pytest.raises(SystemExit, match="finalStatus="):
+        run_debug()
