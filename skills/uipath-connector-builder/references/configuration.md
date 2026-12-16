@@ -23,7 +23,8 @@ uip is connectors builder init preset apply --kind pagination
 uip is connectors builder init preset apply --kind base --override base.url=https://api.acme.com
 ```
 - `--kind base` seeds the base URL + select/nulls/instance keys; `--kind pagination` seeds
-  the four pagination keys. `--override key=value` (repeatable) overrides a defaultValue.
+  the four pagination keys. `--override key=value` (repeatable) overrides a defaultValue; the key
+  must be one the preset writes, or the command exits 3 (`invalid_argument`) and writes nothing.
 - `--force` applies diffs on entries that already exist instead of erroring.
 - There is NO `event` preset kind — the event bundle is seeded by `trigger create --event-kind`.
 

@@ -135,7 +135,7 @@ Offer no decline option on the community route. The legacy route has one publish
 
 Never import or publish without a yes; a yes covers that one publish (and its import). Any answer other than a publish option is a no.
 
-Publishing a NEW connector needs no `--version` (init seeded `1.0.0`). **Re-publishing** an existing connector requires a HIGHER version — pass `--version 1.0.1` with `--wait` (the CLI saves it to `element-metadata.json:latestVersion` once the job succeeds), or bump `latestVersion` by hand first; the server rejects an equal version.
+Publishing a NEW connector needs no `--version` (init seeded `1.0.0`). **Re-publishing** an existing connector requires a HIGHER version — pass `--version 1.0.1` with `--wait` (the CLI saves it to `element-metadata.json:latestVersion` once the job succeeds, on both routes), or bump `latestVersion` by hand first; the server rejects an equal version. When `Data.LatestVersionUpdated` is `false` and `Data.LatestVersionHint` is set, follow the hint; never re-publish the same version to save it.
 
 ### Share with the community catalog
 Community-route connectors only (`flags.v4Compatible: true`). A legacy connector is not submitted: stop and say so.
