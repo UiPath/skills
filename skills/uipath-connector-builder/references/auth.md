@@ -215,6 +215,7 @@ replaces the generic placeholder config `init` seeded with the canonical AWS one
 ```bash
 uip is connectors builder auth set --auth-type customApiKey \
   --api-key-param-name X-API-Key --api-key-location header \
+  --key-hint 'Find it under Settings > API' \
   --validation-vendor-path /me      # provisionAuthValidation (see below) — recommended for static auth
 ```
 - `--api-key-param-name` (required): vendor header/query name (`X-API-Key`, `Authorization`,
@@ -223,6 +224,13 @@ uip is connectors builder auth set --auth-type customApiKey \
   prepended to the value (e.g. `Bearer `).
 - `--key-config-name`: internal config key (default `custom.api.key`). `--key-config-display-name`:
   UI label (default `API Key`).
+- `--key-hint <text>`: the hint under the key field on the connection form — say where the
+  user finds the key. `--key-description <text>`: the field's description.
+- `--key-optional`: the key may be left empty (`required: false`, `configScreenType: "pre-optional"`).
+  `--no-key-optional` makes it required again (`pre`).
+- `init --auth customApiKey` takes the same `--key-*` flags, so set the hint and optional state
+  at create time instead of a second `auth set`. The `--key-*` flags apply to customApiKey only;
+  with another `--auth-type` the command fails with `invalidArguments` and writes nothing.
 
 What it writes (the PASSWORD secret entry + the `type:"value"` parameter mapping
 `${configuration.<name>}` into the vendor header/query): [configuration.md](configuration.md) §"Auth as configuration".
@@ -293,6 +301,14 @@ stitching `state query` calls.
 Idempotent on identical inputs (returns `unchanged`). If a new input would modify an
 existing entry, it fails with a `configConflict` listing every diff — re-run with `--force`
 to apply. Use this to swap an existing connector's auth type.
+
+`--force` changes only what the flags name. On an existing config entry it keeps `name`,
+`description`, `hintText`, `required`, `configScreenType`, `groupBy` and `displayOrder` unless a
+flag sets that field (`--key-config-display-name` or a jwt `label=` for `name`, `--key-hint`,
+`--key-description`, `--key-optional` / `--no-key-optional`). So `auth set ... --key-hint x --force`
+adds the hint and leaves a hand-set label or screen type alone — no `state patch` needed. One
+exception: a `required` entry with `configScreenType: "none"` is moved to `pre`, because the user
+could not fill it otherwise.
 
 ## See also
 - [configuration.md](configuration.md) — config keys per auth type, widget/screen types
