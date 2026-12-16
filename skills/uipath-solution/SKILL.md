@@ -170,4 +170,4 @@ When the download answers `not_found`, the solution is not in Studio Web, and th
 4. **Creating a new `.uipx` per environment instead of using deploy configs.** Promote one package with tenant switching and per-environment `--config-file`.
 5. **Using `uip solution upload` (Studio Web) as a deployment path.** It is Studio Web browser-debugging only and lands in the **Cloud workspace** tab, not Local; Local is a separate registration unavailable through `uip solution`.
 6. **Trusting exit codes alone after a mutation.** Inspect artefacts and deploy status.
-7. **Uninstalling and redeploying to change a deployment.** Use `deploy upgrade --config-file` at the deployed version, and uninstall only when the user requests removal (Critical Rule 11).
+7. **Uninstalling and redeploying to change a deployment.** Use `deploy upgrade --config-file` at the deployed version, and uninstall only when the user requests removal (Critical Rule 10).
