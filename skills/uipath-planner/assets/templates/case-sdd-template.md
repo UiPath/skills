@@ -456,9 +456,13 @@ all. Decisions and their tables: §4 Business Rules. The key a `business-rule` t
 rule's — the build reads it from `tasks describe --type business-rule`, so this table never names it.
 A rule already deployed is a `### Processes & RPA` row with Type `business-rule` instead. Empty: `> None.` -->
 
-| Project | Decisions | Called from | Skill |
-|---|---|---|---|
-| <PROJECT_NAME> | <DECISION_IDS_AND_NAMES> | <BUSINESS_RULE_TASK_ID> | `uipath-rules` |
+<!-- rule-reuse:start -->
+| Project | Source | Decisions | Entry point called | Reads as | Called from | Skill | Check |
+|---|---|---|---|---|---|---|---|
+| <PROJECT_NAME> | <PATH_TO_EXISTING_PROJECT_OR_EMPTY> | <DECISION_IDS_AND_NAMES> | `/<FILE>.dmn#decision_<ID>` | `=result.<DECISION_NAME>.<COLUMN_NAME>` | <BUSINESS_RULE_TASK_ID> | `uipath-rules` | |
+<!-- rule-reuse:end -->
+
+<!-- GENERATED — `scripts/rule-reuse-block.mjs` writes the rows between the markers; never type them. Source empty: the build creates the project. Source a path: the project exists and the build copies it in and preserves it, authoring no rule content; `Project` is that folder's name character for character, because a caller binds by the exact string. `Reads as` is decision-keyed, from the entry point's output schema. `Check` is filled by `scripts/rule-binding-check.mjs`. -->
 
 ### Child Cases
 

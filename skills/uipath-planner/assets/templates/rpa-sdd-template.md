@@ -719,9 +719,11 @@ flowchart LR
 <!-- Every buildable project in the solution: its product, source repo and Orchestrator folder; RPA run mode: §11 Project Mode Decision. Solution-wide — fill once. One row per project (single row for a single-project solution).
      A rule §4 routes to a BusinessRules project is a row here, Product `BusinessRules` — the planner reads the rule project from this table, so a rule missing here never becomes a `uipath-rules` component. One row per rule, not per decision. -->
 
-| Project | Product (RPA / API / Agent / BusinessRules / …) | GitHub Repository | Folder |
-|---|---|---|---|
-| <PROJECT_NAME> | <PRODUCT> | <GIT_URL_OR_REPO> | <FOLDER_PATH> |
+| Project | Product (RPA / API / Agent / BusinessRules / …) | Source | GitHub Repository | Folder |
+|---|---|---|---|---|
+| <PROJECT_NAME> | <PRODUCT> | <PATH_TO_EXISTING_PROJECT_OR_EMPTY> | <GIT_URL_OR_REPO> | <FOLDER_PATH> |
+
+<!-- Source empty: the build creates the project. Source a path: the project exists and the build copies it in and preserves it, authoring no content; `Project` is that folder's name character for character, because a caller binds by the exact string and a case difference resolves to no resource. For a `BusinessRules` row, §4 Decisions' `Runs in` carries the entry point `/<file>.dmn#decision_<id>` and the decision-keyed reader path `=result.<decisionName>.<columnName>`. `scripts/rule-binding-check.mjs` verifies both. -->
 
 ### Reusable Components
 
