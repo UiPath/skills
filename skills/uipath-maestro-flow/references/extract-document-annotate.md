@@ -11,9 +11,9 @@ The taxonomy is a fixed input here. `schema.json` gives the groups, the fields, 
 1. **Download** the node's dataset into a new folder ([Get the documents](#get-the-documents)).
 2. **Write `conventions.md`** and read it with `schema.json` ([Value forms](#value-forms)). Then read each document ([Read a document](#read-a-document)).
 3. **Fill** every annotation that has no values, one document at a time ([Fill an annotation](#fill-an-annotation)).
-4. **Review** every annotation in scope that you did not fill yourself ([Review an annotation](#review-an-annotation)).
+4. **Review** every annotation in scope, whoever filled it ([Review an annotation](#review-an-annotation)).
 5. **Normalize, then check** the whole folder ([Value forms](#value-forms), [Check before upload](#check-before-upload)).
-6. **Dry-run, then upload**, as evaluate.md says. When the request was to propose values, or did not say to save them, show the dry run and ask before uploading.
+6. **Dry-run, then upload**, as evaluate.md says. When the request was to propose values, or did not say to save them, show the dry run and ask before uploading. In a headless run, upload only when the request said to save; otherwise report the dry run and mark the upload **[REQUIRED]** in the report.
 7. **Report** ([Report](#report)).
 
 Scope is the documents the user named. When the user named none, it is every document in the download. Leave a document outside the scope untouched: an unedited annotation uploads nothing.
@@ -28,6 +28,7 @@ Run `eval sets download` as evaluate.md shows. Each document in scope then has:
 | Layout | `digitization/<documentId>/dom.json` | Each word's page and box, for [attribution](#attribution) |
 | The document | `documents/<documentId>.<ext>` | The pages themselves. Read them, not only the markdown ([Read a document](#read-a-document)) |
 
+<!--skill-flavor:annotate-digitize:start-->
 `Data.Warnings` names each document the download gave no digitization for, which means no extraction has run on it. Digitize those before annotating, then read the markdown it returns:
 
 ```bash
@@ -36,14 +37,15 @@ uip documents digitize start --document-id "<DOCUMENT_ID>" --folder-path "<FOLDE
 uip documents digitize get "<RUN_ID>" --format markdown --folder-path "<FOLDER_PATH>" --output-file "<OUTPUT_PATH>" --output json
 ```
 
-Write the output beside the dataset folder, never inside it. Each `digitize start` is a new billed run: start one per document, and read its result again with `digitize get`, never with a second start. Take `<FOLDER_PATH>` from the request, and ask for it when it is not there. If digitizing fails, annotate from the document's pages alone and say so in the report.
+Write the output beside the dataset folder, never inside it. Each `digitize start` is a new billed run: start one per document, and read its result again with `digitize get`, never with a second start. Take `<FOLDER_PATH>` from the request, and ask for it when it is not there; in a headless run, do not digitize, annotate from the pages, and mark digitizing **[REQUIRED]** in the report. If digitizing fails, annotate from the document's pages alone and say so in the report.
+<!--skill-flavor:annotate-digitize:end-->
 
 A page with no text is a blank page. It is not a failed digitization.
 
 ## Read a document
 
 1. Read every page before writing a value. A value on the last page can change what a field on the first page means.
-2. Read the document the way it writes things: its date order, its decimal separator, its currency. Decide these once per document, from the whole document, and apply them to every value in it.
+2. Read the document the way it writes things: its date order, its decimal separator, its currency. Decide these once per document, from the whole document, and apply them to every value you read. Then write each value in the annotation's form, never the printed one ([rules for every value](#rules-for-every-value)): a month-first US date becomes `<YEAR>-<MONTH>-<DAY>`, and a European `1.939,82` becomes `1939.82`.
 3. Read the document's pages as well as its markdown: always for a scan, a photo, a table, a form with checkboxes or handwriting, and for any value you are unsure of. When the markdown and the page disagree, the page wins. Markdown can drop a character, merge two columns, split one row in two or miss a ticked box.
 4. Treat each document on its own. Never carry a value from one document into another.
 
@@ -60,7 +62,7 @@ Work structure first, then values:
 
 ## Review an annotation
 
-Review every annotation in scope that you did not fill in this session: the ones that came filled, by a person or an earlier run, and the ones that started from a prediction. An annotation you just filled needs no second pass; the checks in [Check before upload](#check-before-upload) cover it. Expect invented values, missed values, records in the wrong group, wrong record counts and wrong forms. Check in this order:
+Review every annotation in scope, whoever filled it: you in this session, you or another agent in an earlier session, a person, or the node's prediction. Who filled it does not change the checks. Expect invented values, missed values, records in the wrong group, wrong record counts and wrong forms. Check in this order:
 
 1. **Structure**, one group at a time: is the group in the document, and does its record count match the lines of its table or list? Add missing records, remove invented ones, and move a record whose meaning belongs to another group.
 2. **Every filled value**: find it in the document. If it is not there, it is invented: set it to null. If it is there but belongs to another field or another record, move it.
@@ -72,16 +74,25 @@ Change a value only when you can name the page that shows it is wrong. When the 
 ## Rules for every value
 
 1. **Keep the shape.** Change values only. Keep every key the file came with, add no key, and keep each group an array or an object as `schema.json` declares it. Adding or removing a record in a repeated group is allowed; each record carries every field of the group.
-2. **Absent means null.** If the document does not state a value, write `null`. Do not infer, calculate, combine or default a value unless the field's instructions ask for it; then derive it only from what the document says.
-3. **The field's instructions win.** Where an instruction in `schema.json` disagrees with a rule in this file, follow the instruction. The node's extractor is given the same instruction, and the annotation is the answer it is scored against.
+2. **Absent means null.** If the document does not state a value, write `null`. Do not infer, calculate, combine or default a value unless the field's instructions or the node's prompt ask for it; then derive it only from what the document says.
+3. **The field's instructions and the node's prompt win.** Where an instruction in `schema.json`, or the prompt `conventions.md` prints under "User instructions (authoritative)", disagrees with a rule in this file, follow the instruction. The node's extractor is given the same instructions, and the annotation is the answer it is scored against.
 4. **Document-level and line-level fields stay apart.** A value printed once in a header or footer belongs to a field of a document-level group. Do not copy it into every record of a line-level group unless that field's instructions say the header value applies to each line. If they do not say, leave the line-level field null and record a judgement call.
-5. **Write each value in the form `conventions.md` gives for its field.** The form matters as much as the value: a monetary value without its currency code, or a date in the printed order, scores as wrong even when the reading is right.
-6. **Settle the document's currency once.** Before writing any monetary value, find the currency the document's amounts are in: named outright, or, when no currency is named, implied by the country the parties' addresses place the document in. Use it where `conventions.md` says to look at the document's currency. A currency in a field's instructions still beats it.
+5. **Write each value in the form `conventions.md` gives for its field, yourself.** The form matters as much as the value: a monetary value without its currency code, or a date in the printed order, scores as wrong even when the reading is right. Write dates as `<YEAR>-<MONTH>-<DAY>` and amounts with `.` as the decimal separator and no digit grouping; never leave the printed form for `normalize` to parse, because it reads every `,` as grouping and every ambiguous date as day, month, year.
+6. **A date means what the document means.** `conventions.md` tells the extractor to read an ambiguous three-part date as day, month, year. Ground truth is the date the document states: on a document that writes month first, such as a US paystub, the first number is the month. Decide the order once per document, from a date that settles it (a day above 12) or from the country, and record a judgement call when nothing settles it.
+7. **Find each monetary value's currency in this order.** A higher rule beats a lower one:
+   1. A currency code printed with the amount itself.
+   2. A currency or symbol mapping in this field's instructions, another field's instructions, or the node's prompt.
+   3. The document's currency, settled once per document: named outright, or, when no currency is named, implied by the country the parties' addresses place the document in. A `$` on a Canadian invoice is `CAD`.
+   4. The symbol printed with the amount: `$` is `USD`, `£` is `GBP`, `€` is `EUR`, `¥` is `JPY`.
+   5. `USD`, when nothing indicates the currency. Record a judgement call.
+
+   This follows ZeroShot, which reads the document's currency before extracting and ranks only printed values and the user's instructions above it.
 
 ## Value forms
 
 The node's extractor is told how to write each value by its field's format, and its output is normalized by the same rules. `uipath-python-idp` prints those rules and applies the normalizer, so an annotation takes the form the extractor is scored in. Never write the rules from memory.
 
+<!--skill-flavor:annotate-value-forms:start-->
 Run it with `uvx`, from the folder that holds the dataset folder:
 
 ```bash
@@ -89,34 +100,35 @@ uvx --from git+https://github.com/UiPath/uipath-python-idp uipath-python-idp con
   --schema ./dataset/schema.json --output ./conventions.md
 ```
 
-`conventions.md` holds each format's rule (`date`, `monetary`, `decimal`, `verbatim`), then every field with its kind, its instructions and its options, then the node's prompt. Write it beside the dataset folder, never inside it. Read it before the first document, and again after a summary.
+`conventions.md` holds the rules for every value, the rule for each format the schema uses (`date`, `monetary`, `decimal`, `verbatim`, `timestamp`), every group and every field with its description and options, then the node's prompt. Pointers in it escape `/` in a name as `~1`. Write it beside the dataset folder, never inside it. Read it before the first document, and again after a summary.
 
-After filling and reviewing, and before the checks, normalize the folder:
+After filling and reviewing, and before the checks, normalize the documents in scope. Pass one `--document <DOCUMENT_ID>` per document in scope, so no other file changes:
 
 ```bash
 uvx --from git+https://github.com/UiPath/uipath-python-idp uipath-python-idp normalize \
-  --schema ./dataset/schema.json --annotations ./dataset/annotations --dry-run
+  --schema ./dataset/schema.json --annotations ./dataset/annotations --document "<DOCUMENT_ID>" --dry-run
 uvx --from git+https://github.com/UiPath/uipath-python-idp uipath-python-idp normalize \
-  --schema ./dataset/schema.json --annotations ./dataset/annotations
+  --schema ./dataset/schema.json --annotations ./dataset/annotations --document "<DOCUMENT_ID>"
 ```
 
-It prints a JSON report, one entry per document:
+It prints a JSON report: `changedCount` and `unnormalizedCount` for the run, then one entry per document with two lists:
 
-| Key | Meaning | Do |
+| List | Meaning | Do |
 |---|---|---|
-| `changed` | Values it rewrote into their field's form: `pointer`, `before`, `after` | Nothing; read them once to catch a value it read differently from you |
-| `unnormalized` | Values it could not put into their field's form, with a `reason`: a date it cannot read, a monetary value with no ISO 4217 code | Fix each one from the document, then run `normalize` again until `unnormalized` is `0` |
+| `changed` | Values it rewrote into their field's form: `pointer`, `before`, `after` | Check each `after` against the document. A different number of digits, or a swapped day and month, means the value was left in its printed form: fix it as the [rules for every value](#rules-for-every-value) say |
+| `unnormalized` | Values it could not put into their field's form, each with a `reason`, such as a decimal comma, a monetary value with no ISO 4217 code, an unreadable date or number, a choice outside the options, or a key not in the schema | Fix each one from the document and run `normalize` again. After three passes, report what is left as judgement calls |
 
 It never adds or removes keys, records or nulls, and never touches `attribution`, so every pointer stays valid. Verbatim text is left as written.
 
 If `uvx` or the command is not available, tell the user and stop. Do not format values by hand instead.
+<!--skill-flavor:annotate-value-forms:end-->
 
 ## Check before upload
 
 Before the dry run, check the whole folder yourself. The dry run only checks shape: an unknown group or field, a wrong type, an option outside its `enum`, an annotation with no values.
 
 1. Every filled value is found in its document.
-2. The last `normalize` reported `unnormalized: 0`.
+2. The last `normalize` reported `unnormalizedCount: 0`, or you reported what is left as judgement calls.
 3. Each repeated group's record count matches the lines in the document.
 4. Where the document prints a total and its lines, they agree. When they do not, re-read the lines. If the document itself is inconsistent, keep what it prints and record a judgement call.
 5. Every filled value that the document prints has an attribution entry on the right page, and no entry points at a null value or a removed record.
@@ -165,6 +177,14 @@ Tell the user:
 5. What the upload did, from `Data.Documents`, or that nothing was uploaded and why.
 
 Keep the judgement calls in a file beside the dataset folder, never inside it, as you go: one line per call. In a long session, if your earlier work has been summarized, the files are the record. Re-read this file, `conventions.md` and `schema.json`, then continue from the first document in scope whose annotation you have not reviewed.
+
+## What not to do
+
+- Do not leave a date or an amount in its printed form for `normalize` to fix: it reads `,` as grouping and dates as day, month, year.
+- Do not run `normalize` without `--document`: it would rewrite annotations outside the scope, which then upload as commits nobody asked for.
+- Do not skip the review of an annotation because you filled it, or because a person saved it.
+- Do not edit `schema.json`, `manifest.json` or `conventions.md` to make a value fit.
+- Do not upload without a dry run of the same folder, including after a conflict.
 
 ## Unsupported Capabilities
 
