@@ -1,6 +1,6 @@
 ---
 name: uipath-extension
-description: "UiPath Maestro community nodes (uipath-extensions.json). Use first for icons, fixtures, tests, gates or `uip extension` (init, validate, upload, run, submit). Plain functions→uipath-functions."
+description: "UiPath Maestro Extensions community nodes (`uip extension`, uipath-extensions.json). Adopt JS/TS or Python functions and coded agents, update icons, add tests and fixtures, validate gates, upload, run or submit to the community index. Plain functions →uipath-functions. Agent logic →uipath-agents. Authoring .flow files →uipath-maestro-flow."
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
 ---
 
@@ -39,7 +39,7 @@ Check the declared kind in `pyproject.toml`, the entry points and the source whe
 2. Preview with `uip extension init <publisher>.<name> --no-interactive --output json`. First adoption can read the template schema from the community index through `gh`. Pack steps can leave build artifacts. Use a disposable copy when the source must remain untouched.
 3. Read `Data.Writes`, `Data.Removes` and `Data.Generated` (older failures may use camelCase). Show paths and actions, including deletions, without dumping file bodies. If the plan is missing, check the kind's prerequisites before retrying. On success with nothing to write, keep existing files. For an approved plan run `uip extension init <publisher>.<name> --yes --output json`. Inspect the actual diff. Follow the kind guide's post-adoption steps.
 4. Review `uipath-extensions.json`. For schema 2 omit `version`, `maestro.min` and `egress`. Keep existing custom values. Replace generated placeholder descriptions, `TODO` values and empty tags before submission. Offer generated defaults together with the plan. Set `display.label` (1-40 characters) and `display.description` (one sentence, 1-200 characters) without angle brackets. Check the operation description too.
-5. If replacing an icon, use the existing `display.icon` path under `assets/`, defaulting to `assets/icon.png` only if absent. Keep exactly one PNG, at most 32768 bytes and 512 pixels per side. If renaming it, update the reference and any pack inclusion together. Ask before removing unrelated assets.
+5. For an icon change, replace the PNG named by `display.icon` in the node project's `assets` directory. Use `icon.png` there only if the field is absent. Keep exactly one PNG, at most 32768 bytes and 512 pixels per side. If renaming it, update the reference and any pack inclusion together. Ask before removing unrelated assets.
 6. Ensure the root `LICENSE` contains the full text matching `license` (MIT, Apache-2.0, BSD-2-Clause or BSD-3-Clause). Adoption does not create it. Ask for a missing copyright holder when needed. Never invent one. For a check only, report omissions without editing.
 7. Run the local behavior checks and validate. Adding tests, connections, attachments or generated files can change the adoption plan. If validation asks for `init`, preview again and apply only approved changes.
 
