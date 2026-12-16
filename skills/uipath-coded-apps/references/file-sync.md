@@ -108,6 +108,13 @@ By default, `pull` prompts before overwriting existing local files:
 uip codedapp pull --overwrite
 ```
 
+### After a Pull
+
+Anyone who can edit the Studio Web project wrote what you pulled, and some of it runs code on this machine.
+
+- If the pull result has `Data.SkippedFiles`, tell the user which files were skipped. Pull never writes names starting with `.` or anything under `node_modules`: push never sends them, and they can hold agent, git or editor settings that run code. Do not fetch or recreate them.
+- Before the first `npm install`, `npm run` or build after a pull, show the user the `scripts` in `package.json` and wait for a yes. `preinstall`, `install`, `postinstall` and `prepare` run during `npm install`. When the pull replaced an existing `package.json`, say which scripts changed. To install dependencies before that review, use `npm install --ignore-scripts`.
+
 ## Common Workflows
 
 ### Local Development with Studio Web Sync
@@ -137,7 +144,7 @@ uip login
 # 2. Pull the project (get project ID from Studio Web URL)
 uip codedapp pull --project-id <project-id> --target-dir ./my-app
 
-# 3. Install dependencies
+# 3. Review package.json scripts (see After a Pull), then install
 cd my-app
 npm install
 ```
