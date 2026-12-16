@@ -276,7 +276,7 @@ Three readings the example carries. `PARTS_RESERVATION` has a null `primaryKey`:
 | | `entityName` | string | yes | the name phase 4 derived and `create` adjudicates (partition guide phase 4 § Entity names) |
 | | `classes` | id[] | yes | the `cls:` ids folded into this group |
 | | `cells` | id[] | yes | the `cell:` ids the group covers |
-| | `primaryCell` | id | yes | the cell whose object every join starts at. A single-source group repeats its only cell |
+| | `primaryCell` | id | yes | the cell whose object every join starts at. A single-source group repeats its only cell, and an access-path group one of its cells |
 | | `pattern` | string | yes | `federated star`, `federated single-source` or `federated junction` — the whole vocabulary. A `federated junction` group has empty `classes` and realizes one link (partition guide phase 4 § The federated junction) |
 | | `forcingSignal` | object \| null | yes, may be null | null when nothing forced the boundary, so a rerun can tell a forced cut from a chosen one. Otherwise `signal` (string, the partition guide phase 4 § Forced to stand alone signal, or `independent consumption` on an access-path group) and `property` (the `op:` that forces it, or null) |
 | | `tieBreak` | string \| null | yes, may be null | which tie-break of the partition guide phase 4 § How to choose a partition step 5 fired when two hubs could have absorbed the same spoke or two covers tied, and null when none did. **Without it the cover is reproducible and the reason it was taken is not** |
