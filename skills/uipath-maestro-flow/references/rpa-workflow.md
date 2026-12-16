@@ -98,14 +98,13 @@ other than main, or several entry points of one RPA project:
      --entry-point "<ENTRY_POINT_PATH>" --output json
    ```
 
-2. **In-solution sibling:** the solution holds one process per project, and its
-   entry-point fields are read-only: `uip solution resources edit` skips them
-   and still reports success. The deployed process runs the project's main
-   workflow: for one entry point, set it as main. For several, split them into
-   one project each, so each keeps the typed `returns` that `check` verifies.
-   Only when they must stay in one project, make main a dispatcher that invokes
-   the entry point a step input names; each step then passes and returns the
-   dispatcher's arguments, not the entry point's.
+2. **In-solution sibling:** the solution holds one process per project. Its
+   entry-point fields are read-only and come from the project's entry points,
+   naming one only when the project has exactly one; `uip solution resources
+   edit` skips them and still reports success. Give each entry point the flow
+   calls its own project, where it is the only entry point and so main, and
+   write one step per project. Each step keeps the typed `returns` that `check`
+   verifies.
 
 ## Where the job runs
 
