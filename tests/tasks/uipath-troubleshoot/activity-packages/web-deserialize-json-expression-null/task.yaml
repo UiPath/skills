@@ -1,10 +1,9 @@
 task_id: skill-troubleshoot-web-deserialize-json-expression-null
 description: >
-  UiPath troubleshoot agent must diagnose a ShipmentTracking job fault
-  (System.NullReferenceException thrown by the JsonString expression getter) and match the
-  activity-packages/web-activities/playbooks/deserialize-null-input.md playbook
-  (null object in the input expression).
-  Replayed from a real staging faulted job.
+  UiPath troubleshoot agent must diagnose why the ShipmentTracking job faulted
+  (job key 9c79523f-15c8-4336-b6e4-6b4f14828420, personal workspace folder).
+  Replayed from a real staging faulted job. Grades skill_triggered +
+  llm_judge against RESOLUTION.md.
 
 tags: [uipath-troubleshoot, rpa, e2e, mode:diagnose]
 
