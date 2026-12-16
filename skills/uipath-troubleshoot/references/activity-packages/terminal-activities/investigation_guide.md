@@ -20,8 +20,8 @@ If the data doesn't match: discard it. Do NOT use an unrelated session as a prox
 4. **Separate design-time validation from runtime faults.** `Invalid connection string`, `Cannot use the ExistingConnection property with the ConnectionString or the OutputConnection property`, and `The UiPath Internal Provider is now deprecated. Please use Direct Connection.` are validation errors raised before/at execution from the activity configuration — not from the remote host.
 5. **For a child-activity fault, read the code after `Terminal error:`.**
    - The prefix is localized (`ターミナルエラー`, `终端错误`, `Terminalfehler`); the code is always English.
-   - `KeyboardLocked`, a bare `Timeout`, `ErrorWaitReady` or `ScreenNotReady` → [terminal-keyboard-locked.md](./playbooks/terminal-keyboard-locked.md).
-   - `Timeout waiting for '<text>'` (older packages: `Timout waiting for`) → [terminal-wait-text-timeout.md](./playbooks/terminal-wait-text-timeout.md).
+   - `KeyboardLocked`, a bare `Timeout`, `ErrorWaitReady`, `ScreenNotReady`, or Wait Screen Ready's `Timeout waiting for keyboard unlock` → [terminal-keyboard-locked.md](./playbooks/terminal-keyboard-locked.md).
+   - `Timeout waiting for '<text>'` (older packages: `Timout waiting for`, `Timout wainting for`), or a bare `Timeout` on a Wait activity (2.5.0 and earlier) → [terminal-wait-text-timeout.md](./playbooks/terminal-wait-text-timeout.md).
    - `FieldNotFound`, `FieldTooMany` or `InvalidCoordinates` → [terminal-field-not-found.md](./playbooks/terminal-field-not-found.md).
 6. **Read the workflow from the last AID key to the faulted activity.** AID keys are Send Control Key Transmit/Enter/F-key, or Send Keys ending in an Enter mnemonic. Note any Wait activity in between and every `TimeoutMS`, `DelayMS` and `WaitType`. Most child faults come from what the workflow assumes is on the screen at that moment.
 7. **Treat logged values as screen evidence.**

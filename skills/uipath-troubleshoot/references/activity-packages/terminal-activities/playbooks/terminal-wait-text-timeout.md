@@ -7,11 +7,12 @@ confidence: high
 ## Context
 
 What this looks like:
-- A **Wait Screen Text**, **Wait Field Text** or **Wait Text at Position** activity inside **Terminal Session** faults with `UiPath.Terminal.Data.TerminalConnectionException`.
-- The message depends on the package version:
-  - 2.8.2 and later: `Terminal error: Timeout waiting for '<text>' | ResultCode=Timeout | ConnectionStatus=Connected`;
-  - 2.6.1 to 2.8.1: `Terminal error: Timeout waiting for '<text>'`, with no trailer;
-  - 2.6.0 and earlier: **`Terminal error: Timout waiting for '<text>'`** (misspelled). Most faulted jobs in the field still carry this spelling.
+- A **Wait Screen Text**, **Wait Field Text** or **Wait Text at Position** activity inside **Terminal Session** faults. The message depends on the package version:
+  - 2.9.1 and later: `UiPath.Terminal.Data.TerminalConnectionException: Terminal error: Timeout waiting for '<text>' | ResultCode=Timeout | ConnectionStatus=Connected`;
+  - 2.9.0: `System.Exception: Terminal error: Timeout waiting for '<text>'`, with no trailer;
+  - 2.6.1 to 2.8.2: **`Terminal error: Timout waiting for '<text>'`** (misspelled). Most faulted jobs in the field still carry this spelling;
+  - 2.6.0: `Terminal error: Timout wainting for '<text>'`;
+  - 2.5.0 and earlier: a bare `Terminal error: Timeout` on the Wait activity.
   - The prefix is localized (`ターミナルエラー`, `终端错误`, `Terminalfehler`); the quoted text is the activity's `Text` value.
 - The stack ends in `TerminalSession.HandleException` and `TerminalSession.OnFaultedCallback`. The session rethrows the child's exception after closing the connection. The faulted activity is the Wait activity named in the workflow stack.
 - Telemetry: 1,253 faulted jobs, 1,198 of them on Wait Screen Text. Typical waited texts are sign-on completion messages, menu titles and transaction screen titles.
@@ -64,7 +65,7 @@ What to look for:
    - the Wait activity's display name;
    - `ResultCode` and `ConnectionStatus` when present.
 
-   `Timout` spelling or no trailer means an older package; the mechanics are the same.
+   The `Timout` spelling, no trailer, or a bare `Timeout` on a Wait activity means an older package; the mechanics are the same.
 2. **Look for screen evidence.** Run `uip or jobs logs <job-key> --output json` and look for logged screen text or host messages written before or in a Catch at the fault. If the workflow logs nothing from the screen, say so: the diagnosis then rests on the workflow and the history.
 3. **Read the workflow around the Wait activity:**
    - the activities before it (inputs and the AID key);
