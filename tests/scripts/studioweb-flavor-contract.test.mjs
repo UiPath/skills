@@ -62,38 +62,99 @@ test("the default flavor keeps `uip solution init` (the guard is not vacuous)", 
   assert.ok(filesMentioning(output, FORBIDDEN).length > 0);
 });
 
-// The member skills hand solution setup (create, register, import, refresh,
-// remove) to the `uipath-solution` skill. Studio Web has one open solution and
-// no local `.uipx`: the host registers projects, and `resources refresh` and
-// `remove` are Node-CLI-only there. So every such hand-off sits in a marker
-// block whose studioweb override says what the host does instead (#5689).
+// The member skills hand solution setup (create, register, import, declare,
+// refresh, remove) to the `uipath-solution` skill. Studio Web has one open
+// solution and no local `.uipx`: the host registers projects, resources are
+// declared with `uip solution resources add`, and `resources refresh` and
+// `remove` are Node-CLI-only there. So every hand-off sits in a marker block
+// whose studioweb override says what to do in that host (#5689). In the
+// studioweb build, any line of these skills that names `uipath-solution` must
+// match an allowlisted descriptive fragment for its file.
 const HANDOFF_SKILLS = ["uipath-agents", "uipath-maestro-flow", "uipath-maestro-case", "uipath-maestro-bpmn"];
 const HANDOFF_RE = /\b(?:create|register|import|refresh|remove)\b[^.\n]{0,120}with the `?uipath-solution`? skill/i;
+const STUDIOWEB_MENTION_ALLOWLIST = [
+  {
+    file: "uipath-agents/references/lowcode/solution-resources.md",
+    text: "or by the register hand-off to the `uipath-solution` skill.",
+    reason: "explains how the package and process files come to exist; no step to run",
+  },
+  {
+    file: "uipath-agents/references/lowcode/capabilities/process/process.md",
+    text: "register hand-off to the `uipath-solution` skill",
+    reason: "explains where pre-existing declarations and UUID links come from; no step to run",
+  },
+  {
+    file: "uipath-agents/references/lowcode/capabilities/process/solution-files.md",
+    text: "by the register hand-off to the `uipath-solution` skill)",
+    reason: "explains why some declarations keep `solution_folder`; no step to run",
+  },
+  {
+    file: "uipath-agents/references/coded/quickstart.md",
+    text: "registered into the solution (the `uipath-solution` skill)",
+    reason: "scenario overview for the coded agent in a Flow; the steps live in the overridden blocks",
+  },
+  {
+    file: "uipath-agents/references/lowcode/project-lifecycle.md",
+    text: "All solution lifecycle operations go through `uip solution` CLI or the `uipath-solution` skill.",
+    reason: "routes solution work away from the Automation.Solutions REST API; names no step",
+  },
+  {
+    file: "uipath-maestro-flow/references/data-fabric.md",
+    text: "the solution's resource refresh (the `uipath-solution` skill) then declares it in the solution",
+    reason: "describes how the entity row becomes a solution resource; main's studioweb build had the same sentence with `uip solution resources refresh`",
+  },
+  {
+    file: "uipath-maestro-flow/references/operate.md",
+    text: "(the `uipath-solution` skill has the contract)",
+    reason: "studioweb's own text: points at the deploy contract, not a setup step",
+  },
+  {
+    file: "uipath-maestro-bpmn/references/operate.md",
+    text: "(the `uipath-solution` skill has the contract)",
+    reason: "studioweb's own text: points at the deploy contract, not a setup step",
+  },
+  {
+    file: "uipath-maestro-flow/references/voice.md",
+    text: "`uip solution deploy run` (uipath-solution skill)",
+    reason: "deploy is out of this hand-off's scope; names the skill that owns the command",
+  },
+];
 
-function handoffLines(root) {
+function lines(root, needle) {
   const hits = [];
   for (const skill of HANDOFF_SKILLS) {
-    const skillRoot = join(root, skill);
-    for (const file of markdownFiles(skillRoot)) {
+    for (const file of markdownFiles(join(root, skill))) {
       readFileSync(file, "utf8")
         .split("\n")
         .forEach((line, index) => {
-          if (HANDOFF_RE.test(line)) hits.push(`${relative(root, file)}:${index + 1}`);
+          if (needle(line)) hits.push({ file: relative(root, file), line: index + 1, text: line });
         });
     }
   }
   return hits;
 }
 
-test("the built studioweb member skills hand no solution step to the `uipath-solution` skill", (t) => {
+test("the built studioweb member skills name `uipath-solution` only in allowlisted descriptive lines", (t) => {
   const output = mkdtempSync(join(tmpdir(), "studioweb-handoff-contract-"));
   t.after(() => rmSync(output, { recursive: true, force: true }));
   materializeComposition(createCompositionPlan(REPO_ROOT, STUDIOWEB_ROOT), output);
 
+  const used = new Set();
+  const unexpected = [];
+  for (const hit of lines(output, (line) => line.includes("uipath-solution"))) {
+    const entry = STUDIOWEB_MENTION_ALLOWLIST.find((e) => e.file === hit.file && hit.text.includes(e.text));
+    if (entry) used.add(entry);
+    else unexpected.push(`${hit.file}:${hit.line}: ${hit.text.trim().slice(0, 160)}`);
+  }
   assert.deepEqual(
-    handoffLines(output),
+    unexpected,
     [],
-    "a member skill's `uipath-solution` hand-off reaches Studio Web: wrap it in a marker block and add a studioweb override that says what the host does",
+    "a member skill's `uipath-solution` mention reaches Studio Web: wrap it in a marker block with a studioweb override that says what the host does, or allowlist it with a reason if it is descriptive",
+  );
+  assert.deepEqual(
+    STUDIOWEB_MENTION_ALLOWLIST.filter((entry) => !used.has(entry)).map((entry) => `${entry.file}: ${entry.text}`),
+    [],
+    "stale allowlist entry: the text is gone from the studioweb build, so remove the entry",
   );
 });
 
@@ -102,9 +163,9 @@ test("the default member skills keep their `uipath-solution` hand-offs (the guar
   t.after(() => rmSync(output, { recursive: true, force: true }));
   materializeComposition(createDefaultPlan(REPO_ROOT), output);
 
-  const hits = handoffLines(output);
+  const hits = lines(output, (line) => HANDOFF_RE.test(line));
   for (const skill of HANDOFF_SKILLS) {
-    assert.ok(hits.some((hit) => hit.startsWith(`${skill}/`)), `${skill} lost its \`uipath-solution\` hand-offs`);
+    assert.ok(hits.some((hit) => hit.file.startsWith(`${skill}/`)), `${skill} lost its \`uipath-solution\` hand-offs`);
   }
 });
 
