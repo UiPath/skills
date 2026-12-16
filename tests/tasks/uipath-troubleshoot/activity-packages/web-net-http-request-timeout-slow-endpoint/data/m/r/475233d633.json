@@ -1,0 +1,37 @@
+{
+  "Result": "Success",
+  "Code": "JobLogs",
+  "Pagination": {
+    "Returned": 5,
+    "Limit": 50,
+    "Offset": 0,
+    "HasMore": false
+  },
+  "Data": [
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T10:15:32.819Z",
+      "Message": "SupportTicketRouting execution ended"
+    },
+    {
+      "Level": "Error",
+      "TimeStamp": "2026-12-16T10:15:32.292Z",
+      "Message": "Classify ticket: One or more errors occurred. (A task was canceled.)\r\nin Main.xaml\r\n    at NetHttpRequest \"Classify ticket\"\r\n    at Sequence \"Support Ticket Routing\"\r\n    at Main \"Main\"\r\n\r\n--- .NET stack trace ---\r\nSystem.AggregateException\r\n   at System.Threading.Tasks.Task.ThrowIfExceptional(Boolean includeTaskCanceledExceptions)\r\n   at System.Threading.Tasks.Task`1.GetResultCore(Boolean waitCompletionNotification)\r\n   at UiPath.Sdk.Activities.SdkActivityImplementation.EndExecute(AsyncCodeActivityContext context, IAsyncResult result)\r\n   at UiPath.Sdk.Activities.SdkActivity`2.EndExecute(AsyncCodeActivityContext context, IAsyncResult result)\r\n   at System.Activities.AsyncCodeActivity`1.System.Activities.IAsyncCodeActivity.FinishExecution(AsyncCodeActivityContext context, IAsyncResult result)\r\n   at System.Activities.AsyncCodeActivity.CompleteAsyncCodeActivityData.CompleteAsyncCodeActivityWorkItem.Execute(ActivityExecutor executor, BookmarkManager bookmarkManager)"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T10:15:22.052Z",
+      "Message": "Classifying ticket INC-20418"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T10:15:22.031Z",
+      "Message": "Support ticket routing started"
+    },
+    {
+      "Level": "Info",
+      "TimeStamp": "2026-12-16T10:15:22.000Z",
+      "Message": "SupportTicketRouting execution started"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "Result": "Success",
+  "Code": "JobGet",
+  "Data": {
+    "Key": "b2715470-1735-4a05-89c1-16f7cb5aae18",
+    "StartTime": "2026-12-16T10:16:17.607Z",
+    "EndTime": "2026-12-16T10:16:20.557Z",
+    "State": "Faulted",
+    "JobPriority": "Normal",
+    "SpecificPriorityValue": 45,
+    "Release": {
+      "Key": "5a64744a-b73d-41a1-a0b9-0fd10c42493a"
+    },
+    "Source": "Manual",
+    "SourceType": "Manual",
+    "BatchExecutionKey": "e7b2d3cf-da4e-41ae-bc91-566b73caeed6",
+    "Info": "Request URL cannot be null or white space. (Parameter 'Request URL')\r\n\r\nin Main.xaml\r\n    at NetHttpRequest \"Download daily rates\"\r\n    at Sequence \"Currency Rates Refresh\"\r\n    at Main \"Main\"\r\n\r\nSystem.ArgumentOutOfRangeException: Request URL cannot be null or white space. (Parameter 'Request URL')\r\n   at UiPath.Web.Activities.Http.Services.HttpRequestActivityValidatorService.ValidateInput(HttpRequestActivityInput input)\r\n   at UiPath.Web.Activities.Http.Services.HttpRequestLogic.ExecuteLogic(HttpRequestActivityInput input, CancellationToken cancellationToken)\r\n   at UiPath.Web.Activities.Http.NetHttpRequest.ExecuteAsync(AsyncCodeActivityContext context, IServiceProvider serviceProvider, CancellationToken cancellationToken)\r\n   at UiPath.Sdk.Activities.SdkActivity`2.ExecuteInternalAsync(AsyncCodeActivityContext context, CancellationToken cancellationToken)\r\n   at UiPath.Sdk.Activities.SdkActivityImplementation.EndExecute(AsyncCodeActivityContext context, IAsyncResult result)\r\n   at UiPath.Sdk.Activities.SdkActivity`2.EndExecute(AsyncCodeActivityContext context, IAsyncResult result)\r\n   at System.Activities.AsyncCodeActivity`1.System.Activities.IAsyncCodeActivity.FinishExecution(AsyncCodeActivityContext context, IAsyncResult result)\r\n   at System.Activities.AsyncCodeActivity.CompleteAsyncCodeActivityData.CompleteAsyncCodeActivityWorkItem.Execute(ActivityExecutor executor, BookmarkManager bookmarkManager)",
+    "CreationTime": "2026-12-16T10:15:22.590Z",
+    "ReleaseName": "CurrencyRatesRefresh",
+    "Type": "Unattended",
+    "EnvironmentVariables": "",
+    "OutputArguments": "{}",
+    "HostMachineName": "MOCK-HOST",
+    "HasMediaRecorded": false,
+    "HasVideoRecorded": false,
+    "RuntimeType": "Unattended",
+    "RequiresUserInteraction": false,
+    "ReleaseVersionId": 32480925,
+    "EntryPointPath": "Main.xaml",
+    "OrganizationUnitId": 1908624,
+    "FolderKey": "5bffc5bf-04ab-4211-ba5d-d811999ed403",
+    "Reference": "",
+    "ProcessType": "Process",
+    "EntryPointType": "Process",
+    "Machine": {
+      "Key": "d1b97b70-280e-4fe5-ae0f-bada2f103a0a"
+    },
+    "ResumeOnSameContext": false,
+    "LocalSystemAccount": "UIPATH\\replacement_user",
+    "OrchestratorUserIdentity": "original_email@test.com",
+    "RemoteControlAccess": "None",
+    "LastModificationTime": "2026-12-16T10:16:20.557Z",
+    "JobError": {},
+    "ErrorCode": "Robot",
+    "TraceId": "b271547017354a0589c116f7cb5aae18",
+    "Id": 90675491
+  }
+}

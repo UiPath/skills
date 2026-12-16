@@ -1,0 +1,5 @@
+# Scenario: web-net-http-request-empty-url
+
+Replays staging job `b2715470-1735-4a05-89c1-16f7cb5aae18` (`CurrencyRatesRefresh`). Fault: `System.ArgumentOutOfRangeException: Request URL cannot be null or white space. (Parameter 'Request URL')` in HTTP Request (NetHttpRequest) "Download daily rates". Maps to `web-activities/playbooks/net-http-request-invalid-input.md`, cause A (`Data/settings.json` has `"environment": "PROD"`, the If "Select rates endpoint" only assigns `ratesUrl` for `"Production"` / `"Test"` and has no Else).
+
+Fixtures are fresh `uip` responses for the real staging faulted job, scrubbed (user email -> original_email@test.com, account name -> replacement_user, host -> MOCK-HOST). Exceptions to verbatim replay: `traces spans get` replays an empty `TraceSpans` response (unattended RPA jobs record no spans); `or jobs list --all-folders` replays the personal-folder list (other tenant folders removed); bare `or jobs list` replays the CLI's real validation error (exit 3). `process/CurrencyRatesRefresh/` holds the failing workflow source. Grading: `skill_triggered` + `llm_judge` vs `RESOLUTION.md` (final response only).

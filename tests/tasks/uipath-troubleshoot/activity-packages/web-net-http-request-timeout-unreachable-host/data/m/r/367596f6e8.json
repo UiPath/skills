@@ -1,0 +1,28 @@
+{
+  "Result": "Success",
+  "Code": "JobList",
+  "Pagination": {
+    "Returned": 1,
+    "Limit": 50,
+    "Offset": 0,
+    "HasMore": false
+  },
+  "Data": [
+    {
+      "Key": "4fcf9c0f-ae3d-48f5-b1be-24bcb03d54a3",
+      "State": "Successful",
+      "ProcessName": "WarehouseStockSync",
+      "ReleaseKey": "d425d91b-7bc5-46a8-b1b5-ac7e6d2dd09d",
+      "FolderKey": "5bffc5bf-04ab-4211-ba5d-d811999ed403",
+      "FolderPath": "original_email@test.com's workspace",
+      "Source": "Manual",
+      "Type": "Unattended",
+      "Priority": "Normal",
+      "HostMachineName": "MOCK-HOST",
+      "MachineKey": "",
+      "StartTime": "2026-12-16T10:15:53.087Z",
+      "EndTime": "2026-12-16T10:16:17.263Z",
+      "CreationTime": "2026-12-16T10:15:21.077Z"
+    }
+  ]
+}
