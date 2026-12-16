@@ -84,6 +84,10 @@ uip documents digitize pages get <PAGE_NUMBER> --run-id "<RUN_ID>" --format <tex
 
 `Data` without `--output-file`: `{ RunId, Format, Content }`, plus `Page` from `digitize pages get`. With it: `Path` and `SizeBytes` in place of `Content`.
 
+<!--skill-flavor:output-file-location-extra:start-->
+
+<!--skill-flavor:output-file-location-extra:end-->
+
 A digitization still running answers `run-not-final` (`Retry: RetryLater`; pass `--wait` to `digitize get`, or wait with `runs get --wait`); a failed one answers `run-failed`; a page outside the digitization answers `page-range-invalid`.
 
 ## Digitize run fields
