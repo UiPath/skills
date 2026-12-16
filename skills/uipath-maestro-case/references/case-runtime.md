@@ -6,28 +6,30 @@ make from syntax alone. Exact signatures remain in the generated API.
 ## Triggers and live payloads
 
 <!-- RULE:case.trigger.event-resolution -->
-- A connector event without a subscription is a placeholder. A resolved event
-  needs a generated descriptor or connector key/event plus symbolic connection
-  and folder bindings. For an unresolved placeholder, put the watched object
-  in `object` (`@uipath/maestro-builder-sdk` 6.32.6 or later) and keep the
-  source system and event verbatim in the name or description. Do not fabricate a
-  connector descriptor or node type. This example keeps the source object
-  while remaining a valid placeholder:
-
-  ```ts
-  eventTrigger({ name: 'T02', object: 'aged_invoice_cases', description: 'record created' })
-  ```
-
-  `object` and `subscription` are mutually exclusive. Only a live
-  subscription proves the payload shape.
-  A placeholder trigger never starts the case. When you report the result,
-  list each placeholder trigger and what the user must set in the designer:
-  connector, connection, object, event and filter. Say that the case cannot
-  start on its own until they do.
+- Resolve every connector event trigger and `wait-for-connector` rule: steps
+  and shape in [Connector events](connector-event-guide.md). Never delete one to
+  clear `CONNECTOR_ACTIVITY_MISSING`. A [draft skeleton](draft-skeleton.md)
+  makes no registry calls: it keeps a placeholder trigger and draws a connector
+  wait as the blank `wait-for-connector` box.
 
 <!-- RULE:case.connector.resource-picker -->
-- A Data Fabric entity on a trigger, a `waitForConnector` task or a `_V3`
-  connector task (`get-entity-record-by-id-preview-`, …):
+- A Data Fabric entity on a trigger (`record-created`, `record-updated`), a
+  `waitForConnector` task or a `_V3` connector task (`get-entity-record-by-id`,
+  …); not the case's own entity → [Case entity](case-entity.md):
+  - **Event names:** when `check` refuses one with `EVENT_UNKNOWN` listing
+    `record-created-preview-`, the SDK predates plain event names: write that
+    `-preview-` spelling.
+  - **Prepare first:** run `uip maestro registry prepare
+    uipath-uipath-dataservice --action <KEY>` for each Data Fabric task and
+    trigger before `compile`, even when `check` passes (the one `prepare` to
+    run unasked): it records the spelling the tenant serves (alpha:
+    `<KEY>-preview-`). Without it, a plain key on alpha gets a node type alpha
+    serves as v2 and `validate` passes.
+  - **File fields** (`upload-file-to-record-field`,
+    `download-file-from-record-field`, `delete-file-from-record-field`): the
+    scope fields, `recordId`, and `_fieldName`, the FILE field, which the
+    action's `prepare` adds (keep the leading underscore). Upload also takes
+    `file`.
   - **Scope fields** are plain values in the subscription `where` or the task
     inputs: `{ entityScope: 'tenant', tenantEntityName: '<ENTITY_NAME>' }`, or
     `{ entityScope: 'folder', folderEntityName: { name: '<ENTITY_NAME>',
@@ -59,7 +61,7 @@ make from syntax alone. Exact signatures remain in the generated API.
     the only place the `_folderKey` is written. It takes the folder's key, not its path: `uip
     solution resources list --source remote --kind Entity --search
     <ENTITY_NAME>` prints each one's `FolderKey`.
-  - **Two-entity query** (`query-multiple-entity-records-preview-`): pickers
+  - **Two-entity query** (`query-multiple-entity-records`): pickers
     `primaryFolderEntityName` and `secondaryFolderEntityName` (tenant:
     `primaryTenantEntityName`, `secondaryTenantEntityName`). Its
     `queryExpression` names each field `<ENTITY>_<FIELD>`, with `=` or `!=`
@@ -76,10 +78,9 @@ make from syntax alone. Exact signatures remain in the generated API.
     `node -p "const p=require.resolve('@uipath/maestro-builder-sdk/package.json',{paths:[process.cwd()]}); p+' '+require(p).version"`.
     On error the copy is global (`npm ls -g @uipath/maestro-builder-sdk`).
     Below 6.127.0, upgrade that copy: when a `package.json` sits beside the
-    `node_modules` holding it (possibly in a parent directory), run
-    `npm install --save-dev @uipath/maestro-builder-sdk@latest` there;
+    `node_modules` holding it (possibly in a parent directory), upgrade it there;
     otherwise tell the user the path, and never create a `package.json`. A
-    global copy: `npm install -g @uipath/maestro-builder-sdk@latest`. Then
+    global copy: upgrade it. Then
     compile again. When you cannot upgrade, tell the user that this SDK cannot
     write a folder entity's picker. Tenant fields need no upgrade.
 <!--skill-flavor:df-entity-sdk:end-->
@@ -151,16 +152,22 @@ make from syntax alone. Exact signatures remain in the generated API.
 - A literal `recipient: '<email>'` compiles to `{ Type: 2, Value: <email> }`
   and bakes the address into the plan: going live means editing every action
   and publishing a new version. When the request names a test, placeholder or
-  not-yet-known assignee, wire it through a case input instead:
+  not-yet-known assignee, wire it through a case input with no `default`:
 
   ```ts
-  .input({ approver: { type: 'string', default: '<TEST_EMAIL>' } }, { from: manual })
+  .input({ approver: 'string' }, { from: manual })
   // ...
   .action({ ..., recipient: { type: 3, value: '=vars.approver' } })
   ```
 
-  Going live then means changing the input default, or passing the real
-  address when the case starts; the actions stay unchanged.
+  Never store a test value as the input's `default`: a default is the
+  production value, and a test address there ships. Pass the test address
+  when the case starts: `uip maestro case debug <PROJECT> --inputs
+  '{"approver":"<TEST_EMAIL>"}'` (Studio Web; locally, a `uip` whose
+  `case debug --help` lists `--inputs`), else `uip maestro case process run
+  <PROCESS_KEY> <FOLDER_KEY> --inputs '{"approver":"<TEST_EMAIL>"}'` on a
+  deployed case. Going live then means passing the real address, or setting
+  the `default` to it; the actions stay unchanged.
   Recipient types are `0` user id, `1` group name, `2` email, `3` expression.
   Type `3` evaluates `value` and assigns the result as a user when it is an
   email, and as a group name otherwise. An expression needs type `3`: a bare
@@ -174,12 +181,16 @@ make from syntax alone. Exact signatures remain in the generated API.
 <!-- RULE:case.recipient.no-silent-default -->
 - Before `uip solution upload` or `uip solution publish`, tell the user the
   list below, and repeat that list in the final summary of every build or
-  edit. List each assignee the user did not name as the production assignee: an input default, a literal
-  `recipient`, or an SLA escalation target (`toUser`, `toGroup`). These include
+  edit (the [final report](final-report-template.md)'s `Assumed:`). List each assignee the user did not name as the production assignee: an input default, a literal
+  `recipient`, or an SLA escalation target (`toUser`, `toGroup`). An input
+  that feeds a recipient and has no `default` goes on the list too, as
+  unset. Nothing enforces it: a start without it creates the action
+  unassigned, and the case waits. These include
   a test mailbox, the user's own email, and `<UNRESOLVED: ...>`. For each one,
   give the address or group, the actions or escalations it routes, and what
   going live changes: the input default, or each literal in the source plus a
-  new published version.
+  new published version. Exception: an SLA escalation marker also blocks
+  `upload` and `publish` ([SLA recipients](sla-recipients.md)).
 
   `uip maestro case debug` and `uip maestro case process run` start a case
   instance and create real tasks for these assignees. `upload`, `publish`,
@@ -189,6 +200,8 @@ make from syntax alone. Exact signatures remain in the generated API.
   2. An address or group the user did not confirm: ask. A request or
      pre-approval that names that step is the user's answer. When no user can
      answer and nothing names that step, do not run it.
+
+- SLA escalation targets take a tenant id: [SLA recipients](sla-recipients.md).
 
 ## Script tasks
 
@@ -328,6 +341,8 @@ make from syntax alone. Exact signatures remain in the generated API.
 <!--skill-flavor:orphan-cleanup:end-->
 
 ## SLA and runtime semantics
+
+Escalation recipients: [SLA recipients](sla-recipients.md).
 
 <!-- RULE:case.sla.calendar -->
 - SLA `d`, `w`, and `m` are calendar units. A business-day requirement needs an
@@ -522,8 +537,7 @@ make from syntax alone. Exact signatures remain in the generated API.
   in `uip maestro case rule-types list --output json`; one that does not
   rejects the rule at `validate` as an invalid discriminator.
 <!--skill-flavor:task-exit-upgrade:start-->
-  Upgrade the one that is behind (the SDK with `npm install -g
-  @uipath/maestro-builder-sdk@latest`), then compile. If `uip` still does not
+  Upgrade the one that is behind (the SDK), then compile. If `uip` still does not
   list `task-exited` after the upgrade, no `uip` on this machine supports the
   rule yet: stop and tell the user. Do not author the rule, and never write a
   different rule in its place. Never remove a rule the plan already has to
@@ -677,8 +691,7 @@ Needs two releases: `@uipath/maestro-builder-sdk` 6.97.0 or later, and the
 - `unknown option '--baseline'` means `uip` is too old, whatever the SDK
   version. Upgrade `uip`. Upgrading the SDK alone gives the same error again.
 - `--baseline on case check needs a @uipath/maestro-builder-sdk release that
-  supports it` means `uip` is new enough and the SDK is not. Upgrade with
-  `npm install -g @uipath/maestro-builder-sdk@latest`.
+  supports it` means `uip` is new enough and the SDK is not. Upgrade the SDK copy `uip` uses (workspace copy, else global).
 
 Until both are upgraded, run `check --source` without `--baseline`. In this
 fallback only, fix only the errors on stages and tasks you changed, even

@@ -24,8 +24,15 @@ What to look for:
 ## Investigation
 
 1. Capture the exact HRESULT (`0x8001010A` / `0x80010001`) and confirm the faulted activity is `Replace Text in Document` / `Replace Text` inside a `Word Application Scope` / `Use Word File` container.
-2. Ask the user (or someone with desktop access on the robot host, signed in as the robot's Windows user) to check for orphaned WINWORD.EXE processes and whether the target document is open in another window.
-3. Re-run with the scope `Visible = True` and observe whether Word shows a blocking dialog (recovery sidebar, macro/trust prompt, license activation) during the run.
+2. Read the job's full logs, not only its Error entries (reuse `raw/triage-job-logs-all.json` if the Orchestrator Job Data Bundle step 2 already fetched it):
+   ```
+   uip or jobs logs <JOB_KEY> --limit 50 --output json \
+     --output-filter '[].{Level:Level,TimeStamp:TimeStamp,Message:Message}' \
+     | tee .local/investigations/raw/triage-job-logs-all.json
+   ```
+   A Warn/Info entry from the Word scope with an earlier `TimeStamp` than the fault (it follows the fault in the newest-first array) reporting that another Word instance was already open confirms the stray / orphaned WINWORD.EXE branch below: state it as the root cause and give that fix.
+3. If the logs do not settle it, ask the user (or someone with desktop access on the robot host, signed in as the robot's Windows user) to check for orphaned WINWORD.EXE processes and whether the target document is open in another window.
+4. Re-run with the scope `Visible = True` and observe whether Word shows a blocking dialog (recovery sidebar, macro/trust prompt, license activation) during the run.
 
 ## Resolution
 

@@ -1,147 +1,145 @@
 # Failure Modes — Licensing
 
-Named failure patterns with symptom → cause → investigation → fix. Match the user's symptom to a pattern, then follow the investigation steps.
+Match each symptom to its pattern, then follow the investigation steps. For a CLI error already in hand, use the owning workflow guide's `Error Conditions` table: [tenant-allocations.md](../../tenant-allocations.md#error-conditions), [user-licenses-allocations.md](../../user-licenses-allocations.md#error-conditions), [consumables-report.md](../../consumables-report.md#error-conditions).
 
-These are keyed by **symptom** — what the user reports. For patterns keyed by **CLI error message** (you already have the error text in hand), use the `Error Conditions` table in the owning workflow guide instead: [tenant-allocations.md](../../tenant-allocations.md#error-conditions), [user-licenses-allocations.md](../../user-licenses-allocations.md#error-conditions), [consumables-report.md](../../consumables-report.md#error-conditions).
-
-All investigation commands are read-only. Never run a `set` while diagnosing.
+Investigation commands are read-only. Never run a `set` while diagnosing.
 
 ---
 
 ## Allocation Reported Success But Units Unchanged
 
-**Symptom:** User ran `tenants licenses set`, it returned success, but `get` shows the old numbers — or numbers they did not expect.
+**Symptom:** `tenants licenses set` succeeded, but `get` shows old or unexpected numbers.
 
 **Causes:**
-1. `quantity` treated as a delta — it is absolute, so `5` set the tenant to 5 rather than adding 5
-2. Codes omitted from the input file kept their previous quantity — `set` is an overlay, not a replace
-3. Applied to a different tenant than the one being inspected
-4. The value did apply, but a bundle window means `get` no longer returns that row
-5. Only some codes in the input routed; the rest were rejected per-code
+1. `quantity` is absolute, not a delta, so `5` set the tenant to 5 rather than adding 5
+2. Omitted codes retain prior quantities because `set` overlays rather than replaces
+3. The wrong tenant was targeted
+4. The value did apply, but a bundle window caused `get` to omit the row
+5. Only some input codes routed; the rest were rejected per-code
 
 **Investigation:**
-1. Read current state: `uip platform tenants licenses get "<TENANT_KEY>" --output json`
-2. Ask for the exact input file used, and diff its codes against the `get` output — separate "code absent from input" (expected to be unchanged) from "code present in input but unchanged" (the real failure)
-3. Confirm the tenant key in the `set` command matches the one being inspected
-4. If a code is missing entirely rather than unchanged, switch to [Product code absent from get output](#product-code-absent-from-get-output)
+1. Run `uip platform tenants licenses get "<TENANT_KEY>" --output json`.
+2. Request the exact input file and diff its codes against `get`: an absent input code is expected unchanged; a present but unchanged code is the failure.
+3. Confirm the `set` tenant key matches the inspected tenant.
+4. For a missing rather than unchanged code, use [Product code absent from get output](#product-code-absent-from-get-output).
 
-**Fix:** Cause 1 → re-issue with the intended absolute total. Cause 2 → include the code explicitly, with `quantity: 0` to zero it out. Cause 3 → re-issue against the correct tenant key. Cause 4 → see the window pattern below. Cause 5 → see the routing pattern below. Present the corrected `set` command; do not run it.
+**Fix:** Cause 1 → re-issue with the intended absolute total. Cause 2 → explicitly include the code with `quantity: 0` to zero it out. Cause 3 → re-issue for the correct tenant. Cause 4 → use the window pattern below. Cause 5 → use the routing pattern below. Present the corrected `set` command; do not run it.
 
 ---
 
 ## Product Code Absent From `get` Output
 
-**Symptom:** A product the user knows is purchased and allocated does not appear in `tenants licenses get` at all.
+**Symptom:** A purchased, allocated product is absent from `tenants licenses get`.
 
 **Causes:**
-1. Bundle window — `get` returns only products whose active interval contains the current time. An expired bundle is hidden even with `allocated > 0` historically
+1. The bundle window is inactive (`get` returns only products whose active interval contains the current time; expired bundles are hidden even with historical `allocated > 0`)
 2. The code was never provisioned on this tenant's service licenses
-3. The SKU is not on the account at all
+3. The SKU is not on the account
 
 **Investigation:**
-1. `uip platform tenants licenses get "<TENANT_KEY>" --output json` — note that every returned row carries `startDate` / `endDate`, so the returned rows tell you what "currently active" means for this account
-2. Check whether the same code appears for a different tenant — present elsewhere means provisioned on the account, absent on this tenant
-3. Attempting to allocate it will surface a routing error naming the cause — see the next pattern rather than guessing
+1. Run `uip platform tenants licenses get "<TENANT_KEY>" --output json`; each returned row's `startDate` / `endDate` shows the account's current active interval.
+2. Check the code on another tenant: present elsewhere means provisioned on the account, absent on this tenant.
+3. Attempting allocation surfaces a routing error naming the cause; use the next pattern rather than guessing.
 
-**Fix:** Cause 1 → renewal or window question; the CLI cannot extend a window. Causes 2 and 3 → the SKU must be provisioned through the portal first; `set` cannot introduce a new code. In all three, state that this is a provisioning action outside the CLI.
+**Fix:** Cause 1 → ask about renewal or the window; the CLI cannot extend it. Causes 2 and 3 → provision the SKU through the portal first; `set` cannot introduce a code. In all three cases, state that this is a provisioning action outside the CLI.
 
 ---
 
 ## Product Code Will Not Route To The Tenant
 
-**Symptom:** `tenants licenses set` fails for a specific code, complaining it cannot be routed, or that routing is ambiguous.
+**Symptom:** `tenants licenses set` fails because a code cannot route or routing is ambiguous.
 
 **Causes:**
-1. The code is not already present on the tenant's service licenses — `set` adjusts existing codes, it cannot introduce new ones
-2. The same code exists on more than one of the tenant's service licenses, so the target is ambiguous
+1. The code is absent from the tenant's service licenses (`set` adjusts existing codes only)
+2. It exists on multiple tenant service licenses, making the target ambiguous
 
 **Investigation:**
-1. `uip platform tenants licenses get "<TENANT_KEY>" --output json` — a code absent here cannot be routed by `set`
-2. Distinguish the two: "cannot route" means absent; "ambiguous routing" means duplicated across service types, and the error names the service types involved
+1. Run `uip platform tenants licenses get "<TENANT_KEY>" --output json`; an absent code cannot be routed by `set`.
+2. Distinguish "cannot route" (absent) from "ambiguous routing" (duplicated across service types); the error names the involved service types.
 
-**Fix:** Cause 1 → provision the SKU on the tenant through the portal, then re-run `set`. Cause 2 → the duplicate allocation must be resolved in the portal or via support; the CLI cannot disambiguate. Neither is fixable from the CLI — say so plainly rather than retrying.
+**Fix:** Cause 1 → provision the SKU on the tenant through the portal, then re-run `set`. Cause 2 → resolve the duplicate in the portal or through support; the CLI cannot disambiguate. Neither is CLI-fixable—say so plainly instead of retrying.
 
 ---
 
 ## User Lacks A Bundle They Should Hold
 
-**Symptom:** One person cannot use a product others can, or reports losing access they previously had.
+**Symptom:** A person cannot use a product others can, or lost prior access.
 
 **Causes:**
-1. Never assigned — no direct grant and no group rule covers them
-2. A later `users licenses set` replaced their direct bundles; anything absent from that input was revoked
-3. A `groups rules set` replaced the group rule, dropping the bundle for every member
-4. A group rule `quota` is filled, so this member gets no lease
-5. Their group row is `orphan: true` — the lease is consumed but not effective for them
-6. Account seats are exhausted, so no new lease could be granted
+1. No direct grant or covering group rule
+2. A later `users licenses set` replaced direct bundles and revoked omitted ones
+3. A `groups rules set` replaced the group rule and dropped the bundle for all members
+4. The group-rule `quota` is full
+5. The member's group row is `orphan: true` (lease consumed but ineffective)
+6. Account seats are exhausted
 
 **Investigation:**
-1. `uip platform users licenses get "<USER_EMAIL>" --output json` — read `source` on each row (`direct` vs `group`) and `leasedAt` for when it was granted
-2. If the expected code is absent, read the rule rather than the user: `uip platform groups rules details "<GROUP_NAME>" --output json` — check entitled bundles, `quota`, and the member's `orphan` flag. The rule header is on **stderr**
-3. Check seat availability: `uip platform users licenses available --output json`
-4. Compare `leasedAt` on their surviving bundles — a cluster of identical timestamps points to a bulk `set` that replaced their prior grants
+1. Run `uip platform users licenses get "<USER_EMAIL>" --output json`; inspect each row's `source` (`direct` or `group`) and `leasedAt`.
+2. If the code is absent, run `uip platform groups rules details "<GROUP_NAME>" --output json`; inspect entitled codes and `Quota` / `CurrentUsage` in `Data.Bundles`, then the member's `Orphan` flag in `Data.Users`.
+3. Run `uip platform users licenses available --output json` to check seats.
+4. Compare `leasedAt` on surviving bundles; identical timestamps suggest a bulk `set` replaced prior grants.
 
-**Fix:** Cause 1 → assign directly or add to the group. Cause 2 → re-issue `users licenses set` with the **full** intended bundle list, not just the missing one. Cause 3 → re-issue `groups rules set` with the full rule. Cause 4 → raise the quota or grant directly. Cause 5 → re-apply the rule or fully remove the departed user to release the lease. Cause 6 → free seats or purchase more. Present the command; do not run it.
+**Fix:** Cause 1 → assign directly or add the user to the group. Cause 2 → re-issue `users licenses set` with the **full** intended bundle list. Cause 3 → re-issue `groups rules set` with the full rule. Cause 4 → raise quota or grant directly. Cause 5 → re-apply the rule or fully remove the departed user to release the lease. Cause 6 → free or purchase seats. Present the command; do not run it.
 
 ---
 
 ## Consumables Report Reads Zero Or Wrong
 
-**Symptom:** A consumption report shows zero, or a figure the user says is too low or too high.
+**Symptom:** A consumption report is zero or differs from the user's expectation.
 
 **Causes:**
-1. Aggregation lag — `consumed` and consumable totals are minutes behind job completion
-2. Window mismatch — with no `--start-date`/`--end-date`, every consumable uses **its own** bundle window, so rows in one summary can span different date ranges
-3. Scope suppression — under `--tenant`, `consumedFromOrgWithoutTenant` is deliberately zero; only tenant-pool and org-pool figures are populated
-4. Non-recursive folders — in `folders` mode, `consumedBySelf` excludes child folders, so a parent looks emptier than the subtree
-5. Comparing point-in-time totals as if they were running totals — `consumedAmount` and `consumedBySelf` are totals over the requested range
-6. Wrong unit — the code is not an active consumable in this organization, or is a runtime code rather than a consumable
-7. Reading a scoped figure against an account-wide expectation
+1. Aggregation lag leaves `consumed` and consumable totals minutes behind job completion
+2. Without `--start-date`/`--end-date`, each consumable uses its own bundle window
+3. Under `--tenant`, `consumedFromOrgWithoutTenant` is deliberately zero and only tenant-pool/org-pool figures populate
+4. `folders` mode makes `consumedBySelf` exclude child folders
+5. `consumedAmount` and `consumedBySelf` are totals over the requested range, not running totals
+6. The code is not an active consumable in this organization, or is a runtime code
+7. A scoped figure is compared with an account-wide expectation
 
 **Investigation:**
-1. Re-run with the window stated explicitly so every row shares one range:
+1. Run with an explicit shared window:
    ```bash
    uip platform licenses consumables get --mode summary \
      --start-date "<YYYY-MM-DD>" --end-date "<YYYY-MM-DD>" --output json
    ```
-2. Compare scoped against unscoped — run once with `--tenant` and once without, and attribute the difference to suppression rather than to missing consumption
-3. For a per-day view, all four flags are required: `--mode daily --tenant <T> --unit <CODE> --start-date <D> --end-date <D+1>`. `--end-date` is exclusive; same date for both is rejected
-4. Confirm the unit is a consumable at all — runtime codes (`UNATT`, `RU`, `TEU`) are allocated, not consumed; `PLTU` appears on both axes and is a common source of confusion
-5. For `folders` mode, sum the children yourself before comparing to a tenant total
+2. Run once with `--tenant` and once without; attribute differences to suppression rather than missing consumption.
+3. For daily data, run with all four flags: `--mode daily --tenant <T> --unit <CODE> --start-date <D> --end-date <D+1>`. `--end-date` is exclusive; equal dates are rejected.
+4. Confirm the unit is consumable. Runtime codes (`UNATT`, `RU`, `TEU`) are allocated, not consumed; `PLTU` appears on both axes and commonly causes confusion.
+5. In `folders` mode, sum child folders before comparing with a tenant total.
 
-**Fix:** Cause 1 → re-query after the lag; do not report zero as fact. Causes 2, 3, 5, 7 → the number is correct, the comparison is not; explain the semantics. Cause 4 → reconstruct the tree and roll up. Cause 6 → pick a code from the list the CLI returns.
+**Fix:** Cause 1 → re-query after the lag; do not report zero as fact. Causes 2, 3, 5, and 7 → explain that the number is correct and the comparison is not. Cause 4 → reconstruct and roll up the tree. Cause 6 → choose a code from the CLI's returned list.
 
 ---
 
 ## Unit Totals Do Not Reconcile
 
-**Symptom:** Allocated plus available does not match what the user believes was purchased.
+**Symptom:** Allocated plus available does not match the believed purchase total.
 
 **Causes:**
-1. Units reserved by other tenants are being overlooked — the identity is `totalUnitsInAccount = allocated + availableForAllocation + allocatedAcrossOtherTenants`
-2. Comparing across bundle windows — only currently-active products are returned
-3. Comparing a consumption figure against an allocation figure; `consumed` is a subset of `allocated`, not an addend
-4. Conflating separate license types — tenant runtime units and per-seat user bundles are different pools and never sum together
-5. Leases consumed by `orphan: true` group rows, which are held without being effective
+1. Other tenants' reserved units were omitted
+2. Bundle windows differ
+3. Consumption was compared with allocation (`consumed` is a subset of `allocated`, not an addend)
+4. Separate license pools were conflated (tenant runtime units and per-seat user bundles never sum)
+5. `orphan: true` group rows hold ineffective leases
 
 **Investigation:**
-1. `uip platform tenants licenses get "<TENANT_KEY>" --output json` — verify the four-field identity holds per code. If it does, the arithmetic is right and the user's expectation is what needs correcting
-2. Enumerate every tenant to account for `allocatedAcrossOtherTenants` rather than inferring it
-3. For seats, use `uip platform users licenses available --output json`, and count group leases via `groups rules details` including orphaned rows
+1. Run `uip platform tenants licenses get "<TENANT_KEY>" --output json` and verify per code: `totalUnitsInAccount = allocated + availableForAllocation + allocatedAcrossOtherTenants`. If it holds, arithmetic is correct and the expectation needs correction.
+2. Enumerate every tenant to account for `allocatedAcrossOtherTenants`.
+3. For seats, run `uip platform users licenses available --output json` and count group leases through `groups rules details`, including orphaned rows.
 
-**Fix:** Causes 1–4 → walk the user through the identity with their own numbers; no change is needed. Cause 5 → re-apply the rule or remove departed users to release leases. If the identity genuinely does not hold, the CLI cannot explain it — escalate to the portal or the License Resource Manager REST API and say so.
+**Fix:** Causes 1–4 → explain the identity using the user's numbers; no change is needed. Cause 5 → re-apply the rule or remove departed users to release leases. If the identity genuinely fails, the CLI cannot explain it: escalate to the portal or the License Resource Manager REST API and say so.
 
 ---
 
 ## Reported As Licensing, Caused Elsewhere
 
-**Symptom:** A runtime failure the user attributes to licensing — job stays Pending, Studio starts unlicensed, robot will not connect.
+**Symptom:** A runtime failure is attributed to licensing: a job stays Pending, Studio starts unlicensed, or a robot will not connect.
 
-**Cause:** The licensing layer they checked is not the one that runtime path draws on, or licensing is not involved at all.
+**Cause:** The checked licensing layer is not the runtime path's layer, or licensing is uninvolved.
 
 **Investigation:**
-1. Map the runtime path to its layer: unattended job → tenant allocation (`UNATT`, `RU`, `PLTU`); Studio/attended → user bundle (`RPADEVPRONU`, `ATTUNU`); folder-scoped robot slot → `uip or licenses`, a different surface
-2. Confirm presence or absence at that layer only, capturing the output as evidence
-3. Note that a current snapshot cannot prove entitlement state during an incident older than 24 hours
+1. Map the path: unattended job → tenant allocation (`UNATT`, `RU`, `PLTU`); Studio/attended → user bundle (`RPADEVPRONU`, `ATTUNU`); folder-scoped robot slot → `uip or licenses`, a different surface.
+2. Confirm presence or absence only at that layer and capture the output as evidence.
+3. A current snapshot cannot prove entitlement during an incident older than 24 hours.
 
-**Fix:** Entitlement absent → licensing is the cause; present the layer, evidence, and recommended `set`. Entitlement present → licensing is excluded; hand the causal chain to `uipath-troubleshoot` along with the evidence gathered so it is not re-fetched. Do not keep digging in licensing once the entitlement is confirmed present.
+**Fix:** If entitlement is absent, licensing is causal; present the layer, evidence, and recommended `set`. If present, exclude licensing and hand the causal chain plus gathered evidence to `uipath-troubleshoot` without re-fetching it. Stop investigating licensing once entitlement is confirmed present.

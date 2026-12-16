@@ -441,7 +441,7 @@ class TestStaleKeyGate:
 
     def test_a_top_level_key_in_an_experiment_is_not_a_task_key(self, tmp_path):
         """What the `task_id` guard buys: the same name at an experiment's top level
-        is an experiment field, and `task-driver-gate.yml` passes experiments in."""
+        is an experiment field, and `fast-checks.yml` passes experiments in."""
         path = tmp_path / "experiment.yaml"
         path.write_text(
             yaml.safe_dump(

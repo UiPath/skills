@@ -2,11 +2,11 @@
 
 Which PR checks gate a merge, why, and how to change the set.
 
-Enforcement lives in the **`main` ruleset** (id `14795269`), not in branch protection — `/branches/main/protection` returns 404 on purpose. Read the current set with:
+The **`main` ruleset** has ID `14795269`. Read its branch scope and required checks with:
 
 ```bash
 gh api repos/UiPath/skills/rulesets/14795269 \
-  --jq '[.rules[]|select(.type=="required_status_checks").parameters.required_status_checks[].context]'
+  --jq '{branches: .conditions.ref_name.include, checks: [.rules[]|select(.type=="required_status_checks").parameters.required_status_checks[].context]}'
 ```
 
 ## Rule 1 — a required check must run on every PR
@@ -26,10 +26,7 @@ Every workflow producing a required check therefore carries a comment on its `on
 
 ## Rule 2 — no two jobs share a check name
 
-A context matching two jobs is ambiguous about which run satisfied it. Two collisions were resolved in this repo; keep them distinct:
-
-- `Detect changed skills` (`smoke-skills.yml`) vs `Detect changed skills (CLI verb gate)` (`verb-gate.yml`)
-- `Validate version sync` (`validate-version-sync.yml`, `pull_request`) vs `Validate version sync (publish guard)` (`publish.yml`, `push`)
+A context matching two jobs is ambiguous about which run satisfied it. Keep every job name distinct.
 
 ## Rule 3 — a required job must not be skippable by its own `needs:` failing
 
@@ -44,7 +41,7 @@ So a required job needs one of:
 - every job in its `needs:` also required (what `detect` is for in the two smoke
   workflows), or
 - `if: ${{ !cancelled() }}` plus an explicit check of each `needs.<job>.result`
-  (what the two `gate-summary` aggregators do).
+  (what the `gate-summary` aggregator in `activation-gate.yml` does).
 
 `test_required_job_needs_are_covered` in
 `tests/scripts/test_required_checks_contract.py` enforces this — including that
@@ -87,9 +84,9 @@ re-audited every time GitHub adds an activity type. The allow-list needs no
 maintenance and costs at most one extra run per draft flip or reopen — cheap,
 since the gated jobs skip on drafts.
 
-All six required workflows carrying `cancel-in-progress` use this expression:
-`activation-gate.yml`, `verb-gate.yml`, `smoke-skills.yml`,
-`smoke-rpa-skills.yml`, `task-driver-gate.yml`, `validate-version-sync.yml`.
+All four workflows in the target set that carry `cancel-in-progress` use this expression:
+`verb-gate.yml`, `smoke-skills.yml`,
+`smoke-rpa-skills.yml`, `fast-checks.yml`.
 `test_concurrency_only_cancels_on_a_new_head_sha` enforces it, so a revert to
 `cancel-in-progress: true` fails the contract guard rather than surfacing as an
 intermittent red months later.
@@ -100,7 +97,7 @@ edit: re-run that run (`gh run rerun <id>`) and its fresh result replaces the
 
 ### Why `!cancelled()` and not `always()`
 
-Both aggregators use `if: ${{ !cancelled() }}`. The `${{ }}` wrapper is not
+The aggregator uses `if: ${{ !cancelled() }}`. The `${{ }}` wrapper is not
 optional — a bare `!` starts a YAML tag.
 
 Be clear about what this does **not** do. It does not make a cancelled run
@@ -145,43 +142,16 @@ This table is machine-read. `scripts/parse-required-checks.py` is its only parse
 | `Detect changed skills` | `smoke-skills.yml` (guards the skip path above — Rule 3) |
 | `Run RPA skill smoke tests (Windows)` | `smoke-rpa-skills.yml` |
 | `Detect changed RPA skills` | `smoke-rpa-skills.yml` (guards the skip path above — Rule 3) |
-| `No task pins sandbox.driver tempdir` | `task-driver-gate.yml` |
+| `No task pins sandbox.driver tempdir` | `fast-checks.yml` |
+| `Validate version sync` | `fast-checks.yml` |
 | `path-to-ga approval` | `path-to-ga-approval.yml` |
-| `Validate version sync` | `validate-version-sync.yml` |
-| `Validate skill descriptions` | `validate-skills.yml` |
-| `Validate skill status manifest & README` | `validate-skill-status.yml` |
-| `Validate skills.sh.json against skills/` | `validate-skills-sh.yml` |
 | `Build and inspect every skill package` | `validate-skill-flavors.yml` |
-| `Scan shipped content for customer-blocked data` | `validate-sensitive-content.yml` |
-| `maestro-flow checker unit tests` | `test-helpers.yml` |
-| `maestro-bpmn checker unit tests` | `test-helpers.yml` |
-| `maestro-case checker unit tests` | `test-helpers.yml` |
-| `uipath-agents checker unit tests` | `test-helpers.yml` |
-| `uipath-review checker unit tests` | `test-helpers.yml` |
-| `uipath-planner checker unit tests` | `test-helpers.yml` |
-| `uipath-coded-apps checker unit tests` | `test-helpers.yml` |
-| `uipath-ixp checker unit tests` | `test-helpers.yml` |
-| `uipath-automationhub checker unit tests` | `test-helpers.yml` |
-| `uipath-rules checker unit tests` | `test-helpers.yml` |
-| `uipath-functions checker unit tests` | `test-helpers.yml` |
-| `uipath-genome checker unit tests` | `test-helpers.yml` |
-| `uipath-admin verify negative controls` | `test-helpers.yml` |
-| `runtime-payload key-casing contract guard` | `test-helpers.yml` |
-| `access-token flag contract guard` | `test-helpers.yml` |
-| `maestro-bpmn contract guards` | `test-helpers.yml` |
-| `ontology skill contract guards` | `test-helpers.yml` |
-| `catalog build integrity guards` | `test-helpers.yml` |
-| `CLI declaration refresh unit tests` | `test-helpers.yml` |
-| `skills.sh grouping checker unit tests` | `test-helpers.yml` |
-| `sensitive-content checker unit tests` | `test-helpers.yml` |
-| `telemetry hook contract guard` | `test-helpers.yml` |
-| `task/experiment gate unit tests` | `test-helpers.yml` |
-| `repo script checker unit tests` | `test-helpers.yml` |
-| `required-check contract guard` | `test-helpers.yml` |
-| `Skill activation gate` | `activation-gate.yml` (aggregator) |
-| `CLI verb gate` | `verb-gate.yml` (aggregator) |
+| `Checker and repo script tests` | `test-helpers.yml` |
+| `CLI verb gate` | `verb-gate.yml` |
 
-Deliberately **not** required: `Detect changed skills (CLI verb gate)` and `detect` in `activation-gate.yml`. Both are rolled up by their workflow's `!cancelled()` aggregator (Rule 3), so requiring them adds nothing.
+`Skill activation gate` is advisory under Rule 4. It grades the result of a live model call.
+
+`No task pins sandbox.driver tempdir` and `Validate version sync` stay separate jobs, so release lines cut before #5507 still report both names. Requiring `Fast checks` would make every open PR push again: `strict` is off, and an old head has no run of a new check. That, and requiring `Checker and repo script tests` and `CLI verb gate`, is a separate decision.
 
 ## Applying a change
 
@@ -195,7 +165,7 @@ Adding a context before the job has reported once blocks every open PR. Sequence
      --jq '.check_runs[].name' | sort
    ```
 
-3. Only then add the context to the ruleset. `scripts/apply-required-checks.sh` reads the table above and PUTs the ruleset:
+3. Use the Rules UI to change individual checks. To apply the full target list, preview it against the live branch scope first:
 
    ```bash
    ./scripts/apply-required-checks.sh --dry-run   # print the payload (stdout is pipeable JSON)
@@ -221,7 +191,6 @@ Reading a ruleset needs admin on the repository, which the default `GITHUB_TOKEN
 
 ## Open items
 
-- **`release/*` has no required checks.** The ruleset condition is `["~DEFAULT_BRANCH"]`, so ~92 release-branch PRs per quarter (mostly cherry-picks — where a stale conflict resolution most easily breaks a checker) merge on review alone. Fix by extending the condition to `["~DEFAULT_BRANCH", "refs/heads/release/*"]`; `apply-required-checks.sh --with-release-branches` emits that payload.
 - **`strict_required_status_checks_policy` is `false`.** Branches may merge green against a stale base. Leave it off while `Run skill smoke tests` (p95 22 min) is required — forcing re-runs on base drift would serialize the merge queue.
 - **`Validate task schema (advisory)` is still advisory.** The tree is clean, and Gates 5 and 6 in `scripts/check-task-driver.py` — behind the required `No task pins sandbox.driver tempdir` — keep stale top-level keys and load-time refusals out of it. To require it: drop `continue-on-error`, drop the `(advisory)` suffix, and add the row to § Current target set.
 - **`No new skill-lint errors` is not requirable yet.** It now fails on new errors and warnings (`--fail-on warning` in `skill-lint.yml`), and `Post the skill-lint result on the PR` only writes the PR comment. To promote it: once a week or two of PRs show no false alarms, add the context to § Current target set. Before requiring it, confirm the ruleset requires code-owner review, since a PR that edits the workflow can relax it. `PAT_LINTER`, the token that reads the internal linter, is a fine-grained token owned by @CarlesUIPath; renew it before it expires, or the check fails on every PR.

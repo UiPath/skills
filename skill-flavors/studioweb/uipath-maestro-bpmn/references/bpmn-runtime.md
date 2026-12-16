@@ -11,8 +11,12 @@
 <!--skill-flavor:sdk-df-query-paging:end-->
 
 <!--skill-flavor:sdk-df-folder-v2:start-->
-  Needs `@uipath/maestro-builder-sdk` 6.122.0 or later. Studio Web ships its own SDK: when it writes `create`, `update`, `get` or `query` on a folder entity with a literal folder key as a V1 task (one `target="query"` row per parameter), the task still runs. Tell the user that this Studio Web build writes V1 Data Fabric tasks for folder entities; do not hand-convert its rows. A `delete`, or a folder key written as an `=`-expression, is a V1 task on every SDK: say nothing about it.
+  Needs `@uipath/maestro-builder-sdk` 6.122.0 or later. Studio Web ships its own SDK: when it writes `create`, `update`, `get` or `query` on a folder entity with a literal folder key as a V1 task (one `target="query"` row per parameter), the task still runs. Tell the user that this Studio Web build writes V1 Data Fabric tasks for folder entities; do not hand-convert its rows. A folder key written as an `=`-expression is a V1 task on every SDK: say nothing about it.
 <!--skill-flavor:sdk-df-folder-v2:end-->
+
+<!--skill-flavor:sdk-df-v3:start-->
+  Studio Web ships its own SDK: when it writes a tenant entity's record operations on the curated operations (`CreateEntityRecordCurated`, …) or a file operation as a V1 task, the task still runs; tell the user that this Studio Web build writes older Data Fabric tasks, and do not hand-convert its rows. When it refuses a folder entity's file operation with `BPMN_DATA_SERVICE_FOLDER_FILE_OP`, tell the user that this Studio Web build cannot do it yet; do not fall back to a tenant entity or hand-fill. A folder entity's `delete` on an older build is a V1 task: say nothing about it.
+<!--skill-flavor:sdk-df-v3:end-->
 
 <!--skill-flavor:sdk-folder-key:start-->
   Studio Web ships its own `uip` and SDK: when `prepare` answers `unknown option '--folder-key'`, or says `--folder-key` needs a builder SDK release that supports it, name the folder by path with `{ name, folder }` instead, which needs no `--folder-key`.
@@ -29,6 +33,10 @@
 <!--skill-flavor:sdk-typed-element:start-->
   Needs `@uipath/maestro-builder-sdk` 6.122.9 or later. Studio Web ships its own SDK: if a decompiled `Orchestrator.StartFlowProcess` `.activity()` has no `element`, tell the user that editing that node turns it into a call activity.
 <!--skill-flavor:sdk-typed-element:end-->
+
+<!--skill-flavor:sdk-process-var-updates:start-->
+  A start event, an end event and a sub-process take `updates` on any SDK that has it. On any other node `updates` needs `@uipath/maestro-builder-sdk` 6.129.2 or later. Studio Web ships its own SDK: an older one writes a second `BPMN.Variables` mapping that `validate` refuses (`BPMN.Variables cannot be attached to bpmn:<type>`), so map the result into the node's own variable (its `outputs`, or its default `outputVar`), then write the variable from it in a `.task({ set })` step directly after the node, inside the same sub-process.
+<!--skill-flavor:sdk-process-var-updates:end-->
 
 <!--skill-flavor:sdk-variable-updates:start-->
   Needs `@uipath/maestro-builder-sdk` 6.122.9 or later. Studio Web ships its own SDK, and an older one writes no `updateRows`: merge the edit (`bpmn.brownfield.merge`), which keeps the original's mapping on every node you did not edit, and do not compile the source bare.
@@ -71,13 +79,19 @@
   `<decisionKey>` is the decision's `OutputArguments` property name (such as `decision1`), not its display name: a display name reads null. Studio Web cannot read a rule's output contract, so read `vars.<id>_businessRuleResponse.<decisionKey>.<column>` downstream, the whole result the builder already maps; ask the user for the decision's output name when a later node needs one column, and whether the rule is decision-keyed when that is not known.
 <!--skill-flavor:business-rule-key:end-->
 
+<!--skill-flavor:business-rule-update-merge:start-->
+  Write the variable row on the decompiled `.activity(id, 'Orchestrator.BusinessRules', { typeVersion: 'v3', context, outputRows })` in `.flow-sdk/<Name>.bpmn.ts` from step 1 of the [Validation loop](../SKILL.md#validation-loop). `.businessRule()` has no `outputRows` option, and `.activity()` does not read `process` or `folder`. Do not pass `outputRows` to `.businessRule()`, do not leave `updates` on the file you merge, do not rerun step 1's decompile, and do not compile into the target `.bpmn`.
+  1. A rule already in the file decompiles to `.activity()` with `typeVersion: 'v3'` and `name` / `folderPath` context bindings. Keep that context and those `.bindings()`. For a rule added in this edit, or a node that is still `.businessRule(...)`, run `mkdir -p <Draft>/scratch` and write the scratch `.businessRule(...)` in `<Draft>/scratch/<Name>.bpmn.ts`. Keep existing `outputs` whose variable is not `<var>`. Do not leave `<var>` in `outputs` and also put it in `updates`. Put `<var>`, and any existing `updates` for a different variable, in `updates`. If `<var>` was an `outputs` entry, such as `outputs: { tier: '=result.eligibility.tier' }`, drop it from `outputs`. Rewrite a result expression that moves onto a custom row from `=result.<path>` to `=js:vars.<id>_businessRuleResponse.<path>`. Compile it to `<Draft>/scratch/<Name>.bpmn`, then `decompile <Draft>/scratch/<Name>.bpmn -o <Draft>/scratch/<Name>.out.bpmn.ts --style nested`. Always pass `-o`: without it `decompile` overwrites `.flow-sdk/<Name>.bpmn.ts`, and `merge` then deletes the user's other nodes. The scratch call comes back as `.activity(...)`. Replace the node's `.businessRule(...)` call with that `.activity(...)` call, and copy the scratch `.bindings()` and `.vars()` entries this file does not declare. That copy is not step 1 and does not touch `.flow-sdk/original` or the baseline. If the node is already `.activity(...)`, keep the call and edit its `outputRows` in place. On the `.activity(...)` call, each `updateRows` row replaces the `outputRows` row with the same `var`, or is appended after `output` and `Error` when no row has that `var`. Each variable has exactly one row. The `<var>` row is `{ name: '<var>', type: '<var type>', var: '<var>', source: '=js:vars.<id>_businessRuleResponse.<decisionKey>.<column>', custom: true }`. Unrelated output rows stay, even one that warns `UNMARKED_VARIABLE_UPDATE`. The `output` and `Error` rows stay. Delete `updateRows`. `outputRows` replaces the builder's rows, so keep the `output` row (`source: '=result'`, `var: '<id>_businessRuleResponse'`) and the `Error` row.
+  2. Run validation-loop steps 2–4.
+<!--skill-flavor:business-rule-update-merge:end-->
+
 <!--skill-flavor:in-solution-debug:start-->
   Debug runs the open solution, so it starts the child project; before reporting that the pair
   works, read the child's returned values from the parent run (`debug-instances variables-all`).
 <!--skill-flavor:in-solution-debug:end-->
 
 <!--skill-flavor:sdk-job-outputs:start-->
-  Map a job result field with `outputs` (`outputs: { summary: '=result.summary' }`). A custom `updates` or `updateRows` row on `.startProcess()`, `.startAgent()`, and `.executeApiWorkflow()` needs `@uipath/maestro-builder-sdk` 6.129.2 or later. Studio Web ships its own SDK: an older one writes a second `BPMN.Variables` mapping that `validate` refuses on a service task (`BPMN.Variables cannot be attached to bpmn:serviceTask`), so tell the user that this Studio Web build cannot write that custom row yet. Read that row as `=js:vars.<id>_processResponse.<field>`, not `=result.<id>_processResponse.<field>`: that id is the job's own output variable, not a field of `result`.
+  Map a job result field with `outputs` (`outputs: { summary: '=result.summary' }`). A custom `updates` or `updateRows` row on `.startProcess()`, `.startAgent()`, and `.executeApiWorkflow()` needs `@uipath/maestro-builder-sdk` 6.129.2 or later. Studio Web ships its own SDK: an older one writes a second `BPMN.Variables` mapping that `validate` refuses on a service task (`BPMN.Variables cannot be attached to bpmn:serviceTask`), so write the variable as `bpmn.variables.process-var-updates` says for an older SDK. Read that row as `=js:vars.<id>_processResponse.<field>`, not `=result.<id>_processResponse.<field>`: that id is the job's own output variable, not a field of `result`.
 <!--skill-flavor:sdk-job-outputs:end-->
 
 <!--skill-flavor:sdk-check-baseline:start-->

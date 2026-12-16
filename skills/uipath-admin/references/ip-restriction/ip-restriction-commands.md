@@ -28,7 +28,7 @@ Run:
 uip login status --output json
 ```
 
-If not logged in, run `uip login`.
+If not logged in, stop and ask the user to run `uip login`.
 
 - When `enforcement` is `Enabled`, only networks in `ip-ranges list` can reach the organization; all others are blocked.
 - Lockout is the primary risk. `enforcement enable` runs a `my-ip` pre-flight and rejects callers not covered by the allowlist. `ip-ranges delete` runs a server-side only-entry/caller-IP-uniquely-covered pre-flight when enforcement is on. Both commands require `--confirm`.
@@ -258,4 +258,4 @@ It returns `Data.ipAddress` and is also the safety pre-flight for `enforcement e
 | `rule not found` | Invalid rule UUID | Run `bypass-rules list` |
 | Bypass rule has no effect | Enforcement is `Disabled` | Run `enforcement get`; rules apply only when it returns `Enabled` |
 | `enforcement already <state>` (no error — idempotent) | Already in target state | None |
-| Auth error | Login expired | Run `uip login status`, then `uip login` |
+| Auth error | Login expired | Run `uip login status`, then ask the user to run `uip login` |

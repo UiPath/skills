@@ -10,6 +10,8 @@
 // In the final alone: every Tasks table row has its header's cell count, and a plain `**Recipient:** Role:<X>` names
 // its task's Persona cell (checklist item 16). Exit 1 with one FAIL line per difference.
 // Names compare with a trailing id suffix stripped, backticked or not: `(`t01`)`, `(t01)`.
+// Either file may be on the template's twelve chapters or the earlier `## Section N:` layout: every read here
+// goes by the stage, task, Case Variables and Personas headings, never by chapter.
 import { existsSync, readFileSync } from "node:fs";
 
 const STAGE = /^###\s+(Stage\s+\d+|Secondary\s+Stage|Exception\s+Stage):\s*(.+?)\s*$/;

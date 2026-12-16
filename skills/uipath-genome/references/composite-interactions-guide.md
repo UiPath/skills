@@ -36,7 +36,7 @@ Every derived element is named `derived from <anchor control> — <pattern>` in 
 - **Close the application where its work ends:** Close `Always` on the card around that work, at the point the source closes it.
 - **Force-close a process:** Kill Process.
 - **Bring a window to the front:** `ActivateBefore` on the Click, Type Into or Keyboard Shortcuts that next acts in it; before any other activity, Window Operations (next row).
-- **Maximise a window, bring one to the front, or close one before its card's work ends:** Window Operations inside a card attached to a window-level screen (a screen with no elements).
+- **Maximise a window, give it the size the source starts it with, bring one to the front, or close one before its card's work ends:** Window Operations inside a card attached to a window-level screen (a screen with no elements).
 - **Desktop screenshot on error:** Take Screenshot with no target.
 - **"The dialog appears within N seconds":** the first activity that targets the dialog, with N as its timeout. Add a Check App State on the dialog's captured button or on the window-level screen only where the source branched on the dialog or no later step acts on it ([ui-verification-guide.md](ui-verification-guide.md)).
 

@@ -12,7 +12,7 @@ Don't ask setup questions: work the values out, say what you chose, and start bu
 
 ### Step 1 — Work out the setup values
 
-**Does the app call UiPath services?** Decide from the request. It does if it reads or writes data the SDK references in this folder cover (Data Fabric, storage buckets, Orchestrator assets, queues, processes, jobs or tasks, Maestro, a conversational agent), uses a `@uipath/ui-widgets-*` component that needs scopes ([oauth-scopes.md](oauth-scopes.md) § Widgets), gives a client ID, or asks for sign-in. Otherwise it doesn't: it keeps its data in the browser, and you say so. Examples are a hello-world page, a landing page and a to-do list. Such an app gets no OAuth client and no sign-in screen, and needs no login. That doesn't make it public: for visitors without a UiPath account, follow Critical Rule 25.
+**Does the app call UiPath services?** Decide from the request. It does if it reads or writes data the SDK references in this folder cover (Data Fabric, storage buckets, Orchestrator assets, queues, processes, jobs or tasks, Maestro, a conversational agent), uses a `@uipath/ui-widgets-*` component that needs scopes ([oauth-scopes.md](oauth-scopes.md) § Widgets), gives a client ID, or asks for sign-in. Otherwise it doesn't: it keeps its data in the browser, and you say so. Examples are a hello-world page, a landing page and a to-do list. Such an app gets no OAuth client and no sign-in screen, and needs no login. It still takes every step below: Step 3.3 installs `@uipath/coded-apps-dev` and the SDK, and Step 5 writes its `uipath.json` with `clientId` and `scope` blank. UiPath Apps finds the app by them, and deploy reads `uipath.json`. That doesn't make it public: for visitors without a UiPath account, follow Critical Rule 25.
 
 <!--skill-flavor:preflight-session:start-->
 **Environment, org and tenant** — take them from `uip login status --output json`; never ask the user to type them.
@@ -166,7 +166,7 @@ The SDK is now installed, so the version-exact scope reference is on disk.
 ### 4.1 — Determine required scopes
 
 1. From the user's **request**, identify which UiPath services the app will use (e.g., Entities, Tasks, Processes, Maestro, Conversational Agent, Buckets, etc.).
-2. Start from the **Common Scope Bundles** table in [oauth-scopes.md](oauth-scopes.md) — bundles grant the service family, not just today's methods, so the app has headroom as it evolves.
+2. Start from the **Common Scope Bundles** table in [oauth-scopes.md](oauth-scopes.md). Take only the rows for what the app does, and the `.Read` variant whenever the app does not write. Never add scopes for features the app does not have yet: the browser token carries every scope, and any script on the page can use it. Add scopes when the feature ships (see oauth-scopes.md).
 3. For services or methods outside the bundles — and to verify write/action methods — read the per-method table shipped in the package: `node_modules/@uipath/uipath-typescript/docs/oauth-scopes.md`. If the installed SDK predates that file, use the fallback in [oauth-scopes.md](oauth-scopes.md).
 4. If the app embeds a `@uipath/ui-widgets-*` component, add the widget scopes from [oauth-scopes.md](oauth-scopes.md) § Widgets.
 5. Compose the full deduplicated space-separated scopes string. Store as `<scopes>` — Step 5 writes it into `uipath.json`.
@@ -315,6 +315,8 @@ Open `http://localhost:5173`. An app with sign-in signs in automatically: it red
 
 If login fails, see [debug.md](debug.md).
 
+Per-deployment values the app reads with `env` (`env.UIPATH_APPS_REGION ?? 'EU'`) come from `.env.local` during local dev, injected by `@uipath/coded-apps-dev`; list the names the app uses in a committed `.env.example`. See [environment-variables.md](environment-variables.md).
+
 ---
 
 ## SDK Setup
@@ -362,8 +364,12 @@ More prebuilt `@uipath/ui-widgets-*` components — prefer these over hand-rolle
 | Conversational Agent chat | Chat UI over a conversational agent (streaming, attachments, history) | [widgets/conversational-agent-chat.md](widgets/conversational-agent-chat.md) |
 | DataTable | CRUD grid over a Data Fabric entity | [widgets/datatable.md](widgets/datatable.md) |
 | Multi-file upload | Upload files to a storage bucket | [widgets/multi-file-upload.md](widgets/multi-file-upload.md) |
+| Classification Station | Review how a DU file was split into documents and their types (`TaskType.DocumentClassification` tasks) | [widgets/classification-station.md](widgets/classification-station.md) |
+| DU document viewer | Show a DU document's pages and text, highlight references, let the user select values | [widgets/document-viewer.md](widgets/document-viewer.md) |
 | PDF viewer | Display PDFs from buckets, entity attachments, or URLs | [widgets/pdf-viewer.md](widgets/pdf-viewer.md) |
 | External auth | Sign-in buttons for external IdPs (Google/SAML) — NOT UiPath login | [widgets/external-auth.md](widgets/external-auth.md) |
+
+**Widget theme class.** Every `@uipath/ui-widgets-*` stylesheet reads `light` or `dark` on `<body>`, not `<html>`. Q6 = yes: `BodyThemeClass` in `src/components/Theme.tsx` sets it — never add a second body-class effect. Q6 = no: set it yourself, once, before the first widget renders — `document.body.classList.add('light')` in `src/main.tsx`, or an effect that swaps `light` / `dark` when the app has its own theme switch.
 
 When implementing specific SDK services, read the corresponding reference:
 

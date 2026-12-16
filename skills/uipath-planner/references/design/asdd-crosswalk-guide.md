@@ -37,14 +37,14 @@ RPA / Master-Project oriented. Left column = the template's sections; fill each 
 | Template section | Fill from the markdown SDD | Notes |
 |---|---|---|
 | Title page — *Project title* | Process / Master Project name (§1, Planner Handoff) | — |
-| **1. PURPOSE** | §1 Process Overview (objective, scope) | Keep the template's standard purpose/focus prose; inject the objective. |
-| **2. AUTOMATED PROCESS DETAILS** — Master Project Name, Robot Type, Orchestrator used?, Scalable, UiPath version | §1 (name) + §11 Project Mode Decision (Attendance = robot type) + §16 Deployment Environment (Orchestrator, UiPath/Studio version) + §16 Scalability & Concurrency (Scalable) | Direct map. `[SME REVIEW]` carries through where §16 is unfilled. |
-| **3.1 Architectural structure** (diagram) | §10 Master Project Architecture data-flow diagram; §2 Process Map for a single project | Place the Mermaid diagram (render separately if images are needed). |
-| **3.2 Master Project Runtime Details** | Production environment→§16; Prerequisites to run→§16 Runtime Prerequisites; Input Data→§5 Data Definitions. Expected output→§1/§5; How to start→§11 Project Mode Decision (Initiation); Reporting→§16/§8. How is Orchestrator used→§16; Password/compliance→§15 Credentials & Assets + constraints; Stored credentials→§15; List of queue names→§12 Queue Architecture; Schedule→§1 (Schedule row); Resolutions→§16 | Assemble one table from several SDD sections. |
-| **3.3 Project name N** (per project) — dev environment, prerequisites, repository, configuration method, reused components, new reusable components | §10/§11 per sub-project; prerequisites→§16; configuration method→§15/§11; reused + new reusable components→§14 Packages / §11 (libraries) | One block per project in §10/§11. Repository→§11 Solution / Project Breakdown (GitHub Repository); dev-environment name→§16, usually `[SME REVIEW]` — carry the marker through verbatim. |
+| **1. PURPOSE** | §1 Solution Overview (objective, scope) | Keep the template's standard purpose/focus prose; inject the objective. |
+| **2. AUTOMATED PROCESS DETAILS** — Master Project Name, Robot Type, Orchestrator used?, Scalable, UiPath version | §1 (name) + §11 Project Mode Decision (Attendance = robot type) + §11 Deployment Environment (Orchestrator, UiPath/Studio version) + §9 Scalability & Concurrency (Scalable) | Direct map. `[SME REVIEW]` carries through where §9 or §11 is unfilled. |
+| **3.1 Architectural structure** (diagram) | §11 Master Project Architecture data-flow diagram; §3 Process Map for a single project | Place the Mermaid diagram (render separately if images are needed). |
+| **3.2 Master Project Runtime Details** | Production environment→§11 Deployment Environment; Prerequisites to run→§11 Runtime Prerequisites; Input Data→§5 Data Definitions. Expected output→§1/§5; How to start→§11 Project Mode Decision (Initiation); Reporting→§9/§8. How is Orchestrator used→§11 Deployment Environment; Password/compliance→§11 Credentials & Assets + constraints; Stored credentials→§11 Credentials & Assets; List of queue names→§11 Queue Architecture; Schedule→§1 (Schedule row); Resolutions→§11 Robot & Runtime | Assemble one table from several SDD sections. |
+| **3.3 Project name N** (per project) — dev environment, prerequisites, repository, configuration method, reused components, new reusable components | §11 Master Project Architecture / Project Structure per sub-project; prerequisites→§11 Runtime Prerequisites; configuration method→§11 Credentials & Assets / Project Structure; reused + new reusable components→§11 Packages / §11 Reusable Components (libraries) | One block per project in §11 Master Project Architecture / Project Structure. Repository→§11 Solution / Project Breakdown (GitHub Repository); dev-environment name→§11 Deployment Environment, usually `[SME REVIEW]` — carry the marker through verbatim. |
 | **3.4 Project(s) workflows** — Workflow Name, Description (I/O params) | §3 Detailed Process Steps + §11 Project Structure (workflow list) | — |
-| **3.5 Packages** — Package name, Description | §14 Packages | Direct map. |
-| **3.6 Architectural structure** (2nd diagram) | §12 Queue Architecture diagram, or an alternate §10 view | May duplicate 3.1 in the template — emit the queue/running-order view here. |
+| **3.5 Packages** — Package name, Description | §11 Packages | Direct map. |
+| **3.6 Architectural structure** (2nd diagram) | §11 Queue Architecture diagram, or an alternate §11 Master Project Architecture view | May duplicate 3.1 in the template — emit the queue/running-order view here. |
 | **4.1 Future improvements** | Out of Scope items + open `[SME REVIEW]` items | Compute candidates; else one `[SME REVIEW]` line for the user. |
 | **4.2 Other remarks** | Assumptions / `[DEFAULT]` notes | One `[SME REVIEW]` line if none. |
 | **5. GLOSSARY** | The template's standard term list | Reuse as-is; append process-specific terms only if the SDD defined any. |
@@ -52,7 +52,7 @@ RPA / Master-Project oriented. Left column = the template's sections; fill each 
 ## Section gaps
 
 - **Template section with no SDD source** → compute from SDD data; if it needs engagement info the SDD lacks (dev-environment names, repository paths, commercials, timeline), write `[SME REVIEW]` plus what is needed. Every such section ends up carrying the literal `[SME REVIEW]` string — that is how the reviewer finds them.
-- **SDD section with no template home** (e.g. §17 Testing Strategy, §4 Business Rules, §6 Value Mappings when the template omits them) → append under the nearest fit or an appendix; do not silently drop content.
+- **SDD section with no template home** (e.g. §10 Testing and Acceptance, §4 Business Rules, §5 Value Mappings when the template omits them) → append under the nearest fit or an appendix; do not silently drop content.
 
 ## Non-RPA SDDs
 

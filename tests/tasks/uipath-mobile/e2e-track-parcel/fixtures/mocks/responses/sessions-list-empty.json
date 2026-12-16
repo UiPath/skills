@@ -1,0 +1,13 @@
+{
+  "Result": "Success",
+  "Code": "SessionsList",
+  "Data": [],
+  "Instructions": "No sessions to show in this state folder.",
+  "Pagination": {
+    "Returned": 0,
+    "Limit": 20,
+    "Offset": 0,
+    "Total": 0,
+    "HasMore": false
+  }
+}

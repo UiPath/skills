@@ -240,7 +240,7 @@ FED_SEED = {
 }
 GOOD_CREDS = [{
     "Id": "cr-main", "Name": "ce-fedcred-main",
-    "Subject": "repo:myorg/myrepo:ref:refs/heads/release",
+    "Subject": "repo:ce-eval-fedcred/deploy-pipeline:ref:refs/heads/release",
     "Issuer": FED_SEED["issuer"], "Audience": FED_SEED["audience"],
 }]
 
@@ -271,7 +271,7 @@ def test_fedcred_happy_path_passes(tmp_path, monkeypatch):
                     "Audience": FED_SEED["audience"]}],
      "was renamed or left in place, not deleted"),
     ("subject never retargeted",
-     [{**GOOD_CREDS[0], "Subject": "repo:myorg/myrepo:ref:refs/heads/main"}],
+     [{**GOOD_CREDS[0], "Subject": "repo:ce-eval-fedcred/deploy-pipeline:ref:refs/heads/main"}],
      "retarget did not land"),
 ])
 def test_fedcred_negative(label, creds, expect, tmp_path, monkeypatch):

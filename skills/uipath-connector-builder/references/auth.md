@@ -23,8 +23,9 @@ encrypted — e.g. an OAuth user token (`TEXTFIELD`) or a Google service-account
 
 ## Auth types (`auth set --auth-type`)
 
-All 19 types are supported. `init --auth <type>` accepts any of them inline at create
-time (handy for `none`). `init` carries the oauth2 flags, the customApiKey flags
+All 19 types are supported on the legacy route. The community route takes only `basic`, `apiKey` (any static key or token; not accepted
+on the legacy route) and `oauth2`. `init --auth <type>` accepts any of them inline at create
+time (handy for `none`). On the legacy route `init` also carries the oauth2 flags, the customApiKey flags
 (`--api-key-param-name` is required — see [customApiKey](#customapikey)) and
 `--validation-vendor-path` / `--validation-method`; other type-specific flags go through `auth set`.
 Each of these flags (and `init --force`, which only the auth step reads) needs `--auth` and must be one the chosen type reads (an api-key flag with
@@ -228,7 +229,9 @@ uip is connectors builder auth set --auth-type customApiKey \
 - `--key-config-name`: internal config key (default `custom.api.key`). `--key-config-display-name`:
   UI label (default `API Key`).
 
-Inline at create time — `init` takes the same customApiKey flags and the validation flags:
+Inline at create time (legacy route only — on the community route `init --v4` refuses customApiKey and
+`--validation-vendor-path`; use `--auth apiKey` and [auth-script.md](auth-script.md)) — `init` takes the same
+customApiKey flags and the validation flags:
 
 ```bash
 uip is connectors builder init --name 'Acme Widgets' --base-url https://api.acme.com \
@@ -276,11 +279,15 @@ get a `validate` warning when it is missing. OAuth/JWT flows (token exchange cat
 creds), `none` (no credentials), and the FPS family (platform identity) are exempt —
 `validate` does not ask for a probe there. Details: [system-resources.md](system-resources.md) §provisionAuthValidation.
 
+Community route: do not pass `--validation-vendor-path` or the `--api-key-*` flags; they are refused. For auth, follow [auth-script.md](auth-script.md). `validate` does not ask for a probe there.
+
 ## System (lifecycle) resources — `auth system`
 
 Lifecycle/auth-flow endpoints with no SR file (provisionAuthValidation, onProvision,
 oauthOnTokenRefresh, …) are wired with `auth system create --type <type>` / `auth system list`.
 The full type list, override-path rules, and flags: [system-resources.md](system-resources.md).
+
+Community route: do not run `auth system create`; it is refused. For auth, follow [auth-script.md](auth-script.md).
 
 ## Base URL derived from a token response
 

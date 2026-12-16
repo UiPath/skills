@@ -58,7 +58,7 @@ Layout when at least one unit of work exists — one `### Flow N` block per flow
 When the flow's producer and consumer are **different genome components**, B is their as-is, A means the two components' roles in one process and C the two components' roles in one process that keeps the queue between them: the build materialises one project for both, records it in the completion report, and leaves the Components table unchanged; each Requires cell names what the merge needs (one schedule, one machine and account set for both; under C also the once-guard).
 
 **Evidence:** {facts that bear on the choice, no verdict — several robots run the same process today; the folder source is independent of the export; item kind X needs application Y that kind Z does not; …}
-**Decided:** {right after Evidence, only when a decision was already taken: option letter, unit, who took it, and for B the project chain when the source names the projects — `B, one invoice — the SDD §10: Dispatcher → Performer`, `B, one invoice — the request: "retry invoices individually"` or `A, one invoice — the refactor answers`}
+**Decided:** {right after Evidence, only when a decision was already taken: option letter, unit, who took it, and for B the project chain when the source names the projects — `B, one invoice — the SDD §11: Dispatcher → Performer`, `B, one invoice — the request: "retry invoices individually"` or `A, one invoice — the refactor answers`}
 **Configuration:** settings — questions {a, b}; constants — questions {c, d}; assets — every asset row of Platform Dependencies.
 **Traceability:** {what is recorded per item today and where; the upstream reference the item carries when it is produced by the consumer of another flow; screenshot on system exception; run summary}.
 
