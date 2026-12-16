@@ -77,7 +77,7 @@ Record each entity before `compile`; `check` prints the `prepare` to run. Compil
 uip maestro registry prepare --entity Ticket --folder-path Shared --output json
 ```
 
-- An agent reads entities in a folder or in the solution only. A tenant-level entity (one in no folder) is refused: `FLOW_AGENT_ENTITY_TENANT_LEVEL` at compile, `AGENT_ENTITY_SET_INVALID` at `flow validate`. Use an entity that is in a folder; a flow step can still read a tenant-level one ([data-fabric.md](data-fabric.md)).
+- An agent reads entities in a folder or in the solution only. A tenant-level entity (one in no folder) is refused: `FLOW_AGENT_ENTITY_TENANT_LEVEL` at compile, `AGENT_ENTITY_SET_INVALID` at `flow validate`. Use an entity that is in a folder; a flow step can still read a tenant-level one ([data-fabric.md](data-fabric.md)). If the user named a tenant-level entity, stop and tell them; do not pick another entity.
 - Without `--folder-path`, `prepare` searches every folder and records the entity only when exactly one matches.
 - An entity the solution authors (`uip df entities create <Name> --local`): write `{ name: '<Name>' }` and, from the Flow project folder, run `uip maestro registry prepare --entity <Name> --resource-source local --output json`. `--resource-source local` records the solution's entity; without it, a tenant entity of the same name makes `prepare` refuse with `RESOURCE_AMBIGUOUS`. Do not look it up on the tenant. See [An entity the solution authors itself](data-fabric.md#an-entity-the-solution-authors-itself).
 - `RESOURCE_UNRESOLVED`: no recorded row, or one older than 24 hours. Run the `prepare` command the message prints. For an entity the solution authors, add `--resource-source local` to it.
