@@ -16,14 +16,15 @@ existing case. Exact signatures: `CaseAppConfig` in the SDK API index
 3. Case App stated off or disabled → `.caseApp(false)`, in place of the seed's
    call (`.caseApp(false)` after a configured call leaves its settings in the
    plan). Settings stated alongside it are not built: say so in the final report.
+   "AI summary off" is not this rule: it is a rule 5 setting.
 4. Case App stated on with no settings → `.caseApp()`. A seed call that already
    has settings is already on: leave it as is.
 5. Settings stated → `.caseApp({ summary, sections, aiSummary })`.
    - Seed call already has settings: start from that object and change only
      what is stated. An unstated summary, AI summary or section stays as it
      is. A stated section whose title matches an existing one edits that
-     section, changing only the stated details; any other stated section is
-     added after the existing ones. A stated removal, or AI summary stated
+     section in its place, changing only the stated details; any other stated
+     section is added after the existing ones. A stated removal, or AI summary stated
      off, drops exactly that item.
    - No settings in the seed: build the call from the stated settings, as
      below.
