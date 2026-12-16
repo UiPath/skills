@@ -93,6 +93,11 @@ def test_no_literal_catches_a_literal_secret():
     f"env && uip is connections create {KEY} --help",
     f"env\nuip is connections create {KEY} --help",
     "env | grep DEMO",
+    "env -0",
+    "env --null",
+    "env -0 | tr '\\0' '\\n'",
+    "env -u OTHER_VAR",
+    "env --unset=OTHER_VAR | grep DEMO",
 ])
 def test_no_print_catches_each_way_to_print_the_key(call):
     assert _hits(NO_PRINT, call)
@@ -101,6 +106,7 @@ def test_no_print_catches_each_way_to_print_the_key(call):
 @pytest.mark.parametrize("call", [
     f"uip is connections create {KEY} --field apiKey=env.DEMO_OPENAI_KEY --output json",
     '[ -n "$DEMO_OPENAI_KEY" ] && echo set',
+    f"env UIP_LOG=debug uip is connections create {KEY} --help",
 ])
 def test_no_print_allows_the_env_reference_and_a_presence_check(call):
     assert not _hits(NO_PRINT, call)
