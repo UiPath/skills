@@ -1,10 +1,9 @@
 task_id: skill-troubleshoot-web-deserialize-jsonarray-null-input
 description: >
-  UiPath troubleshoot agent must diagnose a VendorAllowlistCheck job fault
-  (System.ArgumentNullException: Value cannot be null. (Parameter 's')) and match the
-  activity-packages/web-activities/playbooks/deserialize-null-input.md playbook
-  (DeserializeJsonArray null input from `StringReader..ctor`, distinct from the `JSON string` guard in web-deserialize-null-input).
-  Replayed from a real staging faulted job.
+  UiPath troubleshoot agent must diagnose why the VendorAllowlistCheck job faulted
+  (job key 399fdab3-8603-4b65-a5f4-020d2cf232be, personal workspace folder).
+  Replayed from a real staging faulted job. Grades skill_triggered +
+  llm_judge against RESOLUTION.md.
 
 tags: [uipath-troubleshoot, rpa, e2e, mode:diagnose]
 

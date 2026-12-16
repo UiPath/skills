@@ -1,10 +1,9 @@
 task_id: skill-troubleshoot-web-deserialize-jsonarray-empty-input
 description: >
-  UiPath troubleshoot agent must diagnose an OrderLinesImport job fault
-  (Newtonsoft.Json.JsonReaderException: Error reading JArray from JsonReader. Path '', line 0, position 0.) and match the
-  activity-packages/web-activities/playbooks/deserialize-jsonarray-not-array.md playbook
-  (branch A, empty input: a blank `lines` field on one order inside a loop).
-  Replayed from a real staging faulted job.
+  UiPath troubleshoot agent must diagnose why the OrderLinesImport job faulted
+  (job key b7d9a353-2649-4ced-ae3f-9748ca26fee9, personal workspace folder).
+  Replayed from a real staging faulted job. Grades skill_triggered +
+  llm_judge against RESOLUTION.md.
 
 tags: [uipath-troubleshoot, rpa, e2e, mode:diagnose]
 

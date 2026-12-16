@@ -1,10 +1,9 @@
 task_id: skill-troubleshoot-web-deserialize-jsonarray-object-root
 description: >
-  UiPath troubleshoot agent must diagnose a SupplierDirectorySync job fault
-  (Newtonsoft.Json.JsonReaderException: Error reading JArray from JsonReader. Current JsonReader item is not an array: StartObject. Path '', line 1, position 1.) and match the
-  activity-packages/web-activities/playbooks/deserialize-jsonarray-not-array.md playbook
-  (branch B, object root: an OData `{"value": [...]}` envelope around the list).
-  Replayed from a real staging faulted job.
+  UiPath troubleshoot agent must diagnose why the SupplierDirectorySync job faulted
+  (job key 9382e3a1-8991-43a2-b4a1-c54af653d62a, personal workspace folder).
+  Replayed from a real staging faulted job. Grades skill_triggered +
+  llm_judge against RESOLUTION.md.
 
 tags: [uipath-troubleshoot, rpa, e2e, mode:diagnose]
 
