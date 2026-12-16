@@ -36,14 +36,34 @@ Exit 0 = pass, 1 = fail, with one `FAIL:` line per problem.
 from __future__ import annotations
 
 import argparse
-import glob
 import json
 import os
 import sys
 
-# `_setup/` is grader-owned: tasks mount it into the sandbox, and
+# `_setup/` is grader-owned: tasks mount it at the sandbox root, and
 # solution_deploy_activate's holds the fixture `.uipx` its pre_run copies from.
-SKIP_DIRS = {"node_modules", ".venv", ".git", "_setup"}
+# Only that top-level folder is skipped: a `_setup/` anywhere else is the
+# agent's and is searched.
+TOP_SKIP_DIRS = {"_setup"}
+# Tool-owned folders that never hold a solution the agent made, skipped at any depth.
+# Other dot-folders (`.x/Foo/Foo.uipx`) are searched.
+SKIP_DIRS = {"node_modules", ".venv", ".git"}
+
+
+def find_solutions(root: str = ".") -> list[str]:
+    """Every `.uipx` under root, as root-relative paths, walking dot-folders too.
+
+    `glob('**')` skips dot-folders, so a second solution under `.x/` would go
+    uncounted; `os.walk` sees them.
+    """
+    found = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        top = os.path.normpath(dirpath) == os.path.normpath(root)
+        dirnames[:] = [d for d in dirnames
+                       if d not in SKIP_DIRS and not (top and d in TOP_SKIP_DIRS)]
+        found += [os.path.relpath(os.path.join(dirpath, f), root)
+                  for f in filenames if f.endswith(".uipx")]
+    return sorted(found)
 
 
 def load(path: str):
@@ -64,8 +84,7 @@ def check(fixture_path: str, seed_path: str | None = None) -> list[str]:
         fixture = {**fixture, "SolutionId": solution_id}
     want = os.path.join(name, f"{name}.uipx")
 
-    found = sorted(p for p in glob.glob("**/*.uipx", recursive=True)
-                   if not any(part in SKIP_DIRS for part in p.split(os.sep)))
+    found = find_solutions()
     if found != [want]:
         fails.append(f"want exactly one solution, {want}; found {found or 'none'}")
     if not os.path.isfile(want):

@@ -185,3 +185,25 @@ def test_eval_run_pre_run_seed_passes_and_catches_reinit(tmp_path, monkeypatch):
     edit(uipx, lambda d: d.update(SolutionId="5ad8583e-0fc7-4b7d-94ca-979f96de7bc1", Projects=[]))
     fails = check_solution_kept.check(str(fixture), "solution_seed.json")
     assert any("re-created" in f for f in fails) and any("lost the fixture's project" in f for f in fails)
+
+
+@pytest.mark.parametrize("where", [".hid", ".x/Nested", "Work/_setup", "Work/.cache"])
+def test_second_solution_in_a_hidden_or_nested_setup_folder_fails(tmp_path, monkeypatch, where):
+    """glob('**') skipped dot-folders and any `_setup` part; os.walk must see them."""
+    fixture = FIXTURES[0]
+    stage(tmp_path, fixture)
+    copy = tmp_path / where / fixture.parent.name
+    shutil.copytree(fixture.parent, copy)
+    monkeypatch.chdir(tmp_path)
+    (fail,) = check_solution_kept.check(str(fixture))
+    assert "want exactly one solution" in fail and where.split("/")[0] in fail
+
+
+def test_top_level_setup_and_tool_folders_are_skipped(tmp_path, monkeypatch):
+    fixture = FIXTURES[0]
+    stage(tmp_path, fixture)
+    for d in ("_setup/_fixtures/Sol", "a/node_modules/pkg", ".venv/lib", ".git/x"):
+        (tmp_path / d).mkdir(parents=True)
+        (tmp_path / d / "S.uipx").write_text("{}", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    assert check_solution_kept.check(str(fixture)) == []
