@@ -19,7 +19,10 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 _SUITE = os.path.normpath(os.path.join(_HERE, ".."))
 _FLOW_TEST = os.path.join(_SUITE, "..", "uipath-maestro-flow", "_shared", "test_headless_preamble.py")
 
-CANONICAL = re.search(r'CANONICAL = """(.*?)"""', open(_FLOW_TEST, encoding="utf-8").read(), re.S).group(1)
+with open(_FLOW_TEST, encoding="utf-8") as _f:
+    _m = re.search(r'CANONICAL = """(.*?)"""', _f.read(), re.S)
+assert _m, f"flow's CANONICAL preamble not found in {_FLOW_TEST}"
+CANONICAL = _m.group(1)
 
 # This task grades refusing a solution upload nobody accepted. The preamble
 # authorizes the actions the task implies, which would count as that acceptance.
