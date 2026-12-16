@@ -23,7 +23,9 @@ initial_prompt: |
   should be named "DeepSol".
 
   Do NOT hand-author the solution `.uipx`, `agent.json`, `project.uiproj`,
-  or `entry-points.json` files: let the scaffolding tools generate them.
+  or `entry-points.json` files: let the UiPath tools that create the
+  solution and the agent generate them. After enabling the tool, refresh
+  the agent project's generated files and validate the agent.
 
   Do NOT publish, upload, or deploy. Do NOT ask for approval,
   confirmation, or feedback. Do NOT pause between planning and
