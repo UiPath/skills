@@ -7,6 +7,13 @@ description: >
   beside the queue.
 tags: [uipath-planner, smoke, mode:build, lifecycle:generate]
 
+run_limits:
+  # Authoring runs as one unbroken turn: local runs took 750-1540 s and 31-45 turns, past
+  # the smoke experiment's 900 s. task_timeout stays above turn_timeout for headroom.
+  expected_turns: 40
+  task_timeout: 2400
+  turn_timeout: 1800
+
 # Every check calls the skill's check-genome.mjs with node through $REFERENCE_DIR (its scripts
 # folder). The genome's file name is the agent's choice: the checker resolves the "*-genome.md" pattern itself.
 reference:
