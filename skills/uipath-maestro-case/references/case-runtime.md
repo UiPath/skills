@@ -395,11 +395,14 @@ make from syntax alone. Exact signatures remain in the generated API.
   the shared variable or the exits' expressions as above. An SDD stage-entry
   or case-exit row that states it, or a decompiled plan that has it, is built
   and kept as written; report its routing under `Unverified:` and name the
-  gate as the proven alternative. When `validate` refuses it
-  (`CASE_MGMT_RULE_SLOT_MISMATCH`) and its task list names tasks that exist
-  in the plan, the `uip` predates that slot: do not rewrite the row. Stop, and
-  report the code and the `uip --version` output under `Needs:`, with the
-  gate as the user's alternative.
+  gate as the proven alternative. When `validate` refuses such a row, do not
+  rewrite it; report the finding under `Unverified:` (the first line reads
+  `not runnable yet`):
+  - `CASE_MGMT_RULE_SLOT_MISMATCH` with a task list that names existing
+    tasks: this `uip` predates that slot. Include the `uip --version` output
+    and name the gate as the user's alternative.
+  - Any other code, or a task list naming tasks the plan lacks: the row is
+    wrong as written. Say which tasks are missing.
 
   A `wait-for-user` exit's destination enters on `user-selected-stage`, since
   a person picks the onward stage; this rule does not gate it.
