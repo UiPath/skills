@@ -29,7 +29,7 @@ The run's target tool ([ui-target-migration-guide.md § UI targets](ui-target-mi
 
    An image file the CLI cannot find or read as an image fails the command, and no definition is written: create that definition again without `--screenshot-file-path`.
 3. `object-repository create-app` → `create-screen` with the screen definition → `create-elements` with every new element definition of that screen in one call (`--parent-reference-id` the screen's, `--elements-file-path` a file listing them, which no shell length limit cuts). The ids the registry keeps come from what they print; what each prints, a refused entry included: the UIA package's Object Repository guide.
-4. `link-screen` links one card per call. `link-elements` takes entries for several workflows in one call (`workflowFilePath` per entry) and prints one `Successfully linked … to activity '<id>' in workflow '<file>'` line per entry. After a `replace-elements` that changes an expression in an element — a selector variable, or a semantic description holding one — every activity linked to that element is linked again ([package-doc-errata-guide.md](package-doc-errata-guide.md) § Tools).
+4. `link-screen` links one card per call. `link-elements` takes entries for several workflows in one call (`workflowFilePath` per entry, a long batch through `--elements-file-path`); what it prints per entry: the UIA package's Object Repository guide. After a `replace-elements` that changes an expression in an element — a selector variable, or a semantic description holding one — every activity linked to that element is linked again ([package-doc-errata-guide.md](package-doc-errata-guide.md) § Tools).
 
 ## CLI behaviour observed offline
 
