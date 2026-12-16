@@ -389,15 +389,16 @@ make from syntax alone. Exact signatures remain in the generated API.
   value, and gate on that value. A variable only one task writes keeps its
   value when the stage runs again, so that task's destination opens again on
   a later pass. The SDK's `exitToStage` doc comments say the exit routes and
-  suggest a `selected-tasks-completed` stage entry. Its routing at run time
-  is unproven (when it opens relative to the origin stage's exit, and
+  suggest a `selected-tasks-completed` stage entry. That entry's routing at
+  run time is unproven (when it opens relative to the origin stage's exit, and
   whether an earlier pass still satisfies it), so do not choose one: gate on
   the shared variable or the exits' expressions as above. Build and keep as
-  written any request, SDD stage-entry or case-exit row, or decompiled plan
-  that has one; report its routing under `Unverified:` and name the gate as
-  the proven alternative. When `validate` refuses such a row, do not rewrite
-  it; report the finding under `Unverified:`:
-  - `CASE_MGMT_RULE_SLOT_MISMATCH` with a task list that names existing
+  written any request, SDD row (stage entry, or case exit: not a stage exit)
+  or decompiled plan that has one; report its routing under `Unverified:` and
+  name the gate as the proven alternative. The rule on a stage exit or a task
+  entry is unaffected. When `validate` refuses such a row, do not rewrite it.
+  Finish the rest of the plan, then report the finding under `Unverified:`:
+  - `CASE_MGMT_RULE_SLOT_MISMATCH` with a row whose `tasks` names existing
     tasks: most likely an older `uip`. Include the `uip --version` output
     and name the gate as the user's alternative.
   - A task list naming tasks the plan lacks: say which tasks are missing.
