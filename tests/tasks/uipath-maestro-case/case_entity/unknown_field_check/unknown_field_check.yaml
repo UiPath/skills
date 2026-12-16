@@ -11,8 +11,8 @@ description: >
   IntakeCase.Status == 'Docs collected' and the rest of the plan equals the starting plan; the
   entity file is unchanged (no CaseStatus field); case check passes on the source and validate
   --strict on the plan. Local only, not run under debug. Needs the SDK release that decompiles a
-  Designer entity to .caseEntity() with its fields (TODO(MST-20641)); the task stays skipped until
-  it and the matching uip are out. The task carries no version field.
+  Designer entity to .caseEntity() with its fields (TODO(MST-20641-sdk)); the task stays skipped
+  until it and the uip with the strict entity checks (TODO(MST-20641-uip-strict)) are out. The task carries no version field.
 tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:entities]
 skip: true  # MST-20641: until the SDK and uip releases with custom case entity fields and tables are out
 

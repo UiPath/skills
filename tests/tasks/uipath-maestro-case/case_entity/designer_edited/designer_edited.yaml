@@ -14,7 +14,8 @@ description: >
   on SpikeClaimNote; the Designer's tables, writes and tasks stay; the source's .caseEntity( call declares Channel in tables.Note and keeps Note with Body (a hand edit of the entity file fails); case check passes on the source
   and validate --strict on the plan. Asked the way a user would ask. Local only, not run under
   debug. Needs the SDK and uip releases with custom case entity fields and tables
-  (TODO(MST-20641)); the task stays skipped until both are out. The task carries no version field.
+  (SDK TODO(MST-20641-sdk), uip TODO(MST-20641-uip-schema) and TODO(MST-20641-uip-strict) for
+  validate --strict); the task stays skipped until both are out. The task carries no version field.
 tags: [uipath-maestro-case, integration, mode:build, lifecycle:generate, shape:multi-node, feature:entities]
 skip: true  # MST-20641: until the SDK and uip releases with custom case entity fields and tables are out
 

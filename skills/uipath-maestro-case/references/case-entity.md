@@ -92,10 +92,14 @@ fields.
 <!-- RULE:case.entity.custom -->
 - **Custom fields and tables** (the custom fields rule). Declare
   them in `.caseEntity()`, compile, then read them with `vars.` and write them
-  with `.entityWrite`. Needs SDK `TODO(MST-20641)`+; a custom-table write
-  also needs `uip` `TODO(MST-20641)`+ (older `uip` builds write the row to
-  the Case table at run time). Check both first, as the versions rule says,
-  against these floors; below them, stop as for an absent entity.
+  with `.entityWrite`. Needs SDK `TODO(MST-20641-sdk)`+; a custom-table
+  write also needs `uip` `TODO(MST-20641-uip-schema)`+ (an older `uip` writes
+  the row to the Case table at run time, and the write fails). The
+  `STRICT_CASE_ENTITY_*` table and field checks need `uip`
+  `TODO(MST-20641-uip-strict)`+; an older `uip` does not run them, so a clean
+  `--strict` there proves nothing about the tables. Check both first, as the
+  versions rule says, against these floors; below them, stop as for an
+  absent entity.
 
   ```ts
   casePlan('claims').caseEntity('Claim', {
@@ -114,7 +118,7 @@ fields.
     | `type` | Data Fabric type | Options |
     |---|---|---|
     | `text` | NVARCHAR | `length` 1-4000 (default 200) |
-    | `multiline` | MULTILINE | `length` 1-10000 (default 10000), or `max: true` (unbounded; at most 10 per entity) |
+    | `multiline` | MULTILINE | `length` 1-10000 (default 10000), or `max: true` (unbounded; at most 10 per table, counting the ones it has) |
     | `decimal` | DECIMAL | `precision` 0-10 (default 2), `min`, `maxValue` |
     | `integer` | DECIMAL, 0 places | `min`, `maxValue` |
     | `boolean` | BIT | — |
@@ -170,7 +174,10 @@ fields.
   starts with `=` or `=js:`. Both are accepted and lowered the same way;
   without the prefix the text is a literal. Read a rows table off a row
   subscript (`vars.<table>[0].<Field>`, custom tables too:
-  `vars.ClaimPayment[0].Amount`); read the primary table directly. The
+  `vars.ClaimPayment[0].Amount`); read the primary table directly. A row
+  subscript reads at run time only from SDK `TODO(MST-20641-sdk)`+ (it
+  compiles to `.records[n]`); with an older SDK, read the primary table
+  only. The
   subscript is a literal number: a computed index, `.length` and `.map` on a
   rows table fail at run time. Compile rewrites the read to the stored Data
   Fabric expression: never write the `datafabric[...]` form by hand. A read
@@ -277,6 +284,6 @@ fields.
   | `ENTITY_WRITE_VALUE_TYPE` (warning) | A literal does not suit its column: give a number for `decimal`/`integer`, `true`/`false` for `boolean`, text for `date`/`datetime` |
   | `STRICT_CASE_ENTITY_RESOURCE_MISSING` (warning) / `STRICT_CASE_ENTITY_RESOURCE_KEY_MISMATCH` (`validate --strict`, `uip` 1.209.0+; an older `uip` does not check the file, so a clean `--strict` there is no proof it exists) | The entity's resource file is missing from the solution, or has another key: run `case compile` again inside the solution; for a key mismatch, pass the key the message names |
   | `STRICT_CASE_ENTITY_RESOURCE_INVALID` (`validate --strict`, `uip` 1.209.0+) | The file at the entity's path is not a case entity resource (not JSON, or not `kind: entity`, `type: case`): never edit it by hand; the user restores it, or use another name |
-  | `STRICT_CASE_ENTITY_TABLE_MISSING` / `STRICT_CASE_ENTITY_FIELD_MISSING` / `STRICT_CASE_ENTITY_FIELD_TYPE_MISMATCH` (`validate --strict`, `uip` `TODO(MST-20641)`+) | The plan reads or writes a table or field the entity file lacks, or types it otherwise: declare it in `.caseEntity()` and compile again inside the solution, or use one the message lists |
-  | `STRICT_CASE_ENTITY_WRITE_ENTITYTYPE` (`validate --strict`, `uip` `TODO(MST-20641)`+) | A custom-table write row is not `casemember`: write it with `.entityWrite()`, never by hand |
+  | `STRICT_CASE_ENTITY_TABLE_MISSING` / `STRICT_CASE_ENTITY_FIELD_MISSING` / `STRICT_CASE_ENTITY_FIELD_TYPE_MISMATCH` (`validate --strict`, `uip` `TODO(MST-20641-uip-strict)`+) | The plan reads or writes a table or field the entity file lacks, or types it otherwise: declare it in `.caseEntity()` and compile again inside the solution, or use one the message lists |
+  | `STRICT_CASE_ENTITY_WRITE_ENTITYTYPE` (`validate --strict`, `uip` `TODO(MST-20641-uip-strict)`+) | A custom-table write row is not `casemember` (without it the engine writes the row to the Case table and fails with "Required field CaseId is not provided"): write it with `.entityWrite()`, never by hand |
   | `PRESERVATION_COLLISION` | The message names `entityVerbatim`: the source was decompiled by an older SDK, so decompile the plan again. Otherwise an entity table row is not as the Designer writes it: the user saves the case in the Case Designer again (tables rule) |
