@@ -9,7 +9,7 @@ import glob
 import json
 import sys
 
-from df_entity import entity_name
+from df_entity import entity_name, plain_type
 
 SCHEDULED = "core.trigger.scheduled"
 MANUAL = "core.trigger.manual"
@@ -63,7 +63,7 @@ def main():
             print(f"FAIL: {path} has no {SCHEDULED} node", file=sys.stderr)
             return 1
         for node in doc.get("nodes", []):
-            t = node.get("type", "").removesuffix("-preview-")
+            t = plain_type(node)
             if t.endswith(".query-entity-records"):
                 queries.append((path, node))
             elif t.endswith(".get-entity-record-by-id"):

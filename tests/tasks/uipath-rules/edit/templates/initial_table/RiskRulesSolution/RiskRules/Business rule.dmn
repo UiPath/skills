@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20230324/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/" xmlns:kie="https://kie.org/dmn/extensions/1.0" id="definitions_712cd97d-7d03-4669-81fc-8a98fbafd1d9" name="Decision" namespace="http://uipath.com/dmn/ns_51d24770-63bb-4b19-bdfa-8afee9f2e90c" exporter="UiPath Maestro" xmlns:tns="http://uipath.com/dmn/ns_51d24770-63bb-4b19-bdfa-8afee9f2e90c" xmlns:uipath="http://uipath.com/schema/1.0/dmn/authoring">
+<definitions xmlns="https://www.omg.org/spec/DMN/20230324/MODEL/" xmlns:dmndi="https://www.omg.org/spec/DMN/20230324/DMNDI/" xmlns:dc="http://www.omg.org/spec/DMN/20180521/DC/" xmlns:di="http://www.omg.org/spec/DMN/20180521/DI/" xmlns:kie="https://kie.org/dmn/extensions/1.0" id="definitions_712cd97d-7d03-4669-81fc-8a98fbafd1d9" name="Decision" namespace="http://uipath.com/dmn/ns_51d24770-63bb-4b19-bdfa-8afee9f2e90c" exporter="UiPath Maestro" xmlns:tns="http://uipath.com/dmn/ns_51d24770-63bb-4b19-bdfa-8afee9f2e90c" xmlns:uipath="https://uipath.com/schema/1.0/dmn/extensions">
   <extensionElements>
     <uipath:authoring surface="decision-table" />
   </extensionElements>
