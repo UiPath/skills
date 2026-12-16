@@ -27,6 +27,9 @@ All 19 types are supported. `init --auth <type>` accepts any of them inline at c
 time (handy for `none`). `init` carries the oauth2 flags, the customApiKey flags
 (`--api-key-param-name` is required — see [customApiKey](#customapikey)) and
 `--validation-vendor-path` / `--validation-method`; other type-specific flags go through `auth set`.
+Each of these flags needs `--auth` and must be one the chosen type reads (an api-key flag with
+`--auth basic` is refused), and `init` refuses them all on an existing connector — use `auth set`
+there. Every refusal happens before anything is written.
 
 | auth-type               | Use when                                        |
 |-------------------------|-------------------------------------------------|
@@ -266,7 +269,8 @@ rather than hand-editing `configuration[]`.
 `--validation-vendor-path <path>` (with optional `--validation-method`, default GET) seeds
 a `provisionAuthValidation` system resource — one read-only call at connection creation that
 rejects bad creds immediately. The probe must be read-only and must not change vendor data,
-so keep it GET. Credential auth types with no token exchange (`basic`, `custom`,
+so `init` and `auth set` accept only GET. In Git Bash, set `MSYS_NO_PATHCONV=1` first: it
+rewrites `/me` into a Windows path, which both commands refuse. Credential auth types with no token exchange (`basic`, `custom`,
 `customApiKey`, `personalAccessToken`, `awsv4`, `googleServiceAccount`, `rsaCertificate`)
 get a `validate` warning when it is missing. OAuth/JWT flows (token exchange catches bad
 creds), `none` (no credentials), and the FPS family (platform identity) are exempt —
