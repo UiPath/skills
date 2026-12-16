@@ -69,18 +69,22 @@ test("the default flavor keeps `uip solution init` (the guard is not vacuous)", 
 // `remove` are Node-CLI-only there. So every hand-off sits in a marker block
 // whose studioweb override says what to do in that host (#5689). In the
 // studioweb build, any line of these skills that names `uipath-solution` must
-// match an allowlisted descriptive fragment for its file.
+// match an allowlisted descriptive fragment for its file. Each entry states how
+// many lines it covers (`lines`, default 1), so a new line that happens to
+// contain the fragment fails the test instead of riding on an existing entry.
 const HANDOFF_SKILLS = ["uipath-agents", "uipath-maestro-flow", "uipath-maestro-case", "uipath-maestro-bpmn"];
 const HANDOFF_RE = /\b(?:create|register|import|refresh|remove)\b[^.\n]{0,120}with the `?uipath-solution`? skill/i;
 const STUDIOWEB_MENTION_ALLOWLIST = [
   {
     file: "uipath-agents/references/lowcode/solution-resources.md",
     text: "or by the register hand-off to the `uipath-solution` skill.",
+    lines: 2,
     reason: "explains how the package and process files come to exist; no step to run",
   },
   {
     file: "uipath-agents/references/lowcode/capabilities/process/process.md",
     text: "register hand-off to the `uipath-solution` skill",
+    lines: 2,
     reason: "explains where pre-existing declarations and UUID links come from; no step to run",
   },
   {
@@ -139,11 +143,11 @@ test("the built studioweb member skills name `uipath-solution` only in allowlist
   t.after(() => rmSync(output, { recursive: true, force: true }));
   materializeComposition(createCompositionPlan(REPO_ROOT, STUDIOWEB_ROOT), output);
 
-  const used = new Set();
+  const matched = new Map(STUDIOWEB_MENTION_ALLOWLIST.map((entry) => [entry, []]));
   const unexpected = [];
   for (const hit of lines(output, (line) => line.includes("uipath-solution"))) {
     const entry = STUDIOWEB_MENTION_ALLOWLIST.find((e) => e.file === hit.file && hit.text.includes(e.text));
-    if (entry) used.add(entry);
+    if (entry) matched.get(entry).push(hit);
     else unexpected.push(`${hit.file}:${hit.line}: ${hit.text.trim().slice(0, 160)}`);
   }
   assert.deepEqual(
@@ -152,9 +156,16 @@ test("the built studioweb member skills name `uipath-solution` only in allowlist
     "a member skill's `uipath-solution` mention reaches Studio Web: wrap it in a marker block with a studioweb override that says what the host does, or allowlist it with a reason if it is descriptive",
   );
   assert.deepEqual(
-    STUDIOWEB_MENTION_ALLOWLIST.filter((entry) => !used.has(entry)).map((entry) => `${entry.file}: ${entry.text}`),
+    STUDIOWEB_MENTION_ALLOWLIST.filter((entry) => matched.get(entry).length === 0).map((entry) => `${entry.file}: ${entry.text}`),
     [],
     "stale allowlist entry: the text is gone from the studioweb build, so remove the entry",
+  );
+  assert.deepEqual(
+    STUDIOWEB_MENTION_ALLOWLIST.filter((entry) => matched.get(entry).length > 0 && matched.get(entry).length !== (entry.lines ?? 1)).map(
+      (entry) => `${entry.file}: ${entry.text} — expected ${entry.lines ?? 1} line(s), found lines ${matched.get(entry).map((hit) => hit.line).join(", ")}`,
+    ),
+    [],
+    "an allowlist entry matches a different number of lines than it states: check the new line is descriptive, then update `lines`",
   );
 });
 
