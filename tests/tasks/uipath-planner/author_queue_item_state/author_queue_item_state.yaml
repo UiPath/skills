@@ -56,12 +56,21 @@ success_criteria:
     pass_threshold: 1.0
 
   - type: run_command
-    description: "No record store beside the queue: the item's output, progress and a listing by status hold the per-item state"
+    description: "No record store beside the queue, in any wording: the item's output, progress and a listing by status hold the per-item state"
     command: >-
-      f=$(ls *-genome.md | head -n 1) && test -n "$f" && ! grep -iE 'record store|data fabric' "$f" | grep -qviE '\b(no|without|not|never)\b'
+      f=$(ls *-genome.md | head -n 1) && test -n "$f" && ! grep -iE 'record store|data fabric|data service|records? (per|for each|for every) (invoice|item)|one record (per|for)' "$f" | grep -qviE '\b(no|without|not|never)\b'
     timeout: 10
     expected_exit_code: 0
     weight: 3.0
+    pass_threshold: 1.0
+
+  - type: run_command
+    description: "The posted document number is kept in the queue item: its progress or output"
+    command: >-
+      f=$(ls *-genome.md | head -n 1) && test -n "$f" && grep -iE 'document number' "$f" | grep -qiE '\b(progress|output)\b'
+    timeout: 10
+    expected_exit_code: 0
+    weight: 2.0
     pass_threshold: 1.0
 
   - type: run_command

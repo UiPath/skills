@@ -293,13 +293,13 @@ Transaction 2: SUCCESS → (ConsecutiveSystemExceptions = 0, reset!)
        ├── Increment ConsecutiveSystemExceptions
        ├── Queue item:
        │   ├── Set Transaction Status = Failed (application); the queue's Auto Retry adds the retry item
-       │   └── Transition to "Get Transaction Data" (next item)
+       │   └── Transition to "Init" (reinitialize apps), then the next item
        ├── Any other item, RetryNumber < MaxRetryNumber:
        │   ├── Increment RetryNumber
        │   └── Transition to "Init" (reinitialize, retry same item)
        ├── Any other item, RetryNumber >= MaxRetryNumber:
        │   ├── Set Transaction Status = Failed
-       │   └── Transition to "Get Transaction Data" (next item)
+       │   └── Transition to "Init" (reinitialize apps), then the next item
        └── If ConsecutiveSystemExceptions >= Max:
            └── Transition to "End Process" (abort)
 ```
