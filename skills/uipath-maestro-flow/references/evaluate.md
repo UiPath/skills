@@ -127,6 +127,29 @@ Ask and offer either upload now with the user's acknowledgement, or pass `--solu
 
 After authoring, list the evaluator and eval set and read the generated JSON. Confirm the evaluator has the requested `evaluatorTypeId`, the set contains its generated file reference, and the entry point matches the flow.
 
+## A Summarize 2.0 node's eval set
+
+A Summarize 2.0 node is evaluated on documents, each with a checklist: the key facts its summary must state, the claims it must not make, and the prompt's rules. A run summarizes each document with the node's settings and the judge grades each summary against its checklist. These commands write the eval set files Studio Web reads, so the user sees the same dataset in the node's Evaluate tab. If `uip maestro flow eval checklists --help --output json` answers `unknown command`, the installed CLI predates them: tell the user to update `uip`, and stop.
+
+```bash
+uip maestro flow eval sets create "<SET_NAME>" --entry-point <NODE_ID> --path <PROJECT_DIR> --output json
+uip maestro flow eval documents create --node-id <NODE_ID> --input-file <PDF_PATH> --path <PROJECT_DIR> --output json
+uip maestro flow eval checklists set --node-id <NODE_ID> --name <DOCUMENT_NAME> --input-file <CHECKLIST_JSON> --draft --path <PROJECT_DIR> --output json
+uip maestro flow eval run start --set "<SET_NAME>" --attempts <COUNT> --path <PROJECT_DIR> --output json
+```
+
+1. `sets create` makes the node's one eval set and its `uipath-du-summarization` evaluator. Never pass `--evaluators`. A second set for the node is refused: use the one it names.
+2. Documents are PDFs only.
+3. A checklist file is `{ "keyFacts": [{ "id", "text", "importance": "mustHave" | "niceToHave" }], "forbiddenClaims": [{ "id", "text" }], "rubric": [{ "id", "text", "kind": "must" | "mustNot" }] }`. Write only facts the document states, one short statement each. A forbidden claim is a wrong reading a summary might make, such as a superseded figure. Rubric rules come from the node's prompt.
+4. Save a checklist you wrote with `--draft`, then tell the user to review and approve it in Studio Web. Leave out `--draft` (approve) only when the user asked you to approve it. A run judges only approved documents.
+5. `checklists get` prints a document's `Approved` and `Draft` checklists; its output file goes back into `checklists set` unchanged.
+6. `checklists prompt get|set` reads and writes the prompt checklist every document shares: slots (`items`) a key fact fills by naming one in `"item"`, and rules every document is judged on.
+7. `checklists thresholds --coverage-threshold <FRACTION> --faithfulness-threshold <FRACTION>` sets the pass bars (defaults 0.8 and 0.95); with neither flag it prints them.
+8. `predictions create --node-id <NODE_ID>` summarizes each document as Studio Web's Refresh does; the summary lands in the eval set file's `lastExtraction.data`. It needs a login.
+9. `run start` follows [Running a set](#running-a-set) and [Never upload](#never-upload-as-part-of-an-eval-workflow). `--attempts` (1 to 5) summarizes and judges each document that many times; it passes only when every attempt passes. In `run results`, each row's `Judgement` lists `MissedFacts`, `UnsupportedClaims` (a `contradicted` one fails the summary), `ForbiddenClaimsAsserted`, `RubricRulesNotMet`, and with attempts `AttemptsPassed`. Fix the node's prompt from these, not the checklist, unless the checklist is wrong.
+
+The CLI does not draft a checklist for an eval set document yet. To start from a draft, summarize the document ad hoc and draft from that run with `uip documents summarization checklist draft` (→uipath-documents), then save the result with `checklists set --draft`.
+
 ## Annotating an Extract document node's test documents
 
 For this request, never search for a similarly named IXP project or call `ixp labellings confirm`. A processor key identifies the node's resource, not an IXP project. If the Flow commands are unavailable, report the blocker instead of changing the target.

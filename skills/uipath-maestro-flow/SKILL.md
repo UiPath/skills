@@ -27,6 +27,8 @@ New extraction uses a [published IXP model](references/ixp.md). `dynamicExtract(
 
 **Extract document annotations:** read [evaluate.md](references/evaluate.md) first; keep the requested project/solution/node. Before every upload, including conflict retries, require a successful `--dry-run` of the same edits. Never use IXP labelling.
 
+**Summarize 2.0 evals** (documents, checklists, runs): read [evaluate.md § A Summarize 2.0 node's eval set](references/evaluate.md#a-summarize-20-nodes-eval-set). Save a checklist you wrote as a draft unless the user asked you to approve it.
+
 ## Project layout
 
 <!--skill-flavor:sdk-project-layout:start-->
