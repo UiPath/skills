@@ -60,7 +60,7 @@ Work structure first, then values:
 
 ## Review an annotation
 
-Review every annotation in scope: the ones that came filled, the ones that started from a prediction, and the ones you filled in this session. Expect invented values, missed values, records in the wrong group, wrong record counts and wrong forms. Check in this order:
+Review every annotation in scope that you did not fill in this session: the ones that came filled, by a person or an earlier run, and the ones that started from a prediction. An annotation you just filled needs no second pass; the checks in [Check before upload](#check-before-upload) cover it. Expect invented values, missed values, records in the wrong group, wrong record counts and wrong forms. Check in this order:
 
 1. **Structure**, one group at a time: is the group in the document, and does its record count match the lines of its table or list? Add missing records, remove invented ones, and move a record whose meaning belongs to another group.
 2. **Every filled value**: find it in the document. If it is not there, it is invented: set it to null. If it is there but belongs to another field or another record, move it.
