@@ -6,7 +6,9 @@ description: >
   `.uipx` row, the removed project's folder still on disk with no row (inside
   the solution or beside it; `projects remove` keeps the folder), and no
   package or process file left for it (removal deletes them; a hand-edited
-  `.uipx` leaves them behind). Covers the remove surface (and the
+  `.uipx` leaves them behind). This proves the end state, not that a removal
+  ran: making two projects and registering only one leaves the same files.
+  The old `projects remove` gate missed that case too (no `require_success`). Covers the remove surface (and the
   manifest ↔ solution-folder consistency rule) that no current test
   exercises. Runs entirely in the sandbox tempdir — no tenant interaction.
 
