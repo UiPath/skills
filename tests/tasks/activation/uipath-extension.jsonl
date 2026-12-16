@@ -21,3 +21,4 @@
 {"id": "uipath-extension-021", "prompt": "Preview publishing my Maestro extension from my fork without push access upstream", "expected_skill": "uipath-extension"}
 {"id": "uipath-extension-022", "prompt": "My uipath-extensions.json points to assets/brand.png. Update the icon and recheck the node.", "expected_skill": "uipath-extension"}
 {"id": "uipath-extension-023", "prompt": "This project is a Maestro community node. Add coverage for missing and blank text so the community node checks pass in the index CI.", "expected_skill": "uipath-extension"}
+{"id": "uipath-extension-024", "prompt": "My UiPath function has no node manifest yet. Check whether it meets the requirements for publishing as a Maestro community node.", "expected_skill": "uipath-extension"}

@@ -1,6 +1,6 @@
 ---
 name: uipath-extension
-description: "UiPath Maestro Extensions community nodes (`uip extension`, uipath-extensions.json). Adopt JS/TS or Python functions and coded agents, update icons, add tests and fixtures, validate gates, upload, run or submit to the community index. Plain functions →uipath-functions. Agent logic →uipath-agents. Authoring .flow files →uipath-maestro-flow."
+description: "UiPath Maestro Extensions community nodes (`uip extension`, uipath-extensions.json). Use first for community node gates and publishing, even for a function without a node manifest. Adopt JS/TS or Python functions and coded agents, update icons, add tests and fixtures, upload and run dev builds, release to a tenant folder or submit to the community index. Plain functions →uipath-functions. Agent logic →uipath-agents. Authoring .flow files →uipath-maestro-flow."
 allowed-tools: Bash, Read, Write, Edit, Glob, Grep, AskUserQuestion
 ---
 
@@ -12,7 +12,7 @@ Use this skill for Maestro Extensions community nodes, `uipath-extensions.json`,
 <!--skill-flavor:host-scope:end-->
 ## When to Use This Skill
 
-Start with the user's goal and the project folder. Read the matching guide before creating or changing a node.
+Route by the user's goal. An existing function can be a community node candidate before it has a manifest. If the requested project is missing from the workspace, ask for its location after one scoped check. Read the matching guide before creating or changing a node.
 
 | Project | How to recognize it | Guide |
 |---|---|---|
