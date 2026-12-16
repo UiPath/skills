@@ -59,6 +59,8 @@ The README is the completion report. It is written for a reader who has this fol
 | # | Criterion | Verdict | Where, or what is missing |
 |---|---|---|---|
 
+In a change build the table holds the criteria § 3.1 verifies, and one line below it names the others as the deployed build's, not checked again.
+
 ## Decisions
 1. <What was decided>: <why>; <what it changed in the build>.
 
