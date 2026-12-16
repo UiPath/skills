@@ -164,7 +164,8 @@ uip documents summarization judge "<RUN_ID>" --checklist-file "<CHECKLIST_PATH>"
 | `Context.ErrorCode: settings-invalid`, `Run <RUN_ID> is not a summarize run` | A `RunId` of a judge, drafting, or Digitize run | Pass the `RunId` of the `summarization start` run. |
 | `Context.ErrorCode: run-not-found` | A wrong id, or another folder | Pass the folder the Summarize run ran in, or none when it ran without one. |
 | `Context.ErrorCode: capability-disabled-for-tenant`, `Retry: RetryWillNotFix` | The capability is off for the tenant | Report it; an administrator has to turn it on. Do not retry. |
-| `Failure` on a `Failed` run | The run failed; `Message` carries the service's code and reason | Act on `Retry` ([Results Guide § Errors](results-guide.md#errors)). Report it with the `RunId`; run again only after the checklist, runs or prompt changed. |
+| `Failure` on a `Failed` run, `Retry: RetryLater` | A transient fault in the service; the run did not finish | Wait, then start the same judge or draft once more. On a second `RetryLater`, report it (SKILL.md Critical Rule 7). |
+| `Failure` on a `Failed` run, `Retry: RetryWillNotFix` | The run failed; `Message` carries the service's code and reason | Report it with the `RunId`; run again only after the checklist, runs, or prompt changed ([Results Guide § Errors](results-guide.md#errors)). |
 | `TimeoutError` | The wait ran out; the run keeps going | Rule 4. |
 
 Exit codes are the shared ones ([CLI Reference § Exit codes](cli-reference.md#exit-codes)).
