@@ -4,7 +4,7 @@ description: "Always invoke for `.uipx` and `*.solution.ts`. UiPath Solution: cr
 when_to_use: "create solution;multi-project;add/remove/import project;add/edit/remove queue/asset/bucket/connection;import cloud queue/asset/library;change field;existing or Studio Web solution;Studio Web download;migrate org/tenant;per-environment deploy config;'pack/publish/deploy/activate the solution';upgrade keeping configuration;folder feed/Personal Workspace. Diagnose: SOLUTION_* codes;apply plan;pack/publish/deploy failures;`--acknowledge-permanent-deletion`;redeploy blocked (`deploy upgrade`);feed 'not an available publish location';package not in `packages list`;stale bindings;resource edit no effect;refresh imports 0 bindings;publish name+version/processKey collision;deploy '[1009] Invalid argument Value';'unknown command' after `new`→`init`;connection stub refused at deploy;coded app not packed. Faulted Orchestrator JOBS→uipath-troubleshoot."
 ---
 
-# UiPath Solution (preview)
+# UiPath Solution
 
 **Short version:** a solution (`.uipx`) bundles several automation projects into one deployable package. Creating it and changing its projects or resources goes one of two routes. Pick the route with the table, then read **only** that route's file. Packing, publishing and deploying are the same on both routes and stay in this file.
 
