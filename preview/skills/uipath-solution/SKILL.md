@@ -53,7 +53,7 @@ when_to_use: "create solution;multi-project;add/remove/import project;add/edit/r
 
 ## Tool Check
 
-Every task needs `uip`. The CLI route probes its command surface first ([CLI route](references/cli-route.md#cli-surface-probe)); the SDK route runs `solution-sdk --help` first ([SDK route](references/sdk-route.md#tool-check)).
+Every task needs `uip`. The CLI route probes its command surface first ([CLI route](references/cli-route.md#cli-surface-probe)); the SDK route runs `solution-sdk --help` before its first `solution-sdk` command ([SDK route](references/sdk-route.md#tool-check)).
 <!--skill-flavor:cli-unavailable:start-->
 - `command not found` / `uip: not found` / `'uip' is not recognized` → CLI not installed. Ask the user to run the official installer themselves (`curl -fsSL https://download.uipath.com/uipath-cli/install.sh | bash` on macOS/Linux; `irm https://download.uipath.com/uipath-cli/install.ps1 | iex` in Windows PowerShell) and then `uip login`; do not run the installer yourself. Stop the work until both succeed.
 <!--skill-flavor:cli-unavailable:end-->
