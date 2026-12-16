@@ -102,7 +102,7 @@ Example: `EX → Flow, IXP model built by uipath-ixp | ~30 fixed fields + review
 
 ## Anti-patterns
 
-- **Naming a node type or setting from here.** The owner resolves it against its own registry.
+- **Naming a node type or setting from here.** The owning skill resolves it.
 - **Inferring a deciding signal the workload never states.** Record it as rule 2 says.
 - **An agent for arithmetic or a known mapping.** That is DT.
 - **A retrieved subset presented as a full review.** Rule 4.

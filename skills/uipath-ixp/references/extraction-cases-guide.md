@@ -46,10 +46,10 @@ field-review data and continuation bindings.
 
 **Decision reasoning.** The decisive signal is a fixed schema plus a real review requirement — that
 combination is what rules out a bounded read. Start at the lowest supported strategy and evaluate it
-against the actual forms. Inside a Flow, `uipath-maestro-flow` decides between a published IXP model and the Extract document
-node. Define the schema,
-evaluate field errors, set review gates using validated confidence behavior, and preserve the correction
-workflow. Skip duplicate classification when inputs are already reliably separated.
+against the actual forms. Inside a Flow, `uipath-maestro-flow` decides between a published IXP model and
+the Extract document node. Define the schema, evaluate field errors, set review gates using validated
+confidence behavior, and preserve the correction workflow. Skip duplicate classification when inputs are
+already reliably separated.
 
 **Negative example — counterexample.** An agent-only file prompt can return correct-looking JSON without
 the field-level evaluation and correction process the requirement actually names. Raising a confidence
