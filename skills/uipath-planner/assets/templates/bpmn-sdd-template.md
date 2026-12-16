@@ -331,11 +331,14 @@ Lifecycle: `<OBJECT_NAME>`: <STATE> → <STATE> — or *not modelled*
 
 ### Business Rules Projects
 
-<!-- One row per rule project of §4, listing the decisions its Rule steps call. One project per rule, whatever the number of decisions in it; it is built by uipath-rules and deployed BEFORE the process, and is also a row of §11 Solution / Project Breakdown. OPTIONAL subsection — omit entirely when §4 has no decision (exempt from the template-superset check). -->
+<!-- One row per rule project of §4, listing the decisions its Rule steps call. One project per rule, whatever the number of decisions in it; it is built by uipath-rules and deployed BEFORE the process, and is also a row of §11 Solution / Project Breakdown. OPTIONAL subsection — omit entirely when §4 has no decision (exempt from the template-superset check).
+     GENERATED — `scripts/rule-reuse-block.mjs` writes the rows between the markers from each project's `project.uiproj` and `entry-points.json`; never type them. Source empty: the build creates the project. Source a path: the project exists and the build copies it in and preserves it, authoring no rule content. `Rules Project` is that folder's name character for character — a caller binds by the exact string, and a case difference resolves to no resource. `Entry point called` is the full binding including `#decision_<id>`, and the reader's path is decision-keyed, `result.<decisionName>.<columnName>`, taken from the entry point's output schema and never inferred from the decision name. `Check` is filled by `scripts/rule-binding-check.mjs`; empty means it has not run. -->
 
-| Rules Project | Decisions | Called From Node |
-|---|---|---|
-| `<RULES_PROJECT_NAME>` | <DECISION_IDS_AND_NAMES> | `<RULE_STEP_NODE_KEYS>` |
+<!-- rule-reuse:start -->
+| Rules Project | Source | Decisions | Entry point called | Reads as | Called From Node | Check |
+|---|---|---|---|---|---|---|
+| `<RULES_PROJECT_NAME>` | <PATH_TO_EXISTING_PROJECT_OR_EMPTY> | <DECISION_IDS_AND_NAMES> | `/<FILE>.dmn#decision_<ID>` | `=result.<DECISION_NAME>.<COLUMN_NAME>` | `<RULE_STEP_NODE_KEYS>` | |
+<!-- rule-reuse:end -->
 
 ---
 

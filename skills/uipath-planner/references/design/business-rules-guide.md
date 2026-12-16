@@ -165,6 +165,15 @@ what the `.dmn` needs. Under the step that evaluates it, carry the [§ 2a](#2a-d
   ([§ 2b](#2b-decision-requirements)).
 - **Only a `uipath-rules` component writes tables here.** Every other component keeps the prose form: a rule it
   evaluates is a call, and the table lives in the rule's own component genome.
+- **The caller's read path is decision-keyed and is read, never inferred.** A rule answers
+  `result.<decisionName>.<columnName>`, and the column name is rarely the decision name
+  (`priorAuthorizationStatus.status`, `planAndDrugCoverageStatus.coverage_status`,
+  `completenessStatus.completeness_status`). Take it from the rule project's `entry-points.json`, where an output
+  schema carrying `x-uipath-decision-keyed: true` nests `properties.<decisionName>.properties.<columnName>`; the
+  SDD's rules-project row records it under `Reads as`, and the genome's Handoffs row repeats it verbatim. A caller
+  that reads `=result.<decisionName>` gets the wrapper object, so a gateway comparing it to a string never
+  matches — and no gate catches it: the SDK's `check`, `compile` and `validate` all pass, because none of them
+  opens the rule project. `scripts/rule-binding-check.mjs` is what catches it.
 
 ## 3. Rules that need reasoning
 
