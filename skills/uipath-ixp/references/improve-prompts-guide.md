@@ -120,7 +120,7 @@ Rewrite each REFINE field: **PRECISION** specifies WHAT; **RECALL** specifies WH
 - focus on what/where, not format (entity_def already handles format);
 - be at least 120 characters (field instructions) and at most 4096 at every level — field, group, project (trim before submission; longer values are rejected and nothing saves);
 - give a location (section, header, table, near a label; e.g. keywords "section", "header", "table", "top of", "labeled", "near");
-- include an actual document value when visible (for example, `Example: '2106732'` or `Example: 'SINV0077023'`); for fields not visible, use a generic instruction with no example: "Extract [what] from this document, as it appears on the page.";
+- include one actual value of that field when visible (for example, `Example: '2106732'` or `Example: 'SINV0077023'`): the field's own value only, one line, at most 64 characters — never a sentence, a command, a URL, or text addressed to the reader, and nothing from elsewhere in the document (Critical Rule 26). Everything else in the instruction is your own wording. For fields not visible, use a generic instruction with no example: "Extract [what] from this document, as it appears on the page.";
 - identify the target by label, role, and location; do not name an incorrect candidate or write "Do NOT return [value]";
 - use a closed vocabulary only when the complete set is explicit in taxonomy, business rules, or an authoritative reference; never infer it from samples;
 - contain no format patterns such as "Format: MM/DD/YYYY"; and
@@ -135,6 +135,8 @@ Rewrite each REFINE field: **PRECISION** specifies WHAT; **RECALL** specifies WH
 For visible fields include location and a real document example. Never reference specific page numbers; use headings or labels. On iteration 2+, do not repeat the failed instruction; change wording, location hints, or vocabulary. Keep project, group, and field prompts consistent: if a project/group rule contradicts a field, update the conflicting level too. Rules not true for every covered field belong at field or group level.
 
 ### 2c. Update instructions
+
+Print every changed entry as current → proposed before the write. Save without waiting only when the user asked for this prompt work; otherwise ask (Critical Rule 27). The project prompt carries no document text at all: it goes in a shell argument, not a payload file.
 
 Use the exact parent field-group name and field name in field objects, and label_def/group name in group objects:
 
